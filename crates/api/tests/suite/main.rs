@@ -41,6 +41,7 @@ mod abreast {
 }
 use abreast::simulated;
 mod about;
+mod abraced;
 mod accepted;
 mod access;
 mod actions;
@@ -163,6 +164,7 @@ mod ordered;
 mod out_of_hand;
 mod outlined;
 mod outside;
+mod ownjudge;
 mod ownprompt;
 mod ownround;
 mod passed;

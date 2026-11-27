@@ -216,7 +216,7 @@ async fn what_a_new_project_may_start_with_is_one_list_that_the_daemon_hands_out
             // What card times run (its table declared again as the board is) is theirs too.
             .filter(|blueprint| {
                 blueprint != "std/features"
-                    && blueprint != "std/ab"
+                    && !blueprint.starts_with("std/ab")
                     && !blueprint.starts_with("std/timed")
                     && !blueprint.starts_with("std/pipeline")
                     && blueprint != "std/environments"
