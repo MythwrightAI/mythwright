@@ -1568,6 +1568,154 @@ each step, every step before it copied in; the steps' rows, written as
 a step begins and again as it ends; reading an instance reads its text
 whole, pages long, wherever one is asked for.
 
+## A day at 30,000 merges: the rate, 2026-11-27
+
+What one card costs (above) is a card at a time in a factory at rest. A
+factory at work is held to a rate: so many cards a second made ready, kept
+up all day, many agents at once, with the customer's own git and machine
+doing the heavy work. 30,000 merges a day is 0.35 a second.
+`cargo xtask rate` measures that, on the program as it is released:
+
+```sh
+cargo xtask rate                       # the baseline: six steps of ten minutes, about an hour
+cargo xtask rate --steps 0.35x100,2x100 --span 10m --out FILE
+```
+
+Each step (`RATExIN_FLIGHT`) is a factory of its own under `target/rate/`,
+on an address, a home and data of its own: the release build
+(`--profile`), stand-in agents (`cli-standin` behind a two-line script,
+held by the tool and let go, so no model and no agent's program), and a
+project whose repository is the size a team's is (1,000 files in fifty
+folders, 300 commits behind them, 4.3 MB a checkout: `--files`,
+`--history`). Cards are added ready at the rate for the span, each by a
+command of its own, and each goes the whole way: a worker changes a file on
+the card's branch, a reviewer approves it, its branch is merged into
+`main` (a real merge), and a command laid in after the merge (a row of
+`segments` at 25 of the review stage: `std/run` in the project's folder)
+tells the tool the card is through. Workers are held for as long as keeps
+the step's number of cards in flight (in flight = rate × time in flight),
+with a fifth more workers than are held at once so that no card waits for
+one (and no more than the thousand a role may have). What a card takes
+beyond its agents' time is the factory's own share: its runner, its
+database and its git, and any waiting between them.
+
+Each figure is of the step's steady window: from its agents' time and half
+a minute after the first card, to the end of the span. The daemon is read
+from `/proc` each second: processor; what its own threads wrote
+(`/proc/<pid>/task/*/io`); resident memory; its busiest thread. And from
+the daemon's own measurements over the window's whole minutes (`mw
+metrics`): its databases' writes and reads a card, its steps' time by
+action, its runs' time by handler. **`/proc/<pid>/io` also holds what every
+program the daemon started wrote once it ended**, git and the agents'
+programs among them, so it is kept beside the daemon's own as "with git";
+the figures of `compare/SCALE-2026-11-27.md` said to be the daemon's are
+the two together. A step held when merges kept within a twentieth of the
+rate, nothing piled up in flight, and no card waited for a worker. All of
+it is kept in `compare/target/measured/rate-<commit>.json`, with a sample
+every ten seconds of what was in flight, waiting and merged.
+
+**The baseline**, release `67fab12b` (the program; the tool was at
+`dc0e228b`, and at `3cfac34a` for 2 a second and for a thousand in flight,
+which then took the thousand workers a role may have, each held 300 s),
+ten minutes a step, each in a lane of eight processors (`capped.sh`), the
+machine at a load of 5 to 15 from other work:
+
+| step | held | merged a second | in flight, start → end | factory's share, median / p99 | daemon's processor (a card) | written a card, own (with git) | journal a card | db writes a card | events a card | memory, start → end |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 0.1/s, 10 | yes | 0.10 | 11 → 11 | 0.51 / 6.20 s | 0.04 (0.40 s) | 3.1 (8.0) MB | 1.30 MB | 242 | 232 | 87 → 79 MB |
+| 0.35/s, 100 | yes | 0.35 | 100 → 101 | 0.54 / 2.19 s | 0.14 (0.41 s) | 3.0 (8.0) MB | 0.47 MB | 252 | 232 | 209 → 225 MB |
+| 1/s, 100 | yes | 1.00 | 100 → 102 | 0.46 / 3.68 s | 0.51 (0.51 s) | 3.0 (9.0) MB | 0.32 MB | 254 | 239 | 224 → 262 MB |
+| 2/s, 100 | no | 1.76 | 101 → 224 | 2.55 / 75.35 s | 1.09 (0.62 s) | 3.4 (10.9) MB | 0.32 MB | 272 | 268 | 232 → 349 MB |
+| 3/s, 100 | no | 2.22 | 101 → 519 | 26.30 / 135.88 s | 1.83 (0.82 s) | 4.2 (12.8) MB | 0.40 MB | 333 | 312 | 242 → 422 MB |
+| 3/s, 500 | no | 0.73 | 519 → 1433 | 127.00 / 301.96 s | 1.05 (1.44 s) | 10.6 (21.5) MB | 1.52 MB | 680 | 584 | 814 → 1451 MB |
+| 3/s, 1000 | no | 0.55 | 981 → 1641 | 122.50 / 240.79 s | 1.37 (2.50 s) | 16.3 (27.5) MB | 3.03 MB | 832 | 732 | 1420 → 2022 MB |
+
+Per card figures of a step that did not hold are of fewer cards merged
+than were worked in the window, and read high. The p99 at 0.1 a second is
+the slowest of 46 cards. A thousand workers and twelve reviewers were up
+9 s after they were asked for; 1,202 were refused (`there are 1000 of one
+name at most`), and the refusal stopped the whole fleet, its architect and
+pools with it, where it might have kept what it had.
+
+**The first limit is the repository's one turn for git.** Every write the
+daemon makes with git in a project takes one lock for the whole action
+(`Place::turn`, `crates/places/src/lib.rs`; *Two gits in one repository*
+in `docs/working/agents.md`): making a card's worktree, keeping what its
+agent left, merging it, and clearing it. So four actions of every card go
+through one queue. At 1 a second they held it for 415 ms a card between
+them (`place.make` 147 ms, `place.keep` 127, `place.clear` 79,
+`place.merge` 62, from `mw metrics step --by action`), which is about 2.4
+cards a second at most. At 3 a second the merges came to 2.22 a second,
+each of the four then took about 15 s, nearly all of it waiting its turn (the same
+for each, as one queue makes it), the cards waiting for their worktree
+grew to 326 and the factory's share to 26 s at the median. At 2 a second
+it held for six minutes and then fell behind and did not catch up again
+(1.76 merged a second over the window). With 500 in flight it fell to
+0.73 a second and with a thousand to 0.55: the one queue let a card
+through every 1.37 s at 500 where it was every 0.45 s at 100, as git's own
+work grows with the worktrees and branches there are (what the daemon's
+gits cost the processor went from 0.3 s a card to 0.7). Nothing else was
+near full: the project's database thread, the busiest, kept a
+third of a processor busy at 2.2 merges a second, and the daemon's
+processor stayed under two of the lane's eight.
+
+It is the gits one after another, not what they carry: on a repository of
+100 files (0.6 MB a checkout, `--files 100`) 3 a second came to 2.30
+merged a second, against 2.22 on 1,000 files, though git wrote half as
+much. Each of the four actions is several gits in a row, a process each
+(`rev-parse`, `worktree add`, `add -A`, `diff --cached`, `commit`, `merge`,
+`worktree remove` and the asking around them), and every one
+of them waits for the one before, whichever card it is for. (At 2 a second
+and on 100 files, a minute in which few merged came at about 650 and 450
+merges; what it was is not traced.)
+
+Beside it, for a day at 0.35 a second: what the daemon wrote, 3 MB a card,
+is 90 GB a day, and with git's checkouts and commits 8 MB a card, 240 GB;
+the journal grew 0.3 to 0.5 MB a card, 10 to 14 GB a day; 232 events and
+250 writes of its databases a card are seven million of each a day. And
+what `place.follows` costs a merge grows with every merge made before it,
+and not only that day's: 9 ms after 49, 35 after 500, 66 after 970, 87 to
+115 after 1,300, about 70 µs a merge. It looks for the card's own merge
+with `git log --grep … -n 20` over the project's whole history of merges
+(`crates/places/src/follows.rs`), where a card has one or two, so every
+merge is read through each time; by the end of a day of 30,000 that is some
+two seconds a merge, and a week later fifteen, outside the turn but on the
+same processors. Memory grows with the cards in flight, not with the cards done: 1.3 to 1.4 MB a
+card in flight (76 MB with none, 206 MB at 100, 795 MB at 500, 1.33 GB at
+900), so a thousand agents at work is a daemon of about 1.5 GB.
+
+**What would raise it most**, not done here (each is a card of its own):
+
+1. *The repository's turn only where the project's own checkout is
+   changed.* A card's worktree, its index and its branch are its own, and
+   git locks a ref as it writes one: making, keeping and clearing it can
+   go side by side, and only the merge into the project's branch needs
+   the turn. That takes about 350 of the 415 ms a card out of the one
+   queue: from about 2.4 merges a second to 15 or more (a merge alone is
+   25 to 60 ms), until the next limit, below.
+2. *Fewer gits a card.* Each action asks git several things one process
+   at a time, some of them the same each time (where the repository's
+   shared folder is, whether its place is there), and a worktree is made
+   and taken away for every card. Asking once what is asked again, one
+   process where several follow each other, and a card's place used again
+   rather than made anew, shorten what is held in the turn whether or not
+   (1) is done, and slow what grows with the worktrees in flight (a card
+   through the queue every 0.45 s at 100 in flight, every 1.37 s at 500). The same goes for
+   `place.follows`: it is handed the merge it follows up (`place.merge`
+   has just made it), and need not look for it through all the history
+   there is; read so, it stays a few milliseconds a merge whatever the
+   history.
+3. *Less said and written a card on the project's database thread.* It is
+   one thread for the project, at 0.10 s a card at 1 a second and 0.15 s
+   at 2.2, so about seven to ten cards a second is where it would be full.
+   Half of a card's 232 events are `step.started` and `step.finished` of
+   the stages' handlers, written with three indexes each beside the steps'
+   own rows (*What one card costs*, above: the events and their indexes
+   are more than half of the project's log); kept as the steps' rows are,
+   and said to followers without being kept, they would take about half
+   the events and a quarter of the 3 MB a card, raising that ceiling
+   towards twenty a second.
+
 ## Tried on the old codebase, and not adopted
 
 So that nobody spends a week finding out again.
