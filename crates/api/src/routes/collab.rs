@@ -789,6 +789,12 @@ async fn agent_give(
         )
         .into());
     }
+    // Both said, everything either asks is asked before what it holds is
+    // given: a move refused then gives nothing.
+    if let (Some(scopes), Some(project)) = (&scopes, &project) {
+        let both = (scopes.as_slice(), project.as_ref());
+        crate::byhand::may_give_and_move(&app.engine, &app.agents, &name, both, &who).await?;
+    }
     let mut slot = None;
     if let Some(scopes) = scopes {
         slot = Some(crate::byhand::give(&app.engine, &app.agents, &name, scopes, &who).await?);

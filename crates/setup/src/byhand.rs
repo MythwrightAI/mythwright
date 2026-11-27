@@ -149,6 +149,32 @@ pub async fn move_to(
     agents.slot(&name).await
 }
 
+/// Whether `who` may both give the agent `name` `scopes` and move it to
+/// `project`, asked as [`give`] and [`move_to`] ask, with nothing changed:
+/// asked of a request that does both before the first is made, so that a
+/// move refused (work in hand, a fleet that counts it) gives nothing. The
+/// move is asked of the agent as it would be once given.
+pub async fn may_give_and_move(
+    engine: &Engine,
+    agents: &Agents,
+    name: &str,
+    (scopes, project): (&[String], Option<&String>),
+    who: &Principal,
+) -> Result<()> {
+    let name = blueprint::expr::slug(name);
+    let spec = SlotSpec { name: name.clone(), scopes: Some(scopes.to_vec()), ..SlotSpec::default() };
+    agents.may_ensure(spec, who, true).await?;
+    let brought = agents.brought_by(&name, engine).await?;
+    let mut slot = agents.slot(&name).await?;
+    slot.scopes = scopes.to_vec();
+    agents.may_move(&slot, project, who, &brought).await?;
+    // Added by hand and in, each is made by applying its text (`in_by_hand`).
+    if matches!(brought, Brought::Own(_)) && slot.active && !slot.leaving {
+        may_apply(who)?;
+    }
+    Ok(())
+}
+
 /// Gives each agent a migration noted its text, once ([`agents::Agents::owed_texts`]):
 /// one that is in, is not leaving and that nothing running brings up, over
 /// its slot as it stands. Asked as a node starts, once its conductors
