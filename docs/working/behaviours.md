@@ -1,0 +1,743 @@
+# Settings and behaviours: what replaces the blueprint language
+
+This file is the design for moving the application from its blueprint
+language to **settings** (rows, and plain TOML files that mirror them) and
+**behaviours** (native Rust for what ships; JavaScript or TypeScript, run
+in WebAssembly with no build step, for what agents and users write). It
+says what a behaviour is shown and may answer, where the code sits in the
+layers, how a behaviour is named, versioned, pinned, loaded live and
+raced, which of today's blueprint jobs become settings, the order in which
+every shipped blueprint is replaced, how the owner's factory is carried
+across, what each card's tests are, and what it all costs, measured. Read
+it before working on cards 499 to 503 or on anything that runs a
+behaviour. Nothing here is built yet; the trial that measured the costs
+was thrown away (*What it costs*).
+
+It was written on 2026-11-27 from the application at `67fab12b`, the
+Rust-like-Erlang spike (`compare/target/work/otp2`, `COMPARE-otp.md`),
+the Elixir copy's ways (`mythwright-elixir/lib/mw/way.ex`, `session.ex`,
+`hot.ex`, `rule.ex`), the Rust copy (`mythwright-rust/COMPARE.md`) and
+the settings format on paper (`compare/PROCESS-FORMAT.md`).
+
+## The decision, and the one rule that shapes everything below
+
+The owner's decision of 27 November: keep experimenting, and move the
+application toward settings plus behaviours; retire the blueprint language
+entirely; carry the owner's own factory across. The five-year direction is
+one durable runtime of our own, and the owner is wary of owning more
+runtime than needed. So:
+
+- **No second engine.** A behaviour runs on the conductor as it is: an
+  instance, its runs, its steps, its handlers, its pins, its comparisons,
+  its restarts. What is new is only *where a run's next steps come from*:
+  from a behaviour's answer instead of from a text's list. Folding the
+  conductor into an actor model is a later question (another worker's
+  landing plan); nothing here depends on it, and nothing here gets in its
+  way (a behaviour's interface is the same pure function either way).
+- **The runner still knows no process** (`general`). The conductor knows
+  a behaviour, a view, a decision and an answer; it never knows a card.
+
+## 1. The behaviour interface
+
+### What a behaviour is
+
+A behaviour is one pure function, `next(view) -> answer`, and a little
+about itself (its *meta*). It is asked what is to be done next; the runner
+does it, records it, and asks again when anything it waits for has come
+back. It keeps nothing of its own: everything it knows is in the view, and
+the view is made from what the runner recorded.
+
+This is the Elixir copy's `Mw.Way.next/1` (`way.ex`), not the spike's
+`gen_server` shape (`init`, `apply`, `handle`, `resumed`, `code_change`).
+The spike's shape needs a fold the behaviour writes (`apply`) and a
+restart path it writes (`resumed`), and both were where it went wrong: a
+fold that changed what an event meant broke every actor that had recorded
+one, and the panel lost 7 of 7 places by asking again with a shorter
+prompt after a stop (`COMPARE-otp.md`, *Found by the plays*). With
+`next(view)` the runner does both: the fold is the runner's record of
+what was done, and a restart is simply asking again.
+
+### Meta
+
+Given once, when a behaviour is loaded (a Rust behaviour's `meta()`; a
+script's top-level `var meta = {…}`), checked then, and kept with the
+version:
+
+| Field | What it says | Checked at load |
+|---|---|---|
+| `name`, `version` | What it is called and which meaning this is. A script's version is its content's hash unless it says one | A version is one text: loading other text under a version is refused |
+| `takes` | Its settings: each a name, a kind (`text`, `number`, `flag`, `list`, `table`), a default and a sentence | Kinds known; every default fits |
+| `hears` | For a behaviour that stands (a stage, a keeper): what it is begun for, each `{ on, where, turn }` (a topic, plain equalities on the event's fields, the key it takes turns by) | Topics are events the program emits; `where` is equalities only |
+| `does` | The actions it may decide, by name | Each is an action of the registry; the principal it will run as holds what each needs |
+| `ends` | The outcomes it may end with (`passed`, `failed`, `undecided`; `on`, `back`, `left`) | Words |
+| `words` | Words files it reads (prompts), by name | Each is found and pinned with it, as a blueprint's linked files are |
+| `cases` | Optional: views and the answer each must give | Each is run at load; one that differs refuses the load, with the case named |
+
+A behaviour of the program's own (Rust) gives the same meta, so the
+client, `mw behaviour show` and the Reference read every behaviour alike.
+
+### The view
+
+What `next` is shown, as plain JSON, and nothing else:
+
+```json
+{
+  "about": { "card": "shop-12", "role": "reviewer", "seats": 3, "needed": 2 },
+  "words": { "review-seat.md": "Review {item}: {title}. {changed} …" },
+  "heard": { "topic": "card.moved", "data": { "card": "shop-12", "to": "review" } },
+  "kept": { "had": ["shop-9"] },
+  "done": [
+    { "key": "card", "do": "board.get", "status": "ended", "output": { "title": "…" } },
+    { "key": "round-1", "do": "agent.task", "status": "in hand" }
+  ]
+}
+```
+
+- `about`: the settings it was started with, every default filled and
+  every reference (`{ var = }`, `{ secret = }` names, never values)
+  resolved, as the instance's params are today.
+- `words`: the words files its meta names, at the versions it is pinned
+  to.
+- `heard`: the event this run was begun for (a run of something that
+  stands), or nothing (the main run of something started for one piece
+  of work).
+- `kept`: the instance's kept values as this run began, with what this
+  run has set since (today's instance `state`).
+- `done`: every decision of this run so far, in the order it was decided:
+  its key, its action, `in hand`, `ended` with its output, or `failed`
+  with the sentence.
+
+**No clock, no random number, no id, no host call.** A time is something
+that happened (an event's data) or a `wait` decided and come back. An id is
+in `about` or an output. So the same view always gives the same answer.
+
+### The answer
+
+One of three, read by a function with a table of cases (`behaviour::read`,
+below), which refuses anything else with a sentence:
+
+- **Decisions:** `{ "do": [ { "key": "round-2", "do": "agent.task",
+  "with": { … } }, … ] }`. Each is one action of the registry or one of
+  the runner's own (`emit`, `set`, `keep`, `drop`, `wait`, `start`,
+  `call`, `stop`), with its arguments, checked as a step's are
+  (`conductor::check_args`). A key is unique in the run (1 to 80
+  characters). A decision whose key is already in `done` is not done
+  again: it is waited for if in hand, and its output is in the view if
+  ended. So an answer may name everything the behaviour wants so far;
+  only what is new is begun.
+- **Nothing new:** `{ "do": [] }` (or `{ "wait": true }`): wait for what
+  is in hand. An answer of nothing new with nothing in hand is a fault,
+  refused ("it waits, and nothing it asked is in hand: it would wait for
+  ever").
+- **The end:** `{ "end": "passed", "said": { … } }`: the run ends with
+  that outcome (one of `ends`), and `said` is its output, which is what a
+  `call` of it returns and what its instance's `outputs` were. What a
+  stage hears of a review (`review.passed`, …) is decided as an `emit`
+  before the end, as the shipped review emits it today.
+
+At most 16 decisions are in hand at once and 256 are made in one run;
+past either the run fails, saying which (the Elixir copy's 16 and 64, with
+room for a council's rounds).
+
+### Why answers must be pure decisions
+
+- **A restart re-asks and gets the same answer.** Every decision is a step
+  of the run, named by its key, begun in one write and ended in one write
+  with its output, as a text's step is today (`steps.began`, the held
+  endings of `conductor::holds`). A daemon stopped anywhere comes back,
+  takes up the steps that were in hand as it takes up any step (told
+  `again`, from its checkpoint: *Taking up a step* in `restarts.md`),
+  makes the view again from the rows, and asks again. The rows are what
+  they were, so the view is what it was (or one where a step in hand has
+  since ended), so the answer is what it was: nothing done is done again,
+  and what was in hand is asked once more, never more. That is the
+  runner's rule, now held for a behaviour by construction, with nothing
+  the behaviour writes for it.
+- **The asking itself writes nothing.** It is a decision of the runner's,
+  held as a `deciding` action's record is (`RunCx::hush`): what an answer
+  sets off is written with the first step it begins. A card's cost goes
+  down, not up (*What it costs*).
+- **It can be tested as a function.** A behaviour is a table of cases,
+  views in and answers out, as every deciding block is today
+  (`deciding`'s suites), whether it is Rust or a script. A script can
+  carry its cases (`meta.cases`), run at every load.
+- **It can be raced and replayed.** Two versions handed the same view can
+  be compared answer by answer (a shadow race needs no agent at all).
+- **It needs no sandbox for effects.** Nothing it does reaches anything:
+  it hands back data. The wall is only around what it may compute
+  (fuel and memory), not around what it may touch.
+
+What a behaviour may not rely on: being asked once per change (it is asked
+again after a stop and whenever a step ends); being asked at a time; any
+order of two steps in hand ending; anything kept between two askings but
+the view. A script that keeps something at its top level between calls
+does not get it back (each call is a fresh instance; *Fresh or warm*).
+
+### Errors, fuel, time and memory
+
+| What goes wrong | What is said (the run's `reason`) | Bounded by |
+|---|---|---|
+| It throws | "its `next` threw: TypeError: cannot read `votes` of undefined (council.js line 31)" | |
+| It runs out of fuel | "its `next` ran out of fuel (400,000,000 instructions) and was stopped" | Fuel: every instruction spends it; a fresh call is given 400 million (the engine starting is most of it), a call of a behaviour of the factory's own may be given less by its settings |
+| It grows past its memory | "its `next` asked for more than 64 MB and was stopped" | `wasmtime::StoreLimits`: an instance's memory is held to 64 MB |
+| It answers what cannot be read | "it answered `{"do": [{"key": "r2", "do": "agent.tsk"}]}`, and `agent.tsk` is no action here; it may decide: agent.task, board.get, …" | `behaviour::read`, with a case for every sentence |
+| A Rust behaviour panics | "its `next` failed: index out of bounds (crates/behaviours/src/review.rs:88)" | `catch_unwind` around the call |
+| The daemon stops while it is asked | Nothing: it is asked again after the start | |
+
+**Time is bounded by fuel, with no timer.** A call asks the host for
+nothing while it runs, so how long it takes is how many instructions it
+runs, and fuel bounds that. A wall-clock deadline would need a ticking
+thread (`wasmtime`'s epochs), a timer with no row in *Being told, not
+looking* (`docs/architecture.md`) and no use. Every asking is measured
+(`behaviour.asked`: how long, how much fuel, which version, under which
+way) so a slow one shows. A call runs on a blocking thread
+(`spawn_blocking`), never on the conductor's tasks, so a slow behaviour
+holds up only its own run.
+
+**What a failure does to the card.** A failed asking fails the run, as a
+failed step does, with the sentence (`run.failed`, `reason`). What started
+the run hears it, as it hears any run fail today: a stage leaves the card
+for a person where it is (`card.left`, `why: behaviour`, `words` the
+sentence, said in the project's channel), gives back the card's place,
+and goes on with the next card. A failure of `next` comes again for the
+same view, so the runner never asks again on its own: a thrown error, an
+answer it cannot read or fuel run out are given up at once, not after
+four tries. What is asked again is only the asking a stop cut short.
+
+**A behaviour that takes the daemon down with it** (a fault of the engine
+or of the program, a process killed for memory) cannot loop the factory.
+The run row counts how many times it was taken up with an asking in hand
+(`runs.asked_again`, grown in the write that takes the run up at a start);
+at the third, it is not asked again but failed: "it was being asked when
+the daemon stopped, three times running, and is not asked again". That is
+the spike's and the Elixir copy's lesson (a session that failed at every
+start wore OTP's restart intensity out in milliseconds) without counting
+lives in memory, which a crashing daemon forgets.
+
+**A version that fails often** is not taken out of use by the runner (each
+card's failure is its own, and leaves only that card); `mw behaviour show
+<name>` lists each version with how many runs it ended, failed and why,
+and a comparison counts a failed run under its way (`came: failed`).
+
+### Fresh or warm
+
+A script's call is a fresh instance of the engine each time: started,
+handed the view, asked, thrown away. Nothing a call leaves in memory is
+there for the next, so the view is all a call has. That is what makes
+`next` pure whatever the script does. A warm engine (started once a
+thread, the script run once in it, called many times; the spike's
+`warm.rs`) is some tens of times cheaper a call but keeps whatever a
+script puts at its top level. Card work asks a behaviour a handful of
+times a card, where a fresh call's few milliseconds are nothing beside an
+agent's turn, so card work is always fresh. Warm calls are for a
+behaviour asked thousands of times a second (the spike's swarm rules) and
+need their own guard; none is planned here.
+
+### Two kinds, one interface, ported from the spike
+
+As in the spike's `crates/modules` (`otp2`), a behaviour loaded while the
+daemon runs is one of two kinds, and either is a `behaviour::Behaviour`
+like one written in Rust:
+
+- **A script** (`modules::script`): JavaScript text (or TypeScript,
+  stripped) defining `function next(view)` and `var meta = {…}`, run by
+  the one prebuilt engine in WebAssembly. Loading compiles the text to the
+  engine's bytecode once (`compile-src`); each call is a fresh instance
+  (`initialize-runtime`, then `invoke`), handed the view as JSON on its
+  standard input and writing its answer as JSON on its standard output.
+  The spike's `DRIVER` is kept, with its switch over `init`, `apply`,
+  `handle`, `resumed`, `code_change` replaced by two calls, `meta` and
+  `next`, and its `host` object gone (there is nothing to ask the host).
+- **A module of its own** (`modules::module`): WebAssembly from any
+  language, which exports `memory`, `alloc(len) -> ptr`, `meta() ->
+  packed` and `next(ptr, len) -> packed`, every value JSON text in its
+  memory, an answer's place packed as one `i64` (where it begins shifted
+  up 32 bits, and how long it is), exactly the spike's `abi.rs`
+  convention. Its imports are only `json.get`, `json.set` and `json.is`,
+  for a language with no JSON of its own; the spike's `actor.record`,
+  `act`, `post`, `keep` and `log` are gone, since a behaviour decides and
+  the runner does.
+
+Kept from the spike as they are: `modules::engine()` (one
+`wasmtime::Engine` a program, fuel on), `modules::compiled(bytes)` (each
+module compiled once a program, by its hash), `modules::system` (the
+engine's WASI calls answered with nothing of the machine's: input is the
+view, output is kept, the clock says 0, random numbers are the same each
+call, no files, no environment), `modules::warm` (not used for card work),
+the sentences of `crashed` (out of fuel, trapped, failed), and the
+engine's file and its `README.md` (`crates/modules/engine/`). What
+changes: no `actors` dependency; the `Asked` list and `done` go; a
+`StoreLimits` of 64 MB is put on every store (the spike had none); the
+trait implemented is `behaviour::Behaviour`.
+
+### The names to build with
+
+| Crate | Name | What it is |
+|---|---|---|
+| `behaviour` | `trait Behaviour: Send + Sync { fn meta(&self) -> &Meta; fn next(&self, view: &serde_json::Value) -> Result<serde_json::Value, Failed>; }` | Every behaviour, Rust or loaded |
+| | `struct Meta { name, version, takes: Vec<Setting>, hears: Vec<Hears>, does: Vec<String>, ends: Vec<String>, words: Vec<String>, cases: Vec<Case> }` | What a behaviour says of itself (section 1, *Meta*) |
+| | `struct View { about, words, heard, kept, done: Vec<Done> }`, `struct Done { key, does, status: DoneStatus, output, why }`, `enum DoneStatus { InHand, Ended, Failed }` | What `next` is shown; built by `runs::asked` and serialized |
+| | `enum Answer { Do(Vec<Decision>), End { outcome, said } }`, `struct Decision { key, does, with }` | What an answer is read as |
+| | `fn read(meta: &Meta, view: &View, answer: &Value) -> Result<Answer, String>` | Reading an answer, or the sentence that refuses it; with a table of cases |
+| | `struct Failed(pub String)` | Why an asking failed, as a sentence |
+| | `trait Behaviours: Send + Sync { fn find(&self, name: &str, version: Option<&str>) -> Result<Arc<dyn Behaviour>, String>; }` | What the conductor is handed to find one (`Engine::set_behaviours`) |
+| | `trait Loads: Send + Sync { fn load(&self, kind: Kind, source: &str) -> Result<Arc<dyn Behaviour>, String>; }`, `enum Kind { Script, TypeScript, Module }` | What loads a kept text as a behaviour (`modules` implements it; `sandbox` and the factory's keeper are handed it) |
+| | `const MOST_IN_HAND: usize = 16`, `const MOST_DECIDED: usize = 256`, `const ASKED_AGAIN: u32 = 3` | The bounds of section 1 |
+| `modules` | `fn script(source: &str, fuel: u64) -> Result<Arc<dyn Behaviour>, String>`, `fn module(bytes: &[u8], fuel: u64) -> Result<Arc<dyn Behaviour>, String>`, `struct Loader` (implements `Loads`), `script::FUEL` (400,000,000), `MEMORY` (64 MB), `engine()`, `compiled()`, `system`, `warm` | The WebAssembly host |
+| `runs` | `mod asked`: `fn view(about, words, heard, kept, steps: &[StepInfo]) -> View`, `fn fresh(answer: &Answer, view: &View) -> Vec<Decision>` (what is new), `fn step_of(decision: &Decision) -> blueprint::model::Step` | The pure half of an asked run |
+| `conductor` | `mod asked` (`asked::steps`, the third arm of `run_flow`), `Engine::set_behaviours`, `blueprint::model::Flow::asked: Option<Asked>` with `struct Asked { name, version }` | The one door |
+| `behaviours` | `fn register(into: &mut Shipped)`, one module a behaviour (`review.rs` for `std/review`, …), each `impl Behaviour` with `meta()` and `next()` | What ships, in Rust |
+| `settings` | `enum Kind { Team, Board, Hosting, Pipelines, Bots }`, `struct Definition { kind, name, version, rows }`, `fn export(&Definition) -> String`, `fn parse(kind, text) -> Result<Definition, Vec<Refused>>`, `fn diff(&Definition, &Definition) -> Vec<Change>`, `struct Refused { line, cell, sentence }` | Section 4 |
+
+Events: `behaviour.loaded` (name, version, kind, by), `behaviour.current`
+(name, version), each in `modules`' and `settings`' own `events.rs` as
+every event is; `definition.applied` (kind, name, version, by, changes).
+Measurements: `behaviour.asked` (took, fuel, version, way). Routes:
+`/api/behaviours` (`GET`, `POST` to load), `/api/behaviours/{name}`,
+`/api/behaviours/{name}/current`, `/api/behaviours/{name}/try`;
+`/api/projects/{id}/definitions/{kind}` (`GET` export, `PUT` apply,
+`POST …/diff`). Commands: `mw behaviour load|list|show|versions|current|try|types`,
+`mw board|team|hosting|pipelines|bots export|diff|apply|versions`.
+
+### TypeScript
+
+A behaviour may be written as TypeScript: its types are taken out before
+it is compiled, by a stripper of our own in Rust (type annotations,
+`interface` and `type` declarations, `as` casts, generics on calls and
+declarations), which refuses what it cannot strip plainly (`enum`,
+`namespace`, decorators, parameter properties) with a sentence naming the
+line. There is no compiler to install and nothing is built: the stripped
+text is JavaScript the engine reads. A declaration file of the view, the
+answer and every action's arguments is written from the meta and the
+registry (`mw behaviour types`), for an editor; nothing checks types at
+run time but `behaviour::read`.
+
+## 2. Where it sits in the layers
+
+Four new crates, one new door in the conductor, and nothing of
+WebAssembly below `api`:
+
+| Crate | What it holds | Stands on | Lines (estimate) |
+|---|---|---|---|
+| `behaviour` | The interface as plain values: `Meta`, `View`, `Answer`, `Decision`; the trait `Behaviour` (`meta`, `next`); `read` (an answer to decisions, or the sentence); the TypeScript stripper. Each function with a table of cases | `kernel`, `serde_json` | 900, and as many of cases |
+| `modules` | The WebAssembly host: `wasmtime` with fuel and memory limits, the prebuilt engine (`engine/javy-plugin-9.1.0.wasm`, built in with `include_bytes!`), its system calls answered with nothing of the machine's (the spike's `system.rs`), a script, or a module of its own, loaded and asked fresh; implements `behaviour::Behaviour` for each (section 1, *Two kinds*) | `behaviour`, `kernel`, `wasmtime` | 700 (the spike's `modules` is 1,082 with its actors' shape) |
+| `behaviours` | The behaviours that ship, in Rust: each a `Behaviour` with its meta and its cases, calling `deciding`'s functions directly as functions (no step for what only decides) | `behaviour`, `deciding`, `typed`, `kernel` | grows card by card (section 5) |
+| `settings` | Section 4: the definitions (team, board, hosting, pipelines, bots) as typed rows, their versions, the TOML files, export, diff and apply in one write | `typed`, `studio`, `journal`, `toml` | 1,500 |
+
+The layers, with them (the new crates in bold):
+
+`brand`, `link`, `reader` → `blueprint`, `kernel` → `journal`,
+**`behaviour`** → `runs`, `people`, `manual`, `windowed` → `texts`,
+`environments` → `conductor`, `projects` → … → `studio` →
+`deciding`, … → `agents`, `sandbox`, **`behaviours`** → `gateway` →
+`folders` → `setup`, `served`, **`settings`**, **`modules`** → `api` →
+`cli`.
+
+- Each goes on one line of `LAYERS` (`xtask/src/gates.rs`): `behaviour`
+  beside `journal`, `behaviours` beside `agents` and `sandbox`,
+  `settings` and `modules` beside `setup` and `served`.
+- **`modules` sits just below `api`** so that only `api` and `cli` can
+  take it: the `layers` gate itself keeps `wasmtime` out of every lower
+  crate and every lower crate's test program, with no new rule. The
+  conductor's, the runs', the agents' and the deciding suites never link
+  it, and test a behaviour with one written in Rust. `sandbox`, which is
+  below, is handed what loads a script (an `Arc<dyn behaviour::Loads>`)
+  by `api`, as the conductor is handed the comparisons.
+- **The conductor is handed the behaviours**, as it is handed the
+  comparisons (`Engine::set_compared`): `Engine::set_behaviours(Arc<dyn
+  behaviour::Behaviours>)`, which finds a behaviour by name and version
+  among the program's own (`behaviours`) and the scripts the factory
+  keeps (`modules`). `api` installs it at the node's start, before
+  `Engine::resume`. With nothing installed, a run that would ask a
+  behaviour fails with a sentence, and nothing else changes.
+- **The one door in the runner.** Today `run_flow`
+  (`crates/conductor/src/run.rs`) runs either a text's steps
+  (`run_steps`) or what a carry does (`carry::steps`). A flow may now be
+  *asked*: `blueprint::model::Flow` gains `asked: Option<Asked>` (the
+  behaviour's name and version), and `run_flow` gets a third arm,
+  `asked::steps`, which asks, reads the answer, begins each new decision
+  as a step built from it (a `Step` of `StepKind::Do`, its id the key)
+  through the same machinery `run_steps` uses (hooks, held records,
+  checkpoints, logs, `again`), and asks again as each ends. The pure
+  parts go below it: what the view is from a run's step rows, which of an
+  answer's decisions are new, and what a run's ending is from an `end`
+  (`runs::asked`, which needs no engine, about 350 lines);
+  `crates/conductor/src/asked.rs` is the rest (about 250).
+- **A behaviour's definition is a model, not a text.** An instance of a
+  behaviour is given a `blueprint::Blueprint` built from its meta (params
+  from `takes`, a handler for each of `hears` whose flow is asked, a main
+  flow that is asked, `outputs` from the end's `said`), never read from a
+  text. Its `Definition.source` names the behaviour and version
+  (`behaviour:std/review@12`). So pins, carries, comparisons, `mw
+  instances`, `mw run`, the graph and every play work on it unchanged.
+  When the language is gone (section 5, last step) this model is what
+  stays of `blueprint`, as the conductor's own `Definition`.
+- **`general`**: `behaviour` and `modules` join the crates that may name
+  no card, board, stage, lane or fleet. `behaviours` is above them and
+  may.
+- **`manifests`**: `wasmtime = { version = "51.0.0", default-features =
+  false, features = ["cranelift", "runtime", "std"] }` declared once in
+  the root (no `wat`, no WASI, no component model, no cache, no threads;
+  the trial needed nothing more), with the eleven `opt-level = 3` lines
+  for Cranelift's crates in the dev profile that the spike measured
+  (16.9 s to compile the engine unoptimised, 1.6 s optimised). Each new
+  crate is `test = false` with one suite.
+- **`size`**: the conductor has 606 lines of room (14,394 of 15,000).
+  Before `asked.rs` goes in, the pins and vouching (`pinned.rs`,
+  `vouched.rs`, 503 lines) move to `texts`, which keeps what a conductor
+  keeps of texts already (`crates.md`). `runs` has 9,455 of room.
+
+## 3. Naming, versions, pinning, loading live and racing
+
+### How a stage names a behaviour
+
+- **A cell names it.** Where a stage's row names a blueprint today
+  (`review`, `proposal`, `does` naming any other word; a `segments` row's
+  `does`), it names a behaviour: `review = "std/review"` (the program's
+  own) or `review = "council"` (one the project keeps). The cell means
+  the same as before; what it finds is a behaviour first, then a text,
+  while texts last (section 5).
+- **Where a name is found** is `texts::library`'s order, with behaviours
+  in it: a project's own (`behaviours/<name>.js` or `.ts` in the
+  project's folder, vouched for as a project's blueprint is today, so
+  `follow` and `held` mean what they mean now), then the factory's shared
+  ones, then the program's own (`std/…`, Rust).
+
+### Versions and pinning
+
+- **A version is one meaning.** A script's version is the hash of its text
+  unless its meta says one (and then other text under that version is
+  refused); a Rust behaviour's is the number in its meta, bumped as a
+  shipped blueprint's is today (`contract/versions.txt`, `WRITE_VERSIONS=1
+  cargo test -p api the_versions`), with its words files' versions beside
+  it.
+- **A script is kept by the factory** as a version row of the texts it
+  keeps today (kind `script`), so a running instance names its version
+  row and keeps running it whatever is loaded since: **pinned per run**
+  for what is started for one piece of work (a card's review, a round),
+  since that is an instance of its own; **per card** across several runs
+  where a comparison holds it (`--per item`), as today.
+- **Something that stands** (a stage) is pinned as a tree is today
+  (`pinned.rs`): it goes on with the version it was applied with, and
+  starts children on the versions it reached, until someone applies with
+  `take`. A Rust behaviour of a program since upgraded is not held (its
+  code is the running program's); its instance says the version it began
+  under, and a comparison's counts split by it (the one loss
+  `PROCESS-FORMAT.md` 3.4 names).
+
+### Loading live
+
+- `mw behaviour load <name> <file> [--project P]` (or saving the file in
+  the project's folder, followed as project files are): the text is
+  stripped where TypeScript, compiled to the engine's bytecode, probed for
+  `next` and its meta, its `does` checked against the actions and against
+  what its runner holds, its cases run; then kept as a version and made
+  current for what begins after. Refused, it says why in a sentence and
+  nothing changes. Measured (*What it costs*): loading one takes a few
+  milliseconds once the engine is compiled.
+- **The engine is compiled once a program** (a second or two at the first
+  script loaded, measured below). It is compiled when the daemon starts
+  only if the factory keeps a script any instance runs; otherwise the
+  first load pays it. Whether to keep the compiled engine in the data
+  folder between starts (`Module::serialize`, a few milliseconds to read
+  back) is measured below and left until a start time asks for it.
+- `mw behaviour list | show <name> | versions <name> | current <name>
+  <version> | cases <name>`, and `mw behaviour try <name> --view <file>`
+  (one asking, nothing done), each a route under `/api/behaviours`.
+
+### Racing two versions (A/B)
+
+- **A comparison of a behaviour** is a comparison as today
+  (`crates/comparisons`, chosen in `child::start`, counting and never
+  scoring): its `of` is the name a stage starts (`std/review`), and its
+  ways name versions or other behaviours (`--way rust=std/review@12
+  --way js=council@4a1c…`, or the blueprint `std/review@11` itself while
+  texts last). `way_for` hands back which to start; nothing else of the
+  comparisons changes. Shares, rules, `--per item`, `compare show` and
+  `compare end --goes` are as today.
+- **The race against the blueprint** (cards 501 and 503) is a comparison
+  whose one way is the shipped text and whose other is its replacement,
+  on stand-ins that make each card's outcome known, so that the counts
+  must come out the same: the replacement is landed only when they do.
+- **A shadow race** (no agent asked twice): the runner may ask a second
+  version with the same view and record its answer beside, doing
+  nothing of it (`compare start --shadow`); answers that differ are
+  counted. This is cheap because answers are pure, and is a later card.
+
+## 4. Settings
+
+### What becomes a setting
+
+Rows that say what exists and who does what, with defaults and checks in
+Rust, and no logic. Of today's blueprint jobs:
+
+| Today | Becomes |
+|---|---|
+| `std/fleet`'s four tables, their first rows and its params (`review`, `proposal`, `push`, `fetch`, `base`, `remote`, `key`) | The **team** (`agents` rows) and the **board** (`settings`, `columns`, `stages`, `steps` (today's `segments`), `actions`, `tells`, `chain`), as `PROCESS-FORMAT.md` 1.2 and 1.3 have them |
+| `std/arrangement`'s `fill` tables (defaults, `rounds` and `most` by `does`, `by_hand` by `merge`, `at_once` least of the role's agents) | Defaults of typed settings, worked out in Rust (`settings`, over `typed::models`); what brings the fleet to its rows is a Rust behaviour (section 5) |
+| `std/board`'s columns and fields | The board's `columns` |
+| `std/role`, `std/agent` params (model, permission, wall, git, reads, secrets, holds, told) | Team rows; a Rust behaviour brings each row's agents up (`std/agent`) |
+| `std/project` (what a project starts with) | A setup: which definitions a new project is given, as rows (`setups`) |
+| `std/profile`, `std/environments` | **Hosting** rows (`environments`, as today) |
+| `std/table`, `std/docs`, `std/mockups`, `std/topics`, `std/timed-table` (declarations) | Tables declared as rows of the definition that owns them (`typed::Collection`), with no text |
+| `std/dispatch`, `std/signin` (rules, asked, never run) | The team's `picks` and a sign-in setting, decided by the program's own Rust; a project's own rule is a behaviour of one asking |
+| `std/pipeline`'s triggers, `std/pipeline-at`, `std/pipeline-timed` | **Pipelines** rows (`pipelines`, `pipeline_steps`, `triggers`) |
+| `std/flags`, `std/flags-due` | Hosting's `flags` rows (what each flag is; the values stay work data) |
+| `std/slot`, `std/store`, `std/log-feed`, `std/site`, `std/watch`, `std/bot` params | Hosting and **bots** rows, each brought about by a Rust behaviour |
+
+Work data stays rows and never a file: cards, `contests`, `entries`,
+`features`, a flag's values, secrets' values, comparisons under way.
+
+### The files
+
+As `PROCESS-FORMAT.md` 2 has them: one TOML file per definition
+(`teams/shop.toml`, `boards/shop.toml`, `hosting/shop.toml`,
+`pipelines/shop.toml`, `bots/shop.toml`), each starting `kind`, `name`,
+`version`; a table per kind of row, a row per `[[…]]`, keyed by `title`;
+cells that say their default left out; literal values only, with the three
+one-name references (`{ var = }`, `{ secret = }`, `{ from = }`). Where a
+cell names a behaviour, it is a name, never code. TOML because it cannot
+look like a program, its keys `on`, `yes` and `no` are keys, and a row is a
+cell a line; the `toml` crate is in the lockfile already (0.8, through the
+desktop window's `system-deps`) and adds no package.
+
+- **The rows are the truth; the file mirrors them.** Each write to a
+  definition's rows makes its next version (`definition_versions`: rows as
+  JSON, by, at, why), in the write of the rows and their events, and the
+  daemon writes the file again into the project's folder from that
+  version: exported in a fixed order, so two exports of the same rows are
+  the same bytes and a diff is a cell a line.
+- **A file changed by hand or by an agent is applied live.** The daemon
+  hears the file change (as it hears a project's files now), parses it
+  strictly, checks each row as a write would (its table, each cell's
+  kind, a behaviour named that exists and takes those settings, every
+  role against the team, the writer's scopes for what needs them:
+  `command` and `with` need `shell`), and writes every change in one
+  journal write with `definition.applied`. It is in effect when that write
+  is committed, since stages read their rows when they decide (card 484's
+  guarantee, without waiting on handlers).
+- **Refused with sentences, nothing half applied:** "boards/shop.toml,
+  line 14: the stage `review` says `seats = "three"`, and `seats` is a
+  number", "line 22: the step `Tests` names `std/rn`, which is no
+  behaviour here; did you mean `std/run`?", "this file was exported from
+  version 7 and the board is at 9: version 8 changed `rounds` (Ada) and 9
+  added the step `Lint` (shop-architect-1); apply with `--over` to write
+  over them". A refused file stays as it was written, and the board's
+  page and channel say why.
+- `mw board export|diff|apply|versions`, and the same for `team`,
+  `hosting`, `pipelines`, `bots`; `mw board apply shop@4` writes version
+  4's rows again as the next version.
+
+What `PROCESS-FORMAT.md` has as blocks a row names (`work`, `review`,
+`turn`, `run`, …) are here behaviours a row names (`std/work`,
+`std/review`, `std/turn`, `std/run`), so a project may name one of its
+own in the same cell. Its *doings* engine (1.8) is not built: the
+conductor is that engine.
+
+## 5. The order of replacement
+
+Every shipped blueprint (`blueprints/std/`, 76 texts, 14,061 lines) with
+what it becomes: a **setting** (section 4), a **Rust** behaviour that
+ships, a **JS** behaviour, or **removed** (what it did is the runner's own
+now, or another behaviour's). Each step lands only after a race against
+the text it replaces comes out the same (section 7). Lines are the texts'
+today (`contract/lines.txt`).
+
+| Order | Card | Blueprints | Lines | Becomes |
+|---|---|---|---:|---|
+| 1 | 501 | `std/review` | 351 | Rust `std/review`; and `council.js` (the spike's, 89 lines, as `next`), raced against the blueprint `std/review` on the same cards |
+| 2 | 503a | `std/lane-round`, `std/work`, `std/turn`, `std/keep`, `std/send`, `std/run` | 1,523 | Rust `std/round` (the list, `most`, what each thing gave handed on), `std/work`, `std/turn`, `std/keep`, `std/send`, `std/run`, each a behaviour a `steps` row can name |
+| | | `std/through` | 71 | Removed: a behaviour goes through its list itself; no tree a level per thing, no 128-deep cap to meet |
+| 3 | 503b | `std/merge`, `std/pass-by-hand` | 274 | Rust `std/merge`, `std/pass-by-hand` |
+| 4 | 503c | `std/reviewing`, `std/working`, `std/planning` | 1,915 | Rust behaviours that stand (each `hears` a stage's events, takes turns by card), deciding through `deciding`'s functions called as functions |
+| | | `std/due`, `std/resumed`, `std/segments`, `std/onward`, `std/cleared`, `std/owed`, `std/later` | 512 | Removed: folded into the three (`due`, `onward`, `segments` are what a stage does next; `resumed` is a restart, which is asking again; `later` is a `wait` decided) |
+| | | `std/looked` | 51 | Removed: a row is checked and refused at the write (section 4) |
+| 5 | 503d | `std/pool`, `std/cards` | 763 | Rust behaviours that stand |
+| 6 | 502, 503e | `std/fleet`, `std/arrangement`, `std/board`, `std/project` | 1,623 | Settings (team, board, setups), and one Rust behaviour that brings a project to its definitions (`std/arrange`) |
+| | | `std/role`, `std/agent` | 366 | Settings (team rows), and Rust `std/agent` |
+| 7 | 503f | `std/proposal`, `std/proposal-round`, `std/plan`, `std/feature`, `std/feature-round`, `std/features` | 1,710 | Rust behaviours |
+| 8 | 503g | `std/ab`, `std/contest`, `std/contended`, `std/entry`, `std/judge`, `std/judge-seat`, `std/judge-talk`, `std/judge-scores` | 1,361 | Rust behaviours (the Rust copy did these in 1,098 lines, `COMPARE-ab.md`); a judge of a project's own is a JS behaviour |
+| 9 | 503h | `std/told`, `std/chain`, `std/chain-wait` | 992 | Rust behaviours that stand, over `tells` and `chain` rows |
+| 10 | 503i | `std/discuss`, `std/discussion`, `std/discussion-turn`, `std/bot`, `std/watch` | 518 | Bots rows; Rust behaviours |
+| 11 | 503j | `std/slot`, `std/canary-stage`, `std/store`, `std/log-feed`, `std/site`, `std/rolling`, `std/rolling-step`, `std/snapshot` | 639 | Hosting rows; Rust behaviours (`canary-stage` and `rolling-step` folded into `slot` and `rolling`) |
+| | | `std/profile`, `std/environments`, `std/flags`, `std/flags-due` | 283 | Hosting rows; one Rust behaviour for flags past their day |
+| 12 | 503k | `std/pipeline`, `std/pipeline-timed`, `std/pipeline-at` | 517 | Pipelines rows; Rust `std/pipeline` (a trigger's run is a run asked of it) |
+| 13 | 503l | `std/timed`, `std/timed-card`, `std/timed-table`, `std/table`, `std/docs`, `std/mockups`, `std/topics` | 439 | Tables declared as rows; Rust `std/timed` |
+| 14 | 503m | `std/dispatch`, `std/signin` | 153 | Settings and the program's own rule; a project's own rule is a JS behaviour |
+| | | **All 76** | **14,061** | |
+
+Why this order: the review is one instance per card that is started by
+name and ends with a word, so it is where a behaviour stands in for a text
+with nothing else changed (the stage stays a blueprint and cannot tell);
+the round is the same shape, larger. The stages come only once what they
+start is behaviours, and the fleet's settings once the stages read rows
+directly. What is not the fleet comes after, each on its own, smallest
+risk first.
+
+**What goes with the texts, beyond their 14,061 lines:** the 65 lines of
+`crates/projects/src/fleet.bp` and the 536 of `examples/*.bp` (rewritten as
+settings files and behaviours); the packages' blueprints and expressions
+(about 3,100 lines of blueprint in six `extension.yaml`s, and some 1,330
+lines with an expression; `PROCESS-FORMAT.md` 6.1), which keep `reader`
+until they are settings and behaviours too (the step after 14); then the
+language: `reader` (2,558 lines, 802 of tests), most of `blueprint`
+(12,185, 5,209 of tests; its model stays as the conductor's definition),
+the text half of `texts` (3,898), the step-reading half of the conductor
+(templates, expressions, `for_each`, `when`), the plays that watch a
+text's words (`held.rs`, `fixtures/words`), and the action wrappers of
+`deciding` (11,791) whose only reason was to keep expressions out of texts
+(the functions stay, called by the Rust behaviours). The Rust copy, which
+took the language out whole, came to 114,000 lines fewer net
+(`mythwright-rust/COMPARE.md`, *Figures*), of which 14,876 were texts and
+about 65,000 tests; this design keeps the conductor and its plays, so it
+removes less of the runner's suite and more stays.
+
+## 6. Carrying the owner's factory across
+
+Nobody but the owner runs the application, so there is one factory to
+carry, and it is carried by the program it is upgraded to, at the owner's
+own `mw up`, played first on a copy shaped like it.
+
+- **What runs keeps running.** The owner's running trees hold the shipped
+  texts they reached (`pinned.rs`), so an upgrade moves nothing by itself:
+  a review in session, a round in hand and a stage keep their blueprint
+  texts, kept in the journal, until they end. That is today's rule, and
+  the language stays in the program until the last running instance of a
+  text has ended or been carried over (the step after 14 refuses to start
+  while any does, and says which).
+- **Short-lived instances** (a card's review, a round) are taken up by
+  their replacement simply by ending: once the owner takes what ships
+  (`mw apply fleet --project P --take`, which the upgrade's notes say to
+  run), the stage starts each next one as the behaviour of the same name.
+  Each replacement takes the params of the text it replaces and emits the
+  same events, so a stage still a text cannot tell (that is what the race
+  holds).
+- **Instances that stand** (a stage, the pool, the cards' books, `told`,
+  `chain`) are carried over in place, by the conductor's carry (`carry.rs`,
+  `Engine::reapply`), to a definition whose flows are asked: the instance
+  keeps its key, its children and its kept values; its handlers' places
+  are written with the new definition (`Taken::places`) so no event is
+  heard twice or missed; what the old text's handlers had in hand is
+  waited for, as a carry waits now. What the old text kept (`had`,
+  `reviewing`, `back`, `came`, `decided`) is handed to the behaviour as
+  `kept`: each Rust behaviour that stands has a `taken(version, kept)`
+  function with a table of cases made from the kept shapes of every
+  version of the text it replaces (they are in `contract/versions.txt`'s
+  history), refusing what it does not know with a sentence, and the carry
+  is then refused and the old text goes on.
+- **Settings** are made from what is there, once, by `mw upgrade` (asked
+  by the owner, not done at a start): each project's `fleet.bp` params and
+  its `agents`, `stages` and `segments` rows become version 1 of its team
+  and board, as `PROCESS-FORMAT.md` 5.2 says (`listens` and `plans` to the
+  board, `picks` to the role, a `review` naming `std/review` dropped as
+  the default, one naming the project's own kept as a step at 10). Rows
+  that cannot be converted are left, paused, with a note in the channel.
+  `mw upgrade --say` says what it would do and does nothing.
+- **Agents' turns in hand are found again by their word.** A round or a
+  review the upgrade cuts short is begun again as a behaviour whose
+  decision keys give the same asking word the text gave (`asking` from
+  `go`, `review-<card>-<seq>` and its seat numbers), so the agent's turn
+  is found and nobody is asked twice. A behaviour's key for an agent's
+  turn is therefore chosen to match the text's word, and the race checks
+  it.
+
+**The upgrade play**, before anything that touches `crates/` is
+installed (as `compare/target/landing2/rest.sh` and
+`variants/upgrade.sh` play one now): the program of main makes a factory
+under `target/upgrade/` with a home and data of its own on a port of its
+own (7751), shaped like the owner's (several projects, each with its fleet
+and a council laid in by a `segments` row, a review stage, cards in every
+column, one card with its round in hand and one with its review in
+session, a comparison under way, pipelines and a flag), with stand-in
+agents (`--adapter builtin`, `--walls off`); it is stopped with work in
+hand; the new program is started on the same data; `mw upgrade --say`,
+`mw upgrade`, `mw apply fleet --take`; then checked: every card where it
+was, none worked twice, no agent asked twice (each turn's asking word
+found), every instance on its old text or carried over or saying why,
+`events --topics run.failed,instance.call_kept` empty but for the
+stand-in's own sentence, three new cards through the behaviours, and `mw
+apply fleet --back` putting the texts back. Nothing of the owner's data
+is read for it: what "shaped like" needs is a count of their running
+instances by blueprint and version, which the owner can give
+(questions, at the end).
+
+## 7. The test plan for each card
+
+For every card: `cargo xtask check --fast`, then the whole gate on four
+processors (`CARGO_BUILD_JOBS=4 taskset -c 0-3 cargo xtask check`, through
+`compare/target/capped.sh`), `cargo xtask build-times` where the Rust grew
+a tenth or a dependency came in (the `budget` gate asks), and the upgrade
+play for anything that touches `crates/`. What each card adds:
+
+| Card | Gates and figures | Plays | Story, council, changes, measure, client |
+|---|---|---|---|
+| 499: the WebAssembly host (`behaviour`, `modules`) | `layers` (no crate below `api` takes `modules`), `manifests`, `general` for both crates; `cargo xtask notices` with the engine's line added by hand (below); `budget`: `packages` raised from 419 to 474 with the reason, the build figures measured again | None yet: no run asks. The `modules` suite: a script's answer for a view; fresh calls share nothing; fuel, memory, a throw, an answer not JSON, each a sentence; the TypeScript stripper's cases; the system calls answer nothing of the machine's | None |
+| 500: a stage's work decided by a behaviour | `general` on `runs::asked` and `conductor/src/asked.rs`; `size` (the pins moved to `texts` first); `costed.rs`: a card whose review is the Rust `std/review` is held to `plain_*` and should come under it; the contract (`offered.txt`) gains the behaviours' routes; `the_steps` for `runs.asked_again` | The conductor's `anywhere` plays get scenarios of asked runs with behaviours written in Rust in the suite: one decision, several in hand, a wait, a child called, an end, a failure, a run taken up three times; stopped after every event, two ways, and `played.txt` written. The simulation (`SIMULATE=everything`): the card plays with the review a behaviour | The story's 8 chapters with `review = "std/review"` naming the behaviour; `measure.py load rest` against the figures before |
+| 501: the council as JS, raced | The `modules` suite: `council.js`'s cases; `costed.rs` `council_*` | The simulation's council play with the council a script: stopped at every place, comes out as one never stopped; a script that throws, runs out of fuel, grows, answers nonsense, each leaves its card with the sentence and the next card is reviewed (the spike's `unruly.rs`, four cases) | `council.py` C1 to C4 as `module` ways (each a script loaded with `mw behaviour load`, and rows), restarts at every turn; the A/B race (below) |
+| 502: settings files | `settings`' suite: export is canonical (export, apply, export gives the same bytes), each refusal's sentence, apply is one write, `--over`; `the_schema_kept` for `definition_versions` | A file applied, stopped after every event: all of it or none | `changes.py` F1 to F13 with each `setting` way written as a file; the client's checks for the board's and team's pages (`docs/working/client-checks.md`), and one for a refused file |
+| 503, each piece | `contract/lines.txt` loses the texts' lines (`WRITE_LINES=1`; nothing grows); `contract/versions.txt` keeps the texts' last lines and gains the behaviours'; `measure.py lines` (card 63's count of lines by kind) before and after | Each replaced text's plays and the simulation's scenarios for it run against the behaviour, at every place, and hold as before (no list of places allowed to differ); the upgrade play | The story, `council.py`, `changes.py`, `measure.py scale:20,100,200` (card cost and elapsed against the blueprint's); the client's checks that read runs (`ui/scripts/`, the Activity and run pages show asked steps by key) |
+
+**The race against the blueprint, for every replacement.** A comparison
+in a factory of the story's kind (`compare start --of std/review --way
+text=std/review@11 --way behaviour=std/review@12 --per item`), twenty
+cards each way on stand-ins whose every card's outcome is written in its
+script (`council_standin.py`: approve, send back, split, slow), then
+`compare show`: the two columns must be the same in `came`, `chose` and
+`accepted` (the runner counts and never scores; here the counts are
+required to be equal, since the outcomes were fixed). Then the same with
+the daemon stopped once at every place of one card (the council test's
+restart play). A replacement lands when both hold; until then the text
+stays the default and the behaviour is only a way.
+
+**Card 63's line counting** (`contract/lines.txt`, `crates/api/tests/suite/lines.rs`, and `measure.py lines`): each piece of 503 lowers
+the shipped texts' count by what it took out, and the counts of Rust and
+JavaScript it added are reported beside, by crate, in the card's hand-back.
+
+## 8. What it costs
+
+Measured on 2026-11-27 on this machine (32 processors, WSL, a load of 19
+to 32 from other work throughout, each run held to one lane of eight
+processors by `compare/target/capped.sh`), once each, so figures within a
+fifth of each other are the same. *Before* is `design498` at `67fab12b`.
+*After* is a trial branch (`trial498`, in a worktree under
+`target/trial`, not committed and thrown away after): the root
+`Cargo.toml` given `wasmtime` 51.0.0 (`cranelift`, `runtime`, `std`) and
+the eleven `opt-level = 3` lines; a crate (named `scripts` in the trial; `modules` in this design) of the spike's
+`system.rs` and `warm.rs`, a fresh-instance `next(view)` with fuel and a
+64 MB memory limit, the engine built in); `api` taking it, with one call
+of it reachable from `Node::start` behind an environment variable never
+set, so that the linker keeps it in the factory and in the API suite's
+program; nothing else.
+
+*The figures are being measured, and follow in the next commit.*
+
+## Questions for the owner
+
+1. **Bringing the engine and `wasmtime` into the application.** The JS
+   engine (`javy-plugin-9.1.0.wasm`, 1,341,746 bytes, Apache-2.0 WITH
+   LLVM-exception, with QuickJS under MIT) was fetched on 2026-11-26 for
+   the spike only, and `wasmtime` with its 54 crates is in the cache only
+   because the spike asked for it. Card 499 copies both into the
+   application, with its notices. Is that allowed?
+2. **The shape of your factory for the upgrade play.** "Shaped like it"
+   needs how many projects, and how many running instances of each
+   shipped blueprint at each version. `mw instances --all --json`, counted
+   by blueprint and version (no names, no data), run by you, would be
+   enough; nothing of your data folder is read for it otherwise.
+3. **TypeScript from the first card, or JavaScript first?** The stripper
+   (section 1) is about 400 lines with its cases. The design puts it in
+   card 499; it could wait until a behaviour is written in TypeScript.
+4. **A Rust behaviour across a program upgrade.** A race whose way is a
+   Rust behaviour cannot hold that code steady across an upgrade (its
+   counts are split by the program's version). Is that acceptable, or
+   should a race say it is broken by an upgrade?
+5. **Bad rows refused at the write** (section 4; `PROCESS-FORMAT.md` 6.7).
+   Today some are taken and said in the channel afterwards; this design
+   refuses them with a sentence. It changes what the client and agents
+   see, so it is yours to decide.
+6. **The packages' blueprints** (`github`, `jira`, `notion-pages`, about
+   3,100 lines and the manifests' expressions) keep `reader` in the
+   program until they are settings and behaviours. Should they come
+   before the language is removed (as this design has it, after step
+   14), or is a release where packages are the last users of the
+   language acceptable?
