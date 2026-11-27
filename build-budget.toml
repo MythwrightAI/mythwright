@@ -176,7 +176,14 @@ test_run_s = 200
 # a value takes, its views, how it is shown and the models), out of
 # studio, which was within 70 lines of its ceiling. Everything it is
 # built with was in the lock.
-packages = 419
+#
+# Raised from 419 on 2026-11-27, at 420, for one crate of our own and no
+# dependency: what a behaviour is (`behaviour`: the interface every
+# behaviour meets, what it is shown, and how its answer is read), which
+# the runner asks in place of a text's list of steps
+# (docs/working/behaviours.md). Everything it is built with was in the
+# lock.
+packages = 420
 
 # How much the Rust may grow, in percent, before a build has to be measured
 # again for the history to mean anything.
