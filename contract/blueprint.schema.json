@@ -9411,7 +9411,7 @@
                     ]
                   },
                   "items": {
-                    "description": "the items, each a row as `rows.read` gives it: `id`, `status`, `taken`, `again`",
+                    "description": "the items, each a row as `rows.read` gives it: `id`, `status`, `taken`, `again`, `moved`; and `seen`, its `moved` as it was when it was found left, where it is asked again",
                     "type": [
                       "array",
                       "string"

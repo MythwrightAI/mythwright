@@ -2067,6 +2067,7 @@ action work.left
   takes doing string needed
   takes worked list
   gives given
+  gives found
 
 action work.owed
   takes item string needed

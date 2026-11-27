@@ -220,7 +220,12 @@ the simulation, stopped at each point and restarted.
   column. A round in hand was called off with its stage, and the new
   working stage takes each such card up again (`took`, `std/resumed`,
   `work.left`: in `doing`, taken from its column, row saying a round began
-  and nothing more), giving back the card's named pool place. Its agent is
+  and nothing more), giving back the card's named pool place. It does so
+  in the card's own turn (`resumed`, heard of `stage.resumed`), asking
+  `work.left` again of the row as it is then: the stage's own first round
+  may have taken a card before the look, and a card it has looks just so,
+  but it holds the card's turn until it has handed the card on (card 495,
+  `ownround.rs`). Its agent is
   told the card is taken up again, not sent back (`again: [resumed]`,
   `resumed` of the round and `std/work`,
   `prompts/lane-round/resumed.md`); it is not counted as a retry.

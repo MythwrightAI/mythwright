@@ -48,7 +48,7 @@ std/profile 53
 std/project 143
 std/proposal 365
 std/proposal-round 186
-std/resumed 66
+std/resumed 60
 std/review 351
 std/reviewing 671
 std/role 210
@@ -72,4 +72,4 @@ std/topics 71
 std/turn 321
 std/watch 97
 std/work 339
-std/working 786
+std/working 841
