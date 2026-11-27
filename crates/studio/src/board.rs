@@ -846,6 +846,14 @@ impl Board {
         self.moved(id, status, (before, note, 0), by, through, None).await
     }
 
+    /// Whether `by` may move a card to `status`, asked as a move asks it, with nothing written.
+    pub async fn may_move(&self, id: &str, status: &str, by: &Principal) -> Result<()> {
+        by.require("board:write")?;
+        let (board, _) = self.card(id).await?;
+        check_status(&columns_of(&board), status)?;
+        self.collections.steered(&board, by).await
+    }
+
     pub(crate) async fn moved(
         &self,
         id: &str,

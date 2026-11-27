@@ -22,7 +22,9 @@
 //! line of its history and no comment: words are said on a card only
 //! where somebody writes some), and then moved where its part says, or
 //! has what the part says of its column pressed on it through the
-//! board's one door, or nothing more.
+//! board's one door, or nothing more. What the move or the press asks is
+//! asked before it is approved, so that a pass refused there leaves the
+//! card as it was.
 //! What each comes to, and what is refused (a card listed no longer, one
 //! failed without why where why is asked, an agent's own work), is
 //! `kernel::parts::press`, with its cases.
@@ -267,6 +269,14 @@ pub async fn press(
             json!({ "moved": to, "said": said })
         }
         Done::Passed { then } => {
+            // What follows the approval asks what it asks (the column, what
+            // the action's row takes and of whom) before it is approved: a
+            // pass that would be refused there approves nothing.
+            match then {
+                Then::Nothing => {}
+                Then::Move(to) => studio.board.may_move(card, to, who).await?,
+                Then::Press(action) => studio.board.may_press(card, action, who, Some(actor)).await?,
+            }
             // Approved by whoever passed it, as a review that passes says it: a line of its history.
             let data = json!({ "card": card, "project": cards.project, "by": who.name, "words": "" });
             journal.emit("card.approved", Source::actor(actor), data).await?;
