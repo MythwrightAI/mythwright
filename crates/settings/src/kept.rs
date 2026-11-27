@@ -451,7 +451,7 @@ impl Settings {
     /// [`Settings::look_everywhere`] at a start, so that nothing written
     /// between is missed.
     pub fn hear(journal: &journal::Journal) -> journal::FollowEvery {
-        const HEARD: &str = "record.created,record.updated,record.removed,collection.ensured,project.file.changed,settings.followed";
+        const HEARD: &str = "record.created,record.updated,record.removed,collection.ensured,project.file.changed,settings.followed,settings.written";
         journal.follow_every(journal.now(), HEARD)
     }
 
@@ -462,8 +462,11 @@ impl Settings {
     /// of its changes. Each has the file it is of looked at
     /// ([`Settings::look`]).
     pub async fn follow(self, mut heard: journal::FollowEvery, files: hosting::Watch) {
+        // Which folders are watched is asked again only where that may
+        // have changed: following turned on or off, or a file written
+        // (which may be the first, and its folder new).
+        let mut folders = self.folders().await;
         loop {
-            let folders = self.folders().await;
             let named: Vec<&std::path::Path> = folders.iter().map(|(_, folder)| folder.as_path()).collect();
             let mut changes = files.within(&named);
             let watching = !named.is_empty();
@@ -477,6 +480,10 @@ impl Settings {
                 }
                 event = heard.next() => {
                     let Ok(event) = event else { return };
+                    if event.topic.starts_with("settings.") {
+                        folders = self.folders().await;
+                        continue;
+                    }
                     let Some(project) = event.data["project"].as_str() else { continue };
                     let kind = match event.topic.as_str() {
                         "project.file.changed" => event.data["path"].as_str().and_then(file::at),
