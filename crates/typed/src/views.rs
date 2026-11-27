@@ -11,8 +11,8 @@ use kernel::{Error, Result};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
-use crate::collections::{LAYOUTS, STAMPS};
 use crate::fields::Field;
+use crate::{LAYOUTS, STAMPS};
 
 /// The kinds of field a view's records can be gathered by, and held to:
 /// one that names something, alone or among several. A record that
@@ -68,7 +68,7 @@ pub struct View {
 
 impl View {
     /// Says that this is one of the ways a collection is laid out.
-    pub(crate) fn laid_out(&self) -> Result<()> {
+    pub fn laid_out(&self) -> Result<()> {
         let (name, kind) = (&self.name, &self.kind);
         if !LAYOUTS.contains(&kind.as_str()) {
             return Err(Error::invalid(format!(
@@ -83,7 +83,7 @@ impl View {
     /// collection. Asked of a view as it is declared, where a name that is
     /// no field is a slip of whoever wrote it; never of one somebody
     /// saved, which may outlast a field it left out.
-    pub(crate) fn leaves_out_fields(&self, fields: &[Field]) -> Result<()> {
+    pub fn leaves_out_fields(&self, fields: &[Field]) -> Result<()> {
         let unknown =
             self.hides.iter().flatten().find(|name| !fields.iter().any(|field| &field.name == *name));
         match unknown {
@@ -98,14 +98,14 @@ impl View {
 
     /// Says what is wrong with what it says of its columns (`kernel::columns`), asked as it is declared or
     /// saved and never of one that is kept, which may outlast a column.
-    pub(crate) fn shows(&self, fields: &[Field]) -> Result<()> {
+    pub fn shows(&self, fields: &[Field]) -> Result<()> {
         let kinds: Vec<_> = fields.iter().map(|field| (field.name.as_str(), field.kind.as_str())).collect();
         self.shown.check(&self.name, &self.kind, &kinds)
     }
 
     /// Says what is wrong with this view of a collection with these
     /// fields, if anything is.
-    pub(crate) fn check(&self, fields: &[Field]) -> Result<()> {
+    pub fn check(&self, fields: &[Field]) -> Result<()> {
         self.laid_out()?;
         let (name, kind) = (&self.name, &self.kind);
         let by = self.by.as_deref().and_then(|by| fields.iter().find(|field| field.name == by));
@@ -192,7 +192,7 @@ impl View {
     /// and what it leaves out said once each. A view of somebody's always
     /// says what it leaves out: one that said nothing would be read as one
     /// from before a view could, which shows every field.
-    pub(crate) fn into_saved(self) -> View {
+    pub fn into_saved(self) -> View {
         let mut hides: Vec<String> = Vec::new();
         for name in self.hides.iter().flatten().map(|name| name.trim()).filter(|name| !name.is_empty()) {
             if !hides.iter().any(|kept| kept == name) {

@@ -17,13 +17,13 @@ use std::collections::BTreeMap;
 use kernel::{Error, Principal, Result};
 use serde_json::{Map, Value};
 
-use crate::collections::Collection;
+use crate::Collection;
 use crate::fields::Field;
 use crate::takes::{Takes, listed};
 
 /// Reads `stands` of the field `name`, said or not: refused of a field
 /// that says nothing it takes, which it would guard with nothing.
-pub(crate) fn read(
+pub fn read(
     name: &str,
     said: bool,
     takes_each: bool,
@@ -65,7 +65,7 @@ impl Field {
 
 /// Refuses unless `by` holds what each standing cell of `record`, as it
 /// is to be written, took.
-pub(crate) fn held(collection: &Collection, record: &Map<String, Value>, by: &Principal) -> Result<()> {
+pub fn held(collection: &Collection, record: &Map<String, Value>, by: &Principal) -> Result<()> {
     for field in collection.fields.iter().filter(|field| field.stands) {
         let value = record.get(&field.name);
         let lacking: Vec<&str> = field.standing(value).into_iter().filter(|scope| !by.can(scope)).collect();
@@ -94,7 +94,7 @@ pub(crate) fn held(collection: &Collection, record: &Map<String, Value>, by: &Pr
 /// does not, by one who does not hold each scope it took: whoever holds
 /// those could change every record anyway, and whoever does not would
 /// then have what the cell let act for them.
-pub(crate) fn still_standing(table: &str, was: &Field, now: Option<&Field>, by: &Principal) -> Result<()> {
+pub fn still_standing(table: &str, was: &Field, now: Option<&Field>, by: &Principal) -> Result<()> {
     if !was.stands || now.is_some_and(|now| now.stands) {
         return Ok(());
     }

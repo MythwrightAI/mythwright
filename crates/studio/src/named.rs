@@ -23,19 +23,10 @@ use serde_json::{Map, Value};
 use talk::commented::{Comment, OnRecord};
 use talk::followed::Change;
 
-use crate::board::BOARD;
 use crate::collections::{Collection, Collections};
 
 /// Every table there is, as the keeper of histories last read them.
 pub type Declared = Arc<RwLock<Vec<Collection>>>;
-
-impl Collection {
-    /// What reading a record of this takes, every scope of it.
-    pub fn reading(&self) -> Vec<String> {
-        let read = if self.name == BOARD { "board:read" } else { "records:read" };
-        std::iter::once(read.to_string()).chain(self.reads.clone()).collect()
-    }
-}
 
 /// The table that owns `record`, of those `declared` holds.
 fn owner(declared: &Declared, record: &str) -> Option<Collection> {

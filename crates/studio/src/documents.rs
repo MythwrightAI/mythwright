@@ -30,9 +30,11 @@ use crate::fields::Field;
 use crate::projects::resolve;
 
 pub use ::pages::document::{ENDING, folders, head, setting};
+// How a document is known and where its file is are plain values (`typed`).
 pub(crate) use ::pages::document::{
     is_document, line_of, named, nothing, parts, path_for, stamps, stem, texts,
 };
+pub use ::typed::documents::{folder, path_of};
 
 /// What a line of the block says, as `field` keeps it ([`::pages::document::held`]).
 pub(crate) fn held(field: &Field, written: &str) -> Value {
@@ -70,16 +72,6 @@ pub(crate) fn place(name: &str, written: Option<&str>, was: Option<&Collection>)
     Ok(if parts.is_empty() { ".".to_string() } else { parts.join("/") })
 }
 
-/// The folder of the project a library's documents are in, from the top
-/// of the project; nothing for the project's own folder.
-pub fn folder(collection: &Collection) -> &str {
-    match collection.at.as_deref() {
-        Some(".") => "",
-        Some(folder) => folder,
-        None => &collection.name,
-    }
-}
-
 /// A document's file, from the top of its project.
 pub fn file_of(collection: &Collection, path: &str) -> String {
     match folder(collection) {
@@ -92,16 +84,6 @@ pub fn file_of(collection: &Collection, path: &str) -> String {
 pub fn id_of(collection: &Collection, path: &str) -> String {
     let named = path.strip_suffix(ENDING).unwrap_or(path).replace('/', ":");
     format!("{}-{}:{named}", collection.project, collection.name)
-}
-
-/// Where in its library the document known by `id` is, if `id` is one of
-/// this library's: `guides/install.md`.
-pub fn path_of(collection: &Collection, id: &str) -> Option<String> {
-    let named = id.strip_prefix(&format!("{}-{}:", collection.project, collection.name))?;
-    let parts: Vec<&str> = named.split(':').collect();
-    let sound =
-        |part: &&str| !part.is_empty() && *part != "." && *part != ".." && !part.contains(['/', '\\']);
-    parts.iter().all(sound).then(|| format!("{}{ENDING}", parts.join("/")))
 }
 
 /// A document as a record: `path` is where it is in its library, `nth`
@@ -177,21 +159,6 @@ pub(crate) fn text_of(collection: &Collection, record: &Record, path: &str, was:
         text.push('\n');
     }
     text
-}
-
-impl Collection {
-    /// Whether `id` is how one of this collection's records is known.
-    pub fn owns(&self, id: &str) -> bool {
-        if self.store == Store::Documents {
-            return path_of(self, id).is_some();
-        }
-        if self.store == Store::Mockups {
-            return crate::mockups::name_of(self, id).is_some();
-        }
-        id.rsplit_once('-')
-            .and_then(|(_, number)| number.parse::<i64>().ok())
-            .is_some_and(|number| crate::collections::record_id(&self.project, &self.name, number) == id)
-    }
 }
 
 impl Collections {

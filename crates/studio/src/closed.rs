@@ -5,23 +5,11 @@
 //! is declared and read.
 
 use crate::Projects;
-use crate::collections::{Collection, Store};
+use crate::collections::Collection;
 
-impl Collection {
-    /// The folder of its project its records are kept in as files, from
-    /// the top of the project (`""` for the project itself); nothing, for
-    /// one kept in a database or by a store service.
-    pub fn folder(&self) -> Option<String> {
-        match self.store {
-            Store::Documents | Store::Mockups => Some(crate::documents::folder(self).to_string()),
-            Store::Files => Some(self.name.clone()),
-            Store::Local | Store::Service => None,
-        }
-    }
-
-    /// Tells `projects` what reading the folder it keeps its records in
-    /// takes, as it is declared or read.
-    pub(crate) fn say_kept(&self, projects: &Projects) {
-        projects.keep(&self.project, &self.name, self.folder(), self.reads.as_deref());
-    }
+/// Tells `projects` what reading the folder `table` keeps its records in
+/// takes, as it is declared or read. The folder is the table's own to say
+/// (`Collection::folder`).
+pub(crate) fn say_kept(table: &Collection, projects: &Projects) {
+    projects.keep(&table.project, &table.name, table.folder(), table.reads.as_deref());
 }

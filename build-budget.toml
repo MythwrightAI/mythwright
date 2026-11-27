@@ -169,7 +169,14 @@ test_run_s = 200
 # what is wrong with it, expressions, holes, durations and times of day),
 # out of blueprint, which was within 280 lines of its ceiling. Everything
 # it is built with was in the lock.
-packages = 418
+#
+# Raised from 418 on 2026-11-27, at 419, for one crate of our own and no
+# dependency: a table as plain values (`typed`: what a collection is and
+# where it is kept, its fields and whether a value fits, what giving one
+# a value takes, its views, how it is shown and the models), out of
+# studio, which was within 70 lines of its ceiling. Everything it is
+# built with was in the lock.
+packages = 419
 
 # How much the Rust may grow, in percent, before a build has to be measured
 # again for the history to mean anything.

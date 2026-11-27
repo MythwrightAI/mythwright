@@ -33,6 +33,8 @@ use crate::projects::resolve;
 
 use ::pages::mockup::{Found, all, blocking, copy, found, named_for, starting, titled};
 pub use ::pages::mockup::{PAGE, SETTINGS, is_name};
+// How a mockup is known is a plain value (`typed`).
+pub use ::typed::mockups::name_of;
 
 /// The field that is the folder itself and not a line of its settings.
 const OF_THE_FOLDER: &str = "path";
@@ -40,13 +42,6 @@ const OF_THE_FOLDER: &str = "path";
 /// What a mockup is known by, from the folder it is.
 pub fn id_of(collection: &Collection, name: &str) -> String {
     format!("{}-{}:{name}", collection.project, collection.name)
-}
-
-/// The folder of the mockup known by `id`, if `id` is one of this
-/// collection's.
-pub fn name_of(collection: &Collection, id: &str) -> Option<String> {
-    let name = id.strip_prefix(&format!("{}-{}:", collection.project, collection.name))?;
-    is_name(name).then(|| name.to_string())
 }
 
 /// A mockup's folder, from the top of its project.
