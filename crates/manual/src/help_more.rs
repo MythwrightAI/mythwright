@@ -357,6 +357,7 @@ pub fn settings() -> String {
     format!(
         "{cli} settings list <project>
 {cli} settings show <project> <kind>
+{cli} settings versions <project> <kind>
 {cli} settings export <project> [<kind>] [--force]
 {cli} settings apply <project> [<kind>] [--from FILE] [--force]
 {cli} settings follow <project> [--off]
@@ -369,7 +370,7 @@ flags (`flags`). Each kind of them is also a TOML file of the project's
 folder, which says the rows and nothing else:
 
   {folder}/team.toml        agents
-  {folder}/board.toml       stages, segments, actions, tells, chain
+  {folder}/board.toml       the board's columns; stages, segments, actions, tells, chain
   {folder}/pipelines.toml   triggers
   {folder}/hosting.toml     flags
 
@@ -387,6 +388,8 @@ is wrong is said with its line. A row it leaves out is taken away, into
 the Trash. A file written from an earlier version than the rows are at
 now is not applied over what changed since unless `--force` says so; nor
 is a file written over by `export` where it says what the rows do not.
+`versions` lists what changed at each of the last versions, and who
+changed it; a file refused as written from an earlier one says the same.
 
 `follow` has each file applied as it changes (an editor's save, a card's
 work merged into the project's folder), as you, with nobody running

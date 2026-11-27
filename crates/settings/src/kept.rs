@@ -13,7 +13,8 @@ use serde_json::{Value, json};
 use studio::laid::{Refused, Wanted};
 use studio::{Collection, Record, Store, Studio};
 
-use crate::file::{self, Change, Kind, Said, Table};
+use crate::file::{self, Change, Kind, Rows, Said, Table};
+use crate::versions::{self, Version};
 
 /// Where what is kept of a project's settings files is, in the journal
 /// that keeps its records: under `<project>/<kind>`.
@@ -34,6 +35,9 @@ pub struct Kept {
     /// What it said when it was last said to differ, so that is said once.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub differs: Option<String>,
+    /// The versions the rows have been at lately, and what changed at each.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub versions: Vec<Version>,
 }
 
 /// A file as it is now: what the rows say, and what is on the disk.
@@ -50,6 +54,8 @@ pub struct Shown {
     pub kept: bool,
     /// Whether the file on the disk says what the rows do.
     pub same: bool,
+    /// The versions the rows have been at lately, the latest last.
+    pub versions: Vec<Version>,
 }
 
 /// What applying a file came to.
@@ -140,8 +146,22 @@ impl Settings {
         Ok(tables)
     }
 
-    fn said(tables: &[(Collection, Vec<Record>)]) -> Vec<Table> {
-        tables.iter().map(|(collection, records)| file::table_of(collection, records)).collect()
+    fn said(tables: &[(Collection, Vec<Record>)], columns: Option<Vec<String>>) -> Rows {
+        let tables = tables.iter().map(|(collection, records)| file::table_of(collection, records)).collect();
+        Rows { columns, tables }
+    }
+
+    /// The board's columns, where a file of `kind` says them and the
+    /// project has a board kept in the factory's database.
+    async fn columns(&self, project: &str, kind: &Kind) -> Option<Vec<String>> {
+        if !kind.columns {
+            return None;
+        }
+        let board = self.studio.collections.find(project, typed::BOARD).await.ok()??;
+        if board.store != Store::Local {
+            return None;
+        }
+        self.studio.board.columns(project).await.ok()
     }
 
     /// The file as it is on the disk, where it is there.
@@ -181,7 +201,7 @@ impl Settings {
         self.studio.projects.get(project).await?;
         let tables = self.tables(project, kind).await?;
         let kept = self.kept(project, kind).await?;
-        let said = Self::said(&tables);
+        let said = Self::said(&tables, self.columns(project, kind).await);
         let version = match &kept {
             Some(kept) if kept.body == file::body(&said) => kept.version,
             Some(kept) => kept.version + 1,
@@ -194,8 +214,9 @@ impl Settings {
             path: file::path_of(kind),
             version,
             text,
-            kept: kept.is_some(),
             same,
+            versions: kept.as_ref().map(|kept| kept.versions.clone()).unwrap_or_default(),
+            kept: kept.is_some(),
         })
     }
 
@@ -215,7 +236,7 @@ impl Settings {
                 kind.tables.join(", ")
             )));
         }
-        let said = Self::said(&tables);
+        let said = Self::said(&tables, self.columns(project, kind).await);
         let body = file::body(&said);
         let kept = self.kept(project, kind).await?;
         let path = file::path_of(kind);
@@ -244,10 +265,16 @@ impl Settings {
         let text = file::render(kind, version, &said);
         self.put_file(project, kind, &text).await?;
         let now = self.studio.collections.journal_of(project).now_ms();
-        let kept = Kept { version, body, by: actor_of(by), at: now, differs: None };
+        let was = kept.map(|kept| kept.versions).unwrap_or_default();
+        let wrote =
+            Version { version, by: actor_of(by), at: now, said: vec!["was written from the rows".into()] };
+        let versions =
+            if was.iter().any(|kept| kept.version == version) { was } else { versions::with(was, wrote) };
+        let kept =
+            Kept { version, body, by: actor_of(by), at: now, differs: None, versions: versions.clone() };
         let data = json!({ "project": project, "kind": kind.name, "path": path, "version": version });
         self.keep(project, kind, &kept, Some(("settings.written", data))).await?;
-        Ok(Shown { kind: kind.name.into(), path, version, text, kept: true, same: true })
+        Ok(Shown { kind: kind.name.into(), path, version, text, kept: true, same: true, versions })
     }
 
     /// Applies `text` as `project`'s file of `kind` (what is on the disk,
@@ -294,7 +321,7 @@ impl Settings {
         let tables = self.tables(project, kind).await?;
         let collections: Vec<Collection> = tables.iter().map(|(collection, _)| collection.clone()).collect();
         let read = file::read(kind, &text, &collections).map_err(|wrong| not_applied(&path, &wrong))?;
-        let said_now = Self::said(&tables);
+        let said_now = Self::said(&tables, self.columns(project, kind).await);
         let kept = self.kept(project, kind).await?;
         if !over && let Some(kept) = &kept {
             let from = read.version.unwrap_or(0);
@@ -302,17 +329,28 @@ impl Settings {
                 return Err(Error::conflict(moved_on(project, kind, from, kept)));
             }
         }
+        let columns = read.rows.columns.clone().filter(|columns| Some(columns) != said_now.columns.as_ref());
+        if columns.is_some() {
+            // Checked before anything is written: the rows are written first.
+            by.require("board:write")?;
+        }
         let mut changes: Vec<Change> = Vec::new();
         for (collection, records) in &tables {
             let empty = Table { name: collection.name.clone(), ..Table::default() };
-            let table = read.tables.iter().find(|table| table.name == collection.name).unwrap_or(&empty);
+            let table = read.rows.tables.iter().find(|table| table.name == collection.name).unwrap_or(&empty);
             changes.extend(file::changes(table, collection, records));
         }
         let after = with_unnamed(read, &said_now);
         let body = file::body(&after);
         let version = kept.as_ref().map_or(0, |kept| kept.version) + 1;
         let at = self.studio.collections.journal_of(project).now_ms();
-        let kept_now = Kept { version, body, by: actor_of(by), at, differs: None };
+        let mut said = versions::between(&said_now, &after);
+        if let Some(columns) = &columns {
+            said.insert(0, format!("made the board's columns {}", columns.join(", ")));
+        }
+        let was = kept.as_ref().map(|kept| kept.versions.clone()).unwrap_or_default();
+        let versions = versions::with(was, Version { version, by: actor_of(by), at, said });
+        let kept_now = Kept { version, body, by: actor_of(by), at, differs: None, versions };
         let wanted: Vec<Wanted> = changes.iter().map(wanted_of).collect();
         let (added, changed, removed) = counted(&changes);
         let data = json!({
@@ -327,6 +365,14 @@ impl Settings {
         });
         let laid = self.studio.records.lay(project, wanted, by, Some(also)).await;
         let laid = laid.map_err(|refused| refused_row(&path, &changes, refused))?;
+        // The board's columns are its declaration, written by the board as
+        // a write of their own after the rows: a column that still has
+        // cards stays, and what the board then says is what the file is
+        // written as.
+        let mut after = after;
+        if let Some(columns) = columns {
+            after.columns = Some(self.studio.board.set_columns(project, columns, by).await?);
+        }
         let text = file::render(kind, version, &after);
         self.put_file(project, kind, &text).await?;
         Ok(Applied {
@@ -345,10 +391,15 @@ impl Settings {
     /// not, and said to differ where the file changed (and was not
     /// applied) or both did.
     pub async fn look(&self, project: &str, kind: &Kind) -> Result<Looked> {
+        self.look_after(project, kind, None).await
+    }
+
+    /// The same, after `by` wrote something of the rows, where that is known.
+    async fn look_after(&self, project: &str, kind: &Kind, by: Option<&str>) -> Result<Looked> {
         let _turn = self.turn(project).await;
         let Some(kept) = self.kept(project, kind).await? else { return Ok(Looked::NotKept) };
         let tables = self.tables(project, kind).await?;
-        let said = Self::said(&tables);
+        let said = Self::said(&tables, self.columns(project, kind).await);
         let body = file::body(&said);
         let collections: Vec<Collection> = tables.iter().map(|(collection, _)| collection.clone()).collect();
         let there = self.disk(project, kind).await;
@@ -382,7 +433,15 @@ impl Settings {
             let version = if kept.body == body { kept.version } else { kept.version + 1 };
             let text = file::render(kind, version, &said);
             self.put_file(project, kind, &text).await?;
-            let kept = Kept { version, body, differs: None, ..kept };
+            let mut versions = kept.versions.clone();
+            if version != kept.version {
+                let before = file::read(kind, &kept.body, &collections).ok().map(|read| read.rows);
+                let what = before.map(|before| versions::between(&before, &said)).unwrap_or_default();
+                let at = self.studio.collections.journal_of(project).now_ms();
+                let by = by.unwrap_or_default().to_string();
+                versions = versions::with(versions, Version { version, by, at, said: what });
+            }
+            let kept = Kept { version, body, differs: None, versions, ..kept };
             let data = json!({ "project": project, "kind": kind.name, "path": path, "version": version });
             self.keep(project, kind, &kept, Some(("settings.written", data))).await?;
             return Ok(Looked::Written(version));
@@ -485,13 +544,15 @@ impl Settings {
                         continue;
                     }
                     let Some(project) = event.data["project"].as_str() else { continue };
-                    let kind = match event.topic.as_str() {
-                        "project.file.changed" => event.data["path"].as_str().and_then(file::at),
-                        "collection.ensured" => event.data["name"].as_str().and_then(file::of_table),
+                    let kind = match (event.topic.as_str(), event.data["name"].as_str()) {
+                        ("project.file.changed", _) => event.data["path"].as_str().and_then(file::at),
+                        // The board declared again is its columns, which the board's file says.
+                        ("collection.ensured", Some(typed::BOARD)) => file::kind("board"),
+                        ("collection.ensured", name) => name.and_then(file::of_table),
                         _ => event.data["collection"].as_str().and_then(file::of_table),
                     };
                     if let Some(kind) = kind {
-                        let _ = self.look(project, kind).await;
+                        let _ = self.look_after(project, kind, event.source.actor.as_deref()).await;
                     }
                 }
             }
@@ -520,16 +581,20 @@ impl Settings {
 
 /// The tables a file says, each with as many rows not said as the
 /// table has: what the rows would say once the file is applied.
-fn with_unnamed(read: Said, now: &[Table]) -> Vec<Table> {
-    now.iter()
+fn with_unnamed(read: Said, now: &Rows) -> Rows {
+    let columns = read.rows.columns.clone().or_else(|| now.columns.clone());
+    let tables = now
+        .tables
+        .iter()
         .map(|table| {
-            let said = read.tables.iter().find(|said| said.name == table.name).cloned();
+            let said = read.rows.tables.iter().find(|said| said.name == table.name).cloned();
             let mut said = said.unwrap_or_else(|| Table { name: table.name.clone(), ..Table::default() });
             said.order = table.order.clone();
             said.unnamed = table.unnamed;
             said
         })
-        .collect()
+        .collect();
+    Rows { columns, tables }
 }
 
 fn wanted_of(change: &Change) -> Wanted {
@@ -604,5 +669,8 @@ fn moved_on(project: &str, kind: &Kind, from: i64, kept: &Kept) -> String {
         if kept.by.is_empty() { "the factory" } else { &kept.by },
         cli = brand::CLI,
         kind = kind.name
-    )
+    ) + &match versions::since(&kept.versions, from) {
+        since if since.is_empty() => String::new(),
+        since => format!(". Since version {from}: {since}"),
+    }
 }

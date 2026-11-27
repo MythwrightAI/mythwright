@@ -6,6 +6,7 @@
 //! ```text
 //! settings list <project>                                each file, its version, and whether it says the rows
 //! settings show <project> <kind>                         the file as the rows say it now
+//! settings versions <project> <kind>                     what changed at each version lately, and who changed it
 //! settings export <project> [<kind>] [--force]           written from the rows, and kept with them from then on
 //! settings apply <project> [<kind>] [--from FILE] [--force]   the file applied to the rows, as one write
 //! settings follow <project> [--off]                       each file applied as it changes, as you
@@ -21,7 +22,7 @@ use crate::work::{list, show, text};
 const KINDS: &[&str] = &["team", "board", "pipelines", "hosting"];
 
 pub async fn run(client: &Client, args: &Args) -> Result<(), String> {
-    let what = args.need(1, "what to do: list, show, export, apply or follow")?;
+    let what = args.need(1, "what to do: list, show, versions, export, apply or follow")?;
     let project = args.need(2, "the project")?;
     let base = format!("/api/projects/{}/settings", encode(project));
     let kind = args.word(3);
@@ -38,6 +39,34 @@ pub async fn run(client: &Client, args: &Args) -> Result<(), String> {
             let kind = args.need(3, "which file: team, board, pipelines or hosting")?;
             let shown = client.get(&format!("{base}/{kind}")).await?;
             show(client, &shown, || text(&shown, "text").trim_end().to_string());
+        }
+        "versions" => {
+            let kind = args.need(3, "which file: team, board, pipelines or hosting")?;
+            let shown = client.get(&format!("{base}/{kind}")).await?;
+            show(client, &shown, || {
+                let lines: Vec<String> = list(&shown["versions"])
+                    .iter()
+                    .map(|version| {
+                        let said: Vec<&str> =
+                            list(&version["said"]).iter().filter_map(Value::as_str).collect();
+                        let by = text(version, "by");
+                        format!(
+                            "{:<4} {}{}",
+                            version["version"],
+                            said.join(", "),
+                            if by.is_empty() { String::new() } else { format!(" ({by})") }
+                        )
+                    })
+                    .collect();
+                match lines.is_empty() {
+                    true => format!(
+                        "{} has no versions yet: `{} settings export` writes the first.",
+                        text(&shown, "path"),
+                        brand::CLI
+                    ),
+                    false => lines.join("\n"),
+                }
+            });
         }
         "export" => {
             let kinds = match kind {
