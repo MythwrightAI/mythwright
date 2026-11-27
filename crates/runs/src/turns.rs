@@ -9,7 +9,9 @@
 //! being done at once.
 //!
 //! The turns are the instance's and not a handler's. Every handler of it
-//! that comes to the same key takes turns with the others; and a handler
+//! that comes to the same key takes turns with the others, and of one
+//! event they all hear, in the order they are written ([`crate::written`]
+//! holds each until those before it have taken it); and a handler
 //! that takes the place of one of the same name in the text before joins
 //! the same turns, behind whatever of the old one's is still being done.
 //!

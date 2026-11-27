@@ -16,6 +16,8 @@ mod gathered;
 mod targeted;
 // What fires by the clock.
 mod timed;
+// What handlers that hear one event under one key take in turn.
+mod written;
 
 use crate::anywhere::{Does, Found, Scenario, Seen, anywhere, once, then};
 use crate::judged::{in_any_order, kept_nothing, not_twice, rested, taken_up, waited_once, watched};

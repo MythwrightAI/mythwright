@@ -540,7 +540,7 @@
         {
           "after": "true or false",
           "example": "blueprint: lock\none_at_a_time: true\n\nstate:\n  holder: \"\"\n\non:\n  take:\n    event: lock.take\n    outside: true\n    when: ${ state.holder == \"\" }\n    do: set\n    with: { holder: \"${event.data.who}\" }\n\n  give:\n    event: lock.give\n    outside: true\n    do: set\n    with: { holder: \"\" }\n",
-          "help": "Its handlers take turns: one run of any of them at a time, so that one which looks at `state` and then changes it is not overtaken by another. A handler that waits holds up the rest.",
+          "help": "Its handlers take turns: one run of any of them at a time, so that one which looks at `state` and then changes it is not overtaken by another, and one event that several hear in the order they are written. A handler that waits holds up the rest.",
           "name": "one_at_a_time",
           "value": {
             "kind": "flag"
@@ -1314,7 +1314,7 @@
         {
           "after": "text",
           "example": "blueprint: orders\npermissions: [shell]\n\non:\n  paid:\n    event: order.paid\n    outside: true\n    turn: \"${event.data.order}\"\n    do: shell\n    with: { cmd: [./pack, \"${event.data.order}\"] }\n",
-          "help": "What its events take turns by, worked out from each as it comes: `turn: \"${event.data.id}\"`. What comes to the same key, here or at another handler of this instance that says `turn`, is handled one at a time, and what one handler hears of it in the order it was said; what comes to another key is handled beside it. For an instance that looks after many things of a kind, so that one of them holds up none of the others.",
+          "help": "What its events take turns by, worked out from each as it comes: `turn: \"${event.data.id}\"`. What comes to the same key, here or at another handler of this instance that says `turn`, is handled one at a time, what one handler hears of it in the order it was said, and one event that several hear in the order they are written; what comes to another key is handled beside it. For an instance that looks after many things of a kind, so that one of them holds up none of the others.",
           "name": "turn",
           "value": {
             "kind": "text"

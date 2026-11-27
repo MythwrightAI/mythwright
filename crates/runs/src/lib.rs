@@ -33,7 +33,9 @@
 //! shapes alone; and the runner's machinery that holds no engine once
 //! it is handed what begins a task of the conductor's ([`Hands`]): an
 //! event got to the handlers it is for ([`delivery`]), turns taken by key
-//! ([`turns`]) and work done whole once it is begun ([`whole`]). And
+//! ([`turns`]), handlers that hear one event taking it in the order they
+//! are written ([`written`]) and work done whole once it is begun
+//! ([`whole`]). And
 //! two things of plain values the runner asks: which stops are under way
 //! ([`stops`]), and what the steps of a run left under way come to
 //! ([`left`]).
@@ -57,6 +59,7 @@ mod store;
 mod together;
 pub mod turns;
 pub mod whole;
+pub mod written;
 
 pub use hands::Hands;
 pub use places::Place;
