@@ -13,7 +13,7 @@ use crate::kept::{asked, key};
 use crate::lanes::{history, move_card, moved};
 
 /// A text that tells whom it is handed, with these parts.
-const TOLD: &str = r#"blueprint: preview-told
+pub(crate) const TOLD: &str = r#"blueprint: preview-told
 permissions: [inbox]
 params:
   to: { type: list }
@@ -25,7 +25,7 @@ steps:
 "#;
 
 /// The fleet: one worker, whose work goes to `staging` and stays there.
-fn fleet() -> Value {
+pub(crate) fn fleet() -> Value {
     json!({
         "agents": [{ "title": "worker", "role": "worker", "count": 1, "adapter": "writer" }],
         "stages": [{ "title": "work", "column": "ready", "does": "work", "role": "worker", "pass": "staging" }],
@@ -42,7 +42,7 @@ async fn staged(rig: &Rig, title: &str) -> String {
 }
 
 /// `token`'s one line that says the preview is ready: its id.
-async fn line(rig: &Rig, token: &str) -> String {
+pub(crate) async fn line(rig: &Rig, token: &str) -> String {
     let (lines, _) = crate::tells::inbox(rig, token).await;
     let found = lines.iter().find(|line| line["why"] == "preview").expect("a line of the preview");
     found["id"].as_str().unwrap().to_string()
@@ -56,7 +56,7 @@ async fn parts(rig: &Rig, token: &str, line: &str) -> Vec<Value> {
 }
 
 /// Presses `verdict` on a card of a line's part: how it went, and every word.
-async fn press(
+pub(crate) async fn press(
     rig: &Rig,
     token: &str,
     line: &str,

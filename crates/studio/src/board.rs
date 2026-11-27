@@ -28,11 +28,13 @@ use crate::models::{CARD, Card};
 // moved, and what boards were before they were collections. What is
 // pressed on a card is `crate::pressed`.
 mod adding;
+mod approved;
 mod changing;
 mod legacy;
 mod moving;
 
 pub use adding::New;
+pub use approved::Approval;
 pub use changing::{Changes, Doing};
 pub(crate) use legacy::LEGACY;
 

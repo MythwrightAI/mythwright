@@ -3454,8 +3454,10 @@ row of tabs. What the line is about stays under its words, over the tabs:
   unless the part says `reason: false`.
 - A card passed is approved by whoever passed it (`card.approved`, a line
   of its history and no comment: words are said on it only where somebody
-  writes some). It is then moved to `pass_to`, or has `pass_press` of its
-  column pressed on it, or, where the part says neither, stays where it is.
+  writes some). It is moved to `pass_to`, or has `pass_press` of its
+  column pressed on it, in the same write as the approval, or, where the
+  part says neither, stays where it is. A pass that would be refused
+  there, or of a card moved since the line was read, approves nothing.
 - Both go through the board's own doors as whoever presses, who needs
   `board:write`. An agent does not pass or fail a card it worked on or is
   given. Over the API: `GET /api/inbox/<line>/parts`,
@@ -6549,7 +6551,7 @@ descriptions.)
 | `board.item.updated` | Something on a card was changed, or its place in its column. | `id`, `project`, `fields`?, `title`?, `status`, `assignee`?, `changed`, `reworded`, `by`, `through`?, `decided`?, `approved_by`?, `asked`? |
 | `caller.removed` | A caller was taken away, and its address answers nobody. | `name`, `topic`, `by_name` |
 | `caller.set` | A caller was described, or described again: a service outside that signs what it sends. | `name`, `topic`, `by_name` |
-| `card.approved` | Somebody approved a card: a review that passed it, or a person who passed it where a told line lists it. | `card`, `project`, `by`, `words` |
+| `card.approved` | Somebody approved a card: a review that passed it, or a person who passed it where a told line lists it, said then in the write of the move or the press the line says follows. | `card`, `project`, `by`, `words`, `fields`? |
 | `channel.created` | A channel was made, or given back from the Trash. | `channel`, `name`, `project`?, `restored`? |
 | `channel.speaker_held` | What the factory's bot may ask was narrowed, or given back to everything its commands reach. | `name`, `holds`? |
 | `channel.removed` | A channel was taken away, with what was said in it. | `channel`, `name`, `project`?, `messages`, `attachments`, `trash`? |

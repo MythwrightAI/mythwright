@@ -77,7 +77,7 @@ use journal::{Db, Journal};
 use kernel::Result;
 
 pub use attaching::Attached;
-pub use board::{Board, Changes, Doing, Item};
+pub use board::{Approval, Board, Changes, Doing, Item};
 pub use collections::{Collection, Collections, Record, Store, View};
 pub use identity::{Account, Came, Credential, CredentialKind, Identity, SignedIn, Tier};
 pub use models::Card;

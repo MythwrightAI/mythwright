@@ -227,7 +227,7 @@ pub(crate) fn kept(registry: &mut Registry, studio: &Studio) {
             let uncounted = args.get("uncounted").and_then(Value::as_bool).unwrap_or(false);
             let (note, through) = (text(&args, "note"), crate::board::Through { decided, had, uncounted, ..through(&cx) });
             let give = args.get("give").and_then(Value::as_u64).unwrap_or(0);
-            let moved = studio.board.moved(&id, &to, (None, note.as_deref(), give), cx.principal(), Some(&through), None);
+            let moved = studio.board.moved(&id, &to, (None, note.as_deref(), give), cx.principal(), Some(&through), (None, None));
             Ok(item_value(&moved.await?))
         },
     );

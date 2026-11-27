@@ -94,14 +94,6 @@ pub fn events() -> Vec<EventSpec> {
         )
         .field("project", String, "the project")
         .passing(),
-        EventSpec::new(
-            "card.approved",
-            "Somebody approved a card: a review that passed it, or a person who passed it where a told line lists it.",
-        )
-        .field("card", String, "the card")
-        .field("project", String, "its project")
-        .field("by", String, "who approved it, by name")
-        .field("words", String, "what was said with it; nothing where nothing was"),
         EventSpec::new("device.sample", "How loaded this device is.")
             .field("host", String, "its name")
             .field("os", String, "its system")
@@ -133,7 +125,6 @@ pub fn events() -> Vec<EventSpec> {
             ("project.blueprints", "projects:read"),
             ("project.git", "projects:read"),
             ("project.branch.moved", "projects:read"),
-            ("card", "board:read"),
         ],
     )
 }

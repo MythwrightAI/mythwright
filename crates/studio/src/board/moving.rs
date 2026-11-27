@@ -1,12 +1,12 @@
 //! A card moved: to another column or within its own, asked first
 //! where somebody wants to know whether it may be (`may_move`), with
-//! what it was sent back with and how it came to be there written in
-//! the same write.
+//! what it was sent back with, how it came to be there, and where it
+//! was approved for it, its approval written in the same write.
 
 use kernel::{Principal, Result, Source};
 use serde_json::json;
 
-use super::{Board, Item, Through, check_status, columns_of, item, lowest, told, told_as};
+use super::{Approval, Board, Item, Through, check_status, columns_of, item, lowest, told, told_as};
 use crate::collections::{Record, Say};
 use crate::models::{Card, MOVED, Moved};
 
@@ -37,7 +37,23 @@ impl Board {
         by: &Principal,
         said: &str,
     ) -> Result<Item> {
-        self.moved(id, status, (before, note, give), by, None, Some(said)).await
+        self.moved(id, status, (before, note, give), by, None, (Some(said), None)).await
+    }
+
+    /// The same, for a card approved by whoever moves it (a card passed
+    /// from a told line, whose part says where it goes then): the
+    /// approval is said in the write of the move, once everything the
+    /// move asks has been asked, and the card is moved only where it is
+    /// as `approval` saw it.
+    pub async fn move_approved(
+        &self,
+        id: &str,
+        status: &str,
+        by: &Principal,
+        said: &str,
+        approval: &Approval<'_>,
+    ) -> Result<Item> {
+        self.moved(id, status, (None, None, 0), by, None, (Some(said), Some(approval))).await
     }
 
     /// The same, with what was said as it was moved (`note`: why a card in
@@ -53,7 +69,7 @@ impl Board {
         by: &Principal,
         through: Option<&Through>,
     ) -> Result<Item> {
-        self.moved(id, status, (before, note, 0), by, through, None).await
+        self.moved(id, status, (before, note, 0), by, through, (None, None)).await
     }
 
     /// Whether `by` may move a card to `status`, asked as a move asks it, with nothing written.
@@ -71,11 +87,14 @@ impl Board {
         (before, note, give): (Option<&str>, Option<&str>, u64),
         by: &Principal,
         through: Option<&Through>,
-        said: Option<&str>,
+        (said, approved): (Option<&str>, Option<&Approval<'_>>),
     ) -> Result<Item> {
         by.require("board:write")?;
         let _turn = self.collections.changing(id).await;
         let (board, mut record) = self.card(id).await?;
+        if let Some(approval) = approved {
+            approval.still(&record)?;
+        }
         check_status(&columns_of(&board), status)?;
         // A move changes a record, and of a board that steers another
         // table it is asked what any change of one is.
@@ -127,9 +146,13 @@ impl Board {
         // anywhere, a card is where it was said to be.
         let moved = |record: &Record| {
             let item = item(record.clone());
+            // Approved, it is said first, in the same write.
+            let mut says: Vec<Say> =
+                approved.map(|approval| approval.says(record, by, said)).into_iter().collect();
             if from == item.status {
                 let data = json!({ "id": item.id, "project": item.project, "status": item.status, "changed": ["position"], "reworded": false });
-                return vec![Say::new("board.item.updated", told_as(by, through, said, data))];
+                says.push(Say::new("board.item.updated", told_as(by, through, said, data)));
+                return says;
             }
             let mut data = json!({
                 "id": item.id, "project": item.project, "title": item.title,
@@ -148,7 +171,8 @@ impl Board {
                 (None, Some(said)) => (Source::actor(said), data),
                 _ => told(by, through, data),
             };
-            vec![Say::new("board.item.moved", told)]
+            says.push(Say::new("board.item.moved", told));
+            says
         };
         Ok(item(self.collections.put_saying(&board, record, moved).await?))
     }
