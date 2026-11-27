@@ -509,6 +509,7 @@ dependencies = [
 name = "comparisons"
 version = "0.1.0"
 dependencies = [
+ "behaviour",
  "blocks",
  "blueprint",
  "conductor",

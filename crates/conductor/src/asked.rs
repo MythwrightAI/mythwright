@@ -111,8 +111,28 @@ impl Engine {
         }
     }
 
+    /// The source a name finds, where nothing is handed with it: a text of
+    /// the project's own by that name; else a behaviour of that name
+    /// (`name@version`, or the name alone for its latest or current one),
+    /// which is found before a text that ships under the same name once
+    /// it has taken that text's place; else whatever text the library has;
+    /// else, for `name@version` that no behaviour is, the text of that
+    /// name that calls itself that version, kept until the text is gone
+    /// (`std/review@11`).
+    pub async fn source_named(&self, name: &str, project: Option<&str>) -> Option<String> {
+        let library = &self.inner.library;
+        if library.is_own(name, project) {
+            return library.load(name, project);
+        }
+        if let Some(found) = self.behaviour_source(name).or_else(|| library.load(name, project)) {
+            return Some(found);
+        }
+        let (named, version) = behaviour::split(name)?;
+        self.text_at(named, version, project).await.ok()
+    }
+
     /// What an instance of the behaviour named `name` keeps as its source,
-    /// where one is named so: `name@version`, or a name no text has.
+    /// where one is named so: `name@version`, or the name alone.
     pub(crate) fn behaviour_source(&self, name: &str) -> Option<String> {
         let (named, version) = match behaviour::split(name) {
             Some((named, version)) => (named, Some(version)),
@@ -125,7 +145,7 @@ impl Engine {
     /// What a source that names a behaviour is checked as: what the
     /// behaviour says of itself, made a definition; or why it cannot be.
     /// Nothing, for a text.
-    pub(crate) fn behaviour_checked(&self, source: &str) -> Option<Checked> {
+    pub fn behaviour_checked(&self, source: &str) -> Option<Checked> {
         let (name, version) = behaviour::of_source(source)?;
         let refused = |why: String| Checked {
             blueprint: None,

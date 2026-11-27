@@ -98,7 +98,7 @@ impl Engine {
         if let Some(keeper) = self.kept_by_another(instance).await {
             return Box::pin(keeper.text_within(instance, whom, name, project)).await;
         }
-        let there = self.inner.library.load(name, project);
+        let there = self.source_named(name, project).await;
         match self.held_to(instance, whom, name, project, there.as_deref()).await {
             Held::There => there,
             Held::Instead { source, .. } => source,

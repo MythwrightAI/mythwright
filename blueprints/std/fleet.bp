@@ -86,7 +86,7 @@
 # work and leaves when it has finished what it has in hand); and what
 # becomes of a review in session is its stage's to say (`in_flight`).
 blueprint: std/fleet
-version: 31
+version: 32
 description: The agents that work a project's board and the way work goes through them, kept as two tables of the project and changed by changing a row.
 permissions: [fleet, channels, board, agents, blueprints, shell, records, projects]
 
@@ -107,7 +107,7 @@ params:
   review:
     type: string
     default: std/review
-    description: "The blueprint that reviews one card. One of your own takes the params `std/review` does and says `review.passed`, `review.failed` or `review.undecided`."
+    description: "What reviews one card: `std/review`, the behaviour that ships (its blueprint is `std/review@11` while it is kept). One of your own, a blueprint or a behaviour, takes the params `std/review` does and says `review.passed`, `review.failed` or `review.undecided`."
 
   proposal:
     type: string

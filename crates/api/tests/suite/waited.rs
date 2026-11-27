@@ -164,7 +164,7 @@ async fn a_card_whose_review_is_stopped_with_nothing_said_waits_for_a_person_who
         .as_array()
         .unwrap()
         .iter()
-        .find(|one| one["blueprint"] == "std/review")
+        .find(|one| one["blueprint"] == "std/review@12")
         .unwrap_or_else(|| panic!("a review in session: {live}"))["id"]
         .as_str()
         .unwrap()
