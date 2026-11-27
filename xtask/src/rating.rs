@@ -115,7 +115,10 @@ pub fn run(repo: &Repo, args: &[String]) -> Result<(), String> {
             Ok(taken) => taken,
             Err(why) => {
                 println!("rate: {} failed: {why}", step.name());
-                (Summary::default(), format!("{{\"failed\": {}}}", quoted(&why)))
+                (
+                    Summary { why_not: format!("failed: {why}"), ..Summary::default() },
+                    format!("{{\"failed\": {}}}", quoted(&why)),
+                )
             }
         };
         if !options.keep {

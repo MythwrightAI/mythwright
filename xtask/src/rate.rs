@@ -24,6 +24,10 @@ pub const BASELINE: &str = "0.1x10,0.35x100,1x100,3x100,3x500,3x1000";
 /// before what is counted is taken as the steady state.
 pub const SETTLING_S: f64 = 30.0;
 
+/// The most agents a role of the fleet may have (`deciding::counted`): a
+/// fleet asked for more takes none of it.
+pub const MOST_OF_A_ROLE: u32 = 1000;
+
 /// The least steady time a step must leave, for its figures to be read.
 pub const LEAST_WINDOW_S: f64 = 60.0;
 
@@ -38,15 +42,16 @@ pub struct Step {
 
 impl Step {
     /// How long each worker is held: what keeps `in_flight` cards under
-    /// way at `rate`.
+    /// way at `rate`, or, where that would need more workers than a role
+    /// may have, what keeps nine in ten of them busy.
     pub fn agent_s(&self) -> f64 {
-        f64::from(self.in_flight) / self.rate
+        (f64::from(self.in_flight) / self.rate).min(0.9 * f64::from(self.workers()) / self.rate)
     }
 
     /// Workers enough that no card waits for one: a fifth more than are
-    /// held at once, and two.
+    /// held at once, and two; and no more than a role may have.
     pub fn workers(&self) -> u32 {
-        self.in_flight + self.in_flight.div_ceil(5) + 2
+        (self.in_flight + self.in_flight.div_ceil(5) + 2).min(MOST_OF_A_ROLE)
     }
 
     /// Reviewers enough for reviews that answer at once: four seconds'
