@@ -66,6 +66,12 @@ async fn a_channels_documents_are_added_and_taken_away_by_whoever_may_write_ther
         let (status, refused) = add(&rig, &talks, "general", doc).await;
         assert_eq!(status, StatusCode::FORBIDDEN, "{doc}: {refused}");
     }
+    // Nor does a key that writes there and reads what it adds but not the
+    // channel: the list it would be answered with is the channel's to read.
+    let writes = key(&rig, &mira.token, &["channels:write", "records", "projects"]).await;
+    let (status, refused) = add(&rig, &writes, "general", "shop-docs:overview").await;
+    assert_eq!(status, StatusCode::FORBIDDEN, "{refused}");
+    assert!(refused.to_string().contains("`channels:read`"), "{refused}");
     // What is not there, and what is no document or no file of a project, is refused in a sentence.
     for (doc, wanted) in [
         ("shop-docs:nowhere", StatusCode::NOT_FOUND),
@@ -110,6 +116,8 @@ async fn a_channels_documents_are_added_and_taken_away_by_whoever_may_write_ther
     let more = journal::EventQuery { after: again, topics: "channel.docs".into(), ..Default::default() };
     assert!(rig.said(more).await.is_empty());
 
+    // Nor is anything taken away by it, for the same reason.
+    assert_eq!(remove(&rig, &writes, "general", "shop-docs:overview").await.0, StatusCode::FORBIDDEN);
     // The same list for everybody who reads the channel, each entry as they may read it: kept from a key that reads only channels, with nothing of it said.
     let (status, theirs) = listed(&rig, &reads, "general").await;
     assert_eq!(status, StatusCode::OK, "{theirs}");
