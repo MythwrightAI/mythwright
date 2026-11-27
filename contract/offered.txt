@@ -2441,6 +2441,15 @@ event card.approved
   carries words string always
   carries fields object
 
+event card.routed
+  heard board:read
+  carries card string always
+  carries project string always
+  carries train string always
+  carries to string always
+  carries stage string always
+  carries why string
+
 event channel.archived
   heard channels:read
   carries channel string always

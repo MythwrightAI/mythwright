@@ -43,6 +43,10 @@ pub const VERSION: &str = "1";
 /// for each card sent back, and again where `into` moved meanwhile.
 const ATTEMPTS: usize = 12;
 
+/// How many things a card's own instance hears at most while it waits on
+/// its train: what became of it, and each time somebody routed it.
+const HEARD: usize = 16;
+
 pub struct MergeTrain {
     meta: Meta,
 }
@@ -109,18 +113,35 @@ fn card(plan: &mut Plan<'_>) -> Option<Came> {
     plan.needed("train", "blueprint.apply", keeper)?;
     // Its card handed to the train, once the wait for what becomes of it
     // has its place: nothing the train says of it can come too soon.
+    // What becomes of it in the train, and somebody routing it elsewhere
+    // while it rides (`board route`), which it keeps and goes on waiting.
     let about = format!(
-        "event.data.card == '{item}' && event.data.train == '{train}' && event.topic != 'train.joined' && \
-         event.topic != 'train.go'"
+        "event.data.card == '{item}' && (event.topic == 'card.routed' || (event.data.train == '{train}' && \
+         event.topic != 'train.joined' && event.topic != 'train.go'))"
     );
     let joined = json!({ "topic": "train.joined", "project": project, "train": train, "card": item, "title": plan.text("title") });
-    let mut waited = json!({ "event": "train.*", "where": about, "say": joined, "timeout": merging.wait });
-    let mut heard = plan.needed("joined", "wait", waited.clone())?.clone();
-    // The first to wait so long asks for the train to go with what it has.
-    if heard.get("timed_out").and_then(Value::as_bool) == Some(true) {
-        waited["say"] = json!({ "topic": "train.go", "project": project, "train": train, "card": item });
-        waited.as_object_mut().map(|waited| waited.remove("timeout"));
-        heard = plan.needed("go", "wait", waited)?.clone();
+    let go = json!({ "topic": "train.go", "project": project, "train": train, "card": item });
+    let (mut say, mut timeout) = (Some(joined), Some(merging.wait.clone()));
+    let (mut heard, mut routed) = (Value::Null, None);
+    for nth in 1..=HEARD {
+        let key = if nth == 1 { "joined".to_string() } else { format!("heard-{nth}") };
+        let mut waited = json!({ "event": "**", "where": about });
+        if let Some(said) = say.take() {
+            waited["say"] = said;
+        }
+        if let Some(timeout) = &timeout {
+            waited["timeout"] = json!(timeout);
+        }
+        heard = plan.needed(&key, "wait", waited)?.clone();
+        // The first to wait so long asks for the train to go with what it has.
+        if heard.get("timed_out").and_then(Value::as_bool) == Some(true) {
+            (say, timeout) = (Some(go.clone()), None);
+            continue;
+        }
+        if text_at(&heard, "/event/topic") != "card.routed" {
+            break;
+        }
+        routed = Some(text_at(&heard, "/event/data/to").to_string()).filter(|to| !to.is_empty());
     }
     let event = heard.get("event").cloned().unwrap_or(Value::Null);
     let data = event.get("data").cloned().unwrap_or(Value::Null);
@@ -142,7 +163,10 @@ fn card(plan: &mut Plan<'_>) -> Option<Came> {
     if came.merged == "merged" && !merge_each::follows(plan, &item)? {
         return None;
     }
-    if came.came == "on" {
+    // Routed by somebody while it rode: there, and no router is asked.
+    if came.came == "on" && routed.is_some() {
+        came.to = routed;
+    } else if came.came == "on" {
         plan.decide("card", "board.get", json!({ "id": item }))?;
         came.to = merging::route(plan, &item, &merging)?;
     }

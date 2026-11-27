@@ -51,6 +51,7 @@ mod recordfiles;
 mod releases;
 mod renamed;
 mod reviewed;
+mod routed;
 mod rows;
 mod sandboxes;
 mod secrets;
@@ -98,6 +99,7 @@ pub fn router(app: App) -> Router {
         .merge(work::routes())
         .merge(files::routes())
         .merge(collab::routes())
+        .merge(routed::routes())
         .merge(rows::routes())
         .merge(talk::routes())
         .merge(posted::routes())
