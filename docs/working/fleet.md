@@ -252,6 +252,17 @@ the simulation, stopped at each point and restarted.
   `segments` add between them or in place of one (a command before the
   commit: a row at 15 naming `std/run`; cards with a label to one agent: a
   row at 10 naming `std/work`, `labelled`, `with: agent=<name>`).
+- **The round is Rust behaviours** (`crates/behaviours`: `round.rs`,
+  `work.rs`, `turn.rs`, `keep.rs`, `send.rs`, `run.rs`), which have the
+  bare names `std/lane-round`, `std/work`, `std/turn`, `std/keep`,
+  `std/send` and `std/run` (a behaviour is found before a text that
+  ships, `Engine::source_named`); the texts are run by naming their
+  versions (`std/lane-round@15`). Each decides its text's steps one after
+  another under the steps' names, and the round goes through its list
+  itself: each thing called as `segment-<card>-<nth>` under the round,
+  with no `std/through` and no tree a level per thing. A project's own
+  fork of a text is still found first. `rounds_raced.rs` in the API suite
+  races the two on the same cards.
 - The round takes the card and hands it on, so a card's history says the
   round moved it. What it does between is asked of the list
   (`segments.next`, the same block a reviewing stage calls) and called by

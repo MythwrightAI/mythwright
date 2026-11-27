@@ -1195,6 +1195,51 @@ run's own task; a factory that keeps none pays nothing.
 
 **Left as it is:** the sentence a failed segment leaves in the channel
 names its step, not its card, as it does for a text.
+## As built: card 503a, the card's round in Rust
+
+The round is six Rust behaviours in `crates/behaviours`, each with the
+name of the shipped text it stands in for, at the version after the
+text's last: `std/lane-round` 16 (`round.rs`), `std/work` 12, `std/turn`
+9, `std/keep` 3, `std/send` 3 and `std/run` 9. With card 501's naming
+they have the bare names, so a factory runs them from when this lands;
+the texts stay shipped, reached by their versions (`std/lane-round@15`),
+for the race, for the instances that run them, and for the language's
+later removal. What it departs from above, and why:
+
+- **Each decides its text's steps one after another, under the steps'
+  names** (`stepped.rs`): a step whose `when` does not hold is not
+  decided; one the text lets fail is read as it came out; one it does not
+  fails the run with what the text's run would say (`step `x` failed:
+  …`), after the text's `on_fail` where it has one (the round's leaves
+  its card for a person). They call the same actions with the same
+  arguments, so the events, channel lines and prompts are the text's, and
+  `segments.next`, `work.held`, `turn.came` and `work.worked` are still
+  decided as steps, not called as functions: what the text asked of them
+  is what the behaviour asks. Each calls the next by its bare name, so a
+  comparison of `std/work` still speaks for the work of a round.
+- **No `std/through`.** The round goes through its list itself: it asks
+  `segments.next`, calls what it names under the name the text calls it
+  by (`segment-<card>-<nth>`, now directly under the round), asks again
+  (`after-<nth>`), until the list has ended. `std/through` stays shipped,
+  since `std/segments` still goes through its list with it (503c).
+- **It keeps nothing as it goes**, as its texts (`Meta::keeps_nothing`,
+  a text's `durable: false`): a round the daemon stopped is begun again
+  by the stage's `go`, which finds done what was done and its agent's
+  turn by its word. A kept round cost a card 50 events and 24 writes more.
+- **What the runner gained for it:** a decision may carry `env` (a step's
+  environment, a secret by name, for `place.make` and `place.send`) and
+  `watch` (`{ after, emit }`, filled from the step as it runs, for a
+  command run past `warn_after`); a failed decision's view keeps what it
+  gave (a command's output); and a run failed by a `fail` before a stop
+  is failed still when taken up.
+- **The race** is `crates/api/tests/suite/rounds_raced.rs`: the same
+  cards played twice, once with a comparison of each of the six names
+  whose one way is the text's last version, once with one whose way is
+  what is written (the behaviours), on a worker whose stand-in reads each
+  card's outcome from its title (done, asks, refused): each card's status,
+  history, channel lines and prompts, the comparison's counts and the
+  agent's turns come out the same, with fewer steps. And a command laid
+  into the round with the branch sent comes to the same.
 
 ## As built: cards 503j and 503k, hosting, flags and pipelines
 

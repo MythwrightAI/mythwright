@@ -209,6 +209,13 @@ pub(crate) async fn steps(cx: &Arc<RunCx>, prior: Vec<StepInfo>, resumed: bool) 
             false => begin(cx, &mut running, &decision, Some(row.clone())),
         }
     }
+    // Failed by what may not fail before the stop, it is failed still, and
+    // is not asked again.
+    let failed = settled.iter().find(|(_, result)| result.status == StepStatus::Failed && !result.tolerated);
+    if let Some((key, result)) = failed {
+        halt = Some(Halt::Failed(crate::why::within(key, result.error.as_deref().unwrap_or_default())));
+        cx.cancel.cancel();
+    }
     // Being cancelled when the conductor stopped, it is cancelled still.
     if settled.values().any(|result| result.status == StepStatus::Cancelled) {
         cx.cancel.cancel();
