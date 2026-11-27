@@ -92,6 +92,10 @@ pub enum Looked {
 #[derive(Clone)]
 pub struct Settings {
     studio: Studio,
+    /// What says whether a cell that names a behaviour or a blueprint
+    /// names one there is ([`crate::named`]); nothing is checked so
+    /// without it.
+    engine: Option<conductor::Engine>,
     /// One turn for each project: a look, an export and an apply of one
     /// project's files never meet.
     turns: Arc<Mutex<HashMap<String, Arc<tokio::sync::Mutex<()>>>>>,
@@ -107,7 +111,13 @@ fn actor_of(by: &Principal) -> String {
 
 impl Settings {
     pub fn new(studio: &Studio) -> Settings {
-        Settings { studio: studio.clone(), turns: Arc::default() }
+        Settings { studio: studio.clone(), engine: None, turns: Arc::default() }
+    }
+
+    /// The same, checking with `engine` that what a file names is there.
+    pub fn naming(mut self, engine: &conductor::Engine) -> Settings {
+        self.engine = Some(engine.clone());
+        self
     }
 
     pub(crate) fn studio(&self) -> &Studio {
@@ -321,6 +331,12 @@ impl Settings {
         let tables = self.tables(project, kind).await?;
         let collections: Vec<Collection> = tables.iter().map(|(collection, _)| collection.clone()).collect();
         let read = file::read(kind, &text, &collections).map_err(|wrong| not_applied(&path, &wrong))?;
+        if let Some(engine) = &self.engine {
+            let wrong = crate::named::unnamed(engine, project, &read);
+            if !wrong.is_empty() {
+                return Err(not_applied(&path, &wrong));
+            }
+        }
         let said_now = Self::said(&tables, self.columns(project, kind).await);
         let kept = self.kept(project, kind).await?;
         if !over && let Some(kept) = &kept {

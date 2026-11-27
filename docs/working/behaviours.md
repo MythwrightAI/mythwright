@@ -652,7 +652,11 @@ JavaScript, loaded with `mw behaviour load` and named in the same cell.
   `stages`, the step `row`), so every strategy, the text included, is
   started alike and a race between them is a comparison's way and nothing
   else. A project's own merge behaviour takes those params too (the API
-  suite's `merging.rs` has one, `merge-quietly`, in JavaScript).
+  suite's `merging.rs` has one, `merge-quietly`, in JavaScript). The
+  cells are a stage's like any other, so the board's file
+  (`<product>/boards/<project>.toml`) says them, a line each, and applies
+  them; a `merges` or `routes` that names neither a behaviour nor a
+  blueprint there is refuses the file with its line (`settings::named`).
 - **The train is two behaviours.** What the stage calls for a card is
   `std/merge-train`, which ends as a merge ends; the train that stands is
   `std/merge-train-keeper`, applied once at the project's top level under
