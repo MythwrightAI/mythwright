@@ -755,6 +755,7 @@ impl Handler {
             labels: self.live.meta().labels,
             under: String::new(),
             anew: None,
+            decided: Default::default(),
         }
     }
 

@@ -60,6 +60,9 @@ pub(crate) struct RunCx {
     /// again under a kept step that was taken up after a stop
     /// ([`crate::anew`]): what it said before is found by that.
     pub anew: Option<Arc<crate::anew::Anew>>,
+    /// What a behaviour decided each step of this run as, where one
+    /// decides it ([`crate::asked`]): written with each step's record.
+    pub decided: crate::asked::Decided,
 }
 
 impl Engine {
@@ -409,6 +412,7 @@ impl RunCx {
             labels: self.labels.clone(),
             under: self.under.clone(),
             anew: self.anew.clone(),
+            decided: self.decided.clone(),
         }
     }
 }
@@ -569,6 +573,7 @@ pub(crate) async fn run_steps(cx: &Arc<RunCx>, flow: &Flow, place: &Place, prior
                     saved: Value::Null,
                     started: now,
                     finished: Some(now),
+                    decided: None,
                 };
                 cx.pass_over(info, cx.about(Some(&name)), json!({})).await;
             }
@@ -627,9 +632,12 @@ pub(crate) async fn run_flow(cx: Arc<RunCx>, prior: Vec<StepInfo>, resumed: bool
     // An instance being carried over to another text runs what that text
     // says in place of its steps ([`crate::carry`]).
     let carried = cx.flow_id == carry::FLOW;
-    let Steps { settled, views, halt } = match carried {
-        true => carry::steps(&cx, resumed).await,
-        false => run_steps(&cx, &flow, &Place::default(), prior).await,
+    // One whose steps a behaviour decides asks it ([`crate::asked`]).
+    let asked = !carried && flow.asked.is_some();
+    let Steps { settled, views, halt } = match (carried, asked) {
+        (true, _) => carry::steps(&cx, resumed).await,
+        (false, true) => crate::asked::steps(&cx, prior, resumed).await,
+        (false, false) => run_steps(&cx, &flow, &Place::default(), prior).await,
     };
 
     // A run is cancelled where something of it was cut short: a step
@@ -639,7 +647,11 @@ pub(crate) async fn run_flow(cx: Arc<RunCx>, prior: Vec<StepInfo>, resumed: bool
     // which is how a review ends, read as cancelled or as having gone
     // well by which of the two the database answered first.
     let ended = |id: &String| settled.get(id).is_some_and(|step| step.status != StepStatus::Cancelled);
-    let whole = !carried && flow.steps.iter().all(|step| ended(&step.id));
+    // One a behaviour decides did all it was to do where it said it ended.
+    let whole = match asked {
+        true => matches!(halt, Some(Halt::Ended(_))),
+        false => !carried && flow.steps.iter().all(|step| ended(&step.id)),
+    };
     // Stopped or applied over by now, whatever the run reads as: what is
     // done as its steps end is not done for it.
     let overtaken = halt.is_none() && cx.cancel.is_cancelled();
@@ -670,7 +682,11 @@ pub(crate) async fn run_flow(cx: Arc<RunCx>, prior: Vec<StepInfo>, resumed: bool
     if status == RunStatus::Ok && carried {
         outputs = carry::outputs(&cx).await;
     }
-    if status == RunStatus::Ok && cx.flow_id == "main" {
+    // What a behaviour said as it ended the run is what the run gives.
+    let ended_with = cx.decided.ended();
+    if let (RunStatus::Ok, Some((_, said))) = (status, &ended_with) {
+        outputs = said.clone();
+    } else if status == RunStatus::Ok && cx.flow_id == "main" && !asked {
         match template::render(&Value::Object(cx.blueprint.outputs.clone()), &scope) {
             Ok(rendered) => outputs = rendered,
             Err(err) => {
@@ -740,13 +756,16 @@ pub(crate) async fn run_flow(cx: Arc<RunCx>, prior: Vec<StepInfo>, resumed: bool
         });
         says.push(engine.own_say("run.failed", cx.about(None), failed));
     }
-    let ended = json!({
+    let mut ended = json!({
         "flow": cx.flow_id,
         "blueprint": cx.blueprint.name,
         "status": outcome.status.as_str(),
         "duration_ms": finished - started,
         "error": outcome.error,
     });
+    if let Some((outcome, _)) = ended_with {
+        ended["ended"] = Value::String(outcome);
+    }
     says.push(engine.own_say("run.finished", cx.about(None), ended));
     // One write: how the run ended, what its steps did where that was not
     // written as they went, what its instance became, and all that is
@@ -800,6 +819,7 @@ pub(crate) async fn run_stop_hooks(engine: &Engine, live: &Arc<Live>, why: &str)
         labels: live.meta().labels,
         under: String::new(),
         anew: None,
+        decided: Default::default(),
     };
     let mut around = match cx.kept() {
         true => Around::kept(&cx, "").await,
@@ -836,6 +856,7 @@ pub(crate) async fn record(
         saved,
         started,
         finished,
+        decided: cx.decided.of(step),
     };
     cx.put_step(info, says).await;
 }

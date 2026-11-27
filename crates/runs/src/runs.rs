@@ -34,7 +34,7 @@ pub(crate) fn put(connection: &rusqlite::Connection, step: &StepInfo) -> rusqlit
     connection.execute_kept(
         &format!(
             "INSERT INTO steps ({STEP_COLUMNS}, nth)
-             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10,
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11,
                  CASE WHEN NOT EXISTS (SELECT 1 FROM steps WHERE run = ?1 AND step = ?2)
                       THEN (SELECT coalesce(max(nth), 0) + 1 FROM steps WHERE run = ?1) END)
              ON CONFLICT (run, step) DO UPDATE SET
@@ -42,7 +42,8 @@ pub(crate) fn put(connection: &rusqlite::Connection, step: &StepInfo) -> rusqlit
                               THEN NULL ELSE steps.hooks END,
                  status = excluded.status, attempt = excluded.attempt, tolerated = excluded.tolerated,
                  output = excluded.output, error = excluded.error, saved = excluded.saved,
-                 started = excluded.started, finished = excluded.finished"
+                 started = excluded.started, finished = excluded.finished,
+                 decided = coalesce(excluded.decided, steps.decided)"
         ),
         params![
             step.run,
@@ -54,7 +55,8 @@ pub(crate) fn put(connection: &rusqlite::Connection, step: &StepInfo) -> rusqlit
             step.error,
             step.saved.to_string(),
             step.started,
-            step.finished
+            step.finished,
+            step.decided.as_ref().map(Value::to_string)
         ],
     )
 }

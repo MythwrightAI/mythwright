@@ -99,7 +99,7 @@ pub(crate) fn read_run(row: &Row<'_>) -> rusqlite::Result<RunInfo> {
 }
 
 pub(crate) const STEP_COLUMNS: &str =
-    "run, step, status, attempt, tolerated, output, error, saved, started, finished";
+    "run, step, status, attempt, tolerated, output, error, saved, started, finished, decided";
 
 pub(crate) fn read_step(row: &Row<'_>) -> rusqlite::Result<StepInfo> {
     Ok(StepInfo {
@@ -113,6 +113,7 @@ pub(crate) fn read_step(row: &Row<'_>) -> rusqlite::Result<StepInfo> {
         saved: json(row.get(7)?),
         started: row.get(8)?,
         finished: row.get(9)?,
+        decided: row.get::<_, Option<String>>(10)?.and_then(|kept| serde_json::from_str(&kept).ok()),
     })
 }
 

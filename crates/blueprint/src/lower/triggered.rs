@@ -107,7 +107,10 @@ impl Lowering {
             [only] => {
                 let target = self.string(&only.value, &format!("`{}`", only.key))?;
                 let kind = if only.key == "do" { StepKind::Do(target) } else { StepKind::Call(target) };
-                Flow { steps: vec![shorthand_step(kind, self.arguments(field(fields, "with")), entry)] }
+                Flow {
+                    steps: vec![shorthand_step(kind, self.arguments(field(fields, "with")), entry)],
+                    asked: None,
+                }
             }
             _ => {
                 self.error(

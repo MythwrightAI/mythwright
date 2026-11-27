@@ -17,6 +17,7 @@ mod as_written;
 mod asking;
 mod authority;
 mod begun;
+mod behaved;
 mod below;
 mod beside;
 mod brought;
@@ -584,6 +585,7 @@ impl Rig {
         let library = Arc::new(MemoryLibrary::new());
         let engine =
             Engine::new(journal.clone(), logs.clone(), registry(&shared), library.clone()).await.unwrap();
+        behaved::install(&engine);
         let (stopping, project, starting) = (0, None, None);
         Rig { stopping, engine, clock, journal, library, shared, logs, dir, order, project, starting }
     }
@@ -680,6 +682,7 @@ impl Rig {
         )
         .await
         .unwrap();
+        behaved::install(&self.engine);
         // A start goes over everything alive, and what it takes up goes
         // on beside it. Which of them comes to something first is not
         // left to the machine: the database is held from before the
@@ -735,12 +738,18 @@ impl Rig {
         )
         .await
         .unwrap();
+        behaved::install(&self.engine);
         self.engine.resume().await.unwrap();
     }
 
     pub fn request(&self, source: &str, params: Value) -> Apply {
-        let name =
-            blueprint::check(source, &blueprint::NoCatalog).blueprint.map(|b| b.name).unwrap_or_default();
+        // What names a behaviour is applied under the behaviour's name.
+        let name = match behaviour::of_source(source) {
+            Some((name, _)) => name.to_string(),
+            None => {
+                blueprint::check(source, &blueprint::NoCatalog).blueprint.map(|b| b.name).unwrap_or_default()
+            }
+        };
         // The project's, where the rig applies for one.
         let project = self.project.clone();
         Apply {

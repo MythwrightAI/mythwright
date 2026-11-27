@@ -1,0 +1,239 @@
+//! The pure half of a run a behaviour decides: what it is shown of the run
+//! (its view, from the run's step rows), which of an answer's decisions
+//! are new, what step each is done as, and what a behaviour's instance is
+//! given in place of a text. And the one count the run's row keeps of it:
+//! how many times running it was taken up with an asking due.
+//!
+//! None of it asks anything: the asking, and the doing of what it
+//! decided, is the conductor's (`conductor::asked`).
+
+use behaviour::{Answer, Decision, Done, DoneStatus, Hears, Meta, Setting, View};
+use blueprint::{
+    Asked, Blueprint, Flow, Param, Span, Step, StepKind, Trigger, TriggerScope, TriggerSource, ValueType,
+};
+use journal::Prepared;
+use kernel::{Fields, Result};
+use serde_json::{Map, Value};
+
+use crate::{StepInfo, StepStatus, Store};
+
+/// What a run is shown: `about` its settings, `words` the words files it
+/// reads, `heard` the event it was begun for, `kept` what its instance
+/// keeps, `instance` what it runs as, and of `steps` (the run's rows, in
+/// the order they began) each that was one of its decisions.
+pub fn view(
+    about: &Fields,
+    words: Map<String, Value>,
+    heard: &Value,
+    kept: &Fields,
+    steps: &[StepInfo],
+    instance: Map<String, Value>,
+) -> View {
+    let done = steps.iter().filter_map(done).collect();
+    View { about: about.clone(), words, heard: heard.clone(), kept: kept.clone(), done, instance }
+}
+
+/// A step's row as a decision done, where a behaviour decided it.
+fn done(step: &StepInfo) -> Option<Done> {
+    let does = step.decided.as_ref()?.get("do")?.as_str()?.to_string();
+    let (status, output, why) = match step.status {
+        StepStatus::Running => (DoneStatus::InHand, Value::Null, None),
+        StepStatus::Ok => (DoneStatus::Ended, step.output.clone(), None),
+        StepStatus::Failed => (DoneStatus::Failed, Value::Null, step.error.clone()),
+        StepStatus::Cancelled => (DoneStatus::Failed, Value::Null, Some("it was called off".to_string())),
+        StepStatus::Skipped => (DoneStatus::Failed, Value::Null, Some("it was passed over".to_string())),
+    };
+    Some(Done { key: step.step.clone(), does, status, output, why })
+}
+
+/// What a step's row says it was decided as, where a behaviour decided it.
+pub fn decided(step: &StepInfo) -> Option<Decision> {
+    serde_json::from_value(step.decided.clone()?).ok()
+}
+
+/// Of what `answer` decided, what is not yet in `view`: what is to be
+/// begun. Nothing, for an answer that ends.
+pub fn fresh(answer: &Answer, view: &View) -> Vec<Decision> {
+    match answer {
+        Answer::Do(decisions) => {
+            decisions.iter().filter(|one| view.done(&one.key).is_none()).cloned().collect()
+        }
+        Answer::End { .. } => Vec::new(),
+    }
+}
+
+/// The step a decision is done as: its id the decision's key, its action
+/// what was decided, its arguments what was decided with, written so that
+/// nothing in them is read as a hole to fill (`${`). `start` and `call`
+/// start what `with.blueprint` names, as `with.as`, with `with.with`.
+/// Every decision may fail: what became of it is in the next view, and
+/// the behaviour decides what that comes to; but `fail`, which fails the
+/// run with what it says.
+pub fn step_of(decision: &Decision) -> Step {
+    let text = |name: &str| decision.with.get(name).and_then(Value::as_str).map(str::to_string);
+    let (kind, with, key) = match decision.does.as_str() {
+        "start" | "call" => {
+            let named = text("blueprint").unwrap_or_default();
+            let kind = if decision.does == "start" { StepKind::Spawn(named) } else { StepKind::Call(named) };
+            let given = decision.with.get("with").cloned().unwrap_or(Value::Object(Map::new()));
+            (kind, given, text("as"))
+        }
+        does => (StepKind::Do(does.to_string()), Value::Object(decision.with.clone()), None),
+    };
+    Step {
+        id: decision.key.clone(),
+        span: Span::default(),
+        kind,
+        with: literal(with),
+        needs: Vec::new(),
+        needs_implicit: false,
+        when: None,
+        timeout: None,
+        retry: None,
+        allow_failure: decision.does != "fail",
+        again: false,
+        watch: Vec::new(),
+        on_start: Vec::new(),
+        on_success: Vec::new(),
+        on_fail: Vec::new(),
+        on_timeout: Vec::new(),
+        on_finish: Vec::new(),
+        device: None,
+        measure: None,
+        labels: Map::new(),
+        key: key.map(|key| literal_text(&key)),
+        environment: text("environment").map(|named| literal_text(&named)),
+        for_each: None,
+        description: None,
+        env: Map::new(),
+        asks: None,
+        fail_code: None,
+        inner: Flow::default(),
+    }
+}
+
+/// `value` with every `${` in its texts written as the language writes
+/// one that is no hole (`$${`), so that it is handed on as it was decided.
+fn literal(value: Value) -> Value {
+    match value {
+        Value::String(text) => Value::String(literal_text(&text)),
+        Value::Array(items) => Value::Array(items.into_iter().map(literal).collect()),
+        Value::Object(fields) => {
+            Value::Object(fields.into_iter().map(|(key, value)| (key, literal(value))).collect())
+        }
+        other => other,
+    }
+}
+
+fn literal_text(text: &str) -> String {
+    text.replace("${", "$${")
+}
+
+/// What an instance of the behaviour `meta` says of itself is given in
+/// place of a text: its settings as params, a handler for each of what it
+/// hears whose flow is asked of it, and a main flow asked of it.
+/// `permissions` is what the actions it may decide take, as the runner's
+/// registry says.
+pub fn blueprint_of(meta: &Meta, permissions: Vec<String>) -> Blueprint {
+    let asked = || Flow {
+        steps: Vec::new(),
+        asked: Some(Asked { name: meta.name.clone(), version: meta.version.clone() }),
+    };
+    let triggers = meta.hears.iter().enumerate().map(|(at, hears)| trigger(hears, at, asked())).collect();
+    Blueprint {
+        name: meta.name.clone(),
+        version: Some(meta.version.clone()),
+        description: None,
+        params: meta.takes.iter().map(param).collect(),
+        state: Map::new(),
+        permissions: Some(permissions),
+        env: Map::new(),
+        uses: Vec::new(),
+        flow: asked(),
+        triggers,
+        outputs: Map::new(),
+        on_success: Vec::new(),
+        on_fail: Vec::new(),
+        on_finish: Vec::new(),
+        on_stop: Vec::new(),
+        on_update: None,
+        max_parallel: Some(behaviour::MOST_IN_HAND as u32),
+        one_at_a_time: false,
+        durable: true,
+        span: Span::default(),
+    }
+}
+
+/// What a handler of something a behaviour hears is called: by its place
+/// among what it hears, from 1.
+pub fn heard_as(at: usize) -> String {
+    format!("heard-{}", at + 1)
+}
+
+fn trigger(hears: &Hears, at: usize, flow: Flow) -> Trigger {
+    let scope = match hears.scope.as_deref() {
+        Some("own") => TriggerScope::Own,
+        Some("fleet") => TriggerScope::Fleet,
+        _ => TriggerScope::Project,
+    };
+    Trigger {
+        name: heard_as(at),
+        source: TriggerSource::Event(hears.on.clone()),
+        address: hears.matches.clone(),
+        when: None,
+        scope,
+        debounce_ms: None,
+        outside: false,
+        turn: hears.turn.clone(),
+        flow,
+        span: Span::default(),
+    }
+}
+
+fn param(setting: &Setting) -> Param {
+    let ty = match setting.kind.as_str() {
+        "text" => ValueType::String,
+        "number" => ValueType::Number,
+        "flag" => ValueType::Bool,
+        "list" => ValueType::List,
+        "table" => ValueType::Object,
+        other => ValueType::parse(other).unwrap_or(ValueType::Any),
+    };
+    Param {
+        name: setting.name.clone(),
+        ty,
+        default: setting.default.clone(),
+        required: setting.default.is_none(),
+        description: (!setting.sentence.is_empty()).then(|| setting.sentence.clone()),
+        choices: Vec::new(),
+        span: Span::default(),
+    }
+}
+
+impl Store {
+    /// Counts one more time `run` was taken up at a start with an asking
+    /// due, and gives back how many times running that now is.
+    pub async fn asked_again(&self, run: &str) -> Result<u32> {
+        let run = run.to_string();
+        self.db
+            .call(move |connection| {
+                connection
+                    .execute_kept("UPDATE runs SET asked_again = asked_again + 1 WHERE id = ?1", [&run])?;
+                connection.query_row_kept("SELECT asked_again FROM runs WHERE id = ?1", [&run], |row| {
+                    row.get::<_, u32>(0)
+                })
+            })
+            .await
+    }
+
+    /// `run` was asked and answered since it was last taken up: the count
+    /// begins again.
+    pub async fn asked_whole(&self, run: &str) -> Result<()> {
+        let run = run.to_string();
+        self.db
+            .call(move |connection| {
+                connection.execute_kept("UPDATE runs SET asked_again = 0 WHERE id = ?1", [&run]).map(|_| ())
+            })
+            .await
+    }
+}

@@ -93,6 +93,7 @@ fn step(of: &str, attempt: u32, status: StepStatus) -> StepInfo {
         saved: Value::Null,
         started: 3,
         finished: None,
+        decided: None,
     }
 }
 

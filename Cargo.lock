@@ -463,6 +463,7 @@ dependencies = [
 name = "conductor"
 version = "0.1.0"
 dependencies = [
+ "behaviour",
  "blueprint",
  "brand",
  "environments",
@@ -2807,6 +2808,7 @@ dependencies = [
 name = "runs"
 version = "0.1.0"
 dependencies = [
+ "behaviour",
  "blueprint",
  "journal",
  "kernel",
