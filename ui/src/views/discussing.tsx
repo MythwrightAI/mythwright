@@ -107,7 +107,9 @@ async function openDiscussions(channel: Channel): Promise<void> {
   const discuss = described?.find((one) => one.name === 'std/discuss');
   if (!discuss) return;
   const live = (await attempt(() => api.instances({ live: true }))) ?? [];
-  const running = live.find((one) => one.blueprint === 'std/discuss' && one.key === keyOf(channel));
+  // Running as the text, or as the behaviour that took its place (`std/discuss@2`).
+  const discusses = (named: string) => named === 'std/discuss' || named.startsWith('std/discuss@');
+  const running = live.find((one) => discusses(one.blueprint) && one.key === keyOf(channel));
   // The channel is the one it was opened from, and is not asked.
   const params = discuss.params.filter((param) => param.name !== 'channel');
   const kept = `discussions:${channel.id}`;

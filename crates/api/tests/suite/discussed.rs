@@ -499,8 +499,10 @@ async fn a_person_ends_a_discussion_that_is_going_and_its_agent_s_turn_is_called
     assert!(said.data["by"].as_str().is_some_and(|by| by.starts_with("user:")), "{}", said.data);
     // What bo had in hand is called off, and the stretch that asked is stopped.
     rig.event("agent.turn.finished", move |event| event.seq > after && event.data["slot"] == "bo").await;
+    // The stretch is the behaviour `std/discussion`, at its version.
     rig.event("instance.stopped", move |event| {
-        event.seq > after && event.data["blueprint"] == "std/discussion"
+        let of = event.data["blueprint"].as_str().unwrap_or_default();
+        event.seq > after && (of == "std/discussion" || of.starts_with("std/discussion@"))
     })
     .await;
     crate::pass(&at.join("hold-bo"), 8);

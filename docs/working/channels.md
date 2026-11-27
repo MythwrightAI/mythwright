@@ -288,10 +288,12 @@ the bot, or the client's channel views. How agents behave in channels is in
   `crates/agents/src/discussing.rs`): a message that begins a discussion or
   is in its thread gives no agent its own turn; with a lead, a person naming
   no agent goes to the lead.
-- Turns are `agent.task` from `std/discussion-turn` (keeps nothing, calls
-  itself, bounded by the cap) with `thread:<root>`, shown the thread at turn
-  start (never baked into the prompt). A stretch is `std/discussion`, kept,
-  whose ending posts once (`says` of `discussion.end`).
+- Turns are `agent.task` decided by `std/discussion` (a behaviour, in
+  JavaScript: `behaviours/std/discussion.js`), each keyed `turn-<nth>` and
+  asked by the word `<root>:<stretch>:<nth>`, bounded by the cap, with
+  `thread:<root>`, shown the thread at turn start (never baked into the
+  prompt). Its ending posts once (`says` of `discussion.end`). The text
+  `std/discussion-turn` stays only for what still runs it.
 - A message's kind (a plan, something to discuss) is a mark it is posted with
   (`kernel::discussed::MARKS`, `messages.mark`), never read from its words; an
   agent's answer is marked by the word its turn ends with where the channel

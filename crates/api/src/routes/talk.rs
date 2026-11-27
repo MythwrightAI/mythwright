@@ -306,15 +306,18 @@ async fn discussion_end(
     Path((id, root)): Path<(String, String)>,
 ) -> ApiResult<Json<Value>> {
     let ended = app.studio.channels.end_discussion(&who, &id, &root).await?;
-    let filter = InstanceFilter {
-        live_only: true,
-        blueprint: Some("std/discussion".into()),
-        limit: 100_000,
-        ..Default::default()
-    };
-    let stretches = app.engine.instances(filter).await?;
-    for stretch in stretches.iter().filter(|one| one.params["root"] == json!(root)) {
-        app.engine.stop(&stretch.id).await?;
+    // A stretch is held by the text, or by the behaviour that took its place.
+    for held_by in ["std/discussion", "std/discussion@2"] {
+        let filter = InstanceFilter {
+            live_only: true,
+            blueprint: Some(held_by.into()),
+            limit: 100_000,
+            ..Default::default()
+        };
+        let stretches = app.engine.instances(filter).await?;
+        for stretch in stretches.iter().filter(|one| one.params["root"] == json!(root)) {
+            app.engine.stop(&stretch.id).await?;
+        }
     }
     Ok(Json(
         json!({ "root": ended.root, "status": ended.status, "turns": ended.turns, "stretch": ended.stretch }),

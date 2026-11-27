@@ -1,0 +1,23 @@
+//! The behaviours of card 503's i, l and m groups that ship written as
+//! JavaScript (`behaviours/std/`): each loads as the host loads any
+//! script, says the version it ships as, and holds to every case its
+//! meta carries, which loading runs.
+
+use std::sync::Arc;
+
+use behaviours::SCRIPTS;
+
+/// Each of them, and the version it ships as.
+pub(crate) const OURS: &[(&str, &str)] =
+    &[("std/discuss", "2"), ("std/discussion", "2"), ("std/bot", "4"), ("std/watch", "4")];
+
+#[test]
+fn every_behaviour_that_ships_as_a_script_loads_and_answers_each_of_its_cases_as_it_says() {
+    let scripts = modules::Scripts::new(SCRIPTS, Arc::new(modules::Loader::new()));
+    for (name, version) in OURS {
+        let found = scripts.compiled(name).unwrap_or_else(|why| panic!("{why}"));
+        let meta = found.meta();
+        assert_eq!(meta.version, *version, "`{name}`");
+        assert!(!meta.cases.is_empty(), "`{name}` carries no cases");
+    }
+}

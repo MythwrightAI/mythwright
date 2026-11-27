@@ -175,6 +175,12 @@ impl Engine {
         }
         // What it holds beyond its actions, for what it calls or starts.
         needs.extend(meta.holds.iter().cloned());
+        if let Some(stop) = meta.stops.iter().find(|stop| !meta.does.contains(&stop.does)) {
+            let does = &stop.does;
+            return Some(refused(format!(
+                "`{name}` is to `{does}` as it stops, which is not among what it may decide"
+            )));
+        }
         needs.sort();
         needs.dedup();
         Some(Checked { blueprint: Some(runs::asked::blueprint_of(meta, needs)), diagnostics: Vec::new() })
@@ -190,6 +196,32 @@ pub(crate) fn keyed(blueprint: &blueprint::Blueprint, source: &str) -> String {
     match behaviour::of_source(source) {
         Some((name, _)) => name.to_string(),
         None => blueprint.name.clone(),
+    }
+}
+
+impl Engine {
+    /// Whether the behaviour `asked`, of `live`'s handler, would end a run
+    /// begun for `event` at once having decided nothing: then no run is
+    /// begun, as none is for a text's handler whose `when` does not hold.
+    /// It is asked as the run would ask it first, with nothing done; a
+    /// behaviour that cannot be found or asked is not passed by here, so
+    /// that its run says why.
+    pub(crate) fn passes_by(
+        &self,
+        live: &crate::engine::Live,
+        handler: &str,
+        asked: &blueprint::Asked,
+        event: &Value,
+    ) -> bool {
+        let Ok(behaviour) = self.behaviour(&asked.name, Some(&asked.version)) else { return false };
+        let meta = live.meta();
+        let instance = json!({ "id": live.id, "key": meta.key, "project": meta.project });
+        let instance = instance.as_object().cloned().unwrap_or_default();
+        let mut view = runs::asked::view(&meta.params, Map::new(), event, &meta.state, &[], instance);
+        view.by = handler.to_string();
+        let answered = catch_unwind(AssertUnwindSafe(|| behaviour.next(&view.to_value())));
+        let Ok(Ok(answer)) = answered else { return false };
+        matches!(behaviour::read(behaviour.meta(), &view, &answer), Ok(Answer::End { .. }))
     }
 }
 
@@ -346,7 +378,9 @@ async fn view(cx: &RunCx, meta: &Meta, rows: &[StepInfo]) -> behaviour::View {
     }
     let instance = json!({ "id": cx.live.id, "key": live.key, "project": live.project });
     let instance = instance.as_object().cloned().unwrap_or_default();
-    runs::asked::view(&live.params, words, &cx.event, &live.state, rows, instance)
+    let mut view = runs::asked::view(&live.params, words, &cx.event, &live.state, rows, instance);
+    view.by = cx.flow_id.strip_prefix("on.").unwrap_or_default().to_string();
+    view
 }
 
 /// Asks `behaviour` what is next for `view`, and reads its answer; or why

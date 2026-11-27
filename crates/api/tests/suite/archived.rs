@@ -161,7 +161,7 @@ async fn a_channel_something_running_posts_in_is_not_archived_until_that_is_stop
     let (status, refused) = ask(&rig, &rig.token, "/api/channels/general/archive").await;
     assert_eq!(status, StatusCode::CONFLICT, "{refused}");
     assert!(
-        why(&refused).starts_with(&format!("#general is where `bot-parrot` (std/bot, {bot}) posts")),
+        why(&refused).starts_with(&format!("#general is where `bot-parrot` (std/bot@4, {bot}) posts")),
         "{refused}"
     );
     assert!(why(&refused).contains(&format!("stop {bot}")), "{refused}");

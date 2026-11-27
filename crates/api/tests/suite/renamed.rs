@@ -189,7 +189,7 @@ async fn a_channel_is_not_renamed_while_it_is_archived_or_something_running_find
     let (status, refused) = rename(&rig, &rig.token, "general", "lobby").await;
     assert_eq!(status, StatusCode::CONFLICT, "{refused}");
     assert!(
-        why(&refused).starts_with(&format!("#general is where `bot-parrot` (std/bot, {bot}) posts")),
+        why(&refused).starts_with(&format!("#general is where `bot-parrot` (std/bot@4, {bot}) posts")),
         "{refused}"
     );
     assert!(why(&refused).contains(&format!("stop {bot}")), "{refused}");

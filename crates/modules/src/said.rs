@@ -19,8 +19,19 @@ pub const MOST_NAME: usize = 80;
 pub const SETTING_KINDS: &[&str] = &["text", "number", "flag", "list", "table"];
 
 /// What a meta may say.
-const FIELDS: &[&str] =
-    &["name", "version", "takes", "hears", "does", "ends", "words", "cases", "holds", "one_at_a_time"];
+const FIELDS: &[&str] = &[
+    "name",
+    "version",
+    "takes",
+    "hears",
+    "does",
+    "ends",
+    "words",
+    "cases",
+    "holds",
+    "one_at_a_time",
+    "stops",
+];
 
 /// The word a kind is kept and said by.
 pub fn kind_word(kind: Kind) -> &'static str {
@@ -160,6 +171,20 @@ fn hears(value: &Value) -> Result<Value, String> {
     Ok(json!({ "on": on, "at": at, "where": held, "turn": turn, "scope": scope, "outside": outside }))
 }
 
+fn stop(value: &Value) -> Result<Value, String> {
+    let does = name_of("action done as it stops", &value["do"])?;
+    let with = match value.get("with") {
+        None | Some(Value::Null) => json!({}),
+        Some(with) if with.is_object() => with.clone(),
+        Some(other) => {
+            return Err(format!(
+                "what it does of `{does}` as it stops is done with {other}, where that is fields and values"
+            ));
+        }
+    };
+    Ok(json!({ "do": does, "with": with }))
+}
+
 fn case(nth: usize, value: &Value) -> Result<Value, String> {
     let (Some(view), Some(answer)) = (value.get("view"), value.get("answer")) else {
         return Err(format!("its case {} has no `view` and `answer`, which every case has", nth + 1));
@@ -177,7 +202,7 @@ pub fn meta(value: &Value) -> Result<Meta, String> {
     if let Some(field) = fields.keys().find(|key| !FIELDS.contains(&key.as_str())) {
         return Err(format!(
             "its meta says `{field}`, which a meta does not: it says name, version, takes, hears, does, ends, words, \
-             cases, holds and one_at_a_time"
+             cases, holds, one_at_a_time and stops"
         ));
     }
     let name = name_of("name", &value["name"])?;
@@ -200,6 +225,7 @@ pub fn meta(value: &Value) -> Result<Meta, String> {
         .enumerate()
         .map(|(nth, one)| case(nth, one))
         .collect::<Result<Vec<_>, _>>()?;
+    let stops = list("stops", value.get("stops"))?.iter().map(stop).collect::<Result<Vec<_>, _>>()?;
     let read = json!({
         "name": name,
         "version": version,
@@ -211,6 +237,7 @@ pub fn meta(value: &Value) -> Result<Meta, String> {
         "cases": cases,
         "holds": names("permission", value.get("holds"))?,
         "one_at_a_time": value.get("one_at_a_time").and_then(Value::as_bool).unwrap_or(false),
+        "stops": stops,
     });
     serde_json::from_value(read).map_err(|error| format!("its meta cannot be read: {error}"))
 }

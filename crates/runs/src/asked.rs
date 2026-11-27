@@ -7,7 +7,7 @@
 //! None of it asks anything: the asking, and the doing of what it
 //! decided, is the conductor's (`conductor::asked`).
 
-use behaviour::{Answer, Decision, Done, DoneStatus, Hears, Meta, Setting, View};
+use behaviour::{Answer, Decision, Done, DoneStatus, Hears, Meta, Setting, Stop, View};
 use blueprint::{
     Asked, Blueprint, Flow, Hook, Param, Span, Step, StepKind, Timing, Trigger, TriggerScope, TriggerSource,
     ValueType, Watch, WatchCond,
@@ -31,7 +31,15 @@ pub fn view(
     instance: Map<String, Value>,
 ) -> View {
     let done = steps.iter().filter_map(done).collect();
-    View { about: about.clone(), words, heard: heard.clone(), kept: kept.clone(), done, instance }
+    View {
+        about: about.clone(),
+        words,
+        heard: heard.clone(),
+        kept: kept.clone(),
+        done,
+        instance,
+        by: String::new(),
+    }
 }
 
 /// A step's row as a decision done, where a behaviour decided it.
@@ -176,7 +184,7 @@ pub fn blueprint_of(meta: &Meta, permissions: Vec<String>) -> Blueprint {
         on_success: Vec::new(),
         on_fail: meta.on_fail.iter().filter_map(hook).collect(),
         on_finish: Vec::new(),
-        on_stop: Vec::new(),
+        on_stop: meta.stops.iter().map(stop_hook).collect(),
         on_update: None,
         max_parallel: Some(behaviour::MOST_IN_HAND as u32),
         one_at_a_time: meta.one_at_a_time,
@@ -190,6 +198,18 @@ fn hook(said: &Value) -> Option<Hook> {
     let action = said.get("do")?.as_str()?.to_string();
     let with = said.get("with").cloned().unwrap_or(Value::Object(Map::new()));
     Some(Hook { action, with, when: None, span: Span::default() })
+}
+
+/// What is done as the instance stops, as a text's `on_stop` is: what it
+/// is done with is filled as the instance stops, from its settings and
+/// what it keeps, since nothing is asked then.
+fn stop_hook(stop: &Stop) -> Hook {
+    Hook {
+        action: stop.does.clone(),
+        with: Value::Object(stop.with.clone()),
+        when: None,
+        span: Span::default(),
+    }
 }
 
 /// What a handler of something a behaviour hears is called: by its place

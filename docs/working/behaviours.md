@@ -1353,6 +1353,74 @@ run (`std/site` hears every file of the project changing); and
 `std/log-feed`'s feed is still a line of the system's shell, as the
 text's was (`portable` lists the text's).
 
+## As built: card 503, the rest in JavaScript (i, l, m)
+
+The owner's rule for what ships: Rust for the core everyone uses, and
+JavaScript for the rest and for whatever people are likely to make their
+own. So the three groups of 503 that are "the rest" ship as scripts.
+
+**How a script ships.** Each is a file of `behaviours/std/` at the top of
+the repository, listed with its name and version in
+`behaviours::scripts::SCRIPTS` and built into the program. `api`'s
+`behaving::Found` finds the Rust behaviours first and then these, each
+loaded by the WebAssembly host the first time it is asked for in the
+program (and held for the program after); `behaving::warm` loads them all
+on a blocking thread as the first node of a program starts, so a first
+asking seldom compiles the engine on a run's own task (nothing waits for
+it). They are found before what the factory keeps (`behaviour::Among`),
+and, as card 501 made names work, a name with a behaviour finds it before
+the text that ships under it: so a script listed is the default, and is
+listed only once it has been raced against its text. The texts stay
+shipped for what is running them, and for a race to name. Every script's
+meta carries cases, run at every load (`shippedjs.rs` loads them all).
+
+**Beside the design, in the interface.** `Meta.stops`: what is done as an
+instance stops, as a text's `on_stop` (each an action of `does`, with
+what it is done with filled as it stops, `${state.channel}`), since a
+stop is no run and nothing is asked then. `View.by`: which of what it
+hears a run was begun for (`heard-2`), since two of what one behaviour
+hears may both be woken by one event (a watch of one card applied in a
+project). And **a run a behaviour would end at once, having decided
+nothing, is not begun** (`Engine::passes_by`, asked where a handler
+weighs an event): as a text's handler whose `when` does not hold, so a
+bot is not a run for every message in the factory, nor a watch for every
+line of its project's history. `where` stays plain equalities; the rest
+of what a text's `when` said is the behaviour's own first answer.
+
+**503i: discussions, the bot and the watch.** `std/discuss` 2,
+`std/discussion` 2 (with what `std/discussion-turn` did: the turns are a
+loop of the one run, keyed `turn-<nth>`, `counted-<nth>`, `next-<nth>`,
+each agent asked by the text's word `<root>:<stretch>:<nth>`), `std/bot`
+4 and `std/watch` 4. The bot's and the watch's params are their settings,
+as an instance's params are; no definition file was made for them.
+Raced against their texts through comparisons on the same work
+(`racedjs.rs`; a text of the test's own starts each thing so that a
+comparison holds for it), each way given every other thing:
+
+| Raced | Per | Things each way | What each way came to |
+|---|---|---:|---|
+| `std/discussion` | root | 6 | 2 agreed, 2 needing a person, 2 capped; 10 turns, 22 lines in the threads, 6 told; every line the same |
+| `std/discuss` | channel | 2 | 2 agreed, 6 lines; the same |
+| `std/bot` | name | 3 | a command's words, a command that failed, said back: 6 answers, the same word for word, each where it was asked |
+| `std/watch` | name | 4 | one card, a kind, everything, a kind with none: 11 lines, the same |
+
+From a discussion begun to ended, the six of each way together, a debug
+build on a busy machine: 201 to 222 ms as the text, 254 to 296 ms as the
+behaviour (a fresh call of the engine each asking, about half a
+millisecond, and a stretch asks some twenty times).
+
+Played at every place of the behaviour (`discussing.rs`, two agents that
+agree; `answering.rs`, a bot asked twice and a watch of a card, each
+played also as the text it was, at the same places): each came out as
+one never stopped, but where the daemon stopped while a bot's command
+ran, which is not run again (it is not safe to run twice) and the bot
+says so, as the text did.
+
+The instance of a behaviour is called by its name and version
+(`std/bot@4`), which is what a channel that cannot be archived because
+something posts in it now names; the client finds a channel's
+discussions by either name.
+
 ## Questions for the owner, answered
 
 Answered on 2026-11-27 (through the coordinator; the owner may overrule

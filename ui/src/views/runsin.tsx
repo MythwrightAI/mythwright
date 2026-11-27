@@ -47,7 +47,9 @@ const said = (refused: unknown) => (refused instanceof Error ? refused.message :
 async function openSettings(instance: Instance, channel: Channel): Promise<void> {
   const described = await attempt(() => api.blueprints(instance.project));
   if (!described) return;
-  const blueprint = described.find((one) => one.name === instance.blueprint);
+  // A behaviour runs by its name and version (`std/bot@4`), and takes what the text of its name takes.
+  const named = instance.blueprint.replace(/@[^@/]+$/, '');
+  const blueprint = described.find((one) => one.name === instance.blueprint) ?? described.find((one) => one.name === named);
   if (!blueprint) {
     toast(`${instance.blueprint} is not a blueprint ${instance.project ? 'its project' : 'the factory'} has now, so its settings are not offered here: stop it, or apply it again from its page.`, true);
     return;

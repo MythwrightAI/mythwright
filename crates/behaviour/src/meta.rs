@@ -51,6 +51,22 @@ pub struct Meta {
     /// `${run.error}`), and nothing else.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub on_fail: Vec<Value>,
+    /// What is done as its instance is stopped, in order, as a text's
+    /// `on_stop` is: each an action of `does` with what it is done with,
+    /// which may name a setting or what is kept (`${params.channel}`,
+    /// `${state.channel}`), filled as the instance stops. A stop is no
+    /// run, so nothing is asked then: what is done is said beforehand.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub stops: Vec<Stop>,
+}
+
+/// One thing done as a behaviour's instance is stopped.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Stop {
+    #[serde(rename = "do")]
+    pub does: String,
+    #[serde(default)]
+    pub with: serde_json::Map<String, Value>,
 }
 
 /// One of a behaviour's settings.
