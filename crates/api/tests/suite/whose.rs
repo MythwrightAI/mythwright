@@ -436,7 +436,7 @@ async fn nothing_that_ships_warns_where_it_is_applied_and_what_would_for_no_proj
         ("planning", &["added", "arrived", "pressed", "taken_off", "went"]),
         ("proposal", &["changed", "moved", "removed", "said"]),
         ("review", &["moved", "removed"]),
-        ("reviewing", &["came", "dropped", "handed", "pressed"]),
+        ("reviewing", &["came", "dropped", "pressed"]),
         ("site", &["changed", "many"]),
         ("timed", &["came", "columns", "declared"]),
         ("told", &["held"]),

@@ -8,7 +8,7 @@
 
 use std::path::Path;
 use std::sync::Arc;
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 
 use serde_json::json;
 
@@ -45,18 +45,31 @@ async fn a_card_a_person_passes_from_a_stage_that_merges_is_merged_and_its_histo
 }
 
 /// Waits for the stage that reviews to have heard a move of `id` out of
-/// its column after `after`, and done with it whatever it does.
+/// its column after `after`, and done with it whatever it does. It hears
+/// every move into its column and out of it in one handler, in the card's
+/// turn, and so one after another in the order they were said: the move
+/// is done with once as many of those runs have finished as there were
+/// such moves of the card, this one among them.
 async fn heard_leaving(rig: &Rig, id: &str, after: u64) {
-    let id = id.to_string();
+    let card = id.to_string();
     let moved = rig
         .event("board.item.moved", move |event| {
-            event.seq > after && event.data["id"] == id.as_str() && event.data["from"] == "review"
+            event.seq > after && event.data["id"] == card.as_str() && event.data["from"] == "review"
         })
         .await;
+    let query =
+        journal::EventQuery { topics: "board.item.moved".into(), limit: 10_000, ..Default::default() };
+    let here = |event: &&kernel::Event| {
+        event.seq <= moved.seq
+            && event.data["id"] == id
+            && (event.data["from"] == "review" || event.data["to"] == "review")
+    };
+    let moves = rig.said(query).await.iter().filter(here).count();
+    let finished = AtomicUsize::new(0);
     rig.event("run.finished", move |event| {
-        event.seq > moved.seq
-            && event.data["blueprint"] == "std/reviewing"
-            && event.data["flow"] == "on.handed"
+        event.data["blueprint"] == "std/reviewing"
+            && event.data["flow"] == "on.came"
+            && finished.fetch_add(1, Ordering::SeqCst) + 1 >= moves
     })
     .await;
 }
