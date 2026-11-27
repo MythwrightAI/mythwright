@@ -186,7 +186,21 @@ fn what_the_daemon_measured_of_itself_is_counted_a_card_leaving_out_what_waits_o
     )
     .unwrap();
     summary.merge_rate = 1.0;
-    summary.measured(2, &by_kind, &steps);
+    let runs = Json::read(
+        r#"{"series": [
+            {"labels": {"blueprint": "std/pool", "flow": "asked"}, "total": {"sum": 60000, "count": 240, "avg": 250}},
+            {"labels": {"blueprint": "std/working", "flow": "begun"}, "total": {"sum": 108000, "count": 120, "avg": 900}}
+        ]}"#,
+    )
+    .unwrap();
+    summary.measured(2, &by_kind, &steps, &runs);
+    assert_eq!(
+        summary.busiest_runs,
+        vec![
+            ("std/working:begun".to_string(), 0.9, 1.0, 900.0),
+            ("std/pool:asked".to_string(), 0.5, 2.0, 250.0)
+        ]
+    );
     assert!((summary.db_writes_per_card - 300.0).abs() < 1e-9);
     assert!((summary.db_reads_per_card - 600.0).abs() < 1e-9);
     assert_eq!(

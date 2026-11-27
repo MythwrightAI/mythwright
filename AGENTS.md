@@ -278,6 +278,12 @@ From the top of the repository:
   under each way the journal can be set up (one journal or one per
   project; commits gathered or not). Run it before changing where
   anything is stored or how the journal commits.
+- `cargo xtask rate [--steps 0.35x100,3x1000] [--span 10m]`: the built
+  program carrying cards through work, review, merge and a command after
+  it at a sustained rate, so many in flight, with stand-in agents; what
+  each step cost the daemon (*A day at 30,000 merges* in
+  [docs/build-times.md](docs/build-times.md)). About an hour as it is;
+  Linux only.
 - `cargo xtask timings`: the slowest tests. `cargo xtask build-times`:
   measure the build and add a line to `docs/build-history.csv`.
 - `cargo xtask left`: list processes of this checkout that nobody waits for.
