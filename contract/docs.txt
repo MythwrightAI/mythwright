@@ -96,6 +96,7 @@ page actions/place.head.md
 page actions/place.keep.md
 page actions/place.make.md
 page actions/place.merge.md
+page actions/place.revert.md
 page actions/place.send.md
 page actions/place.take.md
 page actions/place.tidied.md

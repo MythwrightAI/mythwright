@@ -1100,6 +1100,15 @@ action place.merge
   gives files
   gives begun
 
+action place.revert
+  needs shell
+  takes item string needed
+  gives came
+  gives merge
+  gives commit
+  gives why
+  gives by
+
 action place.send
   needs shell
   takes item string needed
