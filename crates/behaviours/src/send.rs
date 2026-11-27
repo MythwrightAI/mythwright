@@ -28,7 +28,14 @@ pub fn behaviour() -> Stands {
         ("remote", "text", text("origin"), "The remote the branch is sent to."),
         ("key", "text", text(""), "A secret the factory keeps that the remote is sent to with."),
     ]);
-    Stands { meta: meta(NAME, VERSION, takes, &["place.changed", "place.send", "channel.post"]), next }
+    let meta = meta(
+        NAME,
+        VERSION,
+        takes,
+        &["place.changed", "place.send", "channel.post"],
+        &["board", "channels", "shell", "projects", "secrets"],
+    );
+    Stands { meta, next }
 }
 
 /// What is next for `view`.
@@ -36,7 +43,7 @@ pub fn next(view: &View) -> Value {
     let mut steps = Steps::new(view);
     match sent(&mut steps) {
         Some(()) => ended(json!({})),
-        None => steps.answer(|_| None),
+        None => steps.answer(),
     }
 }
 

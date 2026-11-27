@@ -44,13 +44,14 @@ fn an_answer_is_read_as_what_to_do_how_it_ends_or_waiting() {
             View::default(),
             json!({ "do": [{
                 "key": "ran", "do": "agent.task", "env": { "KEY": { "secret": "k" } },
-                "watch": [{ "after": "20m", "emit": { "topic": "card.slow" } }],
+                "must": true, "watch": [{ "after": "20m", "emit": { "topic": "card.slow" } }],
             }] }),
             Answer::Do(vec![Decision {
                 key: "ran".into(),
                 does: "agent.task".into(),
                 env: json!({ "KEY": { "secret": "k" } }).as_object().unwrap().clone(),
                 watch: vec![json!({ "after": "20m", "emit": { "topic": "card.slow" } })],
+                must: true,
                 ..Decision::default()
             }]),
         ),
@@ -134,6 +135,11 @@ fn an_answer_that_cannot_be_read_is_refused_with_a_sentence_that_says_why() {
             &nothing,
             json!({ "do": [{ "key": "a", "do": "emit", "env": [] }] }),
             "the `env` of `a` is a mapping",
+        ),
+        (
+            &nothing,
+            json!({ "do": [{ "key": "a", "do": "emit", "must": 1 }] }),
+            "the `must` of `a` is `true` or `false`",
         ),
         (
             &nothing,

@@ -170,21 +170,10 @@ async fn rounds(rig: &Rig) -> BTreeMap<String, Vec<String>> {
     by
 }
 
-/// How much of `name` was measured under each way of the comparison.
-async fn measured(rig: &Rig, name: &str) -> BTreeMap<String, u64> {
-    let path = format!("/api/metrics?name={name}&by=way&labels=compared:round-0");
-    let answer = rig.read(&path).await;
-    answer["series"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .map(|one| {
-            (
-                one["labels"]["way"].as_str().unwrap_or_default().to_string(),
-                one["total"]["count"].as_u64().unwrap(),
-            )
-        })
-        .collect()
+/// How often `name` was measured in all.
+async fn measured(rig: &Rig, name: &str) -> u64 {
+    let answer = rig.read(&format!("/api/metrics?name={name}")).await;
+    answer["series"].as_array().unwrap().iter().filter_map(|one| one["total"]["count"].as_u64()).sum()
 }
 
 /// Where two values differ: each path, with what each has there.
@@ -265,8 +254,8 @@ async fn played(way: &str, titles: &[&str], push: bool, row: Option<Value>) -> V
         })
         .collect();
     counted.sort();
-    let turns = measured(&rig, "agent.turn").await.remove(way);
-    let steps = measured(&rig, "step").await.remove(way);
+    let turns = measured(&rig, "agent.turn").await;
+    let steps = measured(&rig, "step").await;
     let pushed = rig.count_of("card.pushed").await;
     json!({ "cards": came, "counted": counted, "turns": turns, "pushed": pushed, "steps": steps })
 }
@@ -282,7 +271,8 @@ async fn the_round_as_behaviours_comes_to_what_the_round_as_blueprints_comes_to_
     let statuses: Vec<&Value> = text["cards"].as_array().unwrap().iter().map(|one| &one["status"]).collect();
     assert_eq!(statuses, ["done", "doing", "doing", "done", "done"], "{text}");
     assert!(text["counted"].as_array().is_some_and(|all| !all.is_empty()), "{text}");
-    assert_eq!(text["turns"], 5, "{text}");
+    // A turn of the worker for each card, and of the reviewer for each done.
+    assert_eq!(text["turns"], 8, "{text}");
 }
 
 #[tokio::test]

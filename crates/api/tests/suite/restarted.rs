@@ -259,7 +259,7 @@ async fn work_is_left_for_a_person_after_as_many_restarts_as_its_stage_says_what
     // and a daemon stopped in that moment is another thing than this.
     rig.restart().await;
     rig.event("instance.started", move |event| {
-        event.seq > asked && event.data["blueprint"] == "std/lane-round"
+        event.seq > asked && event.data["blueprint"] == "std/lane-round@16"
     })
     .await;
     let thread = format!("lane:{id}");

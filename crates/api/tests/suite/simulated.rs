@@ -958,7 +958,7 @@ async fn a_play_that_never_ends_is_said_not_to_have_come_to_rest_which_is_not_a_
     // Said with what was under way: the round, and its agent's turn.
     assert!(why[0].starts_with("still under way: "), "{why:?}");
     assert!(
-        why[0].contains("a run of std/lane-round (main)") && why[0].contains("a turn of shop-worker-1"),
+        why[0].contains("a run of std/lane-round@16 (main)") && why[0].contains("a turn of shop-worker-1"),
         "{why:?}"
     );
     // And with where the card was, which is what was not as meant.

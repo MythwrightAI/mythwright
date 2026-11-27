@@ -78,7 +78,14 @@ pub fn behaviour() -> Stands {
         ("lasts", "text", text(""), "How long its agent's turn may take, as `45m`; no bound, if empty."),
     ]);
     let does = ["board.get", "place.make", "channel.post", "record.said", "text.put"];
-    Stands { meta: meta(NAME, VERSION, takes, &does), next }
+    let meta = meta(
+        NAME,
+        VERSION,
+        takes,
+        &does,
+        &["board", "channels", "agents", "shell", "projects", "secrets", "blueprints", "records:read"],
+    );
+    Stands { meta, next }
 }
 
 /// What is next for `view`.
@@ -86,7 +93,7 @@ pub fn next(view: &View) -> Value {
     let mut steps = Steps::new(view);
     match worked(&mut steps) {
         Some(said) => ended(said),
-        None => steps.answer(|_| None),
+        None => steps.answer(),
     }
 }
 
@@ -111,8 +118,10 @@ fn worked(steps: &mut Steps) -> Option<Value> {
             "{item} was not worked: {}. It stays in doing. Put that right and move the card to ready again",
             made.error_or("its place could not be made")
         );
-        // The card is not worked in the project's own folder instead.
-        return steps.fail(crate::stepped::within("unplaced", &message)).map(|_| Value::Null);
+        // The card is not worked in the project's own folder instead: the
+        // run fails, as the text's `unplaced` fails it.
+        steps.step("unplaced", "fail", json!({ "message": message }))?;
+        return None;
     }
     let unasked = made.text_or("/unasked", "");
     if !channel.is_empty() && made.ok && !unasked.is_empty() {

@@ -29,7 +29,7 @@ pub fn behaviour() -> Stands {
         ("most", "int", Some(json!(2)), "How many times it is given again for that, before a person has it."),
     ]);
     let does = ["place.changed", "place.keep", "place.unkept", "channel.post"];
-    Stands { meta: meta(NAME, VERSION, takes, &does), next }
+    Stands { meta: meta(NAME, VERSION, takes, &does, &["board", "channels", "shell", "projects"]), next }
 }
 
 /// What is next for `view`.
@@ -37,7 +37,7 @@ pub fn next(view: &View) -> Value {
     let mut steps = Steps::new(view);
     match kept(&mut steps) {
         Some(said) => ended(said),
-        None => steps.answer(|_| None),
+        None => steps.answer(),
     }
 }
 

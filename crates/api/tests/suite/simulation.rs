@@ -184,8 +184,11 @@ impl Place {
     }
 
     /// Whether this is something said of `blueprint` while it did `flow`.
+    /// Whether it is within `blueprint`, or within the behaviour that
+    /// stands in for that text, named with its version (`std/keep@3`).
     pub fn within(&self, blueprint: &str) -> bool {
         self.blueprint == blueprint
+            || self.blueprint.split_once('@').is_some_and(|(named, _)| named == blueprint)
     }
 }
 

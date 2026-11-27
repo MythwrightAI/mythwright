@@ -270,6 +270,13 @@ impl Engine {
             let other = there.as_deref().is_none_or(|there| {
                 blueprint::revision(there) != revision && !blueprint::means_the_same(&source, there)
             });
+            // A behaviour that has taken the place of the text that ships
+            // is what a tree goes on with where what it reached is that
+            // very text: a pin holds a tree to what it began with, and the
+            // text it reached is still there for whatever names its version.
+            let stood_in = there.as_deref().is_some_and(|there| behaviour::of_source(there).is_some())
+                && library.load(name, project).is_some_and(|ships| blueprint::revision(&ships) == revision);
+            let other = other && !stood_in;
             // One this program can no longer run is not gone on with: the
             // one there now is tried, and stood in for as it always was.
             if other && self.compile(name, &source, project).is_ok() {

@@ -48,7 +48,7 @@ pub fn behaviour() -> Stands {
         "segments.recorded",
         "record.add",
     ];
-    Stands { meta: meta(NAME, VERSION, takes, &does), next }
+    Stands { meta: meta(NAME, VERSION, takes, &does, &["shell", "projects", "records"]), next }
 }
 
 /// What is next for `view`.
@@ -56,7 +56,7 @@ pub fn next(view: &View) -> Value {
     let mut steps = Steps::new(view);
     match ran(&mut steps) {
         Some(said) => ended(said),
-        None => steps.answer(|_| None),
+        None => steps.answer(),
     }
 }
 

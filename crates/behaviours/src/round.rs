@@ -11,7 +11,7 @@
 //! (`std/work`, `std/keep`, `std/send` and whatever the project's
 //! `segments` lays between); then it is handed on, left for a person with
 //! why, or waits on what its agent asked. A round that fails leaves its
-//! card for a person, as the text's `on_fail` does.
+//! card for a person, as the text's `on_fail` does (the meta's).
 //!
 //! The usual three are the behaviours that stand in for those texts. A row
 //! of `segments` still names whichever it names, text or behaviour: each
@@ -23,7 +23,7 @@
 use behaviour::View;
 use serde_json::{Map, Value, json};
 
-use crate::stepped::{Did, Stands, Steps, ended, meta, number, shown, takes, truthy, within};
+use crate::stepped::{Did, Stands, Steps, ended, meta, number, shown, takes, truthy};
 
 pub const NAME: &str = "std/lane-round";
 pub const VERSION: &str = "16";
@@ -100,21 +100,26 @@ pub fn behaviour() -> Stands {
         ("at", "list", list(), "Where in the list the card was when its agent asked."),
     ]);
     let does = ["board.get", "board.move", "board.update", "work.held", "segments.next", "channel.post"];
-    Stands { meta: meta(NAME, VERSION, takes, &does), next }
+    let mut meta = meta(
+        NAME,
+        VERSION,
+        takes,
+        &does,
+        &["board", "channels", "agents", "shell", "projects", "secrets", "blueprints"],
+    );
+    // A round that fails leaves its card where it is for a person, and the
+    // card says so, as one that ends without handing it on does.
+    let left = json!({ "again": ["left", "${ run.error ?? 'its round failed' }"] });
+    meta.on_fail = vec![json!({ "do": "board.update", "with": { "id": "${params.item}", "fields": left } })];
+    Stands { meta, next }
 }
 
 /// What is next for `view`.
 pub fn next(view: &View) -> Value {
     let mut steps = Steps::new(view);
-    let item = steps.text("item");
     match round(&mut steps) {
         Some(said) => ended(said),
-        // A round that fails leaves its card where it is for a person, and
-        // the card says so.
-        None => steps.answer(|why| {
-            let why = if why.is_empty() { "its round failed".to_string() } else { why.to_string() };
-            Some(("board.update".into(), json!({ "id": item, "fields": { "again": ["left", why] } })))
-        }),
+        None => steps.answer(),
     }
 }
 
@@ -176,7 +181,7 @@ fn round(steps: &mut Steps) -> Option<Value> {
     let mut answer = first.out.clone();
     let mut gave = Value::Null;
     if first.holds("/calls") {
-        gave = called(steps, "one", &answer, None)?;
+        gave = called(steps, "one", &answer)?;
     }
     // A place the round took for itself is given back as soon as the first
     // thing has been done.
@@ -187,12 +192,10 @@ fn round(steps: &mut Steps) -> Option<Value> {
     answer = steps.must("second", "segments.next", after(&answer, &gave))?.out;
     // The rest of the list, a thing at a time, each called under the name
     // the text calls it by and asked after as the text asks.
-    let mut depth = 0;
     while truthy(&answer["calls"]) {
         let nth = number(&answer["nth"]);
-        gave = called(steps, &format!("segment-{nth}"), &answer, Some(depth))?;
+        gave = called(steps, &format!("segment-{nth}"), &answer)?;
         answer = steps.must(&format!("after-{nth}"), "segments.next", after(&answer, &gave))?.out;
-        depth += 1;
     }
     let last = steps.must(
         "last",
@@ -230,9 +233,8 @@ fn round(steps: &mut Steps) -> Option<Value> {
 
 /// Calls the thing `answer` says is next for the card, under the name the
 /// text calls it by, and gives what it gave. One that fails fails the
-/// round, with the steps it came up through in the text: `one`, or
-/// `rest` once for each going through and `segment` within it.
-fn called(steps: &mut Steps, key: &str, answer: &Value, depth: Option<usize>) -> Option<Value> {
+/// round, as the text's does.
+fn called(steps: &mut Steps, key: &str, answer: &Value) -> Option<Value> {
     let item = steps.text("item");
     let mut with = Map::new();
     with.insert("project".into(), steps.about("project"));
@@ -244,16 +246,7 @@ fn called(steps: &mut Steps, key: &str, answer: &Value, depth: Option<usize>) ->
     let decided = json!({
         "blueprint": shown(&answer["name"]), "as": format!("segment-{item}-{nth}"), "with": with,
     });
-    let did = steps.step(key, "call", decided)?;
-    if did.failed {
-        let why = did.error_or("");
-        let why = match depth {
-            None => within("one", &why),
-            Some(depth) => (0..=depth).fold(within("segment", &why), |inner, _| within("rest", &inner)),
-        };
-        return steps.fail(why).map(|_| Value::Null);
-    }
-    Some(did.out)
+    Some(steps.must(key, "call", decided)?.out)
 }
 
 /// What the first of the list is asked with: the usual three and the rows

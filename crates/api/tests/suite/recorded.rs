@@ -151,7 +151,7 @@ async fn a_table_that_guards_what_is_written_in_it_is_not_written_for_whoever_na
     let query =
         journal::EventQuery { topics: "instance.started".into(), limit: 10_000, ..Default::default() };
     let started = rig.said(query).await;
-    let run = started.iter().find(|event| event.data["blueprint"] == "std/run").expect("std/run ran");
+    let run = started.iter().find(|event| event.data["blueprint"] == "std/run@9").expect("std/run ran");
     let instance = run.data["instance"].as_str().or(run.source.instance.as_deref()).unwrap().to_string();
     let runs = rig.read(&format!("/api/runs?instance={instance}")).await;
     let id = runs["runs"][0]["id"].as_str().unwrap().to_string();

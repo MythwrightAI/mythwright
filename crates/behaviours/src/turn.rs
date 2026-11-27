@@ -77,7 +77,10 @@ pub fn behaviour() -> Stands {
         ("given", "int", int(0), "How often it was given again for being nearly done."),
     ]);
     let does = ["board.get", "turn.came", "text.put", "agent.task", "work.worked"];
-    Stands { meta: meta(NAME, VERSION, takes, &does), next }
+    Stands {
+        meta: meta(NAME, VERSION, takes, &does, &["board", "channels", "agents", "blueprints:run"]),
+        next,
+    }
 }
 
 /// What is next for `view`.
@@ -85,7 +88,7 @@ pub fn next(view: &View) -> Value {
     let mut steps = Steps::new(view);
     match turned(&mut steps) {
         Some(said) => ended(said),
-        None => steps.answer(|_| None),
+        None => steps.answer(),
     }
 }
 
