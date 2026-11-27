@@ -354,8 +354,11 @@ async fn merged_by(merges: &str) -> Value {
     let mut came = serde_json::Map::new();
     for id in &ids {
         let history = rig.read(&format!("/api/records/{id}/history")).await;
-        let lines: Vec<Value> =
-            history["history"].as_array().unwrap().iter().map(|line| line["said"].clone()).collect();
+        // Each line counted as often as it was said: in what order the
+        // work stage's own lines fall beside the review's is chance.
+        let mut lines: Vec<String> =
+            history["history"].as_array().unwrap().iter().map(|line| line["said"].to_string()).collect();
+        lines.sort();
         came.insert(id.clone(), json!({ "status": card(&rig, id).await["status"], "history": lines }));
     }
     let branch = git(&dir, &["rev-parse", "--abbrev-ref", "HEAD"]).trim().to_string();
