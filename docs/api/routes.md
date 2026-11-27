@@ -205,6 +205,11 @@ routes.
 | `POST /api/comparisons/{name}/shares` | `blueprints:run` | Sets what share each way gets: `shares`, `why`. |
 | `PUT /api/comparisons/{name}/rule` | `blueprints:run` | Sets or clears the `rule` the shares follow. |
 | `POST /api/comparisons/{name}/end` | `blueprints:run` | Ends a comparison, keeping the way named in `goes`. |
+| `GET /api/behaviours` | `blueprints:read` | The behaviours the factory keeps, each with its current version. |
+| `POST /api/behaviours` | `blueprints:run` | Loads `source` as a behaviour (its `kind`, or the ending of its `file`) and keeps it as a version, made current. |
+| `GET /api/behaviours/{name}` | `blueprints:read` | A behaviour's versions, which is current, and what each says of itself. |
+| `PUT /api/behaviours/{name}/current` | `blueprints:run` | Makes a kept `version` the one what begins from now on asks. |
+| `POST /api/behaviours/{name}/try` | `blueprints:read` | Asks it once with `view` (at `version`, or its current one): its answer, or why it is refused or failed. Nothing is done of it. |
 | `POST /api/sandboxes` | `blueprints:read`; `projects:read` with `project` | Runs `source` or `name` in a throwaway factory of its own with `params`. |
 | `POST /api/sandboxes/beside` | as a sandbox | Two to four `texts` in sandboxes side by side, each doing the same `acts`. |
 | `GET /api/sandboxes/{id}` | `blueprints:read`, its maker | What has happened in a sandbox. |

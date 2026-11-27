@@ -253,6 +253,7 @@ page commands/approve.md
 page commands/ask.md
 page commands/asked.md
 page commands/attachment.md
+page commands/behaviour.md
 page commands/board.md
 page commands/caller.md
 page commands/channel.md
@@ -341,6 +342,8 @@ page events/agent.turn.queued.md
 page events/agent.turn.started.md
 page events/appearance.kept.md
 page events/arranged.kept.md
+page events/behaviour.current.md
+page events/behaviour.loaded.md
 page events/board.columns.md
 page events/board.item.created.md
 page events/board.item.held.md
@@ -571,6 +574,7 @@ page help/apart.md
 page help/api.md
 page help/apply.md
 page help/ask.md
+page help/behaviour.md
 page help/blueprints.md
 page help/caller.md
 page help/channel.md
