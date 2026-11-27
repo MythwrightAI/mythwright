@@ -307,6 +307,7 @@ page commands/search.md
 page commands/secret.md
 page commands/serve.md
 page commands/services.md
+page commands/settings.md
 page commands/signin.md
 page commands/status.md
 page commands/stop.md
@@ -495,6 +496,9 @@ page events/service.restarting.md
 page events/service.started.md
 page events/service.stopped.md
 page events/service.unhealthy.md
+page events/settings.applied.md
+page events/settings.differs.md
+page events/settings.written.md
 page events/step.cancelled.md
 page events/step.failed.md
 page events/step.finished.md
@@ -565,6 +569,7 @@ page guides/library.md
 page guides/mockups.md
 page guides/own-agent.md
 page guides/profiles.md
+page guides/settings.md
 page guides/stores.md
 page guides/topics.md
 page guides/views.md
@@ -614,6 +619,7 @@ page help/repack.md
 page help/sandbox.md
 page help/schema.md
 page help/secret.md
+page help/settings.md
 page help/signin.md
 page help/status.md
 page help/stores.md

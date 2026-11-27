@@ -683,6 +683,12 @@ pub fn nothing(value: &Value) -> bool {
 
 /// Makes one value what a field of the collection `name` keeps, or says
 /// why it cannot be that.
+/// Whether `value` fits `field` of `collection`, as a write would ask:
+/// what it is kept as where it does, and why not where it does not.
+pub fn fits(collection: &Collection, field: &Field, value: Value) -> Result<Value> {
+    fit(&collection.project, &collection.name, field, value)
+}
+
 fn fit(project: &str, name: &str, field: &Field, value: Value) -> Result<Value> {
     let wrong = |what: &str| Error::invalid(format!("`{}` must be {what}", field.name));
     Ok(match (field.kind.as_str(), value) {

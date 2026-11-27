@@ -32,6 +32,7 @@ pub mod history;
 pub mod icons;
 mod indexed;
 pub mod indexes;
+pub mod laid;
 mod left;
 pub mod mockups;
 pub mod moved;

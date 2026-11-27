@@ -131,6 +131,13 @@ impl Collections {
         self.factory.records_of(Some(project))
     }
 
+    /// The journal that keeps `project`'s records: what else is to be
+    /// kept with them, and said in the write that writes them, is kept
+    /// there.
+    pub fn journal_of(&self, project: &str) -> Journal {
+        self.rows(project)
+    }
+
     pub(crate) fn projects(&self) -> &Projects {
         &self.projects
     }
@@ -476,7 +483,7 @@ impl Collections {
         Ok(collection)
     }
 
-    pub(crate) async fn find(&self, project: &str, name: &str) -> Result<Option<Collection>> {
+    pub async fn find(&self, project: &str, name: &str) -> Result<Option<Collection>> {
         let (project, name) = (project.to_string(), name.to_string());
         self.rows(&project)
             .db()
@@ -777,7 +784,7 @@ impl Collections {
                 )));
             }
             Some(number) => number,
-            None => self.last_number(collection).await? + 1,
+            None => self.last_number_of(collection).await? + 1,
         };
         let record = Record {
             id: record_id(&collection.project, &collection.name, number),
@@ -795,7 +802,7 @@ impl Collections {
     }
 
     /// The highest number a record of the collection has; 0 for none.
-    async fn last_number(&self, collection: &Collection) -> Result<i64> {
+    pub(crate) async fn last_number_of(&self, collection: &Collection) -> Result<i64> {
         if collection.store != Store::Local {
             return Ok(self
                 .kept(collection, i64::MIN)

@@ -24,6 +24,7 @@ pub const GUIDES: &[(&str, &str)] = &[
     ("extensions", include_str!("../../../docs/extensions.md")),
     ("own-agent", include_str!("../../../docs/own-agent.md")),
     ("environments", include_str!("../../../docs/environments.md")),
+    ("settings", include_str!("../../../docs/settings.md")),
     ("topics", include_str!("../../../docs/topics.md")),
     ("following", include_str!("../../../docs/following.md")),
     ("library", include_str!("../../../docs/library.md")),

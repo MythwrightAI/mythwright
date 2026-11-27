@@ -48,6 +48,7 @@ mod repack;
 mod sandbox;
 mod schema;
 mod serve;
+mod settled;
 mod signins;
 mod sought;
 mod spent;
@@ -260,6 +261,7 @@ async fn act(args: &Args) -> ExitCode {
         "invite" | "tier" | "key" | "keys" | "give" => collab::admin(&client, args).await,
         "group" | "groups" => grouped::group(&client, args).await,
         "flag" | "flags" => flagged::run(&client, args).await,
+        "settings" => settled::run(&client, args).await,
         other => return usage(&format!("`{other}` is not a command; `{} help` lists them", brand::CLI)),
     };
     match outcome {

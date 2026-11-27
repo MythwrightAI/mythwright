@@ -197,7 +197,12 @@ test_run_s = 200
 # features nothing here builds (`mach2` for macOS, `memfd`, `libm`,
 # `embedded-io`, `cobs`, `arbitrary`). Only `api` and `cli` are built
 # with it: no lower crate's test program links it (the `layers` gate).
-packages = 479
+#
+# Raised from 479 on 2026-11-27, at 480, for one crate of our own and no
+# new package: a project's settings as TOML files beside its rows
+# (`settings`, card 502), read with `toml`, which was in the lock already
+# for the desktop window's build.
+packages = 480
 
 # How much the Rust may grow, in percent, before a build has to be measured
 # again for the history to mean anything.

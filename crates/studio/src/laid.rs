@@ -1,0 +1,337 @@
+//! Rows of several tables of one project laid down as one write.
+//!
+//! A settings file says, of each table it mirrors, every row and every
+//! cell: applied, it comes to rows added, rows changed and rows taken
+//! away, across tables (`settings`). Written one at a time, a daemon
+//! stopped in the middle left the fleet half the file and half what it
+//! was, which neither the file nor the rows had ever said. So each is
+//! checked as it would be written alone ([`Records::add`],
+//! [`Records::checked`], [`Records::removing`]), holding the turn of
+//! every record it changes and of every table it adds to from before the
+//! first is read until all are written, and then all are written, with
+//! what is said of each and whatever more the caller says goes with
+//! them, in one write of the journal's: all of it is kept, or none.
+//!
+//! Only a table kept in the journal's database can be written so; one
+//! whose model has a keeper (pages under pages) is refused, since what goes
+//! with one of its rows is that keeper's to say.
+
+use journal::Writing;
+use kernel::{Error, Principal, Result};
+use rusqlite::params;
+use serde_json::{Map, Value, json};
+
+use crate::collections::{Collection, RECORD, Record, Say, Store, record_id};
+use crate::records::{Checking, Records, now_says, said_of};
+use crate::trash::{Kind, Trashed, new_entry, put_in};
+use crate::whole::Also;
+
+/// One row as it is to be: added to a table, changed, or taken away.
+#[derive(Clone, Debug)]
+pub enum Wanted {
+    Add { table: String, cells: Map<String, Value> },
+    Change { id: String, cells: Map<String, Value> },
+    Remove { id: String },
+}
+
+/// Why rows were not laid down: what was refused, and which of those
+/// asked for it was, where one was.
+#[derive(Debug)]
+pub struct Refused {
+    pub at: Option<usize>,
+    pub error: Error,
+}
+
+impl From<Error> for Refused {
+    fn from(error: Error) -> Refused {
+        Refused { at: None, error }
+    }
+}
+
+/// What laying rows down came to: the ids of those added, changed and
+/// taken away, in the order they were asked for.
+#[derive(Clone, Debug, Default)]
+pub struct Laid {
+    pub added: Vec<String>,
+    pub changed: Vec<String>,
+    pub removed: Vec<String>,
+}
+
+/// A row ready to be written: put in, or taken out with what the Trash
+/// keeps of it, and what is said of it.
+enum Ready {
+    Put { collection: Collection, record: Record, said: Vec<Say>, added: bool },
+    Out { collection: Collection, id: String, entry: Option<Trashed>, said: Vec<Say> },
+}
+
+impl Records {
+    /// Lays `wanted` down as one write, each checked as it would be alone,
+    /// as written by `by`; `also` is what more the write does. Nothing is
+    /// written where anything is refused.
+    pub async fn lay(
+        &self,
+        project: &str,
+        wanted: Vec<Wanted>,
+        by: &Principal,
+        also: Option<Also>,
+    ) -> std::result::Result<Laid, Refused> {
+        by.require("records:write")?;
+        let collections = &self.collections;
+        // Every turn first, in one order: what each changes, and each
+        // table added to (two adds of one table each find the same last).
+        let mut ids: Vec<String> = Vec::new();
+        for one in &wanted {
+            match one {
+                Wanted::Add { table, .. } => ids.push(format!("a new record of {project}/{table}")),
+                Wanted::Change { id, .. } | Wanted::Remove { id } => ids.push(id.clone()),
+            }
+        }
+        let _turns = collections.changing_all(&[], &ids).await;
+        let now = collections.factory().now_ms();
+        let keeping = crate::trash::keeping(collections.factory()).await;
+        let mut ready = Vec::with_capacity(wanted.len());
+        // How many each table has been given so far, for the numbers and
+        // places of the next.
+        let mut given: std::collections::HashMap<String, (i64, f64)> = Default::default();
+        for (at, one) in wanted.into_iter().enumerate() {
+            let refused = |error: Error| Refused { at: Some(at), error };
+            let made = match one {
+                Wanted::Add { table, cells } => {
+                    let collection = collections.get(project, &table).await.map_err(refused)?;
+                    let (number, position) = match given.get(&table) {
+                        Some((number, position)) => (number + 1, position + 1.0),
+                        None => (
+                            collections.last_number_of(&collection).await.map_err(refused)? + 1,
+                            collections.last_position(&collection).await.map_err(refused)? + 1.0,
+                        ),
+                    };
+                    given.insert(table, (number, position));
+                    self.adding(collection, cells, (number, position, now), by).await.map_err(refused)?
+                }
+                Wanted::Change { id, cells } => match self.checked(&id, cells, by).await.map_err(refused)? {
+                    Checking::Same(_) => continue,
+                    Checking::Change(checked) => self.changing(*checked, by, now).await.map_err(refused)?,
+                },
+                Wanted::Remove { id } => self.taking(&id, by, keeping.at_once()).await.map_err(refused)?,
+            };
+            ready.push(made);
+        }
+        Ok(self.write_laid(project, ready, also).await?)
+    }
+
+    /// A row to be added, checked as [`Records::add`] checks one.
+    async fn adding(
+        &self,
+        collection: Collection,
+        cells: Map<String, Value>,
+        (number, position, now): (i64, f64, i64),
+        by: &Principal,
+    ) -> Result<Ready> {
+        plain(&collection, "added")?;
+        self.kept_plainly(&collection, "added")?;
+        collection.may_change(by)?;
+        crate::models::own_refused(&collection, cells.keys())?;
+        let mut data = crate::fields::check(&collection, cells)?;
+        let said = |value: &Value| !value.is_null() && *value != json!("") && *value != json!([]);
+        let named: Vec<String> =
+            data.iter().filter(|(_, value)| said(value)).map(|(name, _)| name.clone()).collect();
+        crate::fields::stamp(&collection, &mut data, &named, by, true)?;
+        let given = data.iter().filter(|(_, value)| said(value));
+        crate::fields::may_set(
+            &collection,
+            &data,
+            given.map(|(name, value)| (name.as_str(), value, None)),
+            by,
+        )?;
+        self.collections.steered(&collection, by).await?;
+        self.collections.may_name(&collection, &data, None, by).await?;
+        self.collections.pointed(&collection, &data, None).await?;
+        let record = Record {
+            id: record_id(&collection.project, &collection.name, number),
+            project: collection.project.clone(),
+            collection: collection.name.clone(),
+            number,
+            data,
+            position,
+            created_by: by.actor(),
+            created: now,
+            updated: now,
+        };
+        let said = vec![Say::new("record.created", said_of(&collection, by, None, Self::about(&record)))];
+        Ok(Ready::Put { collection, record, said, added: true })
+    }
+
+    /// A change every check has passed, as [`Records::write`] writes one.
+    async fn changing(&self, checked: crate::records::Checked, by: &Principal, now: i64) -> Result<Ready> {
+        let (collection, mut record, changed) = checked.parts();
+        plain(&collection, "changed")?;
+        self.kept_plainly(&collection, "changed")?;
+        record.data = crate::fields::check(&collection, record.data)?;
+        self.collections.pointed(&collection, &record.data, Some(&record.id)).await?;
+        record.updated = now;
+        let mut data = Self::about(&record);
+        now_says(&collection, &changed, &record.data, &mut data);
+        data["changed"] = json!(changed);
+        let (source, data) = said_of(&collection, by, None, data);
+        let source = match &by.key {
+            Some(key) => kernel::Source { actor: Some(format!("key:{key}")), ..source },
+            None => source,
+        };
+        let said = vec![Say::new("record.updated", (source, data))];
+        Ok(Ready::Put { collection, record, said, added: false })
+    }
+
+    /// A row to be taken away, checked as [`Records::removing`] checks one:
+    /// into the Trash, unless the factory keeps nothing deleted.
+    async fn taking(&self, id: &str, by: &Principal, at_once: bool) -> Result<Ready> {
+        let (collection, record) = self.collections.record(id).await?;
+        plain(&collection, "taken away")?;
+        self.kept_plainly(&collection, "taken away")?;
+        collection.may_change(by)?;
+        self.collections.not_its_own(&collection, id, by).await?;
+        let said = Say::new("record.removed", said_of(&collection, by, None, Self::about(&record)));
+        let said = vec![said.carrying(&collection, &record.data)];
+        let entry = (!at_once).then(|| {
+            let mut entry =
+                new_entry(self.collections.factory(), Kind::Record, &record.id, &collection.project, by);
+            entry.table = Some(collection.name.clone());
+            entry.called = crate::trash::title_of(&record);
+            entry.reads = collection.reads.clone();
+            entry.kept = json!(record);
+            entry
+        });
+        Ok(Ready::Out { collection, id: id.to_string(), entry, said })
+    }
+
+    /// Refuses a table whose model's keeper says what goes with a row.
+    fn kept_plainly(&self, collection: &Collection, doing: &str) -> Result<()> {
+        match self.collections.keeper_of(collection) {
+            None => Ok(()),
+            Some(_) => Err(Error::invalid(format!(
+                "what goes with a row of `{}` is its keeper's to say, and its rows are not {doing} together \
+                 with others",
+                collection.name
+            ))),
+        }
+    }
+
+    /// Writes every row made ready, and what is said of each, and `also`,
+    /// in one write; and counts each table's rows by what it came to.
+    async fn write_laid(&self, project: &str, ready: Vec<Ready>, also: Option<Also>) -> Result<Laid> {
+        let mut laid = Laid::default();
+        let mut counting = std::collections::BTreeMap::new();
+        let mut rows = Vec::with_capacity(ready.len());
+        for one in ready {
+            let collection = match &one {
+                Ready::Put { collection, record, added, .. } => {
+                    match added {
+                        true => laid.added.push(record.id.clone()),
+                        false => laid.changed.push(record.id.clone()),
+                    }
+                    collection
+                }
+                Ready::Out { collection, id, .. } => {
+                    laid.removed.push(id.clone());
+                    collection
+                }
+            };
+            let table = collection.name.clone();
+            counting
+                .entry(table.clone())
+                .or_insert_with(|| self.collections.counted.writing(project, &table));
+            let model = match &one {
+                Ready::Put { collection, said, .. } => {
+                    self.collections.also_for(collection, said.first().map(|one| &one.source))
+                }
+                Ready::Out { .. } => None,
+            };
+            rows.push((one, model));
+        }
+        let written = self.collections.rows(project).write(move |writing| {
+            let mut moved: std::collections::BTreeMap<String, i64> = Default::default();
+            for (one, model) in rows {
+                match one {
+                    Ready::Put { collection, record, said, .. } => {
+                        let said: Vec<Say> =
+                            said.into_iter().map(|one| one.carrying(&collection, &record.data)).collect();
+                        let before = match model {
+                            Some(_) => crate::factory::before(writing, &record.id)?,
+                            None => None,
+                        };
+                        *moved.entry(collection.name.clone()).or_default() += 1 - put(writing, &record)?;
+                        for Say { topic, source, data } in said {
+                            writing.say(&topic, source, data)?;
+                        }
+                        if let Some(model) = model {
+                            model(writing, &record, before)?;
+                        }
+                    }
+                    Ready::Out { collection, id, entry, said } => {
+                        let gone =
+                            writing.transaction().execute("DELETE FROM records WHERE id = ?1", [&id])?;
+                        *moved.entry(collection.name.clone()).or_default() -= gone as i64;
+                        for Say { topic, source, data } in said {
+                            writing.say(&topic, source, data)?;
+                        }
+                        if let Some(entry) = entry {
+                            put_in(writing, &entry)?;
+                        }
+                    }
+                }
+            }
+            if let Some(also) = also {
+                also(writing)?;
+            }
+            Ok(moved)
+        });
+        let (moved, _) = written.await?;
+        for (table, count) in counting {
+            count.moved(Some(moved.get(&table).copied().unwrap_or(0)));
+        }
+        Ok(laid)
+    }
+}
+
+/// Writes a record in, over the one of its id where there is one: how
+/// many were there before (0 or 1).
+fn put(writing: &mut Writing<'_>, row: &Record) -> rusqlite::Result<i64> {
+    let was: i64 = writing.transaction().query_row(
+        "SELECT count(*) FROM records WHERE id = ?1",
+        [&row.id],
+        |found| found.get(0),
+    )?;
+    writing.transaction().execute(
+        &format!("INSERT OR REPLACE INTO records ({RECORD}) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)"),
+        params![
+            row.id,
+            row.project,
+            row.collection,
+            row.number,
+            Value::Object(row.data.clone()).to_string(),
+            row.position,
+            row.created_by,
+            row.created,
+            row.updated
+        ],
+    )?;
+    Ok(was)
+}
+
+/// Refuses a table whose rows cannot be laid down with others: a board's
+/// cards, which are moved and not written; one kept outside the journal's
+/// database; and one whose model's keeper says what goes with a row.
+fn plain(collection: &Collection, doing: &str) -> Result<()> {
+    if collection.name == crate::board::BOARD {
+        return Err(Error::invalid(format!(
+            "a board's cards are not {doing} with a table's rows: they are cards, and moved as cards are"
+        )));
+    }
+    if collection.store != Store::Local {
+        return Err(Error::invalid(format!(
+            "`{}` keeps its rows outside the factory's database, where they cannot be {doing} together with \
+             others as one write",
+            collection.name
+        )));
+    }
+    Ok(())
+}

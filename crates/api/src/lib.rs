@@ -483,6 +483,7 @@ impl Node {
         restarting::register(&mut registry, restarting.clone(), agents.clone());
         documented::register(&mut registry, studio.clone());
         setup::register(&mut registry, studio.clone());
+        settings::register(&mut registry);
         // After everything that is fixed: what the installed packages
         // declare, asked for each time, since packages come and go.
         registry.also(agents.actions(&hosting));
@@ -622,6 +623,11 @@ impl Node {
             }
         };
         commands::listen(&app);
+        // Each project's settings files and its rows brought together, for
+        // whatever changed while the daemon was away, before it says it is
+        // up; and what changes from here, heard from before that look.
+        let settings_heard = settings::Settings::hear(&journal);
+        app.settings.look_everywhere().await;
         // What reads the tables for the index, before it reads anything.
         searched::install(&studio);
         let mut tasks =
@@ -637,6 +643,7 @@ impl Node {
         };
         tasks.push(tokio::spawn(watched).abort_handle());
         tasks.push(tokio::spawn(documents::follow(app.clone())).abort_handle());
+        tasks.push(tokio::spawn(app.settings.clone().follow(settings_heard)).abort_handle());
         tasks.push(tokio::spawn(routes::git::follow(app.clone())).abort_handle());
         tasks.push(tokio::spawn(routes::topics::follow_places(app.clone())).abort_handle());
         tasks.push(tokio::spawn(followers::tell(app.clone())).abort_handle());

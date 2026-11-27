@@ -3536,6 +3536,33 @@ event service.unhealthy
   carries service string always
   carries reason string always
 
+event settings.applied
+  heard records:read
+  carries project string always
+  carries kind string always
+  carries path string always
+  carries version int always
+  carries added int always
+  carries changed int always
+  carries removed int always
+  carries over bool always
+  carries by string always
+
+event settings.differs
+  heard records:read
+  carries project string always
+  carries kind string always
+  carries path string always
+  carries version int always
+  carries rows bool always
+
+event settings.written
+  heard records:read
+  carries project string always
+  carries kind string always
+  carries path string always
+  carries version int always
+
 event step.cancelled
   heard blueprints:read
   carries attempt int

@@ -1,0 +1,32 @@
+[package]
+name = "settings"
+description = "A project's settings as plain TOML files beside its rows: the team, the board, its pipelines and its flags, each a file that mirrors the rows it says, written whenever a row is, and applied back as one write, refused with a sentence naming the line."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+license.workspace = true
+
+[lints]
+workspace = true
+
+[lib]
+test = false
+doctest = false
+
+[dependencies]
+blueprint = { workspace = true }
+brand = { workspace = true }
+conductor = { workspace = true }
+journal = { workspace = true }
+kernel = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+studio = { workspace = true }
+tokio = { workspace = true }
+toml = { workspace = true }
+typed = { workspace = true }
+
+[[test]]
+name = "suite"
+path = "tests/suite/main.rs"

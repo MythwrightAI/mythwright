@@ -1,0 +1,508 @@
+//! What is kept of each project's settings files, and the three doors:
+//! looking (the file and the rows brought together where one moved),
+//! exporting (the file asked for, written from the rows) and applying
+//! (the file written into the rows).
+
+use std::collections::HashMap;
+use std::sync::{Arc, Mutex};
+
+use journal::Writing;
+use kernel::{Error, Principal, Result, Source};
+use serde::{Deserialize, Serialize};
+use serde_json::{Value, json};
+use studio::laid::{Refused, Wanted};
+use studio::{Collection, Record, Store, Studio};
+
+use crate::file::{self, Change, Kind, Said, Table};
+
+/// Where what is kept of a project's settings files is, in the journal
+/// that keeps its records: under `<project>/<kind>`.
+pub const NAMESPACE: &str = "settings";
+
+/// What is kept of one file of a project's: which version of the rows it
+/// was last written from or applied as, and what it said of them.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct Kept {
+    pub version: i64,
+    /// What it said beyond its kind and version (`file::body`).
+    pub body: String,
+    /// Who last wrote the rows it says, as an actor.
+    #[serde(default)]
+    pub by: String,
+    #[serde(default)]
+    pub at: i64,
+    /// What it said when it was last said to differ, so that is said once.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub differs: Option<String>,
+}
+
+/// A file as it is now: what the rows say, and what is on the disk.
+#[derive(Clone, Debug, Serialize)]
+pub struct Shown {
+    pub kind: String,
+    pub path: String,
+    /// The version the rows are at, as the file says it.
+    pub version: i64,
+    /// The file as the rows say it now.
+    pub text: String,
+    /// Whether the file is kept with the rows: asked for once, and
+    /// written whenever they change since.
+    pub kept: bool,
+    /// Whether the file on the disk says what the rows do.
+    pub same: bool,
+}
+
+/// What applying a file came to.
+#[derive(Clone, Debug, Default, Serialize)]
+pub struct Applied {
+    pub kind: String,
+    pub path: String,
+    pub version: i64,
+    pub added: Vec<String>,
+    pub changed: Vec<String>,
+    pub removed: Vec<String>,
+    /// The file as it was written again, as the rows now say it.
+    pub text: String,
+}
+
+/// What a look at a file and its rows came to.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Looked {
+    /// The project never asked for this file.
+    NotKept,
+    /// The file says what the rows do.
+    Same,
+    /// The rows changed, and the file was written from them.
+    Written(i64),
+    /// The file was changed and not applied, or both were changed.
+    Differs { rows: bool },
+}
+
+/// The settings files of every project, as one keeper.
+#[derive(Clone)]
+pub struct Settings {
+    studio: Studio,
+    /// One turn for each project: a look, an export and an apply of one
+    /// project's files never meet.
+    turns: Arc<Mutex<HashMap<String, Arc<tokio::sync::Mutex<()>>>>>,
+}
+
+/// Who did something, as an event names them: a key as itself.
+fn actor_of(by: &Principal) -> String {
+    match &by.key {
+        Some(key) => format!("key:{key}"),
+        None => by.actor(),
+    }
+}
+
+impl Settings {
+    pub fn new(studio: &Studio) -> Settings {
+        Settings { studio: studio.clone(), turns: Arc::default() }
+    }
+
+    async fn turn(&self, project: &str) -> tokio::sync::OwnedMutexGuard<()> {
+        let turn = self.turns.lock().expect("settings turns").entry(project.to_string()).or_default().clone();
+        turn.lock_owned().await
+    }
+
+    fn key(project: &str, kind: &Kind) -> String {
+        format!("{project}/{}", kind.name)
+    }
+
+    /// What is kept of a file of `project`'s, where it was ever asked for.
+    pub async fn kept(&self, project: &str, kind: &Kind) -> Result<Option<Kept>> {
+        let journal = self.studio.collections.journal_of(project);
+        let kept = journal.kv_get(NAMESPACE, &Self::key(project, kind)).await?;
+        Ok(kept.and_then(|kept| serde_json::from_value(kept).ok()))
+    }
+
+    /// The tables of `project` a file of `kind` says, with their rows.
+    /// One kept private is left out: a file is read by whoever reads the
+    /// project's files. So is one kept outside the factory's database.
+    async fn tables(&self, project: &str, kind: &Kind) -> Result<Vec<(Collection, Vec<Record>)>> {
+        let mut tables = Vec::new();
+        for name in kind.tables {
+            let Some(collection) = self.studio.collections.find(project, name).await? else { continue };
+            if collection.reads.is_some() || collection.store != Store::Local {
+                continue;
+            }
+            let records = self.studio.collections.records(&collection).await?;
+            tables.push((collection, records));
+        }
+        Ok(tables)
+    }
+
+    fn said(tables: &[(Collection, Vec<Record>)]) -> Vec<Table> {
+        tables.iter().map(|(collection, records)| file::table_of(collection, records)).collect()
+    }
+
+    /// The file as it is on the disk, where it is there.
+    async fn disk(&self, project: &str, kind: &Kind) -> Option<String> {
+        self.studio.projects.read(project, &file::path_of(kind)).await.ok()
+    }
+
+    async fn put_file(&self, project: &str, kind: &Kind, text: &str) -> Result<()> {
+        self.studio
+            .projects
+            .write(project, &file::path_of(kind), text, &Principal::system())
+            .await
+            .map(|_| ())
+    }
+
+    /// Keeps `kept` of the file, and says `said` with it, as one write.
+    async fn keep(&self, project: &str, kind: &Kind, kept: &Kept, said: Option<(&str, Value)>) -> Result<()> {
+        let (key, kept) = (Self::key(project, kind), json!(kept));
+        let said = said.map(|(topic, data)| (topic.to_string(), data));
+        let journal = self.studio.collections.journal_of(project);
+        journal
+            .write(move |writing: &mut Writing<'_>| {
+                writing.keep(NAMESPACE, &key, &kept)?;
+                if let Some((topic, data)) = said {
+                    writing.say(&topic, Source::actor("system"), data)?;
+                }
+                Ok(())
+            })
+            .await
+            .map(|_| ())
+    }
+
+    /// The file of `kind` as `project`'s rows say it now, and whether the
+    /// file on the disk says the same; for whoever may read records.
+    pub async fn show(&self, project: &str, kind: &Kind, by: &Principal) -> Result<Shown> {
+        by.require("records:read")?;
+        self.studio.projects.get(project).await?;
+        let tables = self.tables(project, kind).await?;
+        let kept = self.kept(project, kind).await?;
+        let said = Self::said(&tables);
+        let version = match &kept {
+            Some(kept) if kept.body == file::body(&said) => kept.version,
+            Some(kept) => kept.version + 1,
+            None => 1,
+        };
+        let text = file::render(kind, version, &said);
+        let same = self.disk(project, kind).await.as_deref() == Some(text.as_str());
+        Ok(Shown {
+            kind: kind.name.into(),
+            path: file::path_of(kind),
+            version,
+            text,
+            kept: kept.is_some(),
+            same,
+        })
+    }
+
+    /// Writes the file of `kind` from `project`'s rows, and keeps it with
+    /// them from then on. A file there that says what the rows do not,
+    /// and was not written from them, is not written over unless `over`.
+    pub async fn export(&self, project: &str, kind: &Kind, by: &Principal, over: bool) -> Result<Shown> {
+        by.require("records:read")?;
+        by.require("projects:write")?;
+        self.studio.projects.get(project).await?;
+        let _turn = self.turn(project).await;
+        let tables = self.tables(project, kind).await?;
+        if tables.is_empty() {
+            return Err(Error::not_found(format!(
+                "`{project}` has none of the tables a {} file says ({}), so there is nothing to write",
+                kind.name,
+                kind.tables.join(", ")
+            )));
+        }
+        let said = Self::said(&tables);
+        let body = file::body(&said);
+        let kept = self.kept(project, kind).await?;
+        let path = file::path_of(kind);
+        if !over && let Some(there) = self.disk(project, kind).await {
+            let collections: Vec<Collection> =
+                tables.iter().map(|(collection, _)| collection.clone()).collect();
+            let theirs = file::read(kind, &there, &collections)
+                .ok()
+                .map(|read| file::body(&with_unnamed(read, &said)));
+            let ours = [Some(&body), kept.as_ref().map(|kept| &kept.body)];
+            if !ours.contains(&theirs.as_ref()) {
+                return Err(Error::conflict(format!(
+                    "`{path}` of `{project}` says what its rows do not, and was not written from them: apply it to \
+                     have the rows say it (`{cli} settings apply {project} {kind}`), or write the rows over it with \
+                     `--over`",
+                    cli = brand::CLI,
+                    kind = kind.name
+                )));
+            }
+        }
+        let version = match &kept {
+            Some(kept) if kept.body == body => kept.version,
+            Some(kept) => kept.version + 1,
+            None => 1,
+        };
+        let text = file::render(kind, version, &said);
+        self.put_file(project, kind, &text).await?;
+        let now = self.studio.collections.journal_of(project).now_ms();
+        let kept = Kept { version, body, by: actor_of(by), at: now, differs: None };
+        let data = json!({ "project": project, "kind": kind.name, "path": path, "version": version });
+        self.keep(project, kind, &kept, Some(("settings.written", data))).await?;
+        Ok(Shown { kind: kind.name.into(), path, version, text, kept: true, same: true })
+    }
+
+    /// Applies `text` as `project`'s file of `kind` (what is on the disk,
+    /// where none is handed), as `by`: every row it adds, changes and takes
+    /// away, in one write, or none. A file written from an earlier version
+    /// than the rows are at, or while they changed, is refused unless
+    /// `over`.
+    pub async fn apply(
+        &self,
+        project: &str,
+        kind: &Kind,
+        text: Option<&str>,
+        by: &Principal,
+        over: bool,
+    ) -> Result<Applied> {
+        by.require("records:write")?;
+        self.studio.projects.get(project).await?;
+        let _turn = self.turn(project).await;
+        let path = file::path_of(kind);
+        let text = match text {
+            Some(text) => text.to_string(),
+            None => self.disk(project, kind).await.ok_or_else(|| {
+                Error::not_found(format!(
+                    "`{project}` has no `{path}` to apply: write one, or have the rows written there first with \
+                     `{cli} settings export {project} {kind}`",
+                    cli = brand::CLI,
+                    kind = kind.name
+                ))
+            })?,
+        };
+        let tables = self.tables(project, kind).await?;
+        let collections: Vec<Collection> = tables.iter().map(|(collection, _)| collection.clone()).collect();
+        let read = file::read(kind, &text, &collections).map_err(|wrong| not_applied(&path, &wrong))?;
+        let said_now = Self::said(&tables);
+        let kept = self.kept(project, kind).await?;
+        if !over && let Some(kept) = &kept {
+            let from = read.version.unwrap_or(0);
+            if from < kept.version || kept.body != file::body(&said_now) {
+                return Err(Error::conflict(moved_on(project, kind, from, kept)));
+            }
+        }
+        let mut changes: Vec<Change> = Vec::new();
+        for (collection, records) in &tables {
+            let empty = Table { name: collection.name.clone(), ..Table::default() };
+            let table = read.tables.iter().find(|table| table.name == collection.name).unwrap_or(&empty);
+            changes.extend(file::changes(table, collection, records));
+        }
+        let after = with_unnamed(read, &said_now);
+        let body = file::body(&after);
+        let version = kept.as_ref().map_or(0, |kept| kept.version) + 1;
+        let at = self.studio.collections.journal_of(project).now_ms();
+        let kept_now = Kept { version, body, by: actor_of(by), at, differs: None };
+        let wanted: Vec<Wanted> = changes.iter().map(wanted_of).collect();
+        let (added, changed, removed) = counted(&changes);
+        let data = json!({
+            "project": project, "kind": kind.name, "path": path, "version": version,
+            "added": added, "changed": changed, "removed": removed, "over": over, "by": actor_of(by),
+        });
+        let (key, kept_value, by_actor) = (Self::key(project, kind), json!(kept_now), actor_of(by));
+        let also: studio::whole::Also = Box::new(move |writing| {
+            writing.keep(NAMESPACE, &key, &kept_value)?;
+            writing.say("settings.applied", Source::actor(by_actor), data)?;
+            Ok(())
+        });
+        let laid = self.studio.records.lay(project, wanted, by, Some(also)).await;
+        let laid = laid.map_err(|refused| refused_row(&path, &changes, refused))?;
+        let text = file::render(kind, version, &after);
+        self.put_file(project, kind, &text).await?;
+        Ok(Applied {
+            kind: kind.name.into(),
+            path,
+            version,
+            added: laid.added,
+            changed: laid.changed,
+            removed: laid.removed,
+            text,
+        })
+    }
+
+    /// Brings `project`'s file of `kind` and its rows together, where it
+    /// is kept: written from the rows where they changed and the file did
+    /// not, and said to differ where the file changed (and was not
+    /// applied) or both did.
+    pub async fn look(&self, project: &str, kind: &Kind) -> Result<Looked> {
+        let _turn = self.turn(project).await;
+        let Some(kept) = self.kept(project, kind).await? else { return Ok(Looked::NotKept) };
+        let tables = self.tables(project, kind).await?;
+        let said = Self::said(&tables);
+        let body = file::body(&said);
+        let collections: Vec<Collection> = tables.iter().map(|(collection, _)| collection.clone()).collect();
+        let there = self.disk(project, kind).await;
+        let read = there.as_deref().map(|there| file::read(kind, there, &collections));
+        let theirs = match &read {
+            Some(Ok(read)) => Some(file::body(&with_unnamed(read.clone(), &said))),
+            _ => None,
+        };
+        let path = file::path_of(kind);
+        // The file says what the rows do: written again only where its
+        // version or its layout is not what the rows' is.
+        if theirs.as_ref() == Some(&body) {
+            let version = match &read {
+                Some(Ok(read)) => read.version.unwrap_or(0).max(kept.version),
+                _ => kept.version,
+            };
+            let text = file::render(kind, version, &said);
+            if there.as_deref() != Some(text.as_str()) {
+                self.put_file(project, kind, &text).await?;
+            }
+            if kept.body != body || kept.version != version {
+                let kept = Kept { version, body, differs: None, ..kept };
+                let data = json!({ "project": project, "kind": kind.name, "path": path, "version": version });
+                self.keep(project, kind, &kept, Some(("settings.written", data))).await?;
+            }
+            return Ok(Looked::Same);
+        }
+        let unchanged = there.is_none() || theirs.as_ref() == Some(&kept.body);
+        if unchanged {
+            // Only the rows moved, or the file is gone: written from them.
+            let version = if kept.body == body { kept.version } else { kept.version + 1 };
+            let text = file::render(kind, version, &said);
+            self.put_file(project, kind, &text).await?;
+            let kept = Kept { version, body, differs: None, ..kept };
+            let data = json!({ "project": project, "kind": kind.name, "path": path, "version": version });
+            self.keep(project, kind, &kept, Some(("settings.written", data))).await?;
+            return Ok(Looked::Written(version));
+        }
+        // The file was changed and not applied, and perhaps the rows too:
+        // said once for each way it differs, and nothing written over.
+        let rows = kept.body != body;
+        let differs = format!("{rows}\n{}", there.unwrap_or_default());
+        if kept.differs.as_ref() != Some(&differs) {
+            let version = kept.version;
+            let kept = Kept { differs: Some(differs), ..kept };
+            let data = json!({ "project": project, "kind": kind.name, "path": path, "version": version, "rows": rows });
+            self.keep(project, kind, &kept, Some(("settings.differs", data))).await?;
+        }
+        Ok(Looked::Differs { rows })
+    }
+
+    /// Looks at every file of every project that is kept: what a start
+    /// does, for whatever changed while nobody was looking.
+    pub async fn look_everywhere(&self) {
+        let Ok(projects) = self.studio.projects.list().await else { return };
+        for project in projects {
+            for kind in file::KINDS {
+                let _ = self.look(&project.id, kind).await;
+            }
+        }
+    }
+
+    /// What [`Settings::follow`] hears, from now: asked for before
+    /// [`Settings::look_everywhere`] at a start, so that nothing written
+    /// between is missed.
+    pub fn hear(journal: &journal::Journal) -> journal::FollowEvery {
+        const HEARD: &str =
+            "record.created,record.updated,record.removed,collection.ensured,project.file.changed";
+        journal.follow_every(journal.now(), HEARD)
+    }
+
+    /// Follows what is written of every project for as long as the daemon
+    /// runs: a row of a table a file says, a table declared again, a file
+    /// of a project's settings written through the factory. Each has the
+    /// file it is of looked at ([`Settings::look`]).
+    pub async fn follow(self, mut heard: journal::FollowEvery) {
+        while let Ok(event) = heard.next().await {
+            let Some(project) = event.data["project"].as_str() else { continue };
+            let kind = match event.topic.as_str() {
+                "project.file.changed" => event.data["path"].as_str().and_then(file::at),
+                "collection.ensured" => event.data["name"].as_str().and_then(file::of_table),
+                _ => event.data["collection"].as_str().and_then(file::of_table),
+            };
+            if let Some(kind) = kind {
+                let _ = self.look(project, kind).await;
+            }
+        }
+    }
+}
+
+/// The tables a file says, each with as many rows not said as the
+/// table has: what the rows would say once the file is applied.
+fn with_unnamed(read: Said, now: &[Table]) -> Vec<Table> {
+    now.iter()
+        .map(|table| {
+            let said = read.tables.iter().find(|said| said.name == table.name).cloned();
+            let mut said = said.unwrap_or_else(|| Table { name: table.name.clone(), ..Table::default() });
+            said.order = table.order.clone();
+            said.unnamed = table.unnamed;
+            said
+        })
+        .collect()
+}
+
+fn wanted_of(change: &Change) -> Wanted {
+    match change {
+        Change::Add { table, cells, .. } => Wanted::Add { table: table.clone(), cells: cells.clone() },
+        Change::Change { id, cells, .. } => Wanted::Change { id: id.clone(), cells: cells.clone() },
+        Change::Remove { id, .. } => Wanted::Remove { id: id.clone() },
+    }
+}
+
+fn counted(changes: &[Change]) -> (usize, usize, usize) {
+    let of = |is: fn(&Change) -> bool| changes.iter().filter(|change| is(change)).count();
+    (
+        of(|change| matches!(change, Change::Add { .. })),
+        of(|change| matches!(change, Change::Change { .. })),
+        of(|change| matches!(change, Change::Remove { .. })),
+    )
+}
+
+/// A file refused for what it says, each sentence naming its line.
+fn not_applied(path: &str, wrong: &[String]) -> Error {
+    let said: Vec<String> = wrong.iter().map(|one| format!("- {one}")).collect();
+    Error::invalid(format!("`{path}` was not applied, and nothing of it was written:\n{}", said.join("\n")))
+}
+
+/// A file refused for a row a write of it would refuse: the row's line
+/// and what was refused.
+fn refused_row(path: &str, changes: &[Change], refused: Refused) -> Error {
+    let Some(change) = refused.at.and_then(|at| changes.get(at)) else {
+        return Error {
+            message: format!(
+                "`{path}` was not applied, and nothing of it was written: {}",
+                refused.error.message
+            ),
+            ..refused.error
+        };
+    };
+    let said = match change {
+        Change::Add { table, line, cells } => {
+            format!("line {line}, the row `{}` of `{table}`, which is to be added", called(cells))
+        }
+        Change::Change { table, line, cells, .. } => {
+            let names: Vec<&str> = cells.keys().map(String::as_str).collect();
+            format!("line {line}, the row of `{table}` whose {} is to change", names.join(", "))
+        }
+        Change::Remove { table, called, .. } => {
+            format!("the row `{called}` of `{table}`, which the file does not say and so is to be taken away")
+        }
+    };
+    let message =
+        format!("`{path}` was not applied, and nothing of it was written: {said}: {}", refused.error.message);
+    Error { message, ..refused.error }
+}
+
+fn called(cells: &serde_json::Map<String, Value>) -> String {
+    ["title", "name"]
+        .iter()
+        .find_map(|key| cells.get(*key).and_then(Value::as_str))
+        .unwrap_or_default()
+        .to_string()
+}
+
+/// Why a file written from an earlier version than the rows are at is
+/// not applied over what changed since.
+fn moved_on(project: &str, kind: &Kind, from: i64, kept: &Kept) -> String {
+    let path = file::path_of(kind);
+    format!(
+        "`{path}` was written from version {from} of `{project}`'s rows, and they have changed since (they are at \
+         version {}, last written by {}): apply it over what changed with `--over`, or have the file say the rows \
+         again with `{cli} settings export {project} {kind} --over` and make the change there",
+        kept.version.max(from + 1),
+        if kept.by.is_empty() { "the factory" } else { &kept.by },
+        cli = brand::CLI,
+        kind = kind.name
+    )
+}

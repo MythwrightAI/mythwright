@@ -38,6 +38,7 @@ mod keys;
 mod kinds;
 mod laying;
 mod library;
+mod mirrored;
 mod moved;
 mod opened;
 mod outlined;
