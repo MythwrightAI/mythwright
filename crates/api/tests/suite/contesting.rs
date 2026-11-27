@@ -211,10 +211,23 @@ async fn a_card_worked_two_ways_at_once_and_judged_is_merged_all_the_same_wherev
 /// the card written down as the winner's in its comparison; and where that
 /// comparison is ended once the card's review has passed.
 fn handing_over(place: &Place) -> bool {
-    let test =
-        place.within("std/contended") && ["went", "row", "handed", "said"].contains(&place.step.as_str());
-    test || place.within("std/ab") && ["on.handed", "on.accepted"].contains(&place.flow.as_str())
-        || place.within("std/contest") && ["next", "handed", "again"].contains(&place.step.as_str())
+    let test = within(place, "std/contended") && stepped(place, &["went", "row", "handed", "said"]);
+    // What `std/ab` hears of a card accepted and of its work handed over.
+    let ab = ["on.heard-2", "on.heard-3"];
+    test || within(place, "std/ab") && ab.contains(&place.flow.as_str())
+        || within(place, "std/contest") && stepped(place, &["next", "handed", "again"])
+}
+
+/// Whether `place` is in an instance of the behaviour `name`, whichever version.
+fn within(place: &Place, name: &str) -> bool {
+    place.blueprint.split('@').next() == Some(name)
+}
+
+/// Whether `place` is one of `steps`, or one of the decisions made for each of a list there (`kept-2`).
+fn stepped(place: &Place, steps: &[&str]) -> bool {
+    let step = place.step.as_str();
+    let each = step.rsplit_once('-').filter(|(_, n)| n.parse::<u32>().is_ok()).map(|(named, _)| named);
+    steps.contains(&step) || each.is_some_and(|named| steps.contains(&named))
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
@@ -235,7 +248,7 @@ async fn a_card_sent_back_after_its_test_is_the_winners_agents_wherever_the_daem
 /// kept, and the test saying what it came to.
 fn kept_whatever_was_judged(place: &Place) -> bool {
     let steps = ["came", "verdicts", "take", "kept", "given", "row", "said"];
-    (place.within("std/contended") && steps.contains(&place.step.as_str()))
+    (within(place, "std/contended") && stepped(place, &steps))
         || (place.topic == "agent.turn.finished" && place.who == "shop-judge-1")
 }
 

@@ -251,9 +251,9 @@ ceilings, one test binary per crate) are at the end.
   into what `api` hands the runner (`behaviours::shipped`); and the
   texts of those that ship written as JavaScript (`behaviours::SCRIPTS`,
   the files of `behaviours/std/`), which `modules::Scripts` compiles as
-  each is first asked for. Something new of hosting, flags, pipelines or
-  anything else a team is likely to change is a file there, with its
-  cases in its meta.
+  each is first asked for. Something new of hosting, flags, pipelines,
+  A/B tests and their judges, or anything else a team is likely to
+  change is a file there, with its cases in its meta.
 - **`gateway`**: devices and their hub (`hub`, `member`, `door`,
   `place`).
 - **`folders`**: a factory's data folder as files, with no daemon needed:

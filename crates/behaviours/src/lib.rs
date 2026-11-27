@@ -7,8 +7,9 @@
 //!
 //! Beside them are the behaviours that ship written as JavaScript
 //! ([`SCRIPTS`], the texts of `behaviours/std/`): what a team is likely
-//! to copy and change (hosting, flags, pipelines), run by the WebAssembly
-//! host (`modules::Scripts`), which is above this crate.
+//! to copy and change (hosting, flags, pipelines, A/B tests and their
+//! judges), run by the WebAssembly host (`modules::Scripts`), which is
+//! above this crate.
 //!
 //! A behaviour that ships stands in for a shipped blueprint of the same
 //! name, under the version after the text's last, and is named with that
@@ -55,6 +56,12 @@ pub const SCRIPTS: &[(&str, &str)] = &[
     ("std/docs", include_str!("../../../behaviours/std/docs.js")),
     ("std/mockups", include_str!("../../../behaviours/std/mockups.js")),
     ("std/topics", include_str!("../../../behaviours/std/topics.js")),
+    ("std/ab", include_str!("../../../behaviours/std/ab.js")),
+    ("std/contest", include_str!("../../../behaviours/std/contest.js")),
+    ("std/contended", include_str!("../../../behaviours/std/contended.js")),
+    ("std/entry", include_str!("../../../behaviours/std/entry.js")),
+    ("std/judge", include_str!("../../../behaviours/std/judge.js")),
+    ("std/judge-scores", include_str!("../../../behaviours/std/judge-scores.js")),
 ];
 
 /// Adds every behaviour that ships in Rust to `into`.
