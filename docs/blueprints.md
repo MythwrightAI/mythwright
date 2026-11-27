@@ -6695,7 +6695,7 @@ descriptions.)
 | `router.listening` | A router began listening. | `router`, `host`, `port` |
 | `router.routed` | A router was told where to send new connections. | `router`, `backends` |
 | `run.failed` | A run failed. It is said just before the run says it finished. Passed on as it is said, and kept in the journal only while some instance's text hears it or waits for it. | `flow`, `blueprint`, `error`, `reason`?, `duration_ms`? |
-| `run.finished` | A run ended, however it went. Passed on as it is said, and kept in the journal only while some instance's text hears it or waits for it. | `flow`, `blueprint`, `status`, `duration_ms`?, `error`? |
+| `run.finished` | A run ended, however it went. Passed on as it is said, and kept in the journal only while some instance's text hears it or waits for it. | `flow`, `blueprint`, `status`, `duration_ms`?, `error`?, `ended`? |
 | `run.resumed` | A run that was under way when the conductor stopped was taken up again. Passed on as it is said, and kept in the journal only while some instance's text hears it or waits for it. | `flow`, `blueprint` |
 | `run.started` | A run of a flow began. Passed on as it is said, and kept in the journal only while some instance's text hears it or waits for it. | `flow`, `blueprint` |
 | `search.indexed` | What can be searched was brought up to date. | `docs`, `written`, `took_ms` |

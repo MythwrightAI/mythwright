@@ -3450,6 +3450,7 @@ event run.finished
   carries status string always
   carries duration_ms int
   carries error string
+  carries ended string
 
 event run.resumed
   heard blueprints:read
