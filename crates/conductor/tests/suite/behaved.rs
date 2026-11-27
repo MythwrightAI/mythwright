@@ -209,7 +209,7 @@ async fn a_decision_that_failed_is_shown_to_the_behaviour_which_decides_what_tha
     let run = rig.run(&source("test/tolerates"), json!({})).await;
     assert_eq!(run.status, RunStatus::Failed);
     let error = run.error.unwrap_or_default();
-    assert!(error.contains("it said:"), "{error}");
+    assert!(error.contains("it said:") && !error.contains("it answered"), "{error}");
 }
 
 #[tokio::test]
