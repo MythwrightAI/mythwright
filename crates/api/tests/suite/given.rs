@@ -165,6 +165,47 @@ async fn who_a_card_goes_to_is_a_rule_that_is_asked_and_a_project_may_have_its_o
     assert_eq!(each(&rig).await, (3, 1));
 }
 
+/// The same rule as the factory's own, in JavaScript: cards about the till
+/// are the second worker's, the rest the first that could take them.
+const DISPATCH: &str = r#"
+var meta = { name: "dispatch", version: 1, ends: ["said"] };
+function next(view) {
+  var about = view.about;
+  var title = String((about.about || {}).title || "").toLowerCase();
+  var take = title.indexOf("till") >= 0 ? "shop-worker-2" : about.agents[0].name;
+  return { end: "said", said: { take: take } };
+}
+"#;
+
+#[tokio::test]
+async fn who_a_card_goes_to_may_be_the_factory_s_own_rule_in_javascript_and_a_project_s_own_text_comes_first()
+{
+    let (rig, _at) = rig().await;
+    shop(&rig, json!({ "workers": 2, "reviewers": 0 })).await;
+    let loaded = rig.send("/api/behaviours", json!({ "source": DISPATCH, "file": "dispatch.js" })).await;
+    assert_eq!(loaded["name"], "dispatch", "{loaded}");
+    worked(&rig, "Add a till").await;
+    assert_eq!(each(&rig).await, (0, 1));
+    worked(&rig, "Add a shelf").await;
+    assert_eq!(each(&rig).await, (1, 1));
+
+    // One that answers nonsense has said nothing: the card goes as the row says.
+    let wrong = DISPATCH.replace("shop-worker-2", "shop-worker-9").replace("version: 1", "version: 2");
+    rig.send("/api/behaviours", json!({ "source": wrong, "file": "dispatch.js" })).await;
+    worked(&rig, "Mend the till").await;
+    assert_eq!(each(&rig).await, (2, 1));
+
+    // The project's own text of the rule is asked before the factory's.
+    let rule = "blueprint: std/dispatch\nparams:\n  agents: { type: list, default: [] }\noutputs:\n  take: shop-worker-2\n";
+    let saved =
+        json!({ "path": format!("@blueprints/{}", brand::blueprint_file("std/dispatch")), "content": rule });
+    let (status, answer) =
+        rig.call(Method::PUT, "/api/projects/shop/file", Some(&rig.token), Some(saved)).await;
+    assert_eq!(status, StatusCode::OK, "{answer}");
+    worked(&rig, "Add a door").await;
+    assert_eq!(each(&rig).await, (2, 2));
+}
+
 #[tokio::test]
 async fn what_each_who_looked_chose_and_what_the_stage_came_to_are_counted() {
     let (rig, at) = rig().await;

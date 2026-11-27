@@ -170,14 +170,12 @@ async fn pick(agents: &Agents, cx: &ActionCx, args: &Fields) -> Result<Option<Sl
 }
 
 /// Whoever of `could` the work goes to: the one the rule for it says
-/// (`std/dispatch`, as the step's instance may run it), and where the rule
+/// ([`dispatch::chosen`]), and where the rule
 /// says nobody, or cannot be asked, the first of them, which is who the
 /// asker's `pick` puts first. What is wrong with a rule is said in the
 /// step's log, and the work is not held up for it.
 async fn dispatched(cx: &ActionCx, args: &Fields, role: Option<&str>, could: Vec<Candidate>) -> Option<Slot> {
     let first = could.first()?.slot.clone();
-    let rule = cx.engine().text_within(cx.instance(), cx.principal(), dispatch::RULE, cx.project()).await;
-    let Some(rule) = rule else { return Some(first) };
     let asked = dispatch::Asked {
         project: cx.project().unwrap_or_default().to_string(),
         role: role.unwrap_or_default().to_string(),
@@ -185,14 +183,13 @@ async fn dispatched(cx: &ActionCx, args: &Fields, role: Option<&str>, could: Vec
         about: args.get("about").cloned().unwrap_or(Value::Null),
         agents: could.iter().map(dispatch::offered).collect(),
     };
-    match dispatch::ask(&rule, &asked) {
-        Ok(Some(name)) => could.into_iter().find(|one| one.slot.name == name).map(|one| one.slot),
-        Ok(None) => Some(first),
-        Err(why) => {
-            let rule = dispatch::RULE;
+    match dispatch::chosen(cx, &asked).await {
+        (Ok(Some(name)), _) => could.into_iter().find(|one| one.slot.name == name).map(|one| one.slot),
+        (Ok(None), _) => Some(first),
+        (Err(why), rule) => {
             cx.log(
                 'e',
-                &format!("the rule for who work goes to, `{rule}`, {why}; it went to `{}`", first.name),
+                &format!("the rule for who work goes to, {rule}, {why}; it went to `{}`", first.name),
             );
             Some(first)
         }
