@@ -164,6 +164,16 @@ async fn what_is_started_under_an_environment_that_says_who_approves_is_started_
     let told = rig.event("project.approval.asked", |event| event.data["run"] == json!(release)).await;
     assert_eq!(told.data["to"], json!([grace.actor]), "{told:?}");
     let ask = told.data["ask"].as_str().unwrap();
+    // A key of hers that may let it go on and not read what runs is
+    // refused before anything is decided: it would be answered with the
+    // ask as it is shown, which takes reading. The run waits as it did.
+    let lets_go = crate::kept::key(&rig, &grace.token, &["blueprints:run"]).await;
+    let path = format!("/api/asked/{ask}/approve");
+    let (status, refused) = rig.call(Method::POST, &path, Some(&lets_go), Some(json!({}))).await;
+    assert_eq!(status, StatusCode::FORBIDDEN, "{refused}");
+    assert!(said(&refused).contains("`blueprints:read`"), "{refused}");
+    let (_, waits) = rig.call(Method::GET, &format!("/api/asked/{ask}"), Some(&grace.token), None).await;
+    assert_eq!(waits["status"], "waiting", "{waits}");
     let (status, approved) = rig
         .call(Method::POST, &format!("/api/asked/{ask}/approve"), Some(&grace.token), Some(json!({})))
         .await;
