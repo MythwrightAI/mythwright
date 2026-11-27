@@ -13,7 +13,7 @@
 # card. The row can be changed while work is under way, and this takes
 # what it now says where it is.
 blueprint: std/working
-version: 16
+version: 17
 description: "What a fleet does with the cards of a column where they are worked: an agent of a role works each when its turn has come, and hands it on."
 permissions: [fleet, channels, board, agents, blueprints, shell, records, projects]
 # One thing at a time, but for what takes its turn by a card.
@@ -188,7 +188,7 @@ on:
         with: { anew: false }
 
       again:
-        description: Each card a stage before this one was stopped with in hand is taken up again (`std/resumed`).
+        description: Each card a stage before this one was stopped with in hand is found (`std/resumed`), and taken up again in its own turn (`resumed`).
         when: ${ params.row.agents != 0 }
         call: std/resumed
         as: resumed
@@ -617,6 +617,61 @@ on:
           to: "key:${event.data.card}"
           as: "${event.data.card}"
           waited: false
+
+  # A card a stage before this one left in hand (`took`, `std/resumed`) is
+  # looked at again in its own turn, and taken up where it is still left
+  # so and nobody has moved it since it was found. The stage's own first
+  # round may have taken it since it came up, and a card that round has
+  # in hand looks just so; the round holds the card's turn until it has
+  # handed the card on (`go`), which is a move, and so is over when this
+  # looks (card 495). A card moved since is taken up by what heard that.
+  resumed:
+    event: stage.resumed
+    for: { project: "${params.project}", stage: "${params.row.column}" }
+    turn: "${event.data.card}"
+    steps:
+      card:
+        allow_failure: true
+        do: board.get
+        with: { id: "${event.data.card}" }
+
+      left:
+        description: Whether it is still left in hand, by its row as it is now, and not moved since it was found.
+        when: ${steps.card.ok}
+        do: work.left
+        with:
+          items:
+            - id: "${event.data.card}"
+              status: "${steps.card.out.status}"
+              taken: "${ steps.card.out.more.taken ?? '' }"
+              again: ${ steps.card.out.more.again ?? [] }
+              moved: ${ steps.card.out.moved ?? [] }
+              seen: ${ event.data.moved ?? [] }
+          doing: doing
+          worked: ["${params.row.column}"]
+
+      freed:
+        description: The place it holds in the pool is given back.
+        when: ${ params.pool != "" && steps.left.out.given[0] != null }
+        do: emit
+        with: { topic: pool.released, pool: "${params.pool}", as: "${event.data.card}" }
+
+      marked:
+        description: It says on itself that it is taken up again, which is what its next round is told.
+        when: ${ steps.left.out.given[0] != null }
+        allow_failure: true
+        do: board.update
+        with: { id: "${event.data.card}", fields: { again: [resumed, ""] } }
+
+      again:
+        description: And its turn is asked for (`once_more`).
+        when: ${ steps.left.out.given[0] != null }
+        do: emit
+        with:
+          topic: stage.again
+          card: "${event.data.card}"
+          project: "${params.project}"
+          stage: "${params.row.column}"
 
   # Sent back, from review or whatever looked at it after, a card that was
   # worked from here goes round again: the same agent, conversation,

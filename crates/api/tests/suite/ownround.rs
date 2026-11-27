@@ -1,0 +1,112 @@
+//! A card a working stage's own round has taken by the time the stage
+//! looks for what a stage before it left in hand.
+//!
+//! A working stage newly there looks for the cards a stage that had its
+//! column before it was stopped with in hand (`took` in `std/working`,
+//! `std/resumed`): in `doing`, taken from its column, their rows saying
+//! a round was begun and nothing more. Its own first round may have taken
+//! a card by then, on a busy machine, and a card that round has in hand
+//! looks just so. Taken up as left, the card's place in the pool was
+//! given back from under the round and the card was marked as taken up
+//! again; so the next time it was sent back, its agent was told it was
+//! taken out of its hands, and not what was said as it was sent back. A
+//! card whose branch no longer merged went back to its worker that way,
+//! told nothing of the merge under way for it, and was left for a person
+//! (card 495, about one play in forty, eight at once on four
+//! processors). The stage now looks at each such card again in the
+//! card's own turn, which its own round holds until it has handed the
+//! card on, and takes it up only where nobody has moved it since it was
+//! found.
+
+use std::path::PathBuf;
+
+use reqwest::{Method, StatusCode};
+use serde_json::json;
+
+use crate::fleets::{card, fleet, given, rig_told};
+use crate::lanes::{git, move_card, moved};
+
+#[tokio::test]
+async fn a_card_a_working_stage_took_before_it_looked_for_what_was_left_in_hand_is_its_own_rounds_and_not_taken_up_as_left()
+ {
+    // A worker that waits, once there is a hold, before it does the work.
+    let mut hold = PathBuf::new();
+    let (rig, at) = rig_told(|config| {
+        hold = config.data_dir.join("hold-worker");
+        let held = hold.to_string_lossy().into_owned();
+        let writes = [
+            "swallow",
+            "held",
+            &held,
+            "worker",
+            "append",
+            "CHANGES.md",
+            "changed",
+            "say",
+            "I changed a file.",
+        ];
+        config.adapters.retain(|(name, _)| name != "writer");
+        config.adapters.push(("writer".into(), crate::standin::argv(&writes)));
+    })
+    .await;
+    let project = rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    let dir = PathBuf::from(project["path"].as_str().unwrap());
+    git(&dir, &["init", "--quiet", "."]);
+    git(&dir, &["config", "user.name", "Ada"]);
+    git(&dir, &["config", "user.email", "ada@example.com"]);
+    git(&dir, &["add", "-A"]);
+    git(&dir, &["commit", "--quiet", "-m", "first"]);
+    rig.board("shop").await;
+
+    // The stage's look at what was left in hand waits at a gate, as a
+    // busy machine has it wait for its turn, until the stage's own round
+    // has a card.
+    let gate = at.join("left-gate");
+    crate::hold(&gate);
+    let fork = crate::segments::held_first(&rig, "std/resumed", &gate).replacen(
+        "permissions: [board, records]",
+        "permissions: [board, records, shell]",
+        1,
+    );
+    let fork = json!({ "path": "@blueprints/std/resumed.bp", "content": fork });
+    let (status, answer) =
+        rig.call(Method::PUT, "/api/projects/shop/file", Some(&rig.token), Some(fork)).await;
+    assert_eq!(status, StatusCode::OK, "{answer}");
+    crate::hold(&hold);
+    fleet(&rig, json!({ "reviewers": 0 })).await;
+    rig.event("instance.started", |event| event.data["blueprint"] == "std/resumed").await;
+
+    // A card the stage's row says it took, put in hand: its round begins
+    // with what was said as it came, and its worker waits.
+    let fields = json!({ "taken": "ready" });
+    let id =
+        rig.send("/api/board/shop/items", json!({ "title": "Add a cart", "fields": fields })).await["id"]
+            .as_str()
+            .unwrap()
+            .to_string();
+    move_card(&rig, &id, "doing", Some("Begin with the cart.")).await;
+    rig.event("agent.turn.started", |event| event.data["slot"] == "shop-worker-1").await;
+    crate::let_go("the look at what was left in hand to be waiting at its gate", &gate).await;
+    rig.event("instance.finished", |event| event.data["key"] == "resumed").await;
+
+    // Let finish, the round hands the card on, and nothing took it up as
+    // left: no place was given back from under the round, and the card
+    // does not say it was taken up again.
+    crate::pass(&hold, 8);
+    moved(&rig, &id, "review", 0).await;
+    let worked = card(&rig, &id).await;
+    assert_ne!(worked["more"]["again"][0], "resumed", "{worked}");
+    let sent = journal::EventQuery { topics: "pool.released".into(), limit: 1000, ..Default::default() };
+    let freed = rig.said(sent).await;
+    assert!(freed.iter().all(|event| event.source.step.as_deref() != Some("freed")), "{freed:?}");
+
+    // Sent back, its worker is told what was said, as one sent back is.
+    let now = rig.mark();
+    move_card(&rig, &id, "doing", Some("The total is wrong.")).await;
+    moved(&rig, &id, "review", now).await;
+    let told = given(&rig, "shop-worker-1").await;
+    assert_eq!(told.len(), 2, "{told:?}");
+    assert!(told[0].contains("Begin with the cart."), "{}", told[0]);
+    assert!(told[1].contains("The total is wrong."), "{}", told[1]);
+    assert!(!told[1].contains("taken out of your hands"), "{}", told[1]);
+}
