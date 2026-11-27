@@ -73,6 +73,9 @@ pub struct Inner {
     /// The projects with where each keeps its own blueprints
     /// (`crate::library`).
     pub own: crate::library::Own,
+    /// The behaviours the factory keeps, each version loaded
+    /// (`routes::behaved`).
+    pub behaviours: Arc<modules::Kept>,
 }
 
 /// Where a factory stands among the factories on its device.
@@ -110,6 +113,7 @@ impl App {
         place: Place,
         sandboxes: crate::sandboxes::Sandboxes,
         own: crate::library::Own,
+        behaviours: Arc<modules::Kept>,
     ) -> App {
         let stop = tokio::sync::Notify::new();
         let inner = Inner {
@@ -131,6 +135,7 @@ impl App {
             place,
             sandboxes,
             own,
+            behaviours,
         };
         App { inner: Arc::new(inner) }
     }

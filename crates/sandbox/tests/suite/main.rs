@@ -14,6 +14,7 @@ mod ends;
 mod held;
 mod kinds;
 mod limits;
+mod loads;
 mod shapes;
 
 use std::path::PathBuf;
@@ -161,6 +162,7 @@ pub fn made(source: &str, folder: PathBuf) -> Made {
         answers: Answers::Asked,
         told: Default::default(),
         limits: Limits::default(),
+        loads: None,
     }
 }
 
@@ -174,6 +176,16 @@ impl Rig {
         let mut rig = Rig::made(source, answers, limits, own).await;
         rig._held = Some(held);
         rig
+    }
+
+    /// A sandbox handed what loads a behaviour, as the daemon hands one.
+    pub async fn loading(source: &str, loads: Arc<dyn behaviour::Loads>) -> Rig {
+        let held = beside().await;
+        let folder = folder();
+        let made = Made { loads: Some(loads), ..made(source, folder.clone()) };
+        let seen = Seen::default();
+        let sandbox = in_time("a sandbox to be made", &seen, Sandbox::make_seen(made, seen.clone())).await;
+        Rig { sandbox: sandbox.expect("a sandbox is made"), seen, folder, _held: Some(held) }
     }
 
     /// For the test that holds every other out itself.

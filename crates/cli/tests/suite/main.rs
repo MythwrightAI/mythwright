@@ -7,6 +7,7 @@ mod archived;
 mod asked;
 mod away;
 mod begun;
+mod behaved;
 mod beside;
 mod beyond;
 mod bot;

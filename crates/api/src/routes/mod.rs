@@ -21,6 +21,7 @@ mod archived;
 mod arranged;
 mod asked;
 mod begun;
+mod behaved;
 pub(crate) mod blueprinted;
 mod bot;
 mod channeldocs;
@@ -127,6 +128,7 @@ pub fn router(app: App) -> Router {
         .merge(outside::routes())
         .merge(secrets::routes())
         .merge(compared::routes())
+        .merge(behaved::routes())
         .merge(texts::routes())
         .merge(blueprinted::routes())
         .merge(outlined::routes())

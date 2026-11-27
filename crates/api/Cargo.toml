@@ -44,6 +44,8 @@ gateway = { workspace = true }
 folders = { workspace = true }
 setup = { workspace = true }
 manual = { workspace = true }
+behaviour = { workspace = true }
+modules = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
 tokio = { workspace = true }

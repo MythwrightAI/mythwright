@@ -476,6 +476,7 @@ impl Node {
         told::register(&mut registry, &journal, &studio);
         outline::register(&mut registry, outline::Outlines::new(journal.clone(), studio.clone()));
         topics::register(&mut registry);
+        registry.emits(modules::events::events());
         let names = Arc::new(served::Names::open(journal.clone()).await);
         served::register(&mut registry, names.clone());
         let restarting = restarting::Restarting::new(data.clone(), config.kept);
@@ -537,7 +538,12 @@ impl Node {
         // A sandbox test reads the blueprints that ship, and is handed
         // nothing that is this factory's: what its packages bring is
         // read as texts as each sandbox is made.
-        let sandboxes = sandboxes::Sandboxes::new(data, journal.clock().clone(), checkout, agents.library());
+        // What loads a behaviour, the WebAssembly host's: handed to the
+        // sandboxes and to the keeper of the factory's behaviours.
+        let loads: Arc<dyn behaviour::Loads> = Arc::new(modules::Loader::new());
+        let behaviours = Arc::new(modules::Kept::open(journal.clone(), loads.clone()).await?);
+        let sandboxes =
+            sandboxes::Sandboxes::new(data, journal.clock().clone(), checkout, agents.library(), Some(loads));
         let layers = Layers::new().then(Arc::new(own)).then(shipped);
         let engine = Engine::new(journal.clone(), logs.clone(), registry, Arc::new(layers)).await?;
         let _ = described.set(engine.downgrade());
@@ -591,6 +597,7 @@ impl Node {
             place,
             sandboxes,
             own_blueprints.clone(),
+            behaviours,
         );
         // Answered from here, before what it was doing is taken up: what
         // is read is answered at once, and what changes anything waits

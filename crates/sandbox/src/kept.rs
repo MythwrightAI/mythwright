@@ -63,6 +63,8 @@ struct Inner {
     /// And what the installed packages bring, which is kept by the
     /// agents: read as texts as each sandbox is made, and never handed.
     brought: Arc<dyn Library>,
+    /// What loads a behaviour, handed to each sandbox made.
+    loads: Option<Arc<dyn behaviour::Loads>>,
     held: Mutex<HashMap<String, (Arc<Held>, AbortHandle)>>,
     /// Kept while one is being made, so that no more than [`MOST`] are.
     making: tokio::sync::Mutex<()>,
@@ -100,12 +102,13 @@ impl Sandboxes {
     /// The sandboxes of a daemon whose data is in `data`, with the
     /// blueprints a checkout has in its folder (`checkout`, where the
     /// program is run from one) and those the installed packages bring
-    /// (`brought`).
+    /// (`brought`), each handed what loads a behaviour (`loads`).
     pub fn new(
         data: &Path,
         clock: Arc<dyn Clock>,
         checkout: Option<Arc<dyn Library>>,
         brought: Arc<dyn Library>,
+        loads: Option<Arc<dyn behaviour::Loads>>,
     ) -> Sandboxes {
         let inner = Inner {
             folder: data.join(FOLDER),
@@ -113,6 +116,7 @@ impl Sandboxes {
             checkout,
             standard: Arc::new(conductor::standard()),
             brought,
+            loads,
             held: Mutex::default(),
             making: tokio::sync::Mutex::default(),
         };
@@ -151,6 +155,7 @@ impl Sandboxes {
             answers: asked.answers,
             told: asked.told,
             limits: Limits::default(),
+            loads: self.inner.loads.clone(),
         };
         let sandbox = Sandbox::make(made).await?;
         let held = Arc::new(Held { sandbox, maker: maker(who), asked: Notify::new() });

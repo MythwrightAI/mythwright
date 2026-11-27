@@ -37,6 +37,8 @@ const TAKES_VALUE: &[&str] = &[
     "packages",
     "device",
     "adapter",
+    "view",
+    "version",
     "path",
     "without",
     "project",

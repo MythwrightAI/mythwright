@@ -61,13 +61,13 @@ finding and measuring
   events [--topics PATTERNS] [--limit N] [--follow] | events --kinds [topic] | emit <topic> [k=v]...   what happened | what can | say one
   metrics <name> [--since 1h] [--by label,label] [--label k=v]... [--project <id>] | metrics --labels   measurements | the labels blueprints gave, to split and narrow by
   compare [list] | start <name> --of <blueprint> --way <way>... | show | share | rule | end <name>   one blueprint started several ways, counted side by side (help compare)
+  behaviour list | load <file> | show <name> | current <name> <version> | try <name> --view <file>   behaviours loaded as JavaScript or WebAssembly (help behaviour)
   services | secret list | set <name> | remove <name> | agents <name> VAR|--not [--project P --environment E] | caller list | set <name> ... | remove <name>   hosted | handed to programs (help secret) | let in by signature (help caller)
 
 more than one device
   device list                         this device's fleet, and its hub if it has one
   device invite <name>                on the hub: an invitation for a device, with its join command
-  device join <invitation>            on the device: join that hub's fleet
-  device leave | device remove <name>
+  device join <invitation> | device leave | device remove <name>     on the device: join that hub's fleet | leave it | take one out
 
   help blueprints                     how blueprints are written
   help views                          how to show a chart or a page in a channel
@@ -94,6 +94,7 @@ pub fn topic(name: &str) -> Option<String> {
         "api" | "http" => body(guide("api")).to_string(),
         "docs" | "version" => crate::help_more::docs(),
         "topic" | "topics" => crate::help_more::topics(),
+        "behaviour" | "behaviours" => crate::help_more::behaviours(),
         "follow" | "unfollow" | "following" => crate::help_more::following(),
         "extensions" | "extension" => format!(
             "{cli} extension list | add <folder> | update <name>|--all | remove <name> | models <name> [--fresh]

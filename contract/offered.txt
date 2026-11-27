@@ -2309,6 +2309,20 @@ event arranged.kept
   carries arrangement object always
   carries nth int always
 
+event behaviour.current
+  heard blueprints:read
+  carries name string always
+  carries version string always
+  carries was string
+  carries by string
+
+event behaviour.loaded
+  heard blueprints:read
+  carries name string always
+  carries version string always
+  carries kind string always
+  carries by string
+
 event board.columns
   heard board:read
   carries project string always

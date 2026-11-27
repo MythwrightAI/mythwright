@@ -313,3 +313,41 @@ rest, each handed its word as the blueprint's param `--param`. What comes
 of each way is counted and never scored (`help compare`)."
     )
 }
+
+/// `help behaviour`: behaviours loaded while the daemon runs.
+pub fn behaviours() -> String {
+    let cli = brand::CLI;
+    format!(
+        "{cli} behaviour list
+{cli} behaviour load <file> [--kind script|module]
+{cli} behaviour show <name>
+{cli} behaviour current <name> <version>
+{cli} behaviour try <name> --view <file> [--version V]
+
+A behaviour is one function, `next(view)`, asked what is to be done next
+and answering with decisions, a wait or an end; it keeps nothing of its own
+and reaches nothing, so the same view always gives the same answer. One the
+factory keeps is written as JavaScript defining `function next(view)` and
+`var meta = {{ name: …, does: […], ends: […] }}` (a `.js` file), or as a
+WebAssembly module of its own exporting `memory`, `alloc`, `meta` and `next`
+(a `.wat` file). Nothing is installed or built: the text is loaded as it is.
+
+  load      reads the file, compiles it, checks its meta, runs its cases
+            (`meta.cases`: views and the answer each must give) and keeps it
+            as a version, made current. Its version is what its meta says,
+            or its text's hash; other text under a kept version is refused
+  show      its versions, which is current, and what each says of itself
+  current   makes a kept version the one what begins from now on asks; a
+            running instance keeps the version it began with
+  try       asks it once with the view in the file and says its answer, or
+            why the answer is refused; nothing is done of it
+
+Every asking is a fresh instance of the engine, held to its fuel (400
+million instructions for a script), 64 MB of memory and ten seconds, with no
+file, no network, no clock (it says 0) and no chance (the same numbers each
+time). One that throws, runs out, grows past its memory or its time fails
+its asking with a sentence that says which, and nothing else is touched.
+Listing and trying need `blueprints:read`; loading and making one current,
+`blueprints:run`. `docs/working/behaviours.md` is the whole design."
+    )
+}
