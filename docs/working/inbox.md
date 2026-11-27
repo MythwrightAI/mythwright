@@ -298,6 +298,15 @@ member views. Channels themselves are in `docs/working/channels.md`.
   `inbox:write` of what the caller holds. Somebody else's line answers exactly
   as a missing one, for the factory's owner and `*` too. No route, command or
   action may take an owner.
+- A line is marked read, unread or put away with `inbox:write`, which a
+  key may hold alone (a blueprint that tells somebody something holds it
+  for that). The change is answered with the line and how many wait
+  unread for whoever also holds `inbox:read`, as the client and `mw` show
+  them; with `inbox:write` alone, with the line's `id`, `read` and `away`,
+  and from `POST /api/inbox/read` with how many were read, and nothing
+  else, since the line's words and the count are reading the box
+  (`changed` in `routes/inbox.rs`; API suite `inbox.rs`). `mw` then says
+  what was done and no count.
 - One line is read by id (`GET /api/inbox/<id>`, `Inbox::one`,
   `Channels::inbox_line`); a read line is made unread again by its owner
   (`POST /api/inbox/<id>/unread`, `Inbox::unread_again`, `mw inbox unread`,

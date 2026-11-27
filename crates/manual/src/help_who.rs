@@ -621,7 +621,8 @@ called so: an account that is called what an agent, or the factory's bot,
 is called is told when that one is spoken to.
 
 Reading a box takes `inbox:read` and marking or putting away `inbox:write`.
-People hold both. A key holds them where it was given them, and then reads
+People hold both. A key with `inbox:write` alone is told what it marked and
+not how many wait, which is reading the box. A key holds them where it was given them, and then reads
 the box of whoever made it; a key and an agent made before there was an
 inbox hold neither until they are given it (`{cli} help key`,
 `{cli} help agent`).",
