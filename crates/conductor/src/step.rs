@@ -898,6 +898,7 @@ pub(crate) async fn dispatch(call: Call<'_>, action: &str, args: Fields) -> Resu
         env.insert(environments::held::ENV_VAR.to_string(), under);
     }
     let (around, doing) = crate::action::doing(&cx.under, &call);
+    let anew = crate::anew::of_step(&call).cloned();
     let action_cx = ActionCx {
         inner: Arc::new(CxInner {
             engine: cx.engine.clone(),
@@ -919,6 +920,7 @@ pub(crate) async fn dispatch(call: Call<'_>, action: &str, args: Fields) -> Resu
             around,
             doing,
             limit: call.limit,
+            anew,
         }),
     };
     let here = cx.engine.own().device();

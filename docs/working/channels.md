@@ -320,7 +320,10 @@ the bot, or the client's channel views. How agents behave in channels is in
   and execution (`Channels::said_already`, `SaidBy.doing`; `ActionCx::doing`
   distinguishes each try, hook entry and task element). Message, attachments
   and event are one write (`Channels::insert`); a message an earlier version
-  wrote but never emitted is announced when found.
+  wrote but never emitted is announced when found. A post of a run that
+  keeps nothing, begun again in the place of one a stop cut, is found by
+  the asking instead (`Channels::said_anew`; *Taking up a step* in
+  restarts.md).
 - Something new an action leaves behind records which step left it and looks
   for that when `ActionCx::again` says it is a re-run; only then may it
   declare `.idempotent()`.

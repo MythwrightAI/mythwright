@@ -288,6 +288,7 @@ impl Engine {
             generation: Some(generation),
             labels: live.meta().labels,
             under: String::new(),
+            anew: crate::anew::of_run(live, taken_up),
         });
         // Started by a step of a run that is handling an event, its steps
         // are part of that event's chain, and so is what it says as it

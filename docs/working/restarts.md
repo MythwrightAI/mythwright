@@ -376,6 +376,28 @@ started again*); the runner itself is in [runner.md](runner.md).
   record that its step acted (`conductor::state`), so it needs no look.
   Something new that changes instance state goes through `Engine::set_state`
   naming its record; never a "who set last" mark.
+- What keeps nothing as it goes and is begun again by the kept step that
+  asked for it is the same asking, and finds by that what the run before
+  it said (`crates/conductor/src/anew.rs`, card mythwright-63). Its run is
+  another run of another instance under the same name, so it cannot find
+  what it said by its run, as a kept step done again does: a card's round
+  begun again said again that its agent worked it. Where a kept step
+  taken up after a stop calls a child that keeps nothing (`of_call` in
+  `child::start`), the runs that call begins are told the asking (`Anew`:
+  the kept run and step, and below it each step that called or spawned
+  and the name of what it started, carried as a task-local, `within`,
+  `of_run` in `main_begun`). A step's own action there (its first try,
+  not for an element, inside a task or around another: `of_step`) looks
+  for what the same step of a run of the same asking said since the kept
+  step began: `emit` (`said_by_the_asking` in `intrinsic.rs`) and
+  `channel.post` (`Channels::said_anew`, through `ActionCx::anew_since`
+  and `ActionCx::alike`). Which run was of the same asking is read a
+  level at a time from what every run keeps (`runs::Store::asked_of`:
+  which step asked, the instance's name; for a spawn, the run of its
+  parent), so nothing is written for it, and a run begun the first time
+  looks for nothing. Something new an action leaves behind each time it
+  is done looks there too. Checked by the conductor suite's `anew.rs`,
+  two deep, and by the simulation counting what is said.
 - Hooks around a step (`on_start`, `on_success`, `on_fail`, `on_timeout`,
   `on_finish`) and around a run's ending record how far they got
   (`hooks::Around`) in the step's or run's record: which entries ran, and

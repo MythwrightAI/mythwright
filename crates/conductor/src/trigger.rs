@@ -746,6 +746,7 @@ impl Handler {
             generation: None,
             labels: self.live.meta().labels,
             under: String::new(),
+            anew: None,
         }
     }
 

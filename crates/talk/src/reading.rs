@@ -108,6 +108,49 @@ impl Channels {
         Ok(Some(self.with_attached(vec![found]).await?.remove(0)))
     }
 
+    /// The message the same step said before, where the run it is said
+    /// in keeps nothing as it goes and was begun again in the place of
+    /// one a stop cut (`conductor::ActionCx::anew_since`): said in the
+    /// channel since the kept step that asked for both began, by the same
+    /// step and the same of what is done under its name, in a run of the
+    /// same asking (`ActionCx::alike`). A round of a card begun again
+    /// posted a second time what it had posted.
+    pub async fn said_anew(
+        &self,
+        reader: &Reader,
+        by: &SaidBy,
+        since: i64,
+        cx: &conductor::ActionCx,
+    ) -> Result<Option<Message>> {
+        let Some(channel) = reader.channel().map(str::to_string) else { return Ok(None) };
+        // A little before, for a clock the two were not read from alike.
+        let from = since.saturating_sub(60_000);
+        let said: Vec<Message> = self
+            .journal
+            .db()
+            .call(move |connection| {
+                let mut statement = connection.prepare(&format!(
+                    "SELECT {MESSAGE} FROM messages WHERE channel = ?1 AND created >= ?2 AND said_by IS NOT NULL \
+                     ORDER BY rowid"
+                ))?;
+                let rows = statement.query_map(params![channel, from], read_message)?;
+                rows.collect()
+            })
+            .await?;
+        for found in said {
+            let Some(kept) = &found.said_by else { continue };
+            let same = kept.step == by.step && kept.doing.is_some() && kept.doing == by.doing;
+            if same && cx.alike(&kept.run).await {
+                if !self.journal.said_in_any("channel.message", "id", &found.id).await? {
+                    let channel = self.row(&found.channel).await?;
+                    self.announce(&channel, &found).await;
+                }
+                return Ok(Some(self.with_attached(vec![found]).await?.remove(0)));
+            }
+        }
+        Ok(None)
+    }
+
     /// What the factory's bot said lately, under the name it has now,
     /// newest first and `most` at most: only in a channel `by` reads, so
     /// that what is handed is what reading each channel would hand them;

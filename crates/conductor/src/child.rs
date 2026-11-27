@@ -400,6 +400,7 @@ pub(crate) async fn start(
     } else {
         Asker::Call
     };
+    let anew = crate::anew::of_call(cx, &step.id, &key, again, spawned).await;
     let applied = cx.engine.apply_from(
         Apply {
             blueprint: name,
@@ -423,9 +424,11 @@ pub(crate) async fn start(
         None,
         None,
     );
+    // Asked again where the step was cut, what it asks for that keeps
+    // nothing finds what it said before by being the same asking.
     let applied = match spawned {
-        true => applied.await?,
-        false => kernel::asking::within(asking, applied).await?,
+        true => crate::anew::within(anew, applied).await?,
+        false => crate::anew::within(anew, kernel::asking::within(asking, applied)).await?,
     };
     if spawned {
         return Ok(Done::Out(json!({ "instance": applied.instance })));

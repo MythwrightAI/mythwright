@@ -145,6 +145,9 @@ pub(crate) struct CxInner {
     pub doing: String,
     /// How long the step is given, in milliseconds, where it says.
     pub limit: Option<u64>,
+    /// The asking its run is part of, where the run keeps nothing and
+    /// was begun again ([`crate::anew`]).
+    pub anew: Option<Arc<crate::anew::Anew>>,
 }
 
 /// Which of the things done under its step's name a call is: which entry
@@ -241,6 +244,26 @@ impl ActionCx {
     /// it left before it leaves another.
     pub fn again(&self) -> bool {
         self.inner.again
+    }
+
+    /// Where its run keeps nothing as it goes and was begun again, by a
+    /// kept step that was cut by a stop and asked for it a second time:
+    /// since when, to the millisecond, what the run before it left was
+    /// left. Nothing where the run is no such one, or the step is done
+    /// for an element of a list, inside a task or around another
+    /// ([`crate::anew`]). An action that leaves something behind looks
+    /// there, and asks [`Self::alike`] of the run that left it.
+    pub fn anew_since(&self) -> Option<i64> {
+        self.inner.anew.as_ref().map(|anew| anew.since)
+    }
+
+    /// Whether `run` was a run of the same asking as this step's: the run
+    /// that this one was begun again in the place of.
+    pub async fn alike(&self, run: &str) -> bool {
+        match &self.inner.anew {
+            Some(anew) => run != self.inner.run && self.inner.engine.alike(anew, run).await,
+            None => false,
+        }
     }
 
     /// Which entry of what is done around its step, or as its run ends,
