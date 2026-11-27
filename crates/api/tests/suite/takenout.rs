@@ -35,7 +35,7 @@ use crate::Rig;
 use crate::fleets;
 use crate::found::Grain;
 use crate::lanes::move_card;
-use crate::simulated::{moved, ready, shop_came_to, shop_with_a_board, tidied};
+use crate::simulated::{ready, shop_came_to, shop_with_a_board, tidied, waits};
 use crate::simulation::{BEGAN, Came, Place, Play, Scenario, simulate};
 
 /// The worker's program waits here, once it is there, until the play lets
@@ -124,7 +124,7 @@ impl Scenario for TakenOut {
             0 => play.times(writer_there) >= 1,
             2 => at_it(event),
             1 => round_over(event),
-            3 => moved(event, play.note("card"), "review"),
+            3 => waits(event, play.note("card")),
             _ => tidied(play) == 1,
         }
     }

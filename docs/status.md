@@ -1245,12 +1245,6 @@ form (*Stopped anywhere, and started again*, and at the end of *Identity*).
   against stand-ins written from the services' documentation, and not
   yet against the services (`cli`: `packages.rs`, their cases in
   `extensions/jira/` and `extensions/notion-pages/`).
-- A round of work that the daemon was stopped in the middle of, after its
-  agent had finished, is begun again and says a second time what it says
-  for itself: a line of the card's history, a line of the channel, one
-  more counted where a comparison counts it. The agent is asked once, and
-  nothing acts on the second saying. The restart scenarios count each line
-  of a channel once however often it was said, so they do not see this.
 - Two stops of one instance asked in the same moment can both do what
   its text says is done as it stops.
 - A rule that watches a step finds what it said before a stop by topic,
