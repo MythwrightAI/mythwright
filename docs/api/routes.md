@@ -156,9 +156,9 @@ routes.
 | `GET /api/asked` | signed in (each ask as its record reads) | What one asked for and what waits for one's decision; `run` for a run's. |
 | `POST /api/asked` | `records:read` (`board:read` for a card); `channels:write` with `channel` | Changes a record, or asks somebody who may: `record`, `set`, `why`, `to`. |
 | `GET /api/asked/{id}` | as its record reads (`blueprints:read` for a run's) | One ask, and whether whoever asks may decide it. |
-| `POST /api/asked/{id}/approve` | a person other than the asker, who could make the change; `blueprints:run` for a run's | Approves an ask: the change is made, or the run goes on. |
+| `POST /api/asked/{id}/approve` | a person other than the asker, who could make the change and may be shown the ask; `blueprints:run` and `blueprints:read` for a run's | Approves an ask: the change is made, or the run goes on. |
 | `POST /api/asked/{id}/decline` | as approving | Declines an ask; `why`. |
-| `POST /api/asked/{id}/withdraw` | whoever asked | Withdraws one's own ask. |
+| `POST /api/asked/{id}/withdraw` | whoever asked, who may be shown it | Withdraws one's own ask. |
 
 ## Blueprints, instances and runs
 
@@ -292,8 +292,8 @@ routes.
 | `GET /api/channels/{id}/discussing` | `channels:read`, members | How a channel's discussions go, and those going. |
 | `POST /api/channels/{id}/discussions/{root}/end` | `channels:write`, members | Ends a discussion, and stops its run. |
 | `GET /api/channels/{id}/docs` | `channels:read`, members | The documents a channel keeps to hand, those one may read. |
-| `POST /api/channels/{id}/docs` | `channels:write`, members, reading what is added | Keeps a document to hand: `record`, `project` and `path`, or `doc`. |
-| `DELETE /api/channels/{id}/docs` | `channels:write`, members | Takes one away: `doc`. |
+| `POST /api/channels/{id}/docs` | `channels:read`, `channels:write`, members, reading what is added | Keeps a document to hand: `record`, `project` and `path`, or `doc`. |
+| `DELETE /api/channels/{id}/docs` | `channels:read`, `channels:write`, members | Takes one away: `doc`. |
 | `GET /api/people` | `channels:read` | Everybody who can be brought into a channel: `actor`, `name`. |
 | `GET /api/system/speaker` | `channels:read` | The factory's bot: its name, its commands, what it may do. |
 | `POST /api/system/speaker` | `admin` | Renames the bot: `name`. |
@@ -306,17 +306,17 @@ routes.
 |---|---|---|
 | `GET /api/inbox` | `inbox:read` | One's own inbox, newest first, and how many are unread; `all`. |
 | `GET /api/inbox/{id}` | `inbox:read` | One line of it. |
-| `POST /api/inbox/{id}/read` | `inbox:write`, `inbox:read` | A line is read. |
-| `POST /api/inbox/{id}/unread` | `inbox:write`, `inbox:read` | A line is unread again. |
-| `POST /api/inbox/{id}/away` | `inbox:write`, `inbox:read` | Puts a line away. |
-| `POST /api/inbox/read` | `inbox:write`, `inbox:read` | Every line is read, or those of one `place`. |
+| `POST /api/inbox/{id}/read` | `inbox:write` | A line is read: answered with the line and how many wait unread where `inbox:read` is held too, and with its `id`, `read` and `away` alone where it is not. |
+| `POST /api/inbox/{id}/unread` | `inbox:write` | A line is unread again; answered as reading one. |
+| `POST /api/inbox/{id}/away` | `inbox:write` | Puts a line away; answered as reading one. |
+| `POST /api/inbox/read` | `inbox:write` | Every line is read, or those of one `place`: how many, and how many wait unread where `inbox:read` is held too. |
 | `GET /api/inbox/{id}/changes` | `inbox:read` | The changes a line about something followed told of. |
 | `GET /api/inbox/{id}/parts` | `inbox:read`, each part as it reads | The parts of a line a blueprint sent, as they stand now. |
 | `POST /api/inbox/{id}/parts/{part}/cards/{card}` | `inbox:read`, `board:write` | Passes or fails a card a line lists: `verdict`, `reason`. |
 | `POST /api/inbox/conversations` | `inbox:write`, `channels:write`; `agents:write` for an agent started for it | Begins a conversation with its first message: `to`, `subject`, `text`. |
 | `POST /api/inbox/conversations/{id}/channel` | `channels:write`, one of it | Makes a conversation a channel: `name`, `workspace` or `project`. |
 | `GET /api/following` | `inbox:read` | Everything one follows. |
-| `POST /api/following` | `inbox:read`, `inbox:write`, reading what is followed | Follows something or stops: `kind`, `thing`, `follows`, `often`, `at`. |
+| `POST /api/following` | `inbox:read`, `inbox:write`, reading what is followed; for a page, `records:write` and leave to change it | Follows something or stops: `kind`, `thing`, `follows`, `often`, `at`. |
 | `GET /api/topics` | `records:read` | Every topic, where it is and how many replies it has. |
 | `POST /api/topics` | `records:write` (`admin` for the first) | Begins a topic: `title`, `body`, `status`, `workspace`, `project` or `under`. |
 | `GET /api/topics/{id}` | `records:read` | A topic, by id or title, with its replies. |
