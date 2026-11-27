@@ -1575,7 +1575,7 @@
           "type": "object"
         },
         "turn": {
-          "description": "What its events take turns by, worked out from each as it comes: `turn: \"${event.data.id}\"`. What comes to the same key, here or at another handler of this instance that says `turn`, is handled one at a time, what one handler hears of it in the order it was said, and one event that several hear in the order they are written; what comes to another key is handled beside it. For an instance that looks after many things of a kind, so that one of them holds up none of the others.",
+          "description": "What its events take turns by, worked out from each as it comes: `turn: \"${event.data.id}\"`. What comes to the same key, here or at another handler of this instance that says `turn`, is handled one at a time and in the order it was said, whichever handler hears it, and one event that several hear in the order they are written; what comes to another key is handled beside it. For an instance that looks after many things of a kind, so that one of them holds up none of the others.",
           "type": [
             "string",
             "integer"
@@ -13721,7 +13721,7 @@
       "description": "Done when a running instance takes this text, in place of running its steps again: it carries on from where it is. `was` is what it was before: `was.version`, `was.revision`, `was.state`, `was.params`. If one of these fails, the instance goes back to the text and the state it had."
     },
     "one_at_a_time": {
-      "description": "Its handlers take turns: one run of any of them at a time, so that one which looks at `state` and then changes it is not overtaken by another, and one event that several hear in the order they are written. A handler that waits holds up the rest.",
+      "description": "Its handlers take turns: one run of any of them at a time, so that one which looks at `state` and then changes it is not overtaken by another, what they hear in the order it was said, and one event that several hear in the order they are written. A handler that waits holds up the rest.",
       "type": "boolean"
     },
     "outputs": {

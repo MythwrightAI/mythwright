@@ -1,79 +1,95 @@
-//! Handlers of one instance that take one event in the order they are
-//! written in its text.
+//! Handlers of one instance that take turns with each other taking what
+//! they hear in the order it was said, and one event in the order they
+//! are written in the text.
 //!
 //! Each handler is a task of its own, handed what it hears apart from the
 //! others. Where two handlers of an instance take turns with each other
-//! (both by one key, `turn:`; or all of them, under `one_at_a_time`) and
-//! both hear one event, which had its turn first went by which task got
-//! there first. So a handler, before it takes its turn for an event, waits
-//! until each written before it in the text that takes turns with it and
-//! is handed that event has done with it: put it in its turn by the key
-//! (begun or waiting behind what came to the key before it), run it, or
-//! passed it over. What each has done with is said here, journal by
-//! journal, as it comes back for more.
+//! (both by a key, `turn:`; or both by none, under `one_at_a_time`), which
+//! had its turn first went by which task got there first: one that had
+//! more to read before it came to its event came after one that was said
+//! later, and of two that hear one event, either might go first. So a
+//! handler, before it takes its turn for an event, waits until each other
+//! that takes turns with it has done with everything of that journal it
+//! was handed before the event, and each written before it in the text,
+//! with that event too: put it in its turn by the key (begun or waiting
+//! behind what came to the key before it), run it, or passed it over.
+//! What each still owes is said by its inbox, journal by journal
+//! ([`crate::delivery::Owes`]), and is found here by where the handler is
+//! written.
 //!
 //! One is made for the handlers started together for one text
 //! (`trigger::listen` in the runner); the handlers of the next text have
-//! another. Until a handler has said where it begins in a journal, what is
-//! said there is not done with by it, so one written after it waits for it
-//! to begin to listen: after a restart it first takes up what it had
-//! under way, and only then reads on from its place.
+//! another. Until a handler has begun to listen to a journal it hears, it
+//! is taken to owe everything there, so one that waits for it waits for it
+//! to begin: after a restart it first takes up what it had under way, and
+//! only then reads on from its place.
 
 use std::collections::HashMap;
 
 use tokio::sync::watch;
 
-/// What each of the handlers started for one text has done with.
+use crate::delivery::Owes;
+
+/// What each of the handlers started for one text still owes.
 pub struct Written {
-    reached: watch::Sender<Vec<Reached>>,
+    handlers: watch::Sender<Vec<Listens>>,
 }
 
-/// What one handler has done with.
+/// What one handler listens to.
 #[derive(Clone, Default)]
-struct Reached {
-    /// By journal: everything up to here that was for it, it has done with.
-    journals: HashMap<String, u64>,
-    /// It listens no more, and so is done with everything.
+struct Listens {
+    /// By journal: what it still owes there.
+    journals: HashMap<String, Owes>,
+    /// It listens no more, and so owes nothing.
     ended: bool,
-}
-
-impl Reached {
-    fn past(&self, journal: &str, seq: u64) -> bool {
-        self.ended || self.journals.get(journal).is_some_and(|reached| *reached >= seq)
-    }
 }
 
 impl Written {
     /// For the `handlers` of a text, in the order they are written.
     pub fn new(handlers: usize) -> Self {
-        Self { reached: watch::Sender::new(vec![Reached::default(); handlers]) }
+        Self { handlers: watch::Sender::new(vec![Listens::default(); handlers]) }
     }
 
-    /// The `nth` handler has done with everything up to `seq` in `journal`
-    /// that was for it.
-    pub fn reached(&self, nth: usize, journal: &str, seq: u64) {
-        self.reached.send_if_modified(|reached| {
-            let Some(one) = reached.get_mut(nth) else { return false };
-            let at = one.journals.entry(journal.to_string()).or_default();
-            let moved = seq > *at;
-            *at = (*at).max(seq);
-            moved
+    /// The `nth` handler listens to `journal`, and `owes` says what it
+    /// still owes there.
+    pub fn listens(&self, nth: usize, journal: &str, owes: Owes) {
+        self.handlers.send_modify(|handlers| {
+            if let Some(one) = handlers.get_mut(nth) {
+                one.journals.insert(journal.to_string(), owes);
+            }
         });
     }
 
     /// The `nth` handler listens no more: nobody waits for it.
     pub fn ended(&self, nth: usize) {
-        self.reached.send_modify(|reached| {
-            if let Some(one) = reached.get_mut(nth) {
+        self.handlers.send_modify(|handlers| {
+            if let Some(one) = handlers.get_mut(nth) {
                 one.ended = true;
             }
         });
     }
 
-    /// Waits until the `nth` handler has done with `seq` in `journal`.
-    pub async fn past(&self, nth: usize, journal: &str, seq: u64) {
-        let mut reached = self.reached.subscribe();
-        let _ = reached.wait_for(|reached| reached.get(nth).is_none_or(|one| one.past(journal, seq))).await;
+    /// Waits until the `nth` handler owes nothing of `journal` before
+    /// `seq`. One that `hears` it and has not begun to listen to it yet
+    /// is waited for; one that does not hear it owes nothing there.
+    pub async fn none_before(&self, nth: usize, journal: &str, seq: u64, hears: bool) {
+        let mut handlers = self.handlers.subscribe();
+        loop {
+            let one = handlers.borrow_and_update().get(nth).cloned();
+            let Some(one) = one.filter(|one| !one.ended) else { return };
+            match one.journals.get(journal) {
+                Some(owes) => tokio::select! {
+                    () = owes.none_before(seq) => return,
+                    changed = handlers.changed() => if changed.is_err() { return },
+                },
+                None if !hears => return,
+                None => {
+                    if handlers.changed().await.is_err() {
+                        return;
+                    }
+                }
+            }
+        }
     }
 }
 

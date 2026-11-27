@@ -367,6 +367,13 @@ started again*); the runner itself is in [runner.md](runner.md).
   are read from its place, not lost, but are not counted by
   `handler.delivery`. A test that counts deliveries does not count from an
   instance being active (`addressed.rs`, `rung`).
+- Handlers that take turns with each other take what they hear in the order
+  it was said, and one event in the order they are written, across a stop
+  too ([runner.md](runner.md), how handlers behave): one that comes back
+  first takes up what it had under way, and is waited for until it listens
+  again, so one whose place moved less is not overtaken by one whose event
+  was said later. Checked by the plays in `plays/said.rs` and
+  `plays/written.rs`.
 
 ## Taking up a step
 
