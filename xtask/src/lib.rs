@@ -23,6 +23,9 @@
 //! other with no tool.
 //! `generations` says which builds of the client an installed copy
 //! keeps, by the rule its build keeps `ui/dist` by.
+//! `rate` is what a run of the factory at a sustained rate came to, from
+//! what was counted, and `json` reads what the daemon's command line
+//! answers.
 //! `ways` is the other ways
 //! the suites are played, and what a test program is told for each.
 
@@ -30,12 +33,14 @@ pub mod changes;
 pub mod clock;
 pub mod crowd;
 pub mod generations;
+pub mod json;
 pub mod left;
 pub mod menu;
 pub mod notices;
 pub mod package;
 pub mod plain;
 pub mod played;
+pub mod rate;
 pub mod sha256;
 pub mod sharing;
 pub mod shipped;

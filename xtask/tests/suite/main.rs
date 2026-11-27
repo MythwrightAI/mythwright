@@ -30,6 +30,7 @@ mod notices;
 mod package;
 mod plain;
 mod played;
+mod rate;
 mod scope;
 mod sha256;
 mod sharing;
