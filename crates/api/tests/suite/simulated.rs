@@ -50,6 +50,7 @@ use rolled::RolledOut;
 
 mod applied;
 pub(crate) mod argued;
+mod flagged;
 mod rolled;
 
 /// The round a card's lane does, and a card's review, as they ship.
