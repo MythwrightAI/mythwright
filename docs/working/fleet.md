@@ -279,7 +279,13 @@ the simulation, stopped at each point and restarted.
   with a `call`) ask for the round again; that step is the one place a
   stage acts at a restart. Begun again, the round starts at the first of
   its list and finds done what was done: the agent gets the turn it had,
-  what was committed is not committed again, a command is run again.
+  what was committed is not committed again, a command is run again. What
+  it says of the card, and posts, it finds it said (`conductor::anew`;
+  *Taking up a step* in restarts.md). It goes through the list as it was
+  when its turn came (`rows` of `work.turn`, kept in the step's record),
+  not as the list was changed meanwhile: an A/B test that came to a
+  winner makes its row the winner's work (`std/ab`), and a round of it
+  begun again had the winner work the card a second time.
 - **A turn is found again by a word**: the round says which round it is
   (`asking`, from `go`: the event that gave the card its turn) and is
   given the turn it asked for then, whether waiting, in hand or answered

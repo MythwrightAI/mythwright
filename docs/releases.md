@@ -44,7 +44,11 @@ next release's notes when that is made.
   branch was sent, what it posts where the fleet reports) is said once,
   wherever the daemon was stopped in the round. Before, a round the
   daemon was stopped in after its agent had finished said it again,
-  in the card's history and to whatever counts it, once it was back.
+  in the card's history and to whatever counts it, once it was back; and
+  one stopped as its A/B test was being judged could lose what the test
+  came to from the card's history. A round of an A/B test that had come
+  to a winner, begun again, no longer has the winner work the card a
+  second time.
 
 ## 0.1.0: a preview
 
