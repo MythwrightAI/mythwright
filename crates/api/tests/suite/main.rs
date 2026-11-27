@@ -61,6 +61,7 @@ mod authority;
 mod awaited;
 mod away;
 mod behaved;
+mod scripted;
 mod beyond;
 mod blueprinted;
 mod botdone;

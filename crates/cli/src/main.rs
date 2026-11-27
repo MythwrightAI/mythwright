@@ -9,6 +9,7 @@ mod applied;
 mod args;
 mod asked;
 mod attached;
+mod behaved;
 mod blueprinted;
 mod callers;
 mod channels;
@@ -245,6 +246,7 @@ async fn act(args: &Args) -> ExitCode {
         "emit" => collab::emit(&client, args).await,
         "metrics" => collab::metrics(&client, args).await,
         "compare" | "comparisons" => compare::compare(&client, args).await,
+        "behaviour" | "behaviours" => behaved::behaviour(&client, args).await,
         "texts" => texts::texts(&client, args).await,
         "own" => texts::own(&client, args).await,
         "example" | "examples" => examples::example(&client, args).await,

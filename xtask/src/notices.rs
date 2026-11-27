@@ -100,6 +100,15 @@ const BUILT_IN: &str = "\
   WebView2 runtime, as the crate `webview2-com-sys` carries it. It is
   Microsoft's, under the terms of the WebView2 SDK (the package
   `Microsoft.Web.WebView2`), which that crate does not carry the text of.
+- The JavaScript engine behaviours written as JavaScript run in, javy's
+  QuickJS plugin (`javy-plugin-9.1.0.wasm`, built into the programs from
+  `crates/modules/engine/`): Apache-2.0 WITH LLVM-exception, whose text is
+  the one given above for the crates under it (`wasmtime` among them), by
+  the Bytecode Alliance's javy project (where it was released is in
+  `crates/modules/engine/README.md`). It is built with rquickjs and the QuickJS engine, each under the MIT
+  licence, whose text is given above: QuickJS is Copyright (c) 2017-2021
+  Fabrice Bellard and Charlie Gordon, and its later authors; rquickjs is
+  Copyright (c) its authors. `crates/modules/engine/LICENSE.md` has them whole.
 ";
 
 /// A library as a record names it.

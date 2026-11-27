@@ -47,6 +47,8 @@ const NEVER: &[(&str, &str)] = &[
     ("Own::", "the installation's own key"),
     ("link::", "the installation's own key"),
     ("Studio::open(", "a studio that may start a program or ask a service"),
+    ("modules::", "the WebAssembly host itself, which is handed in as a `behaviour::Loads`"),
+    ("wasmtime", "an engine of WebAssembly, which no crate below `api` links"),
 ];
 
 /// A line that names one of those all the same, and why it may.

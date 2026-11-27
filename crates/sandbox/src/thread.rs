@@ -58,6 +58,8 @@ pub struct Sandbox {
     ending: Arc<Notify>,
     /// What its thread says it is at.
     at: At,
+    /// What loads a behaviour here, where it was handed one.
+    loads: Option<Arc<dyn behaviour::Loads>>,
 }
 
 /// A sandbox that nothing holds any more ends, whatever it was doing.
@@ -87,7 +89,7 @@ impl Sandbox {
     /// Makes a sandbox as [`Sandbox::make`] does, saying as it goes what it
     /// is at in `seen`: for whoever gives up waiting for it to be made.
     pub async fn make_seen(made: Made, seen: Seen) -> Result<Sandbox> {
-        let (id, folder) = (made.id.clone(), made.folder.clone());
+        let (id, folder, loads) = (made.id.clone(), made.folder.clone(), made.loads.clone());
         let (asks, mut asked) = mpsc::unbounded_channel::<Ask>();
         let ending = Arc::new(Notify::new());
         let told_to_end = ending.clone();
@@ -194,7 +196,7 @@ impl Sandbox {
             return Err(Error::unavailable(format!("no thread could be started for a sandbox: {err}")));
         }
         match made_ready.await {
-            Ok(Ok(())) => Ok(Sandbox { id, asks, ending, at }),
+            Ok(Ok(())) => Ok(Sandbox { id, asks, ending, at, loads }),
             Ok(Err(err)) => Err(err),
             Err(_) => Err(Error::internal("a sandbox's thread ended before its factory was made")),
         }
@@ -203,6 +205,18 @@ impl Sandbox {
     /// What it is found by.
     pub fn id(&self) -> &str {
         &self.id
+    }
+
+    /// A behaviour's kept text loaded by what this sandbox was handed, to
+    /// be asked here: refused, in a sentence, where it cannot be loaded or
+    /// the sandbox was handed nothing that loads one.
+    pub fn behaviour(&self, kind: behaviour::Kind, source: &str) -> Result<Arc<dyn behaviour::Behaviour>> {
+        let Some(loads) = &self.loads else {
+            return Err(Error::unavailable(
+                "this sandbox was made with nothing that loads a behaviour: whoever makes it hands it one",
+            ));
+        };
+        loads.load(kind, source).map_err(|why| Error::invalid(format!("the behaviour was not loaded: {why}")))
     }
 
     /// What its thread is at, and how each of its databases stands, in

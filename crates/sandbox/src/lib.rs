@@ -116,6 +116,12 @@ pub struct Made {
     /// name, where whoever tries said so beforehand.
     pub told: Fields,
     pub limits: Limits,
+    /// What loads a behaviour's kept text (a script, or a module of its
+    /// own), handed in by whoever makes the sandbox: the daemon hands the
+    /// WebAssembly host's (`modules::Loader`), which is above this crate,
+    /// so that a behaviour is tried here with no engine linked below
+    /// `api`. Nothing, for a sandbox that tries none.
+    pub loads: Option<Arc<dyn behaviour::Loads>>,
 }
 
 /// How much a sandbox may come to before it is stopped.
