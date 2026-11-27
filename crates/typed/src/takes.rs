@@ -45,7 +45,7 @@ impl Takes {
     /// and an empty list say nothing. Anything else (`true`, a number) is
     /// refused: passed over, it was a guard somebody meant that was not
     /// there.
-    pub(crate) fn read(name: &str, value: Option<&str>, said: Option<&Value>) -> Result<Takes> {
+    pub fn read(name: &str, value: Option<&str>, said: Option<&Value>) -> Result<Takes> {
         let neither = |one: &Value, among: bool| {
             let one = blueprint::expr::display(one);
             let (giving, like) = match value {
@@ -100,7 +100,7 @@ impl Takes {
     /// The rest of a sentence that refuses `by`, where they lack any of
     /// its scopes: what it takes, and of that what they do not hold.
     /// Nothing where they hold all of it.
-    pub(crate) fn refused(&self, by: &Principal) -> Option<String> {
+    pub fn refused(&self, by: &Principal) -> Option<String> {
         let lacking = self.lacking(by);
         if lacking.is_empty() {
             return None;
@@ -115,7 +115,7 @@ impl Takes {
 }
 
 /// Scopes as a sentence says them: "`a`", "`a` and `b`", "`a`, `b` and `c`".
-pub(crate) fn listed<'a>(scopes: impl IntoIterator<Item = &'a str>) -> String {
+pub fn listed<'a>(scopes: impl IntoIterator<Item = &'a str>) -> String {
     let quoted: Vec<String> = scopes.into_iter().map(|scope| format!("`{scope}`")).collect();
     match quoted.split_last() {
         None => String::new(),

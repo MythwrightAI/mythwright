@@ -15,120 +15,20 @@
 use journal::{Journal, Prepared, optional};
 use kernel::{Error, Principal, Result, Source};
 use rusqlite::params;
-use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json};
 
 use crate::Projects;
 pub use crate::declared::Spec;
 use crate::fields::check;
 pub use crate::fields::{Field, KINDS, Takes};
-use crate::history::Rule;
 use crate::service::StoreService;
 pub(crate) use crate::tables::COLLECTIONS as SCHEMA;
 pub use crate::views::View;
 pub use crate::whole::Say;
-
-/// When a record was made and when it was last changed: every record has
-/// both without declaring them, and a calendar can go by either.
-pub const STAMPS: &[&str] = &["created", "updated"];
-
-/// The ways a collection can be laid out. Each is the same records: a
-/// `table` is a row a record with a column a field; a `board` is the
-/// records in columns by one of their choices; a `list` is a line a
-/// record; a `gallery` is a card a record; a `calendar` is the records on
-/// the days one of their dates says.
-pub const LAYOUTS: &[&str] = &["table", "board", "list", "gallery", "calendar", "order"];
-
-/// Where a collection's records are kept.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "lowercase")]
-pub enum Store {
-    /// In this installation's own database.
-    Local,
-    /// As files in the project, one a record, in a folder named after the
-    /// collection.
-    Files,
-    /// By a store service: a process some blueprint made and hosts, which
-    /// answers at the collection's address (`at`).
-    Service,
-    /// As the Markdown files of a folder of the project (`at`; the one
-    /// called what the collection is, unless said), each as it is: a
-    /// library ([`crate::documents`]).
-    Documents,
-    /// As the folders of a folder of the project (`at`; the one called
-    /// what the collection is, unless said) that each hold a page: mockups
-    /// ([`crate::mockups`]).
-    Mockups,
-}
-
-impl Store {
-    pub fn parse(text: &str) -> Option<Store> {
-        match text {
-            "local" => Some(Store::Local),
-            "files" => Some(Store::Files),
-            "service" => Some(Store::Service),
-            "documents" => Some(Store::Documents),
-            "mockups" => Some(Store::Mockups),
-            _ => None,
-        }
-    }
-
-    pub fn as_str(self) -> &'static str {
-        match self {
-            Store::Local => "local",
-            Store::Files => "files",
-            Store::Service => "service",
-            Store::Documents => "documents",
-            Store::Mockups => "mockups",
-        }
-    }
-}
-
-#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
-pub struct Collection {
-    pub project: String,
-    pub name: String,
-    /// The model it is, where it is one: what this program itself reads
-    /// of its records (`models`). Its fields are then at least the model's.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub model: Option<String>,
-    pub fields: Vec<Field>,
-    pub views: Vec<View>,
-    /// Which events are the history of its records, and how each is worded.
-    #[serde(default)]
-    pub history: Vec<Rule>,
-    pub store: Store,
-    /// For one kept by a store service: where that service answers.
-    pub at: Option<String>,
-    /// The instance whose blueprint declared it.
-    pub owner: Option<String>,
-    /// The scope changing its records takes, beside what changing any
-    /// record does (`declared`).
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub takes: Option<String>,
-    /// The scope reading its records takes, beside what reading any record
-    /// does: what it is kept private under (`closed`).
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub reads: Option<String>,
-    /// The collection of the same project whose records its own steer:
-    /// what those do, and for whom, goes by what a record here says. So a
-    /// record here is added or changed by whoever could write each of
-    /// those as it stands (`steered`).
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub steers: Option<String>,
-    /// What it says of how it is shown, and nothing else (`shown`): the
-    /// table it sits beside, and its columns in groups.
-    #[serde(flatten)]
-    pub shown: crate::shown::Shown,
-    pub created: i64,
-    pub updated: i64,
-}
-
-impl Collection {
-    pub fn field(&self, name: &str) -> Option<&Field> {
-        self.fields.iter().find(|field| field.name == name)
-    }
-}
+// What a collection is, and what its records are made of, came out of
+// this crate as plain values (`typed`), and is offered under the names
+// it had here.
+pub use ::typed::{Collection, LAYOUTS, STAMPS, Store};
 
 // A record as it is read from its row came out of this crate with a
 // table read a window at a time (`windowed`), and is offered under the
@@ -259,7 +159,7 @@ impl Collections {
         // What each keeps private is known from the start: the files of a
         // project are asked about before anybody declares anything again.
         for table in collections.list(None).await? {
-            table.say_kept(&collections.projects);
+            crate::closed::say_kept(&table, &collections.projects);
             collections.reword_left(&table).await;
         }
         Ok(collections)
@@ -445,7 +345,7 @@ impl Collections {
             updated: now,
         };
         self.keep(&mut collection).await?;
-        collection.say_kept(&self.projects);
+        crate::closed::say_kept(&collection, &self.projects);
         // A number from before comes to a word of a choice now (`reworded`).
         self.reword(&collection, &reworded, by, through.as_deref()).await?;
         self.index_declared(&collection, by).await?;

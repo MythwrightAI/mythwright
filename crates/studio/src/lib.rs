@@ -34,7 +34,6 @@ mod indexed;
 pub mod indexes;
 mod left;
 pub mod mockups;
-pub mod models;
 pub mod moved;
 pub mod named;
 // How a page is made came out of this crate with the library written
@@ -54,20 +53,21 @@ pub mod said;
 pub use ::projects;
 pub use ::search;
 mod service;
-pub mod shown;
 pub mod site;
-mod stood;
 mod tables;
-mod takes;
 mod through;
 mod titled;
 pub mod trash;
 mod unsaid;
-mod views;
 pub mod whole;
 pub mod window;
 mod within;
 pub use ::workspaces;
+// What a table is, what its records are made of and the models this
+// program reads came out of this crate as plain values (`typed`), and are
+// offered under the names they had here.
+use ::typed::views;
+pub use ::typed::{models, shown};
 
 use std::path::PathBuf;
 use std::sync::Arc;

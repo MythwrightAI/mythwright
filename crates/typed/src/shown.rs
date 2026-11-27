@@ -34,17 +34,17 @@
 //! which is what everything else knows it by (`rows.read`, its address,
 //! where a script keeps its runs) and never changes: `Test runs` for
 //! `test-runs`. Whoever may change the table may call it something else
-//! for everybody (`title_chosen`, [`crate::Collections::title`]), which
+//! for everybody (`title_chosen`, `studio::Collections::title`), which
 //! stands over what is declared, as a column's label does, and is kept
-//! when the table is declared again ([`crate::added::carry`]). A board, a
+//! when the table is declared again (`studio::added::carry`). A board, a
 //! library and mockups keep their words.
 
 use kernel::{Error, Result};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
-use crate::collections::{Spec, Store};
 use crate::fields::Field;
+use crate::{Spec, Store};
 
 /// A heading, and the fields that are drawn under it, in order.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -107,22 +107,22 @@ pub fn titled(written: &str) -> Result<Option<String>> {
 
 impl Shown {
     /// As it is kept in its table's row; nothing, where it says nothing.
-    pub(crate) fn kept(&self) -> Option<String> {
+    pub fn kept(&self) -> Option<String> {
         (*self != Shown::default()).then(|| serde_json::to_string(self).unwrap_or_default())
     }
 
     /// What a table's row keeps of it; nothing said, for a row from
     /// before a table could say so.
-    pub(crate) fn read(kept: Option<String>) -> Shown {
+    pub fn read(kept: Option<String>) -> Shown {
         kept.and_then(|kept| serde_json::from_str(&kept).ok()).unwrap_or_default()
     }
 
     /// Whether the table called `name`, with these fields and kept so,
     /// can say this.
-    pub(crate) fn fits(&self, name: &str, fields: &[Field], store: Store) -> Result<()> {
+    pub fn fits(&self, name: &str, fields: &[Field], store: Store) -> Result<()> {
         let has = |field: &str| fields.iter().any(|one| one.name == field);
         let it_has = || fields.iter().map(|field| field.name.as_str()).collect::<Vec<_>>().join(", ");
-        let own_page = name == crate::board::BOARD || matches!(store, Store::Documents | Store::Mockups);
+        let own_page = name == crate::BOARD || matches!(store, Store::Documents | Store::Mockups);
         match (&self.beside, &self.about) {
             (Some(beside), _) if beside == name => {
                 return Err(Error::invalid(format!(

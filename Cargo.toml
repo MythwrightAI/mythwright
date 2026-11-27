@@ -48,6 +48,7 @@ blocks = { path = "crates/blocks" }
 talk = { path = "crates/talk" }
 workspaces = { path = "crates/workspaces" }
 search = { path = "crates/search" }
+typed = { path = "crates/typed" }
 comparisons = { path = "crates/comparisons" }
 hosting = { path = "crates/hosting" }
 studio = { path = "crates/studio" }

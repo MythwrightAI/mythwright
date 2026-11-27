@@ -160,7 +160,7 @@ a new way of writing a record, or anything that deletes.
 - A cell that lets an agent's program do more (`permission: full`) says
   what giving that value takes (`takes: { full: shell }`), or the row is a
   way around the agent's own route.
-- `stands` (`Field::stands`, beside `takes`; `crates/studio/src/stood.rs`)
+- `stands` (`Field::stands`, beside `takes`; `crates/typed/src/stood.rs`)
   says that what giving a cell its value took is asked again of whoever
   adds the record or changes any cell of it, while it says that value
   (for a `takes` of any value, while it says anything). It is checked in

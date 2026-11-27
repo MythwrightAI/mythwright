@@ -255,7 +255,7 @@ impl Model {
 
     /// Gives a collection declared before the model had them the fields
     /// it would be given now, so that what reads the model finds them.
-    pub(crate) fn complete(&self, fields: &mut Vec<Field>) {
+    pub fn complete(&self, fields: &mut Vec<Field>) {
         for has in self.fields.iter().filter(|has| has.stands_alone()) {
             if !fields.iter().any(|field| field.name == has.name) {
                 fields.push(has.field(Vec::new()));

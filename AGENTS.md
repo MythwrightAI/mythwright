@@ -215,8 +215,8 @@ list, never those after it (the `layers` gate):
 
 `brand`, `link`, `reader` → `blueprint`, `kernel` → `journal` → `runs`,
 `people`, `manual`, `windowed` → `texts`, `environments` → `conductor`,
-`projects` → `blocks`, `talk`, `pages` → `workspaces`, `search` →
-`comparisons`, `hosting`, `studio` → `deciding`, `trash`, `places`,
+`projects` → `blocks`, `talk`, `pages` → `workspaces`, `search`,
+`typed` → `comparisons`, `hosting`, `studio` → `deciding`, `trash`, `places`,
 `told`, `outline`, `topics`, `extensions` → `agents`, `sandbox` →
 `gateway` → `folders` → `setup`, `served` → `api` → `cli`.
 
@@ -241,6 +241,7 @@ One line each (more in [docs/working/crates.md](docs/working/crates.md)):
 - `pages`: a document or library made into pages; documents and mockups as files.
 - `workspaces`: what groups projects and channels.
 - `search`: the search index, in its own database.
+- `typed`: a table as plain values: what it is, its fields and whether a value fits, what giving one a value takes, its views, the models.
 - `comparisons`: one blueprint started several ways and counted.
 - `hosting`: programs, services, ports, the wrapper, walls, file watching, secrets on disk.
 - `studio`: a project's tables, records, board and files.
@@ -380,7 +381,7 @@ The `ui` gate type-checks, tests and builds the client.
   `crates/blueprint/src/vocabulary.rs`, with a sentence and an example.
   The reader, the editor and the Reference page take it from there.
 - A record field the daemon reads is a model field in
-  `crates/studio/src/models.rs`; nothing else reads a record's field by name.
+  `crates/typed/src/models.rs`; nothing else reads a record's field by name.
 - The client never polls: it reads once and follows `/api/events`. The
   daemon does not poll for what the system can tell it; every remaining
   timer has a row in `docs/architecture.md`, *Being told, not looking*.

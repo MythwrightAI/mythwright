@@ -12,8 +12,8 @@ ceilings, one test binary per crate) are at the end.
   never those after it:
   `brand`, `link`, `reader` → `blueprint`, `kernel` → `journal` → `runs`,
   `people`, `manual`, `windowed` → `texts`, `environments` → `conductor`,
-  `projects` → `blocks`, `talk`, `pages` → `workspaces`, `search` →
-  `comparisons`, `hosting`, `studio` → `deciding`, `trash`, `places`,
+  `projects` → `blocks`, `talk`, `pages` → `workspaces`, `search`,
+  `typed` → `comparisons`, `hosting`, `studio` → `deciding`, `trash`, `places`,
   `told`, `outline`, `topics`, `extensions` → `agents`, `sandbox` →
   `gateway` → `folders` → `setup`, `served` → `api` → `cli`.
 - The `layers` gate checks this, dev-dependencies included: a crate may
@@ -168,6 +168,22 @@ ceilings, one test binary per crate) are at the end.
   (`readable` in `routes/fleet.rs`). Something new the index reads of the
   studio is a method of `Indexed`; of tables, of `Rows`; something found by
   its name, a `Named` there.
+- **`typed`**: a table as plain values, asking nothing of a database, a
+  journal or a project's files: what a collection is and where its
+  records are kept (`Collection`, `Store`, `LAYOUTS`, `STAMPS`, `BOARD`),
+  what its records are made of and whether what is written fits
+  (`fields`: `Field`, `KINDS`, `check`, `may_set`), what giving a field
+  a value takes (`takes`, `stood`), what a blueprint says a collection is
+  and what reading or changing one takes (`declared`: `Spec`,
+  `may_change`, `may_read`), its views (`views`), how it is shown
+  (`shown`), the icon a field declares (`icons`), how a document or a
+  mockup is known (`documents`, `mockups`), and the records this program
+  itself reads, field by field (`models`). It came out of `studio` when
+  that was 70 lines under its ceiling, and is offered there under the
+  names it had (`studio::collections::Field`, `studio::models`,
+  `studio::shown`). Its cases are in the studio's suite. What a table, a
+  field or a view is, or whether a value fits one, goes here; what asks
+  the rows or the other tables is the studio's.
 - **`comparisons`**: one blueprint started several ways
   (`comparisons::Comparisons`). Stands on `conductor` and answers the
   four questions the runner asks through `conductor::Compared`.
@@ -177,6 +193,8 @@ ceilings, one test binary per crate) are at the end.
 - **`studio`**: a project's tables, records, histories, board, views,
   columns and documents (`Collections`, `Records`, `Board`). What is of
   a project's tables, records, board and files is the studio's.
+  The board is a file for each thing it does (`board/adding.rs`,
+  `changing.rs`, `moving.rs`, `legacy.rs`; pressing is `pressed.rs`).
 - **`deciding`**: the blocks a fleet's blueprints call so that they
   work nothing out themselves (`work`, `reviews`, `decided`, `column`,
   `segments`, `turn`, `tally`, `tickets`, `gathered`, `sides`, `told`,
@@ -271,6 +289,8 @@ ceilings, one test binary per crate) are at the end.
   `texts::ran`. Something kept of texts: a method of `texts::Texts`.
 - Runner machinery that needs only a started task: `runs`.
 - A block a fleet's blueprints call that uses no agent: `deciding`.
+- What a table, a field or a view is, or whether a value fits one, with
+  nothing asked of the rows or the other tables: `typed`.
 - A project's row or files without tables: `projects`. A page or a
   document as a file: `pages`. A window of rows over a connection:
   `windowed`.

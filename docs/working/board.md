@@ -25,7 +25,7 @@ reviews, segments and its tables) is in `fleet.md`.
   seat. `crates/api/tests/suite/rows.rs` checks that adding cards, and
   cards waiting their turn, start nothing.
 - A record the daemon's own code reads by field is a model
-  (`crates/studio/src/models.rs`). A new field of a card is one line there
+  (`crates/typed/src/models.rs`). A new field of a card is one line there
   and one in `std/board`; a test says when they disagree.
 - A test that waits for a card to reach `doing` to know work began is
   waiting for its round (see `fleet.md`).

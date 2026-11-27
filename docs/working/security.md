@@ -269,7 +269,7 @@ with more authority than whoever asked for it.
   takes (`permission: full` says `takes: { full: shell }`).
 - A cell whose value lets something with more authority do more beside
   cells that say what that does says `stands` (`Field::stands`,
-  `crates/studio/src/stood.rs`): while the record says that value, adding
+  `crates/typed/src/stood.rs`): while the record says that value, adding
   it or changing any cell of it takes what the value took, checked on the
   record as written in `fields::may_set`, so every door that writes cells
   asks it. In `std/fleet`: an agent's `wall`, `permission`, `reads`,

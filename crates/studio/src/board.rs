@@ -36,8 +36,9 @@ pub use adding::New;
 pub use changing::{Changes, Doing};
 pub(crate) use legacy::LEGACY;
 
-/// The name of the collection that is a project's board.
-pub const BOARD: &str = "board";
+/// The name of the collection that is a project's board, which what a
+/// table takes to read and change goes by (`typed`).
+pub use ::typed::BOARD;
 
 /// The choice of a card that is the column it is in. A board is its cards
 /// by this; what it can be is the board's columns, which the blueprint
