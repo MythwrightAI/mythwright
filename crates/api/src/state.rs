@@ -121,7 +121,7 @@ impl App {
         (behaviours, brought): (Arc<modules::Kept>, Arc<modules::Brought>),
     ) -> App {
         let stop = tokio::sync::Notify::new();
-        let settings = settings::Settings::new(&studio);
+        let settings = settings::Settings::new(&studio).naming(&engine);
         let inner = Inner {
             journal,
             engine,

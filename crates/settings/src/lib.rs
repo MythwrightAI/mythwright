@@ -31,6 +31,7 @@ pub mod events;
 pub mod file;
 mod followed;
 mod kept;
+mod named;
 pub mod versions;
 
 pub use followed::{Following, NEVER, allowed};

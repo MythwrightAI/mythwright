@@ -457,3 +457,60 @@ async fn a_card_moved_away_while_it_waits_in_a_train_is_not_landed_with_it_and_t
     let said = said_of(&rig).await;
     assert_eq!(said[&first], ["train.left train-review"]);
 }
+
+#[tokio::test]
+async fn the_boards_file_says_how_each_stage_merges_applies_a_change_of_it_and_refuses_a_name_of_nothing_with_its_line()
+ {
+    let (rig, _) = rig().await;
+    let cells =
+        json!({ "merges": "std/merge-train", "into": "train/c", "routes": "std/next-column", "size": 3 });
+    let stages = json!([work("review"), stage("review", "done", cells)]);
+    let dir = chain(&rig, &["draft", "ready", "doing", "review", "done"], stages).await;
+    let shown = rig.send("/api/projects/shop/settings/board/export", json!({})).await;
+    let text = shown["text"].as_str().unwrap().to_string();
+    for line in
+        ["merges = \"std/merge-train\"", "into = \"train/c\"", "routes = \"std/next-column\"", "size = 3"]
+    {
+        assert!(text.contains(line), "the file says {line}: {text}");
+    }
+    let file = dir.join(brand::ID).join("boards").join("shop.toml");
+    assert_eq!(std::fs::read_to_string(&file).unwrap(), text);
+
+    // A name of nothing is refused, naming its line, and nothing is written.
+    let wrong = text.replacen("merges = \"std/merge-train\"", "merges = \"std/merge-tran\"", 1);
+    let line = wrong.lines().position(|said| said.contains("std/merge-tran")).unwrap() + 1;
+    let (status, refused) = apply_board(&rig, wrong).await;
+    assert_eq!(status, reqwest::StatusCode::BAD_REQUEST, "{refused}");
+    let why = refused["error"]["message"].as_str().unwrap_or_default();
+    assert!(
+        why.contains(&format!(
+            "line {line}: the row `review` of `stages` says `merges = \"std/merge-tran\"`"
+        )),
+        "{why}"
+    );
+    assert_eq!(merges_of_review(&rig).await, "std/merge-train");
+    // So is a cell of the wrong kind.
+    let (status, refused) = apply_board(&rig, text.replacen("size = 3", "size = \"three\"", 1)).await;
+    assert_eq!(status, reqwest::StatusCode::BAD_REQUEST, "{refused}");
+    // And a change of strategy is applied, in one write.
+    let (status, applied) =
+        apply_board(&rig, text.replacen("merges = \"std/merge-train\"", "merges = \"std/merge-each\"", 1))
+            .await;
+    assert!(status.is_success(), "{applied}");
+    assert_eq!(merges_of_review(&rig).await, "std/merge-each");
+}
+
+/// Applies `text` as `shop`'s board file.
+async fn apply_board(rig: &Rig, text: String) -> (reqwest::StatusCode, Value) {
+    let body = json!({ "text": text, "over": false });
+    rig.call(reqwest::Method::POST, "/api/projects/shop/settings/board/apply", Some(&rig.token), Some(body))
+        .await
+}
+
+/// What the review stage's row says merges its cards.
+async fn merges_of_review(rig: &Rig) -> Value {
+    let rows = rig.read("/api/collections/shop/stages/records").await;
+    let row =
+        rows["records"].as_array().unwrap().iter().find(|row| row["data"]["title"] == "review").cloned();
+    row.map(|row| row["data"]["merges"].clone()).unwrap_or(Value::Null)
+}
