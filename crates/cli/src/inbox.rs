@@ -63,6 +63,13 @@ pub(crate) fn printed(line: &Value) -> String {
     format!("{}  {waits}  {says}{times}", text(line, "id"))
 }
 
+/// How many lines wait unread, as a change to a box was answered with
+/// it: nothing where it was not, for a key that changes the box and
+/// does not read it.
+fn waiting(answer: &Value) -> String {
+    answer["unread"].as_u64().map(|unread| format!("; {unread} unread")).unwrap_or_default()
+}
+
 pub async fn inbox(client: &Client, args: &Args) -> Result<(), String> {
     match args.word(1) {
         None | Some("list") if args.has("follow") => return crate::followed::follow(client).await,
@@ -94,16 +101,16 @@ pub async fn inbox(client: &Client, args: &Args) -> Result<(), String> {
                 }
             };
             show(client, &read, || match read["read"].as_u64() {
-                Some(1) => format!("1 line read; {} unread", read["unread"]),
-                Some(lines) => format!("{lines} lines read; {} unread", read["unread"]),
-                None => format!("read {}; {} unread", text(&read["line"], "id"), read["unread"]),
+                Some(1) => format!("1 line read{}", waiting(&read)),
+                Some(lines) => format!("{lines} lines read{}", waiting(&read)),
+                None => format!("read {}{}", text(&read["line"], "id"), waiting(&read)),
             });
         }
         Some("unread") => {
             let line = args.need(2, "the line to have wait unread again, by its id")?;
             let unread = client.post(&format!("/api/inbox/{}/unread", encode(line)), json!({})).await?;
             show(client, &unread, || {
-                format!("{} waits unread again; {} unread", text(&unread["line"], "id"), unread["unread"])
+                format!("{} waits unread again{}", text(&unread["line"], "id"), waiting(&unread))
             });
         }
         Some("parts") => {
@@ -144,9 +151,7 @@ pub async fn inbox(client: &Client, args: &Args) -> Result<(), String> {
         Some("away") => {
             let line = args.need(2, "the line to put away, by its id")?;
             let away = client.post(&format!("/api/inbox/{}/away", encode(line)), json!({})).await?;
-            show(client, &away, || {
-                format!("put {} away; {} unread", text(&away["line"], "id"), away["unread"])
-            });
+            show(client, &away, || format!("put {} away{}", text(&away["line"], "id"), waiting(&away)));
         }
         Some(other) => {
             return Err(format!(
