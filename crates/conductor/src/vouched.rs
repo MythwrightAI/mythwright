@@ -122,53 +122,17 @@ impl Engine {
         };
         let mut found = Vec::new();
         for root in crate::routed::instances(self, roots).await.unwrap_or_default() {
-            if !self.reaches(&root, name, project) {
+            let actions = self.registry().all_specs();
+            if !texts::held::reaches(self.inner.library.as_ref(), &actions, &root, name, project) {
                 continue;
             }
             let given = self.text_within(&root.id, &root.principal, name, Some(project)).await;
-            // Words are the same only where they are the same words; a blueprint laid out another way is the same.
             let words = crate::library::is_linked(name);
-            let same =
-                |given: &String| *given == there || (!words && blueprint::means_the_same(given, &there));
-            if !given.as_ref().is_some_and(same) {
+            if !given.as_ref().is_some_and(|given| texts::held::same_as_there(given, &there, words)) {
                 found.push(root);
             }
         }
         found
-    }
-
-    /// Whether the tree `root` is at the top of reaches `name`, by what its
-    /// texts as they are now name ([`blueprint::names::of`]) and the files
-    /// they link, all the way down.
-    fn reaches(&self, root: &InstanceInfo, name: &str, project: &str) -> bool {
-        let library = &self.inner.library;
-        let actions = self.registry().all_specs();
-        let known = |one: &str| library.load(one, Some(project)).is_some();
-        let first = match root.source.is_empty() {
-            true => library.load(&root.blueprint, Some(project)).unwrap_or_default(),
-            false => root.source.clone(),
-        };
-        let mut seen = std::collections::HashSet::from([root.blueprint.clone()]);
-        let mut texts = vec![(root.blueprint.clone(), first)];
-        while let Some((of, text)) = texts.pop() {
-            let mut named: Vec<String> =
-                blueprint::names::of(&text, &known, &actions).into_iter().map(|one| one.name).collect();
-            if let Some(read) = blueprint::check(&text, &blueprint::NoCatalog).blueprint {
-                let links = blueprint::parts::linked(&read);
-                named.extend(links.into_iter().map(|link| blueprint::parts::linked_as(&of, link.from)));
-            }
-            for one in named {
-                if one == name {
-                    return true;
-                }
-                if seen.insert(one.clone())
-                    && let Some(text) = library.load(&one, Some(project))
-                {
-                    texts.push((one, text));
-                }
-            }
-        }
-        false
     }
 
     /// When the conductor starts ([`texts::Texts::vouch_resumed`]).

@@ -7,9 +7,9 @@
 //! hand is what answers who is above whom, and what asks every conductor
 //! or reads through what was vouched for is put together here.
 
-use std::collections::{BTreeMap, BTreeSet, HashSet};
+use std::collections::{BTreeMap, HashSet};
 
-use kernel::{Error, Result};
+use kernel::Result;
 use runs::InstanceInfo;
 use texts::pinned::Asked;
 pub(crate) use texts::pinned::{Before, Pins};
@@ -57,72 +57,11 @@ impl Engine {
     }
 
     /// The text of `name` that calls itself `version`, of those the
-    /// factory has: the one there now, or one a running tree reached or
-    /// was moved from, which is kept by its revision for as long as that
-    /// tree may be put back on it. Nothing else is kept, and nothing of a
-    /// project's own file is: only what ships is pinned. Where it is not
-    /// kept that is said, with what there is and what to do.
+    /// factory has, in any conductor's keeping ([`texts::Texts::text_at`]).
     pub async fn text_at(&self, name: &str, version: &str, project: Option<&str>) -> Result<String> {
-        let library = &self.inner.library;
-        let Some(now) = library.load(name, project) else {
-            return Err(Error::not_found(format!("there is no blueprint called `{name}`")));
-        };
-        let there = blueprint::version(&now);
-        if there.as_deref() == Some(version) {
-            return Ok(now);
-        }
-        let mut looked = BTreeSet::new();
-        let mut found: Vec<String> = Vec::new();
-        let mut others = BTreeSet::new();
-        // What any tree of the factory is held to, in whichever
-        // conductor's keeping.
-        for keeper in self.every() {
-            keeper.inner.texts.at_version(name, version, &mut looked, &mut found, &mut others).await;
-        }
-        // Laid out again or with a comment written in it, a text is
-        // another revision of the same version: any of those is it. Two
-        // that mean different things under one version are not.
-        if let Some(first) = found.first() {
-            if found.iter().all(|other| blueprint::means_the_same(first, other)) {
-                return Ok(first.clone());
-            }
-            return Err(Error::conflict(format!(
-                "is `{name}` at version {version}, and the factory has kept {} texts that call themselves that \
-                 and do not mean the same. Put the one you mean in the project under a name of its own and name \
-                 that as the way",
-                found.len()
-            )));
-        }
-        let has = match there {
-            Some(there) => format!("What is there now calls itself version {there}"),
-            None => "What is there now says no version".to_string(),
-        };
-        let kept = match others.is_empty() {
-            true => "nothing else of it is kept".to_string(),
-            false => format!(
-                "what is kept besides is version {}",
-                others.into_iter().collect::<Vec<_>>().join(", ")
-            ),
-        };
-        let whose = match library.is_own(name, project) {
-            true => " It is the project's own file here, and no earlier text of a project's file is kept.",
-            false => "",
-        };
-        let put = match crate::library::folder_of(library.as_ref(), project).path() {
-            Some(path) => format!("the project's `{path}/`"),
-            None => format!(
-                "a folder of the project's own blueprints, which it keeps none of now (`{} project blueprints {} \
-                 --usual`),",
-                brand::CLI,
-                project.unwrap_or("<project>")
-            ),
-        };
-        Err(Error::not_found(format!(
-            "is `{name}` at version {version}, and the factory has not kept that version. {has}, and {kept}: a \
-             text that ships is kept only while a running tree was started with it or can be put back on \
-             it.{whose} To compare with a text that is not kept, put it in {put} under a name of its own and \
-             name that as the way"
-        )))
+        let every = self.every();
+        let keepers: Vec<&texts::Texts> = every.iter().map(|one| &one.inner.texts).collect();
+        self.inner.texts.text_at(&keepers, name, version, project).await
     }
 
     /// Pins `instance` to `reached` ([`texts::Texts::pin`]).
@@ -165,58 +104,20 @@ impl Engine {
         self.inner.texts.repin(instance, project, reached, moved).await
     }
 
-    /// Takes away what is pinned for each live instance under `instance`,
-    /// as somebody takes what ships at it: what is under it goes by what
-    /// it is pinned to from now, and a part somebody once took by itself
-    /// does not hold what is under it to what it reached then. Each with
-    /// what it had, to be put back where what moved it does not go through.
+    /// Takes away what is pinned for each live instance under `instance`
+    /// ([`texts::Texts::unpin_below`]).
     pub(crate) async fn unpin_below(&self, instance: &str) -> Vec<(String, Option<Pins>)> {
-        let mut was = Vec::new();
-        let mut parents = vec![instance.to_string()];
-        while let Some(parent) = parents.pop() {
-            let filter = runs::InstanceFilter {
-                parent: Some(parent),
-                live_only: true,
-                limit: 100_000,
-                ..Default::default()
-            };
-            for child in self.inner.store.instances(filter).await.unwrap_or_default() {
-                if let Some(pins) = self.pins(&child.id).await {
-                    self.put_pins(&child.id, None).await;
-                    was.push((child.id.clone(), Some(pins)));
-                }
-                parents.push(child.id);
-            }
-        }
-        was
+        self.inner.texts.unpin_below(instance).await
     }
 
     /// What a part below the top of its tree, taken by itself, is held to
-    /// beside what it `reached`: each other name that ships which what is
-    /// above it is held to, as it is now. A name only known as a step runs
-    /// is held to at the top of the tree ([`Engine::pin_later`]), and what
-    /// a part under this one starts by such a name moves with the rest.
+    /// beside what it `reached` ([`texts::Texts::held_above`]).
     pub(crate) async fn held_above(
         &self,
         instance: &InstanceInfo,
         reached: &[(String, String)],
     ) -> Vec<(String, String)> {
-        let project = instance.project.as_deref();
-        let mut more: Vec<(String, String)> = Vec::new();
-        let mut at = instance.parent.clone();
-        while let Some(above) = at {
-            for name in self.pins(&above).await.map(|pins| pins.texts.into_keys()).unwrap_or_default() {
-                let known = reached.iter().chain(&more).any(|(one, _)| *one == name);
-                if !known
-                    && self.holds(&name, project)
-                    && let Some(there) = self.inner.library.load(&name, project)
-                {
-                    more.push((name, there));
-                }
-            }
-            at = self.above(&above).await.and_then(|(_, parent)| parent);
-        }
-        more
+        self.inner.texts.held_above(self, instance, reached).await
     }
 
     /// What is pinned for `instance` as it stands, to be put back if what
