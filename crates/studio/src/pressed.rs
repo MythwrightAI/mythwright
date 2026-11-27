@@ -64,6 +64,27 @@ impl Board {
         by: &Principal,
         (through, said): (Option<&Through>, Option<&str>),
     ) -> Result<Done> {
+        let done = self.pressing(id, (action, back), by, (through, said), false).await?;
+        Ok(done.expect("a press that is not dry is answered"))
+    }
+
+    /// Whether `by` may press `action` on a card, refused in the words
+    /// [`Board::press`] would be, with nothing written: asked by whatever
+    /// writes something else first that the press follows (a card passed
+    /// from a told line is approved and then pressed, `told::press`).
+    pub async fn may_press(&self, id: &str, action: &str, by: &Principal, said: Option<&str>) -> Result<()> {
+        self.pressing(id, (action, false), by, (None, said), true).await.map(drop)
+    }
+
+    /// A press, or dry, everything it asks and nothing written.
+    async fn pressing(
+        &self,
+        id: &str,
+        (action, back): (&str, bool),
+        by: &Principal,
+        (through, said): (Option<&Through>, Option<&str>),
+        dry: bool,
+    ) -> Result<Option<Done>> {
         by.require("board:write")?;
         let _turn = self.collections.changing(id).await;
         let (board, mut record) = self.card(id).await?;
@@ -98,8 +119,11 @@ impl Board {
             )));
         }
         let Pressing { action, now, released, waits: left } = came;
+        if dry {
+            return Ok(None);
+        }
         let Some(now) = now else {
-            return Ok(Done { card: item(record), done: false, released, waits: left });
+            return Ok(Some(Done { card: item(record), done: false, released, waits: left }));
         };
         record.data.insert(PRESSED.into(), json!(now.kept()));
         let (name, title, words) = (action.name.clone(), action.title.clone(), did(action, back));
@@ -114,7 +138,7 @@ impl Board {
             vec![Say::new("board.item.pressed", crate::board::told_as(by, through, said, data))]
         };
         let record = self.collections.put_saying(&board, record, pressed).await?;
-        Ok(Done { card: item(record), done: true, released, waits: left })
+        Ok(Some(Done { card: item(record), done: true, released, waits: left }))
     }
 
     /// Says that a card is held where it is until what its column offers

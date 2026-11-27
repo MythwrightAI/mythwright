@@ -344,3 +344,55 @@ async fn a_told_line_keeps_the_cards_its_column_held_and_lists_each_where_it_is_
     assert_eq!(read[0]["kept"], false, "{read:?}");
     assert_eq!(where_each(&read[0]), staged(&[paint]));
 }
+
+#[tokio::test]
+async fn a_card_passed_from_a_told_line_is_approved_only_once_what_comes_after_may_be_done_and_refused_changes_nothing()
+ {
+    let (rig, _) = crate::fleets::rig().await;
+    let rig = &rig;
+    shop_with(rig, &["draft", "ready", "doing", "staging", "done"], fleet()).await;
+    let row = json!({ "title": "Signed", "column": "staging", "scope": "admin", "says": "signed it" });
+    crate::fleets::add_row(rig, "actions", row).await;
+    let cart = add(rig, "Fix the cart", &[]).await;
+    move_card(rig, &cart, "staging", None).await;
+    // Passed, the first part's cards have Signed pressed on them; the
+    // second's go to a column the board has not got.
+    let said = json!({
+        "to": ["applier"],
+        "parts": [
+            { "kind": "cards", "column": "staging", "pass_press": "signed" },
+            { "kind": "cards", "column": "staging", "pass_to": "shipped" },
+        ],
+    });
+    let body = json!({ "source": TOLD, "project": "shop", "key": "told", "params": said, "wait": true });
+    assert_eq!(rig.send("/api/apply", body).await["finished"]["status"], "ok");
+    let mine = line(rig, &rig.token).await;
+    let nothing_came = async |mark: u64| {
+        let query = journal::EventQuery { after: mark, topics: "card.*".into(), ..Default::default() };
+        assert!(rig.said(query).await.is_empty(), "nothing was approved");
+        let query = journal::EventQuery { after: mark, topics: "board.item.*".into(), ..Default::default() };
+        assert!(rig.said(query).await.is_empty(), "nothing was pressed or moved");
+        let card = crate::fleets::card(rig, &cart).await;
+        assert_eq!((&card["status"], &card["pressed"]), (&json!("staging"), &json!([])), "{card}");
+    };
+
+    // A key that changes cards and does not hold what Signed takes is
+    // refused before the card is approved, and so is a pass whose column
+    // is none of the board's.
+    let narrow = key(rig, &rig.token, &["inbox", "board"]).await;
+    let mark = rig.mark();
+    let refused = press(rig, &narrow, &mine, 1, &cart, "pass", "").await;
+    assert_eq!(refused.0, StatusCode::FORBIDDEN, "{}", refused.1);
+    assert!(refused.1.contains("whoever holds `admin`"), "{}", refused.1);
+    let nowhere = press(rig, &rig.token, &mine, 2, &cart, "pass", "").await;
+    assert_eq!(nowhere.0, StatusCode::BAD_REQUEST, "{}", nowhere.1);
+    assert!(nowhere.1.contains("`shipped` is not a column of this board"), "{}", nowhere.1);
+    nothing_came(mark).await;
+
+    // Whoever holds it has it approved and pressed.
+    let passed = press(rig, &rig.token, &mine, 1, &cart, "pass", "").await;
+    assert_eq!(passed.0, StatusCode::OK, "{}", passed.1);
+    assert!(passed.1.contains("\"pressed\":\"signed\""), "{}", passed.1);
+    history(rig, &cart, "Ada approved it").await;
+    history(rig, &cart, "Ada signed it").await;
+}

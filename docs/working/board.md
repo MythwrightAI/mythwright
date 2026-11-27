@@ -162,7 +162,11 @@ reviews, segments and its tables) is in `fleet.md`.
   tells of it (`held` of `std/told`). The press that frees a card emits
   `released`, which a stage hears as the card arriving (`pressed`).
 - Something new a stage begins for a card checks the hold in its block;
-  something new that presses goes through `Board::press`.
+  something new that presses goes through `Board::press`. Something that
+  writes anything before it presses (a card passed from a told line is
+  approved first, `told::press`) asks `Board::may_press` before that
+  write, which asks all `Board::press` asks and writes nothing; one that
+  writes before it moves asks `Board::may_move` the same way.
 
 ## Cards moved by people
 
