@@ -12,6 +12,7 @@ use std::path::Path;
 /// ones above it: not the agents, not the gateway, not the daemon.
 const STANDS_ON: &[(&str, &str)] = &[
     ("blueprint", "the language: a text read, an action and an event as each says itself"),
+    ("behaviour", "what a behaviour is, as plain values, and what loads one, which it is handed"),
     ("kernel", "plain values, a clock nobody else moves, ids"),
     ("journal", "a journal and a database, each made new in memory"),
     ("conductor", "a conductor made on that journal with the sandbox's own registry"),

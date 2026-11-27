@@ -6542,6 +6542,8 @@ descriptions.)
 | `agent.turn.finished` | An agent's turn ended. | `slot`, `turn`, `project`?, `kind`, `channel`?, `ok`, `error`?, `called_off`?, `duration_ms`, `cost_usd`?, `input_tokens`?, `output_tokens`?, `decision`?, `refused`? |
 | `agent.turn.queued` | A turn was put in an agent's queue. | `slot`, `turn`, `project`? |
 | `agent.turn.started` | An agent began a turn. | `slot`, `turn`, `project`?, `kind`, `channel`?, `thread`?, `again`?, `taken_up`? |
+| `behaviour.current` | Which version of a behaviour is current: the one what begins from now on asks. A running instance keeps the version it began with. | `name`, `version`, `was`?, `by`? |
+| `behaviour.loaded` | A behaviour was loaded and kept as a version of its own: its text read, compiled, its meta checked and its cases run. What begins after asks the version that is current. | `name`, `version`, `kind`, `by`? |
 | `board.columns` | A board's columns were set. | `project`, `columns` |
 | `board.item.created` | A card was added to a board. | `id`, `project`, `fields`?, `title`, `status`, `by`?, `late`?, `restored`?, `through`?, `wrote`?, `doing`? |
 | `board.item.moved` | A card was moved to another column. | `id`, `project`, `fields`?, `title`, `from`, `to`, `by`, `note`?, `decided`?, `uncounted`?, `given`?, `late`?, `through`? |
