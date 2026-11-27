@@ -241,8 +241,9 @@ async fn the_run_an_asking_began_is_found_where_the_daemon_stopped_between_the_a
 
     rig.event("gates.ran", |event| event.data["note"] == "stopped").await;
     // And the step that asked, taken up, has what it asked for, whichever began it.
-    let asked =
-        |event: &kernel::Event| event.data["blueprint"] == "std/pipeline" && event.data["flow"] == "on.go";
+    let asked = |event: &kernel::Event| {
+        event.data["blueprint"] == "std/pipeline@5" && event.data["flow"] == "on.heard-9"
+    };
     rig.event("run.finished", asked).await;
     let one = begun(&rig, "one").await.expect("the asking's run is found");
     let read = rig.read(&format!("/api/runs/{one}")).await;
@@ -470,7 +471,9 @@ async fn a_branch_that_moves_is_said_for_a_project_whose_branches_are_followed_a
     let before = rig.mark();
     row(&rig, json!({ "pipeline": "pipelines/gates", "on": "branch", "branch": "main" })).await;
     let gone_by = |event: &kernel::Event| {
-        event.seq > before && event.data["blueprint"] == "std/pipeline" && event.data["flow"] == "on.changed"
+        event.seq > before
+            && event.data["blueprint"] == "std/pipeline@5"
+            && event.data["flow"] == "on.heard-3"
     };
     rig.event("run.finished", gone_by).await;
 
@@ -519,7 +522,7 @@ async fn a_row_of_every_runs_its_pipeline_each_time_so_long_has_gone_and_one_of_
     // Made before the time comes, it fires for it whenever it comes to listen.
     let nightly = json!({ "pipeline": "pipelines/gates", "on": "at", "at": "03:30 UTC", "key": "nightly" });
     let nightly = row(&rig, nightly).await;
-    rig.event("instance.started", |event| event.seq > mark && event.data["blueprint"] == "std/pipeline-at")
+    rig.event("instance.started", |event| event.seq > mark && event.data["blueprint"] == "std/pipeline-at@3")
         .await;
     clock.advance(Duration::from_secs(5400));
     let due = rig.event("pipeline.due", |event| event.seq > mark).await;

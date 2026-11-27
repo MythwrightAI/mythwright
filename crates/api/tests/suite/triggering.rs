@@ -43,7 +43,7 @@ impl Scenario for ByHand {
 
     fn heard(&self, _: usize, play: &Play, _: &Event) -> bool {
         play.times(|place| {
-            place.topic == "run.finished" && place.within("std/pipeline") && place.flow == "on.go"
+            place.topic == "run.finished" && place.within("std/pipeline@5") && place.flow == "on.heard-9"
         }) > 0
     }
 
@@ -66,7 +66,7 @@ async fn pool(play: &Play) -> Value {
 /// Where the run is under way: anything of what runs the project's
 /// pipelines, of its pool, of the pipeline, and what is said of them.
 fn in_the_running(place: &Place) -> bool {
-    ["std/pipeline", "std/pool", "pipelines/gates"].iter().any(|blueprint| place.within(blueprint))
+    ["std/pipeline@5", "std/pool", "pipelines/gates"].iter().any(|blueprint| place.within(blueprint))
         || place.topic.starts_with("pipeline.")
         || place.topic.starts_with("pool.")
 }
