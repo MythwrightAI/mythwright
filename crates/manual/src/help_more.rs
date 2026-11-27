@@ -369,10 +369,11 @@ told what (`tells`, `chain`), what runs its pipelines (`triggers`) and its
 flags (`flags`). Each kind of them is also a TOML file of the project's
 folder, which says the rows and nothing else:
 
-  {folder}/team.toml        agents
-  {folder}/board.toml       the board's columns; stages, segments, actions, tells, chain
-  {folder}/pipelines.toml   triggers
-  {folder}/hosting.toml     flags
+  {folder}/teams/<project>.toml       agents
+  {folder}/boards/<project>.toml      the board's columns; stages, steps (the
+                                      table `segments`), actions, tells, chain
+  {folder}/pipelines/<project>.toml   triggers
+  {folder}/hosting/<project>.toml     flags
 
 A row is `[[agents]]` and a cell a line after it, known by its title (a
 flag by its name). A cell that says nothing is left out, and so is what

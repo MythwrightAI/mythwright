@@ -222,7 +222,9 @@ record, or anything that deletes.
   (`settings::file::KINDS`: `team` says `agents`; `board` the board's
   columns and `stages`, `segments`, `actions`, `tells`, `chain`;
   `pipelines` `triggers`; `hosting` `flags`), each kind a file
-  `<brand::ID>/<kind>.toml` of the project's folder (`docs/settings.md`).
+  `<brand::ID>/<kinds>/<project>.toml` of the project's folder, as
+  `docs/working/behaviours.md` section 4 has them (`docs/settings.md`;
+  the board's `segments` are said as `steps`, `file::said_as`).
   The rows are what anything goes by; the file says them. A table that
   says a project's settings is a line of a kind there, and nothing else.
 - A row is known by its title (`name` where the table has none), never
@@ -235,7 +237,7 @@ record, or anything that deletes.
 - A file applied (`Settings::apply`) is read strictly, a sentence a line
   (`file::read`), and comes to rows added, changed and taken away
   (`file::changes`), checked each as a write of it would be and written as
-  one write with `settings.applied` and what is kept of the file
+  one write with `definition.applied` and what is kept of the file
   (`studio::laid`, `Records::lay`: the turn of every row and of every
   table added to, held from the first read to the write; a row taken
   away goes to the Trash in that write). Something new that writes many
@@ -247,7 +249,7 @@ record, or anything that deletes.
   version, what the file said, and the last versions with what changed at
   each. A row written anywhere has the file looked at (`Settings::look`,
   following `record.*`): written again where only the rows moved, said to
-  differ (`settings.differs`) where the file changed too, and applied
+  differ (`definition.differs`) where the file changed too, and applied
   where the project's files are followed (`settings::followed`: as the
   person who turned it on, never with `settings::NEVER`'s scopes). A start
   looks at every file before it says it is up, so a stop between a write

@@ -20,10 +20,14 @@ Each kind of setting is a file of the project's folder, under
 
 | File | Its rows |
 |---|---|
-| `mythwright/team.toml` | `agents`: who works the board, a row so many agents of one role |
-| `mythwright/board.toml` | the board's `columns`; `stages`, `segments`, `actions`, `tells`, `chain`: how work goes on the board |
-| `mythwright/pipelines.toml` | `triggers`: what runs the project's pipelines, and when |
-| `mythwright/hosting.toml` | `flags`: the project's feature flags (what one says in an environment is kept there) |
+| `mythwright/teams/shop.toml` | `agents`: who works the board, a row so many agents of one role |
+| `mythwright/boards/shop.toml` | the board's `columns`; `stages`, `steps` (the table `segments`), `actions`, `tells`, `chain`: how work goes on the board |
+| `mythwright/pipelines/shop.toml` | `triggers`: what runs the project's pipelines, and when |
+| `mythwright/hosting/shop.toml` | `flags`: the project's feature flags (what one says in an environment is kept there) |
+
+Each is a definition called after the project (`shop` here), and says
+so: it begins with `kind`, `name` and `version`. A file that says another
+project's `name` is refused.
 
 A file says only the tables the project has. A table kept private is
 never written to a file, since a file is read by whoever reads the
@@ -31,6 +35,7 @@ project's files.
 
 ```toml
 kind = "team"
+name = "shop"
 version = 3
 
 [[agents]]
@@ -89,7 +94,7 @@ Edit the file, then apply it:
 
 ```sh
 mw settings apply shop board
-mw settings apply shop team --from team.toml
+mw settings apply shop team --from shop.toml
 ```
 
 - **Every row is checked as a write of it would be**: its table, each
@@ -97,12 +102,12 @@ mw settings apply shop team --from team.toml
   program do more, such as `permission = "full"` or `wall = "off"`,
   takes what changing that cell in the client takes).
 - **All of it, or none.** Every row it changes, adds and takes away is
-  written in one write, said in the journal as `settings.applied` beside
+  written in one write, said in the journal as `definition.applied` beside
   each row's own `record.*`. If anything is wrong nothing is written, and
   you are told each thing, with its line:
 
   ```text
-  mythwright/team.toml was not applied, and nothing of it was written:
+  mythwright/teams/shop.toml was not applied, and nothing of it was written:
   - line 9, in `agents`: `count` must be a number
   - line 10: `agents` has no column `modle`; did you mean `model`?
   ```
@@ -116,7 +121,7 @@ mw settings apply shop team --from team.toml
   change there.
 - **A file changed and not applied** is never written over: if the rows
   change meanwhile, the factory says the two differ
-  (`settings.differs`) and leaves both as they are.
+  (`definition.differs`) and leaves both as they are.
 
 ## Following the files as they change
 

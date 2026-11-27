@@ -24,7 +24,8 @@ pub(crate) struct AppliedThenWorked;
 
 /// What the file is changed to say beside what it says: a step after the
 /// work, and a cell of the stage that reviews.
-const STEP: &str = "\n[[segments]]\ntitle = \"Tidy\"\ncommand = \"exit 0\"\ndoes = \"std/run\"\norder = 15\nstage = \"work\"\n";
+const STEP: &str =
+    "\n[[steps]]\ntitle = \"Tidy\"\ncommand = \"exit 0\"\ndoes = \"std/run\"\norder = 15\nstage = \"work\"\n";
 
 /// Whether a place is one of the file being applied: what its write says,
 /// what is said of the file written again, and what says the rows were
@@ -37,7 +38,7 @@ pub(crate) fn applying(place: &Place) -> bool {
 }
 
 fn file(play: &Play) -> PathBuf {
-    PathBuf::from(play.note("dir")).join(brand::ID).join("board.toml")
+    PathBuf::from(play.note("dir")).join(brand::ID).join("boards").join("shop.toml")
 }
 
 impl Scenario for AppliedThenWorked {

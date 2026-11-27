@@ -2715,6 +2715,47 @@ event collection.views
   carries name string always
   carries view string always
 
+event definition.applied
+  heard records:read
+  carries project string always
+  carries kind string always
+  carries path string always
+  carries version int always
+  carries added int always
+  carries changed int always
+  carries removed int always
+  carries over bool always
+  carries by string always
+
+event definition.differs
+  heard records:read
+  carries project string always
+  carries kind string always
+  carries path string always
+  carries version int always
+  carries rows bool always
+
+event definition.followed
+  heard records:read
+  carries project string always
+  carries on bool always
+  carries by string always
+
+event definition.refused
+  heard records:read
+  carries project string always
+  carries kind string always
+  carries path string always
+  carries version int always
+  carries why string always
+
+event definition.written
+  heard records:read
+  carries project string always
+  carries kind string always
+  carries path string always
+  carries version int always
+
 event device.added
   heard fleet:read
   carries device string always
@@ -3535,47 +3576,6 @@ event service.unhealthy
   heard fleet:read
   carries service string always
   carries reason string always
-
-event settings.applied
-  heard records:read
-  carries project string always
-  carries kind string always
-  carries path string always
-  carries version int always
-  carries added int always
-  carries changed int always
-  carries removed int always
-  carries over bool always
-  carries by string always
-
-event settings.differs
-  heard records:read
-  carries project string always
-  carries kind string always
-  carries path string always
-  carries version int always
-  carries rows bool always
-
-event settings.followed
-  heard records:read
-  carries project string always
-  carries on bool always
-  carries by string always
-
-event settings.refused
-  heard records:read
-  carries project string always
-  carries kind string always
-  carries path string always
-  carries version int always
-  carries why string always
-
-event settings.written
-  heard records:read
-  carries project string always
-  carries kind string always
-  carries path string always
-  carries version int always
 
 event step.cancelled
   heard blueprints:read

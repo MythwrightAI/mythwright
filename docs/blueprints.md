@@ -6585,6 +6585,11 @@ descriptions.)
 | `collection.titled` | Somebody called a table something else for people, or took that away: its name, which everything else knows it by, is as it was. | `project`, `name`, `title`?, `by` |
 | `collection.fields` | Somebody who looks at a collection changed its columns: added one, called one something else, changed what one holds or offers, or took one away. | `project`, `name`, `field`, `did` |
 | `collection.views` | The views kept of a collection changed. | `project`, `name`, `view` |
+| `definition.applied` | A settings file of a project was applied: every row it adds, changes and takes away was written, with its own `record.*`, in the one write this is said in, and the rows are at a new version. | `project`, `kind`, `path`, `version`, `added`, `changed`, `removed`, `over`, `by` |
+| `definition.differs` | A settings file of a project and its rows were both changed since the file was last written, or the file was changed and not applied: neither was written over the other. Said once for each way the file differs. | `project`, `kind`, `path`, `version`, `rows` |
+| `definition.followed` | A project's settings files are followed as they change, applied as whoever turned that on with less than they hold, or are no longer. | `project`, `on`, `by` |
+| `definition.refused` | A settings file of a project whose files are followed was heard changed and refused: nothing of it was written, and the file stays as it was written. Said once for each text so refused, and in the project's channel. | `project`, `kind`, `path`, `version`, `why` |
+| `definition.written` | A settings file of a project was written from its rows, which had changed since it was last written, or which it was first asked for. | `project`, `kind`, `path`, `version` |
 | `device.added` | A device was let into this fleet: it redeemed its invitation. | `device`, `id` |
 | `device.changed` | What a device says of itself changed. | `device` |
 | `device.connected` | A device of this fleet opened its link. | `device` |
@@ -6711,11 +6716,6 @@ descriptions.)
 | `service.started` | A service's program was started. | `service`, `pid`?, `port`? |
 | `service.stopped` | A service was stopped, as it was asked to be. | `service` |
 | `service.unhealthy` | A service stopped answering its health check. | `service`, `reason` |
-| `settings.applied` | A settings file of a project was applied: every row it adds, changes and takes away was written, with its own `record.*`, in the one write this is said in, and the rows are at a new version. | `project`, `kind`, `path`, `version`, `added`, `changed`, `removed`, `over`, `by` |
-| `settings.differs` | A settings file of a project and its rows were both changed since the file was last written, or the file was changed and not applied: neither was written over the other. Said once for each way the file differs. | `project`, `kind`, `path`, `version`, `rows` |
-| `settings.followed` | A project's settings files are followed as they change, applied as whoever turned that on with less than they hold, or are no longer. | `project`, `on`, `by` |
-| `settings.refused` | A settings file of a project whose files are followed was heard changed and refused: nothing of it was written, and the file stays as it was written. Said once for each text so refused, and in the project's channel. | `project`, `kind`, `path`, `version`, `why` |
-| `settings.written` | A settings file of a project was written from its rows, which had changed since it was last written, or which it was first asked for. | `project`, `kind`, `path`, `version` |
 | `step.cancelled` | A step was stopped before it ended, or never came to run. Passed on as it is said, and kept in the journal only while some instance's text hears it or waits for it. | `attempt`? |
 | `step.failed` | A step failed. Passed on as it is said, and kept in the journal only while some instance's text hears it or waits for it. | `attempt`, `error`, `code`?, `timed_out`?, `tolerated`?, `duration_ms`? |
 | `step.finished` | A step that began has ended, however it went. Said after `step.failed` or `step.cancelled`. Passed on as it is said, and kept in the journal only while some instance's text hears it or waits for it. | `attempt`, `status`, `duration_ms` |
