@@ -42,7 +42,7 @@ async fn a_table_made_from_the_side_panel_is_applied_as_whoever_asked_and_refuse
     let instance = applied["instance"].as_str().unwrap().to_string();
     let read = rig.read(&format!("/api/instances/{instance}")).await;
     assert_eq!(read["instance"]["key"], "table-reading", "{read}");
-    assert_eq!(read["instance"]["blueprint"], "std/table", "{read}");
+    assert_eq!(read["instance"]["blueprint"], "std/table@2", "{read}");
     let ensured = rig.event("collection.ensured", |event| event.data["name"] == "reading").await;
     assert_eq!(ensured.source.actor.as_deref(), Some(nell.actor.as_str()), "declared as whoever asked");
     let reading = table(&rig, "reading").await.expect("the table is there");

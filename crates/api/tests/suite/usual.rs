@@ -15,13 +15,19 @@ use crate::Rig;
 /// up alike were held to each other, and one of them still had such a
 /// thing alive where the other's had ended (on a machine held to four
 /// processors).
+/// What an instance runs, by its name: a behaviour's without its version.
+fn unversioned(named: &str) -> String {
+    named.split('@').next().unwrap_or_default().to_string()
+}
+
 async fn running(rig: &Rig, project: &str) -> Vec<String> {
     let live = rig.read(&format!("/api/instances?live=true&project={project}")).await;
     let mut names: Vec<String> = live["instances"]
         .as_array()
         .unwrap()
         .iter()
-        .map(|instance| instance["blueprint"].as_str().unwrap().to_string())
+        // A behaviour by its name, as the text it took the place of was.
+        .map(|instance| unversioned(instance["blueprint"].as_str().unwrap()))
         .filter(|blueprint| !crate::PASSING.contains(&blueprint.as_str()))
         .collect();
     names.sort();
@@ -772,7 +778,8 @@ async fn a_project_forgotten_with_its_fleet_up_says_what_still_runs_for_it_to_wh
     // applied for it, by its id, its agents and its channel.
     let running = forget("shop", rig.token.clone()).await;
     let applied = running["instances"].as_array().expect("what was applied for it");
-    let mut blueprints: Vec<&str> = applied.iter().map(|one| one["blueprint"].as_str().unwrap()).collect();
+    let mut blueprints: Vec<String> =
+        applied.iter().map(|one| unversioned(one["blueprint"].as_str().unwrap())).collect();
     blueprints.sort_unstable();
     assert_eq!(blueprints, ["fleet", "std/board", "std/docs"], "{running}");
     for start in ["board", "fleet", "docs"] {

@@ -8,8 +8,18 @@ use std::sync::Arc;
 use behaviours::SCRIPTS;
 
 /// Each of them, and the version it ships as.
-pub(crate) const OURS: &[(&str, &str)] =
-    &[("std/discuss", "2"), ("std/discussion", "2"), ("std/bot", "4"), ("std/watch", "4")];
+pub(crate) const OURS: &[(&str, &str)] = &[
+    ("std/discuss", "2"),
+    ("std/discussion", "2"),
+    ("std/bot", "4"),
+    ("std/watch", "4"),
+    ("std/timed", "3"),
+    ("std/timed-cards", "1"),
+    ("std/table", "2"),
+    ("std/docs", "2"),
+    ("std/mockups", "2"),
+    ("std/topics", "3"),
+];
 
 #[test]
 fn every_behaviour_that_ships_as_a_script_loads_and_answers_each_of_its_cases_as_it_says() {

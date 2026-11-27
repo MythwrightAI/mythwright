@@ -28,7 +28,7 @@ async fn a_project_is_set_up_by_std_project_applied_for_it_with_a_row_of_its_own
     assert!(given["fleet"].is_null() && given["docs"].is_null() && given["left"].is_null(), "{made}");
     // The row of its own was applied for the project as it says, by whoever added it, at the top.
     let library = rig.read(&format!("/api/instances/{}", given["notes"].as_str().unwrap())).await;
-    assert_eq!(library["instance"]["blueprint"], "std/docs", "{library}");
+    assert_eq!(library["instance"]["blueprint"], "std/docs@2", "{library}");
     assert_eq!(library["instance"]["params"]["folder"], "notes", "{library}");
     assert!(library["instance"]["parent"].is_null(), "{library}");
     // What set it up is `std/project`, applied once, whose run gave out what came of each, and which is over.
