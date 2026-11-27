@@ -382,6 +382,7 @@ const ITS_OWN_WORD: &[(&str, &str)] = &[
     ("file", "read"),
     ("inbox", "read"),
     ("settings", "apply"),
+    ("settings", "follow"),
     ("store", "serve"),
     ("texts", "follow"),
     ("topic", "follow"),

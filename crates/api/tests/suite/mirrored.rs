@@ -333,3 +333,67 @@ async fn a_file_applied_and_the_daemon_started_again_says_the_rows_and_a_row_cha
     assert_eq!(listed["same"], true, "{listed}");
     assert_eq!(read(&dir, "team"), applied);
 }
+
+#[tokio::test]
+async fn a_followed_file_changed_on_the_disk_is_applied_as_whoever_follows_it_and_never_with_what_lets_a_program_at_the_device()
+ {
+    let (rig, _) = rig().await;
+    let dir = shop(&rig, json!({})).await;
+    let text = export(&rig, "team").await["text"].as_str().unwrap().to_string();
+    // A key is not somebody who vouches for a folder.
+    let key =
+        rig.send("/api/credentials", json!({ "name": "narrow", "scopes": ["records", "projects"] })).await;
+    let (status, refused) = rig
+        .call(
+            Method::PUT,
+            "/api/projects/shop/settings/following",
+            Some(key["token"].as_str().unwrap()),
+            Some(json!({})),
+        )
+        .await;
+    assert_eq!(status, StatusCode::FORBIDDEN, "{refused}");
+    let before = rig.mark();
+    let following = rig
+        .call(
+            Method::PUT,
+            "/api/projects/shop/settings/following",
+            Some(&rig.token),
+            Some(json!({ "on": true })),
+        )
+        .await;
+    assert_eq!(following.0, StatusCode::OK, "{}", following.1);
+    rig.event("settings.followed", |event| event.seq > before).await;
+
+    // Saved as an editor saves it, with nobody asking for it to be applied.
+    let more = edited(&text, "adapter = \"writer\"\ncount = 1\n", "adapter = \"writer\"\ncount = 2\n");
+    std::fs::write(file_at(&dir, "team"), &more).unwrap();
+    let applied = rig.event("settings.applied", |event| event.seq > before).await;
+    assert_eq!(applied.data["changed"], 1, "{}", applied.data);
+    assert_eq!(cell(&rig, "agents", "worker", "count").await, 2);
+    let now = read(&dir, "team");
+    assert!(now.contains("version = 2\n"), "{now}");
+
+    // A row that would let the program at the device is not written from a
+    // file heard changed: it is said where the project talks, and the
+    // file stays as it was written.
+    let walled = edited(
+        &now,
+        "adapter = \"writer\"\ncount = 2\n",
+        "adapter = \"writer\"\ncount = 3\nwall = \"off\"\n",
+    );
+    let before = rig.mark();
+    std::fs::write(file_at(&dir, "team"), &walled).unwrap();
+    let refused = rig.event("settings.refused", |event| event.seq > before).await;
+    let why = refused.data["why"].as_str().unwrap();
+    assert!(why.contains("shell") && why.contains("line "), "{why}");
+    assert_eq!(cell(&rig, "agents", "worker", "count").await, 2);
+    assert_eq!(read(&dir, "team"), walled);
+    let not_applied = |event: &kernel::Event| {
+        event.seq > before && event.data["body"].as_str().is_some_and(|body| body.contains("was not applied"))
+    };
+    rig.event("channel.message", not_applied).await;
+    // Applied by somebody who holds what it takes, it is written.
+    let (status, answer) = apply(&rig, &rig.token, "team", &walled, false).await;
+    assert_eq!(status, StatusCode::OK, "{answer}");
+    assert_eq!(cell(&rig, "agents", "worker", "wall").await, "off");
+}

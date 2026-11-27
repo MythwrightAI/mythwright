@@ -643,7 +643,8 @@ impl Node {
         };
         tasks.push(tokio::spawn(watched).abort_handle());
         tasks.push(tokio::spawn(documents::follow(app.clone())).abort_handle());
-        tasks.push(tokio::spawn(app.settings.clone().follow(settings_heard)).abort_handle());
+        let followed = app.settings.clone().follow(settings_heard, app.hosting.watch().clone());
+        tasks.push(tokio::spawn(followed).abort_handle());
         tasks.push(tokio::spawn(routes::git::follow(app.clone())).abort_handle());
         tasks.push(tokio::spawn(routes::topics::follow_places(app.clone())).abort_handle());
         tasks.push(tokio::spawn(followers::tell(app.clone())).abort_handle());

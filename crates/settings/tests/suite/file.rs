@@ -226,3 +226,18 @@ fn a_word_near_enough_is_offered_and_one_too_far_is_not() {
     assert_eq!(file::nearest("permision", ["permission", "role"]), Some("permission"));
     assert_eq!(file::nearest("zzz", ["model", "count"]), None);
 }
+
+#[test]
+fn a_file_heard_changed_is_never_applied_with_what_lets_a_program_at_the_device_or_names_a_secret() {
+    let allowed = settings::allowed();
+    for never in ["shell", "secrets:use", "secrets", "environments:secrets", "environments", "admin", "*"] {
+        assert!(!allowed.iter().any(|scope| scope == never), "{never} is not given: {allowed:?}");
+    }
+    for given in
+        ["projects", "agents", "agents:write", "board", "records", "blueprints:run", "fleet", "search"]
+    {
+        assert!(allowed.iter().any(|scope| scope == given), "{given} is given: {allowed:?}");
+    }
+    let owner = kernel::Principal::system().within(&allowed);
+    assert!(owner.can("agents:write") && !owner.can("shell") && !owner.can("secrets:use"));
+}

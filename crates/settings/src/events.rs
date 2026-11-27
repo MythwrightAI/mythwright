@@ -45,6 +45,25 @@ pub fn events() -> Vec<EventSpec> {
         .field("path", String, "where the file is, from the top of the project's folder")
         .field("version", Int, "the version the rows are at")
         .field("rows", Bool, "whether the rows changed too, since the file was last written"),
+        EventSpec::new(
+            "settings.refused",
+            "A settings file of a project whose files are followed was heard changed and refused: nothing of it was \
+             written, and the file stays as it was written. Said once for each text so refused, and in the \
+             project's channel.",
+        )
+        .field("project", String, "the project")
+        .field("kind", String, "which file")
+        .field("path", String, "where the file is, from the top of the project's folder")
+        .field("version", Int, "the version the rows are at")
+        .field("why", String, "what is wrong, each sentence naming its line"),
+        EventSpec::new(
+            "settings.followed",
+            "A project's settings files are followed as they change, applied as whoever turned that on with less \
+             than they hold, or are no longer.",
+        )
+        .field("project", String, "the project")
+        .field("on", Bool, "whether they are followed now")
+        .field("by", String, "who turned it on or off, as an actor"),
     ];
     blueprint::events::heard(all, &[("settings", "records:read")])
 }

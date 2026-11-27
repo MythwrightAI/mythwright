@@ -76,6 +76,10 @@ pub enum Looked {
     Written(i64),
     /// The file was changed and not applied, or both were changed.
     Differs { rows: bool },
+    /// The file was changed and is followed: applied, at this version.
+    Applied(i64),
+    /// The file was changed and is followed, and was refused.
+    Refused,
 }
 
 /// The settings files of every project, as one keeper.
@@ -98,6 +102,10 @@ fn actor_of(by: &Principal) -> String {
 impl Settings {
     pub fn new(studio: &Studio) -> Settings {
         Settings { studio: studio.clone(), turns: Arc::default() }
+    }
+
+    pub(crate) fn studio(&self) -> &Studio {
+        &self.studio
     }
 
     async fn turn(&self, project: &str) -> tokio::sync::OwnedMutexGuard<()> {
@@ -258,6 +266,19 @@ impl Settings {
         by.require("records:write")?;
         self.studio.projects.get(project).await?;
         let _turn = self.turn(project).await;
+        self.apply_held(project, kind, text, by, over).await
+    }
+
+    /// [`Settings::apply`], by whoever holds the project's turn.
+    async fn apply_held(
+        &self,
+        project: &str,
+        kind: &Kind,
+        text: Option<&str>,
+        by: &Principal,
+        over: bool,
+    ) -> Result<Applied> {
+        by.require("records:write")?;
         let path = file::path_of(kind);
         let text = match text {
             Some(text) => text.to_string(),
@@ -366,9 +387,21 @@ impl Settings {
             self.keep(project, kind, &kept, Some(("settings.written", data))).await?;
             return Ok(Looked::Written(version));
         }
-        // The file was changed and not applied, and perhaps the rows too:
-        // said once for each way it differs, and nothing written over.
+        // The file was changed and not applied: applied as it is heard,
+        // where the project's files are followed and the rows did not
+        // change meanwhile; refused, said once.
         let rows = kept.body != body;
+        if !rows && let Some(follower) = self.follower(project).await {
+            return match self.apply_held(project, kind, None, &follower, false).await {
+                Ok(applied) => Ok(Looked::Applied(applied.version)),
+                Err(refused) => {
+                    self.refused(project, kind, kept, there.unwrap_or_default(), &refused.message).await?;
+                    Ok(Looked::Refused)
+                }
+            };
+        }
+        // Or not followed, or the rows changed too: said once for each way
+        // it differs, and nothing written over.
         let differs = format!("{rows}\n{}", there.unwrap_or_default());
         if kept.differs.as_ref() != Some(&differs) {
             let version = kept.version;
@@ -377,6 +410,30 @@ impl Settings {
             self.keep(project, kind, &kept, Some(("settings.differs", data))).await?;
         }
         Ok(Looked::Differs { rows })
+    }
+
+    /// Says once that a file heard changed was refused, and why: in the
+    /// journal, with which text it was kept, and in the project's channel.
+    async fn refused(&self, project: &str, kind: &Kind, kept: Kept, text: String, why: &str) -> Result<()> {
+        let differs = format!("refused\n{text}");
+        if kept.differs.as_ref() == Some(&differs) {
+            return Ok(());
+        }
+        let path = file::path_of(kind);
+        let data = json!({ "project": project, "kind": kind.name, "path": path, "version": kept.version, "why": why });
+        let kept = Kept { differs: Some(differs), ..kept };
+        self.keep(project, kind, &kept, Some(("settings.refused", data))).await?;
+        // Said where the project talks, as the factory's bot, where it has
+        // a channel of its name; a channel kept to its members is not one
+        // the factory speaks in for nobody.
+        let channels = &self.studio.channels;
+        if let Ok(reader) = channels.may_find(project, &Principal::system()).await {
+            let body = format!(
+                "{why}\nThe file stays as it was written until it is put right; the rows are as they were."
+            );
+            let _ = channels.post_speaker(&reader, project, &body, studio::Place::default()).await;
+        }
+        Ok(())
     }
 
     /// Looks at every file of every project that is kept: what a start
@@ -394,27 +451,63 @@ impl Settings {
     /// [`Settings::look_everywhere`] at a start, so that nothing written
     /// between is missed.
     pub fn hear(journal: &journal::Journal) -> journal::FollowEvery {
-        const HEARD: &str =
-            "record.created,record.updated,record.removed,collection.ensured,project.file.changed";
+        const HEARD: &str = "record.created,record.updated,record.removed,collection.ensured,project.file.changed,settings.followed";
         journal.follow_every(journal.now(), HEARD)
     }
 
     /// Follows what is written of every project for as long as the daemon
     /// runs: a row of a table a file says, a table declared again, a file
-    /// of a project's settings written through the factory. Each has the
-    /// file it is of looked at ([`Settings::look`]).
-    pub async fn follow(self, mut heard: journal::FollowEvery) {
-        while let Ok(event) = heard.next().await {
-            let Some(project) = event.data["project"].as_str() else { continue };
-            let kind = match event.topic.as_str() {
-                "project.file.changed" => event.data["path"].as_str().and_then(file::at),
-                "collection.ensured" => event.data["name"].as_str().and_then(file::of_table),
-                _ => event.data["collection"].as_str().and_then(file::of_table),
-            };
-            if let Some(kind) = kind {
-                let _ = self.look(project, kind).await;
+    /// of a project's settings written through the factory, and the folder
+    /// of the files of each project that keeps one, as the system tells
+    /// of its changes. Each has the file it is of looked at
+    /// ([`Settings::look`]).
+    pub async fn follow(self, mut heard: journal::FollowEvery, files: hosting::Watch) {
+        loop {
+            let folders = self.folders().await;
+            let named: Vec<&std::path::Path> = folders.iter().map(|(_, folder)| folder.as_path()).collect();
+            let mut changes = files.within(&named);
+            let watching = !named.is_empty();
+            tokio::select! {
+                () = changes.next(), if watching => {
+                    for (project, _) in &folders {
+                        for kind in file::KINDS {
+                            let _ = self.look(project, kind).await;
+                        }
+                    }
+                }
+                event = heard.next() => {
+                    let Ok(event) = event else { return };
+                    let Some(project) = event.data["project"].as_str() else { continue };
+                    let kind = match event.topic.as_str() {
+                        "project.file.changed" => event.data["path"].as_str().and_then(file::at),
+                        "collection.ensured" => event.data["name"].as_str().and_then(file::of_table),
+                        _ => event.data["collection"].as_str().and_then(file::of_table),
+                    };
+                    if let Some(kind) = kind {
+                        let _ = self.look(project, kind).await;
+                    }
+                }
             }
         }
+    }
+
+    /// The folder of the settings files of each project whose files are
+    /// followed, where it is there.
+    async fn folders(&self) -> Vec<(String, std::path::PathBuf)> {
+        let mut folders = Vec::new();
+        let Ok(projects) = self.studio.projects.list().await else { return folders };
+        for project in projects {
+            if !matches!(self.following(&project.id).await, Ok(Some(_))) {
+                continue;
+            }
+            if let Some(dir) = self.studio.projects.dir_of(&project.id) {
+                let folder = dir.join(file::folder());
+                if folder.is_dir() {
+                    folders.push((project.id, folder));
+                }
+            }
+        }
+        folders
     }
 }
 
