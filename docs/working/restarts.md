@@ -432,6 +432,15 @@ started again*); the runner itself is in [runner.md](runner.md).
 
 ## The simulation
 
+- What a play came to counts each line of the channel as often as it was
+  said, and each line of each card's history as often as it was written
+  (`observed::said`, `observed::histories`, in `shop_came_to`): counted
+  once, a line said twice at a restart was not seen. What a history
+  says by design only where the daemon was stopped is left out by
+  topic, with why (`card.went_on`, `simulated::WENT_ON`). A person who
+  passes a card in review waits for it to say it waits for them
+  (`simulated::waits`), not for its move there, after which that is said
+  a moment later by chance.
 - The simulation takes in what a daemon recorded as it came up, before the
   play was listening (`stop_and_start` in `simulation.rs`), in emitted
   order and before what the daemon emits once the play listens again

@@ -16,7 +16,7 @@ use crate::fleets;
 use crate::found::Grain;
 use crate::lanes::move_card;
 use crate::observed::node_with_stand_ins;
-use crate::simulated::{moved, ready, shop_came_to, shop_with_a_board, tidied};
+use crate::simulated::{ready, shop_came_to, shop_with_a_board, tidied, waits};
 use crate::simulation::{Came, Place, Play, Scenario, simulate};
 
 /// A card made ready where its column holds it until a person presses
@@ -73,7 +73,7 @@ impl Scenario for PressedToGo {
     fn heard(&self, nth: usize, play: &Play, event: &Event) -> bool {
         match nth {
             0 => event.topic == "board.item.held" && event.data["id"] == play.note("card"),
-            1 => moved(event, play.note("card"), "review"),
+            1 => waits(event, play.note("card")),
             _ => tidied(play) == 1,
         }
     }

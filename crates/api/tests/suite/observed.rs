@@ -2,7 +2,7 @@
 //! in its repository, what its channel was told, what is alive; and the
 //! stand-ins its agents are.
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
 use axum::http::StatusCode;
@@ -74,17 +74,52 @@ pub fn repository(dir: &Path) -> Value {
     json!({ "branches": branches, "places": places, "uncommitted": loose })
 }
 
-/// What was said in a channel, each thing once, whoever said it how often.
+/// What was said in a channel, each thing as often as it was said, in
+/// the order of the words: a thing said twice where it was meant once is
+/// a fault, and counted once it was not seen (card mythwright-63, where a
+/// card's round begun again at a restart said again what it had said).
 pub async fn said(rig: &Rig, channel: &str) -> Value {
     let messages = read_if_there(rig, &format!("/api/channels/{channel}/messages")).await;
-    let said: BTreeSet<String> = messages["messages"]
+    let mut said: Vec<String> = messages["messages"]
         .as_array()
         .into_iter()
         .flatten()
         .map(|message| message["body"].as_str().unwrap_or_default().chars().take(240).collect())
         .collect();
+    said.sort();
     json!(said)
 }
+
+/// What each card of a project's board has in its history: each line's
+/// words as often as it was written, in the order of the words, leaving
+/// out the lines of the topics `leaving` names, each of which a scenario
+/// says why it may differ. That a card was left for a person is held,
+/// and not the words of why ([`LEFT`]): those are the application's to
+/// choose, and are held where they are chosen.
+pub async fn histories(rig: &Rig, project: &str, leaving: &[&str]) -> Value {
+    let board = read_if_there(rig, &format!("/api/board/{project}")).await;
+    let mut histories = BTreeMap::new();
+    for card in board["items"].as_array().into_iter().flatten() {
+        let id = card["id"].as_str().unwrap_or_default();
+        let history = read_if_there(rig, &format!("/api/records/{id}/history")).await;
+        let mut said: Vec<String> = history["history"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter(|line| !leaving.iter().any(|topic| line["topic"] == *topic))
+            .map(|line| match line["topic"] == "card.left" {
+                true => LEFT.to_string(),
+                false => line["said"].as_str().unwrap_or_default().to_string(),
+            })
+            .collect();
+        said.sort();
+        histories.insert(id.to_string(), said);
+    }
+    json!(histories)
+}
+
+/// What stands in a card's history for its having been left for a person.
+pub const LEFT: &str = "(it was left for a person, and why)";
 
 /// How many instances of each blueprint are alive, in a project or anywhere.
 pub async fn alive(rig: &Rig, project: Option<&str>) -> Value {

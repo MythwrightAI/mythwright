@@ -40,6 +40,11 @@ next release's notes when that is made.
   the row said `by_hand: merge`; a row can still say `by_hand: leave`. A
   branch that no longer merges goes back to its worker to be brought up
   to date, uncounted, as an approved one does.
+- What a card's round says of it (that its agent worked it, that its
+  branch was sent, what it posts where the fleet reports) is said once,
+  wherever the daemon was stopped in the round. Before, a round the
+  daemon was stopped in after its agent had finished said it again,
+  in the card's history and to whatever counts it, once it was back.
 
 ## 0.1.0: a preview
 

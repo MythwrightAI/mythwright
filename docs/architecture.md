@@ -3256,20 +3256,22 @@ the choice is written down and a change to it is seen.
   while the table is empty): a table somebody emptied stays empty, and
   a row taken away stays away. The gate plays a stop as each row of
   each table is added.
+- **What keeps nothing and is begun again says once what it said**: a
+  card's round, begun again where the daemon stopped after its agent
+  had finished, is the same asking as the round before it (the kept
+  step that asked, and below it each step that called and the name of
+  what it called), and finds by that what that round said and posted
+  (`conductor::anew`; card mythwright-63). Until then it said again
+  that its agent worked the card, in the card's history and to whatever
+  counts it. So a scenario counts each line of the channel as often as
+  it was said, and holds each card's history the same way
+  (`observed::said`, `observed::histories`).
 - **What does not hold yet is written where it is known**: a place in
   the scenario's `not_yet`, with the sentence, and the rest, found by
   stopping at every place, in a note before the scenarios in
   `simulated.rs`, each to be played by name. No scenario says a place
   today.
   Known besides, and not held by any play:
-  - A round begun again says a second time what it says for itself
-    (`card.worked`, `card.went_on`, `card.pushed`, `card.unkept`, and
-    what it posts where the stage reports), where the daemon stopped
-    after its agent had finished and before the round was over. Its
-    agent is asked once and its question is said once; nothing acts on
-    the rest. A scenario does not see it: what was said in a channel is
-    compared with each thing counted once (`observed::said`), and a
-    card's history is not compared.
   - Nothing takes a turn for a stop: two stops of one instance in the
     same moment can both do what its text says is done as it stops.
   - A handler's run that is under way when its instance takes a text by

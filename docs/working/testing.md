@@ -334,6 +334,10 @@ the test program in `crates/hosting/standin`.
   shares can run as separate processes.
 - A place known not to hold is a line of the scenario's `not_yet` with a
   sentence; take it off when it holds.
+- What was said in the channel and in each card's history is counted as
+  often as it was said (`observed::said`, `observed::histories`): a line
+  said twice or lost at a restart is a fault. What may differ by design is
+  left out by the scenario, with why, never by counting each line once.
 - A play is judged only at rest (`observed::at_work`: no run under way
   beyond what was meant, no agent turn with a program at work); one that
   never comes to rest fails as "did not come to rest". Something new that
