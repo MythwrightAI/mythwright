@@ -13,7 +13,7 @@
 
 use std::fmt::Write as _;
 
-use crate::json::quoted;
+use crate::json::{Json, quoted};
 
 /// The steps a run takes when none are named: from a card every ten
 /// seconds to three a second, and from ten cards in flight to a thousand.
@@ -246,6 +246,14 @@ pub struct Summary {
     pub threads: u64,
     /// The daemon's busiest threads in the window (`busiest`).
     pub busiest: Vec<(String, f64)>,
+    /// What the daemon measured of itself over the window's whole minutes
+    /// (`measured`): its databases' pieces of work that wrote and that
+    /// only read, a card.
+    pub db_writes_per_card: f64,
+    pub db_reads_per_card: f64,
+    /// The actions whose steps took longest, a card: each with the
+    /// milliseconds a card and how long one step took on average.
+    pub slowest_steps: Vec<(String, f64, f64)>,
 }
 
 /// The value at the `q` part of a list (nearest rank), and 0 for none.
@@ -365,6 +373,45 @@ pub fn summarise(
         peak_mb: last.peak_kb as f64 / 1024.0,
         threads: last.threads,
         busiest: busiest(looked(first_at), looked(last_at), length, 5),
+        ..Summary::default()
+    }
+}
+
+/// Actions whose steps' time is an agent's or another blueprint's, not
+/// the action's own: a turn, a blueprint called by its name, and a call
+/// by a name worked out as it runs.
+fn wraps(action: &str) -> bool {
+    action == "agent.task" || action.contains('/') || action.starts_with("${")
+}
+
+impl Summary {
+    /// Adds what the daemon measured of itself over the last `minutes`
+    /// (`mw metrics db.work --by kind`, `mw metrics step --by action`),
+    /// a card, taking the cards merged in that time to be the window's
+    /// rate for as long.
+    pub fn measured(&mut self, minutes: u64, db_by_kind: &Json, steps_by_action: &Json) {
+        let cards = (self.merge_rate * minutes as f64 * 60.0).max(1.0);
+        let total = |series: &Json, key: &str| series.get("total").get(key).number().unwrap_or(0.0);
+        for series in db_by_kind.get("series").list() {
+            match series.get("labels").get("kind").text() {
+                Some("write") => self.db_writes_per_card = total(series, "count") / cards,
+                Some("read") => self.db_reads_per_card = total(series, "count") / cards,
+                _ => {}
+            }
+        }
+        let mut steps: Vec<(String, f64, f64)> = steps_by_action
+            .get("series")
+            .list()
+            .iter()
+            .filter_map(|series| {
+                let action = series.get("labels").get("action").text()?;
+                (!wraps(action))
+                    .then(|| (action.to_string(), total(series, "sum") / cards, total(series, "avg")))
+            })
+            .collect();
+        steps.sort_by(|a, b| b.1.total_cmp(&a.1));
+        steps.truncate(8);
+        self.slowest_steps = steps;
     }
 }
 
@@ -422,6 +469,14 @@ impl Summary {
             .map(|(name, part)| format!("[{}, {}]", quoted(name), number(*part, 3)))
             .collect();
         put("busiest_threads", format!("[{}]", busiest.join(", ")));
+        put("db_writes_per_card", number(self.db_writes_per_card, 1));
+        put("db_reads_per_card", number(self.db_reads_per_card, 1));
+        let slowest: Vec<String> = self
+            .slowest_steps
+            .iter()
+            .map(|(action, ms, avg)| format!("[{}, {}, {}]", quoted(action), number(*ms, 2), number(*avg, 2)))
+            .collect();
+        put("slowest_steps_ms_per_card_and_avg_ms", format!("[{}]", slowest.join(", ")));
         out.push('}');
         out
     }
@@ -430,7 +485,7 @@ impl Summary {
 /// The steps as a table in Markdown, as `docs/build-times.md` keeps it.
 pub fn table(rows: &[(Step, Summary)]) -> String {
     let mut out = String::from(
-        "| step | merged a second | in flight (start, end) | held | factory's share, median / p99 | processor | a card: processor | written | journal | write calls | events | memory (start, end) | busiest thread |\n\
+        "| step | merged a second | in flight (start, end) | held | factory's share, median / p99 | processor | a card: processor | written | journal | database writes | events | memory (start, end) | busiest thread |\n\
          |---|---:|---:|---|---:|---:|---:|---:|---:|---:|---:|---:|---|\n",
     );
     for (step, s) in rows {
@@ -448,7 +503,7 @@ pub fn table(rows: &[(Step, Summary)]) -> String {
             s.cpu_s_per_card,
             s.written_mb_per_card,
             s.journal_mb_per_card,
-            s.write_calls_per_card,
+            s.db_writes_per_card,
             s.events_per_card,
             s.rss_mb.0,
             s.rss_mb.1,

@@ -165,3 +165,32 @@ fn a_summary_is_kept_as_json_that_reads_back() {
     assert!(kept.get("events_per_card").number().unwrap() > 0.0);
     assert!(rate::table(&[(step, summary)]).contains("| 1/s, 10 in flight |"));
 }
+
+#[test]
+fn what_the_daemon_measured_of_itself_is_counted_a_card_leaving_out_what_waits_on_agents() {
+    let step = Step { rate: 1.0, in_flight: 10 };
+    let mut summary =
+        rate::summarise(&step, 300.0, &cards(1.0, 300.0, 10.0, 0.5), &samples(300.0, 0.25), &[], 0);
+    let by_kind = Json::read(
+        r#"{"series": [{"labels": {"kind": "write"}, "total": {"count": 36000}}, {"labels": {"kind": "read"}, "total": {"count": 72000}}]}"#,
+    )
+    .unwrap();
+    let steps = Json::read(
+        r#"{"series": [
+            {"labels": {"action": "agent.task"}, "total": {"sum": 900000, "avg": 5000}},
+            {"labels": {"action": "${steps.first.out.name}"}, "total": {"sum": 900000, "avg": 5000}},
+            {"labels": {"action": "std/lane-round"}, "total": {"sum": 900000, "avg": 5000}},
+            {"labels": {"action": "place.make"}, "total": {"sum": 12000, "avg": 100}},
+            {"labels": {"action": "place.merge"}, "total": {"sum": 24000, "avg": 200}}
+        ]}"#,
+    )
+    .unwrap();
+    summary.merge_rate = 1.0;
+    summary.measured(2, &by_kind, &steps);
+    assert!((summary.db_writes_per_card - 300.0).abs() < 1e-9);
+    assert!((summary.db_reads_per_card - 600.0).abs() < 1e-9);
+    assert_eq!(
+        summary.slowest_steps,
+        vec![("place.merge".to_string(), 200.0, 200.0), ("place.make".to_string(), 100.0, 100.0)]
+    );
+}

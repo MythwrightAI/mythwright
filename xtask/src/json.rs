@@ -55,6 +55,39 @@ impl Json {
     }
 }
 
+/// The value written back as JSON, as it was read.
+impl std::fmt::Display for Json {
+    fn fmt(&self, out: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Json::Null => out.write_str("null"),
+            Json::Bool(yes) => write!(out, "{yes}"),
+            Json::Number(number) if number.is_finite() => write!(out, "{number}"),
+            Json::Number(_) => out.write_str("null"),
+            Json::Text(text) => out.write_str(&quoted(text)),
+            Json::List(values) => {
+                out.write_str("[")?;
+                for (n, value) in values.iter().enumerate() {
+                    if n > 0 {
+                        out.write_str(",")?;
+                    }
+                    write!(out, "{value}")?;
+                }
+                out.write_str("]")
+            }
+            Json::Object(fields) => {
+                out.write_str("{")?;
+                for (n, (key, value)) in fields.iter().enumerate() {
+                    if n > 0 {
+                        out.write_str(",")?;
+                    }
+                    write!(out, "{}:{value}", quoted(key))?;
+                }
+                out.write_str("}")
+            }
+        }
+    }
+}
+
 struct Reader<'a> {
     text: &'a [u8],
     at: usize,
