@@ -142,6 +142,14 @@ impl Engine {
         Some(format!("{}{}", behaviour::SOURCE, found.meta().named()))
     }
 
+    /// Whether an instance of `source` keeps nothing as it goes, where
+    /// `source` names a behaviour (what it says of itself); nothing, for a
+    /// text, whose own words say it.
+    pub fn behaviour_keeps_nothing(&self, source: &str) -> Option<bool> {
+        let (name, version) = behaviour::of_source(source)?;
+        Some(self.behaviour(name, Some(version)).ok()?.meta().keeps_nothing)
+    }
+
     /// What a source that names a behaviour is checked as: what the
     /// behaviour says of itself, made a definition; or why it cannot be.
     /// Nothing, for a text.
@@ -353,8 +361,10 @@ fn ask(cx: &RunCx, behaviour: &dyn Behaviour, view: &behaviour::View) -> Result<
         Ok(Err(failed)) => Err(failed.0),
         Ok(Ok(answer)) => behaviour::read(behaviour.meta(), view, &answer),
     };
-    let meta = behaviour.meta();
-    let of = [("behaviour", meta.name.as_str()), ("version", meta.version.as_str())];
+    // Said by what it is said of everywhere else (`blueprint`), with its
+    // version, so that what is measured has no label a blueprint could give.
+    let named = behaviour.meta().named();
+    let of = [("blueprint", named.as_str())];
     cx.engine.own().measure("behaviour.asked", &crate::labels::beside(&of, &cx.labels), took, read.is_ok());
     read
 }

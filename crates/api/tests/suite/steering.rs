@@ -59,7 +59,7 @@ async fn played(rig: &Rig, title: &str) -> String {
 async fn keys_worked_with(rig: &Rig) -> Vec<Value> {
     let query = journal::EventQuery { topics: "instance.started".into(), limit: 1000, ..Default::default() };
     let mut keys = Vec::new();
-    for event in rig.said(query).await.iter().filter(|event| event.data["blueprint"] == "std/work") {
+    for event in rig.said(query).await.iter().filter(|event| event.data["blueprint"] == "std/work@12") {
         let id = event.source.instance.clone().unwrap();
         keys.push(rig.read(&format!("/api/instances/{id}")).await["instance"]["params"]["key"].clone());
     }

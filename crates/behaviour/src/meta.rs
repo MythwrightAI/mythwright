@@ -45,6 +45,12 @@ pub struct Meta {
     /// steps are kept with its ending, and not each as it goes.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub keeps_nothing: bool,
+    /// What the runner does as a run of it fails, however it fails, as a
+    /// text's `on_fail`: each `{ "do": action, "with": { … } }`, whose texts
+    /// may name its settings and why the run failed (`${params.item}`,
+    /// `${run.error}`), and nothing else.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub on_fail: Vec<Value>,
 }
 
 /// One of a behaviour's settings.

@@ -191,7 +191,7 @@ async fn a_card_is_planned_while_what_is_laid_before_another_cards_plan_is_under
     add_row(&rig, "segments", gate).await;
 
     move_card(&rig, &first, "draft", None).await;
-    rig.event("instance.started", |event| event.data["blueprint"] == "std/run").await;
+    rig.event("instance.started", |event| event.data["blueprint"] == "std/run@9").await;
     // While the first card's command waits, the second comes and is planned, beside it and not behind it
     // (the stage that plans took up nothing else until one card's command was over).
     let second = add(&rig, "Fix a typo", &[]).await;

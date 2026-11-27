@@ -5,10 +5,10 @@
 //!
 //! A step whose `when` does not hold is not decided, and reads as a step
 //! that was passed over: neither gone well nor failed, and giving nothing.
-//! A step the text lets fail is read as it came out; one it does not fails
-//! the run with what the text's run would have said (`step `x` failed:
-//! …`), after what the text does as it fails (its `on_fail`), where it
-//! does anything.
+//! A step the text lets fail is read as it came out; one it does not is
+//! decided as one that `must` not, which fails the run as the text's run
+//! fails (`step `x` failed: …`), with what the text does as it fails
+//! (its `on_fail`, the meta's).
 
 use behaviour::{DoneStatus, Setting, View};
 use serde_json::{Map, Value, json};
@@ -126,15 +126,11 @@ impl<'a> Steps<'a> {
         }
     }
 
-    /// A step the text does not let fail: one that failed fails the run.
+    /// A step the text does not let fail: one that fails fails the run,
+    /// with its name before what it said, as the text's run does, and what
+    /// it called is not let fail (`must`).
     pub fn must(&mut self, key: &str, does: &str, with: Value) -> Option<Did> {
-        let did = self.step(key, does, with)?;
-        self.held(key, did)
-    }
-
-    /// The same, with an environment and a watch.
-    pub fn must_with(&mut self, key: &str, does: &str, with: Value, env: Value, watch: Value) -> Option<Did> {
-        let did = self.step_with(key, does, with, env, watch)?;
+        let did = self.decide(json!({ "key": key, "do": does, "with": with, "must": true }))?;
         self.held(key, did)
     }
 
@@ -146,29 +142,10 @@ impl<'a> Steps<'a> {
         Some(did)
     }
 
-    /// Fails the run with `why`, as a text's step that fails it does.
-    pub fn fail(&mut self, why: String) -> Option<Did> {
-        self.failing = Some(why);
-        None
-    }
-
-    /// Why the run is failing, where it is.
-    pub fn failing(&self) -> Option<&str> {
-        self.failing.as_deref()
-    }
-
     /// What is answered where the run does not end: what was decided so
-    /// far; and where the run fails, what the text does as it fails
-    /// (`on_fail`, given the run's error) and then the failing.
-    pub fn answer(mut self, on_fail: impl Fn(&str) -> Option<(String, Value)>) -> Value {
+    /// far, and the failing where the run fails.
+    pub fn answer(mut self) -> Value {
         if let Some(why) = self.failing.take() {
-            let hooked = match on_fail(&why) {
-                Some((does, with)) => self.step("on_fail", &does, with).is_some(),
-                None => true,
-            };
-            if !hooked {
-                return json!({ "do": self.decided });
-            }
             self.decided.push(json!({ "key": "failed", "do": "fail", "with": { "message": why } }));
         }
         json!({ "do": self.decided })
@@ -235,12 +212,20 @@ pub fn view_of(view: &Value) -> Result<View, behaviour::Failed> {
 /// version, the text's params as its settings, and the actions its steps
 /// do. Each ends `on`, having done what the text does; what the text gives
 /// is what it says as it ends.
-pub fn meta(name: &str, version: &str, takes: Vec<Setting>, does: &[&str]) -> behaviour::Meta {
+pub fn meta(
+    name: &str,
+    version: &str,
+    takes: Vec<Setting>,
+    does: &[&str],
+    holds: &[&str],
+) -> behaviour::Meta {
     behaviour::Meta {
         name: name.into(),
         version: version.into(),
         takes,
         does: does.iter().map(|one| one.to_string()).collect(),
+        // What its text's `permissions` say: what what it calls may use.
+        holds: holds.iter().map(|one| one.to_string()).collect(),
         ends: vec!["on".into()],
         // As its text, it keeps nothing as it goes: an agent's turn cannot
         // be taken up half way, so whatever called it calls it again where

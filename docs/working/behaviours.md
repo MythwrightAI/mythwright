@@ -1226,12 +1226,33 @@ later removal. What it departs from above, and why:
   a text's `durable: false`): a round the daemon stopped is begun again
   by the stage's `go`, which finds done what was done and its agent's
   turn by its word. A kept round cost a card 50 events and 24 writes more.
+- **A step the text does not let fail is decided as one that `must`
+  not** (`Decision::must`): its run fails with it at once, as the text's
+  does (`step `x` failed: …`), and what it called is not let fail, so a
+  failure is told once, where it stops, as the text's is (decided as
+  tolerated, each level was told). What the text does as it fails is the
+  meta's `on_fail` (the round's leaves its card for a person), done by the
+  runner as a text's hooks are, and what each holds is what its text's
+  `permissions` said (the meta's `holds`: `secrets` for a remote's key,
+  `shell` for what a round calls).
+- **An agent's turn is found again by its asker** as a text's is: a
+  behaviour that keeps nothing is named by its key under what started it
+  (`agents`' `keeps_nothing`, asking the runner of a behaviour's source),
+  so a round begun again after a stop gives its agent's turn the asker it
+  had.
+- **A tree that reached a text goes on with the behaviour that took its
+  place** where what it reached is the text that still ships
+  (`Engine::text_for`): a pin holds a tree to what it began with, and a
+  stage applied before still has it at its next round. One that reached
+  an older text goes on with that.
 - **What the runner gained for it:** a decision may carry `env` (a step's
   environment, a secret by name, for `place.make` and `place.send`) and
   `watch` (`{ after, emit }`, filled from the step as it runs, for a
   command run past `warn_after`); a failed decision's view keeps what it
-  gave (a command's output); and a run failed by a `fail` before a stop
-  is failed still when taken up.
+  gave (a command's output); a run failed by what may not fail before a
+  stop is failed still when taken up; and an asking is measured under
+  `blueprint` (the behaviour's name and version), a label no blueprint
+  may give, in place of `behaviour` and `version`, which one may.
 - **The race** is `crates/api/tests/suite/rounds_raced.rs`: the same
   cards played twice, once with a comparison of each of the six names
   whose one way is the text's last version, once with one whose way is

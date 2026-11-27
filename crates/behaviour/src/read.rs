@@ -54,6 +54,12 @@ pub struct Decision {
     /// (`${self.duration_ms}`), and from nothing else.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub watch: Vec<Value>,
+    /// The run fails if this does, as a text's step that does not let it
+    /// fail: with the step's name before what it said, and what it called
+    /// is not let fail, so its failure is told once, where it stops. Where
+    /// not said, a failed decision is shown in the next view.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub must: bool,
 }
 
 /// Reads what `meta`'s behaviour answered for `view`: what is to be done,
@@ -149,11 +155,12 @@ fn decision(meta: &Meta, item: &Value, said: &dyn Fn() -> String) -> Result<Deci
     let Value::Object(fields) = item else {
         return Err(format!("{}, and each decision is a mapping of `key`, `do` and `with`", said()));
     };
-    if let Some(other) =
-        fields.keys().find(|key| !["key", "do", "with", "device", "env", "watch"].contains(&key.as_str()))
+    if let Some(other) = fields
+        .keys()
+        .find(|key| !["key", "do", "with", "device", "env", "watch", "must"].contains(&key.as_str()))
     {
         return Err(format!(
-            "{}, and a decision says `key`, `do`, `with`, `device`, `env` and `watch`, never `{other}`",
+            "{}, and a decision says `key`, `do`, `with`, `device`, `env`, `watch` and `must`, never `{other}`",
             said()
         ));
     }
@@ -203,7 +210,12 @@ fn decision(meta: &Meta, item: &Value, said: &dyn Fn() -> String) -> Result<Deci
         }
         Some(_) => return Err(format!("{}, and the `watch` of `{key}` is a list of rules", said())),
     };
-    Ok(Decision { key: key.clone(), does: does.clone(), with, device, env, watch })
+    let must = match fields.get("must") {
+        None | Some(Value::Null) => false,
+        Some(Value::Bool(must)) => *must,
+        Some(_) => return Err(format!("{}, and the `must` of `{key}` is `true` or `false`", said())),
+    };
+    Ok(Decision { key: key.clone(), does: does.clone(), with, device, env, watch, must })
 }
 
 /// A rule watched while a decision's step runs: a time after which it

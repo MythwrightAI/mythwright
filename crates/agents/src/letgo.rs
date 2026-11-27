@@ -64,7 +64,7 @@ async fn asker(cx: &ActionCx, under: &str) -> Result<String, ActionError> {
     let mut kept = String::new();
     while let Some(id) = at.take() {
         let one = cx.engine().instance(&id).await?;
-        if keeps_nothing(&one.source) {
+        if keeps_nothing(cx.engine(), &one.source) {
             names.push(one.key);
             at = one.parent;
         } else {

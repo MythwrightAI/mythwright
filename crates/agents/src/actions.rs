@@ -450,7 +450,7 @@ pub(crate) async fn ask(
             let mut under = String::new();
             while let Some(id) = above.take() {
                 let one = cx.engine().instance(&id).await?;
-                if keeps_nothing(&one.source) {
+                if keeps_nothing(cx.engine(), &one.source) {
                     names.push(one.key);
                     above = one.parent;
                 } else {
@@ -921,7 +921,11 @@ pub(crate) fn register(registry: &mut Registry, agents: &Agents) {
 /// down as it goes (`durable: false`, said at the top of the text): an
 /// instance of it that the daemon was stopped under is over, and begun
 /// again is another instance under the same name.
-pub(crate) fn keeps_nothing(source: &str) -> bool {
+pub(crate) fn keeps_nothing(engine: &conductor::Engine, source: &str) -> bool {
+    // A behaviour says so of itself.
+    if let Some(says) = engine.behaviour_keeps_nothing(source) {
+        return says;
+    }
     source.lines().filter_map(|line| line.strip_prefix("durable:")).any(|said| {
         let said = said.split('#').next().unwrap_or_default().trim();
         said.trim_matches(|quote| quote == '"' || quote == '\'') == "false"

@@ -71,7 +71,8 @@ pub fn fresh(answer: &Answer, view: &View) -> Vec<Decision> {
 /// start what `with.blueprint` names, as `with.as`, with `with.with`.
 /// Every decision may fail: what became of it is in the next view, and
 /// the behaviour decides what that comes to; but `fail`, which fails the
-/// run with what it says. What its step's environment holds is handed to
+/// run with what it says, and one that `must` not, which fails the run as
+/// a text's step that does not let it fail. What its step's environment holds is handed to
 /// it as decided, and what it watches is said as decided, filled only
 /// from the step as it runs (`self`).
 pub fn step_of(decision: &Decision) -> Step {
@@ -95,7 +96,7 @@ pub fn step_of(decision: &Decision) -> Step {
         when: None,
         timeout: None,
         retry: None,
-        allow_failure: decision.does != "fail",
+        allow_failure: decision.does != "fail" && !decision.must,
         again: false,
         watch: decision.watch.iter().filter_map(watched).collect(),
         on_start: Vec::new(),
@@ -173,7 +174,7 @@ pub fn blueprint_of(meta: &Meta, permissions: Vec<String>) -> Blueprint {
         triggers,
         outputs: Map::new(),
         on_success: Vec::new(),
-        on_fail: Vec::new(),
+        on_fail: meta.on_fail.iter().filter_map(hook).collect(),
         on_finish: Vec::new(),
         on_stop: Vec::new(),
         on_update: None,
@@ -182,6 +183,13 @@ pub fn blueprint_of(meta: &Meta, permissions: Vec<String>) -> Blueprint {
         durable: !meta.keeps_nothing,
         span: Span::default(),
     }
+}
+
+/// What a behaviour does as its run fails, as a text's `on_fail` hook.
+fn hook(said: &Value) -> Option<Hook> {
+    let action = said.get("do")?.as_str()?.to_string();
+    let with = said.get("with").cloned().unwrap_or(Value::Object(Map::new()));
+    Some(Hook { action, with, when: None, span: Span::default() })
 }
 
 /// What a handler of something a behaviour hears is called: by its place

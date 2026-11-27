@@ -27,10 +27,6 @@ fn failed(key: &str, does: &str, why: &str, output: Value) -> Done {
     Done { key: key.into(), does: does.into(), status: DoneStatus::Failed, output, why: Some(why.into()) }
 }
 
-fn in_hand(key: &str, does: &str) -> Done {
-    Done { key: key.into(), does: does.into(), status: DoneStatus::InHand, output: Value::Null, why: None }
-}
-
 /// What `name` answers, read as the runner reads it: the keys and actions
 /// it decides, in order, or how it ends.
 fn answered(name: &str, over: Value, done: Vec<Done>) -> (Vec<String>, Value) {
@@ -199,9 +195,10 @@ fn a_card_whose_place_cannot_be_made_is_not_worked_and_its_run_fails_saying_why(
         failed("made", "place.make", "git said no", Value::Null),
     ];
     let (decided, answer) = answered("std/work", json!({}), done);
-    assert_eq!(decided, ["card board.get", "made place.make", "failed fail"]);
+    // Decided as the text's step that fails it, so the run says what the text's says.
+    assert_eq!(decided, ["card board.get", "made place.make", "unplaced fail"]);
     let message = answer["do"][2]["with"]["message"].as_str().unwrap();
-    assert!(message.starts_with("step `unplaced` failed: shop-1 was not worked: git said no."), "{message}");
+    assert!(message.starts_with("shop-1 was not worked: git said no. It stays in doing."), "{message}");
 }
 
 #[test]
@@ -281,21 +278,20 @@ fn a_round_whose_thing_failed_leaves_its_card_for_a_person_and_fails_with_the_st
         ended("planned", "board.get", card("doing")),
         ended("card", "board.get", card("doing")),
         ended("still", "work.held", json!({ "came": "mine" })),
-        ended("first", "segments.next", json!({ "calls": true, "name": "std/work@12", "nth": 1 })),
-        failed("one", "call", "step `unplaced` failed: no place", Value::Null),
+        ended("first", "segments.next", json!({ "calls": true, "name": "std/work", "nth": 1 })),
     ];
-    let (decided, answer) = answered("std/lane-round", json!({}), done.clone());
-    assert_eq!(decided.last().unwrap(), "on_fail board.update");
-    let why = "step `one` failed: step `unplaced` failed: no place";
-    assert_eq!(answer["do"][5]["with"]["fields"]["again"], json!(["left", why]));
-    let mut done = done;
-    done.push(in_hand("on_fail", "board.update"));
-    assert_eq!(answered("std/lane-round", json!({}), done.clone()).0.last().unwrap(), "on_fail board.update");
-    done.pop();
-    done.push(ended("on_fail", "board.update", json!({})));
-    let (decided, answer) = answered("std/lane-round", json!({}), done);
-    assert_eq!(decided.last().unwrap(), "failed fail");
-    assert_eq!(answer["do"][6]["with"]["message"], why);
+    // What it calls may not fail: the runner fails the round with it, as
+    // the text's, with the step's name before what the thing said.
+    let (_, answer) = answered("std/lane-round", json!({}), done);
+    assert_eq!((&answer["do"][4]["key"], &answer["do"][4]["must"]), (&json!("one"), &json!(true)));
+    // And as it fails the card is left, as the text's `on_fail` leaves it.
+    let found = behaviours::shipped().find("std/lane-round", None).unwrap();
+    let on_fail = &found.meta().on_fail;
+    assert_eq!(on_fail[0]["do"], "board.update");
+    assert_eq!(
+        on_fail[0]["with"]["fields"]["again"],
+        json!(["left", "${ run.error ?? 'its round failed' }"])
+    );
 }
 
 #[test]
