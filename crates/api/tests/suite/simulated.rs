@@ -44,8 +44,10 @@ use crate::observed::{
     agents, alive, asked, cards, histories, node_with_stand_ins, repository, rows, said, under_way,
 };
 use crate::simulation::{BEGAN, Came, Grain, Holds, Pace, Place, Play, Scenario, simulate};
+use applied::AppliedThenWorked;
 use rolled::RolledOut;
 
+mod applied;
 mod rolled;
 
 /// The round a card's lane does, and a card's review, as they ship.
@@ -759,6 +761,18 @@ async fn a_service_rolled_out_through_a_slot_comes_to_the_same_whichever_step_th
     // begins, the first time it does.
     let grain = Grain::asked_or(Grain::Where(|place| place.topic == "step.started" && place.nth == 1));
     simulate("a service rolled out through a slot", RolledOut, grain).await.holds();
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn a_board_file_applied_with_the_daemon_stopped_anywhere_in_it_is_all_there_or_applied_again_and_a_card_goes_its_way()
+ {
+    // At every place the file's apply says something: its rows, what says
+    // they were applied, the file written again.
+    let grain = Grain::asked_or(Grain::Where(applied::applying));
+    let found = simulate("a board file applied, and a card worked under it", AppliedThenWorked, grain).await;
+    found.holds();
+    let by_hand = ["SIMULATE", "SIMULATE_AT"].iter().any(|said| std::env::var(said).is_ok());
+    assert!(by_hand || found.tried.len() >= 4, "{} places of the apply were played", found.tried.len());
 }
 
 /// Where something a fleet is made of is first there: the fleet itself,
