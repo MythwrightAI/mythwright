@@ -27,7 +27,7 @@ use tokio::sync::oneshot;
 use tokio::task::AbortHandle;
 
 use crate::action::{ActionCx, ActionError, ActionResult, CxInner, Registry, RemoteCall, check_args};
-pub use crate::asked::{Applied, Apply};
+pub use crate::apply::{Applied, Apply};
 use crate::delivery::Deliveries;
 use crate::library::Library;
 use crate::sink::Sink;
