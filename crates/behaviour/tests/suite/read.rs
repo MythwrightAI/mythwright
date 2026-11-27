@@ -54,6 +54,12 @@ fn an_answer_is_read_as_what_to_do_how_it_ends_or_waiting() {
             json!({ "do": [{ "key": "card", "do": "board.get" }, { "key": "r1", "do": "agent.task" }] }),
             Answer::Do(vec![decided("card", "board.get"), decided("r1", "agent.task")]),
         ),
+        // Done on a device, by its name.
+        (
+            View::default(),
+            json!({ "do": [{ "key": "s", "do": "emit", "device": "builder-1" }] }),
+            Answer::Do(vec![Decision { device: Some("builder-1".into()), ..decided("s", "emit") }]),
+        ),
         (
             View::default(),
             json!({ "end": "passed" }),
@@ -104,6 +110,11 @@ fn an_answer_that_cannot_be_read_is_refused_with_a_sentence_that_says_why() {
         (&nothing, json!({ "do": [{ "key": long, "do": "emit" }] }), "a key is 1 to 80 characters"),
         (&nothing, json!({ "do": [{ "key": "a.b", "do": "emit" }] }), "a key has no dot and no space in it"),
         (&nothing, json!({ "do": [{ "key": "a", "do": "emit", "when": 1 }] }), "never `when`"),
+        (
+            &nothing,
+            json!({ "do": [{ "key": "a", "do": "emit", "device": 7 }] }),
+            "the `device` of `a` is a device's name",
+        ),
         (&nothing, json!({ "do": [{ "key": "a" }] }), "the decision `a` says no action to `do`"),
         (
             &nothing,

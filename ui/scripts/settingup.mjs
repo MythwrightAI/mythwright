@@ -188,7 +188,8 @@ try {
   const asked = (path) =>
     page.evaluate(async (at) => (await fetch(at, { headers: { 'x-page-key': localStorage.getItem('page-key') ?? '' } })).json(), path);
   const live = (await asked('/api/instances?project=works&live=true')).instances;
-  const params = (blueprint) => live.find((one) => one.blueprint === blueprint)?.params ?? {};
+  // By its key: an instance of a behaviour is named with its version (`std/pipeline@5`).
+  const params = (blueprint) => live.find((one) => one.key === blueprint)?.params ?? {};
   expect(`its library to be at the folder said, got ${JSON.stringify(params('std/docs'))}`, params('std/docs').folder === 'notes');
   expect(`its pipelines to run as many at once as was said, got ${JSON.stringify(params('std/pipeline'))}`, params('std/pipeline').at_once === 3);
   expect(`its board to have its columns as its text says, got ${JSON.stringify(params('std/board'))}`, params('std/board').columns === undefined || params('std/board').columns.length === 5);

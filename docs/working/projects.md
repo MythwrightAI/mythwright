@@ -191,6 +191,15 @@ environment holds.
 
 ## Pipelines and triggers
 
+- What runs a project's pipelines, and its flags, are behaviours that ship
+  as JavaScript (`behaviours/std/pipeline.js`, `pipeline-at.js`,
+  `flags.js`; `docs/working/behaviours.md`, *As built: cards 503j and
+  503k*), standing in for the texts of the same names, which are kept by
+  their versions until texts go. Their handlers are heard in the order
+  their meta says them (`on.heard-1`, …): a run's turn is `on.heard-9` of
+  `std/pipeline@5`. What is said below of a text's steps is what the
+  behaviour decides, step for step.
+
 - A project's pipelines are its own blueprints (`pipelines/<name>`), run as
   the rows of its `triggers` table say (`std/pipeline` declares the table;
   `docs/blueprints.md`, *A project's pipelines*): by hand (`pipeline.asked`,

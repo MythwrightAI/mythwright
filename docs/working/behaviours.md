@@ -1196,6 +1196,97 @@ run's own task; a factory that keeps none pays nothing.
 **Left as it is:** the sentence a failed segment leaves in the channel
 names its step, not its card, as it does for a text.
 
+## As built: cards 503j and 503k, hosting, flags and pipelines
+
+The owner's rule after section 5 was written: Rust for the core everyone
+uses (the card's round, merging, reviews), JavaScript for the rest and
+for anything a team is likely to change. Hosting, flags and pipelines are
+the rest, so they ship as JavaScript, run by the WebAssembly host; no
+measurement asked for Rust (an asking is a few milliseconds against a
+service's start, a go-ahead or a pipeline's run).
+
+**What ships as JavaScript.** The texts are `behaviours/std/*.js`, built
+into the program (`behaviours::SCRIPTS`) and compiled the first time a
+name is asked for (`modules::Scripts`, found after the Rust behaviours and
+before what the factory keeps: `Among([shipped, scripts, kept])`), so a
+program that runs none pays nothing. Each says its version in its meta
+(the one after its text's last) and carries its cases, which run at every
+load. A team copies one, changes it and loads it under a name of its own
+(`mw behaviour load`).
+
+| Behaviour | Stands in for | Lines (with cases) | Texts' lines |
+|---|---|---:|---:|
+| `std/slot` 3 | `std/slot`, `std/canary-stage` | 213 | 237 |
+| `std/store` 3 | `std/store` | 109 | 113 |
+| `std/site` 3 | `std/site` | 88 | 96 |
+| `std/log-feed` 3 | `std/log-feed` | 80 | 65 |
+| `std/rolling` 3 | `std/rolling`, `std/rolling-step` | 135 | 80 |
+| `std/snapshot` 2 | `std/snapshot` | 45 | 48 |
+| `std/profile` 2, `std/environments` 2 | the texts of those names | 79 | 82 |
+| `std/flags` 3 | `std/flags`, `std/flags-due` | 204 | 201 |
+| `std/pipeline` 5, `std/pipeline-at` 3 | `std/pipeline`, `std/pipeline-timed`, `std/pipeline-at` | 384 | 517 |
+
+The texts stay, reachable by their versions (`std/slot@2`,
+`std/pipeline@4`) until texts go, so `contract/lines.txt` is unchanged.
+What became settings is what 502 already mirrors: a project's `triggers`
+(`pipelines/<project>.toml`) and its `flags` (`hosting/<project>.toml`),
+declared by the behaviours' `collection.ensure` as the texts did. Slots,
+stores and sites are not rows yet: each is applied, and its params are
+what it is.
+
+**What the door gained**, each beside the design, each defaulted so a
+meta or an answer that says nothing reads as before:
+
+- `Hears.at` (a time of day, which may name a setting: `${params.at}`)
+  and `Hears.outside` (only what is said from outside, as a text's
+  `outside: true`); `scope: target` for what is attached (`uses:`).
+- `Meta.one_at_a_time` (a text's `one_at_a_time`) and `Meta.holds`: what
+  it holds beyond what its actions take, which is what something it calls
+  may use at most (`std/pipeline` holds what its text's `permissions` said).
+- `Decision.device`: the device a step is done on (`std/rolling`).
+- **An instance of a behaviour is keyed by its bare name** where nothing
+  says its key (`std/slot`, not `std/slot@3`), as the text's instance was,
+  so applying the bare name over a text's instance after an upgrade brings
+  that instance to the behaviour (played: a slot the text rolled out is
+  rolled out next by the behaviour, retiring the text's version). A name
+  finds its behaviour's instances (`InstanceFilter::blueprint`), and what
+  a project uses lists the bare name (`in_use`), so pages and starts go on
+  matching `std/pipeline`.
+- **A behaviour keeps what it set across an apply over it** (`initial_state`
+  keeps a behaviour's state whole; a text keeps what it declares).
+- **A text's call of a name a behaviour answers calls the behaviour**: a
+  tree no longer pins the shipped text of such a name when it is applied
+  (`check_reaching`), so `std/board`'s `call: std/store` and a project's
+  `call: std/slot` reach the behaviours.
+
+**The races**, each the same asking of the text (by its version) and of
+the behaviour in one factory, comparing every event said by the instance
+and what is below it beside the runner's own, in order, with their data
+(`hostraced.rs`, `hostscripts.rs`; debug build, busy machine):
+
+| Race | Runs, steps, events: text | behaviour |
+|---|---:|---:|
+| Rolling update on one device, then one stopped at its canary | 2, 4, 14; 2, 4, 20 | 1, 2, 8; 1, 2, 12 |
+| Slot: two versions, the second promoted unwatched | 4, 28, 83 | 2, 22, 69 |
+| Slot: rolled back for want of connections | 3, 25, 68 | 2, 18, 60 |
+| Slot: replaced at once | 2, 22, 54 | 2, 15, 50 |
+| Flags: told past its day, approved, declined | 11, 27, 57 | 7, 17, 55 |
+| Pipelines: by hand, refused, as a card comes to a column | 25, 101, 238 | 19, 55, 162 |
+
+In every one the events, their order and their data came out the same,
+and the outcomes and errors (by `kernel::why::reason`) too.
+
+**Played at every place** (`SIMULATE=everything`): a slot rolled out
+(`simulated::rolled`, 45 of 45 places as meant, every step of the rollout),
+a flag waiting for a go-ahead (`simulated::flagged`, new, 15 of 15), a
+pipeline run by hand (`triggering.rs`, 55 of 55).
+
+**Left as they are:** a behaviour that stands is begun for every event
+it hears and ends at once where a text's `when:` would not have begun a
+run (`std/site` hears every file of the project changing); and
+`std/log-feed`'s feed is still a line of the system's shell, as the
+text's was (`portable` lists the text's).
+
 ## Questions for the owner, answered
 
 Answered on 2026-11-27 (through the coordinator; the owner may overrule

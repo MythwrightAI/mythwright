@@ -133,6 +133,7 @@ fn hears(value: &Value) -> Result<Value, String> {
     };
     let on = match (&at, value.get("on")) {
         (Some(at), None | Some(Value::Null)) => format!("at {at}"),
+        (Some(at), Some(Value::String(on))) if on.is_empty() => format!("at {at}"),
         _ => name_of("topic heard", &value["on"])?,
     };
     let held = match value.get("where") {
