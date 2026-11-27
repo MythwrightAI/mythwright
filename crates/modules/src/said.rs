@@ -31,6 +31,7 @@ const FIELDS: &[&str] = &[
     "holds",
     "one_at_a_time",
     "stops",
+    "keeps_nothing",
 ];
 
 /// The word a kind is kept and said by.
@@ -202,7 +203,7 @@ pub fn meta(value: &Value) -> Result<Meta, String> {
     if let Some(field) = fields.keys().find(|key| !FIELDS.contains(&key.as_str())) {
         return Err(format!(
             "its meta says `{field}`, which a meta does not: it says name, version, takes, hears, does, ends, words, \
-             cases, holds, one_at_a_time and stops"
+             cases, holds, one_at_a_time, stops and keeps_nothing"
         ));
     }
     let name = name_of("name", &value["name"])?;
@@ -238,6 +239,7 @@ pub fn meta(value: &Value) -> Result<Meta, String> {
         "holds": names("permission", value.get("holds"))?,
         "one_at_a_time": value.get("one_at_a_time").and_then(Value::as_bool).unwrap_or(false),
         "stops": stops,
+        "keeps_nothing": value.get("keeps_nothing").and_then(Value::as_bool).unwrap_or(false),
     });
     serde_json::from_value(read).map_err(|error| format!("its meta cannot be read: {error}"))
 }
