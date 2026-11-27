@@ -91,6 +91,7 @@ pub fn topic(name: &str) -> Option<String> {
         "blueprints" | "blueprint" => body(guide("blueprints")).to_string(),
         "views" | "view" => body(guide("views")).to_string(),
         "stores" | "store" => body(guide("stores")).to_string(),
+        "api" | "http" => body(guide("api")).to_string(),
         "docs" | "version" => crate::help_more::docs(),
         "topic" | "topics" => crate::help_more::topics(),
         "follow" | "unfollow" | "following" => crate::help_more::following(),

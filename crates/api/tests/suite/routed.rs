@@ -1,0 +1,179 @@
+//! The daemon's HTTP API as `docs/api.md` writes it down for a service
+//! that connects to it, held to the routes the router serves: each route
+//! (its method and path, as served) is found in the code that makes the
+//! router, and is named in the guide, and the guide names no other.
+//!
+//! The routes are read from the source because the router cannot be asked
+//! what it holds. A route is a `.route(` call in `crates/api/src`, served
+//! under `/api` unless its `Router` is merged beside that nest in
+//! `routes/mod.rs` (a library's pages, a mockup's way in, `/in/...`).
+
+use std::collections::BTreeSet;
+use std::path::{Path, PathBuf};
+
+const METHODS: &[&str] = &["get", "post", "put", "patch", "delete"];
+
+/// A route whose path is not written where it is routed, by what is
+/// written there instead, and the path it comes to as served.
+const NAMED: &[(&str, &str)] = &[
+    ("under_api(HELLO_PATH)", gateway::wire::HELLO_PATH),
+    ("under_api(LINK_PATH)", gateway::wire::LINK_PATH),
+    ("under_api(REPORT_PATH)", gateway::wire::REPORT_PATH),
+];
+
+fn repo() -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("../..")
+}
+
+fn sources(dir: &Path, found: &mut Vec<(PathBuf, String)>) {
+    for entry in std::fs::read_dir(dir).unwrap() {
+        let path = entry.unwrap().path();
+        if path.is_dir() {
+            sources(&path, found);
+        } else if path.extension().is_some_and(|ext| ext == "rs") {
+            found.push((path.clone(), std::fs::read_to_string(&path).unwrap()));
+        }
+    }
+}
+
+/// What a call's parentheses hold, from just after its `(`.
+fn inside(text: &str) -> &str {
+    let mut depth = 1;
+    for (at, letter) in text.char_indices() {
+        match letter {
+            '(' => depth += 1,
+            ')' if depth == 1 => return &text[..at],
+            ')' => depth -= 1,
+            _ => {}
+        }
+    }
+    panic!("a `.route(` is not closed: {text}")
+}
+
+/// The methods a route's handlers answer: `get(..)`, `.post(..)`,
+/// `axum::routing::put(..)`, each where a word begins.
+fn methods(handlers: &str) -> Vec<String> {
+    let mut found = Vec::new();
+    for (at, _) in handlers.char_indices() {
+        let before = handlers[..at].chars().last();
+        if before.is_some_and(|letter| letter.is_alphanumeric() || letter == '_') {
+            continue;
+        }
+        for method in METHODS {
+            if handlers[at..].starts_with(&format!("{method}(")) {
+                found.push(method.to_uppercase());
+            }
+        }
+    }
+    found
+}
+
+/// Each `(file's stem, function)` whose router is served beside `/api`
+/// rather than under it: what `routes/mod.rs` merges after the nest.
+fn beside_api(mod_rs: &str) -> BTreeSet<(String, String)> {
+    let after = mod_rs.split(".nest(\"/api\", api)").nth(1).expect("routes/mod.rs nests the API under /api");
+    let merges = after.split(".fallback(").next().unwrap();
+    merges
+        .split(".merge(")
+        .skip(1)
+        .map(|merged| {
+            let call = merged.split("()").next().unwrap();
+            let mut parts = call.rsplit("::");
+            let function = parts.next().unwrap().to_string();
+            (parts.next().expect("a router merged by its module's path").to_string(), function)
+        })
+        .collect()
+}
+
+/// Every route served, as `METHOD /path`.
+fn served() -> BTreeSet<String> {
+    let mut files = Vec::new();
+    sources(&repo().join("crates/api/src"), &mut files);
+    let mod_rs = files.iter().find(|(path, _)| path.ends_with("routes/mod.rs")).unwrap();
+    let beside = beside_api(&mod_rs.1);
+    let mut served = BTreeSet::new();
+    for (path, text) in &files {
+        let stem = path.file_stem().unwrap().to_string_lossy().to_string();
+        for (at, _) in text.match_indices(".route(") {
+            let call = inside(&text[at + ".route(".len()..]);
+            let (first, handlers) =
+                call.split_once(',').unwrap_or_else(|| panic!("a route with no handler: {call}"));
+            let written = first.trim();
+            let route = match written.strip_prefix('"').and_then(|rest| rest.strip_suffix('"')) {
+                Some(literal) => {
+                    let function = text[..at].rsplit("fn ").next().unwrap();
+                    let function: String =
+                        function.chars().take_while(|c| c.is_alphanumeric() || *c == '_').collect();
+                    if beside.contains(&(stem.clone(), function)) {
+                        literal.to_string()
+                    } else {
+                        format!("/api{literal}")
+                    }
+                }
+                None => match NAMED.iter().find(|(said, _)| *said == written) {
+                    Some((_, served)) => served.to_string(),
+                    None => panic!(
+                        "the route at `{written}` in {} is not a written path; add what it is to NAMED in this test",
+                        path.display()
+                    ),
+                },
+            };
+            let methods = methods(handlers);
+            assert!(!methods.is_empty(), "no method is read of the route {route} in {}", path.display());
+            served.extend(methods.into_iter().map(|method| format!("{method} {route}")));
+        }
+    }
+    served
+}
+
+/// Every route the guide names: `` `METHOD /path` `` quoted in a line of
+/// it outside a block of code (where what came back is written as it
+/// came), what follows a `?` in the path not counted.
+fn written(guide: &str, written: &mut BTreeSet<String>) {
+    let mut in_code = false;
+    for line in guide.lines() {
+        if line.trim_start().starts_with("```") {
+            in_code = !in_code;
+            continue;
+        }
+        if in_code {
+            continue;
+        }
+        for quoted in line.split('`').skip(1).step_by(2) {
+            let Some((method, path)) = quoted.split_once(' ') else { continue };
+            if METHODS.iter().any(|one| one.to_uppercase() == method) && path.starts_with('/') {
+                written.insert(format!("{method} {}", path.split('?').next().unwrap()));
+            }
+        }
+    }
+}
+
+/// The guide and the pages beside it (`docs/api/`).
+fn guide() -> BTreeSet<String> {
+    let docs = repo().join("docs");
+    let mut found = BTreeSet::new();
+    written(&std::fs::read_to_string(docs.join("api.md")).unwrap(), &mut found);
+    for entry in std::fs::read_dir(docs.join("api")).unwrap() {
+        let path = entry.unwrap().path();
+        if path.extension().is_some_and(|ext| ext == "md") {
+            written(&std::fs::read_to_string(path).unwrap(), &mut found);
+        }
+    }
+    found
+}
+
+#[test]
+fn every_route_the_daemon_serves_is_written_down_in_the_api_guide_and_the_guide_names_no_other() {
+    let served = served();
+    let written = guide();
+    assert!(served.len() > 200, "the routes are read from the source: {} found", served.len());
+    let unwritten: Vec<&String> = served.difference(&written).collect();
+    let unserved: Vec<&String> = written.difference(&served).collect();
+    assert!(
+        unwritten.is_empty() && unserved.is_empty(),
+        "docs/api.md (with docs/api/) is what a service that connects to the daemon reads of its HTTP API, so it \
+         names every route the daemon serves and none it does not.\nServed and not written down (add a row for each \
+         to its area's table in docs/api/routes.md, with the scope it takes and what it does): {unwritten:?}\n\
+         Written down and not served (take it out of the guide, or write it as it is now served): {unserved:?}"
+    );
+}

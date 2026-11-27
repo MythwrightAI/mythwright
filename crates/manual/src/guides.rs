@@ -31,6 +31,8 @@ pub const GUIDES: &[(&str, &str)] = &[
     ("mockups", include_str!("../../../docs/mockups.md")),
     ("profiles", include_str!("../../../docs/profiles.md")),
     ("stores", include_str!("../../../docs/stores.md")),
+    // The daemon's HTTP API, for a program that connects to it.
+    ("api", include_str!("../../../docs/api.md")),
 ];
 
 /// The guide called `name`.

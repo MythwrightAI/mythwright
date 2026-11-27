@@ -546,6 +546,7 @@ page events/workspace.created.md
 page events/workspace.removed.md
 page events/workspace.renamed.md
 page guides/about.md
+page guides/api.md
 page guides/blueprint-pages.md
 page guides/blueprints.md
 page guides/environments.md
@@ -567,6 +568,7 @@ page guides/views.md
 page help/actions.md
 page help/agent.md
 page help/apart.md
+page help/api.md
 page help/apply.md
 page help/ask.md
 page help/blueprints.md

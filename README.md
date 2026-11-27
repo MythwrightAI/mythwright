@@ -183,7 +183,9 @@ board and a message in the channel says which card it is. `outside: true`
 means that something outside the factory sends the event (a payment
 provider, a script); another blueprint would send one with an `emit` step.
 The key can send `shop.paid` and nothing else, and nobody can send the
-system's own topics.
+system's own topics. Everything the client and `mw` do is the daemon's HTTP
+API, which a service of your own can use as far as its key allows: [the API
+guide](docs/api.md) says how, and lists every route with the scope it takes.
 
 ![The shop's board with a card to pack each order that was paid](docs/readme/event.png)
 
@@ -718,6 +720,7 @@ that matters. In short:
 - [docs/status.md](docs/status.md): what is tested, what is tried outside the gate, and what is known not to hold.
 - [docs/protected.md](docs/protected.md): what is protected, and what is not.
 - [docs/upgrading.md](docs/upgrading.md): moving to another build, and back.
+- [docs/api.md](docs/api.md): the daemon's HTTP API, for a program or a service that connects to it (`mw help api`): keys and scopes, errors, following events and saying them from outside, a worked example, and every route with the scope it takes.
 - [docs/blueprints.md](docs/blueprints.md): the blueprint language, the actions and the events (`mw help blueprints`). Name a blueprint's file `<name>.bp.yml` and give your editor the schema that `mw schema` prints, and the editor completes and checks it as you type (*In an editor of your own*).
 - [docs/blueprint-pages.md](docs/blueprint-pages.md): every button the app has for blueprints, what each does and never does, with an example to try.
 - [docs/ab-run-opus-sol.md](docs/ab-run-opus-sol.md): a real A/B run, Claude Opus 5.5 against GPT-5.6 Sol on five cards of this project's own board: the setup, every turn's time and cost, the judges' scores, and what it showed.
