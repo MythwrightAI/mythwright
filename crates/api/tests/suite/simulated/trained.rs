@@ -128,7 +128,7 @@ impl Scenario for Chained {
     const ACTS: usize = 1;
 
     async fn stage(&self) -> Play {
-        chained_shop().await
+        chained_shop(chain()).await
     }
 
     async fn act(&self, _: usize, play: &mut Play) {
@@ -160,7 +160,7 @@ impl Scenario for Chained {
 
 /// A shop whose board has a column for each train, and whose fleet's
 /// stages are the chain's.
-async fn chained_shop() -> Play {
+async fn chained_shop(stages: Value) -> Play {
     let (rig, at) = crate::observed::node_with_stand_ins("api-simulated").await;
     let project = rig.send("/api/projects", json!({ "name": "Shop" })).await;
     let dir = PathBuf::from(project["path"].as_str().unwrap());
@@ -172,7 +172,7 @@ async fn chained_shop() -> Play {
     let board = json!({ "blueprint": "std/board", "project": "shop", "params": { "columns": columns }, "wait": true });
     let applied = rig.send("/api/apply", board).await;
     assert_eq!(applied["finished"]["status"], "ok", "{applied}");
-    crate::fleets::fleet(&rig, json!({ "workers": 1, "reviewers": 1, "stages": chain() })).await;
+    crate::fleets::fleet(&rig, json!({ "workers": 1, "reviewers": 1, "stages": stages })).await;
     let mut play = Play::on(rig, &at).await;
     play.notes.insert("dir", dir.display().to_string());
     play
@@ -197,4 +197,69 @@ async fn a_chain_of_trains_lands_each_card_once_a_stage_and_sends_back_only_the_
  {
     let grain = crate::found::Grain::asked_or(crate::found::Grain::Where(in_the_train));
     crate::simulation::simulate("a chain of three trains", Chained, grain).await.holds();
+}
+
+/// A card waiting for a train of two is routed by hand past the next
+/// stage, and merged there: wherever the daemon is stopped it leaves the
+/// train once, is merged once, and the train's branch never holds it.
+#[derive(Clone)]
+pub(super) struct RoutedByHand;
+
+fn routed_by_hand() -> Value {
+    json!([
+        { "title": "work", "column": "ready", "does": "work", "role": "worker", "pass": "c" },
+        { "title": "c", "column": "c", "does": "review", "role": "reviewer", "pass": "b", "fail": "draft", "rounds": 1,
+          "merge": true, "merges": "std/merge-train", "size": 2, "wait": "1h", "into": "train/c" },
+        { "title": "b", "column": "b", "does": "review", "role": "reviewer", "pass": "a", "fail": "draft", "rounds": 1,
+          "merge": true },
+        { "title": "a", "column": "a", "does": "review", "role": "reviewer", "pass": "done", "fail": "draft", "rounds": 1,
+          "merge": true },
+    ])
+}
+
+impl Scenario for RoutedByHand {
+    const ACTS: usize = 2;
+
+    async fn stage(&self) -> Play {
+        chained_shop(routed_by_hand()).await
+    }
+
+    async fn act(&self, nth: usize, play: &mut Play) {
+        match nth {
+            0 => {
+                let id = ready(play, TITLES[0]).await;
+                play.notes.insert(KEYS[0], id);
+            }
+            // Routed on, as a person does who is not sure their last click
+            // took: again only where it is not on its way already.
+            _ => {
+                let id = play.note(KEYS[0]).to_string();
+                if crate::fleets::card(&play.rig, &id).await["status"] == "c" {
+                    let path = format!("/api/board/items/{id}/route");
+                    play.rig.send(&path, json!({ "to": "a", "why": "the till is down" })).await;
+                }
+            }
+        }
+    }
+
+    fn heard(&self, nth: usize, play: &Play, event: &Event) -> bool {
+        if nth == 0 { joined(event, play.note(KEYS[0])) } else { tidied(play) == 1 }
+    }
+
+    async fn came_to(&self, play: &Play) -> Came {
+        let dir = PathBuf::from(play.note("dir"));
+        let branch = git(&dir, &["rev-parse", "--abbrev-ref", "HEAD"]).trim().to_string();
+        shop_came_to(play, &["shop-worker-1", "shop-reviewer-1"])
+            .await
+            .with("what the train said of the card", trained(play).await)
+            .with("what train/c has held", places(&dir, "train/c"))
+            .with("what the project's branch has held", places(&dir, &branch))
+    }
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn a_card_routed_by_hand_while_it_waits_in_a_train_leaves_it_once_and_is_merged_once_wherever_the_daemon_is_stopped()
+ {
+    let grain = crate::found::Grain::asked_or(crate::found::Grain::Where(in_the_train));
+    crate::simulation::simulate("a card routed by hand while it waits", RoutedByHand, grain).await.holds();
 }

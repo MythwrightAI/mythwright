@@ -607,3 +607,34 @@ async fn a_card_routed_by_hand_while_its_train_is_gated_is_not_moved_until_the_t
 fn moves() -> journal::EventQuery {
     journal::EventQuery { topics: "board.item.moved".into(), limit: 10_000, ..Default::default() }
 }
+
+#[tokio::test]
+async fn a_chain_fans_out_by_a_router_and_gathers_two_stages_into_one_train_that_lands_both_at_once() {
+    let (rig, _) = rig().await;
+    rig.send("/api/behaviours", json!({ "source": ROUTER, "file": "hotfix-first.js" })).await;
+    let train = json!({ "merges": "std/merge-train", "size": 2, "wait": "1h", "into": "main-line" });
+    let stages = json!([
+        work("c"),
+        stage("c", "b", json!({ "merges": "std/merge-each", "into": "train/c", "routes": "hotfix-first" })),
+        stage("b", "a", json!({ "merges": "std/merge-each", "into": "train/b" })),
+        stage("a", "done", train),
+    ]);
+    let dir = chain(&rig, &["draft", "ready", "doing", "c", "b", "a", "done"], stages).await;
+    let hotfix = add(&rig, "Fix the till", &[]).await;
+    let labels = json!({ "labels": ["hotfix"] });
+    let labelled = rig
+        .call(reqwest::Method::PATCH, &format!("/api/board/items/{hotfix}"), Some(&rig.token), Some(labels))
+        .await;
+    assert!(labelled.0.is_success(), "{labelled:?}");
+    move_card(&rig, &hotfix, "ready", None).await;
+    let plain = cards(&rig, &["Add a shelf"]).await.remove(0);
+    for id in [&hotfix, &plain] {
+        moved(&rig, id, "done", 0).await;
+    }
+    assert_eq!(rig_moves(&rig, moves(), &hotfix).await, ["ready", "doing", "c", "a", "done"]);
+    assert_eq!(rig_moves(&rig, moves(), &plain).await, ["ready", "doing", "c", "b", "a", "done"]);
+    assert_eq!(holds(&dir, "train/b"), [plain.clone()]);
+    // The two came to `a` by two ways and landed together, in one move.
+    let went = places(&dir, "main-line");
+    assert_eq!(went, [vec![hotfix.clone(), plain.clone()]], "{went:?}");
+}
