@@ -1,0 +1,155 @@
+//! A card moved: to another column or within its own, asked first
+//! where somebody wants to know whether it may be (`may_move`), with
+//! what it was sent back with and how it came to be there written in
+//! the same write.
+
+use kernel::{Principal, Result, Source};
+use serde_json::json;
+
+use super::{Board, Item, Through, check_status, columns_of, item, lowest, told, told_as};
+use crate::collections::{Record, Say};
+use crate::models::{Card, MOVED, Moved};
+
+impl Board {
+    /// Moves a card to a column, to the bottom unless `before` names the
+    /// card it should sit above.
+    pub async fn move_to(
+        &self,
+        id: &str,
+        status: &str,
+        before: Option<&str>,
+        by: &Principal,
+    ) -> Result<Item> {
+        self.move_through(id, status, before, None, by, None).await
+    }
+
+    /// The same, for a move somebody asked for with a key they were given:
+    /// the event says that key did it (`said`, `key:<id>`), and not the
+    /// account the key is of, which may hold more than the key does.
+    /// Whatever then asks what the mover holds is answered for the key.
+    /// `give` is how many more rounds than its stage allows the move
+    /// gives the card ([`crate::cards::sending`]).
+    pub async fn move_said(
+        &self,
+        id: &str,
+        status: &str,
+        (before, note, give): (Option<&str>, Option<&str>, u64),
+        by: &Principal,
+        said: &str,
+    ) -> Result<Item> {
+        self.moved(id, status, (before, note, give), by, None, Some(said)).await
+    }
+
+    /// The same, with what was said as it was moved (`note`: why a card in
+    /// review was sent back, say), and saying which blueprint's step it was
+    /// when it was one. The note goes with the event and into the card's
+    /// history; it is not kept on the card.
+    pub async fn move_through(
+        &self,
+        id: &str,
+        status: &str,
+        before: Option<&str>,
+        note: Option<&str>,
+        by: &Principal,
+        through: Option<&Through>,
+    ) -> Result<Item> {
+        self.moved(id, status, (before, note, 0), by, through, None).await
+    }
+
+    /// Whether `by` may move a card to `status`, asked as a move asks it, with nothing written.
+    pub async fn may_move(&self, id: &str, status: &str, by: &Principal) -> Result<()> {
+        by.require("board:write")?;
+        let (board, _) = self.card(id).await?;
+        check_status(&columns_of(&board), status)?;
+        self.collections.steered(&board, by).await
+    }
+
+    pub(crate) async fn moved(
+        &self,
+        id: &str,
+        status: &str,
+        (before, note, give): (Option<&str>, Option<&str>, u64),
+        by: &Principal,
+        through: Option<&Through>,
+        said: Option<&str>,
+    ) -> Result<Item> {
+        by.require("board:write")?;
+        let _turn = self.collections.changing(id).await;
+        let (board, mut record) = self.card(id).await?;
+        check_status(&columns_of(&board), status)?;
+        // A move changes a record, and of a board that steers another
+        // table it is asked what any change of one is.
+        self.collections.steered(&board, by).await?;
+        let mut card = Card::read(std::mem::take(&mut record.data));
+        let from = card.status.clone();
+        let moves = Moved::read(&card.moved).map_or(0, |moved| moved.count);
+        if through.and_then(|through| through.had).is_some_and(|had| had != moves) {
+            record.data = card.data();
+            return Ok(item(record));
+        }
+        // Where it goes is asked of its column alone: the card it is to
+        // go above, by its id, and the one above that.
+        let below = match before.filter(|before| *before != id) {
+            Some(before) => self.collections.record_of(&board, before).await?.map(item),
+            None => None,
+        };
+        let highest = |below: Option<f64>| self.collections.highest_in(&board, status, Some(id), below);
+        record.position = match below.filter(|below| below.status == status) {
+            // Halfway between the card it goes above and the one above that.
+            Some(below) => {
+                let above = highest(Some(below.position)).await?;
+                (above.unwrap_or(below.position - 2.0) + below.position) / 2.0
+            }
+            None => lowest(highest(None).await?),
+        };
+        // What it was last sent back with, and what it was given, go on
+        // the row in the same write; a move that gives says those words.
+        let was = crate::cards::Sending { note: String::new(), sent: card.sent.clone(), given: card.given };
+        let went =
+            crate::cards::sending(&columns_of(&board), (&from, status), note.unwrap_or_default(), give, was);
+        (card.sent, card.given) = (went.sent, went.given);
+        let note = Some(went.note.as_str()).filter(|note| !note.is_empty());
+        card.status = status.to_string();
+        let actor = said.map(str::to_string).unwrap_or_else(|| by.actor());
+        // How it came to be there goes on the row in the write that puts
+        // it there: whatever reads the row next knows it, whoever has
+        // heard of the move by then. A board whose own blueprint keeps
+        // something else under that name is left what it keeps.
+        if from != status && board.field(MOVED).is_some_and(|field| field.kind == "list") {
+            let kind =
+                if through.is_some() { "blueprint" } else { actor.split(':').next().unwrap_or_default() };
+            let words = note.map(str::trim).unwrap_or_default().to_string();
+            card.moved =
+                Moved { from: from.clone(), by: kind.to_string(), said: words, count: moves + 1 }.kept();
+        }
+        record.data = card.data();
+        // That it moved is kept in the write that puts it there: stopped
+        // anywhere, a card is where it was said to be.
+        let moved = |record: &Record| {
+            let item = item(record.clone());
+            if from == item.status {
+                let data = json!({ "id": item.id, "project": item.project, "status": item.status, "changed": ["position"], "reworded": false });
+                return vec![Say::new("board.item.updated", told_as(by, through, said, data))];
+            }
+            let mut data = json!({
+                "id": item.id, "project": item.project, "title": item.title,
+                "from": from, "to": item.status, "by": actor,
+            });
+            if let Some(note) = note.map(str::trim).filter(|note| !note.is_empty()) {
+                data["note"] = json!(note);
+            }
+            if through.is_some_and(|through| through.uncounted) {
+                data["uncounted"] = json!(true);
+            }
+            if give > 0 {
+                data["given"] = json!(give);
+            }
+            let told = match (through, said) {
+                (None, Some(said)) => (Source::actor(said), data),
+                _ => told(by, through, data),
+            };
+            vec![Say::new("board.item.moved", told)]
+        };
+        Ok(item(self.collections.put_saying(&board, record, moved).await?))
+    }
+}

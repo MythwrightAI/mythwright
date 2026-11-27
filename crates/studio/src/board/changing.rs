@@ -1,0 +1,190 @@
+//! A card's content changed, without its being moved: what may be
+//! changed, who is asked, and what the write says.
+
+use kernel::{Error, Principal, Result};
+use serde_json::{Map, Value, json};
+
+use super::{Board, COLUMN, Item, Through, item, own_among, told_as};
+use crate::collections::{Record, Say};
+use crate::models::CARD;
+
+/// Fields of a card that can be changed without moving it.
+#[derive(Clone, Debug, Default)]
+pub struct Changes {
+    pub title: Option<String>,
+    pub body: Option<String>,
+    /// `Some(None)` clears the assignee.
+    pub assignee: Option<Option<String>>,
+    pub labels: Option<Vec<String>>,
+    /// `Some(None)` takes the day it is wanted by away.
+    pub due: Option<Option<String>>,
+    /// What else its board keeps of it, each field by its name: the
+    /// sprint a card is in, on a board whose blueprint declared one.
+    pub more: Map<String, Value>,
+}
+
+/// How a card is changed ([`Board::change`]): who every check is asked
+/// of, whom it is said of, and what else the write says and does.
+pub struct Doing<'a> {
+    pub by: &'a Principal,
+    pub said_as: &'a Principal,
+    pub through: Option<&'a Through>,
+    pub said: Option<&'a str>,
+    pub also: Option<(Value, crate::whole::Also)>,
+    pub dry: bool,
+}
+
+impl Changes {
+    /// The change of a card's cells, each by its name as a record has it.
+    pub fn of(mut fields: Map<String, Value>) -> Changes {
+        let text = |value: Value| value.as_str().map(str::to_string).filter(|text| !text.is_empty());
+        let mut take = |name: &str| fields.remove(name);
+        Changes {
+            title: take("title").and_then(text),
+            body: take("body").map(|body| body.as_str().unwrap_or_default().to_string()),
+            assignee: take("assignee").map(text),
+            labels: take("labels").map(|labels| {
+                labels
+                    .as_array()
+                    .into_iter()
+                    .flatten()
+                    .filter_map(|one| one.as_str().map(str::to_string))
+                    .collect()
+            }),
+            due: take("due").map(text),
+            more: fields,
+        }
+    }
+}
+
+impl Board {
+    /// Changes a card's content.
+    pub async fn update(&self, id: &str, changes: Changes, by: &Principal) -> Result<Item> {
+        self.update_through(id, changes, by, None).await
+    }
+
+    /// The same, saying which blueprint's step it was when it was one.
+    pub async fn update_through(
+        &self,
+        id: &str,
+        changes: Changes,
+        by: &Principal,
+        through: Option<&Through>,
+    ) -> Result<Item> {
+        self.changed(id, changes, by, through, None).await
+    }
+
+    /// The same, for a change somebody made with a key they were given:
+    /// the event says that key made it, as of a card added with one
+    /// (`add_said`).
+    pub async fn update_said(&self, id: &str, changes: Changes, by: &Principal, said: &str) -> Result<Item> {
+        self.changed(id, changes, by, None, Some(said)).await
+    }
+
+    async fn changed(
+        &self,
+        id: &str,
+        changes: Changes,
+        by: &Principal,
+        through: Option<&Through>,
+        said: Option<&str>,
+    ) -> Result<Item> {
+        by.require("board:write")?;
+        let _turn = self.collections.changing(id).await;
+        let doing = Doing { by, said_as: by, through, said, also: None, dry: false };
+        Ok(self.change(id, changes, doing).await?.expect("a change that is not dry is written"))
+    }
+
+    /// A card's change as `doing` says, by whoever holds its turn: every
+    /// check asked of `doing.by`, and what is said of it said as
+    /// `doing.said_as`, with what `also` says beside and does in the same
+    /// write (an approved change, `told::asks`). Dry, nothing is written,
+    /// and a change that would be made is none: a card that is as asked
+    /// already is the card.
+    pub async fn change(&self, id: &str, changes: Changes, doing: Doing<'_>) -> Result<Option<Item>> {
+        let Doing { by, said_as, through, said, also, dry } = doing;
+        let (board, mut record) = self.card(id).await?;
+        let was = item(record.clone());
+        let mut card = was.card.clone();
+        // What the event says changed: each field by the name it is known by.
+        let mut changed: Vec<String> = Vec::new();
+        if let Some(title) =
+            changes.title.map(|title| title.trim().to_string()).filter(|title| *title != was.title)
+        {
+            if title.is_empty() {
+                return Err(Error::invalid("a card needs a title"));
+            }
+            card.title = title;
+            changed.push("title".into());
+        }
+        if let Some(body) = changes.body.filter(|body| *body != was.body) {
+            card.body = body;
+            changed.push("body".into());
+        }
+        if let Some(assignee) = changes.assignee.filter(|assignee| *assignee != was.assignee) {
+            // Asked of the giving alone: a card that names somebody already is changed in its other cells.
+            if let (Some(to), Some(gives)) = (&assignee, self.gives.get()) {
+                gives(was.project.clone(), to.clone()).await?;
+            }
+            card.assignee = assignee;
+            changed.push("assignee".into());
+        }
+        if let Some(labels) = changes.labels.filter(|labels| *labels != was.labels) {
+            card.labels = labels;
+            changed.push("labels".into());
+        }
+        if let Some(due) = changes.due.filter(|due| *due != was.due) {
+            card.due = due;
+            changed.push("due".into());
+        }
+        // What each cell of the board's own held before it was changed.
+        let mut held = Map::new();
+        for (name, value) in changes.more {
+            if CARD.has(&name) {
+                let how = if name == COLUMN { "move the card to change it" } else { "change it by its name" };
+                return Err(Error::invalid(own_among(&name, "changed", how)));
+            }
+            // Nothing written and nothing kept are the same nothing.
+            let nothing = |value: &Value| value.is_null() || value.as_str().is_some_and(str::is_empty);
+            let kept = card.more.get(&name).unwrap_or(&Value::Null);
+            if *kept != value && !(nothing(kept) && nothing(&value)) {
+                held.insert(name.clone(), kept.clone());
+                card.more.insert(name.clone(), value);
+                changed.push(name);
+            }
+        }
+        if changed.is_empty() {
+            return Ok(Some(was));
+        }
+        let mut data = card.data();
+        crate::fields::stamp(&board, &mut data, &changed, by, false)?;
+        let given = changed
+            .iter()
+            .map(|name| (name.as_str(), data.get(name).unwrap_or(&Value::Null), held.get(name)));
+        crate::fields::may_set(&board, &data, given, by)?;
+        self.collections.steered(&board, by).await?;
+        self.collections.may_name(&board, &data, Some(&held), by).await?;
+        if dry {
+            return Ok(None);
+        }
+        record.data = data;
+        let (more, also) = also.map_or((Value::Null, None), |(more, also)| (more, Some(also)));
+        let updated = |record: &Record| {
+            let item = item(record.clone());
+            let data = json!({
+                "id": item.id, "project": item.project, "title": item.title, "status": item.status,
+                "assignee": item.assignee, "changed": changed,
+                // What a card asks is its title and its body: whatever plans
+                // it or works it hears that those were changed without going
+                // through the names.
+                "reworded": changed.iter().any(|name| name == "title" || name == "body"),
+            });
+            let (source, mut data) = told_as(said_as, through, said, data);
+            for (key, value) in more.as_object().into_iter().flatten() {
+                data[key] = value.clone();
+            }
+            vec![Say::new("board.item.updated", (source, data))]
+        };
+        Ok(Some(item(self.collections.put_also(&board, record, updated, also).await?)))
+    }
+}
