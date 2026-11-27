@@ -15,7 +15,12 @@ fn a_javascript_next_meets_the_behaviour_interface_and_decides_from_the_view_alo
     assert_eq!(meta.version, modules::hash(REVIEW_JS.as_bytes())[..16]);
     assert_eq!(
         asked(&*review, &json!({})),
-        Answer::Do(vec![Decision { key: "card".into(), does: "board.get".into(), with: Default::default() }])
+        Answer::Do(vec![Decision {
+            key: "card".into(),
+            does: "board.get".into(),
+            with: Default::default(),
+            device: None
+        }])
     );
     let in_hand = json!({ "done": [{ "key": "card", "do": "board.get", "status": "in hand" }] });
     assert_eq!(asked(&*review, &in_hand), Answer::Do(vec![]));

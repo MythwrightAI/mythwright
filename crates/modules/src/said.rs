@@ -19,7 +19,8 @@ pub const MOST_NAME: usize = 80;
 pub const SETTING_KINDS: &[&str] = &["text", "number", "flag", "list", "table"];
 
 /// What a meta may say.
-const FIELDS: &[&str] = &["name", "version", "takes", "hears", "does", "ends", "words", "cases"];
+const FIELDS: &[&str] =
+    &["name", "version", "takes", "hears", "does", "ends", "words", "cases", "holds", "one_at_a_time"];
 
 /// The word a kind is kept and said by.
 pub fn kind_word(kind: Kind) -> &'static str {
@@ -96,7 +97,8 @@ fn fits(kind: &str, value: &Value) -> bool {
     matches!(
         (kind, value),
         (_, Value::Null)
-            | ("text" | "table", Value::String(_))
+            | ("text", Value::String(_))
+            | ("table", Value::Object(_))
             | ("number", Value::Number(_))
             | ("flag", Value::Bool(_))
             | ("list", Value::Array(_))
@@ -123,7 +125,16 @@ fn setting(value: &Value) -> Result<Value, String> {
 }
 
 fn hears(value: &Value) -> Result<Value, String> {
-    let on = name_of("topic heard", &value["on"])?;
+    // What is heard at a time of day says the time, and no topic.
+    let at = match value.get("at") {
+        None | Some(Value::Null) => None,
+        Some(Value::String(at)) if !at.trim().is_empty() => Some(at.clone()),
+        Some(other) => return Err(format!("it hears at {other}, where that is a time of day with its zone")),
+    };
+    let on = match (&at, value.get("on")) {
+        (Some(at), None | Some(Value::Null)) => format!("at {at}"),
+        _ => name_of("topic heard", &value["on"])?,
+    };
     let held = match value.get("where") {
         None | Some(Value::Null) => serde_json::Map::new(),
         Some(Value::Object(fields)) => fields.clone(),
@@ -143,7 +154,9 @@ fn hears(value: &Value) -> Result<Value, String> {
         Some(turn) => Some(name_of("turn", turn)?),
     };
     let scope = value.get("scope").and_then(Value::as_str);
-    Ok(json!({ "on": on, "where": held, "turn": turn, "scope": scope }))
+    let outside = value.get("outside").and_then(Value::as_bool).unwrap_or(false);
+    let on = if at.is_some() { String::new() } else { on };
+    Ok(json!({ "on": on, "at": at, "where": held, "turn": turn, "scope": scope, "outside": outside }))
 }
 
 fn case(nth: usize, value: &Value) -> Result<Value, String> {
@@ -162,8 +175,8 @@ pub fn meta(value: &Value) -> Result<Meta, String> {
     };
     if let Some(field) = fields.keys().find(|key| !FIELDS.contains(&key.as_str())) {
         return Err(format!(
-            "its meta says `{field}`, which a meta does not: it says name, version, takes, hears, does, ends, words \
-             and cases"
+            "its meta says `{field}`, which a meta does not: it says name, version, takes, hears, does, ends, words, \
+             cases, holds and one_at_a_time"
         ));
     }
     let name = name_of("name", &value["name"])?;
@@ -195,6 +208,8 @@ pub fn meta(value: &Value) -> Result<Meta, String> {
         "ends": names("outcome", value.get("ends"))?,
         "words": names("words file", value.get("words"))?,
         "cases": cases,
+        "holds": names("permission", value.get("holds"))?,
+        "one_at_a_time": value.get("one_at_a_time").and_then(Value::as_bool).unwrap_or(false),
     });
     serde_json::from_value(read).map_err(|error| format!("its meta cannot be read: {error}"))
 }

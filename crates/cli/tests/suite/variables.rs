@@ -95,7 +95,7 @@ async fn one_blueprint_reads_what_the_owner_of_each_factory_said_of_its_profile(
     // And a map is what the param is: anything else is not taken for one.
     let text = home.run(&["--profile", "prod", "apply", "std/profile", "--param", "vars=api"]).await;
     assert_eq!(text.code, 1, "{}", text.out);
-    assert!(text.err.contains("param `vars` of `std/profile` must be object"), "{}", text.err);
+    assert!(text.err.contains("param `vars` of `std/profile@2` must be object"), "{}", text.err);
 
     // They are the factory's: there after its daemon has been stopped and
     // started again, with nothing left running to hold them.

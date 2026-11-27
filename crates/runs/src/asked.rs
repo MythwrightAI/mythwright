@@ -100,7 +100,7 @@ pub fn step_of(decision: &Decision) -> Step {
         on_fail: Vec::new(),
         on_timeout: Vec::new(),
         on_finish: Vec::new(),
-        device: None,
+        device: decision.device.as_deref().map(literal_text),
         measure: None,
         labels: Map::new(),
         key: key.map(|key| literal_text(&key)),
@@ -162,7 +162,7 @@ pub fn blueprint_of(meta: &Meta, permissions: Vec<String>) -> Blueprint {
         on_stop: Vec::new(),
         on_update: None,
         max_parallel: Some(behaviour::MOST_IN_HAND as u32),
-        one_at_a_time: false,
+        one_at_a_time: meta.one_at_a_time,
         durable: true,
         span: Span::default(),
     }
@@ -178,16 +178,21 @@ fn trigger(hears: &Hears, at: usize, flow: Flow) -> Trigger {
     let scope = match hears.scope.as_deref() {
         Some("own") => TriggerScope::Own,
         Some("fleet") => TriggerScope::Fleet,
+        Some("target") => TriggerScope::Target,
         _ => TriggerScope::Project,
+    };
+    let source = match &hears.at {
+        Some(time) => TriggerSource::At(time.clone()),
+        None => TriggerSource::Event(hears.on.clone()),
     };
     Trigger {
         name: heard_as(at),
-        source: TriggerSource::Event(hears.on.clone()),
+        source,
         address: hears.matches.clone(),
         when: None,
         scope,
         debounce_ms: None,
-        outside: false,
+        outside: hears.outside,
         turn: hears.turn.clone(),
         flow,
         span: Span::default(),

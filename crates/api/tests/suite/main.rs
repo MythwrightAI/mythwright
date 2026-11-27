@@ -124,6 +124,7 @@ mod grouped;
 mod guarded;
 mod halfdone;
 mod held;
+mod hostscripts;
 mod icons;
 mod inbox;
 mod inside;

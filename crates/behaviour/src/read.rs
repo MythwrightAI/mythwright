@@ -39,6 +39,10 @@ pub struct Decision {
     pub does: String,
     #[serde(default)]
     pub with: Map<String, Value>,
+    /// The device it is done on, by its name (`local`, or one linked to
+    /// this factory); nothing for here.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub device: Option<String>,
 }
 
 /// Reads what `meta`'s behaviour answered for `view`: what is to be done,
@@ -134,8 +138,11 @@ fn decision(meta: &Meta, item: &Value, said: &dyn Fn() -> String) -> Result<Deci
     let Value::Object(fields) = item else {
         return Err(format!("{}, and each decision is a mapping of `key`, `do` and `with`", said()));
     };
-    if let Some(other) = fields.keys().find(|key| !["key", "do", "with"].contains(&key.as_str())) {
-        return Err(format!("{}, and a decision says `key`, `do` and `with`, never `{other}`", said()));
+    if let Some(other) = fields.keys().find(|key| !["key", "do", "with", "device"].contains(&key.as_str())) {
+        return Err(format!(
+            "{}, and a decision says `key`, `do`, `with` and `device`, never `{other}`",
+            said()
+        ));
     }
     let Some(Value::String(key)) = fields.get("key") else {
         return Err(format!("{}, and each decision has a `key`, a word unique in its run", said()));
@@ -166,7 +173,12 @@ fn decision(meta: &Meta, item: &Value, said: &dyn Fn() -> String) -> Result<Deci
         Some(Value::Object(with)) => with.clone(),
         Some(_) => return Err(format!("{}, and the `with` of `{key}` is a mapping", said())),
     };
-    Ok(Decision { key: key.clone(), does: does.clone(), with })
+    let device = match fields.get("device") {
+        None | Some(Value::Null) => None,
+        Some(Value::String(device)) if !device.is_empty() => Some(device.clone()),
+        Some(_) => return Err(format!("{}, and the `device` of `{key}` is a device's name", said())),
+    };
+    Ok(Decision { key: key.clone(), does: does.clone(), with, device })
 }
 
 /// An answer as a sentence shows it: whole where it is short.

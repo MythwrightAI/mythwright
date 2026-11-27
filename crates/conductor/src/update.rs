@@ -256,7 +256,7 @@ impl Engine {
             read = self.read(&request, caller, within.as_deref()).await?;
             // Named by what its text is called, which is now another:
             // it is not what is asked for any more.
-            if request.key.is_none() && read.blueprint.name != key {
+            if request.key.is_none() && crate::asked::keyed(&read.blueprint, &read.source) != key {
                 return Err(ended_meanwhile(&key));
             }
         }

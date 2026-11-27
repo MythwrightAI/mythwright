@@ -165,9 +165,23 @@ impl Engine {
                 }
             }
         }
+        // What it holds beyond its actions, for what it calls or starts.
+        needs.extend(meta.holds.iter().cloned());
         needs.sort();
         needs.dedup();
         Some(Checked { blueprint: Some(runs::asked::blueprint_of(meta, needs)), diagnostics: Vec::new() })
+    }
+}
+
+/// What an instance of `blueprint`, read from `source`, is keyed by where
+/// nothing says its key: what it is called, and for a behaviour the name
+/// alone, without its version, so that it is the instance the text it
+/// stands in for was keyed as, and applying it over that one brings that
+/// one to it.
+pub(crate) fn keyed(blueprint: &blueprint::Blueprint, source: &str) -> String {
+    match behaviour::of_source(source) {
+        Some((name, _)) => name.to_string(),
+        None => blueprint.name.clone(),
     }
 }
 

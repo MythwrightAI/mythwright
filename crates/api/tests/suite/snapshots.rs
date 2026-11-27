@@ -523,8 +523,7 @@ async fn a_factory_started_from_a_snapshot_holds_what_the_other_held_with_nobody
     assert_eq!(was["runs"][0]["status"], "cancelled");
     // (The copy was being made as it was made, and says so of itself.)
     let all = dev.read("/api/instances?limit=1000").await;
-    let making =
-        all["instances"].as_array().unwrap().iter().find(|i| i["blueprint"] == "std/snapshot").unwrap();
+    let making = all["instances"].as_array().unwrap().iter().find(|i| i["key"] == "std/snapshot").unwrap();
     assert_eq!(making["status"], "stopped");
     assert!(making["error"].as_str().unwrap().contains("it was making the copy"), "{making}");
     let run = dev.read(&format!("/api/runs/{}", was["runs"][0]["id"].as_str().unwrap())).await;

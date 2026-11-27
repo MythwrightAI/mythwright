@@ -97,10 +97,15 @@ pub(crate) async fn in_use(engine: &Engine) -> Result<Vec<(String, String)>> {
     for one in engine.every_up().await {
         all.extend(one.inner.store.in_use().await?);
     }
-    if !engine.inner.set.alone() {
-        all.sort();
-        all.dedup();
-    }
+    // A behaviour is in use by the name a cell names it by, which is the
+    // name of the text it stands in for: its version is no part of it.
+    let named = |(project, blueprint): (String, String)| match behaviour::split(&blueprint) {
+        Some((name, _)) => (project, name.to_string()),
+        None => (project, blueprint),
+    };
+    let mut all: Vec<(String, String)> = all.into_iter().map(named).collect();
+    all.sort();
+    all.dedup();
     Ok(all)
 }
 

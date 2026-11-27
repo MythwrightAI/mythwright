@@ -77,7 +77,12 @@ fn a_module_written_as_webassembly_text_meets_the_behaviour_interface() {
     assert_eq!(module.meta().version, modules::hash(gate().as_bytes())[..16]);
     assert_eq!(
         asked(&*module, &json!({ "kept": {} })),
-        Answer::Do(vec![Decision { key: "card".into(), does: "board.get".into(), with: Default::default() }])
+        Answer::Do(vec![Decision {
+            key: "card".into(),
+            does: "board.get".into(),
+            with: Default::default(),
+            device: None
+        }])
     );
     assert_eq!(
         asked(&*module, &json!({ "kept": { "go": true } })),

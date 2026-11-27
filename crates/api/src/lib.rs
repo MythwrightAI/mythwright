@@ -543,8 +543,13 @@ impl Node {
         // sandboxes and to the keeper of the factory's behaviours.
         let loads: Arc<dyn behaviour::Loads> = Arc::new(modules::Loader::new());
         let behaviours = Arc::new(modules::Kept::open(journal.clone(), loads.clone()).await?);
-        let sandboxes =
-            sandboxes::Sandboxes::new(data, journal.clock().clone(), checkout, agents.library(), Some(loads));
+        let sandboxes = sandboxes::Sandboxes::new(
+            data,
+            journal.clock().clone(),
+            checkout,
+            agents.library(),
+            Some(loads.clone()),
+        );
         let layers = Layers::new().then(Arc::new(own)).then(shipped);
         let engine = Engine::new(journal.clone(), logs.clone(), registry, Arc::new(layers)).await?;
         let _ = described.set(engine.downgrade());
@@ -561,11 +566,14 @@ impl Node {
         gateway.attach(&engine);
         let comparisons = comparisons::Comparisons::attach(&engine);
         // What the program has of its own to ask in place of a text's
-        // steps, and then what the factory keeps, loaded while it runs:
+        // steps (in Rust, then in JavaScript, compiled as each is first
+        // asked for), and then what the factory keeps, loaded while it runs:
         // found by the runner before it takes anything up.
         let shipped: Arc<dyn behaviour::Behaviours> = Arc::new(behaviours::shipped());
+        let scripts: Arc<dyn behaviour::Behaviours> =
+            Arc::new(modules::Scripts::new(behaviours::SCRIPTS, loads));
         let kept: Arc<dyn behaviour::Behaviours> = behaviours.clone();
-        engine.set_behaviours(Arc::new(behaviour::Among(vec![shipped, kept])));
+        engine.set_behaviours(Arc::new(behaviour::Among(vec![shipped, scripts, kept])));
 
         // An owner before anybody is answered, where there is none and the
         // factory makes one; and so their workspace, below.

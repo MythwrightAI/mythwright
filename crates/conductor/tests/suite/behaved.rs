@@ -158,6 +158,7 @@ pub fn behaviours() -> Shipped {
         matches: json!({ "to": "${params.to}" }).as_object().cloned().unwrap_or_default(),
         turn: None,
         scope: None,
+        ..Hears::default()
     }];
     said(standing, stands);
     said(meta("test/tolerates", &["test.fails"], &["done"]), tolerates);
