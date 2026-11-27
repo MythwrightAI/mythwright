@@ -362,3 +362,42 @@ async fn nobody_follows_what_they_may_not_read_or_is_told_of_it_once_they_may_no
     assert_eq!(lines.len(), 1, "the line of a channel she may not read is passed over: {lines:?}");
     assert_eq!(lines[0]["says"], json!("#elsewhere: 1 new message"));
 }
+
+#[tokio::test]
+async fn a_page_is_followed_or_no_longer_by_whoever_may_do_both_its_writes_and_a_key_that_may_do_one_changes_nothing()
+ {
+    let rig = Rig::new().await;
+    rig.send("/api/tier", json!({ "tier": "premium" })).await;
+    let nell = person(&rig, "Nell").await;
+    let page = id(&rig.send("/api/topics", json!({ "title": "Newts" })).await);
+    let followed = async |follows: bool| {
+        let (_, listed) = rig.call(Method::GET, "/api/following", Some(&nell.token), None).await;
+        let (_, shown) = rig.call(Method::GET, &format!("/api/topics/{page}"), Some(&nell.token), None).await;
+        let kept = listed["following"].as_array().unwrap().iter().any(|one| one["thing"] == json!(page));
+        let on_page = shown["topic"]["data"]["followers"]
+            .as_array()
+            .is_some_and(|all| all.contains(&json!(nell.actor)));
+        assert_eq!((kept, on_page), (follows, follows), "{listed} {shown}");
+    };
+    let asked = async |token: &str, follows: bool| {
+        let body = json!({ "kind": "page", "thing": page, "follows": follows });
+        let (status, refused) = rig.call(Method::POST, "/api/following", Some(token), Some(body)).await;
+        assert_eq!(status, StatusCode::FORBIDDEN, "{refused}");
+        refused.to_string()
+    };
+
+    // A key of hers that changes her box and no page is refused before
+    // her follow is written; and one that changes pages and not her box
+    // is refused before the page is changed.
+    let no_page = crate::kept::key(&rig, &nell.token, &["inbox", "records:read"]).await;
+    let mark = rig.mark();
+    assert!(asked(&no_page, true).await.contains("`records:write`"));
+    followed(false).await;
+    let said = journal::EventQuery { after: mark, topics: "inbox.*".into(), ..Default::default() };
+    assert!(rig.said(said).await.is_empty(), "no follow was written");
+    follows(&rig, &nell, "page", &page, json!({})).await;
+    followed(true).await;
+    let no_box = crate::kept::key(&rig, &nell.token, &["records"]).await;
+    assert!(asked(&no_box, false).await.contains("`inbox:write`"));
+    followed(true).await;
+}
