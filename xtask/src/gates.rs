@@ -130,7 +130,7 @@ pub const ALL: &[Gate] = &[
 const LAYERS: &[&[&str]] = &[
     &["brand", "link", "reader"],
     &["blueprint", "kernel"],
-    &["journal"],
+    &["journal", "behaviour"],
     &["runs", "people", "manual", "windowed"],
     &["texts", "environments"],
     &["conductor", "projects"],

@@ -35,6 +35,7 @@ reader = { path = "crates/reader" }
 blueprint = { path = "crates/blueprint" }
 kernel = { path = "crates/kernel" }
 journal = { path = "crates/journal" }
+behaviour = { path = "crates/behaviour" }
 runs = { path = "crates/runs" }
 texts = { path = "crates/texts" }
 environments = { path = "crates/environments" }

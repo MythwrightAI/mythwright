@@ -35,6 +35,7 @@ const RUNNER: &[&str] = &[
     "crates/blocks/src/",
     "crates/blueprint/src/",
     "crates/reader/src/",
+    "crates/behaviour/src/",
 ];
 
 /// What a blueprint can depend on, as a test writes it from the program:
