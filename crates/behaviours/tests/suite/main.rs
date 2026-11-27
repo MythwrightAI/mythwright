@@ -4,6 +4,7 @@
 //! what it answers. Nothing is run here; what the runner does with an
 //! answer is played in the conductor's suite and the API's.
 
+mod merged;
 mod review;
 mod round;
 mod stages;

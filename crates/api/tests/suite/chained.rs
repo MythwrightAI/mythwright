@@ -247,7 +247,8 @@ async fn an_agent_a_rung_names_reviews_a_card_that_waits_as_its_stage_would_and_
     // Merged by the stage, as a review of its own role's would have been.
     let after = passed.seq;
     rig.event("run.finished", move |event| {
-        event.seq > after && event.data["blueprint"] == "std/merge" && event.data["status"] == "ok"
+        let merged = event.data["blueprint"].as_str().unwrap_or_default().starts_with("std/merge");
+        event.seq > after && merged && event.data["status"] == "ok"
     })
     .await;
 }

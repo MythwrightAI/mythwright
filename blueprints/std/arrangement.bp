@@ -26,7 +26,7 @@
 # changed only what that row is: a role that is as it was is not brought
 # up again, and a stage takes what is new where it is.
 blueprint: std/arrangement
-version: 20
+version: 21
 description: "Bring a project's fleet to what its tables say: the agents of each row of `agents`, and a stage for each row of `stages`."
 permissions: [fleet, channels, board, agents, blueprints, shell, records, projects]
 
@@ -149,6 +149,10 @@ steps:
         most: { by: does, work: 6, otherwise: 5 }
         in_flight: finish
         by_hand: { by: merge, "true": merge, otherwise: leave }
+        # What merges a card, and what merges one a person passed: the
+        # same behaviour, or the text of its own where it is the text.
+        merges: std/merge-each
+        hands: { by: merges, std/merge: std/pass-by-hand, otherwise: { like: merges } }
         reports: trouble
         after_restart: again
         restarts: 3

@@ -518,7 +518,8 @@ async fn every_standard_blueprint_asked_for_a_project_says_where_what_it_does_is
         ("std/work", "at 10 in what `std/lane-round` goes through"),
         ("std/keep", "at 20"),
         ("std/send", "at 30"),
-        ("std/merge", "at 20 in what `std/reviewing` goes through"),
+        // The merge at 20 in what `std/reviewing` goes through is what the
+        // stage's row says merges (`merges`), named by no text.
     ] {
         let first = &said[name][0];
         assert!(

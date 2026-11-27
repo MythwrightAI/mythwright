@@ -86,7 +86,7 @@
 # work and leaves when it has finished what it has in hand); and what
 # becomes of a review in session is its stage's to say (`in_flight`).
 blueprint: std/fleet
-version: 32
+version: 33
 description: The agents that work a project's board and the way work goes through them, kept as two tables of the project and changed by changing a row.
 permissions: [fleet, channels, board, agents, blueprints, shell, records, projects]
 
@@ -434,6 +434,36 @@ steps:
         # has passed the card and merged nothing, and the channel says so
         # and what to do. Or left as it is (`leave`).
         by_hand: { type: choice, of: [leave, merge] }
+        # How a card's work is merged, where it is: the behaviour that does
+        # it, each card on its own as it passes (`std/merge-each`, if it is
+        # not said) or a train of them gathered and gated once
+        # (`std/merge-train`), or one of the project's own. Changed, a card
+        # already being merged ends as it began; the next follows it.
+        merges: { type: text, suggests: [std/merge-each, std/merge-train], takes: projects:write }
+        # The branch merged onto: the one the project's folder has checked
+        # out, if it is not said. Stages merging onto one branch after
+        # another make a chain.
+        into: { type: text, takes: projects:write }
+        # Where a card goes once it is merged: the behaviour asked once for
+        # each, which answers a column or a branch (`std/next-column`,
+        # which says `pass`, if it is not said), or one of the project's own.
+        routes: { type: text, suggests: [std/next-column] }
+        # Each card's merge: a command run in the project's folder after it,
+        # and what its failing does: a card is added that fixes it (`card`,
+        # if it is not said), or the merge is taken back and the card goes
+        # back (`revert`).
+        after: { type: text, takes: shell }
+        after_fail: { type: choice, of: [card, revert] }
+        # A train's: how many cards make one (4), how long the first waits
+        # for more before a smaller one goes (`15m`), the command run once
+        # on the cards gathered, and what its failing does: the cards that
+        # broke it go back (`back`, found by halving), or a card is added
+        # for the role `fixer` names and the train waits for it (`fix`).
+        size: { type: number }
+        wait: { type: text }
+        gates: { type: text, takes: shell }
+        on_fail: { type: choice, of: [back, fix] }
+        fixer: { type: text }
         # What becomes of a review in session when this row is changed.
         in_flight: { type: choice, of: [finish, restart] }
         # What the stage says where the fleet reports, beyond what goes

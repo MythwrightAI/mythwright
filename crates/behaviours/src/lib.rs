@@ -20,12 +20,18 @@
 //! `send`, `run`), each deciding its text's steps one after another under
 //! the steps' names ([`stepped`]).
 
+pub mod events;
 pub mod going;
 pub mod keep;
+pub mod merge_each;
+pub mod merge_train;
+mod merging;
+mod plan;
 pub mod planning;
 pub mod review;
 pub mod reviewing;
 pub mod round;
+pub mod routes;
 pub mod run;
 pub mod send;
 pub mod stage;
@@ -90,6 +96,10 @@ pub fn register(into: &mut Shipped) {
     into.add(Arc::new(working::behaviour()));
     into.add(Arc::new(reviewing::behaviour()));
     into.add(Arc::new(planning::behaviour()));
+    into.add(Arc::new(merge_each::MergeEach::default()));
+    into.add(Arc::new(merge_train::MergeTrain::default()));
+    into.add(Arc::new(merge_train::Keeper::default()));
+    into.add(Arc::new(routes::NextColumn::default()));
 }
 
 /// Every behaviour that ships.

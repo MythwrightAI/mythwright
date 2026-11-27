@@ -152,6 +152,7 @@ mod looked;
 mod made;
 mod managed;
 mod marked;
+mod merging;
 mod mirrored;
 mod mockups;
 mod models;

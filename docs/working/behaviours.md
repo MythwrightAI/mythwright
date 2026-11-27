@@ -637,6 +637,78 @@ depends on it, with the sentence). What goes is only the deciding that is
 in `std/merge`'s text today (which word a merge result comes to, which is
 `review.verdict` and stays a function the behaviours call).
 
+**As built (card 503b).** Merging is the core everyone uses, so the two
+strategies ship in Rust (`crates/behaviours`: `merge_each.rs`,
+`merge_train.rs`, what both share in `merging.rs`); a team's own is
+JavaScript, loaded with `mw behaviour load` and named in the same cell.
+
+- **The cells.** `stages` gains `merges` (default `std/merge-each`, filled
+  by `std/arrangement`), `into`, `routes`, `after`, `after_fail`, `size`,
+  `wait`, `gates`, `on_fail` and `fixer`. The stage calls what `merges`
+  names with exactly `std/merge`'s params, and a person's pass with
+  exactly `std/pass-by-hand`'s (`hands`, which is `std/pass-by-hand` where
+  `merges` is the text, and `merges` otherwise). The behaviour reads its
+  own cells from the stage's row as it decides (`record.list` of
+  `stages`, the step `row`), so every strategy, the text included, is
+  started alike and a race between them is a comparison's way and nothing
+  else. A project's own merge behaviour takes those params too (the API
+  suite's `merging.rs` has one, `merge-quietly`, in JavaScript).
+- **The train is two behaviours.** What the stage calls for a card is
+  `std/merge-train`, which ends as a merge ends; the train that stands is
+  `std/merge-train-keeper`, applied once at the project's top level under
+  `train-<column>` by the first card's instance (`blueprint.apply`, which
+  is the same apply again for every card after), so the train outlives
+  each card's instance. A card's instance hands its card over and waits
+  for what becomes of it in one `wait` that says `train.joined` once it
+  has its place in the journal; where it waited `wait`, it says
+  `train.go` and the train goes with what it has. The keeper takes a train
+  in one run of its own, each gathering, gating, halving, forwarding and
+  saying a step keyed by what it is of (`gather-1`, `gates-1a`,
+  `landed-shop-3`), so a run taken up after a stop decides what it decided.
+  Halving: each half is gathered and gated alone, a half that fails is
+  halved again, and where neither half fails alone the later half is what
+  broke it with what came before; the rest are gathered again and land.
+- **`into`: chained trains are configuration.** Both strategies merge
+  onto the branch the row's `into` names (the project's own where none):
+  the card's or the train's branch is gathered onto `into` in a place of
+  its own (`place.gather` with `start`, the project's branch, where `into`
+  is not there yet), gated there, and `into` brought forward to it
+  (`place.forward` with `make`). Three stages each `std/merge-train` with
+  `into = "train/c"`, `"train/b"` and the project's own make the chain C,
+  B, A: a stage that lands moves its cards on to the next column, whose
+  stage reviews them and gathers each card's own branch onto its `into`.
+  Several stages whose `pass` (or router) names one column feed one train.
+- **`routes`: where a landed card goes, decided per card.** A behaviour
+  asked once for each card that went on, shown the card (labels, the paths
+  it changed and how many lines, who made it, what `after` printed) and
+  every stage, which ends `{ "to": "<column>" }` or `{ "into": "<branch>" }`
+  (the column of the stage merging onto that branch). The default,
+  `std/next-column`, says the row's `pass` and is not asked at all, so a
+  card with no router costs nothing more. A team's router is JavaScript
+  (`merging.rs` has `hotfix-first`). It is asked as a `call` keyed
+  `route-<card>` in the card's own run, so what it answered is a step of
+  that run: a restart takes the card up the same way, and a rule changed
+  since does not move a card already routed.
+- **A card moved away while it waits.** The keeper hears its column's
+  moves: a card moved out of it while it waits for a train is taken out of
+  those waiting and its own instance told (`train.left`, `why = moved`),
+  which ends having merged nothing; a card already riding a train whose
+  gates run goes on with it and lands or goes back with the rest.
+- **Re-routing a card already routed**, as the owner asked on 27
+  November: by hand (`mw board route <card> <stage>`, its route and the
+  card's page, an event naming who and why, one write); a rule changed
+  with `reroute = "new" | "waiting" | "unlanded"` (only cards routed from
+  now; also re-ask cards routed and not yet in a train; also take cards
+  out of trains still gathering and re-ask); and never a card whose
+  train's gates are running, whose re-route waits for that train to land
+  or for it to be called off and its cards gathered again. Each is one
+  write with its event and taken up exactly after a stop. Not built by
+  503b beyond the move above: the route and command, the `reroute` cell
+  and the hold while gates run are the next card.
+- **The texts stay shipped** (`std/merge`, `std/pass-by-hand`) as a way
+  for a race and for whatever a project's own rows or running instances
+  name; they go with the language (section 5, after step 14).
+
 ## 5. The order of replacement
 
 Every shipped blueprint (`blueprints/std/`, 76 texts, 14,061 lines) with
