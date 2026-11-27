@@ -198,7 +198,11 @@ async fn a_flag_past_its_day_is_told_to_whose_it_is_once() {
         )
         .await;
     assert_eq!(status, StatusCode::OK);
-    rig.event("instance.finished", |event| event.seq > mark && event.data["key"] == "due").await;
+    // Looked at again as the row was written, and told nothing.
+    rig.event("run.finished", |event| {
+        event.seq > mark && event.data["blueprint"] == "std/flags@3" && event.data["flow"] == "on.heard-2"
+    })
+    .await;
     let (_, inbox) = rig.call(Method::GET, "/api/inbox", Some(&rig.token), None).await;
     let lines = inbox["lines"].as_array().unwrap().iter().filter(|line| line["about"] == json!(row)).count();
     assert_eq!(lines, 1, "{inbox}");

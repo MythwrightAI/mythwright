@@ -116,3 +116,67 @@ async fn a_slot_its_blueprint_rolled_out_is_rolled_out_next_by_the_behaviour_fro
     let _ =
         rig.post(&format!("/api/instances/{}/stop", first["instance"].as_str().unwrap()), json!({})).await;
 }
+
+/// A project's flags kept by `blueprint`: one past its day, told to whose
+/// it is; one turned on in an environment whose rule names Grace, which
+/// she lets go on; and one she does not. What it came to, tallied.
+async fn flagged(rig: &Rig, grace: &crate::kept::Person, blueprint: &str, project: &str) -> Tally {
+    use reqwest::Method;
+    rig.send("/api/projects", json!({ "name": project })).await;
+    let id = project.to_lowercase();
+    // The flags first: once a project has environments, what is applied
+    // for it names one, and what a project starts with names none.
+    let applied = rig
+        .send(
+            "/api/apply",
+            json!({ "blueprint": blueprint, "project": id, "params": { "project": id }, "wait": true }),
+        )
+        .await;
+    assert_eq!(applied["finished"]["status"], "ok", "{blueprint}: {applied}");
+    let made =
+        rig.send("/api/apply", json!({ "blueprint": "std/environments", "project": id, "wait": true })).await;
+    assert_eq!(made["finished"]["status"], "ok", "{made}");
+    let ada = rig.read("/api/me").await["actor"].as_str().unwrap().to_string();
+    let rows = format!("/api/collections/{id}/flags/records");
+    let fields = json!({ "name": "old-banner", "owner": ada, "until": "2020-01-31" });
+    let old = rig.send(&rows, json!({ "fields": fields })).await["id"].clone();
+    rig.event("inbox.told", |event| event.data["about"] == old).await;
+    let rules = format!("/api/projects/{id}/environments/prod/rules");
+    let rule = json!({ "approve": ["grace@example.com"] });
+    let (status, said) = rig.call(Method::PUT, &rules, Some(&rig.token), Some(rule)).await;
+    assert_eq!(status, reqwest::StatusCode::OK, "{said}");
+    for (flag, answer) in [("new-checkout", "approve"), ("new-cart", "decline")] {
+        let row = rig.send(&rows, json!({ "fields": { "name": flag } })).await["id"].clone();
+        let path = format!("/api/projects/{id}/flags/{flag}/prod");
+        let mark = rig.mark();
+        let (status, came) =
+            rig.call(Method::PUT, &path, Some(&rig.token), Some(json!({ "value": "on" }))).await;
+        assert_eq!(status, reqwest::StatusCode::ACCEPTED, "{came}");
+        let asked = rig
+            .event("project.approval.asked", |event| event.seq > mark && event.data["environment"] == "prod")
+            .await;
+        let ask = asked.data["ask"].as_str().unwrap().to_string();
+        let answered = format!("/api/asked/{ask}/{answer}");
+        let (status, said) = rig.call(Method::POST, &answered, Some(&grace.token), Some(json!({}))).await;
+        assert_eq!(status, reqwest::StatusCode::OK, "{said}");
+        match answer {
+            "approve" => drop(rig.event("project.flag.changed", |event| event.data["record"] == row).await),
+            _ => drop(rig.event("inbox.told", |event| event.data["about"] == row).await),
+        }
+    }
+    let fields = ["topic", "environment", "shown", "why", "kind", "asked_by_name"];
+    tally(rig, applied["instance"].as_str().unwrap(), &fields).await
+}
+
+#[tokio::test]
+async fn the_flags_that_ship_as_javascript_tell_approve_and_decline_as_their_blueprint_did() {
+    let rig = Rig::new().await;
+    rig.send("/api/tier", json!({ "tier": "premium" })).await;
+    let grace = crate::kept::person(&rig, "Grace").await;
+    let text = flagged(&rig, &grace, "std/flags@2", "Texted").await;
+    let behaved = flagged(&rig, &grace, "std/flags", "Scripted").await;
+    eprintln!("flags, text: {text:?}");
+    eprintln!("flags, behaviour: {behaved:?}");
+    assert_eq!(text.said, behaved.said);
+    assert!(behaved.runs <= text.runs && behaved.steps <= text.steps && behaved.events <= text.events);
+}
