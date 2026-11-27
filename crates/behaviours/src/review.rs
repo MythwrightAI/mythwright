@@ -55,6 +55,7 @@ fn hears(on: &str, matches: Value, scope: Option<&str>) -> Hears {
         matches: matches.as_object().cloned().unwrap_or_default(),
         turn: None,
         scope: scope.map(str::to_string),
+        ..Hears::default()
     }
 }
 
@@ -108,8 +109,7 @@ fn meta() -> Meta {
         ],
         does: ["board.get", "place.changed", "text.put", "agent.task"].map(str::to_string).to_vec(),
         ends: ["on", "passed", "failed", "undecided"].map(str::to_string).to_vec(),
-        words: Vec::new(),
-        cases: Vec::new(),
+        ..Meta::default()
     }
 }
 

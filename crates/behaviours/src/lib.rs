@@ -5,6 +5,11 @@
 //! cases (this crate's suite). The runner asks it and does what it
 //! decides (`conductor::asked`); nothing here does anything.
 //!
+//! Beside them are the behaviours that ship written as JavaScript
+//! ([`SCRIPTS`], the texts of `behaviours/std/`): what a team is likely
+//! to copy and change (hosting, flags, pipelines), run by the WebAssembly
+//! host (`modules::Scripts`), which is above this crate.
+//!
 //! A behaviour that ships stands in for a shipped blueprint of the same
 //! name, under the version after the text's last, and is named with that
 //! version (`std/review@12`) until it has been raced against the text
@@ -16,7 +21,15 @@ use std::sync::Arc;
 
 use behaviour::Shipped;
 
-/// Adds every behaviour that ships to `into`.
+/// The behaviours that ship as JavaScript, each its name and its text.
+pub const SCRIPTS: &[(&str, &str)] = &[
+    ("std/snapshot", include_str!("../../../behaviours/std/snapshot.js")),
+    ("std/profile", include_str!("../../../behaviours/std/profile.js")),
+    ("std/environments", include_str!("../../../behaviours/std/environments.js")),
+    ("std/rolling", include_str!("../../../behaviours/std/rolling.js")),
+];
+
+/// Adds every behaviour that ships in Rust to `into`.
 pub fn register(into: &mut Shipped) {
     into.add(Arc::new(review::Review::default()));
 }

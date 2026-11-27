@@ -624,7 +624,8 @@ impl Engine {
             let at = again.unwrap_or_else(crate::update::mark);
             let read = self.read(&request, caller.clone(), within.as_deref()).await?;
             let project = request.project.as_deref();
-            let key = request.key.clone().unwrap_or_else(|| read.blueprint.name.clone());
+            let key =
+                request.key.clone().unwrap_or_else(|| crate::asked::keyed(&read.blueprint, &read.source));
 
             // Looking and making are one thing, done by one asker at a
             // time. Two handlers that hear one event and both spawn the

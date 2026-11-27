@@ -40,6 +40,7 @@ pub mod held;
 pub mod kept;
 pub mod said;
 pub mod script;
+pub mod shipped;
 pub mod system;
 pub mod warm;
 
@@ -56,6 +57,7 @@ pub use held::Limits;
 pub use kept::Kept;
 pub use said::{kind_of, kind_of_file, kind_word};
 pub use script::script;
+pub use shipped::Scripts;
 
 /// How much memory one store may have: an instance's memory is held to it,
 /// and a call that asks for more is stopped.

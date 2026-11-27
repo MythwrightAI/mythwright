@@ -563,7 +563,7 @@ async fn a_blueprint_that_ships_with_the_product_is_applied_by_its_name() {
         .run(&["apply", "std/rolling", "--param", "devices=[\"local\"]", "--param", "run=echo rolled"])
         .await
         .ok();
-    assert!(applied.contains(" ok in ") && applied.contains("  each  ok"), "{applied}");
+    assert!(applied.contains(" ok in ") && applied.contains("  work-1  ok"), "{applied}");
 
     // A name nobody has is the daemon's to refuse; a missing file is ours.
     let unknown = rig.run(&["apply", "std/no-such-thing"]).await;

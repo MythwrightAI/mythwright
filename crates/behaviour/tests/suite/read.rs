@@ -22,7 +22,7 @@ fn view(done: Vec<Done>) -> View {
 }
 
 fn decided(key: &str, does: &str) -> Decision {
-    Decision { key: key.into(), does: does.into(), with: Default::default() }
+    Decision { key: key.into(), does: does.into(), with: Default::default(), device: None }
 }
 
 #[test]
@@ -36,6 +36,7 @@ fn an_answer_is_read_as_what_to_do_how_it_ends_or_waiting() {
                 key: "card".into(),
                 does: "board.get".into(),
                 with: json!({ "id": "a-1" }).as_object().unwrap().clone(),
+                device: None,
             }]),
         ),
         // `with` left out is nothing; the runner's own are decided as any action is.

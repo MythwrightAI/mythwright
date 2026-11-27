@@ -30,6 +30,15 @@ pub struct Meta {
     /// Views and the answer each must give, run when it is loaded.
     #[serde(default)]
     pub cases: Vec<Case>,
+    /// What it holds beyond what its actions take (`fleet`, `shell`, …,
+    /// as a text's `permissions` says them): what something it calls or
+    /// starts may use, at the most.
+    #[serde(default)]
+    pub holds: Vec<String>,
+    /// Whether the runs of what it hears take turns, one after another,
+    /// but for those that say what else they take turns by (`turn`).
+    #[serde(default)]
+    pub one_at_a_time: bool,
 }
 
 /// One of a behaviour's settings.
@@ -48,10 +57,21 @@ pub struct Setting {
 
 /// Something a behaviour that stands is begun for: a run of it each time
 /// an event on `on` is said that has each field of `where` as written.
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct Hears {
-    /// The topic (`*` one segment of it, `**` any number).
+    /// The topic (`*` one segment of it, `**` any number); nothing for
+    /// what is heard at a time of day (`at`).
+    #[serde(default)]
     pub on: String,
+    /// A time of day with its zone (`02:00 Europe/Zagreb`), which may name
+    /// a setting (`${params.at}`): it is begun each day then, and once as
+    /// it is back where the time came while the daemon was stopped.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub at: Option<String>,
+    /// Whether it hears only what is said from outside (by somebody, or a
+    /// program asking), never what the factory says itself.
+    #[serde(default)]
+    pub outside: bool,
     /// Fields of the event's data and the value each must have: plain
     /// equalities. A value may name a setting (`${params.item}`), filled
     /// once when the behaviour begins to listen.
@@ -62,7 +82,8 @@ pub struct Hears {
     #[serde(default)]
     pub turn: Option<String>,
     /// Whose events: `project` (where nothing is said), `own` (its own
-    /// and its children's) or `fleet` (the factory's). Beside the design,
+    /// and its children's), `fleet` (the factory's) or `target` (those of
+    /// the instance it is attached to). Beside the design,
     /// since what an instance says of itself (`instance.active`) carries
     /// nothing to match it by.
     #[serde(default)]

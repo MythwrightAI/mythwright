@@ -615,11 +615,17 @@ impl Store {
                 if let Some(project) = filter.project {
                     bind(if alive { "alive.project =" } else { "instances.project =" }, project);
                 }
-                if let Some(blueprint) = filter.blueprint {
-                    bind("instances.blueprint =", blueprint);
-                }
                 if let Some(environment) = filter.environment {
                     bind("instances.environment =", environment);
+                }
+                // A name finds the behaviour of that name too, which an
+                // instance names with its version (`std/pipeline@5`).
+                if let Some(blueprint) = filter.blueprint {
+                    values.push(rusqlite::types::Value::Text(blueprint));
+                    let at = values.len();
+                    clauses.push(format!(
+                        "(instances.blueprint = ?{at} OR substr(instances.blueprint, 1, length(?{at}) + 1) = ?{at} || '@')"
+                    ));
                 }
                 if filter.live_only && !alive {
                     clauses.push("instances.status IN ('starting', 'active')".into());
