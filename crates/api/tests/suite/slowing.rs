@@ -9,7 +9,8 @@
 //! let go and passes. Wherever the daemon goes, the card is reviewed,
 //! merged and done, and whoever applied the fleet has one line of the
 //! command's running long, told once: a command begun again after a stop
-//! that runs past its time again tells nobody a second time.
+//! that runs past its time again tells nobody a second time, and its
+//! card's history says it once.
 
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
@@ -114,19 +115,19 @@ impl Scenario for Slowing {
             // daemon on its way out may say so after the one begun again
             // when it is back, which then waits out its time from after
             // the clock was moved: so it is moved again each time another
-            // begins, until the card is said to be slow.
+            // begins, until the card is said to be slow. Said before the
+            // daemon was stopped, it is not said again by the command begun
+            // again (card 63), and is the one waited for.
             1 => {
                 let at = PathBuf::from(play.note("at"));
                 let clock = clocks().lock().unwrap()[play.note("dir")].clone();
-                // Any said from here on: one may come of the clock moved for
-                // a command that was not the last to say it began.
-                let (mut seen, mark) = (0, play.rig.mark());
+                let mut seen = 0;
                 loop {
                     crate::soon("a command to have begun", begun_after(&at, seen)).await;
                     seen = begun(&at);
                     clock.advance(PAST);
                     tokio::select! {
-                        _ = play.rig.event("card.slow", move |event| event.seq > mark) => break,
+                        _ = play.rig.event("card.slow", |_| true) => break,
                         () = begun_after(&at, seen) => {}
                     }
                 }

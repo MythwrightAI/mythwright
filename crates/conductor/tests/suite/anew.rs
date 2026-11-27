@@ -1,6 +1,6 @@
 //! What keeps nothing as it goes, begun again by the kept step that asked
 //! for it where the conductor stopped in the middle of it, says once what
-//! it says (card mythwright-63): the run begun again is another run of
+//! it says (card 63): the run begun again is another run of
 //! another instance under the same name, and finds what the run before it
 //! said by being the same asking (`conductor::anew`), all the way down
 //! what it calls or starts that keeps nothing too. And another asking of the same

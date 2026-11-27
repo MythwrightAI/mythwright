@@ -76,7 +76,7 @@ pub fn repository(dir: &Path) -> Value {
 
 /// What was said in a channel, each thing as often as it was said, in
 /// the order of the words: a thing said twice where it was meant once is
-/// a fault, and counted once it was not seen (card mythwright-63, where a
+/// a fault, and counted once it was not seen (card 63, where a
 /// card's round begun again at a restart said again what it had said).
 pub async fn said(rig: &Rig, channel: &str) -> Value {
     let messages = read_if_there(rig, &format!("/api/channels/{channel}/messages")).await;

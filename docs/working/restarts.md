@@ -387,9 +387,9 @@ started again*); the runner itself is in [runner.md](runner.md).
   the kept run and step, and below it each step that called or spawned
   and the name of what it started, carried as a task-local, `within`,
   `of_run` in `main_begun`). A step's own action there (its first try,
-  not for an element, inside a task or around another: `of_step`) looks
-  for what the same step of a run of the same asking said since the kept
-  step began: `emit` (`said_by_the_asking` in `intrinsic.rs`) and
+  not for an element, inside a task or around another: `of_step`), and a
+  rule that watches it the first time it fires, looks for what the same
+  step of a run of the same asking said since the kept step began: `emit` (`said_by_the_asking` in `intrinsic.rs`) and
   `channel.post` (`Channels::said_anew`, through `ActionCx::anew_since`
   and `ActionCx::alike`). Which run was of the same asking is read a
   level at a time from what every run keeps (`runs::Store::asked_of`:

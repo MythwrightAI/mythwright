@@ -1,6 +1,6 @@
 //! What a run of an instance that keeps nothing as it goes is part of,
 //! where it is begun again under a kept step that the conductor's stop
-//! cut in the middle of (card mythwright-63).
+//! cut in the middle of (card 63).
 //!
 //! An instance of a text that says `durable: false` is over when the
 //! conductor stops under it, and the kept step that asked for it, taken
@@ -106,13 +106,16 @@ pub(crate) async fn of_call(
 /// The asking a step's own action is part of, where its run is one begun
 /// again: for its first try, and not for an element of a list, inside a
 /// task, or for what is done around it, none of which a run of before
-/// would tell apart from the next by its name alone.
+/// would tell apart from the next by its name alone. And for a rule that
+/// watches the step, the first time it fires: what it says is said by the
+/// step, as what its action says is. A rule is told no try (`attempt` 0,
+/// `hooks::watch`): a command begun again with its run ran past its time
+/// again and said a second time that it did (`std/run`, `card.slow`).
 pub(crate) fn of_step<'a>(call: &crate::step::Call<'a>) -> Option<&'a Arc<Anew>> {
-    // A rule that watches the step, the first time it fires: what it says
-    // is said by the step, as what its action says is.
     let first = call.rule.is_none_or(|(_, nth)| nth == 1);
     let plain = call.entry.is_none() && call.list.is_none() && first && (!call.around || call.rule.is_some());
-    let once = call.attempt == 1 && call.element.is_none() && call.cx.under.is_empty();
+    let tried = call.attempt == 1 || (call.rule.is_some() && call.attempt == 0);
+    let once = tried && call.element.is_none() && call.cx.under.is_empty();
     match plain && once && !call.again && !call.step.is_empty() {
         true => call.cx.anew.as_ref(),
         false => None,
