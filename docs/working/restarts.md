@@ -397,7 +397,11 @@ started again*); the runner itself is in [runner.md](runner.md).
   parent), so nothing is written for it, and a run begun the first time
   looks for nothing. Something new an action leaves behind each time it
   is done looks there too. Checked by the conductor suite's `anew.rs`,
-  two deep, and by the simulation counting what is said.
+  two deep, and by the simulation counting what is said. What a run that
+  keeps nothing decides by from what it was handed is read as it is when
+  the run is begun again: a step it guards by a row it changes itself
+  comes before the change (`said` before `row` in `std/contended`), or a
+  stop between the two loses it.
 - Hooks around a step (`on_start`, `on_success`, `on_fail`, `on_timeout`,
   `on_finish`) and around a run's ending record how far they got
   (`hooks::Around`) in the step's or run's record: which entries ran, and
