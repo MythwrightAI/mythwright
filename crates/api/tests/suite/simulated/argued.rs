@@ -10,8 +10,9 @@ use serde_json::json;
 
 use kernel::Event;
 
-use super::{ready, shop, shop_came_to, tidied};
+use super::{ready, shop_came_to, shop_with_a_board, tidied};
 use crate::fleets::add_row;
+use crate::observed::node_with_stand_ins;
 use crate::simulation::{Came, Play, Scenario};
 
 pub(crate) const ARGUE: &str = include_str!("../../../../../examples/councils/argue.js");
@@ -25,12 +26,18 @@ pub(crate) struct Argued;
 impl Scenario for Argued {
     const ACTS: usize = 1;
 
+    /// The council is loaded and laid in before the play begins to count,
+    /// so that taking it is no part of what is played.
     async fn stage(&self) -> Play {
-        let play = shop(1, 3, &[], &[]).await;
+        let (rig, at) = node_with_stand_ins("api-simulated").await;
+        let dir = shop_with_a_board(&rig, &[]).await;
+        crate::fleets::fleet(&rig, json!({ "workers": 1, "reviewers": 3 })).await;
         // mw behaviour load argue.js
-        play.rig.send("/api/behaviours", json!({ "source": ARGUE, "file": "argue.js" })).await;
+        rig.send("/api/behaviours", json!({ "source": ARGUE, "file": "argue.js" })).await;
         let row = json!({ "title": "Argue", "stage": "review", "order": 10, "does": "argue" });
-        add_row(&play.rig, "segments", row).await;
+        add_row(&rig, "segments", row).await;
+        let mut play = Play::on(rig, &at).await;
+        play.notes.insert("dir", dir.display().to_string());
         play
     }
 

@@ -52,14 +52,17 @@ function said(one) {
   return { by: out.slot || "", pick: out.decision || "", words: out.reply || "" };
 }
 
-function prompt(about, card, shown, round, before) {
+// Asked in words that the card and the rounds before make, and nothing
+// that changes once the card is merged (what its place has changed): the
+// review stage goes through its list again after a stop, and a seat asked
+// again in the same words, by the same word, is given the turn it had.
+function prompt(about, card, round, before) {
   return "Card " + about.item + ": " + (card.title || "") + "\n\n" + (card.body || "") +
     "\n\nYou are one of three reviewers arguing this card out. This is round " + round + " of at most " + MOST +
-    ". Its work is where you are; what was changed is below. When two of you end with the same word it is " +
+    ". Its work is where you are. When two of you end with the same word it is " +
     "settled: approve to pass it, send_back to send it back to whoever worked it with what is wrong. End with " +
     "undecided while you are not sure. After round " + MOST + " with no two agreeing, it goes to a person." +
-    "\n\nWhat the council has said so far:\n" + (before || "Nothing yet: this is the first round.") +
-    "\n\nWhat was changed:\n" + (shown.changed || "");
+    "\n\nWhat the council has said so far:\n" + (before || "Nothing yet: this is the first round.");
 }
 
 function next(view) {
@@ -86,7 +89,7 @@ function next(view) {
         cwd: place.dir || "",
         options: WORDS,
         asking: "seat-" + seat + "-" + (about.asking || "") + "-r" + round,
-        prompt: prompt(about, card.output || {}, place, round, before.join("\n")),
+        prompt: prompt(about, card.output || {}, round, before.join("\n")),
       } });
       seats.push(found(view, key));
     }

@@ -1003,7 +1003,7 @@ departs from above, and why:
   behaviour first; section 3 and 7 also say the text stays the default
   until the race against it holds. Both are kept by naming the version
   until the race lands (card 501), when the bare name is to find the
-  behaviour first.
+  behaviour first. (It landed: *As built: card 501*.)
 - **What an instance of a behaviour is.** Its definition's source is
   `behaviour:std/review@12`, and its definition is named the same
   (`std/review@12`), so `mw instances`, a run's `blueprint` and what is
@@ -1090,6 +1090,111 @@ same cards (all approve; sent back until left; nobody decides), with the
 same verdicts, statuses and every reviewer's prompts word for word. A
 card reviewed by the behaviour costs no more than one reviewed by the
 text at the same place (`costed.rs`, `behaved_*` in `build-budget.toml`).
+
+## As built: card 501, the race and the councils
+
+**The race.** `raced.rs` in the API suite races `std/review@12` against
+the text `std/review@11` through a comparison as anything is raced
+(`compare start review501 --of std/review --per item --way
+text=std/review@11 --way behaviour=std/review@12`): six cards, turn
+about, on stand-ins whose outcome for each card is written beforehand
+(two all approve, two sent back by two of three until left, two nobody
+decides). It holds, and is held by the gate:
+
+| Per card | The text | The behaviour |
+|---|---:|---:|
+| Verdicts, status, reviews begun | the same, card by card | the same |
+| Runs of its reviews | 2 | 2 |
+| Steps of its reviews | 15 | 10 |
+| Events its reviews said | 34 | 32 |
+| From ready to settled, the six cards together (debug, a busy machine) | 659 ms | 653 ms |
+
+`compare show`'s columns came to the same in every `came`, `chose` and
+`accepted` row (3 cards each; `verdict passed`, `failed`, `undecided`
+1 each; `left` 2; `agent.turn approve` 4, `send_back` 2; accepted 1 of
+3), but for `after changed_again`, which a later card's merge counts
+under the earlier card's way and so goes by the order the cards were
+worked in. What a card costs (`costed.rs`, the behaviour named by its
+version against the text at the same place) came to 223 events and 222
+writes and to no more than the text's; the plain card, now reviewed by
+the behaviour, came to 223 events and 217 writes within `plain_*`.
+
+Played at every place (`SIMULATE=everything cargo test -p api --test
+suite simulated::`, 2026-11-27, with each line of the channel and of a
+card's history counted as often as it was said), every scenario whose
+card is reviewed now has it reviewed by the behaviour, and each came out
+as one never stopped: a card reviewed and merged 224 of 224 places, the
+same with the review left at a restart 224 of 224, sent back and worked
+again 298 of 298, two cards one at a time, waiting for its turn 471 of
+471, a fleet brought up 418 of 418 and over a waiting card 404 of 406
+(the two it never reached go either way by design, as before); nothing
+said twice or lost.
+
+So the behaviour took the bare name:
+
+- **What a name finds** is `Engine::source_named`: a text of the
+  project's own by that name; else a behaviour (`name@version`, or the
+  name alone for its latest or current version); else the library's
+  text; else, for `name@version` no behaviour is, the text of that name
+  that calls itself that version. So `std/review` is the behaviour,
+  `std/review@11` the text until texts go, and a project's own
+  `std/review` still wins. `text_for` and `text_within` (what a row's
+  `does` is read as) both go through it, so a segment may name a
+  behaviour as it names a text, its params read from what it `takes`
+  (`deciding::segments::declared`, through `Engine::behaviour_checked`).
+- **A running tree keeps what it reached**: a stage applied before keeps
+  starting the text its pins say until it is applied with `take`.
+- **The arrangement** says `restarting` for `std/review` and
+  `std/review@12` both (version 20), so an agent named by the project's
+  chain (`by`) is handed to the behaviour, with the stage's
+  `after_restart` and `restarts`; `std/fleet` 32 says what the cell
+  means now. Tests that named the instance `std/review` now name it
+  `std/review@12`, which is what an instance of the behaviour is called.
+- **A comparison's way may name a behaviour**: a version no text has is
+  the behaviour's of that name, a name no text has a behaviour
+  (`--way js=argue`), and what it starts is named as the behaviour is.
+  A way that reads other words for a review's files is checked against
+  the text the behaviour stands in for, since it asks in that text's
+  own words (`std/prompts/review-seat.md` and the rest).
+
+**Councils as JavaScript.** The council test's four arrangements are
+`examples/councils/{argue,critic,relay,panel}.js` (111, 55, 83 and 112
+lines), each `next(view)` deciding `agent.task`s and the rest, each
+played as a table of cases in the `modules` suite (`councils.rs`), and
+found by the runner after what ships among what the factory keeps
+(`behaviour::Among`, installed by `api`), loaded with `mw behaviour
+load` and named by a `segments` row (`does=argue`). Two changes made
+them possible: a failed decision shows what its step said as it failed
+(`runs::asked::view`), so a relay can ask another editor than the one
+that failed; and the segment's params are what the behaviour takes.
+`compare/council.py target/work/council501 --ways=council501` (ways in
+`compare/changes/council501/council/`): every case of C1 to C4 held;
+each in effect 2.2 to 2.8 s after it was taken, most of which is the
+JavaScript engine compiled at the first load (1.9 s in a debug build),
+the daemon going on; the card in hand went the new way in C1 and C4 and
+the old in C2 and C3 (its round had begun); and stopped at each of the
+24 places (9, 4, 4, 7), it carried on every time. The simulation plays
+C1 stopped anywhere (`simulated::argued`, 196 of 196 places as meant,
+`SIMULATE=everything`). It found one thing the council test's places do
+not reach: stopped after the merge and before the card moved, the review
+stage goes through its list again (`std/segments` keeps nothing) and
+calls the council again, whose seats are found again by their asking
+word only where they are asked in the same words; a prompt with what the
+card's place changed was not the same once merged, and the three were
+asked twice. So a council's words are made of what does not change once
+the card is merged (the card and the rounds before), and the seat works
+in the card's place to see the change. The API suite has a
+council that throws leave its card with the sentence (`step `one`
+failed: its `next` threw: TypeError: …`) while the version loaded after
+it reviews the next card (`councilled.rs`).
+
+What the factory keeps current is compiled as the daemon starts, on a
+blocking thread and before anything is taken up (`Kept::open`), so a
+script's first asking after a start never compiles the engine on a
+run's own task; a factory that keeps none pays nothing.
+
+**Left as it is:** the sentence a failed segment leaves in the channel
+names its step, not its card, as it does for a text.
 
 ## Questions for the owner, answered
 
