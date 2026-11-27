@@ -647,6 +647,7 @@ pub fn register(registry: &mut Registry) {
         .arg("to", T::String, "where it goes on to when it is worked")
         .arg("else_to", T::String, "where it goes on to when `to` says nowhere")
         .arg("at", T::Int, "where in the journal the turn came: which turn this is")
+        .arg("rows", T::List, "what more is done with it here, as it is when the turn came: handed back as it was")
         .output("came", "`round`, a round of it begins; `over`, it is in hand and owed none; `gone`, it is not there to be worked")
         .output("mine", "for a round: it is taken from the column now, and its row is to say so")
         .output("back", "for a round: it was worked before and is given again")
@@ -661,6 +662,7 @@ pub fn register(registry: &mut Registry) {
         .output("asking", "for a round: the word it is asked by and no other round is")
         .output("heard", "for a round: which of the item's moves it is told of, by the move's count")
         .output("round", "for a round: what it is handed of all this, each under the name a round takes it by")
+        .output("rows", "the rows it was handed: a round asked for again after a stop goes through those, as this one did")
         .idempotent(),
         move |_, args| async move {
             let asked = Turn {
@@ -686,6 +688,7 @@ pub fn register(registry: &mut Registry) {
                 "resumed": round.resumed,
                 "unkept": round.unkept, "note": round.note, "tries": round.tries, "most": round.most,
                 "to": round.to, "again": round.again, "asking": round.asking, "heard": round.heard,
+                "rows": args.get("rows").cloned().unwrap_or_else(|| json!([])),
                 "round": {
                     "asking": round.asking, "to": round.to, "back": round.back, "answer": round.answer,
                     "resumed": round.resumed,

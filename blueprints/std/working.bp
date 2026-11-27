@@ -13,7 +13,7 @@
 # card. The row can be changed while work is under way, and this takes
 # what it now says where it is.
 blueprint: std/working
-version: 15
+version: 16
 description: "What a fleet does with the cards of a column where they are worked: an agent of a role works each when its turn has come, and hands it on."
 permissions: [fleet, channels, board, agents, blueprints, shell, records, projects]
 # One thing at a time, but for what takes its turn by a card.
@@ -416,7 +416,7 @@ on:
 
       turn:
         when: ${ steps.ahead.out.came != "behind" }
-        description: "What this turn comes to, by what the card's row says and nothing else. A round of it begins; or the turn is given back, because the card is gone or somewhere it is not worked from, or because it is in hand and owed no round. A card can be said to be due twice (the stage's look at its column and the saying of its move may both find it), each asks for its turn, and the second is given when the round has given the first back. And a card that was sent back has its turn come whether or not anything has yet heard of that: its row says where it was moved from and what was said, in the write that moved it, and which of its moves a round has been told of."
+        description: "What this turn comes to, by what the card's row says and nothing else. A round of it begins; or the turn is given back, because the card is gone or somewhere it is not worked from, or because it is in hand and owed no round. A card can be said to be due twice (the stage's look at its column and the saying of its move may both find it), each asks for its turn, and the second is given when the round has given the first back. And a card that was sent back has its turn come whether or not anything has yet heard of that: its row says where it was moved from and what was said, in the write that moved it, and which of its moves a round has been told of. The rows of what more is done with a card here are handed back as they are when the turn came, for the round to go through: asked for again after a stop, it goes through what it went through before, not what they were changed to meanwhile. An A/B test that came to a winner makes its row the winner's work (`std/ab`), and a round of it begun again had the winner work the card a second time."
         do: work.turn
         with:
           found: ${steps.card.ok}
@@ -430,6 +430,7 @@ on:
           to: "${params.row.pass}"
           else_to: review
           at: ${event.seq}
+          rows: ${params.segments}
 
       gone:
         description: A card that was taken out of the way while it waited its turn, or taken off the board, is not worked, and its place is given back; so is the place of one that is in hand and owed no round. Put in the column again it is taken up again.
@@ -501,7 +502,7 @@ on:
           # The place it has was asked for here, and is the round's to give back.
           place: "${params.pool}"
           # What the project's `segments` lays into a round here, and where in that list the card asked.
-          segments: ${params.segments}
+          segments: ${ steps.turn.out.rows ?? params.segments }
           of: { stage: "${params.row.title}" }
           at: ${ steps.card.out.more.at ?? [] }
           most_done: ${params.row.most}

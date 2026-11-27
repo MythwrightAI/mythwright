@@ -2116,6 +2116,7 @@ action work.turn
   takes to string
   takes else_to string
   takes at int
+  takes rows list
   gives came
   gives mine
   gives back
@@ -2130,6 +2131,7 @@ action work.turn
   gives asking
   gives heard
   gives round
+  gives rows
 
 action work.worked
   takes item string needed

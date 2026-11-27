@@ -7837,6 +7837,13 @@
                       "string"
                     ]
                   },
+                  "rows": {
+                    "description": "what more is done with it here, as it is when the turn came: handed back as it was",
+                    "type": [
+                      "array",
+                      "string"
+                    ]
+                  },
                   "status": {
                     "description": "the column it is in",
                     "type": [
