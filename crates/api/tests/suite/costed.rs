@@ -691,6 +691,26 @@ async fn what_a_card_costs_the_factory_is_held_to_its_budget() {
     watching.rested(&rig).await;
     let after = card(&rig, &mut watching, "Add a receipt").await;
     costs.push(("council", "with a second review of two seats laid in", after));
+    // Reviewed by the behaviour that stands in for the shipped review, and
+    // then by the text again: the behaviour's card comes to no more than
+    // the text's at the same place in the factory (a card later in it
+    // writes more pages whatever reviews it), and is held to figures of
+    // its own besides.
+    remove_row(&rig, "segments", "Second look").await;
+    change(&rig, "stages", "review", json!({ "review": "std/review@12" })).await;
+    watching.rested(&rig).await;
+    let behaved = card(&rig, &mut watching, "Add a shelf").await;
+    change(&rig, "stages", "review", json!({ "review": "std/review" })).await;
+    watching.rested(&rig).await;
+    let (text, ..) = card(&rig, &mut watching, "Add a door").await;
+    let (asked, said) = (behaved.0.own(), text.own());
+    println!("a card reviewed by the text at the same place: {said:?}");
+    assert!(
+        asked.events <= said.events && asked.writes <= said.writes && asked.frames * 20 <= said.frames * 21,
+        "a card reviewed by the behaviour `std/review@12` came to more than one reviewed by the text at the \
+         same place: {asked:?} where the text's came to {said:?}"
+    );
+    costs.push(("behaved", "reviewed by the behaviour `std/review@12`", behaved));
 
     let allowed = budget();
     let mut over = Vec::new();

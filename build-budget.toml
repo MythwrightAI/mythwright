@@ -183,7 +183,12 @@ test_run_s = 200
 # the runner asks in place of a text's list of steps
 # (docs/working/behaviours.md). Everything it is built with was in the
 # lock.
-packages = 420
+#
+# Raised from 420 on 2026-11-27, at 421, for one more crate of our own
+# and no dependency: the behaviours that ship, in Rust (`behaviours`,
+# `std/review` the first), each a pure function the runner asks in place
+# of a shipped text's steps. Everything it is built with was in the lock.
+packages = 421
 
 # How much the Rust may grow, in percent, before a build has to be measured
 # again for the history to mean anything.
@@ -298,3 +303,19 @@ council_done = 892
 council_writes = 311
 council_commits = 311
 council_frames = 1394
+# A card reviewed by the behaviour `std/review@12` (Rust, card 500) in
+# place of the text `std/review`, measured last in the test, after the
+# other three: a card that late writes more pages whatever reviews it, so
+# the test also measures one reviewed by the text right after it and
+# holds the behaviour's to no more events or writes than that one's, and
+# frames within a twentieth. On 2026-11-27 the behaviour's came to 223
+# events, 204 writes and 900 frames and the text's at the same place to
+# 225, 206 and 896. Each figure here is five in a hundred over the
+# behaviour's, rounded up.
+behaved_events = 235
+behaved_instances = 9
+behaved_runs = 27
+behaved_done = 648
+behaved_writes = 215
+behaved_commits = 215
+behaved_frames = 945

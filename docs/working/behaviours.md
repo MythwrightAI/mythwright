@@ -711,6 +711,112 @@ program; nothing else.
 
 *The figures are being measured, and follow in the next commit.*
 
+## As built: card 500, and where it departs
+
+Card 500 built sections 1 to 3's runner side: the `behaviour` crate (the
+interface, `read` with its table of cases, `Shipped`), `runs::asked` (the
+view from a run's rows, what is new of an answer, the step a decision is
+done as, the definition a behaviour's instance is given), the third arm
+of `run_flow` (`crates/conductor/src/asked.rs`), `Engine::set_behaviours`
+(installed by `api` before the node takes anything up), and the
+`behaviours` crate with `std/review` (`review.rs`, version 12). What it
+departs from above, and why:
+
+- **A bare name finds a text first.** A cell or a step that names
+  `std/review` gets the text while the text ships; `std/review@12` (a
+  name and a version, `behaviour::split`) names the behaviour, and a name
+  no text has finds a behaviour by its latest version. Section 3 says a
+  behaviour first; section 3 and 7 also say the text stays the default
+  until the race against it holds. Both are kept by naming the version
+  until the race lands (card 501), when the bare name is to find the
+  behaviour first.
+- **What an instance of a behaviour is.** Its definition's source is
+  `behaviour:std/review@12`, and its definition is named the same
+  (`std/review@12`), so `mw instances`, a run's `blueprint` and what is
+  measured say which it is beside the text. Its params are its `takes`
+  (a `kind` may also be a word of the language, `int`, so a Rust
+  behaviour takes what a text took exactly). What it may use is what the
+  actions of its `does` need, and `blueprints:run` for `start` and
+  `call`. It keeps whatever it sets: `set`, `keep` and `drop` need no
+  declared state.
+- **Beside the design, in `Meta` and `View`, each with a default so that
+  a script's meta and a view read the same without it:** `Hears.scope`
+  (`own`, `fleet`, or the project where nothing is said), since what an
+  instance says of itself (`instance.active`) has nothing in its data to
+  match by; and `View.instance` (`id`, `key`, `project`), since an
+  agent's asking word and what a stage hears a review by are the
+  instance's own (a text's `instance.id`, `instance.key`). `Hears.where`
+  values may name a setting (`${params.item}`), filled once as a
+  handler's `for:` is. A handler of what a behaviour hears is called
+  `heard-1`, `heard-2`, … in the order its meta says them.
+- **The runner's own decisions** are the eight named, and `measure`,
+  `log` and `fail` besides (`behaviour::OWN`). A key has no dot (a step's
+  name with a dot is a step inside a task) and no space.
+- **A decision that fails does not fail the run.** It is in the next
+  view as `failed`, with the sentence, and the behaviour decides what
+  that comes to (the text's `allow_failure` everywhere); a `fail`
+  decision fails the run with what it says, as a text's failed step
+  would.
+- **What a step's record keeps** (one table step at the end, `conductor` 22:
+  `steps.decided`, `runs.asked_again`): what it was decided as, whole the
+  first time it is written in hand (what it is taken up as after a stop,
+  `with` and all), and only its key and action once it has ended, which
+  is all a view shows of it. A run taken up at a start with nothing in
+  hand (so an asking was due or under way) is counted, in a write of its
+  own; at the third time running it fails with the sentence of section 1,
+  and the count begins again once an asking after a start is answered.
+  A run taken up with steps in hand is not counted, so a long agent's
+  turn across several restarts is never failed for it.
+- **Asked on the run's own task, not on a blocking thread.** A behaviour
+  that ships answers in microseconds, and an asking that waited on a
+  thread of its own would look like a runner at rest to the plays, which
+  go by turns of the runtime and answers of the databases
+  (`docs/working/restarts.md`). A script's asking (card 499) takes a few
+  milliseconds; where that is measured to matter, it goes to a blocking
+  thread with something the plays can see waiting on it.
+- **`kept`** is what the instance keeps as it is at each asking (the
+  instance's state), not as the run began with what it set since: a
+  view made after a restart can only read what is kept now.
+- **How a run ends.** The `said` of an `end` is the run's outputs, and
+  `run.finished` says the outcome (`ended`). A run a behaviour ended
+  writes what is held of it with its ending, in the one write.
+- **`std/review` calls nothing of `deciding`:** the counting of a
+  council's votes is inside `agent.task` (`deciding::tally`), as it is for
+  the text; the stages' behaviours (503c) are where `deciding`'s
+  functions are called as functions. `behaviours` depends on `behaviour`
+  alone for now. `std/arrangement` tells only `std/review` what becomes
+  of its agents at a restart (`restarting`), so `std/review@12` is given
+  its own defaults for `after_restart` and `restarts`, which are the
+  arrangement's: the same outcomes, and a named rung's agent (`by`) is
+  not handed to it until the bare name finds it.
+- **The pins and vouching** did not move whole: what they do that needs
+  nothing of the runner moved to `texts` (`texts::held`: a text by its
+  version, what is unpinned below an instance, what a part is held to
+  above it, what a tree reaches by name), and `pinned.rs` and
+  `vouched.rs` in the conductor keep only what asks which conductor
+  keeps what or reads what is in its hand. That made 135 lines of room;
+  with the door in, the conductor is at 14,638 of 15,000.
+- **Not built here:** the `/api/behaviours` routes and `mw behaviour`
+  (a loaded script is card 499's and 501's to name), `behaviour.loaded`
+  and `behaviour.current` (`modules`' and `settings`' events), words
+  files for a Rust behaviour (`meta.words` is read into the view, but
+  `std/review` asks with `text.put` of the text's own files, so its
+  prompts are the text's word for word), and a behaviour's `cases` run
+  at load (`Meta::check_cases` is there for a loader to call).
+
+What holds it: `behaviour`'s suite (each sentence `read` refuses), the
+conductor's `behaved.rs` (one decision, several in hand, a failure shown,
+a throw, a panic and an unreadable answer, the restart cap) and its plays
+(`plays/asked.rs`: one decision, several in hand, a wait, a call, one
+that stands and hears, one that cannot be read; each stopped at every
+place, two ways, and twice, `played.txt`), `behaviours`' table of cases
+for `std/review`, and the API suite's `behaved.rs`: a review stage whose
+review is `std/review@12` comes to what it comes to with the text on the
+same cards (all approve; sent back until left; nobody decides), with the
+same verdicts, statuses and every reviewer's prompts word for word. A
+card reviewed by the behaviour costs no more than one reviewed by the
+text at the same place (`costed.rs`, `behaved_*` in `build-budget.toml`).
+
 ## Questions for the owner
 
 1. **Bringing the engine and `wasmtime` into the application.** The JS
