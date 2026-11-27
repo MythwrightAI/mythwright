@@ -16,7 +16,7 @@
 # finds what was done done (the comparison, the rows, the places, each
 # agent's turn by its asking) and goes on.
 blueprint: std/contended
-version: 5
+version: 6
 description: "Have a card worked several ways at once, each contender in a place of its own, judged as its test says, and the winner's work made the card's."
 durable: false
 permissions: [board, records, agents, shell, projects, blueprints, channels]
@@ -300,7 +300,7 @@ steps:
 
   row:
     description: The test says what it came to.
-    needs: [given, kept, thrown]
+    needs: [said]
     when: ${steps.came.ok}
     do: record.update
     with:
@@ -322,8 +322,8 @@ steps:
       say: { topic: contest.handed, test: "${params.test.id}", project: "${params.project}" }
 
   said:
-    description: A line of the card's history, said by the run that changed what the test says, and so once.
-    needs: [row]
+    description: "A line of the card's history, said by the run that changes what the test says, before it does, and so once: begun again after a stop between the two, it finds what it said. Said after it, a stop between the two lost it, the run begun again finding the test changed."
+    needs: [given, kept, thrown]
     when: ${ steps.came.out.said != "" && params.test.state != steps.came.out.state }
     do: emit
     with:

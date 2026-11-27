@@ -90,6 +90,7 @@ std/contended 2 f862beada183f297
 std/contended 3 359f490c1978e68b
 std/contended 4 565d5e3c69822f32
 std/contended 5 ae867cf354a0f846
+std/contended 6 8713428a60ed41e0
 
 std/contest 1 3c1fb89be7f738cc
 std/contest 2 4987c2bcf82a1a0a
