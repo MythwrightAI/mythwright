@@ -209,6 +209,7 @@ impl Default for Keeper {
             matches: matches.as_object().cloned().unwrap_or_default(),
             turn: Some("${params.train}".into()),
             scope: None,
+            ..Hears::default()
         };
         let train = json!({ "train": "${params.train}", "project": "${params.project}" });
         let text = |name, sentence| setting(name, "text", Some(json!("")), sentence);
