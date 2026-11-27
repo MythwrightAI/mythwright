@@ -29,6 +29,16 @@ with more authority than whoever asked for it.
     it merges for whoever moved a card).
   Something new of this kind is checked the same way and has a test that
   tries it with a key with fewer scopes (`crates/api/tests/suite/held.rs`).
+- A change is never refused once it is made. A route that changes
+  something and then reads for its answer, or makes a second change,
+  under another scope either asks everything that takes before the first
+  change (the documents a channel keeps, `routes/channeldocs.rs`; an ask
+  decided or taken back, `may_be_shown` in `routes/asked.rs`; a page
+  followed, `follows::followed`), or answers with what the scope it
+  changed with may know (the inbox's marks, `changed` in
+  `routes/inbox.rs`: a key with `inbox:write` alone is told the line's id,
+  `read` and `away`, and no count). Each has a test with a key holding
+  only one of the scopes. Something new that does both does one of these.
 - Every described event says who may hear it, with
   `blueprint::events::heard` at the end of its crate's `events.rs`; one
   left out is heard by `admin` only.

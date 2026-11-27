@@ -311,3 +311,29 @@ async fn what_a_cell_the_ask_leaves_as_it_is_took_while_the_row_says_so_is_shown
         "Pass what the worker sends."
     );
 }
+
+#[tokio::test]
+async fn an_ask_is_taken_back_by_a_key_of_its_askers_that_may_be_shown_it_and_one_that_may_not_changes_nothing()
+ {
+    let rig = Rig::new().await;
+    rig.send("/api/tier", json!({ "tier": "premium" })).await;
+    settings(&rig).await;
+    // A key of Nell's, who may not set what takes `admin`, asks for it.
+    let nell = crate::kept::person(&rig, "Nell").await;
+    let asks_it = crate::kept::key(&rig, &nell.token, &["records"]).await;
+    let asked = json!({ "record": "shop-settings-1", "set": { "note": "loud" } });
+    let (status, came) = asking(&rig, &asks_it, asked).await;
+    assert_eq!((status, &came["came"]), (StatusCode::OK, &json!("asked")), "{came}");
+    let id = came["ask"]["ask"].as_str().unwrap().to_string();
+
+    // Another key of the same asker that reads no record is refused
+    // before it is taken back, as the ask it would be answered with is
+    // kept from it; the ask waits as it did.
+    let blind = crate::kept::key(&rig, &nell.token, &["channels"]).await;
+    let withdraw = format!("/api/asked/{id}/withdraw");
+    let (status, refused) = rig.call(Method::POST, &withdraw, Some(&blind), None).await;
+    assert_eq!(status, StatusCode::FORBIDDEN, "{refused}");
+    assert_eq!(rig.read(&format!("/api/asked/{id}")).await["status"], "waiting");
+    let (status, withdrawn) = rig.call(Method::POST, &withdraw, Some(&asks_it), None).await;
+    assert_eq!((status, &withdrawn["status"]), (StatusCode::OK, &json!("withdrawn")), "{withdrawn}");
+}
