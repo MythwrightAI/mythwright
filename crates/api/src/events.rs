@@ -20,6 +20,17 @@ pub fn events() -> Vec<EventSpec> {
             .maybe("note", String, "why it was started, when it was said")
             .maybe("profile", String, "the profile this factory is")
             .field("runs_from", String, "`installed`, or `checkout` for one run from where it was built"),
+        EventSpec::new(
+            "card.routed",
+            "Somebody sent a card that rides a train whose gates are running to another stage than its router \
+             would (`board route`): the train keeps it, and sends the card there once it lands.",
+        )
+        .field("card", String, "the card")
+        .field("project", String, "its project")
+        .field("train", String, "the train it rides, `train-<column>`")
+        .field("to", String, "the column of the stage it goes to")
+        .field("stage", String, "that stage, by its title")
+        .maybe("why", String, "why, as whoever routed it said"),
         EventSpec::new("system.stopping", "The daemon was asked to stop.")
             .maybe(
                 "at",
@@ -125,6 +136,7 @@ pub fn events() -> Vec<EventSpec> {
             ("project.blueprints", "projects:read"),
             ("project.git", "projects:read"),
             ("project.branch.moved", "projects:read"),
+            ("card.routed", "board:read"),
         ],
     )
 }

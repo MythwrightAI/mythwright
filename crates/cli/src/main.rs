@@ -45,6 +45,7 @@ mod ran;
 mod records;
 mod removed;
 mod repack;
+mod routed;
 mod sandbox;
 mod schema;
 mod serve;

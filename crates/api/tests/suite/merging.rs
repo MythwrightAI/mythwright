@@ -58,6 +58,13 @@ async fn cards(rig: &Rig, titles: &[&str]) -> Vec<String> {
 
 /// The files of the cards a branch holds, each `<card>.md`.
 fn holds(dir: &Path, branch: &str) -> Vec<String> {
+    let there = std::process::Command::new("git")
+        .args(["rev-parse", "--verify", "--quiet", branch])
+        .current_dir(dir)
+        .output();
+    if !there.is_ok_and(|said| said.status.success()) {
+        return Vec::new();
+    }
     let listed = git(dir, &["ls-tree", "--name-only", branch]);
     let mut held: Vec<String> = listed
         .lines()
@@ -513,4 +520,90 @@ async fn merges_of_review(rig: &Rig) -> Value {
     let row =
         rows["records"].as_array().unwrap().iter().find(|row| row["data"]["title"] == "review").cloned();
     row.map(|row| row["data"]["merges"].clone()).unwrap_or(Value::Null)
+}
+
+/// Routes `id` by hand to the stage `to`, saying why: what was answered.
+async fn route(rig: &Rig, id: &str, to: &str, why: &str) -> Value {
+    rig.send(&format!("/api/board/items/{id}/route"), json!({ "to": to, "why": why })).await
+}
+
+fn chained_by_hand(gates: &str, size: u64) -> Value {
+    json!([
+        work("c"),
+        stage(
+            "c",
+            "b",
+            json!({ "merges": "std/merge-train", "size": size, "wait": "1h", "into": "train/c", "gates": gates })
+        ),
+        stage("b", "a", json!({ "merges": "std/merge-each", "into": "train/b" })),
+        stage("a", "done", json!({ "merges": "std/merge-each" })),
+    ])
+}
+
+#[tokio::test]
+async fn a_card_routed_by_hand_while_it_waits_for_a_train_is_moved_at_once_out_of_the_train_saying_who_and_why()
+ {
+    let (rig, _) = rig().await;
+    let dir = chain(&rig, &["draft", "ready", "doing", "c", "b", "a", "done"], chained_by_hand("", 2)).await;
+    let id = cards(&rig, &["Fix the till"]).await.remove(0);
+    let waits = id.clone();
+    rig.event("train.joined", move |event| event.data["card"] == waits.as_str()).await;
+    let routed = route(&rig, &id, "a", "the till is down").await;
+    assert_eq!(routed["came"], "moved", "{routed}");
+    moved(&rig, &id, "done", 0).await;
+    assert_eq!(rig_moves(&rig, moves(), &id).await, ["ready", "doing", "c", "a", "done"]);
+    let said = said_of(&rig).await;
+    assert_eq!(said[&id], ["train.left train-c"]);
+    assert!(holds(&dir, "train/c").is_empty(), "{:?}", holds(&dir, "train/c"));
+    let branch = git(&dir, &["rev-parse", "--abbrev-ref", "HEAD"]).trim().to_string();
+    assert_eq!(holds(&dir, &branch), [id.clone()]);
+    let history = rig.read(&format!("/api/records/{id}/history")).await;
+    let lines: Vec<&str> =
+        history["history"].as_array().unwrap().iter().filter_map(|line| line["said"].as_str()).collect();
+    assert!(lines.iter().any(|line| line.contains("routed to a: the till is down")), "{lines:?}");
+    // Routed to a stage there is none of, it says which there are.
+    let (status, refused) = rig
+        .call(
+            reqwest::Method::POST,
+            &format!("/api/board/items/{id}/route"),
+            Some(&rig.token),
+            Some(json!({ "to": "z" })),
+        )
+        .await;
+    assert_eq!(status, reqwest::StatusCode::BAD_REQUEST, "{refused}");
+    assert!(refused["error"]["message"].as_str().unwrap().contains("has no stage called `z`"), "{refused}");
+}
+
+#[tokio::test]
+async fn a_card_routed_by_hand_while_its_train_is_gated_is_not_moved_until_the_train_lands_and_then_goes_there()
+ {
+    let (rig, at) = rig().await;
+    let gate = at.join("hold-gates");
+    crate::hold(&gate);
+    let gates = format!("'{}' held '{}' gates", crate::STANDIN, gate.display());
+    let dir =
+        chain(&rig, &["draft", "ready", "doing", "c", "b", "a", "done"], chained_by_hand(&gates, 1)).await;
+    let id = cards(&rig, &["Fix the till"]).await.remove(0);
+    rig.event("step.started", |event| event.data["target"] == "shell").await;
+    let routed = route(&rig, &id, "a", "the till is down").await;
+    assert_eq!(routed["came"], "held", "{routed}");
+    assert_eq!(card(&rig, &id).await["status"], "c", "not moved while its train's gates run");
+    crate::let_go("the train's gates to be running", &gate).await;
+    moved(&rig, &id, "done", 0).await;
+    assert_eq!(rig_moves(&rig, moves(), &id).await, ["ready", "doing", "c", "a", "done"]);
+    assert_eq!(holds(&dir, "train/c"), [id.clone()], "it landed with its train first");
+    assert!(holds(&dir, "train/b").is_empty());
+    // No router was asked for it: it went where it was sent.
+    let instances = rig.read("/api/instances?limit=500").await;
+    let routes = instances["instances"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|one| one["key"] == format!("route-{id}"))
+        .count();
+    assert_eq!(routes, 0);
+}
+
+fn moves() -> journal::EventQuery {
+    journal::EventQuery { topics: "board.item.moved".into(), limit: 10_000, ..Default::default() }
 }

@@ -698,17 +698,23 @@ JavaScript, loaded with `mw behaviour load` and named in the same cell.
   those waiting and its own instance told (`train.left`, `why = moved`),
   which ends having merged nothing; a card already riding a train whose
   gates run goes on with it and lands or goes back with the rest.
-- **Re-routing a card already routed**, as the owner asked on 27
-  November: by hand (`mw board route <card> <stage>`, its route and the
-  card's page, an event naming who and why, one write); a rule changed
-  with `reroute = "new" | "waiting" | "unlanded"` (only cards routed from
-  now; also re-ask cards routed and not yet in a train; also take cards
-  out of trains still gathering and re-ask); and never a card whose
-  train's gates are running, whose re-route waits for that train to land
-  or for it to be called off and its cards gathered again. Each is one
-  write with its event and taken up exactly after a stop. Not built by
-  503b beyond the move above: the route and command, the `reroute` cell
-  and the hold while gates run are the next card.
+- **Re-routing a card by hand** (`mw board route <card> <stage> [--why
+  TEXT]`, `POST /api/board/items/{id}/route`): a card riding a train whose
+  gates run is never moved in the middle of it. What was asked is said
+  (`card.routed`, who and why, one write); the card's own instance, which
+  waits on its train, hears it, keeps it as a step of its run (so a stop
+  takes it up exactly) and goes on waiting, and once its train lands the
+  card goes there and no router is asked. Any other card is moved there
+  at once, the move saying who and why (one write with its event); one
+  waiting for a train in the column it leaves is taken out of the train.
+- **A routing rule changed for cards already routed** (a `reroute` cell:
+  `new`, only cards routed from now, which is what happens today;
+  `waiting`, also asking the new rule again for cards routed and not yet
+  in a train; `unlanded`, also taking cards out of trains still gathering
+  and asking again) is not built: it is a handler on the row's change
+  that asks the stage's router again for the cards in the columns after
+  it that have not joined a train, and has those trains give up the cards
+  still gathering, as a card moved away is given up.
 - **The texts stay shipped** (`std/merge`, `std/pass-by-hand`) as a way
   for a race and for whatever a project's own rows or running instances
   name; they go with the language (section 5, after step 14).

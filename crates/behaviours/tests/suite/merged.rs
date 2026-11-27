@@ -442,3 +442,28 @@ fn a_card_moved_out_of_its_column_while_it_waits_is_taken_out_of_the_train_and_t
     };
     assert_eq!(asked(&train, &view)["end"], "nothing");
 }
+
+#[test]
+fn a_card_routed_by_somebody_while_it_rides_goes_on_waiting_and_goes_there_when_its_train_lands() {
+    let train = MergeTrain::default();
+    let routed =
+        json!({ "event": { "topic": "card.routed", "data": { "card": "shop-1", "to": "a", "why": "now" } } });
+    let landed = json!({ "event": { "topic": "train.landed", "data": { "card": "shop-1", "train": "train-review" } } });
+    let base = vec![
+        ended("row", "record.list", stages(json!({}))),
+        ended("train", "blueprint.apply", json!({})),
+        ended("joined", "wait", routed),
+    ];
+    let view = |done: Vec<Done>| View { about: card_about(), done, ..View::default() };
+    let answer = asked(&train, &view(base.clone()));
+    let last = answer["do"].as_array().unwrap().last().unwrap().clone();
+    assert_eq!((last["key"].clone(), last["do"].clone()), (json!("heard-2"), json!("wait")), "{answer}");
+    assert!(last["with"].get("say").is_none(), "nothing is said again: {answer}");
+    let mut done = base;
+    done.push(ended("heard-2", "wait", landed));
+    done.push(ended("then", "review.verdict", json!({ "word": "on", "says": "merged", "behind": false })));
+    done.push(ended("follows", "place.follows", json!({ "reverts": [], "again": [] })));
+    let answer = asked(&train, &view(done));
+    assert_eq!(answer["end"], "on", "{answer}");
+    assert_eq!(answer["said"]["to"], "a", "{answer}");
+}
