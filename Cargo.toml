@@ -66,6 +66,7 @@ behaviours = { path = "crates/behaviours" }
 gateway = { path = "crates/gateway" }
 folders = { path = "crates/folders" }
 setup = { path = "crates/setup" }
+settings = { path = "crates/settings" }
 served = { path = "crates/served" }
 modules = { path = "crates/modules" }
 api = { path = "crates/api" }
@@ -114,6 +115,11 @@ pulldown-cmark = { version = "0.13.6", default-features = false, features = ["ht
 # Being told by the operating system that a file changed (inotify, FSEvents,
 # ReadDirectoryChangesW), so that nothing has to look.
 notify = "8.2.2"
+# A reader of TOML, for a project's settings files (`settings`): read with
+# where each value was written, so that what is refused names its line.
+# Already in the lockfile, by the desktop window's build; written by hand,
+# so nothing of it that writes is built.
+toml = { version = "0.8.2", default-features = false, features = ["parse"] }
 # A reader of YAML that is not ours, for one test: every blueprint that
 # ships is read by it as this program reads it (`api`'s suite, `schema`).
 # Nothing that ships is built with it. Without `encoding`, which reads

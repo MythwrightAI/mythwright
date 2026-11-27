@@ -1,0 +1,228 @@
+//! A settings file as text and as rows: written in one order, read
+//! strictly with each refusal naming its line, and what it changes of
+//! the rows it is read against.
+
+use serde_json::{Value, json};
+use settings::file::{self, Change, KINDS};
+use studio::{Collection, Record};
+
+/// A table of `shop` whose fields are these, as a blueprint declares them.
+fn table(name: &str, fields: Value) -> Collection {
+    Collection {
+        project: "shop".into(),
+        name: name.into(),
+        model: None,
+        fields: serde_json::from_value(fields).unwrap(),
+        views: Vec::new(),
+        history: Vec::new(),
+        store: studio::Store::Local,
+        at: None,
+        owner: None,
+        takes: None,
+        reads: None,
+        steers: None,
+        shown: Default::default(),
+        created: 0,
+        updated: 0,
+    }
+}
+
+/// The fleet's `agents`, as much of it as the cases need.
+fn agents() -> Collection {
+    table(
+        "agents",
+        json!([
+            { "name": "title", "kind": "text", "required": true },
+            { "name": "role", "kind": "text" },
+            { "name": "count", "kind": "number" },
+            { "name": "permission", "kind": "choice", "of": ["read", "edit", "full"] },
+            { "name": "holds", "kind": "list" },
+            { "name": "listens", "kind": "flag" },
+            { "name": "told", "kind": "text" },
+            { "name": "seen", "kind": "text", "quiet": true },
+        ]),
+    )
+}
+
+fn record(number: i64, data: Value) -> Record {
+    Record {
+        id: format!("shop-agents-{number}"),
+        project: "shop".into(),
+        collection: "agents".into(),
+        number,
+        data: data.as_object().unwrap().clone(),
+        position: number as f64,
+        created_by: "user:ada".into(),
+        created: 0,
+        updated: 0,
+    }
+}
+
+fn team() -> &'static file::Kind {
+    file::kind("team").unwrap()
+}
+
+/// The rows the cases start from: an architect who listens, a worker of
+/// two lines of words, and one nothing names.
+fn rows() -> Vec<Record> {
+    vec![
+        record(1, json!({ "title": "architect", "listens": true, "count": 1.0, "told": "", "seen": "x" })),
+        record(
+            2,
+            json!({ "title": "worker", "count": 2, "told": "Do it.\nSay \"done\"", "holds": ["board", "records"] }),
+        ),
+        record(3, json!({ "title": "", "role": "nobody" })),
+    ]
+}
+
+#[test]
+fn rows_are_written_in_one_order_with_what_says_nothing_and_what_the_factory_keeps_left_out() {
+    let said = file::table_of(&agents(), &rows());
+    let text = file::render(team(), 4, &[said]);
+    let body = text.split_once("version = 4\n").unwrap().1;
+    assert_eq!(
+        body,
+        "\n# `agents` has 1 row(s) that are not said here: with no title, or one another row has too. Give each a \
+         title of its own to have it here.\n\
+         \n[[agents]]\ntitle = \"architect\"\ncount = 1\nlistens = true\n\
+         \n[[agents]]\ntitle = \"worker\"\ncount = 2\nholds = [\"board\", \"records\"]\ntold = \"\"\"\nDo it.\nSay \"done\\\"\"\"\"\n"
+    );
+    assert!(text.starts_with("# Who works"), "{text}");
+    assert!(text.contains("kind = \"team\"\nversion = 4\n"), "{text}");
+}
+
+#[test]
+fn a_file_read_back_says_exactly_the_rows_it_was_written_from() {
+    let collection = agents();
+    let said = file::table_of(&collection, &rows());
+    let text = file::render(team(), 4, std::slice::from_ref(&said));
+    let read = file::read(team(), &text, std::slice::from_ref(&collection)).unwrap();
+    assert_eq!(read.version, Some(4));
+    let cells: Vec<_> = read.tables[0].rows.iter().map(|row| row.cells.clone()).collect();
+    let wrote: Vec<_> = said.rows.iter().map(|row| row.cells.clone()).collect();
+    assert_eq!(cells, wrote);
+    assert!(file::changes(&read.tables[0], &collection, &rows()).is_empty(), "nothing to change");
+    // And written again, it is the same bytes.
+    let mut again = read.tables[0].clone();
+    again.unnamed = said.unnamed;
+    assert_eq!(file::render(team(), 4, &[again]), text);
+}
+
+#[test]
+fn text_of_any_kind_is_read_back_as_it_was() {
+    let collection = agents();
+    for told in [
+        "a \"quoted\" word",
+        "ends in a quote\"",
+        "\"\"\"",
+        "two\nlines\\with a slash",
+        "tab\there",
+        "x\r\ny",
+    ] {
+        let rows = vec![record(1, json!({ "title": "one", "told": told }))];
+        let text = file::render(team(), 1, &[file::table_of(&collection, &rows)]);
+        let read = file::read(team(), &text, std::slice::from_ref(&collection))
+            .unwrap_or_else(|wrong| panic!("{wrong:?}\n{text}"));
+        assert_eq!(read.tables[0].rows[0].cells["told"], json!(told), "{text}");
+    }
+}
+
+/// What reading `text` refuses, each sentence.
+fn refused(text: &str) -> Vec<String> {
+    file::read(team(), text, &[agents()]).unwrap_err()
+}
+
+#[test]
+fn what_is_wrong_with_a_file_is_said_a_sentence_a_line_and_nothing_of_it_is_taken() {
+    let kind =
+        format!("line 1: this is the team's file, `{}/team.toml`, and it says it is of \"board\"", brand::ID);
+    let cases: &[(&str, &str)] = &[
+        ("kind = \"board\"\n", &kind),
+        ("version = \"three\"\n", "line 1: `version` is the whole number"),
+        ("\n\n[[agentz]]\ntitle = \"x\"\n", "line 3: a team file has no `agentz` (did you mean `agents`?)"),
+        ("[[agents]]\ntitle = \"x\"\nmodle = \"m\"\n", "line 3: `agents` has no column `modle`"),
+        ("[[agents]]\ntitle = \"x\"\ncount = \"two\"\n", "line 3, in `agents`: `count` must be a number"),
+        (
+            "[[agents]]\ntitle = \"x\"\npermission = \"all\"\n",
+            "line 3, in `agents`: `all` is not a `permission` of `agents`",
+        ),
+        ("[[agents]]\ntitle = \"x\"\nseen = \"y\"\n", "line 3: `seen` of `agents` is what the factory keeps"),
+        ("[[agents]]\nrole = \"x\"\n", "line 1: a row of `agents` with no `title`"),
+        (
+            "[[agents]]\ntitle = \"x\"\n\n[[agents]]\ntitle = \"x\"\n",
+            "line 4: a second row of `agents` whose title is `x` (the first is at line 1)",
+        ),
+        ("agents = 3\n", "line 1: `agents` is a list of rows"),
+        ("[[agents]]\ntitle = \n", "line 2: this is not TOML as it is written"),
+    ];
+    for (text, said) in cases {
+        let wrong = refused(text);
+        assert!(wrong.iter().any(|one| one.starts_with(said)), "{text:?} said {wrong:?}");
+    }
+    // Every one is said, not only the first.
+    let wrong = refused("[[agents]]\ntitle = \"x\"\ncount = \"two\"\nmodle = 1\n");
+    assert_eq!(wrong.len(), 2, "{wrong:?}");
+}
+
+#[test]
+fn a_table_the_project_has_not_got_is_refused_by_name() {
+    let wrong = file::read(team(), "[[agents]]\ntitle = \"x\"\n", &[]).unwrap_err();
+    assert!(wrong[0].starts_with("line 1: the project has no table `agents`"), "{wrong:?}");
+}
+
+#[test]
+fn a_file_changes_the_cells_it_says_otherwise_adds_what_is_new_and_takes_away_what_it_leaves_out() {
+    let collection = agents();
+    let text = "[[agents]]\ntitle = \"worker\"\ncount = 3\nholds = [\"board\", \"records\"]\n\n\
+                [[agents]]\ntitle = \"reviewer\"\ncount = 0\npermission = \"read\"\n";
+    let read = file::read(team(), text, std::slice::from_ref(&collection)).unwrap();
+    let changes = file::changes(&read.tables[0], &collection, &rows());
+    assert_eq!(
+        changes,
+        vec![
+            // The worker's count is three, and its words are gone, since the
+            // file says none.
+            Change::Change {
+                table: "agents".into(),
+                line: 1,
+                id: "shop-agents-2".into(),
+                cells: json!({ "count": 3, "told": null }).as_object().unwrap().clone(),
+            },
+            Change::Add {
+                table: "agents".into(),
+                line: 6,
+                cells: json!({ "title": "reviewer", "count": 0, "permission": "read" })
+                    .as_object()
+                    .unwrap()
+                    .clone(),
+            },
+            // The architect is not said, and goes; the row with no title
+            // is named by nothing, and stays.
+            Change::Remove { table: "agents".into(), id: "shop-agents-1".into(), called: "architect".into() },
+        ]
+    );
+}
+
+#[test]
+fn every_kind_has_a_file_of_its_own_in_the_products_folder() {
+    for kind in KINDS {
+        let path = file::path_of(kind);
+        assert_eq!(path, format!("{}/{}.toml", brand::ID, kind.name));
+        assert_eq!(file::at(&path).map(|at| at.name), Some(kind.name));
+        for table in kind.tables {
+            assert_eq!(
+                file::of_table(table).map(|of| of.name),
+                Some(kind.name),
+                "{table} is said by one kind"
+            );
+        }
+    }
+    assert!(file::at("docs/team.toml").is_none());
+}
+
+#[test]
+fn a_word_near_enough_is_offered_and_one_too_far_is_not() {
+    assert_eq!(file::nearest("modle", ["model", "count"]), Some("model"));
+    assert_eq!(file::nearest("permision", ["permission", "role"]), Some("permission"));
+    assert_eq!(file::nearest("zzz", ["model", "count"]), None);
+}

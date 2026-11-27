@@ -280,7 +280,13 @@ const NOT_WRITTEN_THERE: &[(&str, usize, &[&str])] = &[
     // An event said by hand to a sandbox, a factory of its own: whatever
     // topic whoever runs the test says, in the sandbox's own journal.
     ("sandbox/src/inside.rs", 1, &[]),
+    // What is said of a settings file in the write that keeps which
+    // version of its rows it says.
+    ("settings/src/kept.rs", 1, &["settings.written", "settings.differs"]),
     ("studio/src/history.rs", 1, &["collection.history"]),
+    // What is said of each row laid down with others, made ready by
+    // `Say::new` where its topic is written, and what goes with them.
+    ("studio/src/laid.rs", 2, &[]),
     ("studio/src/records.rs", 1, &["record.commented"]),
     // What is said of a record as it goes into the Trash or comes back,
     // made ready by `Say::new` where its topic is written, the pages that

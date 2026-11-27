@@ -54,6 +54,7 @@ mod reviewed;
 mod rows;
 mod sandboxes;
 mod secrets;
+mod settled;
 mod setups;
 mod signins;
 mod summary;
@@ -115,6 +116,7 @@ pub fn router(app: App) -> Router {
         .merge(conversed::routes())
         .merge(signins::routes())
         .merge(setups::routes())
+        .merge(settled::routes())
         .merge(fleet::routes())
         .merge(grouped::routes())
         .merge(bot::routes())

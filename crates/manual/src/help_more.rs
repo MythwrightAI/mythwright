@@ -351,3 +351,46 @@ Listing and trying need `blueprints:read`; loading and making one current,
 `blueprints:run`. `docs/working/behaviours.md` is the whole design."
     )
 }
+
+pub fn settings() -> String {
+    let (cli, folder) = (brand::CLI, brand::ID);
+    format!(
+        "{cli} settings list <project>
+{cli} settings show <project> <kind>
+{cli} settings export <project> [<kind>] [--force]
+{cli} settings apply <project> [<kind>] [--from FILE] [--force]
+
+A project's settings are rows of its tables: who is in its fleet
+(`agents`), what is done with a card in each column (`stages`), what more
+is done with one (`segments`), what is pressed on one (`actions`), who is
+told what (`tells`, `chain`), what runs its pipelines (`triggers`) and its
+flags (`flags`). Each kind of them is also a TOML file of the project's
+folder, which says the rows and nothing else:
+
+  {folder}/team.toml        agents
+  {folder}/board.toml       stages, segments, actions, tells, chain
+  {folder}/pipelines.toml   triggers
+  {folder}/hosting.toml     flags
+
+A row is `[[agents]]` and a cell a line after it, known by its title (a
+flag by its name). A cell that says nothing is left out, and so is what
+the factory keeps of a row for itself. Nothing in it is worked out.
+
+`export` writes the file from the rows, and from then on the file is kept
+with them: a row changed anywhere (the client, `{cli} record set`, a
+blueprint) has the file written again, at the next version. `apply` reads
+the file in the project's folder (or `--from FILE`, `-` for standard
+input), checks each row as a write of it would be checked, and writes
+every row it changes, adds and takes away as one write, or nothing: what
+is wrong is said with its line. A row it leaves out is taken away, into
+the Trash. A file written from an earlier version than the rows are at
+now is not applied over what changed since unless `--force` says so; nor
+is a file written over by `export` where it says what the rows do not.
+
+What is changed is in effect when the command answers, for the next card:
+a card already under way keeps what it began with (help record). Without
+a kind, each file kept with the rows, or every one, is exported or
+applied in turn. Applying takes what writing each row takes; exporting,
+reading the records and writing the project's files."
+    )
+}

@@ -90,6 +90,13 @@ pub struct Checked {
     changed: Vec<String>,
 }
 
+impl Checked {
+    /// The table, the record as it is to be written, and the cells it changes.
+    pub(crate) fn parts(self) -> (Collection, Record, Vec<String>) {
+        (self.collection, self.record, self.changed)
+    }
+}
+
 #[derive(Clone)]
 pub struct Records {
     pub(crate) journal: Journal,
@@ -98,7 +105,7 @@ pub struct Records {
 
 /// What is told of a record, and by whom: as of a card, and, of a record
 /// of a table that is kept private, with what hearing of it takes.
-fn said_of(
+pub(crate) fn said_of(
     collection: &Collection,
     by: &Principal,
     through: Option<&Through>,
@@ -125,7 +132,7 @@ impl Records {
     }
 
     /// What every event about a record says of it.
-    fn about(record: &Record) -> Value {
+    pub(crate) fn about(record: &Record) -> Value {
         json!({ "id": record.id, "project": record.project, "collection": record.collection })
     }
 
@@ -639,7 +646,12 @@ impl Records {
 /// taken for this one's doing. Both ways a record's change is said ask
 /// it: a record changed, and a document's file written through the
 /// daemon, which said neither before.
-fn now_says(collection: &Collection, changed: &[String], holds: &Map<String, Value>, said: &mut Value) {
+pub(crate) fn now_says(
+    collection: &Collection,
+    changed: &[String],
+    holds: &Map<String, Value>,
+    said: &mut Value,
+) {
     for (word, kind) in [("chose", "choice"), ("flags", "flag")] {
         let now: Map<String, Value> = collection
             .fields

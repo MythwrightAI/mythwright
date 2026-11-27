@@ -160,6 +160,20 @@ routes.
 | `POST /api/asked/{id}/decline` | as approving | Declines an ask; `why`. |
 | `POST /api/asked/{id}/withdraw` | whoever asked, who may be shown it | Withdraws one's own ask. |
 
+### Settings files
+
+A project's settings files (`docs/settings.md`): its team, board,
+pipelines and hosting, each a TOML file of the project's folder that says
+the rows of its tables. `{kind}` is `team`, `board`, `pipelines` or
+`hosting`.
+
+| Route | Scope | What it does |
+|---|---|---|
+| `GET /api/projects/{id}/settings` | `records:read` | Each file the project's tables can be said in: `kind`, `path`, `version`, `text` as the rows say it, whether it is `kept` with the rows, and whether the file on the disk is the `same`. |
+| `GET /api/projects/{id}/settings/{kind}` | `records:read` | One of them. |
+| `POST /api/projects/{id}/settings/{kind}/export` | `records:read`, `projects:write` | Writes the file from the rows and keeps it with them from then on; `over` writes over a file that says what the rows do not. |
+| `POST /api/projects/{id}/settings/{kind}/apply` | `records:write`, and what each row's table and cells take | Applies `text`, or the file on the disk, as one write; `over` applies a file written from an earlier version. Answered once what hears the rows has taken them (`untaken` where not). |
+
 ## Blueprints, instances and runs
 
 | Route | Scope | What it does |

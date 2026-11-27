@@ -43,6 +43,7 @@ behaviours = { workspace = true }
 gateway = { workspace = true }
 folders = { workspace = true }
 setup = { workspace = true }
+settings = { workspace = true }
 manual = { workspace = true }
 modules = { workspace = true }
 serde = { workspace = true }

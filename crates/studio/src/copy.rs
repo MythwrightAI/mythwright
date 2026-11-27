@@ -132,6 +132,10 @@ pub const KEPT: &[&str] = &[
     "project.setups",
     // Which of what is not yet whole the factory has turned on.
     kernel::experiments::NAMESPACE,
+    // Which version of its rows each project's settings file says
+    // (`settings::NAMESPACE`, which `studio` names by its word): the files
+    // are the projects', which the copy has.
+    "settings",
 ];
 
 /// A table that was kept by a store service where the copy was taken, and

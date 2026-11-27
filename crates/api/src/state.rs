@@ -76,6 +76,8 @@ pub struct Inner {
     /// The behaviours the factory keeps, each version loaded
     /// (`routes::behaved`).
     pub behaviours: Arc<modules::Kept>,
+    /// Each project's settings files, kept with its rows (`settings`).
+    pub settings: settings::Settings,
 }
 
 /// Where a factory stands among the factories on its device.
@@ -116,6 +118,7 @@ impl App {
         behaviours: Arc<modules::Kept>,
     ) -> App {
         let stop = tokio::sync::Notify::new();
+        let settings = settings::Settings::new(&studio);
         let inner = Inner {
             journal,
             engine,
@@ -136,6 +139,7 @@ impl App {
             sandboxes,
             own,
             behaviours,
+            settings,
         };
         App { inner: Arc::new(inner) }
     }

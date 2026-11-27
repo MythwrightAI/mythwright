@@ -137,7 +137,7 @@ const LAYERS: &[&[&str]] = &[
     &["blocks", "talk", "pages"],
     &["workspaces", "search", "typed"],
     &["comparisons", "hosting", "studio"],
-    &["deciding", "trash", "places", "told", "outline", "topics", "extensions"],
+    &["deciding", "trash", "places", "told", "outline", "topics", "extensions", "settings"],
     &["agents", "sandbox", "behaviours"],
     &["gateway"],
     &["folders"],
