@@ -1,0 +1,205 @@
+//! What a loaded behaviour says of itself, read and checked as it is
+//! loaded, and the words a kind of kept text goes by.
+//!
+//! A behaviour of the program's own gives its meta as a value; one loaded
+//! gives it as JSON (a script's `var meta`, a module's `meta` export),
+//! which is read here into `behaviour::Meta` with every way it can be
+//! wrong said in a sentence: its name, the kinds of its settings and that
+//! every default fits, that what it hears is plain equalities, that its
+//! outcomes and actions are names. Whether each action it may decide is
+//! one of the registry's is for whoever runs it, which knows them.
+
+use behaviour::{Kind, Meta};
+use serde_json::{Value, json};
+
+/// The most characters a behaviour's name, or a version's, may have.
+pub const MOST_NAME: usize = 80;
+
+/// The kinds a setting may be.
+pub const SETTING_KINDS: &[&str] = &["text", "number", "flag", "list", "table"];
+
+/// What a meta may say.
+const FIELDS: &[&str] = &["name", "version", "takes", "hears", "does", "ends", "words", "cases"];
+
+/// The word a kind is kept and said by.
+pub fn kind_word(kind: Kind) -> &'static str {
+    match kind {
+        Kind::Script => "script",
+        Kind::TypeScript => "typescript",
+        Kind::Module => "module",
+    }
+}
+
+/// The kind a word says, or the sentence that names those there are.
+pub fn kind_of(word: &str) -> Result<Kind, String> {
+    match word {
+        "script" | "js" | "javascript" => Ok(Kind::Script),
+        "typescript" | "ts" => Ok(Kind::TypeScript),
+        "module" | "wat" | "wasm" => Ok(Kind::Module),
+        other => {
+            Err(format!("`{other}` is no kind of behaviour; a behaviour is a script, typescript or a module"))
+        }
+    }
+}
+
+/// The kind a file's name says by its ending, where it says one.
+pub fn kind_of_file(name: &str) -> Option<Kind> {
+    let ending = name.rsplit_once('.')?.1.to_ascii_lowercase();
+    match ending.as_str() {
+        "js" | "mjs" => Some(Kind::Script),
+        "ts" | "mts" => Some(Kind::TypeScript),
+        "wat" => Some(Kind::Module),
+        _ => None,
+    }
+}
+
+fn name_of(what: &str, value: &Value) -> Result<String, String> {
+    let Some(text) = value.as_str() else {
+        return Err(format!("its {what} is {value}, where it is a name"));
+    };
+    if text.is_empty() || text.chars().count() > MOST_NAME || text.chars().any(char::is_whitespace) {
+        return Err(format!(
+            "its {what} `{text}` is not a name: one is 1 to {MOST_NAME} characters, with no space"
+        ));
+    }
+    Ok(text.to_string())
+}
+
+fn names(what: &str, value: Option<&Value>) -> Result<Vec<String>, String> {
+    match value {
+        None | Some(Value::Null) => Ok(Vec::new()),
+        Some(Value::Array(all)) => {
+            let mut found: Vec<String> = Vec::new();
+            for one in all {
+                let name = name_of(what, one)?;
+                if found.contains(&name) {
+                    return Err(format!("it names `{name}` twice in its {what}s"));
+                }
+                found.push(name);
+            }
+            Ok(found)
+        }
+        Some(other) => Err(format!("its {what}s are {other}, where they are a list of names")),
+    }
+}
+
+fn list<'a>(what: &str, value: Option<&'a Value>) -> Result<&'a [Value], String> {
+    match value {
+        None | Some(Value::Null) => Ok(&[]),
+        Some(Value::Array(all)) => Ok(all),
+        Some(other) => Err(format!("its `{what}` is {other}, where it is a list")),
+    }
+}
+
+/// Whether `value` is a setting of the kind `kind` may have.
+fn fits(kind: &str, value: &Value) -> bool {
+    matches!(
+        (kind, value),
+        (_, Value::Null)
+            | ("text" | "table", Value::String(_))
+            | ("number", Value::Number(_))
+            | ("flag", Value::Bool(_))
+            | ("list", Value::Array(_))
+    )
+}
+
+fn setting(value: &Value) -> Result<Value, String> {
+    let name = name_of("setting's name", &value["name"])?;
+    let kind = value["kind"].as_str().unwrap_or("text");
+    if !SETTING_KINDS.contains(&kind) {
+        return Err(format!(
+            "its setting `{name}` is of the kind `{kind}`, which is none; one is {}",
+            SETTING_KINDS.join(", ")
+        ));
+    }
+    let default = value.get("default").cloned().unwrap_or(Value::Null);
+    if !fits(kind, &default) {
+        return Err(format!("its setting `{name}` is a {kind} and its default {default} is not one"));
+    }
+    let sentence =
+        value.get("sentence").or_else(|| value.get("says")).and_then(Value::as_str).unwrap_or_default();
+    let default = if default.is_null() { None } else { Some(default) };
+    Ok(json!({ "name": name, "kind": kind, "default": default, "sentence": sentence }))
+}
+
+fn hears(value: &Value) -> Result<Value, String> {
+    let on = name_of("topic heard", &value["on"])?;
+    let held = match value.get("where") {
+        None | Some(Value::Null) => serde_json::Map::new(),
+        Some(Value::Object(fields)) => fields.clone(),
+        Some(other) => {
+            return Err(format!(
+                "what it hears of `{on}` is held to {other}, where that is fields and values"
+            ));
+        }
+    };
+    if let Some((field, to)) = held.iter().find(|(_, to)| to.is_object() || to.is_array()) {
+        return Err(format!(
+            "what it hears of `{on}` holds `{field}` to {to}: a field is held only equal to one plain value"
+        ));
+    }
+    let turn = match value.get("turn") {
+        None | Some(Value::Null) => None,
+        Some(turn) => Some(name_of("turn", turn)?),
+    };
+    let scope = value.get("scope").and_then(Value::as_str);
+    Ok(json!({ "on": on, "where": held, "turn": turn, "scope": scope }))
+}
+
+fn case(nth: usize, value: &Value) -> Result<Value, String> {
+    let (Some(view), Some(answer)) = (value.get("view"), value.get("answer")) else {
+        return Err(format!("its case {} has no `view` and `answer`, which every case has", nth + 1));
+    };
+    let name = value["name"].as_str().unwrap_or_default();
+    Ok(json!({ "name": name, "view": view, "answer": answer }))
+}
+
+/// A meta as a loaded behaviour gives it, or the sentence that refuses it.
+/// A version it does not say is left empty, for whoever loads it to say.
+pub fn meta(value: &Value) -> Result<Meta, String> {
+    let Some(fields) = value.as_object() else {
+        return Err(format!("its meta is {value}, where it is an object that says its name"));
+    };
+    if let Some(field) = fields.keys().find(|key| !FIELDS.contains(&key.as_str())) {
+        return Err(format!(
+            "its meta says `{field}`, which a meta does not: it says name, version, takes, hears, does, ends, words \
+             and cases"
+        ));
+    }
+    let name = name_of("name", &value["name"])?;
+    let version = match value.get("version") {
+        None | Some(Value::Null) => String::new(),
+        Some(Value::Number(number)) => number.to_string(),
+        Some(version) => name_of("version", version)?,
+    };
+    let mut takes: Vec<Value> = Vec::new();
+    for one in list("takes", value.get("takes"))? {
+        let one = setting(one)?;
+        if takes.iter().any(|had| had["name"] == one["name"]) {
+            return Err(format!("it names the setting `{}` twice", one["name"].as_str().unwrap_or_default()));
+        }
+        takes.push(one);
+    }
+    let heard = list("hears", value.get("hears"))?.iter().map(hears).collect::<Result<Vec<_>, _>>()?;
+    let cases = list("cases", value.get("cases"))?
+        .iter()
+        .enumerate()
+        .map(|(nth, one)| case(nth, one))
+        .collect::<Result<Vec<_>, _>>()?;
+    let read = json!({
+        "name": name,
+        "version": version,
+        "takes": takes,
+        "hears": heard,
+        "does": names("action", value.get("does"))?,
+        "ends": names("outcome", value.get("ends"))?,
+        "words": names("words file", value.get("words"))?,
+        "cases": cases,
+    });
+    serde_json::from_value(read).map_err(|error| format!("its meta cannot be read: {error}"))
+}
+
+/// A meta as JSON, as [`meta`] reads it back.
+pub fn meta_json(meta: &Meta) -> Value {
+    serde_json::to_value(meta).unwrap_or(Value::Null)
+}

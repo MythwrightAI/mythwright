@@ -184,11 +184,20 @@ test_run_s = 200
 # (docs/working/behaviours.md). Everything it is built with was in the
 # lock.
 #
-# Raised from 420 on 2026-11-27, at 421, for one more crate of our own
-# and no dependency: the behaviours that ship, in Rust (`behaviours`,
-# `std/review` the first), each a pure function the runner asks in place
-# of a shipped text's steps. Everything it is built with was in the lock.
-packages = 421
+# Raised from 419 on 2026-11-27, at 479: one crate of our own for the behaviours that
+# ship in Rust (`behaviours`, `std/review` the first), and for the WebAssembly host for
+# behaviours, the owner's decision (docs/working/behaviours.md): one crate
+# of our own (`modules`) and `wasmtime` 51 with Cranelift, the runtime and
+# the text of WebAssembly read (`wat`), which bring 57 names to the lock.
+# Most are Cranelift's and the runtime's own (`cranelift-*` and
+# `wasmtime-*` 23, `pulley-*` 2, `regalloc2`, `gimli`, `object`,
+# `wasmparser`, `target-lexicon`, `addr2line`, `postcard`); four are the
+# text read (`wat`, `wast`, `wasm-encoder`, `unicode-width`), one more
+# than the design's 474 counted; and some are listed for systems or
+# features nothing here builds (`mach2` for macOS, `memfd`, `libm`,
+# `embedded-io`, `cobs`, `arbitrary`). Only `api` and `cli` are built
+# with it: no lower crate's test program links it (the `layers` gate).
+packages = 479
 
 # How much the Rust may grow, in percent, before a build has to be measured
 # again for the history to mean anything.

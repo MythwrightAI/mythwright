@@ -1,0 +1,30 @@
+[package]
+name = "modules"
+description = "The WebAssembly host: behaviours loaded while the daemon runs, a script run by one prebuilt JavaScript engine in WebAssembly or a module of its own, each a fresh instance for every asking, held to its fuel, its memory and its time, and reaching nothing of the machine's; and the factory's keeper of the versions loaded."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+license.workspace = true
+
+[lints]
+workspace = true
+
+[lib]
+# All tests live in tests/suite.
+test = false
+doctest = false
+
+[dependencies]
+behaviour = { workspace = true }
+blueprint = { workspace = true }
+journal = { workspace = true }
+kernel = { workspace = true }
+serde_json = { workspace = true }
+sha2 = { workspace = true }
+tokio = { workspace = true }
+wasmtime = { workspace = true }
+
+[[test]]
+name = "suite"
+path = "tests/suite/main.rs"

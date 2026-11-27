@@ -141,7 +141,7 @@ const LAYERS: &[&[&str]] = &[
     &["agents", "sandbox", "behaviours"],
     &["gateway"],
     &["folders"],
-    &["setup", "served"],
+    &["setup", "served", "modules"],
     &["api"],
     &["cli", "desktop", "xtask", "kv-cache"],
 ];

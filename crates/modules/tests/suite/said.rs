@@ -1,0 +1,92 @@
+//! What a loaded behaviour's meta must be, read with a sentence for each
+//! way it is wrong, and the words a kind of kept text goes by.
+
+use behaviour::Kind;
+use serde_json::{Value, json};
+
+#[test]
+fn a_meta_is_read_with_its_settings_what_it_hears_and_its_cases_and_written_back_the_same() {
+    let said = json!({
+        "name": "council",
+        "version": 12,
+        "takes": [
+            { "name": "seats", "kind": "number", "default": 3, "says": "how many review it" },
+            { "name": "prompt", "default": "review.md" },
+            { "name": "quiet", "kind": "flag", "default": false },
+            { "name": "roles", "kind": "list", "default": ["reviewer"] },
+            { "name": "into", "kind": "table" },
+        ],
+        "hears": [{ "on": "card.moved", "where": { "to": "review" }, "turn": "card" }],
+        "does": ["agent.task"],
+        "ends": ["passed", "failed"],
+        "words": ["review-seat.md"],
+        "cases": [{ "name": "empty", "view": {}, "answer": { "end": "passed" } }],
+    });
+    let meta = modules::said::meta(&said).unwrap();
+    assert_eq!(meta.version, "12");
+    assert_eq!(meta.takes[0].sentence, "how many review it");
+    assert_eq!(meta.takes[1].kind, "text");
+    assert_eq!(meta.takes[4].default, None);
+    assert_eq!(meta.hears[0].matches["to"], json!("review"));
+    assert_eq!(meta.hears[0].turn.as_deref(), Some("card"));
+    assert_eq!(meta.cases[0].name, "empty");
+    assert_eq!(modules::said::meta(&modules::said::meta_json(&meta)).unwrap(), meta);
+}
+
+#[test]
+fn a_meta_that_is_not_one_is_refused_with_what_is_wrong_in_it() {
+    let cases: &[(Value, &str)] = &[
+        (json!([]), "where it is an object that says its name"),
+        (json!({}), "its name is null, where it is a name"),
+        (json!({ "name": "two words" }), "is not a name"),
+        (json!({ "name": "x", "colour": "red" }), "its meta says `colour`, which a meta does not"),
+        (json!({ "name": "x", "takes": { "a": 1 } }), "its `takes` is"),
+        (
+            json!({ "name": "x", "takes": [{ "name": "a", "kind": "colour" }] }),
+            "of the kind `colour`, which is none",
+        ),
+        (
+            json!({ "name": "x", "takes": [{ "name": "a", "kind": "number", "default": "3" }] }),
+            "is a number and its default \"3\" is not one",
+        ),
+        (json!({ "name": "x", "takes": [{ "name": "a" }, { "name": "a" }] }), "names the setting `a` twice"),
+        (
+            json!({ "name": "x", "hears": [{ "on": "card.moved", "where": { "to": { "in": [1] } } }] }),
+            "a field is held only equal to one plain value",
+        ),
+        (
+            json!({ "name": "x", "hears": [{ "on": "card.moved", "where": 3 }] }),
+            "where that is fields and values",
+        ),
+        (json!({ "name": "x", "hears": [{}] }), "its topic heard is null"),
+        (json!({ "name": "x", "does": "agent.task" }), "where they are a list of names"),
+        (json!({ "name": "x", "ends": ["passed", "passed"] }), "it names `passed` twice in its outcomes"),
+        (json!({ "name": "x", "ends": ["sent back"] }), "its outcome `sent back` is not a name"),
+        (json!({ "name": "x", "cases": [{ "view": {} }] }), "its case 1 has no `view` and `answer`"),
+    ];
+    for (said, says) in cases {
+        let refused = modules::said::meta(said).unwrap_err();
+        assert!(refused.contains(says), "{said}: {refused}");
+    }
+}
+
+#[test]
+fn a_kind_is_said_by_a_word_or_by_a_files_ending() {
+    for (word, kind) in
+        [("script", Kind::Script), ("js", Kind::Script), ("ts", Kind::TypeScript), ("wat", Kind::Module)]
+    {
+        assert_eq!(modules::kind_of(word).unwrap(), kind);
+        assert_eq!(modules::kind_of(modules::kind_word(kind)).unwrap(), kind);
+    }
+    assert!(modules::kind_of("python").unwrap_err().contains("`python` is no kind of behaviour"));
+    let files = [
+        ("council.js", Some(Kind::Script)),
+        ("a/b.TS", Some(Kind::TypeScript)),
+        ("m.wat", Some(Kind::Module)),
+        ("README", None),
+        ("x.py", None),
+    ];
+    for (file, kind) in files {
+        assert_eq!(modules::kind_of_file(file), kind, "{file}");
+    }
+}

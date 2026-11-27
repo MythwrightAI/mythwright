@@ -15,7 +15,7 @@ ceilings, one test binary per crate) are at the end.
   `projects` → `blocks`, `talk`, `pages` → `workspaces`, `search`,
   `typed` → `comparisons`, `hosting`, `studio` → `deciding`, `trash`, `places`,
   `told`, `outline`, `topics`, `extensions` → `agents`, `sandbox`, `behaviours` →
-  `gateway` → `folders` → `setup`, `served` → `api` → `cli`.
+  `gateway` → `folders` → `setup`, `served`, `modules` → `api` → `cli`.
 - The `layers` gate checks this, dev-dependencies included: a crate may
   not take a crate above it even for its tests.
 - `desktop` is a workspace member but not a default one; plain
@@ -64,7 +64,7 @@ ceilings, one test binary per crate) are at the end.
   itself (`Meta`) and is shown (`View`), what an answer is read as
   (`read`, with a sentence for each it refuses), what finds and loads
   one (`Behaviours`, `Loads`, `Shipped`) and the bounds. Names no piece
-  of work (`general`). See [behaviours.md](behaviours.md).
+  of work (`general`). See [behaviours.md](behaviours.md). Nothing of WebAssembly: that is `modules`, above every crate that would otherwise link it.
 - **`runs`**: what the runner keeps on disk (its tables, the shapes read
   from them, each write with its events) and the runner machinery that
   needs no engine once handed a way to start a task (`runs::Hands`,
@@ -282,6 +282,17 @@ ceilings, one test binary per crate) are at the end.
   (`store`). Registers `system.answer_as` (`served::register`). Offered
   as `api::ui`, `api::client_file`, `api::store`, `api::sent`. Something
   new served beside the API that needs nothing of a route goes here.
+- **`modules`**: the WebAssembly host (`wasmtime`, with the prebuilt
+  JavaScript engine in `engine/`): a script (`script`) or a module of its
+  own (`module`, `abi`) loaded as a `behaviour::Behaviour`, each asking a
+  fresh instance held to its fuel, its memory (`MEMORY`) and its time
+  (`held`, with the one thread that moves the epoch while a call is in
+  hand), its system calls answered with nothing of the machine's
+  (`system`), functions called warm for what is asked thousands of times
+  a second (`warm`), what loads a kept text (`Loader`, a
+  `behaviour::Loads`) and the factory's keeper of the versions loaded
+  (`kept`, a `behaviour::Behaviours`). Just below `api`, so that only
+  `api` and `cli` link `wasmtime`; `sandbox` is handed a `Loads`.
 - **`api`**: the node and the HTTP routes (`routes/`), the `App`, the
   event stream, the bot's command routes (`api::commands`).
 - **`cli`**: the `mw` command line, including the wrapper word and the
