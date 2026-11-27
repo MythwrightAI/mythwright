@@ -340,6 +340,8 @@ a script needs and it holds only those: `{cli} key ci --scope board:read
 with a key holds no more than that key.
 
 Whoever holds a key is told only of the events its scopes let it read.
+A service sends it as `Authorization: Bearer <token>`; `{cli} help api` is
+the HTTP API it is used with, every route and the scope each takes.
 
 `give` gives a person a scope beyond what their role holds, such as
 `environments:secrets` to somebody who looks after a project's deploys, and

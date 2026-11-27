@@ -200,6 +200,7 @@ mod rising;
 mod roles;
 mod rolledout;
 mod rounds;
+mod routed;
 mod rows;
 mod running;
 mod sandboxed;

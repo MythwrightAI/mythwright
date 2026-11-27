@@ -162,6 +162,11 @@ with more authority than whoever asked for it.
 
 ## Keys
 
+- What a key is for, how a service carries it and what each route takes
+  is written for an outside reader in [docs/api.md](../api.md) and
+  [docs/api/routes.md](../api/routes.md). A route added or changed in
+  what it takes is changed there too; the API suite's `routed.rs` fails
+  on a route served and not written down.
 - A key made with no scopes holds its maker's. A test that wants a
   member's key asks for `MEMBER_SCOPES`.
 - A withdrawn key stops what it applied (`people::keys`, then
@@ -189,6 +194,9 @@ with more authority than whoever asked for it.
   too.
 
 ## Events from outside and callers
+
+- How a service says an event, with a key or as a caller, is written for
+  it in [docs/api.md](../api.md), *Saying events from outside*.
 
 - An event emitted from outside (`api::routes::outside`) needs a key with
   `emit:<topic>`, and never one of the system's own topics. A key in an

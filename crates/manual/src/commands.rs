@@ -101,6 +101,7 @@ pub const TOPICS: &[&[&str]] = &[
     &["blueprints", "blueprint"],
     &["views", "view"],
     &["stores", "store"],
+    &["api", "http"],
     &["extensions", "extension"],
     &["record", "records"],
     &["topic", "topics"],
