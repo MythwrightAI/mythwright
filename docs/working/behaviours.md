@@ -233,9 +233,9 @@ handed the view, asked, thrown away. Nothing a call leaves in memory is
 there for the next, so the view is all a call has. That is what makes
 `next` pure whatever the script does. A warm engine (started once a
 thread, the script run once in it, called many times; the spike's
-`warm.rs`) is some tens of times cheaper a call but keeps whatever a
+`warm.rs`) is about seventeen times cheaper a call but keeps whatever a
 script puts at its top level. Card work asks a behaviour a handful of
-times a card, where a fresh call's few milliseconds are nothing beside an
+times a card, where a fresh call's half a millisecond is nothing beside an
 agent's turn, so card work is always fresh. Warm calls are for a
 behaviour asked thousands of times a second (the spike's swarm rules) and
 need their own guard; none is planned here.
@@ -387,7 +387,9 @@ The layers, with them (the new crates in bold):
   the root (no `wat`, no WASI, no component model, no cache, no threads;
   the trial needed nothing more), with the eleven `opt-level = 3` lines
   for Cranelift's crates in the dev profile that the spike measured
-  (16.9 s to compile the engine unoptimised, 1.6 s optimised). Each new
+  (16.9 s to compile the engine unoptimised, 1.6 s optimised), each with
+  `debug = false` beside it (a debug program that links it is 29 MB
+  larger instead of 76: *What it costs*). Each new
   crate is `test = false` with one suite.
 - **`size`**: the conductor has 606 lines of room (14,394 of 15,000).
   Before `asked.rs` goes in, the pins and vouching (`pinned.rs`,
@@ -573,6 +575,8 @@ today (`contract/lines.txt`).
 | 14 | 503m | `std/dispatch`, `std/signin` | 153 | Settings and the program's own rule; a project's own rule is a JS behaviour |
 | | | **All 76** | **14,061** | |
 
+Of the 14,061 lines, 634 go with nothing in their place (`std/through`, the seven folded into the stages, `std/looked`); the jobs of `std/fleet`, `std/arrangement`, `std/board`, `std/project`, `std/role`, `std/agent`, the hosting texts' params and the rules become rows; the rest becomes Rust behaviours, which the Rust copy wrote at 0.8 to 1.15 lines of Rust a line of text (`COMPARE-ab.md`: 1,098 for 1,361), with as many again of cases.
+
 Why this order: the review is one instance per card that is started by
 name and ends with a word, so it is where a behaviour stands in for a text
 with nothing else changed (the stage stays a blueprint and cannot tell);
@@ -678,7 +682,7 @@ play for anything that touches `crates/`. What each card adds:
 
 | Card | Gates and figures | Plays | Story, council, changes, measure, client |
 |---|---|---|---|
-| 499: the WebAssembly host (`behaviour`, `modules`) | `layers` (no crate below `api` takes `modules`), `manifests`, `general` for both crates; `cargo xtask notices` with the engine's line added by hand (below); `budget`: `packages` raised from 419 to 474 with the reason, the build figures measured again | None yet: no run asks. The `modules` suite: a script's answer for a view; fresh calls share nothing; fuel, memory, a throw, an answer not JSON, each a sentence; the TypeScript stripper's cases; the system calls answer nothing of the machine's | None |
+| 499: the WebAssembly host (`behaviour`, `modules`) | `layers` (no crate below `api` takes `modules`), `manifests`, `general` for both crates; `cargo xtask notices`, with `notices.rs` given the list of what is built in from outside (the engine; *Notices*, section 8); `budget`: `packages` raised from 419 to 474 with the reason, the build figures measured again | None yet: no run asks. The `modules` suite: a script's answer for a view; fresh calls share nothing; fuel, memory, a throw, an answer not JSON, each a sentence; the TypeScript stripper's cases; the system calls answer nothing of the machine's | None |
 | 500: a stage's work decided by a behaviour | `general` on `runs::asked` and `conductor/src/asked.rs`; `size` (the pins moved to `texts` first); `costed.rs`: a card whose review is the Rust `std/review` is held to `plain_*` and should come under it; the contract (`offered.txt`) gains the behaviours' routes; `the_steps` for `runs.asked_again` | The conductor's `anywhere` plays get scenarios of asked runs with behaviours written in Rust in the suite: one decision, several in hand, a wait, a child called, an end, a failure, a run taken up three times; stopped after every event, two ways, and `played.txt` written. The simulation (`SIMULATE=everything`): the card plays with the review a behaviour | The story's 8 chapters with `review = "std/review"` naming the behaviour; `measure.py load rest` against the figures before |
 | 501: the council as JS, raced | The `modules` suite: `council.js`'s cases; `costed.rs` `council_*` | The simulation's council play with the council a script: stopped at every place, comes out as one never stopped; a script that throws, runs out of fuel, grows, answers nonsense, each leaves its card with the sentence and the next card is reviewed (the spike's `unruly.rs`, four cases) | `council.py` C1 to C4 as `module` ways (each a script loaded with `mw behaviour load`, and rows), restarts at every turn; the A/B race (below) |
 | 502: settings files | `settings`' suite: export is canonical (export, apply, export gives the same bytes), each refusal's sentence, apply is one write, `--over`; `the_schema_kept` for `definition_versions` | A file applied, stopped after every event: all of it or none | `changes.py` F1 to F13 with each `setting` way written as a file; the client's checks for the board's and team's pages (`docs/working/client-checks.md`), and one for a refused file |
@@ -702,21 +706,153 @@ JavaScript it added are reported beside, by crate, in the card's hand-back.
 
 ## 8. What it costs
 
-Measured on 2026-11-27 on this machine (32 processors, WSL, a load of 19
-to 32 from other work throughout, each run held to one lane of eight
-processors by `compare/target/capped.sh`), once each, so figures within a
-fifth of each other are the same. *Before* is `design498` at `67fab12b`.
-*After* is a trial branch (`trial498`, in a worktree under
-`target/trial`, not committed and thrown away after): the root
-`Cargo.toml` given `wasmtime` 51.0.0 (`cranelift`, `runtime`, `std`) and
-the eleven `opt-level = 3` lines; a crate (named `scripts` in the trial; `modules` in this design) of the spike's
-`system.rs` and `warm.rs`, a fresh-instance `next(view)` with fuel and a
-64 MB memory limit, the engine built in); `api` taking it, with one call
-of it reachable from `Node::start` behind an environment variable never
-set, so that the linker keeps it in the factory and in the API suite's
-program; nothing else.
+Measured on 2026-11-27 on this machine (32 processors, WSL), once each,
+with other workers' builds and suites beside (a load of 13 to 32 on the 32
+processors throughout), each run held to one lane of eight processors by
+`compare/target/capped.sh`: so a figure within a fifth of its other is
+the same, and the test times say more of the machine than of the change.
+*Before* is `design498` at `67fab12b`. *After* is a trial branch
+(`trial498`, a worktree under `target/trial`, never committed, thrown
+away after): the root `Cargo.toml` given `wasmtime` 51.0.0 (`cranelift`,
+`runtime`, `std`) and the eleven `opt-level = 3` lines; a crate (called
+`scripts` there) of the spike's `system.rs` and `warm.rs` and a
+fresh-instance `next(view)` with fuel and a 64 MB memory limit, the engine
+built in; `api` taking it, with one call of it reachable from
+`Node::start` behind an environment variable never set, so that the
+linker keeps all of it in the factory and in the API suite's program; and
+nothing else. Measured by `cargo xtask build-times --clean` (the
+`budget` gate's own figures), a script timing `cargo build` and `cargo
+test --no-run` three times after touching a file, and the trial crate's
+own suite. The raw lines are in the hand-back of card 498.
 
-*The figures are being measured, and follow in the next commit.*
+### Building
+
+| | Before | After | |
+|---|---:|---:|---|
+| `cargo build -p cli` from nothing (a target folder of its own) | 149.9 s | 146.8 s | The same: `wasmtime` and Cranelift build beside the program's own crates, on processors the build had to spare |
+| `build-times`: from nothing (`clean_dev_s`, budget 300) | 161 s | 139 s | The same, with the load lower after |
+| The trial crate alone from nothing, `wasmtime` and all (`cargo build -p scripts`, its own folder) | | 51 to 53 s | Three runs; what a first build of the host costs a worker who builds only it |
+| `build-times`: a change to `kernel` (`rebuild_bottom_s`, budget 30) | 11.7 s | 16.6 s | |
+| `build-times`: a change to `cli` (`rebuild_top_s`, budget 10) | 2.0 s | 3.3 s | |
+| `build-times`: the test programs after a change to `kernel` (`test_binaries_ms`) | 16.6 s | 24.9 s | The test programs that link it are larger (below) |
+| `build-times`: the runner alone (`rebuild_runner_ms`) | 1.1 s | 1.0 s | The conductor never links it |
+| The factory after `crates/cli/src/main.rs` is touched (link alone), three runs | 2.1, 1.9 s | 2.2, 2.1 s | Under a tenth of a second more |
+| The factory after `crates/api/src/lib.rs` is touched | 4.0, 4.2, 5.6 s | 5.1, 5.4, 6.0 s | About a second more |
+| The API suite's program after its `main.rs` is touched | 11.5, 10.7, 10.4 s | 8.7, 9.4, 9.2 s | The machine, not the change |
+| The API suite's program after `crates/api/src/lib.rs` is touched | 11.7, 11.6, 11.7 s | 11.8, 13.1, 14.4 s | About a second more at most |
+
+### Size
+
+| | Before | After | |
+|---|---:|---:|---|
+| `factory`, release (`cargo build --release -p cli`, thin LTO, one codegen unit) | 70.5 MB | 84.6 MB | +14.1 MB, a fifth: `wasmtime`, Cranelift and the engine |
+| Release build of `factory` from where the debug build left it | 389.5 s | 359.7 s | The same (the machine was quieter after) |
+| `factory`, debug | 225.2 MB | 301.1 MB | +76 MB: `wasmtime` and Cranelift with their line tables, and the engine (1.3 MB). With `debug = false` beside the eleven `opt-level = 3` lines, 254.4 MB (+29 MB): card 499 takes that |
+| The API suite's program, debug | 299.3 MB | 375.2 MB | +76 MB, the same |
+| The CLI suite's program, debug | 230.6 MB | 306.5 MB | +76 MB, the same |
+| Packages in `Cargo.lock` (budget 419) | 419 | 474 | +55: `wasmtime`'s 54 and the crate itself |
+
+### Tests
+
+| | Before | After |
+|---|---:|---:|
+| Every test (`build-times`, `test_run_s`, budget 200) | 277.0 s | 247.4 s |
+| of which the API suite | 172.0 s | 151.8 s |
+| the runner's suite | 55.0 s | 40.0 s |
+| the CLI suite | 28.9 s | 25.9 s |
+| the trial crate's suite (two tests that measure, below) | | 8.2 s |
+
+No test of the API's or the CLI's asks a script, so what changed there is
+the machine (both runs are over the 200 s budget, which a quiet machine
+met at 161.7 s the day before). What the new crates add is their own
+suites: each test program that compiles the engine pays its compiling
+once (about 1.9 s in a debug build, below), so `modules`' suite and the
+API suite's tests of behaviours share one compiled engine a program
+(`modules::compiled` keeps it), and the API suite's behaviour tests should
+come to seconds.
+
+### What the `budget` gate would say, and what to raise
+
+- `packages = 419` must be raised to **474**, with the reason: the
+  WebAssembly host, `wasmtime` 51 with Cranelift (54 packages), for
+  behaviours an agent or a person writes, run with fuel and a memory
+  limit (`docs/working/behaviours.md`). It is the one figure the trial
+  goes over.
+- `rebuild_bottom_s` (30), `rebuild_top_s` (10) and `clean_dev_s` (300)
+  stay: the after figures are 16.6 s, 3.3 s and 139 s.
+- `test_run_s` (200) was over before and after on this busy machine; the
+  change adds the new suites' seconds only. Card 499 measures again on a
+  quiet machine before landing.
+- The card's cost (`[card]`) is not touched by the host; card 500
+  measures it with the review a behaviour and should lower `plain_*`
+  (fewer steps: what only decided is no step).
+
+### Notices
+
+`cargo xtask notices` (which runs `cargo about generate --frozen`, so
+fetches nothing) wrote 8,656 lines where there were 8,214: **49 crates
+more** in the programs (Apache-2.0 from 5 to 30, MIT from 252 to 276; no
+licence outside `about.toml`'s list), every one of the Bytecode
+Alliance's (`wasmtime`, `wasmtime-internal-*`, `cranelift-*`, `pulley-*`,
+`regalloc2`, `wasmparser` and what they stand on). The tool reported 11 of
+them (Cranelift's and wasmtime's small crates) carrying no licence file
+and named by their licence's standard text, as it already does for 19
+others.
+
+**The JS engine is not in it.** `javy-plugin-9.1.0.wasm` is a binary built
+into the program from outside both the crates and the client's packages,
+which is all `cargo about` and `node build.mjs --notices` read; and the
+file is made from nothing each time, so a line written by hand would be
+lost at the next run. Card 499 gives `xtask/src/notices.rs` a short list
+of what is built in from outside (the engine: javy 9.1.0, Apache-2.0 WITH
+LLVM-exception, which `about.toml` accepts; with QuickJS inside it, MIT,
+whose notice goes too), each with its file's SHA-256 so a new engine is
+refused until it is read, and has the `shipped` test hold the list to
+`crates/modules/engine/`.
+
+### One review decision, asked three ways
+
+The council's decision after a round of three votes (two approve, one
+sends back: passed), written once as JavaScript (`next(view)`, 25 lines)
+and once as Rust, the view as the runner would build it. The trial
+crate's suite, one thread:
+
+| | Debug build (Cranelift optimised) | Release build |
+|---|---:|---:|
+| The engine compiled, once a program | 1.89 s | 1.25 s |
+| The engine compiled ahead and read back (`Module::serialize`, `deserialize`; 4.6 MB) | 2.3 ms | 2.9 ms |
+| A behaviour loaded (bytecode made, probed), the engine compiled already | 4.1 ms | 2.4 ms |
+| A call, a fresh instance | 627 µs | 562 µs |
+| A call, a warm engine | 38.8 µs | 32.1 µs |
+| A call in Rust, on the view as a value | 4.8 µs | 1.4 µs |
+| A call in Rust, the view read from text and the answer written | 13.7 µs | 3.3 µs |
+| Fuel one call spent (the engine started already) | 650,612 | the same |
+| A `for (;;) {}` stopped by its 400 million of fuel | 22 to 25 ms | 23 ms |
+| A script that grows without end, stopped at 64 MB | 112 to 128 ms, "out of memory" thrown | 123 ms |
+
+What that means:
+
+- **A fresh call is cheap enough for card work.** A card's review asks its
+  behaviour a handful of times (once as it begins, once as each round
+  comes back): a few milliseconds a card against an agent's turn of
+  minutes. Warm calls are some seventeen times cheaper and not needed.
+- **Rust is two to four hundred times cheaper than a fresh call** (3.3 µs with the view read from text, 1.4 µs without, against 562 µs), and both
+  are far under what a step costs to write. That is a reason for what
+  ships to be Rust, not a cost of scripts.
+- **Loading a behaviour is milliseconds**; what costs is compiling the
+  engine, once a program. Reading a compiled engine back takes 2 ms
+  instead of 1.9 s, but `Module::deserialize` is `unsafe` (it trusts its
+  bytes), which the workspace forbids (`unsafe_code` is denied; the trial
+  needed an `#[allow]` to measure it). So the design compiles the engine
+  when it is first needed, on a blocking thread, and keeps nothing on disk;
+  should a start ever need it sooner, that is an exception to ask for,
+  with the bytes' hash checked first.
+- **Fuel bounds time well.** 400 million of fuel is about 600 times what
+  a council's call spends and stops a loop in tens of milliseconds, so no
+  timer is needed.
+- **Memory is held.** A script that grows is stopped at 64 MB by
+  `StoreLimits`, as a thrown JavaScript error the behaviour's sentence
+  carries, and the program is not touched.
 
 ## As built: card 500, and where it departs
 
