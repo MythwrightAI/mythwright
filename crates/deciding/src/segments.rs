@@ -525,8 +525,10 @@ pub(crate) fn mapping(args: &kernel::Fields, key: &str) -> Map<String, Value> {
 }
 
 /// What a blueprint declares that it takes, or why that cannot be read.
-fn declared(source: &str) -> Result<Vec<(String, ValueType)>, String> {
-    let checked = blueprint::check(source, &blueprint::NoCatalog);
+fn declared(engine: &conductor::Engine, source: &str) -> Result<Vec<(String, ValueType)>, String> {
+    // A behaviour's are what it says it takes.
+    let checked =
+        engine.behaviour_checked(source).unwrap_or_else(|| blueprint::check(source, &blueprint::NoCatalog));
     match checked.blueprint {
         Some(read) => Ok(read.params.iter().map(|param| (param.name.clone(), param.ty)).collect()),
         None => {
@@ -760,7 +762,7 @@ pub fn register(registry: &mut Registry) {
                         run.name
                     )),
                     // What the item holds is so of this going through too.
-                    Some(source) => declared(&source).map_err(|why| format!("`{}` {why}", run.name)).and_then(
+                    Some(source) => declared(cx.engine(), &source).map_err(|why| format!("`{}` {why}", run.name)).and_then(
                         |declared| {
                             let coming = coming(&journey, &asked.labels, &asked.here);
                             fitted(run, &mapping(&args, "own"), &coming, &declared)

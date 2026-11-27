@@ -54,3 +54,26 @@ impl Behaviours for Shipped {
         })
     }
 }
+
+/// Behaviours found in several places, the first that has a name
+/// answering for it: the program's own, then those the factory keeps.
+/// Names do not meet, since what the factory keeps is called by a name
+/// with no `/` and what ships by one with. Where none has it, what is
+/// said is the sentence of the one that has the name and not the version
+/// asked, or else of the last.
+#[derive(Clone, Default)]
+pub struct Among(pub Vec<Arc<dyn Behaviours>>);
+
+impl Behaviours for Among {
+    fn find(&self, name: &str, version: Option<&str>) -> Result<Arc<dyn Behaviour>, String> {
+        let mut why = None;
+        for one in &self.0 {
+            match one.find(name, version) {
+                Ok(found) => return Ok(found),
+                Err(said) if !said.contains("no behaviour called") => return Err(said),
+                Err(said) => why = Some(said),
+            }
+        }
+        Err(why.unwrap_or_else(|| format!("there is no behaviour called `{name}`")))
+    }
+}

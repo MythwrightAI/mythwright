@@ -39,7 +39,9 @@ fn done(step: &StepInfo) -> Option<Done> {
     let (status, output, why) = match step.status {
         StepStatus::Running => (DoneStatus::InHand, Value::Null, None),
         StepStatus::Ok => (DoneStatus::Ended, step.output.clone(), None),
-        StepStatus::Failed => (DoneStatus::Failed, Value::Null, step.error.clone()),
+        // What a failed step said as it failed is shown too: who it was
+        // that failed, so that another is asked in their place.
+        StepStatus::Failed => (DoneStatus::Failed, step.output.clone(), step.error.clone()),
         StepStatus::Cancelled => (DoneStatus::Failed, Value::Null, Some("it was called off".to_string())),
         StepStatus::Skipped => (DoneStatus::Failed, Value::Null, Some("it was passed over".to_string())),
     };

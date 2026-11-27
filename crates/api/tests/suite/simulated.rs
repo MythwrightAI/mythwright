@@ -45,9 +45,11 @@ use crate::observed::{
 };
 use crate::simulation::{BEGAN, Came, Grain, Holds, Pace, Place, Play, Scenario, simulate};
 use applied::AppliedThenWorked;
+use argued::Argued;
 use rolled::RolledOut;
 
 mod applied;
+pub(crate) mod argued;
 mod rolled;
 
 /// The round a card's lane does, and a card's review, as they ship.
@@ -670,6 +672,13 @@ async fn a_card_sent_back_is_worked_again_all_the_same_whichever_of_its_rounds_t
 async fn a_card_stopped_in_its_work_or_in_its_review_is_reviewed_and_merged_all_the_same() {
     let grain = Grain::asked_or(Grain::Where(in_hand));
     simulate("a card reviewed by an agent and merged", ReviewedAndMerged::default(), grain).await.holds();
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn a_card_argued_out_by_a_council_written_as_javascript_is_merged_all_the_same_wherever_it_is_stopped()
+{
+    let grain = Grain::asked_or(Grain::Where(in_hand));
+    simulate("a card argued out by a council of three", Argued, grain).await.holds();
 }
 
 /// Where an agent has just been given work to wait its turn, and whoever

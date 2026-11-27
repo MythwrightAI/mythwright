@@ -3,6 +3,7 @@
 //! Rust; what each is held to and kept from; and the factory's keeper of
 //! the versions loaded, on a journal in memory.
 
+mod councils;
 mod kept;
 mod modules_own;
 mod said;

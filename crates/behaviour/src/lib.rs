@@ -27,7 +27,7 @@ use std::sync::Arc;
 
 pub use meta::{Case, Hears, Meta, Setting};
 pub use read::{Answer, Decision, OWN, read};
-pub use shipped::Shipped;
+pub use shipped::{Among, Shipped};
 pub use view::{Done, DoneStatus, View};
 
 /// At most so many of a run's decisions are in hand at once.
