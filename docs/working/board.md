@@ -162,11 +162,16 @@ reviews, segments and its tables) is in `fleet.md`.
   tells of it (`held` of `std/told`). The press that frees a card emits
   `released`, which a stage hears as the card arriving (`pressed`).
 - Something new a stage begins for a card checks the hold in its block;
-  something new that presses goes through `Board::press`. Something that
-  writes anything before it presses (a card passed from a told line is
-  approved first, `told::press`) asks `Board::may_press` before that
-  write, which asks all `Board::press` asks and writes nothing; one that
-  writes before it moves asks `Board::may_move` the same way.
+  something new that presses goes through `Board::press`. What a press or
+  a move follows from is said in its write, never before it: a card
+  passed from a told line is approved (`card.approved`) in the write of
+  the press (`Board::press` with an `Approval`) or of the move
+  (`Board::move_approved`), or alone in its turn where nothing follows
+  (`Board::approve`); everything either asks is asked in the card's turn
+  before that write, and a card no longer where the approval saw it (in
+  another column, or moved since) is refused with nothing written
+  (`studio::board::approved`). Stopped anywhere, a card is approved and
+  pressed or moved, or neither (`passedwhole.rs` in the API suite).
 
 ## Cards moved by people
 

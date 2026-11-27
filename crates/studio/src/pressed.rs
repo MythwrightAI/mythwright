@@ -10,7 +10,7 @@ use kernel::pressed::{Action, Asked, Pressed, Pressing, Refused, did, held_says,
 use kernel::{Error, Principal, Result};
 use serde_json::{Value, json};
 
-use crate::board::{Board, Item, Through, item, told};
+use crate::board::{Approval, Board, Item, Through, item, told};
 use crate::collections::{Collection, Record, Say};
 use crate::models::{ACTION, Card, Moved, PRESSED};
 
@@ -55,39 +55,24 @@ impl Board {
     /// as `by` and through `through` where a blueprint's step does it;
     /// `said`, the key it was done with, where somebody used one. Who may
     /// is what the action's row says, of whoever presses: never of
-    /// whoever applied what asks.
+    /// whoever applied what asks. Where the press follows the card's
+    /// being approved (`approved`: a card passed from a told line), the
+    /// approval is said in the write of the press, once everything the
+    /// press asks has been asked; and said alone where the press finds
+    /// nothing to write.
     pub async fn press(
-        &self,
-        id: &str,
-        action: &str,
-        back: bool,
-        by: &Principal,
-        (through, said): (Option<&Through>, Option<&str>),
-    ) -> Result<Done> {
-        let done = self.pressing(id, (action, back), by, (through, said), false).await?;
-        Ok(done.expect("a press that is not dry is answered"))
-    }
-
-    /// Whether `by` may press `action` on a card, refused in the words
-    /// [`Board::press`] would be, with nothing written: asked by whatever
-    /// writes something else first that the press follows (a card passed
-    /// from a told line is approved and then pressed, `told::press`).
-    pub async fn may_press(&self, id: &str, action: &str, by: &Principal, said: Option<&str>) -> Result<()> {
-        self.pressing(id, (action, false), by, (None, said), true).await.map(drop)
-    }
-
-    /// A press, or dry, everything it asks and nothing written.
-    async fn pressing(
         &self,
         id: &str,
         (action, back): (&str, bool),
         by: &Principal,
-        (through, said): (Option<&Through>, Option<&str>),
-        dry: bool,
-    ) -> Result<Option<Done>> {
+        (through, said, approved): (Option<&Through>, Option<&str>, Option<&Approval<'_>>),
+    ) -> Result<Done> {
         by.require("board:write")?;
         let _turn = self.collections.changing(id).await;
         let (board, mut record) = self.card(id).await?;
+        if let Some(approval) = approved {
+            approval.still(&record)?;
+        }
         // A press changes a card, and of a board that steers another
         // table it is asked what any change of one is, as a move is.
         self.collections.steered(&board, by).await?;
@@ -119,11 +104,12 @@ impl Board {
             )));
         }
         let Pressing { action, now, released, waits: left } = came;
-        if dry {
-            return Ok(None);
-        }
         let Some(now) = now else {
-            return Ok(Some(Done { card: item(record), done: false, released, waits: left }));
+            if let Some(approval) = approved {
+                let (source, data) = approval.told(&record, by, said);
+                self.journal.emit("card.approved", source, data).await?;
+            }
+            return Ok(Done { card: item(record), done: false, released, waits: left });
         };
         record.data.insert(PRESSED.into(), json!(now.kept()));
         let (name, title, words) = (action.name.clone(), action.title.clone(), did(action, back));
@@ -135,10 +121,12 @@ impl Board {
                 "title": title, "coming": at, "back": back, "did": words, "released": released, "name": by.name,
                 "waits": still,
             });
-            vec![Say::new("board.item.pressed", crate::board::told_as(by, through, said, data))]
+            let pressed = Say::new("board.item.pressed", crate::board::told_as(by, through, said, data));
+            let approval = approved.map(|approval| approval.says(record, by, said));
+            approval.into_iter().chain([pressed]).collect()
         };
         let record = self.collections.put_saying(&board, record, pressed).await?;
-        Ok(Some(Done { card: item(record), done: true, released, waits: left }))
+        Ok(Done { card: item(record), done: true, released, waits: left })
     }
 
     /// Says that a card is held where it is until what its column offers
@@ -201,7 +189,7 @@ pub(crate) fn register(registry: &mut conductor::Registry, studio: &crate::Studi
             let (id, action) = (text(&args, "id").unwrap_or_default(), text(&args, "action").unwrap_or_default());
             let back = args.get("back").and_then(Value::as_bool).unwrap_or(false);
             let through = through(&cx);
-            let pressing = studio.board.press(&id, &action, back, cx.principal(), (Some(&through), None)).await?;
+            let pressing = studio.board.press(&id, (&action, back), cx.principal(), (Some(&through), None, None)).await?;
             Ok(json!({ "done": pressing.done, "released": pressing.released, "waits": pressing.waits }))
         },
     );

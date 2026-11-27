@@ -2414,6 +2414,7 @@ event card.approved
   carries project string always
   carries by string always
   carries words string always
+  carries fields object
 
 event channel.archived
   heard channels:read

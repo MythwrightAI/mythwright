@@ -691,10 +691,13 @@ member views. Channels themselves are in `docs/working/channels.md`.
   `board:write` first, then `kernel::parts::press` (still listed, a reason
   where asked for, and never an agent on a card it worked on or is assigned).
   Fail moves the card with the reason (`Board::move_said`). Pass records
-  `card.approved` (a history line, not a comment) and then moves it to
-  `pass_to`, presses `pass_press` through `Board::press`, or nothing more.
-  Nothing is stored on the line. `card.approved` is described in `api`'s
-  `events.rs`; `card` is not in `RESERVED_TOPICS` because blueprints emit it.
+  `card.approved` (a history line, not a comment) in the write that moves
+  it to `pass_to` (`Board::move_approved`) or presses `pass_press`
+  (`Board::press`), or alone where the part says neither
+  (`Board::approve`), each refused with nothing written where the card
+  was moved since the pass looked at it. Nothing is stored on the line.
+  `card.approved` is described in `studio`'s `events.rs`; `card` is not in
+  `RESERVED_TOPICS` because blueprints emit it.
 - Three more kinds are read as the reader may read what each is of, saying why
   in place where not (`told::read`): `rows` (a project table's rows by id or
   cell value, chosen by `kernel::rows::read` as `rows.read` does, `saying`

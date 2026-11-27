@@ -35,8 +35,8 @@ with more authority than whoever asked for it.
   change (the documents a channel keeps, `routes/channeldocs.rs`; an ask
   decided or taken back, `may_be_shown` in `routes/asked.rs`; a page
   followed, `follows::followed`; a card passed from a told line, which is
-  approved and then moved or pressed, `told::press` over
-  `Board::may_move` and `Board::may_press`; a card changed and moved at
+  approved in the one write of its move or press, after all either asks,
+  `told::press` over `Board::move_approved` and `Board::press`; a card changed and moved at
   once, `item_change` in `routes/collab.rs`; an agent given scopes and
   moved at once, `byhand::may_give_and_move`), or answers with what the
   scope it changed with may know (the inbox's marks, `changed` in

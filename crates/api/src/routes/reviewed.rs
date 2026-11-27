@@ -26,6 +26,6 @@ async fn press(
     Path((id, part, card)): Path<(String, usize, String)>,
     Json(body): Json<Value>,
 ) -> ApiResult<Json<Value>> {
-    let done = told::press((&app.studio, &app.journal), (&who, &actor), (&id, part, &card), &body).await?;
+    let done = told::press(&app.studio, (&who, &actor), (&id, part, &card), &body).await?;
     Ok(Json(done))
 }

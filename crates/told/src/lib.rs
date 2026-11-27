@@ -22,9 +22,11 @@
 //! line of its history and no comment: words are said on a card only
 //! where somebody writes some), and then moved where its part says, or
 //! has what the part says of its column pressed on it through the
-//! board's one door, or nothing more. What the move or the press asks is
-//! asked before it is approved, so that a pass refused there leaves the
-//! card as it was.
+//! board's one door, or nothing more. The approval is said in the write
+//! of that move or press (`studio::Approval`), after everything either
+//! asks, so that a pass refused there leaves the card as it was, a
+//! daemon stopped anywhere leaves it approved and moved or neither, and
+//! a card moved by somebody else since it was looked at is not approved.
 //! What each comes to, and what is refused (a card listed no longer, one
 //! failed without why where why is asked, an agent's own work), is
 //! `kernel::parts::press`, with its cases.
@@ -37,7 +39,7 @@ pub mod read;
 
 use journal::Journal;
 use kernel::parts::{Cards, Done, Part, Pressing, Then, Verdict};
-use kernel::{Error, Principal, Result, Source};
+use kernel::{Error, Principal, Result};
 use serde_json::{Value, json};
 use studio::Studio;
 
@@ -237,7 +239,7 @@ fn pressing_of(
 /// it (`state::Said` in `api`: the key, where it was a key). The card as it
 /// then is, and what was done.
 pub async fn press(
-    (studio, journal): (&Studio, &Journal),
+    studio: &Studio,
     (who, actor): (&Principal, &str),
     (id, part, card): (&str, usize, &str),
     body: &Value,
@@ -269,25 +271,25 @@ pub async fn press(
             json!({ "moved": to, "said": said })
         }
         Done::Passed { then } => {
-            // What follows the approval asks what it asks (the column, what
-            // the action's row takes and of whom) before it is approved: a
-            // pass that would be refused there approves nothing.
+            // Approved by whoever passed it, as a review that passes says
+            // it (a line of its history), in the write of what follows:
+            // the move or the press asks all it asks first, and the card
+            // is approved for what was seen of it, or not at all.
+            let approval = studio::Approval { words: "", seen: &item };
             match then {
-                Then::Nothing => {}
-                Then::Move(to) => studio.board.may_move(card, to, who).await?,
-                Then::Press(action) => studio.board.may_press(card, action, who, Some(actor)).await?,
-            }
-            // Approved by whoever passed it, as a review that passes says it: a line of its history.
-            let data = json!({ "card": card, "project": cards.project, "by": who.name, "words": "" });
-            journal.emit("card.approved", Source::actor(actor), data).await?;
-            match then {
-                Then::Nothing => json!({ "approved": true }),
+                Then::Nothing => {
+                    studio.board.approve(card, who, Some(actor), &approval).await?;
+                    json!({ "approved": true })
+                }
                 Then::Move(to) => {
-                    studio.board.move_said(card, to, (None, None, 0), who, actor).await?;
+                    studio.board.move_approved(card, to, who, actor, &approval).await?;
                     json!({ "approved": true, "moved": to })
                 }
                 Then::Press(action) => {
-                    studio.board.press(card, action, false, who, (None, Some(actor))).await?;
+                    studio
+                        .board
+                        .press(card, (action, false), who, (None, Some(actor), Some(&approval)))
+                        .await?;
                     json!({ "approved": true, "pressed": action })
                 }
             }

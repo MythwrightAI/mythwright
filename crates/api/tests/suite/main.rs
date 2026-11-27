@@ -160,6 +160,7 @@ mod outside;
 mod ownprompt;
 mod ownround;
 mod passed;
+mod passedwhole;
 mod pieces;
 mod pipelined;
 mod pipelines;

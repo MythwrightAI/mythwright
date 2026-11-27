@@ -138,6 +138,16 @@ pub fn events() -> Vec<EventSpec> {
             .field("released", Bool, "the card was held, and this was the last of what held it: it is due what its column does")
             .field("waits", List, "what still holds it, by what each is called")
             .maybe("through", String, through),
+        EventSpec::new(
+            "card.approved",
+            "Somebody approved a card: a review that passed it, or a person who passed it where a told line lists \
+             it, said then in the write of the move or the press the line says follows.",
+        )
+        .field("card", String, "the card")
+        .field("project", String, "its project")
+        .field("by", String, "who approved it, by name")
+        .field("words", String, "what was said with it; nothing where nothing was")
+        .maybe(crate::fieldsaid::KEY, Object, carried),
         card("board.item.held", "A card waits where it is for something its column offers to be pressed: said once each time it comes there.")
             .field("card", String, "the card, as what waits for a person says it")
             .field("status", String, "the column it waits in")
@@ -282,6 +292,7 @@ pub fn events() -> Vec<EventSpec> {
             ("workspace", "projects:read"),
             ("channel", "channels:read"),
             ("board", "board:read"),
+            ("card", "board:read"),
             ("record", "records:read"),
             ("collection", "records:read"),
             ("search", "search"),

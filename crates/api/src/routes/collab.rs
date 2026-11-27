@@ -549,7 +549,7 @@ async fn item_press(
         }
     }
     let back = body.get("back").and_then(Value::as_bool).unwrap_or(false);
-    let pressing = app.studio.board.press(&id, action, back, &who, (None, Some(&actor))).await?;
+    let pressing = app.studio.board.press(&id, (action, back), &who, (None, Some(&actor), None)).await?;
     Ok(Json(json!(pressing)))
 }
 
