@@ -116,7 +116,7 @@ How to read the tables:
 |---|---|---|
 | `GET /api/board/{project}` | `board:read` | A project's columns and every card, in column order. |
 | `POST /api/board/{project}/items` | `board:write`, and what its fields take | Adds a card: `title`, `body`, `status`, `labels`, `fields`. |
-| `PATCH /api/board/items/{id}` | `board:write`, and what its fields take | Changes a card, or moves it with `status` (`before`, `note`, `give`). |
+| `PATCH /api/board/items/{id}` | `board:write`, and what its fields take | Changes a card, or moves it with `status` (`before`, `note`, `give`); a move that would be refused is refused before anything is changed. |
 | `DELETE /api/board/items/{id}` | `board:write` | Puts a card in the Trash. |
 | `POST /api/board/items/{id}/press` | `board:write`, and whoever the column's row says may press | Presses what a card's column offers (`action`), or takes it back (`back`). |
 | `GET /api/board/items/{id}/cost` | `board:read` | What a card cost, round by round: turns, what agents said they used. |
@@ -242,7 +242,7 @@ routes.
 |---|---|---|
 | `GET /api/agents` | `agents:read` | The agents, with what each runs on and the programs there are. |
 | `POST /api/agents` | `agents:write`, each scope it gives; more for what it lets the agent do | Adds an agent or says it again: `name`, `adapter`, `model`, `project`, `channel`, `scopes`. |
-| `PATCH /api/agents/{name}` | `agents:write`, and each scope it gives | Changes what an agent holds (`scopes`) or its `project`. |
+| `PATCH /api/agents/{name}` | `agents:write`, and each scope it gives | Changes what an agent holds (`scopes`) or its `project`; with both, the move is asked before anything is given. |
 | `DELETE /api/agents/{name}` | `agents:write` | Stops an agent now, or once its work is done (`idle=true`); `within`. |
 | `GET /api/agents/{name}/remove` | person, `agents:write`, `admin` | What removing an agent would take. Changes nothing. |
 | `POST /api/agents/{name}/remove` | person, `agents:write`, `admin` | Removes an agent for good. |
@@ -312,7 +312,7 @@ routes.
 | `POST /api/inbox/read` | `inbox:write` | Every line is read, or those of one `place`: how many, and how many wait unread where `inbox:read` is held too. |
 | `GET /api/inbox/{id}/changes` | `inbox:read` | The changes a line about something followed told of. |
 | `GET /api/inbox/{id}/parts` | `inbox:read`, each part as it reads | The parts of a line a blueprint sent, as they stand now. |
-| `POST /api/inbox/{id}/parts/{part}/cards/{card}` | `inbox:read`, `board:write` | Passes or fails a card a line lists: `verdict`, `reason`. |
+| `POST /api/inbox/{id}/parts/{part}/cards/{card}` | `inbox:read`, `board:write`; to pass, what the move or press the part says takes (for `pass_press`, whoever its row says may press), asked before the card is approved | Passes or fails a card a line lists: `verdict`, `reason`. |
 | `POST /api/inbox/conversations` | `inbox:write`, `channels:write`; `agents:write` for an agent started for it | Begins a conversation with its first message: `to`, `subject`, `text`. |
 | `POST /api/inbox/conversations/{id}/channel` | `channels:write`, one of it | Makes a conversation a channel: `name`, `workspace` or `project`. |
 | `GET /api/following` | `inbox:read` | Everything one follows. |

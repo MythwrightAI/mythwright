@@ -34,11 +34,17 @@ with more authority than whoever asked for it.
   under another scope either asks everything that takes before the first
   change (the documents a channel keeps, `routes/channeldocs.rs`; an ask
   decided or taken back, `may_be_shown` in `routes/asked.rs`; a page
-  followed, `follows::followed`), or answers with what the scope it
-  changed with may know (the inbox's marks, `changed` in
+  followed, `follows::followed`; a card passed from a told line, which is
+  approved and then moved or pressed, `told::press` over
+  `Board::may_move` and `Board::may_press`; a card changed and moved at
+  once, `item_change` in `routes/collab.rs`; an agent given scopes and
+  moved at once, `byhand::may_give_and_move`), or answers with what the
+  scope it changed with may know (the inbox's marks, `changed` in
   `routes/inbox.rs`: a key with `inbox:write` alone is told the line's id,
-  `read` and `away`, and no count). Each has a test with a key holding
-  only one of the scopes. Something new that does both does one of these.
+  `read` and `away`, and no count). Each has a test in which the second
+  part is refused (a key holding only one of the scopes, a column the
+  board has not got, work in hand) and nothing is written or said.
+  Something new that does both does one of these.
 - Every described event says who may hear it, with
   `blueprint::events::heard` at the end of its crate's `events.rs`; one
   left out is heard by `admin` only.
