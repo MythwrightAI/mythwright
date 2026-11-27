@@ -131,6 +131,24 @@ happens when the daemon stops in the middle of any of this is in
   has its handlers take turns (`Handler::turn`): one that waits then holds
   up the rest, and one that waits for another of its own handlers waits for
   ever.
+- Handlers of one instance that take turns with each other (by the same
+  key of `turn:`, or every handler without `turn:` under `one_at_a_time`)
+  and are handed one event take it in the order they are written in the
+  text, one after the other. Each handler is its own task, so before one
+  takes its turn for an event (writes its run, or waits for the whole
+  turn) it waits until each written before it that takes turns with it
+  and is handed that event has done with it: put it in its turn by the key,
+  run it, or passed it over (`trigger/before.rs`, `runs::written`). What a
+  handler has done with is said as it comes back for more, journal by
+  journal, starting from where it begins to listen; the handlers started
+  for one text share one `Written`. So the run of one written later is
+  written after, its id is later and `Again` gives it its turn after
+  across a restart; stopped between the two, the later one's place has not
+  moved and it hears the event again, after the earlier one has begun to
+  listen. One that waits for quiet (`debounce`) holds nobody up. Nothing is
+  said of the order of two events heard by different handlers, nor of
+  handlers that do not take turns with each other. Checked by
+  `as_written.rs` and the play in `plays/written.rs`.
 - A handler that says `turn:` is not held to `one_at_a_time`, is not waited
   for when its instance takes another text, and is ended only by its
   instance being stopped (`Handler::lasting`). What it reads and then writes

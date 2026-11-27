@@ -324,7 +324,8 @@ pub const BLUEPRINT: Shape = Shape {
             "one_at_a_time",
             Kind::Flag,
             "Its handlers take turns: one run of any of them at a time, so that one which looks at `state` and then \
-             changes it is not overtaken by another. A handler that waits holds up the rest.",
+             changes it is not overtaken by another, and one event that several hear in the order they are \
+             written. A handler that waits holds up the rest.",
         )
         .example(shown::LOCK),
     ],
@@ -660,7 +661,7 @@ pub const HANDLER: Shape = Shape {
         field(
             "turn",
             Kind::Text,
-            "What its events take turns by, worked out from each as it comes: `turn: \"${event.data.id}\"`. What comes to the same key, here or at another handler of this instance that says `turn`, is handled one at a time, and what one handler hears of it in the order it was said; what comes to another key is handled beside it. For an instance that looks after many things of a kind, so that one of them holds up none of the others.",
+            "What its events take turns by, worked out from each as it comes: `turn: \"${event.data.id}\"`. What comes to the same key, here or at another handler of this instance that says `turn`, is handled one at a time, what one handler hears of it in the order it was said, and one event that several hear in the order they are written; what comes to another key is handled beside it. For an instance that looks after many things of a kind, so that one of them holds up none of the others.",
         )
         .example(shown::ORDERS),
         field("steps", Kind::MapOf("step"), "What to do, as a graph of steps, where it is more than one thing.")

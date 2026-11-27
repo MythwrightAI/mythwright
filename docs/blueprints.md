@@ -576,6 +576,8 @@ workers are out.
 
 - A handler's own `when:` is checked again when its turn comes, since what
   it waited behind may have changed what it reads.
+- Handlers that hear the same event take it in the order they are written,
+  each after the one above it has ended.
 - The cost: a handler that waits (a `wait`, a `call`, an agent's turn) holds
   up every other handler of the instance until it ends. One that waits for
   something only another of its handlers can do waits for ever. Have such a
@@ -609,9 +611,11 @@ on:
 - Events with the same key are handled one at a time, across every handler
   of the instance that says `turn`, and in the order they were said. While
   order 12 is being packed, the next event about order 12 waits, and an
-  event about order 13 is handled beside it. (When two handlers hear of
-  order 12 at the same instant, they take turns; which goes first is not
-  defined.)
+  event about order 13 is handled beside it. When two handlers hear the
+  same event about order 12, they take it in the order they are written:
+  the one above has its turn first, and the one below reads what it
+  left. Of two different events heard by two handlers, which goes first
+  is not defined.
 - So what a handler reads of one thing and then writes is atomic, whichever
   handlers do it. A handler that waits (a `call`, an agent's turn) holds up
   only events about the same thing.
