@@ -26,11 +26,15 @@ fn a_length_of_time_is_seconds_or_minutes() {
 
 #[test]
 fn agents_are_held_for_as_long_as_keeps_the_cards_in_flight_by_littles_law() {
-    let step = Step { rate: 3.0, in_flight: 1000 };
-    assert!((step.agent_s() - 333.33).abs() < 0.01);
+    let step = Step { rate: 3.0, in_flight: 500 };
+    assert!((step.agent_s() - 166.67).abs() < 0.01);
     // Workers enough that no card waits for one.
-    assert_eq!(step.workers(), 1202);
+    assert_eq!(step.workers(), 602);
     assert_eq!(step.reviewers(), 12);
+    // No more than a role may have, each held so that nine in ten are busy.
+    let most = Step { rate: 3.0, in_flight: 1000 };
+    assert_eq!(most.workers(), rate::MOST_OF_A_ROLE);
+    assert!((most.agent_s() - 300.0).abs() < 1e-9);
     assert_eq!(Step { rate: 0.1, in_flight: 10 }.reviewers(), 2);
     assert!((step.steady_from() - (step.agent_s() + rate::SETTLING_S)).abs() < 1e-9);
 }
