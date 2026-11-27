@@ -4,8 +4,9 @@ This file covers how a project's tables and records are kept: how the
 tables of every database are made and migrated, how a record is found,
 numbered and changed, what a field may require of whoever writes it, how a
 large table is read a window at a time, and how deleting goes through the
-Trash. Read it before you add a table, a migration step, a field option,
-a new way of writing a record, or anything that deletes.
+Trash, and how a project's settings files mirror its rows. Read it before
+you add a table, a migration step, a field option, a new way of writing a
+record, or anything that deletes.
 
 ## Migration steps only grow at the end
 
@@ -214,6 +215,44 @@ a new way of writing a record, or anything that deletes.
   blueprint wrote: one left out is added when declared and again when read.
 - Views of a table are shown in name order, whatever order the blueprint
   wrote them in.
+
+## Settings files: rows mirrored as TOML
+
+- A project's settings are rows of the tables a kind of file lists
+  (`settings::file::KINDS`: `team` says `agents`; `board` the board's
+  columns and `stages`, `segments`, `actions`, `tells`, `chain`;
+  `pipelines` `triggers`; `hosting` `flags`), each kind a file
+  `<brand::ID>/<kind>.toml` of the project's folder (`docs/settings.md`).
+  The rows are what anything goes by; the file says them. A table that
+  says a project's settings is a line of a kind there, and nothing else.
+- A row is known by its title (`name` where the table has none), never
+  its number; cells that say nothing, and what the factory keeps of a row
+  for itself (`quiet`, `hidden`, `writer_of`), are left out
+  (`file::said_here`). Rendering is one order, so the same rows are the
+  same bytes (`file::render`, its cases in the settings suite). A table
+  kept private, or kept outside the journal's database, is never written
+  to a file.
+- A file applied (`Settings::apply`) is read strictly, a sentence a line
+  (`file::read`), and comes to rows added, changed and taken away
+  (`file::changes`), checked each as a write of it would be and written as
+  one write with `settings.applied` and what is kept of the file
+  (`studio::laid`, `Records::lay`: the turn of every row and of every
+  table added to, held from the first read to the write; a row taken
+  away goes to the Trash in that write). Something new that writes many
+  rows of a project together goes through `lay`. The board's columns are
+  the board's declaration and are written after the rows by
+  `Board::set_columns`.
+- What is kept of each file (`settings::NAMESPACE` in the `kv` of the
+  journal that keeps the project's records, which a copy keeps) is the
+  version, what the file said, and the last versions with what changed at
+  each. A row written anywhere has the file looked at (`Settings::look`,
+  following `record.*`): written again where only the rows moved, said to
+  differ (`settings.differs`) where the file changed too, and applied
+  where the project's files are followed (`settings::followed`: as the
+  person who turned it on, never with `settings::NEVER`'s scopes). A start
+  looks at every file before it says it is up, so a stop between a write
+  and its file is put right then. A scenario of the simulation plays an
+  apply stopped at each of its places (`simulated/applied.rs`).
 
 ## Reading a table a window at a time
 
