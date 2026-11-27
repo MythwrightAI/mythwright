@@ -2,7 +2,7 @@
 
 use std::sync::Arc;
 
-use behaviour::{Behaviour, Behaviours, Case, Failed, Meta, Shipped};
+use behaviour::{Among, Behaviour, Behaviours, Case, Failed, Meta, Shipped};
 use serde_json::{Value, json};
 
 struct Says(Meta, Value);
@@ -52,4 +52,18 @@ fn a_behaviours_cases_are_its_answers_or_the_first_that_differs_is_said() {
     );
     meta.cases.truncate(1);
     assert_eq!(meta.check_cases(&says), Ok(()));
+}
+
+#[test]
+fn behaviours_found_among_several_are_the_first_that_has_the_name_and_otherwise_the_one_that_knows_it() {
+    let (mut ours, mut kept) = (Shipped::new(), Shipped::new());
+    ours.add(one("std/look", "12"));
+    kept.add(one("council", "4a1c"));
+    let among = Among(vec![Arc::new(ours), Arc::new(kept)]);
+    assert_eq!(among.find("std/look", None).unwrap().meta().version, "12");
+    assert_eq!(among.find("council", None).unwrap().meta().version, "4a1c");
+    // The one that has the name says which versions it has, wherever it is.
+    let missing = among.find("std/look", Some("11")).err().unwrap();
+    assert_eq!(missing, "there is no version 11 of the behaviour `std/look`; there is 12");
+    assert_eq!(among.find("nobody", None).err().unwrap(), "there is no behaviour called `nobody`");
 }
