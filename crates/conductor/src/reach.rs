@@ -172,7 +172,12 @@ impl Engine {
         if let Some(checked) = self.behaviour_checked(source) {
             return (checked, Vec::new());
         }
-        self.inner.texts.check_reaching(self, source, project, over)
+        let (checked, mut fits) = self.inner.texts.check_reaching(self, source, project, over);
+        // What a name finds as a behaviour is not held to the text that
+        // ships under that name: it is the behaviour that is called.
+        let library = &self.inner.library;
+        fits.retain(|(name, _)| library.is_own(name, project) || self.behaviour_source(name).is_none());
+        (checked, fits)
     }
 
     /// What applying `source` to `project` passes over: each text of the

@@ -151,3 +151,52 @@ async fn a_rolling_update_that_ships_as_javascript_comes_to_what_its_blueprint_c
     assert!(behaviour.1.runs <= text.1.runs && behaviour.1.events <= text.1.events, "{figures:?}");
     assert!(behaviour.1.steps <= text.1.steps, "{figures:?}");
 }
+
+/// What hosts a service with a feed of its log attached.
+const LOGGED: &str = "\
+blueprint: logged
+permissions: [fleet, blueprints]
+params:
+  program: { type: string }
+uses:
+  logs: std/log-feed
+steps:
+  host:
+    call: std/slot
+    as: slot
+    with:
+      name: said
+      expose: false
+      service: { cmd: [\"${params.program}\", say, \"a line of its log\", idle], restart: never }
+";
+
+/// Unix's alone: the feed follows a file with the system's `tail`.
+#[cfg(unix)]
+#[tokio::test]
+async fn a_log_feed_that_ships_as_javascript_follows_each_service_the_instance_it_is_attached_to_starts() {
+    let rig = Rig::new().await;
+    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    let dir = rig.node().app.studio.projects.dir_of("shop").unwrap();
+    let asked = json!({
+        "source": LOGGED, "project": "shop", "params": { "program": crate::STANDIN }, "wait": true,
+    });
+    let applied = rig.send("/api/apply", asked).await;
+    assert_eq!(applied["finished"]["status"], "ok", "{applied}");
+    // The feed is a slot of its own, and what the service says arrives in its file.
+    rig.event("service.healthy", |event| event.data["service"] == "said-g1-feed-g1").await;
+    let instances = rig.read("/api/instances?limit=100").await;
+    let attached =
+        instances["instances"].as_array().unwrap().iter().any(|one| one["blueprint"] == "std/log-feed@3");
+    assert!(attached, "what is attached is the behaviour: {instances}");
+    let log = dir.join("said-g1.feed.log");
+    crate::soon("the feed to have the service's line", async {
+        while !std::fs::read_to_string(&log).unwrap_or_default().contains("a line of its log") {
+            tokio::task::yield_now().await;
+        }
+    })
+    .await;
+    // Stopped, what it hosted is stopped with it, the feed too.
+    let _ =
+        rig.post(&format!("/api/instances/{}/stop", applied["instance"].as_str().unwrap()), json!({})).await;
+    rig.event("service.stopped", |event| event.data["service"] == "said-g1-feed-g1").await;
+}

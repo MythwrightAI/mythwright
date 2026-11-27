@@ -937,7 +937,13 @@ pub(crate) fn initial_state(
         "profile": crate::profile::view(engine),
         "environment": environment,
     }));
-    let mut state = Fields::new();
+    // A behaviour declares nothing it keeps (`set`, `keep` and `drop`
+    // need no declaring), so what it keeps is kept whole across an apply
+    // over it, as what a text declares is.
+    let mut state = match blueprint.flow.asked.is_some() {
+        true => existing.clone(),
+        false => Fields::new(),
+    };
     for (key, initial) in &blueprint.state {
         let value = match existing.get(key) {
             Some(kept) => kept.clone(),

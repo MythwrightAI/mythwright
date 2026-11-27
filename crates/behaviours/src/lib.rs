@@ -27,6 +27,10 @@ pub const SCRIPTS: &[(&str, &str)] = &[
     ("std/profile", include_str!("../../../behaviours/std/profile.js")),
     ("std/environments", include_str!("../../../behaviours/std/environments.js")),
     ("std/rolling", include_str!("../../../behaviours/std/rolling.js")),
+    ("std/slot", include_str!("../../../behaviours/std/slot.js")),
+    ("std/store", include_str!("../../../behaviours/std/store.js")),
+    ("std/site", include_str!("../../../behaviours/std/site.js")),
+    ("std/log-feed", include_str!("../../../behaviours/std/log-feed.js")),
 ];
 
 /// Adds every behaviour that ships in Rust to `into`.
