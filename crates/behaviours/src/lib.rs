@@ -14,8 +14,19 @@
 //! name, under the version after the text's last, and is named with that
 //! version (`std/review@12`) until it has been raced against the text
 //! and taken its place (`docs/working/behaviours.md`, section 5).
+//!
+//! The card's round is six of them (`round`, `work`, `turn`, `keep`,
+//! `send`, `run`), each deciding its text's steps one after another under
+//! the steps' names ([`stepped`]).
 
+pub mod keep;
 pub mod review;
+pub mod round;
+pub mod run;
+pub mod send;
+pub mod stepped;
+pub mod turn;
+pub mod work;
 
 use std::sync::Arc;
 
@@ -39,6 +50,12 @@ pub const SCRIPTS: &[(&str, &str)] = &[
 /// Adds every behaviour that ships in Rust to `into`.
 pub fn register(into: &mut Shipped) {
     into.add(Arc::new(review::Review::default()));
+    into.add(Arc::new(round::behaviour()));
+    into.add(Arc::new(work::behaviour()));
+    into.add(Arc::new(turn::behaviour()));
+    into.add(Arc::new(keep::behaviour()));
+    into.add(Arc::new(send::behaviour()));
+    into.add(Arc::new(run::behaviour()));
 }
 
 /// Every behaviour that ships.

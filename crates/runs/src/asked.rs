@@ -9,7 +9,8 @@
 
 use behaviour::{Answer, Decision, Done, DoneStatus, Hears, Meta, Setting, View};
 use blueprint::{
-    Asked, Blueprint, Flow, Param, Span, Step, StepKind, Trigger, TriggerScope, TriggerSource, ValueType,
+    Asked, Blueprint, Flow, Hook, Param, Span, Step, StepKind, Timing, Trigger, TriggerScope, TriggerSource,
+    ValueType, Watch, WatchCond,
 };
 use journal::Prepared;
 use kernel::{Fields, Result};
@@ -70,7 +71,9 @@ pub fn fresh(answer: &Answer, view: &View) -> Vec<Decision> {
 /// start what `with.blueprint` names, as `with.as`, with `with.with`.
 /// Every decision may fail: what became of it is in the next view, and
 /// the behaviour decides what that comes to; but `fail`, which fails the
-/// run with what it says.
+/// run with what it says. What its step's environment holds is handed to
+/// it as decided, and what it watches is said as decided, filled only
+/// from the step as it runs (`self`).
 pub fn step_of(decision: &Decision) -> Step {
     let text = |name: &str| decision.with.get(name).and_then(Value::as_str).map(str::to_string);
     let (kind, with, key) = match decision.does.as_str() {
@@ -94,7 +97,7 @@ pub fn step_of(decision: &Decision) -> Step {
         retry: None,
         allow_failure: decision.does != "fail",
         again: false,
-        watch: Vec::new(),
+        watch: decision.watch.iter().filter_map(watched).collect(),
         on_start: Vec::new(),
         on_success: Vec::new(),
         on_fail: Vec::new(),
@@ -107,11 +110,24 @@ pub fn step_of(decision: &Decision) -> Step {
         environment: text("environment").map(|named| literal_text(&named)),
         for_each: None,
         description: None,
-        env: Map::new(),
+        env: match literal(Value::Object(decision.env.clone())) {
+            Value::Object(env) => env,
+            _ => Map::new(),
+        },
         asks: None,
         fail_code: None,
         inner: Flow::default(),
     }
+}
+
+/// A rule a decision's step is watched by, as `behaviour::read` let it
+/// through: after so long, an event said.
+fn watched(rule: &Value) -> Option<Watch> {
+    let after = rule.get("after")?.as_str()?.to_string();
+    let fixed = blueprint::duration::parse(&after).ok();
+    let hook =
+        Hook { action: "emit".into(), with: rule.get("emit")?.clone(), when: None, span: Span::default() };
+    Some(Watch { cond: WatchCond::After(Timing { source: after, fixed }), hook, fail: false })
 }
 
 /// `value` with every `${` in its texts written as the language writes
@@ -163,7 +179,7 @@ pub fn blueprint_of(meta: &Meta, permissions: Vec<String>) -> Blueprint {
         on_update: None,
         max_parallel: Some(behaviour::MOST_IN_HAND as u32),
         one_at_a_time: meta.one_at_a_time,
-        durable: true,
+        durable: !meta.keeps_nothing,
         span: Span::default(),
     }
 }

@@ -32,7 +32,7 @@ pub enum Answer {
 
 /// One thing a behaviour decided: an action and its arguments, under a key
 /// unique in the run.
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct Decision {
     pub key: String,
     #[serde(rename = "do")]
@@ -43,6 +43,17 @@ pub struct Decision {
     /// this factory); nothing for here.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub device: Option<String>,
+    /// What its step's environment holds beside the run's: each name with
+    /// a value, or a secret the factory keeps by its name
+    /// (`{ "secret": "deploy-key" }`), handed to that step alone.
+    #[serde(default, skip_serializing_if = "Map::is_empty")]
+    pub env: Map<String, Value>,
+    /// What is watched while its step runs: each `{ "after": "20m",
+    /// "emit": { … } }`, said once when the step has run that long. What
+    /// it says is filled as the step runs, from the step itself
+    /// (`${self.duration_ms}`), and from nothing else.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub watch: Vec<Value>,
 }
 
 /// Reads what `meta`'s behaviour answered for `view`: what is to be done,
@@ -138,9 +149,11 @@ fn decision(meta: &Meta, item: &Value, said: &dyn Fn() -> String) -> Result<Deci
     let Value::Object(fields) = item else {
         return Err(format!("{}, and each decision is a mapping of `key`, `do` and `with`", said()));
     };
-    if let Some(other) = fields.keys().find(|key| !["key", "do", "with", "device"].contains(&key.as_str())) {
+    if let Some(other) =
+        fields.keys().find(|key| !["key", "do", "with", "device", "env", "watch"].contains(&key.as_str()))
+    {
         return Err(format!(
-            "{}, and a decision says `key`, `do`, `with` and `device`, never `{other}`",
+            "{}, and a decision says `key`, `do`, `with`, `device`, `env` and `watch`, never `{other}`",
             said()
         ));
     }
@@ -178,7 +191,37 @@ fn decision(meta: &Meta, item: &Value, said: &dyn Fn() -> String) -> Result<Deci
         Some(Value::String(device)) if !device.is_empty() => Some(device.clone()),
         Some(_) => return Err(format!("{}, and the `device` of `{key}` is a device's name", said())),
     };
-    Ok(Decision { key: key.clone(), does: does.clone(), with, device })
+    let env = match fields.get("env") {
+        None | Some(Value::Null) => Map::new(),
+        Some(Value::Object(env)) => env.clone(),
+        Some(_) => return Err(format!("{}, and the `env` of `{key}` is a mapping", said())),
+    };
+    let watch = match fields.get("watch") {
+        None | Some(Value::Null) => Vec::new(),
+        Some(Value::Array(rules)) => {
+            rules.iter().map(|rule| watched(rule, key, said)).collect::<Result<_, _>>()?
+        }
+        Some(_) => return Err(format!("{}, and the `watch` of `{key}` is a list of rules", said())),
+    };
+    Ok(Decision { key: key.clone(), does: does.clone(), with, device, env, watch })
+}
+
+/// A rule watched while a decision's step runs: a time after which it
+/// says an event.
+fn watched(rule: &Value, key: &str, said: &dyn Fn() -> String) -> Result<Value, String> {
+    let wrong = || {
+        format!("{}, and each rule `{key}` watches is `{{ \"after\": \"20m\", \"emit\": {{ … }} }}`", said())
+    };
+    let Value::Object(fields) = rule else { return Err(wrong()) };
+    let after = fields.get("after").and_then(Value::as_str).filter(|after| !after.trim().is_empty());
+    let emit = fields
+        .get("emit")
+        .and_then(Value::as_object)
+        .filter(|emit| emit.get("topic").is_some_and(Value::is_string));
+    if after.is_none() || emit.is_none() || fields.len() != 2 {
+        return Err(wrong());
+    }
+    Ok(rule.clone())
 }
 
 /// An answer as a sentence shows it: whole where it is short.

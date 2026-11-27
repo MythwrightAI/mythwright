@@ -39,6 +39,12 @@ pub struct Meta {
     /// but for those that say what else they take turns by (`turn`).
     #[serde(default)]
     pub one_at_a_time: bool,
+    /// It keeps nothing as it goes: a run of it the daemon was stopped in
+    /// the middle of is over, and whatever started it starts it again,
+    /// which finds done what was done (a text's `durable: false`). Its
+    /// steps are kept with its ending, and not each as it goes.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub keeps_nothing: bool,
 }
 
 /// One of a behaviour's settings.

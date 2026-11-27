@@ -22,7 +22,7 @@ fn view(done: Vec<Done>) -> View {
 }
 
 fn decided(key: &str, does: &str) -> Decision {
-    Decision { key: key.into(), does: does.into(), with: Default::default(), device: None }
+    Decision { key: key.into(), does: does.into(), ..Decision::default() }
 }
 
 #[test]
@@ -36,7 +36,22 @@ fn an_answer_is_read_as_what_to_do_how_it_ends_or_waiting() {
                 key: "card".into(),
                 does: "board.get".into(),
                 with: json!({ "id": "a-1" }).as_object().unwrap().clone(),
-                device: None,
+                ..Decision::default()
+            }]),
+        ),
+        // What its step's environment holds, and what is watched as it runs.
+        (
+            View::default(),
+            json!({ "do": [{
+                "key": "ran", "do": "agent.task", "env": { "KEY": { "secret": "k" } },
+                "watch": [{ "after": "20m", "emit": { "topic": "card.slow" } }],
+            }] }),
+            Answer::Do(vec![Decision {
+                key: "ran".into(),
+                does: "agent.task".into(),
+                env: json!({ "KEY": { "secret": "k" } }).as_object().unwrap().clone(),
+                watch: vec![json!({ "after": "20m", "emit": { "topic": "card.slow" } })],
+                ..Decision::default()
             }]),
         ),
         // `with` left out is nothing; the runner's own are decided as any action is.
@@ -114,6 +129,26 @@ fn an_answer_that_cannot_be_read_is_refused_with_a_sentence_that_says_why() {
             &nothing,
             json!({ "do": [{ "key": "a", "do": "emit", "device": 7 }] }),
             "the `device` of `a` is a device's name",
+        ),
+        (
+            &nothing,
+            json!({ "do": [{ "key": "a", "do": "emit", "env": [] }] }),
+            "the `env` of `a` is a mapping",
+        ),
+        (
+            &nothing,
+            json!({ "do": [{ "key": "a", "do": "emit", "watch": {} }] }),
+            "the `watch` of `a` is a list",
+        ),
+        (
+            &nothing,
+            json!({ "do": [{ "key": "a", "do": "emit", "watch": [{ "after": "", "emit": { "topic": "t" } }] }] }),
+            "each rule `a` watches is",
+        ),
+        (
+            &nothing,
+            json!({ "do": [{ "key": "a", "do": "emit", "watch": [{ "every": "1m", "emit": { "topic": "t" } }] }] }),
+            "each rule `a` watches is",
         ),
         (&nothing, json!({ "do": [{ "key": "a" }] }), "the decision `a` says no action to `do`"),
         (
