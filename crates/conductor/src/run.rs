@@ -673,7 +673,9 @@ pub(crate) async fn run_flow(cx: Arc<RunCx>, prior: Vec<StepInfo>, resumed: bool
     // those records say. Otherwise it goes with the ending, in its write.
     let own = &cx.blueprint;
     let hooks = !(own.on_success.is_empty() && own.on_fail.is_empty() && own.on_finish.is_empty());
-    if ended_early || carried || (cx.flow_id == "main" && hooks) {
+    // A behaviour that ends its run says so in no step's record: what is
+    // held goes with the ending, as it does for a run whose steps all ran.
+    if (ended_early && !asked) || carried || (cx.flow_id == "main" && hooks) {
         cx.write_held().await;
     }
 
@@ -856,7 +858,7 @@ pub(crate) async fn record(
         saved,
         started,
         finished,
-        decided: cx.decided.of(step),
+        decided: cx.decided.kept(step, status),
     };
     cx.put_step(info, says).await;
 }

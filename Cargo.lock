@@ -45,6 +45,8 @@ dependencies = [
  "agents",
  "axum",
  "base64",
+ "behaviour",
+ "behaviours",
  "blocks",
  "blueprint",
  "brand",
@@ -201,6 +203,14 @@ name = "behaviour"
 version = "0.1.0"
 dependencies = [
  "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "behaviours"
+version = "0.1.0"
+dependencies = [
+ "behaviour",
  "serde_json",
 ]
 

@@ -10,11 +10,11 @@ ceilings, one test binary per crate) are at the end.
 
 - Dependencies point one way. A crate may use the crates before it and
   never those after it:
-  `brand`, `link`, `reader` → `blueprint`, `kernel` → `journal` → `runs`,
+  `brand`, `link`, `reader` → `blueprint`, `kernel` → `journal`, `behaviour` → `runs`,
   `people`, `manual`, `windowed` → `texts`, `environments` → `conductor`,
   `projects` → `blocks`, `talk`, `pages` → `workspaces`, `search`,
   `typed` → `comparisons`, `hosting`, `studio` → `deciding`, `trash`, `places`,
-  `told`, `outline`, `topics`, `extensions` → `agents`, `sandbox` →
+  `told`, `outline`, `topics`, `extensions` → `agents`, `sandbox`, `behaviours` →
   `gateway` → `folders` → `setup`, `served` → `api` → `cli`.
 - The `layers` gate checks this, dev-dependencies included: a crate may
   not take a crate above it even for its tests.
@@ -59,11 +59,18 @@ ceilings, one test binary per crate) are at the end.
   writes with the events they emit (`Journal::write`, `together`), the
   giver of event numbers, places across journals (`every`), migrations
   (`steps`), commit gathering, checkpoints, copies and moves of journals.
+- **`behaviour`**: what a behaviour is, as plain values: the interface
+  every behaviour meets (`Behaviour`: `meta`, `next`), what it says of
+  itself (`Meta`) and is shown (`View`), what an answer is read as
+  (`read`, with a sentence for each it refuses), what finds and loads
+  one (`Behaviours`, `Loads`, `Shipped`) and the bounds. Names no piece
+  of work (`general`). See [behaviours.md](behaviours.md).
 - **`runs`**: what the runner keeps on disk (its tables, the shapes read
   from them, each write with its events) and the runner machinery that
   needs no engine once handed a way to start a task (`runs::Hands`,
   which `Engine` implements): event delivery to handlers (`delivery`),
   turns taken by key (`turns`), work done whole once begun (`whole`),
+  the pure half of a run a behaviour decides (`asked`),
   what a run holds back until its next write (`held`), stops under way
   (`stops`), what a run left under way results in (`left`), and what is
   kept beside the rows (`beside`). `conductor` re-exports it
@@ -239,6 +246,9 @@ ceilings, one test binary per crate) are at the end.
   (`brought::Brought`, `performed::Offered`), and `Agents::behind`.
 - **`sandbox`**: sandbox tests: a blueprint run in a factory of its own
   that is handed nothing live (`sandbox::Made`, `sandbox::kept`).
+- **`behaviours`**: the behaviours that ship, in Rust, each a pure
+  `next` with its table of cases (`std/review`, `review.rs`), registered
+  into what `api` hands the runner (`behaviours::shipped`).
 - **`gateway`**: devices and their hub (`hub`, `member`, `door`,
   `place`).
 - **`folders`**: a factory's data folder as files, with no daemon needed:

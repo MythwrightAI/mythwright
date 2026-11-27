@@ -29,7 +29,7 @@ outputs:
 #[tokio::test]
 async fn one_decision_of_a_behaviour_is_done_once_wherever_the_conductor_is_stopped() {
     let found = anywhere(Scenario::of("one", ONE)).await;
-    let run = &found.usual["runs"]["test/one[test/one]"]["main"][0];
+    let run = &found.usual["runs"]["test/one@1[test/one@1]"]["main"][0];
     assert_eq!(run["outputs"], json!({ "marked": "hello" }), "{}", found.usual);
     assert_eq!(asked(&found, "mark:test.mark"), 1);
     found.held();
@@ -38,7 +38,7 @@ async fn one_decision_of_a_behaviour_is_done_once_wherever_the_conductor_is_stop
 #[tokio::test]
 async fn decisions_in_hand_together_are_each_done_once_wherever_the_conductor_is_stopped() {
     let found = anywhere(Scenario::of("several", SEVERAL)).await;
-    let run = &found.usual["runs"]["test/several[test/several]"]["main"][0];
+    let run = &found.usual["runs"]["test/several@1[test/several@1]"]["main"][0];
     assert_eq!(run["outputs"], json!({ "decided": 4 }), "{}", found.usual);
     for key in ["a", "b", "c", "last"] {
         assert_eq!(asked(&found, &format!("{key}:test.mark")), 1, "{key}");
@@ -52,7 +52,7 @@ async fn a_wait_a_behaviour_decided_hears_its_event_once_wherever_the_conductor_
         .and(then(Does::Say("go.now", json!({ "act": 1, "word": "now" }))))
         .over("2m", "1m");
     let found = anywhere(waiting).await;
-    let run = &found.usual["runs"]["test/waits[test/waits]"]["main"][0];
+    let run = &found.usual["runs"]["test/waits@1[test/waits@1]"]["main"][0];
     assert_eq!(run["outputs"], json!({ "heard": "now" }), "{}", found.usual);
     found.held();
 }
@@ -60,8 +60,8 @@ async fn a_wait_a_behaviour_decided_hears_its_event_once_wherever_the_conductor_
 #[tokio::test]
 async fn what_a_behaviour_calls_is_called_once_wherever_the_conductor_is_stopped() {
     let found = anywhere(Scenario::of("calls", CALLS).with(&[INSTANT])).await;
-    let run = &found.usual["runs"]["test/calls[test/calls]"]["main"][0];
-    let child = json!({ "instance": "<test/calls[test/calls] > instant[kid]>", "v": 1 });
+    let run = &found.usual["runs"]["test/calls@1[test/calls@1]"]["main"][0];
+    let child = json!({ "instance": "<test/calls@1[test/calls@1] > instant[kid]>", "v": 1 });
     assert_eq!(run["outputs"], json!({ "child": child }), "{}", found.usual);
     assert_eq!(asked(&found, "one:test.echo"), 1);
     found.held();
@@ -79,14 +79,17 @@ async fn a_behaviour_that_stands_answers_each_event_it_hears_once_wherever_the_c
         .over("2m", "1m");
     let found = anywhere(standing).await;
     assert_eq!(said(&found, "pong.said"), 2, "{}", found.usual);
-    assert_eq!(found.usual["instances"]["test/stands[test/stands]"]["state"], json!({ "last": "second" }));
+    assert_eq!(
+        found.usual["instances"]["test/stands@1[test/stands@1]"]["state"],
+        json!({ "last": "second" })
+    );
     found.held();
 }
 
 #[tokio::test]
 async fn a_behaviour_whose_answer_cannot_be_read_fails_its_run_once_wherever_the_conductor_is_stopped() {
     let found = anywhere(Scenario::of("nonsense", NONSENSE)).await;
-    assert_eq!(status(&found, "test/nonsense[test/nonsense]"), "failed", "{}", found.usual);
+    assert_eq!(status(&found, "test/nonsense@1[test/nonsense@1]"), "failed", "{}", found.usual);
     assert_eq!(said(&found, "run.failed"), 1);
     found.held();
 }

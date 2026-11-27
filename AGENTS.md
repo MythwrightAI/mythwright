@@ -213,11 +213,11 @@ client and the command line `mw` are two doors to the same HTTP API.
 Dependencies point one way. A crate may use the crates before it in this
 list, never those after it (the `layers` gate):
 
-`brand`, `link`, `reader` → `blueprint`, `kernel` → `journal` → `runs`,
+`brand`, `link`, `reader` → `blueprint`, `kernel` → `journal`, `behaviour` → `runs`,
 `people`, `manual`, `windowed` → `texts`, `environments` → `conductor`,
 `projects` → `blocks`, `talk`, `pages` → `workspaces`, `search`,
 `typed` → `comparisons`, `hosting`, `studio` → `deciding`, `trash`, `places`,
-`told`, `outline`, `topics`, `extensions` → `agents`, `sandbox` →
+`told`, `outline`, `topics`, `extensions` → `agents`, `sandbox`, `behaviours` →
 `gateway` → `folders` → `setup`, `served` → `api` → `cli`.
 
 One line each (more in [docs/working/crates.md](docs/working/crates.md)):
@@ -228,6 +228,7 @@ One line each (more in [docs/working/crates.md](docs/working/crates.md)):
 - `blueprint`: the language checked: vocabulary, catalog, validation, summary, formatter, schema.
 - `kernel`: plain values and pure functions with tables of cases; uses nothing else here.
 - `journal`: events, databases, migrations, event numbers, one journal per project.
+- `behaviour`: what a behaviour is: the interface, what it is shown and says of itself, how its answer is read.
 - `runs`: the runner's tables and the machinery that needs no engine (delivery, turns, held writes).
 - `people`: accounts, sessions, keys, invitations, groups, themes and arrangements kept per account.
 - `manual`: the command line's help, the public guides, pages written from them.
@@ -254,6 +255,7 @@ One line each (more in [docs/working/crates.md](docs/working/crates.md)):
 - `extensions`: a package's manifest and one turn of its program.
 - `agents`: agents (slots), turns, walls, dispatch, councils.
 - `sandbox`: a blueprint run in a throwaway factory of its own.
+- `behaviours`: the behaviours that ship, in Rust (`std/review`).
 - `gateway`: devices and hubs.
 - `folders`: a factory's data folder worked on as files: copies, moves, repack, the lock.
 - `setup`: what a new project or agent is set up with.

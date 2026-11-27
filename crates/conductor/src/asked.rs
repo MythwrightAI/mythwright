@@ -50,6 +50,8 @@ pub(crate) struct Decided(Arc<Mutex<Kept>>);
 #[derive(Default)]
 struct Kept {
     decisions: BTreeMap<String, Value>,
+    /// The steps whose record has what they were decided as, whole.
+    written: std::collections::BTreeSet<String>,
     ended: Option<(String, Value)>,
 }
 
@@ -57,6 +59,26 @@ impl Decided {
     /// What the step `step` was decided as, where a behaviour decided it.
     pub fn of(&self, step: &str) -> Option<Value> {
         self.0.lock().expect("decided lock").decisions.get(step).cloned()
+    }
+
+    /// What a step's record is written with of what it was decided as, by
+    /// where it has got to: whole the first time it is written in hand,
+    /// which is what it is taken up as after a stop, and nothing new each
+    /// time after (what it saves as it goes); once it has ended, only its
+    /// key and action, which is all that is shown of it. So a long `with`
+    /// (a prompt) is written once, and not again with each record.
+    pub fn kept(&self, step: &str, status: StepStatus) -> Option<Value> {
+        let mut kept = self.0.lock().expect("decided lock");
+        let decided = kept.decisions.get(step)?.clone();
+        match status.is_settled() {
+            true => Some(json!({ "key": decided["key"], "do": decided["do"] })),
+            false => kept.written.insert(step.to_string()).then_some(decided),
+        }
+    }
+
+    /// `step`'s record has what it was decided as already.
+    fn written(&self, step: &str) {
+        self.0.lock().expect("decided lock").written.insert(step.to_string());
     }
 
     fn note(&self, decision: &Decision) {
@@ -147,6 +169,7 @@ pub(crate) async fn steps(cx: &Arc<RunCx>, prior: Vec<StepInfo>, resumed: bool) 
     for row in &rows {
         let Some(decision) = runs::asked::decided(row) else { continue };
         cx.decided.note(&decision);
+        cx.decided.written(&row.step);
         match row.status.is_settled() {
             true => drop(settled.insert(row.step.clone(), StepResult::from_info(row))),
             false => begin(cx, &mut running, &decision, Some(row.clone())),

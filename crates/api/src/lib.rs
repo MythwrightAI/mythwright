@@ -553,6 +553,10 @@ impl Node {
         agents.attach(&engine);
         gateway.attach(&engine);
         let comparisons = comparisons::Comparisons::attach(&engine);
+        // What the program has of its own to ask in place of a text's
+        // steps, found by the runner before it takes anything up.
+        let shipped: Arc<dyn behaviour::Behaviours> = Arc::new(behaviours::shipped());
+        engine.set_behaviours(shipped);
 
         // An owner before anybody is answered, where there is none and the
         // factory makes one; and so their workspace, below.

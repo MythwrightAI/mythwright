@@ -185,7 +185,8 @@ async fn a_behaviour_is_asked_what_is_next_and_its_decision_is_done_as_a_step_ke
     assert_eq!(run.outputs, json!({ "marked": "hi" }));
     assert_eq!(rig.shared.count("hi"), 1);
     let mark = crate::step(&run, "mark");
-    assert_eq!(mark.decided, Some(json!({ "key": "mark", "do": "test.mark", "with": { "key": "hi" } })));
+    // Ended, its record keeps what it was decided as and no more.
+    assert_eq!(mark.decided, Some(json!({ "key": "mark", "do": "test.mark" })));
     let ended = rig.events("run.finished").await;
     assert!(ended.iter().any(|event| event.data["ended"] == "done"), "{ended:?}");
 }

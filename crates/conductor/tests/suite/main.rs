@@ -745,7 +745,7 @@ impl Rig {
     pub fn request(&self, source: &str, params: Value) -> Apply {
         // What names a behaviour is applied under the behaviour's name.
         let name = match behaviour::of_source(source) {
-            Some((name, _)) => name.to_string(),
+            Some((name, version)) => behaviour::named(name, version),
             None => {
                 blueprint::check(source, &blueprint::NoCatalog).blueprint.map(|b| b.name).unwrap_or_default()
             }

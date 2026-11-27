@@ -141,7 +141,9 @@ pub fn blueprint_of(meta: &Meta, permissions: Vec<String>) -> Blueprint {
     };
     let triggers = meta.hears.iter().enumerate().map(|(at, hears)| trigger(hears, at, asked())).collect();
     Blueprint {
-        name: meta.name.clone(),
+        // Named as a cell names it, with its version: what runs it says
+        // which behaviour it is, beside a text of the same name.
+        name: meta.named(),
         version: Some(meta.version.clone()),
         description: None,
         params: meta.takes.iter().map(param).collect(),
