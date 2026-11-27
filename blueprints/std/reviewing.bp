@@ -15,7 +15,7 @@
 # what it now says where it is; what becomes of a review in session
 # when the way of reviewing changes is the row's `in_flight`.
 blueprint: std/reviewing
-version: 16
+version: 17
 description: "What a fleet does with the cards of a column where they are reviewed: the agents of a role look each over, and it goes on, goes back or is left for a person."
 permissions: [fleet, channels, board, agents, blueprints, shell, records, projects]
 # One thing at a time, but what a card's review or hand merge comes to, which takes its card's turn.
@@ -153,6 +153,10 @@ on:
   # in the card's turn and so in the order said: out of it, it has no review
   # under way from here; into it, it is due one. Heard apart, one taken out
   # and put straight back could be due before its leaving was taken in.
+  # A person's pass is merged here too, once its leaving is taken in: heard
+  # apart, which of the two came first was chance, and so was whether the
+  # merge's ending was heard as a review's (`ended`) while the card was
+  # still kept.
   came:
     event: board.item.moved
     for: { project: "${params.project}" }
@@ -174,6 +178,24 @@ on:
           project: "${params.project}"
           stage: "${params.row.column}"
           note: "${ event.data.note ?? '' }"
+
+      pass:
+        description: "A person passed it, moving it on from here (`through` none). Where the row says `by_hand: merge` (or `merge` and nothing of that), its branch is merged for them (`std/pass-by-hand`), in the card's turn and holding no other."
+        when: ${ event.data.to == params.row.pass && params.row.by_hand == "merge" && event.data.through == null }
+        call: std/pass-by-hand
+        as: "by-hand-${event.data.id}"
+        allow_failure: true
+        with:
+          project: "${params.project}"
+          item: "${event.data.id}"
+          title: "${event.data.title}"
+          channel: "${params.channel}"
+          from: "${params.row.column}"
+          to: "${params.row.pass}"
+          fail: "${params.row.fail}"
+          # Who moved it, as the event says: set by the route that took
+          # the move, and by nothing anybody sent.
+          actor: "${ event.source.actor ?? '' }"
 
   # The last of what held a card here was pressed: it is due a review.
   pressed:
@@ -647,29 +669,3 @@ on:
         when: ${ (steps.listed.out.came ?? steps.merged.out.came ?? steps.comes.out.came) == "on" && steps.comes.out.sent }
         do: drop
         with: { from: back, by: card, is: "${event.data.card}" }
-
-  # A person passed a card, moving it on from here. Where the row says
-  # `by_hand: merge` (or `merge` and nothing of that), its branch is merged
-  # for them (`std/pass-by-hand`), in the card's turn and holding no other.
-  handed:
-    event: board.item.moved
-    for: { project: "${params.project}", from: "${params.row.column}" }
-    when: ${ params.row.by_hand == "merge" && event.data.through == null }
-    turn: "${event.data.id}"
-    steps:
-      pass:
-        when: ${ event.data.to == params.row.pass }
-        call: std/pass-by-hand
-        as: "by-hand-${event.data.id}"
-        allow_failure: true
-        with:
-          project: "${params.project}"
-          item: "${event.data.id}"
-          title: "${event.data.title}"
-          channel: "${params.channel}"
-          from: "${params.row.column}"
-          to: "${params.row.pass}"
-          fail: "${params.row.fail}"
-          # Who moved it, as the event says: set by the route that took
-          # the move, and by nothing anybody sent.
-          actor: "${ event.source.actor ?? '' }"

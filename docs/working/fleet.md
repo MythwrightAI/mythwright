@@ -180,7 +180,7 @@ the simulation, stopped at each point and restarted.
   `one_at_a_time`; a handler that may wait on one card's work (a command a
   row lays in, a merge, a review's ending) takes its turn by that card
   (`turn:`) and changes stage state an entry at a time (`keep`, `drop`):
-  `due`, `came`, `decided`, `handed` of `std/reviewing`; `begun`, `after`,
+  `due`, `came`, `decided` of `std/reviewing`; `begun`, `after`,
   `went` of `std/planning` (`segments.rs`, `planned.rs`). Something new a
   stage does that waits takes its card's turn; what stays stage-wide waits
   on nothing.
@@ -200,10 +200,12 @@ the simulation, stopped at each point and restarted.
   count, is not one the stage keeps as begun). The stage keeps `had`, an
   entry per card, dropped when the card leaves the column (`went`, which
   checks the row first) or the board. Something new a handler addressed by
-  a param does for an event asks what is so now before acting. `handed` of
-  `std/reviewing` does not, and cannot from the row; what would end it is
-  the runner giving a handler whose `for:` changes the place a new handler
-  is given, written with the text (`Taken::places`), which is not built
+  a param does for an event asks what is so now before acting. A pass by
+  hand is heard by `came` of `std/reviewing`, which is addressed by the
+  project alone and so is handed no move from before its row changed.
+  What would end this for every handler is the runner giving a handler
+  whose `for:` changes the place a new handler is given, written with the
+  text (`Taken::places`), which is not built
   (`crates/api/tests/suite/comings.rs` says so).
 - What a stage says of a restart goes only to shipped blueprints: a
   project's blueprint a stage starts is given what it always was, or it
@@ -476,15 +478,20 @@ the simulation, stopped at each point and restarted.
   apart and leaves the card after `reviews::BEHIND` (3) of them, so a
   project's branch that keeps moving in the way cannot loop it.
 - **A card a person passes is merged as one agents approve** (card 482).
-  `handed` of `std/reviewing` hears a person's move (`through` none) from
+  `came` of `std/reviewing` hears a person's move (`through` none) from
   the column to the row's `pass` where the row says `by_hand: merge`,
   which is what `std/arrangement` fills an unsaid `by_hand` with where the
-  row says `merge` (`{ by: merge, … }`), and `leave` otherwise. It calls
-  `std/pass-by-hand`, which asks whether whoever moved it holds
-  `projects:write` (`actor.holds`, which also gives their name) and then
-  calls `std/merge` with `person` and `by`: the one merge, with `bring`,
-  and the one block (`review.verdict`, whose `person` words its sentences
-  as a pass and says nothing where verdicts are reported). A branch that
+  row says `merge` (`{ by: merge, … }`), and `leave` otherwise. Once it
+  has taken the card off what it keeps as under way (`left`), in the same
+  run, it calls `std/pass-by-hand`: heard by a handler of its own, which
+  of the two came first was chance, and so was a run of `ended` for the
+  merge's ending while the card was still kept, a place of the simulation
+  one play passed and the next did not (card 490). `std/pass-by-hand`
+  asks whether whoever moved it holds `projects:write` (`actor.holds`,
+  which also gives their name) and then calls `std/merge` with `person`
+  and `by`: the one merge, with `bring`, and the one block
+  (`review.verdict`, whose `person` words its sentences as a pass and
+  says nothing where verdicts are reported). A branch that
   no longer merges goes back to `fail` with `uncounted` as an approved one
   does (the card was already in `pass`, so back is the least surprising:
   its worker is the one who can put it right, and a person passes it
