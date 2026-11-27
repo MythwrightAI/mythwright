@@ -1,8 +1,10 @@
-//! A review stage whose review is the behaviour `std/review` (Rust, named
-//! with its version, `std/review@12`) comes to what the same stage comes
-//! to with the shipped blueprint `std/review`, on the same cards: one all
-//! approve, one sent back as often as is allowed, one nobody decides.
-//! The stage (`std/reviewing`) is a text either way, and cannot tell.
+//! A review stage whose review is the behaviour `std/review` (Rust, the
+//! bare name since it was raced, `raced.rs`, and `std/review@12` by its
+//! version) comes to what the same stage comes to with the blueprint it
+//! took the place of (`std/review@11`, kept until texts go), on the same
+//! cards: one all approve, one sent back as often as is allowed, one
+//! nobody decides. The stage (`std/reviewing`) is a text either way, and
+//! cannot tell.
 
 use std::path::Path;
 
@@ -102,10 +104,13 @@ fn written(prompt: &str, dir: &Path) -> String {
 
 #[tokio::test]
 async fn a_review_stage_whose_review_is_the_behaviour_comes_to_what_it_comes_to_with_the_blueprint() {
-    let (text, by_text) = played("std/review").await;
-    let (behaviour, by_behaviour) = played("std/review@12").await;
-    assert_eq!((by_text, by_behaviour), (vec!["std/review".to_string()], vec!["std/review@12".to_string()]));
+    let (text, by_text) = played("std/review@11").await;
+    let (behaviour, by_behaviour) = played("std/review").await;
+    let (named, by_named) = played("std/review@12").await;
+    let behaved = vec!["std/review@12".to_string()];
+    assert_eq!((by_text, by_behaviour, by_named), (vec!["std/review".to_string()], behaved.clone(), behaved));
     assert_eq!(behaviour, text);
+    assert_eq!(named, text);
     // And what the two came to is what is meant: one done, one left in
     // review sent back as often as allowed, one left undecided.
     let cards = text["cards"].as_object().unwrap();
@@ -114,10 +119,9 @@ async fn a_review_stage_whose_review_is_the_behaviour_comes_to_what_it_comes_to_
 }
 
 #[tokio::test]
-async fn a_review_stage_whose_review_is_the_behaviour_asks_it_and_its_steps_are_its_decisions() {
+async fn a_review_stage_that_names_no_review_asks_the_behaviour_and_its_steps_are_its_decisions() {
     let (rig, _) = rig().await;
     shop(&rig, json!({})).await;
-    change(&rig, "stages", "review", json!({ "review": "std/review@12" })).await;
     let id = add(&rig, "Add a cart", &[]).await;
     move_card(&rig, &id, "ready", None).await;
     moved(&rig, &id, "done", 0).await;

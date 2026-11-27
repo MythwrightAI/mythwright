@@ -268,7 +268,7 @@ impl Comparisons {
             )));
         }
         let library = self.engine.library();
-        let Some(written) = library.load(&of, seen) else {
+        let Some(written) = self.engine.source_named(&of, seen).await else {
             return Err(Error::not_found(format!("there is no blueprint called `{of}` to compare ways of")));
         };
         if ways.is_empty() {
@@ -278,10 +278,19 @@ impl Comparisons {
         }
         // Every text the comparison's blueprints reach, for the ways that
         // read other words where one of them links a file.
+        // A behaviour that ships in place of a text links what that text
+        // links: it asks in that text's own words (`behaviours`), so the
+        // text is what is read for which files are linked and what each
+        // is handed.
+        let linking = |text: &str| match behaviour::of_source(text) {
+            Some((named, _)) => library.load(named, seen).unwrap_or_else(|| text.to_string()),
+            None => text.to_string(),
+        };
         let mut reached = Vec::new();
         if ways.iter().any(|way| !way.prompts.is_empty()) {
             let started = also.iter().filter_map(|name| Some((name.clone(), library.load(name, seen)?)));
             for (name, text) in std::iter::once((of.clone(), written.clone())).chain(started) {
+                let text = linking(&text);
                 reached.extend(self.engine.check_reaching(&text, seen, &BTreeMap::new()).1);
                 reached.push((name, text));
             }
@@ -320,12 +329,22 @@ impl Comparisons {
             }
             let (started, text) = match (&way.blueprint, &way.version) {
                 (Some(other), None) if sent.is_some() => (other.as_str(), sent.unwrap_or_default()),
+                // A version no text has may be a behaviour's of that name
+                // (`std/review@12` beside the text `std/review@11`).
                 (Some(other), Some(version)) => {
-                    let text = self.engine.text_at(other, version, seen).await;
-                    (other.as_str(), text.map_err(|why| why.context(format!("the way `{}`", way.name)))?)
+                    let text = match self.engine.text_at(other, version, seen).await {
+                        Ok(text) => text,
+                        Err(why) => {
+                            match self.engine.source_named(&behaviour::named(other, version), seen).await {
+                                Some(behaves) if behaviour::of_source(&behaves).is_some() => behaves,
+                                _ => return Err(why.context(format!("the way `{}`", way.name))),
+                            }
+                        }
+                    };
+                    (other.as_str(), text)
                 }
                 (Some(other), None) => {
-                    let text = library.load(other, seen).ok_or_else(|| {
+                    let text = self.engine.source_named(other, seen).await.ok_or_else(|| {
                         Error::not_found(format!(
                             "the way `{}` starts `{other}`, and there is none",
                             way.name
@@ -353,8 +372,9 @@ impl Comparisons {
                 // What its own blueprint reaches links files too.
                 let mut reached = reached.clone();
                 if way.blueprint.is_some() {
+                    let text = linking(&text);
                     reached.extend(self.engine.check_reaching(&text, seen, &BTreeMap::new()).1);
-                    reached.push((started.to_string(), text.clone()));
+                    reached.push((started.to_string(), text));
                 }
                 self.reads_checked(way, &reached, seen).await?;
             }
@@ -645,6 +665,11 @@ impl Comparisons {
                 labels.insert(TEXT.into(), text);
             }
         }
+        // A behaviour is started under the name its instance is known by.
+        let blueprint = match source.as_deref().and_then(behaviour::of_source) {
+            Some((name, version)) => behaviour::named(name, version),
+            None => blueprint,
+        };
         Some(Chosen { blueprint, source, args })
     }
 

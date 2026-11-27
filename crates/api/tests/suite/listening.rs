@@ -95,7 +95,7 @@ async fn a_review_that_asked_for_its_turn_before_its_pool_was_listening_is_begun
         .as_array()
         .unwrap()
         .iter()
-        .filter(|one| one["blueprint"] == "std/review")
+        .filter(|one| one["blueprint"] == "std/review@12")
         .map(|one| one["status"].as_str().unwrap())
         .collect();
     assert_eq!(reviews.len(), 2, "{begun}");

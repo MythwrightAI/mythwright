@@ -230,12 +230,11 @@ impl Engine {
     ) -> Result<(String, Arc<Blueprint>, Vec<(String, String)>)> {
         let (name, project) = (request.blueprint.as_str(), request.project.as_deref());
         let library = &self.inner.library;
-        // A name no text has may be a behaviour's ([`crate::asked`]).
-        let mut there = request
-            .source
-            .clone()
-            .or_else(|| library.load(name, project))
-            .or_else(|| self.behaviour_source(name));
+        // A name may be a behaviour's ([`crate::asked`]).
+        let mut there = match &request.source {
+            Some(source) => Some(source.clone()),
+            None => self.source_named(name, project).await,
+        };
         // A name with two files is not a name nobody has: which they are is said.
         let missing = || match library.refused(name, project) {
             Some(why) => Error::conflict(why),
