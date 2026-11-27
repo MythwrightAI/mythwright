@@ -496,21 +496,30 @@ async fn item_change(
             .map(|(name, value)| (name.clone(), value.clone()))
             .collect(),
     };
+    // Changed and moved, it is changed first; everything the move asks is
+    // asked before that, so that a move refused leaves the card as it was.
+    let moving = match text(&body, "status") {
+        Some(status) => {
+            // How many more rounds than its stage allows it is given:
+            // `give`, a count, written as a number or as words.
+            let give = match body.get("give") {
+                None | Some(Value::Null) => Some(0),
+                Some(Value::Number(count)) => count.as_u64(),
+                Some(Value::String(count)) => count.trim().parse().ok(),
+                Some(_) => None,
+            }
+            .ok_or_else(|| {
+                Error::invalid("`give` is how many more rounds the card is given: a count, such as 1")
+            })?;
+            app.studio.board.may_move(&id, status, &who).await?;
+            Some((status, give))
+        }
+        None => None,
+    };
     let mut item = app.studio.board.update_said(&id, changes, &who, &actor).await?;
-    if let Some(status) = text(&body, "status") {
+    if let Some((status, give)) = moving {
         // What is said as it is moved goes with the move: `note`.
         let (before, note) = (text(&body, "before"), text(&body, "note"));
-        // And how many more rounds than its stage allows it is given:
-        // `give`, a count, written as a number or as words.
-        let give = match body.get("give") {
-            None | Some(Value::Null) => Some(0),
-            Some(Value::Number(count)) => count.as_u64(),
-            Some(Value::String(count)) => count.trim().parse().ok(),
-            Some(_) => None,
-        }
-        .ok_or_else(|| {
-            Error::invalid("`give` is how many more rounds the card is given: a count, such as 1")
-        })?;
         // Moved with a key somebody made, it is the key that moved it:
         // what follows a move may rest on what the mover holds.
         item = app.studio.board.move_said(&id, status, (before, note, give), &who, &actor).await?;
