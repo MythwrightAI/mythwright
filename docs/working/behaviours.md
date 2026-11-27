@@ -1125,10 +1125,10 @@ card's history counted as often as it was said), every scenario whose
 card is reviewed now has it reviewed by the behaviour, and each came out
 as one never stopped: a card reviewed and merged 224 of 224 places, the
 same with the review left at a restart 224 of 224, sent back and worked
-again 298 of 298, two cards one at a time, waiting for its turn 471 of
-471, a fleet brought up 418 of 418 and over a waiting card 404 of 406
-(the two it never reached go either way by design, as before); nothing
-said twice or lost.
+again 298 of 298, waiting for its turn 471 of 471, a board file applied
+and a card worked under it 349 of 349, a fleet brought up 418 of 418 and
+over a waiting card 404 of 406 (the two it never reached go either way
+by design, as before); nothing said twice or lost.
 
 So the behaviour took the bare name:
 
