@@ -218,7 +218,7 @@ list, never those after it (the `layers` gate):
 `projects` → `blocks`, `talk`, `pages` → `workspaces`, `search`,
 `typed` → `comparisons`, `hosting`, `studio` → `deciding`, `trash`, `places`,
 `told`, `outline`, `topics`, `extensions` → `agents`, `sandbox`, `behaviours` →
-`gateway` → `folders` → `setup`, `served` → `api` → `cli`.
+`gateway` → `folders` → `setup`, `served`, `modules` → `api` → `cli`.
 
 One line each (more in [docs/working/crates.md](docs/working/crates.md)):
 
@@ -228,7 +228,7 @@ One line each (more in [docs/working/crates.md](docs/working/crates.md)):
 - `blueprint`: the language checked: vocabulary, catalog, validation, summary, formatter, schema.
 - `kernel`: plain values and pure functions with tables of cases; uses nothing else here.
 - `journal`: events, databases, migrations, event numbers, one journal per project.
-- `behaviour`: what a behaviour is: the interface, what it is shown and says of itself, how its answer is read.
+- `behaviour`: what a behaviour is: the interface, what it is shown and says of itself, how its answer is read, what finds and loads one; nothing of WebAssembly (that is `modules`).
 - `runs`: the runner's tables and the machinery that needs no engine (delivery, turns, held writes).
 - `people`: accounts, sessions, keys, invitations, groups, themes and arrangements kept per account.
 - `manual`: the command line's help, the public guides, pages written from them.
@@ -260,6 +260,7 @@ One line each (more in [docs/working/crates.md](docs/working/crates.md)):
 - `folders`: a factory's data folder worked on as files: copies, moves, repack, the lock.
 - `setup`: what a new project or agent is set up with.
 - `served`: what the daemon serves beside the API, and what every request is checked against first.
+- `modules`: the WebAssembly host: a behaviour loaded as a script or a module, held to fuel, memory and time; the versions kept.
 - `api`: the HTTP routes and the node.
 - `cli`: the one program (`factory`, installed as `mw`): the command line and the daemon.
 

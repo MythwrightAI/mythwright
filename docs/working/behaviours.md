@@ -177,22 +177,29 @@ does not get it back (each call is a fresh instance; *Fresh or warm*).
 
 | What goes wrong | What is said (the run's `reason`) | Bounded by |
 |---|---|---|
-| It throws | "its `next` threw: TypeError: cannot read `votes` of undefined (council.js line 31)" | |
+| It throws | "its `next` threw: TypeError: cannot read property 'votes' of undefined (at next (function.mjs:31:12))" | |
 | It runs out of fuel | "its `next` ran out of fuel (400,000,000 instructions) and was stopped" | Fuel: every instruction spends it; a fresh call is given 400 million (the engine starting is most of it), a call of a behaviour of the factory's own may be given less by its settings |
-| It grows past its memory | "its `next` asked for more than 64 MB and was stopped" | `wasmtime::StoreLimits`: an instance's memory is held to 64 MB |
+| It grows past its memory | "its `next` asked for more than 64 MB and was stopped" | The store's limiter (`modules::held`, in place of `wasmtime::StoreLimits`, so that the growth stops the call at once and says why): an instance's memory is held to 64 MB |
+| It runs past its time | "its `next` ran for more than 10 seconds and was stopped" | The epoch and its one thread (`modules::held`), below |
 | It answers what cannot be read | "it answered `{"do": [{"key": "r2", "do": "agent.tsk"}]}`, and `agent.tsk` is no action here; it may decide: agent.task, board.get, …" | `behaviour::read`, with a case for every sentence |
 | A Rust behaviour panics | "its `next` failed: index out of bounds (crates/behaviours/src/review.rs:88)" | `catch_unwind` around the call |
 | The daemon stops while it is asked | Nothing: it is asked again after the start | |
 
-**Time is bounded by fuel, with no timer.** A call asks the host for
-nothing while it runs, so how long it takes is how many instructions it
-runs, and fuel bounds that. A wall-clock deadline would need a ticking
-thread (`wasmtime`'s epochs), a timer with no row in *Being told, not
-looking* (`docs/architecture.md`) and no use. Every asking is measured
-(`behaviour.asked`: how long, how much fuel, which version, under which
-way) so a slow one shows. A call runs on a blocking thread
-(`spawn_blocking`), never on the conductor's tasks, so a slow behaviour
-holds up only its own run.
+**Time is bounded by fuel, and by the world's clock behind it.** A call
+asks the host for nothing while it runs, so how long it takes is mostly
+how many instructions it runs, and fuel bounds that. Card 499 holds each
+call to a time on the world's clock as well (`modules::TIME`, 10 s; "its
+`next` ran for more than 10 seconds and was stopped"), for what fuel does
+not count: a host slowed down, an engine stuck between two instructions it
+counts. It is held by `wasmtime`'s epochs without a ticking thread: one
+thread for the program (`modules::held`) waits only while a call is in
+hand, and only until the earliest deadline of those in hand, being told of
+each call as it begins and ends; a program that asks no behaviour has no
+such thread (a row in *Being told, not looking*, `docs/architecture.md`).
+Every asking is measured (`behaviour.asked`: how long, how much fuel,
+which version, under which way) so a slow one shows. A call runs on a
+blocking thread (`spawn_blocking`), never on the conductor's tasks, so a
+slow behaviour holds up only its own run.
 
 **What a failure does to the card.** A failed asking fails the run, as a
 failed step does, with the sentence (`run.failed`, `reason`). What started
@@ -824,7 +831,10 @@ text at the same place (`costed.rs`, `behaved_*` in `build-budget.toml`).
    LLVM-exception, with QuickJS under MIT) was fetched on 2026-11-26 for
    the spike only, and `wasmtime` with its 54 crates is in the cache only
    because the spike asked for it. Card 499 copies both into the
-   application, with its notices. Is that allowed?
+   application, with its notices. Is that allowed? (Card 499 brought both
+   in, as the card asked: the engine's licences are in
+   `crates/modules/engine/LICENSE.md` and among what is built in in
+   `THIRD-PARTY-NOTICES.md`.)
 2. **The shape of your factory for the upgrade play.** "Shaped like it"
    needs how many projects, and how many running instances of each
    shipped blueprint at each version. `mw instances --all --json`, counted
@@ -833,6 +843,9 @@ text at the same place (`costed.rs`, `behaved_*` in `build-budget.toml`).
 3. **TypeScript from the first card, or JavaScript first?** The stripper
    (section 1) is about 400 lines with its cases. The design puts it in
    card 499; it could wait until a behaviour is written in TypeScript.
+   (Until it is answered, card 499 refuses a behaviour loaded as
+   TypeScript with a sentence, and `behaviour::Kind::TypeScript` is there
+   for it.)
 4. **A Rust behaviour across a program upgrade.** A race whose way is a
    Rust behaviour cannot hold that code steady across an upgrade (its
    counts are split by the program's version). Is that acceptable, or

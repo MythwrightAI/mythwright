@@ -26,7 +26,9 @@ const WORDS: &[&str] =
 /// it and knows what the work is no more than it does; and the actions
 /// it brought itself (`blocks`), which are building blocks if anything is;
 /// and where its texts are found (`texts`), which names the ones that ship;
-/// and what of the language is read alone (`reader`), which came out of it.
+/// and what of the language is read alone (`reader`), which came out of it;
+/// and what a behaviour is (`behaviour`) and the host that runs one loaded
+/// (`modules`), which the runner is handed as it is handed the comparisons.
 const RUNNER: &[&str] = &[
     "crates/conductor/src/",
     "crates/texts/src/",
@@ -36,6 +38,7 @@ const RUNNER: &[&str] = &[
     "crates/blueprint/src/",
     "crates/reader/src/",
     "crates/behaviour/src/",
+    "crates/modules/src/",
 ];
 
 /// What a blueprint can depend on, as a test writes it from the program:
