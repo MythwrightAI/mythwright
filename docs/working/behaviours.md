@@ -308,7 +308,8 @@ Measurements: `behaviour.asked` (took, fuel, version, way). Routes:
 
 ### TypeScript
 
-A behaviour may be written as TypeScript: its types are taken out before
+After JavaScript (the owner's answer, at the end), a behaviour may be
+written as TypeScript: its types are taken out before
 it is compiled, by a stripper of our own in Rust (type annotations,
 `interface` and `type` declarations, `as` casts, generics on calls and
 declarations), which refuses what it cannot strip plainly (`enum`,
@@ -602,7 +603,7 @@ the first card waits for more before a smaller train goes; `"15m"`, a
 `wait` decided), `gates` (the command run once on the group, as
 `std/run` runs it), `on_fail` (`back`: each card that broke the group is
 found and sent back to whoever worked it; `fix`: a card is added for the
-fleet's fixer role, which works on the train's own branch). Each train:
+role its `fixer` cell names, worked on the train's own branch). Each train:
 
 1. The cards are gathered into the train's own place, cut from the
    project's branch, each card's branch merged in after the last
@@ -619,7 +620,7 @@ fleet's fixer role, which works on the train's own branch). Each train:
    the cards (a decision of the behaviour's, each half a step keyed by
    the cards in it, so a stop finds what was found), and those cards go
    back (`on_fail = "back"`) with the gates' words; the rest go on in the
-   next train. Or a card for the fixer (`on_fail = "fix"`), and the train
+   next train. Or a card for the `fixer` role (`on_fail = "fix"`), and the train
    waits for it.
 
 **What of `places` stays, as the mechanism both call.** Everything that
