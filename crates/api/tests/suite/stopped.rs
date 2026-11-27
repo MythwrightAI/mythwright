@@ -224,17 +224,15 @@ async fn taken_up_again(later: bool) {
     assert_eq!((stopped.asked[WORKER], stopped.asked[REVIEWER]), (3, 3));
     assert!(told.contains("Nobody sent it back: take it up where you left it"), "{told}");
     stopped.asked.clone_from(&usual.asked);
-    if later {
-        // Applied again with its agents there, the fleet says who is in
-        // it: the first time it was up, nobody was. That one thing more
-        // is said, once.
-        let said = stopped.same.get_mut("said in the channel").and_then(Value::as_array_mut).unwrap();
-        let up = |line: &Value| {
-            line.as_str().is_some_and(|line| line.starts_with("The fleet for shop is up: one"))
-        };
-        assert_eq!(said.iter().filter(|line| up(line)).count(), 1, "{said:?}");
-        said.retain(|line| !up(line));
-    }
+    // Applied again, the fleet says once more that it is up, and who is
+    // in it. Where its agents came after its stages, the first time it
+    // was up nobody was, and it said so. That one thing more is said, once.
+    let said = stopped.same.get_mut("said in the channel").and_then(Value::as_array_mut).unwrap();
+    let up =
+        |line: &Value| line.as_str().is_some_and(|line| line.starts_with("The fleet for shop is up: one"));
+    assert_eq!(said.iter().filter(|line| up(line)).count(), if later { 1 } else { 2 }, "{said:?}");
+    let again = said.iter().position(up).unwrap();
+    said.remove(again);
 
     // And everything else is as it is where nobody stopped the fleet:
     // both cards done and merged, none sent back, the same alive, the
