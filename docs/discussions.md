@@ -40,9 +40,11 @@ word in a thread that waits lets the discussion go on
 (`channel.discussion.resumed`).
 
 `std/discuss` hears those and starts one `std/discussion` for the
-stretch, keyed by the thread and the stretch. It is kept. It calls
-`std/discussion-turn`, which keeps nothing and calls itself for each
-turn, so the cap bounds how deep it goes. Each turn asks:
+stretch, keyed by the thread and the stretch. Both are behaviours that
+ship as JavaScript (`behaviours/std/discuss.js`, `discussion.js`), where
+they were blueprints. A stretch takes its turns one after another, each a
+decision of its own keyed by which turn it is, until it ends or the cap
+is reached. Each turn asks:
 
 - `agent.task`, in the thread (`thread:<root>`, with the channel). The
   agent is shown the thread as it is when the turn is begun, its answer

@@ -25,7 +25,7 @@ mod view;
 
 use std::sync::Arc;
 
-pub use meta::{Case, Hears, Meta, Setting};
+pub use meta::{Case, Hears, Meta, Setting, Stop};
 pub use read::{Answer, Decision, OWN, read};
 pub use shipped::{Among, Shipped};
 pub use view::{Done, DoneStatus, View};

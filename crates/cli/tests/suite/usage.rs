@@ -746,7 +746,7 @@ async fn a_channel_is_moved_to_the_trash_from_a_terminal_and_one_something_posts
     let bot = ["--param", "channel=general", "--param", "name=parrot", "--param", "run=uptime"];
     rig.run(&[&["apply", "std/bot", "--key", "bot-parrot"][..], &bot[..]].concat()).await.ok();
     let held = rig.run(&["channel", "remove", "general"]).await;
-    assert!(held.err.contains("#general is where `bot-parrot` (std/bot, "), "{}", held.err);
+    assert!(held.err.contains("#general is where `bot-parrot` (std/bot@4, "), "{}", held.err);
     assert!(
         held.err.contains(&format!("`{} stop in_", brand::CLI)) && held.err.contains("--force"),
         "{}",

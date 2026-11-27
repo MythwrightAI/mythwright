@@ -431,9 +431,14 @@ impl Handler {
             return None;
         }
         let value = serde_json::to_value(event).unwrap_or(Value::Null);
-        match &self.trigger.when {
-            Some(when) => when.test(&self.scope(&value)).unwrap_or(false).then_some(value),
-            None => Some(value),
+        match (&self.trigger.when, &self.trigger.flow.asked) {
+            (Some(when), _) => when.test(&self.scope(&value)).unwrap_or(false).then_some(value),
+            // What a behaviour hears that it would pass by at once begins
+            // no run, as a text's handler whose `when` does not hold.
+            (None, Some(asked)) if self.engine.passes_by(&self.live, &self.trigger.name, asked, &value) => {
+                None
+            }
+            (None, _) => Some(value),
         }
     }
 

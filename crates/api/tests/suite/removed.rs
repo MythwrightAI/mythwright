@@ -149,7 +149,7 @@ async fn a_channel_something_running_posts_in_is_not_removed_until_that_is_stopp
     let why = refused["error"]["message"].as_str().unwrap();
     assert!(
         why.starts_with(&format!(
-            "#general is where `bot-parrot` (std/bot, {bot}) posts, and it is running."
+            "#general is where `bot-parrot` (std/bot@4, {bot}) posts, and it is running."
         )),
         "{why}"
     );

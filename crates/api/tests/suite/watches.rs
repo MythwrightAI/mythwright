@@ -107,7 +107,7 @@ async fn a_watch_of_a_kind_says_what_happens_to_every_one_of_them_in_its_project
         .as_array()
         .unwrap()
         .iter()
-        .find(|instance| instance["blueprint"] == "std/watch")
+        .find(|instance| instance["blueprint"].as_str().is_some_and(|of| of.starts_with("std/watch")))
         .unwrap_or_else(|| panic!("no watch among {live}"))["id"]
         .as_str()
         .unwrap()
@@ -121,6 +121,9 @@ async fn a_watch_of_a_kind_says_what_happens_to_every_one_of_them_in_its_project
     assert_eq!(after.len(), 2, "{after:?}");
 }
 
+/// What a watch runs as: the behaviour `std/watch`, at its version.
+const WATCH: &str = "std/watch@4";
+
 /// How many events each of the watches' handlers was handed, by the
 /// handler and the project its watch is of: what was delivered to them,
 /// whatever they then said of it.
@@ -128,7 +131,7 @@ async fn handed(rig: &Rig) -> Vec<(String, String, u64)> {
     let query = journal::MetricQuery {
         name: "handler.event".into(),
         group_by: vec!["handler".into(), "project".into()],
-        labels: vec![("blueprint".into(), "std/watch".into())],
+        labels: vec![("blueprint".into(), WATCH.into())],
         ..Default::default()
     };
     let mut handed: Vec<(String, String, u64)> = rig
@@ -180,13 +183,13 @@ async fn a_watch_is_woken_for_what_it_watches_and_for_nothing_else() {
 
     // Four lines were written in that time, one of them another project's.
     // The watch of one card was handed the two that were that card's, by
-    // the handler that is addressed by a record; the watch of the board
-    // the three that were the shop's, by the one addressed by a project;
-    // and the other handler of each, which waits for nothing, was handed
-    // nothing. Nobody was woken for the card in the depot.
+    // what it hears addressed by a record (`heard-1`); the watch of the
+    // board the three that were the shop's, by what it hears addressed by
+    // a project (`heard-2`); and the other of each, which waits for
+    // nothing, was handed nothing. Nobody was woken for the card in the depot.
     assert_eq!(
         handed(&rig).await,
-        [("kind".to_string(), "shop".to_string(), 3), ("one".to_string(), String::new(), 2)]
+        [("heard-1".to_string(), String::new(), 2), ("heard-2".to_string(), "shop".to_string(), 3)]
     );
 }
 

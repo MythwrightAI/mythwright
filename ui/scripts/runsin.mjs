@@ -29,6 +29,9 @@ import { pageCrowded } from './crowded.mjs';
 import { drawerAtRest, toolsAtRest } from './drawer.mjs';
 import { endsWithThis } from './ends.mjs';
 import { unfoldChannels } from './folded.mjs';
+
+// The bot that ships, as what runs is named: the behaviour, by its version.
+const BOT = 'std/bot@4';
 import { saysWhere } from './where.ts';
 
 const run = promisify(execFile);
@@ -153,8 +156,8 @@ try {
   page = await opened();
   // ── Both listed under the settings, each by its blueprint ─────────────────────────────────────────
   await lineOf(page, 'status-updates').waitFor();
-  await lineOf(page, 'std/bot').waitFor();
-  expect('the bot said by its key', (await lineOf(page, 'std/bot').locator('.runsin-said').textContent()) === 'as bot-echo');
+  await lineOf(page, BOT).waitFor();
+  expect('the bot said by its key', (await lineOf(page, BOT).locator('.runsin-said').textContent()) === 'as bot-echo');
   expect('the part after the settings', await page.locator('.context').evaluate((panel) => {
     const settings = panel.querySelector('.channel-settings');
     const runs = panel.querySelector('.runsin');
@@ -189,7 +192,7 @@ try {
   );
 
   // ── The bot that ships: the same kind of form ─────────────────────────────────────────────────────
-  await lineOf(page, 'std/bot').getByRole('button', { name: 'Settings of std/bot' }).click();
+  await lineOf(page, BOT).getByRole('button', { name: `Settings of ${BOT}` }).click();
   await drawerAtRest(page).waitFor();
   for (const param of ['name', 'run']) {
     expect(`the bot's form to ask ${param}`, (await form.locator('.comparing-label', { hasText: new RegExp(`^${param} `) }).count()) === 1);
@@ -215,25 +218,25 @@ try {
   await page.setViewportSize({ width: 1280, height: 860 });
 
   // ── Stop…: asked first, Cancel leaving it, Stop it ending it on both pages ─────────────────────────
-  await lineOf(page, 'std/bot').getByRole('button', { name: 'Stop std/bot' }).click();
+  await lineOf(page, BOT).getByRole('button', { name: `Stop ${BOT}` }).click();
   const question = page.getByRole('dialog');
-  await question.getByRole('heading', { name: 'Stop std/bot (bot-echo)?' }).waitFor();
+  await question.getByRole('heading', { name: `Stop ${BOT} (bot-echo)?` }).waitFor();
   await question.getByText('says nothing more in #project-updates').waitFor();
   await page.screenshot({ path: `${out}/runsin-5-stop.png` });
   await question.getByRole('button', { name: 'Cancel', exact: true }).click();
   await question.waitFor({ state: 'detached' });
   expect('Cancel to leave it running', (await runningNow(page)).some((one) => one.key === 'bot-echo'));
-  await lineOf(page, 'std/bot').getByRole('button', { name: 'Stop std/bot' }).click();
+  await lineOf(page, BOT).getByRole('button', { name: `Stop ${BOT}` }).click();
   await question.getByRole('button', { name: 'Stop it', exact: true }).click();
   await question.waitFor({ state: 'detached' });
-  await lineOf(page, 'std/bot').waitFor({ state: 'detached' });
-  await lineOf(other, 'std/bot').waitFor({ state: 'detached' });
+  await lineOf(page, BOT).waitFor({ state: 'detached' });
+  await lineOf(other, BOT).waitFor({ state: 'detached' });
   expect('the bot stopped', !(await runningNow(page)).some((one) => one.key === 'bot-echo'));
 
   // ── Something applied for the channel from a terminal arrives on both ──────────────────────────────
   await cli('apply', 'std/bot', '--key', 'bot-two', '--param', 'channel=project-updates', '--param', 'name=second');
-  await lineOf(page, 'std/bot').waitFor();
-  await lineOf(other, 'std/bot').waitFor();
+  await lineOf(page, BOT).waitFor();
+  await lineOf(other, BOT).waitFor();
   await other.screenshot({ path: `${out}/runsin-6-other.png` });
 
   console.log('runsin: what runs in a channel listed in its Channel tab, its settings a form from its blueprint applied again, stopped behind a question, and followed on a page never read again');

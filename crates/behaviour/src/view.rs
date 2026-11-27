@@ -29,6 +29,12 @@ pub struct View {
     /// by are the instance's own, as a text's are (`instance.id`).
     #[serde(default)]
     pub instance: Map<String, Value>,
+    /// Which of what it hears this run was begun for, as its handler is
+    /// called (`heard-1`, `heard-2`, …, in the order its meta says them);
+    /// empty for the main run. Beside the design, since two of what one
+    /// behaviour hears may both be woken by one event.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub by: String,
 }
 
 /// One decision of the run, as it stands.
