@@ -303,7 +303,9 @@ async fn a_projects_repository_is_followed_once_for_its_git_page_and_its_branche
     crate::pipelines::row(&rig, json!({ "pipeline": "pipelines/gates", "on": "branch", "branch": "main" }))
         .await;
     let gone_by = |event: &kernel::Event| {
-        event.seq > before && event.data["blueprint"] == "std/pipeline" && event.data["flow"] == "on.changed"
+        event.seq > before
+            && event.data["blueprint"] == "std/pipeline@5"
+            && event.data["flow"] == "on.heard-3"
     };
     rig.event("run.finished", gone_by).await;
     // And its Git page looked at: what follows it begins again, saying it may have changed.

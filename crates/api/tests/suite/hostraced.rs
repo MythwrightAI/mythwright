@@ -180,3 +180,60 @@ async fn the_flags_that_ship_as_javascript_tell_approve_and_decline_as_their_blu
     assert_eq!(text.said, behaved.said);
     assert!(behaved.runs <= text.runs && behaved.steps <= text.steps && behaved.events <= text.events);
 }
+
+/// A project with a board and its own pipeline `pipelines/gates`, whose
+/// pipelines `blueprint` runs: run by hand, refused for what it is not
+/// handed, run as a card comes to a column, two under one key one after
+/// the other. What it came to, tallied.
+async fn piped(rig: &Rig, blueprint: &str, project: &str) -> Tally {
+    use reqwest::Method;
+    let id = project.to_lowercase();
+    rig.send("/api/projects", json!({ "name": project })).await;
+    rig.board(&id).await;
+    let file = format!("@blueprints/pipelines/{}", brand::blueprint_file("gates"));
+    let saved = json!({ "path": file, "content": crate::pipelines::GATES });
+    let (status, answer) =
+        rig.call(Method::PUT, &format!("/api/projects/{id}/file"), Some(&rig.token), Some(saved)).await;
+    assert_eq!(status, reqwest::StatusCode::OK, "{answer}");
+    let applied = json!({ "blueprint": blueprint, "project": id, "params": { "project": id }, "wait": true });
+    let applied = rig.send("/api/apply", applied).await;
+    assert_eq!(applied["finished"]["status"], "ok", "{blueprint}: {applied}");
+    let rows = format!("/api/collections/{id}/triggers/records");
+    for fields in [
+        json!({ "pipeline": "pipelines/gates", "on": "hand", "key": "gates" }),
+        json!({ "pipeline": "pipelines/gates", "on": "column", "column": "review", "key": "gates" }),
+    ] {
+        rig.send(&rows, json!({ "fields": fields })).await;
+    }
+    let mark = rig.mark();
+    let asked = json!({ "project": id, "pipeline": "pipelines/gates", "with": { "note": "by hand" }, "asked": "one" });
+    rig.send("/api/emit/pipeline.asked", asked).await;
+    rig.event("gates.ran", |event| event.seq > mark && event.data["note"] == "by hand").await;
+    let odd =
+        json!({ "project": id, "pipeline": "pipelines/gates", "with": { "colour": "red" }, "asked": "two" });
+    rig.send("/api/emit/pipeline.asked", odd).await;
+    rig.event("pipeline.refused", |event| event.data["asked"] == "two" && event.data["project"] == json!(id))
+        .await;
+    let card = rig.send(&format!("/api/board/{id}/items"), json!({ "title": "Add a cart" })).await;
+    let card = card["id"].as_str().unwrap().to_string();
+    let mark = rig.mark();
+    crate::lanes::move_card(rig, &card, "review", None).await;
+    rig.event("gates.ran", |event| event.seq > mark && event.data["item"] == json!(card)).await;
+    rig.event("pool.released", |event| {
+        event.seq > mark && event.data["pool"] == json!(format!("{id}/pipelines"))
+    })
+    .await;
+    let fields = ["topic", "pipeline", "key", "note", "says", "lacks", "as"];
+    tally(rig, applied["instance"].as_str().unwrap(), &fields).await
+}
+
+#[tokio::test]
+async fn the_pipelines_that_ship_as_javascript_run_and_refuse_as_their_blueprint_did() {
+    let rig = Rig::new().await;
+    let text = piped(&rig, "std/pipeline@4", "Texted").await;
+    let behaved = piped(&rig, "std/pipeline", "Scripted").await;
+    eprintln!("pipelines, text: {text:?}");
+    eprintln!("pipelines, behaviour: {behaved:?}");
+    assert_eq!(text.said, behaved.said);
+    assert!(behaved.runs <= text.runs && behaved.steps <= text.steps && behaved.events <= text.events);
+}
