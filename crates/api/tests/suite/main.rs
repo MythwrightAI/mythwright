@@ -209,6 +209,7 @@ mod rescanned;
 mod restarted;
 mod restarting;
 mod retitled;
+mod reverted;
 mod reviewed;
 mod rising;
 mod roles;

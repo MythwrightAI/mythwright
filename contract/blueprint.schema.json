@@ -346,6 +346,10 @@
           "description": "Bring a branch of the project forward to an item's branch where that is a fast-forward, and send it to a remote, as the key the step is handed if it is handed one."
         },
         {
+          "const": "place.revert",
+          "description": "Take an item's merge back, as a commit of its own on the branch the project's folder has checked out, where nothing put there since changes the same files."
+        },
+        {
           "const": "branches.follow",
           "description": "Have the project's branches said as they move (`project.branch.moved`), until the daemon stops. Asked again it changes nothing."
         },
@@ -999,6 +1003,10 @@
         {
           "const": "place.forward",
           "description": "Bring a branch of the project forward to an item's branch where that is a fast-forward, and send it to a remote, as the key the step is handed if it is handed one."
+        },
+        {
+          "const": "place.revert",
+          "description": "Take an item's merge back, as a commit of its own on the branch the project's folder has checked out, where nothing put there since changes the same files."
         },
         {
           "const": "branches.follow",
@@ -7312,6 +7320,38 @@
                   },
                   "to": {
                     "description": "the remote's branch it is sent as (default: the same name)",
+                    "type": [
+                      "string",
+                      "number",
+                      "boolean"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "do": {
+                "const": "place.revert"
+              }
+            },
+            "required": [
+              "do"
+            ]
+          },
+          "then": {
+            "properties": {
+              "with": {
+                "additionalProperties": false,
+                "patternProperties": {
+                  "^\\.\\.\\.$": {}
+                },
+                "properties": {
+                  "item": {
+                    "description": "what the work is known by, such as a card's id: its place is `.lanes/<item>`, its branch `lane/<item>` Needed.",
                     "type": [
                       "string",
                       "number",

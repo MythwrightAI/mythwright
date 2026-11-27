@@ -9,7 +9,8 @@ use kernel::{BoxFut, Fields};
 use serde_json::json;
 
 use super::{
-    Place, Places, changed, clear, follows, forwarded, gathered, head, keep, make, merged, send, taken,
+    Place, Places, changed, clear, follows, forwarded, gathered, head, keep, make, merged, reverted, send,
+    taken,
 };
 
 fn add<F, Fut>(registry: &mut Registry, places: &Places, spec: ActionSpec, run: F)
@@ -236,6 +237,22 @@ pub fn register(registry: &mut Registry, places: &Places) {
         // Stood in, nothing is moved or sent.
         .stands(json!({ "came": "nothing", "branch": "", "at": "", "sent": false, "remote": "", "key": "", "why": "" })),
         |it, args| async move { forwarded::forward(&it, &args).await },
+    );
+    add(
+        registry,
+        places,
+        of_a_place(
+            "place.revert",
+            "Take an item's merge back, as a commit of its own on the branch the project's folder has checked out, where nothing put there since changes the same files.",
+        )
+        .output("came", "`reverted`, taken back now or found taken back already; `nothing`, the branch holding no merge that says the item; `refused`, something put on it since changing the same files (`by`, `why`), and nothing changed; or `stuck`, something else in the way (`why`)")
+        .output("merge", "the item's merge that was taken back, or would have been")
+        .output("commit", "the commit that takes it back, where it is `reverted`")
+        .output("why", "what is in the way, where it is `refused` or `stuck`")
+        .output("by", "where it is `refused`: what since changes the same files, each the item its merge says or a commit and its subject")
+        // Stood in: there is no merge to take back.
+        .stands(reverted::stood_in()),
+        |it, args| async move { reverted::revert(&it, &args).await },
     );
     super::branches::register(registry, places.branches());
 }

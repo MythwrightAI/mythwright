@@ -104,6 +104,23 @@ async fn whose(it: &Place, commit: &str, before: &str) -> Result<Option<String>,
     Ok(if said.ok() { item(&said.out) } else { None })
 }
 
+/// The newest merge on the project's branch that says the item: looked
+/// for by its words, which may be in another's (`shop-1` in `shop-12`),
+/// and then taken whole.
+async fn newest(it: &Place) -> Result<Option<Merge>, ActionError> {
+    let saying = format!("{ITEM}: {}", it.item);
+    let asked = ["log", "--first-parent", "--merges", "-m", "--name-only", &format(), "--fixed-strings"];
+    let asked = [&asked[..], &["--grep", &saying, "-n", SAYING, "HEAD", "--"]].concat();
+    let found = it.read(&it.project, &asked).await?;
+    Ok(merges(if found.ok() { &found.out } else { "" }).into_iter().find(|one| one.item == it.item))
+}
+
+/// The commit of the newest merge on the project's branch that says the
+/// item, where there is one.
+pub(super) async fn merge_of(it: &Place) -> Result<Option<String>, ActionError> {
+    Ok(newest(it).await?.map(|merge| merge.commit))
+}
+
 /// What the item's merge follows up: the items whose work it reverts, and
 /// those merged within `within` days before it whose files it changes
 /// again. Nothing where the item has no merge that says it.
@@ -111,17 +128,7 @@ pub(super) async fn follows(it: &Place, args: &Fields) -> ActionResult {
     let within = args.get("within").and_then(Value::as_u64).unwrap_or(WITHIN);
     let none = || Ok(json!({ "merged": "", "reverts": [], "again": [] }));
     let project = &it.project;
-    // The newest merge that says the item: looked for by its words, which
-    // may be in another's (`shop-1` in `shop-12`), and then taken whole.
-    let saying = format!("{ITEM}: {}", it.item);
-    let asked = ["log", "--first-parent", "--merges", "-m", "--name-only", &format(), "--fixed-strings"];
-    let asked = [&asked[..], &["--grep", &saying, "-n", SAYING, "HEAD", "--"]].concat();
-    let found = it.read(project, &asked).await?;
-    let Some(merged) =
-        merges(if found.ok() { &found.out } else { "" }).into_iter().find(|one| one.item == it.item)
-    else {
-        return none();
-    };
+    let Some(merged) = newest(it).await? else { return none() };
     let before = format!("{}^1", merged.commit);
 
     let brought =
