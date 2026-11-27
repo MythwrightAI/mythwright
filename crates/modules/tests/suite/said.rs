@@ -16,11 +16,17 @@ fn a_meta_is_read_with_its_settings_what_it_hears_and_its_cases_and_written_back
             { "name": "roles", "kind": "list", "default": ["reviewer"] },
             { "name": "into", "kind": "table" },
         ],
-        "hears": [{ "on": "card.moved", "where": { "to": "review" }, "turn": "card" }],
+        "hears": [
+            { "on": "card.moved", "where": { "to": "review" }, "turn": "card" },
+            { "at": "${params.at}" },
+            { "on": "run.asked", "outside": true, "scope": "target" },
+        ],
         "does": ["agent.task"],
         "ends": ["passed", "failed"],
         "words": ["review-seat.md"],
         "cases": [{ "name": "empty", "view": {}, "answer": { "end": "passed" } }],
+        "holds": ["shell", "fleet"],
+        "one_at_a_time": true,
     });
     let meta = modules::said::meta(&said).unwrap();
     assert_eq!(meta.version, "12");
@@ -30,6 +36,13 @@ fn a_meta_is_read_with_its_settings_what_it_hears_and_its_cases_and_written_back
     assert_eq!(meta.hears[0].matches["to"], json!("review"));
     assert_eq!(meta.hears[0].turn.as_deref(), Some("card"));
     assert_eq!(meta.cases[0].name, "empty");
+    // What is heard at a time of day says no topic; what is heard from outside says so.
+    assert_eq!((meta.hears[1].at.as_deref(), meta.hears[1].on.as_str()), (Some("${params.at}"), ""));
+    assert_eq!((meta.hears[2].outside, meta.hears[2].scope.as_deref()), (true, Some("target")));
+    assert_eq!(
+        (meta.holds.as_slice(), meta.one_at_a_time),
+        (&["shell".to_string(), "fleet".to_string()][..], true)
+    );
     assert_eq!(modules::said::meta(&modules::said::meta_json(&meta)).unwrap(), meta);
 }
 
@@ -59,6 +72,8 @@ fn a_meta_that_is_not_one_is_refused_with_what_is_wrong_in_it() {
             "where that is fields and values",
         ),
         (json!({ "name": "x", "hears": [{}] }), "its topic heard is null"),
+        (json!({ "name": "x", "hears": [{ "at": 9 }] }), "where that is a time of day with its zone"),
+        (json!({ "name": "x", "holds": "shell" }), "its permissions are \"shell\", where they are a list"),
         (json!({ "name": "x", "does": "agent.task" }), "where they are a list of names"),
         (json!({ "name": "x", "ends": ["passed", "passed"] }), "it names `passed` twice in its outcomes"),
         (json!({ "name": "x", "ends": ["sent back"] }), "its outcome `sent back` is not a name"),

@@ -28,6 +28,13 @@ async fn verdicts(rig: &Rig, id: &str) -> Vec<Value> {
         .map(|event| {
             let mut by: Vec<&str> = event.data["by"].as_str().unwrap_or_default().split(", ").collect();
             by.sort();
+            // Passed, it is passed by the first who approved as many as were
+            // needed, and which of three who all approve answer first is the
+            // machine's: how many is what the review decided.
+            let by = match event.topic.as_str() {
+                "review.passed" => json!(by.len()),
+                _ => json!(by),
+            };
             json!({
                 "topic": event.topic, "by": by, "approved": event.data["approved"],
                 "against": event.data["against"], "seats": event.data["seats"],
