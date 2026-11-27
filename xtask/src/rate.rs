@@ -254,6 +254,12 @@ pub struct Summary {
     /// The actions whose steps took longest, a card: each with the
     /// milliseconds a card and how long one step took on average.
     pub slowest_steps: Vec<(String, f64, f64)>,
+    /// The handlers whose runs took the most time, each as
+    /// `blueprint:handler` with the part of the window its runs took
+    /// (more than 1 where several ran at once), how many ran a card and
+    /// how long one took on average. A handler of a blueprint that does
+    /// one thing at a time near 1 is a part that is full.
+    pub busiest_runs: Vec<(String, f64, f64, f64)>,
 }
 
 /// The value at the `q` part of a list (nearest rank), and 0 for none.
@@ -389,7 +395,13 @@ impl Summary {
     /// (`mw metrics db.work --by kind`, `mw metrics step --by action`),
     /// a card, taking the cards merged in that time to be the window's
     /// rate for as long.
-    pub fn measured(&mut self, minutes: u64, db_by_kind: &Json, steps_by_action: &Json) {
+    pub fn measured(
+        &mut self,
+        minutes: u64,
+        db_by_kind: &Json,
+        steps_by_action: &Json,
+        runs_by_handler: &Json,
+    ) {
         let cards = (self.merge_rate * minutes as f64 * 60.0).max(1.0);
         let total = |series: &Json, key: &str| series.get("total").get(key).number().unwrap_or(0.0);
         for series in db_by_kind.get("series").list() {
@@ -412,6 +424,24 @@ impl Summary {
         steps.sort_by(|a, b| b.1.total_cmp(&a.1));
         steps.truncate(8);
         self.slowest_steps = steps;
+        let window_ms = minutes as f64 * 60_000.0;
+        let mut runs: Vec<(String, f64, f64, f64)> = runs_by_handler
+            .get("series")
+            .list()
+            .iter()
+            .map(|series| {
+                let labels = series.get("labels");
+                let name = format!(
+                    "{}:{}",
+                    labels.get("blueprint").text().unwrap_or_default(),
+                    labels.get("flow").text().unwrap_or_default()
+                );
+                (name, total(series, "sum") / window_ms, total(series, "count") / cards, total(series, "avg"))
+            })
+            .collect();
+        runs.sort_by(|a, b| b.1.total_cmp(&a.1));
+        runs.truncate(16);
+        self.busiest_runs = runs;
     }
 }
 
@@ -477,6 +507,20 @@ impl Summary {
             .map(|(action, ms, avg)| format!("[{}, {}, {}]", quoted(action), number(*ms, 2), number(*avg, 2)))
             .collect();
         put("slowest_steps_ms_per_card_and_avg_ms", format!("[{}]", slowest.join(", ")));
+        let runs: Vec<String> = self
+            .busiest_runs
+            .iter()
+            .map(|(name, part, count, avg)| {
+                format!(
+                    "[{}, {}, {}, {}]",
+                    quoted(name),
+                    number(*part, 3),
+                    number(*count, 2),
+                    number(*avg, 1)
+                )
+            })
+            .collect();
+        put("busiest_handlers_part_of_window_runs_per_card_avg_ms", format!("[{}]", runs.join(", ")));
         out.push('}');
         out
     }

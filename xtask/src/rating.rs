@@ -20,7 +20,9 @@
 //! `/proc/<pid>/io` also holds what the programs it started wrote once
 //! they ended, git among them, and is kept beside it). A step stops early
 //! where the disk would fill: when the disk is past `DISK_FULLEST` or
-//! the step has taken more than `--most-gb` of it.
+//! the step's own folder holds more than `--most-gb` (its data, its
+//! repository, and a checkout for each card's place under `.lanes`, which
+//! are counted and not walked: a thousand of them are a million files).
 
 use std::collections::HashMap;
 use std::fmt::Write as _;
@@ -296,7 +298,6 @@ impl Taken {
         step: &Step,
         at: &Path,
     ) -> Result<(Summary, String), String> {
-        let free_before = disk(at.parent().unwrap_or(at)).map(|(free, _)| free).unwrap_or(0);
         let home = at.join("home");
         let project = at.join("shop");
         for folder in [&home, &project] {
@@ -311,6 +312,7 @@ impl Taken {
         let began_laying = Instant::now();
         crate::rating_repo::lay_out(&project, &home, options.files, options.history)?;
         let laid_s = began_laying.elapsed().as_secs_f64();
+        let checkout = on_disk(&project).saturating_sub(on_disk(&project.join(".git")));
 
         // Where the stand-ins say who they are and wait to be let go.
         let listener = TcpListener::bind("127.0.0.1:0").map_err(|err| format!("could not listen: {err}"))?;
@@ -373,7 +375,10 @@ impl Taken {
         let began_setting = Instant::now();
         taken.set_up(step, &project, &standin, heard_at.to_string())?;
         let set_up_s = began_setting.elapsed().as_secs_f64();
-        println!("rate: set up in {set_up_s:.1} s (repository laid out in {laid_s:.1} s)");
+        println!(
+            "rate: set up in {set_up_s:.1} s (repository laid out in {laid_s:.1} s, {:.1} MB a checkout)",
+            checkout as f64 / 1e6
+        );
 
         let counted = Arc::new(Counted {
             began: Instant::now(),
@@ -404,6 +409,7 @@ impl Taken {
             let (counted, stop, stopped_why, samples) =
                 (Arc::clone(&counted), Arc::clone(&stop), Arc::clone(&stopped_why), Arc::clone(&samples));
             let (data, place, most) = (at.join("data"), at.to_path_buf(), options.most_gb);
+            let (git, lanes) = (project.join(".git"), project.join(".lanes"));
             std::thread::spawn(move || {
                 let mut threads = HashMap::new();
                 let mut n = 0u64;
@@ -414,13 +420,15 @@ impl Taken {
                         samples.push((sample, threads_of(pid)));
                     }
                     if n.is_multiple_of(10)
-                        && let Some((free, used)) = disk(&place)
+                        && let Some(used) = disk_used(&place)
                     {
-                        let taken_gb = free_before.saturating_sub(free) as f64 / 1e9;
+                        let places = std::fs::read_dir(&lanes).map_or(0, Iterator::count) as u64;
+                        let taken = on_disk(&data) + on_disk(&git) + places * checkout;
+                        let taken_gb = taken as f64 / 1e9;
                         if used >= DISK_FULLEST || taken_gb > most {
                             if let Ok(mut why) = stopped_why.lock() {
                                 *why = format!(
-                                    "stopped early: the disk was {used}% full and the step had taken {taken_gb:.1} GB of it"
+                                    "stopped early: the disk was {used}% full and the step's folder held {taken_gb:.1} GB"
                                 );
                             }
                             stop.store(true, Ordering::Relaxed);
@@ -488,14 +496,14 @@ impl Taken {
         let seq_to = taken.seq();
         // What the daemon measured of itself over the steady window's whole
         // minutes: its databases' work by kind and by who asked, and its
-        // steps by action.
+        // steps by action, and its runs by blueprint and handler.
         let minutes = (((ended_s - step.steady_from()) / 60.0).floor() as u64).max(1);
         let since = format!("{minutes}m");
         let measured = [
             ("db_work_by_kind", "db.work", "kind"),
             ("db_work_by_caller", "db.work", "caller"),
             ("steps_by_action", "step", "action"),
-            ("runs_by_blueprint", "run", "blueprint"),
+            ("runs_by_blueprint", "run", "blueprint,flow"),
         ]
         .map(|(key, name, by)| {
             let said = taken.cli(&["metrics", name, "--since", &since, "--by", by]);
@@ -538,7 +546,12 @@ impl Taken {
         let mut summary = rate::summarise(step, ended_s, &cards, &samples, &threads, events);
         let found =
             |key: &str| measured.iter().find(|(k, _)| *k == key).map_or(&Json::Null, |(_, said)| said);
-        summary.measured(minutes, found("db_work_by_kind"), found("steps_by_action"));
+        summary.measured(
+            minutes,
+            found("db_work_by_kind"),
+            found("steps_by_action"),
+            found("runs_by_blueprint"),
+        );
         let why = stopped_why.lock().map(|why| why.clone()).unwrap_or_default();
         let mut timeline = String::from("[");
         for sample in samples.iter().filter(|sample| (sample.at as u64).is_multiple_of(10)) {
@@ -573,7 +586,8 @@ impl Taken {
         }
         measured_json.push('}');
         let said = format!(
-            "{{\"measured\": {measured_json}, \"laid_out_s\": {laid_s:.1}, \"set_up_s\": {set_up_s:.1}, \"cards_asked\": {n}, \"most_late_s\": {late_s:.2}, \"stopped\": {}, \"timeline_at_in_flight_waiting_merged_cpu_s_rss_mb_data_mb\": {timeline}}}",
+            "{{\"measured\": {measured_json}, \"checkout_mb\": {:.1}, \"laid_out_s\": {laid_s:.1}, \"set_up_s\": {set_up_s:.1}, \"cards_asked\": {n}, \"most_late_s\": {late_s:.2}, \"stopped\": {}, \"timeline_at_in_flight_waiting_merged_cpu_s_rss_mb_data_mb\": {timeline}}}",
+            checkout as f64 / 1e6,
             quoted(&why)
         );
         Ok((summary, said))
@@ -723,15 +737,13 @@ impl Speaker {
     }
 }
 
-/// The free bytes and how full in hundredths of the disk `at` is on.
-fn disk(at: &Path) -> Option<(u64, u64)> {
+/// How full, in hundredths, the disk `at` is on is.
+fn disk_used(at: &Path) -> Option<u64> {
     let done = Command::new("df").arg("-Pk").arg(at).output().ok()?;
     let said = String::from_utf8_lossy(&done.stdout);
     let line = said.lines().nth(1)?;
     let words: Vec<&str> = line.split_whitespace().collect();
-    let free: u64 = words.get(3)?.parse().ok()?;
-    let used: u64 = words.get(4)?.trim_end_matches('%').parse().ok()?;
-    Some((free * 1024, used))
+    words.get(4)?.trim_end_matches('%').parse().ok()
 }
 
 fn fields(text: &str) -> HashMap<String, u64> {
@@ -808,6 +820,20 @@ fn threads_of(pid: u32) -> Threads {
             Some((tid, name, (words.get(11)? + words.get(12)?) / 100.0))
         })
         .collect()
+}
+
+/// What a folder takes of the disk, by the blocks its files hold.
+fn on_disk(folder: &Path) -> u64 {
+    use std::os::unix::fs::MetadataExt;
+    let Ok(entries) = std::fs::read_dir(folder) else { return 0 };
+    entries
+        .flatten()
+        .map(|entry| match entry.file_type() {
+            Ok(kind) if kind.is_dir() => on_disk(&entry.path()) + 4096,
+            Ok(_) => entry.metadata().map_or(0, |meta| meta.blocks() * 512),
+            Err(_) => 0,
+        })
+        .sum()
 }
 
 fn folder_bytes(folder: &Path) -> u64 {
