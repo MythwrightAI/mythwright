@@ -130,8 +130,12 @@ impl Engine {
         self.check_reaching(source, project, &BTreeMap::new()).0
     }
 
-    /// The text alone, as it is checked whoever names it.
+    /// The text alone, as it is checked whoever names it. What names a
+    /// behaviour is what that behaviour says of itself ([`crate::asked`]).
     pub(crate) fn check_own(&self, source: &str, project: Option<&str>) -> Checked {
+        if let Some(checked) = self.behaviour_checked(source) {
+            return checked;
+        }
         self.checked_by(project, |known| texts::remembered::checked(source, known))
     }
 
@@ -165,6 +169,9 @@ impl Engine {
         project: Option<&str>,
         over: &BTreeMap<String, String>,
     ) -> (Checked, Vec<(String, String)>) {
+        if let Some(checked) = self.behaviour_checked(source) {
+            return (checked, Vec::new());
+        }
         self.inner.texts.check_reaching(self, source, project, over)
     }
 
@@ -223,7 +230,12 @@ impl Engine {
     ) -> Result<(String, Arc<Blueprint>, Vec<(String, String)>)> {
         let (name, project) = (request.blueprint.as_str(), request.project.as_deref());
         let library = &self.inner.library;
-        let mut there = request.source.clone().or_else(|| library.load(name, project));
+        // A name no text has may be a behaviour's ([`crate::asked`]).
+        let mut there = request
+            .source
+            .clone()
+            .or_else(|| library.load(name, project))
+            .or_else(|| self.behaviour_source(name));
         // A name with two files is not a name nobody has: which they are is said.
         let missing = || match library.refused(name, project) {
             Some(why) => Error::conflict(why),

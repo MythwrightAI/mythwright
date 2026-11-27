@@ -1,0 +1,299 @@
+//! A run a behaviour decides: the third way a run's steps come about,
+//! beside a text's list (`run::run_steps`) and what a carry does
+//! (`carry::steps`).
+//!
+//! The behaviour is asked what is next, with a view made from what the
+//! run recorded (`runs::asked`). Each decision it answers that is not yet
+//! one of the run's is begun as a step keyed by the decision's key,
+//! through the same machinery every step goes through (`step::exec_step`:
+//! its records, held where they can be, its checkpoints, its log,
+//! `again`), with what it was decided as written in its record. It is
+//! asked again each time one of them ends, and the run ends when it
+//! answers that it does, or fails when an asking fails.
+//!
+//! Stopped anywhere, a run is taken up from its rows: the steps that were
+//! in hand are taken up as any step is, as they were decided, and the
+//! behaviour is asked again with the view the rows make, which is the
+//! view it was asked with or one where a step in hand has since ended. So
+//! nothing done is done again. The asking itself writes nothing, but for
+//! one count kept with the run (`runs.asked_again`): a run taken up with
+//! an asking due is counted, and at the third time running it is failed
+//! and not asked again, so that a behaviour that takes the daemon down
+//! with it cannot loop the factory.
+//!
+//! A behaviour is asked on the run's own task: a behaviour that ships
+//! answers in microseconds, and an asking that waited on a thread of its
+//! own would leave the runner looking at rest while it was not.
+
+use std::collections::BTreeMap;
+use std::panic::{AssertUnwindSafe, catch_unwind};
+use std::sync::{Arc, Mutex};
+use std::time::Instant;
+
+use behaviour::{ASKED_AGAIN, Answer, Behaviour, Decision, Meta};
+use blueprint::{Checked, Diagnostic, Span};
+use kernel::Fields;
+use runs::{StepInfo, StepStatus};
+use serde_json::{Map, Value, json};
+use tokio::task::JoinSet;
+
+use crate::engine::Engine;
+use crate::run::{Halt, RunCx, Steps};
+use crate::step::{self, End, StepResult};
+
+/// What a behaviour decided each step of a run as, by the step's name,
+/// and what it ended the run with: kept with the run's context, so that
+/// each step's record is written with what it was decided as.
+#[derive(Clone, Default)]
+pub(crate) struct Decided(Arc<Mutex<Kept>>);
+
+#[derive(Default)]
+struct Kept {
+    decisions: BTreeMap<String, Value>,
+    ended: Option<(String, Value)>,
+}
+
+impl Decided {
+    /// What the step `step` was decided as, where a behaviour decided it.
+    pub fn of(&self, step: &str) -> Option<Value> {
+        self.0.lock().expect("decided lock").decisions.get(step).cloned()
+    }
+
+    fn note(&self, decision: &Decision) {
+        let written = serde_json::to_value(decision).unwrap_or(Value::Null);
+        self.0.lock().expect("decided lock").decisions.insert(decision.key.clone(), written);
+    }
+
+    fn end(&self, outcome: String, said: Value) {
+        self.0.lock().expect("decided lock").ended = Some((outcome, said));
+    }
+
+    /// The outcome the run was ended with, and what it said.
+    pub fn ended(&self) -> Option<(String, Value)> {
+        self.0.lock().expect("decided lock").ended.clone()
+    }
+}
+
+impl Engine {
+    /// Installs what finds a behaviour by name, once, for every conductor
+    /// of the factory. With nothing installed, a run that would ask one
+    /// fails, saying so, and nothing else changes.
+    pub fn set_behaviours(&self, behaviours: Arc<dyn behaviour::Behaviours>) {
+        let _ = self.inner.behaviours.set(behaviours);
+    }
+
+    fn behaviour(&self, name: &str, version: Option<&str>) -> Result<Arc<dyn Behaviour>, String> {
+        match self.inner.behaviours.get() {
+            Some(behaviours) => behaviours.find(name, version),
+            None => Err(format!("no behaviours are installed here, so `{name}` cannot be asked")),
+        }
+    }
+
+    /// What an instance of the behaviour named `name` keeps as its source,
+    /// where one is named so: `name@version`, or a name no text has.
+    pub(crate) fn behaviour_source(&self, name: &str) -> Option<String> {
+        let (named, version) = match behaviour::split(name) {
+            Some((named, version)) => (named, Some(version)),
+            None => (name, None),
+        };
+        let found = self.behaviour(named, version).ok()?;
+        Some(format!("{}{}", behaviour::SOURCE, found.meta().named()))
+    }
+
+    /// What a source that names a behaviour is checked as: what the
+    /// behaviour says of itself, made a definition; or why it cannot be.
+    /// Nothing, for a text.
+    pub(crate) fn behaviour_checked(&self, source: &str) -> Option<Checked> {
+        let (name, version) = behaviour::of_source(source)?;
+        let refused = |why: String| Checked {
+            blueprint: None,
+            diagnostics: vec![Diagnostic::error("behaviour", why, Span::default())],
+        };
+        let found = match self.behaviour(name, Some(version)) {
+            Ok(found) => found,
+            Err(why) => return Some(refused(why)),
+        };
+        let meta = found.meta();
+        let mut needs = vec!["blueprints:run".to_string()];
+        for does in &meta.does {
+            match self.inner.registry.get(does) {
+                Some(action) => needs.extend(action.spec().capability.clone()),
+                None => {
+                    return Some(refused(format!("`{name}` may decide `{does}`, which is no action here")));
+                }
+            }
+        }
+        needs.sort();
+        needs.dedup();
+        Some(Checked { blueprint: Some(runs::asked::blueprint_of(meta, needs)), diagnostics: Vec::new() })
+    }
+}
+
+/// Runs what the behaviour the run's flow is asked of decides, until it
+/// ends the run, an asking fails, or the run is stopped. `prior` is what
+/// the run's steps were recorded as before a restart.
+pub(crate) async fn steps(cx: &Arc<RunCx>, prior: Vec<StepInfo>, resumed: bool) -> Steps {
+    let mut settled: BTreeMap<String, StepResult> = BTreeMap::new();
+    let none = |halt| Steps { settled: BTreeMap::new(), views: Fields::new(), halt: Some(halt) };
+    let Some(asked) = cx.flow().asked.clone() else { return none(Halt::Failed("it asks nothing".into())) };
+    let behaviour = match cx.engine.behaviour(&asked.name, Some(&asked.version)) {
+        Ok(behaviour) => behaviour,
+        Err(why) => return none(Halt::Failed(why)),
+    };
+    // What was decided before a stop, in the order it began.
+    let mut rows: Vec<StepInfo> = prior.into_iter().filter(|row| row.decided.is_some()).collect();
+    let mut running: JoinSet<(String, StepResult)> = JoinSet::new();
+    let mut halt = None;
+    for row in &rows {
+        let Some(decision) = runs::asked::decided(row) else { continue };
+        cx.decided.note(&decision);
+        match row.status.is_settled() {
+            true => drop(settled.insert(row.step.clone(), StepResult::from_info(row))),
+            false => begin(cx, &mut running, &decision, Some(row.clone())),
+        }
+    }
+    // Being cancelled when the conductor stopped, it is cancelled still.
+    if settled.values().any(|result| result.status == StepStatus::Cancelled) {
+        cx.cancel.cancel();
+    }
+    // Taken up with nothing in hand, it was being asked, or was about to
+    // be: that is counted, and at the third time running not done again.
+    let mut counted = false;
+    if resumed && running.is_empty() && !cx.cancel.is_cancelled() {
+        match cx.engine.inner.store.asked_again(&cx.run_id).await {
+            Ok(times) if times >= ASKED_AGAIN => {
+                let times = if times == 3 { "three".to_string() } else { times.to_string() };
+                halt = Some(Halt::Failed(format!(
+                    "it was being asked when the daemon stopped, {times} times running, and is not asked again"
+                )));
+            }
+            Ok(times) => counted = times > 0,
+            Err(_) => {}
+        }
+    }
+    let mut asking = halt.is_none();
+    loop {
+        if asking && halt.is_none() && !cx.cancel.is_cancelled() {
+            asking = false;
+            let view = view(cx, behaviour.meta(), &rows).await;
+            match ask(cx, behaviour.as_ref(), &view) {
+                Err(why) => {
+                    halt = Some(Halt::Failed(why));
+                    cx.cancel.cancel();
+                }
+                Ok(Answer::End { outcome, said }) => {
+                    cx.decided.end(outcome, said);
+                    halt = Some(Halt::Ended(End { failed: false, reason: None }));
+                    cx.cancel.cancel();
+                }
+                Ok(answer) => {
+                    for decision in runs::asked::fresh(&answer, &view) {
+                        cx.decided.note(&decision);
+                        rows.push(in_hand(cx, &decision));
+                        begin(cx, &mut running, &decision, None);
+                    }
+                }
+            }
+            if std::mem::take(&mut counted) && halt.is_none() {
+                let _ = cx.engine.inner.store.asked_whole(&cx.run_id).await;
+            }
+        }
+        let Some(joined) = running.join_next().await else { break };
+        let (key, result) = match joined {
+            Ok(finished) => finished,
+            Err(err) => {
+                halt.get_or_insert(Halt::Failed(format!("a step crashed: {err}")));
+                cx.cancel.cancel();
+                continue;
+            }
+        };
+        if let Some(row) = rows.iter_mut().find(|row| row.step == key) {
+            row.status = result.status;
+            row.output = result.output.clone();
+            row.error = result.error.clone();
+        }
+        settled.insert(key, result);
+        asking = true;
+    }
+    Steps { settled, views: Fields::new(), halt }
+}
+
+/// Begins `decision` as a step of the run: anew, or taken up from `prior`.
+fn begin(
+    cx: &Arc<RunCx>,
+    running: &mut JoinSet<(String, StepResult)>,
+    decision: &Decision,
+    prior: Option<StepInfo>,
+) {
+    let step = runs::asked::step_of(decision);
+    let (cx, key, scope) = (cx.clone(), decision.key.clone(), cx.scope(&Fields::new()));
+    // A step is a task of its own, and what it says is as deep in a chain
+    // of events as what its run is handling.
+    let chain = kernel::chain::current();
+    running.spawn(crate::meets::carried(kernel::chain::within(chain, async move {
+        (key, step::exec_step(cx, step, scope, prior).await)
+    })));
+}
+
+/// The row a decision has in the view from when it is begun until its
+/// step ends.
+fn in_hand(cx: &RunCx, decision: &Decision) -> StepInfo {
+    StepInfo {
+        run: cx.run_id.clone(),
+        step: decision.key.clone(),
+        status: StepStatus::Running,
+        attempt: 0,
+        tolerated: false,
+        output: Value::Null,
+        error: None,
+        saved: Value::Null,
+        started: 0,
+        finished: None,
+        decided: cx.decided.of(&decision.key),
+    }
+}
+
+/// What the behaviour is shown now: its settings, its words as the run's
+/// instance is held to them, what set the run off, what its instance
+/// keeps, and every decision of the run so far.
+async fn view(cx: &RunCx, meta: &Meta, rows: &[StepInfo]) -> behaviour::View {
+    let live = cx.live.meta();
+    let mut words = Map::new();
+    for word in &meta.words {
+        let name = blueprint::parts::linked_as(&meta.name, word);
+        let project = live.project.as_deref();
+        if let Some(linked) = cx.engine.linked_for(&cx.live.id, &cx.principal, &name, project).await {
+            words.insert(word.clone(), Value::String(linked.text));
+        }
+    }
+    let instance = json!({ "id": cx.live.id, "key": live.key, "project": live.project });
+    let instance = instance.as_object().cloned().unwrap_or_default();
+    runs::asked::view(&live.params, words, &cx.event, &live.state, rows, instance)
+}
+
+/// Asks `behaviour` what is next for `view`, and reads its answer; or why
+/// that could not be done, as a sentence. Measured, whichever it was.
+fn ask(cx: &RunCx, behaviour: &dyn Behaviour, view: &behaviour::View) -> Result<Answer, String> {
+    let shown = view.to_value();
+    let began = Instant::now();
+    let answered = catch_unwind(AssertUnwindSafe(|| behaviour.next(&shown)));
+    let took = began.elapsed().as_secs_f64() * 1000.0;
+    let read = match answered {
+        Err(panicked) => Err(format!("its `next` failed: {}", panicked_with(panicked.as_ref()))),
+        Ok(Err(failed)) => Err(failed.0),
+        Ok(Ok(answer)) => behaviour::read(behaviour.meta(), view, &answer),
+    };
+    let meta = behaviour.meta();
+    let of = [("behaviour", meta.name.as_str()), ("version", meta.version.as_str())];
+    cx.engine.own().measure("behaviour.asked", &crate::labels::beside(&of, &cx.labels), took, read.is_ok());
+    read
+}
+
+/// What a behaviour written in Rust panicked with.
+fn panicked_with(panicked: &(dyn std::any::Any + Send)) -> String {
+    match (panicked.downcast_ref::<&str>(), panicked.downcast_ref::<String>()) {
+        (Some(said), _) => said.to_string(),
+        (_, Some(said)) => said.clone(),
+        _ => "it panicked".to_string(),
+    }
+}

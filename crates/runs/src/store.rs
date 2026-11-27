@@ -276,6 +276,11 @@ pub struct StepInfo {
     pub saved: Value,
     pub started: i64,
     pub finished: Option<i64>,
+    /// What a behaviour decided the step as (its key, action and
+    /// arguments), where it was one of a behaviour's decisions (`asked`):
+    /// what it is taken up as after a stop. None for a text's step.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub decided: Option<Value>,
 }
 
 /// Which instances to list.

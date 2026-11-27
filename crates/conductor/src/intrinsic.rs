@@ -46,13 +46,12 @@ pub(crate) async fn run(call: Call<'_>, action: &str, args: Fields) -> Result<Do
             None => Ok(Done::Out(json!({ "seq": say(&call, args).await? }))),
         },
         "set" => {
-            let declared =
-                |args: &Fields| match args.keys().find(|key| !cx.blueprint.state.contains_key(*key)) {
-                    Some(unknown) => Err(ActionError::new(format!(
-                        "there is no state key `{unknown}`; declare it under `state` with an initial value"
-                    ))),
-                    None => Ok(()),
-                };
+            let declared = |args: &Fields| match args.keys().find(|key| !holds_key(cx, key)) {
+                Some(unknown) => Err(ActionError::new(format!(
+                    "there is no state key `{unknown}`; declare it under `state` with an initial value"
+                ))),
+                None => Ok(()),
+            };
             // Said before its turn comes, of what was worked out as the
             // step began: a key that is not there is not waited for.
             declared(&args)?;
@@ -525,13 +524,19 @@ async fn said_before(call: &Call<'_>, said: &Fields) -> Option<u64> {
     if !call.again || call.step.is_empty() {
         return None;
     }
-    let step = step_of(cx.flow(), "", call.step)?;
+    let starting = match step_of(cx.flow(), "", call.step) {
+        Some(step) => step.on_start.len(),
+        // A behaviour's decision, done as a step of no text: nothing is
+        // done as it starts ([`crate::asked`]).
+        None if cx.flow().asked.is_some() => 0,
+        None => return None,
+    };
     let began = match &call.element {
         Some(element) => {
             cx.engine.inner.store.element_began(&cx.run_id, call.step, element.at).await.ok()??
         }
-        None if step.on_start.is_empty() => began(cx, call.step).await?,
-        None => crate::hooks::started(cx, call.step, step.on_start.len()).await?,
+        None if starting == 0 => began(cx, call.step).await?,
+        None => crate::hooks::started(cx, call.step, starting).await?,
     };
     said_since(cx, call.step, topic, began).await
 }
@@ -726,7 +731,7 @@ async fn kept(call: &Call<'_>, action: &str, args: &Fields) -> Result<Done, Acti
             )));
         }
     };
-    if !cx.blueprint.state.contains_key(&list) {
+    if !holds_key(cx, &list) {
         return Err(ActionError::new(format!(
             "there is no state key `{list}`; declare it under `state` as a list, `{list}: []`"
         )));
@@ -805,4 +810,11 @@ async fn kept(call: &Call<'_>, action: &str, args: &Fields) -> Result<Done, Acti
     };
     cx.engine.set_state(&cx.live, work_out, done).await?;
     Ok(Done::Out(gave()))
+}
+
+/// Whether the instance keeps `key`: a text's declares what it keeps; a
+/// behaviour's keeps whatever it sets, since it says nothing of what it
+/// keeps ([`crate::asked`]).
+fn holds_key(cx: &RunCx, key: &str) -> bool {
+    cx.blueprint.state.contains_key(key) || cx.blueprint.flow.asked.is_some()
 }

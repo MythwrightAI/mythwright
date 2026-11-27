@@ -82,6 +82,7 @@ pub fn cancelled(
             saved: Value::Null,
             started: now,
             finished: Some(now),
+            decided: None,
         });
     }
     (steps, says)

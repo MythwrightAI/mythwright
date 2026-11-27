@@ -55,6 +55,17 @@ pub struct Blueprint {
 #[derive(Clone, Debug, Default)]
 pub struct Flow {
     pub steps: Vec<Step>,
+    /// Where its steps come from a behaviour's answers in place of this
+    /// list (which is then empty): the behaviour, by name and version.
+    pub asked: Option<Asked>,
+}
+
+/// The behaviour a flow is asked of, by name and version: what it does
+/// is decided by that behaviour's answers, each decision a step.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Asked {
+    pub name: String,
+    pub version: String,
 }
 
 impl Flow {

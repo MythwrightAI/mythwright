@@ -25,7 +25,8 @@ pub fn events() -> Vec<EventSpec> {
         run("run.finished", "A run ended, however it went. Passed on as it is said, and kept in the journal only while some instance's text hears it or waits for it.")
             .field("status", String, "`ok`, `failed` or `cancelled`")
             .maybe("duration_ms", Int, "how long it ran")
-            .maybe("error", String, "why, when it did not end well"),
+            .maybe("error", String, "why, when it did not end well")
+            .maybe("ended", String, "the outcome a behaviour ended it with, where one decided it"),
         step("step.started", "A step began, or began again. Passed on as it is said, and kept in the journal only while some instance's text hears it or waits for it.")
             .field("attempt", Int, "which try this is, from 1")
             .field("verb", String, "`do`, `call`, `spawn` or `task`")

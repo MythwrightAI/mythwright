@@ -107,6 +107,8 @@ pub(crate) struct Inner {
     pub texts: texts::Texts,
     /// What answers for comparisons, once installed ([`crate::comparing`]).
     pub compared: Arc<std::sync::OnceLock<crate::comparing::Compared>>,
+    /// What finds a behaviour by name, once installed ([`crate::asked`]).
+    pub behaviours: Arc<std::sync::OnceLock<Arc<dyn behaviour::Behaviours>>>,
     /// Which texts were said not to be taken ([`crate::taking`]).
     pub taking: Arc<crate::taking::Kept>,
     /// Every conductor of the factory ([`crate::set`]).
@@ -276,6 +278,7 @@ impl Engine {
                 kept: Default::default(),
                 texts,
                 compared: Default::default(),
+                behaviours: Default::default(),
                 taking: Arc::default(),
                 set: Arc::default(),
                 standing: Default::default(),
@@ -317,6 +320,7 @@ impl Engine {
                 environs: inner.environs.clone(),
                 kept: Default::default(),
                 compared: inner.compared.clone(),
+                behaviours: inner.behaviours.clone(),
                 taking: inner.taking.clone(),
                 set: inner.set.clone(),
                 standing: Default::default(),

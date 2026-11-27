@@ -196,6 +196,7 @@ pub(crate) async fn exec_step(
                     saved: Value::Null,
                     started: now,
                     finished: Some(now),
+                    decided: None,
                 };
                 cx.pass_over(info, cx.about(Some(&step.id)), json!({ "when": when.source })).await;
                 return StepResult {

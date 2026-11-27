@@ -445,6 +445,19 @@ pub(crate) const SCHEMA: &[&str] = &[
     ALTER TABLE instance_versions ADD COLUMN held_by TEXT;
     ALTER TABLE instance_versions ADD COLUMN held_at INTEGER;
 ",
+    "
+    -- A run a behaviour decides (`conductor::asked`): what each of its
+    -- steps was decided as (`decided`: its key, action and arguments), so
+    -- that it is taken up as it was decided after a restart and what the
+    -- behaviour is shown of its run says it; and how many times
+    -- running it was taken up at a start with an asking due
+    -- (`asked_again`), at the third of which it is failed and not asked
+    -- again. Nothing in a text's step, and in no row a program from
+    -- before wrote. Columns added to the tables, which rewrite nothing and
+    -- read no row of them.
+    ALTER TABLE steps ADD COLUMN decided TEXT;
+    ALTER TABLE runs ADD COLUMN asked_again INTEGER NOT NULL DEFAULT 0;
+",
 ];
 
 /// What a journal from before still has that nothing reads any more:

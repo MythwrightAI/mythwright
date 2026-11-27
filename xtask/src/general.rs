@@ -68,6 +68,11 @@ const LET_THROUGH: &[(&str, &str, &str)] = &[
     ),
     ("crates/conductor/src/intrinsic.rs", "Some(\"fleet\") =>", "the same word, where a `wait` is given it"),
     (
+        "crates/runs/src/asked.rs",
+        "Some(\"fleet\") =>",
+        "the same word, where a behaviour says what it hears is every project's",
+    ),
+    (
         "crates/conductor/src/intrinsic.rs",
         "or `fleet`, every project's",
         "the same word, in what is said of a wrong one",
