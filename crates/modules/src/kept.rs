@@ -111,11 +111,27 @@ impl Kept {
             .into_iter()
             .filter_map(|(name, kept)| Some((name, kept["version"].as_str()?.to_string())))
             .collect();
+        // What is current is compiled now, off the runner's tasks, so that
+        // the first asking after a start does not compile the engine on the
+        // run's own: a factory that keeps no behaviour pays nothing.
+        let current_rows: Vec<Version> =
+            current.iter().filter_map(|(name, version)| versions.get(&key(name, version)).cloned()).collect();
+        let warmed = {
+            let loads = loads.clone();
+            tokio::task::spawn_blocking(move || {
+                let loaded = current_rows
+                    .iter()
+                    .map(|row| (key(&row.name, &row.version), loads.load(row.kind, &row.source)));
+                loaded.filter_map(|(at, loaded)| Some((at, loaded.ok()?))).collect::<HashMap<_, _>>()
+            })
+            .await
+            .unwrap_or_default()
+        };
         Ok(Kept {
             journal,
             loads,
             rows: Mutex::new((versions, current)),
-            compiled: Mutex::default(),
+            compiled: Mutex::new(warmed),
             changing: tokio::sync::Mutex::default(),
         })
     }
