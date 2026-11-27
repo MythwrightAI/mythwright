@@ -13,7 +13,7 @@ async fn a_team_file_asked_for_changed_by_hand_and_applied_changes_the_rows_and_
     let listed = rig.run(&["settings", "list", "shop"]).await.ok();
     assert!(listed.contains("team") && listed.contains("not written yet"), "{listed}");
     let wrote = rig.run(&["settings", "export", "shop", "team"]).await.ok();
-    let path = format!("{}/team.toml", brand::ID);
+    let path = format!("{}/teams/shop.toml", brand::ID);
     assert!(wrote.contains(&format!("Wrote {path} from the rows, at version 1.")), "{wrote}");
     let file = rig.project("shop").join(&path);
     let text = std::fs::read_to_string(&file).unwrap();

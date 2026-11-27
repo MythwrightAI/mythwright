@@ -282,7 +282,7 @@ const NOT_WRITTEN_THERE: &[(&str, usize, &[&str])] = &[
     ("sandbox/src/inside.rs", 1, &[]),
     // What is said of a settings file in the write that keeps which
     // version of its rows it says.
-    ("settings/src/kept.rs", 1, &["settings.written", "settings.differs", "settings.refused"]),
+    ("settings/src/kept.rs", 1, &["definition.written", "definition.differs", "definition.refused"]),
     ("studio/src/history.rs", 1, &["collection.history"]),
     // What is said of each row laid down with others, made ready by
     // `Say::new` where its topic is written, and what goes with them.

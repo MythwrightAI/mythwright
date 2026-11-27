@@ -30,6 +30,9 @@ use typed::{Collection, Field};
 #[derive(Debug)]
 pub struct Kind {
     pub name: &'static str,
+    /// The folder its files are in, under the product's: one file a
+    /// definition, called after it (`teams/shop.toml`).
+    pub folder: &'static str,
     pub tables: &'static [&'static str],
     /// What it is, as its first line says.
     pub about: &'static str,
@@ -41,12 +44,14 @@ pub struct Kind {
 pub const KINDS: &[Kind] = &[
     Kind {
         name: "team",
+        folder: "teams",
         tables: &["agents"],
         about: "Who works the project's board: a row is so many agents of one role.",
         columns: false,
     },
     Kind {
         name: "board",
+        folder: "boards",
         tables: &["stages", "segments", "actions", "tells", "chain"],
         about: "How work goes on the project's board: its columns, what is done with a card in each, what \
                 more is done with it, what is pressed on it, and who is told.",
@@ -54,12 +59,14 @@ pub const KINDS: &[Kind] = &[
     },
     Kind {
         name: "pipelines",
+        folder: "pipelines",
         tables: &["triggers"],
         about: "What runs the project's pipelines, and when.",
         columns: false,
     },
     Kind {
         name: "hosting",
+        folder: "hosting",
         tables: &["flags"],
         about: "The project's feature flags: what each is. What one says in an environment is kept there.",
         columns: false,
@@ -69,10 +76,24 @@ pub const KINDS: &[Kind] = &[
 /// The most sentences a refusal says; the rest are counted.
 const MOST_SAID: usize = 20;
 
-/// The kind of file of this name, as `team` or `team.toml`.
+/// What a table is called in a file, where that is not its own name: the
+/// board's `steps` are today's `segments`.
+const SAID_AS: &[(&str, &str)] = &[("segments", "steps")];
+
+/// What `table` is called in a file.
+pub fn said_as(table: &str) -> &str {
+    SAID_AS.iter().find(|(own, _)| *own == table).map_or(table, |(_, said)| said)
+}
+
+/// The table a file calls `said`.
+pub fn table_called(said: &str) -> &str {
+    SAID_AS.iter().find(|(_, called)| *called == said).map_or(said, |(own, _)| own)
+}
+
+/// The kind of file of this name, as `team`, `teams` or `team.toml`.
 pub fn kind(name: &str) -> Option<&'static Kind> {
     let name = name.strip_suffix(".toml").unwrap_or(name);
-    KINDS.iter().find(|kind| kind.name == name)
+    KINDS.iter().find(|kind| kind.name == name || kind.folder == name)
 }
 
 /// The folder of a project's settings files, from the top of its folder.
@@ -80,15 +101,19 @@ pub fn folder() -> &'static str {
     brand::ID
 }
 
-/// Where a kind of file is, from the top of a project's folder.
-pub fn path_of(kind: &Kind) -> String {
-    format!("{}/{}.toml", folder(), kind.name)
+/// Where `project`'s file of a kind is, from the top of its folder: its
+/// definition is called after the project.
+pub fn path_of(kind: &Kind, project: &str) -> String {
+    format!("{}/{}/{project}.toml", folder(), kind.folder)
 }
 
-/// The kind of file at `path` of a project, where it is one.
-pub fn at(path: &str) -> Option<&'static Kind> {
-    let name = path.strip_prefix(folder())?.strip_prefix('/')?;
-    KINDS.iter().find(|kind| format!("{}.toml", kind.name) == name)
+/// The kind of file at `path` of a project, and the definition it is
+/// called after, where it is one.
+pub fn at(path: &str) -> Option<(&'static Kind, &str)> {
+    let rest = path.strip_prefix(folder())?.strip_prefix('/')?;
+    let (folder, name) = rest.split_once('/')?;
+    let name = name.strip_suffix(".toml").filter(|name| !name.contains('/'))?;
+    KINDS.iter().find(|kind| kind.folder == folder).map(|kind| (kind, name))
 }
 
 /// Which kind of file says the rows of `table`.
@@ -209,7 +234,7 @@ fn order_of(collection: &Collection) -> Vec<String> {
 }
 
 /// The file of `kind` written from `version`, saying `rows`.
-pub fn render(kind: &Kind, version: i64, rows: &Rows) -> String {
+pub fn render(kind: &Kind, name: &str, version: i64, rows: &Rows) -> String {
     let mut out = String::new();
     let _ = writeln!(out, "# {}", kind.about);
     let _ = writeln!(
@@ -219,6 +244,7 @@ pub fn render(kind: &Kind, version: i64, rows: &Rows) -> String {
         cli = brand::CLI
     );
     let _ = writeln!(out, "kind = \"{}\"", kind.name);
+    let _ = writeln!(out, "name = {}", quoted(name));
     let _ = writeln!(out, "version = {version}");
     out.push_str(&body(rows));
     out
@@ -237,11 +263,12 @@ pub fn body(rows: &Rows) -> String {
                 out,
                 "\n# `{}` has {} row(s) that are not said here: with no title, or one another row has too. \
                  Give each a title of its own to have it here.\n",
-                table.name, table.unnamed
+                said_as(&table.name),
+                table.unnamed
             );
         }
         for row in &table.rows {
-            let _ = write!(out, "\n[[{}]]\n", key(&table.name));
+            let _ = write!(out, "\n[[{}]]\n", key(said_as(&table.name)));
             let ordered = table.order.iter().filter_map(|name| Some((name, row.cells.get(name)?)));
             let rest = row.cells.iter().filter(|(name, _)| !table.order.contains(name));
             for (name, value) in ordered.chain(rest) {
@@ -491,12 +518,21 @@ pub fn read(kind: &Kind, text: &str, collections: &[Collection]) -> Result<Said,
         match (name.as_str(), value) {
             ("kind", Top::Value(toml::Value::String(said))) if said == kind.name => {}
             ("kind", Top::Value(other)) => wrong.push(format!(
-                "line {line}: this is the {kind}'s file, `{file}`, and it says it is of {other}: say `kind = \"{kind}\"`, \
-                 or put it where a file of that kind goes",
+                "line {line}: this is a {kind} file, under `{folder}/{kinds}/`, and it says it is of {other}: say \
+                 `kind = \"{kind}\"`, or put it where a file of that kind goes",
                 kind = kind.name,
-                file = path_of(kind),
+                folder = folder(),
+                kinds = kind.folder,
                 other = written(&kept(other)),
             )),
+            ("name", Top::Value(toml::Value::String(named))) => match collections.first() {
+                Some(collection) if collection.project != named => wrong.push(format!(
+                    "line {line}: this file says it is `{named}`'s, and it is `{project}`'s: say `name = \"{project}\"`",
+                    project = collection.project
+                )),
+                _ => {}
+            },
+            ("name", _) => wrong.push(format!("line {line}: `name` is whose the file is, a project's name, as text")),
             ("version", Top::Value(toml::Value::Integer(version))) if version >= 0 => said.version = Some(version),
             ("version", _) => wrong.push(format!(
                 "line {line}: `version` is the whole number of the rows this file was written from, as `version = 3`"
@@ -520,17 +556,18 @@ pub fn read(kind: &Kind, text: &str, collections: &[Collection]) -> Result<Said,
             ("columns", _) if kind.columns => wrong.push(format!(
                 "line {line}: `columns` is the board's columns, left to right, each a word, as `columns = [\"ready\", \"done\"]`"
             )),
-            (name, value) => match kind.tables.iter().position(|table| *table == name) {
+            (name, value) => match kind.tables.iter().position(|table| *table == table_called(name)) {
                 None => {
-                    let near = nearest(name, kind.tables.iter().copied().chain(["kind", "version", "columns"]));
+                    let said = kind.tables.iter().map(|table| said_as(table));
+                    let near = nearest(name, said.clone().chain(["kind", "name", "version", "columns"]));
                     wrong.push(format!(
                         "line {line}: a {} file has no `{name}`{}; it says {}",
                         kind.name,
                         near.map(|near| format!(" (did you mean `{near}`?)")).unwrap_or_default(),
-                        kind.tables.iter().map(|table| format!("`{table}`")).collect::<Vec<_>>().join(", ")
+                        said.map(|table| format!("`{table}`")).collect::<Vec<_>>().join(", ")
                     ));
                 }
-                Some(order) => match (collections.iter().find(|collection| collection.name == name), value) {
+                Some(order) => match (collections.iter().find(|collection| collection.name == table_called(name)), value) {
                     (None, _) => wrong.push(format!(
                         "line {line}: the project has no table `{name}`, so no row of one can be said here: \
                          what makes it has not been applied to this project"
@@ -566,9 +603,10 @@ fn rows_of(
     text: &str,
     wrong: &mut Vec<String>,
 ) -> Table {
-    let table = &collection.name;
+    let table = said_as(&collection.name);
     let key = key_of(collection);
-    let mut table_said = Table { name: table.clone(), order: order_of(collection), ..Table::default() };
+    let mut table_said =
+        Table { name: collection.name.clone(), order: order_of(collection), ..Table::default() };
     let mut named: BTreeMap<String, usize> = BTreeMap::new();
     for element in rows {
         let line = line_at(text, element.span().start);

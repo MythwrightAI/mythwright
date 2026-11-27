@@ -82,7 +82,8 @@ fn rows() -> Vec<Record> {
 #[test]
 fn rows_are_written_in_one_order_with_what_says_nothing_and_what_the_factory_keeps_left_out() {
     let said = file::table_of(&agents(), &rows());
-    let text = file::render(team(), 4, &rows_of(vec![said]));
+    let text = file::render(team(), "shop", 4, &rows_of(vec![said]));
+    assert!(text.contains("kind = \"team\"\nname = \"shop\"\nversion = 4\n"), "{text}");
     let body = text.split_once("version = 4\n").unwrap().1;
     assert_eq!(
         body,
@@ -92,14 +93,13 @@ fn rows_are_written_in_one_order_with_what_says_nothing_and_what_the_factory_kee
          \n[[agents]]\ntitle = \"worker\"\ncount = 2\nholds = [\"board\", \"records\"]\ntold = \"\"\"\nDo it.\nSay \"done\\\"\"\"\"\n"
     );
     assert!(text.starts_with("# Who works"), "{text}");
-    assert!(text.contains("kind = \"team\"\nversion = 4\n"), "{text}");
 }
 
 #[test]
 fn a_file_read_back_says_exactly_the_rows_it_was_written_from() {
     let collection = agents();
     let said = file::table_of(&collection, &rows());
-    let text = file::render(team(), 4, &rows_of(vec![said.clone()]));
+    let text = file::render(team(), "shop", 4, &rows_of(vec![said.clone()]));
     let read = file::read(team(), &text, std::slice::from_ref(&collection)).unwrap();
     assert_eq!(read.version, Some(4));
     let cells: Vec<_> = read.rows.tables[0].rows.iter().map(|row| row.cells.clone()).collect();
@@ -109,7 +109,7 @@ fn a_file_read_back_says_exactly_the_rows_it_was_written_from() {
     // And written again, it is the same bytes.
     let mut again = read.rows.tables[0].clone();
     again.unnamed = said.unnamed;
-    assert_eq!(file::render(team(), 4, &rows_of(vec![again])), text);
+    assert_eq!(file::render(team(), "shop", 4, &rows_of(vec![again])), text);
 }
 
 #[test]
@@ -124,7 +124,7 @@ fn text_of_any_kind_is_read_back_as_it_was() {
         "x\r\ny",
     ] {
         let rows = vec![record(1, json!({ "title": "one", "told": told }))];
-        let text = file::render(team(), 1, &rows_of(vec![file::table_of(&collection, &rows)]));
+        let text = file::render(team(), "shop", 1, &rows_of(vec![file::table_of(&collection, &rows)]));
         let read = file::read(team(), &text, std::slice::from_ref(&collection))
             .unwrap_or_else(|wrong| panic!("{wrong:?}\n{text}"));
         assert_eq!(read.rows.tables[0].rows[0].cells["told"], json!(told), "{text}");
@@ -139,7 +139,7 @@ fn refused(text: &str) -> Vec<String> {
 #[test]
 fn what_is_wrong_with_a_file_is_said_a_sentence_a_line_and_nothing_of_it_is_taken() {
     let kind =
-        format!("line 1: this is the team's file, `{}/team.toml`, and it says it is of \"board\"", brand::ID);
+        format!("line 1: this is a team file, under `{}/teams/`, and it says it is of \"board\"", brand::ID);
     let cases: &[(&str, &str)] = &[
         ("kind = \"board\"\n", &kind),
         ("version = \"three\"\n", "line 1: `version` is the whole number"),
@@ -210,9 +210,9 @@ fn a_file_changes_the_cells_it_says_otherwise_adds_what_is_new_and_takes_away_wh
 #[test]
 fn every_kind_has_a_file_of_its_own_in_the_products_folder() {
     for kind in KINDS {
-        let path = file::path_of(kind);
-        assert_eq!(path, format!("{}/{}.toml", brand::ID, kind.name));
-        assert_eq!(file::at(&path).map(|at| at.name), Some(kind.name));
+        let path = file::path_of(kind, "shop");
+        assert_eq!(path, format!("{}/{}/shop.toml", brand::ID, kind.folder));
+        assert_eq!(file::at(&path).map(|(at, named)| (at.name, named)), Some((kind.name, "shop")));
         for table in kind.tables {
             assert_eq!(
                 file::of_table(table).map(|of| of.name),
@@ -221,7 +221,7 @@ fn every_kind_has_a_file_of_its_own_in_the_products_folder() {
             );
         }
     }
-    assert!(file::at("docs/team.toml").is_none());
+    assert!(file::at("docs/teams/shop.toml").is_none());
 }
 
 #[test]
@@ -250,7 +250,7 @@ fn a_file_heard_changed_is_never_applied_with_what_lets_a_program_at_the_device_
 fn the_boards_file_says_its_columns_and_reads_them_back_and_a_team_file_has_none() {
     let board = file::kind("board").unwrap();
     let rows = Rows { columns: Some(vec!["ready".into(), "done".into()]), tables: Vec::new() };
-    let text = file::render(board, 2, &rows);
+    let text = file::render(board, "shop", 2, &rows);
     assert!(text.contains("version = 2\ncolumns = [\"ready\", \"done\"]\n"), "{text}");
     assert_eq!(file::read(board, &text, &[]).unwrap().rows.columns, rows.columns);
     let wrong = file::read(board, "columns = [\"ready\", 3]\n", &[]).unwrap_err();

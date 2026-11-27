@@ -8,7 +8,7 @@ use std::collections::BTreeMap;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
-use crate::file::Rows;
+use crate::file::{Rows, said_as};
 
 /// How many versions are kept of each file: the latest, and those before.
 pub const KEPT: usize = 50;
@@ -35,7 +35,7 @@ pub fn between(before: &Rows, after: &Rows) -> Vec<String> {
             let key = table.order.first().cloned().unwrap_or_else(|| "title".into());
             for row in &table.rows {
                 let called = row.cells.get(&key).and_then(Value::as_str).unwrap_or_default().to_string();
-                rows.insert((table.name.clone(), called), row.cells.clone());
+                rows.insert((said_as(&table.name).to_string(), called), row.cells.clone());
             }
         }
         rows

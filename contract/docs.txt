@@ -387,6 +387,11 @@ page events/collection.icon.md
 page events/collection.indexed.md
 page events/collection.titled.md
 page events/collection.views.md
+page events/definition.applied.md
+page events/definition.differs.md
+page events/definition.followed.md
+page events/definition.refused.md
+page events/definition.written.md
 page events/device.added.md
 page events/device.changed.md
 page events/device.connected.md
@@ -496,11 +501,6 @@ page events/service.restarting.md
 page events/service.started.md
 page events/service.stopped.md
 page events/service.unhealthy.md
-page events/settings.applied.md
-page events/settings.differs.md
-page events/settings.followed.md
-page events/settings.refused.md
-page events/settings.written.md
 page events/step.cancelled.md
 page events/step.failed.md
 page events/step.finished.md

@@ -166,13 +166,13 @@ impl Settings {
 
     /// The file as it is on the disk, where it is there.
     async fn disk(&self, project: &str, kind: &Kind) -> Option<String> {
-        self.studio.projects.read(project, &file::path_of(kind)).await.ok()
+        self.studio.projects.read(project, &file::path_of(kind, project)).await.ok()
     }
 
     async fn put_file(&self, project: &str, kind: &Kind, text: &str) -> Result<()> {
         self.studio
             .projects
-            .write(project, &file::path_of(kind), text, &Principal::system())
+            .write(project, &file::path_of(kind, project), text, &Principal::system())
             .await
             .map(|_| ())
     }
@@ -207,11 +207,11 @@ impl Settings {
             Some(kept) => kept.version + 1,
             None => 1,
         };
-        let text = file::render(kind, version, &said);
+        let text = file::render(kind, project, version, &said);
         let same = self.disk(project, kind).await.as_deref() == Some(text.as_str());
         Ok(Shown {
             kind: kind.name.into(),
-            path: file::path_of(kind),
+            path: file::path_of(kind, project),
             version,
             text,
             same,
@@ -239,7 +239,7 @@ impl Settings {
         let said = Self::said(&tables, self.columns(project, kind).await);
         let body = file::body(&said);
         let kept = self.kept(project, kind).await?;
-        let path = file::path_of(kind);
+        let path = file::path_of(kind, project);
         if !over && let Some(there) = self.disk(project, kind).await {
             let collections: Vec<Collection> =
                 tables.iter().map(|(collection, _)| collection.clone()).collect();
@@ -262,7 +262,7 @@ impl Settings {
             Some(kept) => kept.version + 1,
             None => 1,
         };
-        let text = file::render(kind, version, &said);
+        let text = file::render(kind, project, version, &said);
         self.put_file(project, kind, &text).await?;
         let now = self.studio.collections.journal_of(project).now_ms();
         let was = kept.map(|kept| kept.versions).unwrap_or_default();
@@ -273,7 +273,7 @@ impl Settings {
         let kept =
             Kept { version, body, by: actor_of(by), at: now, differs: None, versions: versions.clone() };
         let data = json!({ "project": project, "kind": kind.name, "path": path, "version": version });
-        self.keep(project, kind, &kept, Some(("settings.written", data))).await?;
+        self.keep(project, kind, &kept, Some(("definition.written", data))).await?;
         Ok(Shown { kind: kind.name.into(), path, version, text, kept: true, same: true, versions })
     }
 
@@ -306,7 +306,7 @@ impl Settings {
         over: bool,
     ) -> Result<Applied> {
         by.require("records:write")?;
-        let path = file::path_of(kind);
+        let path = file::path_of(kind, project);
         let text = match text {
             Some(text) => text.to_string(),
             None => self.disk(project, kind).await.ok_or_else(|| {
@@ -360,7 +360,7 @@ impl Settings {
         let (key, kept_value, by_actor) = (Self::key(project, kind), json!(kept_now), actor_of(by));
         let also: studio::whole::Also = Box::new(move |writing| {
             writing.keep(NAMESPACE, &key, &kept_value)?;
-            writing.say("settings.applied", Source::actor(by_actor), data)?;
+            writing.say("definition.applied", Source::actor(by_actor), data)?;
             Ok(())
         });
         let laid = self.studio.records.lay(project, wanted, by, Some(also)).await;
@@ -373,7 +373,7 @@ impl Settings {
         if let Some(columns) = columns {
             after.columns = Some(self.studio.board.set_columns(project, columns, by).await?);
         }
-        let text = file::render(kind, version, &after);
+        let text = file::render(kind, project, version, &after);
         self.put_file(project, kind, &text).await?;
         Ok(Applied {
             kind: kind.name.into(),
@@ -408,7 +408,7 @@ impl Settings {
             Some(Ok(read)) => Some(file::body(&with_unnamed(read.clone(), &said))),
             _ => None,
         };
-        let path = file::path_of(kind);
+        let path = file::path_of(kind, project);
         // The file says what the rows do: written again only where its
         // version or its layout is not what the rows' is.
         if theirs.as_ref() == Some(&body) {
@@ -416,14 +416,14 @@ impl Settings {
                 Some(Ok(read)) => read.version.unwrap_or(0).max(kept.version),
                 _ => kept.version,
             };
-            let text = file::render(kind, version, &said);
+            let text = file::render(kind, project, version, &said);
             if there.as_deref() != Some(text.as_str()) {
                 self.put_file(project, kind, &text).await?;
             }
             if kept.body != body || kept.version != version {
                 let kept = Kept { version, body, differs: None, ..kept };
                 let data = json!({ "project": project, "kind": kind.name, "path": path, "version": version });
-                self.keep(project, kind, &kept, Some(("settings.written", data))).await?;
+                self.keep(project, kind, &kept, Some(("definition.written", data))).await?;
             }
             return Ok(Looked::Same);
         }
@@ -431,7 +431,7 @@ impl Settings {
         if unchanged {
             // Only the rows moved, or the file is gone: written from them.
             let version = if kept.body == body { kept.version } else { kept.version + 1 };
-            let text = file::render(kind, version, &said);
+            let text = file::render(kind, project, version, &said);
             self.put_file(project, kind, &text).await?;
             let mut versions = kept.versions.clone();
             if version != kept.version {
@@ -443,7 +443,7 @@ impl Settings {
             }
             let kept = Kept { version, body, differs: None, versions, ..kept };
             let data = json!({ "project": project, "kind": kind.name, "path": path, "version": version });
-            self.keep(project, kind, &kept, Some(("settings.written", data))).await?;
+            self.keep(project, kind, &kept, Some(("definition.written", data))).await?;
             return Ok(Looked::Written(version));
         }
         // The file was changed and not applied: applied as it is heard,
@@ -466,7 +466,7 @@ impl Settings {
             let version = kept.version;
             let kept = Kept { differs: Some(differs), ..kept };
             let data = json!({ "project": project, "kind": kind.name, "path": path, "version": version, "rows": rows });
-            self.keep(project, kind, &kept, Some(("settings.differs", data))).await?;
+            self.keep(project, kind, &kept, Some(("definition.differs", data))).await?;
         }
         Ok(Looked::Differs { rows })
     }
@@ -478,10 +478,10 @@ impl Settings {
         if kept.differs.as_ref() == Some(&differs) {
             return Ok(());
         }
-        let path = file::path_of(kind);
+        let path = file::path_of(kind, project);
         let data = json!({ "project": project, "kind": kind.name, "path": path, "version": kept.version, "why": why });
         let kept = Kept { differs: Some(differs), ..kept };
-        self.keep(project, kind, &kept, Some(("settings.refused", data))).await?;
+        self.keep(project, kind, &kept, Some(("definition.refused", data))).await?;
         // Said where the project talks, as the factory's bot, where it has
         // a channel of its name; a channel kept to its members is not one
         // the factory speaks in for nobody.
@@ -510,7 +510,7 @@ impl Settings {
     /// [`Settings::look_everywhere`] at a start, so that nothing written
     /// between is missed.
     pub fn hear(journal: &journal::Journal) -> journal::FollowEvery {
-        const HEARD: &str = "record.created,record.updated,record.removed,collection.ensured,project.file.changed,settings.followed,settings.written";
+        const HEARD: &str = "record.created,record.updated,record.removed,collection.ensured,project.file.changed,definition.followed,definition.written";
         journal.follow_every(journal.now(), HEARD)
     }
 
@@ -531,7 +531,9 @@ impl Settings {
             let watching = !named.is_empty();
             tokio::select! {
                 () = changes.next(), if watching => {
-                    for (project, _) in &folders {
+                    let mut projects: Vec<&String> = folders.iter().map(|(project, _)| project).collect();
+                    projects.dedup();
+                    for project in projects {
                         for kind in file::KINDS {
                             let _ = self.look(project, kind).await;
                         }
@@ -539,13 +541,17 @@ impl Settings {
                 }
                 event = heard.next() => {
                     let Ok(event) = event else { return };
-                    if event.topic.starts_with("settings.") {
+                    if event.topic.starts_with("definition.") {
                         folders = self.folders().await;
                         continue;
                     }
                     let Some(project) = event.data["project"].as_str() else { continue };
                     let kind = match (event.topic.as_str(), event.data["name"].as_str()) {
-                        ("project.file.changed", _) => event.data["path"].as_str().and_then(file::at),
+                        ("project.file.changed", _) => event.data["path"]
+                            .as_str()
+                            .and_then(file::at)
+                            .filter(|(_, named)| *named == project)
+                            .map(|(kind, _)| kind),
                         // The board declared again is its columns, which the board's file says.
                         ("collection.ensured", Some(typed::BOARD)) => file::kind("board"),
                         ("collection.ensured", name) => name.and_then(file::of_table),
@@ -569,9 +575,11 @@ impl Settings {
                 continue;
             }
             if let Some(dir) = self.studio.projects.dir_of(&project.id) {
-                let folder = dir.join(file::folder());
-                if folder.is_dir() {
-                    folders.push((project.id, folder));
+                for kind in file::KINDS {
+                    let folder = dir.join(file::folder()).join(kind.folder);
+                    if folder.is_dir() {
+                        folders.push((project.id.clone(), folder));
+                    }
                 }
             }
         }
@@ -660,7 +668,7 @@ fn called(cells: &serde_json::Map<String, Value>) -> String {
 /// Why a file written from an earlier version than the rows are at is
 /// not applied over what changed since.
 fn moved_on(project: &str, kind: &Kind, from: i64, kept: &Kept) -> String {
-    let path = file::path_of(kind);
+    let path = file::path_of(kind, project);
     format!(
         "`{path}` was written from version {from} of `{project}`'s rows, and they have changed since (they are at \
          version {}, last written by {}): apply it over what changed with `--over`, or have the file say the rows \

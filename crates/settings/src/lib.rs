@@ -10,11 +10,11 @@
 //!
 //! Both ways are kept. A row written anywhere (the client, `record set`,
 //! a blueprint's step) has the file written again from the rows, with the
-//! next version, said as `settings.written` in the write that records it
+//! next version, said as `definition.written` in the write that records it
 //! ([`Settings::look`]). A file applied (`settings apply`, or a file
 //! followed as it changes) is read strictly, each row checked as a write
 //! of it would be, and every row it changes, adds or takes away is
-//! written in one write with `settings.applied` ([`Settings::apply`]):
+//! written in one write with `definition.applied` ([`Settings::apply`]):
 //! all of it, or, refused, none, with a sentence a line of what is wrong.
 //!
 //! Which version of the rows a file was written from is kept with the
@@ -22,7 +22,7 @@
 //! that a file written from an earlier version than the rows are at now
 //! is not applied over what changed since unless that is asked for
 //! (`over`), and a file changed while the rows changed too is written
-//! over by neither: it is said to differ (`settings.differs`).
+//! over by neither: it is said to differ (`definition.differs`).
 //!
 //! Begun by asking for the files once (`settings export`); a project that
 //! never asked has no files written into its folder.
