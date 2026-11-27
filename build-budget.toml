@@ -184,7 +184,7 @@ test_run_s = 200
 # (docs/working/behaviours.md). Everything it is built with was in the
 # lock.
 #
-# Raised from 419 on 2026-11-27, at 479: one crate of our own for the behaviours that
+# Raised from 420 on 2026-11-27, at 479: one crate of our own for the behaviours that
 # ship in Rust (`behaviours`, `std/review` the first), and for the WebAssembly host for
 # behaviours, the owner's decision (docs/working/behaviours.md): one crate
 # of our own (`modules`) and `wasmtime` 51 with Cranelift, the runtime and
