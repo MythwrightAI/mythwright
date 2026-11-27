@@ -16,6 +16,12 @@
 //! most it can do is choose among the agents that could have been given
 //! the work anyway.
 //!
+//! Where nobody has a text of their own by that name, the rule is a
+//! behaviour the factory keeps called `dispatch` (written in JavaScript,
+//! loaded with `mw behaviour load`), asked once and saying `take` as it
+//! ends; and with none, the program's own, which is the first of them
+//! ([`first`]): what the text that ships says.
+//!
 //! It uses no agent: what the rule is shown is plain values, and the
 //! agents' crate offers it as `agents::dispatch`, making each `Offered`
 //! from one of those who could take the work.
@@ -82,6 +88,12 @@ pub fn ask(source: &str, asked: &Asked) -> Result<Option<String>, String> {
     scope.insert("params".to_string(), Value::Object(params));
     let gave = template::render(&Value::Object(rule.outputs.clone()), &scope)
         .map_err(|err| format!("could not be worked out: {err}"))?;
+    taken(&gave, asked)
+}
+
+/// Who a rule's answer (`gave`, its `take`) says the work goes to, of
+/// those `asked` offered: a text's outputs, or what a behaviour said.
+pub fn taken(gave: &Value, asked: &Asked) -> Result<Option<String>, String> {
     match &gave["take"] {
         Value::Null => Ok(None),
         Value::String(name) if name.is_empty() => Ok(None),
@@ -91,4 +103,21 @@ pub fn ask(source: &str, asked: &Asked) -> Result<Option<String>, String> {
         }
         other => Err(format!("gave `take` as {other}, which is not the name of an agent")),
     }
+}
+
+/// What the rule the program has of its own says: the first of those who
+/// could take the work, as the asker's word put them; nobody where none could.
+pub fn first(asked: &Asked) -> Option<String> {
+    asked.agents.first().map(|one| one.name.clone())
+}
+
+/// What a factory's own rule is called among the behaviours it keeps.
+pub const KEPT: &str = "dispatch";
+
+/// The text of the rule as it ships, which says what [`first`] says.
+const SHIPPED: &str = include_str!("../../../blueprints/std/dispatch.bp");
+
+/// Whether `text` is the rule as it ships, and not somebody's own.
+pub fn is_shipped(text: &str) -> bool {
+    blueprint::means_the_same(text, SHIPPED)
 }

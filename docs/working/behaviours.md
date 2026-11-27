@@ -1359,20 +1359,15 @@ The owner's rule for what ships: Rust for the core everyone uses, and
 JavaScript for the rest and for whatever people are likely to make their
 own. So the three groups of 503 that are "the rest" ship as scripts.
 
-**How a script ships.** Each is a file of `behaviours/std/` at the top of
-the repository, listed with its name and version in
-`behaviours::scripts::SCRIPTS` and built into the program. `api`'s
-`behaving::Found` finds the Rust behaviours first and then these, each
-loaded by the WebAssembly host the first time it is asked for in the
-program (and held for the program after); `behaving::warm` loads them all
-on a blocking thread as the first node of a program starts, so a first
-asking seldom compiles the engine on a run's own task (nothing waits for
-it). They are found before what the factory keeps (`behaviour::Among`),
-and, as card 501 made names work, a name with a behaviour finds it before
-the text that ships under it: so a script listed is the default, and is
+**How a script ships** is as cards 503j and 503k built it: a file of
+`behaviours/std/`, listed in `behaviours::SCRIPTS`, built into the
+program and compiled by `modules::Scripts` the first time it is asked
+for, found after what ships in Rust and before what the factory keeps.
+As card 501 made names work, a name with a behaviour finds it before the
+text that ships under it: so a script listed is the default, and is
 listed only once it has been raced against its text. The texts stay
 shipped for what is running them, and for a race to name. Every script's
-meta carries cases, run at every load (`shippedjs.rs` loads them all).
+meta carries cases, run at every load (`shippedjs.rs` loads each of these).
 
 **Beside the design, in the interface.** `Meta.stops`: what is done as an
 instance stops, as a text's `on_stop` (each an action of `does`, with
@@ -1451,10 +1446,48 @@ again, the text went by the columns its first `std/timed-table` gave
 since kept no time in a row filled in again; the behaviour reads the
 board each time, so such a row says `0` for it.
 
+**503m: who work goes to, and which sign-in a turn is handed.** These
+were texts asked and never run (`std/dispatch` 3, `std/signin` 2), each
+saying what the program's order had already put first. Now the settings
+are what they were (a stage's or role's `picks`, an agent's `signins`
+and each sign-in's `at_once`), the program's own rule is Rust
+(`deciding::dispatch::first`, `agents::rule::shipped`: the first that
+could take the work; the free sign-in of the earliest choice handed out
+longest ago, or wait), and the texts are no longer read for it. A rule of
+somebody's own is, first, a text of that name other than the one that
+ships, as before (the project's own, vouched for where work is given, or
+one put in the shipped one's place); and else a behaviour the factory
+keeps called `dispatch` or `signin` (JavaScript, `mw behaviour load`),
+asked once by `Engine::ask_once` with what the text was handed as its
+`about` and answering with an `end` whose `said` is what the text's
+`outputs` were (`take`; `take`, `wait`, `says`). It is shown the project,
+so one rule may go by each. One that throws, answers with something to
+do, or names somebody not offered has said nothing, and the step's log
+says why, as for a text. Nothing decides here that the texts decided:
+there was nothing to race but the first of a list, held by the suites
+(`given.rs`, `signins.rs`, each with the factory's own rule too).
+
+**Played at every place** (`SIMULATE=everything`, 2026-11-27, `simulated::`
+and the plays above, with each line of a channel and of a card's history
+counted as often as it was said): two agents that discuss and agree 44 of
+44 places as meant; a bot asked twice 32 of 32, as the behaviour and as
+the text; a watch of a card 48 of 48, both ways; card times applied over
+a card done and two cards done after 55 of 55; a table, a library and
+mockups declared 21 of 21. The simulation's own scenarios, now running
+these behaviours wherever they come in, held as before: a card worked and
+passed by a person 176 of 176, reviewed and merged 224 of 224, its review
+left at a restart 224 of 224, sent back and worked again 298 of 298,
+waiting for its turn 474 of 474, a board file applied 349 of 349, a
+council of three 196 of 196, a fleet brought up 418 of 418 and over a
+waiting card 405 of 406 (the one it never reached goes either way by
+design), a rollout 57 of 57, a worker that finishes while the daemon is
+away and one that goes on without it 176 of 176 each.
+
 The instance of a behaviour is called by its name and version
 (`std/bot@4`), which is what a channel that cannot be archived because
-something posts in it now names; the client finds a channel's
-discussions by either name.
+something posts in it now names and the side panel and a channel's
+list of what runs in it show; the client finds a channel's discussions,
+and the settings of what runs in a channel, by either name.
 
 ## Questions for the owner, answered
 

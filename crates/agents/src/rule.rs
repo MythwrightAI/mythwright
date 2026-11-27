@@ -8,8 +8,12 @@
 //! ([`Asked`]), and does what it is told ([`Decision`]), having checked
 //! that what was chosen is one of the free sign-ins it offered.
 //!
-//! The rule is a blueprint, `std/signin`, so that it is its owner's to
-//! change: a project that has a file of that name is asked its own. It is
+//! The rule is the program's own ([`shipped`]), and its owner's to change:
+//! a project that has a blueprint `std/signin` of its own is asked that
+//! (as is one put in place of the text that ships),
+//! and a factory that keeps a behaviour called `signin` (JavaScript,
+//! loaded with `mw behaviour load`) is asked that, once, for every
+//! project that has none of its own. It is
 //! asked and not run. It has `params` and `outputs` and nothing else, so
 //! asking it starts nothing, takes no time worth measuring, and needs
 //! nobody's authority: whatever it says, the most it can do is choose
@@ -110,6 +114,28 @@ pub fn ask(source: &str, asked: &Asked) -> Result<Decision, String> {
     scope.insert("params".to_string(), Value::Object(params));
     let gave = template::render(&Value::Object(rule.outputs.clone()), &scope)
         .map_err(|err| format!("could not be worked out: {err}"))?;
+    decided(&gave, asked)
+}
+
+/// What the rule the program has of its own says: of the first of the
+/// slot's choices that has a sign-in free, the one handed out longest ago;
+/// with none free, wait. What the text that ships says.
+pub fn shipped(asked: &Asked) -> Decision {
+    match in_turn(&asked.signins).first() {
+        Some(first) => Decision::Take(first.name.clone()),
+        None => Decision::Wait,
+    }
+}
+
+/// What a factory's own rule is called among the behaviours it keeps.
+pub const KEPT: &str = "signin";
+
+/// The text of the rule as it ships, which says what [`shipped`] says.
+const SHIPPED: &str = include_str!("../../../blueprints/std/signin.bp");
+
+/// What a rule's answer (`gave`, its `take`, `wait` and `says`) comes to:
+/// a text's outputs, or what a behaviour said as it ended.
+fn decided(gave: &Value, asked: &Asked) -> Result<Decision, String> {
     Ok(match (&gave["take"], &gave["wait"]) {
         (Value::String(name), _) if !name.is_empty() => Decision::Take(name.clone()),
         (Value::Null | Value::String(_), Value::Bool(true)) => Decision::Wait,
@@ -123,29 +149,43 @@ pub fn ask(source: &str, asked: &Asked) -> Result<Decision, String> {
                 },
             ),
         ),
-        (other, _) => {
-            return Err(format!("gave `take` as {other}, which is not the name of a sign-in"));
-        }
+        (other, _) => return Err(format!("gave `take` as {other}, which is not the name of a sign-in")),
     })
 }
 
 impl Agents {
-    /// Asks the rule that holds for `slot`: its project's own, if the
-    /// project has one, and the one that ships otherwise.
+    /// Asks the rule that holds for `slot`: a text of somebody's own (its
+    /// project's, or one put in place of the one that ships); else the behaviour the factory keeps as its rule
+    /// (`signin`), asked once; else the program's own ([`shipped`]).
     pub(crate) fn decide(&self, slot: &Slot, asked: &Asked) -> Decision {
         let library = self.inner.library.get().and_then(std::sync::Weak::upgrade);
-        let source = library.and_then(|library| library.load(RULE, slot.project.as_deref()));
-        let of = match &slot.project {
-            Some(project) => format!("`{RULE}` (as the project `{project}` sees it)"),
-            None => format!("`{RULE}`"),
+        let project = slot.project.as_deref();
+        let text = library.and_then(|library| library.load(RULE, project));
+        let (said, of) = match text.filter(|text| !blueprint::means_the_same(text, SHIPPED)) {
+            Some(source) => {
+                let of = match project {
+                    Some(project) => format!("`{RULE}` (as the project `{project}` sees it)"),
+                    None => format!("`{RULE}`"),
+                };
+                (ask(&source, asked), of)
+            }
+            None => {
+                let engine = self.inner.engine.get().and_then(conductor::Downgraded::upgrade);
+                let about = serde_json::to_value(asked).ok().and_then(|about| about.as_object().cloned());
+                let mut about = about.unwrap_or_default();
+                if let Ok(free) = serde_json::to_value(in_turn(&asked.signins)) {
+                    about.insert("in_turn".to_string(), free);
+                }
+                match engine.and_then(|engine| engine.ask_once(KEPT, about)) {
+                    Some(said) => (
+                        said.and_then(|said| decided(&said, asked)),
+                        format!("`{KEPT}`, as the factory keeps it"),
+                    ),
+                    None => return shipped(asked),
+                }
+            }
         };
-        let Some(source) = source else {
-            return Decision::GiveUp(format!(
-                "there is no blueprint {of} to say which sign-in `{}` is handed",
-                slot.name
-            ));
-        };
-        match ask(&source, asked) {
+        match said {
             Ok(Decision::GiveUp(why)) if why.starts_with("says that") => {
                 Decision::GiveUp(format!("the rule for choosing a sign-in, {of}, {why}"))
             }

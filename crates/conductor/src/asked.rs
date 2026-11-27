@@ -225,6 +225,30 @@ impl Engine {
     }
 }
 
+impl Engine {
+    /// Asks the behaviour called `name` once, shown `about` and nothing
+    /// done, as a rule is asked (who work goes to, which sign-in a turn is
+    /// handed): what its ending says, or why it could not say. Nothing
+    /// where there is no behaviour of that name. A rule does nothing, so an
+    /// answer with something to do is no answer.
+    pub fn ask_once(&self, name: &str, about: Map<String, Value>) -> Option<Result<Value, String>> {
+        let behaviour = self.behaviour(name, None).ok()?;
+        let view = behaviour::View { about, ..behaviour::View::default() };
+        let answered = catch_unwind(AssertUnwindSafe(|| behaviour.next(&view.to_value())));
+        Some(match answered {
+            Err(panicked) => Err(format!("its `next` failed: {}", panicked_with(panicked.as_ref()))),
+            Ok(Err(failed)) => Err(failed.0),
+            Ok(Ok(answer)) => match behaviour::read(behaviour.meta(), &view, &answer) {
+                Ok(Answer::End { said, .. }) => Ok(said),
+                Ok(_) => Err("answered with something to do; a rule is asked once and says, with `end` and \
+                              `said`, and does nothing"
+                    .to_string()),
+                Err(why) => Err(why),
+            },
+        })
+    }
+}
+
 /// Runs what the behaviour the run's flow is asked of decides, until it
 /// ends the run, an asking fails, or the run is stopped. `prior` is what
 /// the run's steps were recorded as before a restart.

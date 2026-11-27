@@ -303,6 +303,8 @@ struct Inner {
     /// that has the blueprints is known. Not kept alive from here: what
     /// the installed packages bring is in it, and that is this.
     library: OnceLock<std::sync::Weak<dyn conductor::Library>>,
+    /// The conductor, held weakly, for a rule the factory keeps as a behaviour.
+    engine: OnceLock<conductor::Downgraded>,
     adapters: Mutex<HashMap<String, Arc<dyn Adapter>>>,
     extensions: Mutex<BTreeMap<String, Arc<Extension>>>,
     /// The names the application's own actions are under (`board` for
@@ -450,6 +452,7 @@ impl Agents {
                 config,
                 pool,
                 library: OnceLock::new(),
+                engine: OnceLock::new(),
                 environs: OnceLock::new(),
                 adapters: Mutex::default(),
                 extensions: Mutex::new(extensions.clone()),
@@ -761,6 +764,7 @@ impl Agents {
             own.chain(intrinsic).map(|name| name.split('.').next().unwrap_or_default().to_string()).collect(),
         );
         let _ = self.inner.library.set(Arc::downgrade(engine.library()));
+        let _ = self.inner.engine.set(engine.downgrade());
         let _ = self.inner.environs.set(engine.environments().clone());
         own::install(&self.inner.studio, engine.downgrade());
         let (agents, weak) = (self.clone(), engine.downgrade());

@@ -3738,9 +3738,10 @@ in an environment variable or on a command line.
   one was given back. A limit is the sign-in's, not the agent's: it is set
   aside until it is good again and the turn begins again on another. The
   mechanism is `crates/agents/src/signins.rs`; **which** one is handed out
-  is a blueprint, `std/signin`, that is asked and never run (it has
-  `params` and `outputs` and no steps), and that a project replaces with a
-  file of its own. How a program is handed one, and how a limit shows, is
+  is the program's own rule (`agents::rule::shipped`), which a project
+  replaces with a blueprint `std/signin` of its own (asked and never run:
+  `params` and `outputs` and no steps), and a factory with a behaviour it
+  keeps called `signin`, asked once. How a program is handed one, and how a limit shows, is
   its package's to say. A value is in a file only its owner reads, and in
   the environment of the one program it is handed to: never in the
   database, an event, a measurement, a log, an argument, or a copy.

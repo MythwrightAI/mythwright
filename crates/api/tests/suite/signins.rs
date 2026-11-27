@@ -242,3 +242,34 @@ outputs:
     let shipped = rig.read("/api/blueprints").await.to_string();
     assert!(shipped.contains("std/signin"), "{shipped}");
 }
+
+#[tokio::test]
+async fn a_factory_shares_sign_ins_out_by_a_rule_of_its_own_in_javascript_which_a_project_s_own_text_comes_before()
+ {
+    let rig = Rig::new().await;
+    rig.send("/api/extensions", json!({ "source": package(&rig.dir) })).await;
+    for name in ["first", "second"] {
+        let value = format!("value-of-{name}");
+        rig.send("/api/signins", json!({ "name": name, "for": "standin", "kind": "key", "value": value }))
+            .await;
+    }
+    rig.send("/api/agents", json!({ "name": "outside", "adapter": "standin", "signins": ["key"] })).await;
+    // The program's own: each in turn.
+    for _ in 0..2 {
+        assert_eq!(work(&rig, "outside").await["status"], "ok");
+    }
+    // The factory's own: always `second` where it is free, and wait otherwise.
+    let rule = r#"
+var meta = { name: "signin", ends: ["said"] };
+function next(view) {
+  var free = view.about.signins.filter(function (one) { return one.free && one.name === "second"; });
+  return { end: "said", said: free.length ? { take: "second" } : { wait: true } };
+}
+"#;
+    let loaded = rig.send("/api/behaviours", json!({ "source": rule, "file": "signin.js" })).await;
+    assert_eq!(loaded["name"], "signin", "{loaded}");
+    for _ in 0..2 {
+        assert_eq!(work(&rig, "outside").await["status"], "ok");
+    }
+    assert_eq!(handed(&rig), ["value-of-first", "value-of-second", "value-of-second", "value-of-second"]);
+}

@@ -122,11 +122,13 @@ the simulation, stopped at each point and restarted.
   way of choosing is a word there; a rank is a number of the row's and
   means nothing to the daemon. A card's assignee overrides the row
   (`std/work`).
-- Who gets work, of those who could take it, is a rule (`std/dispatch`,
-  `agents::dispatch`, via `deciding::dispatch`): the daemon orders them by
-  the asker's `pick` and calls the rule, read as the step's instance may
-  run it (`Engine::text_within`). It has no steps and never runs; what it
-  names must be one of those shown. A new fact a rule could use is a field
+- Who gets work, of those who could take it, is a rule
+  (`agents::dispatch::chosen`, via `deciding::dispatch`): the daemon orders
+  them by the asker's `pick` and asks the project's own text `std/dispatch`
+  where it has one (read as the step's instance may run it,
+  `Engine::text_within`), else a behaviour the factory keeps called
+  `dispatch`, asked once (`Engine::ask_once`), else the program's own,
+  the first of them. What it names must be one of those shown. A new fact a rule could use is a field
   of `dispatch::Offered` or something the asker puts in `about`.
 - Choosing and queueing are one thing under `Agents::choosing`. Anything
   new that gives work to whichever agent is free holds it from choosing to
