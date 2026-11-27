@@ -27,6 +27,7 @@ fn a_meta_is_read_with_its_settings_what_it_hears_and_its_cases_and_written_back
         "cases": [{ "name": "empty", "view": {}, "answer": { "end": "passed" } }],
         "holds": ["shell", "fleet"],
         "one_at_a_time": true,
+        "keeps_nothing": true,
     });
     let meta = modules::said::meta(&said).unwrap();
     assert_eq!(meta.version, "12");
@@ -40,8 +41,8 @@ fn a_meta_is_read_with_its_settings_what_it_hears_and_its_cases_and_written_back
     assert_eq!((meta.hears[1].at.as_deref(), meta.hears[1].on.as_str()), (Some("${params.at}"), ""));
     assert_eq!((meta.hears[2].outside, meta.hears[2].scope.as_deref()), (true, Some("target")));
     assert_eq!(
-        (meta.holds.as_slice(), meta.one_at_a_time),
-        (&["shell".to_string(), "fleet".to_string()][..], true)
+        (meta.holds.as_slice(), meta.one_at_a_time, meta.keeps_nothing),
+        (&["shell".to_string(), "fleet".to_string()][..], true, true)
     );
     assert_eq!(modules::said::meta(&modules::said::meta_json(&meta)).unwrap(), meta);
 }

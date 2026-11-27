@@ -164,6 +164,12 @@ pub fn behaviours() -> Shipped {
     said(meta("test/tolerates", &["test.fails"], &["done"]), tolerates);
     said(meta("test/gated", &["test.gate"], &["done"]), gated);
     said(meta("test/nonsense", &[], &["done"]), nonsense);
+    let mut forgets = meta("test/forgets", &["test.mark"], &["done"]);
+    forgets.keeps_nothing = true;
+    said(forgets, several);
+    let mut forgets_held = meta("test/forgets-held", &["test.gate"], &["done"]);
+    forgets_held.keeps_nothing = true;
+    said(forgets_held, gated);
     shipped
 }
 
@@ -292,4 +298,26 @@ async fn a_run_taken_up_with_an_asking_due_is_asked_again_and_counted_afresh_onc
         .await
         .unwrap();
     assert_eq!(counted, 0);
+}
+
+#[tokio::test]
+async fn a_behaviour_that_keeps_nothing_writes_its_decisions_with_its_end_and_is_stopped_where_a_start_finds_it()
+ {
+    let mut rig = Rig::new().await;
+    let run = rig.run(&source("test/forgets"), json!({})).await;
+    assert_eq!(run.status, RunStatus::Ok, "{:?}", run.error);
+    assert_eq!((run.outputs.clone(), run.steps.len()), (json!({ "decided": 4 }), 4));
+    // Nothing was said of its decisions as each was made.
+    let began = rig.events("step.started").await;
+    assert!(!began.iter().any(|event| event.source.run.as_deref() == Some(run.id.as_str())), "{began:?}");
+
+    // Found alive by a conductor that starts, it is over, with its run.
+    let applied = rig.engine.apply(rig.request(&source("test/forgets-held"), json!({}))).await.unwrap();
+    let held = applied.run.clone().unwrap();
+    rig.reached("held").await;
+    rig.restart().await;
+    let ended = rig.soon("the run to end", rig.engine.wait_run(&held)).await.unwrap();
+    assert_eq!(ended.status, RunStatus::Cancelled, "{:?}", ended.error);
+    let error = ended.error.unwrap_or_default();
+    assert!(error.contains("it keeps nothing across a restart"), "{error}");
 }
