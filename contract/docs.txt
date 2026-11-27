@@ -498,6 +498,8 @@ page events/service.stopped.md
 page events/service.unhealthy.md
 page events/settings.applied.md
 page events/settings.differs.md
+page events/settings.followed.md
+page events/settings.refused.md
 page events/settings.written.md
 page events/step.cancelled.md
 page events/step.failed.md

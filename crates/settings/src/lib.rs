@@ -29,8 +29,10 @@
 
 pub mod events;
 pub mod file;
+mod followed;
 mod kept;
 
+pub use followed::{Following, NEVER, allowed};
 pub use kept::{Applied, Kept, Looked, NAMESPACE, Settings, Shown};
 
 /// Says what this crate emits.

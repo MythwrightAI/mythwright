@@ -7,7 +7,7 @@
 //! is, once what hears them has taken them (`crate::taken`).
 
 use axum::extract::{Path, State};
-use axum::routing::{get, post};
+use axum::routing::{get, post, put};
 use axum::{Json, Router};
 use kernel::Error;
 use serde_json::{Value, json};
@@ -19,6 +19,7 @@ use crate::state::{App, Auth};
 pub fn routes() -> Router<App> {
     Router::new()
         .route("/projects/{id}/settings", get(listed))
+        .route("/projects/{id}/settings/following", put(followed))
         .route("/projects/{id}/settings/{kind}", get(shown))
         .route("/projects/{id}/settings/{kind}/export", post(exported))
         .route("/projects/{id}/settings/{kind}/apply", post(applied))
@@ -45,7 +46,21 @@ async fn listed(
             files.push(shown);
         }
     }
-    Ok(Json(json!({ "files": files })))
+    let following = app.settings.following(&project).await?;
+    Ok(Json(json!({ "files": files, "following": following })))
+}
+
+/// Has the project's files followed as they change, applied as whoever
+/// asks, or no longer (`on`).
+async fn followed(
+    State(app): State<App>,
+    Auth(who): Auth,
+    Path(project): Path<String>,
+    Json(body): Json<Value>,
+) -> ApiResult<Json<Value>> {
+    let on = body.get("on").and_then(Value::as_bool).unwrap_or(true);
+    let following = app.settings.follow_files(&project, on, &who).await?;
+    Ok(Json(json!({ "following": following })))
 }
 
 async fn shown(

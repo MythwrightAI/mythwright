@@ -113,6 +113,29 @@ mw settings apply shop team --from team.toml
   change meanwhile, the factory says the two differ
   (`settings.differs`) and leaves both as they are.
 
+## Following the files as they change
+
+```sh
+mw settings follow shop
+mw settings follow shop --off
+```
+
+With the files followed, a file saved in the project's folder (by an
+editor, or a card's work merged there) is applied as it is heard, with
+nobody running `apply`. The factory cannot tell who changed a file on the
+disk, so it is applied as whoever turned following on, and never with
+what lets a program at your device run more (`shell`), uses or names a
+secret (`secrets:use`, `environments:secrets`), or manages the factory
+(`admin`). A row that takes one of those is refused, as anything wrong
+with the file is: nothing of it is written, the file stays as it was
+written, and what is wrong is said once in the project's channel. Apply
+it yourself with `mw settings apply` to write it.
+
+Whoever turns following on vouches for what lands in the folder within
+those bounds: anybody whose change is merged there can change how work
+goes on the board. Only a person can turn it on, signed in as themselves,
+never a key or an agent; what they hold is asked again at every apply.
+
 ## Changes take effect live
 
 A file applied is in effect when the command answers, as a row changed in

@@ -359,6 +359,7 @@ pub fn settings() -> String {
 {cli} settings show <project> <kind>
 {cli} settings export <project> [<kind>] [--force]
 {cli} settings apply <project> [<kind>] [--from FILE] [--force]
+{cli} settings follow <project> [--off]
 
 A project's settings are rows of its tables: who is in its fleet
 (`agents`), what is done with a card in each column (`stages`), what more
@@ -386,6 +387,14 @@ is wrong is said with its line. A row it leaves out is taken away, into
 the Trash. A file written from an earlier version than the rows are at
 now is not applied over what changed since unless `--force` says so; nor
 is a file written over by `export` where it says what the rows do not.
+
+`follow` has each file applied as it changes (an editor's save, a card's
+work merged into the project's folder), as you, with nobody running
+`apply`; never with what lets a program at this device, uses a secret or
+manages the factory (`shell`, `secrets:use`, `environments:secrets`,
+`admin`): a row that takes one of those is refused, said in the project's
+channel, and applied by hand. Whoever turns it on vouches for what lands
+in the folder within those bounds. Only a person does, as themselves.
 
 What is changed is in effect when the command answers, for the next card:
 a card already under way keeps what it began with (help record). Without

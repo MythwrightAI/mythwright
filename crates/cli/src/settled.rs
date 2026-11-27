@@ -8,6 +8,7 @@
 //! settings show <project> <kind>                         the file as the rows say it now
 //! settings export <project> [<kind>] [--force]           written from the rows, and kept with them from then on
 //! settings apply <project> [<kind>] [--from FILE] [--force]   the file applied to the rows, as one write
+//! settings follow <project> [--off]                       each file applied as it changes, as you
 //! ```
 
 use serde_json::{Value, json};
@@ -20,7 +21,7 @@ use crate::work::{list, show, text};
 const KINDS: &[&str] = &["team", "board", "pipelines", "hosting"];
 
 pub async fn run(client: &Client, args: &Args) -> Result<(), String> {
-    let what = args.need(1, "what to do: list, show, export or apply")?;
+    let what = args.need(1, "what to do: list, show, export, apply or follow")?;
     let project = args.need(2, "the project")?;
     let base = format!("/api/projects/{}/settings", encode(project));
     let kind = args.word(3);
@@ -81,6 +82,21 @@ pub async fn run(client: &Client, args: &Args) -> Result<(), String> {
             let all = Value::Array(applied.clone());
             show(client, &all, || applied.iter().map(sentence).collect::<Vec<_>>().join("\n"));
         }
+        "follow" => {
+            let on = !args.has("off");
+            let path = format!("{base}/following");
+            let came = client.call(reqwest::Method::PUT, &path, Some(json!({ "on": on }))).await?;
+            show(client, &came, || match on {
+                true => format!(
+                    "{project}'s settings files are followed: each changed is applied as you, without what lets a \
+                     program at this device or names a secret, which `{} settings apply` writes.",
+                    brand::CLI
+                ),
+                false => {
+                    format!("{project}'s settings files are no longer followed: a change is applied by hand.")
+                }
+            });
+        }
         other => {
             return Err(format!(
                 "`settings {other}` is not a command; `{} help settings` says what is",
@@ -136,7 +152,7 @@ fn said(listed: &Value) -> String {
     if files.is_empty() {
         return "The project has none of the tables a settings file says.".into();
     }
-    let lines: Vec<String> = files
+    let mut lines: Vec<String> = files
         .iter()
         .map(|file| {
             let state = match (file["kept"] == true, file["same"] == true) {
@@ -152,5 +168,8 @@ fn said(listed: &Value) -> String {
             )
         })
         .collect();
+    if let Some(by) = listed["following"]["by"].as_str() {
+        lines.push(format!("Followed as they change, applied as {by}."));
+    }
     lines.join("\n")
 }

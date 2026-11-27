@@ -18,6 +18,7 @@ doctest = false
 blueprint = { workspace = true }
 brand = { workspace = true }
 conductor = { workspace = true }
+hosting = { workspace = true }
 journal = { workspace = true }
 kernel = { workspace = true }
 serde = { workspace = true }

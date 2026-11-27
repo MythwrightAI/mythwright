@@ -169,8 +169,9 @@ the rows of its tables. `{kind}` is `team`, `board`, `pipelines` or
 
 | Route | Scope | What it does |
 |---|---|---|
-| `GET /api/projects/{id}/settings` | `records:read` | Each file the project's tables can be said in: `kind`, `path`, `version`, `text` as the rows say it, whether it is `kept` with the rows, and whether the file on the disk is the `same`. |
+| `GET /api/projects/{id}/settings` | `records:read` | Each file the project's tables can be said in: `kind`, `path`, `version`, `text` as the rows say it, whether it is `kept` with the rows, and whether the file on the disk is the `same`; and who has them `following`. |
 | `GET /api/projects/{id}/settings/{kind}` | `records:read` | One of them. |
+| `PUT /api/projects/{id}/settings/following` | a person's own session, `records:write`, `projects:write` | Has the project's files followed as they change (`on`, true unless said): each heard changed is applied as whoever turned it on, never with `shell`, `secrets:use`, `environments:secrets` or `admin`. |
 | `POST /api/projects/{id}/settings/{kind}/export` | `records:read`, `projects:write` | Writes the file from the rows and keeps it with them from then on; `over` writes over a file that says what the rows do not. |
 | `POST /api/projects/{id}/settings/{kind}/apply` | `records:write`, and what each row's table and cells take | Applies `text`, or the file on the disk, as one write; `over` applies a file written from an earlier version. Answered once what hears the rows has taken them (`untaken` where not). |
 
