@@ -79,10 +79,7 @@ async fn a_behaviour_that_stands_answers_each_event_it_hears_once_wherever_the_c
         .over("2m", "1m");
     let found = anywhere(standing).await;
     assert_eq!(said(&found, "pong.said"), 2, "{}", found.usual);
-    assert_eq!(
-        found.usual["instances"]["test/stands@1[test/stands]"]["state"],
-        json!({ "last": "second" })
-    );
+    assert_eq!(found.usual["instances"]["test/stands@1[test/stands]"]["state"], json!({ "last": "second" }));
     found.held();
 }
 
