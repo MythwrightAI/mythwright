@@ -500,3 +500,185 @@ async fn a_channel_offers_its_discussions_the_same_as_the_behaviour_as_it_did_as
     assert_eq!(came["text"], came["js"]);
     assert_eq!(came["text"][0]["came"], "agreed", "{came:?}");
 }
+
+/// What a project's tables are declared as, by name, with what is the
+/// project's own taken out: so two projects' are the same where their
+/// tables were declared the same.
+async fn declared(rig: &Rig, project: &str) -> BTreeMap<String, Value> {
+    let tables = rig.read(&format!("/api/collections?project={project}")).await;
+    tables["collections"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|one| {
+            let mut one = one.clone();
+            for own in ["project", "owner", "id", "created", "updated", "records", "count"] {
+                one.as_object_mut().unwrap().remove(own);
+            }
+            let said = one.to_string().replace(project, "<project>");
+            (one["name"].as_str().unwrap_or_default().to_string(), serde_json::from_str(&said).unwrap())
+        })
+        .collect()
+}
+
+#[tokio::test]
+async fn a_table_a_library_mockups_and_the_topics_are_declared_the_same_by_the_behaviours_as_by_their_texts()
+{
+    let rig = Rig::new().await;
+    for name in ["Sent", "Named"] {
+        rig.send("/api/projects", json!({ "name": name, "set_up": [] })).await;
+    }
+    let texts: [(&str, &str, Value); 3] = [
+        (
+            "std/table",
+            include_str!("../../../../blueprints/std/table.bp"),
+            json!({ "name": "reading", "layout": "list" }),
+        ),
+        ("std/docs", include_str!("../../../../blueprints/std/docs.bp"), json!({ "folder": "notes" })),
+        ("std/mockups", include_str!("../../../../blueprints/std/mockups.bp"), json!({})),
+    ];
+    let mut outputs = BTreeMap::new();
+    for (name, text, params) in &texts {
+        // The text sent as it shipped for one project; the name alone, the behaviour, for the other.
+        for project in ["sent", "named"] {
+            let mut asked = json!({ "blueprint": name, "project": project, "params": params, "wait": true });
+            if project == "sent" {
+                asked["source"] = json!(text);
+            }
+            let applied = rig.send("/api/apply", asked).await;
+            assert_eq!(applied["finished"]["status"], "ok", "{applied}");
+            let said = applied["finished"]["outputs"].to_string().replace(project, "<project>");
+            outputs.entry(*name).or_insert_with(Vec::new).push(said);
+        }
+    }
+    let (text, behaviour) = (declared(&rig, "sent").await, declared(&rig, "named").await);
+    assert_eq!(text.keys().collect::<Vec<_>>(), ["docs", "mockups", "reading"]);
+    assert_eq!(text, behaviour);
+    // And what each gave out is the same.
+    for (name, said) in &outputs {
+        assert_eq!(said[0], said[1], "{name}");
+    }
+
+    // The topics: the factory's own tables, declared in a factory each way.
+    let mut topics = Vec::new();
+    for text in [Some(include_str!("../../../../blueprints/std/topics.bp")), None] {
+        let rig = Rig::new().await;
+        let mut asked = json!({ "blueprint": "std/topics", "wait": true });
+        if let Some(text) = text {
+            asked["source"] = json!(text);
+        }
+        let applied = rig.send("/api/apply", asked).await;
+        assert_eq!(applied["finished"]["status"], "ok", "{applied}");
+        topics.push(declared(&rig, "@").await);
+    }
+    assert_eq!(topics[0].keys().collect::<Vec<_>>(), ["categories", "topics"]);
+    assert_eq!(topics[0], topics[1]);
+}
+
+/// The text of how long each card took, as it shipped before its behaviour.
+const TIMED: &str = include_str!("../../../../blueprints/std/timed.bp");
+
+/// The rows of how long each card took in `project`, oldest first, with
+/// the card said by its number and every whole number said as one.
+async fn timed_rows(rig: &Rig, project: &str) -> Vec<Value> {
+    let read = rig.read(&format!("/api/collections/{project}/timed/records")).await;
+    let whole = |value: &Value| match value.as_f64() {
+        Some(number) if value.is_number() && number.fract() == 0.0 => json!(number as i64),
+        _ => value.clone(),
+    };
+    read["records"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .map(|row| {
+            let data = row["data"].as_object().cloned().unwrap_or_default();
+            let mut said: serde_json::Map<String, Value> =
+                data.iter().map(|(name, value)| (name.clone(), whole(value))).collect();
+            said.insert("card".into(), json!(row["number"]));
+            Value::Object(said)
+        })
+        .collect()
+}
+
+#[tokio::test]
+async fn how_long_each_card_took_is_kept_the_same_by_the_behaviour_as_by_the_text_on_the_same_cards() {
+    // Its table is a project's, so the race is two projects worked the
+    // same way at the same times, one given the text and one the behaviour.
+    let clock = kernel::ManualClock::new();
+    let moved = clock.clone();
+    let rig =
+        Rig::with("api-raced-timed", move |config, _| config.clock = Some(std::sync::Arc::new(moved))).await;
+    let rig = Rig::owned(rig).await;
+    let projects = ["sent", "named"];
+    for name in ["Sent", "Named"] {
+        rig.send("/api/projects", json!({ "name": name, "set_up": ["board"] })).await;
+    }
+    let minute = std::time::Duration::from_secs(60);
+    let add = |title: &'static str| {
+        let rig = &rig;
+        async move {
+            let mut ids = Vec::new();
+            for project in projects {
+                let added = rig.send(&format!("/api/board/{project}/items"), json!({ "title": title })).await;
+                ids.push(added["id"].as_str().unwrap().to_string());
+            }
+            ids
+        }
+    };
+    let after = |minutes: u32, ids: Vec<String>, column: &'static str| {
+        let (rig, clock) = (&rig, &clock);
+        async move {
+            clock.advance(minute * minutes);
+            for id in &ids {
+                crate::lanes::move_card(rig, id, column, None).await;
+            }
+        }
+    };
+    // A card done before either had its table.
+    let early = add("Sell the first loaf").await;
+    after(30, early.clone(), "doing").await;
+    after(45, early, "done").await;
+    let begun = std::time::Instant::now();
+    let mut instances = Vec::new();
+    for project in projects {
+        let mut asked = json!({ "blueprint": "std/timed", "project": project, "params": { "project": project }, "wait": true });
+        if project == "sent" {
+            asked["source"] = json!(TIMED);
+        }
+        let applied = rig.send("/api/apply", asked).await;
+        assert_eq!(applied["finished"]["status"], "ok", "{applied}");
+        instances.push(applied["instance"].as_str().unwrap().to_string());
+    }
+    // Worked by hand, sent back once, done, and done again; and one added done.
+    let card = add("Bake the bread").await;
+    for (minutes, column) in
+        [(10, "ready"), (5, "doing"), (20, "review"), (5, "doing"), (10, "review"), (15, "done")]
+    {
+        after(minutes, card.clone(), column).await;
+    }
+    after(60, card.clone(), "review").await;
+    after(5, card, "done").await;
+    clock.advance(minute * 3);
+    for project in projects {
+        rig.send(
+            &format!("/api/board/{project}/items"),
+            json!({ "title": "Found in the oven", "status": "done" }),
+        )
+        .await;
+    }
+    crate::simulation::rested(&rig).await;
+    let took = begun.elapsed();
+
+    let (text, behaviour) = (timed_rows(&rig, "sent").await, timed_rows(&rig, "named").await);
+    eprintln!("raced std/timed (text and behaviour, a project each, the same cards at the same times):");
+    for ((way, rows), instance) in [("text", &text), ("js", &behaviour)].into_iter().zip(&instances) {
+        let runs = rig.read(&format!("/api/runs?instance={instance}&limit=1000")).await;
+        let runs = runs["runs"].as_array().map_or(0, Vec::len);
+        let children = rig.read(&format!("/api/instances?parent={instance}&limit=1000")).await;
+        let children = children["instances"].as_array().map_or(0, Vec::len);
+        eprintln!("  {way:>5}: {} rows, {runs} runs of its own, {children} instances under it", rows.len());
+    }
+    eprintln!("  both: {} ms from applied to at rest", took.as_millis());
+    assert_eq!(text.len(), 3, "{text:?}");
+    assert_eq!(text, behaviour);
+}

@@ -1416,6 +1416,41 @@ one never stopped, but where the daemon stopped while a bot's command
 ran, which is not run again (it is not safe to run twice) and the bot
 says so, as the text did.
 
+**503l: card times and the tables.** `std/timed` 3 (with what
+`std/timed-table` and `std/timed-card` did: the table declared from the
+board's columns, by `timed.fields`, as it is applied and whenever the
+columns change; a card's row kept as it comes to the last column), and
+`std/timed-cards` 1, which fills in the cards done before, a hundred to
+an instance so that a project with thousands done stays within what one
+run decides. What it hears is held by `where` to the board's moves and
+cards added, so it is woken as the text was. `std/table` 2,
+`std/docs` 2, `std/mockups` 2 and `std/topics` 3 each declare their
+table, the declaration a plain value in the script (what the text's step
+said, a row of `typed::Collection` as `collection.ensure` takes it), and
+give what the text gave out. Every door that applies them by name (New…
+and Table, a project's setup rows, the first topic) is unchanged, and an
+instance applied with no key is keyed by the behaviour's name without its
+version (`std/docs`), as the text's was, so that applying it again over
+one a text made is the same instance. Raced on the same work: two
+projects whose cards were moved the same way at the same times on one
+clock, one given the text and one the behaviour (a table of a project's
+is one a project, so the two ways are a project each rather than things
+of one comparison): the same three rows, field for field, and 11 runs
+each (the text under 2 instances of its own, the behaviour 1). The four
+declarations, applied as the texts and as the behaviours: the same
+fields, views, history and folder, and the same outputs. Played at every
+place (`timedplayed.rs`): card times applied over a card done before and
+two cards done after, and a table, a library and mockups declared; each
+came out as one never stopped.
+
+Two things differ, both in what JavaScript is or in what the text got
+wrong. A minute worked out as `75.0` is handed on as `75`, since a
+script has one kind of number; what a row says is the same. And applied
+again, the text went by the columns its first `std/timed-table` gave
+(a called child that had ended was not called again), so a column added
+since kept no time in a row filled in again; the behaviour reads the
+board each time, so such a row says `0` for it.
+
 The instance of a behaviour is called by its name and version
 (`std/bot@4`), which is what a channel that cannot be archived because
 something posts in it now names; the client finds a channel's

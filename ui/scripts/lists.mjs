@@ -326,7 +326,7 @@ try {
     await list('Works').locator(':scope > .tree > .nav-item', { hasText: name }).first().waitFor();
   }
   const uses = await names(list('Works'));
-  expect(`Works to list its board, its fleet, what the fleet is made of and its library, got ${uses.join(', ')}`, ['fleet', 'std/board', 'std/docs', 'std/fleet', 'std/working'].every((name) => uses.includes(name)));
+  expect(`Works to list its board, its fleet, what the fleet is made of and its library, got ${uses.join(', ')}`, ['fleet', 'std/board', 'std/docs@2', 'std/fleet', 'std/working'].every((name) => uses.includes(name)));
   await page.locator('.tabs').getByRole('tab', { name: /Works/ }).waitFor();
   // What a project has is listed straight under it, in one order and with
   // nothing between: its board, its library, the blueprints it uses, its
@@ -358,7 +358,7 @@ try {
   await list('Shelf').waitFor();
   await unfold(list('Shelf'));
   await list('Shelf').locator(':scope > .tree > .nav-item', { hasText: 'std/docs' }).first().waitFor();
-  expect(`Shelf to list its library and nothing else, got ${(await names(list('Shelf'))).join(', ')}`, (await names(list('Shelf'))).join() === 'std/docs');
+  expect(`Shelf to list its library and nothing else, got ${(await names(list('Shelf'))).join(', ')}`, (await names(list('Shelf'))).join() === 'std/docs@2');
   expect('nothing to be said about what was left out on purpose', (await page.locator('.toast').count()) === 0);
   await add('Plain', ['Board', 'Docs']);
   expect('a project added without any of them to use no blueprint', (await list('Plain').count()) === 0);

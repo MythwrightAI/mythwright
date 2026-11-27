@@ -42,7 +42,7 @@ async fn row(rig: &Rig, card: &str, wanted: impl Fn(&Value) -> bool) -> Value {
         loop {
             let (_, read) = rig.get("/api/collections/shop/timed/records").await;
             let rows = read["records"].as_array().cloned().unwrap_or_default();
-            let found = rows.iter().find(|row| row["data"]["card"] == card).map(|row| row["data"].clone());
+            let found = rows.iter().find(|row| row["data"]["card"] == card).map(|row| whole(&row["data"]));
             if let Some(found) = found.filter(|found| wanted(found)) {
                 return found;
             }
@@ -50,6 +50,23 @@ async fn row(rig: &Rig, card: &str, wanted: impl Fn(&Value) -> bool) -> Value {
         }
     })
     .await
+}
+
+/// A row with every number that is whole said as one: a minute is a
+/// minute whether it was worked out as `75.0` or handed on as `75`, as a
+/// behaviour written in JavaScript hands it on.
+fn whole(row: &Value) -> Value {
+    match row {
+        Value::Number(number) => match number.as_f64() {
+            Some(float) if float.fract() == 0.0 && float.abs() < 1e15 => json!(float as i64),
+            _ => row.clone(),
+        },
+        Value::Array(all) => Value::Array(all.iter().map(whole).collect()),
+        Value::Object(fields) => {
+            Value::Object(fields.iter().map(|(name, one)| (name.clone(), whole(one))).collect())
+        }
+        other => other.clone(),
+    }
 }
 
 async fn rows(rig: &Rig) -> usize {
@@ -78,9 +95,9 @@ async fn how_long_each_card_took_is_kept_from_its_history_as_it_comes_to_the_las
     let given = rig.send("/api/projects/shop/starts", json!({ "names": ["timed"] })).await;
     assert!(given["left"].is_null(), "{given}");
     // Filled in once, from its history.
-    let kept = row(&rig, &early, |row| row["total"] == json!(75.0)).await;
-    assert_eq!(kept["in_backlog"], json!(30.0), "{kept}");
-    assert_eq!(kept["in_doing"], json!(45.0), "{kept}");
+    let kept = row(&rig, &early, |row| row["total"] == json!(75)).await;
+    assert_eq!(kept["in_backlog"], json!(30), "{kept}");
+    assert_eq!(kept["in_doing"], json!(45), "{kept}");
     assert_eq!((kept["back"].clone(), kept["reached"].clone()), (json!(0), json!(1)), "{kept}");
     assert_eq!(kept["title"], "Sell the first loaf", "{kept}");
     assert_eq!(kept["whole"], true, "{kept}");
@@ -97,14 +114,14 @@ async fn how_long_each_card_took_is_kept_from_its_history_as_it_comes_to_the_las
     let done = row(&rig, &card, |row| row["reached"] == json!(1)).await;
     let each =
         ["total", "in_backlog", "in_ready", "in_doing", "in_review", "back"].map(|key| done[key].clone());
-    assert_eq!(each, [json!(65.0), json!(10.0), json!(5.0), json!(30.0), json!(20.0), json!(1)], "{done}");
+    assert_eq!(each, [json!(65), json!(10), json!(5), json!(30), json!(20), json!(1)], "{done}");
     assert_eq!(done["worked"], json!(["Ada"]), "{done}");
 
     // Taken out of done and back again: its row says so, and is still one.
     after(&rig, &clock, 60, &card, "review").await;
     after(&rig, &clock, 5, &card, "done").await;
     let again = row(&rig, &card, |row| row["reached"] == json!(2)).await;
-    assert_eq!((again["total"].clone(), again["back"].clone()), (json!(130.0), json!(2)), "{again}");
+    assert_eq!((again["total"].clone(), again["back"].clone()), (json!(130), json!(2)), "{again}");
     assert_eq!(rows(&rig).await, 2);
 
     // One added straight to the last column has its row as it is added.
@@ -113,7 +130,7 @@ async fn how_long_each_card_took_is_kept_from_its_history_as_it_comes_to_the_las
         rig.send("/api/board/shop/items", json!({ "title": "Found in the oven", "status": "done" })).await;
     let added = added["id"].as_str().unwrap().to_string();
     let straight = row(&rig, &added, |row| row["reached"] == json!(1)).await;
-    assert_eq!((straight["total"].clone(), straight["back"].clone()), (json!(0.0), json!(0)), "{straight}");
+    assert_eq!((straight["total"].clone(), straight["back"].clone()), (json!(0), json!(0)), "{straight}");
 
     // A column added to the board has its time kept from then on.
     let columns = json!({ "columns": ["backlog", "ready", "doing", "review", "staging", "done"] });
@@ -132,7 +149,7 @@ async fn how_long_each_card_took_is_kept_from_its_history_as_it_comes_to_the_las
     after(&rig, &clock, 5, &staged, "staging").await;
     after(&rig, &clock, 7, &staged, "done").await;
     let kept = row(&rig, &staged, |row| row["reached"] == json!(1)).await;
-    assert_eq!((kept["in_backlog"].clone(), kept["in_staging"].clone()), (json!(5.0), json!(7.0)), "{kept}");
+    assert_eq!((kept["in_backlog"].clone(), kept["in_staging"].clone()), (json!(5), json!(7)), "{kept}");
 
     // Applied again for the project, the cards done are filled in again
     // and nothing is kept twice.
@@ -141,8 +158,11 @@ async fn how_long_each_card_took_is_kept_from_its_history_as_it_comes_to_the_las
         rig.send(&format!("/api/instances/{instance}/apply"), json!({ "force": true, "wait": true })).await;
     assert!(applied["finished"].is_object(), "its steps ran again: {applied}");
     assert_eq!(rows(&rig).await, 4);
+    // What it was, and a time for the column added since, in which it never was.
     let still = row(&rig, &card, |_| true).await;
-    assert_eq!(still, again);
+    let mut meant = again.clone();
+    meant["in_staging"] = json!(0);
+    assert_eq!(still, meant);
 }
 
 /// Every journal's database counting its own steps from when it was
@@ -238,7 +258,13 @@ async fn steps_for_one_done(done: usize) -> u64 {
             .send("/api/board/shop/items", json!({ "title": format!("Done {at}"), "status": "done" }))
             .await;
         let id = card["id"].as_str().unwrap().to_string();
-        rig.event("run.finished", move |event| event.seq > before && event.data["flow"] == "on.came").await;
+        rig.event("run.finished", move |event| {
+            event.seq > before
+                && event.data["flow"]
+                    .as_str()
+                    .is_some_and(|flow| flow == "on.came" || flow.starts_with("on.heard-"))
+        })
+        .await;
         row(&rig, &id, |_| true).await;
     }
     let (passed, kept) = (add(&rig, "Weigh the flour").await, add(&rig, "Bake the bread").await);
