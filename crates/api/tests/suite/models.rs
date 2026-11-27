@@ -270,3 +270,39 @@ async fn a_board_declared_before_a_card_said_how_it_came_takes_it_with_its_cards
     assert_eq!(came(&rig, &id).await, json!(["draft", "user", "Next.", "1"]));
     assert_eq!(rig.read("/api/board/shop").await["items"][0]["status"], "ready");
 }
+
+#[tokio::test]
+async fn a_card_changed_and_moved_at_once_is_neither_where_the_move_is_refused() {
+    let rig = Rig::new().await;
+    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.board("shop").await;
+    let made = rig.send("/api/board/shop/items", json!({ "title": "Basket" })).await;
+    let id = made["id"].as_str().unwrap().to_string();
+    let path = format!("/api/board/items/{id}");
+    // A column the board has not got, and a count that is none, are each
+    // refused before the title is changed.
+    let mark = rig.mark();
+    for (moving, why) in [
+        (json!({ "title": "Wicker basket", "status": "shipped" }), "`shipped` is not a column of this board"),
+        (
+            json!({ "title": "Wicker basket", "status": "ready", "give": "lots" }),
+            "`give` is how many more rounds",
+        ),
+    ] {
+        let (status, refused) = rig.call(Method::PATCH, &path, Some(&rig.token), Some(moving)).await;
+        assert_eq!(status, StatusCode::BAD_REQUEST, "{refused}");
+        assert!(refused.to_string().contains(why), "{refused}");
+    }
+    let query = journal::EventQuery { after: mark, topics: "board.item.*".into(), ..Default::default() };
+    assert!(rig.said(query).await.is_empty(), "nothing was said of the card");
+    let card = rig.read(&format!("/api/records/{id}")).await;
+    assert_eq!(
+        (&card["data"]["title"], &card["data"]["status"]),
+        (&json!("Basket"), &json!("draft")),
+        "{card}"
+    );
+    // Both said rightly, both are done.
+    move_saying(&rig, &id, json!({ "title": "Wicker basket", "status": "ready", "give": "0" })).await;
+    let card = rig.read(&format!("/api/records/{id}")).await;
+    assert_eq!((&card["data"]["title"], &card["data"]["status"]), (&json!("Wicker basket"), &json!("ready")));
+}
