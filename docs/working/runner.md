@@ -131,24 +131,54 @@ happens when the daemon stops in the middle of any of this is in
   has its handlers take turns (`Handler::turn`): one that waits then holds
   up the rest, and one that waits for another of its own handlers waits for
   ever.
-- Handlers of one instance that take turns with each other (by the same
-  key of `turn:`, or every handler without `turn:` under `one_at_a_time`)
-  and are handed one event take it in the order they are written in the
-  text, one after the other. Each handler is its own task, so before one
-  takes its turn for an event (writes its run, or waits for the whole
-  turn) it waits until each written before it that takes turns with it
-  and is handed that event has done with it: put it in its turn by the key,
-  run it, or passed it over (`trigger/before.rs`, `runs::written`). What a
-  handler has done with is said as it comes back for more, journal by
-  journal, starting from where it begins to listen; the handlers started
-  for one text share one `Written`. So the run of one written later is
-  written after, its id is later and `Again` gives it its turn after
-  across a restart; stopped between the two, the later one's place has not
-  moved and it hears the event again, after the earlier one has begun to
-  listen. One that waits for quiet (`debounce`) holds nobody up. Nothing is
-  said of the order of two events heard by different handlers, nor of
-  handlers that do not take turns with each other. Checked by
-  `as_written.rs` and the play in `plays/written.rs`.
+- Handlers of one instance that take turns with each other (both by a key
+  of `turn:`, or both without one under `one_at_a_time`) take what they
+  hear of one journal in the order it was said, and one event in the order
+  they are written in the text. Each handler is its own task, so before
+  one takes its turn for an event (writes its run, or waits for the whole
+  turn) it waits until each other that takes turns with it has done with
+  everything of that journal it was handed before the event, and each
+  written before it with the event too: put it in its turn by the key, run
+  it, or passed it over (`trigger/before.rs`, `runs::written`). What a
+  handler still owes is said by its inbox (`delivery::Owes`): what it holds
+  or has in its tray, and what of the journal it has still to read; and
+  what hands out the journal's events says how far it has got, so a
+  handler nothing was for owes nothing without being woken. The handlers
+  started for one text share one `Written`, and one that hears a journal
+  and has not begun to listen to it owes everything there. A keyed handler
+  waits for every keyed one, whatever key its events come to: the key of
+  what another still has to take is not known, and one that takes turns by
+  a key comes back as soon as its run is written. So the run of what was
+  said later is written after, its id is later, and `Again` gives it its
+  turn after across a restart; stopped between the two, the later one's
+  place has not moved and it hears its event again, after the earlier one
+  has begun to listen. A handler that hears two journals and waits with an
+  event of one gives it back when the other has something for it
+  (`Inboxes::elsewhere`, `put_back`), and takes it again after: one that
+  waited for it there may be what it waits for. A shipped blueprint rests
+  on the order of two events: `std/cards` puts on a card what it waits for
+  when its pool says it waits (`waits`, `pool.waiting`) and takes it off
+  when its turn comes (`taken`, `card.taken`), each by the card; taken the
+  other way round, after a restart that found both unread, a card being
+  worked said it waited. Checked by `as_said.rs`,
+  `as_written.rs` and the plays in `plays/said.rs` and `plays/written.rs`.
+- Three things are in no order, by design:
+  - Events of two journals. Their numbers are not of one count, and a
+    handler that hears everywhere would otherwise wait on every project.
+  - A handler that waits for quiet (`debounce`) is waited for by nobody,
+    and gives back nothing. Which event it will take is not known until
+    the burst is over; waiting for it would hold every other handler for
+    the window, and for ever under a steady stream. It still takes its
+    turn when the quiet comes. No shipped blueprint has one.
+  - Under `one_at_a_time`, a handler with `turn:` and one without do not
+    take turns with each other at all (`Handler::lasting`): a keyed run is
+    not held to the instance's turn so that one that waits (a stage's
+    `go`, for a round) holds up nothing else, and the two run side by
+    side. An order of their beginnings would promise nothing of what
+    either reads. Where both hear one event in a shipped blueprint
+    (`std/working`: `back` with `arrived` and `unmerged`), each reads the
+    card's row as it is and asks for a turn that a second asking only
+    repeats, so none depends on which is first.
 - A handler that says `turn:` is not held to `one_at_a_time`, is not waited
   for when its instance takes another text, and is ended only by its
   instance being stopped (`Handler::lasting`). What it reads and then writes

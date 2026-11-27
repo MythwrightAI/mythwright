@@ -34,6 +34,7 @@ use crate::delivery::{Inboxes, PLACES_KEPT, Wanted};
 use crate::engine::{Engine, Live};
 use crate::run::{self, RunCx};
 use crate::turns::Again;
+use before::Behind;
 use runs::written::{Ends, Written};
 
 mod at;
@@ -287,9 +288,10 @@ struct Handler {
     /// The order in which runs that take turns by a key and were under
     /// way when the conductor last stopped are given their turns again.
     again: Arc<Again>,
-    /// What each handler started with this one has done with, and where
-    /// this one is written among them: one that takes turns with it and is
-    /// written before it takes an event they both hear first.
+    /// What each handler started with this one still owes, and where this
+    /// one is written among them: of what was said before an event, those
+    /// that take turns with it take theirs first; and of the event itself,
+    /// those written before it.
     written: Arc<Written>,
     nth: usize,
     /// Recent runs of this handler, so it does not react to its own events.
@@ -532,9 +534,6 @@ impl Handler {
             // Whatever was in hand has a run recorded for it, or was not
             // wanted: from here its place can be moved without it.
             inbox.rest();
-            for each in inbox.each() {
-                self.written.reached(self.nth, each.journal().name(), each.settled());
-            }
             if self.retired() {
                 // What follows it starts from where this one had got to;
                 // one that came back after the text had dropped this one
@@ -612,12 +611,20 @@ impl Handler {
             if self.trigger.debounce_ms.is_some() {
                 keep(&inbox, &mut saved, 1, heard_in.name()).await;
             }
-            // Those written before it that take turns with it take this first.
-            if !self.behind_those_before(&event, &value, &heard_in).await {
-                if !self.cancel.is_cancelled() {
-                    hand_back(&inbox, &mut saved, &heard_in, event.seq).await;
+            // Those that take turns with it take what they owe before this
+            // first, and those written before it this too.
+            match self.behind_those_before(&inbox, &event, &heard_in).await {
+                Behind::Taken => {}
+                Behind::Elsewhere => {
+                    inbox.put_back(event);
+                    continue;
                 }
-                return;
+                Behind::Ended => {
+                    if !self.cancel.is_cancelled() {
+                        hand_back(&inbox, &mut saved, &heard_in, event.seq).await;
+                    }
+                    return;
+                }
             }
             // Its place in the journal the event is of moves with the run.
             let at = inbox.each().iter().find(|each| each.journal().name() == heard_in.name());
@@ -675,8 +682,9 @@ impl Handler {
                 let _ = store.set_place(id, name, journal.name(), cursor).await;
             }
             saved.insert(journal.name().to_string(), cursor);
-            self.written.reached(self.nth, journal.name(), cursor);
-            inbox.add(self.engine.inner.delivery.of(&journal).listen(&self.engine, wanted(cursor)));
+            let listened = self.engine.inner.delivery.of(&journal).listen(&self.engine, wanted(cursor));
+            self.written.listens(self.nth, journal.name(), listened.owes());
+            inbox.add(listened);
         }
     }
 
@@ -764,12 +772,7 @@ impl Handler {
     /// that cannot be worked out from the event is the empty one, so that
     /// such events at least take turns with each other.
     fn key(&self, event: &Value) -> Option<String> {
-        self.key_of(&self.trigger, event)
-    }
-
-    /// The key an event comes to for `trigger`, a handler of this text.
-    fn key_of(&self, trigger: &Trigger, event: &Value) -> Option<String> {
-        let turn = trigger.turn.as_ref()?;
+        let turn = self.trigger.turn.as_ref()?;
         let key = template::render(&Value::String(turn.clone()), &self.scope(event));
         Some(match key {
             Ok(Value::String(key)) => key,

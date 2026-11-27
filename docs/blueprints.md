@@ -577,7 +577,12 @@ workers are out.
 - A handler's own `when:` is checked again when its turn comes, since what
   it waited behind may have changed what it reads.
 - Handlers that hear the same event take it in the order they are written,
-  each after the one above it has ended.
+  each after the one above it has ended; and two events heard by two
+  handlers are taken in the order they were said.
+- A handler that says `turn` takes no part in this, and nothing is said of
+  the order of it and the others: it runs beside them. A handler that
+  waits for quiet (`debounce`) takes its turn when the quiet comes, and
+  holds up nobody before that.
 - The cost: a handler that waits (a `wait`, a `call`, an agent's turn) holds
   up every other handler of the instance until it ends. One that waits for
   something only another of its handlers can do waits for ever. Have such a
@@ -614,8 +619,17 @@ on:
   event about order 13 is handled beside it. When two handlers hear the
   same event about order 12, they take it in the order they are written:
   the one above has its turn first, and the one below reads what it
-  left. Of two different events heard by two handlers, which goes first
-  is not defined.
+  left. Two events about order 12 heard by two handlers are taken in the
+  order they were said, as one handler's are: an order paid and then
+  changed is packed before it is marked seen.
+- The order is that of the numbers events are given, which a project's
+  journal gives apart from the factory's and from other projects': of an
+  event of the project and one of the factory, or of another project for a
+  handler that hears everywhere, which goes first is not defined.
+- A handler that waits for quiet (`debounce`) takes the last of a burst
+  when it comes to be quiet. It takes its turn then, behind whatever came
+  to the key meanwhile, and holds up nobody while it waits: which event
+  it will take is not known until the quiet comes.
 - So what a handler reads of one thing and then writes is atomic, whichever
   handlers do it. A handler that waits (a `call`, an agent's turn) holds up
   only events about the same thing.
