@@ -517,6 +517,11 @@ async fn said_before(call: &Call<'_>, said: &Fields) -> Option<u64> {
         let after = call.saved.as_ref()?.get(ELSEWHERE)?.as_u64()?;
         return said_in(cx, &kept_in, call.step, topic, after).await;
     }
+    // Begun again where a kept step asked for it a second time: what the
+    // run before it said, by the same step of the same asking.
+    if let Some(anew) = crate::anew::of_step(call) {
+        return said_by_the_asking(cx, anew, call.step, topic).await;
+    }
     if !call.again || call.step.is_empty() {
         return None;
     }
@@ -529,6 +534,25 @@ async fn said_before(call: &Call<'_>, said: &Fields) -> Option<u64> {
         None => crate::hooks::started(cx, call.step, step.on_start.len()).await?,
     };
     said_since(cx, call.step, topic, began).await
+}
+
+/// The first event of `topic` said in this run's journal by `step` of a
+/// run of the same asking as this one, since the kept step that asked
+/// began ([`crate::anew`]). Nothing where this run's journal is not the
+/// one that place is in.
+async fn said_by_the_asking(cx: &RunCx, anew: &crate::anew::Anew, step: &str, topic: &str) -> Option<u64> {
+    if cx.engine.own().name() != anew.journal {
+        return None;
+    }
+    let since = EventQuery { topics: topic.into(), after: anew.after, limit: FAR, ..Default::default() };
+    for event in cx.engine.own().read(since).await.ok()? {
+        let run = event.source.run.as_deref().unwrap_or_default();
+        let by = event.source.step.as_deref() == Some(step) && run != cx.run_id;
+        if by && cx.engine.alike(anew, run).await {
+            return Some(event.seq);
+        }
+    }
+    None
 }
 
 /// The last instance started under this one by `name` that is over,
@@ -565,7 +589,7 @@ pub(crate) async fn began(cx: &RunCx, step: &str) -> Option<u64> {
 /// Where a step of this run began, and when: as its row says, which is
 /// written where its beginning is said, kept or only passed on; for a row
 /// a program from before wrote, as the journal kept its saying so.
-async fn first_began(cx: &RunCx, step: &str) -> Option<(u64, i64)> {
+pub(crate) async fn first_began(cx: &RunCx, step: &str) -> Option<(u64, i64)> {
     if let Ok(Some(began)) = cx.engine.inner.store.step_began(&cx.run_id, step).await {
         return Some(began);
     }

@@ -56,6 +56,10 @@ pub(crate) struct RunCx {
     /// time the task is done, and this is what tells one time from another
     /// ([`crate::ActionCx::doing`]).
     pub under: String,
+    /// The asking it is part of, where it keeps nothing and was begun
+    /// again under a kept step that was taken up after a stop
+    /// ([`crate::anew`]): what it said before is found by that.
+    pub anew: Option<Arc<crate::anew::Anew>>,
 }
 
 impl Engine {
@@ -404,6 +408,7 @@ impl RunCx {
             generation: None,
             labels: self.labels.clone(),
             under: self.under.clone(),
+            anew: self.anew.clone(),
         }
     }
 }
@@ -794,6 +799,7 @@ pub(crate) async fn run_stop_hooks(engine: &Engine, live: &Arc<Live>, why: &str)
         generation: None,
         labels: live.meta().labels,
         under: String::new(),
+        anew: None,
     };
     let mut around = match cx.kept() {
         true => Around::kept(&cx, "").await,

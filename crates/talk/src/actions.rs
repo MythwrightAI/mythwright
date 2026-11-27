@@ -135,6 +135,12 @@ pub(crate) fn register(registry: &mut Registry, channels: &Channels) {
             {
                 return Ok(json!({ "id": said.id }));
             }
+            // Or its run was begun again in the place of one a stop cut.
+            if let Some(since) = cx.anew_since()
+                && let Some(said) = channels.said_anew(&reader, &said_by, since, &cx).await?
+            {
+                return Ok(json!({ "id": said.id }));
+            }
             // A page to show with it is kept as something attached, for
             // whoever is speaking, and goes with the message like any other.
             let mut attached = Vec::new();

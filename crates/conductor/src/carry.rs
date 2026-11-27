@@ -299,6 +299,7 @@ impl Engine {
             generation: Some(generation),
             labels: live.meta().labels,
             under: String::new(),
+            anew: None,
         }
     }
 
