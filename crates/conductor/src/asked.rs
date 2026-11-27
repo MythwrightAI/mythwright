@@ -235,6 +235,12 @@ pub(crate) async fn steps(cx: &Arc<RunCx>, prior: Vec<StepInfo>, resumed: bool) 
             row.output = result.output.clone();
             row.error = result.error.clone();
         }
+        // What may not fail (`fail`) fails the run, as a text's step does.
+        if result.status == StepStatus::Failed && !result.tolerated {
+            let error = result.error.clone().unwrap_or_default();
+            halt.get_or_insert(Halt::Failed(crate::why::within(&key, &error)));
+            cx.cancel.cancel();
+        }
         settled.insert(key, result);
         asking = true;
     }
