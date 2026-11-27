@@ -543,6 +543,97 @@ What `PROCESS-FORMAT.md` has as blocks a row names (`work`, `review`,
 own in the same cell. Its *doings* engine (1.8) is not built: the
 conductor is that engine.
 
+### How work merges: a behaviour a setting names
+
+How a project's approved work is put with the rest is a **named behaviour
+chosen by a setting**, never the runner's and never built into a stage. The
+runner knows no merge (`general`); the stage that merges knows only the
+name its row gives it.
+
+- **The setting.** The row of the stage whose cards are merged (where it
+  says `merge = true` today) gains one cell, `merges`, naming the
+  behaviour: `merges = "std/merge-each"` (the default, what is done today)
+  or `merges = "std/merge-train"`, or a project's own. In the board's file
+  it is one line of that stage's `[[stages]]`. Each behaviour's own
+  settings are cells beside it, as a review's `seats` are (below).
+- **How the stage starts it.** For each card that is to be merged, the
+  stage starts the behaviour its row names, as a child keyed by the card
+  (`merge-<card>-<arrival>`), and hears what it ends with: `on` (merged),
+  `back` (to whoever worked it, with what to put right), `left` (for a
+  person, with the sentence). Both strategies have that same shape to the
+  stage, so the stage, the comparisons and the restarts treat them alike.
+- **Switching is changing the cell.** The card's strategy is chosen when
+  it is due to be merged and is the instance started for it, pinned to
+  its behaviour and version as every instance is (section 3): a card whose
+  merge is under way, or that has joined a train, ends under the strategy
+  it began under; every card due after the change follows the new one.
+  Nothing is carried over and nothing is drained first.
+- **Racing the two on one project first.** A comparison of the merge
+  (`compare start --of std/merge-each --way each=std/merge-each --way
+  train=std/merge-train --per item`) gives each card one strategy through
+  `way_for`, as any race does, and counts what each came to (`came`, how
+  long from passed to merged, how many sent back after a merge, how many
+  reverted, `place.follows`' `reverts` and `again`). The counts are shown
+  side by side and nothing is scored.
+
+**`std/merge-each`: each card merged as it passes.** What `std/merge` and
+`std/pass-by-hand` do now, as one Rust behaviour: the card's branch merged
+into the project's with `place.merge` (with `bring`, so a branch that no
+longer merges is brought up to date in the card's place and the card goes
+back told the files), with no lock but the repository's own turn
+(`Place::turn`, held for the length of one git command, never across
+cards), so cards merge one after another as they pass. Then, where its
+settings name one, the project's tests are run on what was merged
+(`after = "<command>"`, run as `std/run` runs it, in the project's folder
+at the merge's commit). A failure there does what `after_fail` says:
+`card` (the default: a new card is added, saying which merge broke what,
+linked to the card it follows up, and the merged card goes on) or `revert`
+(the merge is taken back as a commit of its own, `place.revert`, and the
+card goes back to whoever worked it with the tests' words). What its merge
+follows up is said as today (`place.follows`).
+
+**`std/merge-train`: a group gathered, gated once, landed together.** A
+behaviour that stands, one for the stage (`train-<stage>`), with the cards
+waiting to be merged in its kept values; each card's own instance hands
+its card to the train (`train.joined`) and waits for the train to say
+what became of it (`train.landed` or `train.refused`, naming the card).
+Its settings: `size` (how many cards make a train; 4), `wait` (how long
+the first card waits for more before a smaller train goes; `"15m"`, a
+`wait` decided), `gates` (the command run once on the group, as
+`std/run` runs it), `on_fail` (`back`: each card that broke the group is
+found and sent back to whoever worked it; `fix`: a card is added for the
+fleet's fixer role, which works on the train's own branch). Each train:
+
+1. The cards are gathered into the train's own place, cut from the
+   project's branch, each card's branch merged in after the last
+   (`place.gather`: taken whole or not at all; a card whose branch does
+   not go with the ones before it is sent back with git's words, and the
+   rest are gathered again without it).
+2. The gates are run on the gathered place, once.
+3. Passed: the project's branch is brought forward to the train's
+   (`place.forward`: a fast-forward, nothing merged again; where the
+   project's branch moved meanwhile, the train is gathered again onto it),
+   sent where the row says `push` (`place.send`), and each card is said to
+   be merged (`train.landed`, then `card.merged` with `train`).
+4. Failed: which card broke it is found by gathering again without half
+   the cards (a decision of the behaviour's, each half a step keyed by
+   the cards in it, so a stop finds what was found), and those cards go
+   back (`on_fail = "back"`) with the gates' words; the rest go on in the
+   next train. Or a card for the fixer (`on_fail = "fix"`), and the train
+   waits for it.
+
+**What of `places` stays, as the mechanism both call.** Everything that
+touches git stays in `places` as actions, decided nothing by them:
+`place.merge` (with `bring`, `places::merged`), `place.gather`
+(`places::gathered`), `place.forward` (`places::forwarded`), `place.send`,
+`place.head`, `place.changed`, `place.follows` (`places::follows`),
+`place.make`, `place.keep`, `place.clear`, and the repository's turn
+(`Place::turn`). One action is new: `place.revert` (a merge taken back as
+a commit of its own that says which card, refused where something since
+depends on it, with the sentence). What goes is only the deciding that is
+in `std/merge`'s text today (which word a merge result comes to, which is
+`review.verdict` and stays a function the behaviours call).
+
 ## 5. The order of replacement
 
 Every shipped blueprint (`blueprints/std/`, 76 texts, 14,061 lines) with
@@ -557,7 +648,7 @@ today (`contract/lines.txt`).
 | 1 | 501 | `std/review` | 351 | Rust `std/review`; and `council.js` (the spike's, 89 lines, as `next`), raced against the blueprint `std/review` on the same cards |
 | 2 | 503a | `std/lane-round`, `std/work`, `std/turn`, `std/keep`, `std/send`, `std/run` | 1,523 | Rust `std/round` (the list, `most`, what each thing gave handed on), `std/work`, `std/turn`, `std/keep`, `std/send`, `std/run`, each a behaviour a `steps` row can name |
 | | | `std/through` | 71 | Removed: a behaviour goes through its list itself; no tree a level per thing, no 128-deep cap to meet |
-| 3 | 503b | `std/merge`, `std/pass-by-hand` | 274 | Rust `std/merge`, `std/pass-by-hand` |
+| 3 | 503b | `std/merge`, `std/pass-by-hand` | 274 | Rust `std/merge-each` (both texts, and the tests after a merge), raced against `std/merge` and landed as the default of `merges`; then the new Rust `std/merge-train` (no text to replace; `place.revert` comes with the first), raced against `std/merge-each` on one project before any project's row names it (section 4, *How work merges*) |
 | 4 | 503c | `std/reviewing`, `std/working`, `std/planning` | 1,915 | Rust behaviours that stand (each `hears` a stage's events, takes turns by card), deciding through `deciding`'s functions called as functions |
 | | | `std/due`, `std/resumed`, `std/segments`, `std/onward`, `std/cleared`, `std/owed`, `std/later` | 512 | Removed: folded into the three (`due`, `onward`, `segments` are what a stage does next; `resumed` is a restart, which is asking again; `later` is a `wait` decided) |
 | | | `std/looked` | 51 | Removed: a row is checked and refused at the write (section 4) |
@@ -652,6 +743,44 @@ own `mw up`, played first on a copy shaped like it.
   turn is therefore chosen to match the text's word, and the race checks
   it.
 
+**What is running in the owner's factory** (counted by blueprint and
+version by the owner on 2026-11-27, 200 of the 205 instances alive, in
+`compare/target/landing2/owner-instance-counts.txt`; nothing else of
+their data was read):
+
+| Instances | Blueprint and version | Ships now | Taken up by |
+|---:|---|---|---|
+| 33 | `std/owed` 2 | 2 | Removed (step 4): each ends as it is; a stage that is a behaviour says what was owed as it starts |
+| 23 | `std/turn` 8 | 8 | Rust `std/turn` (step 2), found by its asking word |
+| 23 | `std/work` 11 | 11 | Rust `std/work` (step 2) |
+| 22 | `std/review` 11 | 11 | Rust `std/review` (step 1) |
+| 22 | `std/lane-round` 15 | 15 | Rust `std/round` (step 2) |
+| 16 | `std/keep` 2 | 2 | Rust `std/keep` (step 2) |
+| 16 | `std/through` 2 | 2 | Removed (step 2): ends with its round |
+| 16 | `std/merge` 3 | **5** | Rust `std/merge-each` (step 3); these were applied two versions ago and are pinned there |
+| 14 | `std/cleared` 2 | 2 | Removed (step 4) |
+| 5 | `std/looked` 3 | 3 | Removed (step 4) |
+| 4 | `std/due` 2 | 2 | Removed (step 4) |
+| 3 | `std/merge` 5 | 5 | Rust `std/merge-each` (step 3) |
+| 2 | `std/role` 6 | 6 | Settings and Rust `std/agent` (step 6) |
+| 1 | `std/agent` 2 | 2 | Rust `std/agent` (step 6) |
+
+Nearly all are per-card instances (rounds and what a round calls,
+reviews, merges, the stage's looks), so nearly all are taken up simply by
+ending, and the 16 of `std/merge` at version 3 show that a factory keeps
+texts two versions old for as long as anything runs them. **The upgrade
+play must take each of these kinds up mid-flight**: its old factory is
+made by programs whose shipped versions are these (the program of main
+for every kind at its version now; for `std/merge` 3, the program of the
+last commit whose `contract/versions.txt` says `std/merge 3`, found with
+`git log -S "std/merge 3" -- contract/versions.txt`), and it is stopped
+with at least one instance of every kind of the table in hand: a turn
+asked and not answered, a round between its work and its keeping, a
+review with its seats looking, a merge of version 3 and one of version 5
+begun, a `through` between two things, an `owed` with something not yet
+said, a `cleared`, a `looked` and a `due` running, and a role and an
+agent being brought up.
+
 **The upgrade play**, before anything that touches `crates/` is
 installed (as `compare/target/landing2/rest.sh` and
 `variants/upgrade.sh` play one now): the program of main makes a factory
@@ -686,6 +815,7 @@ play for anything that touches `crates/`. What each card adds:
 | 500: a stage's work decided by a behaviour | `general` on `runs::asked` and `conductor/src/asked.rs`; `size` (the pins moved to `texts` first); `costed.rs`: a card whose review is the Rust `std/review` is held to `plain_*` and should come under it; the contract (`offered.txt`) gains the behaviours' routes; `the_steps` for `runs.asked_again` | The conductor's `anywhere` plays get scenarios of asked runs with behaviours written in Rust in the suite: one decision, several in hand, a wait, a child called, an end, a failure, a run taken up three times; stopped after every event, two ways, and `played.txt` written. The simulation (`SIMULATE=everything`): the card plays with the review a behaviour | The story's 8 chapters with `review = "std/review"` naming the behaviour; `measure.py load rest` against the figures before |
 | 501: the council as JS, raced | The `modules` suite: `council.js`'s cases; `costed.rs` `council_*` | The simulation's council play with the council a script: stopped at every place, comes out as one never stopped; a script that throws, runs out of fuel, grows, answers nonsense, each leaves its card with the sentence and the next card is reviewed (the spike's `unruly.rs`, four cases) | `council.py` C1 to C4 as `module` ways (each a script loaded with `mw behaviour load`, and rows), restarts at every turn; the A/B race (below) |
 | 502: settings files | `settings`' suite: export is canonical (export, apply, export gives the same bytes), each refusal's sentence, apply is one write, `--over`; `the_schema_kept` for `definition_versions` | A file applied, stopped after every event: all of it or none | `changes.py` F1 to F13 with each `setting` way written as a file; the client's checks for the board's and team's pages (`docs/working/client-checks.md`), and one for a refused file |
+| 503b, the merges | `places`' suite: `place.revert`'s cases; `general` (no merge word below `behaviours`) | A card merged each way and a train of four, stopped at every place (gathered, gates begun and ended, halved, forwarded, sent): every card merged once or sent back once, never both, the project's branch never holding part of a train; the setting changed with a card under way each way: each ends under the strategy it began | `changes.py` gains a change "merge as a train" (a row's cell) and its check; the race of the two strategies on one project (`compare show`), with stand-ins whose gates fail on a known card |
 | 503, each piece | `contract/lines.txt` loses the texts' lines (`WRITE_LINES=1`; nothing grows); `contract/versions.txt` keeps the texts' last lines and gains the behaviours'; `measure.py lines` (card 63's count of lines by kind) before and after | Each replaced text's plays and the simulation's scenarios for it run against the behaviour, at every place, and hold as before (no list of places allowed to differ); the upgrade play | The story, `council.py`, `changes.py`, `measure.py scale:20,100,200` (card cost and elapsed against the blueprint's); the client's checks that read runs (`ui/scripts/`, the Activity and run pages show asked steps by key) |
 
 **The race against the blueprint, for every replacement.** A comparison
@@ -960,39 +1090,30 @@ same verdicts, statuses and every reviewer's prompts word for word. A
 card reviewed by the behaviour costs no more than one reviewed by the
 text at the same place (`costed.rs`, `behaved_*` in `build-budget.toml`).
 
-## Questions for the owner
+## Questions for the owner, answered
 
-1. **Bringing the engine and `wasmtime` into the application.** The JS
-   engine (`javy-plugin-9.1.0.wasm`, 1,341,746 bytes, Apache-2.0 WITH
-   LLVM-exception, with QuickJS under MIT) was fetched on 2026-11-26 for
-   the spike only, and `wasmtime` with its 54 crates is in the cache only
-   because the spike asked for it. Card 499 copies both into the
-   application, with its notices. Is that allowed? (Card 499 brought both
-   in, as the card asked: the engine's licences are in
-   `crates/modules/engine/LICENSE.md` and among what is built in in
-   `THIRD-PARTY-NOTICES.md`.)
-2. **The shape of your factory for the upgrade play.** "Shaped like it"
-   needs how many projects, and how many running instances of each
-   shipped blueprint at each version. `mw instances --all --json`, counted
-   by blueprint and version (no names, no data), run by you, would be
-   enough; nothing of your data folder is read for it otherwise.
-3. **TypeScript from the first card, or JavaScript first?** The stripper
-   (section 1) is about 400 lines with its cases. The design puts it in
-   card 499; it could wait until a behaviour is written in TypeScript.
-   (Until it is answered, card 499 refuses a behaviour loaded as
-   TypeScript with a sentence, and `behaviour::Kind::TypeScript` is there
-   for it.)
-4. **A Rust behaviour across a program upgrade.** A race whose way is a
-   Rust behaviour cannot hold that code steady across an upgrade (its
-   counts are split by the program's version). Is that acceptable, or
-   should a race say it is broken by an upgrade?
-5. **Bad rows refused at the write** (section 4; `PROCESS-FORMAT.md` 6.7).
-   Today some are taken and said in the channel afterwards; this design
-   refuses them with a sentence. It changes what the client and agents
-   see, so it is yours to decide.
-6. **The packages' blueprints** (`github`, `jira`, `notion-pages`, about
-   3,100 lines and the manifests' expressions) keep `reader` in the
-   program until they are settings and behaviours. Should they come
-   before the language is removed (as this design has it, after step
-   14), or is a release where packages are the last users of the
-   language acceptable?
+Answered on 2026-11-27 (through the coordinator; the owner may overrule
+any of them later):
+
+1. **The engine and `wasmtime` may come into the application**: the
+   owner approved the WebAssembly design and its budget (`packages` to
+   474, card 499).
+2. **The shape of the owner's factory** is the counts by blueprint and
+   version in section 6, and the upgrade play takes up each kind
+   mid-flight.
+3. **JavaScript first, TypeScript after.** The stripper (section 1) is a
+   card of its own after 501; card 499 loads `Kind::Script` and
+   `Kind::Module` only, and refuses `Kind::TypeScript` with a sentence
+   saying it is not yet read.
+4. **A race run with a Rust behaviour stays within one release.** A
+   comparison whose way is a Rust behaviour is ended when the program is
+   upgraded, with its counts kept and a sentence saying why
+   (`compare.ended`, `why: upgraded`); one of scripts only goes on.
+5. **Bad settings are refused at the write, with a sentence naming the
+   line** (section 4, *The files*): a row written through the API or the
+   client is refused the same way, naming the cell.
+6. **The packages' blueprints are converted before the language is
+   removed**: after step 14 comes the packages' (`github`, `jira`,
+   `notion-pages`: their blueprints as behaviours and settings, their
+   manifests' expressions as fixed blanks and tables), and only then
+   `reader` and `blueprint`'s reading of texts.
