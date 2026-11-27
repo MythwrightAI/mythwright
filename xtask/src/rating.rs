@@ -486,6 +486,25 @@ impl Taken {
         }
         let ended_s = counted.now();
         let seq_to = taken.seq();
+        // What the daemon measured of itself over the steady window's whole
+        // minutes: its databases' work by kind and by who asked, and its
+        // steps by action.
+        let minutes = (((ended_s - step.steady_from()) / 60.0).floor() as u64).max(1);
+        let since = format!("{minutes}m");
+        let measured = [
+            ("db_work_by_kind", "db.work", "kind"),
+            ("db_work_by_caller", "db.work", "caller"),
+            ("steps_by_action", "step", "action"),
+            ("runs_by_blueprint", "run", "blueprint"),
+        ]
+        .map(|(key, name, by)| {
+            let said = taken.cli(&["metrics", name, "--since", &since, "--by", by]);
+            (key, said.unwrap_or_else(|why| Json::Text(format!("failed: {why}"))))
+        });
+        let labels = taken
+            .cli(&["metrics", "--labels", "--since", &since])
+            .map(|said| said.to_string())
+            .unwrap_or_default();
         stop.store(true, Ordering::Relaxed);
         let _ = sampling.join();
         let (mut samples, mut threads): (Vec<Sample>, Vec<Threads>) =
@@ -516,7 +535,10 @@ impl Taken {
             (Some(from), Some(to)) => to.saturating_sub(from),
             _ => 0,
         };
-        let summary = rate::summarise(step, ended_s, &cards, &samples, &threads, events);
+        let mut summary = rate::summarise(step, ended_s, &cards, &samples, &threads, events);
+        let found =
+            |key: &str| measured.iter().find(|(k, _)| *k == key).map_or(&Json::Null, |(_, said)| said);
+        summary.measured(minutes, found("db_work_by_kind"), found("steps_by_action"));
         let why = stopped_why.lock().map(|why| why.clone()).unwrap_or_default();
         let mut timeline = String::from("[");
         for sample in samples.iter().filter(|sample| (sample.at as u64).is_multiple_of(10)) {
@@ -542,8 +564,16 @@ impl Taken {
             );
         }
         timeline.push(']');
+        let mut measured_json = format!(
+            "{{\"minutes\": {minutes}, \"labels\": {}",
+            if labels.is_empty() { "null".to_string() } else { labels }
+        );
+        for (key, said) in &measured {
+            let _ = write!(measured_json, ", {}: {said}", quoted(key));
+        }
+        measured_json.push('}');
         let said = format!(
-            "{{\"laid_out_s\": {laid_s:.1}, \"set_up_s\": {set_up_s:.1}, \"cards_asked\": {n}, \"most_late_s\": {late_s:.2}, \"stopped\": {}, \"timeline_at_in_flight_waiting_merged_cpu_s_rss_mb_data_mb\": {timeline}}}",
+            "{{\"measured\": {measured_json}, \"laid_out_s\": {laid_s:.1}, \"set_up_s\": {set_up_s:.1}, \"cards_asked\": {n}, \"most_late_s\": {late_s:.2}, \"stopped\": {}, \"timeline_at_in_flight_waiting_merged_cpu_s_rss_mb_data_mb\": {timeline}}}",
             quoted(&why)
         );
         Ok((summary, said))
