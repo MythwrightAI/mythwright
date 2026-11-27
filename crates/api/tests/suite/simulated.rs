@@ -52,6 +52,7 @@ mod applied;
 pub(crate) mod argued;
 mod flagged;
 mod rolled;
+mod trained;
 
 /// The round a card's lane does, and a card's review, as they ship.
 const ROUND: &str = include_str!("../../../../blueprints/std/lane-round.bp");

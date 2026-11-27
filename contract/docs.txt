@@ -549,6 +549,11 @@ page events/topic.placed.md
 page events/topic.revised.md
 page events/topic.standing.md
 page events/topic.untracked.md
+page events/train.go.md
+page events/train.joined.md
+page events/train.landed.md
+page events/train.left.md
+page events/train.refused.md
 page events/trash.gone.md
 page events/trash.put.md
 page events/trash.restored.md

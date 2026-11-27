@@ -1,0 +1,535 @@
+//! `std/merge-train`: a stage's approved cards gathered into a group,
+//! gated once, and landed together.
+//!
+//! Two behaviours. What the stage calls for each card that is to be
+//! merged is `std/merge-train` ([`MergeTrain`]), with `std/merge`'s params,
+//! as it calls `std/merge-each`: it makes sure the stage's train stands,
+//! hands it the card (`train.joined`), waits for the train to say what
+//! became of it (`train.landed`, `train.refused` or `train.left`, naming
+//! the card), and ends as a merge ends (`on`, `back`, `left`), so that the
+//! stage, a comparison and a restart treat the two strategies alike. The
+//! train is `std/merge-train-keeper` ([`Keeper`]): one instance for the
+//! stage at the project's top level (`train-<column>`), with the cards
+//! waiting in what it keeps, which hears each card handed to it, and lands
+//! a train when `size` cards wait, or when the first has waited `wait`.
+//!
+//! A train, in one run of the keeper, each thing a step keyed by what it
+//! is of ([`train`]): the cards are taken from those waiting; gathered onto
+//! `into` in a place of the train's own (`place.gather`: whole or not at
+//! all; a card whose branch does not go with those before it is sent back
+//! with git's words, and the rest gathered again); the row's `gates` run
+//! once on what was gathered; passed, `into` brought forward to it at once
+//! (`place.forward`: a fast-forward, so the branch holds all of the train
+//! or none of it; gathered again where `into` moved meanwhile) and each
+//! card said landed. Failed, which cards broke it is found by halving
+//! ([`breakers`]: each half gathered and gated on its own, keyed by the
+//! cards in it, so a stop finds what was found) and those go back
+//! (`on_fail = "back"`) with the gates' words while the rest land; or a
+//! card is added for the row's `fixer` (`on_fail = "fix"`) and the train's
+//! cards wait for the next train.
+
+use behaviour::{Behaviour, Failed, Hears, Meta, View};
+use serde_json::{Value, json};
+
+use crate::merge_each::{self, Came};
+use crate::merging::{self, Merging};
+use crate::plan::{Plan, end, setting, text_at, view_of};
+
+pub const NAME: &str = "std/merge-train";
+pub const KEEPER: &str = "std/merge-train-keeper";
+pub const VERSION: &str = "1";
+
+/// How many times at most one train is gathered in one run: once, again
+/// for each card sent back, and again where `into` moved meanwhile.
+const ATTEMPTS: usize = 12;
+
+pub struct MergeTrain {
+    meta: Meta,
+}
+
+impl Default for MergeTrain {
+    fn default() -> MergeTrain {
+        let mut does = merge_each_does();
+        does.push("blueprint.apply".into());
+        let meta = Meta {
+            name: NAME.into(),
+            version: VERSION.into(),
+            takes: merge_each::takes(),
+            does,
+            ends: ["on", "back", "left", "nothing", "stuck", "merge"].map(str::to_string).to_vec(),
+            ..Meta::default()
+        };
+        MergeTrain { meta }
+    }
+}
+
+fn merge_each_does() -> Vec<String> {
+    merge_each::MergeEach::default().meta().does.clone()
+}
+
+impl Behaviour for MergeTrain {
+    fn meta(&self) -> &Meta {
+        &self.meta
+    }
+
+    fn next(&self, view: &Value) -> Result<Value, Failed> {
+        Ok(next(&view_of(view)?))
+    }
+}
+
+/// What is next for a card's own instance.
+pub fn next(view: &View) -> Value {
+    let mut plan = Plan::new(view);
+    // A card a person passed is merged for them at once, as each card is.
+    if plan.by_hand() {
+        return merge_each::next(view);
+    }
+    match card(&mut plan) {
+        Some(came) => end(&came.came, came.said()),
+        None => plan.answer(),
+    }
+}
+
+/// What the stage's train is called.
+pub fn train_of(here: &str) -> String {
+    format!("train-{here}")
+}
+
+fn card(plan: &mut Plan<'_>) -> Option<Came> {
+    let (item, project) = (plan.text("item").to_string(), plan.text("project").to_string());
+    let merging = merging::read(plan)?;
+    let (here, _) = plan.columns();
+    let train = train_of(&here);
+    let keeper = json!({
+        "blueprint": behaviour::named(KEEPER, VERSION),
+        "key": train,
+        "params": { "project": project, "here": here, "train": train },
+        "wait": true,
+    });
+    plan.needed("train", "blueprint.apply", keeper)?;
+    // Its card handed to the train, once the wait for what becomes of it
+    // has its place: nothing the train says of it can come too soon.
+    let about = format!(
+        "event.data.card == '{item}' && event.data.train == '{train}' && event.topic != 'train.joined' && \
+         event.topic != 'train.go'"
+    );
+    let joined = json!({ "topic": "train.joined", "project": project, "train": train, "card": item, "title": plan.text("title") });
+    let mut waited = json!({ "event": "train.*", "where": about, "say": joined, "timeout": merging.wait });
+    let mut heard = plan.needed("joined", "wait", waited.clone())?.clone();
+    // The first to wait so long asks for the train to go with what it has.
+    if heard.get("timed_out").and_then(Value::as_bool) == Some(true) {
+        waited["say"] = json!({ "topic": "train.go", "project": project, "train": train, "card": item });
+        waited.as_object_mut().map(|waited| waited.remove("timeout"));
+        heard = plan.needed("go", "wait", waited)?.clone();
+    }
+    let event = heard.get("event").cloned().unwrap_or(Value::Null);
+    let data = event.get("data").cloned().unwrap_or(Value::Null);
+    let said = text_at(&data, "/said").to_string();
+    let mut came = match text_at(&event, "/topic") {
+        "train.landed" => verdict(plan, &item, "merged", "", "")?,
+        "train.refused" if text_at(&data, "/why") == "conflict" => {
+            verdict(plan, &item, "conflict", &said, "")?
+        }
+        "train.refused" => {
+            Came { came: "back".into(), merged: String::new(), says: said, behind: false, to: None }
+        }
+        // Moved away by somebody while it waited: nothing is done with it here.
+        "train.left" if text_at(&data, "/why") == "moved" => {
+            Came { came: "nothing".into(), merged: String::new(), says: said, behind: false, to: None }
+        }
+        _ => Came { came: "left".into(), merged: String::new(), says: said, behind: false, to: None },
+    };
+    if came.merged == "merged" && !merge_each::follows(plan, &item)? {
+        return None;
+    }
+    if came.came == "on" {
+        plan.decide("card", "board.get", json!({ "id": item }))?;
+        came.to = merging::route(plan, &item, &merging)?;
+    }
+    Some(came)
+}
+
+/// What a merge that came to `merged` comes to, as the verdict says it.
+fn verdict(plan: &mut Plan<'_>, item: &str, merged: &str, said: &str, why: &str) -> Option<Came> {
+    let (here, pass) = plan.columns();
+    let then = plan.needed(
+        "then",
+        "review.verdict",
+        json!({
+            "verdict": "passed", "merged": merged, "failed": false, "why": why, "conflict": said,
+            "begun": false, "files": [], "item": item, "status": here, "here": here, "pass": pass,
+            "fail": plan.text("fail"), "merge": true, "by": plan.text("by"), "words": plan.text("words"),
+            "approved": plan.about("approved"), "against": plan.about("against"), "seats": plan.about("looked"),
+            "person": plan.flag("person"),
+        }),
+    )?;
+    Some(Came {
+        came: text_at(then, "/word").to_string(),
+        merged: merged.to_string(),
+        says: text_at(then, "/says").to_string(),
+        behind: then.get("behind").and_then(Value::as_bool).unwrap_or(false),
+        to: None,
+    })
+}
+
+/// The train that stands for a stage.
+pub struct Keeper {
+    meta: Meta,
+}
+
+impl Default for Keeper {
+    fn default() -> Keeper {
+        // One turn for all it hears: the train is one thing at a time.
+        let hears = |on: &str, matches: Value| Hears {
+            on: on.into(),
+            matches: matches.as_object().cloned().unwrap_or_default(),
+            turn: Some("${params.train}".into()),
+            scope: None,
+        };
+        let train = json!({ "train": "${params.train}", "project": "${params.project}" });
+        let text = |name, sentence| setting(name, "text", Some(json!("")), sentence);
+        let meta = Meta {
+            name: KEEPER.into(),
+            version: VERSION.into(),
+            takes: vec![
+                setting("project", "text", None, "The project it works in."),
+                text("here", "The column of the stage whose train it is."),
+                text("train", "What the train is called, which the cards handed to it say."),
+            ],
+            hears: vec![
+                hears("train.joined", train.clone()),
+                hears("train.go", train),
+                // A card moved out of its column by somebody while it waits.
+                hears("board.item.moved", json!({ "from": "${params.here}" })),
+            ],
+            does: ["record.list", "place.gather", "place.forward", "place.clear", "shell", "board.add"]
+                .map(str::to_string)
+                .to_vec(),
+            ends: vec!["on".into()],
+            ..Meta::default()
+        };
+        Keeper { meta }
+    }
+}
+
+impl Behaviour for Keeper {
+    fn meta(&self) -> &Meta {
+        &self.meta
+    }
+
+    fn next(&self, view: &Value) -> Result<Value, Failed> {
+        Ok(keeper(&view_of(view)?))
+    }
+}
+
+/// A card as the train keeps it while it waits.
+fn waiting(plan: &Plan<'_>, list: &str) -> Vec<Value> {
+    plan.kept(list).as_array().cloned().unwrap_or_default()
+}
+
+fn ids(cards: &[Value]) -> Vec<String> {
+    cards.iter().map(|card| text_at(card, "/card").to_string()).collect()
+}
+
+/// What is next for the train.
+pub fn keeper(view: &View) -> Value {
+    let mut plan = Plan::new(view);
+    let heard = view.heard.clone();
+    let done = match text_at(&heard, "/topic") {
+        "train.joined" => joined(&mut plan, &heard["data"]),
+        "train.go" => went(&mut plan),
+        "board.item.moved" => moved(&mut plan, &heard["data"]),
+        // Its own run, as it is applied: it stands, and waits for cards.
+        _ => Some(()),
+    };
+    match done {
+        Some(()) => end("on", json!({})),
+        None => plan.answer(),
+    }
+}
+
+/// The cards this run took for a train, where it took them: what it set
+/// is in what it keeps from then on, so a train is read from the decision.
+fn taken(plan: &Plan<'_>) -> Option<Vec<Value>> {
+    let riding = plan.view.done("riding")?.ended()?.get("riding")?.as_array()?;
+    Some(riding.clone())
+}
+
+fn joined(plan: &mut Plan<'_>, data: &Value) -> Option<()> {
+    if let Some(riding) = taken(plan) {
+        let merging = merging::read(plan)?;
+        return train(plan, &merging, riding);
+    }
+    let card = text_at(data, "/card").to_string();
+    let there =
+        ids(&waiting(plan, "waiting")).contains(&card) || ids(&waiting(plan, "riding")).contains(&card);
+    if !there || plan.view.done("waits").is_some() {
+        let what = json!({ "card": card, "title": data.get("title").cloned().unwrap_or(json!("")) });
+        plan.needed("waits", "keep", json!({ "in": "waiting", "by": "card", "what": what }))?;
+    }
+    let merging = merging::read(plan)?;
+    let now = waiting(plan, "waiting");
+    if now.len() < merging.size {
+        return Some(());
+    }
+    train(plan, &merging, now)
+}
+
+/// A card moved out of the stage's column by somebody while it waited for
+/// a train is not in it: it is taken out of those waiting, and its own
+/// instance told, which then ends having merged nothing. One already
+/// riding a train goes on with it, since the train is gathered and gated
+/// whole: it lands, or goes back, with the rest.
+fn moved(plan: &mut Plan<'_>, data: &Value) -> Option<()> {
+    let card = text_at(data, "/id").to_string();
+    let waits = ids(&waiting(plan, "waiting")).contains(&card);
+    if !waits && plan.view.done("out").is_none() {
+        return Some(());
+    }
+    plan.needed("out", "drop", json!({ "from": "waiting", "by": "card", "is": card }))?;
+    let said = format!("{card} was moved out of {} while it waited for a train", plan.text("here"));
+    let left = json!({
+        "topic": "train.left", "project": plan.text("project"), "train": plan.text("train"), "card": card,
+        "why": "moved", "said": said,
+    });
+    plan.needed("told", "emit", left)?;
+    Some(())
+}
+
+fn went(plan: &mut Plan<'_>) -> Option<()> {
+    if let Some(riding) = taken(plan) {
+        let merging = merging::read(plan)?;
+        return train(plan, &merging, riding);
+    }
+    let now = waiting(plan, "waiting");
+    if now.is_empty() {
+        return Some(());
+    }
+    let merging = merging::read(plan)?;
+    train(plan, &merging, now)
+}
+
+/// What one gathering came to.
+enum Tested {
+    /// Gathered and gated, in this place.
+    Passed(String),
+    /// This card's branch did not go with those before it; what git said.
+    Conflict(String, String),
+    /// The gates failed, and what they printed.
+    Failed(String),
+    /// Something else in the way.
+    Stuck(String),
+}
+
+/// The cards gathered in a place of their own onto `into` and gated:
+/// keyed by `tag`, which says which gathering it is.
+fn tried(plan: &mut Plan<'_>, merging: &Merging, tag: &str, group: &[String]) -> Option<Tested> {
+    let here = plan.text("here").to_string();
+    let place = format!("train--{here}-{tag}");
+    let into = merging.into.clone().unwrap_or_else(|| "HEAD".into());
+    let mut gather = json!({ "item": place, "items": group, "start": "HEAD" });
+    if into != "HEAD" {
+        gather["onto"] = json!(into);
+    }
+    let gathered = match plan.tried(&format!("gather-{tag}"), "place.gather", gather)? {
+        Ok(out) => out.clone(),
+        Err(why) => return Some(Tested::Stuck(why)),
+    };
+    let clear = |plan: &mut Plan<'_>| {
+        plan.decide(&format!("clear-{tag}"), "place.clear", json!({ "item": place, "discard": true }))
+            .map(|_| ())
+    };
+    if text_at(&gathered, "/came") == "conflict" {
+        clear(plan)?;
+        let card = text_at(&gathered, "/with").trim_start_matches("lane/").to_string();
+        return Some(Tested::Conflict(card, text_at(&gathered, "/said").to_string()));
+    }
+    if merging.gates.is_empty() || text_at(&gathered, "/came") == "none" {
+        return Some(Tested::Passed(place));
+    }
+    let gates = json!({
+        "run": merging.gates, "cwd": text_at(&gathered, "/dir"), "ok_codes": merging::every_code(),
+        "env": { "CARDS": group.join(" ") },
+    });
+    let ran = merging::ran(plan, &format!("gates-{tag}"), gates)?;
+    let (code, words) = match &ran {
+        Ok(ran) => (ran.get("code").and_then(Value::as_i64).unwrap_or(-1), merging::printed(ran)),
+        Err(why) => {
+            clear(plan)?;
+            return Some(Tested::Stuck(format!("`{}` could not be run: {why}", merging.gates)));
+        }
+    };
+    if code == 0 {
+        return Some(Tested::Passed(place));
+    }
+    clear(plan)?;
+    Some(Tested::Failed(words))
+}
+
+/// One train of the cards waiting: taken, gathered, gated and landed, or
+/// sent back, each card once.
+fn train(plan: &mut Plan<'_>, merging: &Merging, now: Vec<Value>) -> Option<()> {
+    // Taken already by this run: those it took, and the rest as they were.
+    let (riding, rest) = match taken(plan) {
+        Some(riding) => {
+            let rest =
+                plan.view.done("riding").and_then(|done| done.ended()).and_then(|set| set.get("waiting"));
+            (riding, rest.and_then(Value::as_array).cloned().unwrap_or_default())
+        }
+        None => (
+            now.iter().take(merging.size).cloned().collect(),
+            now.iter().skip(merging.size).cloned().collect(),
+        ),
+    };
+    let first = ids(&riding).first().cloned().unwrap_or_default();
+    plan.needed("riding", "set", json!({ "riding": riding, "waiting": rest }))?;
+    let project = plan.text("project").to_string();
+    let train = plan.text("train").to_string();
+    let into = merging.into.clone().unwrap_or_default();
+    let say = |plan: &mut Plan<'_>, topic: &str, card: &str, why: &str, said: &str| {
+        let event = json!({
+            "topic": topic, "project": project, "train": train, "card": card, "into": into,
+            "why": why, "said": said, "with": first,
+        });
+        plan.decide(&format!("{}-{card}", topic.trim_start_matches("train.")), "emit", event).map(|_| ())
+    };
+    // Gathered in one order whatever order they came in: a train lands
+    // whole, so what is merged first is the same however they arrived.
+    let mut group = ids(&riding);
+    group.sort_by_key(|card| (card.len(), card.clone()));
+    for attempt in 1..=ATTEMPTS {
+        if group.is_empty() {
+            break;
+        }
+        let tag = attempt.to_string();
+        match tried(plan, merging, &tag, &group)? {
+            Tested::Conflict(card, said) => {
+                say(plan, "train.refused", &card, "conflict", &said)?;
+                group.retain(|one| *one != card);
+                // A card git named that is not one of these is in the way of all of them.
+                if !ids(&riding).contains(&card) {
+                    for card in std::mem::take(&mut group) {
+                        say(plan, "train.left", &card, "stuck", &said)?;
+                    }
+                }
+            }
+            Tested::Failed(words) if merging.on_fail == "fix" => {
+                let fix = json!({
+                    "project": project,
+                    "title": format!("Put right what the train of {} breaks", group.join(", ")),
+                    "body": format!("`{}` fails on {} gathered onto {}:\n\n{words}", merging.gates, group.join(", "), merging.into.as_deref().unwrap_or("the project's branch")),
+                    "fields": { "role": merging.fixer, "fixes": group },
+                });
+                plan.needed(&format!("fix-{tag}"), "board.add", fix)?;
+                // They wait for the next train, with the fix.
+                let back: Vec<Value> = riding
+                    .iter()
+                    .filter(|one| group.contains(&text_at(one, "/card").to_string()))
+                    .cloned()
+                    .collect();
+                let waiting = [back, waiting(plan, "waiting")].concat();
+                plan.needed("waits-again", "set", json!({ "riding": [], "waiting": waiting }))?;
+                return Some(());
+            }
+            Tested::Failed(words) => {
+                let broke = breakers(plan, merging, &tag, &group)?;
+                for card in &broke {
+                    let said = format!(
+                        "`{}` fails with {card} in the train onto {}:\n{words}",
+                        merging.gates,
+                        name_of(merging)
+                    );
+                    say(plan, "train.refused", card, "gates", &said)?;
+                }
+                group.retain(|one| !broke.contains(one));
+            }
+            Tested::Stuck(why) => {
+                for card in std::mem::take(&mut group) {
+                    say(plan, "train.left", &card, "stuck", &why)?;
+                }
+            }
+            Tested::Passed(place) => {
+                let mut forward = json!({ "item": place, "make": true });
+                if let Some(into) = &merging.into {
+                    forward["onto"] = json!(into);
+                }
+                if merging.push {
+                    forward["remote"] = json!(merging.remote);
+                }
+                let forwarded = plan.tried(&format!("forward-{tag}"), "place.forward", forward)?;
+                plan.decide(
+                    &format!("clear-{tag}"),
+                    "place.clear",
+                    json!({ "item": place, "discard": true }),
+                )?;
+                let forwarded = match forwarded {
+                    Ok(out) => out.clone(),
+                    Err(why) => json!({ "came": "stuck", "why": why }),
+                };
+                match text_at(&forwarded, "/came") {
+                    "diverged" => continue,
+                    "forwarded" | "nothing" => {
+                        for card in std::mem::take(&mut group) {
+                            say(plan, "train.landed", &card, "", text_at(&forwarded, "/at"))?;
+                        }
+                    }
+                    _ => {
+                        let why = text_at(&forwarded, "/why").to_string();
+                        for card in std::mem::take(&mut group) {
+                            say(plan, "train.left", &card, "stuck", &why)?;
+                        }
+                    }
+                }
+            }
+        }
+    }
+    for card in std::mem::take(&mut group) {
+        let why = format!("{} was gathered {ATTEMPTS} times and never landed", name_of(merging));
+        say(plan, "train.left", &card, "stuck", &why)?;
+    }
+    plan.needed("landed", "set", json!({ "riding": [] }))?;
+    Some(())
+}
+
+fn name_of(merging: &Merging) -> String {
+    merging.into.clone().unwrap_or_else(|| "the project's branch".into())
+}
+
+/// Which of `group` break the gates, found by halving: each half gathered
+/// and gated on its own, and a half that fails halved again, down to one
+/// card. Where neither half fails alone, the later half broke it with
+/// what came before it, and is what goes back.
+fn breakers(plan: &mut Plan<'_>, merging: &Merging, tag: &str, group: &[String]) -> Option<Vec<String>> {
+    if group.len() == 1 {
+        return Some(group.to_vec());
+    }
+    let mid = group.len() / 2;
+    let (first, second) = group.split_at(mid);
+    let fails = |plan: &mut Plan<'_>, part: &[String], name: &str| -> Option<bool> {
+        let tag = format!("{tag}{name}");
+        Some(match tried(plan, merging, &tag, part)? {
+            Tested::Failed(_) => true,
+            Tested::Passed(place) => {
+                plan.decide(
+                    &format!("clear-{tag}"),
+                    "place.clear",
+                    json!({ "item": place, "discard": true }),
+                )?;
+                false
+            }
+            Tested::Conflict(..) | Tested::Stuck(_) => false,
+        })
+    };
+    let (a, b) = (fails(plan, first, "a")?, fails(plan, second, "b")?);
+    let mut broke = Vec::new();
+    if a {
+        broke.extend(breakers(plan, merging, &format!("{tag}a"), first)?);
+    }
+    if b {
+        broke.extend(breakers(plan, merging, &format!("{tag}b"), second)?);
+    }
+    if broke.is_empty() {
+        broke = second.to_vec();
+    }
+    Some(broke)
+}

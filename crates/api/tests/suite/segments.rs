@@ -449,7 +449,9 @@ async fn a_card_reviewed_while_another_cards_hand_merge_is_under_way_is_pressed_
     // A card passed by hand is merged, and a card in review waits until Signed is pressed. Nothing is
     // merged after a review, so that the two cards' work, each the one file changed, is not merged over
     // the other's.
-    change(&rig, "stages", "review", json!({ "by_hand": "merge", "merge": false })).await;
+    // Merged by the text, whose hand merge the project has a copy of.
+    change(&rig, "stages", "review", json!({ "by_hand": "merge", "merge": false, "merges": "std/merge" }))
+        .await;
     add_row(&rig, "actions", json!({ "title": "Signed", "column": "review", "holds": true })).await;
     // The project's own hand merge, which waits at the gate until it is let go before it merges.
     let pipe = at.join("hold-gate");

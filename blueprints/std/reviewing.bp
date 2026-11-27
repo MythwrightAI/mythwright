@@ -15,7 +15,7 @@
 # what it now says where it is; what becomes of a review in session
 # when the way of reviewing changes is the row's `in_flight`.
 blueprint: std/reviewing
-version: 17
+version: 18
 description: "What a fleet does with the cards of a column where they are reviewed: the agents of a role look each over, and it goes on, goes back or is left for a person."
 permissions: [fleet, channels, board, agents, blueprints, shell, records, projects]
 # One thing at a time, but what a card's review or hand merge comes to, which takes its card's turn.
@@ -147,7 +147,7 @@ on:
           segments: ${params.segments}
           usual:
             - { order: 10, does: "${params.row.review}" }
-            - { order: 20, does: std/merge, only: "${params.row.merge}" }
+            - { order: 20, does: "${params.row.merges}", only: "${params.row.merge}" }
 
   # A card's moves into the column and out of it are heard by one handler,
   # in the card's turn and so in the order said: out of it, it has no review
@@ -182,7 +182,7 @@ on:
       pass:
         description: "A person passed it, moving it on from here (`through` none). Where the row says `by_hand: merge` (or `merge` and nothing of that), its branch is merged for them (`std/pass-by-hand`), in the card's turn and holding no other."
         when: ${ event.data.to == params.row.pass && params.row.by_hand == "merge" && event.data.through == null }
-        call: std/pass-by-hand
+        call: "${params.row.hands}"
         as: "by-hand-${event.data.id}"
         allow_failure: true
         with:
@@ -284,7 +284,7 @@ on:
           of: { stage: "${params.row.title}" }
           usual:
             - { order: 10, does: "${params.row.review}", spawned: true }
-            - { order: 20, does: std/merge, only: "${params.row.merge}" }
+            - { order: 20, does: "${params.row.merges}", only: "${params.row.merge}" }
           labels: ${ steps.card.out.labels ?? [] }
           part_of: "${ steps.card.out.more.part_of ?? '' }"
           # What this column offers to be pressed on it (`actions` of its row), and what was: a card something holds is not looked at.
@@ -355,7 +355,7 @@ on:
           of: { stage: "${params.row.title}" }
           usual:
             - { order: 10, does: "${params.row.review}", spawned: true }
-            - { order: 20, does: std/merge, only: "${params.row.merge}" }
+            - { order: 20, does: "${params.row.merges}", only: "${params.row.merge}" }
           row: "${steps.owed.out.row}"
           order: ${steps.owed.out.order}
           own: ${params.row}
@@ -573,7 +573,7 @@ on:
           of: { stage: "${params.row.title}" }
           usual:
             - { order: 10, does: "${params.row.review}", spawned: true }
-            - { order: 20, does: std/merge, only: "${params.row.merge}" }
+            - { order: 20, does: "${params.row.merges}", only: "${params.row.merge}" }
           begin: false
           row: "${steps.comes.out.row}"
           order: ${steps.comes.out.order}
@@ -582,9 +582,9 @@ on:
           journey: ${steps.comes.out.journey}
 
       merged:
-        description: Approved, with nothing laid about it by the project, its work is put into the project's own branch before it goes on, as a commit of its own that says which card (`std/merge`).
+        description: Approved, with nothing laid about it by the project, its work is put into the project's own branch before it goes on, by what the row says merges (`merges`; `std/merge-each`, a commit of its own that says which card).
         when: ${steps.comes.out.merges}
-        call: std/merge
+        call: "${params.row.merges}"
         as: "merge-${event.data.card}-${event.seq}"
         with:
           project: "${params.project}"
@@ -661,7 +661,7 @@ on:
         do: board.move
         with:
           id: "${event.data.card}"
-          to: "${params.row.pass}"
+          to: "${ steps.merged.out.to ?? params.row.pass }"
           note: "${ steps.listed.out.says ?? steps.merged.out.says ?? steps.comes.out.says }"
 
       forgotten:

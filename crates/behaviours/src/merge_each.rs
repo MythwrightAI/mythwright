@@ -1,0 +1,346 @@
+//! `std/merge-each`: each card's branch merged as the card passes, one
+//! after another. What `std/merge` and `std/pass-by-hand` do
+//! (`blueprints/std/merge.bp`, version 5; `pass-by-hand.bp`, version 4),
+//! as one behaviour in Rust, and the tests after a merge where the stage's
+//! row names them.
+//!
+//! It takes `std/merge`'s params and gives its outputs (`came`, `merged`,
+//! `says`, `behind`), and says the same events with the same data, so a
+//! stage cannot tell it from the text, and a race between the two counts
+//! the same. A card passed by hand is said so (`by_hand`, with who moved it
+//! as `actor`), and is then what `std/pass-by-hand` does with it.
+//!
+//! What it is set to beyond that is cells of the stage's row (`stages`,
+//! the row whose column is `here`), read as it decides ([`Merging`]):
+//! `into`, `after`, `after_fail` and `routes`. With none of them said it
+//! does what the text does, step for step.
+//!
+//! Each decision's key is the text's step's name.
+
+use behaviour::{Behaviour, Failed, Meta, View};
+use serde_json::{Value, json};
+
+use crate::merging;
+use crate::plan::{Plan, end, setting, text_at, view_of};
+
+pub const NAME: &str = "std/merge-each";
+pub const VERSION: &str = "1";
+
+pub struct MergeEach {
+    meta: Meta,
+}
+
+impl Default for MergeEach {
+    fn default() -> MergeEach {
+        MergeEach { meta: meta() }
+    }
+}
+
+impl Behaviour for MergeEach {
+    fn meta(&self) -> &Meta {
+        &self.meta
+    }
+
+    fn next(&self, view: &Value) -> Result<Value, Failed> {
+        Ok(next(&view_of(view)?))
+    }
+}
+
+/// What it takes: `std/merge`'s params, and `std/pass-by-hand`'s for a
+/// card a person passed.
+pub(crate) fn takes() -> Vec<behaviour::Setting> {
+    let text = |name, default: &str, sentence| setting(name, "text", Some(json!(default)), sentence);
+    let int = |name, default: i64, sentence| setting(name, "number", Some(json!(default)), sentence);
+    let flag = |name, sentence| setting(name, "flag", Some(json!(false)), sentence);
+    vec![
+        setting("project", "text", None, "The project it works in."),
+        setting("item", "text", None, "The card."),
+        text("title", "", "What the card is called: what the merge's commit says after the card's id."),
+        text("here", "", "The column the card is reviewed in, whose stage's row says how it merges."),
+        text("pass", "", "Where it goes on to."),
+        text("fail", "", "Where it is sent back to."),
+        text("by", "", "Who approved it."),
+        text("words", "", "What they said."),
+        flag("person", "Passed by a person (`by`) who moved it on."),
+        int(
+            "within",
+            14,
+            "How many days after an earlier card's merge this one changing the same files is said of it.",
+        ),
+        int("approved", 0, "How many approved."),
+        int("against", 0, "How many sent it back."),
+        int("looked", 1, "How many looked."),
+        // `std/pass-by-hand`'s, for a card a person passed: called with
+        // `from`, it is one.
+        text("from", "", "The column it was passed from, where a person passed it by hand."),
+        text("to", "", "The column it was moved to, where a person passed it by hand."),
+        text("channel", "", "Where a card passed by hand is reported; nowhere if empty."),
+        text("actor", "", "Who moved it, as the event of the move says, where it was passed by hand."),
+    ]
+}
+
+fn meta() -> Meta {
+    Meta {
+        name: NAME.into(),
+        version: VERSION.into(),
+        takes: takes(),
+        does: [
+            "record.list",
+            "place.merge",
+            "place.gather",
+            "place.forward",
+            "place.clear",
+            "place.follows",
+            "place.changed",
+            "place.revert",
+            "review.verdict",
+            "board.get",
+            "board.add",
+            "board.move",
+            "actor.holds",
+            "channel.post",
+            "shell",
+        ]
+        .map(str::to_string)
+        .to_vec(),
+        ends: ["on", "back", "left", "nothing", "stuck", "merge"].map(str::to_string).to_vec(),
+        ..Meta::default()
+    }
+}
+
+/// What is next for `view`.
+pub fn next(view: &View) -> Value {
+    let mut plan = Plan::new(view);
+    let ended = match plan.by_hand() {
+        true => by_hand(&mut plan),
+        false => merge(&mut plan, None).map(|came| came.said()),
+    };
+    match ended {
+        Some(said) => {
+            let came = said["came"].as_str().filter(|came| !came.is_empty()).unwrap_or("on").to_string();
+            end(&came, said)
+        }
+        None => plan.answer(),
+    }
+}
+
+/// What a merge came to, as the text's outputs say it.
+pub(crate) struct Came {
+    pub came: String,
+    pub merged: String,
+    pub says: String,
+    pub behind: bool,
+    /// Where the card goes on to, where its stage's row routes it
+    /// elsewhere than `pass`.
+    pub to: Option<String>,
+}
+
+impl Came {
+    pub fn said(&self) -> Value {
+        let mut said =
+            json!({ "came": self.came, "merged": self.merged, "says": self.says, "behind": self.behind });
+        if let Some(to) = &self.to {
+            said["to"] = json!(to);
+        }
+        said
+    }
+}
+
+/// The card's branch merged, and what that came to: what `std/merge`
+/// does. `by` is who passed it by hand, where a person did.
+pub(crate) fn merge(plan: &mut Plan<'_>, by: Option<&str>) -> Option<Came> {
+    let item = plan.text("item").to_string();
+    let merging = merging::read(plan)?;
+    let (here, pass) = plan.columns();
+    let message = format!("{item}: {}", plan.text("title"));
+    // Into the project's branch as its folder has it, which is the text's
+    // way; or into a branch the row names, gathered and brought forward.
+    let (merged, merge_failed, why) = match merging.into.as_deref() {
+        None => match plan.tried(
+            "merged",
+            "place.merge",
+            json!({ "item": item, "message": message, "bring": true }),
+        )? {
+            Ok(out) => (out.clone(), false, text_at(out, "/why").to_string()),
+            Err(why) => (Value::Null, true, why),
+        },
+        Some(into) => match merging::into_branch(plan, &item, into, &merging)? {
+            Ok(out) => (out, false, String::new()),
+            Err(why) => (Value::Null, true, why),
+        },
+    };
+    let came = text_at(&merged, "/came").to_string();
+    let why = match text_at(&merged, "/why") {
+        "" => why,
+        said => said.to_string(),
+    };
+    let person = by.is_some() || plan.flag("person");
+    let by = by.map_or_else(|| plan.text("by").to_string(), str::to_string);
+    let then = plan.needed(
+        "then",
+        "review.verdict",
+        json!({
+            "verdict": "passed",
+            "merged": came,
+            "failed": merge_failed,
+            "why": why,
+            "conflict": text_at(&merged, "/said"),
+            "begun": merged.get("begun").and_then(Value::as_bool).unwrap_or(false),
+            "files": merged.get("files").cloned().unwrap_or(json!([])),
+            "item": item,
+            "status": here,
+            "here": here,
+            "pass": pass,
+            "fail": plan.text("fail"),
+            "merge": true,
+            "by": by,
+            "words": plan.text("words"),
+            "approved": plan.about("approved"),
+            "against": plan.about("against"),
+            "seats": plan.about("looked"),
+            "person": person,
+        }),
+    )?;
+    let word = text_at(then, "/word").to_string();
+    let mut result = Came {
+        came: word.clone(),
+        merged: came.clone(),
+        says: text_at(then, "/says").to_string(),
+        behind: then.get("behind").and_then(Value::as_bool).unwrap_or(false),
+        to: None,
+    };
+    if came == "merged" && !follows(plan, &item)? {
+        return None;
+    }
+    if word == "on" && !fixed(plan, &item)? {
+        return None;
+    }
+    if came == "merged" && word == "on" {
+        merging::after(plan, &item, &merging, &mut result)?;
+        if result.came == "on" {
+            result.to = merging::route(plan, &item, &merging)?;
+        }
+    }
+    Some(result)
+}
+
+/// What its merge follows up, as git has it, said of each earlier card:
+/// whether all of it is said.
+pub(crate) fn follows(plan: &mut Plan<'_>, item: &str) -> Option<bool> {
+    let project = plan.text("project").to_string();
+    let within = plan.about("within").as_i64().unwrap_or(14);
+    let follows = match plan.tried("follows", "place.follows", json!({ "item": item, "within": within }))? {
+        Ok(out) => out.clone(),
+        Err(_) => Value::Null,
+    };
+    let reverts = follows.get("reverts").and_then(Value::as_array).cloned().unwrap_or_default();
+    let mut said = plan.all(
+        reverts
+            .iter()
+            .enumerate()
+            .map(|(at, card)| {
+                let with = json!({ "topic": "card.reverted", "card": card, "project": project, "by": item });
+                (format!("reverted#{at}"), "emit", with)
+            })
+            .collect(),
+    );
+    let again = follows.get("again").and_then(Value::as_array).cloned().unwrap_or_default();
+    if !again.is_empty() {
+        let with = json!({ "topic": "card.changed_again", "cards": again, "project": project, "by": item });
+        said &= plan.decide("again", "emit", with).is_some();
+    }
+    Some(said)
+}
+
+/// Where it goes on: each card it says it fixes said so. Whether all of
+/// it is said.
+fn fixed(plan: &mut Plan<'_>, item: &str) -> Option<bool> {
+    let project = plan.text("project").to_string();
+    let card = match plan.tried("card", "board.get", json!({ "id": item }))? {
+        Ok(card) => card.clone(),
+        Err(_) => Value::Null,
+    };
+    let fixes = card.pointer("/more/fixes").and_then(Value::as_array).cloned().unwrap_or_default();
+    Some(
+        plan.all(
+            fixes
+                .iter()
+                .enumerate()
+                .map(|(at, fixed)| {
+                    let with =
+                        json!({ "topic": "card.fixed", "card": fixed, "project": project, "by": item });
+                    (format!("fixed#{at}"), "emit", with)
+                })
+                .collect(),
+        ),
+    )
+}
+
+/// A card a person passed, moving it on themselves: merged for them where
+/// they hold what merging takes, and said so where they do not.
+fn by_hand(plan: &mut Plan<'_>) -> Option<Value> {
+    let (item, project) = (plan.text("item").to_string(), plan.text("project").to_string());
+    let (channel, actor) = (plan.text("channel").to_string(), plan.text("actor").to_string());
+    let (from, to) = (plan.text("from").to_string(), plan.text("to").to_string());
+    let branch = format!("lane/{item}");
+    let may = plan.tried("may", "actor.holds", json!({ "actor": actor, "scope": "projects:write" }))?;
+    let holds = may.as_ref().ok().and_then(|out| out.get("holds")).and_then(Value::as_bool);
+    let nothing = || Some(json!({ "came": "nothing", "merged": "", "says": "", "behind": false }));
+    if holds != Some(true) {
+        let unmerged =
+            json!({ "topic": "card.unmerged", "card": item, "project": project, "branch": branch });
+        plan.decide("unmerged", "emit", unmerged)?;
+        if channel.is_empty() {
+            return nothing();
+        }
+        let again = format!(
+            "The card is in {to}. Someone who holds `projects:write` can pass it again (move it back to {from}, and \
+             on), or merge the branch themselves."
+        );
+        let head = format!("{item} was passed by hand, and its branch {branch} was not merged.");
+        let takes = "merging into the project's branch takes that here.";
+        let (key, body) = match (&may, holds) {
+            (Err(why), _) => {
+                let why = if why.is_empty() { "the question failed" } else { why.as_str() };
+                (
+                    "refused_unasked",
+                    format!(
+                        "{head} What whoever passed it holds could not be asked ({why}), and {takes} {again}"
+                    ),
+                )
+            }
+            (Ok(_), _) if actor == "system" => (
+                "refused_unknown",
+                format!(
+                    "{head} Who passed it is not known: it was moved as the daemon went down, and the move was said \
+                     when it was back. Nobody can be asked whether they hold `projects:write`, and {takes} {again}"
+                ),
+            ),
+            _ => (
+                "refused",
+                format!("{head} Whoever passed it does not hold `projects:write`, and {takes} {again}"),
+            ),
+        };
+        plan.decide(key, "channel.post", json!({ "channel": channel, "body": body }))?;
+        return nothing();
+    }
+    let name = may.as_ref().ok().map(|out| text_at(out, "/name")).unwrap_or_default().to_string();
+    let came = merge(plan, Some(&name))?;
+    if came.merged == "merged" {
+        let said =
+            json!({ "topic": "card.merged", "card": item, "project": project, "branch": branch, "by": name });
+        plan.decide("said", "emit", said)?;
+    }
+    if came.came == "back" {
+        let fail = plan.text("fail").to_string();
+        let back = json!({ "id": item, "to": fail, "note": came.says, "uncounted": came.behind });
+        plan.decide("back", "board.move", back)?;
+    }
+    if came.came == "left" && !channel.is_empty() {
+        plan.decide("stuck", "channel.post", json!({ "channel": channel, "body": came.says }))?;
+    }
+    if to == "done" && came.came != "back" {
+        plan.decide("tidy", "emit", json!({ "topic": "stage.tidy", "card": item, "project": project }))?;
+    }
+    Some(came.said())
+}

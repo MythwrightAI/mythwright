@@ -7269,6 +7269,14 @@
                       "number",
                       "boolean"
                     ]
+                  },
+                  "start": {
+                    "description": "where `onto` is no branch yet: what a place the item does not have yet is cut from instead, such as the project's own branch, for the first gathering onto a branch that is to be made",
+                    "type": [
+                      "string",
+                      "number",
+                      "boolean"
+                    ]
                   }
                 }
               }
@@ -7300,6 +7308,13 @@
                       "string",
                       "number",
                       "boolean"
+                    ]
+                  },
+                  "make": {
+                    "description": "where the repository has no branch `onto` yet, it is made at the item's branch",
+                    "type": [
+                      "boolean",
+                      "string"
                     ]
                   },
                   "onto": {

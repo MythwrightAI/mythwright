@@ -266,11 +266,11 @@ async fn where_the_next_card_is_taken_once_the_last_is_merged_one_a_person_passe
         },
         {
             "title": "review", "column": "review", "does": "review", "role": "reviewer",
-            "pass": "done", "fail": "doing", "rounds": 2, "merge": true,
+            "pass": "done", "fail": "doing", "rounds": 2, "merge": true, "merges": "std/merge",
         },
     ]);
     let dir = shop(&rig, json!({ "reviewers": 0, "stages": stages })).await;
-    // The hand merge waits at a gate until it is let go, so the next card
+    // The hand merge (the text's, whose copy the project has) waits at a gate until it is let go, so the next card
     // could be taken in between if anything took it then.
     let gate = at.join("hold-gate");
     crate::hold(&gate);
