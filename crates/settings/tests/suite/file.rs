@@ -3,7 +3,7 @@
 //! the rows it is read against.
 
 use serde_json::{Value, json};
-use settings::file::{self, Change, KINDS};
+use settings::file::{self, Change, KINDS, Rows};
 use studio::{Collection, Record};
 
 /// A table of `shop` whose fields are these, as a blueprint declares them.
@@ -58,6 +58,10 @@ fn record(number: i64, data: Value) -> Record {
     }
 }
 
+fn rows_of(tables: Vec<file::Table>) -> Rows {
+    Rows { columns: None, tables }
+}
+
 fn team() -> &'static file::Kind {
     file::kind("team").unwrap()
 }
@@ -78,7 +82,7 @@ fn rows() -> Vec<Record> {
 #[test]
 fn rows_are_written_in_one_order_with_what_says_nothing_and_what_the_factory_keeps_left_out() {
     let said = file::table_of(&agents(), &rows());
-    let text = file::render(team(), 4, &[said]);
+    let text = file::render(team(), 4, &rows_of(vec![said]));
     let body = text.split_once("version = 4\n").unwrap().1;
     assert_eq!(
         body,
@@ -95,17 +99,17 @@ fn rows_are_written_in_one_order_with_what_says_nothing_and_what_the_factory_kee
 fn a_file_read_back_says_exactly_the_rows_it_was_written_from() {
     let collection = agents();
     let said = file::table_of(&collection, &rows());
-    let text = file::render(team(), 4, std::slice::from_ref(&said));
+    let text = file::render(team(), 4, &rows_of(vec![said.clone()]));
     let read = file::read(team(), &text, std::slice::from_ref(&collection)).unwrap();
     assert_eq!(read.version, Some(4));
-    let cells: Vec<_> = read.tables[0].rows.iter().map(|row| row.cells.clone()).collect();
+    let cells: Vec<_> = read.rows.tables[0].rows.iter().map(|row| row.cells.clone()).collect();
     let wrote: Vec<_> = said.rows.iter().map(|row| row.cells.clone()).collect();
     assert_eq!(cells, wrote);
-    assert!(file::changes(&read.tables[0], &collection, &rows()).is_empty(), "nothing to change");
+    assert!(file::changes(&read.rows.tables[0], &collection, &rows()).is_empty(), "nothing to change");
     // And written again, it is the same bytes.
-    let mut again = read.tables[0].clone();
+    let mut again = read.rows.tables[0].clone();
     again.unnamed = said.unnamed;
-    assert_eq!(file::render(team(), 4, &[again]), text);
+    assert_eq!(file::render(team(), 4, &rows_of(vec![again])), text);
 }
 
 #[test]
@@ -120,10 +124,10 @@ fn text_of_any_kind_is_read_back_as_it_was() {
         "x\r\ny",
     ] {
         let rows = vec![record(1, json!({ "title": "one", "told": told }))];
-        let text = file::render(team(), 1, &[file::table_of(&collection, &rows)]);
+        let text = file::render(team(), 1, &rows_of(vec![file::table_of(&collection, &rows)]));
         let read = file::read(team(), &text, std::slice::from_ref(&collection))
             .unwrap_or_else(|wrong| panic!("{wrong:?}\n{text}"));
-        assert_eq!(read.tables[0].rows[0].cells["told"], json!(told), "{text}");
+        assert_eq!(read.rows.tables[0].rows[0].cells["told"], json!(told), "{text}");
     }
 }
 
@@ -176,7 +180,7 @@ fn a_file_changes_the_cells_it_says_otherwise_adds_what_is_new_and_takes_away_wh
     let text = "[[agents]]\ntitle = \"worker\"\ncount = 3\nholds = [\"board\", \"records\"]\n\n\
                 [[agents]]\ntitle = \"reviewer\"\ncount = 0\npermission = \"read\"\n";
     let read = file::read(team(), text, std::slice::from_ref(&collection)).unwrap();
-    let changes = file::changes(&read.tables[0], &collection, &rows());
+    let changes = file::changes(&read.rows.tables[0], &collection, &rows());
     assert_eq!(
         changes,
         vec![
@@ -240,4 +244,50 @@ fn a_file_heard_changed_is_never_applied_with_what_lets_a_program_at_the_device_
     }
     let owner = kernel::Principal::system().within(&allowed);
     assert!(owner.can("agents:write") && !owner.can("shell") && !owner.can("secrets:use"));
+}
+
+#[test]
+fn the_boards_file_says_its_columns_and_reads_them_back_and_a_team_file_has_none() {
+    let board = file::kind("board").unwrap();
+    let rows = Rows { columns: Some(vec!["ready".into(), "done".into()]), tables: Vec::new() };
+    let text = file::render(board, 2, &rows);
+    assert!(text.contains("version = 2\ncolumns = [\"ready\", \"done\"]\n"), "{text}");
+    assert_eq!(file::read(board, &text, &[]).unwrap().rows.columns, rows.columns);
+    let wrong = file::read(board, "columns = [\"ready\", 3]\n", &[]).unwrap_err();
+    assert!(wrong[0].starts_with("line 1: `columns` is the board's columns"), "{wrong:?}");
+    let wrong = file::read(team(), "columns = [\"ready\"]\n", &[]).unwrap_err();
+    assert!(wrong[0].starts_with("line 1: a team file has no `columns`"), "{wrong:?}");
+}
+
+#[test]
+fn what_changed_between_two_versions_is_said_a_row_at_a_time() {
+    let collection = agents();
+    let before = rows_of(vec![file::table_of(&collection, &rows())]);
+    let mut changed = rows();
+    changed[1].data.insert("count".into(), json!(5));
+    changed.remove(0);
+    changed.push(record(4, json!({ "title": "reviewer", "count": 1 })));
+    let after = rows_of(vec![file::table_of(&collection, &changed)]);
+    assert_eq!(
+        settings::versions::between(&before, &after),
+        [
+            "added `reviewer` to `agents`",
+            "changed `count` of `worker` in `agents`",
+            "took `architect` out of `agents`"
+        ]
+    );
+    let kept = settings::versions::with(
+        Vec::new(),
+        settings::versions::Version {
+            version: 3,
+            by: "user:ada".into(),
+            at: 0,
+            said: vec!["changed `count` of `worker` in `agents`".into()],
+        },
+    );
+    assert_eq!(
+        settings::versions::since(&kept, 2),
+        "version 3 changed `count` of `worker` in `agents` (user:ada)"
+    );
+    assert_eq!(settings::versions::since(&kept, 3), "");
 }

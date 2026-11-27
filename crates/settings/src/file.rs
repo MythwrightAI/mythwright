@@ -33,6 +33,8 @@ pub struct Kind {
     pub tables: &'static [&'static str],
     /// What it is, as its first line says.
     pub about: &'static str,
+    /// Whether it says the board's columns too (`columns = [...]`).
+    pub columns: bool,
 }
 
 /// Every kind of settings file, each a file of a project's.
@@ -41,18 +43,26 @@ pub const KINDS: &[Kind] = &[
         name: "team",
         tables: &["agents"],
         about: "Who works the project's board: a row is so many agents of one role.",
+        columns: false,
     },
     Kind {
         name: "board",
         tables: &["stages", "segments", "actions", "tells", "chain"],
-        about: "How work goes on the project's board: what is done with a card in each column, what more is \
-                done with it, what is pressed on it, and who is told.",
+        about: "How work goes on the project's board: its columns, what is done with a card in each, what \
+                more is done with it, what is pressed on it, and who is told.",
+        columns: true,
     },
-    Kind { name: "pipelines", tables: &["triggers"], about: "What runs the project's pipelines, and when." },
+    Kind {
+        name: "pipelines",
+        tables: &["triggers"],
+        about: "What runs the project's pipelines, and when.",
+        columns: false,
+    },
     Kind {
         name: "hosting",
         tables: &["flags"],
         about: "The project's feature flags: what each is. What one says in an environment is kept there.",
+        columns: false,
     },
 ];
 
@@ -140,11 +150,19 @@ pub struct Table {
     pub unnamed: usize,
 }
 
-/// What a file says: the version it was written from, and its tables.
+/// What a file says of the rows: the board's columns, where it says
+/// them, and its tables.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Rows {
+    pub columns: Option<Vec<String>>,
+    pub tables: Vec<Table>,
+}
+
+/// What a file says: the version it was written from, and the rows.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Said {
     pub version: Option<i64>,
-    pub tables: Vec<Table>,
+    pub rows: Rows,
 }
 
 /// The rows of `collection` as a file says them, in the table's order.
@@ -190,8 +208,8 @@ fn order_of(collection: &Collection) -> Vec<String> {
     key.map(str::to_string).into_iter().chain(rest.map(|field| field.name.clone())).collect()
 }
 
-/// The file of `kind` written from `version`, saying `tables`.
-pub fn render(kind: &Kind, version: i64, tables: &[Table]) -> String {
+/// The file of `kind` written from `version`, saying `rows`.
+pub fn render(kind: &Kind, version: i64, rows: &Rows) -> String {
     let mut out = String::new();
     let _ = writeln!(out, "# {}", kind.about);
     let _ = writeln!(
@@ -202,15 +220,18 @@ pub fn render(kind: &Kind, version: i64, tables: &[Table]) -> String {
     );
     let _ = writeln!(out, "kind = \"{}\"", kind.name);
     let _ = writeln!(out, "version = {version}");
-    out.push_str(&body(tables));
+    out.push_str(&body(rows));
     out
 }
 
 /// What a file says beyond its kind and version: what two files are
 /// compared by.
-pub fn body(tables: &[Table]) -> String {
+pub fn body(rows: &Rows) -> String {
     let mut out = String::new();
-    for table in tables {
+    if let Some(columns) = &rows.columns {
+        let _ = writeln!(out, "columns = {}", written(&Value::from(columns.clone())));
+    }
+    for table in &rows.tables {
         if table.unnamed > 0 {
             let _ = write!(
                 out,
@@ -480,9 +501,28 @@ pub fn read(kind: &Kind, text: &str, collections: &[Collection]) -> Result<Said,
             ("version", _) => wrong.push(format!(
                 "line {line}: `version` is the whole number of the rows this file was written from, as `version = 3`"
             )),
+            ("columns", Top::Rows(columns)) if kind.columns => {
+                let named: Vec<String> = columns
+                    .iter()
+                    .filter_map(|column| match column.get_ref() {
+                        Element::Value(toml::Value::String(word)) if !word.trim().is_empty() => Some(word.trim().to_string()),
+                        _ => None,
+                    })
+                    .collect();
+                if named.len() != columns.len() || named.is_empty() {
+                    wrong.push(format!(
+                        "line {line}: `columns` is the board's columns, left to right, each a word, as `columns = [\"ready\", \"done\"]`"
+                    ));
+                } else {
+                    said.rows.columns = Some(named);
+                }
+            }
+            ("columns", _) if kind.columns => wrong.push(format!(
+                "line {line}: `columns` is the board's columns, left to right, each a word, as `columns = [\"ready\", \"done\"]`"
+            )),
             (name, value) => match kind.tables.iter().position(|table| *table == name) {
                 None => {
-                    let near = nearest(name, kind.tables.iter().copied().chain(["kind", "version"]));
+                    let near = nearest(name, kind.tables.iter().copied().chain(["kind", "version", "columns"]));
                     wrong.push(format!(
                         "line {line}: a {} file has no `{name}`{}; it says {}",
                         kind.name,
@@ -514,7 +554,7 @@ pub fn read(kind: &Kind, text: &str, collections: &[Collection]) -> Result<Said,
         }
         return Err(wrong);
     }
-    said.tables = tables.into_values().collect();
+    said.rows.tables = tables.into_values().collect();
     Ok(said)
 }
 

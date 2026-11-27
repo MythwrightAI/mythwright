@@ -21,7 +21,7 @@ Each kind of setting is a file of the project's folder, under
 | File | Its rows |
 |---|---|
 | `mythwright/team.toml` | `agents`: who works the board, a row so many agents of one role |
-| `mythwright/board.toml` | `stages`, `segments`, `actions`, `tells`, `chain`: how work goes on the board |
+| `mythwright/board.toml` | the board's `columns`; `stages`, `segments`, `actions`, `tells`, `chain`: how work goes on the board |
 | `mythwright/pipelines.toml` | `triggers`: what runs the project's pipelines, and when |
 | `mythwright/hosting.toml` | `flags`: the project's feature flags (what one says in an environment is kept there) |
 
@@ -57,7 +57,12 @@ role = "reviewer"
   expressions, no defaults written in the file. A row that leaves a cell
   out has what the table says an empty cell means.
 - **`version`** is which version of the rows the file was written from.
-  It goes up each time the rows change.
+  It goes up each time the rows change. `mw settings versions shop
+  board` lists what changed at each of the last fifty, and who changed it.
+- **`columns`**, in the board's file, are the board's columns, left to
+  right. A file that leaves them out leaves them as they are. Changed,
+  they are written after the rows, by the board, which keeps a column
+  that still has cards.
 - The file is written by the factory in one order, so the same rows are
   always the same bytes. Comments you add are not kept when it is
   written again.
@@ -106,7 +111,7 @@ mw settings apply shop team --from team.toml
   changed is a row taken away and another added.
 - **A file written from an earlier version** than the rows are at now is
   not applied over what changed since: you are told what version it was
-  written from and who changed the rows. `--force` applies it over them.
+  written from, and what each version since changed and who changed it. `--force` applies it over them.
   Or export again (`mw settings export shop board --force`) and make the
   change there.
 - **A file changed and not applied** is never written over: if the rows
@@ -152,5 +157,5 @@ starts: nothing is half applied, and nothing is lost.
 
 What the work writes is never in a file: cards, an A/B test of a card,
 features, what a flag says in each environment, secrets' values, and
-comparisons under way. A project's environments and its board's columns
-are not in a file yet.
+comparisons under way. A project's environments are not in a file yet:
+they are changed as `mw project environment` says.

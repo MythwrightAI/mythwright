@@ -38,6 +38,8 @@ async fn a_team_file_asked_for_changed_by_hand_and_applied_changes_the_rows_and_
         rows["records"].as_array().unwrap().iter().find(|row| row["data"]["title"] == "reviewer").cloned();
     assert_eq!(reviewer.unwrap()["data"]["count"], 1);
     assert!(std::fs::read_to_string(&file).unwrap().contains("version = 2\n"));
+    let versions = rig.run(&["settings", "versions", "shop", "team"]).await.ok();
+    assert!(versions.contains("changed `count` of `reviewer` in `agents` (user:"), "{versions}");
 
     // A file that says what cannot be is refused with its line, and the
     // rows are as they were.

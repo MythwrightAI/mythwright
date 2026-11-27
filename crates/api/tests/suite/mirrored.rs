@@ -234,6 +234,10 @@ async fn a_file_written_from_an_earlier_version_is_not_applied_over_what_changed
     assert_eq!(status, StatusCode::CONFLICT, "{refused}");
     let why = why(&refused);
     assert!(why.contains("was written from version 1 of `shop`'s rows") && why.contains("--over"), "{why}");
+    assert!(
+        why.contains("Since version 1: version 2 changed `count` of `worker` in `agents` (user:"),
+        "{why}"
+    );
     assert_eq!(cell(&rig, "agents", "reviewer", "model").await, Value::Null);
     // Asked to, it is applied over the change, which it undoes.
     let (status, answer) = apply(&rig, &rig.token, "team", &older, true).await;
@@ -396,4 +400,37 @@ async fn a_followed_file_changed_on_the_disk_is_applied_as_whoever_follows_it_an
     let (status, answer) = apply(&rig, &rig.token, "team", &walled, false).await;
     assert_eq!(status, StatusCode::OK, "{answer}");
     assert_eq!(cell(&rig, "agents", "worker", "wall").await, "off");
+}
+
+#[tokio::test]
+async fn the_boards_file_says_its_columns_and_a_column_added_there_is_on_the_board() {
+    let (rig, _) = rig().await;
+    let dir = shop(&rig, json!({})).await;
+    let text = export(&rig, "board").await["text"].as_str().unwrap().to_string();
+    let columns = "columns = [\"draft\", \"ready\", \"doing\", \"review\", \"done\"]\n";
+    let wanted = edited(
+        &text,
+        columns,
+        "columns = [\"draft\", \"ready\", \"doing\", \"review\", \"testing\", \"done\"]\n",
+    );
+    let (status, answer) = apply(&rig, &rig.token, "board", &wanted, false).await;
+    assert_eq!(status, StatusCode::OK, "{answer}");
+    let board = rig.read("/api/board/shop").await;
+    assert_eq!(board["columns"], json!(["draft", "ready", "doing", "review", "testing", "done"]), "{board}");
+    assert!(read(&dir, "board").contains("\"testing\""));
+    // And a column added on the board's page is written to the file.
+    let before = rig.mark();
+    rig.send("/api/board/shop/columns", json!({ "columns": ["draft", "ready", "doing", "review", "done"] }))
+        .await;
+    rig.event("settings.written", |event| event.seq > before && event.data["kind"] == "board").await;
+    let now = read(&dir, "board");
+    assert!(now.contains(columns) && now.contains("version = 3\n"), "{now}");
+    let shown = rig.read("/api/projects/shop/settings/board").await;
+    let said: Vec<String> =
+        shown["versions"].as_array().unwrap().iter().map(|one| one["said"].to_string()).collect();
+    assert!(
+        said.last()
+            .is_some_and(|last| last.contains("made the board's columns draft, ready, doing, review, done")),
+        "{said:?}"
+    );
 }
