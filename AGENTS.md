@@ -412,6 +412,7 @@ Read the one for the area you change.
 - [testing.md](docs/working/testing.md): rigs, ports, stand-ins, processes, Windows, flakes, the gate.
 - [blueprints.md](docs/working/blueprints.md): the language, shipped-blueprint rules, versions, forks, summaries.
 - [blueprint-tools.md](docs/working/blueprint-tools.md): Preview, the Reference, sandbox tests, side by side.
+- [behaviours.md](docs/working/behaviours.md): the design for settings and behaviours in place of the blueprint language (cards 499 to 503), with what it costs.
 - [board.md](docs/working/board.md): cards, presses, sending back, cost, features, pools.
 - [fleet.md](docs/working/fleet.md): the fleet's tables, stages, rounds, reviews, segments.
 - [projects.md](docs/working/projects.md): project setup, pipelines, environments, feature flags.
