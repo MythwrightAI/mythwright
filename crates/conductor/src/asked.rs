@@ -163,6 +163,14 @@ impl Engine {
         Some(self.behaviour(name, Some(version)).ok()?.meta().keeps_nothing)
     }
 
+    /// The params a behaviour named `name` takes, as a text's are read,
+    /// where `name` names one: for what fits what it hands on to what it
+    /// calls by name, which reads a text's own otherwise.
+    pub fn behaviour_params(&self, name: &str) -> Option<Vec<blueprint::Param>> {
+        let source = self.behaviour_source(name)?;
+        Some(self.behaviour_checked(&source)?.blueprint?.params)
+    }
+
     /// What a source that names a behaviour is checked as: what the
     /// behaviour says of itself, made a definition; or why it cannot be.
     /// Nothing, for a text.
