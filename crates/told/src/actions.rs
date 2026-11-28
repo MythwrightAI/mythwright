@@ -20,7 +20,7 @@ use studio::Studio;
 use crate::asks::Asks;
 use crate::goes::{DECIDED, Going};
 
-/// An example of a run that waits to be let go on, for the Reference.
+/// An example of a run that waits to be let go on, for the editor.
 const GO_ASKED: &str = "\
 blueprint: deploy-site
 description: Build the site, and put it live once somebody lets it.
@@ -68,7 +68,6 @@ pub fn register(registry: &mut Registry, journal: &Journal, studio: &Studio) {
         .output("approved_by", "who let it go on, as an actor")
         .output("approved_by_name", "who let it go on, by name")
         .output("ask", "the ask, by its id")
-        .stands(json!({ "approved_by": "user:somebody", "approved_by_name": "Somebody", "ask": "ask_stood_in" }))
         // The same done twice: its ask keeps which step and which of
         // everything done under its name asked, and done again it finds it.
         .idempotent(),

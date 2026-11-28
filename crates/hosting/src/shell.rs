@@ -42,9 +42,7 @@ impl Shell {
             .output("code", "the exit code")
             .output("stdout", "the last lines of standard output")
             .output("stderr", "the last lines of standard error")
-            .output("duration_ms", "how long it ran")
-            // Stood in, it ran nothing: a command that ended with 0 and said nothing.
-            .stands(serde_json::json!({ "code": 0, "stdout": "", "stderr": "", "duration_ms": 0 }));
+            .output("duration_ms", "how long it ran");
         Self { spec, hosting }
     }
 }
@@ -199,7 +197,7 @@ async fn follow(cx: ActionCx, args: Fields, mut proc: Proc, watch: &Watch) -> Ac
     }
 }
 
-// What the actions here are shown by in the Reference and the editor: each a whole
+// What the actions here are shown by in the editor: each a whole
 // blueprint that asks it, held to checking with no warning (the API suite's `examples.rs`).
 const SHELL_ASKED: &str = "\
 blueprint: tests

@@ -1,5 +1,5 @@
 //! What the actions of a project's tables, records, board and files are
-//! shown by, in the Reference and the editor's card: each a whole
+//! shown by, in the editor's card: each a whole
 //! blueprint that asks the action, short and plain, held to checking with
 //! no warning against every action there is (the API suite's
 //! `examples.rs`). Plain rows here, which the studio's actions name, since

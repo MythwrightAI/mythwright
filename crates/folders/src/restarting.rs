@@ -115,8 +115,6 @@ pub fn register(registry: &mut Registry, restarting: Arc<Restarting>, agents: ag
     .output("came", "`restarted`: it answers once the factory has started again")
     .output("version", "the version of the program that runs now")
     .output("runs_from", "`installed`, or `checkout` for one run from where it was built")
-    // Stood in, nothing is stopped: it is as though it had been.
-    .stands(json!({ "came": "restarted", "version": env!("CARGO_PKG_VERSION"), "runs_from": "installed" }))
     // Done again after the start it asked for, it finds that start.
     .idempotent();
     registry.add_fn(spec, move |cx, args| -> BoxFut<'static, ActionResult> {
@@ -235,7 +233,7 @@ async fn under_way(
     Ok(busy)
 }
 
-/// What `factory.restart` is shown by in the Reference and the editor.
+/// What `factory.restart` is shown by in the editor.
 const ASKED: &str = "\
 blueprint: take-what-was-installed
 permissions: [admin, shell]

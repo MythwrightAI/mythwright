@@ -117,7 +117,7 @@ pub fn register(registry: &mut Registry) {
     });
 }
 
-// What the action is shown by in the Reference and the editor: a whole
+// What the action is shown by in the editor: a whole
 // blueprint that asks it, held to checking with no warning.
 const SET_ASKED: &str = "\
 blueprint: dark-mode-on

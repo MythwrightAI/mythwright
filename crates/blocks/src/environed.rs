@@ -83,7 +83,7 @@ pub fn register(registry: &mut Registry) {
     });
 }
 
-// What the action is shown by in the Reference and the editor: a whole blueprint
+// What the action is shown by in the editor: a whole blueprint
 // that asks it, held to checking with no warning (the API suite's `examples.rs`).
 const ENSURE_ASKED: &str = "\
 blueprint: ready-to-deploy

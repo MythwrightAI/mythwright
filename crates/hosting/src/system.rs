@@ -140,8 +140,6 @@ pub(crate) fn register(registry: &mut Registry) {
         .output("free_disk_mb", "disk space available")
         .output("load1", "one-minute load average")
         .output("cpus", "CPUs")
-        // Stood in, it looked at no device: every requirement is met.
-        .stands(serde_json::json!({ "ok": true, "reasons": [], "says": "" }))
         .idempotent();
     registry.add_fn(spec, |cx, args| {
         Box::pin(async move {
@@ -189,7 +187,7 @@ pub(crate) fn register(registry: &mut Registry) {
     });
 }
 
-// What the actions here are shown by in the Reference and the editor: each a whole
+// What the actions here are shown by in the editor: each a whole
 // blueprint that asks it, held to checking with no warning (the API suite's `examples.rs`).
 const CHECK_ASKED: &str = "\
 blueprint: room-to-build

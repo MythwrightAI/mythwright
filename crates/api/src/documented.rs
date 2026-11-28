@@ -27,7 +27,7 @@ use studio::Studio;
 
 use crate::{Config, Node};
 
-/// A whole blueprint that asks it, for the Reference and the editor.
+/// A whole blueprint that asks it, for the editor.
 const ASKED: &str = "\
 blueprint: reference
 description: Write what the program says of itself into the project's library, for its site.

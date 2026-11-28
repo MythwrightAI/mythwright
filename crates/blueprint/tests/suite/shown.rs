@@ -1,5 +1,5 @@
 //! Every word of the language says what it is for, and is shown by a
-//! whole blueprint written with it: what the Reference and the editor's
+//! whole blueprint written with it: what the editor's
 //! card show of it. Each example reads, is laid out as the formatter lays
 //! it out, and is written with the word it is an example of. That each
 //! checks with no warning against every action there is, is held where

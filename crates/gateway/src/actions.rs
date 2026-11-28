@@ -243,7 +243,7 @@ pub(crate) fn register(registry: &mut Registry, gateway: Gateway) {
     );
 }
 
-// What the actions here are shown by in the Reference and the editor: each a whole
+// What the actions here are shown by in the editor: each a whole
 // blueprint that asks it, held to checking with no warning (the API suite's `examples.rs`).
 const LIST_ASKED: &str = "\
 blueprint: devices

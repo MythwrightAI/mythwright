@@ -77,7 +77,7 @@ impl crate::Engine {
 
     /// Has this conductor keep everything it says of its own steps and
     /// runs, whatever hears it: for a factory whose journal is read back
-    /// as what a person is shown of what ran (a sandbox), and for no
+    /// as what a person is shown of what ran (a test's), and for no
     /// factory that is run.
     pub fn keeps_all_it_says(&self) {
         self.inner.owed.keep_all();

@@ -39,8 +39,6 @@ pub(crate) fn register(registry: &mut Registry, agents: &Agents) {
         .output("first", "the first of them; nothing where there is none")
         .output("alone", "whether the first of them is the one agent in the channel, so that what is said there with nobody named is said to it")
         .output("count", "how many agents there are of the roles `counted`")
-        // Stood in, there are no agents to be there: nobody is.
-        .stands(serde_json::json!({ "came": "nobody", "heard": [], "first": "", "alone": false, "count": 0 }))
         .idempotent(),
         |agents, cx, args| async move {
             let project = text(&args, "project").or_else(|| cx.project().map(str::to_string));
