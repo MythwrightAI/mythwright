@@ -2631,7 +2631,7 @@ the data a texts-only program (`67fab12b`) left
 (`crates/api/tests/fixtures/upgraded/`: its two databases, the project's
 `fleet.bp`, its repository as a bundle with three lanes, and the runs'
 files): every instance carried by name (`std/agent@3` ×5, `std/role@7`
-×3, `std/lane-round@16`, `std/pool@9`, `std/turn@9`, `std/work@12` ×2
+×3, `std/lane-round@16`, `std/pool@10`, `std/turn@9`, `std/work@12` ×2
 each, and one each of `std/arrangement@22`, `std/board@16`, `std/cards@8`,
 `std/chain@3`, `std/docs@2`, `std/fleet@34`, `std/review@12`,
 `std/reviewing@19`, `std/told@6`, `std/working@18`), the project's
@@ -2647,6 +2647,11 @@ retired, nothing failed; let go, all five cards were reviewed and merged.
 The owner's kinds that keep nothing (`std/owed`, `std/through`,
 `std/cleared`, `std/looked`, `std/due`, `std/merge` 3) were not alive at
 the stop, as in card 522, and end at a start as they always have.
+
+Played again once card 527 was merged in (`std/pool` was at version 10
+by then, and is what its two instances were carried to): the same 26
+instances carried, the project's `fleet` retired, nothing failed, and once
+the stand-ins were let go all five cards were reviewed and merged.
 
 **What is left of the language:** `extensions::reading`, for manifests;
 the runner's model keeps hooks, retries, `for_each` and watchers, which no
