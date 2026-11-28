@@ -255,7 +255,7 @@ async fn asks(rig: &Rig, id: &str, after: u64) -> u64 {
 /// its handler `flow`: the run that event set off is over.
 pub(crate) async fn heard(rig: &Rig, flow: &'static str, said: u64) {
     rig.event("run.finished", move |event| {
-        event.seq > said && event.data["blueprint"] == "std/told" && event.data["flow"] == flow
+        event.seq > said && event.data["blueprint"] == "std/told@6" && event.data["flow"] == flow
     })
     .await;
 }
@@ -282,7 +282,7 @@ async fn journey(rig: &Rig, title: &str) -> Journey {
         journal::EventQuery { topics: "**".into(), after: before, limit: 100_000, ..Default::default() };
     let said = rig.said(all).await;
     let told = rig.read("/api/instances?project=shop&live=true").await;
-    let told = told["instances"].as_array().unwrap().iter().find(|one| one["blueprint"] == "std/told");
+    let told = told["instances"].as_array().unwrap().iter().find(|one| one["blueprint"] == "std/told@6");
     let told = told.expect("what tells is attached to the fleet")["id"].as_str().unwrap().to_string();
     Journey {
         said: said.len(),
@@ -292,7 +292,7 @@ async fn journey(rig: &Rig, title: &str) -> Journey {
             .iter()
             .filter(|event| {
                 event.source.instance.as_deref() == Some(told.as_str())
-                    || event.data["blueprint"] == "std/told"
+                    || event.data["blueprint"] == "std/told@6"
             })
             .count(),
     }
@@ -648,7 +648,7 @@ async fn a_fleet_from_before_tells_nobody_until_it_is_applied_again_taking_what_
     // that asks tells nobody.
     fleet_as(&rig, &old, &[]).await;
     assert_eq!(running(&rig, "std/fleet").await, ["13"]);
-    assert!(running(&rig, "std/told").await.is_empty());
+    assert!(running(&rig, "std/told@6").await.is_empty());
     asking(&rig, "the cart").await;
     let tables = rig.read("/api/collections?project=shop").await;
     assert!(tables["collections"].as_array().unwrap().iter().all(|one| one["name"] != "tells"), "{tables}");
@@ -678,10 +678,10 @@ async fn a_fleet_from_before_tells_nobody_until_it_is_applied_again_taking_what_
     let said = rig.event("channel.message", move |event| event.seq > before && untold("shop")(event)).await;
     let body = said.data["body"].as_str().unwrap();
     assert!(body.contains("takes `inbox:write`") && body.contains("saying `--force`"), "{body}");
-    rig.event("instance.stopped", move |event| event.seq > before && event.data["blueprint"] == "std/told")
+    rig.event("instance.stopped", move |event| event.seq > before && event.data["blueprint"] == "std/told@6")
         .await;
     asking(&rig, "the till").await;
-    assert!(running(&rig, "std/told").await.is_empty());
+    assert!(running(&rig, "std/told@6").await.is_empty());
     assert_eq!(rig.count_of("inbox.told").await, 0);
     let said_in_channels = || async {
         let all =
@@ -697,11 +697,8 @@ async fn a_fleet_from_before_tells_nobody_until_it_is_applied_again_taking_what_
     // 3: applied again by the owner, who may, it tells: the table starts
     // with whoever applied it, and the next card that asks is in their box.
     fleet_as(&rig, &rig.token, &["force"]).await;
-    let told = include_str!("../../../../blueprints/std/told.bp")
-        .lines()
-        .find_map(|line| line.strip_prefix("version: "))
-        .expect("its version");
-    assert_eq!(running(&rig, "std/told").await, [told]);
+    // What tells is the behaviour that ships in the text's place.
+    assert_eq!(running(&rig, "std/told@6").await.len(), 1);
     rig.event("record.created", |event| event.data["collection"] == "tells").await;
     let id = asking(&rig, "the shelf").await;
     named(&rig, &id, 1).await;
