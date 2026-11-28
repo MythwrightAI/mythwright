@@ -23,11 +23,12 @@
 // `LOOK="size=largest density=compact"` the same at that look. The
 // environment variables are those of walkthrough.mjs.
 import { execFile, spawn } from 'node:child_process';
-import { mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, readdir, rm } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { promisify } from 'node:util';
 import { chromium } from 'playwright-core';
+import { behaviour, loaded } from './behaved.mjs';
 import { sideSettled } from './drawer.mjs';
 import { endsWithThis } from './ends.mjs';
 import { saysWhere } from './where.ts';
@@ -50,21 +51,25 @@ const url = await saysWhere(daemon);
 const cli = (...args) => run(binary, [...args, '--url', url], { cwd: repo, env });
 const grace = (...args) => run(binary, [...args, '--url', url], { cwd: repo, env: { ...env, HOME: hers, XDG_CONFIG_HOME: join(hers, 'config') } });
 
-const SETTINGS = `blueprint: settings
-steps:
-  table:
-    do: collection.ensure
-    with:
-      project: shop
-      name: settings
-      fields:
-        title: { type: text }
-        note: { type: text, takes: admin }
-      history:
-        record.updated: "{actor} changed its {changed}"
-        record.asked: "{actor} asked to change it: {why}"
-        record.ask.declined: "{actor} declined a change of it[: {why}]"
-`;
+const SETTINGS = behaviour({
+  name: 'settings',
+  steps: [
+    {
+      key: 'table',
+      do: 'collection.ensure',
+      with: {
+        project: 'shop',
+        name: 'settings',
+        fields: { title: { type: 'text' }, note: { type: 'text', takes: 'admin' } },
+        history: {
+          'record.updated': '{actor} changed its {changed}',
+          'record.asked': '{actor} asked to change it: {why}',
+          'record.ask.declined': '{actor} declined a change of it[: {why}]',
+        },
+      },
+    },
+  ],
+});
 
 let failed = null;
 try {
@@ -73,9 +78,8 @@ try {
   const code = (await cli('invite', 'grace@example.com')).stdout.split('\n')[0].replace('invitation code: ', '').trim();
   await grace('register', '--email', 'grace@example.com', '--name', 'Grace', '--password', 'correct horse', '--invite', code);
   await cli('project', 'create', '--bare', 'Shop');
-  const file = join(home, 'settings.bp');
-  await writeFile(file, SETTINGS);
-  await cli('apply', file, '--project', 'shop');
+  await loaded(cli, home, SETTINGS);
+  await cli('apply', 'settings', '--project', 'shop');
   await cli('record', 'add', 'shop', 'settings', 'title=Front door');
   await cli('channel', 'create', 'talk', '--project', 'shop');
   await cli('agent', 'add', 'helper', '--project', 'shop', '--channel', 'talk');
