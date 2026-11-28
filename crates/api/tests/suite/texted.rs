@@ -14,12 +14,12 @@
 //! What is read: `blueprint`, `params` (each a mapping of `type`,
 //! `default`, `required`, or a default alone), `state`, `env`, `durable`,
 //! `one_at_a_time`, `steps` (each `do` with `with`, or `call`/`spawn` with
-//! `as` and `with`; `when`, `allow_failure`, `timeout`, `env`, `device`),
+//! `as` and `with`; `when`, `allow_failure`, `timeout`, `env`, `device`,
+//! `environment`, `labels`, and `for_each`, decided as `each`),
 //! `on` (each handler's `event`, `for`, `when`, `turn`, `scope`,
 //! `outside`, `at`, and its `steps` or one step written in its place) and
-//! `outputs`. Steps are done in the order they are written, one at a
-//! time. Anything else a text could say (hooks, retries, `uses`,
-//! `for_each`, a handler that fires every so often) is refused, so that a
+//! `outputs`, `permissions` (what it holds) and `uses`. Steps are done in the order they are written, one at a
+//! time. Anything else a text could say (hooks, retries, a handler that fires every so often) is refused, so that a
 //! test that rested on it says so and is put right by hand.
 
 use extensions::reading::syntax::{self, Node, Value as Read};
@@ -37,6 +37,9 @@ const STEP: &[&str] = &[
     "allow_failure",
     "timeout",
     "env",
+    "environment",
+    "labels",
+    "for_each",
     "device",
     "description",
     "needs",
@@ -55,6 +58,7 @@ const TOP: &[&str] = &[
     "on",
     "outputs",
     "permissions",
+    "uses",
 ];
 
 fn entries(node: &Node) -> Vec<(&str, &Node)> {
@@ -93,6 +97,34 @@ fn steps(node: Option<&Node>, does: &mut Vec<String>) -> Result<Value, String> {
     Ok(Value::Array(all))
 }
 
+/// What a text's `uses` attaches: each a name, or a mapping of `blueprint`
+/// and `with`.
+fn uses(node: Option<&Node>) -> Value {
+    let mut all = Vec::new();
+    for (key, one) in node.map(entries).unwrap_or_default() {
+        let used = one.to_json();
+        let (blueprint, with) = match &used {
+            Value::String(name) => (name.clone(), json!({})),
+            other => (other["blueprint"].as_str().unwrap_or_default().to_string(), other["with"].clone()),
+        };
+        let with = if with.is_object() { with } else { json!({}) };
+        all.push(json!({ "key": key, "blueprint": blueprint, "with": with }));
+    }
+    Value::Array(all)
+}
+
+/// The kind of setting a text's type is.
+fn kind_of(said: &Value) -> &'static str {
+    match said.as_str().unwrap_or_default() {
+        "string" | "text" => "text",
+        "integer" | "int" | "number" | "float" => "number",
+        "boolean" | "bool" | "flag" => "flag",
+        "list" | "array" => "list",
+        "object" | "map" | "table" => "table",
+        _ => "any",
+    }
+}
+
 /// What `text` is called, and the script it is played as.
 pub fn script(text: &str) -> Result<(String, String), String> {
     let tree =
@@ -114,7 +146,7 @@ pub fn script(text: &str) -> Result<(String, String), String> {
                 let mut required = false;
                 for (word, value) in entries(said) {
                     match word {
-                        "type" => setting["kind"] = value.to_json(),
+                        "type" => setting["kind"] = json!(kind_of(&value.to_json())),
                         "default" => setting["default"] = value.to_json(),
                         "required" => required = value.to_json() == true,
                         "description" => setting["says"] = value.to_json(),
@@ -123,8 +155,7 @@ pub fn script(text: &str) -> Result<(String, String), String> {
                     }
                 }
                 if setting.get("default").is_none() && !required {
-                    setting["default"] = Value::Null;
-                    setting["kind"] = json!("any");
+                    setting["optional"] = json!(true);
                 }
             }
             None => setting["default"] = said.to_json(),
@@ -177,7 +208,7 @@ pub fn script(text: &str) -> Result<(String, String), String> {
     does.sort();
     does.dedup();
     let durable = get("durable").map(Node::to_json) != Some(json!(false));
-    let meta = json!({
+    let mut meta = json!({
         "name": name,
         "takes": takes,
         "hears": hears,
@@ -186,7 +217,17 @@ pub fn script(text: &str) -> Result<(String, String), String> {
         "keeps_nothing": !durable,
         "one_at_a_time": get("one_at_a_time").map(Node::to_json) == Some(json!(true)),
         "env": get("env").map(Node::to_json).unwrap_or(json!({})),
+        // What a text listed under `permissions` is what the behaviour holds.
+        "holds": get("permissions").map(Node::to_json).unwrap_or(json!([])),
     });
+    if let Some(version) = get("version") {
+        // A version the text gives itself is the behaviour's.
+        meta["version"] = version.to_json();
+    }
+    if let Some(used) = get("uses") {
+        // What a text attached is attached to the behaviour's instance.
+        meta["uses"] = uses(Some(used));
+    }
     let plan = json!({
         "steps": main,
         "on": handlers,

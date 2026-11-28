@@ -341,45 +341,6 @@ async fn a_card_under_way_in_a_train_ends_in_it_when_the_stage_is_switched_to_ea
     );
 }
 
-/// The same cards through a stage that merges with `merges`: where each
-/// ended up, its history, and what the project's branch holds.
-async fn merged_by(merges: &str) -> Value {
-    let (rig, _) = rig().await;
-    let stages = json!([work("review"), stage("review", "done", json!({ "merges": merges }))]);
-    let dir = chain(&rig, &["draft", "ready", "doing", "review", "done"], stages).await;
-    let ids = cards(&rig, &["One", "Two", "Three"]).await;
-    for id in &ids {
-        moved(&rig, id, "done", 0).await;
-    }
-    let mut came = serde_json::Map::new();
-    for id in &ids {
-        let history = rig.read(&format!("/api/records/{id}/history")).await;
-        // Each line counted as often as it was said: in what order the
-        // work stage's own lines fall beside the review's is chance, and so
-        // is whether a card waited for the one who works, in two factories.
-        let turns = ["card.waiting", "card.taken"];
-        let mut lines: Vec<String> = history["history"]
-            .as_array()
-            .unwrap()
-            .iter()
-            .filter(|line| !turns.iter().any(|topic| line["topic"] == *topic))
-            .map(|line| line["said"].to_string())
-            .collect();
-        lines.sort();
-        came.insert(id.clone(), json!({ "status": card(&rig, id).await["status"], "history": lines }));
-    }
-    let branch = git(&dir, &["rev-parse", "--abbrev-ref", "HEAD"]).trim().to_string();
-    let subjects = git(&dir, &["log", "--first-parent", "--format=%s", &branch]);
-    json!({ "cards": came, "branch": subjects.lines().collect::<Vec<_>>() })
-}
-
-#[tokio::test]
-async fn each_card_merged_by_the_behaviour_comes_to_what_the_text_came_to_on_the_same_cards() {
-    let text = merged_by("std/merge@5").await;
-    let behaviour = merged_by("std/merge-each").await;
-    assert_eq!(behaviour, text);
-}
-
 #[tokio::test]
 async fn each_and_train_raced_on_one_project_each_card_comes_once_under_the_way_it_was_given_and_the_breaking_card_goes_back()
  {

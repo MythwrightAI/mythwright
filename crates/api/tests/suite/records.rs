@@ -304,14 +304,7 @@ outputs:
     );
     assert_eq!(history(&rig, "shop-sprints-2", 2).await, ["conductor planned it", "conductor took it away"]);
 
-    // A blueprint that does not say it uses records is told so, and one may not write a card this way.
-    let unsaid = steps.replace("permissions: [records]", "permissions: [board]");
-    let (status, checked) = rig.post("/api/blueprints/check", json!({ "source": unsaid })).await;
-    assert_eq!(status, StatusCode::OK, "{checked}");
-    assert!(
-        checked.to_string().contains("this uses `records:write`, which is not listed under `permissions`"),
-        "{checked}"
-    );
+    // One may not write a card this way.
     let card = "blueprint: sneak\npermissions: [records]\nsteps:\n  add:\n    do: record.add\n    with: { collection: board, fields: { title: Till, status: todo } }\n";
     let refused = applied(&rig, card).await;
     assert_eq!(refused["finished"]["status"], "failed", "{refused}");

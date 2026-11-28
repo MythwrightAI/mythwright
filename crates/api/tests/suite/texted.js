@@ -191,7 +191,7 @@ function next(view) {
   var state = {};
   Object.keys(PLAN.state).forEach(function (key) { state[key] = PLAN.state[key]; });
   Object.keys(view.kept || {}).forEach(function (key) { state[key] = view.kept[key]; });
-  var scope = { params: view.about, state: state, steps: {}, event: view.heard, instance: view.instance, run: {} };
+  var scope = { params: view.about, state: state, steps: {}, event: view.heard, instance: view.instance, run: {}, profile: view.profile || null, environment: view.environment || null };
   var done = {};
   (view.done || []).forEach(function (one) { done[one.key] = one; });
   if (view.by && flow.when !== null && flow.when !== undefined && (view.done || []).length === 0 && !condition(flow.when, scope)) {
@@ -217,17 +217,31 @@ function next(view) {
       continue;
     }
     var decision = { key: key, must: step.allow_failure !== true };
-    if (step.do) {
+    if (step.do && step.for_each !== undefined) {
+      // A step over a list is one decision, done for each of what it lists.
+      var listed = render(step.for_each, scope);
+      if (typeof listed === "number") { var n = listed; listed = []; for (var i = 0; i < n; i++) listed.push(i); }
+      decision.do = step.do;
+      decision.with = {};
+      decision.each = (listed || []).map(function (item, index) {
+        scope.item = item; scope.index = index;
+        var one = render(step.with || {}, scope);
+        delete scope.item; delete scope.index;
+        return one;
+      });
+    } else if (step.do) {
       decision.do = step.do;
       decision.with = render(step.with || {}, scope);
     } else {
       decision.do = step.call ? "call" : "start";
       decision.with = { blueprint: render(step.call || step.spawn, scope), with: render(step.with || {}, scope) };
       if (step.as !== undefined) decision.with.as = render(step.as, scope);
+      if (step.environment !== undefined) decision.with.environment = render(step.environment, scope);
     }
     if (step.timeout !== undefined) decision.timeout = render(step.timeout, scope);
     if (step.env !== undefined) decision.env = render(step.env, scope);
     if (step.device !== undefined) decision.device = render(step.device, scope);
+    if (step.labels !== undefined) decision.labels = render(step.labels, scope);
     return { do: [decision] };
   }
   return { end: "ok", said: view.by ? {} : render(PLAN.outputs, scope) };

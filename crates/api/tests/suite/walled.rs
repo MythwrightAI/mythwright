@@ -73,16 +73,16 @@ async fn a_card_goes_through_a_fleet_whose_agents_work_behind_walls_and_none_of_
 }
 
 #[test]
-fn git_is_asked_in_one_place_and_by_no_blueprint_that_ships() {
+fn git_is_asked_in_one_place_and_by_nothing_that_ships() {
     // A hook runs what is in the worktree, which an agent wrote, and what
     // the daemon asks of git it asks with no wall. That it runs no hook is
     // said once, where git is asked (`kernel::git`, whose own tests hold it
     // to that), so nothing else may ask git a way of its own: not a
-    // blueprint that ships, and not another line of Rust.
+    // behaviour that ships, and not another line of Rust.
     let top = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
     let mut wrong = Vec::new();
     let mut looked = 0;
-    let mut folders = vec![top.join("blueprints"), top.join("extensions"), top.join("crates")];
+    let mut folders = vec![top.join("behaviours"), top.join("extensions"), top.join("crates")];
     while let Some(folder) = folders.pop() {
         for entry in std::fs::read_dir(&folder).unwrap().flatten() {
             let path = entry.path();
@@ -94,17 +94,17 @@ fn git_is_asked_in_one_place_and_by_no_blueprint_that_ships() {
                 }
                 continue;
             }
-            let (blueprint, rust) = (name.ends_with(".bp"), name.ends_with(".rs"));
-            if !blueprint && !rust || path.ends_with("kernel/src/git.rs") {
+            let (script, rust) = (name.ends_with(".js"), name.ends_with(".rs"));
+            if !script && !rust || path.ends_with("kernel/src/git.rs") {
                 continue;
             }
             looked += 1;
             let text = std::fs::read_to_string(&path).unwrap();
             for (at, line) in text.lines().enumerate() {
                 let words = line.trim();
-                let asks = if blueprint {
-                    // Written on a line, as a list in a line of its own, or worked out.
-                    words.contains("[git,") || words.contains("[\"git\",") || words == "- git"
+                let asks = if script {
+                    // A command a behaviour decides, written in a list.
+                    words.contains("[\"git\",") || words.contains("['git',")
                 } else {
                     words.contains("Command::new(\"git\")")
                 };
@@ -117,7 +117,7 @@ fn git_is_asked_in_one_place_and_by_no_blueprint_that_ships() {
     assert!(looked > 100, "looked at only {looked} files: is this still where they are?");
     assert!(
         wrong.is_empty(),
-        "asked of git a way of their own; ask it through `kernel::git`, and from a blueprint with an action that does:\n{}",
+        "asked of git a way of their own; ask it through `kernel::git`, and from a behaviour with an action that does:\n{}",
         wrong.join("\n")
     );
 }

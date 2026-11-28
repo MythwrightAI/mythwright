@@ -344,6 +344,27 @@ pub const PATIENCE: Duration = Duration::from_secs(30);
 /// apply that says `wait`), so this is longer than the wait for an event.
 const ANSWERED: Duration = Duration::from_secs(180);
 
+/// `said` with the versions of the suite's own behaviours taken out
+/// (`keeper@44fe46a7cdd4d96b` read as `keeper`): what a test wrote as a
+/// text is applied as a behaviour of its own, and named with its version.
+pub fn bare(said: &str) -> String {
+    let mut out = String::new();
+    let mut rest = said;
+    while let Some(at) = rest.find('@') {
+        let after = &rest[at + 1..];
+        let hex = after.chars().take_while(char::is_ascii_hexdigit).count();
+        out.push_str(&rest[..at]);
+        if hex == 16 {
+            rest = &after[16..];
+        } else {
+            out.push('@');
+            rest = after;
+        }
+    }
+    out.push_str(rest);
+    out
+}
+
 pub async fn soon<T>(what: &str, work: impl Future<Output = T>) -> T {
     match tokio::time::timeout(PATIENCE, work).await {
         Ok(value) => value,
@@ -610,7 +631,39 @@ impl Rig {
             asked.remove("source");
             asked.insert("blueprint".into(), Value::String(named));
         }
+        // A text a test writes among a project's own is loaded as a
+        // behaviour of its name too, for what then names it.
+        if method == Method::PUT
+            && path.starts_with("/api/projects/")
+            && path.ends_with("/file")
+            && let Some(written) = body.as_ref().and_then(|body| body.get("path")).and_then(Value::as_str)
+            && written.starts_with("@blueprints/")
+            && !written.ends_with(".md")
+            && let Some(Value::String(text)) = body.as_ref().and_then(|body| body.get("content"))
+            && let (name, script) = texted::script(text).unwrap_or_else(|why| panic!("{why}:\n{text}"))
+            && !name.contains('/')
+        {
+            let token = Some(self.token.as_str());
+            let (status, loaded) = self
+                .sent(Method::POST, "/api/behaviours", token, Some(serde_json::json!({ "source": script })))
+                .await;
+            if status != StatusCode::OK {
+                return (status, loaded);
+            }
+        }
         self.sent(method, path, token, body).await
+    }
+
+    /// What a test wrote as a blueprint's text, loaded as a behaviour of
+    /// the suite's own ([`texted`]): the name it is applied by.
+    pub async fn loaded(&self, text: &str) -> String {
+        let (name, script) = texted::script(text).unwrap_or_else(|why| panic!("{why}:\n{text}"));
+        let token = Some(self.token.as_str());
+        let (status, loaded) = self
+            .sent(Method::POST, "/api/behaviours", token, Some(serde_json::json!({ "source": script })))
+            .await;
+        assert_eq!(status, StatusCode::OK, "{loaded}");
+        format!("{name}@{}", loaded["version"].as_str().unwrap_or_default())
     }
 
     /// A request as it is sent, and its answer.

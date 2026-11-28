@@ -1,7 +1,7 @@
 //! A pipeline run by hand, stopped anywhere in the running and started
 //! again.
 //!
-//! The scenario is a project with its own pipeline (`pipelines/gates`,
+//! The scenario is a project with its own pipeline (`pipelines-gates`,
 //! which says that it ran) and a row of its triggers that runs it by
 //! hand. Somebody asks for it from outside, and what runs a project's
 //! pipelines (`std/pipeline`) hears that, asks whether they hold what the
@@ -28,7 +28,7 @@ impl Scenario for ByHand {
     async fn stage(&self) -> Play {
         let (rig, at) = node_with_stand_ins("api-triggering").await;
         shop(&rig, None).await;
-        row(&rig, json!({ "pipeline": "pipelines/gates", "on": "hand" })).await;
+        row(&rig, json!({ "pipeline": "pipelines-gates", "on": "hand" })).await;
         Play::on(rig, &at).await
     }
 
@@ -36,7 +36,7 @@ impl Scenario for ByHand {
         // Asked for once: where it was asked already, it is not again.
         if play.rig.count_of("pipeline.asked").await == 0 {
             let asked =
-                json!({ "project": "shop", "pipeline": "pipelines/gates", "with": { "note": "once" } });
+                json!({ "project": "shop", "pipeline": "pipelines-gates", "with": { "note": "once" } });
             play.rig.send("/api/emit/pipeline.asked", asked).await;
         }
     }
@@ -66,7 +66,7 @@ async fn pool(play: &Play) -> Value {
 /// Where the run is under way: anything of what runs the project's
 /// pipelines, of its pool, of the pipeline, and what is said of them.
 fn in_the_running(place: &Place) -> bool {
-    ["std/pipeline@5", "std/pool", "pipelines/gates"].iter().any(|blueprint| place.within(blueprint))
+    ["std/pipeline@5", "std/pool", "pipelines-gates"].iter().any(|blueprint| place.within(blueprint))
         || place.topic.starts_with("pipeline.")
         || place.topic.starts_with("pool.")
 }

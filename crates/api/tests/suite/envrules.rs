@@ -73,12 +73,12 @@ async fn deployed(rig: &Rig, token: &str, branch: Option<&str>) -> (StatusCode, 
 /// environments names one. The run of its steps.
 async fn under_none(rig: &Rig, source: &str, key: &str) -> String {
     let who = rig.node().app.studio.identity.authenticate(&rig.token).await.unwrap();
+    let named = rig.loaded(source).await;
     let request = conductor::Apply {
-        source: Some(source.to_string()),
         key: Some(key.to_string()),
         project: Some("shop".into()),
         environment: Some(String::new()),
-        ..conductor::Apply::new(key, who)
+        ..conductor::Apply::new(&named, who)
     };
     rig.node().app.engine.apply(request).await.unwrap().run.unwrap()
 }

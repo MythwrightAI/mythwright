@@ -178,7 +178,11 @@ async fn withdrawing_a_key_stops_what_it_applied_and_leaves_it_running_only_wher
     // is changed: what it applied, its own and nobody else's.
     let look = rig.read(&format!("/api/credentials/{first}/withdrawing")).await;
     assert_eq!(ids(&look, "running"), std::slice::from_ref(&by_first), "{look}");
-    assert_eq!((&look["running"][0]["blueprint"], &look["keys"]), (&json!("one"), &json!([])), "{look}");
+    assert_eq!(
+        (&json!(crate::bare(look["running"][0]["blueprint"].as_str().unwrap_or_default())), &look["keys"]),
+        (&json!("one"), &json!([])),
+        "{look}"
+    );
     let (status, _) = rig.call(Method::GET, "/api/me", Some(&first_token), None).await;
     assert_eq!(status, StatusCode::OK, "asking first withdrew it");
 

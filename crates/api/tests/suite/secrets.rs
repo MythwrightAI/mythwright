@@ -224,11 +224,11 @@ steps:
         .collect();
     services.sort_unstable();
     assert_eq!(services, [("checkout", "STRIPE_KEY"), ("mailer", "KEY")], "{stripe}");
-    let mut texts: Vec<&str> = stripe["named"]["instances"]
+    let mut texts: Vec<String> = stripe["named"]["instances"]
         .as_array()
         .unwrap()
         .iter()
-        .map(|one| one["blueprint"].as_str().unwrap())
+        .map(|one| crate::bare(one["blueprint"].as_str().unwrap()))
         .collect();
     texts.sort_unstable();
     assert_eq!(texts, ["checkout", "nightly"], "{stripe}");

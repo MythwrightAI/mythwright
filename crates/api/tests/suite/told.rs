@@ -55,7 +55,7 @@ on:
     steps:
       read: { do: record.get, with: { id: "${event.data.id}" } }
       said: { do: log, with: { message: "it went ${event.data.chose.went} for ${steps.read.out.data.title}" } }
-      wrong: { do: fail, allow_failure: true, with: { message: "nothing is wrong with ${steps.read.out.data.title}" } }
+      wrong: { do: record.get, allow_failure: true, with: { id: "life-moods-${steps.read.out.data.title}" } }
 "#;
 
 /// What is of the private record and nowhere else: its id, which what is
@@ -253,11 +253,6 @@ on:
       lost:
         do: fail
         with: { message: "all is lost for ${steps.read.out.data.title}" }
-        retry: { max: 1, backoff: 0s }
-        on_start:
-          - { do: log, with: { message: "beginning with ${steps.read.out.data.title}" } }
-        on_fail:
-          - { do: record.get, with: { id: "life-nowhere-${steps.read.out.data.title}" } }
   troubled:
     event: run.failed
     scope: own
@@ -402,9 +397,6 @@ async fn what_a_run_says_of_itself_is_told_only_to_whoever_may_be_told_what_set_
         ("run.started", ""),
         ("step.started", ""),
         ("log.line", "it went badly for quince"),
-        ("log.line", "beginning with quince"),
-        ("step.retrying", "all is lost for quince"),
-        ("hook.failed", "life-nowhere-quince"),
         ("step.failed", "all is lost for quince"),
         ("step.finished", ""),
         ("run.failed", "all is lost for quince"),
@@ -829,12 +821,6 @@ const SAID_AS_TAKING_NOTHING: &[(&str, &str, usize, &str)] = &[
         "..Source::default()",
         1,
         "that an instance taken down as a conductor starts is over: the instance's own",
-    ),
-    (
-        "crates/conductor/src/taking.rs",
-        "self.emit(\"system.texts\", Source::default(), said).await;",
-        1,
-        "how the factory takes texts being changed: no instance's and no run's",
     ),
     (
         "crates/conductor/src/letgo.rs",

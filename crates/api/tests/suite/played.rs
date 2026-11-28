@@ -146,8 +146,12 @@ async fn a_daemon_asked_to_stop_at_a_step_keeps_that_steps_beginning_and_nothing
     let told = rig.event("hello.said", |_| true).await;
     assert_eq!(told.data["text"], "hello, Grace");
     // The greeter, which was waiting on what it called, ends its own steps.
-    let greeter =
-        rig.event("run.finished", |event| event.data["blueprint"] == "greeter" && event.seq > told.seq).await;
+    let greeter = rig
+        .event("run.finished", |event| {
+            crate::bare(event.data["blueprint"].as_str().unwrap_or_default()) == "greeter"
+                && event.seq > told.seq
+        })
+        .await;
     assert_eq!(greeter.data["status"], "ok");
 }
 
@@ -166,8 +170,12 @@ async fn a_daemon_is_stopped_at_a_step_of_an_instance_that_keeps_nothing_and_wha
     let ended = rig.event("instance.finished", |event| event.data["status"] == "stopped").await;
     let told = rig.event("hello.said", |_| true).await;
     assert!(told.seq > ended.seq && told.source.instance != ended.source.instance);
-    let caller =
-        rig.event("run.finished", |event| event.data["blueprint"] == "caller" && event.seq > told.seq).await;
+    let caller = rig
+        .event("run.finished", |event| {
+            crate::bare(event.data["blueprint"].as_str().unwrap_or_default()) == "caller"
+                && event.seq > told.seq
+        })
+        .await;
     assert_eq!(caller.data["status"], "ok");
     assert_eq!(rig.count_of("hello.said").await, 1);
 }

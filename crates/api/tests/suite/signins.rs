@@ -203,47 +203,6 @@ async fn the_value_of_a_sign_in_is_in_no_event_measurement_log_row_or_copy_of_th
 }
 
 #[tokio::test]
-async fn a_project_shares_sign_ins_out_by_its_own_copy_of_the_rule() {
-    let rig = Rig::new().await;
-    rig.send("/api/extensions", json!({ "source": package(&rig.dir) })).await;
-    for name in ["first", "second"] {
-        let value = format!("value-of-{name}");
-        rig.send("/api/signins", json!({ "name": name, "for": "standin", "kind": "key", "value": value }))
-            .await;
-    }
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
-    let inside = json!({ "name": "inside", "adapter": "standin", "project": "shop", "signins": ["key"] });
-    rig.send("/api/agents", inside).await;
-    rig.send("/api/agents", json!({ "name": "outside", "adapter": "standin", "signins": ["key"] })).await;
-
-    // The project's own rule: its agents work on `second`, and on nothing else.
-    let rule = r#"
-blueprint: std/signin
-permissions: []
-params:
-  signins: { type: list, default: [] }
-outputs:
-  take: ${ where(where(params.signins, "free", true), "name", "second")[0].name }
-  wait: true
-"#;
-    let blueprints = rig.placed("shop").join("std");
-    std::fs::create_dir_all(&blueprints).unwrap();
-    std::fs::write(blueprints.join(brand::blueprint_file("signin")), rule).unwrap();
-
-    for agent in ["inside", "inside", "outside", "outside"] {
-        assert_eq!(work(&rig, agent).await["status"], "ok");
-    }
-    assert_eq!(
-        handed(&rig),
-        ["value-of-second", "value-of-second", "value-of-first", "value-of-second"],
-        "the project's agent by the project's rule; the other by the one that ships, each in turn"
-    );
-    // And the rule that ships is there to be read, copied and checked.
-    let shipped = rig.read("/api/blueprints").await.to_string();
-    assert!(shipped.contains("std/signin"), "{shipped}");
-}
-
-#[tokio::test]
 async fn a_factory_shares_sign_ins_out_by_a_rule_of_its_own_in_javascript_which_a_project_s_own_text_comes_before()
  {
     let rig = Rig::new().await;

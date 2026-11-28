@@ -90,30 +90,16 @@ async fn a_packages_actions_are_listed_checked_against_and_done_while_it_is_inst
     .await;
     let rig = Rig::owned(rig).await;
 
-    // On offer, it says what it would bring, and brings nothing yet. A
-    // blueprint that does one of its actions is told what to install.
+    // On offer, it says what it would bring, and brings nothing yet.
     let offered = rig.read("/api/extensions").await;
     assert_eq!(theirs(&offered["offered"][0]["actions"]), ["example.serve", "example.status"]);
     assert!(theirs(&rig.read("/api/actions").await["actions"]).is_empty());
-    let checked = rig.send("/api/blueprints/check", json!({ "source": ASKING })).await;
-    assert_eq!(
-        (&checked["ok"], &checked["diagnostics"][0]["code"], &checked["diagnostics"][0]["message"]),
-        (
-            &json!(false),
-            &json!("unknown-action"),
-            &json!(format!(
-                "`example.status` comes with the extension package `example`, which is not installed on this \
-                 device; install it with `{} extension add example`",
-                brand::CLI
-            ))
-        )
-    );
 
     // Installed, its actions are among the device's, described as every
     // action is, wherever actions are listed.
     let added = rig.send("/api/extensions", json!({ "name": "example" })).await;
     assert_eq!(theirs(&added["actions"]), ["example.serve", "example.status"]);
-    for path in ["/api/actions", "/api/blueprints/language"] {
+    for path in ["/api/actions"] {
         let listed = rig.read(path).await;
         assert_eq!(theirs(&listed["actions"]), ["example.serve", "example.status"], "{path}");
         let serve =
@@ -134,29 +120,8 @@ async fn a_packages_actions_are_listed_checked_against_and_done_while_it_is_inst
             })
         );
     }
-    // And what an editor of somebody's own is handed says them too, each
-    // with what it takes.
-    let schema = rig.read("/api/blueprints/schema").await;
-    let named = schema["definitions"]["an-action"]["anyOf"].as_array().unwrap();
-    let serve = named.iter().find(|action| action["const"] == "example.serve").expect("the schema names it");
-    assert_eq!(serve["description"], "Serve something on a port.");
-    let taken = schema["definitions"]["what-an-action-takes"]["allOf"].as_array().unwrap();
-    let serve = taken.iter().find(|action| action["if"]["properties"]["do"]["const"] == "example.serve");
-    let with = &serve.expect("the schema says what it takes")["then"]["properties"]["with"];
-    assert_eq!(with["properties"]["port"]["description"], "The port. Needed.");
-    assert_eq!(with["additionalProperties"], false);
-    assert_eq!(rig.send("/api/blueprints/check", json!({ "source": ASKING })).await["ok"], true);
     let added = rig.event("extension.added", |_| true).await;
     assert_eq!(added.data["actions"], json!(["example.serve", "example.status"]));
-
-    // Its blueprint does them: the program is run, told where the daemon
-    // is, and what is left out is the daemon's own address.
-    let applied = rig.send("/api/apply", json!({ "blueprint": "example/up", "wait": true })).await;
-    assert_eq!(applied["finished"]["status"], "ok", "{applied}");
-    assert_eq!(
-        applied["finished"]["outputs"],
-        json!({ "to": rig.url, "said": format!("serving {} on --port=8443", rig.url), "told": rig.url })
-    );
 
     // Whoever applies a blueprint lends it their authority and no more. An
     // agent may not use a package unless it is given leave for it, and
@@ -182,7 +147,6 @@ async fn a_packages_actions_are_listed_checked_against_and_done_while_it_is_inst
     let (status, _) = rig.call(Method::DELETE, "/api/extensions/example", Some(&rig.token), None).await;
     assert_eq!(status, StatusCode::OK);
     assert!(theirs(&rig.read("/api/actions").await["actions"]).is_empty());
-    assert_eq!(rig.send("/api/blueprints/check", json!({ "source": ASKING })).await["ok"], false);
     let (status, refused) = rig.post("/api/apply", json!({ "source": ASKING, "key": "late" })).await;
     assert_eq!(status, StatusCode::BAD_REQUEST, "{refused}");
     assert!(
@@ -203,14 +167,6 @@ async fn a_package_whose_actions_do_not_check_is_not_installed_and_says_what_is_
 
     let said = refused(package.replace("answer: json", "answer: xml")).await;
     assert!(said.contains("`actions.status.answer` must be `json`"), "{said}");
-    // Its blueprints may do only what it declares, and have to say they use it.
-    let said = refused(package.replace("do: example.status", "do: example.state")).await;
-    assert!(said.contains("this package declares no action called `state`"), "{said}");
-    let said = refused(package.replace("permissions: [extensions:example]", "permissions: []")).await;
-    assert!(
-        said.contains("this uses `extensions:example`, which is not listed under `permissions`"),
-        "{said}"
-    );
 
     // A name the device's own actions are under is not a package's to take.
     let said = {

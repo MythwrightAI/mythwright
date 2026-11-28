@@ -17,12 +17,9 @@ program you build: a setting is a row, and a behaviour of your own is a
 JavaScript file the factory loads while it runs.
 
 Blueprints, the files the factory used to be told all of this in, are
-being retired. What each of the shipped ones did is moving into settings
-and behaviours, one at a time, each only after it has been raced against
-the blueprint it replaces on the same work and come out the same. Most
-already have: what runs under their names now is a behaviour.
-[blueprints.md](blueprints.md) still describes the language for what is
-written in it until it goes.
+gone: each one that shipped was raced against what took its place on the
+same work, and then the language was removed ([blueprints.md](blueprints.md)).
+What runs under their names is a behaviour.
 
 ## What a behaviour is
 
@@ -55,10 +52,6 @@ lines, chains, plans, proposals and features, a project's tables and
 documents. A behaviour of your own is JavaScript, run in a sandbox held
 to its fuel, memory and time.
 
-Still blueprints, being replaced in this order: the stages that look
-after each column, how approved work is merged, and what sets up a
-project's board and fleet (which become settings).
-
 ## Seeing what one does
 
 What runs is listed as instances. An instance of a behaviour is named by
@@ -66,7 +59,7 @@ the behaviour and its version (`std/review@12`); one started for a piece
 of work, as a card's review, is keyed by that card.
 
 ```sh
-mw instances                           # what runs, each by its behaviour or blueprint
+mw instances                           # what runs, each by its behaviour
 mw instance <id>                       # what the behaviour says of itself: what it takes, hears, may do and ends with
 mw runs --instance <id>                # each of its runs
 mw run <run>                           # what that run decided, a step a decision, with the action each was
@@ -187,9 +180,7 @@ mw record add shop segments title=Second stage=review order=10 does=second-look
 
 or write the same row in the board's file (`[[steps]]` in
 `mythwright/boards/shop.toml`) and apply it. A row at another `order`
-lays it before or after what the column usually does
-([blueprints.md](blueprints.md), *Something more done with a card where
-it is*, has what each order means).
+lays it before or after what the column usually does.
 
 ## Racing two ways on real work
 
@@ -230,3 +221,198 @@ mw settings follow shop                # each file applied as it is saved
 The rows are what the factory goes by; the file says them, and changing
 either changes the other. [settings.md](settings.md) has the files, what
 is checked as one is applied, and what following them may and may not do.
+
+## What an action reads of its arguments
+
+### What is written inside an argument
+
+An argument is often a mapping with words of its own: the `fields` of a
+table, each by a name with its `type` and whether it is `quiet`; a
+service's `health`, which is `tcp`, `http` or `cmd`. The action reads
+those words. So an action says what it reads there: each key with a
+sentence, the few words a key may be, and what a key holds in turn. It is
+said once, where the action is declared, and everything that shows it is
+made from that: `mw actions <name>` lists it under the action's arguments,
+`/api/actions` hands it out, and this table is held to it by a test.
+
+It describes and never decides. A key that is not here is one its action
+says nothing of, and whether it is taken is the action's to say when the
+decision is done.
+
+How to read the table:
+
+- **Written** is a path from the argument down, its parts joined by
+  dots: a key by its name, and `*` for a thing known by a name of your
+  own choosing (a field, a view, a cell).
+- **Is** is the kind of value a key takes, or one of two words: `each`,
+  of a path that ends in `*`, whose sentence says what each such thing
+  is; and `word`, one of the few words the key before it may be
+  (`fields.*.type.list`), or that each thing of the `*` before it is
+  (`views.*.figures.*.sum`).
+- A list of mappings is described as one of its mappings is.
+
+| Action | Written | Is | What it is |
+|---|---|---|---|
+| `wait` | `say.topic` | string | where it is published; whatever else is written is what the event carries |
+| `inbox.tell` | `parts.kind` | string | what the part is |
+| `inbox.tell` | `parts.kind.links` | word | addresses, each shown as a link |
+| `inbox.tell` | `parts.kind.cards` | word | the cards of a board in one column as it is told, each listed where it is when it is read, or the cards holding one label; each to be passed or failed where it is read while it is where the part says |
+| `inbox.tell` | `parts.kind.message` | word | one message of a channel, opened where it was said: in its thread where it is in one |
+| `inbox.tell` | `parts.kind.rows` | word | rows of a table of a project's, by their ids or by what a cell says, with the columns named, each drawn as its table draws it, as whoever reads the line may read the table |
+| `inbox.tell` | `parts.kind.runs` | word | the runs of an instance, of what ran under a key, or of what ran under an environment: what each is a run of, how it went, when and how long, each opening its run's page |
+| `inbox.tell` | `parts.kind.measures` | word | measurements by their names and labels, each its latest value beside the median of its last few |
+| `inbox.tell` | `parts.tab` | string | the tab of the line's page it is in, by its name; the parts that say none are on a first tab with no name |
+| `inbox.tell` | `parts.links` | list | of `links`: the addresses, each a page on the web (http or https) |
+| `inbox.tell` | `parts.channel` | string | of `message`: the channel's id |
+| `inbox.tell` | `parts.message` | string | of `message`: the message's id |
+| `inbox.tell` | `parts.project` | string | of `cards`, `rows` and `runs`: whose board, table or runs; the project the text is applied for where it says none |
+| `inbox.tell` | `parts.table` | string | of `rows`: the table, by its name |
+| `inbox.tell` | `parts.ids` | list | of `rows`: the rows, each by its id, in the order listed; or say `saying` |
+| `inbox.tell` | `parts.saying` | object | of `rows`: what a row is to say, by cell, to be listed, as `rows.read`'s `saying` is written; or say `ids` |
+| `inbox.tell` | `parts.columns` | list | of `rows`: the columns shown, in order, each by its name (default: the table's own) |
+| `inbox.tell` | `parts.instance` | string | of `runs`: the instance whose runs are listed, by its id; or say `key` or `environment` |
+| `inbox.tell` | `parts.key` | string | of `runs`: the key whose instances' runs are listed, of the project: a pipeline's, applied again and again |
+| `inbox.tell` | `parts.environment` | string | of `runs`: the environment of the project whose runs are listed |
+| `inbox.tell` | `parts.most` | int | of `runs`: how many of the latest are listed (default 10, at most 50) |
+| `inbox.tell` | `parts.measures` | list | of `measures`: the measurements, each by its name |
+| `inbox.tell` | `parts.labels` | object | of `measures`: the labels each is to be measured by, each with its value as a word |
+| `inbox.tell` | `parts.last` | int | of `measures`: how many of each's latest values its median is of (default 10, at most 100) |
+| `inbox.tell` | `parts.column` | string | of `cards`: the column whose cards are listed; or say `label` |
+| `inbox.tell` | `parts.label` | string | of `cards`: the label the cards listed hold; or say `column` |
+| `inbox.tell` | `parts.fail_to` | string | of `cards`: the column a card that fails is moved to, with why (default `ready`) |
+| `inbox.tell` | `parts.pass_to` | string | of `cards`: the column a card that passes is moved to, once it is approved; or say `pass_press`, or neither, and it stays |
+| `inbox.tell` | `parts.pass_press` | string | of `cards`: what its column offers to be pressed that is pressed on a card that passes, once it is approved |
+| `inbox.tell` | `parts.reason` | bool | of `cards`: a card is failed only with why (default true) |
+| `service.start` | `health.tcp` | bool | `true`: it is healthy while its port takes a connection |
+| `service.start` | `health.http` | string | a path, such as `/health`: it is healthy while asking for that on its port is answered well |
+| `service.start` | `health.cmd` | string | a command your shell reads: it is healthy while the command ends well |
+| `service.start` | `health.interval` | duration | how often it is asked (default 2s, and never more often than every 100ms) |
+| `service.start` | `health.timeout` | duration | how long an answer is waited for before the asking counts as failed (default 2s) |
+| `service.start` | `health.unhealthy_after` | int | how many askings in a row fail before a healthy service is said to be unhealthy (default 3) |
+| `rows.read` | `fill.*` | each | a cell, with what it is given: a value, or a form that says how the value is come by |
+| `rows.read` | `fill.*.like` | string | another cell of the row: what that one says |
+| `rows.read` | `fill.*.else` | any | with `like`, what is given where that cell says nothing, or a number not above nothing: a value or a form |
+| `rows.read` | `fill.*.slug_of` | string | another cell of the row: what that one says, as a name is written |
+| `rows.read` | `fill.*.by` | string | another cell of the row: the form written beside what that one says is taken, as in `{ by: does, review: 3, otherwise: 1 }` |
+| `rows.read` | `fill.*.otherwise` | any | with `by`, the form taken where nothing is written beside what the cell says |
+| `rows.read` | `fill.*.share` | any | with `each`, how many times the one goes into the other, never fewer than one: what is shared out, a value or a form |
+| `rows.read` | `fill.*.each` | any | with `share`, what each is given of it: a value or a form |
+| `rows.read` | `fill.*.least` | list | forms, the least of whose numbers is given: one that says nothing, or a number not above nothing, is passed over |
+| `rows.read` | `counting.*` | each | a figure over the rows of another list, by the name each row is given it under |
+| `rows.read` | `counting.*.of` | list | the rows it is worked out over |
+| `rows.read` | `counting.*.by` | string | the cell in which those rows say what the row says: it is worked out over those that say the same there |
+| `rows.read` | `counting.*.sum` | string | the cell of those rows whose numbers are added up; how many of them there are, where it is not said |
+| `rows.read` | `counting.*.unless` | string | a cell of those rows: one in which it is so is left out |
+| `rows.read` | `giving.*` | each | a cell, with what it is given: a value, or a form that says how the value is come by |
+| `rows.read` | `giving.*.like` | string | another cell of the row: what that one says |
+| `rows.read` | `giving.*.else` | any | with `like`, what is given where that cell says nothing, or a number not above nothing: a value or a form |
+| `rows.read` | `giving.*.slug_of` | string | another cell of the row: what that one says, as a name is written |
+| `rows.read` | `giving.*.by` | string | another cell of the row: the form written beside what that one says is taken, as in `{ by: does, review: 3, otherwise: 1 }` |
+| `rows.read` | `giving.*.otherwise` | any | with `by`, the form taken where nothing is written beside what the cell says |
+| `rows.read` | `giving.*.share` | any | with `each`, how many times the one goes into the other, never fewer than one: what is shared out, a value or a form |
+| `rows.read` | `giving.*.each` | any | with `share`, what each is given of it: a value or a form |
+| `rows.read` | `giving.*.least` | list | forms, the least of whose numbers is given: one that says nothing, or a number not above nothing, is passed over |
+| `rows.read` | `gathering.*` | each | a list of what one cell says, by the name it is given out under |
+| `rows.read` | `gathering.*.of` | string | the cell |
+| `rows.read` | `gathering.*.saying` | object | what a row is to say to be in it, by cell, as `saying` is written; every row, where it is not said |
+| `rows.read` | `saying.*` | each | a cell, with what a row is to say in it: a value for exactly that, or a form |
+| `rows.read` | `saying.*.not` | any | anything but this value |
+| `rows.read` | `saying.*.in` | list | any one of these values |
+| `rows.read` | `saying.*.said` | bool | `true` for something, `false` for nothing |
+| `collection.ensure` | `fields.*` | each | a field of the collection, by its name |
+| `collection.ensure` | `fields.*.type` | string | what it holds: `text` where it is not said |
+| `collection.ensure` | `fields.*.type.text` | word | words |
+| `collection.ensure` | `fields.*.type.choice` | word | one of the words `of` says can be chosen |
+| `collection.ensure` | `fields.*.type.actor` | word | somebody: a person or an agent, as in `agent:builder` |
+| `collection.ensure` | `fields.*.type.list` | word | several words |
+| `collection.ensure` | `fields.*.type.number` | word | a number |
+| `collection.ensure` | `fields.*.type.flag` | word | true or false |
+| `collection.ensure` | `fields.*.type.date` | word | a day, written `2026-11-30` |
+| `collection.ensure` | `fields.*.type.record` | word | a record of the collection `of` names, by its id |
+| `collection.ensure` | `fields.*.type.records` | word | several records of the one collection `of` names, by their ids |
+| `collection.ensure` | `fields.*.type.document` | word | a document: its Markdown, kept in the row, as a topic's body is |
+| `collection.ensure` | `fields.*.required` | bool | a record cannot be without it |
+| `collection.ensure` | `fields.*.of` | any | for a choice what can be chosen, in order; for a record or records the collection whose records it names |
+| `collection.ensure` | `fields.*.quiet` | bool | its changes are not news: no line of a record's history is written for a change to it alone |
+| `collection.ensure` | `fields.*.hidden` | bool | it is left out of a view of the collection until somebody shows it there |
+| `collection.ensure` | `fields.*.said` | bool | every event about a record of the collection carries what it holds, under `fields` of the event's data, so that a handler is chosen by it with nothing run: a text longer than a kilobyte cut there, and anything else that long left out. Not of a field that is quiet or says what giving it a value takes |
+| `collection.ensure` | `fields.*.indexed` | bool | its column is kept in order by an index from the first row, so that a table of many rows is sorted and held by it at once: any column of a large table is indexed when it is first sorted by, and this says it of one before anybody asks. Not of a field that holds several things |
+| `collection.ensure` | `fields.*.suggests` | list | for a text that takes any word, the usual ones, which are offered to whoever fills it |
+| `collection.ensure` | `fields.*.zoned` | bool | for words that are a time of day with the zone it is in after it (`02:00 Europe/Zagreb`): whoever writes one with no zone is given their own |
+| `collection.ensure` | `fields.*.calls` | number | where it is among the fields a record is called by, from 1, wherever the record is named: an attempt called by its card and its contender, where its title is what something else knows it by |
+| `collection.ensure` | `fields.*.writer_of` | string | another field of the table, whose writer it keeps: the factory writes into it who wrote that field each time it is written, and nobody writes it themselves |
+| `collection.ensure` | `fields.*.icon` | string | the name of the icon its column is drawn with, until somebody who looks at the table chooses another |
+| `collection.ensure` | `fields.*.takes` | any | what giving it a value takes beside what changing the record does: a scope, or a list of scopes every one of which is asked, or for a choice or a flag the scopes of each value that takes any, or `each` for a list of scopes that the record gives somebody, where adding the record or changing anything of it takes holding each scope it then says |
+| `collection.ensure` | `fields.*.unsaid` | any | with `takes: each`, the scopes such a list stands for where a record leaves it empty; of a choice, the one word of `of` nothing chosen stands for, which is where nothing ranks and what a number written before the field was a choice is counted from |
+| `collection.ensure` | `fields.*.stands` | bool | with `takes`, what giving it its value took is asked again of whoever adds the record or changes any cell of it, for as long as it says that value: for a cell that lets something with more authority do more, beside cells that say what that does |
+| `collection.ensure` | `fields.*.takes.*` | each | a value of the field as it is written, with the scope, or the list of scopes, giving the field that value takes |
+| `collection.ensure` | `views.*` | each | a way of looking at the collection, by its name |
+| `collection.ensure` | `views.*.kind` | string | how its records are laid out: `table` where it is not said |
+| `collection.ensure` | `views.*.kind.table` | word | rows and columns |
+| `collection.ensure` | `views.*.kind.board` | word | a column for each thing the choice `by` names can be |
+| `collection.ensure` | `views.*.kind.list` | word | a line for each record |
+| `collection.ensure` | `views.*.kind.gallery` | word | a tile for each record |
+| `collection.ensure` | `views.*.kind.calendar` | word | each record on its day: the date field `by` names, or `created` or `updated`, and when it was made where none is said |
+| `collection.ensure` | `views.*.kind.order` | word | its records by what comes first: what can be begun now, what waits only on those, and so on |
+| `collection.ensure` | `views.*.by` | string | what it goes by: for a board the choice field its columns come from, for a calendar the date its records are put on the days of, for an order the field in which a record says which others come before it |
+| `collection.ensure` | `views.*.hides` | list | the fields it leaves out |
+| `collection.ensure` | `views.*.done` | string | for an order, the choice whose last value says a record is done: the collection's first choice where none is said |
+| `collection.ensure` | `views.*.group` | string | for a board, an order or a table, the field its records are gathered by |
+| `collection.ensure` | `views.*.only` | object | what it is held to: a map from a field to the things a record has to hold one of there to be shown |
+| `collection.ensure` | `views.*.columns` | list | its columns in the order they stand |
+| `collection.ensure` | `views.*.freezes` | string | for a table, the column it is frozen up to |
+| `collection.ensure` | `views.*.figures` | object | for a table, a map from a column to the figure at its foot |
+| `collection.ensure` | `views.*.widths` | object | for a table, a map from a column to how wide it is |
+| `collection.ensure` | `views.*.only.*` | each | a field, with the things a record has to hold one of there: a list, or one alone |
+| `collection.ensure` | `views.*.figures.*` | each | a column, with the figure at its foot |
+| `collection.ensure` | `views.*.figures.*.filled` | word | how many rows say something there |
+| `collection.ensure` | `views.*.figures.*.empty` | word | how many rows say nothing there |
+| `collection.ensure` | `views.*.figures.*.sum` | word | what a number's rows add up to |
+| `collection.ensure` | `views.*.figures.*.mean` | word | what a number's rows come to on average |
+| `collection.ensure` | `views.*.figures.*.least` | word | the least a number's rows say |
+| `collection.ensure` | `views.*.figures.*.greatest` | word | the greatest a number's rows say |
+| `collection.ensure` | `views.*.figures.*.ticked` | word | how many rows a flag is ticked in |
+| `collection.ensure` | `views.*.figures.*.different` | word | how many different things are said, of what is neither a number nor a flag |
+| `collection.ensure` | `views.*.widths.*` | each | a column, with how wide it is: whole pixels at the usual size of text, from 60 to 2000 |
+| `record.add` | `declaring.*` | each | a field of the collection, by its name |
+| `record.add` | `declaring.*.type` | string | what it holds: `text` where it is not said |
+| `record.add` | `declaring.*.type.text` | word | words |
+| `record.add` | `declaring.*.type.choice` | word | one of the words `of` says can be chosen |
+| `record.add` | `declaring.*.type.actor` | word | somebody: a person or an agent, as in `agent:builder` |
+| `record.add` | `declaring.*.type.list` | word | several words |
+| `record.add` | `declaring.*.type.number` | word | a number |
+| `record.add` | `declaring.*.type.flag` | word | true or false |
+| `record.add` | `declaring.*.type.date` | word | a day, written `2026-11-30` |
+| `record.add` | `declaring.*.type.record` | word | a record of the collection `of` names, by its id |
+| `record.add` | `declaring.*.type.records` | word | several records of the one collection `of` names, by their ids |
+| `record.add` | `declaring.*.type.document` | word | a document: its Markdown, kept in the row, as a topic's body is |
+| `record.add` | `declaring.*.required` | bool | a record cannot be without it |
+| `record.add` | `declaring.*.of` | any | for a choice what can be chosen, in order; for a record or records the collection whose records it names |
+| `record.add` | `declaring.*.quiet` | bool | its changes are not news: no line of a record's history is written for a change to it alone |
+| `record.add` | `declaring.*.hidden` | bool | it is left out of a view of the collection until somebody shows it there |
+| `record.add` | `declaring.*.said` | bool | every event about a record of the collection carries what it holds, under `fields` of the event's data, so that a handler is chosen by it with nothing run: a text longer than a kilobyte cut there, and anything else that long left out. Not of a field that is quiet or says what giving it a value takes |
+| `record.add` | `declaring.*.indexed` | bool | its column is kept in order by an index from the first row, so that a table of many rows is sorted and held by it at once: any column of a large table is indexed when it is first sorted by, and this says it of one before anybody asks. Not of a field that holds several things |
+| `record.add` | `declaring.*.suggests` | list | for a text that takes any word, the usual ones, which are offered to whoever fills it |
+| `record.add` | `declaring.*.zoned` | bool | for words that are a time of day with the zone it is in after it (`02:00 Europe/Zagreb`): whoever writes one with no zone is given their own |
+| `record.add` | `declaring.*.calls` | number | where it is among the fields a record is called by, from 1, wherever the record is named: an attempt called by its card and its contender, where its title is what something else knows it by |
+| `record.add` | `declaring.*.writer_of` | string | another field of the table, whose writer it keeps: the factory writes into it who wrote that field each time it is written, and nobody writes it themselves |
+| `record.add` | `declaring.*.icon` | string | the name of the icon its column is drawn with, until somebody who looks at the table chooses another |
+| `record.add` | `declaring.*.takes` | any | what giving it a value takes beside what changing the record does: a scope, or a list of scopes every one of which is asked, or for a choice or a flag the scopes of each value that takes any, or `each` for a list of scopes that the record gives somebody, where adding the record or changing anything of it takes holding each scope it then says |
+| `record.add` | `declaring.*.unsaid` | any | with `takes: each`, the scopes such a list stands for where a record leaves it empty; of a choice, the one word of `of` nothing chosen stands for, which is where nothing ranks and what a number written before the field was a choice is counted from |
+| `record.add` | `declaring.*.stands` | bool | with `takes`, what giving it its value took is asked again of whoever adds the record or changes any cell of it, for as long as it says that value: for a cell that lets something with more authority do more, beside cells that say what that does |
+| `record.add` | `declaring.*.takes.*` | each | a value of the field as it is written, with the scope, or the list of scopes, giving the field that value takes |
+| `compare.start` | `ways.name` | string | what the way is called: a word, such as `otter`, which a start names as its `way` |
+| `compare.start` | `ways.share` | int | its part of the things where they are shared out; a start that names its way is given it whatever the shares (default 1) |
+| `compare.start` | `ways.blueprint` | string | a blueprint started in place of the one compared |
+| `compare.start` | `ways.version` | string | the version of what it starts that it is held to |
+| `compare.start` | `ways.with` | object | what it hands, over what the start hands |
+| `compare.start` | `ways.prompts` | object | for a file a step links, by its name in the library, the file it reads instead |
+| `compare.start` | `counts.name` | string | what the count is called: a lowercase word, such as `judged` |
+| `compare.start` | `counts.topic` | string | the event's topic, whole |
+| `compare.start` | `counts.thing` | string | the field of the event that says which thing it is about; a dotted path reads within it |
+| `compare.start` | `counts.by` | list | the fields whose values say what it came to, each read as `thing` is; the last word of the topic where none |
+| `compare.start` | `counts.accepts` | list | what it came to that says the thing was accepted (the last of several fields where several say); a thing is counted as accepted once |
+| `record.comment` | `anchor.quote` | string | the words commented on, as they read in the document, on one line |
+| `record.comment` | `anchor.before` | string | a few words just before them in the same block, so that the same words said twice are told apart |
+| `record.comment` | `anchor.after` | string | a few words just after them in the same block |
+| `record.comment` | `anchor.under` | list | the headings the block stands under, outermost first, so that words that moved are looked for there first |

@@ -86,9 +86,6 @@ async fn an_action_hands_out_what_it_says_is_written_inside_an_argument_as_its_t
             handed.unwrap_or_else(|| panic!("`{argument}` of `{action}` says what is inside it"));
         assert_eq!(*within, Within::of(table), "`{argument}` of `{action}`, as it is handed out: {raw}");
     }
-    // The language is handed to an editor with the same, in the one read.
-    let language = rig.read("/api/blueprints/language").await;
-    assert_eq!(self::said(&language["actions"]).len(), said.len());
     // Whatever says anything says a sentence for each key, and what each thing by a name is.
     for (action, argument, within, _) in &said {
         for (path, kind, says) in within.rows() {
@@ -116,7 +113,7 @@ fn row(action: &str, argument: &str, path: &str, kind: &str, says: &str) -> Stri
 }
 
 /// The gate for the notes: under *What is written inside an argument*,
-/// `docs/blueprints.md` has a row for each thing an action says, as it
+/// `docs/behaviours.md` has a row for each thing an action says, as it
 /// says it, and no row for what none says. The test gives the rows.
 #[tokio::test]
 async fn the_notes_list_what_is_written_inside_each_argument_as_its_action_says_it() {
@@ -131,16 +128,16 @@ async fn the_notes_list_what_is_written_inside_each_argument_as_its_action_says_
     if std::env::var_os("SAY_ROWS").is_some() {
         println!("{}", rows.join("\n"));
     }
-    let docs = std::fs::read_to_string(repo().join("docs/blueprints.md")).unwrap();
+    let docs = std::fs::read_to_string(repo().join("docs/behaviours.md")).unwrap();
     let heading = "\n### What is written inside an argument\n";
-    let begins = docs.find(heading).unwrap_or_else(|| panic!("docs/blueprints.md has the heading{heading}"));
+    let begins = docs.find(heading).unwrap_or_else(|| panic!("docs/behaviours.md has the heading{heading}"));
     let section = &docs[begins + heading.len()..];
     let section = &section[..section.find("\n## ").unwrap_or(section.len())];
     let missing: Vec<&String> =
         rows.iter().filter(|row| !section.lines().any(|line| line == row.as_str())).collect();
     assert!(
         missing.is_empty(),
-        "docs/blueprints.md is out of step with what actions say is written inside their arguments. Its table \
+        "docs/behaviours.md is out of step with what actions say is written inside their arguments. Its table \
          (under *What is written inside an argument*) should have these rows:\n{}",
         missing.iter().map(|row| row.as_str()).collect::<Vec<_>>().join("\n")
     );
@@ -150,35 +147,7 @@ async fn the_notes_list_what_is_written_inside_each_argument_as_its_action_says_
         .collect();
     assert!(
         stale.is_empty(),
-        "docs/blueprints.md lists, under *What is written inside an argument*, what no action says:\n{}",
+        "docs/behaviours.md lists, under *What is written inside an argument*, what no action says:\n{}",
         stale.join("\n")
-    );
-}
-
-/// The client's tests of what it explains and offers inside an argument
-/// are run against a copy of the actions that say something there, kept
-/// beside them. This holds the copy to what a node hands out, so those
-/// tests cannot pass against words no action says any more.
-#[tokio::test]
-async fn the_copy_of_what_actions_say_is_written_inside_their_arguments_is_what_they_say() {
-    let rig = Rig::new().await;
-    let language = rig.read("/api/blueprints/language").await;
-    let telling: Vec<&Value> = language["actions"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .filter(|action| action["args"].as_array().unwrap().iter().any(|arg| arg.get("within").is_some()))
-        .collect();
-    let described = format!("{}\n", serde_json::to_string_pretty(&telling).unwrap());
-    let path = repo().join("ui/src/blueprint/inside.json");
-    if std::env::var_os("WRITE_INSIDE").is_some() {
-        std::fs::write(&path, &described).unwrap();
-    }
-    let kept = std::fs::read_to_string(&path).unwrap_or_default();
-    assert!(
-        kept == described,
-        "ui/src/blueprint/inside.json is not what the actions here say is written inside their arguments. \
-         Write it again with `WRITE_INSIDE=1 cargo test -p api the_copy_of_what_actions_say`, then run the \
-         client's tests"
     );
 }

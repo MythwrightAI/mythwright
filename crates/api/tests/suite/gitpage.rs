@@ -300,7 +300,7 @@ async fn a_projects_repository_is_followed_once_for_its_git_page_and_its_branche
     crate::pipelines::shop(&rig, Some(&dir)).await;
     // Its branches followed, for a row that runs a pipeline as one moves.
     let before = rig.mark();
-    crate::pipelines::row(&rig, json!({ "pipeline": "pipelines/gates", "on": "branch", "branch": "main" }))
+    crate::pipelines::row(&rig, json!({ "pipeline": "pipelines-gates", "on": "branch", "branch": "main" }))
         .await;
     let gone_by = |event: &kernel::Event| {
         event.seq > before

@@ -174,11 +174,6 @@ async fn a_members_key_and_an_agent_may_not_set_the_variables_or_take_them_away(
         let (status, _) = rig.call(Method::POST, &stop, Some(token), Some(json!({}))).await;
         assert_eq!(status, StatusCode::OK);
     }
-    // Nor may a blueprint that does not say it takes `admin`.
-    let quiet = "blueprint: quiet\npermissions: [fleet]\nsteps:\n  set: { do: profile.set, with: { vars: { a: 1 } } }\n";
-    let checked = rig.send("/api/blueprints/check", json!({ "source": quiet })).await;
-    assert!(checked["diagnostics"].to_string().contains("not listed under `permissions`"), "{checked}");
-
     assert_eq!(read(&rig).await["all"], json!({ "api": "https://api.example" }));
     assert_eq!(said(&rig).await.len(), 1, "one change, the owner's");
 }
