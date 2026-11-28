@@ -17,7 +17,7 @@ use crate::lanes::{move_card, moved};
 /// coming up and its stage is there first: nothing hears what asks it.
 async fn no_pool(rig: &Rig, name: &str) {
     let all = rig.read("/api/instances?live=true&project=shop").await;
-    for one in all["instances"].as_array().unwrap().iter().filter(|one| one["blueprint"] == "std/pool@9") {
+    for one in all["instances"].as_array().unwrap().iter().filter(|one| one["blueprint"] == "std/pool@10") {
         let id = one["id"].as_str().unwrap();
         if rig.read(&format!("/api/instances/{id}")).await["instance"]["params"]["name"] == name {
             rig.send(&format!("/api/instances/{id}/stop"), json!({})).await;

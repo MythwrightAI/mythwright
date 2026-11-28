@@ -124,6 +124,14 @@ impl<'a> Steps<'a> {
         self.decide(json!({ "key": key, "do": does, "with": with, "each": items }))
     }
 
+    /// The same, as a step the text does not let fail: one item that fails
+    /// fails the run, as [`Steps::must`].
+    pub fn must_each(&mut self, key: &str, does: &str, with: Value, items: Vec<Value>) -> Option<Did> {
+        let decision = json!({ "key": key, "do": does, "with": with, "each": items, "must": true });
+        let did = self.decide(decision)?;
+        self.held(key, did)
+    }
+
     fn decide(&mut self, decision: Value) -> Option<Did> {
         let key = decision["key"].as_str().unwrap_or_default().to_string();
         self.decided.push(decision);
