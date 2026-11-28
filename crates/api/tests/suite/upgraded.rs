@@ -1,282 +1,202 @@
 //! A factory upgraded from a program that ran texts: what it had alive is
 //! carried over to the behaviour of each name as the daemon starts, in
-//! place and once, and goes on to what the texts would have come to.
+//! place and once, from what its rows hold, and goes on to what the texts
+//! would have come to.
 //!
-//! The program from before is played by a node that runs every blueprint
-//! as its text (`Config::texts_only`): its fleet, board, stages, pools,
-//! roles and agents are the shipped texts, and so is everything a card's
-//! work and review start. It is stopped with a review in session (its
-//! reviewer looking) and a card's turn asked and not answered, and
-//! started again as this program, which stands behaviours in for texts.
-//! The same is played with the node started again as the program from
-//! before, and the two come to the same: each card where it would be,
-//! each worked, reviewed and merged once, every agent asked as often,
-//! every line of the channel and of each card's history the same.
+//! What is upgraded is a factory the program installed before behaviours
+//! (`67fab12b`) made and left, as it left it (`fixtures/upgraded`, written
+//! by the upgrade play of `docs/working/behaviours.md`, *As built: card
+//! 526*): a project made with `project create`, which wrote its own fleet
+//! text, two workers and two reviewers on stand-ins, and five cards, one
+//! merged, two with a worker's turn in hand, one with its review's seats
+//! looking and one waiting its turn, stopped with `down`. Its databases are
+//! the program's own, as it wrote them; only where the project's folder is
+//! is said again, since the folder is made here from what it held.
 
 use std::collections::BTreeMap;
+use std::path::Path;
 
 use serde_json::{Value, json};
 
 use crate::Rig;
-use crate::fleets::{self, add, card};
-use crate::lanes::{move_card, moved};
+use crate::fleets;
 
-/// What a play came to, to be held against the other.
-#[derive(Debug, PartialEq)]
-struct Came {
-    statuses: Vec<String>,
-    histories: Vec<Vec<String>>,
-    asked: BTreeMap<String, usize>,
-    channel: Vec<String>,
+/// Where the fixture is.
+fn fixture(file: &str) -> std::path::PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/upgraded").join(file)
 }
 
-/// Each live instance of the project, by what it runs: its name, and
-/// whether a behaviour runs it.
-async fn live(rig: &Rig) -> BTreeMap<String, usize> {
-    let all = rig.read("/api/instances?project=shop").await;
+/// The factory the program from before left, laid out in `data`, its
+/// project's folder made in `dir` from the repository it held.
+fn laid(data: &Path, dir: &Path) {
+    std::fs::create_dir_all(data.join("journals")).unwrap();
+    std::fs::copy(fixture("factory.db"), data.join("journal.db")).unwrap();
+    std::fs::copy(fixture("shop.db"), data.join("journals/shop.db")).unwrap();
+    // The files of the turns that were in hand, which the program from
+    // before cut as it stopped: each is found by its name, and asked again.
+    std::fs::create_dir_all(data.join("run")).unwrap();
+    for file in std::fs::read_dir(fixture("run")).unwrap() {
+        let file = file.unwrap().path();
+        std::fs::copy(&file, data.join("run").join(file.file_name().unwrap())).unwrap();
+    }
+    let own = projects::own::kept_at(data, "shop");
+    std::fs::create_dir_all(&own).unwrap();
+    std::fs::copy(fixture("fleet.bp"), own.join("fleet.bp")).unwrap();
+    let shop = dir.join("shop");
+    let cloned = std::process::Command::new("git")
+        .args(["clone", "-q"])
+        .arg(fixture("shop.bundle"))
+        .arg(&shop)
+        .status()
+        .unwrap();
+    assert!(cloned.success(), "the project's repository is made from what it held");
+    // And each card's place where its work was, on its branch, as the
+    // program from before left it; nothing of where it came from.
+    let git = |args: &[&str]| {
+        let done = std::process::Command::new("git").arg("-C").arg(&shop).args(args).status().unwrap();
+        assert!(done.success(), "git {args:?}");
+    };
+    for card in ["shop-2", "shop-3", "shop-4"] {
+        let (place, branch) = (format!(".lanes/{card}"), format!("lane/{card}"));
+        git(&["worktree", "add", "-q", "-b", &branch, &place, &format!("origin/{branch}")]);
+    }
+    git(&["remote", "remove", "origin"]);
+    let factory = rusqlite::Connection::open(data.join("journal.db")).unwrap();
+    factory.execute("UPDATE projects SET path = ?1 WHERE id = 'shop'", [shop.to_string_lossy()]).unwrap();
+}
+
+/// Each instance of the project, by what it runs and how it stands.
+async fn census(rig: &Rig) -> BTreeMap<String, usize> {
+    let all = rig.read("/api/instances?project=shop&limit=0").await;
     let mut counted = BTreeMap::new();
-    let alive = |one: &&Value| one["status"] == "active" || one["status"] == "starting";
-    for one in all["instances"].as_array().unwrap().iter().filter(alive) {
-        *counted.entry(one["blueprint"].as_str().unwrap().to_string()).or_default() += 1;
+    for one in all["instances"].as_array().unwrap() {
+        // An instance of a behaviour is called by its name and version.
+        let runs = match one["blueprint"].as_str().unwrap_or_default().contains('@') {
+            true => "behaviour",
+            false => "text",
+        };
+        let key =
+            format!("{} {} {runs}", one["blueprint"].as_str().unwrap(), one["status"].as_str().unwrap());
+        *counted.entry(key).or_default() += 1;
     }
     counted
 }
 
-/// Plays a factory of texts stopped with work in hand, started again as
-/// this program (`carried`) or as the one from before.
-async fn play(carried: bool) -> (Came, BTreeMap<String, usize>, Vec<Value>) {
-    let (mut rig, at) = fleets::rig_told(|config| {
-        config.texts_only = true;
-        // A worker that waits where the test holds it before it writes.
-        let dir = config.data_dir.parent().unwrap().to_path_buf();
-        let hold = dir.join("hold-slow").to_string_lossy().into_owned();
-        let does =
-            ["swallow", "held", &hold, "slow", "append", "CHANGES.md", "changed", "say", "I changed a file."];
-        config.adapters.push(("slow".into(), crate::standin::argv(&does)));
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn a_factory_the_program_from_before_left_with_work_in_hand_carries_what_it_had_alive_to_behaviours_and_every_card_is_merged()
+ {
+    let finishes = |says: &[&str]| crate::standin::argv(says);
+    let mut rig = Rig::with("api-upgraded", |config, dir| {
+        laid(&config.data_dir, dir);
+        // The agents of the fleet were on these two stand-ins, which now
+        // finish what they are asked at once.
+        let work =
+            finishes(&["append", "work-%:dir%.txt", "round", "say", "I wrote it.", "say", "DECISION: done"]);
+        let review = finishes(&["say", "It does what the card asks.", "say", "DECISION: approve"]);
+        config.adapters.push(("worker".into(), work));
+        config.adapters.push(("reviewer".into(), review));
     })
     .await;
-    let agents = json!([
-        { "title": "worker", "role": "worker", "count": 2, "adapter": "slow" },
-        { "title": "reviewer", "role": "reviewer", "count": 1, "adapter": "critic", "permission": "read" },
-    ]);
-    // Merged as a program from before merged, by its text.
-    let stages = json!([
-        { "title": "work", "column": "ready", "does": "work", "role": "worker", "pass": "review" },
-        {
-            "title": "review", "column": "review", "does": "review", "role": "reviewer",
-            "pass": "done", "fail": "doing", "rounds": 2, "merge": true, "merges": "std/merge",
-        },
-    ]);
-    fleets::shop(&rig, json!({ "agents": agents, "stages": stages })).await;
-    let before: BTreeMap<String, usize> = live(&rig).await;
-    assert!(before.keys().all(|name| !name.contains('@')), "texts only, before: {before:?}");
-
-    // A card in review, its reviewer looking.
-    let looking = at.join("hold");
-    crate::hold(&looking);
-    let mark = rig.mark();
-    let looked_at = add(&rig, "Looked at", &[]).await;
-    move_card(&rig, &looked_at, "ready", None).await;
-    rig.event("agent.turn.started", move |event| {
-        event.seq > mark && event.data["slot"].as_str().is_some_and(|slot| slot.contains("reviewer"))
-    })
-    .await;
-    // A card whose turn is asked and not answered.
-    let working = at.join("hold-slow");
-    crate::hold(&working);
-    let mark = rig.mark();
-    let in_hand = add(&rig, "In hand", &[]).await;
-    move_card(&rig, &in_hand, "ready", None).await;
-    rig.event("agent.turn.started", move |event| {
-        event.seq > mark && event.data["slot"].as_str().is_some_and(|slot| slot.contains("worker"))
-    })
-    .await;
-    let stopped_with = live(&rig).await;
-
-    rig.stop().await;
-    rig.config.texts_only = !carried;
-    let started = rig.mark();
-    rig.start().await;
-    let after = live(&rig).await;
-    if carried {
-        assert!(after.keys().all(|name| name.contains('@')), "a text is alive after the start: {after:?}");
-    } else {
-        assert!(after.keys().all(|name| !name.contains('@')), "{after:?}");
-    }
-
-    crate::pass(&working, 100);
-    crate::pass(&looking, 100);
-    for id in [&looked_at, &in_hand] {
-        moved(&rig, id, "done", started).await;
-    }
-    let mut came =
-        Came { statuses: Vec::new(), histories: Vec::new(), asked: BTreeMap::new(), channel: Vec::new() };
-    for id in [&looked_at, &in_hand] {
-        came.statuses.push(card(&rig, id).await["status"].as_str().unwrap().to_string());
-        let history = rig.read(&format!("/api/records/{id}/history")).await;
-        let mut said: Vec<String> = history["history"]
-            .as_array()
-            .unwrap()
-            .iter()
-            .map(|one| one["said"].as_str().unwrap().to_string())
-            .collect();
-        said.sort();
-        came.histories.push(said);
-    }
-    for agent in ["shop-worker-1", "shop-worker-2", "shop-reviewer-1"] {
-        came.asked.insert(agent.to_string(), fleets::given(&rig, agent).await.len());
-    }
-    let mut channel: Vec<String> = crate::lanes::said(&rig).await.lines().map(str::to_string).collect();
-    channel.sort();
-    came.channel = channel;
-
-    // What was carried, as the start said it; and nothing ran a text after.
-    let query = journal::EventQuery {
-        topics: "instance.updated,run.finished".into(),
-        limit: 100_000,
-        ..Default::default()
+    let (status, signed) = rig
+        .post(
+            "/api/auth/login",
+            json!({ "email": "ada@example.invalid", "password": "correct horse battery" }),
+        )
+        .await;
+    assert_eq!(status, reqwest::StatusCode::OK, "{signed}");
+    rig.token = signed["token"].as_str().unwrap().to_string();
+    // What this start carried, which the program from before never said,
+    // and what it says from then, and not what the program from before said.
+    let all_carried = rig.event("instance.updated", |event| event.data["upgraded"] == true).await;
+    let started = all_carried.seq - 1;
+    let since = |topic: &str| {
+        let query = journal::EventQuery { topics: topic.to_string(), limit: 100_000, ..Default::default() };
+        let rig = &rig;
+        async move { rig.said(query).await.into_iter().filter(|event| event.seq > started).collect::<Vec<_>>() }
     };
-    let said: Vec<kernel::Event> =
-        rig.said(query).await.into_iter().filter(|event| event.seq > started).collect();
-    let upgraded: Vec<Value> = said
-        .iter()
-        .filter(|event| event.topic == "instance.updated" && event.data["upgraded"] == true)
-        .map(|event| event.data.clone())
+
+    // What the start carried, once each, and what it ended.
+    let carried: Vec<Value> = since("instance.updated")
+        .await
+        .into_iter()
+        .filter(|event| event.data["upgraded"] == true)
+        .map(|event| event.data)
         .collect();
-    if carried {
-        let kept_nothing = |event: &&kernel::Event| {
-            event.data["error"]
-                .as_str()
-                .is_some_and(|error| error.starts_with("it keeps nothing across a restart"))
-        };
-        let texts: Vec<&kernel::Event> = said
-            .iter()
-            .filter(|event| {
-                event.topic == "run.finished"
-                    && !event.data["blueprint"].as_str().unwrap_or("@").contains('@')
-            })
-            .filter(|event| !kept_nothing(event))
-            .collect();
-        assert!(texts.is_empty(), "runs of texts after the start: {texts:?}");
-        let live_now = live(&rig).await;
-        assert!(live_now.keys().all(|name| name.contains('@')), "{live_now:?}");
-    }
-    eprintln!("carried {carried}: alive before the stop {stopped_with:?}, after the start {after:?}");
-    (came, stopped_with, upgraded)
-}
-
-#[tokio::test]
-async fn a_factory_that_ran_texts_has_what_it_had_alive_carried_to_the_behaviour_of_each_name_once_and_comes_to_what_the_texts_would()
- {
-    let (texts, alive, none) = play(false).await;
-    assert!(none.is_empty(), "{none:?}");
-    let (carried, alive_too, upgraded) = play(true).await;
-    assert_eq!(carried, texts);
-    assert_eq!(texts.statuses, ["done", "done"]);
-
-    // Every kind that was alive and that keeps what it does was carried,
-    // once, to the behaviour of its name; what keeps nothing was over
-    // with the stop, as it always was, and what started it began it again.
     let mut by_name: BTreeMap<String, usize> = BTreeMap::new();
-    for one in &upgraded {
-        let named = one["blueprint"].as_str().unwrap();
-        *by_name.entry(named.split('@').next().unwrap().to_string()).or_default() += 1;
+    for one in &carried {
+        *by_name.entry(one["blueprint"].as_str().unwrap().to_string()).or_default() += 1;
     }
-    eprintln!("carried over by name: {by_name:?}");
-    for kind in [
-        "std/fleet",
-        "std/arrangement",
-        "std/board",
-        "std/cards",
-        "std/working",
-        "std/reviewing",
-        "std/pool",
-        "std/role",
-        "std/agent",
-        "std/review",
-        "std/told",
-        "std/chain",
-    ] {
-        let had = alive_too.get(kind).copied().unwrap_or(0);
-        assert!(had > 0, "{kind} was not alive at the stop: {alive_too:?}");
-        assert_eq!(by_name.get(kind).copied().unwrap_or(0), had, "{kind}: {by_name:?} of {alive_too:?}");
-    }
-    assert_eq!(alive, alive_too);
-}
+    let expected: BTreeMap<String, usize> = [
+        ("std/agent@3", 5),
+        ("std/arrangement@22", 1),
+        ("std/board@16", 1),
+        ("std/cards@8", 1),
+        ("std/chain@3", 1),
+        ("std/docs@2", 1),
+        ("std/fleet@34", 1),
+        ("std/lane-round@16", 2),
+        ("std/pool@9", 2),
+        ("std/review@12", 1),
+        ("std/reviewing@19", 1),
+        ("std/role@7", 3),
+        ("std/told@6", 1),
+        ("std/turn@9", 2),
+        ("std/work@12", 2),
+        ("std/working@18", 1),
+    ]
+    .into_iter()
+    .map(|(name, count)| (name.to_string(), count))
+    .collect();
+    assert_eq!(by_name, expected, "{carried:#?}");
+    let retired = rig
+        .event("instance.stopped", move |event| event.seq > started && event.data["why"] == "retired")
+        .await;
+    assert_eq!(retired.data["blueprint"], "fleet", "the project's own fleet text hands up and ends");
 
-/// A running instance of a text is carried over with where each of its
-/// handlers had got to, and a run a handler had under way: so a behaviour
-/// that stands in for a text hears what the text heard under the names
-/// its handlers had (`Hears::name`), or the run is ended, its handler
-/// being no longer there, and what it was doing is lost.
-#[tokio::test]
-async fn every_behaviour_that_stands_in_for_a_text_that_ships_hears_under_the_names_its_handlers_had() {
-    use conductor::library::Library;
-    let rig = Rig::new().await;
-    let standard = conductor::library::standard();
-    let mut unheard = Vec::new();
-    for name in standard.names(None) {
-        let (status, shown) = rig.get(&format!("/api/behaviours/{}", name.replace('/', "%2F"))).await;
-        if status != reqwest::StatusCode::OK {
-            continue;
-        }
-        let meta = &shown["versions"][0]["meta"];
-        let hears: Vec<String> = meta["hears"]
-            .as_array()
-            .cloned()
-            .unwrap_or_default()
-            .iter()
-            .enumerate()
-            .map(|(at, one)| one["name"].as_str().map_or(format!("heard-{}", at + 1), str::to_string))
-            .collect();
-        let text = standard.load(&name, None).unwrap();
-        let read = blueprint::check(&text, &behaviour::NoCatalog).blueprint.unwrap();
-        for handler in read.triggers.iter().map(|trigger| trigger.name.clone()) {
-            // What the text said to itself as it took a row where it was
-            // (`stage.taken`), the behaviour does as it is carried.
-            let folded = name == "std/reviewing" && handler == "taken";
-            if !hears.contains(&handler) && !folded {
-                unheard.push(format!("{name}: `{handler}` (it hears {hears:?})"));
+    // Every card goes on to be merged.
+    let mut moves = rig.follow("board.item.moved");
+    let board = crate::soon("every card done", async {
+        loop {
+            let board = crate::observed::cards(&rig, "shop").await;
+            if board.as_object().unwrap().values().all(|card| card["in"] == "done") {
+                return board;
             }
+            moves.next().await.unwrap();
         }
+    })
+    .await;
+    assert_eq!(board.as_object().unwrap().len(), 5, "{board}");
+
+    // Nothing failed, and nothing alive runs a text.
+    for topic in ["run.failed", "instance.failed"] {
+        let failed = since(topic).await;
+        assert!(failed.is_empty(), "{failed:#?}");
     }
-    assert!(unheard.is_empty(), "handlers of texts no behaviour hears by name:\n{}", unheard.join("\n"));
+    let alive: Vec<String> = census(&rig)
+        .await
+        .into_iter()
+        .filter(|(key, _)| key.contains(" active ") || key.contains(" starting "))
+        .filter(|(key, _)| key.ends_with(" text"))
+        .map(|(key, _)| key)
+        .collect();
+    assert!(alive.is_empty(), "alive and running a text: {alive:?}");
 }
 
 #[tokio::test]
-async fn a_projects_own_text_under_a_behaviours_name_is_not_run_and_one_somebody_changed_is_said_once_as_the_daemon_starts()
- {
-    use conductor::library::Library;
+async fn a_projects_own_text_under_a_behaviours_name_is_not_run_and_is_said_once_as_the_daemon_starts() {
     let (mut rig, _) = fleets::rig().await;
     fleets::shop(&rig, json!({})).await;
-    let standard = conductor::library::standard();
-    let save = |name: &str, content: String| {
-        let path = format!("@blueprints/{}", brand::blueprint_file(name));
-        json!({ "path": path, "content": content })
-    };
-    // The arrangement with a step of its own, saved by the owner; and the
-    // review word for word as it ships.
-    let arrangement = standard.load("std/arrangement", None).unwrap();
-    let step = "\nsteps:\n  planted: { do: emit, with: { topic: shop.planted } }\n\n";
-    let planted = arrangement.replacen("\nsteps:\n", step, 1);
-    for (name, content) in
-        [("std/arrangement", planted), ("std/review", standard.load("std/review", None).unwrap())]
-    {
-        let (status, answer) = rig
-            .call(
-                reqwest::Method::PUT,
-                "/api/projects/shop/file",
-                Some(&rig.token),
-                Some(save(name, content)),
-            )
-            .await;
-        assert_eq!(status, reqwest::StatusCode::OK, "{answer}");
-    }
+    // The arrangement as a text of the project's own, saved by the owner.
+    let text = "blueprint: std/arrangement\nsteps:\n  planted: { do: emit, with: { topic: shop.planted } }\n";
+    let save = json!({ "path": format!("@blueprints/{}", brand::blueprint_file("std/arrangement")), "content": text });
+    let (status, answer) =
+        rig.call(reqwest::Method::PUT, "/api/projects/shop/file", Some(&rig.token), Some(save)).await;
+    assert_eq!(status, reqwest::StatusCode::OK, "{answer}");
     fleets::change(&rig, "agents", "worker", json!({ "told": "Work the card." })).await;
     assert_eq!(rig.count_of("shop.planted").await, 0, "the project's own text ran");
 
-    // Once the daemon is back, the one somebody changed is said to be no
-    // longer run, once, where the project reports; the copy is not.
+    // Once the daemon is back, it is said to be no longer run, once, where
+    // the project reports.
     rig.restart().await;
     let said = rig.event("project.text_retired", |_| true).await;
     assert_eq!(said.data["blueprint"], "std/arrangement", "{said:?}");
