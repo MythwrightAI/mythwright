@@ -450,7 +450,9 @@ async fn instance_versions(
 }
 
 /// Applies an instance again as it is: the behaviour it runs, with the
-/// params, the key and the place it has, for whoever asks. It is an apply
+/// params, the key and the place it has, for whoever asks; with `take`,
+/// what its behaviour's name finds now for its project (a project's own
+/// loaded since, or what ships once that is taken away). It is an apply
 /// like any other, and the answer says how the instance came to it
 /// (`took`): it was carried over, or its steps ran again.
 async fn instance_apply(
@@ -462,7 +464,7 @@ async fn instance_apply(
     let body = body.map(|Json(body)| body).unwrap_or_default();
     let flag = |name: &str| body.get(name).and_then(Value::as_bool).unwrap_or(false);
     let asks = who.clone();
-    let applied = app.engine.apply_again(&id, who, flag("force")).await?;
+    let applied = app.engine.apply_again(&id, who, flag("force"), flag("take")).await?;
     let mut answer = json!(applied);
     if flag("wait")
         && let Some(run) = &applied.run

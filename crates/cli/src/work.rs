@@ -538,9 +538,10 @@ pub fn step_rows(run: &Value) -> String {
 
 pub async fn apply(client: &Client, args: &Args) -> Result<(), String> {
     // An instance that is there, applied again as it is, with what it was
-    // started with.
+    // started with; with `--take`, by what its behaviour's name finds now.
     if let Some(instance) = args.value("instance") {
-        let body = json!({ "force": args.has("force"), "wait": !args.has("no-wait") });
+        let body =
+            json!({ "force": args.has("force"), "wait": !args.has("no-wait"), "take": args.has("take") });
         let applied = client.post(&format!("/api/instances/{}/apply", encode(instance)), body).await?;
         return crate::applied::applied_as(client, &applied);
     }

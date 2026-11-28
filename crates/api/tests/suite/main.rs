@@ -187,6 +187,7 @@ mod relocated;
 mod removed;
 mod renamed;
 mod repacked;
+mod replaced;
 mod rerouted;
 mod rescanned;
 mod restarted;
