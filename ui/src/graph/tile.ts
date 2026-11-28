@@ -4,8 +4,8 @@
 // steps of what ships say that themselves, in a `description`, and a run's
 // line says a step by as much of that as its first sentence, with its key
 // beside it, smaller (`runsaid.ts`, `staged.ts`). Nothing is renamed: the
-// key is still what the runs and the logs call the step. The daemon cuts a
-// description the same way, held to one table of cases (`says.json`).
+// key is still what the runs and the logs call the step. Held to a table of
+// cases (`tile.test.ts`).
 
 /**
  * What a step says of itself, as far as its first full stop: the rest is
