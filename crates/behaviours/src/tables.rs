@@ -103,6 +103,7 @@ pub fn stages(project: &Value) -> Value {
             "merges": { "type": "text", "suggests": ["std/merge-each", "std/merge-train"], "takes": "projects:write" },
             "into": { "type": "text", "takes": "projects:write" },
             "routes": { "type": "text", "suggests": ["std/next-column"] },
+            "reroute": { "type": "choice", "of": ["new", "waiting", "unlanded"] },
             "after": { "type": "text", "takes": "shell" },
             "after_fail": { "type": "choice", "of": ["card", "revert"] },
             "size": { "type": "number" },

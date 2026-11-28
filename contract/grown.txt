@@ -135,4 +135,3 @@ std/working 785 to 786: a round asked for again after a stop goes through the ro
 std/working 786 to 841: a card a stage before this one left in hand is taken up again in the card's own turn, where nobody has moved it since it was found, so that a card the stage's own first round took before its look is left to that round (card 495), beside the rows a round asked for again is handed back (card 63)
 std/arrangement 451 to 455: the stage's row names how its cards are merged (merges, into, routes, a train's cells), the behaviour that does it, which replaces std/merge and std/pass-by-hand as the default
 std/fleet 798 to 828: the stage's row names how its cards are merged (merges, into, routes, a train's cells), the behaviour that does it, which replaces std/merge and std/pass-by-hand as the default
-std/fleet 828 to 833: the stage's row says what a change of its routing rule does to cards already routed (reroute: new, waiting, unlanded), card 520

@@ -177,7 +177,6 @@ std/fleet 30 61591c9a382e53cb
 std/fleet 31 bb1a2c973fa5305a
 std/fleet 32 b8e4a4668382a943
 std/fleet 33 f1668ff4f20ca687
-std/fleet 34 f93b563e5933cbc2
 
 std/judge 1 66b26aa2e40e07d6
 std/judge 2 558ceed2829b5135
