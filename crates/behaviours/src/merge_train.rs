@@ -203,13 +203,14 @@ pub struct Keeper {
 
 impl Default for Keeper {
     fn default() -> Keeper {
-        // One turn for all it hears: the train is one thing at a time.
-        // Each handler is called what it hears, as a text's would be.
+        // Each handler is called what it hears, as a text's would be. All
+        // of them take one turn (`one_at_a_time`): a card's joining and its
+        // being moved away are never taken at once.
         let hears = |name: &str, on: &str, matches: Value| Hears {
             name: Some(name.into()),
             on: on.into(),
             matches: matches.as_object().cloned().unwrap_or_default(),
-            turn: Some("${params.train}".into()),
+            turn: None,
             scope: None,
             ..Hears::default()
         };
@@ -241,6 +242,7 @@ impl Default for Keeper {
             .map(str::to_string)
             .to_vec(),
             ends: vec!["on".into()],
+            one_at_a_time: true,
             ..Meta::default()
         };
         Keeper { meta }
