@@ -39,12 +39,13 @@ fn an_answer_is_read_as_what_to_do_how_it_ends_or_waiting() {
                 ..Decision::default()
             }]),
         ),
-        // What its step's environment holds, and what is watched as it runs.
+        // What its step's environment holds, what is watched as it runs, and what is measured under it.
         (
             View::default(),
             json!({ "do": [{
                 "key": "ran", "do": "agent.task", "env": { "KEY": { "secret": "k" } },
                 "must": true, "watch": [{ "after": "20m", "emit": { "topic": "card.slow" } }], "timeout": "2m",
+                "labels": { "variant": "a", "round": 2 },
             }] }),
             Answer::Do(vec![Decision {
                 key: "ran".into(),
@@ -53,6 +54,7 @@ fn an_answer_is_read_as_what_to_do_how_it_ends_or_waiting() {
                 watch: vec![json!({ "after": "20m", "emit": { "topic": "card.slow" } })],
                 must: true,
                 timeout: Some("2m".into()),
+                labels: json!({ "variant": "a", "round": 2 }).as_object().unwrap().clone(),
                 ..Decision::default()
             }]),
         ),
@@ -128,6 +130,11 @@ fn an_answer_that_cannot_be_read_is_refused_with_a_sentence_that_says_why() {
             &nothing,
             json!({ "do": [{ "key": "r1", "do": "emit", "timeout": "soon" }] }),
             "the `timeout` of `r1` is how long, as `90s` or `2m`",
+        ),
+        (
+            &nothing,
+            json!({ "do": [{ "key": "r1", "do": "emit", "labels": { "variant": ["a"] } }] }),
+            "the `labels` of `r1` is a mapping of names to texts or numbers",
         ),
         (&nothing, json!({ "do": [{ "key": long, "do": "emit" }] }), "a key is 1 to 80 characters"),
         (&nothing, json!({ "do": [{ "key": "a.b", "do": "emit" }] }), "a key has no dot and no space in it"),

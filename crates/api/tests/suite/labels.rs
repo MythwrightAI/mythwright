@@ -167,15 +167,19 @@ async fn a_blueprint_applied_directly_can_be_given_labels_and_a_bad_one_is_refus
 }
 
 /// The example that gives one piece of work to two agents.
-const COMPARED: &str = include_str!("../../../../examples/scenarios/compare-agents.bp");
+const COMPARED: &str = include_str!("../../../../examples/compare-agents/compare-agents.js");
 
 #[tokio::test]
 async fn the_example_that_compares_two_agents_has_each_work_a_card_of_its_own_and_measures_the_two_apart() {
     let (rig, _at) = crate::fleets::rig().await;
     let dir = crate::fleets::shop(&rig, json!({ "workers": 2, "reviewers": 0 })).await;
     let params = json!({ "project": "shop", "title": "Add a cart", "agent_a": "shop-worker-1", "agent_b": "shop-worker-2" });
+    rig.send("/api/behaviours", json!({ "source": COMPARED, "file": "compare-agents.js" })).await;
     let applied = rig
-        .send("/api/apply", json!({ "project": "shop", "source": COMPARED, "params": params, "wait": true }))
+        .send(
+            "/api/apply",
+            json!({ "project": "shop", "blueprint": "compare-agents", "params": params, "wait": true }),
+        )
         .await;
     assert_eq!(applied["finished"]["status"], "ok", "{applied}");
     let outputs = &applied["finished"]["outputs"];
