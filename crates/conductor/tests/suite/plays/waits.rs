@@ -71,7 +71,22 @@ fn slept(view: &View, nap: &str, key: &str) -> Value {
     staged(view, &stages, json!({ "end": "done" }))
 }
 
+/// Waits for one thing, takes a while, and then waits for another from
+/// just after the first: what was said meanwhile is heard.
+fn after_it(view: &View) -> Value {
+    let first = gave(view, "first").cloned().unwrap_or_default();
+    let second = one("second", "wait", json!({ "event": "a.two", "after": first["event"]["seq"] }));
+    let stages = [
+        vec![one("first", "wait", json!({ "event": "a.one" }))],
+        vec![one("hold", "test.lingers", json!({ "name": "hold" }))],
+        vec![second],
+    ];
+    let heard = gave(view, "second").map_or(Value::Null, |second| second["event"]["data"]["word"].clone());
+    staged(view, &stages, json!({ "end": "done", "said": { "heard": heard } }))
+}
+
 pub(super) fn behaviours(shipped: &mut Shipped) {
+    add(shipped, meta("test/after-it", &["test.lingers"], &["done"]), after_it);
     add(shipped, meta("test/asks", &["test.echo"], &["done"]), asks);
     add(shipped, meta("test/gives-up", &["test.echo"], &["done"]), gives_up);
     add(shipped, meta("test/naps", &["test.mark"], &["done"]), naps);
@@ -116,5 +131,19 @@ async fn what_was_started_side_by_side_is_waited_for_together_once_wherever_the_
     assert_eq!(run["outputs"]["ended"], ended, "{}", found.usual);
     assert_eq!(run["outputs"]["gave"], json!([{}, {}, { "v": 1 }, null]), "{}", found.usual);
     assert_eq!(asked(&found, "after:test.mark"), 1, "{}", found.usual);
+    found.held();
+}
+
+#[tokio::test]
+async fn a_wait_begun_just_after_what_an_earlier_one_heard_hears_what_was_said_between_wherever_the_conductor_is_stopped()
+ {
+    let waiting = |seen: &Seen| seen.said("step.waiting") >= 1;
+    let held = |seen: &Seen| seen.of_step("step.started", "hold") >= 1;
+    let after = Scenario::of("after-it", "behaviour:test/after-it@1")
+        .and(once(waiting, Does::Say("a.one", json!({ "act": 1 }))))
+        .and(once(held, Does::Say("a.two", json!({ "act": 2, "word": "between" }))));
+    let found = anywhere(after).await;
+    let run = &found.usual["runs"]["test/after-it@1[test/after-it]"]["main"][0];
+    assert_eq!(run["outputs"], json!({ "heard": "between" }), "{}", found.usual);
     found.held();
 }

@@ -2,9 +2,10 @@
 //! that fails and is shown so, one that may not fail, one out of time, one
 //! watched, one that cannot be done twice, one taken up where its action
 //! kept its place, those that only decide, and what an instance keeps,
-//! says, measures and prints.
+//! says, measures and prints, and what is done on another device.
 
 use std::collections::BTreeMap;
+use std::sync::Arc;
 
 use behaviour::{Hears, Shipped, View};
 use serde_json::{Value, json};
@@ -110,6 +111,9 @@ fn keeps(view: &View) -> Value {
     timed["env"] = json!({ "ZONE": "a" });
     timed["device"] = json!("test-device");
     timed["labels"] = json!({ "sort": "test" });
+    // Done on another device, which a stand-in here does as this one would.
+    let mut away = one("away", "test.mark", json!({ "key": "away" }));
+    away["device"] = json!("far-device");
     let mut none = one("none", "test.mark", json!({ "key": "none" }));
     none["each"] = json!([]);
     let stages = [
@@ -121,6 +125,7 @@ fn keeps(view: &View) -> Value {
         vec![one("six", "drop", json!({ "from": "seen", "is": "b" }))],
         vec![one("tell", "emit", json!({ "topic": "keeps.said", "n": view.kept.get("n") }))],
         vec![timed],
+        vec![away],
         vec![one(
             "counted",
             "measure",
@@ -260,6 +265,7 @@ async fn what_an_instance_keeps_says_measures_and_prints_is_kept_and_said_once_w
     );
     assert_eq!(said(&found, "keeps.said"), 1);
     assert_eq!(asked(&found, "none:test.mark"), 0);
+    assert_eq!(asked(&found, "away:test.mark"), 1, "done on the device it names: {}", found.usual);
     assert_eq!(status(&found, "test/keeps@1[test/keeps]"), "active");
     found.held();
 }
@@ -275,4 +281,33 @@ async fn an_item_that_fails_at_what_may_not_fail_fails_the_run_once_what_came_be
     assert_eq!(asked_of, [2, 1, 1, 0], "the third item was never come to: {}", found.usual);
     assert_eq!(said(&found, "run.failed"), 1);
     found.held();
+}
+
+/// What does what a step sends to another device, in this suite: the
+/// action, here, as that device would. The runner hands it on through
+/// what the gateway installs (`conductor::Remote`), which this suite may
+/// not use.
+pub struct Elsewhere;
+
+impl conductor::Remote for Elsewhere {
+    fn run_action(
+        &self,
+        _device: &str,
+        action: &str,
+        args: kernel::Fields,
+        cx: conductor::ActionCx,
+    ) -> kernel::BoxFut<'static, conductor::ActionResult> {
+        match cx.engine().registry().get(action) {
+            Some(handler) => handler.run(cx, args),
+            None => {
+                let missing = format!("there is no action called `{action}` there");
+                Box::pin(async move { Err(conductor::ActionError::new(missing)) })
+            }
+        }
+    }
+}
+
+/// Hands `engine` what does what is sent to another device.
+pub fn elsewhere(engine: &conductor::Engine) {
+    engine.set_remote(Arc::new(Elsewhere));
 }
