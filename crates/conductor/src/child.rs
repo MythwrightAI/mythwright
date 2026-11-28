@@ -236,12 +236,18 @@ async fn never_ran(cx: &RunCx, child: &InstanceInfo) -> std::result::Result<Opti
 async fn began_with(cx: &RunCx, name: &str, key: &str, after: i64) -> Option<String> {
     let store = &cx.engine.inner.store;
     let made = store.child_since(&cx.live.id, key, after).await.ok()??;
+    held_to(cx, name, &made).await
+}
+
+/// `made`'s source, where what `name` finds now is another version of the
+/// same behaviour and either is somebody's own.
+async fn held_to(cx: &RunCx, name: &str, made: &InstanceInfo) -> Option<String> {
     let project = cx.live.meta().project;
     let found = cx.engine.source_named(name, project.as_deref()).await?;
     let (had, now) = (behaviour::of_source(&made.source)?.0, behaviour::of_source(&found)?.0);
     let moved = had == now && made.source != found && behaviour::split(name).is_none();
     (moved && (cx.engine.loaded_source(&made.source) || cx.engine.loaded_source(&found)))
-        .then_some(made.source)
+        .then(|| made.source.clone())
 }
 
 /// The child a `spawn` step made before the conductor stopped, where the
@@ -382,7 +388,17 @@ pub(crate) async fn start(
             }
             // Asking for the first time: where the instances stood is
             // written down first, so that whatever it makes can be told.
-            None if !cx.kept() => {}
+            // A run begun again under a kept step a stop cut short asks
+            // as the run before it did, which began its child on what it
+            // began it on.
+            None if !cx.kept() => {
+                if source.is_none()
+                    && let Some(anew) = &cx.anew
+                    && let Some(made) = anew.made_before(&cx.engine, &key).await
+                {
+                    source = held_to(cx, &name, &made).await;
+                }
+            }
             None => {
                 let after = json!({ "after": cx.engine.inner.store.newest_instance().await? });
                 let noted = match &element {
