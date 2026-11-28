@@ -1280,9 +1280,9 @@ made it (`Engine::text_for`), and an instance of a text applied over by
 the behaviour is carried, keeping what it kept. What it departs from
 above, and why:
 
-- **Each run is the text's handler of the same name.** `Hears.name` (beside
-  the design) names a handler as the text did (`came`, `go`, `decided`), so
-  a run's flow is `on.came` as before, what takes turns with what is the
+- **Each run is the text's handler of the same name.** Each of what a stage
+  hears is named as the text's handler was (`Hears.name`: `came`, `go`,
+  `decided`), so a run's flow is `on.came` as before, what takes turns with what is the
   text's (each `turn` and `scope` as written, in the text's order, and
   `Meta.one_at_a_time`), and the plays' places and what they let go either
   way are the same. Within a run the text's steps are decided one after
@@ -1302,8 +1302,10 @@ above, and why:
   that says `carried` (beside the design) is carried over as a text that
   has one, with nothing done then, and keeps the row it last took
   (`row`). What the text's `on_update` did is done by the first run after
-  that hears the row changed (`updated`, before anything else heard of the
-  stage being active, or `staffed`): `stage.taken` and what it comes to,
+  that hears the stage active again (`updated`, before anything else that
+  hears it, and nowhere else, so that it is taken in at one place as the
+  carry took it, and the look it has done is that run's own): `stage.taken`
+  and what it comes to,
   the reviews waiting for a person dropped, `catch_up`, each a step
   `row-…`, with the row kept last. A stage the text was, carried to the
   behaviour, kept no row: it keeps the one it has, and nothing is changed.
