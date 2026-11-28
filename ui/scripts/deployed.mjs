@@ -1,15 +1,15 @@
 // An environment loaded from a branch, in its drawer: a project that is a
 // repository with branches of its own and a remote beside it with one
-// more, made by the check; the blueprint it is loaded by said in the
-// drawer, a name the daemon refuses said in its sentence; the branches
+// more, made by the check; the behaviour it is loaded by (the factory's
+// own) said in the drawer, a name the daemon refuses said in its sentence; the branches
 // offered, the remote's come by only once Fetch is pressed and said by
 // what came; a branch chosen and Run, the deploy's stages appearing and
-// ending as it goes, each by what it says of itself, with the page never
+// ending as it goes, each by its key, with the page never
 // read again, what it gave out shown and its address a link; the last run
 // said in the environments' table; run again for a branch whose build
 // fails, the step that failed shown with what it said and the table
 // saying so, with no head of the table broken inside a word beside the
-// open drawer; an environment that names no blueprint it is loaded by
+// open drawer; an environment that names no behaviour it is loaded by
 // saying so with the command that names one, and once something is
 // applied under it from a terminal by a key of its own, with no Run, its
 // last run being that, said as what was applied, beside what runs under it
@@ -33,6 +33,7 @@ import { promisify } from 'node:util';
 import { chromium } from 'playwright-core';
 import { pageCrowded } from './crowded.mjs';
 import { drawerAtRest } from './drawer.mjs';
+import { behaviour, loaded as load } from './behaved.mjs';
 import { endsWithThis } from './ends.mjs';
 import { unfoldAll } from './folded.mjs';
 import { headsBroken } from './heads.mjs';
@@ -50,48 +51,30 @@ const other = join(out, 'deployed-other');
 const plain = join(out, 'deployed-plain');
 
 /** The project's own deploy: a few seconds over several steps, and a build that fails for the branch called `broken`. */
-const DEPLOY = `blueprint: deploy
-description: Build the branch it is handed and serve it.
-params:
-  branch: { type: string }
-  commit: { type: string }
-steps:
-  checked:
-    description: The branch checked out.
-    do: wait
-    with: { for: 2s }
-  built:
-    description: The branch built.
-    needs: [checked]
-    do: wait
-    with: { for: 2s }
-  broke:
-    description: The build that does not build.
-    needs: [built]
-    when: \${ params.branch == "broken" }
-    do: fail
-    with: { message: "the branch broken does not build: src/main.rs is not there" }
-  served:
-    description: The build served.
-    needs: [built]
-    when: \${ params.branch != "broken" }
-    do: wait
-    with: { for: 1s }
-outputs:
-  address: http://127.0.0.1:7801/
-`;
+/** The deploy: a few seconds over several steps, and a build that fails for the branch called `broken`. */
+const DEPLOY = behaviour({
+  name: 'deploy',
+  description: 'Build the branch it is handed and serve it.',
+  takes: [
+    { name: 'branch', kind: 'text', sentence: 'The branch to build.' },
+    { name: 'commit', kind: 'text', sentence: 'The commit it is at.' },
+  ],
+  steps: [
+    { key: 'checked', do: 'wait', with: { for: '2s' } },
+    { key: 'built', do: 'wait', with: { for: '2s' } },
+    { key: 'broke', when: ({ about }) => about.branch === 'broken', do: 'fail', with: { message: 'the branch broken does not build: src/main.rs is not there' } },
+    { key: 'served', when: ({ about }) => about.branch !== 'broken', do: 'wait', with: { for: '1s' } },
+  ],
+  said: () => ({ address: 'http://127.0.0.1:7801/' }),
+});
 
-/** What is applied under an environment by hand, by a key of its own and not through Run: it stays, heard nothing. */
-const PREVIEW = `blueprint: preview
-description: Serve the branch as it is, for a look.
-steps:
-  served:
-    description: Served for a look.
-    do: wait
-    with: { for: 1s }
-on:
-  poke: { event: preview.poke, do: noop }
-`;
+/** Serve the branch as it is, for a look; it stands, hearing a poke. */
+const PREVIEW = behaviour({
+  name: 'preview',
+  description: 'Serve the branch as it is, for a look.',
+  steps: [{ key: 'served', do: 'wait', with: { for: '1s' } }],
+  on: { poke: { hears: { on: 'preview.poke', outside: true }, steps: [] } },
+});
 
 await mkdir(out, { recursive: true });
 for (const dir of [data, home, shop, remote, other, plain]) await rm(dir, { recursive: true, force: true });
@@ -143,9 +126,8 @@ try {
   await cli('register', '--email', 'ada@example.com', '--name', 'Ada', '--password', 'correct horse');
   await cli('project', 'create', '--bare', 'Shop', '--path', shop);
   await cli('project', 'create', '--bare', 'Plain', '--path', plain);
-  const file = join(out, 'deployed-deploy.bp');
-  await writeFile(file, DEPLOY);
-  await cli('file', 'write', 'shop', '@blueprints/deploy.bp', '--from', file);
+  // The factory's own deploy, which an environment is loaded by.
+  await load(cli, home, DEPLOY);
   await cli('project', 'environment', 'shop', 'dev', 'add');
   await cli('project', 'environment', 'plain', 'dev', 'add');
 
@@ -177,12 +159,12 @@ try {
   await unfoldAll(page);
   let readsAfterSignIn = reads;
 
-  // ---- the environment opened, and the blueprint it is loaded by said there ------------------
+  // ---- the environment opened, and the behaviour it is loaded by said there ------------------
   await nav.locator('[data-project="shop"]').getByText('Environments', { exact: true }).click();
   await page.getByRole('heading', { name: 'Shop environments', level: 1 }).waitFor();
   const panel = page.locator('.envs-page');
   const row = panel.locator('tr[data-environment="dev"]');
-  // Nothing has run under it and it names no blueprint it is loaded by: said, with the command that names one.
+  // Nothing has run under it and it names no behaviour it is loaded by: said, with the command that names one.
   const unsaid = /^nothing has run under it, and no blueprint loads it from a branch: `\S+ project environment shop dev deploy <blueprint>` names one$/;
   await row.locator('[data-last-run]', { hasText: unsaid }).waitFor();
   await row.click();
@@ -196,7 +178,7 @@ try {
   const field = loaded.getByLabel('The blueprint it is loaded by');
   await field.fill('nowhere');
   await field.press('Enter');
-  await page.getByText('there is no blueprint `nowhere` for `shop`', { exact: false }).first().waitFor();
+  await page.getByText('there is no behaviour `nowhere` for `shop`', { exact: false }).first().waitFor();
   await field.fill('deploy');
   const said = page.waitForResponse((answer) => answer.url().endsWith('/environments/dev/deploy') && answer.request().method() === 'PUT' && answer.ok());
   await field.press('Enter');
@@ -221,14 +203,14 @@ try {
   await page.screenshot({ path: `${out}/deployed-1-chosen.png` });
   await runButton.click();
   const ran = loaded.locator('.envs-ran');
-  // The stages appear and go on with nothing read again: the first under way, said by what it says of itself.
-  const stage = (says) => ran.locator('tr', { has: page.locator('.step-says', { hasText: says }) });
-  await stage('The branch checked out').locator('.badge.running').waitFor();
+  // The stages appear and go on with nothing read again: the first under way, each said by its key.
+  const stage = (key) => ran.locator('tr', { has: page.locator('code', { hasText: new RegExp(`^${key}$`) }) });
+  await stage('checked').locator('.badge.running').waitFor();
   await page.screenshot({ path: `${out}/deployed-2-running.png` });
-  await stage('The branch checked out').locator('.badge.ok').waitFor();
-  await stage('The branch built').locator('.badge.running').waitFor();
+  await stage('checked').locator('.badge.ok').waitFor();
+  await stage('built').locator('.badge.running').waitFor();
   await page.screenshot({ path: `${out}/deployed-3-building.png` });
-  await stage('The build served').locator('.badge.ok').waitFor({ timeout: 20_000 });
+  await stage('served').locator('.badge.ok').waitFor({ timeout: 20_000 });
   await ran.locator('.row .badge.ok').first().waitFor();
   const link = ran.locator('.envs-gave a[href="http://127.0.0.1:7801/"]');
   await link.waitFor();
@@ -240,13 +222,13 @@ try {
   // ---- run again for a branch whose build fails ----------------------------------------------
   await select.selectOption('broken');
   await runButton.click();
-  await stage('The build that does not build').locator('.badge.failed').waitFor({ timeout: 20_000 });
+  await stage('broke').locator('.badge.failed').waitFor({ timeout: 20_000 });
   await ran.getByText('the branch broken does not build', { exact: false }).first().waitFor();
   await row.locator('[data-last-run]', { hasText: /^broken at [0-9a-f]{7}, failed/ }).waitFor();
   expect('the run that failed giving out nothing shown as gone well', (await ran.locator('.row .badge.failed').count()) > 0);
   await page.screenshot({ path: `${out}/deployed-5-failed.png` });
   // The whole of why, opened under its line.
-  await stage('The build that does not build').locator('.run-gave').click();
+  await stage('broke').locator('.run-gave').click();
   await ran.locator('.run-whole', { hasText: 'src/main.rs is not there' }).waitFor();
   await page.screenshot({ path: `${out}/deployed-6-why.png` });
 
@@ -307,9 +289,8 @@ try {
   // ---- something applied under an environment from a terminal, by a key of its own and no Run -----
   const plainRow = page.locator('.envs-page tr[data-environment="dev"]');
   await plainRow.locator('[data-last-run]', { hasText: /^nothing has run under it, and no blueprint loads it from a branch/ }).waitFor();
-  const preview = join(out, 'deployed-preview.bp');
-  await writeFile(preview, PREVIEW);
-  await cli('apply', preview, '--project', 'plain', '--environment', 'dev', '--key', 'dev-preview');
+  await load(cli, home, PREVIEW, '--project', 'plain');
+  await cli('apply', 'preview', '--project', 'plain', '--environment', 'dev', '--key', 'dev-preview');
   // Followed with the page not read again: what ran under it, said as what was applied, and never "never run" beside it.
   await plainRow.locator('[data-last-run]', { hasText: /^preview as dev-preview, (running|went well), by Ada, / }).waitFor();
   await plainRow.getByText('1 running', { exact: true }).waitFor();
