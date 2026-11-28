@@ -42,6 +42,8 @@ pub fn view(
         done,
         instance,
         by: String::new(),
+        profile: Value::Null,
+        environment: Value::Null,
     }
 }
 
@@ -158,7 +160,7 @@ fn once(decision: &Decision) -> Step {
         on_finish: Vec::new(),
         device: decision.device.as_deref().map(literal_text),
         measure: None,
-        labels: Map::new(),
+        labels: decision.labels.iter().map(|(name, said)| (name.clone(), literal(said.clone()))).collect(),
         key: key.map(|key| literal_text(&key)),
         environment: text("environment").map(|named| literal_text(&named)),
         for_each: None,
@@ -309,7 +311,7 @@ fn param(setting: &Setting) -> Param {
         name: setting.name.clone(),
         ty,
         default: setting.default.clone(),
-        required: setting.default.is_none(),
+        required: setting.default.is_none() && !setting.optional,
         description: (!setting.sentence.is_empty()).then(|| setting.sentence.clone()),
         choices: setting.choices.clone(),
     }

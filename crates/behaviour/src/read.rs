@@ -71,6 +71,12 @@ pub struct Decision {
     /// list of decisions done in order. Nothing, for a decision done once.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub each: Option<Vec<Value>>,
+    /// What everything measured under its step says beside what it says of
+    /// itself (`{ "variant": "a" }`), each a text or a number, as a text's
+    /// step's `labels`: so two ways of doing one thing are told apart where
+    /// they are measured.
+    #[serde(default, skip_serializing_if = "Map::is_empty")]
+    pub labels: Map<String, Value>,
 }
 
 /// Reads what `meta`'s behaviour answered for `view`: what is to be done,
@@ -169,11 +175,12 @@ pub(crate) fn decision(meta: &Meta, item: &Value, said: &dyn Fn() -> String) -> 
         return Err(format!("{}, and each decision is a mapping of `key`, `do` and `with`", said()));
     };
     if let Some(other) = fields.keys().find(|key| {
-        !["key", "do", "with", "device", "env", "watch", "must", "timeout", "each"].contains(&key.as_str())
+        !["key", "do", "with", "device", "env", "watch", "must", "timeout", "each", "labels"]
+            .contains(&key.as_str())
     }) {
         return Err(format!(
-            "{}, and a decision says `key`, `do`, `with`, `device`, `env`, `watch`, `must`, `timeout` and `each`, \
-             never `{other}`",
+            "{}, and a decision says `key`, `do`, `with`, `device`, `env`, `watch`, `must`, `timeout`, `each` and \
+             `labels`, never `{other}`",
             said()
         ));
     }
@@ -235,6 +242,18 @@ pub(crate) fn decision(meta: &Meta, item: &Value, said: &dyn Fn() -> String) -> 
             return Err(format!("{}, and the `timeout` of `{key}` is how long, as `90s` or `2m`", said()));
         }
     };
+    let labels = match fields.get("labels") {
+        None | Some(Value::Null) => Map::new(),
+        Some(Value::Object(labels)) if labels.values().all(|one| one.is_string() || one.is_number()) => {
+            labels.clone()
+        }
+        Some(_) => {
+            return Err(format!(
+                "{}, and the `labels` of `{key}` is a mapping of names to texts or numbers",
+                said()
+            ));
+        }
+    };
     let mut decided = Decision {
         key: key.clone(),
         does: does.clone(),
@@ -245,6 +264,7 @@ pub(crate) fn decision(meta: &Meta, item: &Value, said: &dyn Fn() -> String) -> 
         must,
         timeout,
         each: None,
+        labels,
     };
     decided.each = each::listed(meta, &decided, fields.get("each"), said)?;
     Ok(decided)

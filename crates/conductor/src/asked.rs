@@ -445,6 +445,9 @@ async fn view(cx: &RunCx, meta: &Meta, rows: &[StepInfo]) -> behaviour::View {
     let instance = instance.as_object().cloned().unwrap_or_default();
     let mut view = runs::asked::view(&live.params, words, &cx.event, &live.state, rows, instance);
     view.by = cx.flow_id.strip_prefix("on.").unwrap_or_default().to_string();
+    let mut scope = cx.engine.base_scope(&cx.live);
+    view.profile = scope.remove("profile").unwrap_or_default();
+    view.environment = scope.remove("environment").unwrap_or_default();
     view
 }
 
