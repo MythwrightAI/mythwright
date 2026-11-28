@@ -5,6 +5,8 @@ use agents::{SlotSpec, TurnRequest};
 use kernel::ErrorKind;
 use serde_json::json;
 
+use crate::plan::{plan, step};
+
 use crate::{Rig, ada, soon};
 
 fn work(slot: &str, thread: &str, prompt: &str) -> TurnRequest {
@@ -129,30 +131,24 @@ async fn several_asked_about_one_thing_are_each_a_different_agent_while_there_ar
     }
     // Three seats on one card, asked side by side: each of a role, each a
     // conversation of its own, and each apart from the others.
-    let seats = "\
-blueprint: seats
-permissions: [agents]
-params:
-  seat: { type: int }
-steps:
-  look:
-    do: agent.task
-    with:
-      role: reviewer
-      thread: \"review:shop-1:${params.seat}\"
-      apart: \"review:shop-1:\"
-      prompt: \"look [gate:look]\"
-outputs:
-  by: ${steps.look.out.slot}
-";
+    let look = json!({
+        "role": "reviewer", "thread": "review:shop-1:${params.seat}", "apart": "review:shop-1:",
+        "prompt": "look [gate:look]",
+    });
+    let seats = plan(
+        "seats",
+        &["seat"],
+        vec![step("look", "agent.task", look)],
+        json!({ "by": "${steps.look.out.slot}" }),
+    );
+    rig.planned.add(seats);
     let mut asked = Vec::new();
     for seat in 1..=3 {
         let request = conductor::Apply {
-            source: Some(seats.to_string()),
             params: kernel::fields(json!({ "seat": seat })),
             project: Some("shop".into()),
             key: Some(format!("seat-{seat}")),
-            ..conductor::Apply::new("seats", ada())
+            ..conductor::Apply::new("test/seats@1", ada())
         };
         asked.push(tokio::spawn({
             let engine = rig.engine.clone();

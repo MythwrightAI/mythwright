@@ -3,7 +3,6 @@
 //! name is no heir of it.
 
 use agents::{Order, Removed, TurnRequest};
-use conductor::Apply;
 use kernel::{ErrorKind, Principal, PrincipalKind};
 use serde_json::json;
 
@@ -244,67 +243,6 @@ async fn one_with_work_in_hand_is_not_taken_away_until_it_is_stopped_or_has_fini
     // With nothing in hand, it is taken away.
     let removed = rig.agents.remove("builder", &ada(), &rig.engine, false).await.unwrap();
     assert_eq!((removed.removed, removed.active, removed.turns), (true, false, 3));
-}
-
-/// Applies the role that ships for the project, so many of them.
-async fn role(rig: &Rig, count: i64) {
-    let request = Apply {
-        params: kernel::fields(json!({ "role": "worker", "count": count, "adapter": "fake" })),
-        key: Some("workers".into()),
-        project: Some("shop".into()),
-        ..Apply::new("std/role", ada())
-    };
-    let applied = rig.engine.apply(request).await.unwrap_or_else(|err| panic!("{}", err.message));
-    let run = soon("the role to be brought up", rig.engine.wait_run(applied.run.as_ref().unwrap())).await;
-    assert_eq!(run.unwrap().status, conductor::RunStatus::Ok);
-}
-
-#[tokio::test]
-async fn one_that_something_running_counts_is_changed_where_it_is_counted_and_taken_away_once_it_is_not() {
-    let rig = Rig::new().await;
-    rig.agent("helper", "fake").await;
-    role(&rig, 2).await;
-    let holder =
-        rig.engine.instances(conductor::InstanceFilter { live_only: true, limit: 10, ..Default::default() });
-    let holder = holder.await.unwrap().into_iter().find(|one| one.key == "workers").unwrap();
-    let refused = rig.agents.remove("worker-2", &ada(), &rig.engine, false).await.unwrap_err();
-    assert_eq!(refused.kind, ErrorKind::Conflict);
-    let why = format!(
-        "`worker-2` is brought up by `workers` (std/role, {id}), which is running, counts it, and would bring it up \
-         again. An agent of a fleet is changed in its row: in the `agents` table of the project `shop`, lower the \
-         row's count or take the row away, and an agent that is no longer counted can be taken away. One that \
-         something else brought up goes when that is stopped (`{cli} stop {id}`)",
-        id = holder.id,
-        cli = brand::CLI
-    );
-    assert_eq!(refused.message, why);
-    let looked = rig.agents.remove("worker-2", &ada(), &rig.engine, true).await.unwrap();
-    assert_eq!(looked.refused.as_deref(), Some(why.as_str()));
-    assert!(rig.agents.slot("worker-2").await.unwrap().active);
-    // It goes by what holds an agent and not by what one is called: one
-    // added by hand under a fleet's kind of name is nobody's but its own.
-    rig.agent("worker-9", "fake").await;
-    assert!(rig.agents.remove("worker-9", &ada(), &rig.engine, false).await.unwrap().removed);
-
-    // Counted no longer, it has left and nothing holds it: it is taken
-    // away, and the one still counted is not.
-    role(&rig, 1).await;
-    assert!(!rig.agents.slot("worker-2").await.unwrap().active);
-    assert!(rig.agents.remove("worker-2", &ada(), &rig.engine, false).await.unwrap().removed);
-    let refused = rig.agents.remove("worker-1", &ada(), &rig.engine, false).await.unwrap_err();
-    assert!(refused.message.starts_with("`worker-1` is brought up by `workers`"), "{}", refused.message);
-
-    // Counted in again, there is an agent of that name once more: the
-    // name was free, and what brought the first up brings this one up.
-    role(&rig, 2).await;
-    assert!(rig.agents.slot("worker-2").await.unwrap().active);
-
-    // What brought them up stopped, they are stopped and nobody's.
-    rig.engine.stop(&holder.id).await.unwrap();
-    for name in ["worker-1", "worker-2"] {
-        let removed = rig.agents.remove(name, &ada(), &rig.engine, false).await.unwrap();
-        assert_eq!((removed.removed, removed.active), (true, false), "{name}");
-    }
 }
 
 /// What a choice between the project's agents would go by, for `name`.

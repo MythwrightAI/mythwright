@@ -12,6 +12,11 @@ use agents::{SlotSpec, TurnRequest};
 use conductor::{Apply, RunStatus};
 use kernel::{Error, ErrorKind, Event, Principal, PrincipalKind};
 
+use std::sync::Arc;
+
+use serde_json::json;
+
+use crate::plan::{Plan, plan, step};
 use crate::{Rig, ada, own, soon};
 
 /// A wall that nothing here is started behind.
@@ -356,22 +361,18 @@ async fn an_agent_in_a_kept_channel_of_a_factory_that_is_then_started_holding_no
     assert_eq!(channels.messages(&own(), &kept.id, None, 50).await.unwrap().len(), 1);
 }
 
-/// A text that has an agent go on with a conversation.
-fn goes_on(thread: &str) -> String {
-    format!(
-        "blueprint: reads-out\nsteps:\n  ask: {{ do: agent.task, with: {{ slot: builder, prompt: \"What was said \
-         there?\", thread: \"{thread}\" }} }}\n"
-    )
+/// What has an agent go on with a conversation.
+fn goes_on(thread: &str) -> Arc<Plan> {
+    let ask = json!({ "slot": "builder", "prompt": "What was said there?", "thread": thread });
+    plan("reads-out", &[], vec![step("ask", "agent.task", ask)], json!({}))
 }
 
 /// Applies `source` as `by`, and says how its one step came out: what
 /// it gave, or why it failed.
-async fn asks(rig: &Rig, source: &str, by: &Principal) -> Result<serde_json::Value, String> {
-    let request = Apply {
-        source: Some(source.to_string()),
-        project: Some("shop".into()),
-        ..Apply::new("reads-out".to_string(), by.clone())
-    };
+async fn asks(rig: &Rig, source: Arc<Plan>, by: &Principal) -> Result<serde_json::Value, String> {
+    let name = source.named();
+    rig.planned.add(source);
+    let request = Apply { project: Some("shop".into()), ..Apply::new(name, by.clone()) };
     let applied = rig.engine.apply(request).await.unwrap();
     let run = soon("the run to finish", rig.engine.wait_run(applied.run.as_ref().unwrap())).await.unwrap();
     let step = run.steps.iter().find(|step| step.step == "ask").unwrap();
@@ -396,8 +397,8 @@ async fn a_conversation_held_in_a_channel_is_gone_on_with_only_by_whoever_reads_
         (format!("channel:{}", kept.id), "channel:ch_nonesuch".to_string(), kept.id.clone(), "ch_nonesuch"),
         (format!("thread:{}", first.id), "thread:msg_nonesuch".to_string(), first.id.clone(), "msg_nonesuch"),
     ] {
-        let refused = asks(&rig, &goes_on(&named), &nell).await.unwrap_err();
-        let missing = asks(&rig, &goes_on(&nowhere), &nell).await.unwrap_err();
+        let refused = asks(&rig, goes_on(&named), &nell).await.unwrap_err();
+        let missing = asks(&rig, goes_on(&nowhere), &nell).await.unwrap_err();
         assert_eq!(refused.replace(&asked, "<it>"), missing.replace(nothing, "<it>"));
         assert!(refused.contains("there is no"), "{refused}");
         for word in ["medlar", "Pay review"] {
@@ -405,18 +406,18 @@ async fn a_conversation_held_in_a_channel_is_gone_on_with_only_by_whoever_reads_
         }
         // And without what reading channels takes, in the words that is always refused in.
         let board = Principal { scopes: vec!["agents".into(), "blueprints".into()], ..person("mira") };
-        let refused = asks(&rig, &goes_on(&named), &board).await.unwrap_err();
+        let refused = asks(&rig, goes_on(&named), &board).await.unwrap_err();
         assert!(refused.contains("channels:read"), "{refused}");
     }
     assert_eq!(rig.events("agent.turn.queued").await.len(), 1, "nobody was asked anything by any of that");
     // A conversation that is no channel's is anybody's to name, as it always was.
     rig.fake.will_say("nothing was");
-    assert_eq!(asks(&rig, &goes_on("lane:shop-1"), &nell).await.unwrap()["reply"], "nothing was");
+    assert_eq!(asks(&rig, goes_on("lane:shop-1"), &nell).await.unwrap()["reply"], "nothing was");
 
     // A member has the agent go on with it: a turn of that channel, in
     // hand as one asked there is, and said to its members.
     rig.fake.will_say("the medlar ledger was");
-    let gave = asks(&rig, &goes_on(&format!("thread:{}", first.id)), &mira).await.unwrap();
+    let gave = asks(&rig, goes_on(&format!("thread:{}", first.id)), &mira).await.unwrap();
     assert_eq!(gave["reply"], "the medlar ledger was");
     let queued = rig.events("agent.turn.queued").await;
     let takes: Vec<Option<&str>> = queued.iter().map(|event| event.source.takes.as_deref()).collect();

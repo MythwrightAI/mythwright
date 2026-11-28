@@ -11,9 +11,10 @@ use agents::{EXTERNAL, Invite, Order, SlotSpec, TurnRequest};
 use conductor::{RunInfo, RunStatus};
 use kernel::principal::AGENT_SCOPES;
 use kernel::{ErrorKind, Principal, PrincipalKind};
-use serde_json::json;
+use serde_json::{Value, json};
 use studio::CredentialKind;
 
+use crate::plan::{plan, step as step_of};
 use crate::{Rig, ada, own};
 
 /// A person who holds `scopes` and nothing else.
@@ -158,24 +159,25 @@ async fn nothing_gives_an_external_agent_work_and_each_way_says_why_by_name() {
     // A step that names it fails saying why, by its name or as a record
     // names an agent; one that says there need be nobody is told there
     // is nobody, and who was named.
-    let task = |with: &str| format!("blueprint: asks\nsteps:\n  it: {{ do: agent.task, with: {with} }}\n");
-    for with in ["{ slot: walls, prompt: Do it }", "{ given: 'agent:walls', prompt: Do it }"] {
-        let said = failure(&rig.run(&task(with), json!({})).await);
+    let task = |name: &str, with: Value| plan(name, &[], vec![step_of("it", "agent.task", with)], json!({}));
+    let named =
+        [json!({ "slot": "walls", "prompt": "Do it" }), json!({ "given": "agent:walls", "prompt": "Do it" })];
+    for (at, with) in named.into_iter().enumerate() {
+        let said = failure(&rig.run(task(&format!("asks-{at}"), with), json!({})).await);
         assert!(said.starts_with(WHY), "{said}");
     }
-    let run = rig
-        .run(&task("{ given: 'agent:walls', role: worker, prompt: Do it, if_available: true }"), json!({}))
-        .await;
+    let maybe = json!({ "given": "agent:walls", "role": "worker", "prompt": "Do it", "if_available": true });
+    let run = rig.run(task("asks-maybe", maybe), json!({})).await;
     assert_eq!(run.status, RunStatus::Ok);
     let gave = step(&run, "it").output.clone();
     assert_eq!((gave["available"].as_bool(), gave["named"].as_str()), (Some(false), Some("walls")));
-    let consult = "blueprint: consults\nsteps:\n  it: { do: agent.consult, with: { slot: walls, prompt: Which?, options: [a, b] } }\n";
-    assert!(failure(&rig.run(consult, json!({})).await).starts_with(WHY));
+    let consult = json!({ "slot": "walls", "prompt": "Which?", "options": ["a", "b"] });
+    let consults = plan("consults", &[], vec![step_of("it", "agent.consult", consult)], json!({}));
+    assert!(failure(&rig.run(consults, json!({})).await).starts_with(WHY));
 
-    // A blueprint brings up no agent of its name: it is never a fleet's.
-    let ensure =
-        "blueprint: brings\nsteps:\n  it: { do: agent.ensure, with: { name: walls, role: worker } }\n";
-    let said = failure(&rig.run(ensure, json!({})).await);
+    // Nothing brings up an agent of its name: it is never a fleet's.
+    let ensure = step_of("it", "agent.ensure", json!({ "name": "walls", "role": "worker" }));
+    let said = failure(&rig.run(plan("brings", &[], vec![ensure], json!({})), json!({})).await);
     assert!(said.starts_with("`walls` is an external agent, which this factory does not start: nothing that runs here brings it up or counts it"), "{said}");
     assert!(rig.agents.slot("walls").await.unwrap().role.is_empty());
 
@@ -263,7 +265,8 @@ async fn a_message_that_names_an_external_agent_starts_nothing_and_is_answered_b
     // nobody is said.
     let worker = SlotSpec { name: "helper".into(), role: Some("worker".into()), ..SlotSpec::default() };
     rig.agents.ensure(worker, &ada()).await.unwrap();
-    let present = "blueprint: present\nsteps:\n  it: { do: agent.present, with: { channel: shop, here: [worker], counted: [worker] } }\n";
+    let present = json!({ "channel": "shop", "here": ["worker"], "counted": ["worker"] });
+    let present = plan("present", &[], vec![step_of("it", "agent.present", present)], json!({}));
     let gave = step(&rig.run(present, json!({})).await, "it").output.clone();
     assert_eq!(
         (gave["first"].as_str(), gave["alone"].as_bool(), gave["count"].as_i64()),
