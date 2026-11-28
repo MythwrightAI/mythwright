@@ -234,8 +234,11 @@ pub fn take(
 }
 
 /// The stage's look at its column (`std/due`): each card in it is said to
-/// be due what the stage does, one after another, under `<at>-…`. Whether
-/// it could look or not, the run goes on.
+/// be due what the stage does, one after another, as one decision over the
+/// column (`<at>-each`), as the text's step over the list was, so that a
+/// column of thousands is looked at whole. Whether it could look or not,
+/// and where one could not be said (which ends the look there), the run
+/// goes on.
 pub fn look(steps: &mut Steps, at: &str, reviews: bool) -> Option<()> {
     let (project, column) = (steps.text("project"), row_text(steps, "column"));
     let waiting = steps.step(
@@ -248,14 +251,12 @@ pub fn look(steps: &mut Steps, at: &str, reviews: bool) -> Option<()> {
     }
     let topic = if reviews { "review.due" } else { "stage.due" };
     let ids = waiting.or("/ids", json!([])).as_array().cloned().unwrap_or_default();
-    for (nth, id) in ids.iter().enumerate() {
-        let said = json!({ "topic": topic, "card": id, "project": project, "stage": column, "note": "" });
-        let emitted = steps.step(&format!("{at}-{nth}"), "emit", said)?;
-        // Said as one goes; one that cannot be said ends the look.
-        if emitted.failed {
-            return Some(());
-        }
+    if ids.is_empty() {
+        return Some(());
     }
+    let said = json!({ "topic": topic, "project": project, "stage": column, "note": "" });
+    let cards = ids.into_iter().map(|id| json!({ "card": id })).collect();
+    steps.each(&format!("{at}-each"), "emit", said, cards)?;
     Some(())
 }
 
