@@ -1,14 +1,15 @@
 //! A package written by hand, for a product there is not, added from the
 //! command line: what it brings is listed, applied and done, a behaviour
-//! it brings found by its name and the text beside it by its version, and
-//! what it brought gone once it is removed.
+//! it brings found by its name, what a package from before still says of
+//! blueprints passed over, and what it brought gone once it is removed.
 #![cfg(unix)]
 
 use std::os::unix::fs::PermissionsExt;
 
 #[tokio::test(flavor = "multi_thread")]
-async fn a_package_that_brings_blueprints_is_added_listed_and_applied_from_the_command_line() {
-    // A package for a product there is not, which runs no program.
+async fn a_package_from_before_that_brings_blueprints_is_added_saying_they_are_passed_over_and_none_is_run() {
+    // A package for a product there is not, as a package was written when
+    // it brought blueprints.
     let rig = crate::Rig::signed_in().await;
     let folder = rig.dir.join("reach");
     std::fs::create_dir_all(&folder).unwrap();
@@ -18,38 +19,27 @@ title: Reach
 blueprints:
   open: |
     blueprint: reach/open
-    params:
-      door: 9
     steps:
       knock: { do: noop }
-    outputs:
-      door: ${ params.door }
 ";
     std::fs::write(folder.join("extension.yaml"), manifest).unwrap();
-    let cli = brand::CLI;
 
     let added = rig.run(&["extension", "add", folder.to_str().unwrap()]).await.ok();
-    assert_eq!(added, format!("`reach` is installed\nit brings `reach/open`: `{cli} apply reach/open`\n"));
-    let listed = rig.run(&["extension", "list"]).await.ok();
     assert_eq!(
-        listed, "reach  Reach  ready  reach/open\n",
-        "what it brings, and that nothing it needs is missing"
+        added,
+        "`reach` is installed\nnote: its manifest still says blueprints, which are no longer run and are \
+         passed over: reach/open\n"
     );
-
-    let applied = rig.run(&["apply", "reach/open", "--param", "door=3"]).await.ok();
-    assert!(applied.ends_with("outputs: {\"door\":3}\n"), "{applied}");
-
-    let removed = rig.run(&["extension", "remove", "reach"]).await.ok();
-    assert!(removed.starts_with("`reach` is removed"), "{removed}");
-    let gone = rig.run(&["apply", "reach/open", "--key", "again"]).await;
+    let listed = rig.run(&["extension", "list"]).await.ok();
+    assert_eq!(listed, "reach  Reach  ready\n", "it brings nothing to run");
+    let gone = rig.run(&["apply", "reach/open"]).await;
     assert_eq!(gone.code, 1, "{}", gone.out);
     assert!(gone.err.contains("there is no blueprint called `reach/open`"), "{}", gone.err);
 }
 
 #[tokio::test(flavor = "multi_thread")]
-async fn a_package_that_brings_a_behaviour_is_added_and_applied_by_its_name_and_its_text_by_its_version() {
-    // A package for a product there is not, whose behaviour stands in for
-    // the blueprint it brings too.
+async fn a_package_that_brings_a_behaviour_is_added_and_applied_by_its_name() {
+    // A package for a product there is not, which brings one behaviour.
     let rig = crate::Rig::signed_in().await;
     let folder = rig.dir.join("reach");
     std::fs::create_dir_all(folder.join("behaviours")).unwrap();
@@ -58,14 +48,6 @@ extension: reach
 title: Reach
 behaviours:
   open: behaviours/open.js
-blueprints:
-  open: |
-    blueprint: reach/open
-    version: 1
-    steps:
-      knock: { do: noop }
-    outputs:
-      came: text
 ";
     let script = "\
 var meta = { name: \"reach/open\", version: \"2\", takes: [{ name: \"door\", kind: \"number\", default: 9 }], ends: [\"done\"] };
@@ -79,8 +61,6 @@ function next(view) { return { end: \"done\", said: { came: \"behaviour\", door:
     assert_eq!(added, format!("`reach` is installed\nit brings `reach/open`: `{cli} apply reach/open`\n"));
     let applied = rig.run(&["apply", "reach/open", "--param", "door=3"]).await.ok();
     assert!(applied.ends_with("outputs: {\"came\":\"behaviour\",\"door\":3}\n"), "{applied}");
-    let text = rig.run(&["apply", "reach/open@1", "--key", "text"]).await.ok();
-    assert!(text.ends_with("outputs: {\"came\":\"text\"}\n"), "the text is reached by its version: {text}");
 
     // A behaviour that does not load refuses the package, and nothing is installed.
     std::fs::write(
@@ -96,11 +76,11 @@ function next(view) { return { end: \"done\", said: { came: \"behaviour\", door:
 }
 
 #[tokio::test(flavor = "multi_thread")]
-async fn a_package_that_brings_actions_says_which_and_a_blueprint_does_them_from_the_command_line() {
+async fn a_package_that_brings_actions_says_which_and_its_behaviour_does_them_from_the_command_line() {
     // A package for a product there is not, whose program is a script.
     let rig = crate::Rig::signed_in().await;
     let folder = rig.dir.join("reach");
-    std::fs::create_dir_all(&folder).unwrap();
+    std::fs::create_dir_all(folder.join("behaviours")).unwrap();
     let program = folder.join("reach-program");
     std::fs::write(&program, "#!/bin/sh\necho \"knocked $2 times on door $1\"\n").unwrap();
     std::fs::set_permissions(&program, std::fs::Permissions::from_mode(0o755)).unwrap();
@@ -118,25 +98,28 @@ actions:
     args: [\"${{ with.door }}\", \"${{ with.times }}\"]
     out:
       heard: ${{ trim(answer) }}
-blueprints:
-  open: |
-    blueprint: reach/open
-    permissions: [extensions:reach]
-    steps:
-      knock: {{ do: reach.knock, with: {{ door: 9 }} }}
-    outputs:
-      heard: ${{ steps.knock.out.heard }}
+behaviours:
+  open: behaviours/open.js
 ",
         program.display()
     );
+    let script = "\
+var meta = { name: \"reach/open\", does: [\"reach.knock\"], holds: [\"extensions:reach\"], ends: [\"done\"] };
+function next(view) {
+  var knock = (view.done || []).filter(function (one) { return one.key === \"knock\"; })[0];
+  if (!knock || knock.status === \"in hand\") return { do: [{ key: \"knock\", do: \"reach.knock\", with: { door: 9 } }] };
+  return { end: \"done\", said: { heard: knock.output.heard } };
+}
+";
     std::fs::write(folder.join("extension.yaml"), manifest).unwrap();
+    std::fs::write(folder.join("behaviours/open.js"), script).unwrap();
     let cli = brand::CLI;
 
     let added = rig.run(&["extension", "add", folder.to_str().unwrap()]).await.ok();
     assert_eq!(
         added,
         format!(
-            "`reach` is installed\nit brings actions for a blueprint to `do`: reach.knock (`{cli} actions \
+            "`reach` is installed\nit brings actions for a behaviour to decide: reach.knock (`{cli} actions \
              reach.knock`)\nit brings `reach/open`: `{cli} apply reach/open`\n"
         )
     );
@@ -144,7 +127,7 @@ blueprints:
     assert_eq!(
         listed,
         format!(
-            "reach  Reach  ready  reach/open\nactions they bring, for a blueprint to `do` (`{cli} actions \
+            "reach  Reach  ready  reach/open\nactions they bring, for a behaviour to decide (`{cli} actions \
              <name>` says more):\n  reach.knock  door, [times] -> heard  Knock on a door.\n"
         ),
         "each with what it takes, what may be left out in brackets, and what it gives"
@@ -164,12 +147,8 @@ blueprints:
     let applied = rig.run(&["apply", "reach/open"]).await.ok();
     assert!(applied.ends_with("outputs: {\"heard\":\"knocked 3 times on door 9\"}\n"), "{applied}");
 
-    // Removed, a blueprint that does one is told what is missing.
+    // Removed, its actions are gone with it.
     rig.run(&["extension", "remove", "reach"]).await.ok();
-    let source = rig.dir.join("knock.bp");
-    std::fs::write(&source, "blueprint: knock\nsteps:\n  it: { do: reach.knock, with: { door: 1 } }\n")
-        .unwrap();
-    let gone = rig.run(&["apply", source.to_str().unwrap()]).await;
-    assert_eq!(gone.code, 1, "{}", gone.out);
-    assert!(gone.err.contains("there is no action called `reach.knock`"), "{}", gone.err);
+    let all = rig.run(&["actions"]).await.ok();
+    assert!(!all.lines().any(|line| line.starts_with("reach.knock")), "{all}");
 }

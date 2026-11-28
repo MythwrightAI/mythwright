@@ -29,9 +29,7 @@ fn top() -> PathBuf {
 /// What somebody applies of the standard blueprints, each with why it
 /// is somebody's to apply. The first group is what nothing else names;
 /// the second is `texts::listed::APPLIED`, said there too, which
-/// something else that ships runs as well. A package says its own, in a
-/// file of its `contract/` folder ([`APPLIED_OF_A_PACKAGE`]): nothing
-/// here names a package.
+/// something else that ships runs as well. A package brings no blueprint.
 const SOMEBODY_APPLIES: &[(&str, &str)] = &[
     ("std/ab", "gives a project A/B tests of its cards, from the board's page"),
     ("std/board", "gives a project its board; it is what a new project starts with"),
@@ -74,38 +72,13 @@ const SOMEBODY_APPLIES: &[(&str, &str)] = &[
     ),
 ];
 
-/// Where a package says which of its blueprints somebody applies, each
-/// on a line with why.
-const APPLIED_OF_A_PACKAGE: &str = "contract/applied.txt";
-
-/// What somebody applies of everything that ships, each with why: the
-/// standard ones, and what each package that brings blueprints says.
+/// What somebody applies of everything that ships, each with why.
 fn somebody_applies() -> Vec<(String, String)> {
-    let mut said: Vec<(String, String)> =
-        SOMEBODY_APPLIES.iter().map(|(name, why)| ((*name).to_string(), (*why).to_string())).collect();
-    let (packages, _) = agents::extension::load_all(&top().join("extensions"));
-    for (package, brought) in &packages {
-        if brought.blueprints.is_empty() {
-            continue;
-        }
-        let file = top().join("extensions").join(package).join(APPLIED_OF_A_PACKAGE);
-        let text = std::fs::read_to_string(&file).unwrap_or_else(|_| {
-            panic!(
-                "the package `{package}` brings blueprints and has no `{APPLIED_OF_A_PACKAGE}`: a line for each \
-                 of them that somebody applies, its name and then why"
-            )
-        });
-        for line in text.lines().filter(|line| !line.starts_with('#') && !line.trim().is_empty()) {
-            let (name, why) = line.split_once(char::is_whitespace).unwrap_or((line, ""));
-            said.push((name.to_string(), why.trim().to_string()));
-        }
-    }
-    said
+    SOMEBODY_APPLIES.iter().map(|(name, why)| ((*name).to_string(), (*why).to_string())).collect()
 }
 
-/// Everything that ships: the standard blueprints and what each package
-/// brings, installed here or not, with the actions this program and the
-/// packages describe.
+/// Everything that ships: the standard blueprints, with the actions this
+/// program and the packages describe, installed here or not.
 async fn shipped() -> (MemoryLibrary, Vec<ActionSpec>) {
     let rig = Rig::new().await;
     let mut actions = rig.node().app.engine.registry().all_specs();
@@ -116,9 +89,6 @@ async fn shipped() -> (MemoryLibrary, Vec<ActionSpec>) {
             if !actions.iter().any(|known| known.name == action.spec.name) {
                 actions.push(action.spec.clone());
             }
-        }
-        for (name, text) in &package.blueprints {
-            library.put(name, text);
         }
     }
     (library, actions)
@@ -183,8 +153,7 @@ async fn every_blueprint_that_ships_is_one_somebody_applies_or_a_part_of_one_and
             "`{top}` is listed among what somebody applies, because no blueprint that ships names it. If it is a \
              part, name it from what runs it: a `call`, a `spawn` or a `uses`, the default of a param, its name \
              as a value, or, where only an action knows it, the action saying so (`ActionSpec::reaching`). If \
-             somebody is to apply it, say so with why: a standard one in `SOMEBODY_APPLIES` in this test, a \
-             package's in its `{APPLIED_OF_A_PACKAGE}`\n{table}"
+             somebody is to apply it, say so with why, in `SOMEBODY_APPLIES` in this test\n{table}"
         );
     }
     for (name, why) in &meant {

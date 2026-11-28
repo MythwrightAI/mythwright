@@ -5,7 +5,6 @@
 //! as a ticket is about to be made for a card is the model: stopped
 //! anywhere, the card has one ticket and its link says which.
 
-use std::collections::BTreeMap;
 use std::path::Path;
 
 use serde_json::Value;
@@ -83,13 +82,13 @@ pub async fn played(package: &Path, example: &Path) {
     by["places_of"] = Value::String(written.clone());
     unstopped["steps"] = Value::Array(steps[..=at].to_vec());
     unstopped["steps"][at] = by;
-    let places = play_case(package, unstopped, format!("{name}, not stopped"), BTreeMap::new()).await.places;
+    let places = play_case(package, unstopped, format!("{name}, not stopped")).await.places;
     let had = places.iter().any(|place| within(&written, place));
     assert!(had, "{name}: played with nothing stopped, no run had a step `{written}`");
     for place in places.iter().filter(|place| **place != written) {
         let mut stopped = case.clone();
         stopped["steps"][at]["stopped_at"] = Value::String(place.clone());
-        play_case(package, stopped, format!("{name}, stopped at `{place}`"), BTreeMap::new()).await;
+        play_case(package, stopped, format!("{name}, stopped at `{place}`")).await;
         println!("played everywhere: {name}: stopped at `{place}`, as the case says");
     }
     println!("played everywhere: {name}: {} places of {}", places.len(), places.join(", "));

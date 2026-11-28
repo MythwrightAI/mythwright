@@ -5,8 +5,8 @@
 //! 4`), so a number has to mean one text: the same number over two
 //! meanings would say nothing moved when something did. What each version
 //! of each text comes to, layout and comments aside, is written down the
-//! way the contract is (`contract/versions.txt`, and beside a package's
-//! contract).
+//! way the contract is (`contract/versions.txt`). A package brings no
+//! blueprint: what it brings is behaviours, each saying its version.
 //!
 //! The words a blueprint links (`prompts/`, a Markdown file) ship too, and
 //! each has its versions in the same file, a line each. Such a file has
@@ -100,17 +100,6 @@ fn shipped() -> BTreeMap<PathBuf, Vec<Shipped>> {
         let name = format!("std/{}/{within}", conductor::words::FOLDER);
         let text = std::fs::read_to_string(&file).unwrap();
         all.entry(repo().join("contract/versions.txt")).or_default().push(Shipped { name, file, text });
-    }
-    let (packages, wrong) = agents::extension::load_all(&repo().join("extensions"));
-    assert!(wrong.is_empty(), "{wrong:?}");
-    for (package, extension) in packages {
-        let folder = repo().join("extensions").join(&package);
-        let (kept, file) = (folder.join("contract/versions.txt"), folder.join(agents::MANIFEST));
-        // Its blueprints, and the files they link, which it brings under `prompts:`.
-        for (name, text) in extension.blueprints.iter().chain(&extension.prompts) {
-            let one = Shipped { name: name.clone(), file: file.clone(), text: text.clone() };
-            all.entry(kept.clone()).or_default().push(one);
-        }
     }
     all.values_mut().for_each(|texts| texts.sort_by(|one, other| one.name.cmp(&other.name)));
     all

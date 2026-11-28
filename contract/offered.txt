@@ -2863,6 +2863,11 @@ event extension.removed
   heard agents:read
   carries extension string always
 
+event extension.retired
+  heard agents:read
+  carries extension string always
+  carries retired list always
+
 event handler.failed
   heard blueprints:read
   carries handler string always

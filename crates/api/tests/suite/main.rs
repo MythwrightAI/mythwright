@@ -705,7 +705,7 @@ impl Rig {
         }
     }
 
-    fn order(&self) -> &Arc<journal::Order> {
+    pub fn order(&self) -> &Arc<journal::Order> {
         self.config.order.as_ref().expect("a rig's node keeps the order things were written in")
     }
 

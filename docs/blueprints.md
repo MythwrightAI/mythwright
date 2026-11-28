@@ -6633,6 +6633,7 @@ descriptions.)
 | `extension.added` | A package was installed. | `extension`, `program`?, `actions`, `blueprints`, `behaviours`? |
 | `extension.broken` | A package that is installed could not be read. | `problem` |
 | `extension.removed` | A package was taken away. | `extension` |
+| `extension.retired` | A package's manifest still says blueprints, which are no longer run: they are passed over, and its behaviours and actions are what it brings. Said once, as the daemon starts with it or as it is installed. | `extension`, `retired` |
 | `handler.failed` | A handler could not start listening. | `handler`, `error` |
 | `handler.runaway` | An event was not handled: it was at the end of a long chain of events, each said while the one before was being handled, in a short time. | `handler`, `topic`, `seq`, `depth`, `within_ms`, `error` |
 | `hook.failed` | A hook could not be done. | `action`, `error` |

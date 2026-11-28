@@ -33,17 +33,14 @@ fn blueprints_under(dir: &Path, found: &mut Vec<PathBuf>) {
     }
 }
 
-/// Every blueprint that ships, by where it is: the standard ones, the
-/// examples, and what each package brings; with the actions the packages
-/// bring, whether or not this factory has them installed.
+/// Every blueprint that ships, by where it is: the standard ones and the
+/// examples; with the actions the packages bring, whether or not this
+/// factory has them installed.
 fn shipped() -> (Vec<(String, String)>, Vec<ActionSpec>) {
     let (packages, _) = agents::extension::load_all(&top().join("extensions"));
     let (mut texts, mut brought) = (Vec::new(), Vec::new());
-    for (name, package) in &packages {
+    for package in packages.values() {
         brought.extend(package.actions.values().map(|action| action.spec.clone()));
-        for (called, text) in &package.blueprints {
-            texts.push((format!("extensions/{name}: {called}"), text.clone()));
-        }
     }
     let mut files = Vec::new();
     blueprints_under(&top().join("blueprints"), &mut files);

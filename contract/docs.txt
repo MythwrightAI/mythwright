@@ -409,6 +409,7 @@ page events/device.unproven.md
 page events/extension.added.md
 page events/extension.broken.md
 page events/extension.removed.md
+page events/extension.retired.md
 page events/handler.failed.md
 page events/handler.runaway.md
 page events/hook.failed.md
