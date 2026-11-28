@@ -3,3 +3,5 @@
 # (BREAK_DOCS="why" cargo test -p api the_docs); nothing is taken off it.
 2026-11-28	page commands/sandbox.md is no longer written	The sandbox test (mw sandbox) was taken out with the other tools made for the blueprint language
 2026-11-28	page help/sandbox.md is no longer written	The sandbox test (mw sandbox) was taken out with the other tools made for the blueprint language
+2026-11-28	page guides/blueprint-pages.md is no longer written	the blueprint language is retired: its guide is no guide for people, and the client's blueprint pages it described are gone
+2026-11-28	page guides/blueprints.md is no longer written	the blueprint language is retired: its guide is no guide for people, and the client's blueprint pages it described are gone

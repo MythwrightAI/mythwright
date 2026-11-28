@@ -122,7 +122,7 @@ async fn every_action_event_and_blueprint_that_ships_has_a_page_the_index_links(
             assert!(page.contains(field.help), "{}: {} says what it is for", shape.name, field.name);
         }
     }
-    for page in ["blueprints/std/board.md", "blueprints/std/fleet.md", "releases.md", "guides/blueprints.md"]
+    for page in ["blueprints/std/board.md", "blueprints/std/fleet.md", "releases.md", "guides/behaviours.md"]
     {
         assert!(pages.contains_key(page), "{page}");
     }
