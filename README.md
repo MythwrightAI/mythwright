@@ -89,7 +89,7 @@ each time is kept, a step a decision (`mw runs`, `mw run <id>`).
 - **Linux on x86_64 is the only system it is tested on.** Windows has
   been tried lightly; macOS is supported in the code but has never been run.
 - **Copy your data before you upgrade.** There is no promise yet that data,
-  or behaviours and blueprints you write, will carry over from one version to the next
+  or behaviours you write, will carry over from one version to the next
   ([Which build](#which-build)).
 - **Agents run on your own accounts with their providers**, and what they
   use is billed to you. Each card shows what it cost, round by round, to
@@ -100,54 +100,20 @@ each time is kept, a step a decision (`mw runs`, `mw run <id>`).
 [Known limitations](#known-limitations) lists the rest, and [Product
 vision](#product-vision) describes where it is going.
 
-## Blueprints, while they last
+## Behaviours, by example
 
-Before settings and behaviours, everything in Mythwright happened through
-**blueprints**: short texts in a language of its own that the daemon
-checks before running any of it, keeps running across restarts, and
-updates while they run. They are being retired. Each one that ships is
-replaced by settings and behaviours once a race against it on the same
-work comes out the same, most already have been, and the language goes
-when the last has. Until then a blueprint still runs, and the examples
-below still work as written. For something new, write a behaviour or
-change a setting ([docs/behaviours.md](docs/behaviours.md)).
+Everything the factory does is a behaviour (what decides what happens
+next) or a setting (a row of a project's tables, also a line of a TOML
+file of its folder). Before them it was **blueprints**, texts in a
+language of its own; those are retired, each replaced once a race
+against it on the same work came out the same. Nothing new is written as
+one ([docs/behaviours.md](docs/behaviours.md)).
 
-A short one, which says in a channel whenever a card of this project is
-done, as the behaviour above does:
-
-```yaml
-blueprint: greeter
-description: Say so in a channel whenever a card of this project is done.
-permissions: [channels]
-
-steps:
-  room:
-    do: channel.ensure
-    with: { name: general }
-
-on:
-  done:
-    event: board.item.moved
-    for: { project: "${instance.project}", to: done }
-    do: channel.post
-    with:
-      channel: general
-      body: "${event.data.title} is done."
-```
-
-When you apply it to a project (`mw apply greeter.bp --project shop`), it
-is checked against what the daemon offers, down to the fields that event
-carries. Its step runs once and creates the channel if it does not exist;
-after that the blueprint stays alive and posts a message each time a card
-in that project reaches *done*. Change the sentence and apply it again, and
-the running blueprint picks up the new text in place.
-
-The blueprints that ship are written the same way as yours, and yours can
-call them. A test (`api`: `readme.rs`)
-checks every blueprint in this README, holds it to the layout `mw fmt`
-gives it, and plays it as described here. `ui/scripts/readme.mjs`
-regenerates the pictures from these texts (`WRITE_README=1` into `docs/readme/`).
-Five longer use cases each follow one piece of work from start to finish:
+A behaviour of your own is a JavaScript file, loaded while the daemon
+runs. The behaviours that ship are written the same way as yours, and
+yours can call them. A test (`api`: `readme.rs`) loads every behaviour in
+this README, runs its cases, and plays it as described here. Five longer
+use cases each follow one piece of work from start to finish:
 [A/B testing a change to a service](docs/example-ab-service.md),
 [choosing a model or a prompt on your real work](docs/example-choosing-models.md),
 [a repository that looks after itself overnight](docs/example-self-maintaining.md),
@@ -156,24 +122,29 @@ and [every branch tried before it lands](docs/example-preview-pipeline.md).
 
 ### A board in your own columns
 
-A project's board is itself a blueprint, `std/board`. To get a board with
-the columns your team works in, call that blueprint with them:
+A project's board is itself a behaviour, `std/board`. To get a board with
+the columns your team works in, call it with them:
 
-```yaml
-blueprint: writing
-description: A board for a small team that writes, in the columns it works in.
-permissions: [projects, board, blueprints]
+```js
+var meta = {
+  name: "writing",
+  holds: ["projects", "board", "blueprints"],
+  ends: ["done"],
+};
 
-steps:
-  board:
-    call: std/board
-    with:
-      columns: [ideas, drafting, editing, published]
+function next(view) {
+  var board = { key: "board", do: "call", with: { blueprint: "std/board", with: {
+    columns: ["ideas", "drafting", "editing", "published"],
+  } }, must: true };
+  var done = (view.done || [])[0];
+  return done && done.status === "ended" ? { end: "done" } : { do: [board] };
+}
 ```
 
 ```sh
 mw project create blog --bare                # a project with nothing in it yet
-mw apply writing.bp --project blog
+mw behaviour load writing.js
+mw apply writing --project blog
 mw board add blog "A post about the launch"  # added to ideas, the first column
 mw board move blog-1 drafting
 ```
@@ -181,43 +152,49 @@ mw board move blog-1 drafting
 The board's page shows the four columns. Underneath, a board is a table,
 so the same cards can also be laid out as a table, a calendar or a gallery.
 (The project is created bare because the default fleet works the default
-columns.)
+columns. `mw apply std/board --project blog --param
+'columns=["ideas","drafting","editing","published"]'` does the same with
+no behaviour of your own.)
 
 ![A board with the columns ideas, drafting, editing and published, a card in each](docs/readme/board.png)
 
 ### An event of your own
 
 Anything can be sent as an event under a topic of your own, and a
-blueprint can listen for it. Here, a shop's payments, which happen outside
-the factory, become cards to pack. The project is made as in [The first ten
+behaviour can hear it. Here, a shop's payments, which happen outside the
+factory, become cards to pack. The project is made as in [The first ten
 minutes](#the-first-ten-minutes), with its board and its channel:
 
-```yaml
-blueprint: orders
-description: Put a card on the board for each order that is paid, and say so in the channel.
-permissions: [board, channels]
+```js
+var meta = {
+  name: "orders",
+  hears: [{ name: "paid", on: "shop.paid", outside: true }],
+  does: ["board.add", "channel.post"],
+  holds: ["board", "channels"],
+  ends: ["done"],
+};
 
-on:
-  paid:
-    event: shop.paid
-    outside: true
-    steps:
-      card:
-        do: board.add
-        with:
-          project: "${instance.project}"
-          title: "Pack order ${event.data.order}"
+function found(view, key) {
+  return (view.done || []).filter(function (one) { return one.key === key; })[0];
+}
 
-      said:
-        needs: [card]
-        do: channel.post
-        with:
-          channel: "${instance.project}"
-          body: "Order ${event.data.order} is paid: ${steps.card.out.id} is to pack it."
+function next(view) {
+  if (!view.heard) return { end: "done" };
+  var project = view.instance.project, order = view.heard.data.order;
+  var decided = [{ key: "card", do: "board.add", with: { project: project, title: "Pack order " + order }, must: true }];
+  var card = found(view, "card");
+  if (!card || card.status === "in hand") return { do: decided };
+  decided.push({ key: "said", do: "channel.post", with: {
+    channel: project, body: "Order " + order + " is paid: " + card.output.id + " is to pack it.",
+  } });
+  var said = found(view, "said");
+  return said && said.status !== "in hand" ? { end: "done" } : { do: decided };
+}
 ```
 
 ```sh
-mw apply orders.bp --project shop
+mw behaviour load orders.js
+mw apply orders --project shop
 mw emit shop.paid order=o-17                 # said as you
 mw key payments --scope emit:shop.paid       # a key that may say that one topic, and nothing else
 curl -X POST -H "Authorization: Bearer <key>" -d '{"order": "o-18"}' http://127.0.0.1:7700/api/emit/shop.paid
@@ -226,17 +203,18 @@ curl -X POST -H "Authorization: Bearer <key>" -d '{"order": "o-18"}' http://127.
 Each time the event is sent, a card (*Pack order o-17*) is added to the
 board and a message in the channel says which card it is. `outside: true`
 means that something outside the factory sends the event (a payment
-provider, a script); another blueprint would send one with an `emit` step.
-The key can send `shop.paid` and nothing else, and nobody can send the
-system's own topics. Everything the client and `mw` do is the daemon's HTTP
-API, which a service of your own can use as far as its key allows: [the API
-guide](docs/api.md) says how, and lists every route with the scope it takes.
+provider, a script); another behaviour would send one with an `emit`
+decision. The key can send `shop.paid` and nothing else, and nobody can
+send the system's own topics. Everything the client and `mw` do is the
+daemon's HTTP API, which a service of your own can use as far as its key
+allows: [the API guide](docs/api.md) says how, and lists every route with
+the scope it takes.
 
 ![The shop's board with a card to pack each order that was paid](docs/readme/event.png)
 
 ### The bot in a channel
 
-Everything blueprints post in a channel is posted by one bot,
+Everything behaviours post in a channel is posted by one bot,
 `conductor`. It has no model behind it: a message to it is one of the
 command line's commands, run as whoever sent it and limited to what they
 are allowed to do. In a project's channel, the project is assumed.
@@ -257,95 +235,72 @@ type.
 
 ### A rule that keeps time
 
-A handler can wait for something, and stop waiting after a while. This
-one posts a message when a card has sat in review for a day without moving:
+A behaviour can wait for something, and stop waiting after a while. This
+one says in the channel when a card has sat in review for a day without
+moving, each card in a turn of its own (`turn`), so that one waiting card
+holds up no other:
 
-```yaml
-blueprint: nudge
-description: Say in the channel when a card has waited a day in review.
-permissions: [channels]
+```js
+var meta = {
+  name: "nudge",
+  hears: [{ name: "in_review", on: "board.item.moved", where: { to: "review" }, turn: "${event.data.id}" }],
+  does: ["channel.post"],
+  holds: ["channels"],
+  ends: ["done"],
+};
 
-on:
-  in_review:
-    event: board.item.moved
-    for: { project: "${instance.project}", to: review }
-    turn: "${event.data.id}"
-    steps:
-      left:
-        do: wait
-        with:
-          event: board.item.moved
-          where: "event.data.id == '${event.data.id}'"
-          timeout: 1d
-
-      say:
-        needs: [left]
-        when: ${steps.left.out.timed_out}
-        do: channel.post
-        with:
-          channel: "${instance.project}"
-          body: "${event.data.title} has waited a day in review."
+function next(view) {
+  if (!view.heard) return { end: "done" };
+  var card = view.heard.data;
+  var decided = [{ key: "left", do: "wait", with: {
+    event: "board.item.moved", where: "event.data.id == '" + card.id + "'", timeout: "1d",
+  } }];
+  var left = (view.done || [])[0];
+  if (!left || left.status === "in hand") return { do: decided };
+  if (!left.output.timed_out) return { end: "done" };
+  decided.push({ key: "say", do: "channel.post", with: {
+    channel: view.instance.project, body: card.title + " has waited a day in review.",
+  } });
+  var said = (view.done || [])[1];
+  return said && said.status !== "in hand" ? { end: "done" } : { do: decided };
+}
 ```
 
 ```sh
-mw apply nudge.bp --project shop
+mw behaviour load nudge.js
+mw apply nudge --project shop
 ```
 
-`turn:` gives each card a turn of its own, so one waiting card does not
-hold up any other. A wait survives a restart of the daemon and still ends
-when it was due to. A handler can also run on a schedule (`every: 1h`, or
-`at: "mon,thu 09:30 Europe/London"`), and a project's pipelines run when a
-branch moves, a card reaches a column or a set time comes
-(`docs/blueprints.md`, *A project's pipelines*).
+A wait survives a restart of the daemon and still ends when it was due
+to. A behaviour can also be begun at a time of day (`hears: [{ at: "09:30
+Europe/London" }]`), and a project's pipelines run when a branch moves, a
+card reaches a column or a set time comes
+([docs/settings.md](docs/settings.md)).
 
 ### Reading it before it runs
 
 ```sh
-mw explain nudge.bp                          # what it is and does, in plain words
+mw behaviour show nudge                      # what it takes, hears, may do and ends with
+mw behaviour try nudge --view view.json      # what it would decide for that view, with nothing done
 ```
 
-In the client, a blueprint's page gives the same description in plain
-words (its **Summary**), and **Compare…** at the top of the page splits
-real work between ways of it and counts what each comes to
-([docs/blueprints.md](docs/blueprints.md) describes the whole language).
-What runs in a project, each behaviour with its version, its settings and
-its runs, is its **Behaviours** page, under the project in the side panel.
-
-![The nudge blueprint's page, its Summary in plain words](docs/readme/summary.png)
+In the client, what runs in a project, each behaviour with its version,
+its settings and its runs, is its **Behaviours** page, under the project
+in the side panel; **Compare…** there splits real work between ways of
+one and counts what each comes to.
 
 ### Changed while it runs
 
-Most changes need no restart. A running blueprint keeps the text it was
-applied with until you let it move on:
+Most changes need no restart:
 
-```mermaid
-flowchart LR
-  subgraph kept["Where a blueprint's text comes from"]
-    own["Your own blueprints and forks<br/>kept in the factory's data folder"]
-    ext["Blueprints an extension brings<br/>installed into the data folder"]
-    std["The standard blueprints<br/>built into the program"]
-  end
-  own --> found
-  ext --> found
-  std --> found
-  found["Found by its name<br/>a project's fork stands in<br/>for the one that ships"] --> checked["Checked against the actions<br/>and events the program offers"]
-  checked -->|applied| running["Running<br/>held to the text it was applied with"]
-  running -->|"applied again, taking the new text,<br/>or following turned on"| checked
-  save(["You save an edit"]) -.->|no restart| own
-  add(["You add or update an extension"]) -.->|no restart| ext
-  version(["A new version of the program"]) -.->|restart| std
-```
-
-- **Your own blueprints, and forks of the ones that ship**: save one and
-  whatever starts next runs the new text. What is already running keeps its text until
-  you apply it again, or until you turn on following in Settings.
+- **A behaviour of your own**: load it again and what begins after uses
+  the new version. What is already running keeps the version it began
+  with.
 - **Extensions, agents, a fleet's rows, environments, secrets and
   settings** take effect immediately, and an open page picks up a new build
   of the client.
-- **A new version of the program** needs a restart, and so, for now, does
-  a new version of the standard blueprints and of the behaviours that ship,
-  which are built into it. A behaviour of your own needs none: loaded, it
-  is used by what begins after it.
+- **A new version of the program** needs a restart, and so does a new
+  version of the behaviours that ship, which are built into it.
 
 ## Known limitations
 
@@ -384,13 +339,13 @@ its section *What is not held yet* has the full list.
   written from those services' documentation: neither has been run
   against the service itself yet.
 - **A wall is held around an agent's program and nothing else, and on
-  Linux only.** Commands a blueprint runs and services it hosts run as
+  Linux only.** Commands a behaviour runs and services it hosts run as
   you, and an agent's program can still reach the network.
 - **The daemon does not encrypt** what the client and the command line
   send it: on an address other machines can reach, put it behind
   something that does.
 - **Permissions are set for the whole factory**, not per project.
-- **Nothing is promised yet about carrying data**, or blueprints you
+- **Nothing is promised yet about carrying data**, or behaviours you
   write, from one version to the next.
 - **Topics, the newest part, will change the most**, with many updates to come soon.
 
@@ -450,13 +405,14 @@ plain keywords and common actions, so that what a factory does reads as a
 short text a person and an agent can both change. They grew long and
 intricate, and a language of our own needed its own editor, checker,
 formatter and tools to stay usable, while what was worth changing was
-mostly configuration. So the language is being retired: what exists and
+mostly configuration. So the language is retired: what exists and
 who does what becomes settings (rows, mirrored by TOML files anyone can
 diff), and what decides what happens next becomes behaviours, Rust for the
 core everyone uses and JavaScript for the rest and for anything a team
 makes its own, loaded live, held in a sandbox, and raced against what
-ships before it is trusted. Moving every shipped blueprint across, each
-only once a race shows it holds, is a high priority.
+ships before it is trusted. Every shipped blueprint has moved across, each
+once a race showed it held, and the language itself is being taken out of
+the program.
 
 **Agents kept within their bounds, as safely as we can make it.** The
 point of a factory is that you can let agents work in it without watching
@@ -620,7 +576,7 @@ The command line's tests (`cli`: `usage.rs`, `fleets.rs`; `api`:
 in. The experiment further down is also run exactly as written here.
 
 **What a project starts with.** A board, a fleet and a library of its
-documents, each one a blueprint applied by whoever added the project.
+documents, each one a behaviour started by whoever added the project.
 `mw project create shop --without docs` leaves one out (leaving out
 `board` also leaves out the fleet, which works a board), and `--bare` adds
 the project alone. Environments (`dev` and `prod`), feature flags and
@@ -636,7 +592,7 @@ not decide who may read anything (`mw help workspace`). The first one,
 made along with the factory's owner, is called *Unnamed workspace* until
 they give their name.
 
-**The bot.** Everything the fleet's blueprints post in a channel comes
+**The bot.** Everything the fleet's behaviours post in a channel comes
 from one bot, `conductor`, a member of the channel like any other. It has
 no model: a message that mentions it is one of the command line's
 commands, run as whoever asked and limited to what their key allows
@@ -684,10 +640,10 @@ looks at a card (`mw record add shop segments title=Tests stage=review order=5
 does=std/run command='cargo test'`), and a card that fails them goes back
 with what they printed. If the daemon is stopped while agents have cards,
 the work goes on once it is started again. All of it is done by what
-ships: a card's round and its review are behaviours, and the stages that
-look after each column are blueprints still, being replaced
-([docs/behaviours.md](docs/behaviours.md); [docs/blueprints.md](docs/blueprints.md),
-*The fleet that ships*).
+ships: the fleet, the stages that look after each column, a card's round
+and its review are behaviours, and a behaviour of your own can stand in
+for any of them ([docs/fleet.md](docs/fleet.md),
+[docs/behaviours.md](docs/behaviours.md)).
 
 Without a real agent you can still walk through everything except the
 work itself: the built-in assistant needs no model and no network, and
@@ -696,20 +652,20 @@ an agent package was installed keeps using the assistant until its rows
 say otherwise (`mw record set shop-agents-2 adapter=claude`).
 
 Next, try something two ways. The program comes with an example,
-`research`: a blueprint that puts questions to one of the project's
-agents, with the agent's prompt in a file beside it and different wording
-for it in a second file. Once it is added to the project, each question
-goes one of the two ways, and the results are counted side by side:
+`research`: two behaviours that put questions to one of the project's
+agents, with how the agent is asked a setting (`words`) that has two
+ways, `brief` and `careful`. Once it is loaded, each question goes one of
+the two ways, and the results are counted side by side:
 
 ```sh
-mw example add research --project shop       # its blueprints and their words, among the project's own, which the factory keeps
-mw compare start prompts --project shop --of research/answer --per question \
+mw example add research                      # its behaviours, loaded into the factory
+mw compare start prompts --project shop --of research-answer --per question \
     --count question=research.answered:question:came \
     --way brief \
-    --way careful --prompt careful.research/prompts/answer.md=research/prompts/careful.md
-mw apply research/ask --project shop --param project=shop --param channel=shop \
+    --way careful --with careful.words=careful
+mw apply research --project shop --param project=shop --param channel=shop \
     --param 'questions=["What should a small shop measure first?","When is a queue too long?","Which shelf sells most?","How many tills does a shop need?"]'
-mw compare show prompts                      # a column for each way: the words it read, what came of its questions, what its agent chose
+mw compare show prompts                      # a column for each way: what came of its questions, what its agent chose
 mw compare end prompts --goes careful        # yours to say: from now on, the careful way
 ```
 
@@ -754,7 +710,7 @@ that matters. In short:
 - **A project made from an existing folder is not trusted** until you
   say so.
 - **An agent's program works behind a wall, on Linux.** Commands a
-  blueprint runs and services it hosts have none.
+  behaviour runs and services it hosts have none.
 - **The daemon does not encrypt**: on an address other machines can
   reach, put it behind something that does.
 - **A device and its hub are sealed to each other**, on any network.
@@ -769,20 +725,20 @@ that matters. In short:
 - [docs/api.md](docs/api.md): the daemon's HTTP API, for a program or a service that connects to it (`mw help api`): keys and scopes, errors, following events and saying them from outside, a worked example, and every route with the scope it takes.
 - [docs/behaviours.md](docs/behaviours.md): what decides what happens next, how to see what one did, how to load your own in JavaScript and race it against the one that ships, and the settings files (`mw help behaviour`, `mw help settings`).
 - [docs/settings.md](docs/settings.md): a project's settings as TOML files of its folder, applied and kept with its rows.
-- [docs/blueprints.md](docs/blueprints.md): the blueprint language, being retired, with the actions and the events a behaviour decides and hears as well (`mw help blueprints`). Name a blueprint's file `<name>.bp.yml` and give your editor the schema that `mw schema` prints, and the editor completes and checks it as you type (*In an editor of your own*).
-- [docs/blueprint-pages.md](docs/blueprint-pages.md): every button the app has for blueprints, what each does and never does, with an example to try; they go with the language.
+- [docs/fleet.md](docs/fleet.md): a project's fleet, who is in it and what is done with each card in each column, all of it rows.
+- [docs/blueprints.md](docs/blueprints.md): the retired blueprint language's reference, kept only until the language is taken out of the program.
 - [docs/ab-run-opus-sol.md](docs/ab-run-opus-sol.md): a real A/B run, Claude Opus 5.5 against GPT-5.6 Sol on five cards of this project's own board: the setup, every turn's time and cost, the judges' scores, and what it showed.
 - [docs/example-ab-service.md](docs/example-ab-service.md): an example use case, A/B testing a change to a service from the change to the decision.
 - [docs/example-choosing-models.md](docs/example-choosing-models.md): an example use case, two models or two prompts for the agents compared on the project's own cards, counted and decided.
 - [docs/example-self-maintaining.md](docs/example-self-maintaining.md): an example use case, a nightly check of the project's own turned into cards that agents work, a council reviews and the factory merges.
 - [docs/example-team-wiki.md](docs/example-team-wiki.md): an example use case, a wiki of topics an agent brings up to date after each merge, with readers' requests turned into cards.
 - [docs/example-preview-pipeline.md](docs/example-preview-pipeline.md): an example use case, a branch built and served by a project's environment, its cards handed to whoever tries it and passed or failed from the inbox, each deploy kept in a table.
-- [docs/extensions.md](docs/extensions.md): adding an agent, and writing a package for one, or for the actions and blueprints that set up another product.
+- [docs/extensions.md](docs/extensions.md): adding an agent, and writing a package for one, or for the actions and behaviours that keep another product in step.
 - [docs/own-agent.md](docs/own-agent.md): an agent whose program has no package here: a command that reads a prompt and prints a reply, a package of your own, or an agent the factory does not start.
 - [docs/topics.md](docs/topics.md): a forum's topics beside the channels.
 - [docs/library.md](docs/library.md): a project's Markdown files as a library of documents, written in, commented on, and published as pages.
 - [docs/mockups.md](docs/mockups.md): pages to try an idea with, each a folder of plain web files.
-- [docs/stores.md](docs/stores.md): keeping a table in a database that a blueprint makes and hosts.
+- [docs/stores.md](docs/stores.md): keeping a table in a database that a behaviour makes and hosts.
 - [docs/profiles.md](docs/profiles.md): `prod` and `dev1` as factories that share nothing, and starting one from a copy of another.
 - [docs/environments.md](docs/environments.md): a project's own environments (`dev`, `staging`, `prod`), their variables and feature flags.
 - [docs/views.md](docs/views.md): showing a chart or a page in a channel.
