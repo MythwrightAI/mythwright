@@ -1,6 +1,7 @@
 //! What is said of the behaviours the factory keeps, where it is said
 //! (`kept`): a version loaded, which version is current (for the factory,
-//! or for one project), and one taken away. Each is said
+//! or for one project), one taken away, and a project's file of one that
+//! did not load (`filed`). Each is said
 //! in the write that keeps its row, and heard by whoever may read
 //! blueprints and what they do.
 
@@ -40,6 +41,16 @@ pub fn events() -> Vec<EventSpec> {
         .maybe("project", String, "the project it was that project's own of")
         .maybe("now", String, "the version what begins from now on finds, where one is found")
         .maybe("by", String, "who took it away, as an actor"),
+        EventSpec::new(
+            "behaviour.refused",
+            "A behaviour's file saved in a project's folder did not load as that project's own: nothing was kept, \
+             and what was current there is current still.",
+        )
+        .field("project", String, "the project whose folder it is in")
+        .field("path", String, "the file, from the top of the project")
+        .field("name", String, "what it was to be called, from where it is")
+        .field("why", String, "why it did not load, as a sentence")
+        .field("by", String, "who it would have been loaded as: whoever follows the project's files"),
     ];
     behaviour::events::heard(all, &[("behaviour", "blueprints:read")])
 }

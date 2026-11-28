@@ -21,7 +21,7 @@ mod archived;
 mod arranged;
 mod asked;
 mod begun;
-mod behaved;
+pub(crate) mod behaved;
 mod bot;
 mod channeldocs;
 mod clocked;

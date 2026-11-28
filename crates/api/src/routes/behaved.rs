@@ -87,6 +87,31 @@ struct Load {
     words: BTreeMap<String, String>,
 }
 
+/// What a behaviour loaded by `who` is held to before it is kept: that
+/// they hold what it may use. A whole area a behaviour may use (`secrets`)
+/// is held by whoever holds what there is to hold of it (`secrets:use`):
+/// what it lists is what anything it calls may use at the most, not what
+/// it uses.
+pub(crate) fn vouch_as(
+    engine: &conductor::Engine,
+    who: &kernel::Principal,
+) -> impl Fn(&behaviour::Meta) -> kernel::Result<()> + Sync + use<> {
+    let (engine, vouching) = (engine.clone(), who.clone());
+    move |meta: &behaviour::Meta| -> kernel::Result<()> {
+        let needs =
+            engine.needs_of(meta).map_err(|why| Error::invalid(format!("it cannot run here: {why}")))?;
+        let part = |need: &str| vouching.scopes.iter().any(|held| held.starts_with(&format!("{need}:")));
+        match needs.iter().find(|need| !vouching.can(need) && !part(need)) {
+            Some(need) => Err(Error::denied(format!(
+                "{} may not load it: it may use `{need}`, which {} does not hold, and it runs as whoever starts \
+                 what it is used in",
+                vouching.name, vouching.name
+            ))),
+            None => Ok(()),
+        }
+    }
+}
+
 /// Loads a text as a behaviour and keeps it as a version, made current:
 /// for the factory, or for one project as its own. Whoever loads it holds
 /// what running it takes, since what starts it later runs it as whoever
@@ -108,24 +133,7 @@ async fn load(State(app): State<App>, Auth(who): Auth, Json(asked): Json<Load>) 
     if let Some(project) = project {
         app.studio.projects.get(project).await?;
     }
-    let engine = app.engine.clone();
-    let vouching = who.clone();
-    // A whole area a behaviour may use (`secrets`) is held by whoever holds
-    // what there is to hold of it (`secrets:use`): what it lists is what
-    // anything it calls may use at the most, not what it uses.
-    let vouch = move |meta: &behaviour::Meta| -> kernel::Result<()> {
-        let needs =
-            engine.needs_of(meta).map_err(|why| Error::invalid(format!("it cannot run here: {why}")))?;
-        let part = |need: &str| vouching.scopes.iter().any(|held| held.starts_with(&format!("{need}:")));
-        match needs.iter().find(|need| !vouching.can(need) && !part(need)) {
-            Some(need) => Err(Error::denied(format!(
-                "{} may not load it: it may use `{need}`, which {} does not hold, and it runs as whoever starts \
-                 what it is used in",
-                vouching.name, vouching.name
-            ))),
-            None => Ok(()),
-        }
-    };
+    let vouch = vouch_as(&app.engine, &who);
     let loading = modules::Loading {
         kind,
         source: &asked.source,

@@ -235,3 +235,78 @@ async fn a_script_loaded_with_its_words_files_reads_them_in_its_view_and_by_text
         "a version reads the words it was loaded with"
     );
 }
+
+/// A behaviour as a project keeps it in its folder: it reads a words file
+/// beside it and ends saying it.
+const GREETER: &str = r#"
+var meta = { name: "greet", words: ["hello.md"], ends: ["said"] };
+function next(view) { return { end: "said", said: { words: view.words["hello.md"] } }; }
+"#;
+
+/// Applies `greet` in the shop, and gives back what it said.
+async fn greeted(rig: &Rig) -> Value {
+    let applied =
+        rig.send("/api/apply", json!({ "blueprint": "greet", "project": "shop", "wait": true })).await;
+    assert_eq!(applied["finished"]["status"], "ok", "{applied}");
+    applied["finished"]["outputs"]["words"].clone()
+}
+
+#[tokio::test]
+async fn a_behaviour_saved_in_a_followed_projects_folder_runs_there_and_one_saved_broken_leaves_the_last_good_one()
+ {
+    let mut rig = Rig::new().await;
+    let project = rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    let dir = std::path::PathBuf::from(project["path"].as_str().unwrap());
+    let following = json!({ "on": true });
+    let (status, said) = rig
+        .call(
+            reqwest::Method::PUT,
+            "/api/projects/shop/settings/following",
+            Some(&rig.token),
+            Some(following),
+        )
+        .await;
+    assert_eq!(status, StatusCode::OK, "{said}");
+
+    // Saved as an editor saves it, with nobody loading it.
+    let folder = dir.join(brand::ID).join("behaviours");
+    std::fs::create_dir_all(folder.join("prompts")).unwrap();
+    std::fs::write(folder.join("prompts").join("hello.md"), "Hello from the folder.").unwrap();
+    let before = rig.mark();
+    std::fs::write(folder.join("greet.js"), GREETER).unwrap();
+    let loaded =
+        rig.event("behaviour.loaded", |event| event.seq > before && event.data["name"] == "greet").await;
+    assert_eq!(loaded.data["project"], "shop", "{}", loaded.data);
+    assert_eq!(greeted(&rig).await, json!("Hello from the folder."));
+
+    // Saved broken: nothing changes, and why is said where the project talks.
+    let before = rig.mark();
+    std::fs::write(folder.join("greet.js"), "var meta = { name: \"greet\" }; function next(").unwrap();
+    let refused = rig.event("behaviour.refused", |event| event.seq > before).await;
+    let why = refused.data["why"].as_str().unwrap_or_default();
+    assert!(why.contains("it is not JavaScript the engine reads"), "{}", refused.data);
+    assert_eq!(refused.data["path"], format!("{}/behaviours/greet.js", brand::ID));
+    // The shop has no channel the bot speaks in, so whoever follows its files is told.
+    let told =
+        rig.event("inbox.told", |event| event.data["kind"] == "told" && event.data["about"] == "shop").await;
+    let lines = rig.read("/api/inbox?all=true").await;
+    let line = lines["lines"].as_array().unwrap().iter().find(|line| line["id"] == told.data["line"]);
+    let says = line.map(|line| line.to_string()).unwrap_or_default();
+    assert!(says.contains("was not loaded as this project's own behaviour"), "{} / {lines}", told.data);
+    assert_eq!(greeted(&rig).await, json!("Hello from the folder."), "the last good one runs still");
+
+    // Put right, with other words beside it, it is loaded again.
+    let before = rig.mark();
+    std::fs::write(folder.join("prompts").join("hello.md"), "Hello again.").unwrap();
+    std::fs::write(folder.join("greet.js"), GREETER).unwrap();
+    let again =
+        rig.event("behaviour.current", |event| event.seq > before && event.data["name"] == "greet").await;
+    assert_eq!(greeted(&rig).await, json!("Hello again."));
+
+    // Saved while the daemon was away, it is loaded as the daemon starts.
+    rig.stop().await;
+    std::fs::write(folder.join("prompts").join("hello.md"), "Hello after a start.").unwrap();
+    rig.start().await;
+    rig.event("behaviour.current", |event| event.data["was"] == again.data["version"]).await;
+    assert_eq!(greeted(&rig).await, json!("Hello after a start."));
+}
