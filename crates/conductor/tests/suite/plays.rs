@@ -18,6 +18,8 @@ mod children;
 mod handlers;
 // What is stopped, and what is done as something stops, fails or is carried.
 mod stopped;
+// What asks for something while it is being stopped.
+pub(crate) mod meets;
 // What a run's own decisions do.
 mod steps;
 // What a behaviour waits for.
@@ -34,6 +36,7 @@ pub(crate) fn behaviours(shipped: &mut Shipped) {
     begun::behaviours(shipped);
     children::behaviours(shipped);
     handlers::behaviours(shipped);
+    meets::behaviours(shipped);
     steps::behaviours(shipped);
     stopped::behaviours(shipped);
     waits::behaviours(shipped);
