@@ -206,7 +206,7 @@ fn posts(steps: &mut Steps, key: &str, bodies: &[String]) -> Option<()> {
 /// Stops `instance` of each of `ids`, as the text's `stop` steps did: what
 /// is not there is no failure where `missing_ok`.
 fn stops(steps: &mut Steps, key: &str, named: &[String], missing_ok: bool) -> Option<()> {
-    steps.each(named.len(), |steps, nth| {
+    steps.in_turn(named.len(), |steps, nth| {
         let mut with = json!({ "instance": named[nth] });
         if missing_ok {
             with["missing_ok"] = json!(true);
@@ -224,7 +224,7 @@ fn arranged(steps: &mut Steps) -> Option<Value> {
     let stages = steps.must("stages", "rows.read", stages_asked(steps, &agents, &actions))?;
     let rows = list(&agents, "/rows");
     // Each row is so many agents of one role.
-    steps.each(rows.len(), |steps, nth| {
+    steps.in_turn(rows.len(), |steps, nth| {
         let item = &rows[nth];
         let instructions = format!("{}\n\n{}\n", shown(&item["told"]), shown(&item["also"]));
         let with = json!({
@@ -253,7 +253,7 @@ fn arranged(steps: &mut Steps) -> Option<Value> {
     posts(steps, "same", &again)?;
     // The agents of a row taken away leave when they have finished.
     let gone = list(&agents, "/gone");
-    steps.each(gone.len(), |steps, nth| {
+    steps.in_turn(gone.len(), |steps, nth| {
         let with = json!({ "role": "gone", "count": 0 });
         let called = json!({ "blueprint": crate::role::NAME, "as": format!("role-{}", shown(&gone[nth])), "with": with });
         steps.step(&format!("gone-{nth}"), "call", called)
@@ -261,7 +261,7 @@ fn arranged(steps: &mut Steps) -> Option<Value> {
     let segments =
         steps.must("segments", "rows.read", json!({ "project": project, "collection": "segments" }))?;
     let staged = list(&stages, "/rows");
-    steps.each(staged.len(), |steps, nth| {
+    steps.in_turn(staged.len(), |steps, nth| {
         let item = &staged[nth];
         let with = json!({
             "name": format!("{project}/{}", shown(&item["column"])), "project": project,
@@ -278,7 +278,7 @@ fn arranged(steps: &mut Steps) -> Option<Value> {
     let channel = steps.about("channel");
     let by_hand = stages.or("/gathered/merged_by_hand", Value::Null);
     let laid = segments.or("/rows", json!([]));
-    steps.each(staged.len(), |steps, nth| {
+    steps.in_turn(staged.len(), |steps, nth| {
         let item = &staged[nth];
         let with = json!({
             "project": project, "channel": channel, "row": item,

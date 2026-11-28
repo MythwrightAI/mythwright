@@ -105,7 +105,7 @@ fn brought(steps: &mut Steps) -> Option<usize> {
     let names = counted.or("/names", json!([])).as_array().cloned().unwrap_or_default();
     let past = counted.or("/past", json!([])).as_array().cloned().unwrap_or_default();
     let instructions = told.at("/text").clone();
-    steps.each(names.len(), |steps, nth| {
+    steps.in_turn(names.len(), |steps, nth| {
         let a = |name: &str| steps.about(name);
         let with = json!({
             "name": names[nth], "role": a("role"), "rank": a("rank"), "instructions": instructions,
@@ -120,13 +120,13 @@ fn brought(steps: &mut Steps) -> Option<usize> {
     // Those no longer counted leave, as `leave` says, and are no longer
     // held by this.
     let leave = steps.about("leave");
-    steps.each(past.len(), |steps, nth| {
+    steps.in_turn(past.len(), |steps, nth| {
         let with = json!({ "name": past[nth], "leave": leave });
         let called = json!({ "blueprint": crate::agent::NAME, "as": past[nth], "with": with });
         steps.must(&format!("past-{nth}"), "call", called)
     })?;
     let idle = steps.text("leave") == "finish";
-    steps.each(past.len(), |steps, nth| {
+    steps.in_turn(past.len(), |steps, nth| {
         steps.must(&format!("released-{nth}"), "agent.stop", json!({ "name": past[nth], "idle": idle }))
     })?;
     steps.must("kept", "set", json!({ "count": count, "named": counted.at("/named") }))?;
