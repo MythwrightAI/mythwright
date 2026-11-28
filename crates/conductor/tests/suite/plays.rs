@@ -8,6 +8,8 @@
 
 use serde_json::Value;
 
+// One conductor stopped alone, and what one asks of another.
+pub(crate) mod alone;
 // Runs a behaviour decides.
 mod asked;
 // What is written down and not yet begun as the conductor stops.
@@ -26,6 +28,8 @@ pub(crate) mod meets;
 mod steps;
 // What a behaviour waits for.
 mod waits;
+// Whose events a behaviour hears and says.
+mod whose;
 // Runs that take turns, each judged when its turn comes.
 mod turns;
 
@@ -35,6 +39,7 @@ use crate::anywhere::Found;
 
 /// The behaviours the plays play, beside those of [`crate::behaved`].
 pub(crate) fn behaviours(shipped: &mut Shipped) {
+    alone::behaviours(shipped);
     begun::behaviours(shipped);
     children::behaviours(shipped);
     handlers::behaviours(shipped);
@@ -43,6 +48,7 @@ pub(crate) fn behaviours(shipped: &mut Shipped) {
     steps::behaviours(shipped);
     stopped::behaviours(shipped);
     waits::behaviours(shipped);
+    whose::behaviours(shipped);
     turns::behaviours(shipped);
 }
 
