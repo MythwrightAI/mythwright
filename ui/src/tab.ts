@@ -223,7 +223,7 @@ export const RESERVED = {
   /** The folders the client's own files are served from (`ui/build.mjs`). */
   client: ['assets', 'lib'],
   /** The grammar's own, for what is no project's (`addressOf`). */
-  grammar: ['run', 'instance', 'inbox', 'reference', 'blueprint', 'topic'],
+  grammar: ['run', 'instance', 'inbox', 'reference', 'topic'],
   /**
    * The factory's own pages (`settings`, `activity`, ...), a channel (`channels/<id>`) and a package's page (`extensions/<name>`),
    * one taken out (`fleet`), and the agents' (`agents`), which opens the Members page at its Agents tab: kept so that no project
@@ -246,7 +246,7 @@ export function isServedApart(path: string): boolean {
 }
 
 /** The words after a project that are no table's: what a project has besides its tables. */
-const UNDER_A_PROJECT = ['board', 'repo', 'git', 'environments', 'pipelines', 'behaviours', 'blueprints', 'tables'] as const;
+const UNDER_A_PROJECT = ['board', 'repo', 'git', 'environments', 'pipelines', 'behaviours', 'tables'] as const;
 
 /** What the client knows of a project's tables, to say which a name is and where a library's documents are; nothing for a project whose tables it has not read. */
 export type Known = (project: string) => readonly { name: string; store: string; at?: string | null }[] | undefined;
@@ -506,9 +506,6 @@ export function tabAt(address: string, known: Known = NOTHING_KNOWN): Asked | nu
       return more ? null : named({ kind: second, project });
     case 'repo':
       return named(more ? { kind: 'file', project, path: more } : { kind: 'repo', project });
-    // A blueprint opened for the project, as addresses said it before blueprints went: nothing is there now.
-    case 'blueprints':
-      return null;
   }
   const tables = known(project);
   const name = second === 'tables' ? rest[0] : second;

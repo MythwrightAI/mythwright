@@ -147,13 +147,3 @@ export function agentState(working: boolean, slot: { active: boolean } | undefin
   return working ? 'working' : 'idle';
 }
 
-/**
- * Whether a file is a blueprint by what it is called: its name ends in one
- * of the endings a blueprint's file may have (`fleet.bp`, and `fleet.bp.yml`
- * for an editor's sake), with something before it. Never by `.yml` alone: a
- * project is full of YAML that is not a blueprint.
- */
-export function isNamedBlueprint(path: string, endings: string[]): boolean {
-  const name = path.slice(path.lastIndexOf('/') + 1);
-  return endings.some((ending) => ending !== '' && name.length > ending.length + 1 && name.endsWith(`.${ending}`));
-}

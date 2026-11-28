@@ -13,7 +13,7 @@ import { keysOf, laidOut, usualOf } from '../outline.ts';
 import type { Laid } from '../outline.ts';
 import { outlineOf, thingShown } from '../outlined.ts';
 import { drawnFirst, filesBounded, holds, moreSaid, ofProject, shows } from '../panelsought.ts';
-import { active, collections, isBlueprint, lookAt, openTab, tabKey, trees, turn, turned, turnedTo } from '../store.ts';
+import { active, collections, lookAt, openTab, tabKey, trees, turn, turned, turnedTo } from '../store.ts';
 import type { Tab } from '../store.ts';
 import { tableCalled } from '../called.ts';
 import { titled } from '../table.ts';
@@ -191,7 +191,7 @@ function Repo({ project }: { project: Project }) {
   const text = typedIn('resources');
   // What can be made in its repo, by whoever may write its files: offered on the Repo line and on each folder's.
   const making = mayMake().length > 0;
-  const bounded = filesBounded(id, trees.value[id] ?? [], found, filesMost(id, text), drawnFirst(isBlueprint));
+  const bounded = filesBounded(id, trees.value[id] ?? [], found, filesMost(id, text), drawnFirst);
   return (
     <Fold
       at={`${key}:repo`}
@@ -221,7 +221,7 @@ function Entries({ project, entries, under, kept }: { project: string; entries: 
   // While something is typed, only what was found and is within the bound is drawn (`filesBounded`).
   const here = entries.filter((entry) => parentOf(entry.path) === under && (kept ? kept.has(ofProject.entry(project, entry.path)) : shows(found, ofProject.entry(project, entry.path))));
   // Blueprints first: they are what runs the project.
-  here.sort(drawnFirst(isBlueprint));
+  here.sort(drawnFirst);
   return (
     <>
       {here.map((entry) =>
@@ -239,7 +239,7 @@ function Entries({ project, entries, under, kept }: { project: string; entries: 
           <NavItem
             key={entry.path}
             tab={{ kind: 'file', project, path: entry.path }}
-            glyph={isBlueprint(entry.path) ? '◆' : '·'}
+            glyph="·"
             label={entry.name}
           />
         ),

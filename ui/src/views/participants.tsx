@@ -414,7 +414,7 @@ function AddBot({ channel, onClose, focus }: { channel: Channel; onClose: () => 
   return (
     <form class="stack add-bot" onSubmit={(event) => void submit(event)}>
       <p class="muted">
-        A bot is a blueprint taking part in the channel: it answers by itself, the same way every time, with no model behind it. This
+        A bot is a behaviour taking part in the channel: it answers by itself, the same way every time, with no model behind it. This
         one (<code>{BOT}</code>) answers, when someone writes @name, with what a command prints.
       </p>
       <label>
@@ -431,8 +431,8 @@ function AddBot({ channel, onClose, focus }: { channel: Channel; onClose: () => 
         </span>
       </label>
       <p class="muted">
-        It runs as an instance of the blueprint, listed under Activity; stopping that instance takes the bot out of the channel. A
-        blueprint of your own that joins a channel and answers in it is a bot too.
+        It runs as an instance of the behaviour, listed under Activity; stopping that instance takes the bot out of the channel. A
+        behaviour of your own that joins a channel and answers in it is a bot too.
       </p>
       {wrong && (
         <p role="alert" class="error-text">

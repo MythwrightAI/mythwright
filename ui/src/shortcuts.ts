@@ -61,10 +61,9 @@ export const SHORTCUTS: Section[] = [
     ],
   },
   {
-    title: 'A blueprint or a file, as text',
+    title: 'A file, as text',
     rows: [
-      { does: 'Save, which lays a blueprint out the one way', keys: ['Mod', 'S'] },
-      { does: 'Lay a blueprint out without saving it', keys: ['Shift', 'Alt', 'F'] },
+      { does: 'Save', keys: ['Mod', 'S'] },
       { does: 'Find in the text', keys: ['Mod', 'F'] },
       { does: 'The next match, and with Shift the one before', keys: ['F3'] },
       { does: 'Find and replace, where the text may be changed', keys: ['Mod', 'Alt', 'F'] },

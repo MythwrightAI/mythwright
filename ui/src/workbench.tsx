@@ -34,7 +34,6 @@ import {
   keepDraft,
   collections,
   focused,
-  isBlueprint,
   layout,
   leaveFor,
   leaving,
@@ -587,7 +586,7 @@ export function tabTitle(tab: Tab): { glyph: ComponentChildren; title: string } 
     case 'channel':
       return { glyph: '#', title: calledOf(channels.value.find((channel) => channel.id === tab.id) ?? { name: 'channel' }) };
     case 'file':
-      return { glyph: isBlueprint(tab.path) ? '◆' : '≡', title: tab.path.split('/').pop() ?? tab.path };
+      return { glyph: '≡', title: tab.path.split('/').pop() ?? tab.path };
     case 'board':
       return { glyph: '▦', title: `${projects.value.find((p) => p.id === tab.project)?.name ?? tab.project} ${headWord(tab.project, 'board', 'board')}` };
     case 'library':

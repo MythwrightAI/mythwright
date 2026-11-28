@@ -283,7 +283,6 @@ async fn readable(
     let reads = match hit.kind.as_str() {
         "message" => "channels:read",
         "card" => "board:read",
-        "blueprint" => "blueprints:read",
         "record" | "topic" => "records:read",
         _ => "projects:read",
     };

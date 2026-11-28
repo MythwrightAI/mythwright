@@ -208,7 +208,7 @@ export function RecordsView({ project, name, aside }: { project: string; name: s
   if (!table) {
     return (
       <Empty title="There is no such table here">
-        A project has a table once a blueprint declares it: <code>std/fleet</code> declares <code>agents</code> and <code>stages</code>.
+        A project has a table once a behaviour declares it: <code>std/fleet</code> declares <code>agents</code> and <code>stages</code>.
       </Empty>
     );
   }

@@ -204,9 +204,9 @@ const withName = (line: Item, name: string | undefined): Item => (name ? { ...li
 /** How many matches under one project's Repo are drawn at first, and how many more each press of the line after them draws. */
 export const MOST_FILES = 200;
 
-/** The order a project's files are drawn in: folders first, then blueprints, then by name. */
-export function drawnFirst(isBlueprint: (path: string) => boolean): (a: Filed, b: Filed) => number {
-  return (a, b) => Number(b.dir) - Number(a.dir) || Number(isBlueprint(b.path)) - Number(isBlueprint(a.path)) || a.name.localeCompare(b.name);
+/** The order a project's files are drawn in: folders first, then by name. */
+export function drawnFirst(a: Filed, b: Filed): number {
+  return Number(b.dir) - Number(a.dir) || a.name.localeCompare(b.name);
 }
 
 /** What of a project's files is drawn while something is typed, and how many matches are left for the line after them. */

@@ -22,7 +22,6 @@ const MARK_START = '';
 const MARK_END = '';
 const KINDS: Record<Hit['kind'], string> = {
   file: 'file',
-  blueprint: 'blueprint',
   message: 'message',
   card: 'card',
   document: 'document',
@@ -43,7 +42,6 @@ const NARROWED: [Hit['kind'] | null, string][] = [
   ['file', 'Files'],
   ['message', 'Messages'],
   ['card', 'Cards'],
-  ['blueprint', 'Blueprints'],
   ['project', 'Projects'],
   ['channel', 'Channels'],
   ['person', 'People'],

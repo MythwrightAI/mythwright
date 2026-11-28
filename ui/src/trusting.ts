@@ -42,7 +42,7 @@ export function trusting(project: { name: string; trusted?: boolean }, scopes: r
       to: true,
       line: 'Trust this project…',
       asks: `Trust ${name}?`,
-      says: `Its own files named like a blueprint that ships will be used in place of the one that ships. Anyone who can write to its folder can then change what those blueprints do.`,
+      says: `It says that whoever wrote its folder is trusted here. Nothing of its folder is run for it: what runs is behaviours, loaded by somebody who may load them.`,
       button: 'Trust it',
       done: `${name} is trusted.`,
     };
@@ -50,7 +50,7 @@ export function trusting(project: { name: string; trusted?: boolean }, scopes: r
     to: false,
     line: 'Stop trusting…',
     asks: `Stop trusting ${name}?`,
-    says: `The blueprints that ship will be used again in place of its own files of the same name. Its files are left as they are.`,
+    says: `It says again that whoever wrote its folder is not trusted here. Its files are left as they are.`,
     button: 'Stop trusting',
     done: `${name} is no longer trusted.`,
   };

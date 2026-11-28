@@ -410,7 +410,7 @@ async fn what_cannot_say_its_rows_are_not_written_by_hand_is_refused_in_a_senten
         assert_eq!(refused.kind, ErrorKind::Invalid, "{wrong}");
         assert!(
             refused.message.starts_with(
-                "`by_hand` is `false` for a table whose rows are written only by the commands and blueprints \
+                "`by_hand` is `false` for a table whose rows are written only by the commands and behaviours \
                  that keep it, and `true` (the usual) for one people write in too; `"
             ),
             "{}",

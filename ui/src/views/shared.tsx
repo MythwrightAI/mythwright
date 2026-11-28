@@ -59,7 +59,7 @@ export async function libraryShare(project: string, library: Collection): Promis
     else toast(`Written out to ${USUAL.to}/ in the project, and again whenever a document changes.`);
   };
   lines.push(
-    { label: 'Write it out as pages', mark: signs.sheets(), apart: true, closed: holds('blueprints:run') ? undefined : 'Writing it out is applying a blueprint, which takes blueprints:run.', act: () => void out() },
+    { label: 'Write it out as pages', mark: signs.sheets(), apart: true, closed: holds('blueprints:run') ? undefined : 'Writing it out is applying a behaviour, which takes blueprints:run.', act: () => void out() },
     note(`Writes the documents marked public to ${USUAL.to}/ in the project, as pages anything can serve, and again whenever one changes.`),
   );
   return lines;

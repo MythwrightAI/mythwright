@@ -101,7 +101,7 @@ export function Secrets() {
           {secrets && secrets.length === 0 && (
             <Empty title="No secrets yet">
               <p class="muted">
-                Add one, then name it where a program reads it: <code>{'env: { STRIPE_KEY: { secret: stripe } }'}</code> in a blueprint, or the{' '}
+                Add one, then name it where a program reads it: <code>{'env: { STRIPE_KEY: { secret: stripe } }'}</code> in a behaviour's meta, or the{' '}
                 <code>secrets</code> cell of an agent's row.
               </p>
             </Empty>

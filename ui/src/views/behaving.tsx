@@ -43,7 +43,7 @@ export function BehaviourInstance({ instance, meta, runs, children }: { instance
             A behaviour, at version <code>{meta.version}</code>. It has no text: what it does is what it says of itself, below, and what each of its runs decided.
           </p>
         ) : (
-          <p class="muted behaviour-says">It runs a blueprint from before, whose text is no longer shown. What each of its runs did is below.</p>
+          <p class="muted behaviour-says">It runs a text from before, which is no longer shown. What each of its runs did is below.</p>
         )}
         {meta && (
           <div class="panel behaviour-meta">

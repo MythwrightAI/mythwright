@@ -165,24 +165,24 @@ test('the files found under a project are drawn the first so many in the order t
     ...[3, 1, 2].map((n) => ({ path: `a/item-${n}.md`, name: `item-${n}.md`, dir: false })),
     { path: 'b', name: 'b', dir: true },
     ...[1, 2].map((n) => ({ path: `b/item-${n}.md`, name: `item-${n}.md`, dir: false })),
-    { path: 'item.bp', name: 'item.bp', dir: false },
+    { path: 'item.txt', name: 'item.txt', dir: false },
     { path: 'item-0.md', name: 'item-0.md', dir: false },
     { path: 'other.md', name: 'other.md', dir: false },
   ];
   const has = { ...shop, files };
   const found = narrowed([projectItem(has)], 'item');
-  const order = drawnFirst((path) => path.endsWith('.bp'));
+  const order = drawnFirst;
   const kept = (most: number) => [...filesBounded('shop', files, found, most, order)!.kept].map((id) => id.replace('project:shop:entry:', '')).sort();
   // Nothing typed is nothing bounded.
   assert.equal(filesBounded('shop', files, null, 2, order), null);
-  // Folders first, then a blueprint, then by name: a's three come before b's.
+  // Folders first, then by name: a's three come before b's.
   assert.deepEqual(kept(2), ['a', 'a/item-1.md', 'a/item-2.md']);
   assert.equal(filesBounded('shop', files, found, 2, order)!.more, 5);
   assert.deepEqual(kept(4), ['a', 'a/item-1.md', 'a/item-2.md', 'a/item-3.md', 'b', 'b/item-1.md']);
   // Room for all of them is every one found, and nothing more.
-  assert.deepEqual(kept(200), ['a', 'a/item-1.md', 'a/item-2.md', 'a/item-3.md', 'b', 'b/item-1.md', 'b/item-2.md', 'item-0.md', 'item.bp']);
+  assert.deepEqual(kept(200), ['a', 'a/item-1.md', 'a/item-2.md', 'a/item-3.md', 'b', 'b/item-1.md', 'b/item-2.md', 'item-0.md', 'item.txt']);
   assert.equal(filesBounded('shop', files, found, 200, order)!.more, 0);
-  assert.deepEqual(kept(6), ['a', 'a/item-1.md', 'a/item-2.md', 'a/item-3.md', 'b', 'b/item-1.md', 'b/item-2.md', 'item.bp']);
+  assert.deepEqual(kept(6), ['a', 'a/item-1.md', 'a/item-2.md', 'a/item-3.md', 'b', 'b/item-1.md', 'b/item-2.md', 'item-0.md']);
   // A folder found by its own name is drawn while there is room, as it is come to; held open only for what is under it, it is not drawn once nothing under it is.
   const byFolder = narrowed([projectItem(has)], 'b');
   assert.deepEqual([...filesBounded('shop', files, byFolder, 0, order)!.kept], []);

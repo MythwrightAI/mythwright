@@ -23,9 +23,6 @@ export interface Meta {
   name: string;
   id: string;
   cli: string;
-  blueprint_ext: string;
-  /** Every ending a blueprint's file may have, the usual first; a daemon from before says only the one. */
-  blueprint_exts?: string[];
   version: string;
   /** The build of the client the daemon is serving now; it changes without the daemon restarting. */
   client_build: string | null;
@@ -460,7 +457,7 @@ export interface Fleet {
 }
 export interface Hit {
   reference: string;
-  kind: 'file' | 'blueprint' | 'message' | 'card' | 'document' | 'record' | 'topic' | 'project' | 'channel' | 'person' | 'agent' | 'run';
+  kind: 'file' | 'message' | 'card' | 'document' | 'record' | 'topic' | 'project' | 'channel' | 'person' | 'agent' | 'run';
   project: string | null;
   title: string;
   snippet: string;

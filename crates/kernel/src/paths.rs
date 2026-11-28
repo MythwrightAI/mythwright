@@ -28,7 +28,6 @@ pub const RESERVED: &[&str] = &[
     "instance",
     "inbox",
     "reference",
-    "blueprint",
     "topic",
     "settings",
     "activity",
