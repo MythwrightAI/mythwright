@@ -239,15 +239,23 @@ async fn began_with(cx: &RunCx, name: &str, key: &str, after: i64) -> Option<Str
     held_to(cx, name, &made).await
 }
 
+/// What the child is begun on where `made` is what was begun before:
 /// `made`'s source, where what `name` finds now is another version of the
-/// same behaviour and either is somebody's own.
+/// same behaviour and either is somebody's own; else what it finds now,
+/// read once here, so that a load in the moment between looking and
+/// applying is not what it is begun on either.
 async fn held_to(cx: &RunCx, name: &str, made: &InstanceInfo) -> Option<String> {
+    if behaviour::split(name).is_some() {
+        return None;
+    }
     let project = cx.live.meta().project;
     let found = cx.engine.source_named(name, project.as_deref()).await?;
     let (had, now) = (behaviour::of_source(&made.source)?.0, behaviour::of_source(&found)?.0);
-    let moved = had == now && made.source != found && behaviour::split(name).is_none();
-    (moved && (cx.engine.loaded_source(&made.source) || cx.engine.loaded_source(&found)))
-        .then(|| made.source.clone())
+    let moved = had == now && made.source != found;
+    match moved && (cx.engine.loaded_source(&made.source) || cx.engine.loaded_source(&found)) {
+        true => Some(made.source.clone()),
+        false => (had == now).then_some(found),
+    }
 }
 
 /// The child a `spawn` step made before the conductor stopped, where the

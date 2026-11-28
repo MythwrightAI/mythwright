@@ -146,9 +146,10 @@ async fn a_run_in_hand_of_one_that_takes_turns_ends_and_it_is_carried_over_where
         .and(once(|seen: &Seen| seen.of_step("step.started", "held") > 0, Does::Apply(CARRIED_ON, json!({}))))
         .over("3m", "1m");
     let found = anywhere(carrying).await;
-    let runs = &found.usual["runs"]["test/carried@1[test/carried]"];
+    // Carried over, the instance is called by the version it took.
+    let runs = &found.usual["runs"]["test/carried@2[test/carried]"];
     let ended = |flow: &str| runs[flow][0]["status"].clone();
     assert_eq!((ended("on.heard-1"), ended("on_update")), (json!("ok"), json!("ok")), "{}", found.usual);
-    assert_eq!(found.usual["instances"]["test/carried@1[test/carried]"]["state"], json!({ "last": "first" }));
+    assert_eq!(found.usual["instances"]["test/carried@2[test/carried]"]["state"], json!({ "last": "first" }));
     found.held();
 }
