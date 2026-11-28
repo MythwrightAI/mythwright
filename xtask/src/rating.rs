@@ -15,6 +15,12 @@
 //! program; what each card took beyond its agents' time is the factory's
 //! own share. What is counted is in `xtask::rate`.
 //!
+//! With `--laid N`, N cards are laid ready before the step's workers are
+//! there, and the workers then given: the working stage looks at a column
+//! of N cards as its role comes to have somebody, and each is to be said
+//! due, worked (let go at once), reviewed and merged. They are counted
+//! apart, and the step's clock and its cards begin once they are laid.
+//!
 //! The daemon is sampled each second from `/proc`: processor, memory,
 //! threads, and what its own threads wrote (`/proc/<pid>/task/*/io`;
 //! `/proc/<pid>/io` also holds what the programs it started wrote once
@@ -57,6 +63,7 @@ struct Options {
     out: Option<PathBuf>,
     most_gb: f64,
     keep: bool,
+    laid: usize,
 }
 
 fn options(args: &[String]) -> Result<Options, String> {
@@ -74,6 +81,7 @@ fn options(args: &[String]) -> Result<Options, String> {
         out: value("--out").map(PathBuf::from),
         most_gb: number("--most-gb", 8.0)?,
         keep: args.iter().any(|arg| arg == "--keep"),
+        laid: number("--laid", 0.0)? as usize,
     })
 }
 
@@ -205,6 +213,11 @@ fn git_out(at: &Path, args: &[&str]) -> Option<String> {
 /// What is counted as a step runs, shared by the threads that count it.
 struct Counted {
     began: Instant,
+    /// Where the step's clock begins, in milliseconds after `began`: once
+    /// the cards laid before it are laid and their workers are there.
+    from_ms: AtomicUsize,
+    /// The cards laid before the step, each with when it was merged.
+    laid: Mutex<HashMap<String, Option<f64>>>,
     cards: Mutex<HashMap<String, Card>>,
     /// Set as the step ends: every agent held is let go.
     ending: Mutex<bool>,
@@ -214,7 +227,16 @@ struct Counted {
 
 impl Counted {
     fn now(&self) -> f64 {
-        self.began.elapsed().as_secs_f64()
+        self.began.elapsed().as_secs_f64() - self.from_ms.load(Ordering::Relaxed) as f64 / 1000.0
+    }
+
+    /// The step's clock begins now.
+    fn begin(&self) {
+        self.from_ms.store(self.began.elapsed().as_millis() as usize, Ordering::Relaxed);
+    }
+
+    fn is_laid(&self, card: &str) -> bool {
+        self.laid.lock().is_ok_and(|laid| laid.contains_key(card))
     }
 
     fn card(&self, id: &str, change: impl FnOnce(&mut Card)) {
@@ -251,6 +273,18 @@ impl Counted {
         let now = self.now();
         let (kind, card) = said.split_once('-').unwrap_or((said, ""));
         match kind {
+            // A card laid before the step is let go at once, and only its
+            // merge is counted.
+            "work" | "look" if self.is_laid(card) => {
+                let mut stream = stream;
+                let _ = stream.write_all(b"go\n");
+                let _ = stream.shutdown(Shutdown::Both);
+            }
+            "merged" if self.is_laid(card) => {
+                if let Ok(mut laid) = self.laid.lock() {
+                    laid.insert(card.to_string(), Some(now));
+                }
+            }
             "work" | "look" => {
                 let looking = kind == "look";
                 self.card(card, |c| {
@@ -376,7 +410,7 @@ impl Taken {
         taken.until("the daemon to answer", 30.0, || taken.cli(&["status"]).is_ok())?;
 
         let began_setting = Instant::now();
-        taken.set_up(step, &project, &standin, heard_at.to_string())?;
+        taken.set_up(step, &project, &standin, heard_at.to_string(), options.laid > 0)?;
         let set_up_s = began_setting.elapsed().as_secs_f64();
         println!(
             "rate: set up in {set_up_s:.1} s (repository laid out in {laid_s:.1} s, {:.1} MB a checkout)",
@@ -385,6 +419,8 @@ impl Taken {
 
         let counted = Arc::new(Counted {
             began: Instant::now(),
+            from_ms: AtomicUsize::new(0),
+            laid: Mutex::new(HashMap::new()),
             cards: Mutex::new(HashMap::new()),
             ending: Mutex::new(false),
             woken: Condvar::new(),
@@ -442,6 +478,10 @@ impl Taken {
                 }
             })
         };
+
+        if options.laid > 0 {
+            taken.lay(step, options.laid, &counted)?;
+        }
 
         // Cards added ready at the rate, each by a command of its own, as
         // whoever adds them would.
@@ -588,10 +628,25 @@ impl Taken {
             let _ = write!(measured_json, ", {}: {said}", quoted(key));
         }
         measured_json.push('}');
+        let laid: Vec<Option<f64>> =
+            counted.laid.lock().map(|laid| laid.values().copied().collect()).unwrap_or_default();
+        let laid_merged: Vec<f64> = laid.iter().flatten().copied().collect();
+        let laid_last = laid_merged.iter().copied().fold(f64::NEG_INFINITY, f64::max);
+        if !laid.is_empty() {
+            println!(
+                "rate: of {} cards laid in a column before the step, {} were merged, the last {:.0} s into the step",
+                laid.len(),
+                laid_merged.len(),
+                laid_last
+            );
+        }
         let said = format!(
-            "{{\"measured\": {measured_json}, \"checkout_mb\": {:.1}, \"laid_out_s\": {laid_s:.1}, \"set_up_s\": {set_up_s:.1}, \"cards_asked\": {n}, \"most_late_s\": {late_s:.2}, \"stopped\": {}, \"timeline_at_in_flight_waiting_merged_cpu_s_rss_mb_data_mb\": {timeline}}}",
+            "{{\"measured\": {measured_json}, \"checkout_mb\": {:.1}, \"laid_out_s\": {laid_s:.1}, \"set_up_s\": {set_up_s:.1}, \"cards_asked\": {n}, \"most_late_s\": {late_s:.2}, \"stopped\": {}, \"laid\": {}, \"laid_merged\": {}, \"laid_last_merged_s\": {:.1}, \"timeline_at_in_flight_waiting_merged_cpu_s_rss_mb_data_mb\": {timeline}}}",
             checkout as f64 / 1e6,
-            quoted(&why)
+            quoted(&why),
+            laid.len(),
+            laid_merged.len(),
+            if laid_merged.is_empty() { 0.0 } else { laid_last }
         );
         Ok((summary, said))
     }
@@ -599,7 +654,14 @@ impl Taken {
     /// The project, its board and its fleet, with as many workers and
     /// reviewers as the step needs, each on its stand-in, and a command
     /// laid in after each card's merge that tells this program so.
-    fn set_up(&self, step: &Step, project: &Path, standin: &str, heard_at: String) -> Result<(), String> {
+    fn set_up(
+        &self,
+        step: &Step,
+        project: &Path,
+        standin: &str,
+        heard_at: String,
+        laying: bool,
+    ) -> Result<(), String> {
         self.cli(&[
             "register",
             "--email",
@@ -624,7 +686,9 @@ impl Taken {
         };
         let (worker, reviewer) = (id_of("worker")?, id_of("reviewer")?);
         self.cli(&["record", "set", &reviewer, "adapter=reviewer", &format!("count={}", step.reviewers())])?;
-        self.cli(&["record", "set", &worker, "adapter=worker", &format!("count={}", step.workers())])?;
+        // Where cards are laid first, the role has nobody until they are.
+        let workers = if laying { 0 } else { step.workers() };
+        self.cli(&["record", "set", &worker, "adapter=worker", &format!("count={workers}")])?;
         let command = format!("{standin} tell {heard_at} merged-%CARD%");
         self.cli(&[
             "record",
@@ -638,7 +702,7 @@ impl Taken {
             "with=in=project",
             &format!("command={command}"),
         ])?;
-        let wanted = (step.workers() + step.reviewers()) as usize;
+        let wanted = (workers + step.reviewers()) as usize;
         let within = 120.0 + wanted as f64 * 0.5;
         self.until(&format!("{wanted} workers and reviewers to be up"), within, || {
             self.cli(&["agent", "list"]).is_ok_and(|agents| {
@@ -655,6 +719,75 @@ impl Taken {
                     >= wanted
             })
         })
+    }
+
+    /// Lays `laid` cards ready in a column nobody works, gives the role its
+    /// workers so that the stage looks at the column whole, and begins the
+    /// step's clock once they are there.
+    fn lay(&self, step: &Step, laid: usize, counted: &Arc<Counted>) -> Result<(), String> {
+        let began = Instant::now();
+        let next = Arc::new(AtomicUsize::new(0));
+        let adding: Vec<_> = (0..ADDING_AT_ONCE.min(laid))
+            .map(|_| {
+                let (next, counted, cli) = (Arc::clone(&next), Arc::clone(counted), self.speaker());
+                std::thread::spawn(move || -> Result<(), String> {
+                    loop {
+                        let n = next.fetch_add(1, Ordering::Relaxed);
+                        if n >= laid {
+                            return Ok(());
+                        }
+                        let title = format!("Laid {n}");
+                        let card = cli.say(&[
+                            "board",
+                            "add",
+                            "shop",
+                            &title,
+                            "--body",
+                            "Add one thing.",
+                            "--status",
+                            "ready",
+                        ])?;
+                        let id = card.get("id").text().ok_or("a card was added with no id")?.to_string();
+                        if let Ok(mut laid) = counted.laid.lock() {
+                            laid.insert(id, None);
+                        }
+                    }
+                })
+            })
+            .collect();
+        for one in adding {
+            one.join().map_err(|_| "a thread laying cards ended".to_string())??;
+        }
+        let laid_s = began.elapsed().as_secs_f64();
+        let rows = self.cli(&["record", "list", "shop", "agents"])?;
+        let worker = rows
+            .get("records")
+            .list()
+            .iter()
+            .find(|row| row.get("data").get("role").text() == Some("worker"))
+            .and_then(|row| row.get("id").text().map(str::to_string))
+            .ok_or("the fleet has no row for its workers")?;
+        self.cli(&["record", "set", &worker, &format!("count={}", step.workers())])?;
+        let wanted = step.workers() as usize;
+        self.until(&format!("{wanted} workers to be up"), 120.0 + wanted as f64 * 0.5, || {
+            self.cli(&["agent", "list"]).is_ok_and(|agents| {
+                agents
+                    .get("agents")
+                    .list()
+                    .iter()
+                    .filter(|agent| {
+                        agent.get("name").text().is_some_and(|name| name.starts_with("shop-worker-"))
+                    })
+                    .count()
+                    >= wanted
+            })
+        })?;
+        println!(
+            "rate: laid {laid} cards ready in {laid_s:.1} s; the role given {wanted} workers, up {:.1} s later",
+            began.elapsed().as_secs_f64() - laid_s
+        );
+        counted.begin();
+        Ok(())
     }
 
     /// The number of the last event the factory said.
