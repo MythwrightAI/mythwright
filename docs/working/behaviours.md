@@ -2274,6 +2274,124 @@ more than two hundred waiting would decide past what one run may
 (`MOST_DECIDED`), each told in a decision of its own, where the text
 told them in one step.
 
+## As built: card 522, nothing runs a text by default, and an upgrade carries what runs
+
+After this card a new factory, a project made in it with everything it
+may start with (board, fleet, docs, features, card times, A/B testing,
+pipelines, environments, flags) and a card carried through work, review
+and merge run no text: every instance is a behaviour's, and no run of a
+text finishes (`setups.rs`,
+`a_new_factorys_project_given_everything_it_may_start_with_runs_no_text_through_a_card_worked_reviewed_and_merged`).
+The language stays in the program for the next card; a text is reached
+only by naming its version (`std/review@11`), as the races do.
+
+**What still reached a text, and what it is now:**
+
+- `std/later`, which `std/chain` and `std/pipeline` (both JavaScript)
+  start for a rung's or a row's while, was a text: it is a Rust behaviour
+  (`later.rs`, `std/later@2`), keeping what it does.
+- `std/merge` and `std/pass-by-hand`, which a stage's row from before the
+  merge cells names (`merges` unsaid, and `hands` filled from it), ran
+  their texts: `std/merge-each` is registered under each of their names
+  at the version after the text's last (`std/merge@6`,
+  `std/pass-by-hand@5`, `merge_each::STANDS_IN`).
+- A project's own text under the name of a behaviour (a fork, or a copy
+  of the text as it ships) was found before the behaviour. It is not run
+  at all now, whoever wrote, saved or trusted it (`Engine::source_named`,
+  and `text_for` asks no vouching for a behaviour). One that is not the
+  text as it ships word for word is said once, as the daemon starts, in
+  the channel the project's fleet reports in, by leave of whoever applied
+  the fleet, and as `project.text_retired`; the file is left
+  (`setup::retired`). The plays and tests that held a fork to stop a run
+  half way (`reapplied.rs`, `vouched.rs`, the harness's own faults in
+  `simulated.rs`) play a factory of texts (`Config::texts_only`), or a
+  project's blueprint under a name of its own (`held-hand` in
+  `passed.rs` and `segments.rs`, named as the row's `merges`).
+- A project's own `fleet.bp` from before only called `std/fleet`. It is
+  no longer run (`Library::retired`): as the daemon starts, its instance
+  hands what it started up to the top, keyed as a new project's fleet is
+  (`std/fleet`), and ends (`why: retired`). `mw fleet init` (and
+  `POST /api/projects/{id}/fleet`) applies the fleet that ships as
+  setting a project up does and writes nothing; `mw apply fleet` for a
+  project is `std/fleet` told its project and channel
+  (`setup::given::named`). The built-in assistant's "set up the fleet",
+  which writes the template and has it applied by its file, is left for
+  the card that takes out the blueprint tools, whose walk it is.
+- The project dialog's settings for each row are the behaviour's own
+  `Meta` settings (`usual::settings`); a package's or somebody's own
+  blueprint is still read as its text says.
+
+**The upgrade.** As a conductor starts, before anything is taken up, each
+live instance of a text that ships (`texts::library::is_standard`) whose
+name a behaviour has is carried over to it in one write
+(`Store::carry_to_behaviour`, said as `instance.updated` with
+`upgraded`): it keeps its key, parent, children, params, what it keeps
+and where each handler had got to, and is called by the behaviour's
+name and version from then. Its runs under way are the behaviour's: a
+handler's run is no longer finished on the text it began with
+(`trigger::began_with`), and the behaviour is shown what the text's steps
+did as decisions done, under the steps' names (`asked::steps`; a done
+step of a text has no action of its own, which `behaviour::read` lets
+match any), and a step the text had in hand is taken up as it was once
+the behaviour decides it again under its name. So a behaviour that
+stands in for a text must hear under the names its text's handlers had:
+the review and ten JavaScript behaviours did not (`ab`, `bot`,
+`discuss`, `flags`, `log-feed`, `pipeline`, `pipeline-at`, `site`,
+`timed`, `watch`), and now do; `upgraded.rs` holds every one to it (but
+`std/reviewing`'s `taken`, which the stage does as it is carried). What
+keeps nothing is over with the stop as it always was, and what called it
+calls again, finding the behaviour; a text that ships and that nothing
+stands in for (`std/through`, `std/owed`, `std/due`, `std/looked`,
+`std/cleared`, `std/segments`, the folded hosting and pipeline steps) is
+over the same way. What a comparison started runs as it was asked, and a
+package's texts are kept by their versions for what was applied with
+them. Each is once: a start finds behaviours and nothing more to carry.
+
+**What holds it.**
+
+- `upgraded.rs` plays it: a factory of texts (`Config::texts_only`) with
+  two workers and a reviewer, stopped with a review in session (its
+  reviewer looking) and a card's turn asked and not answered, started
+  again as this program, and the same started again as the program from
+  before. Both come to the same: each card done, every agent asked as
+  often, every history line and channel line the same. Alive at the stop
+  were `std/fleet`, `std/arrangement`, `std/board`, `std/cards`,
+  `std/chain`, `std/told`, `std/working`, `std/reviewing`, `std/pool` ×2,
+  `std/role` ×2, `std/agent` ×3, `std/review`, `std/lane-round`,
+  `std/work` and `std/turn`; each was carried over once (19), and
+  nothing ran a text after the start.
+- The real thing, played on scratch data (`target/upgrade/play.sh`): the
+  installed build's program (`67fab12b`) made a factory and a project
+  (`project create`, which wrote its own `fleet.bp`), two workers and two
+  reviewers on stand-ins, five cards: one merged, two with a worker's
+  turn held, one with its review's seats looking, one waiting its turn.
+  Stopped with `down` and started as this branch's program on the same
+  data: 26 instances carried over (`std/agent` 5, `std/role` 3, `std/pool`
+  2, `std/turn` 2, `std/work` 2, `std/lane-round` 2, and one each of
+  `std/fleet`, `std/arrangement`, `std/board`, `std/cards`, `std/chain`,
+  `std/told`, `std/docs`, `std/working`, `std/reviewing`, `std/review`),
+  the project's `fleet` retired and its fleet at the top, every live
+  instance a behaviour, nothing failed; let go, all five cards were
+  reviewed and merged, four by `std/merge@6` (the rows from before name
+  no `merges`). The old program's `down` ends the agents' programs, so
+  the two held turns and the review's two seats were asked again once
+  each, as the texts were when that program was stopped (the API play's
+  oracle counts the same).
+- Every other suite holds as before: the API suite (1,196), the CLI suite
+  (206), the conductor's (496), `behaviour`, `behaviours` and `modules`.
+
+**What is left before the language can go:** the packages' `blueprints:`
+(reached by their versions, for the races and for what was applied with
+them; not carried at a start); `examples/` (`research`, which the
+program offers to put in a project, `blueprints/`, `scenarios/` and the
+`tracker` package's `tickets`), which are texts still; the built-in
+assistant's fleet text and the client's walk that reads it; the races,
+and the plays and tests above that play a factory of texts; and the
+owner's kinds that keep nothing (`std/owed`, `std/through`,
+`std/cleared`, `std/looked`, `std/due`, `std/merge` 3 and 5), which no
+play had alive at its stop (each ends in a moment) and which a start ends
+as it always has.
+
 ## Questions for the owner, answered
 
 Answered on 2026-11-27 (through the coordinator; the owner may overrule
