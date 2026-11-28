@@ -12,7 +12,7 @@
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::sync::Arc;
 
-use runs::{Blueprint, Flow, within};
+use runs::{Flow, Shape, within};
 
 use behaviour::Labels;
 
@@ -36,7 +36,7 @@ const DEFAULT_PARALLEL: usize = 8;
 pub(crate) struct RunCx {
     pub engine: Engine,
     pub live: Arc<Live>,
-    pub blueprint: Arc<Blueprint>,
+    pub shape: Arc<Shape>,
     /// On whose authority the run acts: whoever applied the text it runs.
     /// Taken with the text when the run begins and kept to its end, so what
     /// is left of a run when its instance is applied over by somebody else
@@ -161,12 +161,12 @@ impl RunCx {
     pub fn flow(&self) -> &Flow {
         match self.flow_id.strip_prefix("on.") {
             Some(name) => self
-                .blueprint
+                .shape
                 .triggers
                 .iter()
                 .find(|trigger| trigger.name == name)
-                .map_or(&self.blueprint.flow, |trigger| &trigger.flow),
-            None => &self.blueprint.flow,
+                .map_or(&self.shape.flow, |trigger| &trigger.flow),
+            None => &self.shape.flow,
         }
     }
 
@@ -175,7 +175,7 @@ impl RunCx {
     /// (`durable: false`). Then its steps have no record, and nothing is
     /// saved for a restart to pick up, since no restart picks it up.
     pub fn kept(&self) -> bool {
-        self.blueprint.durable
+        self.shape.durable
     }
 
     /// Says something of a step of this run, by itself. Kept, where the
@@ -406,7 +406,7 @@ impl RunCx {
         RunCx {
             engine: self.engine.clone(),
             live: self.live.clone(),
-            blueprint: self.blueprint.clone(),
+            shape: self.shape.clone(),
             principal: self.principal.clone(),
             run_id: self.run_id.clone(),
             flow_id: self.flow_id.clone(),
@@ -473,7 +473,7 @@ pub(crate) async fn run_steps(cx: &Arc<RunCx>, flow: &Flow, place: &Place, prior
     }
     let mut begun: BTreeSet<String> = settled.keys().cloned().collect();
     let mut running: JoinSet<(String, StepResult)> = JoinSet::new();
-    let limit = cx.blueprint.max_parallel.map_or(DEFAULT_PARALLEL, |max| max as usize);
+    let limit = cx.shape.max_parallel.map_or(DEFAULT_PARALLEL, |max| max as usize);
     // Steps that were done before a restart are not done again, and one
     // of them may have ended the run, or failed it: then it is still
     // ended, and as it was (by the first to have done so, where several
@@ -675,7 +675,7 @@ pub(crate) async fn run_flow(cx: Arc<RunCx>, prior: Vec<StepInfo>, resumed: bool
     // ending ([`RunCx::write_held`]): its hooks, what a text does as it
     // is carried over; and always where the run ended early, which only
     // those records say. Otherwise it goes with the ending, in its write.
-    let own = &cx.blueprint;
+    let own = &cx.shape;
     let hooks = !(own.on_success.is_empty() && own.on_fail.is_empty() && own.on_finish.is_empty());
     // A behaviour that ends its run says so in no step's record: what is
     // held goes with the ending, as it does for a run whose steps all ran.
@@ -693,7 +693,7 @@ pub(crate) async fn run_flow(cx: Arc<RunCx>, prior: Vec<StepInfo>, resumed: bool
     if let (RunStatus::Ok, Some((_, said))) = (status, &ended_with) {
         outputs = said.clone();
     } else if status == RunStatus::Ok && cx.flow_id == "main" && !asked {
-        match holes::render(&Value::Object(cx.blueprint.outputs.clone()), &scope) {
+        match holes::render(&Value::Object(cx.shape.outputs.clone()), &scope) {
             Ok(rendered) => outputs = rendered,
             Err(err) => {
                 status = RunStatus::Failed;
@@ -705,13 +705,12 @@ pub(crate) async fn run_flow(cx: Arc<RunCx>, prior: Vec<StepInfo>, resumed: bool
     if cx.flow_id == "main" && !overtaken {
         // What is done by how its steps went, and then what is done when
         // they have ended however they went.
-        let by_outcome =
-            if status == RunStatus::Ok { &cx.blueprint.on_success } else { &cx.blueprint.on_fail };
+        let by_outcome = if status == RunStatus::Ok { &cx.shape.on_success } else { &cx.shape.on_fail };
         let mut scope = scope.clone();
         scope.insert("run".into(), json!({ "id": cx.run_id, "status": status.as_str(), "error": error }));
         // Taken up among them it goes on from the next: which were done
         // is kept with the run, and read only when a run is taken up.
-        let after = &cx.blueprint.on_finish;
+        let after = &cx.shape.on_finish;
         let any = !(by_outcome.is_empty() && after.is_empty());
         let mut around = match resumed && cx.kept() && any {
             true => Around::kept(&cx, "").await,
@@ -743,8 +742,7 @@ pub(crate) async fn run_flow(cx: Arc<RunCx>, prior: Vec<StepInfo>, resumed: bool
     // failed where every one of them had decided and ended itself.
     let ok = outcome.status != RunStatus::Failed;
     let project = cx.live.meta().project.unwrap_or_default();
-    let of =
-        [("blueprint", cx.blueprint.name.as_str()), ("flow", cx.flow_id.as_str()), ("project", &project)];
+    let of = [("blueprint", cx.shape.name.as_str()), ("flow", cx.flow_id.as_str()), ("project", &project)];
     journal.measure("run", &labels::beside(&of, &cx.labels), (finished - started) as f64, ok);
     // A run that failed says so, and then that it finished, as a run says
     // after any ending: what is to be done about a failure listens for a
@@ -755,7 +753,7 @@ pub(crate) async fn run_flow(cx: Arc<RunCx>, prior: Vec<StepInfo>, resumed: bool
     if outcome.status == RunStatus::Failed {
         let failed = json!({
             "flow": cx.flow_id,
-            "blueprint": cx.blueprint.name,
+            "blueprint": cx.shape.name,
             "duration_ms": finished - started,
             "error": outcome.error,
             "reason": outcome.error.as_deref().map(crate::why::reason),
@@ -764,7 +762,7 @@ pub(crate) async fn run_flow(cx: Arc<RunCx>, prior: Vec<StepInfo>, resumed: bool
     }
     let mut ended = json!({
         "flow": cx.flow_id,
-        "blueprint": cx.blueprint.name,
+        "blueprint": cx.shape.name,
         "status": outcome.status.as_str(),
         "duration_ms": finished - started,
         "error": outcome.error,
@@ -808,14 +806,14 @@ pub(crate) async fn run_flow(cx: Arc<RunCx>, prior: Vec<StepInfo>, resumed: bool
 /// (`Engine::finish_stops`), goes on from the entry it had come to and
 /// does none twice. Nothing is kept for an instance that keeps nothing.
 pub(crate) async fn run_stop_hooks(engine: &Engine, live: &Arc<Live>, why: &str) {
-    let (blueprint, principal) = live.acting();
-    if blueprint.on_stop.is_empty() {
+    let (shape, principal) = live.acting();
+    if shape.on_stop.is_empty() {
         return;
     }
     let cx = RunCx {
         engine: engine.clone(),
         live: live.clone(),
-        blueprint: blueprint.clone(),
+        shape: shape.clone(),
         principal,
         run_id: String::new(),
         flow_id: "main".into(),
@@ -833,7 +831,7 @@ pub(crate) async fn run_stop_hooks(engine: &Engine, live: &Arc<Live>, why: &str)
     };
     around.stopping(why);
     let scope = || cx.scope(&Fields::new());
-    let _ = around.alone(&cx, "on_stop", &blueprint.on_stop, scope, Cancel::new(), false).await;
+    let _ = around.alone(&cx, "on_stop", &shape.on_stop, scope, Cancel::new(), false).await;
 }
 
 /// Writes down what a step did so far ([`RunCx::put_step`]).

@@ -18,7 +18,7 @@ use std::collections::HashMap;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 
-use runs::Blueprint;
+use runs::Shape;
 
 use behaviour::Labels;
 
@@ -120,7 +120,7 @@ pub(crate) struct Live {
     pub id: String,
     /// Cancelled when the instance stops.
     pub cancel: Cancel,
-    blueprint: Mutex<Arc<Blueprint>>,
+    shape: Mutex<Arc<Shape>>,
     pub meta: Mutex<Meta>,
     /// Serialises applies to this instance. Held apart from the
     /// instance, so that work an asker let go of keeps the turn until it
@@ -181,8 +181,8 @@ pub(crate) struct Meta {
 }
 
 impl Live {
-    pub fn blueprint(&self) -> Arc<Blueprint> {
-        self.blueprint.lock().expect("live lock").clone()
+    pub fn shape(&self) -> Arc<Shape> {
+        self.shape.lock().expect("live lock").clone()
     }
 
     pub fn meta(&self) -> Meta {
@@ -196,23 +196,23 @@ impl Live {
     /// The text in force and the authority it was applied with, read
     /// together: what starts work takes both from here, so that no text is
     /// ever run with the authority of whoever applied another.
-    pub fn acting(&self) -> (Arc<Blueprint>, Principal) {
+    pub fn acting(&self) -> (Arc<Shape>, Principal) {
         let meta = self.meta.lock().expect("live lock");
-        (self.blueprint.lock().expect("live lock").clone(), meta.principal.clone())
+        (self.shape.lock().expect("live lock").clone(), meta.principal.clone())
     }
 
     /// Puts a definition in force together with the authority of whoever
     /// applied it; `state` when it is being applied, not gone back to.
-    pub fn redefine(&self, blueprint: Arc<Blueprint>, definition: Definition, state: Option<Fields>) {
+    pub fn redefine(&self, shape: Arc<Shape>, definition: Definition, state: Option<Fields>) {
         let mut meta = self.meta.lock().expect("live lock");
         self.given();
-        self.owed.hear(&blueprint);
+        self.owed.hear(&shape);
         // An instance of a behaviour is called by it and its version: given
         // another (somebody's own, or what ships again), it is called so.
         if behaviour::of_source(&definition.source).is_some() {
-            meta.blueprint = blueprint.name.clone();
+            meta.blueprint = shape.name.clone();
         }
-        *self.blueprint.lock().expect("live lock") = blueprint;
+        *self.shape.lock().expect("live lock") = shape;
         meta.revision = definition.revision;
         meta.params = definition.params;
         // A text gone back to hears as it did when it was taken.
@@ -457,14 +457,14 @@ impl Engine {
         self.inner.live.lock().expect("engine lock").get(id).cloned()
     }
 
-    pub(crate) fn register(&self, info: &InstanceInfo, blueprint: Arc<Blueprint>) -> Arc<Live> {
+    pub(crate) fn register(&self, info: &InstanceInfo, shape: Arc<Shape>) -> Arc<Live> {
         let cancel = Cancel::new();
         let live = Arc::new(Live {
             id: info.id.clone(),
             work: Mutex::new(cancel.child()),
             cancel,
-            owed: crate::owed::Hearing::of(&self.inner.owed, &blueprint),
-            blueprint: Mutex::new(blueprint),
+            owed: crate::owed::Hearing::of(&self.inner.owed, &shape),
+            shape: Mutex::new(shape),
             meta: Mutex::new(Meta {
                 blueprint: info.blueprint.clone(),
                 revision: info.revision.clone(),
@@ -605,8 +605,7 @@ impl Engine {
             let at = again.unwrap_or_else(crate::update::mark);
             let read = self.read(&request, caller.clone(), within.as_deref()).await?;
             let project = request.project.as_deref();
-            let key =
-                request.key.clone().unwrap_or_else(|| crate::asked::keyed(&read.blueprint, &read.source));
+            let key = request.key.clone().unwrap_or_else(|| crate::asked::keyed(&read.shape, &read.source));
 
             // Looking and making are one thing, done by one asker at a
             // time. Two handlers that hear one event and both spawn the
@@ -630,7 +629,7 @@ impl Engine {
                 let read = (at, again.is_some(), read);
                 return self.apply_over(existing, request, read, (caller, asker), within).await;
             }
-            let crate::reach::Read { source, blueprint, params } = read;
+            let crate::reach::Read { source, shape, params } = read;
             let revision = kernel::text::revision(&source);
             let parent = request.parent.as_deref().or(within.as_deref());
             let (environment, enters) =
@@ -640,10 +639,10 @@ impl Engine {
             let now = self.inner.own.now_ms();
             let info = InstanceInfo {
                 id: self.inner.own.new_id("in"),
-                blueprint: blueprint.name.clone(),
+                blueprint: shape.name.clone(),
                 revision,
                 source,
-                state: initial_state(self, &blueprint, (&params, seen), &Fields::new())?,
+                state: initial_state(self, &shape, (&params, seen), &Fields::new())?,
                 params,
                 status: InstanceStatus::Starting,
                 parent: request.parent,
@@ -703,7 +702,7 @@ impl Engine {
             if !inserted {
                 return Err(stopped());
             }
-            let live = self.register(&info, blueprint.clone());
+            let live = self.register(&info, shape.clone());
             // Whoever asks for this key next finds it, and waits here until
             // its first run is written down: so that they find its steps
             // under way, and not an instance that has yet to begin, which
@@ -786,7 +785,7 @@ impl Engine {
         };
         // One that keeps nothing has its state in hand and not written
         // down: it is shown as it is, for as long as it lives.
-        if let Some(live) = self.live(id).filter(|live| !live.blueprint().durable) {
+        if let Some(live) = self.live(id).filter(|live| !live.shape().durable) {
             info.state = live.meta().state;
         }
         Ok(info)
@@ -896,7 +895,7 @@ impl Engine {
 /// whatever it already had.
 pub(crate) fn initial_state(
     engine: &Engine,
-    blueprint: &Blueprint,
+    shape: &Shape,
     (params, environment): (&Fields, Value),
     existing: &Fields,
 ) -> Result<Fields> {
@@ -908,11 +907,11 @@ pub(crate) fn initial_state(
     // A behaviour declares nothing it keeps (`set`, `keep` and `drop`
     // need no declaring), so what it keeps is kept whole across an apply
     // over it, as what a text declares is.
-    let mut state = match blueprint.flow.asked.is_some() {
+    let mut state = match shape.flow.asked.is_some() {
         true => existing.clone(),
         false => Fields::new(),
     };
-    for (key, initial) in &blueprint.state {
+    for (key, initial) in &shape.state {
         let value = match existing.get(key) {
             Some(kept) => kept.clone(),
             None => holes::render(initial, &scope)

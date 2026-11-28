@@ -19,7 +19,7 @@ use behaviour::ValueType;
 use crate::holes::Cond;
 
 #[derive(Clone, Debug)]
-pub struct Blueprint {
+pub struct Shape {
     pub name: String,
     pub version: Option<String>,
     pub description: Option<String>,
@@ -326,7 +326,7 @@ pub struct Attachment {
     pub with: Value,
 }
 
-impl Blueprint {
+impl Shape {
     /// Every flow in the blueprint with a label: the main one, then one per
     /// trigger.
     pub fn flows(&self) -> impl Iterator<Item = (Option<&Trigger>, &Flow)> {

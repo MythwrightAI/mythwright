@@ -106,7 +106,7 @@ pub(crate) async fn rearm(engine: &Engine, live: &Arc<Live>, from: Option<Places
     // over here, so that a daemon stopped before the handler has said its
     // own place starts it from this one; the handler says it again when the
     // one that was dropped has ended, which may write its last place yet.
-    for trigger in &live.blueprint().triggers {
+    for trigger in &live.shape().triggers {
         if matches!(trigger.source, TriggerSource::Event(_)) && !had.contains(&trigger.name) {
             for journal in engine.hears_from(live, super::everywhere(trigger)) {
                 let (name, place) = (journal.name(), from.of(journal.name()));

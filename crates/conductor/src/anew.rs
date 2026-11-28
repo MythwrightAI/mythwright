@@ -63,7 +63,7 @@ pub(crate) fn current() -> Option<Arc<Anew>> {
 /// is begun in, where it keeps nothing as it goes and is begun anew and
 /// not taken up.
 pub(crate) fn of_run(live: &crate::engine::Live, taken_up: bool) -> Option<Arc<Anew>> {
-    current().filter(|_| !taken_up && !live.blueprint().durable)
+    current().filter(|_| !taken_up && !live.shape().durable)
 }
 
 /// Does `work` as a part of `anew`, where there is one.

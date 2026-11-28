@@ -22,7 +22,7 @@
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
 
-use runs::{Blueprint, Step, StepKind};
+use runs::{Shape, Step, StepKind};
 
 use journal::EventQuery;
 use kernel::{Error, Fields, Result};
@@ -336,7 +336,7 @@ pub(crate) async fn start(
     let environment = environment.transpose().map_err(|err| format!("`environment`: {err}"))?;
     let environment =
         environment.as_ref().and_then(Value::as_str).filter(|named| !named.is_empty()).map(str::to_string);
-    permit(&cx.blueprint, &cx.principal, "blueprints:run")?;
+    permit(&cx.shape, &cx.principal, "blueprints:run")?;
     // A text that calls itself, or texts that call each other, are held to
     // how deep a tree may go: the step fails, saying so, before anything
     // is started.
@@ -526,8 +526,8 @@ impl Engine {
 
     /// Brings up the blueprints attached with `uses`, as children that watch
     /// this instance.
-    pub(crate) async fn start_attachments(&self, live: &Arc<Live>, blueprint: &Blueprint) -> Result<()> {
-        self.attach(live, blueprint, false).await
+    pub(crate) async fn start_attachments(&self, live: &Arc<Live>, shape: &Shape) -> Result<()> {
+        self.attach(live, shape, false).await
     }
 
     /// The same as the conductor starts, for an instance it stopped before
@@ -535,12 +535,12 @@ impl Engine {
     /// what is not there is. One that is there is taken up in its own
     /// right, and asked for again would have its steps run twice.
     pub(crate) async fn start_missing_attachments(&self, live: &Arc<Live>) -> Result<()> {
-        self.attach(live, &live.blueprint(), true).await
+        self.attach(live, &live.shape(), true).await
     }
 
-    async fn attach(&self, live: &Arc<Live>, blueprint: &Blueprint, missing: bool) -> Result<()> {
+    async fn attach(&self, live: &Arc<Live>, shape: &Shape, missing: bool) -> Result<()> {
         let meta = live.meta();
-        for attachment in &blueprint.uses {
+        for attachment in &shape.uses {
             let store = &self.inner.store;
             if missing && store.live_instance_by_key(Some(&live.id), &attachment.key, None).await?.is_some() {
                 continue;

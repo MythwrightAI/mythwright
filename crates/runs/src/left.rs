@@ -11,7 +11,7 @@
 
 use std::collections::{BTreeSet, HashMap};
 
-use crate::model::{Blueprint, Flow, within};
+use crate::model::{Flow, Shape, within};
 use kernel::Source;
 use serde_json::{Value, json};
 
@@ -19,7 +19,7 @@ use crate::{RunInfo, Say, StepInfo, StepStatus, to_say};
 
 /// The steps of the run called `flow` in a text: its own, or a handler's.
 /// Nothing, for what is done in place of steps as a text is taken.
-pub fn flow_of<'a>(text: &'a Blueprint, flow: &str) -> Option<&'a Flow> {
+pub fn flow_of<'a>(text: &'a Shape, flow: &str) -> Option<&'a Flow> {
     match flow.strip_prefix("on.") {
         Some(name) => text.triggers.iter().find(|trigger| trigger.name == name).map(|trigger| &trigger.flow),
         None if flow == "main" => Some(&text.flow),

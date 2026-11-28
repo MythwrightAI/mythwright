@@ -9,7 +9,7 @@
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
-use runs::{Blueprint, Step, StepKind, WatchCond};
+use runs::{Shape, Step, StepKind, WatchCond};
 
 use kernel::duration;
 
@@ -422,7 +422,7 @@ pub(crate) async fn exec_step(
                     .await;
                 around.ending(&cx, &step.id, well.len(), "on_finish", after, &done_view, false, true).await;
                 let finished = journal.now_ms();
-                labels::measure(&cx, &step, &labels(&cx.blueprint.name), finished - first_started, true);
+                labels::measure(&cx, &step, &labels(&cx.shape.name), finished - first_started, true);
                 let said =
                     json!({ "attempt": attempt, "duration_ms": finished - first_started, "status": "ok" });
                 let says = vec![cx.engine.own_say("step.finished", source, said)];
@@ -555,7 +555,7 @@ pub(crate) async fn exec_step(
                     }
                 }
                 let finished = journal.now_ms();
-                labels::measure(&cx, &step, &labels(&cx.blueprint.name), finished - first_started, false);
+                labels::measure(&cx, &step, &labels(&cx.shape.name), finished - first_started, false);
                 let said = json!({ "attempt": attempt, "duration_ms": finished - first_started, "status": "failed" });
                 let says = vec![
                     cx.engine.own_say(
@@ -822,12 +822,8 @@ async fn run_once(
 }
 
 /// Refuses an action the blueprint did not declare or its principal may not use.
-pub(crate) fn permit(
-    blueprint: &Blueprint,
-    principal: &Principal,
-    capability: &str,
-) -> Result<(), ActionError> {
-    runs::ran::permit(blueprint, principal, capability).map_err(ActionError::new)
+pub(crate) fn permit(shape: &Shape, principal: &Principal, capability: &str) -> Result<(), ActionError> {
+    runs::ran::permit(shape, principal, capability).map_err(ActionError::new)
 }
 
 /// Invokes one action: built in, registered here, or on another device.
@@ -848,13 +844,13 @@ pub(crate) async fn dispatch(call: Call<'_>, action: &str, args: Fields) -> Resu
         ));
     };
     if let Some(capability) = &handler.spec().capability {
-        permit(&cx.blueprint, &cx.principal, capability)?;
+        permit(&cx.shape, &cx.principal, capability)?;
     }
     check_args(handler.spec(), &args)?;
 
     let mut env = std::collections::BTreeMap::new();
     let mut secrets = std::collections::BTreeMap::new();
-    for (key, value) in cx.blueprint.env.iter().chain(call.env) {
+    for (key, value) in cx.shape.env.iter().chain(call.env) {
         let rendered = holes::render(value, call.scope).map_err(|err| format!("env `{key}`: {err}"))?;
         // A secret is named, not written: the name goes on to whatever
         // starts a program, which reads the value then. A step's word for
@@ -890,7 +886,7 @@ pub(crate) async fn dispatch(call: Call<'_>, action: &str, args: Fields) -> Resu
         }
     }
     if !secrets.is_empty() {
-        permit(&cx.blueprint, &cx.principal, "secrets:use")?;
+        permit(&cx.shape, &cx.principal, "secrets:use")?;
     }
     // What a program a step starts is told it runs under, as an
     // expression's `environment.name`; nothing for none.
@@ -904,7 +900,7 @@ pub(crate) async fn dispatch(call: Call<'_>, action: &str, args: Fields) -> Resu
         inner: Arc::new(CxInner {
             engine: cx.engine.clone(),
             instance: cx.live.id.clone(),
-            blueprint: cx.blueprint.name.clone(),
+            blueprint: cx.shape.name.clone(),
             project: cx.live.meta().project,
             run: cx.run_id.clone(),
             step: call.step.to_string(),

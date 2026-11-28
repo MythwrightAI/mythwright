@@ -12,7 +12,7 @@ use behaviour::{Answer, Decision, Done, DoneStatus, Hears, Meta, Setting, Stop, 
 
 use crate::holes::Cond;
 use crate::model::{
-    Asked, Attachment, Blueprint, Flow, Hook, Param, Retry, Step, StepKind, Timing, Trigger, TriggerScope,
+    Asked, Attachment, Flow, Hook, Param, Retry, Shape, Step, StepKind, Timing, Trigger, TriggerScope,
     TriggerSource, Watch, WatchCond,
 };
 use journal::Prepared;
@@ -349,13 +349,13 @@ fn literal_text(text: &str) -> String {
 /// hears whose flow is asked of it, and a main flow asked of it.
 /// `permissions` is what the actions it may decide take, as the runner's
 /// registry says.
-pub fn blueprint_of(meta: &Meta, permissions: Vec<String>) -> Blueprint {
+pub fn shape_of(meta: &Meta, permissions: Vec<String>) -> Shape {
     let asked = || Flow {
         steps: Vec::new(),
         asked: Some(Asked { name: meta.name.clone(), version: meta.version.clone() }),
     };
     let triggers = meta.hears.iter().enumerate().map(|(at, hears)| trigger(hears, at, asked())).collect();
-    Blueprint {
+    Shape {
         // Named as a cell names it, with its version: what runs it says
         // which behaviour it is, beside a text of the same name.
         name: meta.named(),

@@ -99,8 +99,7 @@ impl Engine {
             // instance goes back to its previous definition and stays up.
             let meta = live.meta();
             if let Some(previous) = previous
-                && let Ok(blueprint) =
-                    self.compile(&meta.blueprint, &previous.source, meta.project.as_deref())
+                && let Ok(shape) = self.compile(&meta.blueprint, &previous.source, meta.project.as_deref())
             {
                 let message = format!("update failed, still running the previous version: {error}");
                 // Before it is written as gone back: stopped in between,
@@ -125,7 +124,7 @@ impl Engine {
                 let to = live.clone();
                 let then = Box::new(move || {
                     let state = previous.state.clone();
-                    to.redefine(blueprint, previous, state);
+                    to.redefine(shape, previous, state);
                     *to.previous.lock().expect("live lock") = None;
                 });
                 // Written as gone back with how the run ended, and said:
@@ -159,11 +158,11 @@ impl Engine {
             })
             .await
             .is_ok_and(|children| !children.is_empty());
-        if live.blueprint().is_long_lived() || !live.meta().holds.is_empty() || has_children {
+        if live.shape().is_long_lived() || !live.meta().holds.is_empty() || has_children {
             let note: Option<String> = None;
             // The handlers it has are those of the text it now runs: one
             // an earlier text had and this one has not keeps no place.
-            let handlers = live.blueprint().triggers.iter().map(|trigger| trigger.name.clone()).collect();
+            let handlers = live.shape().triggers.iter().map(|trigger| trigger.name.clone()).collect();
             let _ = store.keep_places(&live.id, handlers).await;
             // Fix where handlers start before anyone is told it is active.
             trigger::prepare(self, live, None).await;
@@ -296,7 +295,7 @@ impl Engine {
             Settled::Reverted(looks) if still() => {
                 // A handler only the text that failed has, which was given
                 // a place to listen from, has none in the text gone back to.
-                let handlers = live.blueprint().triggers.iter().map(|trigger| trigger.name.clone()).collect();
+                let handlers = live.shape().triggers.iter().map(|trigger| trigger.name.clone()).collect();
                 let _ = self.inner.store.keep_places(&live.id, handlers).await;
                 trigger::prepare(self, live, None).await;
                 trigger::arm_of(self, live, generation);
@@ -481,7 +480,7 @@ impl Engine {
     fn resting(&self, id: String) -> BoxFut<'_, ()> {
         Box::pin(async move {
             let Some(live) = self.live(&id) else { return };
-            if live.blueprint().is_long_lived() || !live.meta().holds.is_empty() {
+            if live.shape().is_long_lived() || !live.meta().holds.is_empty() {
                 return;
             }
             // No apply part of the way through it; one after is looked for.

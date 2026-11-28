@@ -49,7 +49,7 @@ impl Engine {
         };
         // An instance that keeps nothing has its state in hand and nowhere
         // else, and what is said of it changing is passed on and not kept.
-        if !live.blueprint().durable {
+        if !live.shape().durable {
             let said = Value::Object(changes.clone());
             self.inner.own.emit_ephemeral("instance.state", Source::instance(&live.id), said);
             return Ok(changes);

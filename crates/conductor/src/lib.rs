@@ -1,6 +1,6 @@
 //! The conductor runs behaviours.
 //!
-//! It turns what an instance runs ([`runs::Blueprint`], made from what a
+//! It turns what an instance runs ([`runs::Shape`], made from what a
 //! behaviour says of itself) into something that happens:
 //! instances with durable state, runs of their step graphs, and handlers
 //! that react to events for as long as an instance lives. Everything it does

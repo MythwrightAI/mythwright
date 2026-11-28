@@ -17,7 +17,7 @@
 use std::sync::Arc;
 
 use kernel::{Error, Result, Source};
-use runs::Blueprint;
+use runs::Shape;
 
 use crate::engine::{Apply, Engine};
 
@@ -25,7 +25,7 @@ use crate::engine::{Apply, Engine};
 /// asked as it takes them.
 pub(crate) struct Read {
     pub source: String,
-    pub blueprint: Arc<Blueprint>,
+    pub shape: Arc<Shape>,
     pub params: kernel::Fields,
 }
 
@@ -55,16 +55,15 @@ impl Engine {
                 .await
                 .ok_or_else(|| Error::not_found(format!("there is no behaviour called `{name}`")))?,
         };
-        let blueprint = self.compile_new(name, &source, project)?;
+        let shape = self.compile_new(name, &source, project)?;
         // A behaviour that takes settings beside those it names is handed only those it names.
-        let params =
-            blueprint.resolve_params(&self.handed(&source, &request.params)).map_err(Error::invalid)?;
-        Ok(Read { source, blueprint, params })
+        let params = shape.resolve_params(&self.handed(&source, &request.params)).map_err(Error::invalid)?;
+        Ok(Read { source, shape, params })
     }
 
     /// What `source` is checked as: what the behaviour it names says of
     /// itself, made a definition; or why it cannot be.
-    pub(crate) fn check_own(&self, source: &str) -> std::result::Result<Blueprint, String> {
+    pub(crate) fn check_own(&self, source: &str) -> std::result::Result<Shape, String> {
         match self.behaviour_checked(source) {
             Some(checked) => checked,
             None => {
@@ -74,15 +73,15 @@ impl Engine {
     }
 
     /// The definition of a source that is already an instance's.
-    pub fn compile(&self, name: &str, source: &str, project: Option<&str>) -> Result<Arc<Blueprint>> {
+    pub fn compile(&self, name: &str, source: &str, project: Option<&str>) -> Result<Arc<Shape>> {
         self.compile_new(name, source, project)
     }
 
     /// The definition of a source an instance is to be given.
-    pub fn compile_new(&self, name: &str, source: &str, project: Option<&str>) -> Result<Arc<Blueprint>> {
+    pub fn compile_new(&self, name: &str, source: &str, project: Option<&str>) -> Result<Arc<Shape>> {
         let _ = project;
         match self.behaviour_checked(source) {
-            Some(Ok(blueprint)) => Ok(Arc::new(blueprint)),
+            Some(Ok(shape)) => Ok(Arc::new(shape)),
             Some(Err(why)) => Err(Error::invalid(why)),
             None => Err(Error::invalid(retired(name))),
         }

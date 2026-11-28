@@ -38,11 +38,11 @@ impl Handler {
     ) -> Behind {
         // Only those that take turns with it: by a key, or by none where
         // the text says its handlers take turns.
-        if self.trigger.turn.is_none() && !self.blueprint.one_at_a_time {
+        if self.trigger.turn.is_none() && !self.shape.one_at_a_time {
             return Behind::Taken;
         }
         let gives_back = self.trigger.debounce_ms.is_none();
-        for (nth, trigger) in self.blueprint.triggers.iter().enumerate() {
+        for (nth, trigger) in self.shape.triggers.iter().enumerate() {
             if nth == self.nth || !self.takes_turns_with(trigger) {
                 continue;
             }

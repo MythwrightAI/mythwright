@@ -113,7 +113,7 @@ pub(crate) async fn run(call: Call<'_>, action: &str, args: Fields) -> Result<Do
             // Whose it is and what it runs under come first, as they do for
             // everything else measured here: its own labels add to those.
             let project = cx.live.meta().project.unwrap_or_default();
-            let mut all = vec![("blueprint", cx.blueprint.name.as_str()), ("project", project.as_str())];
+            let mut all = vec![("blueprint", cx.shape.name.as_str()), ("project", project.as_str())];
             for (label, value) in cx.labels.iter().chain(&own) {
                 if !all.iter().any(|(taken, _)| taken == label) {
                     all.push((label.as_str(), value.as_str()));
@@ -854,5 +854,5 @@ async fn kept(call: &Call<'_>, action: &str, args: &Fields) -> Result<Done, Acti
 /// behaviour's keeps whatever it sets, since it says nothing of what it
 /// keeps ([`crate::asked`]).
 fn holds_key(cx: &RunCx, key: &str) -> bool {
-    cx.blueprint.state.contains_key(key) || cx.blueprint.flow.asked.is_some()
+    cx.shape.state.contains_key(key) || cx.shape.flow.asked.is_some()
 }
