@@ -51,6 +51,15 @@ impl Scenario for Argued {
     }
 
     async fn came_to(&self, play: &Play) -> Came {
-        shop_came_to(play, &AGENTS).await
+        let mut came = shop_came_to(play, &AGENTS).await;
+        // Three look side by side, so their program is counted by the
+        // seat: started three times is once for each of them, and begun
+        // again after a stop once more for each that was at work. Stopped
+        // as the first is there, the other two may be there too, and all
+        // three are asked again.
+        if let Some(started) = came.asked.get_mut("the program of the critic") {
+            *started = started.div_ceil(3);
+        }
+        came
     }
 }
