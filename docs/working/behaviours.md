@@ -711,14 +711,72 @@ JavaScript, loaded with `mw behaviour load` and named in the same cell.
   card goes there and no router is asked. Any other card is moved there
   at once, the move saying who and why (one write with its event); one
   waiting for a train in the column it leaves is taken out of the train.
-- **A routing rule changed for cards already routed** (a `reroute` cell:
-  `new`, only cards routed from now, which is what happens today;
-  `waiting`, also asking the new rule again for cards routed and not yet
-  in a train; `unlanded`, also taking cards out of trains still gathering
-  and asking again) is not built: it is a handler on the row's change
-  that asks the stage's router again for the cards in the columns after
-  it that have not joined a train, and has those trains give up the cards
-  still gathering, as a card moved away is given up.
+- **A routing rule changed for cards already routed** (card 520): the
+  row's `reroute` says what a change of its `routes`, or a new version of
+  the router it names (`behaviour.current`), does to the cards the stage
+  routed already. `new` (where nothing is said): nothing; only cards
+  routed from now follow the new rule. `waiting`: each such card in no
+  train is asked the rule again and, where it now says another stage,
+  sent there. `unlanded`: also each in a train still gathering, which is
+  taken out of it by the move, as a card moved away is; and each in a
+  train whose gates run is never moved in the middle of them, but told
+  (`card.routed` with `rule`, the stage's column), so that its own
+  instance asks the rule again once its train lands and goes where it
+  says (on as the train's own stage says where it says here), or once its
+  train is cancelled and it gathers again, and is moved then. The stage
+  (`std/reviewing`, taking its row in as `row-reroute`, or hearing the
+  router's version as `rerouted`) starts `std/reroute`
+  (`crates/behaviours/src/reroute.rs`) as a child keyed
+  `reroute-<column>-<seq>`. Which cards are the stage's is what each
+  card's row says of how it came where it is (`moved`): moved from the
+  stage by what it runs, and in a column some stage has, not its `fail`;
+  or sent on by an earlier rerouting of the same rule, whose move says so
+  (`reroute::note`, `marked`). Where a card is is read with
+  `blueprint.live` (the instances alive in the project under a key: its
+  merge, `merge-<card>-`, and the train's kept `waiting` and `riding`):
+  one being merged by itself where it is, or landed and not yet sent on
+  by that stage, is left to that stage's own rule. Each card is a few
+  steps keyed by it, the rule asked (`route-<card>`), `card.routed` said
+  (`why: rule changed`) and the move (`routed to <column>: the rule of
+  <column> changed`), each one write with its event, so a stop anywhere
+  takes the run up where it was. The row's rule is read as it is when the
+  card is asked: a card's own instance reads the stages again
+  (`rows-landed`, `rows-back-<n>`). The board's file writes and applies
+  the cell, a `choice` the fleet declares (`std/fleet` 34). Held by the
+  API suite's `rerouted.rs` (each mode, a card whose gates run, a
+  cancelled train, a new version of the router, the board's file), the
+  behaviours suite's `rerouting.rs` (which cards are the stage's, and
+  each mode by where the card is), and five plays, one for each way a
+  card can be held, stopped at every place of the rerouting, the card's
+  merge, its train, its gates and the stage taking its row
+  (`simulated::rerouted`).
+- **A train cancelled while its gates run** (`mw board train cancel
+  <project> <stage> [--why TEXT]`, `POST
+  /api/board/{project}/trains/{stage}/cancel`): said as `train.cancel`
+  (one write), refused where the train's gates are not running. The
+  gates are a child of the train's own (`std/merge-train-gates`,
+  `gating.rs`, keyed `gates-<seq>-<tag>`) that runs them and, beside them,
+  waits for that cancel: heard first, it ends saying so and the gates are
+  cut off with it. The train then tells each card still in it
+  (`train.back`, `why = cancelled`) and puts them back among those
+  waiting, before any that waited, as a train that waits for a fix does;
+  halving cut off by a cancel finds nothing. A card's own instance hears
+  `train.back` and goes on waiting, but one routed while it rode goes
+  where it was routed now (by hand, there; by a rule changed, the rule
+  asked again). A run that ends with a step in hand, as the gates' does,
+  is taken up as it ended where the daemon stops as that step is called
+  off (`restarts.md`, *Taking up a step*).
+- **`on_fail = "fix"`**: the card added for the fixer is put in the column
+  of the stage whose role the `fixer` cell names (its first column where
+  no stage has that role), with `fixes` naming the train's cards, and the
+  train's cards wait for the next train with it; it is worked on a branch
+  of its own as any card is, and joins the train once it is approved
+  (the API suite's `merging.rs`). Asking for a `role` field, which a board
+  has not, had failed the train's run.
+- **What a merge onto `into` follows up** is read on that branch
+  (`place.follows` with `onto`), where each gathered merge says its card
+  (`Item:`); read on the project's branch, it found nothing until the card
+  reached the last stage.
 - **The texts stay shipped** (`std/merge`, `std/pass-by-hand`) as a way
   for a race and for whatever a project's own rows or running instances
   name; they go with the language (section 5, after step 14).
@@ -1355,7 +1413,10 @@ later removal. What it departs from above, and why:
 The stages are three Rust behaviours that stand, in `crates/behaviours`,
 each under the name of the text it stands in for at the version after the
 text's last: `std/working` 18 (`working.rs`), `std/reviewing` 18
-(`reviewing.rs`) and `std/planning` 7 (`planning.rs`), with what they
+(`reviewing.rs`; 19 since the text took 18 with card 503b's `merges`, and
+calling what `merges` and `hands` name and sending a card where its router
+said, with 18 kept so that a stage begun under it goes on under 19) and
+`std/planning` 7 (`planning.rs`), with what they
 share in `stage.rs` and the going through a list in `going.rs`. With card
 501's naming they have the bare names, so the arrangement's `spawn` of
 `std/working` starts the behaviour; the texts stay shipped, reached by
