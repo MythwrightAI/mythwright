@@ -21,10 +21,7 @@ steps, and what to do when things happen around it. The conductor runs it.
 Everything in the factory was set up and kept running by blueprints: a
 service, a rollout, a board, a fleet, a research task.
 
-This page is the whole language. `mw help blueprints` prints it. What each
-button of a blueprint's page in the app does (Summary, Compare…, Fork,
-Apply, Stop, pipelines), with an example to try for each, is in
-[blueprint-pages.md](blueprint-pages.md).
+This page is the whole language.
 
 ## Start here
 
@@ -1966,21 +1963,10 @@ ships for as long as you like, without the project having a file under the
 shipped name. End a comparison naming the way; end it again with no way to
 have everything run as written.
 
-### An example, put into a project
+### The examples
 
-The program comes with example blueprints to read and to try. They are no
-part of what runs until somebody adds one:
-
-```sh
-mw example list                               # which there are, what each is, and the blueprints it brings
-mw example add research --project shop        # its files, written among the project's own as @blueprints/research/
-```
-
-From then on they are files of the project like any other, vouched for by
-whoever put them there: applied by their names (`research/ask`), and read
-and changed in the client or with `mw file`. Adding it again writes nothing
-that is already there as it came. Where one of its files says something
-else, nothing at all is written: those words are somebody's.
+The examples that come with the program are behaviours now, loaded with
+`mw example add <name>` ([behaviours.md](behaviours.md)).
 [first-run.md](first-run.md) tries one, in step 9.
 
 ### Changing what a blueprint that ships does
