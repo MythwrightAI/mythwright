@@ -169,16 +169,21 @@ fn written(app: &App, shipped: &behaviour::Shipped, name: &str) -> (&'static str
 /// by its name, with the version its newest instance runs, what it is
 /// written in, what it says of itself (its settings among it), each of its
 /// instances there, live ones first, and its latest runs. A text's
-/// instance is no behaviour's, and is not listed.
+/// instance is no behaviour's, and is not listed: how many are running is
+/// said (`texts`).
 async fn ran(State(app): State<App>, Auth(who): Auth, Path(project): Path<String>) -> ApiResult<Json<Value>> {
     who.require("blueprints:read")?;
     app.studio.projects.get(&project).await?;
     let filter = InstanceFilter { project: Some(project.clone()), limit: READ, ..InstanceFilter::default() };
     let instances = app.engine.instances(filter).await?;
     let mut by_name: BTreeMap<String, Vec<runs::InstanceInfo>> = BTreeMap::new();
+    // What runs there as a text and not as a behaviour, counted, so that a
+    // page that lists none does not say nothing runs.
+    let mut texts = 0;
     for one in instances {
-        if let Some((name, _)) = behaviour::of_source(&one.source) {
-            by_name.entry(name.to_string()).or_default().push(one);
+        match behaviour::of_source(&one.source) {
+            Some((name, _)) => by_name.entry(name.to_string()).or_default().push(one),
+            None => texts += usize::from(one.status.is_live()),
         }
     }
     let recent = app.engine.recent_runs(READ, Some(project.clone())).await?;
@@ -214,5 +219,5 @@ async fn ran(State(app): State<App>, Auth(who): Auth, Path(project): Path<String
             "runs": crate::handed::runs(&app, &who, runs),
         }));
     }
-    Ok(Json(json!({ "project": project, "behaviours": listed })))
+    Ok(Json(json!({ "project": project, "behaviours": listed, "texts": texts })))
 }

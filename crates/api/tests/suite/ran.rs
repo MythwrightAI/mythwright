@@ -51,13 +51,18 @@ async fn a_project_lists_the_behaviours_it_runs_with_what_each_is_written_in_its
 }
 
 #[tokio::test]
-async fn a_text_applied_to_a_project_is_no_behaviour_of_its_and_a_project_not_there_is_refused() {
+async fn a_text_applied_to_a_project_is_no_behaviour_of_its_but_is_counted_while_it_runs_and_a_project_not_there_is_refused()
+ {
     let rig = Rig::new().await;
     rig.send("/api/projects", json!({ "name": "Shop" })).await;
     let source = "blueprint: noted\nsteps:\n  note: { do: emit, with: { topic: shop.noted } }\n";
     rig.send("/api/apply", json!({ "source": source, "project": "shop", "wait": true })).await;
     let listed = rig.read("/api/projects/shop/behaviours").await;
     assert!(named(&listed, "noted").is_none(), "{listed}");
+    let watching = "blueprint: watching\non:\n  heard:\n    event: shop.heard\n    steps:\n      note: { do: emit, with: { topic: shop.noted } }\n";
+    rig.send("/api/apply", json!({ "source": watching, "project": "shop", "wait": true })).await;
+    let listed = rig.read("/api/projects/shop/behaviours").await;
+    assert_eq!(listed["texts"], 1, "the text that stays, listening, is counted as running: {listed}");
     let (status, refused) = rig.get("/api/projects/depot/behaviours").await;
     assert_eq!(status, StatusCode::NOT_FOUND, "{refused}");
 }
