@@ -345,7 +345,7 @@ async fn a_card_that_waits_on_another_is_still_begun_when_that_one_is_done_thoug
     rig.send(&format!("/api/instances/{}/stop", of("std/cards@8")), json!({})).await;
     let now = rig.mark();
     let again =
-        rig.send(&format!("/api/instances/{}/apply", of("std/board@16")), json!({ "force": true })).await;
+        rig.send(&format!("/api/instances/{}/apply", of("std/board@17")), json!({ "force": true })).await;
     assert_eq!(again["changed"], true, "{again}");
     // It looks for itself, as it starts, at the cards that say they wait
     // on others, and asks each again.
@@ -729,7 +729,7 @@ async fn a_card_said_to_be_due_a_review_twice_has_one_review_and_its_reviewer_is
     let heard = std::sync::atomic::AtomicUsize::new(0);
     rig.event("run.finished", move |event| {
         let due = event.seq > before
-            && event.data["blueprint"] == "std/reviewing@19"
+            && event.data["blueprint"] == "std/reviewing@20"
             && event.data["flow"] == "on.due";
         due && heard.fetch_add(1, std::sync::atomic::Ordering::SeqCst) >= 1
     })
@@ -761,7 +761,7 @@ async fn a_card_taken_out_of_review_while_it_is_looked_at_and_put_straight_back_
     move_card(&rig, &id, "review", None).await;
     let back = moved(&rig, &id, "review", thread).await;
     rig.event("run.finished", move |event| {
-        event.seq > back && event.data["blueprint"] == "std/reviewing@19" && event.data["flow"] == "on.due"
+        event.seq > back && event.data["blueprint"] == "std/reviewing@20" && event.data["flow"] == "on.due"
     })
     .await;
     assert_eq!(reviews_of(&rig, &id).await.len(), 2, "the one it had, and the one begun as it came back");
@@ -814,7 +814,7 @@ async fn a_review_that_could_not_be_begun_is_not_kept_as_under_way_and_the_card_
     move_card(&rig, &id, "review", None).await;
     let failed = rig
         .event("run.failed", |event| {
-            event.data["blueprint"] == "std/reviewing@19" && event.data["flow"] == "on.due"
+            event.data["blueprint"] == "std/reviewing@20" && event.data["flow"] == "on.due"
         })
         .await;
     assert!(failed.data["reason"].as_str().unwrap_or_default().contains("looked-over"), "{}", failed.data);
@@ -861,7 +861,7 @@ async fn a_review_that_is_stopped_with_nothing_said_is_no_longer_under_way_and_i
     // review under way, and is given no other.
     rig.event("run.finished", move |event| {
         event.seq > stopped
-            && event.data["blueprint"] == "std/reviewing@19"
+            && event.data["blueprint"] == "std/reviewing@20"
             && event.data["flow"] == "on.ended"
     })
     .await;
@@ -875,7 +875,7 @@ async fn a_review_that_is_stopped_with_nothing_said_is_no_longer_under_way_and_i
     let said = rig.send("/api/apply", json!({ "project": "shop", "source": once, "wait": true })).await;
     assert_eq!(said["finished"]["status"], "ok", "{said}");
     rig.event("run.finished", move |event| {
-        event.seq > stopped && event.data["blueprint"] == "std/reviewing@19" && event.data["flow"] == "on.due"
+        event.seq > stopped && event.data["blueprint"] == "std/reviewing@20" && event.data["flow"] == "on.due"
     })
     .await;
     assert_eq!(reviews_of(&rig, &id).await.len(), 2, "the one that was stopped, and one begun now");
@@ -905,7 +905,7 @@ async fn a_card_sent_back_as_often_as_is_allowed_and_said_to_be_due_twice_is_sai
     let heard = std::sync::atomic::AtomicUsize::new(0);
     rig.event("run.finished", move |event| {
         let due = event.seq > before
-            && event.data["blueprint"] == "std/reviewing@19"
+            && event.data["blueprint"] == "std/reviewing@20"
             && event.data["flow"] == "on.due";
         due && heard.fetch_add(1, std::sync::atomic::Ordering::SeqCst) >= 1
     })

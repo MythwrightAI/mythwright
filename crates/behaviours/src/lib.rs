@@ -33,6 +33,7 @@ pub mod agent;
 pub mod arrangement;
 pub mod board;
 pub mod cards;
+pub mod councils;
 pub mod fleet;
 pub mod gating;
 pub mod going;
@@ -52,6 +53,7 @@ pub mod role;
 pub mod round;
 pub mod routes;
 pub mod run;
+pub mod seat;
 pub mod send;
 pub mod stage;
 pub mod stepped;
@@ -115,6 +117,7 @@ pub const WAS: &[(&str, &str)] = &[("std/pipeline", "5"), ("std/plan", "5"), ("s
 /// Adds every behaviour that ships in Rust to `into`.
 pub fn register(into: &mut Shipped) {
     into.add(Arc::new(review::Review::default()));
+    into.add(Arc::new(review::Review::was()));
     into.add(Arc::new(round::behaviour()));
     into.add(Arc::new(work::behaviour()));
     into.add(Arc::new(turn::behaviour()));
@@ -123,7 +126,10 @@ pub fn register(into: &mut Shipped) {
     into.add(Arc::new(run::behaviour()));
     into.add(Arc::new(working::behaviour()));
     into.add(Arc::new(reviewing::behaviour()));
-    into.add(Arc::new(reviewing::was()));
+    for was in reviewing::was() {
+        into.add(Arc::new(was));
+    }
+    into.add(Arc::new(seat::behaviour()));
     into.add(Arc::new(planning::behaviour()));
     into.add(Arc::new(merge_each::MergeEach::default()));
     for (name, version) in merge_each::STANDS_IN {
@@ -142,6 +148,7 @@ pub fn register(into: &mut Shipped) {
     into.add(Arc::new(arrangement::behaviour()));
     into.add(Arc::new(fleet::behaviour()));
     into.add(Arc::new(board::behaviour()));
+    into.add(Arc::new(board::was()));
     into.add(Arc::new(project::behaviour()));
     into.add(Arc::new(later::behaviour()));
 }

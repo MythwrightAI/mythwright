@@ -19,12 +19,13 @@
 use behaviour::View;
 use serde_json::{Map, Value, json};
 
+use crate::councils;
 use crate::going::{Going, Gone, through};
 use crate::stage::{self, Handler, handler, heard, heard_or, heard_text, its_own, kept, row, row_text, seq};
 use crate::stepped::{Did, Stands, Steps, ended, shown, truthy};
 
 pub const NAME: &str = "std/reviewing";
-pub const VERSION: &str = "19";
+pub const VERSION: &str = "20";
 
 const ROW: &str = "The stage's row of the project's `stages`, as the fleet read it, with what the fleet says of \
                    every stage beside it: `column`, `role`, `agents` (how many the role has), `seated` (how \
@@ -48,6 +49,17 @@ fn heard_by() -> Vec<Handler> {
         handler("rule", "behaviour.current", json!({ "name": "${params.row.routes}" })),
         handler("ended", "instance.finished", json!({})).own(),
         handler("decided", "review.*", json!({ "project": project })).own().by("${event.data.card}"),
+        // A card's own review policy changed, or the column's for a card
+        // with something of its review under way here; and a seat of a
+        // council taken each marked a card.
+        handler("retold", "board.item.updated", json!({ "project": project, "status": column }))
+            .by("${event.data.id}"),
+        handler("policy", "review.policy", json!({ "project": project, "stage": column }))
+            .own()
+            .by("${event.data.card}"),
+        handler("marked", "card.marked", json!({ "project": project, "stage": column }))
+            .own()
+            .by("${event.data.card}"),
     ]
 }
 
@@ -57,13 +69,16 @@ pub fn behaviour() -> Stands {
     Stands { meta: stage::meta(NAME, VERSION, ROW, &heard_by(), &does), next }
 }
 
-/// The same under the version it shipped at before it merged with what
-/// the row's `merges` names, which the text then took (18): a stage begun
-/// under it goes on, with what it keeps, under what it is now.
-pub fn was() -> Stands {
-    let mut was = behaviour();
-    was.meta.version = "18".into();
-    was
+/// The same under the versions it shipped at before: before it merged
+/// with what the row's `merges` names, which the text then took (18), and
+/// before a card's own review policy (19). A stage begun under either goes
+/// on, with what it keeps, under what it is now.
+pub fn was() -> [Stands; 2] {
+    ["18", "19"].map(|version| {
+        let mut was = behaviour();
+        was.meta.version = version.into();
+        was
+    })
 }
 
 /// What is next for `view`.
@@ -85,6 +100,12 @@ pub fn next(view: &View) -> Value {
         "rule" => rule(&mut steps),
         "ended" => over(&mut steps),
         "decided" => decided(&mut steps),
+        "retold" => retold(&mut steps),
+        "policy" => {
+            let (id, cells) = (heard_text(&steps, "/data/card"), cells_of(heard(&steps, "/data/cells")));
+            councils::retake(&mut steps, &id, &cells, true)
+        }
+        "marked" => councils::marked(&mut steps),
         _ => Some(()),
     };
     match came {
@@ -103,8 +124,25 @@ fn list(steps: &Steps, key: &str) -> Value {
 
 /// How cards are looked at, put together as one word (`review/seats/needed`).
 fn arranged(row: &Map<String, Value>) -> String {
-    let cell = |cell: &str| shown(row.get(cell).unwrap_or(&Value::Null));
-    format!("{}/{}/{}", cell("review"), cell("seats"), cell("needed"))
+    councils::arranged(row)
+}
+
+/// The names of a list of cells, as an event said them.
+fn cells_of(said: &Value) -> Vec<String> {
+    said.as_array().into_iter().flatten().filter_map(Value::as_str).map(str::to_string).collect()
+}
+
+/// A card here was changed: where what changed is of its own review
+/// policy, that is taken in for it.
+fn retold(steps: &mut Steps) -> Option<()> {
+    let changed = cells_of(heard(steps, "/data/changed"));
+    let cells: Vec<String> =
+        changed.into_iter().filter(|cell| deciding::policy::CELLS.contains(&cell.as_str())).collect();
+    if cells.is_empty() {
+        return Some(());
+    }
+    let id = heard_text(steps, "/data/id");
+    councils::retake(steps, &id, &cells, false)
 }
 
 fn updated(steps: &mut Steps) -> Option<()> {
@@ -145,6 +183,25 @@ fn taking(steps: &mut Steps) -> Option<bool> {
         taken(steps, &said)?;
         if changed.moved("routes") {
             reroute(steps, "row-reroute", now)?;
+        }
+        let cells: Vec<&str> =
+            deciding::policy::CELLS.iter().copied().filter(|cell| changed.moved(cell)).collect();
+        if !cells.is_empty() {
+            let under_way = list(steps, "reviewing");
+            let cards: Vec<Value> = under_way
+                .as_array()
+                .into_iter()
+                .flatten()
+                .filter(|entry| !shown(&entry["review"]).is_empty())
+                .map(|entry| entry["card"].clone())
+                .collect();
+            for (nth, card) in cards.iter().enumerate() {
+                let said = json!({
+                    "topic": "review.policy", "project": project, "stage": cell("column"), "card": card,
+                    "cells": cells,
+                });
+                steps.must(&format!("row-policy-{nth}"), "emit", said)?;
+            }
         }
         if staffed {
             let person = json!({ "from": "reviewing", "by": "person", "is": true });
@@ -255,6 +312,7 @@ fn came(steps: &mut Steps) -> Option<()> {
     // weighed its step in its turn. Taking off what is not kept changes
     // nothing.
     if from == column {
+        councils::left(steps, &shown(&id))?;
         steps.must("left", "drop", json!({ "from": "reviewing", "by": "card", "is": id }))?;
     }
     if to == column {
@@ -330,6 +388,8 @@ fn due(steps: &mut Steps) -> Option<()> {
         (steps.text("project"), row_text(steps, "column"), steps.text("channel"));
     let id = heard_text(steps, "/data/card");
     let card = steps.must("card", "board.get", json!({ "id": id }))?;
+    // The row, with what the card says of its own review policy over it.
+    let own = councils::layered(steps, &card);
     let asked = json!({
         "item": id,
         "found": card.ok,
@@ -340,7 +400,7 @@ fn due(steps: &mut Steps) -> Option<()> {
         "back": list(steps, "back"),
         "kept": list(steps, "reviewing"),
         "said": heard(steps, "/data"),
-        "own": steps.about("row"),
+        "own": own,
         "rows": steps.about("segments"),
         "of": { "stage": row_text(steps, "title") },
         "usual": usual(steps, true),
@@ -435,18 +495,47 @@ fn due(steps: &mut Steps) -> Option<()> {
         "order": or(listed.at("/order"), owed.at("/order")),
         "usual": or(listed.at("/usual"), owed.at("/usual")),
     });
+    // A card whose seats are taken each has a council of its own here,
+    // in place of a review begun.
+    if deciding::policy::seating(&own) == "each" {
+        let what = what.as_object().cloned().unwrap_or_default();
+        return councils::begin(steps, &id, what, &card);
+    }
     steps.must("begun", "keep", json!({ "in": "reviewing", "by": "card", "what": what }))?;
+    let row_now = steps.about("row").as_object().cloned().unwrap_or_default();
+    let card_own = councils::own_of(&card);
     let mut with = json!({
         "project": project,
         "item": id,
         "stage": column,
         "pool": steps.text("pool"),
-        "arranged": arranged(steps.about("row").as_object().unwrap_or(&Map::new())),
+        "arranged": deciding::policy::word(&arranged(&row_now), &row_now, &card_own),
     });
     if let (Some(with), Some(more)) =
         (with.as_object_mut(), or(listed.at("/with"), owed.at("/with")).as_object())
     {
         with.extend(more.clone());
+    }
+    // Decided only once every seat has said, where its policy says so: the
+    // review that ships is told, and one of a project's own is given what
+    // it always was.
+    let ships = own.get("restarting") == Some(&Value::Bool(true));
+    if ships && deciding::policy::decides(&own) == "all" {
+        with["decides"] = json!("all");
+    }
+    if !card_own.is_empty() {
+        let row_cells = steps.about("row").as_object().cloned().unwrap_or_default();
+        let agents = row_cells.get("agents").and_then(Value::as_i64).unwrap_or(0);
+        let fields: Map<String, Value> = deciding::policy::CELLS
+            .iter()
+            .map(|cell| (cell.to_string(), card.at(&format!("/{cell}")).clone()))
+            .collect();
+        let said = deciding::policy::says(&deciding::policy::effective(&row_cells, &fields, agents));
+        steps.must(
+            "council",
+            "emit",
+            json!({ "topic": "card.council", "card": id, "project": project, "said": said }),
+        )?;
     }
     let review = steps.step(
         "review",

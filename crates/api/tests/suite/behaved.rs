@@ -23,7 +23,7 @@ async fn a_review_stage_that_names_no_review_asks_the_behaviour_and_its_steps_ar
         .filter(|one| one["key"].as_str().unwrap_or_default().starts_with(&format!("review-{id}")))
         .collect();
     assert_eq!(reviews.len(), 1, "{instances}");
-    assert_eq!(reviews[0]["blueprint"], "std/review@12", "{}", reviews[0]);
+    assert_eq!(reviews[0]["blueprint"], "std/review@13", "{}", reviews[0]);
     let runs = rig.read(&format!("/api/runs?instance={}", reviews[0]["id"].as_str().unwrap())).await;
     let session = runs["runs"].as_array().unwrap().iter().find(|run| run["flow"] == "on.begin").cloned();
     let session = session.unwrap_or_else(|| panic!("no session among {runs}"));

@@ -89,6 +89,8 @@ pub fn stages(project: &Value) -> Value {
             "picks": { "type": "choice", "of": PICKS },
             "seats": { "type": "number" },
             "needed": { "type": "number" },
+            "seating": { "type": "choice", "of": ["together", "each"] },
+            "decides": { "type": "choice", "of": ["enough", "all"] },
             "next": { "type": "choice", "of": ["first", "last", "priority"] },
             "at_once": { "type": "number" },
             "next_after": { "type": "choice", "of": ["handed", "merged"] },
