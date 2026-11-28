@@ -125,7 +125,7 @@ export function restoring(revision: Revision): { title: string; body: string; su
 
 /** How the door a revision came by is said, where it was not a person's own hand: a blueprint's. */
 export function doorSaid(revision: Pick<Revision, 'through'>): string | null {
-  return revision.through ? 'through a blueprint' : null;
+  return revision.through ? 'through a behaviour' : null;
 }
 
 /** What a line of History says it changed: its parts by name, or that it was made, or that it changed nothing a reader sees. */

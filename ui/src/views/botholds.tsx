@@ -27,7 +27,7 @@ export function BotHolds() {
       <HoldsTable scopes={scopes} onChange={may ? change : undefined} giver={mine} />
       <p class="faint holds-where">
         {about.holds ? 'Narrowed from everything its commands reach. ' : 'Everything its commands reach, which nobody has narrowed. '}
-        It holds nothing of its own: what it is asked is done as whoever asks, and never more than they hold or than this. What a blueprint says as it is whoever applied that blueprint, and is not narrowed by this.
+        It holds nothing of its own: what it is asked is done as whoever asks, and never more than they hold or than this. What a behaviour says as it is whoever applied that behaviour, and is not narrowed by this.
         {may ? '' : ' Whoever manages the factory changes it.'}
       </p>
       {may && about.holds && (

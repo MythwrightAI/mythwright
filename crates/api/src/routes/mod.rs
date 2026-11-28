@@ -205,9 +205,6 @@ async fn meta(State(app): State<App>, parts: axum::http::request::Parts) -> ApiR
         // Where support is asked for, as whoever built this said: the empty
         // text where they said nowhere, and then the client draws no way there.
         "support": brand::SUPPORT,
-        "blueprint_ext": brand::BLUEPRINT_EXT,
-        // Every ending a blueprint's file may have, the usual first.
-        "blueprint_exts": brand::blueprint_endings(),
         // What a new project may start with, for whoever draws the choosing of it.
         "project_starts": crate::usual::listed(&crate::usual::the_usual(&app.engine).await.unwrap_or_default()),
         // What can be held, by area, and what an agent holds where nothing

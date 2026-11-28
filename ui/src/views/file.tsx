@@ -57,7 +57,7 @@ export function Crumbs({ project, path }: { project: string; path: string }) {
       {kept && (
         <span>
           {' / '}
-          <span title="Where the factory kept the project's own blueprints">Blueprints</span>
+          <span title="Where the factory keeps the project's own files">The factory's own</span>
           {parts.slice(1).map((part, index) => (
             <span key={index}>{` / ${part}`}</span>
           ))}

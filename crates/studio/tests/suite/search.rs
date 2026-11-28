@@ -62,8 +62,8 @@ async fn everything_a_project_knows_is_searchable_in_one_place() {
     );
 
     let hits = search.query("checkout", None, None, 20).await.unwrap();
-    assert_eq!(kinds(&hits), ["blueprint", "card", "file", "message"]);
-    // The card and the file have the word in their titles; the blueprint and
+    assert_eq!(kinds(&hits), ["card", "file", "file", "message"]);
+    // The card and a file have the word in their titles; the other file and
     // the message only in their text. Title matches come first.
     assert_eq!(kinds(&hits[..2]), ["card", "file"]);
 
@@ -99,7 +99,7 @@ async fn a_search_narrows_as_it_is_typed_and_can_be_filtered() {
         ["file", "message"],
         "every word must appear"
     );
-    assert_eq!(kinds(&search.query("checkout", Some("blueprint"), None, 20).await.unwrap()), ["blueprint"]);
+    assert_eq!(kinds(&search.query("checkout", Some("message"), None, 20).await.unwrap()), ["message"]);
     assert!(search.query("checkout", None, Some("another-project"), 20).await.unwrap().is_empty());
     assert_eq!(search.query("checkout", None, None, 2).await.unwrap().len(), 2);
 

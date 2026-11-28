@@ -58,10 +58,7 @@ test('a thing has an address that names it by its path and how it is shown after
   }
 });
 
-test('an address of a blueprint from before opens nothing, and a project’s own blueprint file is a file of the project', () => {
-  assert.equal(tabAt('/blueprint/std/board', known), null);
-  assert.equal(tabAt('/shop/blueprints/std/board', known), null);
-  assert.equal(tabAt('/#/blueprint/std/board?project=shop', known), null);
+test('a file of the factory’s place for a project is a file of the project', () => {
   assert.deepEqual(tabAt('/shop/repo/%40blueprints/nudge.bp', known), { tab: { kind: 'file', project: 'shop', path: '@blueprints/nudge.bp' }, shown: {} });
 });
 
@@ -120,7 +117,7 @@ test('an address written before addresses were paths opens what it always did', 
 });
 
 test('an address that names nothing, or makes no sense, opens nothing', () => {
-  for (const address of ['', '/', '#', '/#', '/#/', 'shop/board', '/shop//board', '/shop/board/more', '/shop/git/more', '/shop/tables', '/shop/tables/a/b', '/shop/blueprints', '/run', '/run/a/b', '/inbox/', '/blueprint', '/settings/shop', '/api/meta', '/assets/app.js', '/shop/repo/%E0%A4%A', '/#/table/shop', '/#/settings']) {
+  for (const address of ['', '/', '#', '/#', '/#/', 'shop/board', '/shop//board', '/shop/board/more', '/shop/git/more', '/shop/tables', '/shop/tables/a/b', '/run', '/run/a/b', '/inbox/', '/settings/shop', '/api/meta', '/assets/app.js', '/shop/repo/%E0%A4%A', '/#/table/shop', '/#/settings']) {
     assert.equal(tabAt(address, known), null, address);
   }
 });

@@ -100,5 +100,5 @@ test('restoring a revision sets its title, article and summary back, all three',
 
 test('the door is said only where a blueprint made the change', () => {
   assert.equal(doorSaid({ through: null }), null);
-  assert.equal(doorSaid({ through: 'inst-1' }), 'through a blueprint');
+  assert.equal(doorSaid({ through: 'inst-1' }), 'through a behaviour');
 });

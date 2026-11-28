@@ -33,7 +33,6 @@ import { sitsBeside } from './sits.ts';
 import { reportedNow } from './modelsaid.ts';
 import { sayToast, type Toast } from './toasted.ts';
 import { changesUse, usesOf } from './uses.ts';
-import { isNamedBlueprint } from './util.ts';
 import { inPlace, parked } from './inplace.ts';
 import { askMembers } from './membersshown.ts';
 import type { Uses } from './uses.ts';
@@ -939,10 +938,6 @@ export async function signOut(everywhere = false): Promise<void> {
   leave();
 }
 
-export function isBlueprint(path: string): boolean {
-  const said = meta.value;
-  return isNamedBlueprint(path, said?.blueprint_exts ?? (said ? [said.blueprint_ext] : []));
-}
 
 export function projectName(id: string | null | undefined): string {
   return projects.value.find((project) => project.id === id)?.name ?? id ?? '';

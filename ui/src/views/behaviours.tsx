@@ -41,7 +41,7 @@ import { headWord, ThingWas } from './thingwas.tsx';
 /** What was last read of each project's behaviours, which the drawer draws from too, so that it follows what is read. */
 const read = signal<Record<string, Listed[]>>({});
 
-/** How many blueprints run in each project as texts, which are no behaviours and are not listed. */
+/** How many texts from before run in each project, which are no behaviours and are not listed. */
 const texts = signal<Record<string, number>>({});
 
 /** Why the last reading of a project's behaviours failed, in the daemon's words. */
@@ -318,9 +318,9 @@ async function changeSettings(one: Listed, ran: Ran): Promise<void> {
   drawer.value = mine;
 }
 
-/** What is said of the blueprints that run in a project as texts, which are no behaviours: nothing where none does. */
+/** What is said of the texts from before that run in a project, which are no behaviours: nothing where none does. */
 function textsSaid(count: number, name: string): string | null {
   if (count === 0) return null;
-  const them = count === 1 ? 'One blueprint runs' : `${count} blueprints run`;
+  const them = count === 1 ? 'One text from before runs' : `${count} texts from before run`;
   return `${them} in ${name} as a text, which is no behaviour and is not listed here: Activity shows what each is doing.`;
 }

@@ -511,11 +511,10 @@ impl Search {
                 if let Some(library) = self.library_of(&project, &path) {
                     return Some(rows::document_doc(&library, &path, stamp, body));
                 }
-                let blueprint = brand::is_blueprint_path(&path);
                 Some(Doc {
                     reference: file_ref(&project, &path),
                     stamp,
-                    kind: if blueprint { "blueprint" } else { "file" },
+                    kind: "file",
                     title: path.clone(),
                     body,
                     link: json!({ "path": path }),
