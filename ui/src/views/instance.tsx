@@ -48,7 +48,7 @@ export function InstanceView({ id }: { id: string }) {
   // Whether it is behind is worked out when it is read, so it is read again when a blueprint's file is said to have changed.
   useEvents(['project.file.changed', 'project.rescanned'], (event) => (!event.data?.path || isBlueprint(event.data.path)) && reload(), [id]);
   // A behaviour's runs are said on its page, which has no graph to follow them: read again as one begins or ends.
-  useEvents(['run.started', 'run.finished'], (event) => !!detail?.behaviour && event.source?.instance === id && reload(), [id, !!detail?.behaviour]);
+  useEvents(['run.started', 'run.finished'], (event) => !!detail?.behaviour && event.source?.instance === id && reload(), [id, !!detail?.behaviour], reload);
 
   if (missing) return <Empty title="This instance cannot be shown">{missing}</Empty>;
   if (!detail) return <div class="empty">Reading the instance</div>;
