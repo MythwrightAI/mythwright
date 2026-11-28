@@ -207,6 +207,11 @@ impl Live {
         let mut meta = self.meta.lock().expect("live lock");
         self.given();
         self.owed.hear(&blueprint);
+        // An instance of a behaviour is called by it and its version: given
+        // another (somebody's own, or what ships again), it is called so.
+        if behaviour::of_source(&definition.source).is_some() {
+            meta.blueprint = blueprint.name.clone();
+        }
         *self.blueprint.lock().expect("live lock") = blueprint;
         meta.revision = definition.revision;
         meta.params = definition.params;

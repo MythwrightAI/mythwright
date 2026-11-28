@@ -204,6 +204,23 @@ fn principal_text(principal: &Principal) -> String {
 /// one being made: where the version that instance runs keeps, or names,
 /// one that keeps that very text, compared whole and not by its
 /// revision alone, this version names that one and keeps none of its own.
+/// An instance of a behaviour is called by the behaviour and its version
+/// (`std/review@12`): given another as its definition (somebody's own, or
+/// what ships again), it is called by that one from then.
+pub(crate) fn called_after(
+    connection: &rusqlite::Connection,
+    id: &str,
+    source: &str,
+) -> rusqlite::Result<()> {
+    if let Some((name, version)) = behaviour::of_source(source) {
+        connection.execute_kept(
+            "UPDATE instances SET blueprint = ?2 WHERE id = ?1",
+            params![id, behaviour::named(name, version)],
+        )?;
+    }
+    Ok(())
+}
+
 pub(crate) fn record_version(
     connection: &Connection,
     instance: &str,
@@ -809,6 +826,7 @@ impl Store {
                 )?;
                 if written == 1 {
                     crate::runs::carried(transaction, &id)?;
+                    called_after(transaction, &id, &definition.source)?;
                     let text = record_version(transaction, &id, None, &definition, now)?;
                     transaction
                         .execute_kept("UPDATE instances SET text = ?2 WHERE id = ?1", params![id, text])?;
@@ -917,6 +935,7 @@ pub(crate) fn end_update(
            AND version = (SELECT max(version) FROM instance_versions WHERE instance = ?1)",
         params![id],
     )?;
+    called_after(connection, id, &definition.source)?;
     // Only one that is still running goes back to running: stopped
     // meanwhile, it stays stopped.
     connection.execute_kept(
