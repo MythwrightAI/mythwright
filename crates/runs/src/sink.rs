@@ -17,7 +17,7 @@ use tokio::sync::mpsc;
 /// that asked for the work.
 pub type Forward = Arc<dyn Fn(char, &str) + Send + Sync>;
 
-pub(crate) struct Sink {
+pub struct Sink {
     journal: Journal,
     logs: Logs,
     log_id: String,
@@ -96,6 +96,6 @@ impl Sink {
 }
 
 /// The log file id for a step of a run.
-pub(crate) fn log_id(run: &str, step: &str) -> String {
+pub fn log_id(run: &str, step: &str) -> String {
     format!("{run}.{step}")
 }

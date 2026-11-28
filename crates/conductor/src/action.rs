@@ -14,7 +14,7 @@ use kernel::{BoxFut, Cancel, Clock, Fields, Principal, Source};
 use serde_json::Value;
 
 use crate::engine::Engine;
-use crate::sink::Sink;
+use runs::sink::Sink;
 
 /// Why an action did not succeed.
 #[derive(Clone, Debug, PartialEq)]
@@ -104,7 +104,7 @@ pub struct RemoteCall {
     pub secrets: BTreeMap<String, String>,
     pub cancel: Cancel,
     /// Receives every line the action writes, to send back.
-    pub on_log: crate::sink::Forward,
+    pub on_log: runs::sink::Forward,
 }
 
 /// Everything an action is given about where it is running.

@@ -33,9 +33,9 @@ use crate::comparing::Start;
 use crate::engine::{Apply, Engine, Live};
 use crate::labels;
 use crate::run::RunCx;
-use crate::sink::Sink;
 use crate::step::{Done, Each, permit};
 use crate::update::Asker;
+use runs::sink::Sink;
 
 /// Children of one instance that an earlier fault misnamed, by the name
 /// each should have had: `(its id, the blueprint it is of)`.

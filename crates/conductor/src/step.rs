@@ -21,8 +21,8 @@ use crate::hooks::{Around, watch};
 use crate::intrinsic;
 use crate::labels;
 use crate::run::{RunCx, record};
-use crate::sink::{Sink, log_id};
 use crate::task;
+use runs::sink::{Sink, log_id};
 
 /// How many times `on_fail` hooks may send a step back for another go.
 /// Bounded so an agent that keeps answering "retry" cannot loop forever.

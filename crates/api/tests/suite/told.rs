@@ -718,6 +718,14 @@ const READ_AND_NOT_HANDED_THERE: &[(&str, &str, usize, &str)] = &[
          why it failed, which `project.environment.ran` and the environment's page say already to them",
     ),
     (
+        "crates/api/src/routes/behaved.rs",
+        "let recent = app.engine.recent_runs(READ, Some(project.clone())).await?;",
+        1,
+        "a project's latest runs, read to be shared out among the behaviours they are runs of on its \
+         Behaviours page: each a behaviour's is handed out through `handed::runs` where it is picked, and \
+         the rest are read no further",
+    ),
+    (
         "crates/gateway/src/actions.rs",
         "finished = engine.wait_run(run) => finished?,",
         1,

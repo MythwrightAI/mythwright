@@ -44,7 +44,6 @@ mod routed;
 mod run;
 mod set;
 mod settle;
-mod sink;
 mod state;
 mod step;
 mod taken_up;
@@ -117,12 +116,12 @@ pub use owed::{Keeping, OWN as PASSED_ON};
 pub use pinned::{Linked, Moved, Reached};
 pub use runs::delivery::PLACES_KEPT;
 pub use runs::held::{BESIDE as WRITTEN_BESIDE, Quiet, holds};
+pub use runs::sink::Forward;
 pub use runs::{
     Definition, InstanceFilter, InstanceInfo, InstanceStatus, RunInfo, RunStatus, Started, StepInfo,
     StepStatus, Version,
 };
 pub use runs::{LOOKED_UP, blueprint_kept};
-pub use sink::Forward;
 pub use taken_up::HowFar;
 pub use update::Took;
 pub use vouched::Vouched;
