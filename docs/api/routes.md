@@ -102,7 +102,7 @@ How to read the tables:
 | `GET /api/projects/{id}/git/{package}/{part}` | `projects:read`, `extensions:{package}` | What an installed package shows of the repository's hosting service. |
 | `GET /api/projects/{id}/branches` | `projects:read` | The repository's branches and remotes. |
 | `POST /api/projects/{id}/branches/fetch` | `projects:write`, `shell` | Fetches from the remotes, and lists the branches again. |
-| `POST /api/projects/{id}/examples` | `projects:write` | Puts an `example` among the project's own blueprints. |
+| `POST /api/examples/{name}` | `blueprints:run` | Loads an example's behaviours into the factory, each kept as a version and made current. |
 | `GET /api/examples` | signed in | The examples that come with the program. |
 | `GET /api/workspaces` | `projects:read` | Lists workspaces and what is in each, and which is `usual`. |
 | `POST /api/workspaces` | `projects:write` | Makes a workspace: `name`. |

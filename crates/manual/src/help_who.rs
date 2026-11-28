@@ -907,29 +907,36 @@ project's files to change.",
         ),
         "example" | "examples" => format!(
             "{cli} example list
-{cli} example add <name> --project <project>
+{cli} example add <name>
 
-Examples are blueprints to read and to try, which came with the program.
-`example list` says which there are, what each is, and the blueprints it
-brings.
+Examples are behaviours written as JavaScript, to read and to try, which
+came with the program. `example list` says which there are, what each is,
+and the behaviours it brings.
 
-`example add <name>` puts one among a project's own blueprints: its files
-are written where the factory keeps them for the project, as
-`@blueprints/<name>/` (`{cli} help project`), by the daemon. From then they are the project's own
-files like any other. Its blueprints are applied by their names
-(`{cli} apply <name>/<blueprint> --project <project>`), and what they link,
-the words an agent is told among it, is beside them to be read and changed,
-in the client from each blueprint's page, or with
-`{cli} file read <project> @blueprints/<name>/<file>`.
+`example add <name>` loads its behaviours into the factory, as `{cli}
+behaviour load` loads one of yours: each is kept as a version and made
+current, and is the factory's own from then. Read one with `{cli} behaviour
+show <name>`, start it with `{cli} apply <name> --project <project>`, and
+change it by loading another text under its name. Loaded again as it came,
+each is the version that is kept, made current again; a version of yours
+is kept beside it (`{cli} behaviour current <name> <version>`).
 
-Asked again it writes nothing that is there as it came. A file that is there
-and says something else is yours, or somebody's: then nothing at all is
-written, and it says which file. Take that file away to have the example as
-it came.
+`research` puts questions to an agent of a project and keeps each answer
+as a document of the project's library. Each question is asked by
+`research-answer`, whose setting `words` says how: `brief`, or `careful`
+(say first what would need checking, and mark what is unsure). To have
+each question go one of the two ways and count what came of them:
 
-It takes what writing a project's files takes (`projects:write`), and
-whoever asks has vouched for the blueprints as they are written, as for
-any blueprint they save."
+  {cli} example add research
+  {cli} compare start prompts --project shop --of research-answer --per question \\
+      --count question=research.answered:question:came \\
+      --way brief --way careful --with careful.words=careful
+  {cli} apply research --project shop --param project=shop --param channel=shop \\
+      --param 'questions=[\"What should a small shop measure first?\",\"When is a queue too long?\"]'
+  {cli} compare show prompts
+
+It takes what loading a behaviour takes (`blueprints:run`). In a checkout
+of the repository the files are `examples/research/`."
         ),
         "workspace" | "workspaces" => format!(
             "{cli} workspace list | workspace create <name> | workspace rename <workspace> <name>
