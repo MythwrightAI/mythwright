@@ -8,12 +8,9 @@
 //! 1. the same text and the same params: nothing happens, and steps of
 //!    it that are still going go on;
 //! 2. asked with force: its steps run again;
-//! 3. the text says `on_update` and the instance is active: it is carried
-//!    over ([`crate::carry`]);
-//! 4. the text begins as the one it runs does and the params are the same:
-//!    it takes the text where it is, and nothing is run again
-//!    ([`crate::current`]);
-//! 5. otherwise: its steps run again.
+//! 3. the behaviour says it is carried (`Meta.carried`) and the instance
+//!    is active: it is carried over ([`crate::carry`]);
+//! 4. otherwise: its steps run again.
 //!
 //! **With which text.** Whoever asks reads the text first and waits for
 //! the instance's turn afterwards, and somebody else may have had the
@@ -31,12 +28,8 @@
 //! has, which are read from it before its turn the same way: given
 //! others meanwhile, it is asked with those.
 //!
-//! Who asks ([`Asker`]) changes two things only. The look below a parent
-//! asks for nothing to be run, so where the rule comes to 5 it leaves the
-//! instance as it is, and behind, unless the text is one that ships, which
-//! the tree above it is held to (`How::held`): then its steps run, once
-//! those it is in the middle of have settled. A `call` asks for exactly that, the
-//! steps to be run and what they give, so it is never answered by 3 or 4.
+//! Who asks ([`Asker`]) changes one thing only: a `call` asks for the
+//! steps to be run and what they give, so it is never answered by 3.
 //!
 //! **As whom.** An instance acts for whoever applied the text it is
 //! running: everything it does is checked against what that bearer held
@@ -91,14 +84,8 @@ use crate::reach::Read;
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum Asker {
     /// Somebody, or something on their behalf: an apply by name and key,
-    /// one instance applied again as it is, what a text attaches. What is
-    /// below is looked at once the instance is as asked.
+    /// one instance applied again as it is, what a behaviour attaches.
     Person,
-    /// The look below a parent somebody applied ([`crate::current`]). It
-    /// asks for nothing to be run again: an instance that only its steps
-    /// would bring to the text is left exactly as it is, but for a text
-    /// the tree above it is held to ([`How::held`]).
-    Below,
     /// A `spawn` step of a running instance: the child should be there.
     /// `during` is the place in the journal of the event the step's run is
     /// handling, when it is an event's.
@@ -116,12 +103,6 @@ pub(crate) struct How {
     pub asker: Asker,
     /// The step that asked, for a `spawn` ([`crate::carry::asked_by`]).
     pub step: Option<String>,
-    /// For the look below: the text is the one the tree above it is held
-    /// to ([`crate::pinned`]), which somebody moved it to by taking what
-    /// ships. Where it begins otherwise and the instance's steps have
-    /// settled, they are run again: the tree goes by that text, and
-    /// nothing else would bring it there.
-    pub held: bool,
 }
 
 /// How an instance came to what was applied over it.
@@ -130,11 +111,8 @@ pub(crate) struct How {
 pub enum Took {
     /// Its steps ran again.
     Again,
-    /// It was carried over: what the text says under `on_update` was done
-    /// in place of its steps.
+    /// It was carried over, where it was, in place of running its steps.
     Carried,
-    /// It took the text where it was, and nothing was run again.
-    InPlace,
 }
 
 pub(crate) use runs::ran::may_apply_over;
@@ -181,9 +159,8 @@ pub(crate) struct Turn {
     live: Arc<Live>,
     /// It was not in hand, and was loaded for this asking.
     loaded: bool,
-    /// The turn itself; none only while a text is taken where the
-    /// instance is, which keeps it until that is done ([`crate::whole`]).
-    applying: Option<OwnedMutexGuard<()>>,
+    /// The turn itself, held for as long as this is.
+    _applying: OwnedMutexGuard<()>,
 }
 
 impl Turn {
@@ -214,8 +191,8 @@ impl Engine {
                 (self.register(&asked, blueprint.clone()), true)
             }
         };
-        let applying = Some(live.apply_lock.clone().lock_owned().await);
-        Turn { live, loaded, applying }
+        let _applying = live.apply_lock.clone().lock_owned().await;
+        Turn { live, loaded, _applying }
     }
 
     /// What `request` comes to where `existing` is running under the key
@@ -269,7 +246,7 @@ impl Engine {
         let (by, heard) = (Some(request.principal.clone()), crate::whose::taken());
         let definition =
             Definition { revision, source, params, principal: by, state: None, before: None, heard };
-        let how = How { force: request.force, asker, step, held: false };
+        let how = How { force: request.force, asker, step };
         match self.reapply(&mut turn, existing, blueprint, definition, request.labels.clone(), how).await {
             Ok(applied) => Ok(applied),
             Err(refused) => {
@@ -353,9 +330,9 @@ impl Engine {
         turn: &mut Turn,
         existing: InstanceInfo,
         blueprint: Arc<Blueprint>,
-        mut definition: Definition,
+        definition: Definition,
         labels: Labels,
-        How { force, asker, step, held }: How,
+        How { force, asker, step }: How,
     ) -> Result<Applied> {
         let asked = asker == Asker::Person;
         let by = definition.principal.clone().unwrap_or_else(|| existing.principal.clone());
@@ -377,20 +354,6 @@ impl Engine {
         }
         let nothing =
             Applied { instance: existing.id.clone(), run: None, created: false, changed: false, took: None };
-        // The look below asks with the params the instance has, which
-        // are those it has now: whoever looked read them before it had
-        // the turn, and may have read them long before.
-        if asker == Asker::Below {
-            match blueprint.resolve_params(&existing.params) {
-                Ok(params) => definition.params = params,
-                Err(_) => {
-                    if loaded {
-                        self.forget(&existing.id);
-                    }
-                    return Ok(nothing);
-                }
-            }
-        }
         let settled_ok = last.as_ref().is_some_and(|run| run.status == RunStatus::Ok);
         // Its steps are going now. Only said of an instance that was known
         // here, since that is what has a run in hand: one loaded for this
@@ -455,9 +418,6 @@ impl Engine {
                 live.meta.lock().expect("live lock").principal = existing.principal.clone();
             }
             self.relabel(&mut existing, labels).await?;
-            if asked {
-                self.bring_below(&existing.id, &by).await;
-            }
             return Ok(nothing);
         }
 
@@ -466,30 +426,7 @@ impl Engine {
         // 3. A behaviour that says a running instance takes it where it is
         // is taken that way by one whose steps have settled ([`crate::carry`]).
         let carried = gently && blueprint.carried && existing.status == InstanceStatus::Active;
-        // 4. Taking another where it is, with nothing run again, was for a
-        // text that began as its own did; a behaviour's version is one
-        // meaning, so another runs again or is carried over.
-        let in_place = false;
-        // 5. Its steps run again; which the look below a parent asks only
-        // of a text that ships, as the tree above it is held to it, of an
-        // instance whose steps have settled. One whose steps are under way
-        // finishes them on the text it began with; what its steps start,
-        // and what is under it, is looked at once they settle, as for
-        // somebody's apply: so what a step of it calls has the text the
-        // tree is held to before the step runs, and is not brought there
-        // twice.
-        let renewed = asker == Asker::Below
-            && held
-            && !carried
-            && !in_place
-            && existing.status == InstanceStatus::Active
-            && under_way.is_none();
-        if asker == Asker::Below && !carried && !in_place && !renewed {
-            if loaded {
-                self.forget(&existing.id);
-            }
-            return Ok(nothing);
-        }
+        // 4. Its steps run again.
 
         // Everything that can refuse the update comes before anything is
         // changed, so that a refusal leaves the instance exactly as it was.
@@ -513,24 +450,6 @@ impl Engine {
             live.given();
             return self.carry(&live, existing.id, blueprint, definition, (asked, during), step).await;
         }
-        if in_place {
-            let id = existing.id.clone();
-            let applying = turn.applying.take().expect("the turn is held by whoever applies");
-            let (taken, applying) =
-                self.take_in_place(&live, existing, blueprint, definition, during, applying).await;
-            turn.applying = Some(applying);
-            taken?;
-            if asked {
-                self.bring_below(&id, &by).await;
-            }
-            return Ok(Applied {
-                instance: id,
-                run: None,
-                created: false,
-                changed: true,
-                took: Some(Took::InPlace),
-            });
-        }
 
         let stood = self.stood(&live).await?;
         let generation = live.next_generation();
@@ -553,7 +472,7 @@ impl Engine {
             definition: definition.clone(),
             state: state.clone(),
             previous: fallback,
-            below: asked || renewed,
+            below: asked,
             places: Vec::new(),
         };
         let Some(below) = self.take_owing(&live, taken, says).await? else {

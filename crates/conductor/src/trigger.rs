@@ -46,7 +46,7 @@ mod places;
 mod polled;
 mod started;
 
-pub(crate) use places::{begins, places, places_from, prepare};
+pub(crate) use places::{places, prepare};
 pub(crate) use started::{arm, arm_of, leave, rearm, retire, unclaimed};
 
 /// How far a handler's place may fall behind what it has been handed and

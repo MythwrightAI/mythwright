@@ -181,7 +181,6 @@ async fn what_says_whose_a_row_is_is_written_once_and_the_database_refuses_anoth
     // was: what it keeps, what it holds, another text, its ending.
     store.set_instance_state("shop-thing", kernel::Fields::new(), 5).await.unwrap();
     store.set_instance_holds("shop-thing", vec!["service:web".into()], 5).await.unwrap();
-    store.rename_instance("shop-thing-child", "other", 5).await.unwrap();
     let text = runs::Definition {
         revision: "r2".into(),
         source: "name: greet\ndescription: again\n".into(),

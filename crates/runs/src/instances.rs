@@ -1,16 +1,13 @@
 //! What else is asked of the instances as they are kept, each for one
-//! thing the runner does: the text an instance takes where it is, what it
-//! is called under its parent, the labels it carries, which blueprints
+//! thing the runner does: the text an instance takes where it is, the
+//! labels it carries, which blueprints
 //! are in use where, and an instance beside the last run of its steps as
 //! of one moment. Each was written beside what asks it, in the runner,
 //! and is here because it reads or writes the rows.
 
-use std::collections::HashMap;
-
 use behaviour::Labels;
 use journal::{Prepared, optional};
 use kernel::Result;
-use rusqlite::params;
 
 use crate::store::{
     Definition, INSTANCE_COLUMNS, InstanceInfo, RUN_COLUMNS, RunInfo, Store, read_instance, read_run,
@@ -89,49 +86,6 @@ impl Store {
                     ],
                 )?;
                 said(writing, says)
-            })
-            .await
-            .map(|_| ())
-    }
-
-    /// The live children of `parent` whose key is some name with `#` and a
-    /// position after it, by that name: `(its id, the blueprint it is of)`.
-    pub async fn misnamed_children(&self, parent: &str) -> Result<HashMap<String, Vec<(String, String)>>> {
-        let parent = parent.to_string();
-        self.db
-            .call(move |connection| {
-                let mut statement = connection.prepare_cached(
-                    "SELECT id, key, blueprint FROM instances
-                     WHERE parent = ?1 AND status IN ('starting', 'active') AND key LIKE '%#%'
-                     ORDER BY rowid",
-                )?;
-                let rows = statement.query_map([&parent], |row| {
-                    Ok((row.get::<_, String>(0)?, row.get::<_, String>(1)?, row.get::<_, String>(2)?))
-                })?;
-                let mut found: HashMap<String, Vec<(String, String)>> = HashMap::new();
-                for row in rows {
-                    let (id, key, blueprint) = row?;
-                    if let Some((name, position)) = key.rsplit_once('#')
-                        && !position.is_empty()
-                        && position.bytes().all(|byte| byte.is_ascii_digit())
-                    {
-                        found.entry(name.to_string()).or_default().push((id, blueprint));
-                    }
-                }
-                Ok(found)
-            })
-            .await
-    }
-
-    /// Calls an instance something else under its parent.
-    pub async fn rename_instance(&self, id: &str, key: &str, now: i64) -> Result<()> {
-        let (id, key) = (id.to_string(), key.to_string());
-        self.db
-            .call(move |connection| {
-                connection.execute_kept(
-                    "UPDATE instances SET key = ?2, updated = ?3 WHERE id = ?1",
-                    params![id, key, now],
-                )
             })
             .await
             .map(|_| ())
