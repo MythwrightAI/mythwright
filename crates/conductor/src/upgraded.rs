@@ -77,7 +77,7 @@ impl Engine {
     async fn carry_one(&self, info: &InstanceInfo) -> Result<()> {
         let name = info.blueprint.as_str();
         // What ships with the program or a package is named in its place
-        // (`std/review`, `github/issues`); a project's own text has a name
+        // (`std/review`, `<package>/<name>`); a project's own text has a name
         // of its own, which no behaviour is taken to stand in for.
         if behaviour::of_source(&info.source).is_some() || !name.contains('/') {
             return Ok(());

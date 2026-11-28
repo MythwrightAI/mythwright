@@ -66,7 +66,6 @@ mod install;
 mod leftover;
 mod offline;
 mod packing;
-mod portable;
 mod rating;
 mod rating_repo;
 mod rename;

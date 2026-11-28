@@ -1,7 +1,11 @@
 # What is left of the tools made for blueprints
 
-**This describes what is being retired.** The tools made for the
-blueprint language go with it ([behaviours.md](behaviours.md)). Preview
+**This describes what is being retired.** The daemon runs no blueprint
+text (card 526, *As built* in [behaviours.md](behaviours.md)): the routes
+the client's blueprint page and editor asked (`/api/blueprints/*`, the
+text path of `/api/apply`) are gone, and so are the words of the
+language, their examples and every action's example. What is left below
+is the client's, and goes with the client's blueprint page. Preview
 and its player, the Testing menu, the Reference with its scenarios,
 sandbox tests (the `sandbox` crate, `/api/sandboxes`, `mw sandbox`, the
 bot's `sandbox`), side by side and the side panel's Blueprints list were
@@ -59,22 +63,7 @@ says how many run so (`texts`). `ui/scripts/behaviours.mjs` checks it.
 
 ## Examples
 
-- **Every word says what it is for and has an example**: a whole
-  blueprint written with it (`.example(shown::FETCH)` in
-  `blueprint::vocabulary`, texts in `vocabulary/shown.rs`, shared where
-  words are best seen together; expression roots in `ROOTS`; functions in
-  `vocabulary/called.rs`). Every action a person writes in their own
-  blueprint has one too (`ActionSpec::example`; the language's own in
-  `catalog/asked.rs`, the studio's as rows in `kernel::asked`).
-- The blueprint suite's `shown.rs` fails for a word whose sentence is too
-  short or just a name, with no example, or whose example does not read,
-  is not formatter-laid-out, or does not use the word (`blueprint::used`).
-  Every example must check with no warning against every action; an
-  action with none is listed with why in the API suite's `exampled.rs`.
-- An example is a project's own text and still plain, and in the
-  language's crate names no card, board or fleet (the `general` gate
-  reads it). It is not part of the contract.
-- The editor's card about a word pointed at shows its example under its
-  sentence (`exampleAt` in `blueprint/complete.ts`, by what the word is
-  named, `entry` of what `explain` returns), coloured by the editor's own
-  reader with no editor (`ui/src/blueprint/coloured.ts`).
+The words of the language and the examples each word and action was
+shown by (`blueprint::vocabulary`, `ActionSpec::example`) went with the
+language. An action is described by what it takes and gives, and a
+page of each is written out of the program (`docs export`).

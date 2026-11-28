@@ -13,9 +13,7 @@
 //! program's tests are put in shares; `crowd` is given a test program
 //! and runs one test of it many times at once, counting; `left` is given
 //! what two looks at what is running found, and says what the tests
-//! between them left behind; `plain` is given what a reading of
-//! the blueprints that ship found, and holds it to what is still let
-//! through; `played` is given what the suites that play wrote down of
+//! between them left behind; `played` is given what the suites that play wrote down of
 //! how many places and plays each test made; `notices` makes the notices
 //! of other people's libraries that go with a package, and reads them
 //! back, and `shipped` says from the lock and the manifests which crates
@@ -38,7 +36,6 @@ pub mod left;
 pub mod menu;
 pub mod notices;
 pub mod package;
-pub mod plain;
 pub mod played;
 pub mod rate;
 pub mod sha256;
