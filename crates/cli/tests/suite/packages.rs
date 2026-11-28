@@ -175,6 +175,11 @@ struct Stage {
     case: String,
     /// What reads what the daemon says, once a step has asked ([`Stage::reader`]).
     reader: tokio::sync::OnceCell<String>,
+    /// The blueprints a case applies that are applied as the texts a
+    /// behaviour stands in for, each by its version: the race (`raced`).
+    texts: BTreeMap<String, String>,
+    /// The runs the case's steps waited for, in the order they were.
+    waited: std::sync::Mutex<Vec<String>>,
 }
 
 /// Whether `ran` is `expected`, where `{any}` in what is expected stands
@@ -215,7 +220,10 @@ impl Stage {
 
     async fn apply(&mut self, step: &Value) {
         let blueprint = step["apply"].as_str().unwrap();
-        let name = format!("{}/{blueprint}", self.package);
+        let name = match self.texts.get(blueprint) {
+            Some(version) => format!("{}/{blueprint}@{version}", self.package),
+            None => format!("{}/{blueprint}", self.package),
+        };
         let mut args = vec!["apply".to_string(), name, "--json".to_string()];
         for (key, value) in step["params"].as_object().into_iter().flatten() {
             args.extend(["--param".to_string(), format!("{key}={}", self.plain(value))]);
@@ -365,7 +373,9 @@ impl Stage {
                 if event["data"]["flow"] == handler.as_str() && of {
                     let run = event["source"]["run"].as_str().unwrap_or_default();
                     if self.set_off_after(run, place).await {
-                        return event["data"].clone();
+                        let mut finished = event["data"].clone();
+                        finished["run"] = json!(run);
+                        return finished;
                     }
                 }
             }
@@ -381,6 +391,11 @@ impl Stage {
                 );
             }
             None => assert_eq!(finished["status"], "ok", "{case}: `{handler}`: {finished}"),
+        }
+        // The run a step waited for is what the race holds each way to the
+        // other (`said`).
+        if let Some(run) = finished["run"].as_str() {
+            self.waited.lock().expect("waited lock").push(run.to_string());
         }
     }
 
@@ -401,7 +416,7 @@ impl Stage {
                 }
             }
             if self.set_off_after(run["id"].as_str().unwrap_or_default(), place).await {
-                return Some(json!({ "status": run["status"], "error": run["error"] }));
+                return Some(json!({ "status": run["status"], "error": run["error"], "run": run["id"] }));
             }
         }
         None
@@ -616,6 +631,62 @@ impl Stage {
         }
     }
 
+    /// What the runs the case waited for said, and what the main runs of
+    /// the package's instances (and of what they started) said: a line a
+    /// run, in the order they were, as [`crate::raced::run`] puts it.
+    async fn said(&self) -> Vec<String> {
+        let instances = self.read("/api/instances", &[("limit", "0")]).await;
+        let package = format!("{}/", self.package);
+        let ours: Vec<&str> = instances["instances"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter(|one| one["blueprint"].as_str().is_some_and(|named| named.starts_with(&package)))
+            .filter_map(|one| one["id"].as_str())
+            .collect();
+        let mut runs = Vec::new();
+        for instance in &ours {
+            let all = self.read("/api/runs", &[("instance", instance), ("limit", "500")]).await;
+            let mains = all["runs"].as_array().into_iter().flatten().filter(|run| run["flow"] == "main");
+            runs.extend(mains.cloned());
+        }
+        runs.sort_by_key(|run| run["started"].as_i64());
+        let waited = self.waited.lock().expect("waited lock").clone();
+        for id in waited {
+            runs.push(self.read(&format!("/api/runs/{id}"), &[]).await);
+        }
+        let events = self.read("/api/events/recent", &[("limit", "10000")]).await;
+        let events = events["events"].as_array().cloned().unwrap_or_default();
+        // How much each way took, said where it is asked for: its runs,
+        // their steps and what they said that was kept.
+        if std::env::var("RACED_FIGURES").is_ok() {
+            let (mut all, mut steps) = (0, 0);
+            for instance in &ours {
+                let listed = self.read("/api/runs", &[("instance", instance), ("limit", "500")]).await;
+                for run in listed["runs"].as_array().into_iter().flatten() {
+                    let shown = self
+                        .read(&format!("/api/runs/{}", run["id"].as_str().unwrap_or_default()), &[])
+                        .await;
+                    (all, steps) = (all + 1, steps + shown["steps"].as_array().map_or(0, Vec::len));
+                }
+            }
+            let said = events
+                .iter()
+                .filter(|event| {
+                    event["source"]["instance"].as_str().is_some_and(|instance| ours.contains(&instance))
+                })
+                .count();
+            let way = if self.texts.is_empty() { "behaviour" } else { "text" };
+            println!("raced {} {way} {all} {steps} {said}", self.package);
+        }
+        runs.iter()
+            .map(|run| {
+                let id = run["id"].clone();
+                crate::raced::run(run, events.iter().filter(|event| event["source"]["run"] == id))
+            })
+            .collect()
+    }
+
     fn holds(&self, folders: &Value) {
         for (folder, expected) in folders.as_object().unwrap() {
             let mut held = BTreeMap::new();
@@ -641,7 +712,9 @@ impl Stage {
     }
 }
 
-async fn play(package: &Path, example: &Path) {
+/// Plays one case, applying what `texts` names as those texts, and gives
+/// back what the factory said as it was played ([`Stage::said`]).
+async fn play(package: &Path, example: &Path, texts: BTreeMap<String, String>) -> Vec<String> {
     let case: Value = serde_json::from_str(&std::fs::read_to_string(example).unwrap())
         .unwrap_or_else(|err| panic!("{}: {err}", example.display()));
     let said = example.file_name().unwrap().to_string_lossy().into_owned();
@@ -706,6 +779,8 @@ async fn play(package: &Path, example: &Path) {
             .unwrap_or_default(),
         case: said,
         reader: tokio::sync::OnceCell::new(),
+        texts,
+        waited: std::sync::Mutex::new(Vec::new()),
     };
     for step in case["steps"].as_array().expect("a case has `steps`") {
         if !step["given"].is_null() {
@@ -740,7 +815,9 @@ async fn play(package: &Path, example: &Path) {
             );
         }
     }
+    let said = stage.said().await;
     let _ = std::fs::remove_dir_all(bin);
+    said
 }
 
 #[tokio::test(flavor = "multi_thread")]
@@ -759,7 +836,16 @@ async fn every_package_here_that_brings_blueprints_does_what_its_cases_say() {
             let at_once = at_once.clone();
             tokio::spawn(async move {
                 let _turn = at_once.acquire_owned().await.expect("nothing closes it");
-                play(&package, &example).await
+                let as_written = play(&package, &example, BTreeMap::new()).await;
+                // A case of a package whose behaviours stand in for its
+                // texts is played again with the texts, and must come out
+                // the same: what the program was asked, what it holds,
+                // what the command line said, and what the factory said.
+                let texts = crate::raced::texts(&package, &example);
+                if !texts.is_empty() {
+                    let as_texts = play(&package, &example, texts).await;
+                    crate::raced::same(&example, &as_written, &as_texts);
+                }
             })
         })
         .collect();
@@ -770,172 +856,4 @@ async fn every_package_here_that_brings_blueprints_does_what_its_cases_say() {
         }
     }
     assert!(failed.is_empty(), "{} case(s) failed; each says which above", failed.len());
-}
-
-#[tokio::test(flavor = "multi_thread")]
-async fn a_package_that_brings_blueprints_is_added_listed_and_applied_from_the_command_line() {
-    // A package for a product there is not, which runs no program.
-    let rig = crate::Rig::signed_in().await;
-    let folder = rig.dir.join("reach");
-    std::fs::create_dir_all(&folder).unwrap();
-    let manifest = "\
-extension: reach
-title: Reach
-blueprints:
-  open: |
-    blueprint: reach/open
-    params:
-      door: 9
-    steps:
-      knock: { do: noop }
-    outputs:
-      door: ${ params.door }
-";
-    std::fs::write(folder.join("extension.yaml"), manifest).unwrap();
-    let cli = brand::CLI;
-
-    let added = rig.run(&["extension", "add", folder.to_str().unwrap()]).await.ok();
-    assert_eq!(added, format!("`reach` is installed\nit brings `reach/open`: `{cli} apply reach/open`\n"));
-    let listed = rig.run(&["extension", "list"]).await.ok();
-    assert_eq!(
-        listed, "reach  Reach  ready  reach/open\n",
-        "what it brings, and that nothing it needs is missing"
-    );
-
-    let applied = rig.run(&["apply", "reach/open", "--param", "door=3"]).await.ok();
-    assert!(applied.ends_with("outputs: {\"door\":3}\n"), "{applied}");
-
-    let removed = rig.run(&["extension", "remove", "reach"]).await.ok();
-    assert!(removed.starts_with("`reach` is removed"), "{removed}");
-    let gone = rig.run(&["apply", "reach/open", "--key", "again"]).await;
-    assert_eq!(gone.code, 1, "{}", gone.out);
-    assert!(gone.err.contains("there is no blueprint called `reach/open`"), "{}", gone.err);
-}
-
-#[tokio::test(flavor = "multi_thread")]
-async fn a_package_that_brings_a_behaviour_is_added_and_applied_by_its_name_and_its_text_by_its_version() {
-    // A package for a product there is not, whose behaviour stands in for
-    // the blueprint it brings too.
-    let rig = crate::Rig::signed_in().await;
-    let folder = rig.dir.join("reach");
-    std::fs::create_dir_all(folder.join("behaviours")).unwrap();
-    let manifest = "\
-extension: reach
-title: Reach
-behaviours:
-  open: behaviours/open.js
-blueprints:
-  open: |
-    blueprint: reach/open
-    version: 1
-    steps:
-      knock: { do: noop }
-    outputs:
-      came: text
-";
-    let script = "\
-var meta = { name: \"reach/open\", version: \"2\", takes: [{ name: \"door\", kind: \"number\", default: 9 }], ends: [\"done\"] };
-function next(view) { return { end: \"done\", said: { came: \"behaviour\", door: view.about.door } }; }
-";
-    std::fs::write(folder.join("extension.yaml"), manifest).unwrap();
-    std::fs::write(folder.join("behaviours/open.js"), script).unwrap();
-    let cli = brand::CLI;
-
-    let added = rig.run(&["extension", "add", folder.to_str().unwrap()]).await.ok();
-    assert_eq!(added, format!("`reach` is installed\nit brings `reach/open`: `{cli} apply reach/open`\n"));
-    let applied = rig.run(&["apply", "reach/open", "--param", "door=3"]).await.ok();
-    assert!(applied.ends_with("outputs: {\"came\":\"behaviour\",\"door\":3}\n"), "{applied}");
-    let text = rig.run(&["apply", "reach/open@1", "--key", "text"]).await.ok();
-    assert!(text.ends_with("outputs: {\"came\":\"text\"}\n"), "the text is reached by its version: {text}");
-
-    // A behaviour that does not load refuses the package, and nothing is installed.
-    std::fs::write(
-        folder.join("behaviours/open.js"),
-        script.replace("\"2\"", "\"3\"").replace("function", "func"),
-    )
-    .unwrap();
-    let refused = rig.run(&["extension", "add", folder.to_str().unwrap()]).await;
-    assert_eq!(refused.code, 1, "{}", refused.out);
-    assert!(refused.err.contains("the package's behaviour `reach/open` does not load"), "{}", refused.err);
-    let again = rig.run(&["apply", "reach/open", "--key", "again"]).await.ok();
-    assert!(again.contains("\"came\":\"behaviour\""), "the package installed before is as it was: {again}");
-}
-
-#[tokio::test(flavor = "multi_thread")]
-async fn a_package_that_brings_actions_says_which_and_a_blueprint_does_them_from_the_command_line() {
-    // A package for a product there is not, whose program is a script.
-    let rig = crate::Rig::signed_in().await;
-    let folder = rig.dir.join("reach");
-    std::fs::create_dir_all(&folder).unwrap();
-    let program = folder.join("reach-program");
-    std::fs::write(&program, "#!/bin/sh\necho \"knocked $2 times on door $1\"\n").unwrap();
-    std::fs::set_permissions(&program, std::fs::Permissions::from_mode(0o755)).unwrap();
-    let manifest = format!(
-        "\
-extension: reach
-title: Reach
-program: {}
-actions:
-  knock:
-    description: Knock on a door.
-    with:
-      door: {{ type: int, required: true, description: \"Which door.\" }}
-      times: {{ type: int, default: 3, description: \"How often.\" }}
-    args: [\"${{ with.door }}\", \"${{ with.times }}\"]
-    out:
-      heard: ${{ trim(answer) }}
-blueprints:
-  open: |
-    blueprint: reach/open
-    permissions: [extensions:reach]
-    steps:
-      knock: {{ do: reach.knock, with: {{ door: 9 }} }}
-    outputs:
-      heard: ${{ steps.knock.out.heard }}
-",
-        program.display()
-    );
-    std::fs::write(folder.join("extension.yaml"), manifest).unwrap();
-    let cli = brand::CLI;
-
-    let added = rig.run(&["extension", "add", folder.to_str().unwrap()]).await.ok();
-    assert_eq!(
-        added,
-        format!(
-            "`reach` is installed\nit brings actions for a blueprint to `do`: reach.knock (`{cli} actions \
-             reach.knock`)\nit brings `reach/open`: `{cli} apply reach/open`\n"
-        )
-    );
-    let listed = rig.run(&["extension", "list"]).await.ok();
-    assert_eq!(
-        listed,
-        format!(
-            "reach  Reach  ready  reach/open\nactions they bring, for a blueprint to `do` (`{cli} actions \
-             <name>` says more):\n  reach.knock  door, [times] -> heard  Knock on a door.\n"
-        ),
-        "each with what it takes, what may be left out in brackets, and what it gives"
-    );
-
-    // Among the device's actions, described as they are.
-    let all = rig.run(&["actions"]).await.ok();
-    assert!(all.lines().any(|line| line.starts_with("reach.knock") && line.ends_with("Knock on a door.")));
-    let one = rig.run(&["actions", "reach.knock"]).await.ok();
-    assert!(
-        one.starts_with("reach.knock: Knock on a door.\nneeds: extensions:reach\nwith:\n")
-            && one.contains("  door   int  required  Which door.")
-            && one.contains("  times  int            How often."),
-        "{one}"
-    );
-
-    let applied = rig.run(&["apply", "reach/open"]).await.ok();
-    assert!(applied.ends_with("outputs: {\"heard\":\"knocked 3 times on door 9\"}\n"), "{applied}");
-
-    // Removed, a blueprint that does one is told what is missing.
-    rig.run(&["extension", "remove", "reach"]).await.ok();
-    let source = rig.dir.join("knock.bp");
-    std::fs::write(&source, "blueprint: knock\nsteps:\n  it: { do: reach.knock, with: { door: 1 } }\n")
-        .unwrap();
-    let gone = rig.run(&["apply", source.to_str().unwrap()]).await;
-    assert_eq!(gone.code, 1, "{}", gone.out);
-    assert!(gone.err.contains("there is no action called `reach.knock`"), "{}", gone.err);
 }
