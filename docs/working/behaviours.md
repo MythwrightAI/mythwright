@@ -139,7 +139,10 @@ below), which refuses anything else with a sentence:
 
 At most 16 decisions are in hand at once and 256 are made in one run;
 past either the run fails, saying which (the Elixir copy's 16 and 64, with
-room for a council's rounds).
+room for a council's rounds). What is done for each of a list is one
+decision however long the list (`each`, card 518: *As built: card 518*),
+so these bound what one run's view and answer grow to, not how much work
+a run may carry.
 
 ### Why answers must be pure decisions
 
@@ -292,6 +295,7 @@ trait implemented is `behaviour::Behaviour`.
 | | `trait Behaviours: Send + Sync { fn find(&self, name: &str, version: Option<&str>) -> Result<Arc<dyn Behaviour>, String>; }` | What the conductor is handed to find one (`Engine::set_behaviours`) |
 | | `trait Loads: Send + Sync { fn load(&self, kind: Kind, source: &str) -> Result<Arc<dyn Behaviour>, String>; }`, `enum Kind { Script, TypeScript, Module }` | What loads a kept text as a behaviour (`modules` implements it; `sandbox` and the factory's keeper are handed it) |
 | | `const MOST_IN_HAND: usize = 16`, `const MOST_DECIDED: usize = 256`, `const ASKED_AGAIN: u32 = 3` | The bounds of section 1 |
+| | `Decision.each`, `mod each` (`items`, `parts`), `const MOST_EACH: usize = 100_000` | A decision over a list (card 518) |
 | `modules` | `fn script(source: &str, fuel: u64) -> Result<Arc<dyn Behaviour>, String>`, `fn module(bytes: &[u8], fuel: u64) -> Result<Arc<dyn Behaviour>, String>`, `struct Loader` (implements `Loads`), `script::FUEL` (400,000,000), `MEMORY` (64 MB), `engine()`, `compiled()`, `system`, `warm` | The WebAssembly host |
 | `runs` | `mod asked`: `fn view(about, words, heard, kept, steps: &[StepInfo]) -> View`, `fn fresh(answer: &Answer, view: &View) -> Vec<Decision>` (what is new), `fn step_of(decision: &Decision) -> blueprint::model::Step` | The pure half of an asked run |
 | `conductor` | `mod asked` (`asked::steps`, the third arm of `run_flow`), `Engine::set_behaviours`, `blueprint::model::Flow::asked: Option<Asked>` with `struct Asked { name, version }` | The one door |
@@ -1853,10 +1857,12 @@ package still brings under it, which is reached by its version.
 | Behaviour | Stands in for | Lines (with cases) | Texts' lines |
 |---|---|---:|---:|
 | `github/pull-requests` 4 | `github/pull-requests` 3 | 196 | 105 |
-| `github/issues` 3, `github/issues-timer` 2 | the texts of those names | 693 | 965 |
-| `github/work` 2 | `github/work` 1 | 270 | 203 |
-| `jira/issues` 2, `jira/issues-timer` 2 | the texts of those names | 698 | 938 |
-| `notion-pages/pages` 2, `notion-pages/pages-timer` 2 | the texts of those names | 670 | 884 |
+| `github/issues` 4, `github/issues-timer` 2 | the texts of those names | 725 | 965 |
+| `github/work` 3 | `github/work` 1 | 304 | 203 |
+| `jira/issues` 3, `jira/issues-timer` 2 | the texts of those names | 729 | 938 |
+| `notion-pages/pages` 3, `notion-pages/pages-timer` 2 | the texts of those names | 703 | 884 |
+
+(The versions and lines as card 518 left them: each list as one decision.)
 
 Each handler's steps are decided one after another under the names the
 text gave them (a hundred lines of the same `Run` in each file), so that
@@ -1910,10 +1916,149 @@ and its link saying which.
 
 **Left as it is:** the texts stay in the manifests, reached by their
 versions, for what runs them and for the race; the manifests are as
-long as they were until texts go. A run decides at most 256 things, so
-an issue with more than about eighty things said on it that the card has
-not heard of is not brought across in one run, where the text had no
-such bound.
+long as they were until texts go. (An issue with more than about eighty
+things said on it that its card had not heard of was not brought across
+in one run, a run deciding at most 256 things; since card 518 each list
+is one decision, *As built: card 518*.)
+
+## As built: card 518, what is done for each of a list
+
+A run decides at most 256 things (`behaviour::MOST_DECIDED`), and two
+kinds of real work came to more: a stage's look said each card of its
+column as a decision of its own, so a column of more than about 250 cards
+failed its run (a stage given a column of 1,000 said 485 cards due and
+failed at the 257th decision); and a package's behaviour said each thing
+said on an issue as three or four (`hear-<n>-said`, `-kept`, what it
+emits), so a card stopped being brought up to date at about eighty. The
+texts had no such bound: their step over a list (`for_each`) was one step.
+
+**The shape: a decision over a list.** A decision may say `each`:
+
+- an action and a list of mappings (`{ key: "look-each", do: "emit",
+  with: { topic: "stage.due", … }, each: [{ card: "shop-1" }, …] }`): the
+  action done for each, one after another, each with what the item says
+  said over `with`; it gives the list of what each gave;
+- `each` and a list of lists of decisions (`{ key: "hear", do: "each",
+  each: [[{ key: "said", do: "record.comment", … }, { key: "kept", … }],
+  …] }`): each item's decisions done one after another, a key an item
+  leaves out passed over for it, a key the same action, `must` and
+  `timeout` in every item; it gives, for each item, what each of its
+  decisions gave by key.
+
+It is one decision however long the list, and it is done as the text's
+step over a list was: `runs::asked::step_of` makes it a step whose
+`for_each` is the decision's items (`behaviour::each::items`, handed to
+the step beside what a step is handed, under `each`), its `with` the item
+(`${item}`, so nothing in it is read as a hole), and for `each` a task
+whose steps are the keys (`behaviour::each::parts`), each with the item's
+`with` and passed over where the item has none. The runner's own
+machinery does the rest, as it did for every text: the list is written
+with the step as it begins, each item as it begins and ends
+(`step_elements`), and a step taken up after a stop goes on at the item
+it was at, with what that item's own steps had done.
+
+**Why this shape, and not pages.** A behaviour asked again for the next
+page once a page is begun (the answer saying it has more) keeps each
+decision a step of its own, so a column of a thousand is a thousand
+steps, a thousand rows and two thousand events beside the thousand said,
+and the view and each answer still grow with it: a stepped behaviour
+(`crates/behaviours/src/stepped.rs`, the packages' `Run`) names every
+decision so far in each answer, and each asking reads every one against
+the view, so the work of a run is the square of its decisions. And a
+page would be something the runner keeps of a behaviour beyond its rows,
+or a count the behaviour carries in what it keeps, which a stop between
+the two could lose. A decision over a list is a thing the runner already
+does well and that every play has held for texts: one step, an item
+recorded as it ends, taken up where it was. The behaviour stays a pure
+function of its view (the list is in the decision, written whole the
+first time its step is), and its view grows by one entry, not a thousand.
+
+**The guards stay.** `MOST_DECIDED` (256) and `MOST_IN_HAND` (16) are as
+they were: they bound what one run's view and one answer come to, so a
+behaviour that decides without end fails where it would otherwise flood
+the journal. `MOST_EACH` (100,000) bounds what one decision over a list
+does, its items or, for `each`, all of their decisions together: a
+hundred times a column of 1,000 cards, and short of what a runaway
+answer would reach. What is done for an item is an action (or `emit`,
+`set`, `keep`, `drop`, `measure`, `log`), never `start`, `call`, `wait`,
+`stop`, `fail` or another list: those are the run's own, each once.
+`behaviour::read` refuses each of these with a sentence (the suite's
+`read.rs`).
+
+**What changed.** The stages' look (`stage::look`) is `look-each` in place
+of `look-0`, `look-1`, …, at the versions they had (`std/working` 18,
+`std/reviewing` 18, `std/planning` 7): Rust behaviours ship with the
+program, an instance names its version, and a look taken up across the
+upgrade that decides `look-each` where it had begun `look-<n>` says some
+cards due twice, which a stage makes nothing of (`std/due` was written to
+be done twice). The packages' behaviours decide `due`, `say`, `heard` and
+`hear`, as the texts' steps over a list were named, and are new versions
+(`github/issues` 4, `github/work` 3, `jira/issues` 3, `notion-pages/pages`
+3), since a factory keeps each version a package brought and refuses
+other text under one; their `Run` has `each` and an `Item` for an item's
+decisions.
+
+**What holds it.**
+
+- The conductor's suite: a thousand marks as one decision, each once and
+  in order, one step whose record keeps what it was decided as only
+  until it ends (`behaved.rs`); three items of two decisions, one left
+  out. Played at every place and twice (`plays/asked.rs`): an action for
+  each of four, something said for each of four (a place after each),
+  and the three items of two decisions (16 places, 73 plays, a place at
+  each item's each step). The plays' judge counted a task's step under
+  way by its name once it had ended once, which a task done for each item
+  of a list (never played before) begins again for the next item; it now
+  counts it under way again (`stops.rs`).
+- The API suite's `thousand.rs`: a stage given a column of 1,000 cards.
+  Before, its run failed at the 257th decision, 485 cards said; now the
+  look says each card due once and each is given what the stage does
+  once (64 s, debug, most of it the thousand cards' own runs).
+- `github`'s cases: three hundred things said on a linked issue its card
+  has not heard of are each said on the card once and the link keeps
+  every one; and the same stopped as the first is about to be kept as
+  said (inside the list). Before, the run failed at the 257th decision;
+  now both hold, played as written and as the texts (the race), and the
+  stopped one at every place of its run (`EVERYWHERE=1`: 10 places). A
+  case's `given` may say `times`, a `run` `counts`, and a stop a call
+  brings about is played everywhere too.
+- `std/flags` told every flag past its day as a decision of its own, all
+  in hand at once, so the seventeenth was more than a run holds
+  (`MOST_IN_HAND`); it now decides `told` for each of them, as its text's
+  step over them did (`flags.rs`: twenty flags, before the seventeenth's
+  run failed and was told nothing; now each is told once).
+- Played at every place (`SIMULATE=everything`, 2026-11-27, every line of
+  a channel and of a card's history counted as often as it was said),
+  with the stages' look now one decision: a fleet brought up over a card
+  made ready (the look over the column, at every place) 378 of 378 as
+  meant; a card reviewed and merged 212 of 212; its review left at a
+  restart 212 of 212; sent back and worked again 280 of 280; waiting for
+  its turn 452 of 452; a board file applied 330 of 330; a fleet brought up
+  387 of 388 (the one never reached goes either way by design); worked
+  and passed by a person 166 of 166; a worker that goes on without the
+  daemon and one that finishes while it is away 166 of 166 each; a
+  rollout 45 of 45; a flag waiting for a go-ahead 15 of 15. A council of
+  three came to 189 of 190: stopped as the first seat's program began,
+  the critic's program was asked six times where five are allowed; that
+  play has no decision over a list in it (its card was said due by the
+  stage's `came`, not a look), and played again alone the scenario came
+  to 190 of 190. It is a fault of its own, seen under load, not taken up
+  here.
+- At scale, on the release build (`cargo xtask rate`, debug off, a lane
+  of eight processors, the machine busy with other work). The step
+  `1x1000` needs a span of at least 990 s (its agents are held 900 s), so
+  it was run with `--span 17m`. With `--laid 1000` (new: a thousand cards
+  laid ready before the workers' role has anybody, then the role given
+  its thousand workers): the working stage looked at the column whole,
+  and all 1,000 were said due, worked, reviewed and merged, the last 490 s
+  into the step, about one every half second through the repository's one
+  turn for git (*A day at 30,000 merges*, `docs/build-times.md`); that
+  queue held up the step's own cards' worktrees behind them, so none of
+  those merged inside the step's window. Run again without the laid
+  column: the step held, 0.99 merged a second against 1 made ready, 901
+  to 902 in flight, the factory's share 1.04 s at the median and 2.09 s at
+  the 99th, 0.73 s of processor, 232 events and 232 database writes a
+  card, the daemon at 1.13 to 1.15 GB.
 
 ## Questions for the owner, answered
 

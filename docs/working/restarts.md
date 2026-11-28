@@ -409,6 +409,17 @@ started again*); the runner itself is in [runner.md](runner.md).
   the run is begun again: a step it guards by a row it changes itself
   comes before the change (`said` before `row` in `std/contended`), or a
   stop between the two loses it.
+- A behaviour's decision over a list (`each`, card 518) is a text's step
+  over a list (`for_each`; a task for each item where an item is several
+  decisions): what it is over is written with the step as it begins,
+  each item as it begins and as it ends (`step_elements`), and taken up
+  at the item it was at, with what that item's own steps had done; the
+  item's list is the one decided, whatever a later asking would say. The
+  plays judge a task's steps done for each item by name, so one that
+  ended for an item and began for the next is under way again
+  (`stops.rs`). Checked by the conductor's plays of `test/marks`,
+  `test/says` and `test/hears`, and by `github`'s case stopped as the
+  first of three hundred things said is kept.
 - Hooks around a step (`on_start`, `on_success`, `on_fail`, `on_timeout`,
   `on_finish`) and around a run's ending record how far they got
   (`hooks::Around`) in the step's or run's record: which entries ran, and

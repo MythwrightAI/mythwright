@@ -1684,6 +1684,17 @@ same processors. Memory grows with the cards in flight, not with the cards done:
 card in flight (76 MB with none, 206 MB at 100, 795 MB at 500, 1.33 GB at
 900), so a thousand agents at work is a daemon of about 1.5 GB.
 
+**A column of a thousand** (card 518, 2026-11-27): `--laid N` lays N
+cards ready before the workers' role has anybody, then gives it its
+workers, so the working stage looks at a column of N whole. At `1x1000`
+(`--span 17m`, the least a step holding its agents 900 s takes) with
+1,000 laid, every one was said due, worked, reviewed and merged, the last
+490 s in, through the one turn for git; the step's own cards waited
+behind them for their worktrees and none merged inside its window. The
+same step with nothing laid held: 0.99 merged a second, 901 to 902 in
+flight, the factory's share 1.04 / 2.09 s, 232 events and writes a card,
+1.13 to 1.15 GB.
+
 **What would raise it most**, not done here (each is a card of its own):
 
 1. *The repository's turn only where the project's own checkout is
