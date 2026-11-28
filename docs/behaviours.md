@@ -189,8 +189,9 @@ refused, saying which.
 |---|---|
 | `name` | What it is called, and named by: a word with no `/`, or the name of one that ships (`std/lane-round`), which it is then used in place of (*Making one that ships your own*). |
 | `version` | Which meaning this is; the hash of its text where it says none. |
-| `takes` | Its settings, each `{ name, kind, default, sentence }`: `kind` is `text`, `number`, `flag`, `list` or `table`, and one with no `default` must be given. What it was started with is `view.about`. |
-| `hears` | For one that stands and waits: what it is begun for, each `{ name, on, where }`, the event's topic and plain equalities on its fields (`where: { project: "shop" }`). The event is `view.heard`, and which of these it was `view.by`. |
+| `description` | What it is for, in a sentence: `mw behaviour show` says it first. |
+| `takes` | Its settings, each `{ name, kind, default, sentence }`: `kind` is `text`, `number`, `flag`, `list`, `table`, `any`, `int` or `duration`, and one with no `default` must be given (or says `optional: true`); `choices` lists the values it may be. What it was started with is `view.about`. |
+| `hears` | For one that stands and waits: what it is begun for, each `{ name, on, where }`, the event's topic and plain equalities on its fields (`where: { project: "shop" }`); or `at` a time of day, or a `poll`; with `scope` (`project`, `fleet`, `own`, `target`), `turn` and `outside` where it says them. The event is `view.heard`, and which of these it was `view.by`. |
 | `does` | The actions it may decide, by name (`mw actions` lists them). The runner's own (`emit`, `set`, `keep`, `drop`, `wait`, `start`, `call`, `stop`, `measure`, `log`, `fail`, `each`) need no listing. |
 | `holds` | What it needs whoever starts it to hold (`board`, `agents`, `shell`): it is refused to somebody who does not. |
 | `ends` | The words it may end with (`on`, `back`, `left`, `done`). |
@@ -198,6 +199,7 @@ refused, saying which.
 | `env` | What every program it runs is handed, a secret named by a setting (`{ secret: "${params.key}" }`). |
 | `stops` | What is done as its instance is stopped, each an action of `does`. |
 | `cases` | Views and the answer each must give, run as it is loaded. |
+| `words` | Words files it reads, by name (`["ask.md"]`): the `.md` files of `prompts/` beside its file, handed with it by `mw behaviour load` and kept with its version (a package's are in its `behaviours/prompts/`). Each is `view.words["ask.md"]`, and `text.put` fills one: `{ from: "ask.md", with: { item: … } }`. |
 
 A decision is `{ key, do, with }`, and may say besides: `must: true` (the
 run fails if it does; otherwise a failed one is in the next view with
