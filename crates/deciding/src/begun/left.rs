@@ -94,16 +94,19 @@ pub fn register(registry: &mut Registry) {
         .output("given", "the items left in hand, which are given again: their ids")
         .output("found", "the same, each with how it came to be where it is: `id` and `moved`")
         .idempotent(),
-        move |_, args| async move {
-            let list = |key: &str| args.get(key).and_then(Value::as_array).cloned().unwrap_or_default();
-            let words = |key: &str| list(key).iter().map(blueprint::expr::display).collect::<Vec<_>>();
-            let asked = Asked {
-                items: list("items"),
-                doing: args.get("doing").and_then(Value::as_str).unwrap_or_default().to_string(),
-                worked: words("worked"),
-            };
-            let came = left(&asked);
-            Ok(json!({ "given": came.given, "found": came.found }))
-        },
+        move |_, args| async move { left_said(&args) },
     );
+}
+
+/// What `work.left` answers for what it is handed.
+pub fn left_said(args: &kernel::Fields) -> conductor::ActionResult {
+    let list = |key: &str| args.get(key).and_then(Value::as_array).cloned().unwrap_or_default();
+    let words = |key: &str| list(key).iter().map(blueprint::expr::display).collect::<Vec<_>>();
+    let asked = Asked {
+        items: list("items"),
+        doing: args.get("doing").and_then(Value::as_str).unwrap_or_default().to_string(),
+        worked: words("worked"),
+    };
+    let came = left(&asked);
+    Ok(json!({ "given": came.given, "found": came.found }))
 }

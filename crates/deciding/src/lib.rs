@@ -109,3 +109,25 @@ where
 {
     registry.add_fn(spec, move |cx, args| -> BoxFut<'static, ActionResult> { Box::pin(run(cx, args)) });
 }
+
+/// What the block a text asks by `name` answers for `args`, called as a
+/// function by a behaviour that ships, as the action would answer a step
+/// handed them; nothing for a name that is none of these. Only blocks that
+/// read nothing but what they are handed are here: each gives the same for
+/// the same, so a behaviour asked again is answered the same.
+pub fn answer(name: &str, args: &Fields) -> Option<Result<serde_json::Value, String>> {
+    let answered = match name {
+        "work.due" => work::dued(args),
+        "work.ahead" => ahead::aheaded(args),
+        "work.turn" => work::turned(args),
+        "work.ended" => work::ended_said(args),
+        "work.left" => begun::left::left_said(args),
+        "work.away" => work::awayed(args),
+        "work.came" => begun::came_said(args),
+        "column.changed" => column::changed_said(args),
+        "column.wrong" => column::wrong_said(args),
+        "place.tidied" => begun::tidied::tidied_said(args),
+        _ => return None,
+    };
+    Some(answered.map_err(|err| err.message))
+}

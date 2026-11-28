@@ -232,28 +232,31 @@ pub fn register(registry: &mut Registry) {
         .output("came", "`on`, `left` or `nothing`")
         .output("says", "what is said as the item goes on, or the sentence where it is left")
         .idempotent(),
-        move |_, args| async move {
-            let text = |key: &str| segments::text(&args, key);
-            let words = |key: &str| -> Vec<String> {
-                let said = args.get(key).and_then(Value::as_array);
-                said.map(|all| all.iter().map(blueprint::expr::display).collect()).unwrap_or_default()
-            };
-            let asked = Ended {
-                item: text("item"),
-                found: segments::flag(&args, "found"),
-                status: text("status"),
-                here: text("here"),
-                pass: text("pass"),
-                came: text("came"),
-                says: text("says"),
-                said: text("said"),
-                failed: segments::flag(&args, "failed"),
-                why: text("why"),
-                moved: words("moved"),
-                had: words("had"),
-            };
-            let (came, says) = ended(&asked).map_err(ActionError::new)?;
-            Ok(json!({ "came": came, "says": says }))
-        },
+        move |_, args| async move { came_said(&args) },
     );
+}
+
+/// What `work.came` answers for what it is handed.
+pub fn came_said(args: &kernel::Fields) -> conductor::ActionResult {
+    let text = |key: &str| segments::text(args, key);
+    let words = |key: &str| -> Vec<String> {
+        let said = args.get(key).and_then(Value::as_array);
+        said.map(|all| all.iter().map(blueprint::expr::display).collect()).unwrap_or_default()
+    };
+    let asked = Ended {
+        item: text("item"),
+        found: segments::flag(args, "found"),
+        status: text("status"),
+        here: text("here"),
+        pass: text("pass"),
+        came: text("came"),
+        says: text("says"),
+        said: text("said"),
+        failed: segments::flag(args, "failed"),
+        why: text("why"),
+        moved: words("moved"),
+        had: words("had"),
+    };
+    let (came, says) = ended(&asked).map_err(ActionError::new)?;
+    Ok(json!({ "came": came, "says": says }))
 }

@@ -119,9 +119,6 @@ pub fn ahead(asked: &Ahead) -> Result<AheadCame, String> {
 
 /// Adds what is asked here to what a blueprint can do.
 pub fn register(registry: &mut Registry) {
-    let said = |args: &kernel::Fields, key: &str| {
-        args.get(key).and_then(Value::as_str).unwrap_or_default().to_string()
-    };
     add(
         registry,
         ActionSpec::new(
@@ -145,25 +142,31 @@ pub fn register(registry: &mut Registry) {
         .output("why", "for `behind`: why, for what is told of it")
         .output("news", "for `behind`: whether it says something else now, and is to be told")
         .idempotent(),
-        move |_, args| async move {
-            let asked = Ahead {
-                item: said(&args, "item"),
-                status: said(&args, "status"),
-                here: said(&args, "here"),
-                doing: said(&args, "doing"),
-                hands_to: said(&args, "hands_to"),
-                done: said(&args, "done"),
-                next_after: said(&args, "next_after"),
-                items: args.get("items").and_then(Value::as_array).cloned().unwrap_or_default(),
-                waiting: said(&args, "waiting"),
-            };
-            let came = ahead(&asked).map_err(ActionError::new)?;
-            Ok(match &came {
-                AheadCame::Behind { ids, why, news } => {
-                    json!({ "came": came.word(), "behind": ids, "why": why, "news": news })
-                }
-                AheadCame::Go => json!({ "came": came.word(), "behind": [], "why": "", "news": false }),
-            })
-        },
+        move |_, args| async move { aheaded(&args) },
     );
+}
+
+/// What `work.ahead` answers for what it is handed.
+pub fn aheaded(args: &kernel::Fields) -> conductor::ActionResult {
+    let said = |args: &kernel::Fields, key: &str| {
+        args.get(key).and_then(Value::as_str).unwrap_or_default().to_string()
+    };
+    let asked = Ahead {
+        item: said(args, "item"),
+        status: said(args, "status"),
+        here: said(args, "here"),
+        doing: said(args, "doing"),
+        hands_to: said(args, "hands_to"),
+        done: said(args, "done"),
+        next_after: said(args, "next_after"),
+        items: args.get("items").and_then(Value::as_array).cloned().unwrap_or_default(),
+        waiting: said(args, "waiting"),
+    };
+    let came = ahead(&asked).map_err(ActionError::new)?;
+    Ok(match &came {
+        AheadCame::Behind { ids, why, news } => {
+            json!({ "came": came.word(), "behind": ids, "why": why, "news": news })
+        }
+        AheadCame::Go => json!({ "came": came.word(), "behind": [], "why": "", "news": false }),
+    })
 }

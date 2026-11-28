@@ -58,6 +58,13 @@ pub struct Meta {
     /// run, so nothing is asked then: what is done is said beforehand.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub stops: Vec<Stop>,
+    /// It takes its settings changed where it is, as a text that says
+    /// `on_update`: an apply over it with other settings brings what it
+    /// keeps and its runs under way across, and nothing is asked then; what
+    /// changed is its own to see, from what it kept of its settings. Where
+    /// not said, its main run is asked again, as a text's steps are run.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub carried: bool,
 }
 
 /// One thing done as a behaviour's instance is stopped.
