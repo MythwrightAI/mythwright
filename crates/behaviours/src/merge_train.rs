@@ -655,8 +655,20 @@ fn train(plan: &mut Plan<'_>, merging: &Merging, now: Vec<Value>) -> Option<()> 
 
 /// A train cancelled while its gates ran: its cards that were still in it
 /// are told so (`train.back`) and go back to gathering, before those that
-/// waited, as a train that waits for a fix does.
+/// waited, as a train that waits for a fix does. They are back among
+/// those waiting before any is told: a card's own instance, told, may move
+/// it at once (routed while it rode), and the train hears that as a move
+/// of a card waiting only where it finds it there. Told first, a card
+/// moved in that moment was passed by as riding still, and waited for a
+/// train for ever.
 fn cancelled(plan: &mut Plan<'_>, riding: &[Value], group: &[String], said: &str) -> Option<()> {
+    let back: Vec<Value> =
+        riding.iter().filter(|one| group.contains(&text_at(one, "/card").to_string())).cloned().collect();
+    let others = waiting(plan, "waiting")
+        .into_iter()
+        .filter(|one| !group.contains(&text_at(one, "/card").to_string()));
+    let waiting: Vec<Value> = back.into_iter().chain(others).collect();
+    plan.needed("cancelled", "set", json!({ "riding": [], "waiting": waiting }))?;
     let (project, train) = (plan.text("project").to_string(), plan.text("train").to_string());
     let told: Vec<(String, &str, Value)> = group
         .iter()
@@ -668,14 +680,7 @@ fn cancelled(plan: &mut Plan<'_>, riding: &[Value], group: &[String], said: &str
             (format!("back-{card}"), "emit", event)
         })
         .collect();
-    if !plan.all(told) {
-        return None;
-    }
-    let back: Vec<Value> =
-        riding.iter().filter(|one| group.contains(&text_at(one, "/card").to_string())).cloned().collect();
-    let waiting = [back, waiting(plan, "waiting")].concat();
-    plan.needed("cancelled", "set", json!({ "riding": [], "waiting": waiting }))?;
-    Some(())
+    plan.all(told).then_some(())
 }
 
 fn name_of(merging: &Merging) -> String {

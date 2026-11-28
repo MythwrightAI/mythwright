@@ -44,7 +44,6 @@ mod places;
 mod played;
 mod pressed;
 mod profiles;
-mod ran_as;
 mod records;
 mod renamed;
 mod researched;

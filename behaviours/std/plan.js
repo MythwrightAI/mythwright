@@ -21,11 +21,12 @@
 //
 // What the blueprint of the same name did (`blueprints/std/plan.bp`,
 // version 4), as a behaviour: its steps decided one after another under
-// their names, a step of its lists once for each of what it went over.
+// their names, a step of its lists one decision over what it went over
+// (`added`, `linked`, `readied`), however many tickets there are.
 
 var meta = {
   name: "std/plan",
-  version: 5,
+  version: 6,
   takes: [
     { name: "project", kind: "text", sentence: "The project it works in." },
     { name: "path", kind: "text", sentence: "The plan, from the top of the project: `docs/plans/cart.md`." },
@@ -52,7 +53,34 @@ var meta = {
       answer: { end: "on", said: { cards: [] } },
     },
     {
-      name: "a card for each ticket, one after another",
+      name: "a card for each ticket, one after another, as one decision",
+      view: {
+        about: { project: "shop", path: "docs/plans/a.md", ready: true, channel: "", wrote: "" },
+        done: [
+          { key: "doc", do: "fs.read", status: "ended", output: { content: "…" } },
+          { key: "tickets", do: "tickets.read", status: "ended", output: { came: "read", tickets: [{ title: "A" }, { title: "B", body: "b" }] } },
+          { key: "added", do: "board.add", status: "ended", output: [{ id: "shop-1" }, { id: "shop-2" }] },
+          { key: "filing", do: "tickets.filed", status: "ended", output: { links: [{ id: "shop-2", after: ["shop-1"] }], content: "…" } },
+          { key: "linked", do: "board.update", status: "ended", output: [{}] },
+        ],
+      },
+      answer: { do: [
+        { key: "doc", do: "fs.read", with: { path: "docs/plans/a.md", missing_ok: true }, must: true },
+        { key: "tickets", do: "tickets.read", with: { content: "…" }, must: true },
+        { key: "added", do: "board.add", with: {}, each: [
+          { project: "shop", title: "A", body: "\n\nFrom the plan docs/plans/a.md.", fields: { after: [] }, wrote: "" },
+          { project: "shop", title: "B", body: "b\n\nFrom the plan docs/plans/a.md.", fields: { after: [] }, wrote: "" },
+        ] },
+        { key: "filing", do: "tickets.filed", with: {
+          content: "…", tickets: [{ title: "A" }, { title: "B", body: "b" }], made: [{ id: "shop-1" }, { id: "shop-2" }],
+          in_place: "The tickets of this plan are on the board: {ids}.",
+        }, must: true },
+        { key: "linked", do: "board.update", with: {}, must: true, each: [{ id: "shop-2", fields: { after: ["shop-1"] } }] },
+        { key: "readied", do: "board.move", with: {}, must: true, each: [{ id: "shop-1", to: "ready" }, { id: "shop-2", to: "ready" }] },
+      ] },
+    },
+    {
+      name: "a run begun where each card was a decision of its own goes on so",
       view: {
         about: { project: "shop", path: "docs/plans/a.md", ready: false, channel: "", wrote: "" },
         done: [
@@ -82,25 +110,47 @@ function Steps(view) {
 }
 // A step the text does not let fail: what it gave, once it has ended. Where
 // it fails, so does the run, as the text's did.
-Steps.prototype.need = function (key, does, given) {
-  this.decided.push({ key: key, do: does, with: given, must: true });
+Steps.prototype.need = function (key, does, given, each) {
+  var decision = { key: key, do: does, with: given, must: true };
+  if (each) decision.each = each;
+  this.decided.push(decision);
   var one = this.done[key];
   if (!one || one.status !== "ended") throw WAIT;
   return one.output || {};
 };
-// A step that has something to do as it fails: what became of it.
-Steps.prototype.may = function (key, does, given) {
-  this.decided.push({ key: key, do: does, with: given });
+// A step that has something to do as it fails: what became of it; with
+// `each`, done for each of a list as one decision.
+Steps.prototype.may = function (key, does, given, each) {
+  var decision = { key: key, do: does, with: given };
+  if (each) decision.each = each;
+  this.decided.push(decision);
   var one = this.done[key];
   if (!one || one.status === "in hand") throw WAIT;
   return one;
 };
-// The same step for each of `items`, one after another, each under the
-// step's name and its place (`linked-2`): what each gave, in order.
+// The same step for each of `items`, one after another, as one decision
+// however many there are: what each gave, in order. A run begun where each
+// was a decision of its own, under the step's name and its place
+// (`linked-2`, as the version before decided them), goes on so.
 Steps.prototype.each = function (key, items, does, given) {
   var self = this;
+  if (items.length === 0) return [];
+  if (!this.done[key + "-1"]) return this.need(key, does, {}, items.map(given));
   return items.map(function (item, at) { return self.need(key + "-" + (at + 1), does, given(item)); });
 };
+
+// The cards could not be added: said where the work is reported, with
+// what usually is the matter, and the run fails with why.
+function unadded(s, about, one, failing) {
+  if (about.channel !== "") {
+    s.need("unadded", "channel.post", {
+      channel: about.channel,
+      body: about.path + ": its tickets could not be added as cards: " + or(one.why, "") +
+        ". A board that keeps no `after` of its cards was made before a card could wait on others: apply `std/board` to the project again, and then save the plan again.",
+    });
+  }
+  s.need(failing, "fail", { message: or(one.why, "") });
+}
 
 function or(value, otherwise) {
   return value === undefined || value === null ? otherwise : value;
@@ -129,26 +179,25 @@ function next(view) {
     }
     var listed = tickets.tickets || [];
     // A card for each ticket, where cards begin; none made ready yet, since
-    // a card is not to be begun before it says what it waits on.
-    var added = [];
-    for (var at = 0; at < listed.length; at++) {
-      var item = listed[at];
-      var one = s.may("added-" + (at + 1), "board.add", {
+    // a card is not to be begun before it says what it waits on. One
+    // decision over them; a run begun card by card goes on so.
+    var card = function (item) {
+      return {
         project: about.project, title: or(item.title, null),
         body: or(item.body, "") + "\n\nFrom the plan " + about.path + ".", fields: { after: [] }, wrote: about.wrote,
-      });
-      if (one.status !== "ended") {
-        // Said where the work is reported, with what usually is the matter.
-        if (about.channel !== "") {
-          s.need("unadded", "channel.post", {
-            channel: about.channel,
-            body: about.path + ": its tickets could not be added as cards: " + or(one.why, "") +
-              ". A board that keeps no `after` of its cards was made before a card could wait on others: apply `std/board` to the project again, and then save the plan again.",
-          });
-        }
-        s.need("added", "fail", { message: or(one.why, "") });
+      };
+    };
+    var added = [];
+    if (s.done["added-1"]) {
+      for (var at = 0; at < listed.length; at++) {
+        var one = s.may("added-" + (at + 1), "board.add", card(listed[at]));
+        if (one.status !== "ended") unadded(s, about, one, "added");
+        added.push(one.output || {});
       }
-      added.push(one.output || {});
+    } else if (listed.length > 0) {
+      var all = s.may("added", "board.add", {}, listed.map(card));
+      if (all.status !== "ended") unadded(s, about, all, "added-failed");
+      added = all.output || [];
     }
     var filing = s.need("filing", "tickets.filed", {
       content: or(doc.content, null), tickets: listed, made: added,

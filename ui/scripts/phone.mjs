@@ -711,26 +711,29 @@ async function walk(browser, url, width, whole, problems) {
     await page.locator('.view').evaluate((all) => (all.scrollTop = all.scrollHeight));
     await seen('project-foot');
 
-    // What a blueprint is applied with is asked in the drawer, which has the screen here: it fits, and its buttons are reached.
-    // What ships, opened by its address, as a link to it opens it.
-    await page.evaluate(() => (location.hash = '/blueprint/std/board'));
-    // A blueprint that ships opens on what it says in plain words.
-    await page.locator('.summary[data-of="std/board"]').waitFor();
-    await seen('blueprint');
-    await page.getByRole('button', { name: /^Apply/ }).tap();
+    // What a behaviour is set to is asked in the drawer, which has the screen here: it fits, and its buttons are reached.
+    await page.evaluate(() => (location.hash = '/behaviours/shop'));
+    await page.locator('tr.behaviour-row[data-behaviour="std/board"]').waitFor();
+    await seen('behaviours');
+    await page.locator('tr.behaviour-row[data-behaviour="std/board"] .behaviour-name button').tap();
+    const about = drawerAtRest(page).locator('.behaviour-details');
+    await about.waitFor();
+    await seen('drawer-behaviour');
+    await about.getByRole('button', { name: /^Settings of / }).first().tap();
     const applying = drawerAtRest(page);
     await applying.locator('.applying').waitFor();
-    await onScreen(applying, 'the drawer that applies a blueprint');
-    await seen('drawer-apply');
+    await onScreen(applying, 'the drawer that asks what a behaviour is set to');
+    await seen('drawer-settings');
     for (const name of ['Not now', 'Apply']) {
       await applying.getByRole('button', { name, exact: true }).scrollIntoViewIfNeeded();
       await touchable(applying.getByRole('button', { name, exact: true }), `${name} in the drawer`, 34);
     }
     await applying.getByRole('button', { name: 'Not now', exact: true }).tap();
-    await applying.waitFor({ state: 'detached' });
-    await page.getByRole('tab', { name: 'Node' }).tap();
-    await page.locator('.gnode').first().waitFor();
-    await seen('blueprint-as-graph');
+    await applying.locator('.applying').waitFor({ state: 'detached' });
+    // Put away, the drawer is the behaviour's again, which is closed as any drawer is.
+    await drawerAtRest(page).locator('.behaviour-details').waitFor();
+    await drawerAtRest(page).getByRole('button', { name: 'Close', exact: true }).tap();
+    await page.locator('.drawer').waitFor({ state: 'detached' });
 
     // A project's files, and one of them.
     await resources();

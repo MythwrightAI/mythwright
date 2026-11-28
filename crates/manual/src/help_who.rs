@@ -28,8 +28,8 @@ nothing of its own slot, by this command or by its row in a fleet, even
 within what it holds: a person, or another agent, sets it. With no `--scope` an
 agent that is there holds what it held, and a new one what an agent usually
 does: it reads and changes projects, channels, the board and records, reads
-blueprints, agents and the fleet, and searches. It starts and applies no
-blueprint, which setting a project up takes. This gives it that:
+behaviours, agents and the fleet, and searches. It starts no behaviour,
+which setting a project up takes. This gives it that:
 
   {cli} agent add helper --scope projects --scope channels --scope board --scope records --scope blueprints --scope agents:read --scope fleet:read --scope search
 
@@ -290,9 +290,9 @@ name, and no folder."
             "{cli} device list | invite <name> [--expires 3d] [--at http://host:port]... | remove <name>
 {cli} device join <invitation> [--allow shell,fleet] | leave
 
-One device is the hub: it runs the blueprints. `{cli} device invite builder-1`
+One device is the hub: it runs the behaviours. `{cli} device invite builder-1`
 on the hub prints an invitation and the command to run on the other device;
-from then on a step marked `device: builder-1` runs there, and what it prints
+from then on a decision marked `device: builder-1` runs there, and what it prints
 comes back. An invitation lets one device in, once, for a day unless
 `--expires` says (never more than fourteen): pass it on as a password is.
 `{cli} device join` with nothing after it reads the invitation from standard
@@ -311,8 +311,8 @@ for either. `{cli} device list` shows the short name of each one's key, to
 compare with what the other side shows. A member can limit what its hub may
 do on it with `--allow`.
 
-A lone step leaves nothing behind. To host something on another device,
-apply a blueprint there: `do: blueprint.apply` with `device:`."
+A lone decision leaves nothing behind. To host something on another device,
+start a behaviour there: a decision `blueprint.apply` with `device`."
         ),
         "key" | "keys" | "give" => format!(
             "{cli} key <name> [--scope S]... | key revoke <id> [--leave] | key roll <id>
@@ -444,7 +444,7 @@ a member can repeat what they read.
 `{cli} channel archive <channel>` archives a channel, by whoever may write
 in it (of a kept one, one of its members, or the owner): it is read and
 searched by whoever read it, as before, and nobody says anything there, a
-person, an agent, the bot and a blueprint's step alike, each told that it
+person, an agent, the bot and a behaviour's decision alike, each told that it
 is archived. No agent is asked anything there, and nothing that waits in
 it is counted as unread. It is refused while something that is running
 says it posts there, or an agent is being asked something there: stop
@@ -492,11 +492,11 @@ first, or say `--force`, and what it says there next fails.
 A channel's members are people, agents and bots (`channel add`, `channel
 leave`; an agent is also brought in as it is added, `agent add --channel`).
 What this factory's
-blueprints say in one is said by one bot, `conductor` unless it has been
+behaviours say in one is said by one bot, `conductor` unless it has been
 called something else: a fleet reporting, a stage, a card's round. Which
-blueprint it was, and which run and step, is kept on each message:
+behaviour it was, and which run and step, is kept on each message:
 `{cli} read <channel> --json` has it as `said_by`, and in the client it is
-where the bot is read about, not in the channel. A blueprint that says `as:` speaks as the bot it names, and an
+where the bot is read about, not in the channel. A behaviour whose `channel.post` says `as` speaks as the bot it names, and an
 agent in its own name.
 
 `{cli} channel speaker` says what the bot is called, and `{cli} channel
@@ -543,7 +543,7 @@ whose it is. In a channel that is no project's it is the factory's."
 
 Your inbox is the box of what was addressed to you: each conversation you
 are in, each message that names you with `@` in a channel you may read,
-and what a blueprint told you. `{cli} inbox` lists what waits there, the
+and what a behaviour told you. `{cli} inbox` lists what waits there, the
 latest first, each line with its id, whether you have read it, where it was
 said and by whom, and the words as you may read them now: a line of
 something said keeps no words of its own. One of a channel that has been
@@ -565,7 +565,7 @@ is interrupted or asked to stop, and with why where it is refused or nothing
 answers when it begins. An agent this factory does not start follows its
 own the same way, `{cli} inbox --follow --as <name>`.
 
-What a blueprint told you is from the factory's bot, in the blueprint's own
+What a behaviour told you is from the factory's bot, in the behaviour's own
 words, with what it is about where the words do not say. A fleet tells
 whoever applied it when a card's agent asks, a card is left for a person, a
 plan waits, or something in it fails; who else, and of what, is the rows of
@@ -577,7 +577,7 @@ rest, and `inbox away <line>` puts one away: it is listed no longer and waits
 unread no longer, and is back if the same thing is told you again. A line
 goes with the channel it was said in when that is taken away.
 
-What a blueprint told may show more beside its words, as its parts:
+What a behaviour told may show more beside its words, as its parts:
 addresses, and a board's cards in one column or with one label.
 `{cli} inbox parts <line>` lists them, each card with the last thing said
 on it. `inbox pass` and `inbox fail` pass or fail one of those cards: a
@@ -674,7 +674,7 @@ a name, the daemon does not answer.
 
 Whatever is put in front of the daemon (a tunnel, a proxy, this machine's
 name on a network of your own) asks it under a name too. Say that name once,
-as the factory's owner: `{cli} names add box.example.net`. A blueprint that
+as the factory's owner: `{cli} names add box.example.net`. A behaviour that
 puts the daemon behind another address says it as it does (`system.answer_as`).
 
 Say only names that are yours. `{cli} names remove <name>` takes one back."
@@ -706,7 +706,7 @@ shows of a repository*)."
 {cli} project environment <project> <env> set K=V... [--agents | --not]
 {cli} project environment <project> <env> unset K...
 {cli} project environment <project> <env> agents K... [--not]
-{cli} project environment <project> <env> deploy <blueprint>|--none
+{cli} project environment <project> <env> deploy <behaviour>|--none
 {cli} project environment <project> <env> approve <who>...|--none
 {cli} project environment <project> <env> branches <branch>...|--any
 {cli} project environment <project> <env> run <branch>
@@ -714,7 +714,7 @@ shows of a repository*)."
 
 An environment is a project's own: a named set of variables, such as `dev`,
 `staging` and `prod` (lowercase letters, digits and `-`), one of which the
-project's instances are to be applied under, so that one blueprint does the
+project's instances are started under, so that one behaviour does the
 right thing in each. Each project says its own; one may have none. It is
 not the profile, which is a copy of the whole factory (`help profile`).
 
@@ -748,22 +748,20 @@ takes, and their values go with it.
 What is applied for a project that has environments is applied under one
 of them, which is said (`{cli} apply <name> --project P --environment E`),
 or it is refused naming them; a project with none runs as it always did.
-What a step starts is under its parent's, and an instance runs under the
+What a decision starts is under its parent's, and an instance runs under the
 one it was applied under for its life: applied again saying another, it is
-refused. It reads `environment.name` and `environment.vars.<name>` as they
-are when each is worked out, its programs are told `FACTORY_ENVIRONMENT`,
-and `{{ secret: stripe }}` is the environment's `stripe` where it lists one
+refused. Its programs are told `FACTORY_ENVIRONMENT`, and `{{ secret: stripe }}` is the environment's `stripe` where it lists one
 and the factory's otherwise. What an agent applies reads, and is handed,
 only what is marked for agents. An environment is not taken away while
 anything runs under it.
 
-An environment may say how it is loaded from a branch: `deploy <blueprint>`
-names a blueprint, the project's own or one that ships, and `run <branch>`
-applies it for the project under the environment, as you, handed the branch
-as its param `branch` (and the commit as `commit`, where it declares one).
-It is applied under the key `deploy-<env>` with its steps run again each
-time, taking the project's own blueprints as they are now; one that does not
-declare `branch` is refused. What it does is the blueprint's. What the
+An environment may say how it is loaded from a branch: `deploy <behaviour>`
+names a behaviour, the factory's own or one that ships, and `run <branch>`
+starts it for the project under the environment, as you, handed the branch
+as its setting `branch` (and the commit as `commit`, where it takes one).
+It is started under the key `deploy-<env>` and decides from the start each
+time; one that does not take `branch` is refused. What it does is the
+behaviour's. What the
 environment was last loaded with (the branch, the commit, who and when) is
 kept with it and said with it, and how that went is its run's to say. Where
 nothing was loaded so, its last run is the latest run of anything applied
@@ -815,8 +813,8 @@ its files are on its own page.
 A project is added with what one starts with:
 
   board   where work is written up (`std/board`)
-  fleet   who works the board: its two tables, `agents` and `stages`
-          (the project's own fleet blueprint, which the factory keeps for it)
+  fleet   who works the board: the fleet that ships (`std/fleet`), with its
+          two tables, `agents` and `stages`
   docs    a library: the project's documents as pages (`std/docs`), with
           two to begin with in its `docs` folder
 
@@ -827,13 +825,13 @@ and, where it is asked for (`--with features`):
             it would be done and which cards wait on which, and you accept
             it. It needs the board and the fleet.
 
-Each is a blueprint applied as you, the same as applying it by hand. What
+Each is a behaviour started as you, the same as starting it by hand. What
 could not be given is said, with why. `--without <name>` leaves one out, and
 may be said more than once: without `docs` no document is written either,
 and without `board` there is no fleet, which works one. `--bare` adds the
 project alone, as it always was, and writes nothing into a directory that
-was already there. A directory that came with a fleet blueprint of its own
-is given the rest, and its blueprint is left for you to read and apply.
+was already there. `{cli} fleet init <project>` gives a project that has
+none the fleet that ships, as it is given here.
 
 Setting a project up is a behaviour, `std/project`, whose rows are what it
 starts with: what is listed above is what ships, and a factory may keep
@@ -850,19 +848,13 @@ are left exactly where they are. What is running for it is not stopped by
 it, and its tables and agents are not taken away: stop its fleet and its
 board first (`{cli} instances`, `{cli} stop <id>`).
 
-A project made of a directory that was already there is not trusted at first.
-Its blueprints under names of its own are applied as any are. A file of its
-own with the name of a blueprint that ships (`std/board`, or a package's) is
-passed over for the one that ships, and whatever checks or applies says which
-file. `{cli} project trust <name>` has its own files used instead; read them
-first. `{cli} project distrust <name>` goes back. Both are the owner's, and
-`project list` says which projects are not trusted.
-
-A project's own blueprints (its forks, its fleet's, the examples put there)
-are kept by the factory, in its own data folder and never in the project's:
-a project is often a repository other people read. Each is named by a path
-of the project's that begins `@blueprints/`, which is read and written as
-any file of the project is (`{cli} file read <project> @blueprints/fleet.{ext}`).
+`project trust` and `project distrust` say whether a project made of a
+directory that was already there is trusted; `project list` says which are
+not. A project's own blueprint files are of the retired language (`{cli}
+help blueprints`): nothing runs one, and nothing new is written as one. Its
+own words (a role's prompt, what `text.put` names with `own:`) are files of
+the factory's place for it, named by paths that begin `@blueprints/`
+(`{cli} file read <project> @blueprints/prompts/<name>.md`).
 
 `project rename <project> <name>` calls a project something else, for
 everybody who reads it: what it is called, and not its id, which
@@ -874,20 +866,52 @@ the side panel, for everybody who reads it: folders of the arrangement's
 own, on no disk, with its board, tables, libraries and the rest put in
 them. Nothing a thing is known by changes by where it is shown. A thing is
 said by its key (`board`, `table:<name>`, `library:<name>`,
-`mockups:<name>`, `environments`, `pipelines`, `blueprints`, `git`,
+`mockups:<name>`, `environments`, `pipelines`, `behaviours`, `git`,
 `repo`), and a folder by its names from the top (`Insights/Runs`).
 `--folder <path>` makes each folder of the path that is not there; `--put`
 puts the things after it in the folder `--in` says, or at the top
 (`--top`), at the end or `--before` a thing or folder there; `--rename`
 and `--remove` change a folder, what was in one removed taking its place;
 `--name` shows a thing as something else for everybody (`--name board
---to Roadmap`), its key and what blueprints call it as they were; `--to ''`
+--to Roadmap`), its key and what behaviours call it as they were; `--to ''`
 shows it as it always was, and a table is renamed by its own title instead;
 `--forget` has the panel go back to how it is with none. Whatever nobody
 placed is drawn after what was, in the usual order, so a folder made from
 here on a project nobody arranged stands first. It takes writing the
-project's files to change.",
-            ext = brand::BLUEPRINT_EXT
+project's files to change."
+        ),
+        "example" | "examples" => format!(
+            "{cli} example list
+{cli} example add <name>
+
+Examples are behaviours written as JavaScript, to read and to try, which
+came with the program. `example list` says which there are, what each is,
+and the behaviours it brings.
+
+`example add <name>` loads its behaviours into the factory, as `{cli}
+behaviour load` loads one of yours: each is kept as a version and made
+current, and is the factory's own from then. Read one with `{cli} behaviour
+show <name>`, start it with `{cli} apply <name> --project <project>`, and
+change it by loading another text under its name. Loaded again as it came,
+each is the version that is kept, made current again; a version of yours
+is kept beside it (`{cli} behaviour current <name> <version>`).
+
+`research` puts questions to an agent of a project and keeps each answer
+as a document of the project's library. Each question is asked by
+`research-answer`, whose setting `words` says how: `brief`, or `careful`
+(say first what would need checking, and mark what is unsure). To have
+each question go one of the two ways and count what came of them:
+
+  {cli} example add research
+  {cli} compare start prompts --project shop --of research-answer --per question \\
+      --count question=research.answered:question:came \\
+      --way brief --way careful --with careful.words=careful
+  {cli} apply research --project shop --param project=shop --param channel=shop \\
+      --param 'questions=[\"What should a small shop measure first?\",\"When is a queue too long?\"]'
+  {cli} compare show prompts
+
+It takes what loading a behaviour takes (`blueprints:run`). In a checkout
+of the repository the files are `examples/research/`."
         ),
         "workspace" | "workspaces" => format!(
             "{cli} workspace list | workspace create <name> | workspace rename <workspace> <name>

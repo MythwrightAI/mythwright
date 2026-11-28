@@ -21,8 +21,6 @@
 .comparing-way-share { flex: 0 0 60px; }
 .comparing-way-starts { flex: 2 1 150px; }
 /* A way that starts a text played side by side says which, and how to start it as it is written instead. */
-.comparing-sent { min-width: 0; font-size: calc(13px * var(--size)); line-height: 1.4; overflow-wrap: anywhere; }
-.comparing-way-sent > button { justify-self: start; max-width: 100%; height: auto; min-height: calc(26px * var(--tall)); padding: 2px 8px; white-space: normal; text-align: left; }
 .comparing-more { display: flex; }
 .comparing-wrong { margin: 0; }
 .comparing-foot {

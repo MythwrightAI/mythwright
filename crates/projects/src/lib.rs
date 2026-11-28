@@ -724,25 +724,6 @@ impl Projects {
         Ok(())
     }
 
-    /// Sets a project's fleet up: writes its fleet blueprint in the
-    /// factory's place for its own, unless there already is one there or
-    /// at its top, which is left alone.
-    pub async fn init_fleet(&self, id: &str, by: &Principal) -> Result<Entry> {
-        // Before anything is said of the project or of the file.
-        by.require("projects:write")?;
-        let project = self.get(id).await?;
-        // Under whichever of the names a blueprint's file may have.
-        for file in fleet_files() {
-            if let Ok(existing) = self.stat(id, &file).await
-                && !existing.dir
-            {
-                return Ok(existing);
-            }
-        }
-        let file = format!("{PLACE}/{}", brand::blueprint_file("fleet"));
-        self.write(id, &file, &templates::fleet(&project.name, &project.id), by).await
-    }
-
     /// Whether a project's fleet blueprint is there and is word for word
     /// what this factory writes for it: one a factory made, in a folder
     /// that was let go of and is taken up again, and nobody else's text.

@@ -50,8 +50,6 @@ test('every size of text and every corner of the style sheets goes by the look',
   for (const sheet of sheets) {
     const text = here(`./${sheet}`).replace(/\/\*[\s\S]*?\*\//g, '');
     for (const rule of text.split('}')) {
-      // A graph's tiles are measured in their own pixels, and zoom with what they are of.
-      if (/gnode|canvas/.test(rule.split('{')[0] ?? '')) continue;
       const written = /(?:font-size|border(?:-[a-z]+)*-radius)\s*:\s*[^;]*(?<![\w(.*-])[1-9][0-9.]*px(?![^;]*var\(--)/.exec(rule);
       assert.equal(written, null, `${sheet}: ${written?.[0]}`);
     }

@@ -54,14 +54,19 @@ fn every_package_here_checks_and_reads_its_own_examples_as_it_says_it_should() {
             .collect();
         let ending = |end: &str| examples.iter().filter(|path| path.to_string_lossy().ends_with(end)).count();
 
-        // What its blueprints do is said in cases, which need a daemon to
+        // What its behaviours do is said in cases, which need a daemon to
         // play them: the command line's tests do that. Here, only that
         // there are some, and the stand-in for its program they are played
-        // against.
-        if !extension.blueprints.is_empty() || !extension.behaviours.is_empty() {
+        // against; and that it says no blueprint, which nothing runs.
+        assert!(
+            extension.retired.is_empty(),
+            "{name} still says {:?}, which nothing runs",
+            extension.retired
+        );
+        if !extension.behaviours.is_empty() {
             assert!(
                 ending(".case.json") > 0 && ending("stand-in.sh") == 1,
-                "{name} has no cases, so nothing says its blueprints and behaviours do what they say"
+                "{name} has no cases, so nothing says its behaviours do what they say"
             );
         }
         if !extension.agent {
@@ -197,39 +202,66 @@ agent:
 }
 
 #[test]
-fn a_package_brings_an_agent_or_blueprints_or_both_and_names_its_program_once_and_its_blueprints_are_not_kept()
- {
+fn a_package_brings_an_agent_or_behaviours_or_both_and_names_its_program_once() {
     let agent = "extension: both\nagent:\n  program: thing\n  output:\n    - reply: ${ event.text }\n";
-    let blueprints =
-        "blueprints:\n  setup: |\n    blueprint: both/setup\n    steps:\n      go: { do: noop }\n";
-    let load = |source: String| Extension::load(&source).unwrap_or_else(|problems| panic!("{problems:#?}"));
-    let brought = |extension: &Extension| extension.blueprints.keys().cloned().collect::<Vec<_>>();
+    let behaviours = "behaviours:\n  setup: behaviours/setup.js\n";
+    let text = "var meta = { name: \"both/setup\", ends: [\"done\"] };\nfunction next() { return { end: \"done\" }; }\n";
+    let beside: BTreeMap<String, String> = [("behaviours/setup.js".to_string(), text.to_string())].into();
+    let load = |source: String| {
+        Extension::load_package(&source, &beside).unwrap_or_else(|problems| panic!("{problems:#?}"))
+    };
+    let brought = |extension: &Extension| extension.behaviours.keys().cloned().collect::<Vec<_>>();
 
     let only_agent = load(agent.to_string());
-    assert!(only_agent.agent && only_agent.blueprints.is_empty());
+    assert!(only_agent.agent && only_agent.behaviours.is_empty() && only_agent.retired.is_empty());
 
-    // What a package from before brought as texts still reads, and is not
-    // kept: texts are no longer run.
-    let both = load(format!("{agent}{blueprints}"));
+    let both = load(format!("{agent}{behaviours}"));
     assert!(both.agent);
-    assert_eq!(brought(&both), [] as [String; 0], "nothing of the texts is kept");
+    assert_eq!(brought(&both), ["both/setup"], "under the names they are found by");
     assert_eq!(both.program, "thing", "the agent's program is the package's");
 
-    // Blueprints alone: the program they run is named at the top, for
-    // whoever asks whether it is here, and is nobody's agent.
-    let only_blueprints = load(format!("extension: both\nprogram: no-such-program-here\n{blueprints}"));
-    assert!(!only_blueprints.agent && !only_blueprints.available());
+    // Behaviours alone: the program its actions run is named at the top,
+    // for whoever asks whether it is here, and is nobody's agent.
+    let only_behaviours = load(format!("extension: both\nprogram: no-such-program-here\n{behaviours}"));
+    assert!(!only_behaviours.agent && !only_behaviours.available());
     assert_eq!(
-        (only_blueprints.program.as_str(), only_blueprints.models_kind()),
+        (only_behaviours.program.as_str(), only_behaviours.models_kind()),
         ("no-such-program-here", "none")
     );
-    let no_program = load(format!("extension: both\n{blueprints}"));
+    let no_program = load(format!("extension: both\n{behaviours}"));
     assert!(no_program.available(), "one that names no program has none to be missing");
 
-    let Err(problems) = Extension::load(&format!("program: other\n{agent}{blueprints}")) else {
+    let Err(problems) = Extension::load(&format!("program: other\n{agent}")) else {
         panic!("a program said twice must not load")
     };
     assert_eq!(problems, ["`program` is said under `agent` when the package brings one; say it there only"]);
+    let Err(problems) = Extension::load("extension: none\n") else {
+        panic!("a package of nothing must not load")
+    };
+    assert!(problems[0].contains("brings nothing"), "{problems:?}");
+}
+
+#[test]
+fn a_manifest_from_before_that_still_says_blueprints_loads_and_they_are_passed_over_by_name() {
+    // What a package somebody has had for a while may still say: blueprints
+    // and the files they linked, one of which no longer even checks.
+    let before = "extension: old\nprogram: old-tool\nactions:\n  look:\n    description: Look.\n    args: [\"look\"]\n\
+                  blueprints:\n  sync: |\n    blueprint: old/sync\n    steps:\n      go: { do: old.look }\n  \
+                  broken: |\n    blueprint: something/else\n    steps: [\nprompts:\n  ask.md: |\n    Look.\n";
+    let read = Extension::load(before).unwrap_or_else(|problems| panic!("{problems:#?}"));
+    assert_eq!(
+        read.retired,
+        ["old/broken", "old/sync", "old/prompts/ask.md"],
+        "each by the name it was found by"
+    );
+    assert!(read.behaviours.is_empty());
+    assert_eq!(read.actions.len(), 1, "what it brings besides is read as before");
+
+    // One that brought nothing but blueprints loads, and brings nothing to run.
+    let only = Extension::load("extension: old\nblueprints:\n  sync: |\n    blueprint: old/sync\n")
+        .unwrap_or_else(|problems| panic!("{problems:#?}"));
+    assert!(!only.agent && only.actions.is_empty() && only.behaviours.is_empty());
+    assert_eq!(only.retired, ["old/sync"]);
 }
 
 #[test]

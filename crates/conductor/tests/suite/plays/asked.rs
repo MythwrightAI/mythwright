@@ -2,7 +2,8 @@
 //! decision, several in hand at once, a wait, something called, a
 //! behaviour that stands and hears, one whose answer cannot be read, and
 //! what is done for each of a list, an action or several decisions an
-//! item.
+//! item, and one whose runs take turns carried over to its next version
+//! with a run in hand.
 //! Each comes to what it comes to with nothing in its way: a behaviour
 //! asked again after a stop is shown the view the run's rows make, and
 //! answers what it answered, so nothing done is done again. A stop
@@ -12,7 +13,7 @@
 use serde_json::json;
 
 use super::{asked, said, status};
-use crate::anywhere::{Does, Scenario, anywhere, then};
+use crate::anywhere::{Does, Scenario, Seen, anywhere, once, then};
 
 const ONE: &str = "behaviour:test/one@1";
 const SEVERAL: &str = "behaviour:test/several@1";
@@ -24,6 +25,8 @@ const MARKS: &str = "behaviour:test/marks@1";
 const HEARS: &str = "behaviour:test/hears@1";
 const SAYS: &str = "behaviour:test/says@1";
 const EITHER: &str = "behaviour:test/either@1";
+const CARRIED: &str = "behaviour:test/carried@1";
+const CARRIED_ON: &str = "behaviour:test/carried@2";
 
 #[tokio::test]
 async fn one_decision_of_a_behaviour_is_done_once_wherever_the_conductor_is_stopped() {
@@ -132,5 +135,20 @@ async fn a_behaviour_that_ends_with_a_step_in_hand_ends_as_it_decided_wherever_t
     let found = anywhere(either).await;
     let run = &found.usual["runs"]["test/either@1[test/either]"]["main"][0];
     assert_eq!(run["outputs"], json!({ "heard": "now" }), "{}", found.usual);
+    found.held();
+}
+
+#[tokio::test]
+async fn a_run_in_hand_of_one_that_takes_turns_ends_and_it_is_carried_over_wherever_the_conductor_is_stopped()
+{
+    let carrying = Scenario::of("carried", CARRIED)
+        .and(then(Does::Say("ping.said", json!({ "act": 1, "word": "first" }))))
+        .and(once(|seen: &Seen| seen.of_step("step.started", "held") > 0, Does::Apply(CARRIED_ON, json!({}))))
+        .over("3m", "1m");
+    let found = anywhere(carrying).await;
+    let runs = &found.usual["runs"]["test/carried@1[test/carried]"];
+    let ended = |flow: &str| runs[flow][0]["status"].clone();
+    assert_eq!((ended("on.heard-1"), ended("on_update")), (json!("ok"), json!("ok")), "{}", found.usual);
+    assert_eq!(found.usual["instances"]["test/carried@1[test/carried]"]["state"], json!({ "last": "first" }));
     found.held();
 }

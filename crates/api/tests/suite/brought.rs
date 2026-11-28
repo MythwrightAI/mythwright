@@ -1,0 +1,96 @@
+//! What a package brings besides an agent, as it is installed: its
+//! actions and behaviours; and what a package from before still says of
+//! blueprints, which nothing runs, passed over and said once.
+//!
+//! The package here is made up, for a product there is not. The real ones
+//! kept beside the application are held to their own examples elsewhere.
+
+use reqwest::{Method, StatusCode};
+use serde_json::json;
+
+use crate::Rig;
+
+/// A package from before: one action, and a blueprint that did it.
+const BEFORE: &str = r#"
+extension: reach
+title: Reach
+description: Not a real product.
+program: reach-which-is-not-installed
+actions:
+  knock:
+    description: Knock at the door.
+    args: ["knock"]
+blueprints:
+  open: |
+    blueprint: reach/open
+    steps:
+      ask: { do: reach.knock }
+prompts:
+  ask.md: |
+    Knock.
+"#;
+
+/// The same package once it says no blueprint.
+fn after() -> String {
+    BEFORE.split("blueprints:").next().unwrap().to_string()
+}
+
+async fn refused(rig: &Rig, source: &str) -> String {
+    let (status, error) = rig.post("/api/extensions", json!({ "source": source })).await;
+    assert_eq!(status, StatusCode::BAD_REQUEST, "{error}");
+    error["error"]["message"].as_str().unwrap().to_string()
+}
+
+/// What each saying that a package's blueprints are passed over said.
+async fn retired(rig: &Rig) -> Vec<serde_json::Value> {
+    let query = journal::EventQuery { topics: "extension.retired".into(), limit: 100, ..Default::default() };
+    let said = rig.order().read_every(&rig.node().app.journal, query).await.unwrap();
+    said.iter().map(|event| event.data.clone()).collect()
+}
+
+#[tokio::test]
+async fn a_package_from_before_that_still_says_blueprints_is_installed_and_says_once_that_they_are_passed_over()
+ {
+    let mut rig = Rig::new().await;
+    let added = rig.send("/api/extensions", json!({ "source": BEFORE })).await;
+    assert_eq!(
+        (&added["agent"], &added["blueprints"], &added["retired"]),
+        (&json!(false), &json!([]), &json!(["reach/open", "reach/prompts/ask.md"]))
+    );
+    assert_eq!(added["actions"][0]["name"], "reach.knock", "what it brings besides is installed as before");
+    // Nothing of what it says of them is run, or found by its name.
+    let (status, _) = rig.post("/api/apply", json!({ "blueprint": "reach/open", "wait": true })).await;
+    assert_eq!(status, StatusCode::NOT_FOUND);
+    let once = json!({ "extension": "reach", "retired": ["reach/open", "reach/prompts/ask.md"] });
+    assert_eq!(retired(&rig).await, std::slice::from_ref(&once));
+
+    // Said once: not again as the daemon starts with it, nor as the same is installed again.
+    rig.restart().await;
+    rig.send("/api/extensions", json!({ "source": BEFORE })).await;
+    assert_eq!(retired(&rig).await, std::slice::from_ref(&once));
+
+    // One that says none says nothing, and is forgotten: what says them
+    // again is said again.
+    rig.send("/api/extensions", json!({ "source": after() })).await;
+    assert_eq!(retired(&rig).await, std::slice::from_ref(&once));
+    rig.send("/api/extensions", json!({ "source": BEFORE })).await;
+    assert_eq!(retired(&rig).await, [once.clone(), once]);
+
+    let (status, _) = rig.call(Method::DELETE, "/api/extensions/reach", Some(&rig.token), None).await;
+    assert_eq!(status, StatusCode::OK);
+}
+
+#[tokio::test]
+async fn a_package_that_brings_nothing_or_is_called_what_is_kept_for_the_factory_is_not_installed() {
+    let rig = Rig::new().await;
+    // A package brings an agent, actions, behaviours, or several; never nothing.
+    let said = refused(&rig, "extension: reach\ntitle: Reach\n").await;
+    assert!(said.contains("brings nothing: it needs `agent`"), "{said}");
+    // And none may bring what it brings under the names of what ships.
+    let standard = after().replace("extension: reach", "extension: std");
+    assert!(refused(&rig, &standard).await.contains("not `builtin`, `std` or `external`"));
+    // Nor be called what an agent no program here runs is said to run on.
+    let outside = after().replace("extension: reach", "extension: external");
+    assert!(refused(&rig, &outside).await.contains("not `builtin`, `std` or `external`"));
+    assert!(rig.read("/api/extensions").await["extensions"].as_array().unwrap().is_empty());
+}

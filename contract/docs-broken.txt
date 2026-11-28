@@ -106,3 +106,5 @@
 2026-11-28	page keywords/retry.md is no longer written	the blueprint language was removed, and with it the pages of its words and of each text that shipped
 2026-11-28	page keywords/step.md is no longer written	the blueprint language was removed, and with it the pages of its words and of each text that shipped
 2026-11-28	page keywords/watch.md is no longer written	the blueprint language was removed, and with it the pages of its words and of each text that shipped
+2026-11-28	page guides/blueprint-pages.md is no longer written	the blueprint language is retired: its guide is no guide for people, and the client's blueprint pages it described are gone
+2026-11-28	page guides/blueprints.md is no longer written	the blueprint language is retired: its guide is no guide for people, and the client's blueprint pages it described are gone

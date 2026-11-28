@@ -23,7 +23,7 @@ factory is a second daemon on a second data folder.
 
 A factory **has a profile**: a name such as `prod` or `dev1` (a
 lowercase word: letters, digits and dashes). The name is what a person, a
-page and a blueprint call the factory by.
+page and what runs there call the factory by.
 
 - **Factories share nothing.** There is no database, account, credential,
   event or measurement that two of them both see. Nothing here copies
@@ -109,27 +109,13 @@ In a browser each named factory has a session cookie of its own name,
 because a browser keeps cookies by host and not by port: two factories on
 `127.0.0.1` would otherwise sign each other out.
 
-## What a blueprint can read
+## What runs there is told
 
-An expression can read `profile.name`: the factory's profile as text,
-and the empty text in a factory with none.
-
-```yaml
-steps:
-  let_loose:
-    when: ${ profile.name != "prod" }
-    do: agent.task
-    with: { slot: "${ profile.name == 'prod' ? 'careful' : 'builder' }", prompt: "Fix the build." }
-```
-
-`profile` is a map with two parts, `name` and `vars` (below); the
-checker refuses any other and says so. Whatever a blueprint runs, a `shell`
-step or a service, has `FACTORY_PROFILE` in its environment beside
-`FACTORY_CLI` and `FACTORY_URL`: the same name, empty in a factory with none.
-
-An expression is worked out where the blueprint runs. A step sent to another
-device (`device:`) runs its command in that device's factory, which tells it
-its own profile.
+Whatever a behaviour runs, a `shell` decision or a service, has
+`FACTORY_PROFILE` in its environment beside `FACTORY_CLI` and
+`FACTORY_URL`: the factory's profile, empty in a factory with none. A
+decision sent to another device (`device`) runs its command in that
+device's factory, which tells it its own profile.
 
 Measurements carry no label for the profile: each factory has its own
 measurements, and it would say the same thing on every row.
@@ -138,65 +124,48 @@ measurements, and it would say the same thing on every row.
 
 What differs between `prod` and `dev1` (where a service answers, how many
 of something to run, whether to be careful) is said once, of each factory,
-by its owner, and read by any blueprint there as `profile.vars.<name>`.
-One blueprint then does rightly in both without being edited for either:
-
-```yaml
-steps:
-  migrate:
-    do: shell
-    with:
-      run: ./migrate
-      env: { API: "${ profile.vars.api ?? 'http://localhost:8080' }" }
-  review:
-    when: ${ profile.vars.careful ?? true }
-    do: agent.task
-    with: { slot: careful, prompt: "Review the change before it goes out." }
-```
+by its owner:
 
 ```sh
 mw --profile prod apply std/profile --param 'vars={"api":"https://api.example","replicas":3,"careful":true}'
 mw --profile dev1 apply std/profile --param 'vars={"api":"http://127.0.0.1:8080","careful":false}'
 ```
 
-- **A variable that has not been set is nothing** (`null`), so `??` gives
-  what to use instead, and `profile.vars` with nothing set is an empty
-  map. The checker does not check what follows `vars`: the names are the
-  owner's. Write a blueprint so that nothing is the careful case
-  (`profile.vars.careful ?? true`): a factory where nobody has said
-  anything yet, and a copy of a factory, have no variables.
+A behaviour is not shown them yet (*What is not built*, below): what one
+needs of them is handed to it as a setting where it is started.
+
+- **A variable that has not been set is nothing**: a factory where nobody
+  has said anything yet, and a copy of a factory, have no variables, so
+  nothing should be the careful case.
 - **A value is plain**: text, a number, or true or false. A list, a map or
   nothing is refused with a sentence; so is a name that could not be
-  written after `profile.vars.` (letters, digits and `_`, not starting
-  with a digit).
+  a variable's name (letters, digits and `_`, not starting with a digit).
 - **They are not for secrets.** They are shown to whoever may read
-  blueprints and instances, kept in the factory's database as they are,
+  what runs, kept in the factory's database as they are,
   and may appear in events and in the history of what was applied.
 - **They are set whole**, by the `profile.set` action, which the
-  blueprint `std/profile` runs with its one param, `vars`: a map,
+  behaviour `std/profile` decides with its one setting, `vars`: a map,
   given on the command line as JSON, as above (a `--param` whose value
   reads as JSON is that). Applying it again with other variables replaces
   the set: one left out is no longer set. Applying it with none
   (`mw apply std/profile`) clears them.
 - **They are the owner's to set**: `profile.set` takes `admin`, as a
-  snapshot does, since it changes what every blueprint in the factory
-  does. No member, script or agent holds that unless the owner gave it.
+  snapshot does, since it changes what is true of the whole factory. No member, script or agent holds that unless the owner gave it.
 - **They are the factory's, not an instance's.** They are kept in its
   database, are there when the daemon is started again before anything is
   resumed, and stay until they are set again. `std/profile` finishes
   once it has set them and leaves nothing running, so there is nothing to
   stop, and stopping does not clear them: whoever may stop an instance
   (which takes less than `admin`) cannot take them away.
-- **Setting them runs nothing again.** An instance that is running reads
-  the new value the next time it works an expression out.
+- **Setting them runs nothing again.**
 - **A change is an event**, `system.profile`: the names that were set,
   changed and removed, and who did it; never a value.
   `mw events --topics system.profile` shows them. What the values are
-  is in the params of the last `std/profile` that was applied
+  is in the settings of the last `std/profile` that was started
   (`mw instances --all`, then `mw instance <id>`).
-- **A command is not handed them.** What a `shell` step or a service runs
+- **A command is not handed them.** What a `shell` decision or a service runs
   has `FACTORY_PROFILE` and no variables in its environment; a
-  blueprint passes what it wants with `env:`, as above.
+  behaviour passes what it wants with a decision's `env`.
 - **A copy of a factory does not carry them** (below): they are said of
   the factory they were set in.
 
@@ -342,11 +311,10 @@ was changed or made some other way, and then the new factory says that it
 had to be.
 
 **What to do in the new factory.** Sign in again. Say what is true of its
-profile, if its blueprints read variables: `mw --profile dev2 apply
-std/profile --param 'vars={...}'`. Apply again the blueprints
-you want running there: `mw --profile dev2 apply std/board --project <project>`
-gives a project its board's life back, and each unfinished card its own
-blueprint. Put files into a project that came without them.
+profile: `mw --profile dev2 apply std/profile --param 'vars={...}'`.
+Start again what you want running there: `mw --profile dev2 apply
+std/board --project <project>` gives a project its board's life back, and
+`mw --profile dev2 fleet init <project>` its fleet. Put files into a project that came without them.
 
 **Agents, and what they spend.** An agent in the copy answers what is said
 to it there. Its credential for the new factory is made by itself. What its
@@ -364,12 +332,12 @@ neither is copied:
   dev2 signin add ...`). That is how two factories are given different
   ones: what `dev2` spends is then charged to what `dev2` holds.
 
-**What stays behind in the history.** The journal, and the params and
-outputs of what was applied, are copied as they were, and may name
+**What stays behind in the history.** The journal, and the settings and
+what ended of what was started, are copied as they were, and may name
 addresses of the other factory (where its store answered, the port of a
 service, the variables `std/profile` was applied with there). Nothing
-in the copy reads them to act on; a person who applies one of those
-blueprints again gives it addresses of the new factory.
+in the copy reads them to act on; a person who starts one of those again gives it addresses of the new
+factory.
 
 **Files are copied as they are found.** The database is taken whole at one
 moment, whatever is being written to it. A project's files are not: one
@@ -390,7 +358,7 @@ there first if the copy must be exact.
 - **A directory belongs to one profile.** A project can be made from an
   existing directory (`mw project create <name> --path <dir>`), and two
   factories that adopted the same one would share its files, and with them
-  whatever is kept as files there: blueprints, a board kept as files. So a
+  whatever is kept as files there: settings, a board kept as files. So a
   directory that a factory of one profile holds is refused to a factory
   of another, with a sentence; so is a directory inside it or around it, and
   a directory inside another factory's data folder. A factory with no name
@@ -465,7 +433,7 @@ across; file permissions are what keeps them apart, which is the point.
 
 ## What is not built
 
-- **Promoting** a blueprint, or anything else, from one profile to
+- **Promoting** a behaviour, or anything else, from one profile to
   another. Nothing copies between factories unless a person asks, one way,
   into a factory that does not exist yet (a snapshot, above); nothing goes
   back, and nothing is brought up to date afterwards.
@@ -479,8 +447,9 @@ across; file permissions are what keeps them apart, which is the point.
   is reached at its address, or by name on its own device.
 - **More of the variables of a profile** than is said above: one
   that is secret, or a list or a map; setting or removing one without
-  saying the rest; a place to read them other than a blueprint and the
-  history of what was applied; and clearing them by stopping something.
+  saying the rest; a behaviour being shown them (only the retired blueprint
+  language's expressions read them), or a place to read them other than
+  the history of what was started; and clearing them by stopping something.
   And other properties of a profile than its name and its variables:
   the map is there so that they can be added without what it holds now
   changing its meaning.

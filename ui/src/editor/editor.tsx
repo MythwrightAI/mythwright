@@ -3,9 +3,7 @@
 import { useEffect, useLayoutEffect, useRef } from 'preact/hooks';
 import type { OnWords } from '../anchored.ts';
 import type { Anchor } from '../anchors.ts';
-import type { Diagnostic } from '../api.ts';
-import type { World } from '../blueprint/complete.ts';
-import { blueprintLanguage, drawer, partMissing } from '../store.ts';
+import { drawer, partMissing } from '../store.ts';
 import type { Editor } from './codemirror.ts';
 import { isEcho, say } from './echo.ts';
 import { answers, asks } from './finding.ts';
@@ -19,16 +17,11 @@ export interface CodeEditorProps {
   value: string;
   language: Language;
   readOnly?: boolean;
-  problems?: Diagnostic[];
   /** Go to this line; change `lineTick` to go there again. */
   line?: number;
   lineTick?: number;
   onChange?: (text: string) => void;
   onSave?: () => void;
-  /** Asked for by its own key: lay the text out. */
-  onFormat?: () => void;
-  /** For a blueprint: what there is to offer that is in neither the language nor the text. */
-  world?: () => World;
   /** For a document: the comments on a few of its words, marked where they are found, and a mark pressed. */
   marked?: OnWords[];
   /** The comments whose card is open, whose mark is drawn as the open one. */
@@ -71,12 +64,7 @@ export function CodeEditor(props: CodeEditorProps) {
           latest.current.onChange?.(text);
         },
         onSave: () => latest.current.onSave?.(),
-        onFormat: () => latest.current.onFormat?.(),
         onMark: (seqs, anchor, box) => latest.current.onMark?.(seqs, anchor, box),
-        blueprint: {
-          language: blueprintLanguage,
-          world: () => latest.current.world?.() ?? { blueprints: [], agents: [], devices: [] },
-        },
         sought: {
           kept: () => (tab ? soughtIn(tab) : null),
           keep: (sought) => {
@@ -84,7 +72,6 @@ export function CodeEditor(props: CodeEditorProps) {
           },
         },
       });
-      editor.current.setProblems(now.problems ?? []);
       if (now.marked) editor.current.mark(now.marked);
       if (now.opened) editor.current.opened(now.opened);
       // Where its text was scrolled to when its tab was last shown, put back by the editor itself, which knows how
@@ -147,7 +134,6 @@ export function CodeEditor(props: CodeEditorProps) {
     if (!isEcho(said.current, props.value)) editor.current?.replace(props.value);
   }, [props.value]);
   useEffect(() => editor.current?.setReadOnly(props.readOnly ?? false), [props.readOnly]);
-  useEffect(() => editor.current?.setProblems(props.problems ?? []), [props.problems]);
   useEffect(() => editor.current?.mark(props.marked ?? []), [props.marked]);
   useEffect(() => editor.current?.opened(props.opened ?? []), [props.opened]);
   useEffect(() => {
@@ -158,6 +144,6 @@ export function CodeEditor(props: CodeEditorProps) {
   return <div class="editor" ref={host} data-scrolls-itself />;
 }
 
-export function languageOf(path: string, blueprint: boolean): Language {
-  return blueprint ? 'blueprint' : languageOfPath(path);
+export function languageOf(path: string): Language {
+  return languageOfPath(path);
 }

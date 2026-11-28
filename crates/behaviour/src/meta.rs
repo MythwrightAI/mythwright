@@ -14,6 +14,13 @@ pub struct Meta {
     /// Its settings, each with a kind, a default and a sentence.
     #[serde(default)]
     pub takes: Vec<Setting>,
+    /// It is handed settings beside those it names, and is shown only
+    /// those it names: called as others are called (a project's own judge,
+    /// called with all that the judges that ship take), it need declare
+    /// only what it uses. Where not said, a setting it does not name is
+    /// refused, so that one misspelt is said and not passed over.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub takes_more: bool,
     /// For a behaviour that stands: what it is begun for.
     #[serde(default)]
     pub hears: Vec<Hears>,
@@ -47,8 +54,9 @@ pub struct Meta {
     pub keeps_nothing: bool,
     /// What the runner does as a run of it fails, however it fails, as a
     /// text's `on_fail`: each `{ "do": action, "with": { … } }`, whose texts
-    /// may name its settings and why the run failed (`${params.item}`,
-    /// `${run.error}`), and nothing else.
+    /// may name its settings, what it keeps and why the run failed
+    /// (`${params.item}`, `${state.row}`, `${run.error}`), and nothing
+    /// else. A script's meta says it as a Rust behaviour's does.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub on_fail: Vec<Value>,
     /// What is done as its instance is stopped, in order, as a text's

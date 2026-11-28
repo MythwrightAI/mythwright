@@ -5,7 +5,6 @@
 // languages costs nothing until one is used.
 
 export type Language =
-  | 'blueprint'
   | 'markdown'
   | 'yaml'
   | 'toml'
@@ -33,6 +32,8 @@ const BY_ENDING: Record<string, Language> = {
   markdown: 'markdown',
   yml: 'yaml',
   yaml: 'yaml',
+  // A blueprint from before is a text in YAML's shape, read as one.
+  bp: 'yaml',
   toml: 'toml',
   lock: 'toml',
   json: 'json',

@@ -455,15 +455,27 @@ async fn the_builtin_assistant_sets_up_a_project_and_then_its_fleet() {
     let board = format!("`{} apply std/board --project riverside-shop`", brand::CLI);
     assert!(said.find(&board).is_some_and(|at| at < said.find("set up its fleet").unwrap()), "{said}");
 
+    // What gives a project its fleet is the setting up's, handed in as
+    // the daemon starts: here one that says which project it was asked
+    // for, as whom, and that it had none.
+    let asked = std::sync::Arc::new(std::sync::Mutex::new(Vec::new()));
+    let kept = asked.clone();
+    rig.agents.sets_up_fleets(std::sync::Arc::new(move |project: String, who: kernel::Principal| {
+        kept.lock().unwrap().push((project, who.name.clone()));
+        Box::pin(async { Ok(false) })
+    }));
     rig.say("Now set up your fleet for Riverside Shop").await;
     rig.turns_finished(2).await;
-    // Kept by the factory for the project, and never in its folder.
+    assert_eq!(*asked.lock().unwrap(), [("riverside-shop".to_string(), "helper".to_string())]);
+    // Nothing is written for it.
     let fleet = format!("@blueprints/{}", brand::blueprint_file("fleet"));
-    let source = rig.studio.projects.read("riverside-shop", &fleet).await.unwrap();
-    assert!(source.contains("blueprint: fleet") && source.contains("default: riverside-shop"));
+    assert!(rig.studio.projects.read("riverside-shop", &fleet).await.is_err());
     let said = rig.transcript().await[3].clone();
     assert!(
-        said.contains(&format!("`{fleet}` is kept for the project now")) && said.contains("Node view"),
+        said.starts_with(&format!(
+            "helper: The fleet for `riverside-shop` is set up, as `{} fleet init riverside-shop` sets one up",
+            brand::CLI
+        )),
         "{said}"
     );
     // Asked for where there is no board, it says a fleet works one and how that is given.

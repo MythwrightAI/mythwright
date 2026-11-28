@@ -11,7 +11,7 @@ import { line } from '../log.ts';
 import { only } from '../narrowing.ts';
 import { shown } from '../narrowed.ts';
 import { underSaid } from '../projectenvs.ts';
-import { isBlueprint, openTab } from '../store.ts';
+import { openTab } from '../store.ts';
 import { Badge, Empty, Pills, Prose, useEvents } from '../ui.tsx';
 import { ago, duration, when } from '../util.ts';
 import { Narrow } from './narrow.tsx';
@@ -47,8 +47,6 @@ export function Activity() {
   );
   useEffect(reload, [reload]);
   useEvents(['instance.*', 'run.started', 'run.finished'], reload, [reload], reload);
-  // Whether an instance is behind is worked out when it is read, so it is read again when a blueprint's file is said to have changed.
-  useEvents(['project.file.changed', 'project.rescanned'], (event) => (!event.data?.path || isBlueprint(event.data.path)) && reload(), [reload]);
 
   // The factory's own log: read once, and again when it says something.
   const [log, setLog] = useState<FleetEvent[]>([]);
@@ -80,16 +78,16 @@ export function Activity() {
             <h2>Instances</h2>
             <span class="muted">
               {!projects
-                ? 'blueprints that have been applied, and the children they started'
+                ? 'what has been applied, and the children it started'
                 : of.kind === 'projects' && of.project
-                  ? 'blueprints that have been applied for this project, and the children they started'
-                  : 'blueprints that have been applied for the projects of this workspace, and the children they started'}
+                  ? 'what has been applied for this project, and the children it started'
+                  : 'what has been applied for the projects of this workspace, and the children it started'}
             </span>
           </div>
           {instances && rows.length === 0 ? (
             <Empty title={scope === 'live' ? 'Nothing is running' : 'Nothing has been applied yet'}>
               <span>
-                Open a blueprint and apply it, or ask an agent to set up a fleet.
+                Add a project with what it starts with, or ask an agent to set up a fleet.
                 {/* Said, so that an empty list is not taken for an empty factory. */}
                 {projects && ' What was applied for no project of this workspace, and the factory\'s own log, are under All workspaces.'}
               </span>
@@ -117,14 +115,8 @@ export function Activity() {
                       <Noted instance={instance} under />
                     </td>
                     <td>
-                      {/* Its status and whether it is behind, with room between them: side by side where the column has it, one under the other where it has not (`activity.css`). */}
                       <span class="activity-status">
                         <Badge status={instance.status} />
-                        {instance.behind && (
-                          <span class="lag-mark" title={instance.behind.why}>
-                            <Badge status="warning">behind</Badge>
-                          </span>
-                        )}
                       </span>
                     </td>
                     {noted && (

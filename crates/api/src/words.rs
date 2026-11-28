@@ -1,21 +1,18 @@
 //! Where the runner finds words (`conductor::words`): those that ship
-//! with the behaviours (`behaviours::words`), those an installed package
-//! brings, and a project's own, files of the factory's place for it.
+//! with the behaviours (`behaviours::words`), and a project's own, files of
+//! the factory's place for it. A package brings no words: what it said of
+//! them before is passed over (`extensions::brought`).
 
 use conductor::words::Words;
 
 /// What the node hands the runner to find words with.
 pub(crate) struct Found {
-    pub agents: agents::Agents,
     pub projects: studio::Projects,
 }
 
 impl Words for Found {
     fn shipped(&self, name: &str) -> Option<String> {
-        match behaviours::words::words(name) {
-            Some(text) => Some(text.to_string()),
-            None => self.agents.words(name),
-        }
+        behaviours::words::words(name).map(str::to_string)
     }
 
     fn own(&self, project: &str, name: &str) -> Option<String> {

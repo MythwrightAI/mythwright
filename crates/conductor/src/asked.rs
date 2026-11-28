@@ -157,6 +157,22 @@ impl Engine {
         Some(self.behaviour_checked(&source)?.ok()?.params)
     }
 
+    /// What `given` hands an instance of `source`: all of it, but where
+    /// `source` names a behaviour that takes settings beside those it
+    /// names (`Meta::takes_more`), which is handed only those it names.
+    pub(crate) fn handed(&self, source: &str, given: &Fields) -> Fields {
+        let meta = behaviour::of_source(source)
+            .and_then(|(name, version)| Some(self.behaviour(name, Some(version)).ok()?.meta().clone()));
+        match meta {
+            Some(meta) if meta.takes_more => given
+                .iter()
+                .filter(|(name, _)| meta.takes.iter().any(|setting| &setting.name == *name))
+                .map(|(name, value)| (name.clone(), value.clone()))
+                .collect(),
+            _ => given.clone(),
+        }
+    }
+
     /// What a source that names a behaviour is checked as: what the
     /// behaviour says of itself, made a definition; or why it cannot be.
     /// Nothing, for a text.

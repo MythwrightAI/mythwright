@@ -579,7 +579,7 @@ async fn a_plan_being_taken_up_when_the_daemon_stops_comes_to_the_same_cards_onc
         // plan up again where that could not be gone on with.
         rig.event("run.finished", move |event| {
             event.seq > from
-                && event.data["blueprint"] == "std/feature@6"
+                && event.data["blueprint"] == "std/feature@7"
                 && event.data["flow"] == "on.taken"
                 && event.data["status"] == "ok"
         })
@@ -613,4 +613,67 @@ async fn a_plan_being_taken_up_when_the_daemon_stops_comes_to_the_same_cards_onc
         assert_eq!(accepted, 1, "{place}: {:?}", lines(&rig, &id).await);
         assert_eq!(feature(&rig, &id).await["status"], "building", "{place}");
     }
+}
+
+/// How many tickets a long plan lists: more than a run decides, at three
+/// decisions a ticket (`behaviour::MOST_DECIDED`).
+const TICKETS: usize = 150;
+
+/// A plan of so many tickets, each waiting on the one before it.
+fn long_plan() -> String {
+    let tickets: Vec<Value> = (1..=TICKETS)
+        .map(|n| match n {
+            1 => json!({ "title": "Piece 1" }),
+            _ => json!({ "title": format!("Piece {n}"), "after": [n - 1] }),
+        })
+        .collect();
+    plan(json!(tickets))
+}
+
+/// The board's cards, and that each after the first waits on the one before.
+async fn in_turn(rig: &Rig, of: Option<&str>) {
+    let board = rig.read("/api/board/shop").await;
+    let mut cards = board["items"].as_array().unwrap().clone();
+    assert_eq!(cards.len(), TICKETS, "a card for each ticket");
+    cards.sort_by_key(|card| card["id"].as_str().unwrap()[5..].parse::<u64>().unwrap());
+    for (n, card) in cards.iter().enumerate() {
+        assert_eq!(card["title"], format!("Piece {}", n + 1), "{card}");
+        let after = if n == 0 { json!([]) } else { json!([cards[n - 1]["id"]]) };
+        assert_eq!(card["more"]["after"], after, "{card}");
+        if let Some(feature) = of {
+            assert_eq!(card["more"]["part_of"], feature, "{card}");
+        }
+    }
+}
+
+#[tokio::test]
+async fn a_plan_of_a_hundred_and_fifty_tickets_written_into_the_project_is_a_card_for_each_waiting_on_the_one_before()
+ {
+    let rig = Rig::new().await;
+    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.board("shop").await;
+    let written = json!({ "path": "docs/plans/long.md", "content": long_plan() });
+    let (status, answer) =
+        rig.call(Method::PUT, "/api/projects/shop/file", Some(&rig.token), Some(written)).await;
+    assert_eq!(status, StatusCode::OK, "{answer}");
+    let params = json!({ "project": "shop", "path": "docs/plans/long.md", "ready": false });
+    let asked = json!({ "blueprint": "std/plan", "project": "shop", "params": params, "wait": true });
+    let applied = rig.send("/api/apply", asked).await;
+    assert_eq!(applied["finished"]["status"], "ok", "{applied}");
+    assert_eq!(applied["finished"]["outputs"]["cards"].as_array().map(Vec::len), Some(TICKETS), "{applied}");
+    in_turn(&rig, None).await;
+}
+
+#[tokio::test]
+async fn a_feature_whose_plan_has_a_hundred_and_fifty_tickets_comes_to_a_card_for_each_when_it_is_accepted() {
+    let (rig, at) = rig().await;
+    // Its cards stay where cards begin, so that nobody works them.
+    featured_with(&rig, json!({}), json!({ "ready": false })).await;
+    says(&at, ARCHITECT, &long_plan(), "propose");
+    let id = ask_for(&rig, "The whole shop", "Everything a shop has.").await;
+    said(&rig, "feature.planned", &id).await;
+    change(&rig, &id, json!({ "status": "building" })).await;
+    let accepted = said(&rig, "feature.accepted", &id).await;
+    assert_eq!(accepted["count"], TICKETS, "{accepted}");
+    in_turn(&rig, Some(&id)).await;
 }

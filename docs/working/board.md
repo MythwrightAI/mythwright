@@ -469,21 +469,22 @@ reviews, segments and its tables) is in `fleet.md`.
   unnoticed. A test in the API suite fails for one nothing runs
   (`examples.rs`); a new example is applied in a test that says what it
   does.
-- `examples/research` is put whole among a project's `blueprints/`, so its
-  blueprints are `research/ask` and `research/answer` and link the
-  `prompts/` beside them (`research/prompts/answer.md`); moved or renamed,
-  they lose their files. It is the first run's experiment
-  (`docs/first-run.md`, step 9, and the README).
-- A new user has a package with no `examples/` and no checkout, and only
-  the daemon knows where a project's folder is. So an example the notes
-  ask someone to try is built in (`api::examples::OFFERED`: name,
-  description and every file, checked against the folder by a test) and
-  put into a project by the daemon (`mw example add <name> --project <p>`,
-  `POST /api/projects/{id}/examples`), written through `Projects::write`
-  as the requester, who vouches for its blueprints. It is idempotent, and
-  writes nothing where a file of it exists with other content. Never tell
-  anyone to copy files into a project folder by hand. Such an example is
-  checked against the `plain` rule by a test.
+- Every example is a behaviour written as JavaScript (or a package, as
+  `examples/tracker`), and each that is not a package loads and answers
+  its own cases in a test (`examples.rs`). `examples/research` is two,
+  `research` and `research-answer`, how the agent is asked a setting of
+  the second (`words`), so that a comparison of `research-answer` gives
+  each question one way or the other (`--with careful.words=careful`). It
+  is the first run's experiment (`docs/first-run.md`, step 9, and the
+  README).
+- A new user has a package with no `examples/` and no checkout. So an
+  example the notes ask someone to try is built in
+  (`api::examples::OFFERED`: name, description, the behaviours it brings
+  and every file, checked against the folder by a test) and loaded into
+  the factory by the daemon (`mw example add <name>`, `POST
+  /api/examples/{name}`), as `behaviour load` loads one, as the
+  requester. Loaded again it keeps nothing new. Never tell anyone to copy
+  files anywhere by hand.
 - The commands the notes give for the first run's experiment are read out
   of `docs/first-run.md` and the README and run as written, by a copy of
   the program in its own folder (`crates/cli/tests/suite/written.rs`), with

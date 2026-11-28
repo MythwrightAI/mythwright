@@ -217,7 +217,7 @@ async fn when_the_store_service_is_not_answering_the_board_says_so_and_works_aga
             )),
             "{message}"
         );
-        assert!(message.contains("Start the blueprint that hosts the store"), "{message}");
+        assert!(message.contains("Start what hosts the store"), "{message}");
     };
     let (status, refused) = rig.get("/api/board/shop").await;
     assert_eq!(status, StatusCode::SERVICE_UNAVAILABLE, "{refused}");

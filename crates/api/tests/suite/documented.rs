@@ -196,3 +196,46 @@ async fn docs_export_writes_the_pages_into_a_folder_of_the_project_and_replaces_
     assert_eq!(answer["finished"]["status"], "ok", "{answer}");
     assert!(dir.join("docs/other/index.md").is_file());
 }
+
+/// Every behaviour a public guide writes out whole (a block of JavaScript
+/// that says its meta), and the guide it is in.
+fn behaviours_written_out() -> Vec<(String, String)> {
+    let mut found = Vec::new();
+    for (guide, text) in manual::guides::GUIDES {
+        for block in text.split("```js\n").skip(1) {
+            let block = block.split("```").next().unwrap_or_default();
+            if block.contains("var meta = {") && block.contains("function next(") {
+                found.push((guide.to_string(), block.to_string()));
+            }
+        }
+    }
+    found
+}
+
+/// What a guide shows a person to write is what the factory loads: each
+/// such behaviour is loaded as one of the factory's own, its meta read,
+/// what it may decide checked and its cases run, as `mw behaviour load`
+/// loads one.
+#[tokio::test]
+async fn every_behaviour_a_guide_writes_out_loads_as_it_is_written() {
+    let rig = Rig::new().await;
+    let all = behaviours_written_out();
+    assert!(all.len() >= 10, "the guides write out {} behaviours", all.len());
+    let catalog = rig.read("/api/actions").await;
+    let actions: BTreeSet<&str> =
+        catalog["actions"].as_array().unwrap().iter().filter_map(|one| one["name"].as_str()).collect();
+    for (guide, source) in all {
+        let (status, loaded) =
+            rig.post("/api/behaviours", json!({ "source": source, "file": "guide.js" })).await;
+        assert_eq!(status, StatusCode::OK, "a behaviour docs/{guide}.md writes out does not load: {loaded}");
+        let shown = rig.read(&format!("/api/behaviours/{}", loaded["name"].as_str().unwrap())).await;
+        let meta = &shown["versions"].as_array().unwrap().last().unwrap()["meta"];
+        for does in meta["does"].as_array().into_iter().flatten().filter_map(Value::as_str) {
+            assert!(
+                actions.contains(does),
+                "docs/{guide}.md: `{}` may decide `{does}`, which is no action",
+                loaded["name"]
+            );
+        }
+    }
+}

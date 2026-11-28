@@ -1,32 +1,20 @@
 // The start page: where things stand, and the next thing worth doing.
 
-import { useEffect, useState } from 'preact/hooks';
+import { useState } from 'preact/hooks';
 import { api } from '../api.ts';
-import { agentsTable, examplePath, hasRealAgent, whatNext } from '../next.ts';
+import { showAbout } from '../aboutshown.ts';
+import { agentsTable, hasRealAgent, whatNext } from '../next.ts';
 import type { Next } from '../next.ts';
-import { agents, asking, channels, collections, learnUsed, meta, openTab, projects, providers, side, toast, used } from '../store.ts';
-import { useEvents } from '../ui.tsx';
-
-/** The blueprints that have been applied, by name; kept current by events, not by asking again on a timer. */
-function useApplied(): Set<string> {
-  const [applied, setApplied] = useState<Set<string>>(new Set());
-  const read = () =>
-    void api
-      .instances({ limit: 200 })
-      .then((instances) => setApplied(new Set(instances.map((instance) => instance.blueprint))))
-      .catch(() => {});
-  useEffect(read, []);
-  useEvents('instance.*', read);
-  return applied;
-}
+import { agents, asking, channels, collections, meta, openTab, projects, providers, side, toast, used } from '../store.ts';
+import { giveBoard } from './giveboard.tsx';
 
 export function Home() {
-  const applied = useApplied();
   const firstChannel = channels.value.find((one) => !one.conversation);
   const anyAgent = agents.value.some((slot) => slot.active);
   const firstProject = projects.value[0];
-  // A blueprint of its own at the top of where they are kept, which the factory keeps for it and the repository has none of.
-  const fleetFile = firstProject && (used.value[firstProject.id]?.own ?? []).find((one) => !one.name.includes('/'));
+  // What runs in it, by name whatever version: kept current by what instances say, not by asking again on a timer.
+  const runs = new Set(firstProject ? (used.value[firstProject.id]?.applied ?? []) : []);
+  const [giving, setGiving] = useState(false);
   const steps: { done: boolean; title: string; detail: string; go?: () => void; action?: string }[] = [
     {
       done: Boolean(firstChannel),
@@ -51,32 +39,23 @@ export function Home() {
       action: 'Open the channel',
     },
     {
-      done: applied.has('std/board'),
-      title: 'Set up its board with a blueprint',
-      detail:
-        'A blueprint is a file that says how something is done. This small one sets up the board: read it, see it as a graph, choose the columns and press Apply.',
-      go: firstProject && (() => openTab({ kind: 'blueprint', name: 'std/board', project: firstProject.id })),
-      action: 'Open the blueprint',
+      done: runs.has('std/board'),
+      title: 'Give it a board',
+      detail: 'Its columns, and the cards in them. A project you add yourself starts with one, and this step is then done.',
+      go: firstProject && !giving ? () => (setGiving(true), void giveBoard(firstProject.id).finally(() => setGiving(false))) : undefined,
+      action: 'Give it a board',
     },
     {
-      done: Boolean(fleetFile),
+      done: runs.has('std/fleet'),
       title: 'Ask the agent to set up the fleet',
-      detail: `It writes a blueprint, fleet.${meta.value?.blueprint_ext}, which the factory keeps for the project, and says where it is. The next step opens it.`,
-    },
-    {
-      done: Boolean(fleetFile) && [...applied].some((name) => name !== 'std/board' && !name.startsWith('std/')),
-      title: 'Open the fleet blueprint and apply it',
-      detail: 'Read it as text, switch to Node to see it as a graph and click through its steps, then press Apply to start it.',
-      go: firstProject && fleetFile ? () => openTab({ kind: 'file', project: firstProject.id, path: fleetFile.file }) : undefined,
-      action: 'Open it',
+      detail: `For example: "set up the fleet for ${firstProject?.name ?? 'Shop'}". The fleet is an architect to talk a change over with in the project's channel and an agent that works the cards. It starts at once, and the project's Behaviours page shows it running.`,
+      go: firstChannel && (() => openTab({ kind: 'channel', id: firstChannel.id })),
+      action: 'Open the channel',
     },
   ];
   const next = steps.findIndex((step) => !step.done);
   // Once every step is done, what is worth doing next with the project they were done for.
   const cli = meta.value?.cli ?? '';
-  const ext = meta.value?.blueprint_ext ?? '';
-  const own = firstProject ? used.value[firstProject.id] : undefined;
-  const example = firstProject ? examplePath('research', 'ask', ext, own?.written ?? '@blueprints') : '';
   const table = firstProject ? agentsTable(collections.value[firstProject.id] ?? []) : null;
   const more: Next[] =
     next === -1 && firstProject
@@ -85,7 +64,7 @@ export function Home() {
           project: { id: firstProject.id, name: firstProject.name },
           agents: table,
           real: hasRealAgent(agents.value, firstProject.id, providers.value.filter((provider) => provider.kind === 'builtin').map((provider) => provider.name)),
-          example: (own?.own ?? []).some((one) => one.file === example),
+          example: runs.has('research'),
         })
       : [];
   const go = (line: Next) => {
@@ -95,14 +74,10 @@ export function Home() {
     else if (line.key === 'agent' && table) openTab({ kind: 'table', project, name: table });
     else if (line.key === 'agent') side.value = 'extensions';
     else if (line.key === 'device') openTab({ kind: 'settings' });
-    else if (line.done) openTab({ kind: 'file', project, path: example });
+    else if (line.done) showAbout('docs/first-run');
     else
-      void api.addExample(project, 'research').then(
-        async () => {
-          await learnUsed();
-          toast(`research is among ${firstProject.name}'s blueprints.`);
-          openTab({ kind: 'file', project, path: example });
-        },
+      void api.addExample('research').then(
+        (loaded) => toast(`${loaded.behaviours.map((one) => one.name).join(' and ')} are loaded into the factory. Ask its questions with research, applied to ${firstProject.name}: ${cli} help example says how.`),
         (refused: Error) => toast(refused.message, true),
       );
   };

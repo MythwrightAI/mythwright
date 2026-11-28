@@ -9,18 +9,28 @@
 //! It is honest about what it is: anything it does not understand, it says
 //! so, and says how to bring in a real agent.
 
+use std::sync::{Arc, OnceLock};
+
 use kernel::{BoxFut, Principal};
 use studio::Studio;
 
 use crate::adapter::{Adapter, Reply, Turn};
 
+/// What gives a project the fleet that ships, as `fleet init` does,
+/// handed the project and whoever asks: whether it had one already, or
+/// why it could not be given one. It is the setting up's, which comes
+/// after this crate, and is handed in as the daemon starts
+/// ([`crate::Agents::sets_up_fleets`]).
+pub type FleetUp = Arc<dyn Fn(String, Principal) -> BoxFut<'static, Result<bool, String>> + Send + Sync>;
+
 pub(crate) struct Builtin {
     studio: Studio,
+    fleet: Arc<OnceLock<FleetUp>>,
 }
 
 impl Builtin {
-    pub fn new(studio: Studio) -> Self {
-        Self { studio }
+    pub fn new(studio: Studio, fleet: Arc<OnceLock<FleetUp>>) -> Self {
+        Self { studio, fleet }
     }
 }
 
@@ -100,18 +110,28 @@ impl Builtin {
             let board = match self.studio.board.columns(&project).await {
                 Ok(_) => String::new(),
                 Err(_) => format!(
-                    " `{project}` has no board yet, and a fleet works one: give it its board first, by applying \
-                     `std/board` to it (`{cli} apply std/board --project {project}`)."
+                    " `{project}` has no board yet, and a fleet works one: give it its board first (`{cli} \
+                     apply std/board --project {project}`)."
                 ),
             };
-            return Some(match self.studio.projects.init_fleet(&project, by).await {
-                Ok(entry) => format!(
-                    "The fleet for `{project}` is set up: `{}` is kept for the project now. Open it to read the blueprint; \
-                     its Node view shows the same thing as a graph. To start the fleet, press Apply there \
-                     (or run `{cli} apply fleet --project {project}`).{board}",
-                    entry.path
-                ),
-                Err(err) => format!("I could not set the fleet up: {}", err.message),
+            let Some(up) = self.fleet.get() else {
+                return Some(format!(
+                    "I could not set the fleet up: this factory has nothing here that does. Run `{cli} fleet init \
+                     {project}`."
+                ));
+            };
+            return Some(match up(project.clone(), by.clone()).await {
+                Ok(there) => {
+                    let set = if there { "was set up already" } else { "is set up" };
+                    format!(
+                        "The fleet for `{project}` {set}, as `{cli} fleet init {project}` sets one up: it reports in \
+                         the channel `{project}`, where its architect answers, and its worker takes each card \
+                         moved to ready when its turn comes. Who is in it is the project's `agents` table, and \
+                         what is done with a card in each column its `stages` table: change a row of either and \
+                         the fleet follows. The project's Behaviours page shows what runs and its settings.{board}"
+                    )
+                }
+                Err(why) => format!("I could not set the fleet up: {why}.{board}"),
             });
         }
 
@@ -137,9 +157,8 @@ impl Builtin {
                     // and one asked for first comes up with none to work.
                     format!(
                         "Created the project **{}** (`{}`) at {}. It starts with {}. \
-                         Next it needs a board, which a blueprint makes: apply `std/board` to it (it is among the \
-                         blueprints under Factory, or `{cli} apply std/board --project {}`). Then ask me to set up \
-                         its fleet, which works that board.",
+                         Next it needs a board: `{cli} apply std/board --project {}`. Then ask me to set up its \
+                         fleet, which works that board.",
                         project.name,
                         project.id,
                         project.path,
@@ -198,7 +217,7 @@ pub(crate) fn cannot(slot: &str, whose: &crate::real::Whose) -> String {
 
 impl Adapter for Builtin {
     fn run(&self, turn: Turn) -> BoxFut<'static, Result<Reply, crate::adapter::Failure>> {
-        let assistant = Builtin { studio: self.studio.clone() };
+        let assistant = Builtin { studio: self.studio.clone(), fleet: self.fleet.clone() };
         Box::pin(async move {
             let slot_project = turn.env.get(&brand::env_var("PROJECT")).cloned();
             let in_conversation = turn.prompt.contains("is for you:\n");

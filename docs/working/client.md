@@ -33,9 +33,8 @@ that is not a single page. The side panel and page heads are in `client-panels.m
   `panel`) picks up the styles already written for that word. Pick a specific name.
 - The code editor reports its text and is handed it back a moment later. Handing it back must
   never insert it again: by then more may have been typed (`ui/src/editor/echo.ts`).
-- The blueprint editor's list of suggestions ignores Enter in its first moments, so that ending
-  a line as it appears does not choose from it. A dialog likewise starts listening for Escape a
-  moment after it is drawn. A check waits before pressing either.
+- A dialog starts listening for Escape a moment after it is drawn. A check waits before pressing
+  it.
 - A check that drives the block editor must not press a key in the same instant as a click: the
   editor learns where a click landed a moment later, as the browser reports it.
 - Reading a file the daemon follows is itself reported as an event on that file.
@@ -43,8 +42,8 @@ that is not a single page. The side panel and page heads are in `client-panels.m
 
 ## Finding in a text
 
-- Finding is the code editor's, wherever that editor is: a blueprint's text, an earlier text in
-  its History, a file opened as code, a document's source (`ui/src/editor/find.tsx`). The block
+- Finding is the code editor's, wherever that editor is: a file opened as code, a document's
+  source (`ui/src/editor/find.tsx`). The block
   editor a document is written in has none. The searching is the library's; the bar is drawn
   here.
 - **The bar moves no line.** The panel slot the library uses is taken out of the flow
@@ -224,11 +223,9 @@ that is not a single page. The side panel and page heads are in `client-panels.m
   taking the reading and the reading arriving. Keep what arrives meanwhile (`Arriving` in
   `ui/src/arrived.ts`) and merge by id (`withArrived`). A count has no ids, so it is settled
   from the list it counts (`recount` in `ui/src/said.ts`, where channel messages are kept).
-- What was read of something while it was still going is never kept as what it came to:
-  `views/blueprint.tsx` keeps only what a run reported after it ended.
-- An apply is answered after its steps ran, and by then the graph has drawn them from events.
-  Whatever the reader chose meanwhile stays showing (`shownOnceApplied` in `ui/src/applied.ts`).
-  Something new done when an answer arrives checks what was done while it was on its way.
+- What was read of something while it was still going is never kept as what it came to.
+- Something done when the answer to an apply arrives checks what was done while it was on its
+  way.
 - Read first and assign afterwards: `{ ...signal.value, [key]: await … }` takes its copy before
   the wait.
 
@@ -262,23 +259,9 @@ that is not a single page. The side panel and page heads are in `client-panels.m
 - A run the reader may not be told the trigger of arrives without step output and its logs are
   refused (`kept_from`); the page says so above the steps (`keptFrom` in `ui/src/gave.ts`) and
   offers no log.
-- A run drawn as a graph is `RunGraph` (`ui/src/views/rungraph.tsx`), on a run's page (Graph) and
-  above a told line's runs (`LatestRun`, the newest of them). Each tile has at its foot a mark of
-  how its step went, told apart by shape as well as colour, and how long it took (`tookSaid` in
-  `graph/tile.ts`); a step pressed opens what it wrote in the drawer (`StepOut` of
-  `views/stepout.tsx`, which the drawer reads and follows itself). How a step stands comes from the
-  run as read again on `run.*` and `step.*`; how long one under way has gone on is the page's own
-  clock, drawn again once a second only while something runs and asking the daemon nothing
-  (`useSeconds`). That is the client's one timer on a run; nothing is read on it.
-- In a group of ten nodes or more, each straight chain of three steps or more (each with only the
-  next after it, the next with only it before) is one tile (`graph/folds.ts`, with its cases):
-  called by what its keys begin with alike, else by its first step, saying how many it holds;
-  pressed, it unfolds in place with a band round its steps, whose top edge folds it again. A fold
-  holding a step that failed is open until the reader shuts it; which the reader opened or shut is
-  kept by the tab. Folded, the layers after it are worked out again by the daemon's rule. It is a
-  way of drawing only: a graph of fewer nodes, and the blueprint page's, are drawn as before.
-- A run's page opens on the view the last run was looked at in, in this browser
-  (`client.run.view`): its stages, or its graph.
+- A run's page draws it by its stages and steps (`views/pipelinerun.tsx` over `staged.ts`); there
+  is no graph of a run. It is drawn again as `run.*` and `step.*` say something of it, and on no
+  timer.
 
 ## Pages, code blocks and path links
 
@@ -528,8 +511,7 @@ that is not a single page. The side panel and page heads are in `client-panels.m
   label, a box, and its help, with an explicit width (`.comparing-field`; a `<select>` otherwise
   grows to its longest option); rules in `ui/src/comparing.css`; buttons at the foot
   (`.comparing-foot`). Typed values are kept outside the view (`ui/src/waysasked.ts`,
-  `ui/src/applyasked.ts`). Pressing the button acts on the text as it is then (`latest` in
-  `ui/src/views/blueprint.tsx`).
+  `ui/src/applyasked.ts`).
 - A dialog is never taller than the window; one with many fields scrolls, with its buttons kept
   at its foot (`.modal-foot`).
 

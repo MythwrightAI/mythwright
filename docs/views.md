@@ -20,15 +20,10 @@ mw post general "Build times this week" --attach build-times.html
 In the client, attach the file with the composer's paperclip, drop it on
 the composer, or paste it. A view is put in a topic's post or a reply the
 same way, and is drawn in place there ([Topics](topics.md), *Pictures and
-diagrams*). A blueprint posts one with `channel.post`:
+diagrams*). A behaviour posts one with `channel.post`, the page as `view`:
 
-```yaml
-tell:
-  do: channel.post
-  with:
-    channel: ops
-    body: "Build times this week"
-    view: "${ steps.chart.out.stdout }"
+```js
+{ key: "tell", do: "channel.post", with: { channel: "ops", body: "Build times this week", view: chart.output.stdout } }
 ```
 
 ## What a view can and cannot do

@@ -83,12 +83,6 @@ test('the ways somebody writes are told to the daemon, and what is wrong with th
     ],
   });
   assert.deepEqual(asked([written('theirs')]), { ways: [{ name: 'theirs', share: 1 }] });
-  // A text sent as it was goes in place of a blueprint by its name.
-  assert.deepEqual(asked([{ ...written('fork', '', '', 'other'), sent: { called: 'The fork in shop', source: 'blueprint: x' } }]), { ways: [{ name: 'fork', share: 1, source: 'blueprint: x' }] });
-  assert.deepEqual(asked([{ ...written('strict'), reads: 'std/prompts/review-seat.md = prompts/strict.md\n' }]), {
-    ways: [{ name: 'strict', share: 1, prompts: { 'std/prompts/review-seat.md': 'prompts/strict.md' } }],
-  });
-  assert.match((asked([{ ...written('a'), reads: 'prompts/strict.md' }]) as { wrong: string }).wrong, /file=other file/);
   assert.match((asked([written('')]) as { wrong: string }).wrong, /Each way is called something/);
   assert.match((asked([written('a', 'role')]) as { wrong: string }).wrong, /param=value/);
   assert.match((asked([written('a', '', '0')]) as { wrong: string }).wrong, /whole number/);

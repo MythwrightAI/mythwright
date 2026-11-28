@@ -68,7 +68,7 @@ import { MockupsView } from './views/mockups.tsx';
 import { RecordsView } from './views/records.tsx';
 import { ChannelView } from './views/channel.tsx';
 import { ExtensionView } from './views/extensions.tsx';
-import { FileView, ShippedBlueprint } from './views/file.tsx';
+import { FileView } from './views/file.tsx';
 import { Home } from './views/home.tsx';
 import { InstanceView } from './views/instance.tsx';
 import { PipelineRun } from './views/pipelinerun.tsx';
@@ -555,8 +555,6 @@ function View({ tab }: { tab: Tab }) {
       return <MembersView at={tab.at} />;
     case 'extension':
       return <ExtensionView name={tab.name} />;
-    case 'blueprint':
-      return <ShippedBlueprint name={tab.name} project={tab.project} />;
     case 'settings':
       return <Settings />;
     case 'secrets':
@@ -627,8 +625,6 @@ export function tabTitle(tab: Tab): { glyph: ComponentChildren; title: string } 
       return { glyph: signs.person(), title: 'Members' };
     case 'extension':
       return { glyph: '⬡', title: tab.name };
-    case 'blueprint':
-      return { glyph: '◆', title: tab.name };
     case 'settings':
       return { glyph: '⚙', title: 'Settings' };
     case 'secrets':

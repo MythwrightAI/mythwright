@@ -60,7 +60,7 @@ pub use folders::{across, arrival, folder, moved, place, profile, registry, repa
 pub use hosting::Walls;
 // A caller that signs what it sends is a kind of credential, which is `people`'s.
 pub use people::callers;
-pub use setup::{byhand, setups, usual};
+pub use setup::{byhand, examples, setups, usual};
 pub use state::App;
 // What is served beside the API's routes, and what every request is held
 // to first, is `served`'s, offered here under the names it always had.
@@ -508,8 +508,7 @@ impl Node {
         let loads: Arc<dyn behaviour::Loads> = Arc::new(modules::Loader::new());
         let behaviours = Arc::new(modules::Kept::open(journal.clone(), loads.clone()).await?);
         let engine = Engine::new(journal.clone(), logs.clone(), registry).await?;
-        engine
-            .set_words(Arc::new(words::Found { agents: agents.clone(), projects: studio.projects.clone() }));
+        engine.set_words(Arc::new(words::Found { projects: studio.projects.clone() }));
         let _ = described.set(engine.downgrade());
         engine.in_profile(name.clone().unwrap_or_default());
         let place = state::Place {
@@ -521,6 +520,9 @@ impl Node {
         hosting.attach(&engine);
         studio.attach(&engine);
         agents.attach(&engine);
+        // The built-in assistant asked to set up a fleet gives the project
+        // the one that ships, as `fleet init` does.
+        agents.sets_up_fleets(setup::given::fleet_up(&engine, &studio));
         gateway.attach(&engine);
         let comparisons = comparisons::Comparisons::attach(&engine);
         // What the program has of its own to ask in place of a text's steps (Rust, then

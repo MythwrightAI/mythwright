@@ -2,51 +2,55 @@
 
 # Stores
 
-A table's records are kept where its blueprint says: in this installation's
+A table's records are kept where whatever declared it says: in this installation's
 own database (`local`), as files in the project (`files`), or by a **store
 service** (`service`). This page is about the third.
 
 A store service is a process that keeps records and answers a small
-protocol. A blueprint makes it and hosts it, the way a blueprint hosts
+protocol. A behaviour makes it and hosts it, the way a behaviour hosts
 anything; the table is then declared with the address it answers at. Mythwright
 knows no database by name. What is behind the address (a file, a server,
-somebody's hosted database) is the business of the blueprint that made it.
+somebody's hosted database) is the business of the behaviour that made it.
 
 `mw help stores` prints this page.
 
 ## Keeping a board in one
 
 `std/store` makes a database and hosts it. `std/board` takes the address it
-gives out. A project's own blueprint does both:
+gives out. A behaviour of your own does both, one after the other:
 
-```yaml
-blueprint: tracker
-description: A board whose cards are kept in a database of the project's own.
-permissions: [shell, fleet, blueprints, projects, board]
-
-steps:
-  database:
-    call: std/store
-    with: { name: cards }
-
-  board:
-    call: std/board
-    with:
-      store: service
-      database: "${steps.database.out.url}"
-      columns: [backlog, doing, done]
-
-outputs:
-  database: ${ steps.database.out.url }
+```js
+// tracker.js: a board whose cards are kept in a database of the project's own
+var meta = {
+  name: "tracker",
+  holds: ["shell", "fleet", "blueprints", "projects", "board"],
+  ends: ["done"],
+};
+function found(view, key) {
+  return (view.done || []).filter(function (one) { return one.key === key; })[0];
+}
+function next(view) {
+  var decided = [{ key: "database", do: "call", with: { blueprint: "std/store", with: { name: "cards" } }, must: true }];
+  var database = found(view, "database");
+  if (!database || database.status === "in hand") return { do: decided };
+  var url = database.output.url;
+  decided.push({ key: "board", do: "call", with: { blueprint: "std/board", with: {
+    store: "service", database: url, columns: ["backlog", "doing", "done"],
+  } }, must: true });
+  var board = found(view, "board");
+  if (!board || board.status === "in hand") return { do: decided };
+  return { end: "done", said: { database: url } };
+}
 ```
 
 ```
-mw apply blueprints/tracker.bp --project shop
+mw behaviour load tracker.js
+mw apply tracker --project shop
 ```
 
-The first step makes `.data/cards.db` in the project, if it is not there,
+The first makes `.data/cards.db` in the project, if it is not there,
 and hosts the program that serves it; the second declares the board and
-says its cards are kept there. Applied again, both find what they made: the
+says its cards are kept there. Started again, both find what they made: the
 database is left as it is, with the cards in it.
 
 The board is used as any board is. In the client its page says, beside the
@@ -62,16 +66,10 @@ mw apply std/board --project shop --param store=service --param database=http://
 Any table is kept the same way. `collection.ensure` takes `store: service`
 and `at: <address>`:
 
-```yaml
-steps:
-  notes:
-    do: collection.ensure
-    with:
-      name: notes
-      store: service
-      at: "${steps.database.out.url}"
-      fields:
-        title: { type: text, required: true }
+```js
+{ key: "notes", do: "collection.ensure", with: {
+  name: "notes", store: "service", at: url, fields: { title: { type: "text", required: true } },
+} }
 ```
 
 ## What is settled, and what is not
@@ -91,13 +89,13 @@ steps:
   not later at the first card.
 - **When the store stops answering**, reading or changing the table fails
   with a sentence that says where the store was expected and to start, or
-  look at, the blueprint that hosts it. Nothing is kept anywhere else in
+  look at, the behaviour that hosts it. Nothing is kept anywhere else in
   the meantime, and the table works again when the store is back.
 - **A record's history is not in the store.** What happened to a record
-  (`history` in the table's blueprint) is kept in this installation's own
+  (`history`, as the table was declared) is kept in this installation's own
   database whatever the store, and so is what the table is: its fields and
   its views.
-- **Stopping the blueprint that hosts a store stops the service**, and the
+- **Stopping the instance that hosts a store stops the service**, and the
   database stays where it is. Nothing takes a database away.
 
 ## `std/store`
@@ -105,7 +103,7 @@ steps:
 The store that ships. Its database is one SQLite file, and the program that
 serves it is `mw` itself.
 
-| Param | Meaning |
+| Setting | Meaning |
 |---|---|
 | `name` | The store's name (default `store`). With the project's, the name of its address on this device, `shop-store`, and of the service behind it: `shop-store-g1`, then `-g2` when it is replaced. |
 | `file` | The database file, relative to the project. Left out, `.data/<name>.db`, a folder that is not listed among the project's files. |
@@ -113,7 +111,7 @@ serves it is `mw` itself.
 | `ready_timeout` | How long it has to start answering (default `60s`). |
 
 It gives out `url` (the address a table is kept at), `file`, `service` and
-`port`. Its steps:
+`port`. What it does:
 
 1. `create` runs `mw store init --db <file>`, which makes the file and its
    table if they are not there and leaves them alone if they are.
@@ -121,7 +119,7 @@ It gives out `url` (the address a table is kept at), `file`, `service` and
    service, which listens at the port the service is given (`PORT`), and
    `GET /health` as its health check.
    So the store is started again if it dies, has an address that does not
-   change, and when `std/store` is applied again with something changed the
+   change, and when `std/store` is started again with something changed the
    new one is started, waited for, and only then put in the old one's
    place.
 
@@ -138,27 +136,25 @@ when there is none.
 
 Neither talks to the daemon or needs anyone to be signed in.
 
-### How a blueprint runs `mw`
+### How a behaviour runs `mw`
 
-A blueprint cannot write `mw`: the command may be installed under that
+A behaviour cannot name `mw`: the command may be installed under that
 name, or not on the `PATH` at all, or be a build in a checkout. So a
-`shell` step or a service says `cli:` and the arguments, and what is run is
-the program the daemon itself is, which is also the command line, with no
-shell between:
+`shell` decision or a service says `cli` and the arguments, and what is
+run is the program the daemon itself is, which is also the command line,
+with no shell between:
 
-```yaml
-create:
-  do: shell
-  with: { cli: [store, init, --db, .data/cards.db] }
+```js
+{ key: "create", do: "shell", with: { cli: ["store", "init", "--db", ".data/cards.db"] } }
 ```
 
 A script of your own finds the same program as `FACTORY_CLI` in its
 environment (`"$FACTORY_CLI" store init --db cards.db`), which everything
-a blueprint runs has.
+a behaviour runs has.
 
-It is the program and nothing more. No credential comes with it, because a
-blueprint's commands are never handed the daemon's; a command that talks to
-the daemon still has to sign in as someone.
+It is the program and nothing more. No credential comes with it, because
+what a behaviour runs is never handed the daemon's; a command that talks
+to the daemon still has to sign in as someone.
 
 ## The protocol
 
@@ -212,59 +208,54 @@ ten seconds to answer. Each request is measured as `store.request`, by
 ## Another database
 
 Nothing above is about SQLite except `std/store`. Another database is
-another blueprint that gives out a `url`, and a program at that address
+another behaviour that gives out a `url`, and a program at that address
 that speaks the protocol. Neither is built here for any other database; this
 is how one would be.
 
-For a database that is a server of its own, PostgreSQL say, the blueprint
-has more steps and the same shape:
+For a database that is a server of its own, PostgreSQL say, the behaviour
+decides more, one after another, in the same shape:
 
-```yaml
-blueprint: pg-store
-description: Host a PostgreSQL server and a store service in front of it.
-permissions: [shell, fleet, blueprints]
-
-params:
-  name: { type: string, default: pg }
-  data: { type: string, default: .data/pg }
-  port: { type: int, default: 5432 }
-
-steps:
-  init:
-    description: The server's data directory, made once.
-    do: shell
-    with: { run: '[ -d "$DATA/base" ] || initdb -D "$DATA"', env: { DATA: "${params.data}" } }
-
-  server:
-    call: std/slot
-    as: server
-    with:
-      name: "${params.name}-server"
-      expose: false
-      service:
-        run: 'exec postgres -D "$DATA" -p "$PORT"'
-        port: ${params.port}
-        env: { DATA: "${params.data}" }
-        health: { cmd: 'pg_isready -p "$PORT"' }
-
-  schema:
-    description: The database and the table the records go in.
-    do: shell
-    with: { run: 'psql -p "$PGPORT" -d postgres -f blueprints/records.sql', env: { PGPORT: "${params.port}" } }
-
-  adapter:
-    description: The program that speaks the store protocol and keeps the records in the server.
-    call: std/slot
-    as: adapter
-    with:
-      name: "${params.name}"
-      service:
-        run: 'exec ./bin/records-adapter --listen "127.0.0.1:$PORT"'
-        env: { DATABASE_URL: "postgres://127.0.0.1:${params.port}/records" }
-        health: { http: /health }
-
-outputs:
-  url: "http://${steps.adapter.out.address}"
+```js
+// pg-store.js: a PostgreSQL server and a store service in front of it
+var meta = {
+  name: "pg-store",
+  takes: [
+    { name: "name", kind: "text", default: "pg" },
+    { name: "data", kind: "text", default: ".data/pg" },
+    { name: "port", kind: "number", default: 5432 },
+  ],
+  does: ["shell"],
+  holds: ["shell", "fleet", "blueprints"],
+  ends: ["done"],
+};
+function next(view) {
+  var about = view.about;
+  var order = [
+    // The server's data directory, made once.
+    { key: "init", do: "shell", with: { run: '[ -d "$DATA/base" ] || initdb -D "$DATA"', env: { DATA: about.data } } },
+    { key: "server", do: "call", with: { blueprint: "std/slot", as: "server", with: {
+      name: about.name + "-server", expose: false,
+      service: { run: 'exec postgres -D "$DATA" -p "$PORT"', port: about.port, env: { DATA: about.data }, health: { cmd: 'pg_isready -p "$PORT"' } },
+    } } },
+    // The database and the table the records go in.
+    { key: "schema", do: "shell", with: { run: 'psql -p "$PGPORT" -d postgres -f records.sql', env: { PGPORT: String(about.port) } } },
+    // The program that speaks the store protocol and keeps the records in the server.
+    { key: "adapter", do: "call", with: { blueprint: "std/slot", as: "adapter", with: {
+      name: about.name,
+      service: { run: 'exec ./bin/records-adapter --listen "127.0.0.1:$PORT"', env: { DATABASE_URL: "postgres://127.0.0.1:" + about.port + "/records" }, health: { http: "/health" } },
+    } } },
+  ];
+  var done = {};
+  (view.done || []).forEach(function (one) { done[one.key] = one; });
+  var decided = [];
+  for (var at = 0; at < order.length; at++) {
+    order[at].must = true;
+    decided.push(order[at]);
+    var one = done[order[at].key];
+    if (!one || one.status === "in hand") return { do: decided };
+  }
+  return { end: "done", said: { url: "http://" + done.adapter.output.address } };
+}
 ```
 
 The adapter is the only thing to write: a small HTTP server, in any
@@ -272,7 +263,7 @@ language, with the four answers above and three statements behind them (a
 select by `project` and `collection`, an upsert by `id`, a delete by `id`).
 `crates/served/src/store.rs` is the one for SQLite, in about two hundred
 lines, and is the reference for it. A board kept there is `std/board` with
-`store: service` and `database:` that blueprint's `url`, exactly as above.
+`store: service` and `database:` that behaviour's `url`, exactly as above.
 
 A database that is somebody's hosted service needs no server step: only
 the adapter, given where the service is and how to sign in to it.
@@ -282,9 +273,9 @@ the adapter, given where the service is and how to sign in to it.
 - A store for any database but SQLite.
 - Moving a table from one place to another: `local` to a service, or one
   store to another with its records.
-- Reading the `url` of a store that some other blueprint started. A
-  blueprint can use the outputs of what it called; the address of a store
-  made elsewhere is given by hand, as a param.
+- Reading the `url` of a store that something else started. A behaviour
+  can use what what it called ended with; the address of a store made
+  elsewhere is given by hand, as a setting.
 - Signing in to a store. The protocol carries no credential: a store
   listens on this machine, and one that is reached over a network is to be
   put behind something that does.

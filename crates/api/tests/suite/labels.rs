@@ -84,24 +84,15 @@ async fn the_turns_two_agents_take_for_the_same_work_are_measured_side_by_side()
         [(json!({ "slot": "ada", "variant": "a" }), 1), (json!({ "slot": "grace", "variant": "b" }), 1)]
     );
     // So do the steps and the runs of each lane, and nothing of the blueprint that called them.
-    // Each measured by what it ran, a behaviour of its own named with its version.
     let steps = rig.read("/api/metrics?name=step&by=blueprint,variant&labels=experiment:cart-7").await;
-    let steps: Vec<(Value, u64)> = counted(&steps)
-        .into_iter()
-        .map(|(mut labels, count)| {
-            labels["blueprint"] = json!(crate::bare(labels["blueprint"].as_str().unwrap_or_default()));
-            (labels, count)
-        })
-        .collect();
     assert_eq!(
-        steps,
+        counted(&steps),
         [
             (json!({ "blueprint": "lane", "variant": "a" }), 1),
             (json!({ "blueprint": "lane", "variant": "b" }), 1)
         ]
     );
-    let trial = applied["blueprint"].as_str().unwrap();
-    let runs = rig.read(&format!("/api/metrics?name=run&by=variant&labels=blueprint:{trial}")).await;
+    let runs = rig.read("/api/metrics?name=run&by=variant&labels=blueprint:trial").await;
     assert_eq!(counted(&runs), [(json!({}), 1)]);
 
     // What was asked before there were labels is answered as it was.
@@ -173,4 +164,52 @@ async fn a_blueprint_applied_directly_can_be_given_labels_and_a_bad_one_is_refus
         let message = answer["error"]["message"].as_str().unwrap();
         assert!(message.contains(why), "{message}");
     }
+}
+
+/// The example that gives one piece of work to two agents.
+const COMPARED: &str = include_str!("../../../../examples/compare-agents/compare-agents.js");
+
+#[tokio::test]
+async fn the_example_that_compares_two_agents_has_each_work_a_card_of_its_own_and_measures_the_two_apart() {
+    let (rig, _at) = crate::fleets::rig().await;
+    let dir = crate::fleets::shop(&rig, json!({ "workers": 2, "reviewers": 0 })).await;
+    let params = json!({ "project": "shop", "title": "Add a cart", "agent_a": "shop-worker-1", "agent_b": "shop-worker-2" });
+    rig.send("/api/behaviours", json!({ "source": COMPARED, "file": "compare-agents.js" })).await;
+    let applied = rig
+        .send(
+            "/api/apply",
+            json!({ "project": "shop", "blueprint": "compare-agents", "params": params, "wait": true }),
+        )
+        .await;
+    assert_eq!(applied["finished"]["status"], "ok", "{applied}");
+    let outputs = &applied["finished"]["outputs"];
+    let (a, b) = (outputs["a"].as_str().unwrap().to_string(), outputs["b"].as_str().unwrap().to_string());
+    crate::lanes::moved(&rig, &a, "review", 0).await;
+    crate::lanes::moved(&rig, &b, "review", 0).await;
+
+    // Each was worked by the agent it was given to, once, on a branch of its own.
+    for (card, agent, other) in [(&a, "shop-worker-1", "B"), (&b, "shop-worker-2", "A")] {
+        let asked = crate::fleets::given(&rig, agent).await;
+        assert_eq!(asked.len(), 1, "{agent}: {asked:?}");
+        assert!(
+            asked[0].contains(&format!("Card {card}: Add a cart"))
+                && !asked[0].contains(&format!("({other}:"))
+        );
+        assert_eq!(crate::lanes::git(&dir, &["log", "--format=%s", "-1", &format!("lane/{card}")]), {
+            let title =
+                if other == "B" { "Add a cart (A: shop-worker-1)" } else { "Add a cart (B: shop-worker-2)" };
+            format!("{card}: {title}")
+        });
+    }
+    // And what was measured under each carries which of the two it was.
+    let measured = rig.read("/api/metrics?name=agent.turn&by=variant").await;
+    let counted = |variant: &str| {
+        measured["series"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|series| series["labels"]["variant"] == variant)
+            .map(|series| series["total"]["count"].clone())
+    };
+    assert_eq!((counted("a"), counted("b")), (Some(json!(1)), Some(json!(1))), "{measured}");
 }

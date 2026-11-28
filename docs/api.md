@@ -6,7 +6,7 @@ Everything the client and the command line do, they do through the
 daemon's HTTP API, and so can any other program: a service of your own,
 a script, or somebody else's central service that the factory is one
 part of. It can read boards, add and move cards, change records, post in
-channels, apply blueprints, start work and follow what happens, each
+channels, start behaviours, start work and follow what happens, each
 held to what its key allows. And a service outside can tell the factory
 that something happened there, with a key or with a signature it already
 makes.
@@ -103,7 +103,7 @@ withdrawn, is answered `401`.
 
 What a key does is said as the key: an event it causes names it in its
 `source.actor` as `key:<id>` (its id, never its name, which its maker
-chose), and so does a card it adds or moves (`by`). A blueprint that acts
+chose), and so does a card it adds or moves (`by`). A behaviour that acts
 for whoever moved a card checks what that key holds, not what its maker
 holds.
 
@@ -118,15 +118,15 @@ with what it allows, as the program says it.
 |---|---|
 | `projects:read`, `projects:write` | list projects and read their files; make projects and change their files |
 | `board:read`, `board:write` | read cards; add, change and move them |
-| `records:read`, `records:write` | read the records of the tables blueprints declared; add, change and remove them, other than cards |
+| `records:read`, `records:write` | read the records of the tables behaviours declared; add, change and remove them, other than cards |
 | `columns` | add a column to a table for everybody, change it and take it away |
 | `channels:read`, `channels:write` | read channels and messages; make channels and post in them |
 | `inbox:read`, `inbox:write` | read one's own inbox; mark it read, put lines away |
-| `blueprints:read`, `blueprints:run` | read blueprints, instances and runs; apply and stop them |
+| `blueprints:read`, `blueprints:run` | read behaviours, instances and runs; load behaviours, start and stop them (the scope keeps the retired language's name) |
 | `agents:read`, `agents:write` | see agents; add, change and talk to them |
 | `fleet:read`, `fleet:write` | see devices, services and measurements; change them |
 | `search` | search |
-| `emit`, `emit:<topic>` | say an event of a blueprint's own topic from outside; one topic's |
+| `emit`, `emit:<topic>` | say an event of a topic of your own from outside; one topic's |
 | `secrets:use` | have the factory use a secret it keeps, without being shown it |
 | `environments:secrets` | set the secrets of a project's environments, never shown one |
 | `shell` | run commands on a device |
@@ -174,7 +174,7 @@ content-type: application/json
 {"error":{"kind":"unauthenticated","message":"sign in first"}}
 
 $ curl -s -H "Authorization: Bearer $KEY" $URL/api/board/nowhere
-{"error":{"kind":"not_found","message":"`nowhere` has no board yet. A board is made by a blueprint: apply `std/board` to the project"}}
+{"error":{"kind":"not_found","message":"`nowhere` has no board yet: apply `std/board` to it, the board that ships (`mw apply std/board --project nowhere`)"}}
 
 $ curl -s -H "Authorization: Bearer $KEY" $URL/api/boards/shop
 {"error":{"kind":"no_such_route","message":"this daemon has no `GET /api/boards/shop`; if what is asking is newer than the daemon, restart the daemon to bring it up to date"}}
@@ -243,7 +243,7 @@ then says `behind`.)
 - `topic`: what happened, in words separated by dots.
 - `ts`: when.
 - `source`: where it came from, each part left out where it says nothing:
-  the device, the instance, run and step of a blueprint that caused it,
+  the device, the instance, run and step of a behaviour that caused it,
   and `actor`, who: `user:<account>`, `key:<id>`, `agent:<name>`,
   `caller:<name>`, `device:<name>`, or `system`. It is set by the daemon,
   never by what was sent.
@@ -283,8 +283,8 @@ $ curl -s -H "Authorization: Bearer $KEY" "$URL/api/events/recent?topics=board.*
 
 ## Saying events from outside
 
-A blueprint can listen for a topic of its own (`event: shop.paid` with
-`outside: true`), and a service outside says it in one of three ways. The
+A behaviour can hear a topic of your own (`hears: [{ on: "shop.paid",
+outside: true }]`), and a service outside says it in one of three ways. The
 event's `data` is the JSON object sent, at most 256 KiB; an empty body is
 `{}`. The system's own topics (`board.*`, `run.*` and the rest) are
 never said from outside.
@@ -298,7 +298,7 @@ $ curl -s -X POST -H "Authorization: Bearer $PAYMENTS" -d '{"order": "o-18"}' $U
 {"seq":25,"topic":"shop.paid"}
 
 $ curl -s -X POST -H "Authorization: Bearer $PAYMENTS" -d '{"order": "o-20"}' $URL/api/emit/board.item.created
-{"error":{"kind":"invalid","message":"`board.item.created` is in a namespace only the system may publish under; say a topic of your blueprint's own"}}
+{"error":{"kind":"invalid","message":"`board.item.created` is in a namespace only the system may publish under; say a topic of your own"}}
 ```
 
 **With a key in the address**, for a service that can be given only an
@@ -343,7 +343,7 @@ said). `mw help caller` has the ways the common services sign.
 
 ## Reading a table a window at a time
 
-The board and every table a blueprint declares are read a window of rows
+The board and every table a behaviour declares are read a window of rows
 at a time, as the client reads them, by
 `GET /api/collections/{project}/{name}/rows`:
 
@@ -409,8 +409,8 @@ $ curl -s -X PATCH -H "Authorization: Bearer $KEY" -H 'Content-Type: application
 ```
 
 What the stream said, until `"to":"review"`: the card added and moved by
-the key, taken by the fleet's worker (moved to `doing` by the blueprint
-`std/lane-round`, for whoever applied the fleet), and, its work done, put
+the key, taken by the fleet's worker (moved to `doing` by the behaviour
+`std/lane-round`, for whoever started the fleet), and, its work done, put
 in `review`:
 
 ```
@@ -464,7 +464,7 @@ project, with `first_commit` saying what was committed.
 
 A card is added with `POST /api/board/{project}/items`: `title` (needed),
 `body`, `status` (a column; the first unless said), `labels`, and `fields`
-for what the board's blueprint declared beside those. It is changed and
+for what the board declared beside those. It is changed and
 moved with `PATCH /api/board/items/{id}`: any of `title`, `body`,
 `assignee` (an agent's name, or a person's; `null` for nobody), `labels`,
 `due`, `fields`, and `status` to move it, with `before` (the card to be
@@ -511,19 +511,25 @@ before it, `thread` for one thread. A message says `thread` to be said
 under another, and `attachments` for files sent first with
 `POST /api/channels/{id}/attachments`.
 
-### Applying a blueprint, and its runs
+### Starting a behaviour, and its runs
 
-`POST /api/apply` starts an instance of a blueprint, or applies it again:
-by `blueprint` (a name, `std/board`), by `source` (its text), or by `path`
-(a file of the project), with `project`, `params` and a `key` that names
-the instance (two applies with one key are one instance). It needs
-`blueprints:run`, and what the blueprint's `permissions` say it does.
-Here `orders.bp` is the blueprint of the README's *An event of your own*,
-which puts a card on the board for each `shop.paid`:
+`POST /api/behaviours` loads a behaviour of your own (`source`, its text,
+and `file`, the name it was read from, whose ending says it is
+JavaScript), keeps it as a version and makes it current; it needs
+`blueprints:run`. `POST /api/apply` then starts it, or starts it again:
+by `blueprint` (its name, `std/board` for one that ships), with
+`project`, `params` (its settings) and a `key` that names the instance
+(two starts with one key are one instance). It needs `blueprints:run`,
+and what the behaviour's `holds` says. Here `orders.js` is the behaviour
+of the README's *An event of your own*, which puts a card on the board
+for each `shop.paid`:
 
 ```
-$ curl -s -X POST -H "Authorization: Bearer $KEY" -H 'Content-Type: application/json' -d "$(jq -n --rawfile source orders.bp '{source: $source, project: "shop"}')" $URL/api/apply
-{"blueprint":"orders","changed":true,"created":true,"instance":"in_1m8emrndy3wak6vk","key":"orders","run":"run_1m8emrne03wak6vm"}
+$ curl -s -X POST -H "Authorization: Bearer $KEY" -H 'Content-Type: application/json' -d "$(jq -n --rawfile source orders.js '{source: $source, file: "orders.js"}')" $URL/api/behaviours
+{"kind":"script","name":"orders","new":true,"version":"e2810eea11929fa4"}
+
+$ curl -s -X POST -H "Authorization: Bearer $KEY" -H 'Content-Type: application/json' -d '{"blueprint": "orders", "project": "shop"}' $URL/api/apply
+{"blueprint":"orders@e2810eea11929fa4","changed":true,"created":true,"instance":"in_1m8emrndy3wak6vk","key":"orders","run":"run_1m8emrne03wak6vm"}
 ```
 
 After the three events said in *Saying events from outside*, its last run
@@ -540,7 +546,7 @@ $ curl -s -X POST -H "Authorization: Bearer $KEY" $URL/api/instances/in_1m8emrnd
 {"ok":true}
 
 $ curl -s -H "Authorization: Bearer $KEY" "$URL/api/events/recent?topics=instance.*&limit=2"
-{"cursor":"at-0~factory~33~project:shop~1488~project:stock~2049","events":[{"data":{"key":"orders","status":"stopped"},"seq":1488,"source":{"device":"laptop","instance":"in_1m8emrndy3wak6vk"},"topic":"instance.finished","ts":1795787891066},{"data":{"blueprint":"orders","why":"asked"},"seq":1487,"source":{"device":"laptop","instance":"in_1m8emrndy3wak6vk"},"topic":"instance.stopped","ts":1795787891066}],"last_seq":2049,"more":true,"most":2}
+{"cursor":"at-0~factory~33~project:shop~1488~project:stock~2049","events":[{"data":{"key":"orders","status":"stopped"},"seq":1488,"source":{"device":"laptop","instance":"in_1m8emrndy3wak6vk"},"topic":"instance.finished","ts":1795787891066},{"data":{"blueprint":"orders@e2810eea11929fa4","why":"asked"},"seq":1487,"source":{"device":"laptop","instance":"in_1m8emrndy3wak6vk"},"topic":"instance.stopped","ts":1795787891066}],"last_seq":2049,"more":true,"most":2}
 ```
 
 What an instance applied with a key runs with that key's authority, and
@@ -562,7 +568,7 @@ gives). An agent is never given more than whoever changes it holds.
 
 [Every route, by area](api/routes.md): signing in; keys, accounts and
 groups; events; projects and their files; the board; tables and records;
-blueprints, instances and runs; environments, deploys and flags; agents
+behaviours, instances and runs; environments, deploys and flags; agents
 and packages; channels and messages; the inbox, following and topics;
 secrets and the Trash; the daemon, its device and its fleet; a person's
 own settings; and the pages served beside the API.

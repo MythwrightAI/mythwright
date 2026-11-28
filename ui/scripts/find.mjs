@@ -1,5 +1,5 @@
 // Finding in a text the editor shows: the bar that Ctrl and F opens over
-// a blueprint's text and over a file opened as code.
+// a file that is read, one being changed, and a file opened as code.
 //
 //   DAEMON=../target/debug/factory node scripts/find.mjs [out-dir]
 //
@@ -32,21 +32,24 @@ const home = join(out, 'find-home');
 // The project's folder is one that was said, so that its Repo is listed under it: a folder of its own, beside the data.
 const shop = join(out, 'find-shop');
 
-// A project's own blueprint, long enough that most of it is not drawn. Its
-// second line runs under where the bar is; `harbour` is said of every step,
-// and `lighthouse` once, far down. The daemon lays it out before it is
-// written, as saving does, so that what is saved later is this but for what
-// was replaced in it.
+// A file of the project's to be changed, long enough that most of it is not
+// drawn. Its second line runs under where the bar is; `harbour` is said of
+// every step, and `lighthouse` once, far down.
 const STEPS = 90;
-let OWN = `blueprint: berths
+const OWN = `name: berths
 description: Brings each boat of the harbour in by its turn, which the keeper of the Seawall says.
-params:
-  quay: { type: string, description: which quay the boats come in to }
-  boats: 3
+quay: { description: which quay the boats come in to }
+boats: 3
 steps:
 ${Array.from({ length: STEPS }, (_, nth) => `  berth_${nth + 1}:\n    description: Brings boat ${nth + 1} in to the harbour${nth === 77 ? ', past the lighthouse' : ''}.\n    do: noop`).join('\n')}
 `;
-// A file that is code and no blueprint.
+// A file that is code.
+// A long file that is only read: a card a step, each said in the channel, `Card` and `cards` beside each other, and a
+// word said once far down.
+const READ = `fleet: shop
+steps:
+${Array.from({ length: 120 }, (_, nth) => `  step_${nth + 1}:\n    description: Card ${nth + 1} of the shop goes to the channel, and the cards before it wait for the card ahead${nth === 100 ? ' by the lighthouse' : ''}.\n    channel: shop-channel`).join('\n')}
+`;
 const CODE = `${Array.from({ length: 160 }, (_, nth) => `fn berth_${nth + 1}() -> u32 {\n    let harbour = ${nth + 1};\n    harbour${nth === 140 ? ' + lighthouse()' : ''}\n}\n`).join('\n')}`;
 
 /** How often something is in a text, as the bar counts: no match over another. */
@@ -99,15 +102,11 @@ try {
   };
   page = await signIn(scheme);
 
-  const { where, ending } = await page.evaluate(async () => ({
-    where: (await (await fetch('/api/projects', { headers: { 'x-page-key': localStorage.getItem('page-key') ?? '' } })).json()).projects[0].path,
-    ending: (await (await fetch('/api/meta')).json()).blueprint_ext,
-  }));
-  await mkdir(join(where, 'blueprints'), { recursive: true });
-  OWN = await page.evaluate(async (source) => (await (await fetch('/api/blueprints/format', { method: 'POST', headers: { 'content-type': 'application/json', 'x-page-key': localStorage.getItem('page-key') ?? '' }, body: JSON.stringify({ source, project: 'shop' }) })).json()).formatted, OWN);
-  expect('the daemon to lay the blueprint out', typeof OWN === 'string' && OWN.includes('lighthouse'));
-  await writeFile(join(where, `blueprints/berths.${ending}`), OWN);
-  await writeFile(join(where, 'blueprints/quay.rs'), CODE);
+  const where = await page.evaluate(async () => (await (await fetch('/api/projects', { headers: { 'x-page-key': localStorage.getItem('page-key') ?? '' } })).json()).projects[0].path);
+  await mkdir(join(where, 'harbour'), { recursive: true });
+  await writeFile(join(where, 'harbour/berths.yml'), OWN);
+  await writeFile(join(where, 'harbour/fleet.yml'), READ);
+  await writeFile(join(where, 'harbour/quay.rs'), CODE);
 
   // ---- what the check reads of the page ------------------------------------------
   // Everything is asked of the view that is showing. The browser has drawn
@@ -240,27 +239,23 @@ try {
   };
   const shot = (name, on = page) => on.screenshot({ path: `${out}/${name}.png` });
 
-  // ---- a blueprint that ships: read, and found in --------------------------------
-  const shipped = await readFile(join(repo, 'blueprints/std/fleet.bp'), 'utf8');
+  // ---- a file that is read, and found in ---------------------------------------
+  const shipped = READ;
   const shippedLines = shipped.split('\n');
   // A word that is in one line only, far down, and nowhere else in any form.
   const far = shippedLines
     .slice(Math.floor(shippedLines.length * 0.7), -12)
     .flatMap((line) => line.match(/[a-z]{7,}/g) ?? [])
     .find((word) => times(shipped, word) === 1);
-  expect('a word that is said once, far down the fleet that ships', !!far);
+  expect('a word that is said once, far down the file', !!far);
   await side(page, 'Resources');
-  // What ships, opened by its address, as a link to it opens it.
-  await page.evaluate(() => (location.hash = '/blueprint/std/fleet'));
-  await page.locator('.view-head').getByText('std/fleet', { exact: false }).first().waitFor();
-  // A blueprint that ships opens on what it says in plain words: its text is one press from there.
-  await page.getByRole('tab', { name: 'Text' }).last().click();
+  // Opened by its address, as a link to it opens it.
+  await page.evaluate(() => (location.hash = '/file/shop/harbour/fleet.yml'));
   const text = page.locator('.cm-content');
   await text.waitFor();
   await page.locator('.cm-line', { hasText: shippedLines[0] }).waitFor();
-  // The page's head is another line taller once the daemon has checked the text, which moves the text down: a line
-  // is said to be where it is only once the head is whole.
-  await page.locator('.view-head').getByText('checks').waitFor({ timeout: 8000 });
+  // Its head says how many lines it has once that is read: a line is said to be where it is only once the head is whole.
+  await page.locator('.view-head').getByText(/^\d+ lines/).waitFor({ timeout: 8000 });
   await drawn();
   const closed = await looked();
   expect(`most of the text not to be drawn: ${closed.lines} lines of ${shippedLines.length}`, closed.lines < shippedLines.length / 2);
@@ -341,7 +336,7 @@ try {
   await bar().getByRole('button', { name: 'Whole word', exact: true }).click();
   await bar().getByRole('button', { name: 'Regular expression', exact: true }).click();
   await emptied();
-  const steps = shipped.match(/^ {2}[a-z_]+:$/gimu).length;
+  const steps = shipped.match(/^ {2}[a-z_0-9]+:$/gimu).length;
   // An expression that does not read yet says so while it is written, and marks nothing.
   await words().focus();
   for (const letter of '^ {2}[') await page.keyboard.type(letter);
@@ -349,7 +344,7 @@ try {
   const unread = await looked();
   expect(`an expression that does not read to mark nothing and to be said of its field, got ${unread.marked} marked`, unread.marked === 0 && unread.invalid === 'true');
   await shot(`find-3-not-an-expression-1280-${scheme}`);
-  for (const letter of 'a-z_]+:$') await page.keyboard.type(letter);
+  for (const letter of 'a-z_0-9]+:$') await page.keyboard.type(letter);
   await says(new RegExp(`^\\d+ of ${steps}$`));
   expect('an expression that reads not to be said to be wrong', (await looked()).invalid === 'false');
   // Put away and opened again, the bar holds the expression as it was written, and not the words it last found.
@@ -358,7 +353,7 @@ try {
   await page.keyboard.press('Control+f');
   await bar().waitFor();
   await says(new RegExp(`^\\d+ of ${steps}$`));
-  expect(`the bar to hold the expression it was put away with, got "${await words().inputValue()}" with ${(await looked()).switches}`, (await words().inputValue()) === '^ {2}[a-z_]+:$' && (await looked()).switches.join() === 'false,false,true');
+  expect(`the bar to hold the expression it was put away with, got "${await words().inputValue()}" with ${(await looked()).switches}`, (await words().inputValue()) === '^ {2}[a-z_0-9]+:$' && (await looked()).switches.join() === 'false,false,true');
   await bar().getByRole('button', { name: 'Regular expression', exact: true }).click();
   await says('No matches');
   await emptied();
@@ -414,11 +409,11 @@ try {
   // And after another tab was shown, though the view and its editor were away meanwhile.
   await page.locator('.nav').getByText('Repo', { exact: true }).click();
   await page.getByRole('heading', { name: 'Shop repo', level: 1 }).waitFor();
-  await page.locator('.tab', { hasText: 'std/fleet' }).first().click();
+  await page.locator('.tab', { hasText: 'fleet.yml' }).first().click();
   await page.locator('.cm-line').first().waitFor();
   expect('no bar on a view that has just come back', (await bar().count()) === 0);
-  // With the keyboard on something else of the page, here a tab of the blueprint's own views.
-  await page.getByRole('tab', { name: 'Text' }).last().focus();
+  // With the keyboard on something else of the page, here the head's choice of reading or changing the file.
+  await page.getByRole('tab', { name: 'View' }).last().focus();
   expect('Ctrl and F to be the text\'s with the keyboard on its page outside it', (await taken('Control+f')) === true);
   await bar().waitFor();
   await says(new RegExp(`^(\\d+ of )?${many}( matches)?$`));
@@ -476,22 +471,20 @@ try {
   await bar().waitFor({ state: 'detached' });
 
   // Where no editor is showing, the key is the browser's as it was.
-  await page.getByRole('tab', { name: 'Node' }).last().click();
-  await page.locator('.gnode').first().waitFor();
-  expect('Ctrl and F to be left to the browser where no text is showing', (await taken('Control+f')) === false && (await bar().count()) === 0);
-  await page.getByRole('tab', { name: 'Runs' }).last().click();
-  await page.getByText('This blueprint has not run').waitFor();
-  expect('and on its runs', (await taken('Control+f')) === false && (await bar().count()) === 0);
   await page.locator('.tab', { hasText: 'Shop repo' }).first().click();
   await page.getByRole('heading', { name: 'Shop repo', level: 1 }).waitFor();
-  expect('and on a page that is no text', (await taken('Control+f')) === false && (await bar().count()) === 0);
+  expect('Ctrl and F to be left to the browser on a page that is no text', (await taken('Control+f')) === false && (await bar().count()) === 0);
 
-  // ---- a project's own blueprint: found in, and changed --------------------------
+  // ---- a file of the project's: found in, and changed ---------------------------
   const files = page.locator('.files');
-  await files.getByText('blueprints', { exact: true }).click();
-  await files.getByText(`berths.${ending}`).click();
-  await page.locator('.cm-line', { hasText: 'blueprint: berths' }).waitFor();
-  await page.locator('.view-head').getByText('checks').waitFor({ timeout: 8000 });
+  await files.getByText('harbour', { exact: true }).click();
+  await files.getByText('berths.yml').click();
+  await page.locator('.cm-line', { hasText: 'name: berths' }).waitFor();
+  await page.locator('.view-head').getByText(/^\d+ lines/).waitFor({ timeout: 8000 });
+  // It is read until it is to be changed.
+  await page.getByRole('tab', { name: 'Edit' }).last().click();
+  await page.locator('.cm-line', { hasText: 'name: berths' }).waitFor();
+  await drawn();
   const own = await looked();
   // With the caret in the text the key is the editor's own. What is selected there is what the bar opens with, where it is one line.
   await page.locator('.cm-line', { hasText: 'quay: {' }).dblclick({ position: { x: 30, y: 8 } });
@@ -530,7 +523,7 @@ try {
   await bar().waitFor({ state: 'detached' });
   await page.waitForFunction(() => document.activeElement?.classList.contains('cm-content'));
   await page.keyboard.press('Control+Home');
-  await page.locator('.cm-line', { hasText: 'blueprint: berths' }).waitFor();
+  await page.locator('.cm-line', { hasText: 'name: berths' }).waitFor();
   // Where its first line is, with how far the text is scrolled, says where the text is laid out: the caret brought to the top leaves it scrolled by a pixel.
   await page
     .waitForFunction((top) => {
@@ -542,52 +535,6 @@ try {
       throw new Error(`expected the text to be where it was once the bar is away: its first line was at ${own.first.top} and is at ${JSON.stringify(now.first)}, scrolled ${now.scrolled}`);
     });
 
-  // What is applied with is asked in a drawer beside the text. The bar is put beside the drawer and not under it;
-  // Ctrl and F in a field of the drawer is the browser's; and Escape is for one thing at a time.
-  await page.locator('.view-head button.primary').last().click();
-  const asks = page.locator('.drawer .applying');
-  await asks.waitFor();
-  await asks.getByLabel(/^quay/).focus();
-  expect('Ctrl and F in a field of the drawer to be left to the browser', (await taken('Control+f')) === false && (await bar().count()) === 0);
-  expect('and the keyboard to stay in that field', await page.evaluate(() => document.activeElement?.closest('.drawer') !== null));
-  await page.locator('.cm-line', { hasText: 'blueprint: berths' }).click({ position: { x: 30, y: 8 } });
-  await page.waitForFunction(() => document.activeElement?.classList.contains('cm-content'));
-  await page.keyboard.press('Control+f');
-  await bar().waitFor();
-  await page.waitForFunction(() => {
-    const [finder, drawer] = [document.querySelector('.finder'), document.querySelector('.drawer')];
-    return finder && drawer && finder.getBoundingClientRect().right <= drawer.getBoundingClientRect().left;
-  });
-  const beside = await laidOut('beside a drawer');
-  expect(`the bar to be beside the drawer, got ${JSON.stringify(beside.bar)} and ${JSON.stringify(beside.drawer)}`, beside.bar.right <= beside.drawer.left && beside.bar.width >= 280);
-  await shot(`find-5-beside-a-drawer-1280-${scheme}`);
-  // Escape in the bar: the bar and nothing else.
-  await page.keyboard.press('Escape');
-  await bar().waitFor({ state: 'detached' });
-  expect('Escape in the bar to leave the drawer beside the text', (await asks.count()) === 1);
-  await page.waitForFunction(() => document.activeElement?.classList.contains('cm-content'));
-  // With something offered in the text, Escape is for that first; then for the bar; then for the drawer.
-  await page.keyboard.press('Control+f');
-  await bar().waitFor();
-  await page.locator('.cm-line', { hasText: 'do: noop' }).first().click({ position: { x: 90, y: 8 } });
-  await page.waitForFunction(() => document.activeElement?.classList.contains('cm-content'));
-  await page.keyboard.press('End');
-  await page.keyboard.press('Enter');
-  await page.keyboard.press('Control+Space');
-  const offered = page.locator('.cm-tooltip-autocomplete');
-  await offered.waitFor();
-  await drawn();
-  await page.keyboard.press('Escape');
-  await offered.waitFor({ state: 'detached' });
-  expect('Escape with something offered in the text to put that away and nothing else', (await bar().count()) === 1 && (await asks.count()) === 1);
-  await page.keyboard.press('Escape');
-  await bar().waitFor({ state: 'detached' });
-  expect('the next Escape in the text to put the bar away and leave the drawer', (await asks.count()) === 1);
-  await page.keyboard.press('Escape');
-  await asks.waitFor({ state: 'detached' });
-  // The line that was added for it is taken back.
-  await page.keyboard.press('Control+z');
-  await page.waitForFunction(() => !document.querySelector('.view[data-focused="true"] .view-head')?.textContent.includes('unsaved'));
 
   // Replacing: this one, and every one, each taken back whole by one Ctrl and Z.
   const boats = times(OWN, 'harbour');
@@ -612,7 +559,7 @@ try {
     order2.push(await page.evaluate(() => document.activeElement?.getAttribute('aria-label') ?? document.activeElement?.textContent.trim()));
   }
   expect(`Tab to go on from the first line to what replaces, got ${order2}`, order2.join() === 'Toggle replace,Replace with,Replace,Replace all');
-  const whole = () => page.evaluate(async (path) => (await (await fetch(`/api/projects/shop/file?path=${encodeURIComponent(path)}`, { headers: { 'x-page-key': localStorage.getItem('page-key') ?? '' } })).json()).content, `blueprints/berths.${ending}`);
+  const whole = () => page.evaluate(async (path) => (await (await fetch(`/api/projects/shop/file?path=${encodeURIComponent(path)}`, { headers: { 'x-page-key': localStorage.getItem('page-key') ?? '' } })).json()).content, 'harbour/berths.yml');
   const unsaved = (on) => page.waitForFunction((want) => (document.querySelector('.view[data-focused="true"] .view-head')?.textContent.includes('unsaved') ?? false) === want, on);
   const inText = async () => {
     await bar().waitFor({ state: 'detached' });
@@ -653,10 +600,10 @@ try {
   await inText();
   await page.keyboard.press('Control+Home');
   for (const letter of '# kept') await page.keyboard.type(letter);
-  await reads(/^# keptblueprint: berths$/);
+  await reads(/^# keptname: berths$/);
   await reads('Brings each boat of the haven in');
   for (let nth = 0; nth < '# kept'.length; nth += 1) await page.keyboard.press('Backspace');
-  await reads(/^blueprint: berths$/);
+  await reads(/^name: berths$/);
   // Saved from the bar: what the daemon then has is the text with every one replaced.
   await page.keyboard.press('Control+f');
   await bar().waitFor();
@@ -666,7 +613,7 @@ try {
   const kept = await whole();
   const wanted = OWN.replaceAll('harbour', 'haven');
   const differs = kept.split('\n').findIndex((line, at) => line !== wanted.split('\n')[at]);
-  expect(`what the daemon has to be the text with every one replaced, got ${times(kept, 'harbour')} left and ${times(kept, 'haven')} of ${boats}, and line ${differs + 1} reading "${kept.split('\n')[differs]}" for "${wanted.split('\n')[differs]}"`, kept === wanted && kept === (await readFile(join(where, `blueprints/berths.${ending}`), 'utf8')));
+  expect(`what the daemon has to be the text with every one replaced, got ${times(kept, 'harbour')} left and ${times(kept, 'haven')} of ${boats}, and line ${differs + 1} reading "${kept.split('\n')[differs]}" for "${wanted.split('\n')[differs]}"`, kept === wanted && kept === (await readFile(join(where, 'harbour/berths.yml'), 'utf8')));
   await emptied();
   await typed('haven', (sofar) => times(kept, sofar));
   await page.keyboard.press('Escape');
@@ -730,11 +677,9 @@ try {
   const other = scheme === 'dark' ? 'light' : 'dark';
   lit = await signIn(other);
   await side(lit, 'Resources');
-  await lit.evaluate(() => (location.hash = '/blueprint/std/fleet'));
-  await lit.locator('.view-head').getByText('std/fleet', { exact: false }).first().waitFor();
-  await lit.getByRole('tab', { name: 'Text' }).last().click();
+  await lit.evaluate(() => (location.hash = '/file/shop/harbour/fleet.yml'));
   await lit.locator('.cm-line', { hasText: shippedLines[0] }).waitFor();
-  await lit.getByRole('tab', { name: 'Text' }).last().focus();
+  await lit.getByRole('tab', { name: 'View' }).last().focus();
   await lit.keyboard.press('Control+f');
   await bar(lit).waitFor();
   await typed('channel', (sofar) => times(shipped, sofar), lit);

@@ -63,8 +63,8 @@ in it: what one wrote is listed in it (`.exported`), and a folder holding
 anything else is left as it is and the export refused. Written again with
 nothing changed, nothing is written.
 
-A behaviour does the same with the action `docs.export`, into a folder of
-the project it is applied for (`to`), as whoever applied it, who holds
+A behaviour decides the same with the action `docs.export`, into a folder of
+the project it is started for (`to`), as whoever started it, who holds
 `projects:write`: put it in a library's folder (`std/docs`) and `std/site`
 writes it out as web pages with the rest.
 
@@ -232,8 +232,8 @@ shop flags name=new-checkout kind=switch until=2027-01-31`).
 
 What a flag says in each environment is that environment's variable
 `FLAG_<NAME>` (`FLAG_NEW_CHECKOUT`), which an app the project deploys reads
-as it reads any setting, and a blueprint run under the environment as
-`environment.vars`: nothing is fetched and nothing is sent. Where the
+as it reads any setting, and a program a behaviour runs under the environment as the
+same variable: nothing is fetched and nothing is sent. Where the
 environment says nothing it is off. It is changed as a flag and never as a
 variable by itself, and each change is a line of the flag's row's history.
 
@@ -247,9 +247,10 @@ and asks. Turning one off, or narrower, never waits.
 A flag past its day is told to whose it is, once.
 
 `ways` starts a percentage flag as a comparison on real work: the
-blueprint started for each thing its param `--per` names, given two ways,
-`on` for the flag's part of the things in that environment and `off` for the
-rest, each handed its word as the blueprint's param `--param`. What comes
+behaviour `--blueprint` names, started for each thing its setting `--per`
+names, given two ways, `on` for the flag's part of the things in that
+environment and `off` for the rest, each handed its word as its setting
+`--param`. What comes
 of each way is counted and never scored (`help compare`)."
     )
 }
@@ -329,7 +330,7 @@ the factory keeps of a row for itself. Nothing in it is worked out.
 
 `export` writes the file from the rows, and from then on the file is kept
 with them: a row changed anywhere (the client, `{cli} record set`, a
-blueprint) has the file written again, at the next version. `apply` reads
+behaviour) has the file written again, at the next version. `apply` reads
 the file in the project's folder (or `--from FILE`, `-` for standard
 input), checks each row as a write of it would be checked, and writes
 every row it changes, adds and takes away as one write, or nothing: what

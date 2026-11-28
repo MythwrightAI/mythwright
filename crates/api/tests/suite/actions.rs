@@ -54,21 +54,25 @@ actions:
     out:
       to: ${{ with.to }}
       said: ${{ trim(answer) }}
-blueprints:
-  up: |
-    blueprint: example/up
-    permissions: [extensions:example]
-    steps:
-      ask: {{ do: example.status }}
-      serve: {{ do: example.serve, with: {{ port: 8443 }} }}
-    outputs:
-      to: ${{ steps.serve.out.to }}
-      said: ${{ steps.serve.out.said }}
-      told: ${{ steps.ask.out.told }}
+behaviours:
+  up: behaviours/up.js
 "#,
         program = program.display()
     )
 }
+
+/// The package's behaviour, which does both of its actions and says what
+/// came of them.
+const UP: &str = r#"
+var meta = { name: "example/up", does: ["example.status", "example.serve"], holds: ["extensions:example"], ends: ["done"] };
+function next(view) {
+  var done = {};
+  (view.done || []).forEach(function (one) { done[one.key] = one; });
+  var both = [{ key: "ask", do: "example.status", with: {} }, { key: "serve", do: "example.serve", with: { port: 8443 } }];
+  if (!done.ask || !done.serve || done.ask.status === "in hand" || done.serve.status === "in hand") return { do: both };
+  return { end: "done", said: { to: done.serve.output.to, said: done.serve.output.said, told: done.ask.output.told } };
+}
+"#;
 
 /// The names of the actions in a list of them that are the package's.
 fn theirs(actions: &Value) -> Vec<&str> {
@@ -85,6 +89,8 @@ async fn a_packages_actions_are_listed_checked_against_and_done_while_it_is_inst
         let offered = dir.join("offered");
         std::fs::create_dir_all(offered.join("example")).unwrap();
         std::fs::write(offered.join("example").join("extension.yaml"), package_in(dir)).unwrap();
+        std::fs::create_dir_all(offered.join("example/behaviours")).unwrap();
+        std::fs::write(offered.join("example/behaviours/up.js"), UP).unwrap();
         config.packages_dir = Some(offered);
     })
     .await;
@@ -122,6 +128,15 @@ async fn a_packages_actions_are_listed_checked_against_and_done_while_it_is_inst
     }
     let added = rig.event("extension.added", |_| true).await;
     assert_eq!(added.data["actions"], json!(["example.serve", "example.status"]));
+
+    // Its behaviour does them: the program is run, told where the daemon
+    // is, and what is left out is the daemon's own address.
+    let applied = rig.send("/api/apply", json!({ "blueprint": "example/up", "wait": true })).await;
+    assert_eq!(applied["finished"]["status"], "ok", "{applied}");
+    assert_eq!(
+        applied["finished"]["outputs"],
+        json!({ "to": rig.url, "said": format!("serving {} on --port=8443", rig.url), "told": rig.url })
+    );
 
     // Whoever applies a blueprint lends it their authority and no more. An
     // agent may not use a package unless it is given leave for it, and
@@ -163,7 +178,7 @@ async fn a_package_whose_actions_do_not_check_is_not_installed_and_says_what_is_
         assert_eq!(status, StatusCode::BAD_REQUEST, "{error}");
         error["error"]["message"].as_str().unwrap().to_string()
     };
-    let package = package_in(&rig.dir);
+    let package = package_in(&rig.dir).replace("behaviours:\n  up: behaviours/up.js\n", "");
 
     let said = refused(package.replace("answer: json", "answer: xml")).await;
     assert!(said.contains("`actions.status.answer` must be `json`"), "{said}");

@@ -1,13 +1,14 @@
-// Comparing ways of doing something, in the client: started from the
-// page of the blueprint whose starting is compared, looked at where the
-// measurements are, and ended saying which way goes on.
+// Comparing ways of doing something, in the client: started from a
+// terminal (the drawer that starts one from a behaviour's page is
+// `behaviours.mjs`'s), looked at where the measurements are, and ended
+// saying which way goes on.
 //
 //   DAEMON=../target/debug/factory node scripts/compared.mjs [out-dir]
 //
 // A shop has a piece of work done for each thing that is wanted, by a
 // blueprint of its own called `work`. Somebody has written another way of
-// doing it, `my-work`, which takes two steps where `work` takes one. From
-// the page of `work` they start a comparison: each thing goes one way and
+// doing it, `my-work`, which takes two steps where `work` takes one. They
+// start a comparison: each thing goes one way and
 // keeps to it, and what is made of each is counted by the tone it was made
 // in. Four things are wanted. Measurements then shows the comparison: each
 // way with what it starts and hands, and one table with a column for each
@@ -15,10 +16,7 @@
 // measured under it, with no way marked as the better one. It is
 // ended saying that everything goes their own way from now on, a fifth
 // thing goes that way uncounted, and it is said again that everything is
-// as it is written. Then Settings: how what is running comes by a changed
-// blueprint, where having them followed says what it gives up before it
-// is turned on; and, with texts followed, a way that follows its file,
-// each text it ran counted in a column of its own. Last, what somebody
+// as it is written. Then what somebody
 // decides from: a project whose fleet works cards, with two who work, each
 // a stand-in that says what its turn cost and how much it read and wrote,
 // and one who reviews and sends one card back. Each card goes to one of
@@ -28,9 +26,6 @@
 // and what came after a card's work was merged, under that card's way: the first
 // card's work reverted by a card a person put in review with the revert on its branch,
 // and the second's file changed again by a card that says it fixes it.
-// Then two prompts for whoever reviews: one way reads words of the
-// project's own where the reviewer's seat links its file, and each way's
-// column says which words it was run with.
 // Last, a gradual rollout: a comparison whose new way is given more of the
 // things by a rule while what is counted of them holds, the shares said
 // again by the rule and then by somebody from a terminal, each with why,
@@ -183,151 +178,11 @@ try {
   await page.getByRole('button', { name: 'Sign in', exact: true }).last().click();
   await page.locator('.rail').waitFor();
 
-  // The page of the blueprint whose starting is to be compared: the project's own `work`.
+  // Started from a terminal: each thing goes one of the ways, and what is made of it is counted by its tone. (The
+  // drawer that starts one from a behaviour's page is held by `behaviours.mjs`.)
   await side(page, 'Resources');
   const nav = page.locator('.nav');
-  const project = (name) => nav.locator(':scope > .tree > [data-project]', { has: page.locator(':scope > .nav-row', { hasText: name }) });
-  // The project's own, opened by the address of its file, as a link to it opens it.
-  await page.evaluate(() => (location.hash = '/file/shop/@blueprints/work.bp'));
-  // Compare… is in the blueprint's head, open once its text checks.
-  const viewHead = page.locator('.view-head').locator('visible=true').last();
-  const compare = {
-    click: async () => {
-      await viewHead.getByText('checks', { exact: true }).waitFor();
-      await viewHead.getByRole('button', { name: 'Compare…', exact: true }).click();
-    },
-  };
-  await compare.click();
-
-  // Started from there, in the drawer at the side, so that the blueprint's text is still read beside it: what it
-  // is called, what a thing is, and the ways. One is the work as it is written, one their own.
-  const asked = drawerAtRest(page);
-  await asked.getByRole('heading', { name: 'Compare ways of work' }).waitFor();
-  expect('the ways to be asked in the drawer and in no dialog over the page', (await page.getByRole('dialog').count()) === 0);
-  await asked.getByLabel('Called').fill('tones');
-  await asked.getByLabel('A thing is').selectOption({ label: 'what id says' });
-  await asked.getByLabel('Way 1', { exact: true }).fill('theirs');
-  await asked.getByLabel('Way 2', { exact: true }).fill('mine');
-  await asked.getByLabel('What way 2 starts').selectOption('my-work');
-  await asked.getByLabel('What way 2 hands').fill('tone=kind');
-  // A way may also read another file where one is linked; nothing here links one, and it is left empty.
-  expect('each way to be asked what it reads', (await asked.getByLabel('What way 2 reads').inputValue()) === '');
-  // What comes of each thing is counted too: here an event of the shop's own, by the tone the thing was made in.
-  expect('nothing to be counted of a thing that is no card unless it is said', (await asked.getByLabel('Counted of each thing').inputValue()) === '');
-  await asked.getByLabel('Counted of each thing').selectOption('said');
-  await asked.getByLabel('Events counted').fill('made=shop.made:id:tone');
-  await page.screenshot({ path: `${out}/compared-0-started-from-a-blueprint.png` });
-
-  // Nothing of the form lies over anything else of it, and nothing has to be scrolled sideways for: wide, narrower,
-  // and at a phone's width, where the drawer has the screen; with two ways and with four. The boxes are each
-  // label, each explanation, each box written in and each thing pressed; what the form is left by stays at the
-  // drawer's foot over whatever is under it, so those are held to each other and to being in sight.
-  const laid = () =>
-    page.evaluate(() => {
-      const drawer = document.querySelector('.drawer');
-      const body = drawer.querySelector('.drawer-body');
-      const form = drawer.querySelector('.comparing');
-      const box = (el) => {
-        const r = el.getBoundingClientRect();
-        const said = (el.getAttribute('aria-label') ?? el.textContent ?? '').trim().slice(0, 40);
-        return { what: `${el.tagName.toLowerCase()} "${said}"`, left: r.left, right: r.right, top: r.top, bottom: r.bottom };
-      };
-      const over = (a, b) => Math.min(a.right, b.right) - Math.max(a.left, b.left) > 0.5 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 0.5;
-      const pairs = (boxes) => boxes.flatMap((a, at) => boxes.slice(at + 1).filter((b) => over(a, b)).map((b) => `${a.what} over ${b.what}`));
-      const foot = form.querySelector('.comparing-foot');
-      const fields = [...form.querySelectorAll('.comparing-about, .comparing-label, .comparing-said, .comparing-way-called, input, select, textarea, button')].filter((el) => !foot.contains(el));
-      const left = [...foot.querySelectorAll('button')];
-      const within = body.getBoundingClientRect();
-      const outside = [...fields, ...left].map(box).filter((one) => one.left < within.left - 0.5 || one.right > within.right + 0.5);
-      const seen = foot.getBoundingClientRect();
-      return {
-        fields: fields.length,
-        over: [...pairs(fields.map(box)), ...pairs(left.map(box))],
-        outside: outside.map((one) => one.what),
-        sideways: body.scrollWidth - body.clientWidth,
-        page: document.documentElement.scrollWidth - window.innerWidth,
-        foot: seen.bottom <= window.innerHeight + 0.5 && seen.top >= 0 && seen.bottom <= drawer.getBoundingClientRect().bottom + 0.5,
-      };
-    });
-  const holds = async (how) => {
-    const found = await laid();
-    expect(`no two things of the form to lie over each other ${how}, got ${found.over.join('; ')}`, found.over.length === 0);
-    expect(`everything of the form to be within the drawer ${how}, got ${found.outside.join('; ')}`, found.outside.length === 0);
-    expect(`the drawer not to scroll sideways ${how}, by ${found.sideways}`, found.sideways <= 0);
-    expect(`the page not to scroll sideways ${how}, by ${found.page}`, found.page <= 0);
-    expect(`what the form is left by to be in reach at the drawer's foot ${how}`, found.foot);
-    return found.fields;
-  };
-  const widths = [1350, 1024, 390];
-  for (const width of widths) {
-    await page.setViewportSize({ width, height: 860 });
-    await asked.locator('.comparing').waitFor();
-    await asked.locator('.drawer-body').evaluate((body) => (body.scrollTop = 0));
-    const counted = await holds(`with two ways at ${width} wide`);
-    expect(`the form with two ways to have its fields, got ${counted}`, counted > 20);
-    await page.screenshot({ path: `${out}/compared-0a-two-ways-at-${width}.png` });
-  }
-  // Two more ways: each a block of its own under the last, and what takes one out is in its head.
-  await page.setViewportSize({ width: 1350, height: 860 });
-  await asked.getByRole('button', { name: 'Another way', exact: true }).click();
-  await asked.getByRole('button', { name: 'Another way', exact: true }).click();
-  expect('a way added to be called by a letter no way has', (await asked.getByLabel('Way 3', { exact: true }).inputValue()) === 'a' && (await asked.getByLabel('Way 4', { exact: true }).inputValue()) === 'b');
-  // A rule its shares grow by, asked under the ways: its parts, the ways chosen among those written.
-  await asked.getByLabel('Its shares grow by a rule').check();
-  const grows = await asked.getByLabel('Grows', { exact: true }).locator('option').allInnerTexts();
-  expect(`the way that grows to be chosen among the ways, got ${JSON.stringify(grows)}`, grows.join() === 'theirs,mine,a,b');
-  expect('the rule to begin on the last way grown against the first', (await asked.getByLabel('Grows', { exact: true }).inputValue()) === 'b' && (await asked.getByLabel('Held against').inputValue()) === 'theirs');
-  for (const width of widths) {
-    await page.setViewportSize({ width, height: 860 });
-    await asked.getByLabel('Way 4', { exact: true }).waitFor();
-    await asked.locator('.drawer-body').evaluate((body) => (body.scrollTop = 0));
-    await holds(`with four ways at ${width} wide`);
-    await page.screenshot({ path: `${out}/compared-0b-four-ways-at-${width}.png` });
-    // Gone through to its end, the last way and what adds another are whole and what it is left by is still there.
-    await asked.getByRole('button', { name: 'Another way', exact: true }).scrollIntoViewIfNeeded();
-    await holds(`with four ways at ${width} wide, at its end`);
-    await page.screenshot({ path: `${out}/compared-0c-four-ways-at-${width}-at-its-end.png` });
-  }
-  await page.setViewportSize({ width: 1280, height: 860 });
-  await asked.getByLabel('Its shares grow by a rule').uncheck();
-  // At a phone's width the side panel is put away; it is shown again for what follows.
-  await side(page, 'Resources');
-  await asked.getByRole('button', { name: 'Remove way 4', exact: true }).click();
-  await asked.getByRole('button', { name: 'Remove way 3', exact: true }).click();
-  expect('the two ways there were to be as they were written', (await asked.getByLabel('Way 2', { exact: true }).inputValue()) === 'mine' && (await asked.getByLabel('What way 2 hands').inputValue()) === 'tone=kind' && (await asked.getByLabel('Way 3', { exact: true }).count()) === 0);
-
-  // Another tab shown puts the drawer away, and what was written is there when it is asked for again.
-  await page.locator('.tab', { hasText: 'Start' }).first().click();
-  await asked.waitFor({ state: 'detached' });
-  await page.locator('.tab', { hasText: 'work' }).first().click();
-  await compare.click();
-  await asked.getByRole('heading', { name: 'Compare ways of work' }).waitFor();
-  // What a thing is and what a way starts are chosen from what the project has, which is read as the drawer opens.
-  const written = async () => [
-    await asked.getByLabel('Called').inputValue(),
-    await asked.getByLabel('A thing is').inputValue(),
-    await asked.getByLabel('Way 1', { exact: true }).inputValue(),
-    await asked.getByLabel('What way 2 starts').inputValue(),
-    await asked.getByLabel('What way 2 hands').inputValue(),
-    await asked.getByLabel('Events counted').inputValue(),
-  ];
-  const meant = 'tones|id|theirs|my-work|tone=kind|made=shop.made:id:tone';
-  let kept = [];
-  for (let tries = 0; tries < 50 && kept.join('|') !== meant; tries += 1) {
-    if (tries > 0) await new Promise((later) => setTimeout(later, 100));
-    kept = await written();
-  }
-  expect(`what was written to outlive the tab being changed, got ${JSON.stringify(kept)}`, kept.join('|') === meant);
-  // Escape puts it away as it does any drawer, and nothing written is lost by it.
-  await page.keyboard.press('Escape');
-  await asked.waitFor({ state: 'detached' });
-  await compare.click();
-  expect('what was written to outlive the drawer being put away', (await asked.getByLabel('Way 2', { exact: true }).inputValue()) === 'mine');
-  for (let tries = 0; tries < 50 && (await written()).join('|') !== meant; tries += 1) await new Promise((later) => setTimeout(later, 100));
-  expect('each choice to say again what was chosen once the project has been read', (await written()).join('|') === meant);
-  await asked.getByRole('button', { name: 'Start comparing', exact: true }).click();
-  await asked.waitFor({ state: 'detached' });
-  await page.getByText('Comparing ways of work as tones.').waitFor();
+  await cli('compare', 'start', 'tones', '--project', 'shop', '--of', 'work', '--per', 'id', '--count', 'made=shop.made:id:tone', '--way', 'theirs', '--way', 'mine=my-work', '--with', 'mine.tone=kind');
 
   // Four things are wanted: each goes one of the ways, turn about.
   for (const id of [1, 2, 3, 4]) await want(id);
@@ -389,40 +244,6 @@ try {
   await want(6);
   const sixth = JSON.parse((await cli('instances', '--all', '--json')).stdout).instances.find((one) => one.key === 'work-6');
   expect(`the sixth thing to have been done as it is written, got ${sixth?.blueprint}`, sixth?.blueprint === 'work');
-
-  // How what is running comes by a changed blueprint is the factory's, said in Settings. Having them followed says what it gives up before it is turned on.
-  await page.locator('.rail').getByRole('button', { name: 'Settings', exact: true }).click();
-  const setting = page.locator('.texts-setting');
-  await setting.waitFor();
-  expect('nothing to have been said of it yet', (await setting.getByLabel('Blueprints are').inputValue()) === 'usual');
-  await setting.getByLabel('Blueprints are').selectOption('follow');
-  const asks = setting.locator('.texts-asking');
-  await asks.waitFor();
-  expect('what following gives up to be said before it is turned on', (await asks.innerText()).includes('an agent among them, changes what runs with the authority of whoever applied it'));
-  expect('nothing to have been changed by choosing', JSON.parse((await cli('texts', '--json')).stdout).come === 'usual');
-  // The setting is down the page: it is brought into view to be looked at.
-  await setting.scrollIntoViewIfNeeded();
-  await page.screenshot({ path: `${out}/compared-4-following-asked.png` });
-  await asks.getByRole('button', { name: 'Have them followed', exact: true }).click();
-  await setting.locator('.texts-standing', { hasText: 'taken as it changes' }).waitFor();
-  expect('texts to be followed now', JSON.parse((await cli('texts', '--json')).stdout).come === 'follow');
-
-  // Where they are followed a way follows its file: their own way is written again while it is compared, and what each text did is counted apart.
-  await cli('compare', 'start', 'again', '--project', 'shop', '--of', 'work', '--per', 'id', '--way', 'theirs', '--way', 'mine=my-work');
-  for (const id of [11, 12]) await want(id);
-  await writeFile(join(blueprints, 'my-work.bp'), MINE.replace('version: 1', 'version: 2').replace('topic: shop.looked', 'topic: shop.looked_twice'));
-  await cli('project', 'scan', 'shop');
-  for (const id of [13, 14]) await want(id);
-  await page.locator('.nav').getByText('Measurements', { exact: true }).click();
-  const followed = page.locator('.compared[data-comparison="again"]');
-  await followed.waitFor();
-  const texts = (await followed.locator('table.compared-counts thead th.compare-value').allInnerTexts()).map((cell) => cell.replace(/\s+/g, ' ').trim());
-  expect(`a column for each text each way ran, the one it runs now said, got ${JSON.stringify(texts)}`, texts.length === 3 && /^theirs version 1 · [0-9a-f]{8}$/.test(texts[0]) && /^mine version 1 · [0-9a-f]{8}$/.test(texts[1]) && /^mine version 2 · [0-9a-f]{8}, now$/.test(texts[2]));
-  const each = (await followed.locator('table.compared-counts tbody tr', { has: page.locator('td:first-child', { hasText: /^step$/ }) }).locator('td').allInnerTexts()).map((cell) => cell.trim());
-  expect(`the steps under each text apart, got ${JSON.stringify(each)}`, each[1] === '2' && each[3] === '2' && each[5] === '2');
-  const shared = (await followed.locator('table.compared-counts tr.compared-given td').allInnerTexts()).map((cell) => cell.trim());
-  expect(`how many things each text was given, got ${JSON.stringify(shared)}`, shared.join() === 'Things given,2,1,1');
-  await page.screenshot({ path: `${out}/compared-5-a-way-that-follows-its-file.png` });
 
   // What somebody decides from. A project whose fleet works cards: two who work, each a stand-in that says what its turn cost, and one who reviews.
   const standin = join(home, 'standin.sh');
@@ -564,50 +385,9 @@ try {
   // Stopped before the daemon is: nothing of the fleet's is left at work.
   await cli('compare', 'end', 'models');
 
-  // Two prompts for whoever reviews, with nothing else changed. Other words of the project's own are read by one way where the seat links its file; each card's review goes one way.
-  await mkdir(join(data, 'blueprints', 'projects', 'works', 'prompts'), { recursive: true });
-  await writeFile(join(data, 'blueprints', 'projects', 'works', 'prompts', 'strict.md'), 'Card ${item}: ${title}\n\nBe strict with it. ${where}\n');
-  await cli('project', 'scan', 'works');
-  await cli('compare', 'start', 'prompts', '--project', 'works', '--of', 'std/review', '--per', 'item', '--way', 'usual', '--way', 'strict', '--prompt', 'strict.std/prompts/review-seat.md=prompts/strict.md');
-  for (const title of ['Add a sign', 'Add a bell']) await cli('board', 'add', 'works', title);
-  // After the four worked and the two a person put in review.
-  for (const card of [7, 8]) await cli('board', 'move', `works-${card}`, 'ready');
-  for (let tries = 0; ; tries += 1) {
-    const cards = JSON.parse((await cli('board', 'works', '--json')).stdout).items ?? [];
-    if (cards.length === 8 && cards.every((card) => card.status === 'done')) break;
-    if (tries > 900) throw new Error(`the two cards were never done: ${JSON.stringify(cards.map((card) => [card.id, card.status]))}`);
-    await new Promise((later) => setTimeout(later, 200));
-  }
-  // The terminal says which words each way ran, and the page the same.
-  const two = (await cli('compare', 'show', 'prompts')).stdout;
-  expect(`the terminal to say what the way reads, got\n${two}`, two.includes('reads prompts/strict.md for std/prompts/review-seat.md'));
-  const ran = two.split('\n').find((row) => row.startsWith('std/prompts/review-seat.md')) ?? '';
-  expect(`each column to say which words it was run with, got "${ran}"`, /as it is linked\s+prompts\/strict\.md [0-9a-f]{8}$/.test(ran));
-  await writeFile(join(out, 'compared-7-two-prompts.txt'), two);
-  await page.reload();
-  await page.locator('.rail').waitFor();
-  await side(page, 'Resources');
-  await page.locator('.nav').getByText('Measurements', { exact: true }).click();
-  const prompted = page.locator('.compared[data-comparison="prompts"]');
-  await prompted.waitFor();
-  const does = await prompted.locator('tr.compared-way').evaluateAll((rows) => rows.map((row) => [...row.querySelectorAll('td')].map((cell) => cell.textContent.trim()).join(' | ')));
-  expect(`the way to say what it reads, got ${JSON.stringify(does)}`, does[0].endsWith('as it is written') && does[1].endsWith('reads prompts/strict.md for std/prompts/review-seat.md'));
-  const words = (await prompted.locator('table.compared-counts thead .compared-reads').allInnerTexts()).map((line) => line.trim());
-  expect(`the column of the way that reads other words to say which, got ${JSON.stringify(words)}`, words.length === 1 && /^reads prompts\/strict\.md · [0-9a-f]{8}$/.test(words[0]));
-  const reviews = (await prompted.locator('table.compared-counts tr.compared-given td').allInnerTexts()).map((cell) => cell.trim());
-  expect(`each way to have been given one card's review, got ${JSON.stringify(reviews)}`, reviews.join() === 'Things given,1,1');
-  // Wide enough for both columns whole: what the way reads makes its line of the first table a long one.
-  await page.setViewportSize({ width: 1700, height: 1500 });
-  await prompted.scrollIntoViewIfNeeded();
-  await prompted.screenshot({ path: `${out}/compared-7-two-prompts.png` });
-  // Ended saying the project's words go on, and then as it is written: nothing of it is left in force.
-  await cli('compare', 'end', 'prompts', '--goes', 'strict');
-  await cli('compare', 'end', 'prompts');
-
   // A gradual rollout: a new setup given a part of the things that grows while what is counted of them holds,
   // by a rule written from a terminal; the shares said again by the rule and by somebody, each with why, on a
   // page that is not read again, with nothing of it over anything else or scrolled across.
-  await cli('compare', 'end', 'again');
   await cli('compare', 'start', 'rollout', '--project', 'shop', '--of', 'work', '--per', 'id', '--way', 'usual', '--way', 'new', '--with', 'new.tone=bright', '--count', 'made=shop.made:id:tone', '--grows', 'new', '--against', 'usual', '--holds', 'made=dull', '--over', '1', '--step', '25', '--most', '75');
   await page.setViewportSize({ width: 1280, height: 860 });
   await page.locator('.nav').getByText('Measurements', { exact: true }).click();

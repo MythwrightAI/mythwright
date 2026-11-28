@@ -82,7 +82,7 @@ mw settings show shop board
 
 `export` writes each file from the rows. From then on the file is kept
 with them: a row changed anywhere (the client, `mw record set`, a
-blueprint's step) has the file written again, at the next version. A
+behaviour's decision) has the file written again, at the next version. A
 project that never asked has no files written into its folder.
 
 The files are the project's: commit them with the rest of it, and a

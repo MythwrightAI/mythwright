@@ -282,34 +282,6 @@ async fn removing_a_file_or_directory_is_announced() {
 }
 
 #[tokio::test]
-async fn setting_up_the_fleet_writes_a_blueprint_once_that_says_where_the_fleet_is_and_calls_the_one_that_ships()
- {
-    let rig = Rig::new().await;
-    rig.studio.projects.create("Riverside Shop", None, &ada()).await.unwrap();
-    let projects = &rig.studio.projects;
-
-    let entry = projects.init_fleet("riverside-shop", &ada()).await.unwrap();
-    // Kept by the factory, and never in the project's folder.
-    assert_eq!(entry.path, format!("@blueprints/{}", brand::blueprint_file("fleet")));
-    assert!(
-        !std::path::Path::new(&projects.get("riverside-shop").await.unwrap().path).join("fleet.bp").exists()
-    );
-    let source = projects.read("riverside-shop", &entry.path).await.unwrap();
-
-    // It is the fleet's text a project from before was given, about this project.
-    assert!(source.contains("blueprint: fleet") && source.contains("default: riverside-shop"), "{source}");
-    assert!(source.contains("Riverside Shop"), "{source}");
-
-    // Someone edits it; setting the fleet up again must not undo that.
-    projects
-        .write("riverside-shop", &entry.path, "blueprint: fleet\nsteps:\n  mine: { do: noop }\n", &ada())
-        .await
-        .unwrap();
-    projects.init_fleet("riverside-shop", &ada()).await.unwrap();
-    assert!(projects.read("riverside-shop", &entry.path).await.unwrap().contains("mine"));
-}
-
-#[tokio::test]
 async fn forgetting_a_project_leaves_its_files_alone() {
     let rig = Rig::new().await;
     let project = rig.studio.projects.create("Shop", None, &ada()).await.unwrap();

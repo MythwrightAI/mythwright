@@ -3,7 +3,11 @@
 // to say in a summary: what it is given, what it is begun for, what it may
 // do and what it may end with are what it says of itself (its meta, which
 // the daemon hands with the instance), and what it did is the decisions
-// each of its runs recorded, a step each. Nothing here asks the daemon.
+// each of its runs recorded, a step each. Its settings are asked in a
+// form as an instance's params are (`paramsOf`). Nothing here asks the
+// daemon.
+
+import type { GraphParam, Json } from './api.ts';
 
 /** One of a behaviour's settings. */
 export interface Setting {
@@ -11,6 +15,8 @@ export interface Setting {
   kind: string;
   default?: unknown;
   sentence?: string;
+  /** The values it may have, where it says which. */
+  choices?: unknown[];
 }
 
 /** Something a behaviour that stands is begun for. */
@@ -84,4 +90,28 @@ export interface Decided {
 /** The action a step was decided as, where a behaviour decided it; nothing for a text's step. */
 export function decidedAs(step: Pick<Decided, 'decided'>): string {
   return typeof step.decided?.do === 'string' ? step.decided.do : '';
+}
+
+/** How the form that asks a setting reads what is written in its box, by the setting's kind. */
+const TYPES: Record<string, string> = { text: 'string', number: 'number', flag: 'bool', list: 'list', table: 'map' };
+
+/**
+ * A behaviour's settings as the form that asks them (`views/applying.tsx`)
+ * takes them, in the order it says them: a box each, starting at its
+ * default, and needed where it has none.
+ */
+export function paramsOf(takes: Setting[]): GraphParam[] {
+  return takes.map((one) => ({
+    name: one.name,
+    type: TYPES[one.kind] ?? 'any',
+    default: (one.default ?? null) as Json,
+    required: one.default === undefined || one.default === null,
+    description: one.sentence ?? null,
+    choices: (one.choices ?? []) as Json[],
+  }));
+}
+
+/** What a behaviour is called whatever version an instance of it runs: `std/bot` of `std/bot@4`. */
+export function nameOf(runs: string): string {
+  return runs.replace(/@[^@/]+$/, '');
 }
