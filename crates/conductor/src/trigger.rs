@@ -452,6 +452,13 @@ impl Handler {
             return None;
         }
         let value = serde_json::to_value(event).unwrap_or(Value::Null);
+        // One that takes the instance's turn is judged when that comes
+        // (`begin`), not now: the run that has the turn may be about to
+        // change what it would be judged by, and an event passed by now
+        // on what that run then changed is never come back to.
+        if self.takes_the_turn() {
+            return Some(value);
+        }
         match (&self.trigger.when, &self.trigger.flow.asked) {
             (Some(when), _) => when.test(&self.scope(&value)).unwrap_or(false).then_some(value),
             // What a behaviour hears that it would pass by at once begins
@@ -461,6 +468,12 @@ impl Handler {
             }
             (None, _) => Some(value),
         }
+    }
+
+    /// Whether a run of it waits for the instance's turn: its text says
+    /// its handlers take turns, and it takes its turn by no key of its own.
+    fn takes_the_turn(&self) -> bool {
+        self.blueprint.one_at_a_time && self.trigger.turn.is_none()
     }
 
     /// What this handler's measurements are labelled with.

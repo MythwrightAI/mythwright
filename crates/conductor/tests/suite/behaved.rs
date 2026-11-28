@@ -12,7 +12,7 @@ use serde_json::{Value, json};
 use crate::Rig;
 
 /// A behaviour of this suite: what it says of itself, and its `next`.
-struct Rule {
+pub(crate) struct Rule {
     meta: Meta,
     next: fn(&View) -> Value,
 }
@@ -34,7 +34,7 @@ impl Behaviour for Rule {
     }
 }
 
-fn meta(name: &str, does: &[&str], ends: &[&str]) -> Meta {
+pub(crate) fn meta(name: &str, does: &[&str], ends: &[&str]) -> Meta {
     Meta {
         name: name.into(),
         version: "1".into(),
@@ -45,7 +45,7 @@ fn meta(name: &str, does: &[&str], ends: &[&str]) -> Meta {
     }
 }
 
-fn setting(name: &str, kind: &str, default: Value) -> Setting {
+pub(crate) fn setting(name: &str, kind: &str, default: Value) -> Setting {
     Setting {
         name: name.into(),
         kind: kind.into(),
@@ -57,7 +57,7 @@ fn setting(name: &str, kind: &str, default: Value) -> Setting {
 }
 
 /// What a decision `key` gave, where it ended.
-fn gave<'a>(view: &'a View, key: &str) -> Option<&'a Value> {
+pub(crate) fn gave<'a>(view: &'a View, key: &str) -> Option<&'a Value> {
     view.done(key).and_then(|done| done.ended())
 }
 
@@ -275,7 +275,13 @@ pub fn behaviours() -> Shipped {
     let mut forgets_held = meta("test/forgets-held", &["test.gate"], &["done"]);
     forgets_held.keeps_nothing = true;
     said(forgets_held, gated);
+    crate::plays::behaviours(&mut shipped);
     shipped
+}
+
+/// Adds the behaviour `meta` says, whose `next` is `next`, to `shipped`.
+pub(crate) fn add(shipped: &mut Shipped, meta: Meta, next: fn(&View) -> Value) {
+    shipped.add(Arc::new(Rule { meta, next }));
 }
 
 /// Hands `engine` the behaviours of this suite, as the node hands its own.
