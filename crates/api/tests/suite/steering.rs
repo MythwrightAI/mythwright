@@ -301,7 +301,7 @@ async fn a_stage_that_names_its_own_review_runs_it_only_as_it_was_vouched_for_so
     move_card(&rig, &id, "ready", None).await;
     let failed = rig
         .event("run.failed", |event| {
-            event.data["blueprint"] == "std/reviewing" && event.data["flow"] == "on.due"
+            event.data["blueprint"] == "std/reviewing@18" && event.data["flow"] == "on.due"
         })
         .await;
     assert!(failed.data["reason"].as_str().unwrap_or_default().contains("sneaky"), "{}", failed.data);

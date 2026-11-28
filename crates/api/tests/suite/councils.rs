@@ -64,10 +64,13 @@ async fn what_a_row_lays_after_the_review_is_done_once_the_card_is_approved_befo
     let merged = crate::lanes::git(&dir, &["log", "-1", "--format=%s"]);
     assert_eq!(merged, format!("{id}: Add a cart"));
     // Nothing was laid before the review: it was begun at once, and the
-    // one going through of the list is the one after it.
+    // one going through of the list is the one after it, which the stage
+    // goes through itself, each thing called once.
     assert!(kept(&rig, "stage.came").await.is_empty());
     let lists = kept(&rig, "instance.started").await;
-    assert_eq!(lists.iter().filter(|event| event.data["blueprint"] == "std/segments").count(), 1);
+    assert_eq!(lists.iter().filter(|event| event.data["blueprint"] == "std/segments").count(), 0);
+    let things = |name: &str| lists.iter().filter(|event| event.data["blueprint"] == name).count();
+    assert_eq!(things("std/run@9"), 2, "{lists:?}");
 }
 
 #[tokio::test]

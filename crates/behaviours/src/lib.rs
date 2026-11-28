@@ -20,8 +20,10 @@
 //! `send`, `run`), each deciding its text's steps one after another under
 //! the steps' names ([`stepped`]).
 
+pub mod going;
 pub mod keep;
 pub mod review;
+pub mod reviewing;
 pub mod round;
 pub mod run;
 pub mod send;
@@ -85,6 +87,7 @@ pub fn register(into: &mut Shipped) {
     into.add(Arc::new(send::behaviour()));
     into.add(Arc::new(run::behaviour()));
     into.add(Arc::new(working::behaviour()));
+    into.add(Arc::new(reviewing::behaviour()));
 }
 
 /// Every behaviour that ships.

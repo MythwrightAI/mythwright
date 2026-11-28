@@ -228,3 +228,106 @@ fn the_look_at_a_column_says_each_card_due_one_after_another() {
     let again = asked("std/working", "first", its_own("instance.active")).done(taken);
     assert_eq!(again.decides(), ["taken set", "look-waiting board.list"]);
 }
+
+#[test]
+fn a_row_changed_where_it_is_is_taken_in_as_the_texts_on_update_took_it() {
+    let was = row("review");
+    let mut now = was.clone();
+    now["seats"] = json!(3);
+    let (decided, answer) = asked("std/reviewing", "updated", its_own("instance.active"))
+        .with(json!({ "row": { "seats": 3 } }))
+        .kept(json!({ "row": was }))
+        .answer();
+    assert_eq!(decided, ["row-taken emit"]);
+    assert_eq!(answer["do"][0]["with"]["was"], "std/review/0/0");
+    assert_eq!(answer["do"][0]["with"]["now"], "std/review/3/0");
+    let played = asked("std/reviewing", "updated", its_own("instance.active"))
+        .with(json!({ "row": { "seats": 3 } }))
+        .kept(json!({ "row": row("review") }))
+        .played();
+    let keys: Vec<&str> = played.iter().map(|(key, _)| key.as_str()).collect();
+    assert_eq!(
+        keys,
+        ["row-taken emit", "row-arranged emit", "row-told channel.post", "row-person drop", "row set"]
+    );
+    let (_, set) = played.last().unwrap();
+    assert_eq!((&set["catch_up"], &set["row"]), (&json!(true), &now));
+    // A stage taken over from its text, which kept no row, keeps it.
+    let kept = asked("std/working", "updated", its_own("instance.active")).decides();
+    assert_eq!(kept, ["row-kept set"]);
+}
+
+#[test]
+fn a_card_due_a_review_is_kept_before_its_review_is_begun_and_one_sent_back_too_often_is_left() {
+    let due =
+        || asked("std/reviewing", "due", event("review.due", json!({ "card": "shop-1", "stage": "review" })));
+    let card = ended("card", "board.get", card("review", json!({})));
+    let owed = |came: &str| {
+        ended("owed", "review.owed", json!({ "came": came, "with": { "seats": 1 }, "row": "", "order": 10 }))
+    };
+    let decided = due().done(vec![card.clone(), owed("review")]).decides();
+    assert_eq!(decided, ["card board.get", "owed review.owed", "begun keep"]);
+    let begun = ended("begun", "keep", json!({}));
+    let (decided, answer) = due().done(vec![card.clone(), owed("review"), begun]).answer();
+    assert_eq!(decided.last().unwrap(), "review start");
+    let review = &answer["do"][3]["with"];
+    assert_eq!((&review["blueprint"], &review["as"]), (&json!("std/review"), &json!("review-shop-1-41")));
+    assert_eq!(
+        (&review["with"]["seats"], &review["with"]["arranged"]),
+        (&json!(1), &json!("std/review/0/0"))
+    );
+    let left = due().done(vec![card, owed("left")]).decides();
+    assert_eq!(left, ["card board.get", "owed review.owed", "enough channel.post"]);
+}
+
+#[test]
+fn what_a_review_came_to_moves_the_card_on_or_back_where_the_stage_says() {
+    let passed = || {
+        asked(
+            "std/reviewing",
+            "decided",
+            event("review.passed", json!({ "card": "shop-1", "review": "review-shop-1-3" })),
+        )
+    };
+    let card = ended("card", "board.get", card("review", json!({})));
+    let comes = |came: &str| {
+        ended("comes", "review.decided", json!({ "came": came, "says": "Fine.", "merges": false }))
+    };
+    let on =
+        vec![card.clone(), comes("on"), ended("over", "drop", json!({})), ended("closed", "stop", json!({}))];
+    let (decided, answer) = passed().done(on).answer();
+    assert_eq!(decided.last().unwrap(), "onward board.move");
+    assert_eq!(answer["do"].as_array().unwrap().last().unwrap()["with"]["to"], "review");
+    let back =
+        vec![card, comes("back"), ended("over", "drop", json!({})), ended("closed", "stop", json!({}))];
+    let decided = passed().done(back).decides();
+    assert_eq!(decided[decided.len() - 1], "counted_back keep");
+}
+
+#[test]
+fn a_going_through_that_fails_after_a_review_fails_the_run_as_its_text_did() {
+    let passed = asked("std/reviewing", "decided", event("review.passed", json!({ "card": "shop-1" })));
+    let done = vec![
+        ended("card", "board.get", card("review", json!({}))),
+        ended("comes", "review.decided", json!({ "came": "on", "lists": true, "row": "", "order": 10 })),
+        ended("over", "drop", json!({})),
+        ended("after-card", "board.get", card("review", json!({}))),
+        failed("after-first", "segments.next", "no such row"),
+    ];
+    let answer = passed.done(done).answer().1;
+    let last = answer["do"].as_array().unwrap().last().unwrap().clone();
+    assert_eq!((&last["key"], &last["do"]), (&json!("listed"), &json!("fail")));
+    assert_eq!(last["with"]["message"], "step `first` failed: no such row");
+}
+
+#[test]
+fn what_a_card_moved_out_of_review_keeps_is_read_as_its_run_begins_and_not_again() {
+    let moved = json!({ "id": "shop-1", "from": "review", "to": "done" });
+    let came = || asked("std/reviewing", "came", event("board.item.moved", moved.clone()));
+    // Nothing kept as it began: nothing taken off, however much is kept by now.
+    let kept = json!({ "reviewing": [{ "card": "shop-2" }] });
+    assert_eq!(came().decides(), ["end on"]);
+    assert_eq!(came().kept(kept.clone()).decides(), ["left drop"]);
+    let after = came().kept(kept).done(vec![ended("pass", "call", json!({}))]);
+    assert_eq!(after.decides(), ["end on"]);
+}

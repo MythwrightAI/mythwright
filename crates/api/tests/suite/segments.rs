@@ -159,7 +159,8 @@ async fn a_row_held_to_one_card_is_run_for_that_card_and_no_other() {
     // The other has nothing before its review: its review is begun at
     // once, and no list is gone through for it.
     assert_eq!(came(&rig, &other).await, [], "the other is looked at with nothing run");
-    assert_eq!(ran.iter().filter(|event| event.data["blueprint"] == "std/segments").count(), 1);
+    // and the list is gone through by the stage itself, with no instance of its own.
+    assert_eq!(ran.iter().filter(|event| event.data["blueprint"] == "std/segments").count(), 0);
     assert_eq!(given(&rig, "shop-reviewer-1").await.len(), 2, "each was looked at once");
 }
 
