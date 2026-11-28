@@ -153,18 +153,3 @@ async fn every_action_a_person_writes_is_shown_by_a_blueprint_that_asks_it_and_t
         assert!(some, "no action begins `{begins}` any more: take its line out");
     }
 }
-
-#[tokio::test]
-async fn where_the_blueprints_there_are_use_each_thing_is_handed_out_the_shortest_first() {
-    let rig = Rig::new().await;
-    let used = rig.read("/api/blueprints/language/used").await;
-    let retry = &used["words"]["step/retry"]["places"];
-    assert_eq!(retry[0]["blueprint"], "std/rolling-step", "{retry}");
-    assert!(retry[0]["line"].as_u64().unwrap() > 1);
-    assert!(used["words"].get("handler/poll").is_none(), "nothing that ships polls: {}", used["words"]);
-    let posted = &used["actions"]["channel.post"];
-    let places = posted["places"].as_array().unwrap();
-    assert_eq!(places.len(), blueprint::used::MOST);
-    assert!(posted["more"].as_u64().unwrap() > 0, "{posted}");
-    assert!(!used["names"]["event"]["places"].as_array().unwrap().is_empty());
-}

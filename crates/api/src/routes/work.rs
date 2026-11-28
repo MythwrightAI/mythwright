@@ -29,8 +29,6 @@ pub fn routes() -> Router<App> {
         .route("/blueprints/check", post(check))
         .route("/blueprints/format", post(lay_out))
         .route("/blueprints/language", get(language))
-        .route("/blueprints/language/used", get(language_used))
-        .route("/blueprints/language/scenarios", get(language_scenarios))
         .route("/blueprints/schema", get(schema))
         .route("/actions", get(actions))
         .route("/apply", post(apply))
@@ -550,36 +548,6 @@ async fn language(State(app): State<App>, Auth(who): Auth) -> ApiResult<Json<Val
         "step": blueprint::vocabulary::STEP_VIEW,
         "decisions": blueprint::DECISIONS,
     })))
-}
-
-/// Where the blueprints this factory has for no project use each word,
-/// name and action, for the Reference to say beside each: worked out as it
-/// is asked, from the texts as they are now (`blueprint::used`).
-async fn language_used(State(app): State<App>, Auth(who): Auth) -> ApiResult<Json<Value>> {
-    who.require("blueprints:read")?;
-    let library = app.engine.library();
-    let texts: Vec<(String, String)> = library
-        .names(None)
-        .into_iter()
-        .filter_map(|name| library.load(&name, None).map(|text| (name, text)))
-        .collect();
-    Ok(Json(json!(blueprint::used::used(&texts))))
-}
-
-/// Words shown working: each scenario's example, how its stand-ins
-/// answer, what is done to it as a sandbox's acts take it, and what to
-/// notice (`blueprint::vocabulary::SCENARIOS`). The Reference offers one
-/// beside each example it is of, and runs it in a sandbox as asked.
-async fn language_scenarios(Auth(who): Auth) -> ApiResult<Json<Value>> {
-    who.require("blueprints:read")?;
-    let scenarios: Vec<Value> = blueprint::vocabulary::SCENARIOS
-        .iter()
-        .map(|one| {
-            let acts: Value = serde_json::from_str(one.acts).unwrap_or(Value::Null);
-            json!({ "name": one.name, "example": one.example, "answers": one.answers, "acts": acts, "notice": one.notice })
-        })
-        .collect();
-    Ok(Json(json!(scenarios)))
 }
 
 /// The language as a schema the editors people already have complete and

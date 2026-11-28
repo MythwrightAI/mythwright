@@ -190,8 +190,6 @@ the rows of its tables. `{kind}` is `team`, `board`, `pipelines` or
 | `GET /api/blueprints/used` | `blueprints:read` | By project, the blueprints applied there and its own blueprint files. |
 | `GET /api/blueprints/stands` | `projects:read` | Each project's own copies of shipped texts, and where each stands. |
 | `GET /api/blueprints/language` | `blueprints:read` | The whole language, for an editor: shapes, actions, events, functions. |
-| `GET /api/blueprints/language/scenarios` | `blueprints:read` | Worked scenarios, with stand-in answers and what a sandbox does. |
-| `GET /api/blueprints/language/used` | `blueprints:read` | Where the shipped blueprints use each word, name and action. |
 | `GET /api/blueprints/schema` | `blueprints:read` | The language as a JSON schema, for an ordinary editor. |
 | `GET /api/actions` | `blueprints:read` | Every action, event, function and name a blueprint can use. |
 | `GET /api/instances` | `blueprints:read` | Instances, by `project`, `live`, `roots`, `parent`, `blueprint`, `environment`, `limit`. |
