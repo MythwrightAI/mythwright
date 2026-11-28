@@ -11,23 +11,28 @@
 //! rule ([`crate::update`]): the instance is carried over where its
 //! behaviour says so (`Meta.carried`), or has its steps run again.
 //!
-//! **The look below, which brings nothing.** A text's child that shipped
-//! was brought, once its parent's steps settled, to the text the tree
-//! above it was held to. A child runs the behaviour it was started with,
-//! which nothing moves, so nothing is looked at below a parent now; the
-//! note that a look is owed is still kept with what is taken and taken
-//! off once the steps settle, as it always was, so that a factory from
-//! before is left with none owed.
+//! **The look below.** Once an apply that somebody asked for has left an
+//! instance as asked, what is below it is looked at once its steps settle
+//! (a note kept with what it took, so that a conductor stopped first looks
+//! as it starts). A child runs the behaviour it was started with, which
+//! nothing here moves, so the look finds nothing to bring; the note is
+//! kept and taken off as it always was, for a factory from before.
 
 use std::sync::Arc;
 use std::sync::atomic::Ordering;
 
 use kernel::{Error, Principal, Result};
 use serde::Serialize;
+use serde_json::json;
+use tokio::sync::OwnedMutexGuard;
 
-use runs::{Below, InstanceInfo, InstanceStatus, Say, Taken};
+use kernel::BoxFut;
+use runs::Blueprint;
+use runs::{Below, Definition, InstanceFilter, InstanceInfo, InstanceStatus, Say, Taken, to_say};
 
 use crate::engine::{Applied, Apply, Engine, Live};
+use crate::trigger;
+use crate::whole::Whole;
 
 /// An instance as it is shown: with the version of the behaviour it
 /// runs, where it runs one.
@@ -71,18 +76,44 @@ impl Engine {
         self.shown(vec![instance]).remove(0)
     }
 
+    /// Looks at every live instance below `root` and brings each that is
+    /// behind to the text now there, when that can be done with nothing
+    /// run again. `by` is whoever asked for `root` to be applied.
+    pub(crate) async fn bring_below(&self, root: &str, by: &Principal) {
+        let mut parents = vec![root.to_string()];
+        while let Some(parent) = parents.pop() {
+            let filter = InstanceFilter {
+                parent: Some(parent),
+                live_only: true,
+                limit: 100_000,
+                ..Default::default()
+            };
+            for child in self.inner.store.instances(filter).await.unwrap_or_default() {
+                let id = child.id.clone();
+                // One whose steps run again has what is under it looked at
+                // once they settle, and not now: what they call and start
+                // is brought by them first.
+                if !self.bring(child, by).await {
+                    parents.push(id);
+                }
+            }
+        }
+    }
+
     /// After the steps of an apply that somebody asked for have settled:
-    /// takes off the note that a look below is owed, which brings nothing
-    /// now ([`crate::current`]).
+    /// looks below, as whoever that was.
     ///
-    /// The note is kept with the text, from the write that took it
-    /// (`owes`, `below`): a conductor stopped before then takes it off
-    /// when it is started, as the steps it takes up settle or, where they
-    /// had, at once (`Engine::resume`). A text taken before it is over,
-    /// whoever gives it, keeps it owed (`take_owing`), and it is taken off
-    /// once that text's steps have settled: so this one does not.
+    /// That it is owed is kept with the text, from the write that took
+    /// it (`owes`, `below`), and the note is taken off when the look is
+    /// done: a conductor stopped before then looks when it is started,
+    /// as the steps it takes up settle or, where they had, at once
+    /// (`Engine::resume`). The look is the same done twice. A text taken
+    /// before it is over, whoever gives it, keeps it owed (`take_owing`), and
+    /// it is done again once that text's steps have settled: so this one
+    /// does not take the note off.
     pub(crate) async fn look_below(&self, live: &Arc<Live>) {
         if let Some(asked) = live.takes_look() {
+            self.bring_below(&live.id, &live.meta().principal).await;
             let _turn = live.looks.1.lock().await;
             if live.looks.0.load(Ordering::SeqCst) == asked {
                 let _ = self.inner.store.looked_below(&live.id).await;
@@ -107,6 +138,89 @@ impl Engine {
             live.looks.0.fetch_add(1, Ordering::SeqCst);
         }
         Ok(written)
+    }
+
+    /// For the look below a parent: what `instance` would be brought to,
+    /// which is nothing, since a behaviour's instance runs the version it
+    /// was started with until it is itself applied again. Whether its
+    /// steps were run again.
+    fn bring<'a>(&'a self, instance: InstanceInfo, by: &'a Principal) -> BoxFut<'a, bool> {
+        let _ = (instance, by);
+        Box::pin(async { false })
+    }
+
+    /// Gives `instance` the text `definition` where it is, as whoever the
+    /// definition says applied it: nothing is run again and its state is
+    /// kept. Called where nobody else is applying over it, by what has
+    /// found that the text begins as its own does and that whoever asks
+    /// may apply it ([`Engine::reapply`]). `during` is the place of the
+    /// event that brought the asking about, if one did: what the text adds
+    /// hears from there.
+    ///
+    /// Whole or not at all, whoever is waiting ([`Whole`]): `turn` is the
+    /// instance's turn at being applied over, which goes with the work
+    /// and is given back when the text is taken, or was refused.
+    pub(crate) fn take_in_place(
+        &self,
+        live: &Arc<Live>,
+        instance: InstanceInfo,
+        blueprint: Arc<Blueprint>,
+        definition: Definition,
+        during: Option<u64>,
+        turn: OwnedMutexGuard<()>,
+    ) -> Whole<(Result<()>, OwnedMutexGuard<()>), Engine> {
+        let (engine, live) = (self.clone(), live.clone());
+        Whole::of(self, async move {
+            (engine.take_where_it_is(&live, instance, blueprint, definition, during).await, turn)
+        })
+    }
+
+    async fn take_where_it_is(
+        &self,
+        live: &Arc<Live>,
+        instance: InstanceInfo,
+        blueprint: Arc<Blueprint>,
+        definition: Definition,
+        during: Option<u64>,
+    ) -> Result<()> {
+        let now = self.inner.own.now_ms();
+        // The text is written as taken and said to be, as one write.
+        let said = json!({
+            "blueprint": instance.blueprint,
+            "revision": definition.revision,
+            "from": instance.revision,
+            "in_place": true,
+        });
+        let says = vec![to_say("instance.updated", self.source_taking(live, &definition), said)];
+        // What is said once that is said is the taken text's to hear. So
+        // where a handler the text brings begins is taken before the
+        // write and written with it, and the handlers there are are told
+        // to take no more before it: what comes to one from here on has
+        // no run and waits for the handler that follows it. Told after
+        // the write, with other things asked of the database first, one
+        // went on to handle in the text from before what whoever heard
+        // `instance.updated` said next.
+        let from = trigger::begins(self, during).await;
+        let places = trigger::places_from(self, live, &blueprint, &from).await;
+        trigger::retire(live);
+        let taken = self.inner.store.take_text(&instance.id, definition.clone(), places, now, says).await;
+        if let Err(refused) = taken {
+            // Nothing of it was changed: it listens again as it was.
+            trigger::rearm(self, live, None).await;
+            return Err(refused);
+        }
+        // A text it was waiting to be carried over to is called off: this
+        // is the later asking, and the one that stands. What it was to be
+        // carried over to went in the write, and what waits in hand to
+        // carry it is let go of here, before anybody else has the
+        // instance's turn: left waiting, the earlier text landed after
+        // this one, when its handlers were next between runs.
+        if let Some(waiting) = live.carrying.lock().expect("live lock").waiting.take() {
+            waiting.cancel.cancel();
+        }
+        live.redefine(blueprint, definition, None);
+        trigger::rearm(self, live, Some(from)).await;
+        Ok(())
     }
 
     /// Applies the live instance `id` again as it is: the text now there

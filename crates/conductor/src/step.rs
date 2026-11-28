@@ -430,11 +430,15 @@ pub(crate) async fn exec_step(
     }
 }
 
-/// Which item of a list a step is being run for.
+/// Which element of a `for_each` a step is being run for, and what the
+/// children started for the elements before it were called.
 pub(crate) struct Each<'a> {
     pub index: usize,
-    /// The list it is over.
+    /// The list the loop is over.
     pub items: &'a Arc<Vec<Value>>,
+    pub named: &'a Mutex<Vec<String>>,
+    /// Children an earlier fault misnamed ([`crate::child`]).
+    pub misnamed: &'a crate::child::Misnamed,
 }
 
 /// The step's work: once, or once per element of `for_each`.
@@ -486,6 +490,8 @@ async fn run_body(
     };
     outputs.truncate(items.len());
     let done = outputs.len();
+    let named = Mutex::new(Vec::new());
+    let misnamed = crate::child::misnamed(cx, step).await;
     // Each element of a task has steps of the same names, kept apart by
     // forgetting an element's as it is written down as finished.
     let inside = (step.kind == StepKind::Task).then(|| runs::within::task(&step.id));
@@ -494,7 +500,11 @@ async fn run_body(
         scope.insert("item".into(), item);
         scope.insert("index".into(), index.into());
         if index < done {
-            // Finished before the conductor stopped.
+            // Finished before the conductor stopped. What its child was
+            // called is still a name no later element may come to.
+            if let Some(key) = crate::child::named(step, &scope) {
+                named.lock().expect("step lock").push(key);
+            }
             continue;
         }
         // The element it was in the middle of is picked up as a step is:
@@ -505,7 +515,7 @@ async fn run_body(
         if !at_it && cx.kept() {
             store.begin_element(&cx.run_id, &step.id, index, cx.engine.own().last_seq()).await?;
         }
-        let each = Each { index, items: &items };
+        let each = Each { index, items: &items, named: &named, misnamed: &misnamed };
         match run_once(
             cx,
             step,
@@ -617,7 +627,7 @@ async fn run_once(
             dispatch(call, action, args).await
         }
         StepKind::Call(name) | StepKind::Spawn(name) => {
-            let asked = crate::child::Asked { name, args, sink: &sink, child, saved, again: resuming };
+            let asked = crate::child::Asked { name, args, each, sink: &sink, child, saved, again: resuming };
             crate::child::start(cx, step, scope, asked).await
         }
     }
