@@ -94,7 +94,7 @@ impl Replaced {
 }
 
 impl Scenario for Replaced {
-    const ACTS: usize = 4;
+    const ACTS: usize = 5;
 
     async fn stage(&self) -> Play {
         let (rig, at) = node_with_stand_ins("api-simulated").await;
@@ -131,12 +131,11 @@ impl Scenario for Replaced {
                 play.notes.insert("second", id);
             }
             // With nobody to review, each card waits in review for a person,
-            // who passes it.
-            _ => {
-                for card in ["first", "second"] {
-                    put(play, play.note(card), "review", "done", None).await;
-                }
-            }
+            // who passes one and then the other, once the first is merged:
+            // passed together, the two merged in either order.
+            3 if !self.reviewed() => put(play, play.note("first"), "review", "done", None).await,
+            4 if !self.reviewed() => put(play, play.note("second"), "review", "done", None).await,
+            _ => {}
         }
     }
 
@@ -148,6 +147,7 @@ impl Scenario for Replaced {
             1 => play.notes.contains_key("loaded"),
             2 if reviewed => tidied(play) >= 2,
             2 => waits(event, play.note("second")),
+            3 if !reviewed => tidied(play) >= 1,
             _ => tidied(play) >= 2,
         }
     }

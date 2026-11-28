@@ -264,6 +264,7 @@ page events/appearance.kept.md
 page events/arranged.kept.md
 page events/behaviour.current.md
 page events/behaviour.loaded.md
+page events/behaviour.removed.md
 page events/board.columns.md
 page events/board.item.created.md
 page events/board.item.held.md
