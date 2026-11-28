@@ -6,7 +6,6 @@
 use blueprint::{ActionSpec, ValueType as T};
 use conductor::{ActionResult, Registry};
 use kernel::{BoxFut, Fields};
-use serde_json::json;
 
 use super::{
     Place, Places, changed, clear, follows, forwarded, gathered, head, keep, make, merged, reverted, send,
@@ -53,10 +52,7 @@ pub fn register(registry: &mut Registry, places: &Places) {
             .arg("from", T::String, "another item whose branch a new one is cut from, where it has one, such as the item one of several pieces of work on it is done for: what that item had so far is where this begins")
             .output("dir", "where the item is worked, from the top of the project; empty for the project itself")
             .output("came", "how: `there`, `rejoined`, `pulled`, `fresh`, `given`, or `none` where the project is no repository to branch; a place that could not be made is why it fails")
-            .output("unasked", "why the remote could not be asked, when it was to be and could not; empty otherwise")
-            // Stood in, no repository is asked anything: the item is
-            // worked as in a project that is none.
-            .stands(json!({ "dir": "", "came": "none", "unasked": "" })),
+            .output("unasked", "why the remote could not be asked, when it was to be and could not; empty otherwise"),
         |it, args| async move { make(&it, &args).await },
     );
     add(
@@ -76,9 +72,7 @@ pub fn register(registry: &mut Registry, places: &Places) {
             .output("at", "where its branch is now")
             .output("unkept", "with `unkept_ok`: why, in a line, where what was left could not be committed (where a merge is under way in its place, that what git marked as conflicting is left in it); empty otherwise")
             .output("said", "and all that git said of it, for whoever is to put it right")
-            .output("named", "whether git knows who to commit as there, which is not whoever did the work's to put right")
-            // Stood in: nothing was left to commit, and nothing is wrong.
-            .stands(json!({ "placed": false, "committed": false, "at": "", "unkept": "", "said": "", "named": true })),
+            .output("named", "whether git knows who to commit as there, which is not whoever did the work's to put right"),
         |it, args| async move { keep(&it, &args).await },
     );
     add(
@@ -105,9 +99,7 @@ pub fn register(registry: &mut Registry, places: &Places) {
             .output("said", "what git said of the merge")
             .output("why", "what is in the way, when it is `stuck`; and with `bring`, why the project's branch was not merged into the item's, when it is `conflict` and that is not under way")
             .output("files", "with `bring`, where it is `conflict`: the files that conflict, under way in the item's place")
-            .output("begun", "with `bring`, where it is `conflict`: whether the merge of the project's branch is under way in the item's place")
-            // Stood in: the item has no branch of its own to merge.
-            .stands(json!({ "came": "nothing", "said": "", "why": "", "files": [], "begun": false })),
+            .output("begun", "with `bring`, where it is `conflict`: whether the merge of the project's branch is under way in the item's place"),
         |it, args| async move { merged::merge(&it, &args).await },
     );
     add(
@@ -117,9 +109,7 @@ pub fn register(registry: &mut Registry, places: &Places) {
             .arg("remote", T::String, "the remote the branch may have been sent to (default origin)")
             .arg("discard", T::Bool, "throw its work away: the worktree goes with what was never committed in it, and the branch whether or not its work is anywhere else")
             .output("came", "`cleared`; `nothing`, there being none; `place_kept`, the worktree holding what was never committed; `branch_kept`, its work being neither merged nor on the remote; or `untidied`")
-            .output("why", "what git said, when something was kept or could not be tidied")
-            // Stood in: there is no place to clear.
-            .stands(json!({ "came": "nothing", "why": "" })),
+            .output("why", "what git said, when something was kept or could not be tidied"),
         |it, args| async move { clear(&it, &args).await },
     );
     add(
@@ -156,9 +146,7 @@ pub fn register(registry: &mut Registry, places: &Places) {
         .output(
             "commit",
             "the commit it is at; empty where it is in no repository, or one with nothing committed",
-        )
-        // Stood in: there is no repository.
-        .stands(json!({ "commit": "" })),
+        ),
         |it, args| async move { head(&it, &args).await },
     );
     add(
@@ -172,9 +160,7 @@ pub fn register(registry: &mut Registry, places: &Places) {
         .output("came", "`taken`, or `there` where it was taken already")
         .output("dir", "the item's place now, from the top of the project")
         .output("branch", "the item's branch")
-        .output("at", "where that branch is")
-        // Stood in, nothing is moved.
-        .stands(json!({ "came": "there", "dir": "", "branch": "", "at": "" })),
+        .output("at", "where that branch is"),
         |it, args| async move { taken::take(&it, &args).await },
     );
     add(
@@ -188,9 +174,7 @@ pub fn register(registry: &mut Registry, places: &Places) {
         .arg("onto", T::String, "the branch the item was merged onto, where it was one of its own such as `train/c` (default: the one the project's folder has checked out)")
         .output("merged", "the commit of the item's merge, the newest that says the item; empty where there is none, and nothing else is said")
         .output("reverts", "the items whose work the merge reverts: each commit it brought that says it reverts another (as `git revert` writes it), taken back to the merge of an item's that brought that one")
-        .output("again", "the items merged within those days before it whose files it changes again (of the thousand newest merges then)")
-        // Stood in: the item has no merge that says it.
-        .stands(json!({ "merged": "", "reverts": [], "again": [] })),
+        .output("again", "the items merged within those days before it whose files it changes again (of the thousand newest merges then)"),
         |it, args| async move { follows::follows(&it, &args).await },
     );
     add(
@@ -213,9 +197,7 @@ pub fn register(registry: &mut Registry, places: &Places) {
         .output("had", "the branches the item's branch held already")
         .output("nothing", "the items that have no branch of their own")
         .output("with", "the branch that did not merge, where it is `conflict`")
-        .output("said", "what git said of it")
-        // Stood in, nothing is merged: everything is gathered already.
-        .stands(json!({ "came": "gathered", "dir": "", "branch": "", "merged": [], "had": [], "nothing": [], "with": "", "said": "" })),
+        .output("said", "what git said of it"),
         |it, args| async move { gathered::gather(&it, &args).await },
     );
     add(
@@ -236,9 +218,7 @@ pub fn register(registry: &mut Registry, places: &Places) {
         .output("sent", "whether it was sent")
         .output("remote", "where to")
         .output("key", "the secret it was sent with; empty when it went as whoever runs the daemon")
-        .output("why", "what is in the way, when it is `diverged` or `stuck`")
-        // Stood in, nothing is moved or sent.
-        .stands(json!({ "came": "nothing", "branch": "", "at": "", "sent": false, "remote": "", "key": "", "why": "" })),
+        .output("why", "what is in the way, when it is `diverged` or `stuck`"),
         |it, args| async move { forwarded::forward(&it, &args).await },
     );
     add(
@@ -253,16 +233,14 @@ pub fn register(registry: &mut Registry, places: &Places) {
         .output("merge", "the item's merge that was taken back, or would have been")
         .output("commit", "the commit that takes it back, where it is `reverted`")
         .output("why", "what is in the way, where it is `refused` or `stuck`")
-        .output("by", "where it is `refused`: what since changes the same files, each the item its merge says or a commit and its subject")
-        // Stood in: there is no merge to take back.
-        .stands(reverted::stood_in()),
+        .output("by", "where it is `refused`: what since changes the same files, each the item its merge says or a commit and its subject"),
         |it, args| async move { reverted::revert(&it, &args).await },
     );
     super::branches::register(registry, places.branches());
 }
 
 // What the two a person writes in a pipeline of their own are shown by in
-// the Reference and the editor, each a whole blueprint that asks it.
+// the editor, each a whole blueprint that asks it.
 const GATHER_ASKED: &str = "\
 blueprint: gather-a-release
 permissions: [shell]

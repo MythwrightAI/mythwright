@@ -11,7 +11,7 @@ use serde_json::{Value, json};
 
 use crate::Outlines;
 
-/// An example, for the Reference.
+/// An example, for the editor.
 const PUT: &str = "\
 blueprint: runs-shown
 description: Keep a table of the runs of a script, shown in a folder of the project called Insights.

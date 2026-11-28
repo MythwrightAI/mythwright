@@ -23,7 +23,7 @@
 
 use conductor::ActionResult;
 use kernel::Fields;
-use serde_json::{Value, json};
+use serde_json::json;
 
 use super::{Place, follows};
 
@@ -142,9 +142,4 @@ pub(super) async fn revert(it: &Place, _args: &Fields) -> ActionResult {
 
 fn short(commit: &str) -> &str {
     commit.get(..12).unwrap_or(commit)
-}
-
-/// What a `place.revert` step stands in with: nothing to take back.
-pub(super) fn stood_in() -> Value {
-    json!({ "came": "nothing", "merge": "", "commit": "", "why": "", "by": [] })
 }

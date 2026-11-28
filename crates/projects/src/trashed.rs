@@ -160,8 +160,8 @@ fn copy_whole(from: &Path, to: &Path) -> std::io::Result<()> {
 
 impl Projects {
     /// The folder files are kept in while they are in the Trash: none
-    /// where the factory has no data folder of its own (a sandbox), which
-    /// deletes them at once.
+    /// where the factory has no data folder of its own, which deletes
+    /// them at once.
     pub fn trash_folder(&self) -> Option<PathBuf> {
         self.data.lock().expect("projects lock").as_ref().map(|data| data.join(FOLDER))
     }

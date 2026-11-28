@@ -186,7 +186,7 @@ pub fn register(registry: &mut Registry) {
     );
 }
 
-/// What `items.passed` is shown by in the Reference and the editor.
+/// What `items.passed` is shown by in the editor.
 const ASKED: &str = "\
 blueprint: all-passed
 permissions: [records:read]

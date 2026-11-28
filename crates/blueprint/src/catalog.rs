@@ -49,23 +49,13 @@ pub struct ActionSpec {
     /// its name: a program and its arguments, or a line a shell reads.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub runs: Vec<String>,
-    /// What a stand-in for it answers where nobody says: for an action
-    /// that reaches outside the factory's tables, which a sandbox test
-    /// is never given, and whose usual answer has to be
-    /// something for the texts that ask it to go on (a command that
-    /// ended with 0). One that says none is answered with nothing. It
-    /// is no part of what an action is handed out as: a sandbox is handed
-    /// the description itself, and says what each stand-in usually
-    /// answers where it says what one was asked.
-    #[serde(skip)]
-    pub stands: Option<serde_json::Value>,
     /// The blueprints it reaches by a name of its own, which no text
     /// that asks it writes: a rule it asks, something it starts. Whoever
     /// says which blueprints run which ([`crate::names`]) reads it from
     /// here, and so keeps no list of names.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub reaches: Vec<String>,
-    /// A whole blueprint that asks it, for the Reference and the editor to
+    /// A whole blueprint that asks it, for the editor to
     /// show it by; held to checking with no warning (the API suite's
     /// `examples.rs`). It is no part of what a blueprint depends on.
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -153,7 +143,6 @@ impl ActionSpec {
             decides: false,
             makes: None,
             runs: Vec::new(),
-            stands: None,
             reaches: Vec::new(),
             example: None,
         }
@@ -257,12 +246,6 @@ impl ActionSpec {
     /// Says that `argument` is a command it runs on the device.
     pub fn runs(mut self, argument: &str) -> Self {
         self.runs.push(argument.to_string());
-        self
-    }
-
-    /// Says what a stand-in for it answers where nobody says ([`ActionSpec::stands`]).
-    pub fn stands(mut self, answer: serde_json::Value) -> Self {
-        self.stands = Some(answer);
         self
     }
 

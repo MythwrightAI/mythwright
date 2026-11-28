@@ -39,8 +39,6 @@ pub(crate) fn register(registry: &mut Registry, agents: &Agents) {
         )
         .capability("agents:write")
         .output("called_off", "the turns called off: none where whatever asked had asked for each again")
-        // Stood in, no agent had anything in hand.
-        .stands(json!({ "called_off": [] }))
         .idempotent(),
         |agents, cx, args| async move {
             let under = text(&args, "under").ok_or_else(|| ActionError::new("`under` names what this started"))?;
@@ -75,7 +73,7 @@ async fn asker(cx: &ActionCx, under: &str) -> Result<String, ActionError> {
     Ok(format!("{}/{kept}/{}", cx.principal().id, names.join("/")))
 }
 
-// What the action is shown by in the Reference and the editor, held to
+// What the action is shown by in the editor, held to
 // checking with no warning (the API suite's `examples.rs`).
 const LET_GO_ASKED: &str = "\
 blueprint: card-turn
