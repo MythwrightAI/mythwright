@@ -357,10 +357,12 @@ impl Play {
         if crate::own_journals() {
             rig.applies_for(crate::PROJECT).await;
         }
-        rig.makes_environments(&scenario.acts).await;
         if crate::own_journals() || scenario.apart {
             rig.owns_each(&scenario.acts).await;
         }
+        // Made once each project has the journal it keeps for itself, as a
+        // project's environments are made in a factory.
+        rig.makes_environments(&scenario.acts).await;
         // What keeps nothing as it goes, and the steps it decides.
         let plain: HashMap<String, Vec<String>> = scenario
             .plain

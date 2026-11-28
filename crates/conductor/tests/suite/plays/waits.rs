@@ -75,7 +75,7 @@ fn slept(view: &View, nap: &str, key: &str) -> Value {
 /// just after the first: what was said meanwhile is heard.
 fn after_it(view: &View) -> Value {
     let first = gave(view, "first").cloned().unwrap_or_default();
-    let second = one("second", "wait", json!({ "event": "a.two", "after": first["event"]["seq"] }));
+    let second = one("second", "wait", json!({ "event": "a.two", "after": first["place"] }));
     let stages = [
         vec![one("first", "wait", json!({ "event": "a.one" }))],
         vec![one("hold", "test.lingers", json!({ "name": "hold" }))],
