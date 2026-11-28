@@ -226,3 +226,46 @@ fn a_card_whose_train_was_cancelled_waits_as_long_again_before_it_asks_for_the_t
     assert_eq!(last["with"]["timeout"], "5m", "{answer}");
     assert!(last["with"].get("say").is_none(), "{answer}");
 }
+
+#[test]
+fn a_train_asked_again_while_its_taking_of_the_cards_is_in_hand_decides_nothing_more_until_it_has_ended() {
+    use behaviours::merge_train::Keeper;
+    let keeper = Keeper::default();
+    let about: Map<String, Value> =
+        json!({ "project": "shop", "here": "b", "train": "train-b" }).as_object().cloned().unwrap();
+    let mut row = rows("new");
+    row["items"][1]["data"]["size"] = json!(1);
+    let riding = json!([{ "card": "shop-1", "title": "Add a cart" }]);
+    let mut done = vec![
+        ended("there", "board.get", json!({ "id": "shop-1", "status": "b" })),
+        ended("waits", "keep", json!({})),
+        ended("row", "record.list", row),
+    ];
+    // Taken up after a stop, what it set is in what it keeps, and the step
+    // that set it is in hand again.
+    let in_hand = Done {
+        key: "riding".into(),
+        does: "set".into(),
+        status: DoneStatus::InHand,
+        output: Value::Null,
+        why: None,
+    };
+    let heard = json!({ "topic": "train.joined", "data": { "train": "train-b", "card": "shop-1", "title": "Add a cart" } });
+    let kept: Map<String, Value> = json!({ "riding": riding, "waiting": [] }).as_object().cloned().unwrap();
+    let view = |done: Vec<Done>| View {
+        about: about.clone(),
+        heard: heard.clone(),
+        kept: kept.clone(),
+        done,
+        ..View::default()
+    };
+    let answer = asked(&keeper, &view([done.clone(), vec![in_hand]].concat()));
+    assert!(answer.get("end").is_none(), "it does not end with its cards taken and not gathered: {answer}");
+    let keys: Vec<&str> =
+        answer["do"].as_array().unwrap().iter().map(|one| one["key"].as_str().unwrap()).collect();
+    assert!(keys.iter().all(|key| ["there", "waits", "row", "riding"].contains(key)), "{answer}");
+    // Ended, the train is gathered.
+    done.push(ended("riding", "set", json!({ "riding": riding, "waiting": [] })));
+    let answer = asked(&keeper, &view(done));
+    assert_eq!(answer["do"].as_array().unwrap().last().unwrap()["key"], "gather-1", "{answer}");
+}
