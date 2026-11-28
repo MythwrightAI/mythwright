@@ -13,7 +13,7 @@ project holds it: it is files, kept and carried as the project's files are.
 
 ## Giving a project its mockups
 
-A project has none until a blueprint makes a folder of it theirs.
+A project has none until a behaviour makes a folder of it theirs.
 `std/mockups` does:
 
 ```sh
@@ -24,23 +24,23 @@ mw apply std/mockups --project shop --param folder=design/mockups
 The folder is `mockups` unless another is said. Under the project, beside
 its Board and its Docs, there is then **Mockups**.
 
-The blueprint is this much, and a project that wants other stages, or
-more kept about each mockup, declares its own the same way:
+What it decides is this much, and a project that wants other stages, or
+more kept about each mockup, declares its own the same way, in a
+behaviour of its own:
 
-```yaml
-steps:
-  mockups:
-    do: collection.ensure
-    with:
-      name: mockups
-      store: mockups            # the folders of a folder that each hold a page
-      at: "${params.folder}"
-      fields:
-        title: { type: text, required: true }
-        path: { type: text }
-        of: { type: record, of: mockups }
-        status: { type: choice, of: [draft, review, chosen, dropped] }
-        notes: { type: text }
+```js
+{ key: "mockups", do: "collection.ensure", with: {
+  name: "mockups",
+  store: "mockups",            // the folders of a folder that each hold a page
+  at: view.about.folder,
+  fields: {
+    title: { type: "text", required: true },
+    path: { type: "text" },
+    of: { type: "record", of: "mockups" },
+    status: { type: "choice", of: ["draft", "review", "chosen", "dropped"] },
+    notes: { type: "text" },
+  },
+} }
 ```
 
 ## What a mockup is
@@ -117,7 +117,7 @@ What another program does to its files is not: nobody saw who did it. A
 mockup can be watched from a channel as anything with a history can
 (`std/watch`).
 
-From a terminal, or a blueprint, a mockup is a record like any other:
+From a terminal, or a behaviour, a mockup is a record like any other:
 
 ```sh
 mw record list shop mockups
