@@ -267,3 +267,36 @@ async fn apply(
     }
     Ok(applied.instance)
 }
+
+/// What `fleet` names where somebody applies it for a project: the fleet
+/// that ships, told the project and to report in its channel where nobody
+/// said otherwise. A project's own fleet text from before only started
+/// that, and is no longer run (`Library::retired`); its file is left.
+pub fn named(name: String, project: Option<&str>, params: &mut Fields) -> String {
+    let Some(project) = project.filter(|_| name == FLEET) else { return name };
+    for told in ["project", "channel"] {
+        params.entry(told.to_string()).or_insert_with(|| json!(project));
+    }
+    FLEET_SHIPS.to_string()
+}
+
+/// Gives a project the fleet that ships, as whoever asks (`mw fleet init`):
+/// as setting the project up gives it, told its project and its channel,
+/// and nothing written into its folder. One it has already is what it has.
+pub async fn fleet_for(engine: &Engine, project: &Project, who: &Principal) -> kernel::Result<Value> {
+    if let Some(instance) = alive(engine, FLEET_SHIPS, &project.id).await {
+        return Ok(json!({ "instance": instance, "there": true }));
+    }
+    let rows = setups::rows(&behaviours::project::rows()).unwrap_or_default();
+    let mut row = rows.into_iter().find(|row| row.name == FLEET).ok_or_else(|| {
+        kernel::Error::internal("the rows a project is set up with have no fleet".to_string())
+    })?;
+    row.blueprint = FLEET_SHIPS.to_string();
+    for told in ["project", "channel"] {
+        if !row.told.iter().any(|one| one == told) {
+            row.told.push(told.to_string());
+        }
+    }
+    let instance = apply(engine, &row, &project.id, who).await.map_err(kernel::Error::conflict)?;
+    Ok(json!({ "instance": instance, "there": false }))
+}

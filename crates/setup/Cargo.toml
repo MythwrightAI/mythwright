@@ -20,8 +20,10 @@ doctest = false
 [dependencies]
 brand = { workspace = true }
 blueprint = { workspace = true }
+behaviour = { workspace = true }
 kernel = { workspace = true }
 journal = { workspace = true }
+texts = { workspace = true }
 deciding = { workspace = true }
 conductor = { workspace = true }
 studio = { workspace = true }

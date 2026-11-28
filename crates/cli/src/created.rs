@@ -23,7 +23,7 @@ fn beside(project: &Value, bare: bool) -> String {
     let (id, cli) = (text(project, "id"), brand::CLI);
     if bare {
         return format!(
-            "\nIt is bare, as asked: a board is `{cli} apply std/board --project {id}`, a fleet `{cli} fleet init {id}` and then `{cli} apply fleet --project {id}`, and a library `{cli} apply std/docs --project {id}`"
+            "\nIt is bare, as asked: a board is `{cli} apply std/board --project {id}`, a fleet `{cli} fleet init {id}`, and a library `{cli} apply std/docs --project {id}`"
         );
     }
     let set_up = &project["set_up"];

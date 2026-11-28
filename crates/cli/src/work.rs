@@ -497,10 +497,14 @@ pub async fn fleet(client: &Client, args: &Args) -> Result<(), String> {
             let project = project.ok_or("missing the project")?;
             let entry = client.post(&format!("/api/projects/{project}/fleet"), json!({})).await?;
             show(client, &entry, || {
+                let came = match entry["there"].as_bool() {
+                    Some(true) => "already has its fleet",
+                    _ => "has its fleet",
+                };
                 format!(
-                    "{path} is kept for `{project}`. Read it ({cli} file read {project} {path}), then start the \
-                     fleet with\n  {cli} apply fleet --project {project}",
-                    path = text(&entry, "path"),
+                    "`{project}` {came}: who works it is its rows (`{cli} record list {project} agents`, \
+                     `{cli} record list {project} stages`), and where it reports, what it sends where and \
+                     how it merges are its settings (`{cli} apply std/fleet --project {project}` with them)",
                     cli = brand::CLI
                 )
             });

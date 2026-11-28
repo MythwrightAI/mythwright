@@ -67,35 +67,21 @@ async fn the_first_run_story_from_a_terminal() {
     assert!(created.starts_with("project `riverside-shop` created at "), "{created}");
     assert!(created.contains("docs/overview.md"));
 
+    // The fleet that ships, for the project: who works it is its rows.
     let fleet = rig.run(&["fleet", "init", "riverside-shop"]).await.ok();
     assert!(
-        fleet.starts_with(&format!("@blueprints/{} is kept for `riverside-shop`.", fleet_file()))
-            && fleet.contains(&format!("{cli} apply fleet --project riverside-shop")),
+        fleet.starts_with("`riverside-shop` has its fleet")
+            && fleet.contains(&format!("{cli} record list riverside-shop agents")),
         "it says what to do next: {fleet}"
     );
-    let file = rig.placed("riverside-shop").join(fleet_file());
-    let file = file.to_str().unwrap();
-
-    assert_eq!(
-        rig.run(&["check", file, "--project", "riverside-shop"]).await.ok().trim(),
-        format!("{file}: ok")
-    );
-    let graph = rig.run(&["graph", file]).await.ok();
-    assert!(graph.starts_with("fleet: Runs the Riverside Shop factory."), "{graph}");
-    for expected in ["steps", "  fleet  call std/fleet"] {
-        assert!(graph.contains(expected), "the graph is missing {expected:?}:\n{graph}");
-    }
-
-    let applied = rig.run(&["apply", file, "--project", "riverside-shop"]).await.ok();
-    assert!(applied.contains("started; run run_") && applied.contains(" ok in "), "{applied}");
-    let again = rig.run(&["apply", file, "--project", "riverside-shop"]).await.ok();
+    assert!(!rig.placed("riverside-shop").join(fleet_file()).exists(), "no fleet text is written");
+    let again = rig.run(&["apply", "fleet", "--project", "riverside-shop"]).await.ok();
     assert!(again.contains("is already running this; nothing to do"), "{again}");
 
-    // The project's fleet, the fleet that ships under it, and what that
-    // keeps: its roles, and the pools that say how many cards are worked
+    // The fleet that ships, and what it keeps: its roles, and the pools that say how many cards are worked
     // and reviewed at once.
     let alive = rig.run(&["instances"]).await.ok();
-    for one in ["fleet", "std/fleet@34", "std/arrangement@22", "std/role@7", "std/working@18", "std/pool@9"] {
+    for one in ["std/fleet@34", "std/arrangement@22", "std/role@7", "std/working@18", "std/pool@9"] {
         assert!(
             alive.lines().any(|line| line.contains(&format!("  {one} ")) && line.contains("active")),
             "{alive}"

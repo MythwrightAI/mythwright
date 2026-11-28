@@ -293,18 +293,9 @@ async fn a_projects_fleet_is_given_reviewers_and_made_a_council_by_changing_a_ro
     let rig = rig().await;
     rig.run(&["project", "create", "--bare", "Shop"]).await.ok();
     rig.run(&["apply", "std/board", "--project", "shop"]).await.ok();
-    let written = rig.run(&["fleet", "init", "shop"]).await.ok();
-    let name = brand::blueprint_file("fleet");
-    assert!(
-        written.starts_with(&format!("@blueprints/{name} is kept for `shop`."))
-            && written.contains("start the fleet"),
-        "{written}"
-    );
-    let file = rig.placed("shop").join(&name);
-    let path = file.to_str().unwrap();
-
+    let up = rig.run(&["fleet", "init", "shop"]).await.ok();
+    assert!(up.starts_with("`shop` has its fleet: who works it is its rows"), "{up}");
     // As it is first made: an architect and one worker, and nobody to look work over.
-    rig.run(&["apply", path, "--project", "shop"]).await.ok();
     set(&rig, "shop-agents-1", &["adapter=planner"]).await;
     set(&rig, "shop-agents-2", &["adapter=writer"]).await;
     let active = |agents: &str| -> Vec<String> {
@@ -355,8 +346,8 @@ async fn a_projects_fleet_is_given_reviewers_and_made_a_council_by_changing_a_ro
     assert_eq!(passed.data["seats"], 3);
     event(&rig, "board.item.moved", |event| event.data["id"] == "shop-2" && event.data["to"] == "done").await;
 
-    // The file applied again is the fleet it already is: the rows are as they were left.
-    rig.run(&["apply", path, "--project", "shop"]).await.ok();
+    // The fleet applied again is the fleet it already is: the rows are as they were left.
+    rig.run(&["apply", "fleet", "--project", "shop"]).await.ok();
     let agents = rig.run(&["agent", "list"]).await.ok();
     assert_eq!(active(&agents).len(), 5, "{agents}");
 }

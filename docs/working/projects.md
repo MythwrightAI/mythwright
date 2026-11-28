@@ -95,8 +95,11 @@ environment holds.
   for it. A row of `fleet` (a setup a factory kept from when a project's own
   fleet text was written for it) gives the same. A folder that came with a
   fleet text of its own is given none (`setups::theirs`), and its text is
-  never applied by adding the folder. `mw fleet init` still writes such a
-  text for whoever wants one.
+  never applied by adding the folder. `mw fleet init` gives a project the
+  fleet that ships as this row does, and writes nothing; `mw apply fleet`
+  for a project is `std/fleet` told its project and channel
+  (`given::named`). A project's own fleet text from before is no longer
+  run (*As built: card 522*, `behaviours.md`).
 - `std/project` applies each row as whoever asked and makes nothing itself.
   Somebody who may not apply a blueprint is given the project alone and told
   why. A row left out for lack of what it needs (a fleet with no board) is
@@ -126,9 +129,9 @@ environment holds.
   blueprint says itself), and a param its blueprint does not take is left out
   and reported in its apply's message.
 - What each row takes is `GET /api/starts` (`?setup=<name>` for a setup's
-  rows; `usual::settings`): its blueprint's params as the language reads
-  them, less what it is told; the fleet's are read from the text a project's
-  own fleet is written from. The dialog that adds a project draws them under
+  rows; `usual::settings`): its behaviour's settings as its `Meta` says
+  them, less what it is told (a package's or somebody's own blueprint, as
+  its text says them); a row of `fleet` is `std/fleet`'s. The dialog that adds a project draws them under
   each row, folded, as the apply drawer draws a blueprint's params
   (`ParamField`), and hands on only what somebody wrote (`askedOf` in
   `ui/src/startset.ts`). Nothing in the client names a param.

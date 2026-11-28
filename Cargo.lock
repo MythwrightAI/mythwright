@@ -3467,6 +3467,7 @@ name = "setup"
 version = "0.1.0"
 dependencies = [
  "agents",
+ "behaviour",
  "behaviours",
  "blueprint",
  "brand",
@@ -3477,6 +3478,7 @@ dependencies = [
  "kernel",
  "serde_json",
  "studio",
+ "texts",
 ]
 
 [[package]]

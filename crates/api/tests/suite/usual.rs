@@ -361,7 +361,6 @@ async fn a_fleet_applied_by_hand_where_there_is_no_board_says_so_with_the_comman
  {
     let rig = Rig::new().await;
     rig.send("/api/projects", json!({ "name": "Shop" })).await;
-    rig.send("/api/projects/shop/fleet", json!({})).await;
     let apply = json!({ "blueprint": "fleet", "project": "shop", "wait": true });
     // It is not refused: it comes up, and whoever applied it is told what it has nothing to work without.
     let applied = rig.send("/api/apply", apply.clone()).await;
