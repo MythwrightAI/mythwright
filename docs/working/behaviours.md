@@ -2488,7 +2488,20 @@ API's and the events' (`blueprint` in `/api/apply`, `instance.blueprint`,
 the `blueprints:*` scopes), kept so that nothing that talks to the daemon
 breaks.
 
-**Tests:** RESULTS_HERE
+**Tests.** The suites that played texts were moved onto behaviours: a
+test's text is read as a package manifest is (`extensions::reading`) and
+loaded as a behaviour of the suite's own (`crates/api/tests/suite/texted.rs`
+and `texted.js`; the CLI suite's rig the same for a file it applies), and
+the smaller suites have a plan of their own in Rust
+(`crates/runs/tests/suite/plan.rs`). What was about texts only went with
+them: the checker, the language for an editor, pins, vouching, forks, a
+project's own texts, and the races. As landed: the API suite 1,022
+(simulation included), the CLI suite 178 (11 of them, on packages,
+examples and the guides of examples, wait for card 527's own), the
+conductor's 21 (its plays of the language's words went with it; the plays
+of decisions stay), `kernel` 196, `behaviour` 26, `runs` 40,
+`behaviours` 66, `modules` 33, `hosting` 114, `agents` 207, `studio` 183,
+`gateway` 64, `comparisons` 39.
 
 ## Questions for the owner, answered
 
