@@ -387,12 +387,7 @@ pub fn intrinsics() -> Vec<ActionSpec> {
         .arg("ok", Bool, "whether it went well (true if left out)")
         .arg("labels", Object, "names and values to tell this from others by, beside those it runs under")
         .idempotent(),
-        ActionSpec::new("end", "Stop this run now.")
-            .arg("status", String, "`ok` (default) or `failed`")
-            .arg("reason", String, "why")
-            .idempotent(),
         ActionSpec::new("fail", "Fail this step on purpose.").arg("message", String, "why").idempotent(),
-        ActionSpec::new("noop", "Do nothing.").idempotent(),
         ActionSpec::new("log", "Write a line to the run log.")
             .required("message", String, "the line")
             .idempotent(),

@@ -1,13 +1,13 @@
-//! Carrying a running instance over to another text: `on_update`.
+//! Carrying a running instance over to another definition.
 //!
 //! Applying over an instance runs its steps again, which is right for
 //! something that is rolled out and wrong for something that lives a long
 //! time and is in the middle of its work: a lane's steps claim its card.
-//! A text may say instead how one that is running takes it: `on_update`,
-//! a list of things to do *in place of* the steps. The instance carries
-//! on from where it is, and what it was is handed to it as `was` (the
-//! version, revision, state and params it had), so that state of one
-//! shape can be made into state of another.
+//! A behaviour may say instead that one that is running takes another
+//! version or other settings where it is (`Meta.carried`): nothing is done
+//! *in place of* the steps, and the instance carries on from where it is,
+//! with what it keeps. What changed is its own to see, from what it kept
+//! of its settings.
 //!
 //! It goes in this order, and nothing of the instance's ever runs beside
 //! it:
@@ -16,27 +16,24 @@
 //!    is next between runs: a run under way finishes on the text it began
 //!    with. Until they all have, the instance is as it was. What happens
 //!    meanwhile waits in the journal.
-//! 2. The text, the params and the authority are replaced together, as any
-//!    update replaces them, and the state is carried as any update carries
-//!    it: a key still declared keeps its value, a new one starts at its
-//!    default, one no longer declared is gone (and is still in
-//!    `was.state`). What it had is kept as what to go back to, state and
-//!    all.
-//! 3. What the text attaches with `uses` is brought up, and `on_update`
-//!    runs, each of its entries in turn and each seeing what the one
-//!    before it set. The first that fails ends it.
+//! 2. The definition, the params and the authority are replaced together,
+//!    as any update replaces them, and what it keeps is kept whole. What it
+//!    had is kept as what to go back to, state and all.
+//! 3. What the definition attaches with `uses` is brought up. What cannot
+//!    be ends it.
 //! 4. It settles as any update does. If it failed, the instance is back on
 //!    the text, the authority *and the state* it had; if it did not, the
 //!    new text's handlers listen from where the old ones had got to, and
 //!    what is below is looked at as after any apply somebody asked for.
 //!
-//! The run is one of the instance's runs, called `on_update`. Its steps
-//! having not been run, what a caller is given back is what they gave out
-//! when they last ran.
+//! The run is one of the instance's runs, called `on_update` (the name a
+//! text gave it, which runs from before keep). Its steps having not been
+//! run, what a caller is given back is what they gave out when they last
+//! ran.
 //!
 //! An instance is carried only if its steps have settled (it is active),
 //! and never when its steps were asked for (`force`): then it is an update
-//! like any other. A text that says nothing of this is one too.
+//! like any other. A behaviour that says nothing of this is one too.
 //!
 //! Whoever asks is answered as soon as the run is there, before 1 is
 //! over: a step that asked goes on, and ends. So what the instance is to
@@ -56,13 +53,12 @@
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
-use kernel::{Cancel, Error, Fields, Result, Source};
+use kernel::{Cancel, Error, Result, Source};
 use runs::Blueprint;
 use runs::{Definition, Ending, InstanceInfo, InstanceStatus, RunInfo, RunStatus, Say, to_say};
 use serde_json::{Value, json};
 
-use crate::engine::{Applied, Engine, Live, initial_state};
-use crate::hooks::Around;
+use crate::engine::{Applied, Engine, Live};
 use crate::run::{self, Halt, RunCx, Steps};
 use crate::trigger;
 use crate::update::Took;
@@ -232,9 +228,7 @@ impl Engine {
         if existing.status != InstanceStatus::Active {
             return Err(Error::conflict(format!("`{}` is no longer running as it was", existing.key)));
         }
-        let had = live.meta().state;
-        let seen = self.seen_by(live);
-        let state = initial_state(self, &blueprint, (&definition.params, seen), &had)?;
+        let (state, had) = (live.meta().state, live.meta().state);
         let stood = self.stood(live).await?;
         let before = Definition {
             revision: existing.revision.clone(),
@@ -445,26 +439,7 @@ impl Engine {
             };
             self.end_carry(live, &run.id, RunStatus::Cancelled, why.into(), None).await;
         }
-        let Some((before, run)) = taken else { return false };
-        // Where `on_update` had begun it goes on from the entry it had
-        // come to, with what the entries before it set as they left it:
-        // how far it came is kept with its run (`hooks::Around::alone`).
-        // Where nothing was kept it had not begun, or was begun by a
-        // program from before this, which kept nothing: it is begun from
-        // what the instance was, so that nothing it set is counted twice.
-        let begun = self.inner.store.kept_hooks(&run.id, None).await.is_ok_and(|kept| !kept.is_null());
-        let (blueprint, meta) = (live.blueprint(), live.meta());
-        if !begun
-            && let Ok(state) = initial_state(
-                self,
-                &blueprint,
-                (&meta.params, self.seen_by(live)),
-                &before.state.unwrap_or_default(),
-            )
-        {
-            live.meta.lock().expect("live lock").state = state.clone();
-            let _ = self.inner.store.set_instance_state(&live.id, state, self.inner.own.now_ms()).await;
-        }
+        let Some((_, run)) = taken else { return false };
         // What the text adds has its place written with the text
         // (`replace`). A text that a program from before this wrote as
         // taken may have none for a handler it brought: it is given one
@@ -560,49 +535,16 @@ struct Carrying {
     during: Option<u64>,
 }
 
-/// What `was` is in `on_update`: the instance as it was before it took
-/// the text, read from what it would go back to.
-fn was(live: &Live) -> Value {
-    match live.previous.lock().expect("live lock").clone() {
-        Some(before) => json!({
-            "version": behaviour::of_source(&before.source).map(|(_, version)| version),
-            "revision": before.revision,
-            "state": before.state.unwrap_or_default(),
-            "params": before.params,
-        }),
-        None => json!({ "version": null, "revision": null, "state": {}, "params": {} }),
-    }
-}
-
 /// What the run does in place of a graph of steps: brings up what the
-/// text attaches, then `on_update`, entry by entry.
-pub(crate) async fn steps(cx: &RunCx, resumed: bool) -> Steps {
-    let halt = match entries(cx, resumed).await {
-        Ok(()) => None,
+/// definition attaches.
+pub(crate) async fn steps(cx: &RunCx) -> Steps {
+    let halt = match cx.engine.start_attachments(&cx.live, &cx.blueprint).await {
+        Ok(_) => None,
         // Applied over or stopped as it ran: that is not its failure.
         Err(_) if cx.cancel.is_cancelled() => None,
-        Err(error) => Some(Halt::Failed(error)),
+        Err(error) => Some(Halt::Failed(error.message)),
     };
-    Steps { settled: BTreeMap::new(), views: Fields::new(), halt }
-}
-
-async fn entries(cx: &RunCx, resumed: bool) -> std::result::Result<(), String> {
-    cx.engine.start_attachments(&cx.live, &cx.blueprint).await.map_err(|err| err.message)?;
-    let was = was(&cx.live);
-    // Taken up among them after a restart it goes on from the next:
-    // which were done is kept with the run, and read only then.
-    let mut around = match resumed && cx.kept() {
-        true => Around::kept(cx, "").await,
-        false => Around::default(),
-    };
-    // Read afresh for each, so that one sees what the one before set.
-    let scope = || {
-        let mut scope = cx.scope(&Fields::new());
-        scope.insert("was".into(), was.clone());
-        scope
-    };
-    let entries = cx.blueprint.on_update.as_deref().unwrap_or_default();
-    around.alone(cx, "on_update", entries, scope, cx.cancel.child(), true).await
+    Steps { settled: BTreeMap::new(), halt }
 }
 
 /// What a caller is given back by an instance that was carried over: what

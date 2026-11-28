@@ -366,11 +366,8 @@ pub(crate) async fn start(
     }
     let spawned = matches!(step.kind, StepKind::Spawn(_));
     // Known to be waited on before it is asked for: one that fails at once
-    // says its failure is this step's too. A step with something to do
-    // when it fails may be told there to go on, so it too may let it be;
-    // said of one that then does not, a failure is told of twice, which
-    // is the side to be wrong on.
-    let lets = step.allow_failure || !step.on_fail.is_empty() || !step.on_timeout.is_empty();
+    // says its failure is this step's too, unless the step lets it fail.
+    let lets = step.allow_failure;
     let _waiting = (!spawned).then(|| cx.engine.inner.calls.waiting(&cx.live.id, &key, lets));
     // The run a call begins keeps which step asked for it, and by what
     // the event that set this run off named the asking (`kernel::asking`).

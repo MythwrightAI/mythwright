@@ -20,8 +20,7 @@
 use behaviour::Labels;
 pub(crate) use behaviour::labels::beside;
 use kernel::{Fields, Result};
-use runs::InstanceInfo;
-use runs::Step;
+use runs::{InstanceInfo, Step};
 
 use crate::action::ActionError;
 use crate::engine::Engine;
@@ -45,7 +44,7 @@ pub(crate) fn under(cx: &RunCx, step: &Step, scope: &Fields) -> std::result::Res
 }
 
 /// Measures a step that has ended, with the labels it is under.
-pub(crate) fn measure(cx: &RunCx, step: &Step, labels: &[(&str, String); 3], duration_ms: i64, ok: bool) {
+pub(crate) fn measure(cx: &RunCx, labels: &[(&str, String); 3], duration_ms: i64, ok: bool) {
     // Whose it is comes first, so that it is on both measurements below:
     // "how is this project doing" is then the same question of each.
     let project = cx.live.meta().project.unwrap_or_default();
@@ -53,11 +52,6 @@ pub(crate) fn measure(cx: &RunCx, step: &Step, labels: &[(&str, String); 3], dur
     all.extend(labels.iter().map(|(key, value)| (*key, value.as_str())));
     let journal = cx.engine.own();
     journal.measure("step", &beside(&all, &cx.labels), duration_ms as f64, ok);
-    // `measure: build` reports the step a second time under its own name, so
-    // "how long do builds take" is one query whatever the step is called.
-    if let Some(name) = &step.measure {
-        journal.measure(name, &beside(&all[..3], &cx.labels), duration_ms as f64, ok);
-    }
 }
 
 impl Engine {

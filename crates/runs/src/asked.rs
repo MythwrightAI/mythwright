@@ -13,7 +13,7 @@ use behaviour::{Answer, Decision, Done, DoneStatus, Hears, Meta, Setting, Stop, 
 use crate::holes::Cond;
 use crate::model::{
     Asked, Attachment, Blueprint, Flow, Hook, Param, Step, StepKind, Timing, Trigger, TriggerScope,
-    TriggerSource, Watch, WatchCond,
+    TriggerSource, Watch,
 };
 use journal::Prepared;
 use kernel::{Fields, Result};
@@ -149,28 +149,17 @@ fn once(decision: &Decision) -> Step {
             .timeout
             .as_ref()
             .map(|took| Timing { source: took.clone(), fixed: kernel::duration::parse(took).ok() }),
-        retry: None,
         allow_failure: decision.does != "fail" && !decision.must,
-        again: false,
         watch: decision.watch.iter().filter_map(watched).collect(),
-        on_start: Vec::new(),
-        on_success: Vec::new(),
-        on_fail: Vec::new(),
-        on_timeout: Vec::new(),
-        on_finish: Vec::new(),
         device: decision.device.as_deref().map(literal_text),
-        measure: None,
         labels: decision.labels.iter().map(|(name, said)| (name.clone(), literal(said.clone()))).collect(),
         key: key.map(|key| literal_text(&key)),
         environment: text("environment").map(|named| literal_text(&named)),
         for_each: None,
-        description: None,
         env: match literal(Value::Object(decision.env.clone())) {
             Value::Object(env) => env,
             _ => Map::new(),
         },
-        asks: None,
-        fail_code: None,
         inner: Flow::default(),
     }
 }
@@ -180,8 +169,8 @@ fn once(decision: &Decision) -> Step {
 fn watched(rule: &Value) -> Option<Watch> {
     let after = rule.get("after")?.as_str()?.to_string();
     let fixed = kernel::duration::parse(&after).ok();
-    let hook = Hook { action: "emit".into(), with: rule.get("emit")?.clone(), when: None };
-    Some(Watch { cond: WatchCond::After(Timing { source: after, fixed }), hook, fail: false })
+    let hook = Hook { action: "emit".into(), with: rule.get("emit")?.clone() };
+    Some(Watch { after: Timing { source: after, fixed }, hook })
 }
 
 /// `value` with every `${` in its texts written as the language writes
@@ -217,21 +206,15 @@ pub fn blueprint_of(meta: &Meta, permissions: Vec<String>) -> Blueprint {
         // which behaviour it is, beside a text of the same name.
         name: meta.named(),
         version: Some(meta.version.clone()),
-        description: None,
         params: meta.takes.iter().map(param).collect(),
-        state: Map::new(),
         permissions: Some(permissions),
         env: meta.env.clone(),
         uses: meta.uses.iter().map(attached).collect(),
         flow: asked(),
         triggers,
-        outputs: Map::new(),
-        on_success: Vec::new(),
         on_fail: meta.on_fail.iter().filter_map(hook).collect(),
-        on_finish: Vec::new(),
         on_stop: meta.stops.iter().map(stop_hook).collect(),
-        on_update: meta.carried.then(Vec::new),
-        max_parallel: Some(behaviour::MOST_IN_HAND as u32),
+        carried: meta.carried,
         one_at_a_time: meta.one_at_a_time,
         durable: !meta.keeps_nothing,
     }
@@ -250,14 +233,14 @@ fn attached(used: &behaviour::Use) -> Attachment {
 fn hook(said: &Value) -> Option<Hook> {
     let action = said.get("do")?.as_str()?.to_string();
     let with = said.get("with").cloned().unwrap_or(Value::Object(Map::new()));
-    Some(Hook { action, with, when: None })
+    Some(Hook { action, with })
 }
 
 /// What is done as the instance stops, as a text's `on_stop` is: what it
 /// is done with is filled as the instance stops, from its settings and
 /// what it keeps, since nothing is asked then.
 fn stop_hook(stop: &Stop) -> Hook {
-    Hook { action: stop.does.clone(), with: Value::Object(stop.with.clone()), when: None }
+    Hook { action: stop.does.clone(), with: Value::Object(stop.with.clone()) }
 }
 
 /// How often at most something outside is looked at (`Hears.poll`).
@@ -289,10 +272,7 @@ fn trigger(hears: &Hears, at: usize, flow: Flow) -> Trigger {
         name: hears.name.clone().filter(|name| !name.is_empty()).unwrap_or_else(|| heard_as(at)),
         source,
         address: hears.matches.clone(),
-        when: None,
         scope,
-        debounce_ms: None,
-        outside: hears.outside,
         turn: hears.turn.clone(),
         flow,
     }

@@ -15,49 +15,26 @@ use kernel::Fields;
 use kernel::duration;
 use runs::Done as Kept;
 use runs::holes::{self, Cond};
-use runs::{Flow, Step, within};
 use serde_json::{Value, json};
 
 use crate::action::ActionError;
 use crate::run::RunCx;
-use crate::step::{Call, Done, End};
+use crate::step::{Call, Done};
 
 pub(crate) async fn run(call: Call<'_>, action: &str, args: Fields) -> Result<Done, ActionError> {
     let cx = call.cx;
     let text = |key: &str| args.get(key).and_then(Value::as_str).map(str::to_string);
     match action {
-        "noop" => Ok(Done::Out(Value::Null)),
         "log" => {
             call.sink.line('o', &text("message").unwrap_or_default());
             Ok(Done::Out(Value::Null))
         }
         "fail" => Err(ActionError::new(text("message").unwrap_or_else(|| "failed on purpose".into()))),
-        "end" => {
-            let failed = match text("status").as_deref() {
-                None | Some("ok") => false,
-                Some("failed") => true,
-                Some(other) => {
-                    return Err(ActionError::new(format!(
-                        "`status` must be `ok` or `failed`, got `{other}`"
-                    )));
-                }
-            };
-            Ok(Done::End(End { failed, reason: text("reason") }))
-        }
         "emit" => match said_before(&call, &args).await {
             Some(seq) => Ok(Done::Out(json!({ "seq": seq }))),
             None => Ok(Done::Out(json!({ "seq": say(&call, args).await? }))),
         },
         "set" => {
-            let declared = |args: &Fields| match args.keys().find(|key| !holds_key(cx, key)) {
-                Some(unknown) => Err(ActionError::new(format!(
-                    "there is no state key `{unknown}`; declare it under `state` with an initial value"
-                ))),
-                None => Ok(()),
-            };
-            // Said before its turn comes, of what was worked out as the
-            // step began: a key that is not there is not waited for.
-            declared(&args)?;
             // What it sets is worked out again when its turn comes, from
             // the state as it then is. What it read as the step began may
             // have been set since by a handler or a step beside it, and
@@ -91,7 +68,6 @@ pub(crate) async fn run(call: Call<'_>, action: &str, args: Fields) -> Result<Do
                         return Err(ActionError::new(format!("`with` must produce a mapping, got {other}")));
                     }
                 };
-                declared(&args)?;
                 Ok(args)
             };
             let set = cx.engine.set_state(&cx.live, work_out, done).await?;
@@ -496,17 +472,6 @@ async fn keep_place(call: &Call<'_>, journal: &journal::Journal) -> kernel::Resu
 /// How far back what a step said is looked for.
 const FAR: usize = 10_000;
 
-/// The step of `flow` called `name` in full, looked for inside tasks too.
-fn step_of<'a>(flow: &'a Flow, before: &str, name: &str) -> Option<&'a Step> {
-    flow.steps.iter().find_map(|step| {
-        let full = within::name(before, &step.id);
-        match full == name {
-            true => Some(step),
-            false => step_of(&step.inner, &within::task(&full), name),
-        }
-    })
-}
-
 /// What a step that says an event had said already, when it was under way
 /// as the conductor stopped and is being done again. An event is one
 /// thing said, and whatever hears it would be set off twice: so the step
@@ -543,19 +508,11 @@ async fn said_before(call: &Call<'_>, said: &Fields) -> Option<u64> {
     if !call.again || call.step.is_empty() {
         return None;
     }
-    let starting = match step_of(cx.flow(), "", call.step) {
-        Some(step) => step.on_start.len(),
-        // A behaviour's decision, done as a step of no text: nothing is
-        // done as it starts ([`crate::asked`]).
-        None if cx.flow().asked.is_some() => 0,
-        None => return None,
-    };
     let began = match &call.element {
         Some(element) => {
             cx.engine.inner.store.element_began(&cx.run_id, call.step, element.at).await.ok()??
         }
-        None if starting == 0 => began(cx, call.step).await?,
-        None => crate::hooks::started(cx, call.step, starting).await?,
+        None => began(cx, call.step).await?,
     };
     said_since(cx, call.step, topic, began).await
 }
@@ -750,11 +707,6 @@ async fn kept(call: &Call<'_>, action: &str, args: &Fields) -> Result<Done, Acti
             )));
         }
     };
-    if !holds_key(cx, &list) {
-        return Err(ActionError::new(format!(
-            "there is no state key `{list}`; declare it under `state` as a list, `{list}: []`"
-        )));
-    }
     let by = args.get("by").and_then(Value::as_str).filter(|by| !by.is_empty());
     let said = match args.get(saying) {
         Some(said) if !said.is_null() => said.clone(),
@@ -829,11 +781,4 @@ async fn kept(call: &Call<'_>, action: &str, args: &Fields) -> Result<Done, Acti
     };
     cx.engine.set_state(&cx.live, work_out, done).await?;
     Ok(Done::Out(gave()))
-}
-
-/// Whether the instance keeps `key`: a text's declares what it keeps; a
-/// behaviour's keeps whatever it sets, since it says nothing of what it
-/// keeps ([`crate::asked`]).
-fn holds_key(cx: &RunCx, key: &str) -> bool {
-    cx.blueprint.state.contains_key(key) || cx.blueprint.flow.asked.is_some()
 }

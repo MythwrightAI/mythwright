@@ -190,12 +190,6 @@ impl Engine {
         self.inner.environs.view(project, environment, principal.kind == PrincipalKind::Agent)
     }
 
-    /// The same, of an instance in hand.
-    pub(crate) fn seen_by(&self, live: &Live) -> Value {
-        let meta = live.meta();
-        self.environment_view(meta.project.as_deref(), &meta.environment, &meta.principal)
-    }
-
     /// Which secret `name`, written in the text of an instance in hand, is:
     /// the one name it is kept under (`environments::held::Held::secret`).
     pub(crate) fn secret_for(&self, live: &Live, name: &str) -> std::result::Result<String, String> {
