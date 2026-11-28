@@ -375,7 +375,7 @@ impl Stage {
                 let frame: String = buffer.drain(..end + 2).collect();
                 let Some(data) = frame.lines().find_map(|line| line.strip_prefix("data:")) else { continue };
                 let Ok(event) = serde_json::from_str::<Value>(data.trim()) else { continue };
-                let of = step["in"].as_str().is_none_or(|of| event["data"]["blueprint"] == of);
+                let of = step["in"].as_str().is_none_or(|of| runs_as(&event["data"]["blueprint"], of));
                 if event["data"]["flow"] == handler.as_str() && of {
                     let run = event["source"]["run"].as_str().unwrap_or_default();
                     if self.set_off_after(run, place).await {
@@ -417,7 +417,7 @@ impl Stage {
             if let Some(of) = step["in"].as_str() {
                 let instance = run["instance"].as_str().unwrap_or_default();
                 let shown = self.read(&format!("/api/instances/{instance}"), &[]).await;
-                if shown["instance"]["blueprint"] != of {
+                if !runs_as(&shown["instance"]["blueprint"], of) {
                     continue;
                 }
             }
@@ -911,4 +911,13 @@ async fn every_package_here_that_brings_blueprints_does_what_its_cases_say() {
         }
     }
     assert!(failed.is_empty(), "{} case(s) failed; each says which above", failed.len());
+}
+
+/// Whether what is named `named` runs what a case says by `of`: the text of
+/// that name, or the behaviour that has taken its place, which is named by
+/// its version as well (`std/cards@8`).
+fn runs_as(named: &Value, of: &str) -> bool {
+    named
+        .as_str()
+        .is_some_and(|named| named == of || named.split_once('@').is_some_and(|(name, _)| name == of))
 }

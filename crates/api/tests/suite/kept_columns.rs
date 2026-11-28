@@ -39,17 +39,37 @@ async fn standing(rig: &Rig) -> (Vec<String>, Vec<(String, String)>) {
     (columns, cards)
 }
 
-/// `std/board` applied for the shop with `params`, taking what ships where `take` says: the version it then runs.
-async fn applied(rig: &Rig, params: Value, take: bool) -> String {
-    let body =
-        json!({ "blueprint": "std/board", "project": "shop", "params": params, "take": take, "wait": true });
+/// `board` (`std/board`, or the text from before by its version) applied
+/// for the shop with `params`, taking what ships where `take` says: the
+/// version it then runs.
+async fn applied(rig: &Rig, board: &str, params: Value, take: bool) -> String {
+    let body = json!({ "blueprint": board, "project": "shop", "params": params, "take": take, "wait": true });
     let (status, answer) = rig.call(Method::POST, "/api/apply", Some(&rig.token), Some(body)).await;
     // Applied as it is, with nothing changed, nothing runs.
     let ran = answer["finished"]["status"] == "ok" || (answer["changed"] == false && answer["run"].is_null());
     assert!(status == StatusCode::OK && ran, "{answer}");
     let listed = rig.read("/api/instances?project=shop&live=true").await;
-    let board = listed["instances"].as_array().unwrap().iter().find(|one| one["blueprint"] == "std/board");
-    board.expect("the board's instance")["version"].as_str().unwrap_or("none").to_string()
+    let board = listed["instances"].as_array().unwrap().iter().find(|one| {
+        one["blueprint"].as_str().is_some_and(|name| name.split('@').next() == Some("std/board"))
+    });
+    let board = board.expect("the board's instance");
+    // An instance of the text from before that the behaviour was applied
+    // over keeps the text's name: what it runs now is what its last run
+    // was of, which a behaviour's says by its name and version.
+    let id = board["id"].as_str().unwrap().to_string();
+    let query = journal::EventQuery { topics: "run.finished".into(), limit: 100_000, ..Default::default() };
+    let last = rig
+        .said(query)
+        .await
+        .into_iter()
+        .rev()
+        .find(|event| event.source.instance.as_deref() == Some(id.as_str()));
+    if let Some((_, version)) =
+        last.as_ref().and_then(|event| event.data["blueprint"].as_str()).and_then(|name| name.split_once('@'))
+    {
+        return version.to_string();
+    }
+    board["version"].as_str().unwrap_or("none").to_string()
 }
 
 fn words(all: &[&str]) -> Vec<String> {
@@ -73,15 +93,19 @@ async fn columns_added_to_a_board_stand_where_they_were_through_its_blueprint_ap
     let (status, answer) = rig.call(Method::POST, "/api/system/texts", Some(&rig.token), Some(held)).await;
     assert_eq!(status, StatusCode::OK, "{answer}");
     rig.send("/api/projects", json!({ "name": "Shop" })).await;
-    let ships = include_str!("../../../../blueprints/std/board.bp")
+    // What ships is the behaviour, the version after its text's last; the
+    // board from before is the text before that, applied by its version.
+    let text = include_str!("../../../../blueprints/std/board.bp")
         .lines()
         .find_map(|line| line.strip_prefix("version: "))
         .expect("its version")
         .to_string();
-    let before = (ships.parse::<u64>().unwrap() - 1).to_string();
+    let before = (text.parse::<u64>().unwrap() - 1).to_string();
+    let ships = (text.parse::<u64>().unwrap() + 1).to_string();
+    let from_before = format!("std/board@{before}");
 
     // The board as it was applied, with nothing said: the columns its text starts with.
-    assert_eq!(applied(&rig, json!({}), false).await, before);
+    assert_eq!(applied(&rig, &from_before, json!({}), false).await, before);
     assert_eq!(standing(&rig).await.0, words(&["backlog", "ready", "doing", "done"]));
 
     // Two columns added, as `mw board columns` and the board's page add them: one
@@ -102,7 +126,7 @@ async fn columns_added_to_a_board_stand_where_they_were_through_its_blueprint_ap
     // it declares the board again, the columns somebody added are as they
     // were, with their cards, and the board follows it for the one more.
     let more = json!({ "columns": ["backlog", "ready", "doing", "done", "archived"] });
-    assert_eq!(applied(&rig, more, false).await, before);
+    assert_eq!(applied(&rig, &from_before, more, false).await, before);
     let declared = words(&["backlog", "ready", "doing", "reviewed", "staging", "done", "archived"]);
     assert_eq!(standing(&rig).await, (declared, cards.clone()));
 
@@ -113,12 +137,12 @@ async fn columns_added_to_a_board_stand_where_they_were_through_its_blueprint_ap
     // in the new text, and every card still in its column. What only a
     // declaration offered and the new one does not goes.
     std::fs::remove_dir_all(at.unwrap().join("before").join("std")).unwrap();
-    assert_eq!(applied(&rig, json!({}), true).await, ships);
+    assert_eq!(applied(&rig, "std/board", json!({}), true).await, ships);
     let now = words(&["backlog", "ready", "doing", "review", "reviewed", "staging", "done"]);
     assert_eq!(standing(&rig).await, (now.clone(), cards.clone()));
 
     // And applied once more as it is: nothing moves.
-    assert_eq!(applied(&rig, json!({}), false).await, ships);
+    assert_eq!(applied(&rig, "std/board", json!({}), false).await, ships);
     assert_eq!(standing(&rig).await, (now.clone(), cards.clone()));
 
     // A card is still moved to a column somebody added, as a stage passes one on.

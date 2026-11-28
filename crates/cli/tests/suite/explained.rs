@@ -29,8 +29,14 @@ on:
 async fn a_blueprint_is_said_in_plain_words_from_a_terminal_by_its_file_and_by_its_name() {
     let rig = Rig::signed_in().await;
 
-    // One that ships, by its name, with nothing applied anywhere.
-    let board = rig.run(&["explain", "std/board"]).await.ok();
+    // One that ships, by its name, with nothing applied anywhere, is the
+    // behaviour that runs by it; the text it stands in for is read from
+    // its file, as any text is.
+    let behaviour = rig.run(&["explain", "std/board"]).await.ok();
+    assert!(behaviour.starts_with("std/board is a behaviour, at version 16"), "{behaviour}");
+    let text = rig.dir.join("board.bp");
+    std::fs::write(&text, include_str!("../../../../blueprints/std/board.bp")).unwrap();
+    let board = rig.run(&["explain", text.to_str().unwrap()]).await.ok();
     assert!(
         board.starts_with(
             "std/board\n\nWhat it is\n  Give a project a board: its cards, its columns, and where they are kept.\n"
@@ -52,10 +58,9 @@ async fn a_blueprint_is_said_in_plain_words_from_a_terminal_by_its_file_and_by_i
         assert!(board.contains(line), "`{line}` in:\n{board}");
     }
     assert!(!board.contains("${") && !board.contains("collection.ensure"), "{board}");
-    // One that another runs says what it is a part of, after what it says it is; the board, which somebody
-    // applies, says nothing of it.
+    // What the board starts is a behaviour too, and says so.
     let cards = rig.run(&["explain", "std/cards"]).await.ok();
-    assert!(cards.contains("\n  A part of `std/board`.\n"), "{cards}");
+    assert!(cards.starts_with("std/cards is a behaviour, at version 8"), "{cards}");
     assert!(!board.contains("A part of"), "{board}");
     // A name a behaviour has is said by what the behaviour says of itself, which is what runs by it.
     let slot = rig.run(&["explain", "std/slot"]).await.ok();

@@ -3,11 +3,11 @@
 //! library, its documents as pages; and, asked for, its features, its
 //! card times, A/B tests, its pipelines and its environments.
 //!
-//! None of it is listed here. Setting a project up is a blueprint,
+//! None of it is listed here. Setting a project up is a behaviour,
 //! `std/project`, applied for the project as whoever adds it, and what it
-//! starts with is its rows: each a blueprint (one that ships, a
-//! package's, or one of somebody's own) with what it is handed. What
-//! ships as the usual is that blueprint's own rows ([`shipped`]); a
+//! starts with is its rows: each a behaviour or a blueprint (one that
+//! ships, a package's, or one of somebody's own) with what it is handed.
+//! What ships as the usual is that behaviour's own rows ([`shipped`]); a
 //! factory may keep others ([`crate::setups`]), one of them its default
 //! for new projects ([`the_usual`]). Each row is applied as whoever added
 //! the project, exactly as they would apply it by hand, so there is one
@@ -41,15 +41,11 @@ use crate::setups::{DEFAULT, one};
 /// What sets a project up.
 pub const PROJECT: &str = "std/project";
 
-/// What ships as the usual: `std/project`'s own rows, as its text says
-/// them. A text that cannot be read has none, and nothing is offered.
-pub fn shipped(engine: &Engine) -> Vec<Row> {
-    let read = engine
-        .library()
-        .load(PROJECT, None)
-        .and_then(|text| blueprint::check(&text, &blueprint::NoCatalog).blueprint);
-    let default = read.and_then(|read| read.params.into_iter().find(|param| param.name == "rows")?.default);
-    default.and_then(|rows| setups::rows(&rows).ok()).unwrap_or_default()
+/// What ships as the usual: `std/project`'s own rows, the settings a
+/// new project starts with unless the factory keeps others
+/// (`behaviours::project::rows`).
+pub fn shipped(_engine: &Engine) -> Vec<Row> {
+    setups::rows(&behaviours::project::rows()).unwrap_or_default()
 }
 
 /// What a new project is set up with where whoever adds it says nothing
@@ -112,7 +108,12 @@ pub fn lacking(rows: &[Row], project: &str, table: &str, refused: Error) -> Erro
 /// project's own file passed over is said, and the apply stands.
 pub async fn lacks(engine: &Engine, studio: &Studio, blueprint: &str, project: Option<&str>) -> Vec<String> {
     let rows = the_usual(engine).await.unwrap_or_default();
-    let (Some(id), Some(applied)) = (project, rows.iter().find(|row| row.blueprint == blueprint)) else {
+    // What was applied, by its bare name; the project's own fleet text is
+    // the fleet's row as much as the fleet that ships is.
+    let bare = blueprint.split('@').next().unwrap_or(blueprint);
+    let gives =
+        |row: &&Row| row.blueprint == bare || (bare == setups::FLEET && row.blueprint == setups::FLEET_SHIPS);
+    let (Some(id), Some(applied)) = (project, rows.iter().find(gives)) else {
         return Vec::new();
     };
     let mut said = Vec::new();
@@ -149,8 +150,13 @@ pub fn listed(rows: &[Row]) -> Value {
 pub fn settings(engine: &Engine, rows: &[Row]) -> Value {
     let library = engine.library();
     let one = |row: &Row| {
+        // The fleet's are those a project's own fleet text offered (where
+        // it is, what it sends where), not its first rows: they are read
+        // from the text such a one is written from.
         let text = match row.blueprint.as_str() {
-            setups::FLEET => Some(studio::projects::templates::fleet(setups::FLEET, setups::FLEET)),
+            setups::FLEET | setups::FLEET_SHIPS => {
+                Some(studio::projects::templates::fleet(setups::FLEET, setups::FLEET))
+            }
             blueprint => library.load(blueprint, None),
         };
         let params: Vec<Value> = text

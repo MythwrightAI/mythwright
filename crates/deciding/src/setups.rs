@@ -20,6 +20,11 @@ use serde_json::{Map, Value, json};
 /// project's is written from before it is applied.
 pub const FLEET: &str = "fleet";
 
+/// What gives a project its fleet as what ships says it: the behaviour,
+/// applied for the project, which a row of [`FLEET`] (a setup kept from
+/// before) is given as too.
+pub const FLEET_SHIPS: &str = "std/fleet";
+
 /// Offered as a project is added, in the dialog that adds one.
 pub const ADDING: &str = "adding";
 

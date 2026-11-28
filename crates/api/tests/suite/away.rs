@@ -223,7 +223,7 @@ async fn an_agent_with_work_in_hand_or_that_a_fleet_counts_is_not_taken_away() {
     let (status, refused) = remove(&rig, &rig.token, "shop-worker-2").await;
     assert_eq!(status, StatusCode::CONFLICT, "{refused}");
     let said = why(&refused);
-    assert!(said.starts_with("`shop-worker-2` is brought up by `workers` (std/role, in_"), "{said}");
+    assert!(said.starts_with("`shop-worker-2` is brought up by `workers` (std/role@7, in_"), "{said}");
     assert!(said.contains("in the `agents` table of the project `shop`, lower the row's count"), "{said}");
     // One added by hand that is called as a fleet's are is nobody's but
     // its own: it is what holds an agent that is asked, not its name.

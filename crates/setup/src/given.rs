@@ -19,7 +19,7 @@ use std::collections::BTreeMap;
 
 use blueprint::{ActionSpec, ValueType as T};
 use conductor::{ActionCx, ActionError, ActionResult, Apply, Engine, InstanceFilter, Registry, RunStatus};
-use deciding::setups::{self, Came, FLEET, Reached, Row};
+use deciding::setups::{self, Came, FLEET, FLEET_SHIPS, Reached, Row};
 use kernel::{BoxFut, Fields, Principal};
 use serde_json::{Value, json};
 use studio::Studio;
@@ -108,7 +108,7 @@ pub async fn give(
     let (mut names, mut there, mut left) = (Vec::<String>::new(), Vec::<String>::new(), Vec::<String>::new());
     for row in on {
         let alive = match later {
-            true => alive(engine, &row.blueprint, id).await,
+            true => alive(engine, given_as(row), id).await,
             false => None,
         };
         let reached =
@@ -121,7 +121,7 @@ pub async fn give(
             }
             Came::Left(why) => left.push(why),
             Came::Give => {
-                let applied = match row.blueprint == FLEET {
+                let applied = match given_as(row) == FLEET_SHIPS {
                     true => fleet(engine, studio, project, who, row).await,
                     false => apply(engine, row, id, who).await.map(Ok),
                 };
@@ -149,7 +149,17 @@ pub(crate) async fn has(engine: &Engine, studio: &Studio, project: &str, row: &R
         "std/environments" => {
             engine.environments_of(project).await.is_ok_and(|environments| !environments.is_empty())
         }
-        blueprint => alive(engine, blueprint, project).await.is_some(),
+        _ => alive(engine, given_as(row), project).await.is_some(),
+    }
+}
+
+/// What gives a project what `row` gives: what it names, but that a row
+/// of the project's own fleet text (a setup kept from before that text
+/// was no longer written) is the fleet that ships, applied for it.
+fn given_as(row: &Row) -> &str {
+    match row.blueprint.as_str() {
+        FLEET => FLEET_SHIPS,
+        named => named,
     }
 }
 
@@ -172,9 +182,11 @@ async fn alive(engine: &Engine, blueprint: &str, project: &str) -> Option<String
 /// came with, which was not applied.
 type Fleet = std::result::Result<String, String>;
 
-/// Writes the project's fleet blueprint and applies it, unless the
-/// project came with one of its own, which is left for whoever added it
-/// to read.
+/// Applies the fleet that ships for the project, told its project and
+/// its channel, unless the project came with a fleet text of its own,
+/// which is left for whoever added it to read. Nothing is written into the
+/// project's folder for it: what a fleet is, is the project's rows and the
+/// instance's settings.
 async fn fleet(
     engine: &Engine,
     studio: &Studio,
@@ -184,10 +196,10 @@ async fn fleet(
 ) -> std::result::Result<Fleet, String> {
     let id = &project.id;
     // A folder that was already there may have come with a fleet blueprint
-    // of its own. Whoever wrote the folder wrote it, and applying it would
-    // be running their text for somebody who has not read it. One that is
-    // word for word what this factory writes is nobody's text but ours: a
-    // project that was let go of and is taken up again has its fleet back.
+    // of its own. Whoever wrote the folder wrote it, and applying ours
+    // beside it would be two fleets on one board. One that is word for word
+    // what this factory once wrote is nobody's text but ours: a project that
+    // was let go of and is taken up again has its fleet back.
     let files = brand::blueprint_files(FLEET);
     let theirs = studio
         .projects
@@ -201,8 +213,14 @@ async fn fleet(
     {
         return Ok(Err(theirs.path));
     }
-    studio.projects.init_fleet(id, who).await.map_err(|err| err.message)?;
-    apply(engine, row, id, who).await.map(Ok)
+    let mut ships = row.clone();
+    ships.blueprint = FLEET_SHIPS.to_string();
+    for told in ["project", "channel"] {
+        if !ships.told.iter().any(|one| one == told) {
+            ships.told.push(told.to_string());
+        }
+    }
+    apply(engine, &ships, id, who).await.map(Ok)
 }
 
 /// Applies `row`'s blueprint to the project as `who`, handed what the row

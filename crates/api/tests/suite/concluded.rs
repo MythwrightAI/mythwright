@@ -314,7 +314,7 @@ async fn a_review_that_asks_for_another_in_its_place_is_not_taken_for_one_that_s
     moved(&rig, &first, "done", mark).await;
     // The command let go, the handler that was kept at it has done.
     rig.event("run.finished", move |event| {
-        event.seq > ending && event.data["blueprint"] == "std/reviewing@18" && event.data["flow"] == "on.due"
+        event.seq > ending && event.data["blueprint"] == "std/reviewing@19" && event.data["flow"] == "on.due"
     })
     .await;
     assert_eq!(rig.count_of("card.waits").await, 0, "{}", rig.lately().await);
@@ -417,7 +417,7 @@ async fn finished(rig: &Rig, mark: u64, flow: &'static str, by: impl Fn(&Value) 
         loop {
             let event = follow.next().await.unwrap();
             let Some(run) = event.source.run.clone() else { continue };
-            if event.data["blueprint"] != "std/reviewing@18" || event.data["flow"] != flow {
+            if event.data["blueprint"] != "std/reviewing@19" || event.data["flow"] != flow {
                 continue;
             }
             if runs(rig).await.iter().any(|ran| ran.id == run && by(&ran.event)) {

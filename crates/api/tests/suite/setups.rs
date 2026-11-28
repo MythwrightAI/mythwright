@@ -32,7 +32,7 @@ async fn a_project_is_set_up_by_std_project_applied_for_it_with_a_row_of_its_own
     assert_eq!(library["instance"]["params"]["folder"], "notes", "{library}");
     assert!(library["instance"]["parent"].is_null(), "{library}");
     // What set it up is `std/project`, applied once, whose run gave out what came of each, and which is over.
-    let set_up = of(&rig, "shop", "std/project").await;
+    let set_up = of(&rig, "shop", "std/project@3").await;
     assert_eq!(set_up.len(), 1, "{set_up:?}");
     assert_ne!(set_up[0]["status"], "active", "{set_up:?}");
     let live = rig.read("/api/instances?project=shop&live=true").await;
@@ -173,7 +173,7 @@ async fn a_setup_with_a_row_of_its_own_gives_somebody_who_may_not_apply_the_proj
         ) && left.ends_with(&format!("`{} apply std/docs --project lab`", brand::CLI)),
         "{made}"
     );
-    assert_eq!(of(&rig, "lab", "std/project").await, Vec::<Value>::new());
+    assert_eq!(of(&rig, "lab", "std/project@3").await, Vec::<Value>::new());
     assert_eq!(of(&rig, "lab", "std/docs").await, Vec::<Value>::new());
     // And a row whose blueprint is not there is left out with why, the rest given.
     let asked =
@@ -186,4 +186,39 @@ async fn a_setup_with_a_row_of_its_own_gives_somebody_who_may_not_apply_the_proj
         left.ends_with(&format!("By hand: `{} apply shop/nowhere --project desk`", brand::CLI)),
         "{made}"
     );
+}
+
+#[tokio::test]
+async fn a_project_made_with_what_ships_runs_no_text_and_writes_no_fleet_text_into_its_folder() {
+    let rig = Rig::new().await;
+    let made = rig.send("/api/projects", json!({ "name": "Shop", "set_up": true })).await;
+    let given = &made["set_up"];
+    assert!(given["board"].is_string() && given["fleet"].is_string() && given["docs"].is_string(), "{made}");
+    assert!(given["left"].is_null(), "{made}");
+    let all = rig.read("/api/instances?project=shop").await;
+    let mut named: Vec<&str> =
+        all["instances"].as_array().unwrap().iter().filter_map(|one| one["blueprint"].as_str()).collect();
+    named.sort_unstable();
+    named.dedup();
+    // A behaviour's instance is called by its name and version; a text's by its name alone.
+    let texts: Vec<&&str> = named.iter().filter(|name| !name.contains('@')).collect();
+    assert!(texts.is_empty(), "texts run in a new project: {texts:?} of {named:?}");
+    for ships in [
+        "std/project@3",
+        "std/board@16",
+        "std/cards@8",
+        "std/fleet@34",
+        "std/arrangement@22",
+        "std/pool@9",
+        "std/role@7",
+        "std/agent@3",
+        "std/docs@2",
+    ] {
+        assert!(named.contains(&ships), "{ships} of {named:?}");
+    }
+    // Its folder has no fleet text of its own: what its fleet is, is its rows.
+    let path = std::path::PathBuf::from(made["path"].as_str().unwrap());
+    for file in brand::blueprint_files("fleet") {
+        assert!(!path.join(&file).exists(), "{file}");
+    }
 }

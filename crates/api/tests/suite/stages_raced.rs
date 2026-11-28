@@ -92,7 +92,7 @@ const QUIET: std::time::Duration = std::time::Duration::from_millis(500);
 /// instance of the behaviour is called.
 const TEXTS: [(&str, &str, &str); 3] = [
     ("std/working", "17", "std/working@18"),
-    ("std/reviewing", "17", "std/reviewing@18"),
+    ("std/reviewing", "18", "std/reviewing@19"),
     ("std/planning", "6", "std/planning@7"),
 ];
 

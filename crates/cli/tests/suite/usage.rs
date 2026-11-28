@@ -95,7 +95,7 @@ async fn the_first_run_story_from_a_terminal() {
     // keeps: its roles, and the pools that say how many cards are worked
     // and reviewed at once.
     let alive = rig.run(&["instances"]).await.ok();
-    for one in ["fleet", "std/fleet", "std/arrangement", "std/role", "std/working@18", "std/pool"] {
+    for one in ["fleet", "std/fleet@34", "std/arrangement@22", "std/role@7", "std/working@18", "std/pool@9"] {
         assert!(
             alive.lines().any(|line| line.contains(&format!("  {one} ")) && line.contains("active")),
             "{alive}"
@@ -116,7 +116,7 @@ async fn the_first_run_story_from_a_terminal() {
     // it was is on the message for whoever asks for all of it.
     let all = rig.run(&["read", "riverside-shop", "--json"]).await.ok();
     assert!(
-        all.contains("\"blueprint\": \"std/fleet\"") && all.contains("\"author\": \"bot:conductor\""),
+        all.contains("\"blueprint\": \"std/fleet@34\"") && all.contains("\"author\": \"bot:conductor\""),
         "{all}"
     );
     let speaker = rig.run(&["channel", "speaker"]).await.ok();
@@ -601,8 +601,8 @@ async fn a_project_is_added_with_a_board_and_a_fleet_and_told_bare_with_neither(
     assert!(agents.contains("shop-agents-1"), "{agents}");
     let stages = rig.run(&["record", "list", "shop", "stages"]).await.ok();
     assert!(stages.contains("shop-stages-1"), "{stages}");
-    // Its fleet blueprint is a file of its own, to be read and changed.
-    assert!(rig.placed("shop").join(fleet_file()).is_file());
+    // Its fleet is the one that ships, its rows: no fleet text is written for it.
+    assert!(!rig.placed("shop").join(fleet_file()).exists());
 
     // Told `--bare`, the project is added alone, and what it lacks is said with how to give it.
     let bare = rig.run(&["project", "create", "--bare", "Depot"]).await.ok();
@@ -640,7 +640,7 @@ async fn a_project_is_added_without_what_it_is_told_to_leave_out_and_what_goes_w
     // project is made in may have `docs/` in its own path.
     assert!(!made.contains("It has a library") && !made.contains("docs/overview.md"), "{made}");
     assert!(!rig.project("ledger").join("docs").exists());
-    assert!(rig.placed("ledger").join(fleet_file()).is_file());
+    assert!(!rig.placed("ledger").join(fleet_file()).exists());
 
     // Without a board there is no fleet, which works one: said, with how to have one later.
     let made = rig.run(&["project", "create", "Shelf", "--without", "board"]).await.ok();

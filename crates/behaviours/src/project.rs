@@ -1,0 +1,115 @@
+//! `std/project`: what a project is set up with, as the shipped blueprint
+//! of the same name does it (`blueprints/std/project.bp`, version 2),
+//! decided in Rust.
+//!
+//! What a project starts with is settings: rows, each a thing a project
+//! may be given (its name, what it is called and said as, what gives it,
+//! whether it is given unless said, what it needs and why, the table it
+//! gives, what it is told of the project, where it is offered). The rows
+//! that ship are [`rows`]; a factory keeps others as setups
+//! (`setup::setups`). Each row that is on is given by `project.set_up`,
+//! one step, applied as whoever sets the project up, so that a project
+//! stopped half set up is set up the rest of the way when the daemon is
+//! back: the step finds given what it had given.
+
+use behaviour::View;
+use serde_json::{Value, json};
+
+use crate::stepped::{Stands, Steps, ended, meta, takes};
+
+pub const NAME: &str = "std/project";
+pub const VERSION: &str = "3";
+
+/// What a project is set up with unless somebody says, a row for each
+/// thing, given in order: what ships as the usual.
+pub fn rows() -> Value {
+    json!([
+        {
+            "name": "board", "title": "Board", "said": "a board",
+            "says": "Where work is written up: cards, in columns from backlog to done.",
+            "blueprint": "std/board", "table": "board",
+        },
+        {
+            "name": "fleet", "title": "Fleet", "said": "a fleet",
+            "says": "Who works the board: an architect to talk to and one worker to begin with, each a row you can change.",
+            "blueprint": "std/fleet", "needs": ["board"], "why": "a fleet works a board",
+            "told": ["project", "channel"],
+        },
+        {
+            "name": "docs", "title": "Docs", "said": "docs",
+            "says": "A library of the project's documents: the Markdown files of its docs folder as pages, with two to begin with.",
+            "blueprint": "std/docs", "table": "docs",
+        },
+        {
+            "name": "features", "title": "Features", "said": "features",
+            "says": "Work bigger than a card, and cards put in order together: an agent says how it would be done and which cards wait on which, and you accept it.",
+            "blueprint": "std/features", "on": false, "needs": ["board", "fleet"],
+            "why": "a feature is planned by one of the fleet and comes to cards of the board",
+            "table": "features", "told": ["project", "channel"], "offered": "board",
+        },
+        {
+            "name": "timed", "title": "Card times", "said": "card times",
+            "says": "How long each card took: from being added to done, in each column, how often it was sent back and who worked it, a row for each card that is done.",
+            "blueprint": "std/timed", "on": false, "needs": ["board"], "why": "it is read from the board's cards",
+            "table": "timed", "told": ["project"], "offered": "board",
+        },
+        {
+            "name": "ab", "title": "A/B testing", "said": "A/B testing",
+            "says": "A card worked several ways at once, each contender in a place of its own, judged as its test says, and the winner's work taken on to review.",
+            "blueprint": "std/ab", "on": false, "needs": ["board", "fleet"],
+            "why": "a test's contenders are the fleet's agents, and what it comes to goes on to the board's review",
+            "table": "contests", "told": ["project"], "offered": "board",
+        },
+        {
+            "name": "pipelines", "title": "Pipelines", "said": "pipelines",
+            "says": "The project's own pipelines run as rows of its triggers say: by hand, as a branch moves, as a card comes to a column, so often, or at a time of day.",
+            "blueprint": "std/pipeline", "on": false, "table": "triggers", "told": ["project"],
+        },
+        {
+            "name": "environments", "title": "Environments", "said": "environments",
+            "says": "Where what the project deploys runs, each with variables and secrets of its own: dev and prod to begin with, empty. Once there are some, whatever is applied for the project says which it runs under.",
+            "blueprint": "std/environments", "on": false,
+        },
+        {
+            "name": "flags", "title": "Flags", "said": "feature flags",
+            "says": "Feature flags: a row for each, what it says in each environment written into that environment's variables as FLAG_<NAME>, turned on where the environment's rule says who approves only once one of them lets it.",
+            "blueprint": "std/flags", "on": false, "needs": ["environments"],
+            "why": "a flag says what it says in each of the project's environments", "table": "flags",
+            "told": ["project"],
+        },
+    ])
+}
+
+pub fn behaviour() -> Stands {
+    let takes = takes(&[
+        (
+            "rows",
+            "list",
+            Some(rows()),
+            "What the project is set up with, a row for each thing, given in order.",
+        ),
+        (
+            "later",
+            "flag",
+            Some(json!(false)),
+            "Whether the project was there before it is set up: what it has then counts.",
+        ),
+    ]);
+    let mut meta = meta(NAME, VERSION, takes, &["project.set_up"], &["blueprints"]);
+    // Kept as it goes: a project stopped half set up is set up the rest of
+    // the way, as the text's step was taken up.
+    meta.keeps_nothing = false;
+    Stands { meta, next }
+}
+
+/// What is next for `view`.
+pub fn next(view: &View) -> Value {
+    let mut steps = Steps::new(view);
+    let asked = json!({ "rows": steps.about("rows"), "later": steps.about("later") });
+    match steps.must("given", "project.set_up", asked) {
+        Some(given) => ended(
+            json!({ "given": given.at("/given"), "there": given.at("/there"), "left": given.at("/left") }),
+        ),
+        None => steps.answer(),
+    }
+}

@@ -1,6 +1,6 @@
 //! `std/reviewing`: a column where cards are reviewed, as the shipped
 //! blueprint of the same name does it (`blueprints/std/reviewing.bp`,
-//! version 17), decided in Rust.
+//! version 18), decided in Rust.
 //!
 //! The agents of the row's role look at what was done, each for itself,
 //! and the card passes when enough of them approve (`std/review`). Passed,
@@ -24,7 +24,7 @@ use crate::stage::{self, Handler, handler, heard, heard_or, heard_text, its_own,
 use crate::stepped::{Did, Stands, Steps, ended, shown, truthy};
 
 pub const NAME: &str = "std/reviewing";
-pub const VERSION: &str = "18";
+pub const VERSION: &str = "19";
 
 const ROW: &str = "The stage's row of the project's `stages`, as the fleet read it, with what the fleet says of \
                    every stage beside it: `column`, `role`, `agents` (how many the role has), `seated` (how \
@@ -173,7 +173,17 @@ fn usual(steps: &Steps, spawned: bool) -> Value {
     if spawned {
         review["spawned"] = json!(true);
     }
-    json!([review, { "order": 20, "does": "std/merge", "only": row(steps, "merge") }])
+    json!([review, { "order": 20, "does": merges(steps), "only": row(steps, "merge") }])
+}
+
+/// What merges a card here, as the row says (`merges`): what the fleet
+/// fills in where it says nothing, and the text that merged before there
+/// was the cell, for a row from a fleet that had none.
+fn merges(steps: &Steps) -> Value {
+    match row_text(steps, "merges") {
+        none if none.is_empty() => json!("std/merge"),
+        said => json!(said),
+    }
 }
 
 fn looked(steps: &mut Steps) -> Option<()> {
@@ -221,8 +231,11 @@ fn came(steps: &mut Steps) -> Option<()> {
             "fail": row_text(steps, "fail"),
             "actor": heard_or(steps, "/source/actor", json!("")),
         });
-        let called =
-            json!({ "blueprint": "std/pass-by-hand", "as": format!("by-hand-{}", shown(&id)), "with": with });
+        let hands = match row_text(steps, "hands") {
+            none if none.is_empty() => "std/pass-by-hand".to_string(),
+            said => said,
+        };
+        let called = json!({ "blueprint": hands, "as": format!("by-hand-{}", shown(&id)), "with": with });
         steps.step("pass", "call", called)?;
     }
     Some(())
@@ -523,7 +536,7 @@ fn decided(steps: &mut Steps) -> Option<()> {
             with.extend(more.clone());
         }
         let called =
-            json!({ "blueprint": "std/merge", "as": format!("merge-{id}-{}", seq(steps)), "with": with });
+            json!({ "blueprint": merges(steps), "as": format!("merge-{id}-{}", seq(steps)), "with": with });
         merged = steps.must("merged", "call", called)?;
     }
     if listed.holds("/begins") {
@@ -561,7 +574,12 @@ fn decided(steps: &mut Steps) -> Option<()> {
         steps.must("gone", "emit", said)?;
     }
     if word == "on" {
-        steps.must("onward", "board.move", json!({ "id": id, "to": row(steps, "pass"), "note": says }))?;
+        // Where what merged it says where it goes next, there; else on.
+        let to = match merged.at("/to") {
+            Value::Null => row(steps, "pass"),
+            to => to.clone(),
+        };
+        steps.must("onward", "board.move", json!({ "id": id, "to": to, "note": says }))?;
         if comes.holds("/sent") {
             steps.must("forgotten", "drop", json!({ "from": "back", "by": "card", "is": id }))?;
         }

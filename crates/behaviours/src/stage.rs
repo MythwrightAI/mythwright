@@ -31,11 +31,12 @@ pub struct Handler {
     pub matches: Value,
     pub turn: Option<&'static str>,
     pub scope: Option<&'static str>,
+    pub outside: bool,
 }
 
 /// A handler of `on`, matched by `matches`, called `name`.
 pub fn handler(name: &'static str, on: &'static str, matches: Value) -> Handler {
-    Handler { name, on, matches, turn: None, scope: None }
+    Handler { name, on, matches, turn: None, scope: None, outside: false }
 }
 
 impl Handler {
@@ -51,8 +52,22 @@ impl Handler {
         self
     }
 
-    fn hears(&self) -> Hears {
+    /// Hearing only what is said from outside (`outside: true`).
+    pub fn outside(mut self) -> Handler {
+        self.outside = true;
+        self
+    }
+
+    /// Hearing what the instance it is attached to says (`target`).
+    pub fn target(mut self) -> Handler {
+        self.scope = Some("target");
+        self
+    }
+
+    /// What it is as a behaviour's meta says it.
+    pub fn hears(&self) -> Hears {
         Hears {
+            outside: self.outside,
             on: self.on.into(),
             matches: self.matches.as_object().cloned().unwrap_or_default(),
             turn: self.turn.map(str::to_string),
