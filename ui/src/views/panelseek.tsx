@@ -16,7 +16,7 @@
 // Enter does. Ctrl and K open the same search from anywhere, and from
 // here with what is typed in it.
 
-import { pipelinesOf } from '../pipelines.ts';
+import { hasPipelines } from '../pipelines.ts';
 import { signal } from '@preact/signals';
 import { createContext } from 'preact';
 import { held } from '../chosen.ts';
@@ -171,7 +171,7 @@ export function resourcesFound(text: string): { found: Found | null; any: boolea
         files: project.folder !== 'own' ? (trees.value[project.id] ?? []) : null,
         environments: namesOf(project.id),
         git: gitListed(project),
-        pipelines: pipelinesOf(used.value[project.id]).length > 0,
+        pipelines: hasPipelines(used.value[project.id]),
         outline: outlineOf(project.id),
       }),
     ),

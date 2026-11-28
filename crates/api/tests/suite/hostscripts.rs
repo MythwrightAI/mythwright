@@ -24,6 +24,24 @@ fn every_behaviour_that_ships_as_javascript_loads_and_holds_its_cases() {
     }
 }
 
+#[test]
+fn a_version_a_script_shipped_at_before_is_found_still_and_answered_by_what_ships_now() {
+    use behaviour::Behaviours;
+    let scripts = modules::Scripts::new(behaviours::SCRIPTS, std::sync::Arc::new(modules::Loader::new()))
+        .was(behaviours::WAS);
+    for (name, version) in behaviours::WAS {
+        let now = scripts.find(name, None).unwrap();
+        let was = scripts.find(name, Some(version)).unwrap_or_else(|why| panic!("{name}@{version}: {why}"));
+        assert_eq!(was.meta().named(), format!("{name}@{version}"));
+        assert_ne!(now.meta().version, *version, "{name}");
+        for case in &now.meta().cases {
+            assert_eq!(was.next(&case.view).unwrap(), case.answer, "{name}@{version}: {}", case.name);
+        }
+    }
+    // A version it never shipped at is not one: the text's is found by it.
+    assert!(scripts.find("std/pipeline", Some("4")).is_err());
+}
+
 /// What hosts a service with a feed of its log attached.
 const LOGGED: &str = "\
 blueprint: logged

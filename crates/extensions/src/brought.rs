@@ -1,72 +1,34 @@
-//! What a package brings beside its program: its behaviours (`behaviours:`,
-//! files of its `behaviours/` folder, as JavaScript), and words they may
-//! ask in (`prompts:`).
+//! What a package brings besides its program and its actions: the
+//! behaviours it carries as JavaScript, each a file of its `behaviours/`
+//! folder that the manifest names, and what a manifest from before still
+//! says that is no longer read (its `blueprints` and the `prompts` they
+//! linked), which is passed over and said once where the package is
+//! loaded (`extension.retired`, the agents').
 //!
-//! A package from before brought blueprints, as texts in its one file
-//! (`blueprints:`). Those are no longer run: what is under the word is
-//! held only to being a mapping, so that a manifest written then still
-//! reads, and is otherwise left unread.
+//! Whether a behaviour loads is asked where the program that runs
+//! behaviours is, as the package is installed (`modules::Brought`).
 
 use std::collections::BTreeMap;
-use std::sync::Arc;
 
 use crate::reading::expr;
 use serde_json::Value;
 
-use crate::declared::Declared;
 use crate::extension::Check;
 
-/// Reads what a manifest says under `blueprints`, which a package from
-/// before brought texts under: held to being a mapping, and nothing of it
-/// kept, since texts are no longer run.
-pub fn read(
-    check: &mut Check,
-    package: &str,
-    value: Option<&Value>,
-    actions: &BTreeMap<String, Arc<Declared>>,
-) -> BTreeMap<String, String> {
-    let _ = (package, actions);
-    if let Some(value) = value
-        && !value.is_null()
-        && !value.is_object()
-    {
-        check.problem("blueprints", "must be a mapping from a name to a blueprint's text");
-    }
-    BTreeMap::new()
-}
-
-/// Reads what a manifest says under `prompts`: the files its behaviours
-/// name (`from:` of `text.put`), each by its name within `prompts/` and
-/// its text. A package is one file, so what its blueprints would have
-/// beside them in a folder is written here. They are kept under the names
-/// the library finds them by, `<package>/prompts/<file>`, and come and go
-/// with the package as its blueprints do. Whether one has the blanks a
-/// blueprint hands is asked where it is linked, when that is applied.
-pub fn linked(check: &mut Check, package: &str, value: Option<&Value>) -> BTreeMap<String, String> {
-    let mut brought = BTreeMap::new();
-    let entries = match value {
-        None | Some(Value::Null) => return brought,
-        Some(Value::Object(entries)) => entries,
-        Some(_) => {
-            check.problem("prompts", "must be a mapping from a file's name to its text");
-            return brought;
-        }
+/// What a manifest from before says under `blueprints` and `prompts`, which
+/// is no longer read: each blueprint by the name it was found by
+/// (`<package>/<name>`), and each file they linked
+/// (`<package>/prompts/<file>`). Nothing of it is checked: a package
+/// somebody has had for a while loads whatever its texts say, and runs
+/// its behaviours and actions as before.
+pub fn retired(package: &str, blueprints: Option<&Value>, prompts: Option<&Value>) -> Vec<String> {
+    let names = |value: Option<&Value>, within: &str| -> Vec<String> {
+        let Some(Value::Object(entries)) = value else { return Vec::new() };
+        entries.keys().map(|key| format!("{package}/{within}{key}")).collect()
     };
-    for (key, text) in entries {
-        let at = format!("prompts.{key}");
-        let name = format!("{package}/{}/{key}", conductor::words::FOLDER);
-        if !projects::own::is_safe_name(&name) || !conductor::words::is_words(&name) {
-            let kind = conductor::words::KIND;
-            check.problem(&at, format!("must be the name of a file that ends `{kind}`, such as `ask{kind}`"));
-            continue;
-        }
-        let Some(text) = text.as_str() else {
-            check.problem(&at, "must be the file's text, written as a block after `|`");
-            continue;
-        };
-        brought.insert(name, text.to_string());
-    }
-    brought
+    let mut retired = names(blueprints, "");
+    retired.extend(names(prompts, "prompts/"));
+    retired
 }
 
 /// The folder of a package that its behaviours are in.

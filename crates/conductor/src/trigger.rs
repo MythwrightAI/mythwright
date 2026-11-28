@@ -305,35 +305,7 @@ struct Handler {
 impl Handler {
     async fn run(mut self, unfinished: Vec<RunInfo>) {
         let _ends = Ends { written: self.written.clone(), nth: self.nth };
-        if self.took_over().await {
-            for run in unfinished {
-                self.own_runs.push_back(run.id.clone());
-                let began = self.began_with(&run.revision).await;
-                if let Some(key) = self.key(&run.event) {
-                    // Its turn is by the key it came to, as it was: it is
-                    // carried on beside the others that were under way,
-                    // and this handler goes on to what it hears next. It
-                    // is given its turn after those that had theirs before
-                    // it, unless this handler is ended first: then it is
-                    // given it as it comes, rather than not at all.
-                    tokio::select! {
-                        () = self.again.turn_of(&run.id) => {}
-                        () = self.cancel.cancelled() => {}
-                        () = self.heard.retire.cancelled() => {}
-                    }
-                    let id = run.id.clone();
-                    let gone_on = run::gone_on(&self.engine, &run.id, &run.steps).await;
-                    let cx = Arc::new(self.lasting(self.run_cx(run.id, run.event, began)));
-                    self.live.turn.keyed.take(&self.engine, key, async move {
-                        run::run_flow(cx, run.steps, gone_on).await;
-                    });
-                    self.again.given(&id);
-                    continue;
-                }
-                // A run that was under way had its turn, and has it still.
-                let Ok(_turn) = self.turn().await else { return };
-                self.execute(run.id, run.event, run.steps, began).await;
-            }
+        if self.took_over().await && self.take_up(unfinished).await {
             match self.trigger.source.clone() {
                 TriggerSource::Event(pattern) => self.follow(&pattern).await,
                 TriggerSource::Every(every_ms) => self.tick(every_ms).await,
@@ -343,6 +315,45 @@ impl Handler {
         }
         *self.heard.left.lock().expect("handler lock") = std::mem::take(&mut self.own_runs);
         self.heard.ended.cancel();
+    }
+
+    /// Carries on its runs that were under way when the conductor last
+    /// stopped. False when it was ended first.
+    async fn take_up(&mut self, unfinished: Vec<RunInfo>) -> bool {
+        for run in unfinished {
+            self.own_runs.push_back(run.id.clone());
+            let began = self.began_with(&run.revision).await;
+            if let Some(key) = self.key(&run.event) {
+                // Its turn is by the key it came to, as it was: it is
+                // carried on beside the others that were under way,
+                // and this handler goes on to what it hears next. It
+                // is given its turn after those that had theirs before
+                // it, unless this handler is ended first: then it is
+                // given it as it comes, rather than not at all.
+                tokio::select! {
+                    () = self.again.turn_of(&run.id) => {}
+                    () = self.cancel.cancelled() => {}
+                    () = self.heard.retire.cancelled() => {}
+                }
+                let id = run.id.clone();
+                let gone_on = run::gone_on(&self.engine, &run.id, &run.steps).await;
+                let cx = Arc::new(self.lasting(self.run_cx(run.id, run.event, began)));
+                self.live.turn.keyed.take(&self.engine, key, async move {
+                    run::run_flow(cx, run.steps, gone_on).await;
+                });
+                self.again.given(&id);
+                continue;
+            }
+            // A run that was under way had its turn, and has it still. Told
+            // to take no more, it is finished all the same, on the text it
+            // began with, as one under way with nothing stopped is: what
+            // carries the instance over waits for this handler to end.
+            // Given up for that, it was taken up by nothing, and the
+            // carrying waited for ever.
+            let Ok(_turn) = self.turn(false).await else { return false };
+            self.execute(run.id, run.event, run.steps, began).await;
+        }
+        true
     }
 
     /// Waits for the handler this one takes the place of to end, and takes
@@ -800,16 +811,22 @@ impl Handler {
     /// Waits for this instance's turn, where its text says its handlers
     /// take turns (`one_at_a_time`), and holds it for as long as what is
     /// given back is kept. Nothing to wait for where it does not say so.
-    /// An error when the handler is ended, or told to take no more, while
-    /// it waits: then there is no turn to take.
-    async fn turn(&self) -> Result<Option<tokio::sync::OwnedMutexGuard<()>>, ()> {
+    /// An error when the handler is ended, or told to take no more where
+    /// it `heeds` that, while it waits: then there is no turn to take.
+    async fn turn(&self, heeds: bool) -> Result<Option<tokio::sync::OwnedMutexGuard<()>>, ()> {
         if !self.blueprint.one_at_a_time {
             return Ok(None);
         }
+        let retired = async {
+            match heeds {
+                true => self.heard.retire.cancelled().await,
+                false => std::future::pending().await,
+            }
+        };
         tokio::select! {
             turn = self.live.turn.whole.clone().lock_owned() => Ok(Some(turn)),
             () = self.cancel.cancelled() => Err(()),
-            () = self.heard.retire.cancelled() => Err(()),
+            () = retired => Err(()),
         }
     }
 
@@ -834,7 +851,7 @@ impl Handler {
         // not moved: it is the next handler's of this name to take.
         let turn = match key {
             Some(_) => None,
-            None => match self.turn().await {
+            None => match self.turn(true).await {
                 Ok(turn) => turn,
                 Err(()) => return false,
             },

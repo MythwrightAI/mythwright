@@ -69,6 +69,7 @@ version:
 |---|---|---|
 | `name`, `version` | What it is called and which meaning this is. A script's version is its content's hash unless it says one | A version is one text: loading other text under a version is refused |
 | `takes` | Its settings: each a name, a kind (`text`, `number`, `flag`, `list`, `table`), a default and a sentence | Kinds known; every default fits |
+| `takes_more` | That it may be handed settings beside those it names, and is shown only those it names (below) | A flag |
 | `hears` | For a behaviour that stands (a stage, a keeper): what it is begun for, each `{ on, where, turn }` (a topic, plain equalities on the event's fields, the key it takes turns by) | Topics are events the program emits; `where` is equalities only |
 | `does` | The actions it may decide, by name | Each is an action of the registry; the principal it will run as holds what each needs |
 | `ends` | The outcomes it may end with (`passed`, `failed`, `undecided`; `on`, `back`, `left`) | Words |
@@ -77,6 +78,23 @@ version:
 
 A behaviour of the program's own (Rust) gives the same meta, so the
 client (a project's Behaviours page, an instance's page) and `mw behaviour show` read every behaviour alike.
+
+Beside these, a meta may say what the runner does as a run of it fails,
+however it fails (`on_fail`: each `{ "do": action, "with": { … } }`, an
+action of `does` or one of the runner's own, whose texts may name its
+settings, what it keeps and why the run failed: `${params.item}`,
+`${state.row}`, `${run.error}`), as a text's `on_fail` did; a script
+says it as a Rust behaviour does.
+
+**A setting it does not name is refused** where it is handed one, so a
+setting misspelt is said and not passed over. A behaviour called as others
+are, with all of what they take (a project's own judge, called as the
+judges that ship are), says `takes_more: true` and declares only what it
+uses: it is handed only those (`Engine::handed`, as an instance is made or
+applied over). That is the behaviour's to say, and not the caller's to
+narrow to what each takes: a caller is a behaviour too, which sees no
+other's meta, and a runner that dropped whatever a behaviour does not take
+would pass over every misspelt setting, of every behaviour.
 
 ### The view
 
@@ -287,7 +305,7 @@ trait implemented is `behaviour::Behaviour`.
 | Crate | Name | What it is |
 |---|---|---|
 | `behaviour` | `trait Behaviour: Send + Sync { fn meta(&self) -> &Meta; fn next(&self, view: &serde_json::Value) -> Result<serde_json::Value, Failed>; }` | Every behaviour, Rust or loaded |
-| | `struct Meta { name, version, takes: Vec<Setting>, hears: Vec<Hears>, does: Vec<String>, ends: Vec<String>, words: Vec<String>, cases: Vec<Case> }` | What a behaviour says of itself (section 1, *Meta*) |
+| | `struct Meta { name, version, takes: Vec<Setting>, takes_more, hears: Vec<Hears>, does: Vec<String>, ends: Vec<String>, words: Vec<String>, cases: Vec<Case>, on_fail, … }` | What a behaviour says of itself (section 1, *Meta*) |
 | | `struct View { about, words, heard, kept, done: Vec<Done> }`, `struct Done { key, does, status: DoneStatus, output, why }`, `enum DoneStatus { InHand, Ended, Failed }` | What `next` is shown; built by `runs::asked` and serialized |
 | | `enum Answer { Do(Vec<Decision>), End { outcome, said } }`, `struct Decision { key, does, with }` | What an answer is read as |
 | | `fn read(meta: &Meta, view: &View, answer: &Value) -> Result<Answer, String>` | Reading an answer, or the sentence that refuses it; with a table of cases |
@@ -752,13 +770,24 @@ JavaScript, loaded with `mw behaviour load` and named in the same cell.
 - **A train cancelled while its gates run** (`mw board train cancel
   <project> <stage> [--why TEXT]`, `POST
   /api/board/{project}/trains/{stage}/cancel`): said as `train.cancel`
-  (one write), refused where the train's gates are not running. The
+  (one write, naming the gates it cuts off as `gates`), refused where the
+  train's gates are not running, and where a cancel was said for those
+  gates already (`Journal::said`): gates that heard a cancel run on until
+  they have ended, and a person asking again meanwhile (one whose answer
+  was lost to a stop, the gates ending once the daemon is back) had said
+  it twice. One asking at a time is answered for a train, holding a turn
+  (`Collections::changing`) from the look to the saying. The
   gates are a child of the train's own (`std/merge-train-gates`,
   `gating.rs`, keyed `gates-<seq>-<tag>`) that runs them and, beside them,
   waits for that cancel: heard first, it ends saying so and the gates are
-  cut off with it. The train then tells each card still in it
-  (`train.back`, `why = cancelled`) and puts them back among those
-  waiting, before any that waited, as a train that waits for a fix does;
+  cut off with it. The train then puts each card still in it back among
+  those waiting, before any that waited, as a train that waits for a fix
+  does, and only then tells each (`train.back`, `why = cancelled`): a
+  card's own instance, told, may move it at once, and the train takes
+  out a card moved away only where it finds it waiting (it judges the
+  move as it hears it, before the run ahead of it has ended). Told
+  first, a card moved in that moment was passed by as riding, kept
+  waiting, and its merge waited for ever;
   halving cut off by a cancel finds nothing. A card's own instance hears
   `train.back` and goes on waiting, but one routed while it rode goes
   where it was routed now (by hand, there; by a rule changed, the rule
@@ -1732,7 +1761,7 @@ beside two contenders' turns and a judge's.
 | `std/ab` 6 | `std/ab` | 318 | 243 |
 | `std/contest` 5 | `std/contest` | 191 | 139 |
 | `std/contended` 7 | `std/contended` | 332 | 349 |
-| `std/entry` 4 | `std/entry` | 157 | 134 |
+| `std/entry` 5 | `std/entry` | 172 | 134 |
 | `std/judge` 3 | `std/judge`, `std/judge-seat`, `std/judge-talk` | 223 | 370 |
 | `std/judge-scores` 3 | `std/judge-scores` (and `std/judge-seat`) | 156 | 126 |
 
@@ -1749,8 +1778,8 @@ beside two contenders' turns and a judge's.
 - **A contender is still a behaviour of its own** (`std/entry`), started
   for each and waited for together (`wait` with `ended`), so any number
   work at once. What its text did as it failed (its row saying `failed`)
-  it decides itself before it fails, since a script's meta says no
-  `on_fail`.
+  its meta's `on_fail` does, on the row whose id it keeps as it finds it
+  (`set`, `${state.row}`).
 - **They keep nothing as they go** (`keeps_nothing`, which a script's
   meta may now say): the round that begins a test begins it again after a
   stop, and every decision is the same done twice. Kept, a test said 58
@@ -1799,10 +1828,11 @@ again 290 of 290, a council of three 192 of 192, waiting for its turn 466
 of 466, a fleet brought up 413 of 414, the one it never reached going
 either way by design).
 
-**Left as it is:** a judge of a project's own declares every setting the
-judges that ship are called with, since a call hands them all and a
-setting it does not take is refused; and a script's meta says no
-`on_fail`, so `std/entry` marks its row failed itself before it fails.
+**Since:** a judge of a project's own may declare only the settings it
+uses, saying `takes_more` (`ownjudge.rs` has one that declares only
+`entries`); and a script's meta says `on_fail` as a Rust one does, which
+`std/entry` uses to mark its row (`scripted.rs`, a script whose run fails
+doing what its `on_fail` says).
 
 ## As built: card 503f and 503h, plans, features, told lines and chains
 
@@ -2124,6 +2154,74 @@ decisions.
   the 99th, 0.73 s of processor, 232 events and 232 database writes a
   card, the daemon at 1.13 to 1.15 GB.
 
+## As built: card 524, pools, pipelines and plans over a list
+
+Three behaviours that ship still decided one thing for each of a list
+after card 518, and each was found to fail past a size, by a test that
+failed before and holds now.
+
+| Behaviour | What it decided | Where it failed | Test |
+|---|---|---|---|
+| `std/pool` 9 | each given a place (`granted-<n>`), each that waits, paused (`say-<n>`) or still (`still-<n>`), one after another | past about 250 at once: a pool of 300 waiting, paused, failed at the 257th decision and told nobody why | `queued.rs`: 301 ask a pool of one place, it is paused, goes on and is given as many places as ask; each told once each time |
+| `std/pipeline` 5 | each row that fires (`fire-<n>`), is refused (`refused-<n>`) or cannot be read (`<at>-wrong-<n>`), all side by side | past 16 rows at once (`MOST_IN_HAND`): forty rows a card coming to a column fires were never said, nothing ran | `pipelines.rs`: forty rows fired by a column, each runs once |
+| `std/pipeline` 5 | what goes by the clock: a `start` of `std/later` or `std/pipeline-at` for each row of `every` or `at`, side by side | past 16 such rows: every row written from then and every start of the daemon failed ("would have 18 decisions in hand"), and the rows after the sixteenth never had their wait | `pipelines.rs`: forty rows of `every`, each begins its wait and runs when the hour comes |
+| `std/plan` 5, `std/feature` 6 | each ticket's card (`added-<n>`), what it waits on (`linked-<n>`) and its being made ready (`readied-<n>`), one after another | past about 80 tickets (three decisions a ticket); forty held before, both ways (tried) | `featured.rs`: a plan of 150 tickets, each waiting on the one before, written into the project and accepted as a feature's plan, a card for each in order |
+
+**What changed.** `std/pool` 10 says `granted`, `say` and `still` each as
+one decision over what `pool.turn` hands it (`Steps::must_each`).
+`std/pipeline` 6 says `fire`, `refused` and `<at>-wrong` each as one.
+`std/plan` 6 and `std/feature` 7 decide `added`, `linked` and `readied`
+each as one, their `Steps.each` handing the list as the decision's
+`each`, an item's arguments whole over an empty `with`.
+
+**What a `start` for each row is.** A `start` is the run's own, never one
+of a list (518's guards), so `std/pipeline` keeps a decision for each row
+of the clock and waits its turn with them: its `Steps.decide` decides
+nothing new while sixteen of the run's decisions are in hand (`IN_HAND`,
+`MOST_IN_HAND`), and leaves the rest undecided. The run is asked again as
+each in hand ends, so they are begun sixteen at a time, as one ends the
+next, in the order of the rows; what comes after them (a `stop`, the
+list of what cannot be read) waits behind them the same way. The
+people's guide says so, for a script of anyone's own. What is left is
+`MOST_DECIDED`: a project with more than about 250 rows of the clock
+still fails, a start a row. `std/features` starts each feature that is
+not done as it is applied (`each-<n>`), one after another, never more
+than one in hand; it would fail with more than about 250 features not
+done at once, and is left as it is.
+
+**Versions.** Each is a new version, and the version before stays found,
+answered by what ships now, so an instance begun under it goes on with
+what it keeps: `pool::was` (9), as `reviewing::was` keeps 18, and, for
+the scripts, `behaviours::WAS` (`std/pipeline` 5, `std/plan` 5,
+`std/feature` 6), which `modules::Scripts::was` finds under the version
+named (`hostscripts.rs`). A run begun under the version before and taken
+up across the upgrade had begun deciding item by item: one whose view has
+the first item's decision (`granted-0`, `fire-1`, `added-1`, …) goes on
+so, and says, starts or adds none twice (the cases of each).
+
+**Played at every place** (`SIMULATE=everything`, 2026-11-28): a
+pipeline run by hand 53 of 53 as meant; two cards where one is worked at
+a time, the pool telling each it gives a place, 465 of 465; three rows a
+card coming to a column fires, said as one decision (`triggering.rs`,
+new) 147 of 147; a pool of one place that four ask, paused, going on and
+given as many places as ask (`queued.rs`, new) 122 of 122; a plan
+written into the project 200 of 200; a feature planned and accepted 146
+of 146, each stopped inside its lists too. The gate plays the two new
+ones inside the telling and the firing over the list.
+
+**Found, and not of the lists.** An apply that reaches a standing
+instance while one of its handler's runs is in hand (here the pool, given
+another limit while it tells those waiting), with the daemon stopped
+before the run ends, has neither the run nor the carrying over go on
+after the start: nothing more is said of either. So it is on release
+before this card (a probe of the pool at version 9 stopped so came to
+nothing in 7 of 12 crowded). The pool's play gives its places only once
+going on is over, and the fault is left for the runner's carries.
+
+`plansraced.rs` fails now and then, as it does on release: crowded three
+at once on two processors, 15 of 24 there and 17 of 24 here (the
+proposal's history in another order, or the features' one run more).
+
 ## As built: cards 503d and 503e, the board, the fleet and a project's setting up
 
 The last shipped texts a project runs as it is made are Rust behaviours in
@@ -2273,10 +2371,9 @@ come again in six plays of that place alone: what the play allows of a
 council's seats under load, left for the council's owner to crowd.
 
 **Left as it is:** the dialog reads the fleet row's settings from the
-text a project's own fleet was written from; a pool told to pause with
-more than two hundred waiting would decide past what one run may
-(`MOST_DECIDED`), each told in a decision of its own, where the text
-told them in one step.
+text a project's own fleet was written from. (A pool told to pause with
+more than two hundred waiting decided past what one run may, each told
+in a decision of its own; it tells them as one since card 524.)
 
 ## As built: card 522, nothing runs a text by default, and an upgrade carries what runs
 
@@ -2384,7 +2481,8 @@ them. Each is once: a start finds behaviours and nothing more to carry.
 - Every other suite holds as before: the API suite (1,196), the CLI suite
   (206), the conductor's (496), `behaviour`, `behaviours` and `modules`.
 
-**What is left before the language can go:** the packages' `blueprints:`
+**What was left before the language could go** (card 527 took it, *As
+built: card 527*): the packages' `blueprints:`
 (reached by their versions, for the races and for what was applied with
 them; not carried at a start); `examples/` (`research`, which the
 program offers to put in a project, `blueprints/`, `scenarios/` and the
@@ -2395,6 +2493,75 @@ owner's kinds that keep nothing (`std/owed`, `std/through`,
 `std/cleared`, `std/looked`, `std/due`, `std/merge` 3 and 5), which no
 play had alive at its stop (each ends in a moment) and which a start ends
 as it always has.
+
+## As built: card 527, what was still a text and used
+
+After this card nothing a person is shown, offered or taught is a text of
+the language: the examples, the packages, the built-in assistant's fleet,
+the client and the guides are behaviours and settings, so that the
+language can be taken out whole (the card beside it).
+
+**The examples** are behaviours written as JavaScript, each loaded and
+held to its own cases by the API suite's `examples.rs`
+(`every_behaviour_of_an_example_loads_and_answers_its_own_cases`):
+
+| Was | Is |
+|---|---|
+| `research/ask`, `research/answer` and two words files | `research` and `research-answer` (`examples/research/`): how the agent is asked is the second's setting `words` (`brief`, `careful`), so a comparison gives each question a way by `--with careful.words=careful` where it read another file (`--prompt`) |
+| `blueprints/kv-cache.bp` | `kv-cache` (`examples/kv-cache/kv-cache.js`), calling `std/slot`; the example's own suite runs it on the shipped behaviours and nothing of the slot as a text (the stages are the slot's `watch-<n>` steps, where they were `std/canary-stage` instances) |
+| `blueprints/logged-service.bp` | `logged-service`: a script's meta may now say `uses` (`modules::said`), as a Rust behaviour's could |
+| `blueprints/period-notes.bp` | `period-notes` (`examples/period-notes/`) |
+| `scenarios/compare-agents.bp` | `compare-agents` (`examples/compare-agents/`): a decision may now say `labels`, what is measured under its step (`behaviour::Decision::labels`, handed to the step by `runs::asked::step_of`), as a text's step's `labels:` |
+| `scenarios/flaky-build.bp` | gone: it showed a text's `task:` and `retry:`, which a behaviour decides for itself |
+| `councils/*.js` | as they were |
+| the tracker package's `tickets` | `tracker/tickets` and `tracker/tickets-timer`, in its `behaviours:` |
+
+`mw example add <name>` loads an example's behaviours into the factory
+(`POST /api/examples/{name}`, `blueprints:run`), each kept as a version
+and made current; `POST /api/projects/{id}/examples`, which wrote texts
+among a project's own, is gone.
+
+**The packages** bring no `blueprints:` (nor `prompts:`). A manifest from
+before that says them loads; nothing of them runs or is found by name,
+and that is said once (`extension.retired`, and a line of `mw extension
+add`). Their cases are played against the behaviours alone; the race of
+the cases against the texts (`raced.rs`) went.
+
+**The built-in assistant's fleet** is the fleet that ships, given as
+`fleet init` gives it (`setup::given::fleet_up`, handed to the assistant
+as the daemon starts, since `agents` comes before `setup`), and no file is
+written. The fleet runs as whoever starts it, and an agent holds only
+what somebody gives it: so where the assistant's slot does not hold what
+starting a fleet takes (`blueprints:run`, the fleet's `holds`, `emit`;
+`setup::given::fleet_lacks`) it starts nothing and says what it lacks and
+that `fleet init` does it. Both walkthroughs (the API suite's and the
+client's) give it those, the client's after showing the refusal.
+
+**The client** has no blueprint page, editor, completion, graph or
+language copies; a behaviour's settings are changed (Settings… on an
+instance, applying it again by its name), its runs read and a comparison
+of it begun (Compare…) from its project's Behaviours page; a project is
+given its board by a press; nothing asks `/api/blueprints*`.
+
+**The guides** teach behaviours and settings (`behaviours.md`,
+`settings.md`, and `fleet.md`, new); `blueprint-pages.md` went, and
+`blueprints.md` is no guide (no mark, not in `manual::GUIDES`), kept for
+the tests of the language that read it until the language goes.
+
+**What still reaches the language, for the card that removes it:** the
+`blueprint` crate's tests and the API suite's `contract.rs` (its events
+table) and `inside.rs` read `docs/blueprints.md`; the manifests' `${ }`
+expressions are read by `blueprint` (`extensions`); a profile's or an
+environment's variables are read only by a text's expressions, so a
+behaviour is told them as settings; `projects::templates::fleet` is kept
+only to know a project's own fleet text from before
+(`Projects::fleet_as_written`, `setup::retired`); client checks that set
+something up by applying a text (`compared`, `pipelines`, `phone`,
+`walkthrough`'s labelled trial, `devices`, `columned`, `byhand`, `noted`,
+`deployed`, `returned`, `projectenvs`, `pathlinks`); and the help of the
+commands that go with the language (`check`, `explain`, `graph`, `schema`,
+`fmt`, `texts`, `own`, `project trust`, `project blueprints`), under its
+"retired" heading.
 
 ## As built: card 526, the language removed
 

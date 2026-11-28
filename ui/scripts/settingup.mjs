@@ -103,10 +103,10 @@ try {
     await fold(title).click();
     await settings(title).waitFor();
   }
-  // What each is set up with is its blueprint's own params, less what it is told of the project.
+  // What each is set up with is its behaviour's own settings, less what it is told of the project.
   const labels = async (title) => settings(title).locator('.comparing-label').evaluateAll((all) => all.map((one) => one.firstChild.textContent.trim()));
   expect(`the board's settings, got ${(await labels('Board')).join(', ')}`, (await labels('Board')).join() === 'columns,store,database');
-  expect(`the fleet's settings, got ${(await labels('Fleet')).join(', ')}`, (await labels('Fleet')).join() === 'planned,fetch,push,key');
+  expect(`the fleet's settings, got ${(await labels('Fleet')).join(', ')}`, (await labels('Fleet')).join() === 'planned,review,proposal,push,fetch,base,remote,key,agents,stages');
   expect(`the library's setting, got ${(await labels('Docs')).join(', ')}`, (await labels('Docs')).join() === 'folder');
   expect(`the environments' setting, got ${(await labels('Environments')).join(', ')}`, (await labels('Environments')).join() === 'names');
   expect('a box to begin as what its blueprint says', (await settings('Docs').getByRole('textbox').inputValue()) === 'docs');
@@ -198,7 +198,7 @@ try {
   const projects = (await asked('/api/workspaces')).workspaces;
   expect(`it to be in the workspace showing, got ${JSON.stringify(projects)}`, JSON.stringify(projects).includes('"works"'));
 
-  // A row of one's own: a blueprint named under the table and added, on, with its own settings; and the table saved
+  // A row of one's own: a behaviour named under the table and added, on, with its own settings; and the table saved
   // as a setup with a name, which the dialog is then set up as. The side panel, put away at a phone's width, first.
   const panel = async () => {
     if ((await resources.getAttribute('aria-pressed')) !== 'true') await resources.click();
@@ -208,7 +208,7 @@ try {
   await page.getByRole('button', { name: 'New project' }).click();
   const again = page.getByRole('dialog');
   await again.getByLabel('Name', { exact: true }).fill('Lab');
-  const own = again.getByLabel('A blueprint of your own', { exact: true });
+  const own = again.getByLabel('A behaviour of your own', { exact: true });
   await own.fill('std/mockups');
   await again.getByRole('button', { name: 'Add row', exact: true }).click();
   await again.getByRole('switch', { name: 'mockups', exact: true }).waitFor();

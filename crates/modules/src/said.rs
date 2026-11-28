@@ -33,6 +33,8 @@ const FIELDS: &[&str] = &[
     "stops",
     "keeps_nothing",
     "env",
+    "on_fail",
+    "takes_more",
     "uses",
 ];
 
@@ -232,6 +234,27 @@ fn stop(value: &Value) -> Result<Value, String> {
     Ok(json!({ "do": does, "with": with }))
 }
 
+/// What is done as a run of it fails: an action it may decide, with what
+/// it is done with, as a Rust behaviour's `on_fail` says it.
+fn on_fail(value: &Value, does: &[String]) -> Result<Value, String> {
+    let action = name_of("action done as a run of it fails", &value["do"])?;
+    if !does.contains(&action) && !behaviour::OWN.contains(&action.as_str()) {
+        return Err(format!(
+            "it is to `{action}` as a run of it fails, which is not among what it may decide"
+        ));
+    }
+    let with = match value.get("with") {
+        None | Some(Value::Null) => json!({}),
+        Some(with) if with.is_object() => with.clone(),
+        Some(other) => {
+            return Err(format!(
+                "what it does of `{action}` as a run of it fails is done with {other}, where that is fields and values"
+            ));
+        }
+    };
+    Ok(json!({ "do": action, "with": with }))
+}
+
 fn case(nth: usize, value: &Value) -> Result<Value, String> {
     let (Some(view), Some(answer)) = (value.get("view"), value.get("answer")) else {
         return Err(format!("its case {} has no `view` and `answer`, which every case has", nth + 1));
@@ -260,6 +283,29 @@ fn environment(value: Option<&Value>) -> Result<Value, String> {
     Ok(Value::Object(fields.clone()))
 }
 
+/// What is attached to its instance (`uses`): each a `key` of its own, the
+/// behaviour started beside it, and what that is handed.
+fn attached(value: Option<&Value>) -> Result<Value, String> {
+    let mut keys = std::collections::BTreeSet::new();
+    let mut read = Vec::new();
+    for one in list("uses", value)? {
+        let key = name_of("key of what it uses", &one["key"])?;
+        let blueprint = name_of("behaviour it uses", &one["blueprint"])?;
+        let with = match one.get("with") {
+            None | Some(Value::Null) => json!({}),
+            Some(Value::Object(with)) => Value::Object(with.clone()),
+            Some(other) => {
+                return Err(format!("what it hands `{blueprint}` is {other}, where it is settings"));
+            }
+        };
+        if !keys.insert(key.clone()) {
+            return Err(format!("it uses two things under the key `{key}`"));
+        }
+        read.push(json!({ "key": key, "blueprint": blueprint, "with": with }));
+    }
+    Ok(Value::Array(read))
+}
+
 /// A meta as a loaded behaviour gives it, or the sentence that refuses it.
 /// A version it does not say is left empty, for whoever loads it to say.
 pub fn meta(value: &Value) -> Result<Meta, String> {
@@ -269,7 +315,7 @@ pub fn meta(value: &Value) -> Result<Meta, String> {
     if let Some(field) = fields.keys().find(|key| !FIELDS.contains(&key.as_str())) {
         return Err(format!(
             "its meta says `{field}`, which a meta does not: it says name, version, takes, hears, does, ends, words, \
-             cases, holds, one_at_a_time, stops, keeps_nothing, env and uses"
+             cases, holds, one_at_a_time, stops, keeps_nothing, env, on_fail, takes_more and uses"
         ));
     }
     let name = name_of("name", &value["name"])?;
@@ -299,12 +345,17 @@ pub fn meta(value: &Value) -> Result<Meta, String> {
         .map(|(nth, one)| case(nth, one))
         .collect::<Result<Vec<_>, _>>()?;
     let stops = list("stops", value.get("stops"))?.iter().map(stop).collect::<Result<Vec<_>, _>>()?;
+    let does = names("action", value.get("does"))?;
+    let failing = list("on_fail", value.get("on_fail"))?
+        .iter()
+        .map(|one| on_fail(one, &does))
+        .collect::<Result<Vec<_>, _>>()?;
     let read = json!({
         "name": name,
         "version": version,
         "takes": takes,
         "hears": heard,
-        "does": names("action", value.get("does"))?,
+        "does": does,
         "ends": names("outcome", value.get("ends"))?,
         "words": names("words file", value.get("words"))?,
         "cases": cases,
@@ -313,9 +364,9 @@ pub fn meta(value: &Value) -> Result<Meta, String> {
         "stops": stops,
         "keeps_nothing": value.get("keeps_nothing").and_then(Value::as_bool).unwrap_or(false),
         "env": environment(value.get("env"))?,
-        // What is attached to its instance: each a `key`, the `blueprint`
-        // it starts and what it is handed (`with`).
-        "uses": value.get("uses").cloned().unwrap_or_else(|| json!([])),
+        "on_fail": failing,
+        "takes_more": value.get("takes_more").and_then(Value::as_bool).unwrap_or(false),
+        "uses": attached(value.get("uses"))?,
     });
     serde_json::from_value(read).map_err(|error| format!("its meta cannot be read: {error}"))
 }

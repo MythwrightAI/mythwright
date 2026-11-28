@@ -14,11 +14,8 @@
 // note opens the instance's details in the drawer with the whole sentence
 // wrapped, and opens no tab. Nothing lies over anything else or scrolls
 // sideways at three widths, and at a phone's width the note is under the
-// row's name and there is no column. The watcher, whose file is then
-// saved by hand, is active and behind: its two pills have room between
-// them, side by side where its column has room for both and one under
-// the other where it has not, at three widths and a phone's. The
-// environment variables are those of walkthrough.mjs.
+// row's name and there is no column. The environment variables are
+// those of walkthrough.mjs.
 import { execFile, spawn } from 'node:child_process';
 import { mkdir, readdir, rm, writeFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
@@ -160,39 +157,8 @@ try {
   expect(`the status cell to hold the badge alone, got "${(await statusCell.innerText()).trim()}"`, (await statusCell.innerText()).trim() === 'active' && (await statusCell.locator('.error-text, .activity-said').count()) === 0);
   expect('a row with nothing to say to have its note cell empty', (await row('worker').locator('td.activity-note').innerText()).trim() === '');
 
-  // ---- an instance's pills: room between them, side by side where its column has room for both, else one under the other
-  // The watcher's file saved by hand, and nothing applied: the watcher, which is active, is behind the text now there.
-  await writeFile(join(blueprints, 'watcher.bp'), WATCHER.replace('Calls a worker when something is said.', 'Calls the worker when something is said.'));
-  await cli('project', 'scan', 'shop');
-  await row('watcher').locator('.lag-mark').waitFor();
-  const arranged = [];
-  const pills = async (where) => {
-    const got = await row('watcher').locator('td .activity-status').evaluate((status) => {
-      const box = (one) => {
-        const at = one.getBoundingClientRect();
-        return { left: at.left, right: at.right, top: at.top, bottom: at.bottom };
-      };
-      const cell = status.closest('td');
-      const pad = getComputedStyle(cell);
-      const room = cell.clientWidth - parseFloat(pad.paddingLeft) - parseFloat(pad.paddingRight);
-      return { cell: box(cell), room, gap: parseFloat(getComputedStyle(status).columnGap), pills: [...status.querySelectorAll('.badge')].map(box) };
-    });
-    const told = JSON.stringify(got);
-    expect(`two pills, active and behind, ${where}: ${told}`, got.pills.length === 2);
-    const [first, second] = got.pills;
-    const inside = got.pills.every((one) => one.left >= got.cell.left - 0.5 && one.right <= got.cell.right + 0.5 && one.top >= got.cell.top - 0.5 && one.bottom <= got.cell.bottom + 0.5);
-    expect(`the pills inside their cell ${where}: ${told}`, inside);
-    const beside = Math.abs(first.top - second.top) <= 0.5;
-    const fits = first.right - first.left + got.gap + (second.right - second.left) <= got.room + 0.5;
-    if (beside) expect(`room between the pills side by side ${where}: ${told}`, second.left - first.right >= 4 - 0.5);
-    else expect(`room between the pills one under the other ${where}, and only where they have no room side by side: ${told}`, second.top - first.bottom >= 3 - 0.5 && !fits);
-    if (fits) expect(`the pills side by side where their column has room for both ${where}: ${told}`, beside);
-    arranged.push(`${where}: ${beside ? 'side by side' : 'one under the other'}`);
-  };
-
   // ---- by the boxes: one line, cut where its column ends, nothing over anything else
   const boxes = async (where) => {
-    await pills(where);
     const got = await warning.evaluate((one) => {
       const text = one.querySelector('.truncate');
       const cell = one.closest('td').getBoundingClientRect();
@@ -243,10 +209,8 @@ try {
     return { left: at.left, right: at.right, screen: window.innerWidth, oneLine: text.getBoundingClientRect().height < 2 * (parseFloat(getComputedStyle(text).lineHeight) || 20) };
   });
   expect(`the note under the name inside the window, on one line, got ${JSON.stringify(phone)}`, phone.left >= 0 && phone.oneLine);
-  await pills("at a phone's width");
   const crowdedPhone = await pageCrowded(page, '.view:not([hidden])');
   expect(`nothing of Activity over anything else at a phone's width: ${crowdedPhone.join('; ')}`, crowdedPhone.length === 0);
-  console.log(`the pills were ${arranged.join('; ')}`);
   await page.screenshot({ path: `${out}/noted-2-phone.png` });
 
   await browser.close();

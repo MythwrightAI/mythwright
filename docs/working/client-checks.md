@@ -56,9 +56,8 @@ are in `client.md`.
 - Box-checking helpers: `crowded.mjs` (nothing on a page overlaps or leaves the window),
   `filled.mjs` (a page of tables fills its tab evenly), `apart.mjs` (the Members page's
   Agents tab and Settings by their boxes), `heads.mjs` (table heads keep their words whole), `joined.mjs` (each
-  side panel is one tree), `legended.mjs` (the band under a graph covers no tile), `offered.mjs`
-  (what floats beside a composer), `besidedrawer.mjs` (a blueprint page laid out beside an open
-  drawer), `fleettook.mjs` (waits for a fleet to take a table change).
+  side panel is one tree), `offered.mjs` (what floats beside a composer), `fleettook.mjs`
+  (waits for a fleet to take a table change).
 - `publishing.ts`, `generations.ts`, `notices.ts` and `iconset.ts` are parts of the build, not
   checks.
 
@@ -69,8 +68,11 @@ part of itself; that one is not run alone.
 
 ### First run, daemon and window
 
-- `walkthrough.mjs`: the first-run story, about forty pictures, including a project's Behaviours
-  page and an instance's History with what it was applied with.
+- `walkthrough.mjs`: the first-run story, about forty pictures: a project given its board by a
+  press and set on its Behaviours page (the board's Settings…, its columns as tags), the
+  assistant asked for the fleet (refused until it holds what a fleet takes, then set up as `fleet
+  init` does), the fleet up in its channel and on the Behaviours page with its settings and runs,
+  and the research example loaded from the guide.
 - `firstrun.mjs`: a fresh daemon with no registration, `mw open` and its link, a password set on
   the Profile.
 - `canary.mjs`: what is running during a rollout under Activity, and the measurements after.
@@ -86,7 +88,7 @@ part of itself; that one is not run alone.
   Settings.
 - `across.mjs`: a factory started from a copy says so across the top of every page.
 - `phone.mjs`: every screen by touch at 390 wide, the most used again at 412.
-- `readme.mjs`: makes the README's pictures in `docs/readme/` from its blueprint examples.
+- `readme.mjs`: makes the README's pictures in `docs/readme/` from its examples.
 
 ### Tabs, panes and the side panel
 
@@ -135,11 +137,7 @@ part of itself; that one is not run alone.
   export/import; runs `headgear.mjs`, `headaddress.mjs`.
 - `trusted.mjs`: trusting a project made from an existing folder, from its page's gear.
 - `features.mjs`: a project's features board, and features given from the board's gear.
-- `blueprinted.mjs`: where a project keeps its own blueprints, chosen from its page's gear; one
-  of its own and its fork opened by their name under the project (`/shop/blueprints/<name>`), where
-  it is said naming where the factory keeps them.
-
-### Behaviours, blueprints and runs
+### Behaviours and runs
 
 - `behaving.mjs`: an instance of a behaviour, shown by what it says of itself, what its newest
   run decided (each decision with its action) and its runs.
@@ -147,25 +145,20 @@ part of itself; that one is not run alone.
   behaviour with its version, what it is written in, its settings as the project has them and its
   latest run; one applied from a terminal listed as it begins, by what the page is told; one in
   the drawer with its settings, what it says of itself, its instances and its runs, a run opening
-  its page; a project that runs nothing saying so and what to do; by the boxes at 1280 and 390
-  (each row a card of its fields there). Run it with `LOOK` too.
-- `blueprint.mjs`: writing a blueprint, applying in the drawer, Compare… and Apply pressed beside
-  it, a run's steps and outputs, graph tiles; uses `legended.mjs`, `besidedrawer.mjs`.
-- `summary.mjs`: a blueprint's Summary in plain words, folds, data model, and its head's five views
-  and buttons by their boxes at five widths; runs `madeof.mjs` and `summarised.mjs`.
-- `within.mjs`: what the editor explains and offers inside a step's arguments.
-- `forked.mjs`: forking a shipped blueprint, the fork's Summary, going back; uses
-  `summarised.mjs`.
-- `behind.mjs`: an instance behind the current text, brought up to date; a shipped blueprint
-  that changed, taken at the top with one press, which brings what runs under it along.
+  its page; an instance's Settings… changing what it is set to, which its row then says; Compare…
+  beginning a comparison of it with another way, kept by the factory; a project that runs nothing
+  saying so and what to do; by the boxes at 1280 and 390 (each row a card of its fields there).
+  Run it with `LOOK` too.
 - `noted.mjs`: an instance's note column on Activity, warnings and failures, and the drawer.
-- `compared.mjs`: comparing ways of starting a blueprint, begun by Compare… in its head, the
-  columns of measurements, ending a comparison.
-- `find.mjs`: Ctrl+F in the code editor: the bar, matches, keys, replacing, Escape order.
-- `scrolled.mjs`: a blueprint's text scrolled fast is numbered and coloured on every frame.
-- `pipelines.mjs`: a run's own page as a pipeline run, and a project's Pipelines page with Run;
-  a run's graph with marks and times, a step's output in the drawer, a run as long as a preview's
-  folded, unfolded, under way, failed and at a phone's width, and a told line's Deployment tab.
+- `compared.mjs`: comparing ways of starting something, begun from a terminal, the columns of
+  measurements, ending a comparison, a gradual rollout's shares (the drawer that begins one is
+  `behaviours.mjs`'s).
+- `find.mjs`: Ctrl+F in the code editor over a file read and one being changed: the bar, matches,
+  keys, replacing, Escape order.
+- `scrolled.mjs`: a long file scrolled fast is numbered and coloured on every frame.
+- `pipelines.mjs`: a run's own page as a pipeline run, and a project's Pipelines page (what has
+  run under `pipelines/` and what its triggers name) with Run, asked of the triggers where they
+  are kept.
 - `testruns.mjs`: a segment's command runs recorded into a table named by `record_to`.
 
 ### Tables, board and records
@@ -237,8 +230,7 @@ part of itself; that one is not run alone.
 - `inbox.mjs`: the inbox place on the rail, its lines, counts and reading.
 - `told.mjs`: what a fleet tells whoever applied it, a told line's page, links in its words.
 - `reviewed.mjs`: a told line's parts: cards with Pass, Fail and Discuss; runs `toldtabs.mjs`.
-- `toldtabs.mjs`: a told line's page in tabs: runs, the newest as its graph above them, rows,
-  measurements.
+- `toldtabs.mjs`: a told line's page in tabs: runs, rows, measurements.
 - `asked.mjs`: a change an agent asks for and may not make, approved or declined.
 - `goahead.mjs`: a run waiting for a person to let it go on, approved or declined.
 - `tagged.mjs`: somebody named with @ on a card, a record or in a topic's reply, told in their inbox; a name drawn as a mention, with who it is on hover and focus; a page somebody follows, changed, as one line of their inbox.

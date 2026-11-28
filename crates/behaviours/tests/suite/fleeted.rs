@@ -141,7 +141,7 @@ fn each_is_found_by_its_name_and_the_version_after_its_texts_last() {
         ("std/cards", "8", true),
         ("std/fleet", "34", false),
         ("std/arrangement", "22", false),
-        ("std/pool", "9", true),
+        ("std/pool", "10", true),
         ("std/role", "7", false),
         ("std/agent", "3", false),
         ("std/project", "3", false),
@@ -169,15 +169,12 @@ fn a_pool_gives_a_place_to_whoever_asks_keeps_what_came_of_it_and_tells_whoever_
         "who": "key:shop-2", "about": "shop-2",
     });
     let (played, end) = asked("std/pool", "asked", heard).played(&[("turn", turned)]);
-    assert_eq!(keys(&played), ["turn pool.turn", "kept set", "granted-0 emit", "told emit"]);
+    assert_eq!(keys(&played), ["turn pool.turn", "kept set", "granted emit", "told emit"]);
     assert_eq!(played[0].1["asks"], "elsewhere");
     assert_eq!(played[0].1["asks_as"], "shop-1");
     assert_eq!(played[0].1["held"], json!([]), "what it keeps before anything is kept");
     assert_eq!(played[1].1["held"], json!(["key:shop-1"]));
-    assert_eq!(
-        played[2].1,
-        json!({ "topic": "pool.granted", "pool": "shop/ready", "to": "elsewhere", "as": "shop-1", "waited": false })
-    );
+    assert_eq!(played[2].1, json!({ "topic": "pool.granted", "pool": "shop/ready" }));
     assert_eq!(played[3].1["to"], "key:shop-2");
     assert_eq!(played[3].1["limit"], 1);
     assert_eq!(end["end"], "on");
@@ -212,8 +209,72 @@ fn a_pool_paused_with_nothing_said_of_why_says_that_it_was_and_tells_each_that_w
     let heard = event("pool.pause", json!({ "pool": "shop/ready" }));
     let turned = json!({ "waiters": [{ "to": "key:shop-2", "about": "shop-2" }] });
     let (played, _) = asked("std/pool", "pause", heard).played(&[("turn", turned)]);
-    assert_eq!(keys(&played), ["hold set", "turn pool.turn", "say-0 emit", "everyone emit"]);
+    assert_eq!(keys(&played), ["hold set", "turn pool.turn", "say emit", "everyone emit"]);
     assert_eq!(played[0].1, json!({ "paused": "it was paused" }));
+}
+
+/// What a pool's decision `key` says for each of its items, by its answer.
+fn said_for_each(answer: &Value, key: &str) -> Vec<Value> {
+    let decided = answer["do"].as_array().unwrap().iter().find(|one| one["key"] == key).unwrap();
+    let decision: behaviour::Decision = serde_json::from_value(decided.clone()).unwrap();
+    behaviour::each::items(&decision).unwrap()
+}
+
+#[test]
+fn a_pool_paused_with_three_hundred_waiting_tells_each_of_them_in_one_decision() {
+    let heard = event("pool.pause", json!({ "pool": "shop/ready", "why": "the bill" }));
+    let waiters: Vec<Value> =
+        (0..300).map(|n| json!({ "to": format!("key:shop-{n}"), "about": format!("shop-{n}") })).collect();
+    let turned = json!({ "waiters": waiters });
+    let pause = asked("std/pool", "pause", heard)
+        .kept(json!({ "paused": "the bill" }))
+        .done(vec![ended("hold", "set", json!({})), ended("turn", "pool.turn", turned)]);
+    assert_eq!(pause.decides(), ["hold set", "turn pool.turn", "say emit"]);
+    let said = said_for_each(&pause.answer(), "say");
+    assert_eq!(said.len(), 300);
+    assert_eq!(
+        said[299],
+        json!({
+            "topic": "pool.waiting", "pool": "shop/ready", "project": "", "to": "key:shop-299",
+            "about": "shop-299", "limit": 1, "why": "the bill",
+        })
+    );
+}
+
+#[test]
+fn a_pool_that_gives_three_hundred_places_at_once_tells_each_in_one_decision_and_then_who_still_waits() {
+    let granted: Vec<Value> =
+        (0..300).map(|n| json!({ "to": "elsewhere", "as": format!("shop-{n}"), "waited": true })).collect();
+    let turned = json!({ "granted": granted, "waiters": [{ "to": "key:shop-300", "about": "shop-300" }] });
+    let fill = || asked("std/pool", "fill", event("pool.fill", json!({ "pool": "shop/ready" })));
+    let (played, end) = fill().played(&[("turn", turned.clone())]);
+    assert_eq!(keys(&played), ["turn pool.turn", "kept set", "granted emit", "still emit"]);
+    assert_eq!(end["end"], "on");
+    let telling = fill().done(vec![ended("turn", "pool.turn", turned), ended("kept", "set", json!({}))]);
+    let said = said_for_each(&telling.answer(), "granted");
+    assert_eq!(said.len(), 300);
+    assert_eq!(
+        said[7],
+        json!({ "topic": "pool.granted", "pool": "shop/ready", "to": "elsewhere", "as": "shop-7", "waited": true })
+    );
+}
+
+#[test]
+fn a_pool_run_begun_where_each_was_told_in_a_decision_of_its_own_goes_on_so_and_tells_none_twice() {
+    // Begun under the version before, which said each given a place as
+    // `granted-<n>`, and taken up under this one.
+    let gone = event("instance.finished", json!({}));
+    let turned = json!({
+        "held": ["one", "two"],
+        "granted": [{ "to": "one", "as": "", "waited": true }, { "to": "two", "as": "", "waited": true }],
+    });
+    let begun = asked("std/pool", "ended", gone).kept(json!({ "held": ["one", "two"] })).done(vec![
+        ended("turn", "pool.turn", turned),
+        ended("kept", "set", json!({})),
+        ended("granted-0", "emit", json!({})),
+    ]);
+    assert_eq!(begun.decides(), ["turn pool.turn", "kept set", "granted-0 emit", "granted-1 emit"]);
+    assert_eq!(behaviours::shipped().find("std/pool", Some("9")).unwrap().meta().named(), "std/pool@9");
 }
 
 #[test]
@@ -447,7 +508,7 @@ fn a_pool_whose_holder_ended_gives_its_place_on_though_what_it_keeps_no_longer_h
     let after = asked("std/pool", "ended", gone)
         .kept(json!({ "held": ["next"] }))
         .done(vec![ended("turn", "pool.turn", turned), ended("kept", "set", json!({}))]);
-    assert_eq!(after.decides(), ["turn pool.turn", "kept set", "granted-0 emit"]);
+    assert_eq!(after.decides(), ["turn pool.turn", "kept set", "granted emit"]);
 }
 
 #[test]

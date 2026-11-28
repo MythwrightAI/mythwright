@@ -326,6 +326,7 @@ page events/device.unproven.md
 page events/extension.added.md
 page events/extension.broken.md
 page events/extension.removed.md
+page events/extension.retired.md
 page events/handler.failed.md
 page events/handler.runaway.md
 page events/hook.failed.md
@@ -478,8 +479,6 @@ page events/workspace.renamed.md
 page guides/about.md
 page guides/api.md
 page guides/behaviours.md
-page guides/blueprint-pages.md
-page guides/blueprints.md
 page guides/environments.md
 page guides/example-ab-service.md
 page guides/example-choosing-models.md
@@ -488,6 +487,7 @@ page guides/example-self-maintaining.md
 page guides/example-team-wiki.md
 page guides/extensions.md
 page guides/first-run.md
+page guides/fleet.md
 page guides/following.md
 page guides/library.md
 page guides/mockups.md

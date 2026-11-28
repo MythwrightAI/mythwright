@@ -1,9 +1,9 @@
-// A blueprint's text scrolled quickly: every line that comes into view has
+// A long file scrolled quickly: every line that comes into view has
 // its number beside it and its colours, from the first frame it is shown.
 //
 //   DAEMON=../target/debug/factory node scripts/scrolled.mjs [out-dir]
 //
-// The fleet that ships, opened on its text and scrolled down by the wheel
+// A long file of a project's, in YAML, opened and scrolled down by the wheel
 // the first time, then back up, with what is in view read every frame. The
 // colours were the language's as far as it had parsed, which was little
 // further than what was in view: lines came in bare and were coloured a
@@ -12,7 +12,7 @@
 // only that each line has its own. The environment variables are those of
 // walkthrough.mjs.
 import { execFile, spawn } from 'node:child_process';
-import { mkdir, readdir, rm } from 'node:fs/promises';
+import { mkdir, readdir, rm, writeFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { promisify } from 'node:util';
@@ -51,6 +51,11 @@ let failed = null;
 let page = null;
 try {
   await cli('register', '--email', 'ada@example.com', '--name', 'Ada', '--password', 'correct horse');
+  // A long file of settings in YAML, a project's: every line of it says something the language colours.
+  await cli('project', 'create', 'Shop', '--bare');
+  const long = join(home, 'berths.yml');
+  await writeFile(long, Array.from({ length: 270 }, (_, nth) => `berth_${nth + 1}:\n  description: Brings boat ${nth + 1} in to the harbour.\n  quay: ${nth % 4}`).join('\n') + '\n');
+  await cli('file', 'write', 'shop', 'berths.yml', '--from', long);
   const cache = `${homedir()}/.cache/ms-playwright`;
   const shells = (await readdir(cache)).filter((entry) => entry.startsWith('chromium_headless_shell')).sort();
   const browser = await chromium.launch({
@@ -76,12 +81,11 @@ try {
   page = await signIn(scheme);
 
   await side(page, 'Resources');
-  // What ships, opened by its address, as a link to it opens it.
-  await page.evaluate(() => (location.hash = '/blueprint/std/fleet'));
-  await page.locator('.view-head').getByText('std/fleet', { exact: false }).first().waitFor();
-  await page.getByRole('tab', { name: 'Text' }).last().click();
+  // Opened by its address, as a link to it opens it.
+  await page.evaluate(() => (location.hash = '/file/shop/berths.yml'));
   await page.locator('.cm-content').waitFor();
-  await page.locator('.view-head').getByText('checks').waitFor({ timeout: 8000 });
+  // Its head says when it was changed once that is read: the lines are read once the head is whole.
+  await page.locator('.view-head').getByText(/^Edited/).waitFor({ timeout: 8000 });
   await page.evaluate(() => {
     window.frames_ = [];
     const look = () => {

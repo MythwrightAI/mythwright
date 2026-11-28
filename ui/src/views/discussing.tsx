@@ -10,6 +10,8 @@
 import { signal } from '@preact/signals';
 import { useEffect } from 'preact/hooks';
 import { api, call } from '../api.ts';
+import { nameOf, paramsOf } from '../behaving.ts';
+import { metaOf } from '../behaviourread.ts';
 import type { Channel, Fields } from '../api.ts';
 import { asksToDiscuss, discussionOf, markSaid } from '../discussing.ts';
 import type { Offered as Discussing } from '../discussing.ts';
@@ -103,15 +105,13 @@ export function discussionItems(channel: Channel): Offered[] {
 }
 
 async function openDiscussions(channel: Channel): Promise<void> {
-  const described = await attempt(() => api.blueprints());
-  const discuss = described?.find((one) => one.name === 'std/discuss');
-  if (!discuss) return;
+  const discuss = await metaOf('std/discuss');
+  if (!discuss) return toast('There is no std/discuss here to have the agents talk things over with.', true);
   const live = (await attempt(() => api.instances({ live: true }))) ?? [];
-  // Running as the text, or as the behaviour that took its place (`std/discuss@2`).
-  const discusses = (named: string) => named === 'std/discuss' || named.startsWith('std/discuss@');
-  const running = live.find((one) => discusses(one.blueprint) && one.key === keyOf(channel));
+  // Running by its name, whatever version (`std/discuss@2`).
+  const running = live.find((one) => nameOf(one.blueprint) === 'std/discuss' && one.key === keyOf(channel));
   // The channel is the one it was opened from, and is not asked.
-  const params = discuss.params.filter((param) => param.name !== 'channel');
+  const params = paramsOf(discuss.takes ?? []).filter((param) => param.name !== 'channel');
   const kept = `discussions:${channel.id}`;
   const mine: Drawer = {
     title: `Discussions in ${channel.title ?? channel.name}`,

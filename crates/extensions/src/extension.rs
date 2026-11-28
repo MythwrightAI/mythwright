@@ -4,11 +4,10 @@
 //! printing one JSON value a line. It does not know any particular one. A
 //! package is a folder with a manifest that says which program, how one turn
 //! is put to it, how to read what it prints, and how to ask it which models
-//! it offers. A package may also, or instead, bring blueprints
-//! ([`crate::brought`]): how somebody's product is set up, written in the
-//! language everything else is set up in; and actions
-//! ([`crate::declared`]): ways of running its program that a blueprint then
-//! does by name. Everything specific to a vendor
+//! it offers. A package may also, or instead, bring actions
+//! ([`crate::declared`]): ways of running its program that a behaviour
+//! then decides by name; and behaviours ([`crate::brought`]): what is
+//! done with somebody's product, written as JavaScript. Everything specific to a vendor
 //! lives in such a package, and nothing in this crate (or any other) names
 //! one: the `providers` gate checks that.
 //!
@@ -119,8 +118,7 @@ pub struct Extension {
     pub name: String,
     pub title: String,
     pub description: String,
-    /// The program it runs: its agent's, or the one its actions and
-    /// blueprints run. Empty for a package that says none.
+    /// The program it runs: its agent's, or the one its actions run. Empty for a package that says none.
     pub program: String,
     /// What the package has to say to someone who does not have the
     /// program: how it is got and made ready.
@@ -128,17 +126,16 @@ pub struct Extension {
     /// The manifest as written.
     pub source: String,
     /// Whether it brings an agent. One that does not brings actions,
-    /// blueprints, or both.
+    /// behaviours, or both.
     pub agent: bool,
-    /// The actions it declares, by their own names: `serve` is done in a
-    /// blueprint as `<package>.serve`.
+    /// The actions it declares, by their own names: `serve` is decided by
+    /// a behaviour as `<package>.serve`.
     pub actions: BTreeMap<String, Arc<crate::declared::Declared>>,
-    /// The blueprints it brings, under the names they are looked up by:
-    /// `<package>/<name>`.
-    pub blueprints: BTreeMap<String, String>,
-    /// The files its blueprints link, under the names they are looked up
-    /// by: `<package>/prompts/<file>`.
-    pub prompts: BTreeMap<String, String>,
+    /// What its manifest still says that is no longer read: the
+    /// blueprints a package from before brought (`<package>/<name>`) and
+    /// the files they linked (`<package>/prompts/<file>`). None of it runs;
+    /// it is said once where the package is loaded.
+    pub retired: Vec<String>,
     /// The behaviours it brings, written as JavaScript, under the names
     /// they are found by (`<package>/<name>`), each its text.
     pub behaviours: BTreeMap<String, String>,
@@ -350,8 +347,8 @@ impl Extension {
             return Err(check.problems);
         };
         let name = check.text("extension", top.get("extension"), true);
-        // `std` is where the blueprints that ship are kept: a package of
-        // that name would be bringing blueprints under theirs.
+        // `std` is what the behaviours that ship are named under: a package
+        // of that name would be bringing behaviours under theirs.
         // And `external` is what an agent no program here runs is said to
         // run on (`agents::external`).
         let taken = ["builtin", "std", crate::EXTERNAL];
@@ -370,18 +367,19 @@ impl Extension {
             Some(agent) => Self::agent(&mut check, agent),
         };
         let brings_agent = top.get("agent").is_some_and(|agent| !agent.is_null());
-        // Its actions are read before its blueprints, which may do them.
         let actions = crate::declared::read(&mut check, &name, top.get("actions"));
-        let blueprints = crate::brought::read(&mut check, &name, top.get("blueprints"), &actions);
-        let prompts = crate::brought::linked(&mut check, &name, top.get("prompts"));
+        // What a package from before still says of its blueprints is passed over.
+        let retired = crate::brought::retired(&name, top.get("blueprints"), top.get("prompts"));
         let (behaviours, files) = crate::brought::scripts(&mut check, &name, top.get("behaviours"), beside);
         let shows = crate::shown::read_shows(&mut check, top.get("repository"), &actions);
         let brings = |what: &str| top.get(what).is_some_and(|value| !value.is_null());
-        if !brings_agent && !brings("actions") && !brings("blueprints") && !brings("behaviours") {
+        // One that brings only blueprints is a package from before: it
+        // loads, runs nothing, and says so (`retired`).
+        if !brings_agent && !brings("actions") && !brings("behaviours") && retired.is_empty() {
             check.problem(
                 "the manifest",
                 "brings nothing: it needs `agent`, which says how a program is run as an agent, `actions`, \
-                 `blueprints`, `behaviours`, or more than one of them",
+                 `behaviours`, or more than one of them",
             );
         }
         // The program is said once. With an agent it is the agent's.
@@ -416,8 +414,7 @@ impl Extension {
             source: source.to_string(),
             agent: brings_agent,
             actions,
-            blueprints,
-            prompts,
+            retired,
             behaviours,
             files,
             shows,

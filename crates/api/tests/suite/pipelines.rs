@@ -153,7 +153,9 @@ async fn a_card_coming_to_a_column_runs_the_pipeline_its_row_says_and_one_under_
     let mark = rig.mark();
     let asked = json!({ "project": "shop", "pipeline": "pipelines-gates", "with": { "hold": true, "note": "first" } });
     rig.send("/api/emit/pipeline.asked", asked).await;
-    rig.event("step.waiting", |event| event.seq > mark).await;
+    // Waiting to be let go, not for its place in the pool, which it waits
+    // for first: let go before it waits, it would wait for ever.
+    rig.event("step.waiting", |event| event.seq > mark && event.data["event"] == "gates.go").await;
 
     let card = crate::fleets::add(&rig, "Add a cart", &[]).await;
     move_card(&rig, &card, "review", None).await;
@@ -240,7 +242,7 @@ async fn the_run_an_asking_began_is_found_where_the_daemon_stopped_between_the_a
     rig.event("gates.ran", |event| event.data["note"] == "stopped").await;
     // And the step that asked, taken up, has what it asked for, whichever began it.
     let asked =
-        |event: &kernel::Event| event.data["blueprint"] == "std/pipeline@5" && event.data["flow"] == "on.go";
+        |event: &kernel::Event| event.data["blueprint"] == "std/pipeline@6" && event.data["flow"] == "on.go";
     rig.event("run.finished", asked).await;
     let one = begun(&rig, "one").await.expect("the asking's run is found");
     let read = rig.read(&format!("/api/runs/{one}")).await;
@@ -469,7 +471,7 @@ async fn a_branch_that_moves_is_said_for_a_project_whose_branches_are_followed_a
     row(&rig, json!({ "pipeline": "pipelines-gates", "on": "branch", "branch": "main" })).await;
     let gone_by = |event: &kernel::Event| {
         event.seq > before
-            && event.data["blueprint"] == "std/pipeline@5"
+            && event.data["blueprint"] == "std/pipeline@6"
             && event.data["flow"] == "on.changed"
     };
     rig.event("run.finished", gone_by).await;
@@ -527,4 +529,86 @@ async fn a_row_of_every_runs_its_pipeline_each_time_so_long_has_gone_and_one_of_
     let fired =
         rig.event("pipeline.fired", |event| event.seq > mark && event.data["row"] == nightly.as_str()).await;
     assert_eq!(fired.data["key"], "nightly");
+}
+
+/// How many rows fire, or go by the clock, at once: more than a run may
+/// have in hand (`behaviour::MOST_IN_HAND`).
+const ROWS: usize = 40;
+
+#[tokio::test]
+async fn forty_rows_that_a_card_coming_to_a_column_fires_each_run_their_pipeline_once() {
+    let rig = Rig::new().await;
+    shop(&rig, None).await;
+    let mut rows = std::collections::BTreeSet::new();
+    for n in 0..ROWS {
+        let fields = json!({ "pipeline": "pipelines/gates", "on": "column", "column": "review", "key": format!("k-{n}") });
+        rows.insert(row(&rig, fields).await);
+    }
+    let mark = rig.mark();
+    let card = crate::fleets::add(&rig, "Add a cart", &[]).await;
+    move_card(&rig, &card, "review", None).await;
+    let mut ran = rig.follow_after(mark, "gates.ran");
+    for n in 0..ROWS {
+        let next = tokio::time::timeout(crate::PATIENCE, ran.next()).await;
+        assert!(next.is_ok(), "{n} of {ROWS} rows ran their pipeline");
+    }
+    let query = journal::EventQuery {
+        topics: "pipeline.fired".into(),
+        after: mark,
+        limit: 1000,
+        ..Default::default()
+    };
+    let fired: Vec<String> =
+        rig.said(query).await.iter().map(|event| event.data["row"].as_str().unwrap().to_string()).collect();
+    assert_eq!(fired.len(), ROWS, "each row fired once");
+    assert_eq!(fired.into_iter().collect::<std::collections::BTreeSet<_>>(), rows);
+    rig.count("pool.released", ROWS).await;
+    assert_eq!(rig.count_of("gates.ran").await, ROWS);
+}
+
+#[tokio::test]
+async fn forty_rows_of_every_each_have_what_waits_for_them_begun_and_each_runs_its_pipeline_when_its_time_comes()
+ {
+    let clock = ManualClock::new();
+    let moved = clock.clone();
+    let rig =
+        Rig::owned(Rig::with("api-pipelines", move |config, _| config.clock = Some(Arc::new(moved))).await)
+            .await;
+    shop(&rig, None).await;
+    let mark = rig.mark();
+    for n in 0..ROWS {
+        row(
+            &rig,
+            json!({ "pipeline": "pipelines/gates", "on": "every", "every": "1h", "key": format!("e-{n}") }),
+        )
+        .await;
+    }
+    // Each row written has what goes by the clock made as the rows say,
+    // more of it each time than a run has in hand at once.
+    let mut over = rig.follow_after(mark, "run.finished");
+    let mut heard = 0;
+    while heard < ROWS {
+        let next = tokio::time::timeout(crate::PATIENCE, over.next()).await;
+        let Ok(Ok(event)) = next else { panic!("{heard} of {ROWS} rows written were gone by") };
+        let ours = event.data["blueprint"].as_str().is_some_and(|named| named.starts_with("std/pipeline@"));
+        if ours && event.data["flow"] == "on.changed" {
+            assert_eq!(event.data["status"], "ok", "{:?}", event.data);
+            heard += 1;
+        }
+    }
+    let live = rig.read("/api/instances?live=true&project=shop&limit=500").await;
+    let waits = live["instances"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|one| one["blueprint"].as_str().is_some_and(|named| named.starts_with("std/later")))
+        .count();
+    assert_eq!(waits, ROWS, "{live}");
+    let mark = rig.mark();
+    clock.advance(Duration::from_secs(3600));
+    let mut ran = rig.follow_after(mark, "gates.ran");
+    for n in 0..ROWS {
+        let next = tokio::time::timeout(crate::PATIENCE, ran.next()).await;
+        assert!(next.is_ok(), "{n} of {ROWS} rows ran their pipeline");
+    }
 }

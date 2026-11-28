@@ -56,7 +56,9 @@ impl Engine {
                 .ok_or_else(|| Error::not_found(format!("there is no behaviour called `{name}`")))?,
         };
         let blueprint = self.compile_new(name, &source, project)?;
-        let params = blueprint.resolve_params(&request.params).map_err(Error::invalid)?;
+        // A behaviour that takes settings beside those it names is handed only those it names.
+        let params =
+            blueprint.resolve_params(&self.handed(&source, &request.params)).map_err(Error::invalid)?;
         Ok(Read { source, blueprint, params })
     }
 

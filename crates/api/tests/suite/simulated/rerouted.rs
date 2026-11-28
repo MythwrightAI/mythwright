@@ -132,7 +132,8 @@ impl Scenario for RuleChanged {
                 Held::Cancelled => {
                     let path = "/api/board/shop/trains/b/cancel";
                     let body = json!({ "why": "the rule changed" });
-                    // Refused where its gates no longer run: it was cancelled already.
+                    // Asked again after a stop, refused: it was cancelled
+                    // already, its gates ending or ended.
                     play.rig.call(reqwest::Method::POST, path, Some(&play.rig.token), Some(body)).await;
                 }
                 _ => {}

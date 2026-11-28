@@ -84,8 +84,9 @@ try {
   await member.cli('device', 'join', invitation);
   // The member hosts something of its own.
   const meta = await (await fetch(`${hub.url}/api/meta`)).json();
-  const example = `${repo}/examples/blueprints/kv-cache.${meta.blueprint_ext}`;
-  await member.cli('apply', example, '--param', 'build=false', '--param', `binary=${cacheProgram}`);
+  // The example behaviour that builds and hosts the cache, loaded into the member's factory and applied by its name.
+  await member.cli('behaviour', 'load', `${repo}/examples/kv-cache/kv-cache.js`);
+  await member.cli('apply', 'kv-cache', '--param', 'build=false', '--param', `binary=${cacheProgram}`);
   // And the hub sends it a step.
   const afar = `${out}/afar.${meta.blueprint_ext}`;
   const { writeFile } = await import('node:fs/promises');

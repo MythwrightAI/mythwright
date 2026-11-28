@@ -1,7 +1,7 @@
 // What runs in a channel, under its settings in the Channel tab of the
 // Tools panel: each thing applied for it (a discussion, a project's own
-// status updates), opened by its name, with Settings… for its params as a
-// form made from its blueprint, as the apply drawer makes one, and
+// status updates), opened by its name, with Settings… for its settings as
+// a form made from what its behaviour says it takes, and
 // Stop… behind a question. What is worked out is `runsin.ts`; which
 // things run here is the daemon's to say, read once for the channel and
 // read again as something is applied, changed or ended (nothing polls),
@@ -10,6 +10,8 @@
 import { signal } from '@preact/signals';
 import { useEffect, useState } from 'preact/hooks';
 import { api, call } from '../api.ts';
+import { paramsOf } from '../behaving.ts';
+import { metaOf } from '../behaviourread.ts';
 import type { Channel, Fields, Instance } from '../api.ts';
 import { covers } from '../holds.ts';
 import { hashed } from '../kept.ts';
@@ -43,18 +45,15 @@ async function read(channel: string): Promise<void> {
 /** What is said of the daemon's refusal on a page: without the marks a terminal reads commands by. */
 const said = (refused: unknown) => (refused instanceof Error ? refused.message : String(refused)).replaceAll('`', '');
 
-/** Opens the form of what `instance` is applied with, made from its blueprint as it now is, in the drawer. */
+/** Opens the form of what `instance` is applied with, made from what its behaviour says it takes now, in the drawer. */
 async function openSettings(instance: Instance, channel: Channel): Promise<void> {
-  const described = await attempt(() => api.blueprints(instance.project));
-  if (!described) return;
-  // A behaviour runs by its name and version (`std/bot@4`), and takes what the text of its name takes.
-  const named = instance.blueprint.replace(/@[^@/]+$/, '');
-  const blueprint = described.find((one) => one.name === instance.blueprint) ?? described.find((one) => one.name === named);
-  if (!blueprint) {
-    toast(`${instance.blueprint} is not a blueprint ${instance.project ? 'its project' : 'the factory'} has now, so its settings are not offered here: stop it, or apply it again from its page.`, true);
+  // A behaviour runs by its name and version (`std/bot@4`), and takes what its current version takes.
+  const meta = await metaOf(instance.blueprint);
+  if (!meta) {
+    toast(`${instance.blueprint} is no behaviour here, so its settings are not offered: stop it, or apply what stands in for it.`, true);
     return;
   }
-  const { asked, kept } = askedOf(blueprint.params, instance, channel);
+  const { asked, kept } = askedOf(paramsOf(meta.takes ?? []), instance, channel);
   const key = `runsin:${instance.id}`;
   const mine: Drawer = {
     title: `Settings of ${instance.blueprint} in ${hashed(channel)}`,

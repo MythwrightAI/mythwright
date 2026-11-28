@@ -209,6 +209,11 @@ pub fn then(does: Does) -> Act {
     Act { when: |_| true, does }
 }
 
+/// Done when the play is at rest and `when` holds of what was kept.
+pub fn once(when: fn(&Seen) -> bool, does: Does) -> Act {
+    Act { when, does }
+}
+
 /// A behaviour, and what is done to it.
 pub struct Scenario {
     pub name: &'static str,

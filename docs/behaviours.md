@@ -52,6 +52,11 @@ lines, chains, plans, proposals and features, a project's tables and
 documents. A behaviour of your own is JavaScript, run in a sandbox held
 to its fuel, memory and time.
 
+Who is in a project's fleet, what is done with a card in each column and
+anything more done with one there are rows ([fleet.md](fleet.md)); what
+a project starts with, its board's columns, its pipelines and its flags
+are rows too ([settings.md](settings.md)).
+
 ## Seeing what one does
 
 What runs is listed as instances. An instance of a behaviour is named by
@@ -71,6 +76,24 @@ In the client, **Activity** under **Factory** lists the same. An instance
 of a behaviour opens on a page that says what the behaviour says of
 itself, what its newest run decided, and its runs, each of which opens
 with all its steps.
+
+Under each project in which something runs, **Behaviours** lists what
+runs there: a row a behaviour, with its version, what it is written in
+(Rust, JavaScript) and where it is from (the program, a package, the
+factory's own), its settings as the project has them and its latest
+runs. Pressing a name opens it at the side, with what it says of itself,
+its instances and its runs, each opening its own page. There:
+
+- **Settings…** on an instance shows what it was started with, as a form
+  drawn from what the behaviour takes, and starts it again by its name
+  with what the form says: the same instance, told otherwise, as `mw
+  apply <name> --key <key> --param ...` does. A project's own tables
+  (its team, its board's stages and steps) are changed where tables are
+  changed, or in its settings files (below).
+- **Compare…** on a behaviour starts a comparison of it with another way
+  (another version, another behaviour that takes what it takes, or the
+  same with one setting changed), as `mw compare start` does (*Racing two
+  ways on real work*, below).
 
 To ask one of your own what it would do without anything being done,
 write a view as JSON and try it: `mw behaviour try <name> --view
@@ -150,10 +173,66 @@ an item is an action (or `emit`, `set`, `keep`, `drop`, `measure`,
 `log`), never `start`, `call`, `wait`, `stop` or `fail`; one decision
 does at most 100,000 things.
 
+A `start` or a `call` is the run's own, and never one of a list. To start
+more than sixteen things, decide a new one only while fewer than sixteen
+of the run's decisions are in hand, and leave the rest undecided: the run
+is asked again as each in hand ends, and the next is decided then.
+`std/pipeline` begins what goes by the clock for each of its rows so.
+
 A `cases` list in the meta (views, and the answer each must give) is run
 every time the file is loaded, and a load whose cases do not hold is
-refused, saying which. The council arrangements in `examples/councils/`
-of the repository are longer examples.
+refused, saying which.
+
+### What a meta says
+
+| Field | What it says |
+|---|---|
+| `name` | What it is called, and named by: a word with no `/` (one with `/` is the program's own or a package's). |
+| `version` | Which meaning this is; the hash of its text where it says none. |
+| `takes` | Its settings, each `{ name, kind, default, sentence }`: `kind` is `text`, `number`, `flag`, `list` or `table`, and one with no `default` must be given. What it was started with is `view.about`. |
+| `hears` | For one that stands and waits: what it is begun for, each `{ name, on, where }`, the event's topic and plain equalities on its fields (`where: { project: "shop" }`). The event is `view.heard`, and which of these it was `view.by`. |
+| `does` | The actions it may decide, by name (`mw actions` lists them). The runner's own (`emit`, `set`, `keep`, `drop`, `wait`, `start`, `call`, `stop`, `measure`, `log`, `fail`, `each`) need no listing. |
+| `holds` | What it needs whoever starts it to hold (`board`, `agents`, `shell`): it is refused to somebody who does not. |
+| `ends` | The words it may end with (`on`, `back`, `left`, `done`). |
+| `uses` | What is attached to its instance and started beside it, each `{ key, blueprint, with }`, as a log feed is attached to a service (`examples/kv-cache/logged-service.js`). |
+| `env` | What every program it runs is handed, a secret named by a setting (`{ secret: "${params.key}" }`). |
+| `stops` | What is done as its instance is stopped, each an action of `does`. |
+| `cases` | Views and the answer each must give, run as it is loaded. |
+
+A decision is `{ key, do, with }`, and may say besides: `must: true` (the
+run fails if it does; otherwise a failed one is in the next view with
+`why`), `timeout` (`2m`), `env`, `device` (another device of the
+factory's), `labels` (what everything measured under it says, as
+`{ variant: "a" }`, so that two ways are told apart in Measurements), and
+`each` (above). Its key is a word unique in the run. To start another
+behaviour and wait for what it ends with: `{ key: "ask", do: "call",
+with: { blueprint: "research-answer", with: { … } } }`; `start` begins
+one and does not wait.
+
+### Starting one by hand
+
+Something started for one piece of work, rather than standing and
+waiting, is started by its name, with its settings:
+
+```sh
+mw apply research --project shop --param project=shop --param 'questions=["Which shelf sells most?"]'
+```
+
+Started again under the same key (`--key`), it is the same instance told
+otherwise: a service in a slot rolled out to its next version, say.
+
+### Examples
+
+The repository's `examples/` holds behaviours of the kind people write,
+each with its cases:
+
+| Example | What it does |
+|---|---|
+| `research/` | Questions put to an agent of a project, each answer kept as a document, with two ways of asking (`words`) to compare. Built into the program: `mw example add research` loads it, and `mw help example` walks through comparing the two ways. |
+| `compare-agents/` | The same work given to two agents, each on a card of its own, and measured side by side by variant. |
+| `kv-cache/` | A small cache built, hosted behind a stable address and rolled out to each new version as a canary, by the slot that ships (`kv-cache.js`); and a service with a log feed attached (`logged-service.js`). |
+| `period-notes/` | A person's notes by year, quarter, month, week and day, five tables each naming the one it is in, the days kept private. |
+| `councils/` | Ways of reviewing a card by several agents (a debate, a critic, a relay, a moderated panel), each a segment of the review column. |
 
 ### Loading it
 
@@ -180,7 +259,10 @@ mw record add shop segments title=Second stage=review order=10 does=second-look
 
 or write the same row in the board's file (`[[steps]]` in
 `mythwright/boards/shop.toml`) and apply it. A row at another `order`
-lays it before or after what the column usually does.
+lays it before or after what the column usually does
+([fleet.md](fleet.md), *Something more done with a card where it is*,
+has what each order means, and what a segment of your own is handed and
+ends with).
 
 ## Racing two ways on real work
 

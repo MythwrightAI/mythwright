@@ -21,6 +21,7 @@ mod devices;
 mod docs;
 mod drained;
 mod environs;
+mod examples;
 mod extensions;
 mod external;
 mod files;
@@ -236,6 +237,7 @@ async fn act(args: &Args) -> ExitCode {
         "metrics" => collab::metrics(&client, args).await,
         "compare" | "comparisons" => compare::compare(&client, args).await,
         "behaviour" | "behaviours" => behaved::behaviour(&client, args).await,
+        "example" | "examples" => examples::example(&client, args).await,
         "services" => collab::services(&client).await,
         "device" | "devices" => devices::device(&client, args).await,
         "names" | "name" => devices::names(&client, args).await,

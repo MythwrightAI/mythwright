@@ -131,6 +131,10 @@ async fn cancel(
              gates run, and one gathering is changed by moving its cards"
         ))
     };
+    let train = format!("train-{column}");
+    // One asking at a time for a train, from the look to the saying: two
+    // at once had each found the gates running and each said the cancel.
+    let _turn = app.studio.collections.changing(&format!("{project}/{train}")).await;
     let keeper = keeper(&app, &project, &column).await?.ok_or_else(none)?;
     let children = InstanceFilter {
         live_only: true,
@@ -138,13 +142,22 @@ async fn cancel(
         limit: 1000,
         ..InstanceFilter::default()
     };
-    let gating = app.engine.instances(children).await?.iter().any(|one| one.key.starts_with("gates-"));
-    if !gating {
-        return Err(none().into());
-    }
-    let train = format!("train-{column}");
-    let data = json!({ "project": project, "train": train, "stage": title, "why": why, "by": who.actor() });
+    let gating = app.engine.instances(children).await?.into_iter().find(|one| one.key.starts_with("gates-"));
+    let gating = gating.ok_or_else(none)?;
+    // Gates that heard a cancel run on until they have ended: a person
+    // asking again meanwhile (whose answer was lost to a stop, the gates
+    // ending once the daemon is back) is told so, and it is said once.
     let journal = app.studio.collections.journal_of(&project);
+    if journal.said("train.cancel", "gates", &gating.id).await? {
+        return Err(Error::conflict(format!(
+            "the train of {title} was cancelled already: its gates are being cut off, and its cards go back to \
+             gathering"
+        ))
+        .into());
+    }
+    let data = json!({
+        "project": project, "train": train, "stage": title, "why": why, "by": who.actor(), "gates": gating.id,
+    });
     journal.emit("train.cancel", Source::actor(who.actor()), data).await?;
     let riding = keeper.state.get("riding").and_then(Value::as_array).cloned().unwrap_or_default();
     let cards: Vec<&str> = riding.iter().filter_map(|one| one.get("card").and_then(Value::as_str)).collect();

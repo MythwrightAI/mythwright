@@ -1,45 +1,46 @@
-// A project's Pipelines page (`pipelines.ts`): each of its own blueprints
-// under `pipelines/` a row, with what it says it is for, its latest runs as
-// a strip of marks (each opening that run's page) and Run; under them,
-// folded, everything else that runs for the project with its latest runs,
-// so that the fleet's rounds and a deploy are seen as pipeline runs too;
-// and New pipeline…, which makes `@blueprints/pipelines/<name>.bp` through
-// the route that makes a file and opens it.
+// A project's Pipelines page (`pipelines.ts`): each of what has run in it
+// under `pipelines/` a row, with its latest runs as a strip of marks (each
+// opening that run's page) and Run; under them, folded, everything else
+// that has run for the project with its latest runs, so that the fleet's
+// rounds and a deploy are seen as pipeline runs too, each opening its
+// latest instance.
 //
-// Run applies the pipeline as whoever presses it, through the apply route,
-// with `force` so that its steps run again: asked first in the drawer where
-// it is handed something or the project runs under an environment
-// (`Applying`, as a blueprint's page asks), and its run's page opened once
-// it began. Where the project's triggers are kept (`std/pipeline`), Run
-// asks them instead (`pipeline.asked`, said as whoever presses): they run
-// it as a row that runs it by hand says, under its key and environment,
-// once they have asked what whoever pressed holds, and tell them in their
-// inbox where they do not; the page says so too, and opens the run's page
-// once one begins. A row has room for what sets it off, and none is drawn
-// yet.
+// Run applies the pipeline by its name as whoever presses it, through the
+// apply route, with `force` so that it runs again: asked first in the
+// drawer where it takes settings or the project runs under an environment
+// (`Applying`, the form of a behaviour's settings), and its run's page
+// opened once it began. Where the project's triggers are kept
+// (`std/pipeline`), Run asks them instead (`pipeline.asked`, said as
+// whoever presses): they run it as a row that runs it by hand says, under
+// its key and environment, once they have asked what whoever pressed
+// holds, and tell them in their inbox where they do not; the page says so
+// too, and opens the run's page once one begins.
 //
 // It reads once and reads again when a run of the project ends or begins
-// (`run.*`, read again too where the stream says it fell behind) and when
-// what the project has changes.
+// (`run.*`, read again too where the stream says it fell behind).
 
 import { hrefOf } from '../address.ts';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { api, call } from '../api.ts';
-import type { Fields, GraphParam, Instance } from '../api.ts';
+import type { Fields, Instance } from '../api.ts';
+import { nameOf, paramsOf } from '../behaving.ts';
+import { metaOf } from '../behaviourread.ts';
 import { covers } from '../holds.ts';
 import { namesOf } from '../envsheld.ts';
 import { asked as environmentsAsked } from '../projectenvs.ts';
 import { coalesce } from '../events.ts';
-import { askedOf, asksFirst, asksTriggers, firstPipeline, latestOf, othersOf, pipelineNamed, pipelinesOf, refusedOf, shortName } from '../pipelines.ts';
+import { askedOf, asksFirst, asksTriggers, latestOf, othersOf, pipelinesOf, refusedOf, shortName, triggered } from '../pipelines.ts';
+
+/** The table whose rows say what runs a project's pipelines. */
+const TRIGGERS_TABLE = 'triggers';
 import type { Mark } from '../pipelines.ts';
 import { ranAs, runsOf } from '../runread.ts';
-import { attempt, callable, drawer, learnBlueprints, learnUsed, me, openTab, projects, toast, used } from '../store.ts';
+import { attempt, drawer, learnUsed, me, openTab, projects, toast, used } from '../store.ts';
 import type { Drawer } from '../store.ts';
-import { Badge, Empty, Modal, useEvents, useFocus } from '../ui.tsx';
+import { Badge, Empty, useEvents } from '../ui.tsx';
 import { ago, classes } from '../util.ts';
 import { Applying } from './applying.tsx';
 import { PageActs } from './pagehead.tsx';
-import { mayMake } from './repomade.tsx';
 import { useKept } from './returned.tsx';
 import { whatIs } from './running.tsx';
 import { headWord, ThingWas } from './thingwas.tsx';
@@ -64,14 +65,13 @@ const holds = (scope: string) => covers(me.value?.principal.scopes ?? [], scope)
 
 export function PipelinesView({ project }: { project: string }) {
   const name = projects.value.find((one) => one.id === project)?.name ?? project;
-  const pipelines = pipelinesOf(used.value[project]);
-  const others = othersOf(used.value[project]);
+  // The names of what has run here, read as runs begin: what is listed is what has run.
+  const [ran, setRan] = useKept<string[]>('pipelines.ran', []);
+  const pipelines = pipelinesOf(ran);
+  const others = othersOf(ran);
   const [marks, setMarks] = useKept<Marks>('pipelines.marks', {});
   const [elsewise, setElsewise] = useKept<Marks>('pipelines.others', {});
   const [othersOpen, setOthersOpen] = useKept('pipelines.othersOpen', false);
-  const [naming, setNaming] = useState(false);
-  const described = callable.value[project];
-  const said = new Map((described ?? []).map((one) => [one.name, one]));
   const names = pipelines.map((one) => one.name).join('\n');
   const read = useMemo(
     () =>
@@ -81,12 +81,24 @@ export function PipelinesView({ project }: { project: string }) {
     [project, names],
   );
   const readOthers = useMemo(() => coalesce(() => void marksOf(project, others.slice(0, OTHERS)).then(setElsewise), 120), [project, others.join('\n')]);
+  const readNames = useMemo(
+    () =>
+      coalesce(() => {
+        // What has run there, and what its triggers name, which is listed before it has run.
+        const named = api.records(project, TRIGGERS_TABLE).then(triggered, () => [] as string[]);
+        void Promise.all([api.instances({ project, limit: 500 }), named])
+          .then(([all, rows]) => setRan([...rows, ...all.map((one) => nameOf(one.blueprint))]))
+          .catch(() => {});
+      }, 120),
+    [project],
+  );
+  useEffect(readNames, [readNames]);
   useEffect(read, [read]);
-  useEffect(() => void learnBlueprints(project), [project]);
   useEffect(() => {
     if (othersOpen) readOthers();
   }, [othersOpen, readOthers]);
   const again = () => {
+    readNames();
     read();
     if (othersOpen) readOthers();
   };
@@ -95,9 +107,9 @@ export function PipelinesView({ project }: { project: string }) {
     const what = instance ? whatIs(instance) : 'gone';
     return what === undefined || (what !== 'gone' && what.project === project);
   };
-  useEvents(['run.started', 'run.finished'], (event) => ours(event.source?.instance) && again(), [read, readOthers, othersOpen, project], again);
-  const written = used.value[project]?.written ?? null;
-  const makes = written !== null && mayMake().length > 0;
+  useEvents(['run.started', 'run.finished'], (event) => ours(event.source?.instance) && again(), [read, readNames, readOthers, othersOpen, project], again);
+  // A row of its triggers added or changed may name a pipeline not listed yet.
+  useEvents(['record.created', 'record.updated', 'record.removed'], (event) => event.data?.project === project && event.data?.collection === TRIGGERS_TABLE && readNames(), [readNames, project]);
   const applies = holds('blueprints:run');
 
   return (
@@ -107,20 +119,14 @@ export function PipelinesView({ project }: { project: string }) {
           {name} {headWord(project, 'pipelines', 'pipelines')}
           <ThingWas project={project} thing="pipelines" />
         </h1>
-        <PageActs tab={{ kind: 'pipelines', project }} last={!makes} />
-        {makes && (
-          <button class="primary" onClick={() => setNaming(true)}>
-            New pipeline…
-          </button>
-        )}
+        <PageActs tab={{ kind: 'pipelines', project }} last />
       </div>
       <div class="view-body stack pipelines-body">
-        {naming && <NewPipeline project={project} written={written ?? '@blueprints'} onClose={() => setNaming(false)} />}
         <div class="panel pipelines-panel">
           {pipelines.length === 0 ? (
             <Empty title="No pipelines yet">
               <p class="muted">
-                A pipeline is a blueprint of the project's own kept under <code>pipelines/</code>. Each of its stages is a task with its steps, and every run of it has a page of its own.
+                A pipeline is what runs in the project under a name in <code>pipelines/</code>. Each of its runs has a page of its own, and the project's triggers say what starts one.
               </p>
             </Empty>
           ) : (
@@ -128,14 +134,11 @@ export function PipelinesView({ project }: { project: string }) {
               {pipelines.map((one) => (
                 <li key={one.name} class="pipeline-row" data-pipeline={one.name}>
                   <div class="pipeline-what">
-                    <button type="button" class="link pipeline-name" title={`Open ${one.file}`} onClick={() => openTab({ kind: 'file', project, path: one.file })}>
-                      {shortName(one.name)}
-                    </button>
-                    <span class="faint pipeline-said">{said.get(one.name)?.description ?? ''}</span>
+                    <span class="pipeline-name">{shortName(one.name)}</span>
                   </div>
                   {/* What sets it off by itself is said here, once the triggers say any. */}
                   <Strip marks={marks[one.name]} />
-                  {applies && <RunButton project={project} name={one.name} params={said.get(one.name)?.params ?? null} />}
+                  {applies && <RunButton project={project} name={one.name} />}
                 </li>
               ))}
             </ul>
@@ -151,9 +154,7 @@ export function PipelinesView({ project }: { project: string }) {
                 {others.slice(0, OTHERS).map((other) => (
                   <li key={other} class="pipeline-row" data-blueprint={other}>
                     <div class="pipeline-what">
-                      <button type="button" class="link pipeline-name" onClick={() => openTab({ kind: 'blueprint', name: other, project })}>
-                        {other}
-                      </button>
+                      <span class="pipeline-name">{other}</span>
                     </div>
                     <Strip marks={elsewise[other]} />
                   </li>
@@ -189,7 +190,7 @@ function Strip({ marks }: { marks: Mark[] | undefined }) {
  * project's triggers are kept, asks them for it and opens its run once one
  * begins, saying why where they refuse.
  */
-function RunButton({ project, name, params }: { project: string; name: string; params: GraphParam[] | null }) {
+function RunButton({ project, name }: { project: string; name: string }) {
   const [busy, setBusy] = useState(false);
   // What this press named its asking of the triggers, while the run they
   // begin for it is waited for: named before it is asked, so that what the
@@ -244,10 +245,12 @@ function RunButton({ project, name, params }: { project: string; name: string; p
     void learnUsed();
     return true;
   };
-  const press = () => {
+  const press = async () => {
     // What the triggers run a pipeline under is the row's to say: they are asked for none.
     const environments = triggered ? [] : namesOf(project);
-    if (!asksFirst(params?.length ?? 0, environments)) return void run();
+    // What it takes is what it says of itself now; a text from before says nothing here.
+    const params = paramsOf((await metaOf(name))?.takes ?? []);
+    if (!asksFirst(params.length, environments)) return void run();
     const kept = `pipeline:${project}:${name}`;
     const mine: Drawer = {
       title: `Run ${name}`,
@@ -255,7 +258,7 @@ function RunButton({ project, name, params }: { project: string; name: string; p
         <Applying
           key={kept}
           kept={kept}
-          params={params ?? []}
+          params={params}
           known={{}}
           environments={() => environmentsAsked(environments, null)}
           onClose={() => drawer.value === mine && (drawer.value = null)}
@@ -266,61 +269,8 @@ function RunButton({ project, name, params }: { project: string; name: string; p
     drawer.value = mine;
   };
   return (
-    <button type="button" class="pipeline-run-button" disabled={busy || params === null} title={params === null ? 'Reading what it is handed' : `Run ${name} as you`} onClick={press}>
+    <button type="button" class="pipeline-run-button" disabled={busy} title={`Run ${name} as you`} onClick={() => void press()}>
       {busy ? 'Starting' : 'Run'}
     </button>
-  );
-}
-
-/** Names a new pipeline, and makes it as a file of the project's own under `pipelines/`, opened to be written in. */
-function NewPipeline({ project, written, onClose }: { project: string; written: string; onClose: () => void }) {
-  const [name, setName] = useState('');
-  const [wrong, setWrong] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
-  const input = useFocus<HTMLInputElement>();
-  const has = (used.value[project]?.own ?? []).map((one) => one.name);
-  const ships = (callable.value[''] ?? []).map((one) => one.name);
-  const came = pipelineNamed(name, written, has, ships);
-  const make = async (event: Event) => {
-    event.preventDefault();
-    if (busy || !('path' in came)) return;
-    setBusy(true);
-    setWrong(null);
-    try {
-      const entry = await api.newFile(project, came.path, firstPipeline(came.name));
-      await learnUsed();
-      onClose();
-      openTab({ kind: 'file', project, path: entry.path });
-    } catch (refused) {
-      setBusy(false);
-      setWrong((refused instanceof Error ? refused.message : String(refused)).replaceAll('`', ''));
-    }
-  };
-  return (
-    <Modal onClose={onClose}>
-      <h2>A new pipeline</h2>
-      <form class="stack repo-made" onSubmit={(event) => void make(event)}>
-        <label>
-          Name
-          <input ref={input} value={name} placeholder="gates" aria-describedby="pipeline-made-says" onInput={(event) => (setName(event.currentTarget.value), setWrong(null))} />
-        </label>
-        <p id="pipeline-made-says" class="faint repo-made-says">
-          {name.trim() !== '' && 'wrong' in came ? came.wrong : `It is kept by the factory under pipelines/, as ${'path' in came ? came.name : 'pipelines/<name>'}, with one stage to begin from, and opens to be written in.`}
-        </p>
-        {wrong && (
-          <p role="alert" class="repo-made-wrong">
-            {wrong}
-          </p>
-        )}
-        <div class="row" style="justify-content:flex-end">
-          <button type="button" onClick={onClose}>
-            Cancel
-          </button>
-          <button class="primary" type="submit" disabled={busy || !('path' in came)}>
-            {busy ? 'Making it' : 'Make the pipeline'}
-          </button>
-        </div>
-      </form>
-    </Modal>
   );
 }

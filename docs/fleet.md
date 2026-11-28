@@ -1,0 +1,1220 @@
+<!-- public -->
+
+# The fleet: who is in it and what is done with each card
+
+A project's fleet is its agents and what each of them does with the cards
+on its board. Both are settings: rows of two tables of the project,
+`agents` and `stages`, with a third, `segments`, for anything more done
+with a card in a column. Change a row and the fleet follows. The rows are
+also a file of the project's folder (`mythwright/teams/<project>.toml`
+and `mythwright/boards/<project>.toml`), changed and applied as
+[settings.md](settings.md) says. What decides what happens to a card is
+behaviours, named by those rows ([behaviours.md](behaviours.md)): those
+that ship, and any of your own.
+
+## The fleet that ships
+
+Nothing in the factory is about architects, workers or reviewers. Which
+role gets what, when, and what it is told, is behaviours and table rows.
+The fleet that ships (`std/fleet`) brings a project's agents up from its
+`agents` rows and keeps a stage for each row of `stages`.
+
+A project added with `mw project create` (or the client's +) is given its
+fleet, unless it was added with `--bare` or `--without fleet`. A project
+that has none is given it with:
+
+```sh
+mw fleet init shop
+```
+
+which starts the fleet that ships for the project, told the project and
+to report in its channel, and writes nothing into the project's folder.
+Asked in a channel, the built-in assistant sets it up the same way, where
+its slot holds what starting a fleet takes (it says what it lacks where
+it does not).
+
+Who is in a fleet, and what they do with a card, are two tables of the
+project. The fleet declares them (`collection.ensure`) and fills them the
+first time. You change them where tables are changed: in the client,
+from the board's page, from the terminal, or in the settings files.
+
+```sh
+mw record list shop agents
+mw record set shop-agents-3 count=3                  # three who review
+mw record add shop agents title=second role=reviewer model=...
+mw record set shop-stages-2 seats=1                  # one of them to a card
+```
+
+### `agents`: who is in the fleet
+
+A row of **`agents`** is so many agents of one role:
+
+| Field | Says |
+|---|---|
+| `title` | what they are called. Each name gets its project before it and its number after: `shop-worker-1`. An agent's name is unique in the whole factory, so two rows may not have the same title |
+| `role` | the word their work is given by, which a stage names. A row that says none is of the role its title names |
+| `count` | how many there are. One if not said; 0 means none, the row waiting for when there should be some |
+| `rank` | how they rank among everyone of their role, higher first; 0 if not said. Read only by a stage whose `picks` is `rank` |
+| `adapter`, `model` | what runs them, and on which model; the device's default if not said |
+| `permission` | `read`, `edit` or `full`: how much one may do unasked. `full` means running commands as whoever runs the daemon. It needs whoever applied the fleet to hold `shell`, and whoever gives the cell that value to hold it too (`takes: { full: shell }`) |
+| `holds` | what each one's credential holds, as a list of scopes (`board`, `channels:read`): what it may ask of the factory. If not said, what an agent usually holds (`mw help agent`). Never more than whoever applied the fleet holds, and no scope that whoever wrote the row (any cell of it) does not hold themselves (`takes: each`) |
+| `outlives` | `on` or `off`: whether each one's program keeps working when the daemon is not running. `off` if not said: the program ends with the daemon, and the next daemon starts it again for the same turn. `on`: it is started so that it does not end, and the next daemon takes it up where it is, still working or finished, without asking it again. Such a program works unwatched while the daemon is down, and nobody can stop it through the daemon. So setting `on` takes `shell` of whoever changes the cell, beside what changing the row takes, as removing a wall does; setting `off` again takes only what changing the row takes (*When the daemon is stopped in the middle*) |
+| `web` | `on` or `off`: whether each one's program may use the web unasked, searching and fetching pages with its own tools. `off` if not said: a program that asks permission for it is refused, since nobody is there to give it. A wall does not hold the network, a page may say anything to an agent, and a search carries whatever the agent puts in it. So setting `on` takes `shell` of whoever changes the cell, beside what changing the row takes, as showing a program more of the device does; setting `off` again takes only what changing the row takes. Which of a program's tools this covers is its package's to say (`mw help web`) |
+| `wall` | `on` or `off`: whether each one's program works behind a wall, shown its work and a home of its own and nothing else of the device. `on` if not said. `off` starts it seeing the device as whoever runs the daemon sees it (`mw help wall`) |
+| `reads`, `changes` | what else its program may read behind its wall, and what else it may change: lists of folders or files, each written from the top or from the home of whoever runs the daemon (`~/.cargo`). A toolchain it builds with goes in `reads` |
+| `secrets` | the keys its program is handed: secrets the factory keeps (`mw secret set`), each under a variable of the program's environment, written `VARIABLE=name` (`GH_TOKEN=github-bot`). This is how an agent gets a key for another service, and that key says what it may do there. Changing the cell takes `secrets:use` |
+| `git` | what its program may do with the project's repository behind its wall: `off` (the repository is not there), `read` (it reads it, and what it changes is committed for it; the default), `commit` (it commits its own work, in a card's worktree, on the card's branch and not the project's) or `write` (everything). In every case the repository's settings and hooks are not its to change |
+| `listens` | whether they listen in the project's channel |
+| `plans` | whether they are told how to write a plan so that its tickets become cards |
+| `told` | what each is told on every turn |
+
+### Who may change the fleet's tables
+
+Both tables say `takes: agents:write`. A row is changed by whoever may
+change agents, not by whoever may write a record, because changing a
+row changes what agents there are, what they are told and how much each
+may do. An agent does not hold `agents:write` unless its row's `holds`
+gives it.
+
+`holds` says `takes: each`. The fleet brings agents up as whoever
+applied it, so a row is added, or changed in any cell, only by somebody
+who holds every scope the row then gives. What an agent is told and how
+many of it there are are cells of the same row: somebody who holds less
+than an agent cannot steer it or multiply it by changing them. A row
+that says nothing of `holds` gives what an agent usually holds, which
+the table states (`unsaid`), and is held to that.
+
+Stopping an agent gives nobody anything: a row is removed, as an agent
+is stopped, by whoever may change agents.
+
+Some cells take `shell` on top:
+
+| Cell | Takes `shell` for | Why |
+|---|---|---|
+| `reads`, `changes` | any value (`takes: shell`) | showing a program more of the device is what running a command there gives |
+| `wall` | `off` (`takes: { off: shell }`) | removing a wall is the same; saying there is a wall is not |
+| `outlives` | `on` (`takes: { on: shell }`) | a program working unwatched is the same kind of thing; stopping that is not |
+| `web` | `on` | as `outlives` |
+| `permission` | `full` | as `outlives` |
+
+`stages` also says `steers: agents`. A stage gives the fleet's agents
+their work, as whoever applied the fleet: whichever agents its row comes
+to, by the role it says, by its title where it says none, or by a
+behaviour its row names. So a stage is added, or changed in any cell,
+only by somebody who could have written each row of `agents` as it
+stands: who holds each scope those rows give, and what their cells take.
+An agent that holds more than you do is not given work on your say, just
+as it is not by a behaviour you start (`agent.task`). If that is in the
+way, first change the row of agents, as somebody who holds what it
+gives.
+
+### Where the fleet's tables are shown
+
+All three of the fleet's tables say `beside: board`, and `stages` also
+says `about: column`. They are how the board is worked, so the client
+reaches them from the board's page and lists none of them under the
+project, and a column's head shows the stage that is about it. This
+affects only how they are shown.
+
+### How `agents` groups its columns
+
+`agents` puts its columns in five `groups`, because a row says three
+kinds of limit that look like one when they stand side by side:
+
+| Group | Columns | What it is |
+|---|---|---|
+| *Who they are* | `role`, `count`, `rank` | which role, how many, and how they rank |
+| *What they are told* | `told`, `listens`, `plans` | their instructions, and what they hear |
+| *What they may ask* | `holds` | what each one's credential lets it ask of the factory, which the factory enforces |
+| *How their program works* | `permission`, `adapter`, `model`, `outlives`, `web` | what the agent's own program does unasked, which the program keeps to |
+| *What their program can reach* | `wall`, `reads`, `changes`, `git`, `secrets` | what of the device the wall around the program lets through |
+
+`permission` and `holds` are not two words for one thing. An agent held
+to `read` by its program may still hold `board` at the factory. One its
+program lets run anything still asks the factory only what its
+credential holds. In the client `holds` is shown and filled by area, one
+line per area with what is held there and what is not, as anybody's
+scopes are shown. The cell says `the usual` where the row says nothing,
+which is what `unsaid` lists.
+
+A role with a count, and one agent with a program and a model of its
+own, are both rows. A role may be made of several rows: three
+reviewers on three models are three rows of one role. A cell left empty
+says nothing; the table above says what that means for each. A row
+titled the same as an earlier row brings up nobody, and the channel is
+told: an agent is known by its row's title.
+
+### `stages`: what is done with a card
+
+A row of **`stages`** is a column of the board, and what the agents of a
+role do with the cards there. Each kind is a behaviour that ships
+(`std/working`, `std/reviewing`, `std/planning`), which is handed the
+row:
+
+| Field | Says |
+|---|---|
+| `title` | what the stage is called |
+| `column` | the column whose cards are its; the one its title names, if not said |
+| `does` | `plan`: an agent of the role says how the card would be done, or asks what it needs to know. `work`: an agent of the role does what the card asks. `review` (the default): the role's agents look the work over and pass it or send it back. Any other word is the name of a behaviour, the factory's own (`mw behaviour load`) or a package's: the stage starts it for each card that comes, as `<word>-<card>`, and hands it `project`, `item`, `channel`, `role`, `picks`, `from` (the column), `to` (`pass`), `pool` and `note` (what was said as the card was put there). One that moves the card on itself is done with it; one that says what it came to and moves nothing (`stage.came`, below) has its stage hand the card on |
+| `role` | the role whose agents do it; the one its title names, if not said |
+| `picks` | which of the role's agents gets a card, or a seat at its review, among those with equally little in hand: `first` (default), the one brought up first; `turn`, each in turn; `least`, the one given least so far; `rank`, the one its row ranks highest |
+| `pass` | the column a card goes to when it is planned, worked or passed. A planning stage that says none leaves a planned card where it is, for a person to accept by moving it on. A review that says none leaves a card that passed where it is, saying who approved it |
+| `fail` | for a review, the column a card goes to when it is sent back: `doing` by default, where whoever worked it takes it up again at once. Sent to the column it is worked from, it waits its turn again; sent anywhere else, it waits there for a person |
+| `seats` | for a review, how many of the role look at each card; all of them, with 0 or nothing |
+| `needed` | how many of those must approve; more than half, with 0 or nothing |
+| `next` | which waiting card in the column is taken next when there is room: `first` (default), the first to arrive; `last`, the last; `priority`, the one whose `priority` stands highest, and among equals the first to arrive. See *Priority*, below this table |
+| `at_once` | how many cards are taken at once: as many as the role's agents can take (the default, or with 0), and never more. So `1` with two agents is one at a time |
+| `next_after` | where cards are worked, when the next card is taken: `handed` (default), as soon as the last is handed on; `merged`, only once no card worked from here waits unmerged, in `doing` or in the column it was handed on to (`pass`, or `review` where that says none). A card's branch is cut from the project's as it is when the card is taken, so with `handed` a card taken while the one before it is in review has nothing of that one's work. `merged` is one card at a time whatever `at_once` says; a card that waits says so (`waiting`: *no work is being started here for now: shop-1, worked from here, is not merged yet*) and is taken once that card is done, sent back to the column, put aside or taken off the board. A card left for a person in review or in `doing` holds the next back until somebody moves it |
+| `review` | for a review, the behaviour that reviews one card here: the fleet's `review` (`std/review`) by default. One of the factory's own takes the settings `std/review` takes and says `review.passed`, `review.failed` or `review.undecided` |
+| `proposal` | for a planning stage, the behaviour that plans one card here: the fleet's `proposal` (`std/proposal`) by default, held to the same rule as `review` |
+| `rounds` | how many times a card may be sent back from here before it is left for a person: 2 by default. The stage counts it wherever it sends the card, so workers and reviewers never go round forever. A card left that way is reported where the stage reports and as an event, `card.left` (`card`, `project`, `rounds`, and `words`, what it was last sent back with), once each time it is left; that is also a line of the card's history. Raised, a card left under the limit it had is looked at again. One card alone is given more with a move that says so (`give`), as *Sent back* below says |
+| `most` | the most things done with a card here in one pass through its list (*How many things at most*, under *Something more done with a card where it is*): 6 where cards are worked and 5 otherwise, by default; with 0, no bound but the list's own length. A card whose list holds more is left for a person, and the message gives the command that raises it on this row |
+| `merge` | whether a card's branch is merged into the project's when it passes here |
+| `by_hand` | what happens to a card's branch when a person passes the card themselves, moving it on from here: `merge` (the default where the row says `merge`), it is merged as an agent-approved one is, if whoever moved the card holds `projects:write`; `leave` (the default otherwise), the branch is left as it is |
+| `in_flight` | what happens to a review in session when the row is changed: `finish` (default) or `restart` |
+| `reports` | what the stage says where the fleet reports, beyond what goes wrong: `trouble` (default), nothing more; `verdicts`, also what each review of a card came to, with who looked and what each said |
+| `after_restart` | what happens to what an agent had in hand here when the daemon is stopped and started again: `again` (default), it carries on; `leave`, it is left for a person, and the channel is told why. Work whose program kept going by itself but was killed together with what kept it is cut off after all, and is begun again or left as this says |
+| `restarts` | how many times the daemon may restart in the middle of the same piece of work before it is left for a person, whatever `after_restart` says: 3 by default |
+| `moved_away` | where cards are worked, what happens to a card's round when somebody moves the card out of `doing` while its agent is at it (back to waiting, further back, on, or to done). `stop` (default): the round is stopped and the agent's turn called off, which is not a failure. What it changed is left where it was, committed by nobody, and the card records that it was taken out of its agent's hands (`again: [away, <column>]`). Put back, it is taken up where it was left, and its agent is told so and what was said as it came back. `finish`: the round runs to its end and hands nothing on, and a card put back is worked again as new. A move a behaviour made (a round handing its card on) stops nothing |
+
+**Priority.** With `next: priority`, a card's `priority` is a word of the
+board's choice (`urgent`, `high`, `normal`, `low` on the board that
+ships; nothing means `normal`). It ranks by where that word stands among
+the choice's words as they are ordered now, first highest (`ranked` of
+`board.get`, `kernel::ranked`). A board whose words somebody reordered
+ranks by the new order. A number written in `priority` before it was a
+word becomes the word as far above `normal` as the number was above
+zero (below `normal` for less), once, when the board is applied; the
+card's history records it (`record.reworded`).
+
+The order is the order of the stage's pool (`std/pool`'s `order`). It
+holds for every kind of stage whose cards take places in that pool: a
+card's turn to be worked, and a review that ships (`std/review`). Each
+asks with where the card's `priority` stands, read from the card at the
+moment it asks. A plan (`std/proposal`) takes no place in a pool. A
+review or behaviour of the factory's own a row names is handed `pool` and
+asks with no priority unless it says one itself (`priority` of
+`pool.asked`), so it is taken first come, first served.
+
+### What a new fleet starts with
+
+When the tables are first made, the fleet is close to the smallest it
+can be:
+
+- **`agents`**: an architect that listens and plans, one worker, and a
+  row of reviewers with a count of 0, so a worked card waits in review
+  for a person.
+- **`stages`**: `ready`, worked by a `worker`, going on to `review`; and
+  `review`, looked over by the `reviewer`s, going on to `done` merged, or
+  back to `doing`.
+
+The starting rows are settings of `std/fleet` (`agents`, `stages`: each a
+list of rows), read once.
+
+### What each kind of stage does
+
+**Planning.** The agents of a row that `listens` hear the project's
+channel. With one such agent, anything said there that names nobody is
+for it. An agent whose row says `plans` is told, when asked for a plan,
+to write it as a document in the project (`docs/plans/`) that ends with
+its tickets. It writes a file and runs nothing. A plan written there, by
+it or by a person, has its tickets added to the board as cards by
+`std/plan` (below), each saying which cards it waits on. The fleet's
+`planned` says where they land: `backlog`, where they stay until someone
+moves them to ready, or `ready`.
+
+**Working.** A card that reaches a stage that works belongs to that
+stage, by its row. Nothing is started for it until an agent of the
+stage's role takes it (a round, `std/lane-round`), which happens when
+the cards it waits on are done and a place is free: there are as many
+places as the role has agents. Worked, the card goes to the stage's
+`pass`. If nobody is in the role, the card stays where it is, the channel
+is told, and it is taken up when somebody is.
+
+**Planned** (`does: plan`, `std/proposal`). A card added to or moved into
+the stage's column is put to an agent of the role, which keeps it for as
+long as it is there: the same agent, in one conversation. The agent
+reads the card and ends its turn one of three ways:
+
+- It *asks*: its question is put on the card, which waits; what somebody
+  then says on the card is passed back to it.
+- It *proposes*: what it wrote is kept on the card as its `plan`, which
+  whoever works the card and whoever reviews the work are shown with
+  it. The card goes to the stage's `pass`, or stays for a person to
+  accept by moving it. (Where the project's `segments` adds something
+  after the plan, the planner says the card has a plan and its stage
+  hands it on once that is done.)
+- It *leaves* the card as it is.
+
+The agent is told again when what the card asks changes, when something
+is said on it, and when the card is sent back to the column with what
+was wrong. `rounds` is how many times before the card is left for a
+person (8 by default for a planning stage). What it is told about how
+to plan is its row's `told` plus the `told` of `std/proposal`. For a
+different behaviour altogether, set the stage's `proposal`, or the
+fleet's for every stage. A planning stage in the first column, a stage
+that works in `ready` and one that reviews give a card that is planned,
+accepted, worked and reviewed, each by its own role:
+
+```sh
+mw record add shop stages title=plan column=backlog does=plan role=architect
+```
+
+**Who it is given to.** An agent does one thing at a time, so a card
+goes to an agent of the role with nothing in hand before one that is
+busy. Which of several free agents gets it is the stage's `picks`: the
+one brought up first, each in turn, the one given least so far, or the
+one ranked highest (`rank`, a number on the `agents` row: the better
+model, the cheaper one, whatever you make it mean). A review that seats
+fewer than there are chooses who sits the same way.
+
+A card that names an agent as its assignee (set on the board, or with
+`mw board give <card> <agent>` before it is made ready) is worked by
+that agent whatever the stage says. If that agent is not up, it is given
+to nobody else, and the channel is told. A stage takes the name only
+where it is one of its own role in its own project: a card given to the
+agent that planned it is worked by one of the workers, as if it named
+nobody. Once a card has been begun, every round of it is the same
+agent's.
+
+**Who gets it is the program's own rule, or one of yours.** Where work is
+asked of a role and nobody is named, the daemon puts those who could take
+it in the order `picks` says and gives it to the first. A rule of your own
+is a behaviour the factory keeps called `dispatch` (written as JavaScript,
+loaded with `mw behaviour load`). It is asked once, never run: its `about`
+holds what the work is (`about`: for a card, its id, title and labels)
+and each agent who could take it (`agents`: name, role, rank, model, how
+much it has in hand and how much it was ever given), and it answers with
+an end whose `said` names who takes it (`take`). Whoever it names must be
+one of those it was shown; naming nobody, or failing, means the first.
+
+```js
+// dispatch.js: cards about the till to one agent
+var meta = { name: "dispatch", takes: [{ name: "about", kind: "table", default: {} }, { name: "agents", kind: "list", default: [] }], ends: ["done"] };
+function next(view) {
+  var title = String((view.about.about || {}).title || "").toLowerCase();
+  var first = (view.about.agents[0] || {}).name;
+  return { end: "done", said: { take: title.indexOf("till") >= 0 ? "shop-worker-2" : first } };
+}
+```
+
+It is asked from the next piece of work after it is loaded, and shown
+the project, so one rule may go by each.
+
+**Reviewing.** A card that reaches a stage that reviews is looked at by
+the agents of its role, side by side, each on its own, each a different
+agent, and each in a conversation that is its seat's on that card
+(`std/review`, or the behaviour the fleet's `review` names). They are a
+council: of one if the role has one agent, of three if it has three, and
+fewer than there are if `seats` says so. It passes when `needed` of them
+approve, more than half by default. It is decided as soon as it can be,
+and the seats still looking are called off: the seats are one step of
+the review (`agent.task` with `seats`), and the review keeps which turn
+is whose.
+
+Reviews take turns, as many at once as there are councils to seat, and
+a card waiting for its review says so. A role with nobody in it, or too
+few for the stage's `seats` and `needed`, reviews nothing. The card
+waits there for a person, which is said once each time it comes
+(`card.waits`, `kind: review`), written as a line of its history, and
+told to whoever the project's `tells` says (`review`). When the row is
+changed and there is somebody, they take up what was waiting.
+
+**Sent back** (`review.failed`: too few approved, and someone said what
+is wrong). The card goes to the stage's `fail` with what each reviewer
+said. The stage that worked it treats this as a person sending it back,
+and the agent that did the work takes it up again. How many times a
+card was sent back is counted on it (`rounds`, by `std/cards`): when it
+is put where cards are in hand, or from `review` into any column the
+board has before that, by anyone. After the stage's `rounds`, nobody is
+asked and the card is left there for a person, and the channel is told.
+That one card can be given more without changing the row for every
+other: a move that gives it more rounds (`mw board move <card> doing
+--give 1`, `give` of `board.move`, *One more round* on the card in the
+client) sends it back to whoever worked it, told what the mover said and
+what it was last sent back with, and it may then be sent back that many
+more times before it is left again. Such a move is not counted as a
+sending back; what was given is kept on the card (`given`) and said in
+its history.
+A review that did not pass with nobody saying what is wrong
+(`review.undecided`) is left for a person too.
+
+**Passed** (`review.passed`). The card records who approved it and why
+(`card.approved`, a line of its history). Where the stage says `merge`,
+its branch is merged into the branch the project's folder has checked
+out, as a commit that names the card. Then it moves to the stage's
+`pass`. A branch that no longer merges is not forced: the merge is
+called off, and the project's branch is merged into the card's where it
+was worked instead. Where nothing conflicts that way, that merge is made
+and the card's branch goes in, with nobody asked anything. Otherwise the
+merge is left under way, with what conflicts marked in each file, and
+the card goes back to whoever worked it, told which files to put right
+and to change files and nothing else: an agent behind a wall cannot
+write git's own files, and the commit that keeps what it leaves ends the
+merge. A commit with git's markers still in it is not made, and the card
+is given back again. Going back for that is no verdict on the work, and
+is not counted against the stage's `rounds`; a card brought up to date
+three times and approved each time is left to a person. Anything else
+blocking a merge is said in the channel and left to a person.
+
+**Passed by a person**, who moves the card on from the stage's column
+themselves. The card is where they put it, and what happens to its
+branch is the row's `by_hand`:
+
+- With `merge`, which is what a row that says `merge` and nothing of
+  `by_hand` comes to, it is merged for them (`std/pass-by-hand`) by what
+  merges an agent-approved card (`std/merge`), and the card's history
+  says so and who passed it (`card.merged`). A branch that no longer
+  merges has the project's branch merged into it for its worker and the
+  card goes back to them, uncounted, as an approved one does.
+- With `leave`, which is what a row that does not merge comes to, the
+  branch is left as it is, for that person to merge.
+
+The merge is done by the fleet, with what whoever applied the fleet
+holds, so the person who moved the card is checked first: the block
+`actor.holds` says whether the actor the move's event names holds
+`projects:write` now. If they do not, they have passed the card and
+merged nothing: the card stays where they put it, its history says it
+was not merged (`card.unmerged`), and the channel says why and what to
+do. A card moved with a key somebody made counts as the key's doing,
+and is checked against what the key holds, which may be less than its
+maker holds. The card's place is tidied after that is done, not
+alongside it.
+
+### Counted
+
+What comes of all this is measured, and what the figures mean is up to
+whoever asks: nothing here defines a score. Each turn an agent takes
+records what it chose, in the words it was given to choose between, and
+each reviewing stage records what it came to each time it was shown a
+card:
+
+```sh
+mw metrics agent.turn --by slot,decision --project shop    # how often each approved, and sent back
+mw metrics review.verdict --by stage,verdict --project shop  # how often each stage passed what it was shown
+```
+
+Each is also an event (`review.passed`, `review.failed`, with who
+approved or sent it back and what they said; `card.worked`, with who did
+the work). So a behaviour of your own can keep its own tally in a
+table, or do something when a figure is reached.
+
+### More stages
+
+Anything that should look at a card before it is done is a row. Give the
+board a column for it (`std/board`, `columns`), give the role a row of
+`agents`, give the column a row of `stages`, and in the stage before it
+say that a card goes on to it:
+
+```sh
+mw apply std/board --project shop --param 'columns=["backlog","ready","doing","review","test","done"]'
+mw record add shop agents title=tester permission=read
+mw record add shop stages title=test role=tester pass=done merge=true
+mw record set shop-stages-2 pass=test merge=false
+```
+
+A card that passed review is then looked at by the testers, and merged
+and done when they pass it. Sent back from there, it goes to whoever
+worked it, and counts as one more round. A fleet has one stage that
+works cards, taken from its column into `doing`; any number may review
+them after.
+
+What is wrong with a row is said in the channel each time the row is
+changed, for as long as it is wrong:
+
+- a stage that names a column the board does not have;
+- a stage whose role no row of `agents` has;
+- a stage that asks more agents to look or to approve than there are;
+- two stages with one column.
+
+### A button on a card: actions
+
+A column may offer a button a person presses on a card in it:
+`Approve`, `Signed`, whatever you call it. Each is a row of the
+project's `actions`, a fourth table of the fleet's, which starts empty
+and sits beside the board, about a column:
+
+| Cell | What it says |
+|---|---|
+| `title` | what the button is called |
+| `name` | what it is pressed by on a command line and in a text; its title written as a name, if it says none |
+| `column` | the column a card must be in to be offered it |
+| `who` | who may press it: `anyone` who may change cards (the default), or a `person` and not an agent |
+| `scope` | a scope whoever presses it must also hold, if one is said (`admin`) |
+| `holds` | whether the column's stage waits for it: a card there is taken up only once it is pressed |
+| `again` | whether a press counts only for this time the card came to the column, so a card sent back must be pressed again; if not said, a press counts for good |
+| `says` | what pressing it writes in the card's history; that it was pressed, if it says nothing |
+
+```sh
+mw record add shop actions title=Signed column=ready who=person holds=true
+mw board press shop-4 signed            # as whoever this terminal is signed in as
+mw board press shop-4 signed --back     # taken back, while the card is where it was pressed
+```
+
+The hold is the fleet's and the runner's; the client is just one place
+to press from. The board keeps what was pressed on the card's own row
+(`pressed`, beside `moved`), in the same write that says so
+(`board.item.pressed`). Every way of pressing goes through that one
+door as whoever presses, never as whoever applied the fleet: the client,
+the command line, the factory's bot in a channel
+(`@<bot> board press shop-4 signed`) and a behaviour's decision
+(`board.press`).
+
+Before a stage begins anything for a card in its column, it asks whether
+the card is held. The answer comes from the rows, the card's presses,
+and the count of its moves, which says which time it came there
+(`work.due`, `review.owed`, `work.owed` answer `held`). A held card asks
+for no place and nothing is started for it. It says so once each time
+it comes (`board.item.held`, in its history and to whoever the project's
+`tells` says is told of `held`), and is due at once when the last thing
+holding it is pressed.
+
+- A row that holds nothing is a button whose press is kept and
+  announced, for a behaviour to hear.
+- A card deleted and restored from the Trash keeps what was pressed on
+  it, since its row is kept whole and a restore is not a move. A press
+  made for the time it came still counts, it is held by what is left as
+  before, and it is not announced as held a second time.
+- With no rows, nothing changes.
+
+## Something more done with a card where it is: segments
+
+A stage does a usual thing with each card in its column. To do more
+there, add a row to the project's third table, `segments`. A row names
+one small thing (a *segment*), the stage whose list it joins, and where
+in that list it goes.
+
+For example, run the project's tests before anybody looks at a card:
+
+```sh
+mw record add shop segments title=Tests stage=review order=5 does=std/run command='cargo test'
+```
+
+A card that comes to `review` is now handed to `std/run` first, which
+runs the command where the card was worked:
+
+- If the command passes, the card goes on to be reviewed.
+- If it fails, the card goes back to whoever worked it, with the end of
+  what was printed. It is counted as a card sent back is, and nobody is
+  asked to look.
+- With `with=fails=left`, a failing card is left in the column for a
+  person instead, and the channel says why.
+
+`std/run` keeps nothing as it goes. If the daemon stops while the
+command runs, the command is run again from its start when the daemon is
+back. A command that was cut off has not said that the card fails.
+
+### Around a review
+
+Where a stage reviews cards, its usual list is two things:
+
+| Order | Segment | What it does |
+|---|---|---|
+| 10 | `std/review` | Those who look. The stage begins it and hears what they decide. |
+| 20 | `std/merge` | Puts approved work with the rest, where the stage's row says `merge`. |
+
+Rows go around either. Here: something run on approved work before it
+is merged; a second look by two others who both have to approve; and,
+in place of the usual look, three people who look at cards labelled
+`payments`, two of whom have to approve:
+
+```sh
+mw record add shop segments title=Licences stage=review order=15 does=std/run command='reuse lint'
+mw record add shop segments title=Second stage=review order=12 does=std/review role=auditor seats=2 needed=2
+mw record add shop segments title=Payments stage=review order=10 does=std/review labelled=payments seats=3 needed=2
+```
+
+The rules:
+
+- A row that names what the stage usually begins for a review
+  (`std/review`, or the behaviour its row of `stages` names) is one more
+  review. It is begun and heard from the same way. Who looks and how
+  many have to approve come from the row (`role`, `picks`, `seats`,
+  `needed`), and from the stage's own row where the segment's row says
+  nothing.
+- Each review that passes has what comes after it in the list done: the
+  next review begun, a thing called, the merge.
+- A review that sends the card back, and any thing called that says
+  `back`, sends it where the stage sends a card back, counted.
+- A thing that says `left` leaves the card in the column and says why.
+- A row at 20 that names a behaviour of your own puts approved
+  work with the rest another way.
+
+### Where cards are worked
+
+Where a stage works cards, its usual list is three things in a round
+(`std/lane-round`):
+
+| Order | Segment | What it does |
+|---|---|---|
+| 10 | `std/work` | An agent works the card. |
+| 20 | `std/keep` | What it changed is kept as a commit. |
+| 30 | `std/send` | The card's branch is sent to the remote, where the stage's row says `push`. |
+
+Rows go among those the same way:
+
+```sh
+mw record add shop segments title=Tidy stage=work order=15 does=std/run command='cargo fmt'
+mw record add shop segments title=Docs stage=work order=10 does=std/work labelled=docs with=agent=shop-worker-2
+mw record add shop segments title=Look stage=work order=15 does=std/turn role=reviewer ends='approve=on send_back=back' with='told=Look at what was changed here with git diff and say whether it may be kept'
+mw record add shop segments title=Asked stage=work order=10 does=std/work ends='done=on ask=asks'
+mw record add shop segments title='Second look' stage=work order=15 does=std/turn role=reviewer seats=2 needed=2 ends='passed=on failed=back'
+mw record add shop segments title=Release stage=work order=25 does=std/turn role=reviewer seats=2 needed=2 yes=ship no=hold
+```
+
+1. **Tidy** tidies what an agent leaves with the project's own command
+   before it is committed. It runs in the card's place between the work
+   and the commit, so what it leaves is in the commit. If it fails, the
+   card goes back to whoever worked it, told what was printed, as often
+   as the stage gives a card again (`rounds`). After that the card is
+   left in `doing` for a person.
+2. **Docs** sends cards with a label to one agent. It stands in for the
+   usual work for cards that hold the label, and hands `std/work` what
+   `std/work` has a setting for.
+3. **Look** has a second agent look at the work before it is kept. It
+   is an agent's turn on the card (`std/turn`, which is also how
+   `std/work` gives its agent the card), here of the role `reviewer`.
+   The agent works in the place the card was worked (`dir`, which
+   `std/work` hands on), is told the row's own words (`told`), and is
+   offered the words it may end with, each with what it comes to
+   (`ends`). `send_back` sends the card back to whoever worked it with
+   what was said, as a failing command does.
+4. **Asked** takes away `blocked`, the third word an agent working a
+   card is offered when nothing is said. With `blocked`, an agent that
+   could not do what it needed, because something it needed was refused,
+   ends with `blocked`. Its card is left in `doing` for a person, with
+   what it said, and is told of as `blocked` (`left_as`, which
+   `std/work` gives out and the card's `card.left` says as `as`).
+
+   Each word comes to one of the words a segment ends with (`on`,
+   `back`, `again`, `asks`, `left`; see *Writing a segment*). If the
+   agent chooses none of them, the first is taken.
+5. **Second look** is a council in the work stage. Two agents of the
+   role look at the work at once, each on its own, in the card's place
+   before anything is kept. Each is offered `approve` and `send_back`,
+   and both have to approve (`needed`). `ends` says what they come to
+   together:
+   - passed: the card goes on to be kept;
+   - failed (as soon as one sends it back, where both are needed): the
+     card goes back to whoever worked it, told what those who sent it
+     back said, each as `<agent>: <words>`, and is counted as a card
+     sent back by a command is;
+   - undecided (neither, once all have spoken): the card is left for a
+     person, unless `ends` says otherwise.
+
+   Each who looks is asked once. If the daemon stops while they look,
+   each is given the turn it had when the round begins again.
+6. **Release** has two look once the work is kept. They are offered the
+   words the row says (`yes`, `no`) and counted by them: both choosing
+   `ship` passes it.
+
+A round takes the rows as they are when it begins. A row added while a
+card is in hand runs from the next round.
+
+### What a command is handed
+
+A command a row runs (`std/run`) gets the card in its environment:
+
+| Variable | What it holds |
+|---|---|
+| `CARD` | The card's id. |
+| `CARD_TITLE` | What the card is called. |
+| `CARD_LABELS` | Its labels, with a comma between; empty where it has none. |
+
+It runs where the card was worked: the card's own worktree, or the
+project's folder where the card is worked there. A row that says
+`in=project` in `with` runs it in the project's own folder instead. For
+example, a line in `CHANGELOG.md` for each card that is done, laid after
+the merge where cards are reviewed:
+
+```sh
+mw record add shop segments title=Changelog stage=review order=25 does=std/run with=in=project command='echo "- $CARD_TITLE ($CARD)" >> CHANGELOG.md'
+```
+
+### A table of test runs, by saying where
+
+A row that runs a command may name a table to keep each run in
+(`record_to`). Here the project's tests run before anybody looks at a
+card, and each run, passed or failed, is a row of `test-runs`:
+
+```sh
+mw record add shop segments title=Tests stage=review order=5 does=std/run command='cargo test' record_to=test-runs
+```
+
+The table is made the first time a run is kept, as a table of the
+project, listed under it in the side panel. It fills as cards come to
+the command. Its rows are the command's and are not written by hand
+(`by_hand: false`), so the client offers no row or column to write
+there. Each row is one run:
+
+| Field | |
+|---|---|
+| `title` | A run id: when the command began, in UTC, and the card (`20261122-140312-shop-7`). It is what a run is known by, and sorts by when it began. |
+| `day` | The day it began, in UTC, as a date (`2026-11-22`), which a view filters and sorts by. |
+| `time` | The time it began, in UTC (`14:03:12 UTC`). |
+| `card` | The card it ran for, which opens it. |
+| `result` | `passed` or `failed`, as the command's ending said. |
+| `code` | The exit code; nothing where it ended with none. |
+| `seconds` | How long it took. |
+| `command` | The command, as the row says it. |
+| `commit` | The commit it ran on, where it ran in a repository with history; nothing otherwise. |
+| `printed` | The last forty lines of what it printed, four thousand characters at most. Left out of the table's view until somebody shows it there, and read whole in a row's form. |
+
+Rules:
+
+- It counts and never scores. Every run is kept, passed or failed. The
+  card goes on, back, or is left exactly as it would with nothing kept.
+  A run that cannot be kept (the table refuses it) changes nothing of
+  that either.
+- If the project already has a table of that name, it keeps its own
+  fields, and only the fields of these it has are filled.
+- A table is never written to if it says what writing or reading it
+  takes, says what its rows steer, or is a model's (the board, a
+  fleet's own tables). A row is kept there only by whoever writes it.
+- A run cut off by a stop of the daemon ended nowhere and is not kept.
+  The command runs again when the daemon is back, and that run is kept.
+  A run stopped after it was kept and before the card went on is run
+  again too, and kept again: each is a run that was made.
+- What the row comes to is a block (`segments.recorded`). The commit is
+  asked of git by an action (`place.head`).
+- Saying where a command's runs are kept takes `shell`, as saying the
+  command does: what the command printed is written there as whoever
+  applied the fleet.
+
+### A command that runs long, told once
+
+A row that runs a command may say how long it may run before somebody
+is told (`warn_after`, a time such as `20m` or `1h30m`; nobody is told
+where it says none). Here a run of the whole test suite that is still
+going after twenty minutes is told to whoever the project's `tells`
+names for `slow`. That is whoever applied the fleet, unless a row of
+`tells` says otherwise:
+
+```sh
+mw record add shop segments title=Tests stage=review order=5 does=std/run command='cargo test' warn_after=20m
+mw record add shop tells title=lead whom=@grace of=slow
+```
+
+- The line says which card, which command, and how long it has run so
+  far.
+- Nothing stops the command. It goes on and comes to what it would have
+  come to.
+- The time is a rule that watches the step that runs the command (a
+  `watch` with `after:` from the row, on the conductor's clock). It says
+  `card.slow` of the card, and `std/told` tells of it.
+- It is told once for each time the card comes. If the daemon stops
+  while the command runs, the command runs again from its start when the
+  daemon is back; if that run also passes its time, nobody is told a
+  second time (`once` of `inbox.tell`, which `tells.whom` gives from the
+  card, the coming and the command).
+- A card that comes to the command again (sent back and worked again)
+  is another coming, and is told of again, which raises the line that is
+  there.
+- A row whose `warn_after` is not a time is refused when the card comes
+  to it, and the card is left for a person, saying so.
+
+### Where a command runs
+
+Where a card is to be worked in a worktree of its own and has none (a
+row before the work, at an order under 10 where cards are worked, or one
+after its worktree was tidied away), the command is not run. The card is
+left for a person, saying so. A row meant for the project's folder says
+`in=project`.
+
+The command is never run in the project's folder instead: somebody may
+be working there, and a command meant for a card's own copy of the work
+(one that tidies or rewrites files) would run over what they have in
+hand. Where a card is never worked here (it is planned, or reviewed
+having come there by hand), the project's folder is where it runs.
+
+On Windows the command is read by that system's shell, which puts what
+a `%NAME%` holds into the line before it reads the line: what a card is
+called would be read as part of the command. So a command there reads
+the variable in a program of its own (a script, or the project's tool),
+and is never `echo %CARD_TITLE%`. On Linux and macOS the shell reads the
+line first, and nothing a `$NAME` holds is run ([status.md](status.md),
+*Systems*).
+
+### Where cards are planned
+
+Where cards are planned, and where a stage starts a behaviour of its
+row's naming for each card, the usual list is one thing, at 10: whoever
+says how the card would be done (`std/proposal`), or that behaviour. The
+stage begins it, and it has the card for as long as the card is there.
+Rows go before or after it the same way. A check that a card says enough
+to be planned, and a look at the plan before the card goes on:
+
+```sh
+mw record add shop segments title=Triage stage=plan order=5 does=std/run command='./triage'
+mw record add shop segments title=Lint stage=plan order=15 does=std/run command='./lint-plan'
+```
+
+- What is before is called first, and the usual thing is begun once it
+  has passed.
+- What is after is called once what was begun says what it came to and
+  leaves the handing on to its stage. `std/proposal` does this when its
+  stage tells it something is laid after (`hands`). A behaviour of your
+  own does it by saying so, and moving nothing itself (below):
+
+```js
+{ key: "done", do: "emit", with: { topic: "stage.came", card: view.about.item, project: view.about.project, stage: view.about.from, came: "on", says: "sorted", hands: true } }
+```
+
+- The stage then goes through what is laid after. The card is moved to
+  the stage's `pass`, with what was said (`says`), by something that
+  first checks the card is still there as it was (`std/onward`). A card
+  somebody moved meanwhile is theirs.
+- Nothing is sent back from such a column. A thing that says `back` or
+  `left` leaves the card where it is, and the channel says why.
+- One thing is begun for a card there, so a row that names the usual
+  thing again after itself leaves the card for a person.
+
+### A row's cells
+
+| Cell | |
+|---|---|
+| `title` | What it is called, in what is said of it. |
+| `stage` | The stage whose list it is in, by what that row of `stages` is called. A row that names none runs nowhere. |
+| `order` | Where in the list. Where cards are reviewed, the review is at 10 and the merge at 20: a row at 5 runs before anybody looks, one at 15 once the card is approved and before it is merged. Where they are worked, the work is at 10, the keeping at 20 and the sending at 30. Where they are planned, or handed to a behaviour of the row's naming, that one thing is at 10. |
+| `does` | The behaviour that does it: one that ships (`std/run`, `std/work`, `std/turn`, `std/keep`, `std/send`, `std/merge`, `std/review`) or one of the factory's own. |
+| `command` | A command of the project's own, for `std/run`. It runs as whoever applied the fleet, so writing one takes `shell`. |
+| `record_to` | A table each run of `command` is kept in as a row, for `std/run`, made the first time as a table of the project (*A table of test runs, by saying where*, above). What the command printed is written there as whoever applied the fleet, so writing it takes `shell`, as `command` does. |
+| `warn_after` | How long `command` may run before whoever `tells` names for `slow` is told, once, for `std/run`: a time such as `20m` (*A command that runs long, told once*, above). It stops nothing. It is a time, so writing one takes no more than writing the row. |
+| `with` | Anything else the behaviour has a setting for, each `name=value`. Not a cell the row has (that goes in its cell), nor what the stage hands it of itself (below). It is handed to what runs as whoever applied the fleet, and may be a command or the name of a secret the factory keeps, so writing it takes `shell` and `secrets:use`. |
+| `role`, `picks`, `seats`, `needed` | For a review a row names: who looks and how many have to approve. Also for a segment that asks agents, where it has settings of those names (`std/turn` with `seats` has that many look at once, a council). The stage's, where a row says none. |
+| `ends` | For a segment that asks an agent (`std/work`, `std/turn`): what each word it may end with comes to, as `done=on ask=asks`. For a council, what those who look come to together, as `passed=on failed=back` (`undecided=left` where it says nothing). Words, so writing one takes no more than writing the row. |
+| `yes`, `no` | For a council (`std/turn` with `seats`): the two words each who looks is offered and counted by, for the work and against it; `approve` and `send_back` if not said. Words, as `ends` is. |
+| `rounds` | How often its segment is given again at most before the card is left for a person; 2 if not said. |
+| `item`, `labelled`, `part_of` | Held to one card, to cards with a label, or to the cards of one feature. Of two rows at one order, the one held to more stands. |
+
+The rows are changes to the usual list, not the list. So a project with
+no row does exactly what it did:
+
+- a row at an order between two usual things goes between them;
+- a row at the order of a usual thing stands in for it;
+- a row there with no `does` takes it out.
+
+Writing a row takes what writing a row of `stages` takes
+(`agents:write`, and being able to have written every row of `agents`).
+
+### Writing a segment
+
+A segment is a behaviour that does one thing with one card, written as
+JavaScript and loaded into the factory (`mw behaviour load`). It is handed
+`project` and `item`, and beyond those only what it declares a setting
+for (`takes`):
+
+| From | Settings |
+|---|---|
+| Its row | The cells `role`, `picks`, `seats`, `needed`, `ends`, `yes`, `no`, `command`, `record_to`, `warn_after`, and whatever `with` says. |
+| The stage's row | `role`, `picks`, `after_restart`, `restarts`, `remote` and `key`, and `fetch` and `base` where cards are worked. Its own row does not say these again in `with`. |
+| The card's journey | `channel`; `note` (what was said as the card came); `title` (what the card is called); `labels` (what it holds, as a list, or with a comma between to a param that is text); `asking` (a word for this asking alone, for a segment that keeps nothing as it goes). |
+| Where cards are reviewed | `from`, `to` and `fail` (the stage's column, and where it sends a card on and back). Once the card is approved: `by`, `words`, `approved`, `against` and `seats` (who approved it, what they said, and how the looking came out). |
+| Where cards are worked | `back`, `answer`, `unkept`, `tries` and `most` (why the card comes to its agent, and how often it has); `worktree` (whether it is worked in a worktree of its own); `place` (the pool a place was taken in for the card); and whatever a thing done before it in the same round handed on (`by`, who worked it, and `dir`, where). |
+
+Rows that are not run:
+
+- A row that says something its behaviour has no setting for is not run.
+  The card is left for a person, and the channel says what the behaviour
+  takes.
+- A row that names something that itself goes through such a list
+  (`std/through`, `std/segments`, `std/lane-round`) is not run either:
+  it would go through the list inside itself. This is said where the
+  fleet reports when the row is looked at, and a card that comes to it
+  is left for a person with the same sentence. A round of your own under
+  a name of its own is a thing done like any other.
+
+A segment ends by giving out one word, `came`, in what its end says
+(`{ end: "on", said: { came: "on", says: "…" } }`), and what goes with it:
+
+| `came` | Means | With |
+|---|---|---|
+| `on` | Done: what comes next in the list runs, or the card goes on. A segment that gives no word came to this. | `says` |
+| `back` | The card goes back. Where cards are reviewed, where its stage sends one (`fail`), counted. Where they are worked, to whoever worked it, in another round, as often as the stage gives a card again. | `says`, the words it goes back with (or `why`) |
+| `again` | The same segment once more, as often as its row's `rounds` allows; then the card is left. | `why` |
+| `asks` | It asked instead of doing. Where cards are worked, the question is put on the card, which waits, and the round its answer begins starts at the segment that asked. Where they are reviewed nobody takes a question up, and the card is left for a person with the question said. | `asker`, `question` |
+| `left` | Left for a person. | `says`, which the channel is told; `why`, which the card keeps |
+| `nothing` | The card was gone from under it: nothing more is done for it. | |
+
+Any other outputs of a segment are handed on to whatever comes after it
+in the same round and declares a setting of that name.
+
+A segment that cannot be called at all (it is not loaded, or the call is
+refused) came to `left`, with why. So the least one says is two settings
+and what it decides:
+
+```js
+// licence.js
+var meta = {
+  name: "licence",
+  takes: [{ name: "project", kind: "text" }, { name: "item", kind: "text" }],
+  does: ["shell"],
+  ends: ["on", "back"],
+};
+function next(view) {
+  var look = { key: "look", do: "shell", with: { cmd: ["reuse", "lint"] } };
+  var done = (view.done || []).filter(function (one) { return one.key === "look"; })[0];
+  if (!done || done.status === "in hand") return { do: [look] };
+  if (done.status === "ended") return { end: "on", said: { came: "on" } };
+  return { end: "back", said: { came: "back", says: "The licence check did not pass." } };
+}
+```
+
+```sh
+mw behaviour load licence.js
+mw record add shop segments title=Licences stage=review order=15 does=licence
+```
+
+### `std/turn`: a segment that asks an agent
+
+`std/turn` is an agent's turn on the card, and keeps nothing as it goes.
+It takes:
+
+- who: `role`, `picks`, `agent`;
+- where: `dir`;
+- what the agent is asked: `prompt` whole, or the row's own words
+  (`told`) with the card, in `prompts/turn.md`;
+- which conversation it is: `thread`, put before the card's id;
+- what becomes of it at a restart: `after_restart`, `restarts`,
+  `asking`;
+- the words it may end with, each `word=what it comes to`: `ends`
+  (`done=on ask=asks` if not said). What a word comes to is decided by a
+  block (`turn.came`), never in a text.
+
+If the daemon stops in the middle of it, whatever called it calls it
+again, and its agent is given the turn it had: the agent is asked once.
+
+A segment of your own is the version of it that is current when the card
+comes to it (`mw behaviour current`); one that is not loaded leaves the
+card with a sentence that says so.
+
+### How a list is gone through
+
+Where cards are reviewed, the stage that has the card's column has the
+list gone through, in the card's turn, by something that keeps nothing
+(`std/segments`). It calls each thing in order until there is a review
+to begin, and once that review has passed, goes on from where the review
+was.
+
+- A card with nothing laid before the review has none of the first
+  part: its review is begun at once. So a row costs only the cards it is
+  for, and a row laid after the review costs nothing before it.
+- Where cards are planned, or handed to a behaviour of the row's naming,
+  it is the same around the one thing begun there.
+- What the things done before came to is said as an event of the
+  stage's own, `stage.came`. It carries the `card`; `came`, which is
+  `review` where what is usual begins; the `row` and `order` of that, or
+  of what said the word; and `says`. Where a stage that begins one thing
+  for a card is to hand the card on itself, it also carries `hands`.
+
+Where cards are worked, the round calls the things one after another and
+keeps nothing as it goes. If the daemon stops in the middle of one, the
+stage begins the round again from the first thing in its list, which
+finds done what was done: its agent is given the turn it had, and what
+is committed is not committed again. A failure in one of them fails the
+round, and the card is left in `doing` saying why.
+
+Either way, the first thing is called by what goes through the list, and
+the rest by `std/through`. That calls the next thing, asks what comes
+after it, and calls itself with that: one level of the tree for each
+thing done.
+
+### How many things at most
+
+A stage does so many things at most with a card in one going through its
+list. Its row says how many (`most` of `stages`):
+
+- 6 where cards are worked and 5 where they are reviewed or planned, if
+  it says none;
+- 0 for no bound but the list's own length. A list is gone through one
+  level of the tree per thing, so a list of more than about a hundred
+  and twenty meets how deep a run may call within itself first.
+
+A card whose list holds more is left for a person, and what is said
+tells how to raise the number on the stage's row:
+
+```text
+shop-7: there is more to do with it in ready than is gone through at once (6 things at most), and Announce was not begun: it is left for a person. Take a row of `segments` away, put two of them in one behaviour, or raise how many are done: `mw record set shop-stages-1 most=7`
+```
+
+A review, begun and heard from by the stage, is not counted: it ends the
+going through, and what is done once it has passed is another going
+through. The number is read when a going through begins, as the rows
+are (below). A stage changed while a card's list is gone through holds
+the next card to the new number, and the card under way to the one it
+began with. A round begun again after the daemon stopped starts again
+from its first thing, so it is held to the number as it is then.
+
+### What a going through is fixed to
+
+Three rules follow, and hold for a segment of your own:
+
+- **What a list is gone through with is fixed when the going through
+  begins**: the rows as they then are, and for each thing its name and
+  what it is handed, which are one answer (`segments.next`). A row
+  changed or added meanwhile is for the next coming of a card: the next
+  round, the next card's review. What is done once a review has passed
+  is what was laid after it when that review began; where nothing was,
+  what is usual is done by itself.
+- **Stopped in the middle, it is like anything called**: one that
+  keeps nothing is called again under the same name when the daemon is
+  back, and is handed the same `asking`; one that is kept goes on where
+  it was.
+- **A card moved while its list is gone through has left the list.**
+  What the list came to is then nothing's: the card's move is what
+  counts, as it is for a round.
+
+A whole round of your own is named in a row at the place of the work
+(`order: 10`) under a name of its own. It is handed what a round is
+always handed, does all of it, and hands its card on itself. Nothing
+after it in the list is done for that card.
+
+Not there yet:
+
+- A review whose way of reviewing is changed while it is in session
+  begins again at the first of the card's list, so what a row lays
+  before it is done once more.
+- With nobody in a reviewing stage's role, nothing is run at all: the
+  card waits for a person.
+
+## A plan's tickets become cards
+
+`std/plan` takes a document of the project that ends with its tickets as
+a block,
+
+````markdown
+```tickets
+[
+  { "title": "Lay the floor", "body": "What is wanted, and how one would know it is done." },
+  { "title": "Put the shelves up", "after": [1] }
+]
+```
+````
+
+and adds a card for each ticket to the board's first column:
+
+- Each card says which cards it waits on. `after` lists tickets by their
+  place in the block, counted from 1, and becomes the ids of their
+  cards.
+- With `ready`, the cards are then made ready, once each says what it
+  waits on and not before.
+- The block is replaced, in the document, by the list of cards it came
+  to. So the plan says which cards are its own, and is never added
+  twice. A block written into it later is added the same way.
+- A block that cannot be read is said in the channel, with why, and the
+  document is left as it was written.
+
+The fleet calls it for whatever is written under `docs/plans/`. To do
+the same for one document by hand: `mw apply std/plan --project shop
+--param project=shop --param path=docs/plans/cart.md`.
+
+## Changing a fleet while work is under way
+
+Change a row. Each change to either table is an event
+(`record.created`, `record.updated`, `record.removed`, with the
+`project` and the `collection`), which the fleet hears. It brings itself
+to what the tables now say (`std/arrangement`), then says
+`fleet.arranged`, with the `project`, how many `agents` and `stages` it
+now has, and what it was `asked` for (`apply`, or `row` and the number
+of the change it heard). Anything else that is to follow a fleet being
+changed listens for either: for what was written, or for the fleet
+having taken it. The tables are read whole each time, so a change is
+taken by the arrangement it asked for or by a later one, which says a
+greater number. Two changes made together may be taken by one.
+
+A change made from outside (the client, `mw record`, a program with a
+key) is answered once the fleet has taken it: a card moved in the very
+next command goes the new way. That holds for a row of any table that
+steers another (`steers`) or that another steers, and whatever hears
+it: the write is answered once each handler that hears it has done with
+it, and with each such row those wrote in turn. A hearer still at it
+after 10 seconds does not hold the answer up any longer: the row is
+written, and the answer says which had not taken it yet (`untaken`;
+`mw record` prints it under what it did).
+
+```js
+// rearranged.js: says in #ops how many agents the shop has, each time its fleet is changed
+var meta = {
+  name: "rearranged",
+  hears: [{ name: "rearranged", on: "fleet.arranged", where: { project: "shop" } }],
+  does: ["channel.post"],
+  ends: ["done"],
+};
+function next(view) {
+  var said = { key: "said", do: "channel.post", with: { channel: "ops", body: "shop now has " + view.heard.data.agents + " agents." } };
+  var done = (view.done || []).filter(function (one) { return one.key === "said"; })[0];
+  return done && done.status !== "in hand" ? { end: "done" } : { do: [said] };
+}
+```
+
+What is asked for from then on is done the new way:
+
+- **More of a row**, or a new row: its agents are brought up, and the
+  stages of their role make room for as many cards as there are now
+  agents for.
+- **Fewer of a row**, or a row taken away: an agent no longer counted
+  takes no more work and leaves when it has finished what it has in
+  hand. Nobody's work is cut off because there are to be fewer of them.
+  (To have one gone at once, stop it by name.)
+- **A stage changed**: it takes what its row now says, where it is, when
+  it has finished what it was in the middle of. A card that is being
+  merged is merged.
+- **A stage taken away** is stopped, and so is what was under way there:
+  this one does stop work, and the channel is told.
+
+A review that was waiting its turn is begun as now arranged. What
+becomes of a review *in session*, when how many look or how many are
+needed has changed, is its stage's `in_flight`:
+
+- `finish`, the usual: it is finished as it was begun. A council that is
+  looking at a card reaches its decision as a council, and the next card
+  is reviewed the new way.
+- `restart`: it is stopped where it is, and its card is reviewed again
+  from the start as now arranged.
+
+The stage says the new arrangement as an event (`review.arranged`, with
+its `stage` and `in_flight`), and each review takes it from there; one
+of your own does the same, or ignores it.
+
+A behaviour named as `review` takes the settings `std/review` does and
+says one of `review.passed`, `review.failed` (`card`, `project`, `by`,
+`words`) or `review.undecided`. One that says which review it is with it
+(`review`, its key) is ended by the stage once that is taken in, as
+`std/review` is; one that does not ends itself.
+
+Whatever reviews, what it comes to is on the card and in its history.
+It is said in the project's channel too, where the stage's row says
+`reports: verdicts`. This is the same for the fleet's own agents and for
+a behaviour that has cards looked at somewhere else and says what was
+said there as `by` and `words`.
+
+What the tables start with is the fleet's to say and no more: setting the
+fleet up again changes neither. What a stage *is* (`std/working`,
+`std/reviewing`, `std/planning`) is the program's own; what it starts for
+each card is what its row names (`review`, `proposal`, `merges`, a
+`segments` row), where a behaviour of your own goes.
+
+## When the daemon is stopped in the middle
+
+A daemon stopped while agents have cards (by `down`, by an upgrade, by
+the machine going off) is started again and finds their turns in hand.
+Three cells say what becomes of each. Unless one is changed, everything
+goes on.
+
+### An agent's `outlives`
+
+`outlives` says whether the agent's program is tied to the daemon.
+
+- `off`, the default: the program ends when the daemon does.
+- `on`: the program is started by a wrapper of its own that the daemon
+  only follows. What it prints goes to files in the daemon's data folder
+  (`run/turn.<id>.*`). These are readable by whoever runs the daemon and
+  nobody else, and are written with every key and sign-in the turn was
+  handed already taken out, as anything a daemon writes down is. How the
+  program ended is left there too. It is behind the wall it would have
+  been behind, shown nothing more, and is not told where those files
+  are. The next daemon reads what it said from the first line and waits
+  for it where it is, or finds it finished and takes its answer.
+  Nothing a program leaves there is believed further than what it
+  prints: it is read as its answer, by the same rules.
+
+Saying `on` takes `shell`, in a fleet's row and for an agent made by
+hand alike (`mw agent add --outlives`): it lets a program at this device
+with nobody watching. Saying `off` again takes no more than changing the
+agent does.
+
+### A stage's `after_restart`
+
+`after_restart` says what becomes of work that was *cut off*: a turn
+whose program ended with the daemon.
+
+- `again`, the usual: the turn is taken again by its agent, which is
+  asked again in the conversation it had, and the work goes on from
+  there. For a review, each seat that was waiting for its reviewer goes
+  on waiting, and nobody chooses again who looks. A seat that was called
+  off because enough had decided chose neither, and is not asked again.
+- `leave`: it is not begun again. The step that asked for it fails,
+  saying that the daemon was stopped while the agent had it and that it
+  was asked to be left. A card that was being worked stays in `doing`,
+  one in review stays in `review`, and the channel is told why. Moved by
+  a person, it is taken up as any card is.
+
+An agent whose program outlives the daemon was not cut off, so its work
+is taken up whatever `after_restart` says.
+
+### `restarts`
+
+`restarts` caps both. Each time a daemon starts and finds the same turn
+in hand is counted on the turn. After more than the stage's `restarts`,
+the turn is left as `leave` leaves it, and its program is stopped if it
+was still going by itself. So something that brings the daemon down
+every time it is tried does not go round for ever.
+
+### Timeouts and programs that went on
+
+- A step's `timeout` still holds for a program that went on by itself.
+  If that time has passed when the daemon is back and the program is
+  still at work, it is stopped and the step fails saying so. If it
+  finished within its time, its answer is taken however long ago that
+  was.
+- A program that went on by itself and is gone without a word (killed
+  outright with what kept it, or the machine was restarted) was cut off
+  after all, and `after_restart` applies: begun again, or left.
+- A program that ended by itself, however badly, said how, and its turn
+  ends as it would have with the daemon there.
+- A program nobody asks for again (a person finished or stopped its card
+  while the daemon was down) may finish, and is stopped when the time it
+  was given runs out. It moves nothing.
+
+A copy of a factory (`up --from`) takes up nothing. Turns that were in
+hand in the factory it was copied from are ended in the copy, saying so,
+and the other factory's programs are not looked for.
+
+### What is shown
+
+- `agent.turn.started` says `again` (how many times now) and `taken_up`
+  (whether its program had gone on by itself).
+- `instance.stopped` says `why`: `asked`, `parent`, or `restarted` for
+  one that keeps nothing and was over at a restart.
+- The card's history has a line for it.
+- `mw agent list` says of each agent whether it goes on without the
+  daemon.
+
+### `agent.task` in a behaviour of your own
+
+A behaviour of your own says the same of a turn it asks for, with
+`after_restart` and `restarts` of `agent.task`; the decision's `again` is how
+many times it happened. A behaviour of your own that a stage starts (a
+word of its own in `does`, or a `review` or `proposal` that is not the
+one that ships) is started with what it was always given, and not these
+two.
+
+A daemon stopped while the agent has the task finds it in hand when it
+starts again:
+
+- With `after_restart: again`, the usual, the task goes on. The step
+  waits for the same turn, which the agent takes again (or, where its
+  program outlives the daemon, is found still at it or finished), and
+  gets its answer as if nothing had happened. A step of an instance that
+  keeps nothing, run again, is given that turn too, not a second one.
+- With `after_restart: leave`, the step fails instead, as something not
+  safe to retry.
+- `restarts` is how many such stops at most before it is left whatever
+  was said (3). The step's `again` says how many there were.
+
+With `channel`, the agent says its reply in that channel when it has
+finished, as itself: the message is the agent's, not a notice from the
+behaviour that asked. The behaviour needs `channels` as well as
+`agents`, and a channel that is not there fails the step before the
+agent is asked anything. A task that fails says nothing there: the step
+failed, and what is said of that is the behaviour's to say. Without
+`channel`, what the agent said is in the step's `reply` and nowhere
+else.
+
+With `options`, the work may end more than one way and the agent says
+which. It is asked to end on a line `DECISION: <done | ask>`. The choice
+is the step's `decision`, and the line is not part of `reply` or of what
+is said in the channel. An agent that chose nothing has not failed, as
+with `agent.consult`: `decision` is null, and the behaviour treats that
+as whichever it takes as usual.
+

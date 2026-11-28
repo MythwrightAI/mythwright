@@ -36,7 +36,7 @@ import type { Edge, Line } from '../columns.ts';
 import { called, figuring, meaning, offered } from '../figures.ts';
 import { placed } from '../icons.ts';
 import { groupable, holdableBy, holding } from '../ordered.ts';
-import { openTab, used } from '../store.ts';
+import { openTab } from '../store.ts';
 import { heading, leavingOut, named as namedBy, shownIn } from '../table.ts';
 import type { Change, Field, Group, Named, Row, Sort, View } from '../table.ts';
 import { classes } from '../util.ts';
@@ -305,11 +305,9 @@ function HeadMenu({ field, known, sort, onSort, choosing, where: of, shaping, he
   const shaped = shapes({ may: may && columns, shapes: shaping && may, added: field.added === true, kind: field.kind, known });
   const declares = owner && owner !== 'gone' ? owner.blueprint : null;
   const its = whose(field, declares);
-  /** Opens what declares the table: the blueprint's own text where it is a file of the project, else what is running of it. */
+  /** Opens what declares the table: the page of what runs of it. */
   const openIts = () => {
-    const file = declares && of ? used.value[of.project]?.own.find((one) => one.name === declares)?.file : undefined;
-    if (file && of) openTab({ kind: 'file', project: of.project, path: file });
-    else if (heads?.owner) openTab({ kind: 'instance', id: heads.owner });
+    if (heads?.owner) openTab({ kind: 'instance', id: heads.owner });
     onClose(false);
   };
 

@@ -172,6 +172,7 @@ mod pressed;
 mod prioritised;
 mod private;
 mod profiles;
+mod queued;
 mod quiet;
 mod ran;
 mod reapplied;
@@ -760,7 +761,7 @@ impl Rig {
         }
     }
 
-    fn order(&self) -> &Arc<journal::Order> {
+    pub fn order(&self) -> &Arc<journal::Order> {
         self.config.order.as_ref().expect("a rig's node keeps the order things were written in")
     }
 

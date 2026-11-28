@@ -562,7 +562,7 @@ actions:
     assert_eq!(problems, ["`program` is needed: it is what the package's actions run"]);
     let only = Extension::load(&format!("program: example-program\n{only}")).unwrap();
     assert_eq!(only.actions.keys().collect::<Vec<_>>(), ["status"]);
-    assert!(!only.agent);
+    assert!(!only.agent && only.behaviours.is_empty());
     let Err(problems) = Extension::load("extension: example\nactions: {}\n") else { panic!("must not load") };
     assert!(problems.join("\n").contains("`actions` is empty: leave it out if the package brings none"));
 }
@@ -579,8 +579,8 @@ async fn a_package_that_brings_actions_cannot_be_called_what_the_devices_own_act
     );
     assert!(rig.agents.extension("board").is_none());
     // One that brings none says nothing an action's name could be taken for.
-    let agent = "extension: board\nagent:\n  program: thing\n  output:\n    - reply: ${ event.text }\n";
-    rig.agents.add_extension(agent, &ada()).await.unwrap();
+    let none = "extension: board\nagent:\n  program: board-agent\n  output:\n    - reply: ${ event.text }\n";
+    rig.agents.add_extension(none, &ada()).await.unwrap();
 }
 
 #[test]

@@ -28,6 +28,7 @@ pub mod shares;
 mod shell;
 mod system;
 pub mod unsaid;
+mod waited;
 pub mod wall;
 mod watch;
 pub mod wrapped;

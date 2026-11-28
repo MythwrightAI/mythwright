@@ -95,3 +95,41 @@ async fn what_cannot_be_loaded_or_asked_is_refused_with_a_sentence() {
     let (status, _) = rig.get("/api/behaviours").await;
     assert_eq!(status, StatusCode::OK, "the daemon goes on after a behaviour that ran away");
 }
+
+/// A script that keeps what it will need as it fails, and then fails; what
+/// is done as it fails names a setting, what it kept and why it failed.
+const KEEPER: &str = r#"
+var meta = {
+  name: "keeper",
+  takes: [{ name: "item", kind: "text" }],
+  ends: ["done"],
+  on_fail: [{ do: "emit", with: {
+    topic: "keeper.failed", item: "${params.item}", row: "${state.row}", why: "${run.error}",
+  } }],
+};
+function next(view) {
+  var kept = { key: "kept", do: "set", with: { row: "row-of-" + view.about.item } };
+  var done = (view.done || [])[0];
+  if (!done || done.status === "in hand") return { do: [kept] };
+  if (view.about.item === "well") return { end: "done" };
+  return { do: [kept, { key: "boom", do: "fail", with: { message: "it could not go on" } }] };
+}
+"#;
+
+#[tokio::test]
+async fn a_script_whose_run_fails_does_what_its_on_fail_says_and_one_that_ends_well_does_not() {
+    let rig = Rig::new().await;
+    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    let loaded = rig.send("/api/behaviours", json!({ "source": KEEPER, "file": "keeper.js" })).await;
+    assert_eq!(loaded["name"], "keeper", "{loaded}");
+    let apply = |item: &str| json!({ "blueprint": "keeper", "key": item, "project": "shop", "params": { "item": item }, "wait": true });
+    let applied = rig.send("/api/apply", apply("shop-1")).await;
+    assert_eq!(applied["finished"]["status"], "failed", "{applied}");
+    let failed = rig.event("keeper.failed", |_| true).await;
+    assert_eq!((&failed.data["item"], &failed.data["row"]), (&json!("shop-1"), &json!("row-of-shop-1")));
+    assert!(failed.data["why"].as_str().unwrap().contains("it could not go on"), "{}", failed.data);
+
+    let applied = rig.send("/api/apply", apply("well")).await;
+    assert_eq!(applied["finished"]["status"], "ok", "{applied}");
+    assert_eq!(rig.count_of("keeper.failed").await, 1, "only the run that failed did it");
+}

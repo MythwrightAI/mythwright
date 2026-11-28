@@ -5,15 +5,14 @@
 //! ([`extension::MANIFEST`]): the program it runs and how one turn is put
 //! to it and read ([`extension`], [`adapter`], [`running`]), the actions it
 //! declares and how one is done ([`declared`], [`program`],
-//! [`performed`]), the blueprints and prompts it brings ([`brought`]), what
-//! it shows of a repository ([`shown`]), how its program is handed a
-//! sign-in ([`handed`]), and what that program needs behind a wall
-//! ([`walled`]). None of it asks anything of the agents.
+//! [`performed`]), the behaviours it brings and what a manifest from
+//! before says that is no longer read ([`brought`]), what it shows of a
+//! repository ([`shown`]), how its program is handed a sign-in
+//! ([`handed`]), and what that program needs behind a wall ([`walled`]). None of it asks anything of the agents.
 //!
 //! It came out of `agents` whole when that crate was at its ceiling: what
 //! of it needs the agents (which packages are installed, an agent's wall
-//! and home, the library and the actions a package brings while it is
-//! installed) stayed there, and `agents` offers everything here under the
+//! and home, and the actions a package brings while it is installed) stayed there, and `agents` offers everything here under the
 //! names it always had (`agents::extension`, `agents::adapter`,
 //! `agents::Turn`, `agents::walled::Behind`, ...). Nothing here says an
 //! event.

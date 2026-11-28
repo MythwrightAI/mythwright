@@ -20,7 +20,7 @@ pub(crate) async fn found_by(
     kept: &Arc<modules::Kept>,
 ) -> Result<Arc<modules::Brought>> {
     let shipped: Arc<dyn behaviour::Behaviours> = Arc::new(behaviours::shipped());
-    let scripts = Arc::new(modules::Scripts::new(behaviours::SCRIPTS, loads.clone()));
+    let scripts = Arc::new(modules::Scripts::new(behaviours::SCRIPTS, loads.clone()).was(behaviours::WAS));
     let brought = brought(journal, loads, agents).await?;
     engine.set_behaviours(Arc::new(behaviour::Among(vec![shipped, scripts, brought.clone(), kept.clone()])));
     Ok(brought)

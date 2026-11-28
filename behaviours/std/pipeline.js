@@ -21,10 +21,26 @@
 // What `blueprints/std/pipeline.bp` and `std/pipeline-timed` did, as one
 // behaviour. Its handlers take turns, but for a run's, which take turns
 // by key.
+//
+// What is said for each of the rows is one decision over them (`fire`,
+// `refused`, `wrong`), however many rows there are. What is started for
+// each row of the clock is a decision of its own, since a start is the
+// run's own and never one of a list: those are begun sixteen at a time,
+// as many as a run may have in hand, the next as each before has begun.
+
+// What the cases are given: twenty rows that go by the clock, and what
+// waits for one of them.
+var EVERY = [];
+for (var row = 1; row <= 20; row++) EVERY.push({ id: "r" + row, after: "1h" });
+function later(one, n) {
+  return { key: "t-every-" + (n + 1), do: "start", with: {
+    blueprint: "std/later", as: "every-" + one.id, with: { after: one.after, about: one.id },
+  } };
+}
 
 var meta = {
   name: "std/pipeline",
-  version: "5",
+  version: "6",
   takes: [
     { name: "project", kind: "text", sentence: "The project whose pipelines these are." },
     {
@@ -76,11 +92,105 @@ var meta = {
       answer: { do: [
         { key: "rows", do: "rows.read", with: { project: "shop", collection: "triggers" } },
         { key: "fired", do: "triggers.fired", with: { rows: [], on: "column", column: "review", item: "shop-1" } },
+        { key: "fire", do: "emit", with: { topic: "pipeline.fired", project: "shop" }, each: [
+          { row: "r1", pipeline: "pipelines/gates", key: "gates", environment: "", with: {}, asks: false },
+        ] },
+      ] },
+    },
+    {
+      name: "what fires and what cannot be run are each one decision, however many rows",
+      view: {
+        about: { project: "shop", at_once: 2 },
+        heard: { topic: "board.item.moved", data: { id: "shop-1", to: "review" } },
+        done: [
+          { key: "rows", do: "rows.read", status: "ended", output: { rows: [] } },
+          { key: "fired", do: "triggers.fired", status: "ended", output: {
+            fires: [
+              { row: "r1", pipeline: "pipelines/a", key: "a", environment: "", with: {}, asks: false },
+              { row: "r2", pipeline: "pipelines/b", key: "b", environment: "", with: {}, asks: false },
+            ],
+            refused: [{ row: "r3", says: "No." }, { row: "r4", says: "Nor this." }],
+          } },
+        ],
+      },
+      answer: { do: [
+        { key: "rows", do: "rows.read", with: { project: "shop", collection: "triggers" } },
+        { key: "fired", do: "triggers.fired", with: { rows: [], on: "column", column: "review", item: "shop-1" } },
+        { key: "fire", do: "emit", with: { topic: "pipeline.fired", project: "shop" }, each: [
+          { row: "r1", pipeline: "pipelines/a", key: "a", environment: "", with: {}, asks: false },
+          { row: "r2", pipeline: "pipelines/b", key: "b", environment: "", with: {}, asks: false },
+        ] },
+        { key: "refused", do: "emit", with: { topic: "pipeline.refused", project: "shop" }, each: [
+          { row: "r3", says: "No." }, { row: "r4", says: "Nor this." },
+        ] },
+      ] },
+    },
+    {
+      name: "a run begun where each fired was a decision of its own goes on so",
+      view: {
+        about: { project: "shop", at_once: 2 },
+        heard: { topic: "board.item.moved", data: { id: "shop-1", to: "review" } },
+        done: [
+          { key: "rows", do: "rows.read", status: "ended", output: { rows: [] } },
+          { key: "fired", do: "triggers.fired", status: "ended", output: {
+            fires: [
+              { row: "r1", pipeline: "pipelines/a", key: "a", environment: "", with: {}, asks: false },
+              { row: "r2", pipeline: "pipelines/b", key: "b", environment: "", with: {}, asks: false },
+            ],
+            refused: [],
+          } },
+          { key: "fire-1", do: "emit", status: "ended", output: {} },
+        ],
+      },
+      answer: { do: [
+        { key: "rows", do: "rows.read", with: { project: "shop", collection: "triggers" } },
+        { key: "fired", do: "triggers.fired", with: { rows: [], on: "column", column: "review", item: "shop-1" } },
         { key: "fire-1", do: "emit", with: {
-          topic: "pipeline.fired", project: "shop", row: "r1", pipeline: "pipelines/gates", key: "gates",
-          environment: "", with: {}, asks: false,
+          topic: "pipeline.fired", project: "shop", row: "r1", pipeline: "pipelines/a", key: "a", environment: "",
+          with: {}, asks: false,
+        } },
+        { key: "fire-2", do: "emit", with: {
+          topic: "pipeline.fired", project: "shop", row: "r2", pipeline: "pipelines/b", key: "b", environment: "",
+          with: {}, asks: false,
         } },
       ] },
+    },
+    {
+      name: "rows of the clock are begun sixteen at a time",
+      view: {
+        about: { project: "shop", at_once: 2 },
+        heard: { topic: "system.started", data: {} },
+        done: [
+          { key: "t-rows", do: "rows.read", status: "ended", output: { rows: [] } },
+          { key: "t-timed", do: "triggers.timed", status: "ended", output: {
+            follows: false, every: EVERY, at: [], wrong: [{ id: "r99", says: "No." }],
+          } },
+        ],
+      },
+      answer: { do: [
+        { key: "t-rows", do: "rows.read", with: { project: "shop", collection: "triggers" } },
+        { key: "t-timed", do: "triggers.timed", with: { rows: [], row: "" } },
+      ].concat(EVERY.slice(0, 16).map(later)) },
+    },
+    {
+      name: "and the next once one of those has begun",
+      view: {
+        about: { project: "shop", at_once: 2 },
+        heard: { topic: "system.started", data: {} },
+        done: [
+          { key: "t-rows", do: "rows.read", status: "ended", output: { rows: [] } },
+          { key: "t-timed", do: "triggers.timed", status: "ended", output: {
+            follows: false, every: EVERY, at: [], wrong: [{ id: "r99", says: "No." }],
+          } },
+          { key: "t-every-1", do: "start", status: "ended", output: {} },
+        ].concat(EVERY.slice(1, 16).map(function (one, n) {
+          return { key: "t-every-" + (n + 2), do: "start", status: "in hand" };
+        })),
+      },
+      answer: { do: [
+        { key: "t-rows", do: "rows.read", with: { project: "shop", collection: "triggers" } },
+        { key: "t-timed", do: "triggers.timed", with: { rows: [], row: "" } },
+      ].concat(EVERY.slice(0, 17).map(later)) },
     },
     {
       name: "a run asks its place first",
@@ -203,9 +313,8 @@ function timed(steps, project, row, at) {
   });
   if (row && !timed.row_every) each(at + "-unwaited", "stop", { instance: "every-" + row, missing_ok: true });
   if (row && !timed.row_at) each(at + "-unheard", "stop", { instance: "at-" + row, missing_ok: true });
-  (timed.wrong || []).forEach(function (one, n) {
-    each(at + "-wrong-" + (n + 1), "emit", { topic: "pipeline.refused", project: project, row: one.id, says: one.says });
-  });
+  var wrong = (timed.wrong || []).map(function (one) { return { row: one.id, says: one.says }; });
+  if (said(steps, at + "-wrong", { topic: "pipeline.refused", project: project }, wrong)) waiting = true;
   return waiting ? steps.answer() : null;
 }
 
@@ -220,10 +329,8 @@ function fired(steps, project, asked) {
   var fired = steps.need("fired", "triggers.fired", given);
   if (!fired) return steps.answer();
   var waiting = fire(steps, project, fired.fires, null);
-  (fired.refused || []).forEach(function (one, n) {
-    var said = { topic: "pipeline.refused", project: project, row: one.row, says: one.says };
-    if (!steps.decide("refused-" + (n + 1), "emit", said)) waiting = true;
-  });
+  var refused = (fired.refused || []).map(function (one) { return { row: one.row, says: one.says }; });
+  if (said(steps, "refused", { topic: "pipeline.refused", project: project }, refused)) waiting = true;
   steps.fired = fired;
   return waiting ? steps.answer() : null;
 }
@@ -231,14 +338,29 @@ function fired(steps, project, asked) {
 // Each run that is due, said for the run to ask its place; whether any is
 // still being said.
 function fire(steps, project, fires, asked) {
-  var waiting = false;
-  (fires || []).forEach(function (one, n) {
-    var said = {
-      topic: "pipeline.fired", project: project, row: one.row, pipeline: one.pipeline, key: one.key,
-      environment: one.environment, with: one.with, asks: one.asks,
+  var each = (fires || []).map(function (one) {
+    var item = {
+      row: one.row, pipeline: one.pipeline, key: one.key, environment: one.environment, with: one.with, asks: one.asks,
     };
-    if (asked !== null) said.asked = asked;
-    if (!steps.decide("fire-" + (n + 1), "emit", said)) waiting = true;
+    if (asked !== null) item.asked = asked;
+    return item;
+  });
+  return said(steps, "fire", { topic: "pipeline.fired", project: project }, each);
+}
+
+// `given` said for each of `items`, one after another, as one decision
+// `key`; whether it is still being said. A run begun where each was a
+// decision of its own (`key-1`, `key-2`, …, as the version before decided
+// them) goes on so, so that taken up across the upgrade it says none twice.
+function said(steps, key, given, items) {
+  if (items.length === 0) return false;
+  if (!steps.done[key + "-1"]) return !steps.decide(key, "emit", given, items);
+  var waiting = false;
+  items.forEach(function (item, n) {
+    var one = {};
+    for (var name in given) one[name] = given[name];
+    for (var named in item) one[named] = item[named];
+    if (!steps.decide(key + "-" + (n + 1), "emit", one)) waiting = true;
   });
   return waiting;
 }
@@ -315,19 +437,38 @@ function go(steps, project, data) {
   return ended();
 }
 
+// How many of a run's decisions may be in hand at once (the runner's
+// `MOST_IN_HAND`).
+var IN_HAND = 16;
+
 // What has been decided so far, a step at a time: each decided only once
 // the one before it has settled, as a text's steps go one after another.
 function Steps(view) {
   this.done = {};
   var done = this.done;
-  (view.done || []).forEach(function (one) { done[one.key] = one; });
+  var held = 0;
+  (view.done || []).forEach(function (one) {
+    done[one.key] = one;
+    if (one.status === "in hand") held++;
+  });
+  this.held = held;
   this.decided = [];
   this.failing = null;
 }
-// Decides `key`, and gives what it came to once it has settled (ended or failed).
-Steps.prototype.decide = function (key, does, given) {
-  this.decided.push({ key: key, do: does, with: given || {} });
+// Decides `key`, and gives what it came to once it has settled (ended or
+// failed); with `each`, done for each of a list (what each says said over
+// `given`) as one decision. One that is new waits its turn, undecided,
+// while as many as a run may have are in hand: it is decided once one of
+// those has settled.
+Steps.prototype.decide = function (key, does, given, each) {
   var done = this.done[key];
+  if (!done) {
+    if (this.held >= IN_HAND) return null;
+    this.held++;
+  }
+  var decision = { key: key, do: does, with: given || {} };
+  if (each) decision.each = each;
+  this.decided.push(decision);
   return done && done.status !== "in hand" ? done : null;
 };
 // The same, for what it cannot go on without: what it gave, once it has

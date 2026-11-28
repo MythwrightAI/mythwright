@@ -10,7 +10,7 @@ keeps it current: the handbook is a wiki of topics, each merge has an agent
 asked to bring the pages it touches up to date, and a reader who wants
 something added says so in a reply, which becomes a card on the board.
 
-Each part is a blueprint or a row of a table, and you can read and change
+Each part is a behaviour or a row of a table, and you can read and change
 every one of them.
 
 ## 1. The wiki
@@ -58,54 +58,55 @@ cards, so it is asked only by what is below.
 
 ## 3. Ask it after each merge
 
-A project's pipelines are its own blueprints under `pipelines/`, and the
-table `triggers` says what runs each (`mw project create shop --with
-pipelines` gives a new project that table). This one is run when `main`
-moves: it reads what the merge changed and asks the writer to bring the
-pages up to date.
+A pipeline is a behaviour that a row of the table `triggers` names (`mw
+project create shop --with pipelines` gives a new project that table).
+This one is run when `main` moves: it reads what the merge changed and
+asks the writer to bring the pages up to date.
 
-```yaml
-blueprint: pipelines/wiki
-description: Ask the writer to bring the handbook up to date with what was merged.
-permissions: [shell, channels:write, agents:write]
+```js
+// wiki.js
+var meta = {
+  name: "wiki",
+  takes: [
+    { name: "branch", kind: "text", sentence: "The branch that moved." },
+    { name: "commit", kind: "text", sentence: "Where it moved to." },
+  ],
+  does: ["shell", "channel.ensure", "agent.task"],
+  holds: ["shell", "channels:write", "agents:write"],
+  ends: ["done"],
+};
 
-params:
-  branch: { type: string, description: "The branch that moved." }
-  commit: { type: string, description: "Where it moved to." }
+function found(view, key) {
+  return (view.done || []).filter(function (one) { return one.key === key; })[0];
+}
 
-steps:
-  changed:
-    description: Read what the merge changed.
-    do: shell
-    with: { cmd: [git, show, --stat, --format=%s, "${params.commit}"] }
-
-  channel:
-    do: channel.ensure
-    with: { name: "${instance.project}", project: "${instance.project}" }
-
-  update:
-    description: Ask the writer to update the pages that describe it.
-    do: agent.task
-    with:
-      role: writer
-      channel: "${steps.channel.out.id}"
-      prompt: |
-        ${params.branch} moved to ${params.commit}, which changed:
-
-        ${steps.changed.out.stdout}
-
-        Read the pages of the Handbook wiki (`mw topic show Handbook`, and each
-        page under it) and bring up to date any that this makes wrong, with
-        `mw record set <page> body=...`. Change nothing else. Say which pages
-        you changed and why, or that none needed it.
+function next(view) {
+  var about = view.about, project = view.instance.project;
+  // What the merge changed, and where the writer says what it did.
+  var decided = [
+    { key: "changed", do: "shell", with: { cmd: ["git", "show", "--stat", "--format=%s", about.commit] }, must: true },
+    { key: "channel", do: "channel.ensure", with: { name: project, project: project }, must: true },
+  ];
+  var changed = found(view, "changed"), channel = found(view, "channel");
+  if (!changed || changed.status === "in hand" || !channel || channel.status === "in hand") return { do: decided };
+  decided.push({ key: "update", do: "agent.task", with: {
+    role: "writer",
+    channel: channel.output.id,
+    prompt: about.branch + " moved to " + about.commit + ", which changed:\n\n" + changed.output.stdout +
+      "\n\nRead the pages of the Handbook wiki (`mw topic show Handbook`, and each page under it) and bring " +
+      "up to date any that this makes wrong, with `mw record set <page> body=...`. Change nothing else. Say " +
+      "which pages you changed and why, or that none needed it.",
+  }, must: true });
+  var update = found(view, "update");
+  return update && update.status !== "in hand" ? { end: "done" } : { do: decided };
+}
 ```
 
-Save it, and add the row that runs it:
+Load it, and add the row that runs it:
 
 ```sh
-mw check wiki.bp
-mw file write shop @blueprints/pipelines/wiki.bp --from wiki.bp
-mw record add shop triggers title=wiki pipeline=pipelines/wiki on=branch branch=main
+mw behaviour load wiki.js
+mw record add shop triggers title=wiki pipeline=wiki on=branch branch=main
 ```
 
 A row that says `on=branch` has the project's branches followed: when
@@ -122,28 +123,33 @@ of the service, and say at the top of its post which folders it is about.
 ## 4. Replies that ask for something become cards
 
 Anybody reading a page can reply under it. A reply, on any topic, that
-begins with `request:` is somebody asking for the page, or the service, to change: a
-small blueprint of the project's own hears it and adds a card.
+begins with `request:` is somebody asking for the page, or the service, to
+change: a small behaviour of your own hears it and adds a card.
 
-```yaml
-blueprint: wiki-requests
-description: Add a card for each reply on a wiki page that begins with "request:".
-permissions: [board:write]
+```js
+// wiki-requests.js
+var meta = {
+  name: "wiki-requests",
+  hears: [{ name: "asked", on: "record.commented", scope: "fleet", where: { collection: "topics" } }],
+  does: ["board.add"],
+  holds: ["board:write"],
+  ends: ["done"],
+};
 
-on:
-  asked:
-    event: record.commented
-    for: { collection: topics }
-    when: ${ starts_with(lower(event.data.body), "request:") }
-    do: board.add
-    with:
-      title: "${event.data.body}"
-      body: "Asked on the wiki page ${event.data.id}."
-      labels: [wiki]
+function next(view) {
+  var said = view.heard ? view.heard.data : null;
+  // A reply that does not begin with the word is only a reply.
+  if (!said || String(said.body).toLowerCase().indexOf("request:") !== 0) return { end: "done" };
+  var add = { key: "add", do: "board.add", with: {
+    project: view.instance.project, title: said.body, body: "Asked on the wiki page " + said.id + ".", labels: ["wiki"],
+  } };
+  var done = (view.done || [])[0];
+  return done && done.status !== "in hand" ? { end: "done" } : { do: [add] };
+}
 ```
 
 ```sh
-mw file write shop @blueprints/wiki-requests.bp --from wiki-requests.bp
+mw behaviour load wiki-requests.js
 mw apply wiki-requests --project shop
 mw topic reply "Rolling back" "request: say how long a rollback takes"
 mw board shop
@@ -155,7 +161,8 @@ page it was asked on. From there it is a card like any other: put it in
 something without `request:` is only a reply.
 
 The word is the team's to choose, and so is what a reply has to say to be
-a card: the `when` line is yours to change.
+a card: the line of `next` that looks for it is yours to change, loaded
+again as a version of its own.
 
 ## 5. Readers, and agents, in the pages
 

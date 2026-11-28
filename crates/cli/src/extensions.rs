@@ -1,5 +1,5 @@
 //! Extension packages: what runs agents, beyond what is built in, and the
-//! actions and blueprints that come with somebody else's product.
+//! actions and behaviours that come with somebody else's product.
 
 use std::path::Path;
 
@@ -12,14 +12,14 @@ use crate::work::{list, plain, show, text};
 /// The manifest's name inside a package's folder.
 const MANIFEST: &str = "extension.yaml";
 
-/// The blueprints a package brings, by name.
-fn brought(extension: &Value) -> Vec<&str> {
-    extension["blueprints"].as_array().into_iter().flatten().filter_map(Value::as_str).collect()
-}
-
 /// The behaviours a package brings, by name.
 fn behaviours(extension: &Value) -> Vec<&str> {
     extension["behaviours"].as_array().into_iter().flatten().filter_map(Value::as_str).collect()
+}
+
+/// What a package's manifest still says of blueprints, which is passed over.
+fn retired(extension: &Value) -> Vec<&str> {
+    extension["retired"].as_array().into_iter().flatten().filter_map(Value::as_str).collect()
 }
 
 /// The actions a package brings, each as it is described everywhere.
@@ -102,8 +102,8 @@ pub async fn extension(client: &Client, args: &Args) -> Result<(), String> {
                             format!("`{}` is not installed here", text(extension, "program"))
                         };
                         // What it is for: agents run on it, or it brings
-                        // blueprints. Its actions are many, and follow.
-                        let mut brings = brought(extension).join(", ");
+                        // behaviours. Its actions are many, and follow.
+                        let mut brings = behaviours(extension).join(", ");
                         if extension["agent"] == true {
                             brings =
                                 if brings.is_empty() { "agents".into() } else { format!("agents, {brings}") };
@@ -137,7 +137,7 @@ pub async fn extension(client: &Client, args: &Args) -> Result<(), String> {
                     .collect();
                 if !done.is_empty() {
                     said.push_str(&format!(
-                        "\nactions they bring, for a blueprint to `do` (`{} actions <name>` says more):\n{}",
+                        "\nactions they bring, for a behaviour to decide (`{} actions <name>` says more):\n{}",
                         brand::CLI,
                         table(&done)
                     ));
@@ -211,21 +211,20 @@ pub async fn extension(client: &Client, args: &Args) -> Result<(), String> {
                 let done: Vec<&str> = actions(&added).map(|action| text(action, "name")).collect();
                 if let Some(first) = done.first() {
                     said.push_str(&format!(
-                        "\nit brings actions for a blueprint to `do`: {} (`{} actions {first}`)",
+                        "\nit brings actions for a behaviour to decide: {} (`{} actions {first}`)",
                         done.join(", "),
                         brand::CLI
                     ));
                 }
-                for blueprint in brought(&added) {
-                    said.push_str(&format!("\nit brings `{blueprint}`: `{} apply {blueprint}`", brand::CLI));
-                }
                 for behaviour in behaviours(&added) {
-                    if !brought(&added).contains(&behaviour) {
-                        said.push_str(&format!(
-                            "\nit brings `{behaviour}`: `{} apply {behaviour}`",
-                            brand::CLI
-                        ));
-                    }
+                    said.push_str(&format!("\nit brings `{behaviour}`: `{} apply {behaviour}`", brand::CLI));
+                }
+                let passed = retired(&added);
+                if !passed.is_empty() {
+                    said.push_str(&format!(
+                        "\nnote: its manifest still says blueprints, which are no longer run and are passed over: {}",
+                        passed.join(", ")
+                    ));
                 }
                 if added["available"] != true {
                     said.push_str(&format!(

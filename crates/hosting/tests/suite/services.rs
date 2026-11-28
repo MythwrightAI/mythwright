@@ -110,6 +110,37 @@ async fn health_is_checked_and_changes_are_announced() {
 }
 
 #[tokio::test]
+async fn waiting_for_a_service_to_be_unhealthy_returns_only_once_that_has_been_said() {
+    let rig = Rig::new().await;
+    let (serves, healthy) = (idles(), crate::standin::line(&["has", "healthy"]));
+    std::fs::write(rig.path("healthy"), "").unwrap();
+    let health = json!({ "cmd": healthy, "interval": "100ms", "unhealthy_after": 2 });
+    let steps = vec![
+        decided("start", "service.start", json!({ "name": "web", "cmd": serves, "health": health })),
+        decided("ready", "service.wait_healthy", json!({ "service": "web", "timeout": "60s" })),
+    ];
+    let applied = rig.apply(plan("checked", &[], steps, json!({})), json!({})).await;
+    assert_eq!(step(&rig.finished(&applied).await, "ready").output["healthy"], true);
+
+    // Its status is set before it is said; whoever waits for it hears of
+    // it only after the saying, whichever of the two the machine gets to first.
+    let hosting = rig.hosting.clone();
+    let waiting = tokio::spawn(async move { hosting.said_to_be("web", Status::Unhealthy).await });
+    std::fs::remove_file(rig.path("healthy")).unwrap();
+    assert!(soon("it to be said to be unhealthy", waiting).await.unwrap());
+    let said: Vec<String> = rig.events("service.*").await.into_iter().map(|event| event.topic).collect();
+    assert_eq!(said.last().map(String::as_str), Some("service.unhealthy"), "{said:?}");
+
+    std::fs::write(rig.path("healthy"), "").unwrap();
+    assert!(soon("it to be said to be healthy again", rig.hosting.said_to_be("web", Status::Healthy)).await);
+    let said: Vec<String> = rig.events("service.*").await.into_iter().map(|event| event.topic).collect();
+    assert_eq!(said.last().map(String::as_str), Some("service.healthy"), "{said:?}");
+    // Of a service there is none of, nothing is waited for.
+    assert!(!rig.hosting.said_to_be("nobody", Status::Unhealthy).await);
+    rig.engine.stop(&applied.instance).await.unwrap();
+}
+
+#[tokio::test]
 async fn waiting_on_a_service_that_dies_says_how_it_died() {
     let rig = Rig::new().await;
     let dies = argv(&["err", "cannot bind", "exit", "7"]);

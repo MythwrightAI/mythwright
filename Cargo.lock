@@ -2177,6 +2177,17 @@ dependencies = [
 [[package]]
 name = "kv-cache"
 version = "0.1.0"
+dependencies = [
+ "behaviour",
+ "behaviours",
+ "conductor",
+ "hosting",
+ "journal",
+ "kernel",
+ "modules",
+ "serde_json",
+ "tokio",
+]
 
 [[package]]
 name = "leb128fmt"

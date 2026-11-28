@@ -5,8 +5,6 @@ import { defaultKeymap, history, historyKeymap, indentWithTab } from '@codemirro
 import { markdown } from '@codemirror/lang-markdown';
 import { yaml } from '@codemirror/lang-yaml';
 import { bracketMatching, HighlightStyle, indentOnInput, indentUnit, StreamLanguage, syntaxHighlighting } from '@codemirror/language';
-import { lintGutter, setDiagnostics } from '@codemirror/lint';
-import type { Diagnostic as Lint } from '@codemirror/lint';
 import { Compartment, EditorState, StateEffect, StateField } from '@codemirror/state';
 import type { Extension, Text } from '@codemirror/state';
 import { Decoration, drawSelection, EditorView, gutters, highlightActiveLine, highlightActiveLineGutter, keymap, lineNumbers } from '@codemirror/view';
@@ -16,8 +14,6 @@ import { marksOf } from '../anchored.ts';
 import type { OnWords } from '../anchored.ts';
 import { blocksOfMarkdown, found, spanOf } from '../anchors.ts';
 import type { Anchor } from '../anchors.ts';
-import type { BlueprintLanguage, Diagnostic } from '../api.ts';
-import type { World } from '../blueprint/complete.ts';
 import { readAhead } from './ahead.ts';
 import { changes } from './changes.ts';
 import { finding } from './find.tsx';
@@ -46,10 +42,6 @@ export interface EditorOptions {
   readOnly: boolean;
   onChange: (text: string) => void;
   onSave: () => void;
-  /** Asked to lay the text out, where there is a way of laying it out. */
-  onFormat: () => void;
-  /** For a blueprint: the language as the daemon describes it, and what else there is to offer. */
-  blueprint?: { language: () => Promise<BlueprintLanguage | null>; world: () => World };
   /** Where what is searched for in the text is kept while the editor is away. */
   sought: Keeping;
   /** A mark over words commented on pressed: its comments, what they are about and where it is on the screen. */
@@ -61,7 +53,6 @@ export interface Editor {
   /** Makes the document this text, e.g. when the file changed on disk or was laid out again. */
   replace(text: string): void;
   setReadOnly(readOnly: boolean): void;
-  setProblems(problems: Diagnostic[]): void;
   goToLine(line: number): void;
   /** Marks the words each of these comments is about, where they are found in the text read as a document. */
   mark(comments: OnWords[]): void;
@@ -177,7 +168,6 @@ export function createEditor(options: EditorOptions): Editor {
         indentUnit.of('  '),
         EditorState.tabSize.of(2),
         syntaxHighlighting(highlight),
-        lintGutter(),
         colouring.of(language),
         readOnly.of(reading(options.readOnly)),
         find.extension,
@@ -191,14 +181,6 @@ export function createEditor(options: EditorOptions): Editor {
             preventDefault: true,
             run: () => {
               options.onSave();
-              return true;
-            },
-          },
-          {
-            key: 'Shift-Alt-f',
-            preventDefault: true,
-            run: () => {
-              options.onFormat();
               return true;
             },
           },
@@ -221,7 +203,7 @@ export function createEditor(options: EditorOptions): Editor {
   };
 
   let gone = false;
-  void colours(options.language, options.blueprint).then((fetched) => {
+  void colours(options.language).then((fetched) => {
     if (fetched && !gone) view.dispatch({ effects: colouring.reconfigure(fetched) });
   });
 
@@ -238,15 +220,6 @@ export function createEditor(options: EditorOptions): Editor {
     },
     setReadOnly(value) {
       view.dispatch({ effects: readOnly.reconfigure(reading(value)) });
-    },
-    setProblems(problems) {
-      const marks: Lint[] = problems.map((problem) => {
-        const from = offset(problem.span.start.line, problem.span.start.col);
-        const to = Math.max(from, offset(problem.span.end.line, problem.span.end.col));
-        // A problem with no width still needs something to underline.
-        return { from, to: to === from ? Math.min(from + 1, view.state.doc.length) : to, severity: problem.severity, message: problem.message };
-      });
-      view.dispatch(setDiagnostics(view.state, marks));
     },
     goToLine(line) {
       const at = offset(line, 1);
@@ -268,21 +241,15 @@ export function createEditor(options: EditorOptions): Editor {
 }
 
 /**
- * How a language is coloured, and for a blueprint what is offered while
- * writing one, fetched the first time a file in it is opened. `null` for
+ * How a language is coloured, fetched the first time a file in it is
+ * opened. `null` for
  * the ones that are here already, and for plain text.
  */
-async function colours(language: Language, about: EditorOptions['blueprint']): Promise<Extension | null> {
+async function colours(language: Language): Promise<Extension | null> {
   // The older way of describing a language: enough to colour it.
   const old = async <M>(fetching: Promise<M>, pick: (found: M) => Parameters<typeof StreamLanguage.define>[0]) =>
     StreamLanguage.define(pick(await fetching));
   switch (language) {
-    case 'blueprint': {
-      // The language is the daemon's to describe. Without it a blueprint is
-      // still coloured, only with less known about it, and nothing is offered.
-      const [{ blueprint }, described] = await Promise.all([import('./blueprint.ts'), about?.language() ?? null]);
-      return blueprint(described, about?.world ?? (() => ({ blueprints: [], agents: [], devices: [] })));
-    }
     case 'javascript':
     case 'typescript':
     case 'jsx':

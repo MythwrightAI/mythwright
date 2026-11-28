@@ -50,7 +50,8 @@ fn a_meta_is_read_with_its_settings_what_it_hears_and_its_cases_and_written_back
 }
 
 #[test]
-fn a_meta_may_name_its_handlers_hear_by_asking_on_a_timer_and_say_what_its_steps_are_run_with() {
+fn a_meta_may_name_its_handlers_hear_by_asking_on_a_timer_say_what_its_steps_are_run_with_and_what_is_attached()
+ {
     let said = json!({
         "name": "reach/open",
         "version": "2",
@@ -60,6 +61,7 @@ fn a_meta_may_name_its_handlers_hear_by_asking_on_a_timer_and_say_what_its_steps
         ],
         "does": ["reach.changed"],
         "env": { "REACH_KEY": { "secret": "${params.key}" }, "REACH_SITE": "${params.site}" },
+        "uses": [{ "key": "logs", "blueprint": "std/log-feed", "with": { "to": "${params.to}" } }],
     });
     let meta = modules::said::meta(&said).unwrap();
     assert_eq!(meta.hears[0].name.as_deref(), Some("look"));
@@ -70,7 +72,34 @@ fn a_meta_may_name_its_handlers_hear_by_asking_on_a_timer_and_say_what_its_steps
     );
     assert_eq!(poll.with["site"], json!("${params.site}"));
     assert_eq!(meta.env["REACH_KEY"], json!({ "secret": "${params.key}" }));
+    assert_eq!((meta.uses[0].key.as_str(), meta.uses[0].blueprint.as_str()), ("logs", "std/log-feed"));
     assert_eq!(modules::said::meta(&modules::said::meta_json(&meta)).unwrap(), meta);
+}
+
+#[test]
+fn a_meta_may_say_what_is_done_as_a_run_of_it_fails_and_that_it_takes_settings_it_does_not_name() {
+    let said = json!({
+        "name": "entry",
+        "version": "5",
+        "takes": [{ "name": "item" }],
+        "takes_more": true,
+        "does": ["record.update"],
+        "on_fail": [
+            { "do": "record.update", "with": { "id": "${state.row}", "fields": { "state": "failed" } } },
+            { "do": "emit", "with": { "topic": "entry.failed", "why": "${run.error}" } },
+        ],
+    });
+    let meta = modules::said::meta(&said).unwrap();
+    assert!(meta.takes_more);
+    assert_eq!(
+        meta.on_fail[0],
+        json!({ "do": "record.update", "with": { "id": "${state.row}", "fields": { "state": "failed" } } })
+    );
+    assert_eq!(meta.on_fail[1]["do"], "emit", "the runner's own may be done without being named");
+    assert_eq!(modules::said::meta(&modules::said::meta_json(&meta)).unwrap(), meta);
+    // Where it says neither, it takes only what it names, and does nothing as it fails.
+    let plain = modules::said::meta(&json!({ "name": "plain" })).unwrap();
+    assert!(!plain.takes_more && plain.on_fail.is_empty());
 }
 
 #[test]
@@ -119,6 +148,23 @@ fn a_meta_that_is_not_one_is_refused_with_what_is_wrong_in_it() {
         ),
         (json!({ "name": "x", "hears": [{ "on": "a.b", "name": "two words" }] }), "is not a name"),
         (json!({ "name": "x", "env": { "KEY": 3 } }), "a text or a secret named as"),
+        (json!({ "name": "x", "on_fail": { "do": "a.b" } }), "its `on_fail` is"),
+        (
+            json!({ "name": "x", "on_fail": [{ "do": "record.update" }] }),
+            "it is to `record.update` as a run of it fails, which is not among what it may decide",
+        ),
+        (
+            json!({ "name": "x", "does": ["a.b"], "on_fail": [{ "do": "a.b", "with": 3 }] }),
+            "as a run of it fails is done with 3, where that is fields and values",
+        ),
+        (
+            json!({ "name": "x", "uses": [{ "key": "a", "blueprint": "b" }, { "key": "a", "blueprint": "c" }] }),
+            "two things under the key `a`",
+        ),
+        (
+            json!({ "name": "x", "uses": [{ "key": "a", "blueprint": "b", "with": 3 }] }),
+            "where it is settings",
+        ),
     ];
     for (said, says) in cases {
         let refused = modules::said::meta(said).unwrap_err();

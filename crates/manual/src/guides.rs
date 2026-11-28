@@ -13,13 +13,11 @@ pub const GUIDES: &[(&str, &str)] = &[
     // What the program is for: the page the client opens from the rail's mark.
     ("about", include_str!("../../../docs/about.md")),
     ("first-run", include_str!("../../../docs/first-run.md")),
-    // What decides what happens next, and the settings that name it: what is
-    // replacing the blueprints.
+    // What decides what happens next, and the settings that name it.
     ("behaviours", include_str!("../../../docs/behaviours.md")),
-    // The blueprint language, for what is written in it until it is retired.
-    ("blueprints", include_str!("../../../docs/blueprints.md")),
-    // Every button the app has for blueprints, each with an example to try.
-    ("blueprint-pages", include_str!("../../../docs/blueprint-pages.md")),
+    // A project's fleet: its agents, its stages and what more is done with
+    // a card in each column, all of them rows.
+    ("fleet", include_str!("../../../docs/fleet.md")),
     ("example-ab-service", include_str!("../../../docs/example-ab-service.md")),
     ("example-choosing-models", include_str!("../../../docs/example-choosing-models.md")),
     ("example-self-maintaining", include_str!("../../../docs/example-self-maintaining.md")),

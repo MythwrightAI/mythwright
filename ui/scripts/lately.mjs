@@ -5,7 +5,7 @@
 //
 // With nothing opened neither section is drawn. Then things are opened as
 // a person opens them (a board, a file of each of two projects, a
-// project's page and its files, a blueprint, something running), and are
+// project's page and its files, a project's behaviours, something running), and are
 // listed the latest first, eight at most, each with its mark and what its
 // tab is called, and whose it is where two read alike; the factory's own
 // three pages, which are always listed under these, are not. A line pressed
@@ -225,20 +225,20 @@ try {
   // Two that read alike each say whose they are; one that reads like no other says nothing more.
   await listed(recent, 'README.md (Depot) | Depot | Shop repo | README.md (Shop) | Shop board', 'two files called the same, each saying whose it is');
   await tree('shed').locator('.nav-item').click();
-  // Two blueprints that ship, opened by their addresses, as links to them open them.
-  const shipped = async (name) => {
-    await page.evaluate((to) => (location.hash = to), `/blueprint/${name}`);
+  // Two projects' Behaviours pages, opened by their addresses, as links to them open them.
+  const shipped = async (project, name) => {
+    await page.evaluate((to) => (location.hash = to), `/behaviours/${project}`);
     await page.locator('.tab[aria-selected="true"]', { hasText: name }).waitFor();
   };
-  await shipped('std/board');
-  await shipped('std/cards');
+  await shipped('shop', 'Shop behaviours');
+  await shipped('depot', 'Depot behaviours');
   await away();
-  await listed(recent, 'std/cards | std/board | Shed | README.md (Depot) | Depot | Shop repo | README.md (Shop) | Shop board', 'eight things opened');
+  await listed(recent, 'Depot behaviours | Shop behaviours | Shed | README.md (Depot) | Depot | Shop repo | README.md (Shop) | Shop board', 'eight things opened');
   // The factory's own pages are lines that are always there, under these: opened, they are not listed again above themselves.
   await factory('Measurements').click();
   await factory('Activity').click();
   await away();
-  await listed(recent, 'std/cards | std/board | Shed | README.md (Depot) | Depot | Shop repo | README.md (Shop) | Shop board', 'the factory\'s own pages not listed among what was lately opened');
+  await listed(recent, 'Depot behaviours | Shop behaviours | Shed | README.md (Depot) | Depot | Shop repo | README.md (Shop) | Shop board', 'the factory\'s own pages not listed among what was lately opened');
   // Something running, opened from where what runs is listed: it is called what it runs. With ten things opened, the latest eight are listed.
   await page.locator('tr.clickable', { hasText: 'std/board' }).first().click();
   await page.locator('.tab[aria-selected="true"]', { hasText: 'std/board' }).waitFor();
@@ -247,7 +247,7 @@ try {
   expect(`something running to be called what it runs, got "${runs}"`, /^std\/board(@\d+)? · /.test(runs));
   await tree('shop').locator('.nav-item').click();
   await away();
-  const eight = `Shop | ${runs} | std/cards | std/board | Shed | README.md | Depot | Shop repo`;
+  const eight = `Shop | ${runs} | Depot behaviours | Shop behaviours | Shed | README.md | Depot | Shop repo`;
   await listed(recent, eight, 'ten things opened, the latest eight listed');
   await frame('at the usual width', 'Recents | Projects | Factory');
   await page.screenshot({ path: `${out}/lately-01-lately-opened.png` });
@@ -273,60 +273,60 @@ try {
   expect(`what was pressed to be where it was, under the pointer: at ${under} and then at ${await placed(has('shop', 'Board'))}`, (await placed(has('shop', 'Board'))) === under);
   // The pointer leaves the panel: the list is put right, each thing once, the latest first.
   await away();
-  const moved = `Shop board | Depot | Shed | Shop | ${runs} | std/cards | std/board | README.md`;
+  const moved = `Shop board | Depot | Shed | Shop | ${runs} | Depot behaviours | Shop behaviours | README.md`;
   await listed(recent, moved, 'the list put right when the pointer has left the panel');
   // And while the keyboard is in it: a line reached by the keyboard and pressed by it stays where it is until the keyboard has left.
-  await line('recent', 'std/cards').locator('.nav-item').focus();
+  await line('recent', 'Depot behaviours').locator('.nav-item').focus();
   await page.keyboard.press('Tab');
   await page.keyboard.press('Shift+Tab');
-  expect('the keyboard to be on the line', await line('recent', 'std/cards').locator('.nav-item').evaluate((one) => document.activeElement === one && one.matches(':focus-visible')));
+  expect('the keyboard to be on the line', await line('recent', 'Depot behaviours').locator('.nav-item').evaluate((one) => document.activeElement === one && one.matches(':focus-visible')));
   await page.keyboard.press('Enter');
-  await listed(showingTab, 'std/cards', 'a line pressed by the keyboard to show its tab');
+  await listed(showingTab, 'Depot behaviours', 'a line pressed by the keyboard to show its tab');
   expect(`the list to hold still while the keyboard is in it, got "${await recent()}"`, (await recent()) === moved);
   await page.locator('.view:not([hidden]) .view-head h1').first().click();
-  await listed(recent, `std/cards | Shop board | Depot | Shed | Shop | ${runs} | std/board | README.md`, 'the list put right when the keyboard has left it');
+  await listed(recent, `Depot behaviours | Shop board | Depot | Shed | Shop | ${runs} | Shop behaviours | README.md`, 'the list put right when the keyboard has left it');
 
   // ---- pinned: from a line of what was lately opened, and from a project's row
-  await more(line('recent', 'std/board'), 'More for std/board');
+  await more(line('recent', 'Shop behaviours'), 'More for Shop behaviours');
   await choose('Pin to the top');
   await away();
-  await listed(pinned, 'std/board', 'a thing pinned from its line');
+  await listed(pinned, 'Shop behaviours', 'a thing pinned from its line');
   // It is not listed twice, and the ninth thing has room again.
-  await listed(recent, `std/cards | Shop board | Depot | Shed | Shop | ${runs} | README.md | Shop repo`, 'what is pinned gone from what was lately opened');
+  await listed(recent, `Depot behaviours | Shop board | Depot | Shed | Shop | ${runs} | README.md | Shop repo`, 'what is pinned gone from what was lately opened');
   await more(tree('depot'), 'More for Depot');
   await choose('Pin to the top');
   await away();
-  await listed(pinned, 'std/board | Depot', 'a project pinned from its row, after what was pinned before it');
-  await listed(recent, `std/cards | Shop board | Shed | Shop | ${runs} | README.md (Depot) | Shop repo | README.md (Shop)`, 'the project gone from what was lately opened');
+  await listed(pinned, 'Shop behaviours | Depot', 'a project pinned from its row, after what was pinned before it');
+  await listed(recent, `Depot behaviours | Shop board | Shed | Shop | ${runs} | README.md (Depot) | Shop repo | README.md (Shop)`, 'the project gone from what was lately opened');
   // Its menu then offers to take the pin away, which it does.
   await more(tree('shop'), 'More for Shop');
   await choose('Pin to the top');
   await away();
-  await listed(pinned, 'std/board | Depot | Shop', 'a third thing pinned');
+  await listed(pinned, 'Shop behaviours | Depot | Shop', 'a third thing pinned');
   await tree('shop').click({ button: 'right' });
   await page.getByRole('menu').waitFor();
   const first = await page.getByRole('menu').getByRole('menuitem').first().innerText();
   expect(`a pinned project's menu to offer to unpin it, got "${first}"`, first === 'Unpin');
   await choose('Unpin');
   await away();
-  await listed(pinned, 'std/board | Depot', 'a project unpinned from its row');
-  await listed(recent, `std/cards | Shop board | Shed | Shop | ${runs} | README.md (Depot) | Shop repo | README.md (Shop)`, 'the project back among what was lately opened, where it was');
+  await listed(pinned, 'Shop behaviours | Depot', 'a project unpinned from its row');
+  await listed(recent, `Depot behaviours | Shop board | Shed | Shop | ${runs} | README.md (Depot) | Shop repo | README.md (Shop)`, 'the project back among what was lately opened, where it was');
   // A pinned line shows its tab as any line does.
-  await line('pinned', 'std/board').locator('.nav-item').click();
-  await listed(showingTab, 'std/board', 'a pinned line pressed to show its tab');
+  await line('pinned', 'Shop behaviours').locator('.nav-item').click();
+  await listed(showingTab, 'Shop behaviours', 'a pinned line pressed to show its tab');
   await away();
   await frame('with things pinned', 'Pinned | Recents | Projects | Factory');
   await page.screenshot({ path: `${out}/lately-02-pinned-and-lately-opened.png` });
   // Unpinned from its own line, it is back among what was lately opened, where it belongs: it was shown a moment ago.
-  await line('pinned', 'std/board').click({ button: 'right' });
+  await line('pinned', 'Shop behaviours').click({ button: 'right' });
   await choose('Unpin');
   await away();
   await listed(pinned, 'Depot', 'a thing unpinned from its line');
-  await listed(recent, `std/board | std/cards | Shop board | Shed | Shop | ${runs} | README.md | Shop repo`, 'what was unpinned back among what was lately opened');
+  await listed(recent, `Shop behaviours | Depot behaviours | Shop board | Shed | Shop | ${runs} | README.md | Shop repo`, 'what was unpinned back among what was lately opened');
   await more(line('recent', 'Shop board'), 'More for Shop board');
   await choose('Pin to the top');
   await away();
-  const kept = { pinned: 'Depot | Shop board', recent: `std/board | std/cards | Shed | Shop | ${runs} | README.md (Depot) | Shop repo | README.md (Shop)` };
+  const kept = { pinned: 'Depot | Shop board', recent: `Shop behaviours | Depot behaviours | Shed | Shop | ${runs} | README.md (Depot) | Shop repo | README.md (Shop)` };
   await listed(pinned, kept.pinned, 'two things pinned');
   await listed(recent, kept.recent, 'what was lately opened beside them');
   // One removed from Recents by its line's menu, which a pinned line's does not offer: gone at once, and the list still holds
@@ -342,30 +342,30 @@ try {
     await page.getByRole('menu').waitFor({ state: 'detached' });
     return offered;
   };
-  const offeredRecent = await offeredBy(line('recent', 'std/board'), 'More for std/board');
+  const offeredRecent = await offeredBy(line('recent', 'Shop behaviours'), 'More for Shop behaviours');
   expect(`a line of Recents to offer to pin it and to remove it from them, got "${offeredRecent}"`, offeredRecent === 'Pin to the top | Remove from Recents');
   const offeredPinned = await offeredBy(line('pinned', 'Depot'), 'More for Depot');
   expect(`a pinned line to offer only to unpin it, got "${offeredPinned}"`, offeredPinned === 'Unpin');
-  await more(line('recent', 'std/board'), 'More for std/board');
+  await more(line('recent', 'Shop behaviours'), 'More for Shop behaviours');
   await choose('Remove from Recents');
-  const without = kept.recent.replace('std/board | ', '');
+  const without = kept.recent.replace('Shop behaviours | ', '');
   await line('recent', 'Shed').hover();
   await listed(recent, without, 'one removed from Recents gone at once, with the pointer on the panel');
   expect(`nothing to be pinned by removing, got "${await pinned()}"`, (await pinned()) === kept.pinned);
-  expect('what this browser keeps to have it no longer', !(await keptText()).includes('"name":"std/board"'));
+  expect('what this browser keeps to have it no longer', !(await keptText()).includes('{"kind":"behaviours","project":"shop"}'));
   // Opened by its address, which opens nothing that is showing already: the latest of Recents is shown first, which
   // changes nothing of them, and the pointer is on the panel again.
-  await page.locator('.tab', { hasText: 'std/cards' }).first().click();
+  await page.locator('.tab', { hasText: 'Depot behaviours' }).first().click();
   await line('recent', 'Shed').hover();
-  await shipped('std/board');
-  await listed(showingTab, 'std/board', 'the one removed opened again');
+  await shipped('shop', 'Shop behaviours');
+  await listed(showingTab, 'Shop behaviours', 'the one removed opened again');
   expect(`nothing to come into the list while the panel is pointed at, got "${await recent()}"`, (await recent()) === without);
   await away();
   await listed(recent, kept.recent, 'the one removed back as the latest once it was opened again');
 
   // ---- kept when the page is read again
   await listed(keptThere, '["/project/depot","/board/shop"]', 'what is pinned to be kept with the account');
-  expect(`what was lately opened to be kept in this browser under who is signed in, got "${(await keptText()).slice(0, 80)}"`, (await keptText()).includes('"recent":[{"kind":"blueprint","name":"std/board"}'));
+  expect(`what was lately opened to be kept in this browser under who is signed in, got "${(await keptText()).slice(0, 80)}"`, (await keptText()).includes('"recent":[{"kind":"behaviours","project":"shop"}'));
   await page.reload();
   await page.locator('.rail').waitFor();
   await side('Resources');
@@ -409,7 +409,7 @@ try {
   await toSpace('Front');
   // Of Front: Shop's and the factory's own; nothing of Depot or of Shed, pinned or not. One file reads like no other now.
   await listed(pinned, 'Shop board', 'what is pinned, of the workspace showing');
-  await listed(recent, `std/board | std/cards | Shop | ${runs} | Shop repo | README.md`, 'what was lately opened, of the workspace showing');
+  await listed(recent, `Shop behaviours | Shop | ${runs} | Shop repo | README.md`, 'what was lately opened, of the workspace showing');
   await frame('with a workspace showing', 'Pinned | Recents | Projects | Factory');
   await page.screenshot({ path: `${out}/lately-03-of-one-workspace.png` });
   // With the panel dragged as narrow as it goes, by its edge.
@@ -430,24 +430,24 @@ try {
   // Another workspace chosen: the lists follow.
   await toSpace('Back');
   await listed(pinned, 'Depot', 'what is pinned, of the other workspace');
-  await listed(recent, 'std/board | std/cards | README.md', 'what was lately opened, of the other workspace');
+  await listed(recent, 'Depot behaviours | README.md', 'what was lately opened, of the other workspace');
   // And the one the factory had from the first, where the project nobody put anywhere else still is.
   await toSpace(USUAL);
   await listed(pinned, '(not drawn)', 'nothing pinned of the usual workspace now, and no heading for it');
-  await listed(recent, 'std/board | std/cards | Shed', 'what was lately opened, of the usual workspace');
+  await listed(recent, 'Shed', 'what was lately opened, of the usual workspace');
 
   // ---- a project forgotten from a terminal: its lines are gone, and are taken out of what was kept
   await toSpace('Back');
   expect(`the project to be in what is kept before it is forgotten`, (await keptText()).includes('"id":"depot"') && (await keptText()).includes('"project":"depot"'));
   await cli('project', 'forget', 'depot');
   await listed(pinned, '(not drawn)', 'a forgotten project\'s pin gone');
-  await listed(recent, 'std/board | std/cards', 'a forgotten project\'s lines gone');
+  await listed(recent, '(not drawn)', 'a forgotten project\'s lines gone, and no heading for what is left of none');
   await listed(async () => String((await keptText()).includes('depot')), 'false', 'nothing of a forgotten project to be kept in this browser');
   expect(`its pin to be kept with the account, passed over where it is shown, for a project given back`, (await keptThere()).includes('/project/depot'));
   expect(`what is not gone to be kept still, got "${(await keptText()).slice(0, 60)}"`, (await keptText()).includes('"project":"shop"') && (await keptText()).includes('"id":"shed"'));
   await toSpace('Front');
   await listed(pinned, 'Shop board', 'the first workspace\'s pin as it was');
-  await listed(recent, `std/board | std/cards | Shop | ${runs} | Shop repo | README.md`, 'the first workspace\'s as they were');
+  await listed(recent, `Shop behaviours | Shop | ${runs} | Shop repo | README.md`, 'the first workspace\'s as they were');
 
   // ---- at a phone's width
   await page.setViewportSize({ width: 390, height: 844 });
@@ -457,7 +457,7 @@ try {
   await page.locator('.sidebar').waitFor();
   await side('Resources');
   await listed(pinned, 'Shop board', 'what is pinned at a phone\'s width');
-  await listed(recent, `std/board | std/cards | Shop | ${runs} | Shop repo | README.md`, 'what was lately opened at a phone\'s width');
+  await listed(recent, `Shop behaviours | Shop | ${runs} | Shop repo | README.md`, 'what was lately opened at a phone\'s width');
   await frame('at a phone\'s width', 'Pinned | Recents | Projects | Factory');
   await page.screenshot({ path: `${out}/lately-05-at-390.png` });
   // A line pressed there shows its tab, with the panel out of its way.

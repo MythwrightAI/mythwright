@@ -649,12 +649,16 @@ fn extension_info(extension: &agents::Extension) -> Value {
         "models": extension.models_kind(),
         // What the package has to say to someone who does not have its program.
         "install": extension.install,
-        // What it brings: an agent, actions, blueprints, or several of them.
+        // What it brings: an agent, actions, behaviours, or several of them.
         // An action is described as every action is (`/api/actions`).
         "agent": extension.agent,
         "actions": extension.actions.values().map(|action| &action.spec).collect::<Vec<_>>(),
-        "blueprints": extension.blueprints.keys().collect::<Vec<_>>(),
         "behaviours": extension.behaviours.keys().collect::<Vec<_>>(),
+        // A package brings no blueprint; the list is there, empty, for a
+        // client from before that reads it.
+        "blueprints": [],
+        // What its manifest still says of blueprints, passed over.
+        "retired": extension.retired,
     })
 }
 

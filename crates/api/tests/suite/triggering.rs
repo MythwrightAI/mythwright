@@ -10,6 +10,10 @@
 //! gives the place back. Wherever the daemon goes in that, the pipeline
 //! runs once, the place is asked for and given back once, and nothing
 //! holds or waits for a place once it is over.
+//!
+//! The same with three rows that a card coming to a column fires, which
+//! are said as one decision over them: each runs once, wherever the
+//! daemon goes in the saying of them or in their runs.
 
 use kernel::Event;
 use serde_json::{Value, json};
@@ -43,7 +47,7 @@ impl Scenario for ByHand {
 
     fn heard(&self, _: usize, play: &Play, _: &Event) -> bool {
         play.times(|place| {
-            place.topic == "run.finished" && place.within("std/pipeline@5") && place.flow == "on.go"
+            place.topic == "run.finished" && place.within("std/pipeline@6") && place.flow == "on.go"
         }) > 0
     }
 
@@ -59,7 +63,7 @@ impl Scenario for ByHand {
 /// Who holds a place in the project's pool for pipelines, and who waits.
 async fn pool(play: &Play) -> Value {
     let pools = play.rig.read("/api/instances?project=shop&live=true").await;
-    let pool = pools.as_array().into_iter().flatten().find(|one| one["blueprint"] == "std/pool@9");
+    let pool = pools.as_array().into_iter().flatten().find(|one| one["blueprint"] == "std/pool@10");
     pool.map(|pool| json!([pool["state"]["held"], pool["state"]["waiting"]])).unwrap_or(Value::Null)
 }
 
@@ -74,5 +78,62 @@ fn in_the_running(place: &Place) -> bool {
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn a_pipeline_run_by_hand_runs_once_and_gives_its_place_back_wherever_the_daemon_is_stopped_in_it() {
     let found = simulate("a pipeline run by hand", ByHand, Grain::Where(in_the_running)).await;
+    found.holds();
+}
+
+/// Three rows that a card coming to a column fires, said as one decision
+/// over them, each run under a key of its own.
+#[derive(Clone)]
+struct ByColumn;
+
+impl Scenario for ByColumn {
+    const ACTS: usize = 1;
+
+    async fn stage(&self) -> Play {
+        let (rig, at) = node_with_stand_ins("api-triggering").await;
+        shop(&rig, None).await;
+        for key in ["a", "b", "c"] {
+            row(
+                &rig,
+                json!({ "pipeline": "pipelines/gates", "on": "column", "column": "review", "key": key }),
+            )
+            .await;
+        }
+        let card = crate::fleets::add(&rig, "Add a cart", &[]).await;
+        let mut play = Play::on(rig, &at).await;
+        play.notes.insert("card", card);
+        play
+    }
+
+    async fn act(&self, _: usize, play: &mut Play) {
+        // Moved once: where it is there already, it is not again.
+        let card = play.note("card").to_string();
+        let now = play.rig.read(&format!("/api/records/{card}")).await;
+        if now["data"]["status"] != "review" {
+            crate::lanes::move_card(&play.rig, &card, "review", None).await;
+        }
+    }
+
+    fn heard(&self, _: usize, play: &Play, _: &Event) -> bool {
+        play.times(|place| place.topic == "gates.ran") >= 3
+            && play.times(|place| place.topic == "pool.released") >= 3
+    }
+
+    async fn came_to(&self, play: &Play) -> Came {
+        let mut counted = serde_json::Map::new();
+        for topic in ["pipeline.fired", "gates.ran", "pool.asked", "pool.granted", "pool.released"] {
+            counted.insert(topic.to_string(), json!(play.rig.count_of(topic).await));
+        }
+        Came::default().with("said", Value::Object(counted)).with("pool", pool(play).await)
+    }
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn three_rows_a_card_coming_to_a_column_fires_each_run_once_wherever_the_daemon_is_stopped_in_it() {
+    // The gate stops it inside the saying of them; `SIMULATE=everything`
+    // anywhere in the running.
+    let saying = |place: &Place| place.within("std/pipeline") && place.step == "fire";
+    let found =
+        simulate("pipelines fired by a column", ByColumn, Grain::asked_or(Grain::Where(saying))).await;
     found.holds();
 }

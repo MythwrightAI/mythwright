@@ -88,6 +88,7 @@ pub use deciding::{
     begun, column, counted, decided, reviews, rounds, segments, spent, tally, turn, unkept, work,
 };
 
+pub use builtin::FleetUp;
 pub use deciding::picks::Order;
 pub use external::{Invitation, Invite, Joined, Standing};
 pub use filed::{TURN_LOOKED_UP, TURN_WAITED};
@@ -100,7 +101,7 @@ pub use turns::{TurnInfo, TurnRequest};
 // What a package says, and how a turn of its program is run, is in
 // `extensions`, the crate under this one, which asks nothing of the
 // agents. It is offered here under the names it always had; what of it
-// needs the agents (`walled`, `shown`, `brought`, `performed`) is here
+// needs the agents (`walled`, `shown`, `performed`) is here
 // beside what it offers.
 pub use extensions::{
     Adapter, EXTERNAL, Extension, Failure, MANIFEST, Model, PERMISSIONS, Reply, Turn, adapter, declared,
@@ -109,6 +110,9 @@ pub use extensions::{
 
 /// Where the daemon keeps what each package's program said it offers.
 const MODELS_KEPT: &str = "agent.models";
+/// Where it keeps, for each package, what of its manifest it has said is
+/// no longer run (`extension.retired`), so that it is said once.
+const RETIRED_SAID: &str = "extension.retired";
 /// Where it keeps the model each agent's program last said it was using.
 const MODEL_REPORTED: &str = "agent.model";
 
@@ -301,6 +305,9 @@ struct Inner {
     /// The conductor, held weakly, for a rule the factory keeps as a behaviour.
     engine: OnceLock<conductor::Downgraded>,
     adapters: Mutex<HashMap<String, Arc<dyn Adapter>>>,
+    /// What the built-in assistant gives a project its fleet by, once the
+    /// daemon has handed it in.
+    fleet_up: Arc<OnceLock<builtin::FleetUp>>,
     extensions: Mutex<BTreeMap<String, Arc<Extension>>>,
     /// The names the application's own actions are under (`board` for
     /// `board.add`), once the conductor that has them is known. A package
@@ -449,6 +456,7 @@ impl Agents {
                 engine: OnceLock::new(),
                 environs: OnceLock::new(),
                 adapters: Mutex::default(),
+                fleet_up: Arc::default(),
                 extensions: Mutex::new(extensions.clone()),
                 taken: OnceLock::new(),
                 models: Mutex::default(),
@@ -468,7 +476,11 @@ impl Agents {
                 tasks: Mutex::default(),
             }),
         };
-        agents.add_adapter("builtin", Arc::new(builtin::Builtin::new(studio)));
+        let fleet_up = agents.inner.fleet_up.clone();
+        agents.add_adapter("builtin", Arc::new(builtin::Builtin::new(studio, fleet_up)));
+        for extension in extensions.values() {
+            agents.say_retired(extension, Source::actor("system")).await;
+        }
         // A package that brings only blueprints runs no agent.
         for (name, extension) in extensions.into_iter().filter(|(_, extension)| extension.agent) {
             // What its program said it offers the last time it was asked is
@@ -488,6 +500,13 @@ impl Agents {
             }
         }
         Ok(agents)
+    }
+
+    /// Hands the built-in assistant what gives a project the fleet that
+    /// ships, which it asks when it is asked to set one up. Only the first
+    /// is kept.
+    pub fn sets_up_fleets(&self, how: FleetUp) {
+        let _ = self.inner.fleet_up.set(how);
     }
 
     /// Makes an adapter available to slots under `name`.
@@ -567,13 +586,6 @@ impl Agents {
     /// The installed package of this name.
     pub fn extension(&self, name: &str) -> Option<Arc<Extension>> {
         self.inner.extensions.lock().expect("agents lock").get(name).cloned()
-    }
-
-    /// The words an installed package brings under `name`
-    /// (`<package>/prompts/<file>`): there while it is installed.
-    pub fn words(&self, name: &str) -> Option<String> {
-        let (package, _) = name.split_once('/')?;
-        self.extension(package)?.prompts.get(name).cloned()
     }
 
     /// The actions the installed packages declare, for the conductor to ask

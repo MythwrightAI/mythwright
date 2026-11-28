@@ -18,7 +18,6 @@ import { FollowingPanel } from './followingpanel.tsx';
 import { AppearancePanel } from './appearance.tsx';
 import { LogsPanel } from './logskept.tsx';
 import { TrashPanel } from './trash.tsx';
-import { TextsPanel } from './texts.tsx';
 import { WherePanel } from './where.tsx';
 import { KeyActs } from './keyrevoked.tsx';
 import { YouPanel } from './you.tsx';
@@ -173,7 +172,6 @@ export function Settings() {
         <Devices admin={admin} />
 
         {/* The owner's to say, so nobody else is shown it. */}
-        {admin && <TextsPanel />}
         {admin && <LogsPanel />}
         {admin && <TrashPanel />}
 

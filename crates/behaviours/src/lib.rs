@@ -105,6 +105,13 @@ pub const SCRIPTS: &[(&str, &str)] = &[
     ("std/proposal-round", include_str!("../../../behaviours/std/proposal-round.js")),
 ];
 
+/// Versions a behaviour that ships as JavaScript shipped at before, each
+/// its name and the version, found still and answered by what ships now:
+/// an instance begun under one goes on, with what it keeps. Each began
+/// what it said for each of a list as a decision of its own (`fire-1`, …),
+/// which a run begun so goes on with.
+pub const WAS: &[(&str, &str)] = &[("std/pipeline", "5"), ("std/plan", "5"), ("std/feature", "6")];
+
 /// Adds every behaviour that ships in Rust to `into`.
 pub fn register(into: &mut Shipped) {
     into.add(Arc::new(review::Review::default()));
@@ -128,6 +135,7 @@ pub fn register(into: &mut Shipped) {
     into.add(Arc::new(reroute::Reroute::default()));
     into.add(Arc::new(routes::NextColumn::default()));
     into.add(Arc::new(pool::behaviour()));
+    into.add(Arc::new(pool::was()));
     into.add(Arc::new(cards::behaviour()));
     into.add(Arc::new(agent::behaviour()));
     into.add(Arc::new(role::behaviour()));

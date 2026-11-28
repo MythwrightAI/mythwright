@@ -5,7 +5,7 @@ fn fleet_file() -> String {
 }
 
 #[tokio::test(flavor = "multi_thread")]
-async fn help_is_short_and_names_the_product() {
+async fn help_is_short_names_the_product_and_says_the_blueprint_language_is_retired() {
     let dir = scratch("help");
     let overview = run_in(&dir, "http://127.0.0.1:1", &[], &["help"]).await.ok();
     assert!(overview.starts_with(&format!("{}: a software factory", brand::DISPLAY)), "{overview}");
@@ -18,6 +18,15 @@ async fn help_is_short_and_names_the_product() {
         run_in(&dir, "http://127.0.0.1:1", &[], &[]).await.ok(),
         overview,
         "no command at all is help"
+    );
+
+    // The language is retired: what is asked of it says what runs instead.
+    let retired = run_in(&dir, "http://127.0.0.1:1", &[], &["help", "blueprints"]).await.ok();
+    assert!(
+        retired.starts_with("The blueprint language is retired.")
+            && retired.contains("help behaviour")
+            && retired.contains("help settings"),
+        "{retired}"
     );
 
     let unknown = run_in(&dir, "http://127.0.0.1:1", &[], &["frobnicate"]).await;
@@ -74,7 +83,7 @@ async fn the_first_run_story_from_a_terminal() {
     // The fleet that ships, and what it keeps: its roles, and the pools that say how many cards are worked
     // and reviewed at once.
     let alive = rig.run(&["instances"]).await.ok();
-    for one in ["std/fleet@34", "std/arrangement@22", "std/role@7", "std/working@18", "std/pool@9"] {
+    for one in ["std/fleet@34", "std/arrangement@22", "std/role@7", "std/working@18", "std/pool@10"] {
         assert!(
             alive.lines().any(|line| line.contains(&format!("  {one} ")) && line.contains("active")),
             "{alive}"
@@ -367,12 +376,9 @@ async fn an_action_is_listed_with_what_is_written_inside_its_arguments() {
     assert!(!table.contains("its `type` (text, choice"), "{table}");
     let plain = rig.run(&["actions", "agent.consult"]).await.ok();
     assert!(!plain.contains("inside `"), "an action that says nothing of it lists nothing: {plain}");
-    // And what the client says of a word pointed at is said where the command is explained; of a Reference, nothing.
+    // And where what one behaviour may decide is read is said where the command is explained; of a Reference, nothing.
     let help = rig.run(&["help", "actions"]).await.ok();
-    assert!(
-        help.contains("Pointing\nat a word in a blueprint's text in the client says what it is"),
-        "{help}"
-    );
+    assert!(help.contains("behaviour show <name>` what one may decide"), "{help}");
     assert!(!help.contains("Reference"), "{help}");
     assert_eq!(rig.run(&["help", "action"]).await.ok(), help);
     assert!(!rig.run(&["help", "events"]).await.ok().contains("Reference"));
