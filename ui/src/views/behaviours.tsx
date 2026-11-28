@@ -3,8 +3,9 @@
 // as a list in Notion is a row a page with its properties. Pressing a
 // row's name opens it in the drawer: what it says of itself, each of its
 // settings as the project has it, its instances (each opening its page,
-// and one that nothing else started with Settings… to change what it is
-// set to: applied again by its name with what the form says), its latest
+// each with Settings… to change what it is set to: applied again by its
+// name with what the form says, one that something else started being
+// changed where that is), its latest
 // runs (each opening the run's page), and Compare…, which starts a
 // comparison of it with other ways on the project's work. What is said is
 // `behaviourlist.ts`; the list is the daemon's
@@ -246,7 +247,7 @@ function Details({ project, name }: { project: string; name: string }) {
             <li key={ran.id}>
               <a href={hrefOf({ kind: 'instance', id: ran.id })}>{ran.key}</a> <Badge status={RUNNING.has(ran.status) ? 'running' : ran.status}>{ran.status}</Badge>{' '}
               <span class="faint">{ago(ran.updated)}</span>
-              {runs && RUNNING.has(ran.status) && one.meta && (one.meta.takes ?? []).length > 0 && (
+              {runs && one.meta && (one.meta.takes ?? []).length > 0 && (
                 <button type="button" class="ghost behaviour-change" aria-label={`Settings of ${ran.key}`} onClick={() => void changeSettings(one, ran)}>
                   Settings…
                 </button>

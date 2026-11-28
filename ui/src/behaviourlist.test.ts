@@ -57,6 +57,9 @@ test('instances given a setting differently say how many ways, and some given it
   // With none running, every instance is looked at.
   const ended = { ...greeter, live: 0, instances: [ran('a', 'done', { greeting: 'hi' })] };
   assert.equal(settingsOf(ended)[0]!.value, 'hi');
+  // Applied again once it had ended, the newest is what it is set to now, and the one before says nothing of it.
+  const again = { ...greeter, live: 0, instances: [{ ...ran('b', 'done', { greeting: 'yo' }), updated: 9 }, { ...ran('a', 'done', { greeting: 'hi' }), updated: 2 }] };
+  assert.equal(settingsOf(again)[0]!.value, 'yo');
 });
 
 test("its row's settings line names each one set and counts those left as usual", () => {
