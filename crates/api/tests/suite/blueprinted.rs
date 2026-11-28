@@ -16,8 +16,6 @@ use serde_json::{Value, json};
 use crate::Rig;
 
 const KEPT: &str = "/api/projects/shop/blueprints";
-const OWN: &str = "/api/projects/shop/own";
-
 /// A package whose one blueprint says its version, and goes on hearing
 /// something once its steps have run, so that it is still there to be
 /// said to be behind.
@@ -70,27 +68,6 @@ async fn ran(rig: &Rig) -> Vec<String> {
     keys
 }
 
-/// Every line of a summary, those under others among them.
-fn said(summary: &Value) -> Vec<String> {
-    fn all(lines: &Value, found: &mut Vec<String>) {
-        for line in lines.as_array().into_iter().flatten() {
-            found.push(line["text"].as_str().unwrap_or_default().to_string());
-            all(&line["under"], found);
-        }
-    }
-    let mut found = Vec::new();
-    for part in summary["parts"].as_array().into_iter().flatten() {
-        all(&part["lines"], &mut found);
-    }
-    found
-}
-
-async fn summary(rig: &Rig) -> Vec<String> {
-    let asked =
-        rig.send("/api/blueprints/summary", json!({ "name": "reach/round", "project": "shop" })).await;
-    said(&asked["summary"])
-}
-
 /// Where a file `path` of Shop's own is on the disk: in the factory's place
 /// for them, and the project's folder, as `(place, folder)`.
 fn on_disk(rig: &Rig, path: &str) -> (std::path::PathBuf, std::path::PathBuf) {
@@ -101,217 +78,6 @@ fn on_disk(rig: &Rig, path: &str) -> (std::path::PathBuf, std::path::PathBuf) {
 /// The file a project's own text of `reach/round` is, where the factory keeps it.
 fn placed() -> String {
     format!("@blueprints/{}", brand::blueprint_file("reach/round"))
-}
-
-/// What `/api/blueprints/stands` says of Shop's own files.
-async fn stands(rig: &Rig) -> Vec<Value> {
-    let all = rig.read("/api/blueprints/stands").await;
-    all["own"]
-        .as_array()
-        .cloned()
-        .unwrap_or_default()
-        .into_iter()
-        .filter(|one| one["project"] == "shop")
-        .collect()
-}
-
-#[tokio::test]
-async fn a_project_that_says_nothing_keeps_its_own_where_the_factory_keeps_them_and_reads_none_of_its_repository()
- {
-    let rig = shop().await;
-    let kept = rig.read(KEPT).await;
-    assert_eq!(
-        kept["blueprints"],
-        json!({ "said": "usual", "folder": null, "written": "@blueprints" }),
-        "{kept}"
-    );
-    // A file of its repository where a project from before kept its own is
-    // nothing of its own, and nothing is said of it: this program's source
-    // holds every blueprint that ships so, and each was taken for a fork.
-    write(&rig, &format!("blueprints/{}", brand::blueprint_file("reach/round")), &forked()).await;
-    let library = rig.node().app.engine.library().clone();
-    assert!(!library.is_own("reach/round", Some("shop")));
-    assert_eq!(library.passed_over("reach/round", Some("shop")), None);
-    assert_eq!(ran(&rig).await, ["made"], "what ships ran");
-    assert!(stands(&rig).await.is_empty());
-    // Where the factory keeps them, it stands in for what ships, and is a file
-    // of the factory's data folder and not of the project's.
-    write(&rig, &placed(), &forked()).await;
-    assert_eq!(ran(&rig).await, ["also", "made"]);
-    let stood = stands(&rig).await;
-    assert_eq!((stood.len(), &stood[0]["file"]), (1, &json!(placed())), "{stood:?}");
-    let (place, _) = on_disk(&rig, brand::blueprint_file("reach/round").as_str());
-    assert_eq!(std::fs::read_to_string(&place).unwrap(), forked());
-    assert!(place.starts_with(rig.node().app.place.data.join("blueprints").join("projects").join("shop")));
-    let tree = rig.read("/api/projects/shop/tree").await;
-    let paths: Vec<&str> =
-        tree["entries"].as_array().unwrap().iter().filter_map(|e| e["path"].as_str()).collect();
-    assert!(
-        !paths.iter().any(|path| path.starts_with('@')),
-        "the project's own folder lists none of it: {paths:?}"
-    );
-}
-
-#[tokio::test]
-async fn a_fork_and_a_projects_fleet_are_written_where_the_factory_keeps_them_and_never_in_the_project() {
-    let rig = shop().await;
-    let made = rig.send(OWN, json!({ "blueprint": "reach/round" })).await;
-    assert_eq!(made["path"], json!(placed()), "{made}");
-    let (place, folder) = on_disk(&rig, brand::blueprint_file("reach/round").as_str());
-    assert!(place.is_file() && !folder.exists(), "{place:?} {folder:?}");
-    let (_, in_repo) = on_disk(&rig, &format!("blueprints/{}", brand::blueprint_file("reach/round")));
-    assert!(!in_repo.exists());
-    assert!(rig.node().app.engine.library().is_own("reach/round", Some("shop")));
-    let origin = rig.node().app.engine.forked_from("shop", "reach/round").await.unwrap();
-    assert_eq!(origin.path, placed());
-    // A project that is not trusted is forked all the same: nothing in that place is passed over.
-    let theirs = rig.dir.join("theirs");
-    std::fs::create_dir_all(&theirs).unwrap();
-    std::fs::write(theirs.join("README.md"), "# Theirs\n").unwrap();
-    rig.send("/api/projects", json!({ "name": "Yard", "path": theirs })).await;
-    let made = rig.send("/api/projects/yard/own", json!({ "blueprint": "reach/round" })).await;
-    assert_eq!(made["path"], json!(placed()), "{made}");
-    assert!(rig.node().app.engine.library().is_own("reach/round", Some("yard")));
-    let there: Vec<_> =
-        std::fs::read_dir(&theirs).unwrap().flatten().map(|entry| entry.file_name()).collect();
-    assert_eq!(there, ["README.md"], "nothing was written in its folder");
-    // The fleet set up by hand is the one that ships, and nothing is
-    // written for it anywhere: the project's folder has no folder of
-    // blueprints, and the factory keeps no fleet text of the project's.
-    let fleet = rig.send("/api/projects/shop/fleet", json!({})).await;
-    assert!(fleet["instance"].is_string() && fleet["path"].is_null(), "{fleet}");
-    let (_, folder) = on_disk(&rig, "blueprints");
-    assert!(!folder.exists() && !on_disk(&rig, &brand::blueprint_file("fleet")).1.exists());
-    assert!(!rig.node().app.engine.library().is_own("fleet", Some("shop")));
-}
-
-#[tokio::test]
-async fn a_project_that_keeps_none_runs_what_ships_and_says_nothing_of_a_file_kept_for_it() {
-    let rig = shop().await;
-    write(&rig, &placed(), &forked()).await;
-    let mark = rig.mark();
-    let kept = rig.send(KEPT, json!({ "none": true })).await;
-    assert_eq!((&kept["blueprints"]["said"], &kept["changed"]), (&json!("none"), &json!(true)), "{kept}");
-    let event = rig.event("project.blueprints", |event| event.data["project"] == "shop").await;
-    assert!(event.seq > mark);
-    assert_eq!((&event.data["said"], &event.data["was_said"]), (&json!("none"), &json!("usual")));
-    assert!(event.data.get("folder").is_none() && event.data.get("was").is_none(), "{:?}", event.data);
-    // Said again as it is, nothing is written or said.
-    assert_eq!(rig.send(KEPT, json!({ "none": true })).await["changed"], false);
-
-    let library = rig.node().app.engine.library().clone();
-    assert!(!library.is_own("reach/round", Some("shop")));
-    assert_eq!(library.passed_over("reach/round", Some("shop")), None, "nothing is said of the file");
-    let own: Vec<String> = library.own(Some("shop")).into_iter().map(|(name, _)| name).collect();
-    assert!(own.is_empty(), "{own:?}");
-    assert_eq!(ran(&rig).await, ["made"], "what ships ran");
-    assert!(stands(&rig).await.is_empty());
-    let lines = summary(&rig).await;
-    assert!(
-        lines.iter().any(|line| line.starts_with("This project keeps no blueprints of its own")),
-        "{lines:?}"
-    );
-    assert!(!lines.iter().any(|line| line.starts_with("Fork it")), "{lines:?}");
-
-    // No fork is made, and the sentence says how to have one.
-    let (status, refused) = rig.post(OWN, json!({ "blueprint": "reach/round" })).await;
-    assert_eq!(status, StatusCode::CONFLICT, "{refused}");
-    let refused = refused["error"]["message"].as_str().unwrap_or_default().to_string();
-    assert!(
-        refused.contains("keeps no blueprints of its own")
-            && refused.contains("project blueprints shop --usual"),
-        "{refused}"
-    );
-    // Nor is an example put among blueprints it does not keep.
-    let (status, refused) = rig.post("/api/projects/shop/examples", json!({ "example": "research" })).await;
-    assert_eq!(status, StatusCode::CONFLICT, "{refused}");
-    assert!(!on_disk(&rig, "research").0.exists());
-
-    // Its fleet's blueprint, at its top or where the factory keeps it, is read whatever it says.
-    let fleet = brand::blueprint_file("fleet");
-    write(&rig, &fleet, "blueprint: fleet\nsteps:\n  one: { do: noop }\n").await;
-    assert!(library.is_own("fleet", Some("shop")));
-    let own: Vec<String> = library.own(Some("shop")).into_iter().map(|(name, _)| name).collect();
-    assert_eq!(own, ["fleet"]);
-}
-
-#[tokio::test]
-async fn a_folder_of_its_repository_is_read_before_where_the_factory_keeps_them_and_a_name_in_both_is_read_from_neither()
- {
-    let rig = shop().await;
-    let file = format!("tools/bp/{}", brand::blueprint_file("reach/round"));
-    write(&rig, &file, &forked()).await;
-    assert_eq!(ran(&rig).await, ["made"], "nothing of the repository is read before it is said");
-    let kept = rig.send(KEPT, json!({ "folder": "tools/bp/" })).await;
-    assert_eq!(
-        kept["blueprints"],
-        json!({ "said": "folder", "folder": "tools/bp", "written": "@blueprints" }),
-        "{kept}"
-    );
-    // Written there through the daemon, it is vouched for and runs.
-    write(&rig, &file, &forked()).await;
-    assert_eq!(ran(&rig).await, ["also", "made"]);
-    let stood = stands(&rig).await;
-    assert_eq!((stood.len(), &stood[0]["file"]), (1, &json!(file)), "{stood:?}");
-    // A fork is not made over it, and would be written where the factory keeps them.
-    let (status, refused) = rig.post(OWN, json!({ "blueprint": "reach/round" })).await;
-    assert_eq!(status, StatusCode::CONFLICT, "{refused}");
-    assert!(refused["error"]["message"].as_str().unwrap_or_default().contains(&file), "{refused}");
-
-    // One where the factory keeps them too: neither is read, and both are named.
-    write(&rig, &placed(), &forked()).await;
-    let library = rig.node().app.engine.library().clone();
-    let why = library.refused("reach/round", Some("shop")).unwrap_or_default();
-    assert!(why.contains(&file) && why.contains(&placed()), "{why}");
-    assert!(library.load("reach/round", Some("shop")).is_none());
-    let body = json!({ "blueprint": "reach/round", "project": "shop", "wait": true });
-    let (status, refused) = rig.post("/api/apply", body).await;
-    assert_ne!(status, StatusCode::OK, "{refused}");
-    // The repository's taken away, the factory's is read.
-    rig.call(Method::DELETE, &format!("/api/projects/shop/file?path={file}"), Some(&rig.token), None).await;
-    assert_eq!(
-        library.called("reach/round", Some("shop")).as_deref(),
-        Some(brand::blueprint_file("reach/round").as_str())
-    );
-    assert_eq!(ran(&rig).await, ["also", "made"]);
-    // Going back to the factory's place alone reads it alone.
-    rig.send(KEPT, json!({ "usual": true })).await;
-    assert_eq!(rig.read(KEPT).await["blueprints"]["said"], "usual");
-    assert_eq!(stands(&rig).await[0]["file"], json!(placed()));
-}
-
-#[tokio::test]
-async fn what_is_running_goes_on_with_what_was_vouched_for_whatever_the_project_says_of_its_folder_since() {
-    let rig = shop().await;
-    write(&rig, &placed(), &forked()).await;
-    let body = json!({ "blueprint": "reach/round", "project": "shop", "wait": true });
-    let instance = rig.send("/api/apply", body).await["instance"].as_str().unwrap().to_string();
-    let before = rig.read(&format!("/api/instances/{instance}")).await;
-    assert!(before["source"].as_str().unwrap_or_default().contains("also:"), "it runs the fork: {before}");
-    let mark = rig.mark();
-    rig.send(KEPT, json!({ "none": true })).await;
-    rig.event("project.blueprints", |event| event.seq > mark).await;
-    // Nothing is taken or run again by the change itself: it is the fork's text still.
-    let after = rig.read(&format!("/api/instances/{instance}")).await;
-    assert_eq!(
-        (&after["instance"]["revision"], &after["source"]),
-        (&before["instance"]["revision"], &before["source"]),
-        "{after}"
-    );
-    // And it is behind what is there now, which is what ships.
-    assert_eq!(after["instance"]["behind"]["version"], "1", "{after}");
-    assert!(before["instance"]["behind"].is_null(), "{before}");
-    let taken = rig
-        .said(journal::EventQuery {
-            after: mark,
-            topics: "instance.*,run.started".into(),
-            ..Default::default()
-        })
-        .await;
-    assert!(taken.is_empty(), "{:?}", taken.iter().map(|event| &event.topic).collect::<Vec<_>>());
-    assert!(stands(&rig).await.is_empty(), "nothing of the file is said as the project's own");
-    // Applied again, what ships is what is there to run.
-    assert_eq!(ran(&rig).await, ["made"]);
 }
 
 #[tokio::test]
@@ -407,36 +173,6 @@ async fn kept_of(rig: &Rig, project: &str) -> (Option<Value>, Value) {
 /// What a project that said nothing is shown as.
 fn usual() -> Value {
     json!({ "said": "usual", "folder": null, "written": "@blueprints" })
-}
-
-#[tokio::test]
-async fn a_project_in_the_trash_keeps_what_it_said_and_what_is_kept_for_it_and_one_deleted_for_good_takes_both()
- {
-    let rig = shop().await;
-    rig.send(KEPT, json!({ "folder": "tools/bp" })).await;
-    write(&rig, &placed(), &forked()).await;
-    let place = rig.node().app.studio.projects.place_of("shop");
-    let trashed = rig.call(Method::DELETE, "/api/projects/shop", Some(&rig.token), None).await.1;
-    let trash = trashed["trash"].as_str().unwrap().to_string();
-    // Kept in the Trash, with what the factory keeps for it, and given back saying what it said.
-    assert!(kept_of(&rig, "shop").await.0.is_some());
-    assert!(!place.exists(), "carried into the Trash with its project");
-    rig.send(&format!("/api/trash/{trash}/restore"), json!({})).await;
-    assert_eq!(rig.read(KEPT).await["blueprints"]["folder"], "tools/bp");
-    assert_eq!(ran(&rig).await, ["also", "made"], "its own is back with it");
-
-    // Deleted for good, what it said goes in the same write, and what is kept for it with its entry.
-    let trashed = rig.call(Method::DELETE, "/api/projects/shop", Some(&rig.token), None).await.1;
-    let trash = trashed["trash"].as_str().unwrap().to_string();
-    let (status, gone) =
-        rig.call(Method::DELETE, &format!("/api/trash/{trash}"), Some(&rig.token), None).await;
-    assert_eq!(status, StatusCode::OK, "{gone}");
-    assert_eq!(kept_of(&rig, "shop").await, (None, usual()));
-    assert!(!place.exists());
-    // Made again under its name, it is a project that said nothing and keeps nothing.
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
-    assert_eq!(rig.read(KEPT).await["blueprints"]["said"], "usual");
-    assert_eq!(ran(&rig).await, ["made"]);
 }
 
 #[tokio::test]
@@ -633,52 +369,6 @@ fn heard_as(word: &str) -> String {
 }
 
 #[tokio::test]
-async fn where_texts_are_followed_another_folder_of_its_own_is_taken_as_a_save_of_its_files_would_be() {
-    let rig = shop().await;
-    let file = brand::blueprint_file("reach/round");
-    write(&rig, &format!("@blueprints/{file}"), &heard_as("noticed")).await;
-    let body = json!({ "blueprint": "reach/round", "project": "shop", "wait": true });
-    let instance = rig.send("/api/apply", body).await["instance"].as_str().unwrap().to_string();
-    let (status, now) = rig
-        .call(Method::POST, "/api/system/texts", Some(&rig.token), Some(json!({ "come": "follow" })))
-        .await;
-    assert_eq!(status, StatusCode::OK, "{now}");
-    let source = || async {
-        rig.read(&format!("/api/instances/{instance}")).await["source"].as_str().unwrap().to_string()
-    };
-    assert_eq!(source().await, heard_as("noticed"));
-    // Written where it keeps nothing of its own yet: nothing is taken.
-    let mark = rig.mark();
-    write(&rig, &format!("tools/bp/{file}"), &heard_as("third")).await;
-    rig.event("project.file.changed", move |event| event.seq > mark).await;
-    assert_eq!(source().await, heard_as("noticed"));
-
-    // Read from there too from now on: the factory's is taken away first, or the two are read from neither.
-    rig.call(
-        Method::DELETE,
-        &format!("/api/projects/shop/file?path=@blueprints/{file}"),
-        Some(&rig.token),
-        None,
-    )
-    .await;
-    let revision = blueprint::revision(&heard_as("third"));
-    rig.send(KEPT, json!({ "folder": "tools/bp" })).await;
-    rig.event("instance.updated", move |event| event.data["revision"] == revision.as_str()).await;
-    assert_eq!(source().await, heard_as("third"));
-
-    // Kept nowhere: as though the file was taken away, and what ships is taken.
-    let ships = rig.node().app.engine.library().shipped("reach/round", None).unwrap();
-    let revision = blueprint::revision(&ships);
-    let mark = rig.mark();
-    rig.send(KEPT, json!({ "none": true })).await;
-    rig.event("instance.updated", move |event| {
-        event.seq > mark && event.data["revision"] == revision.as_str()
-    })
-    .await;
-    assert_eq!(source().await, ships);
-}
-
-#[tokio::test]
 async fn where_texts_are_not_followed_another_folder_of_its_own_is_taken_by_nothing_running() {
     let rig = shop().await;
     let file = brand::blueprint_file("reach/round");
@@ -696,69 +386,6 @@ async fn where_texts_are_not_followed_another_folder_of_its_own_is_taken_by_noth
         .await;
     assert!(taken.is_empty(), "{taken:?}");
     assert_eq!(rig.read(&format!("/api/instances/{instance}")).await["source"], before["source"]);
-}
-
-#[tokio::test]
-async fn what_running_instances_were_vouched_for_of_a_folder_a_project_from_before_read_unsaid_is_let_go_once()
- {
-    let mut rig = shop().await;
-    // As a program from before left it: the project said nothing, read `blueprints/` all the same, and what
-    // was applied there was vouched for with the file under it.
-    let file = format!("blueprints/{}", brand::blueprint_file("reach/round"));
-    rig.send(KEPT, json!({ "folder": "blueprints" })).await;
-    write(&rig, &file, &forked()).await;
-    // What reaches it, as a stage reaches a text it calls when it hears something.
-    let caller = "blueprint: caller\non:\n  go:\n    event: shop.go\n    steps:\n      round: { call: reach/round }\n\
-                  steps:\n  one: { do: noop }\n";
-    let applied = rig.send("/api/apply", json!({ "source": caller, "project": "shop", "wait": true })).await;
-    let instance = applied["instance"].as_str().unwrap().to_string();
-    let given = |rig: &Rig| {
-        let (engine, instance) = (rig.node().app.engine.clone(), instance.clone());
-        async move {
-            let whom = engine.instance(&instance).await.unwrap().principal;
-            engine.text_within(&instance, &whom, "reach/round", Some("shop")).await
-        }
-    };
-    assert_eq!(given(&rig).await, Some(forked()));
-    let app = rig.node().app.clone();
-    app.journal.kv_set(conductor::library::folders::NAMESPACE, "shop", &Value::Null).await.unwrap();
-    rig.restart().await;
-    // Called while the file is no longer the project's, it went on with it as it was vouched for and says so,
-    // as instances in use said of every blueprint of the checkout.
-    rig.send("/api/emit/shop.go", json!({ "project": "shop" })).await;
-    let noted = |rig: &Rig| {
-        let (engine, instance) = (rig.node().app.engine.clone(), instance.clone());
-        async move { engine.instance(&instance).await.unwrap().error }
-    };
-    rig.event("instance.call_kept", |event| event.data["blueprint"] == "reach/round").await;
-    let note = noted(&rig).await.unwrap_or_default();
-    assert!(note.starts_with("`reach/round` cannot be applied here as it is now"), "{note}");
-    // A factory from before had not settled anything.
-    let app = rig.node().app.clone();
-    let settled = conductor::library::folders::SETTLED;
-    app.journal.kv_set(conductor::library::folders::NAMESPACE, settled, &Value::Null).await.unwrap();
-    rig.restart().await;
-
-    // Started by this program, the name is let go and the note taken back in that start, before anything calls
-    // it again: what ships is what the instance is given.
-    assert_eq!(noted(&rig).await, None, "the note is gone as the factory starts");
-    assert_eq!(rig.read(KEPT).await["blueprints"], usual());
-    let ships = rig.node().app.engine.library().shipped("reach/round", None).unwrap();
-    assert_eq!(given(&rig).await, Some(ships));
-    let app = rig.node().app.clone();
-    assert!(app.journal.kv_get(conductor::library::folders::NAMESPACE, settled).await.unwrap().is_some());
-    // Once: a project that comes to say nothing later is never taken back from what was vouched for.
-    rig.send(KEPT, json!({ "folder": "blueprints" })).await;
-    let again = rig
-        .send("/api/apply", json!({ "source": caller, "project": "shop", "key": "two", "wait": true }))
-        .await;
-    let two = again["instance"].as_str().unwrap().to_string();
-    rig.send(KEPT, json!({ "usual": true })).await;
-    rig.restart().await;
-    let engine = rig.node().app.engine.clone();
-    let whom = engine.instance(&two).await.unwrap().principal;
-    let kept = engine.text_within(&two, &whom, "reach/round", Some("shop")).await;
-    assert_eq!(kept, Some(forked()), "what was vouched for is run as it was then");
 }
 
 #[tokio::test]

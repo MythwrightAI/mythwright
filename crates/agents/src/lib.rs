@@ -24,7 +24,6 @@ pub mod allowed;
 pub mod apart;
 mod asked;
 pub mod assigned;
-pub mod brought;
 mod builtin;
 /// What the package that came differs by from an installed copy, which
 /// is `kernel::came`: a function of two manifests, with no agent in it.
@@ -101,7 +100,7 @@ pub use turns::{TurnInfo, TurnRequest};
 // What a package says, and how a turn of its program is run, is in
 // `extensions`, the crate under this one, which asks nothing of the
 // agents. It is offered here under the names it always had; what of it
-// needs the agents (`walled`, `shown`, `brought`, `performed`) is here
+// needs the agents (`walled`, `shown`, `performed`) is here
 // beside what it offers.
 pub use extensions::{
     Adapter, EXTERNAL, Extension, Failure, MANIFEST, Model, PERMISSIONS, Reply, Turn, adapter, declared,
@@ -110,6 +109,9 @@ pub use extensions::{
 
 /// Where the daemon keeps what each package's program said it offers.
 const MODELS_KEPT: &str = "agent.models";
+/// Where it keeps, for each package, what of its manifest it has said is
+/// no longer run (`extension.retired`), so that it is said once.
+const RETIRED_SAID: &str = "extension.retired";
 /// Where it keeps the model each agent's program last said it was using.
 const MODEL_REPORTED: &str = "agent.model";
 
@@ -475,6 +477,9 @@ impl Agents {
             }),
         };
         agents.add_adapter("builtin", Arc::new(builtin::Builtin::new(studio)));
+        for extension in extensions.values() {
+            agents.say_retired(extension, Source::actor("system")).await;
+        }
         // A package that brings only blueprints runs no agent.
         for (name, extension) in extensions.into_iter().filter(|(_, extension)| extension.agent) {
             // What its program said it offers the last time it was asked is
@@ -573,12 +578,6 @@ impl Agents {
     /// The installed package of this name.
     pub fn extension(&self, name: &str) -> Option<Arc<Extension>> {
         self.inner.extensions.lock().expect("agents lock").get(name).cloned()
-    }
-
-    /// The blueprints the installed packages bring, as a layer of the
-    /// library: there while a package is installed, gone when it is removed.
-    pub fn library(&self) -> Arc<dyn conductor::Library> {
-        Arc::new(brought::Brought::new(self.clone()))
     }
 
     /// The actions the installed packages declare, for the conductor to ask

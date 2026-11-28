@@ -515,15 +515,13 @@ impl Node {
         }
 
         // Nearest first: the project's own blueprints, then a development
-        // checkout's, then what the installed packages bring, then what
-        // ships with the product. The last two cannot meet: a package's
-        // are under its own name, and no package may be called `std`.
+        // checkout's, then what ships with the product. A package brings
+        // no blueprint: what it brings is behaviours (`packaged`).
         let mut shipped = Layers::new();
         if let Some(dir) = &config.blueprints_dir {
             shipped = shipped.then(Arc::new(conductor::DirLibrary::new(dir, brand::BLUEPRINT_EXT)));
         }
-        let shipped: Arc<dyn conductor::Library> =
-            Arc::new(shipped.then(agents.library()).then(Arc::new(conductor::standard())));
+        let shipped: Arc<dyn conductor::Library> = Arc::new(shipped.then(Arc::new(conductor::standard())));
         // A project's own come first, and are held to what a project that
         // is not trusted may put in place of what ships (`library`).
         // Where each project keeps its own: read once, and told what is

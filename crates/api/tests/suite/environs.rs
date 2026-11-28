@@ -263,9 +263,6 @@ async fn an_environments_secret_is_set_marked_and_taken_away_by_whoever_holds_th
     assert!(!file.parent().unwrap().exists(), "its folder went with it");
 }
 
-const REACH: &str = "extension: reach\ntitle: Reach\nblueprints:\n  round: |\n    blueprint: reach/round\n    \
-                     version: 1\n    steps:\n      made: { do: noop }\n";
-
 /// Whatever is kept by `shop`'s name beside the runner's rows, in every journal.
 async fn kept_of_shop(rig: &Rig) -> Vec<String> {
     let mut kept = Vec::new();
@@ -282,12 +279,10 @@ async fn kept_of_shop(rig: &Rig) -> Vec<String> {
 }
 
 #[tokio::test]
-async fn a_project_deleted_for_good_takes_its_environments_their_secrets_and_its_forks_with_it() {
+async fn a_project_deleted_for_good_takes_its_environments_and_their_secrets_with_it() {
     let rig = Rig::new().await;
-    rig.send("/api/extensions", json!({ "source": REACH })).await;
     let folder = rig.dir.join("data").join("secrets").join("@projects").join("shop");
     let files = rig.dir.join("data").join("projects").join("shop");
-    let fork = rig.placed("shop").join("reach").join("round.bp");
     // From the Trash, and where the factory keeps nothing that is deleted.
     for days in [json!(30), json!(0)] {
         rig.send("/api/system/trash", json!({ "days": days })).await;
@@ -296,15 +291,14 @@ async fn a_project_deleted_for_good_takes_its_environments_their_secrets_and_its
         var(&rig, &rig.token, Method::PUT, "prod", "api", Some(json!({ "value": "https://shop.example" })))
             .await;
         secret(&rig, &rig.token, Method::PUT, "stripe", Some(json!({ "value": VALUE }))).await;
-        rig.send("/api/projects/shop/own", json!({ "blueprint": "reach/round" })).await;
-        assert_eq!(kept_of_shop(&rig).await.len(), 2, "{days}");
+        assert_eq!(kept_of_shop(&rig).await.len(), 1, "{days}");
         assert!(folder.is_dir());
 
         let (status, forgot) = rig.call(Method::DELETE, "/api/projects/shop", Some(&rig.token), None).await;
         assert_eq!(status, StatusCode::OK, "{forgot}");
         if let Some(id) = forgot["trash"].as_str() {
             // Kept while it is in the Trash, so that it is given back whole.
-            assert_eq!(kept_of_shop(&rig).await.len(), 2);
+            assert_eq!(kept_of_shop(&rig).await.len(), 1);
             assert!(folder.is_dir());
             let (status, gone) =
                 rig.call(Method::DELETE, &format!("/api/trash/{id}"), Some(&rig.token), None).await;
@@ -312,17 +306,14 @@ async fn a_project_deleted_for_good_takes_its_environments_their_secrets_and_its
         }
         assert_eq!(kept_of_shop(&rig).await, Vec::<String>::new(), "{days}");
         assert!(!folder.exists(), "{days}");
-        // The fork's file was kept by the factory for the project, and goes
-        // with it, as what it was forked from does; its own files stay where
-        // they are.
-        assert!(!fork.exists() && files.is_dir(), "{days}");
+        // Its own files stay where they are.
+        assert!(files.is_dir(), "{days}");
         // Taken away, as its owner would, so that it is a project made anew.
         std::fs::remove_dir_all(&files).unwrap();
 
         // A project added again under its name is given none of it.
         rig.send("/api/projects", json!({ "name": "shop" })).await;
         assert_eq!(rig.read("/api/projects/shop/environments").await["environments"], json!([]));
-        assert!(rig.node().app.engine.forked_from("shop", "reach/round").await.is_none());
         let (status, forgot) = rig.call(Method::DELETE, "/api/projects/shop", Some(&rig.token), None).await;
         assert_eq!(status, StatusCode::OK, "{forgot}");
         if let Some(id) = forgot["trash"].as_str() {

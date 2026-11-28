@@ -226,24 +226,46 @@ impl Agents {
             // It may be replacing one of its name that did bring an agent.
             self.inner.adapters.lock().expect("agents lock").remove(&name);
         }
-        let blueprints: Vec<&String> = extension.blueprints.keys().collect();
         let behaviours: Vec<&String> = extension.behaviours.keys().collect();
         let actions: Vec<&String> = extension.actions.values().map(|action| &action.spec.name).collect();
         let data = json!({
-            "extension": name, "program": extension.program, "blueprints": blueprints, "actions": actions,
+            "extension": name, "program": extension.program, "actions": actions, "blueprints": [],
             "behaviours": behaviours,
         });
         let _ = self.inner.journal.emit("extension.added", Source::actor(by.actor()), data).await;
+        self.say_retired(&extension, Source::actor(by.actor())).await;
         // One that says less of its program's sign-in than the one it
         // replaces: its agents may be in no kept channel any more.
         self.settle_kept().await;
         Ok(extension)
     }
 
+    /// Says once what a package's manifest still says that is no longer
+    /// run (its blueprints, and the files they linked): as the daemon
+    /// starts with it installed, or as it is installed. Said again only
+    /// when what it says of them changes; one that says none forgets it.
+    pub(crate) async fn say_retired(&self, extension: &Extension, source: Source) {
+        let journal = &self.inner.journal;
+        let said = journal.kv_get(crate::RETIRED_SAID, &extension.name).await.ok().flatten();
+        let now = json!(extension.retired);
+        if extension.retired.is_empty() {
+            if said.is_some() {
+                let _ = journal.kv_set(crate::RETIRED_SAID, &extension.name, &serde_json::Value::Null).await;
+            }
+            return;
+        }
+        if said.as_ref() == Some(&now) {
+            return;
+        }
+        let data = json!({ "extension": extension.name, "retired": now });
+        let _ = journal.emit("extension.retired", source, data).await;
+        let _ = journal.kv_set(crate::RETIRED_SAID, &extension.name, &now).await;
+    }
+
     /// Removes a package. Slots that ran on it keep their settings and say,
     /// when next asked to work, that there is nothing to run them. The
-    /// blueprints it brought can no longer be applied or called; an instance
-    /// of one keeps the definition it was given and runs on.
+    /// behaviours it brought are no longer found by name; an instance of
+    /// one keeps the version it was given and runs on.
     pub async fn remove_extension(&self, name: &str, by: &Principal) -> Result<()> {
         by.require("admin")?;
         if self.inner.extensions.lock().expect("agents lock").remove(name).is_none() {

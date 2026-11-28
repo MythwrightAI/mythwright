@@ -638,41 +638,9 @@ actions:
     assert_eq!(problems, ["`program` is needed: it is what the package's actions run"]);
     let only = Extension::load(&format!("program: example-program\n{only}")).unwrap();
     assert_eq!(only.actions.keys().collect::<Vec<_>>(), ["status"]);
-    assert!(!only.agent && only.blueprints.is_empty());
+    assert!(!only.agent && only.behaviours.is_empty());
     let Err(problems) = Extension::load("extension: example\nactions: {}\n") else { panic!("must not load") };
     assert!(problems.join("\n").contains("`actions` is empty: leave it out if the package brings none"));
-}
-
-#[test]
-fn a_packages_blueprints_are_checked_against_the_actions_it_declares() {
-    let package = |blueprint: &str| {
-        format!(
-            "extension: example\nprogram: example-program\nactions:\n  status:\n    description: Ask.\n    \
-             with:\n      loudly: {{ type: bool }}\n    args: [\"status\"]\nblueprints:\n  up: |\n{blueprint}"
-        )
-    };
-    let good = "    blueprint: example/up\n    permissions: [extensions:example]\n    steps:\n      \
-                ask: { do: example.status, with: { loudly: true } }\n      \
-                other: { do: another.thing }\n";
-    let loaded = Extension::load(&package(good)).unwrap_or_else(|problems| panic!("{problems:#?}"));
-    assert_eq!(loaded.actions["status"].spec.name, "example.status");
-
-    let wrong = |blueprint: &str| Extension::load(&package(blueprint)).err().unwrap().join("\n");
-    let undeclared = wrong(&good.replace("example.status", "example.state"));
-    assert!(
-        undeclared.contains(
-            "`blueprints.up` does not check: line 4: this package declares no action called `state`; it \
-             has: example.status"
-        ),
-        "{undeclared}"
-    );
-    let unlisted = wrong(&good.replace("[extensions:example]", "[shell]"));
-    assert!(
-        unlisted.contains("this uses `extensions:example`, which is not listed under `permissions`"),
-        "{unlisted}"
-    );
-    let misgiven = wrong(&good.replace("loudly: true", "quietly: true"));
-    assert!(misgiven.contains("`example.status` has no argument `quietly`; it takes: loudly"), "{misgiven}");
 }
 
 #[tokio::test]
@@ -687,66 +655,8 @@ async fn a_package_that_brings_actions_cannot_be_called_what_the_devices_own_act
     );
     assert!(rig.agents.extension("board").is_none());
     // One that brings none says nothing an action's name could be taken for.
-    let blueprints = "extension: board\nblueprints:\n  up: |\n    blueprint: board/up\n    steps:\n      go: { do: noop }\n";
-    rig.agents.add_extension(blueprints, &ada()).await.unwrap();
-}
-
-#[tokio::test]
-async fn a_package_brings_the_files_its_blueprints_link_found_beside_them_and_listed_among_no_blueprints() {
-    let rig = Rig::new().await;
-    let manifest = "\
-extension: reach
-blueprints:
-  ask: |
-    blueprint: reach/ask
-    steps:
-      words: { do: text.put, with: { parts: [{ from: ask.md, with: { item: shop-12 } }] } }
-prompts:
-  ask.md: |
-    Look at ${item}.
-  seat/among.md: |
-    You are one of ${among}.
-";
-    rig.agents.add_extension(manifest, &ada()).await.unwrap();
-    let library = rig.agents.library();
-    // Each is a text of the library under the name its blueprint links it by, and ships with the package.
-    assert_eq!(library.load("reach/prompts/ask.md", None).as_deref(), Some("Look at ${item}.\n"));
-    assert_eq!(
-        library.load("reach/prompts/seat/among.md", None).as_deref(),
-        Some("You are one of ${among}.\n")
-    );
-    assert!(library.ships("reach/prompts/ask.md", None));
-    assert_eq!(library.names(None), ["reach/ask"], "what is linked is nothing anybody applies");
-    // A name that is no file of `prompts/`, or leads out of it, is refused with the package.
-    for name in ["ask.txt", "../ask.md", "/ask.md"] {
-        let wrong = Extension::load(&manifest.replace("seat/among.md", name)).err().unwrap_or_default();
-        assert!(
-            wrong.iter().any(|said| said.contains("must be the name of a file that ends `.md`")),
-            "{wrong:?}"
-        );
-    }
-    // A file a blueprint links that the package does not bring, or whose blank the blueprint hands
-    // nothing for, is refused when the package is added, as a blueprint that does not check is.
-    let refused = |manifest: String, said: &str| {
-        let wrong = Extension::load(&manifest).err().unwrap_or_default();
-        assert!(wrong.iter().any(|one| one.contains(said)), "{wrong:?}");
-    };
-    refused(
-        manifest.replace("  ask.md: |", "  other.md: |"),
-        "`blueprints.ask` links `ask.md` (its step `words`), which the package does not bring",
-    );
-    refused(
-        manifest.replace("Look at ${item}.", "Look at ${item} in ${place}."),
-        "`blueprints.ask` links `ask.md` (its step `words`): line 1: its blank `${place}` is handed nothing",
-    );
-    // A manifest that says nothing of them is as it was.
-    let none = Extension::load(
-        "extension: plain\nblueprints:\n  up: |\n    blueprint: plain/up\n    steps:\n      go: { do: noop }\n",
-    );
-    assert!(none.is_ok_and(|plain| plain.prompts.is_empty()));
-    // Removed, they are gone with its blueprints.
-    rig.agents.remove_extension("reach", &ada()).await.unwrap();
-    assert_eq!(rig.agents.library().load("reach/prompts/ask.md", None), None);
+    let none = "extension: board\nagent:\n  program: board-agent\n  output:\n    - reply: ${ event.text }\n";
+    rig.agents.add_extension(none, &ada()).await.unwrap();
 }
 
 #[test]
