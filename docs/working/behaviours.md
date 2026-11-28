@@ -752,7 +752,13 @@ JavaScript, loaded with `mw behaviour load` and named in the same cell.
 - **A train cancelled while its gates run** (`mw board train cancel
   <project> <stage> [--why TEXT]`, `POST
   /api/board/{project}/trains/{stage}/cancel`): said as `train.cancel`
-  (one write), refused where the train's gates are not running. The
+  (one write, naming the gates it cuts off as `gates`), refused where the
+  train's gates are not running, and where a cancel was said for those
+  gates already (`Journal::said`): gates that heard a cancel run on until
+  they have ended, and a person asking again meanwhile (one whose answer
+  was lost to a stop, the gates ending once the daemon is back) had said
+  it twice. One asking at a time is answered for a train, holding a turn
+  (`Collections::changing`) from the look to the saying. The
   gates are a child of the train's own (`std/merge-train-gates`,
   `gating.rs`, keyed `gates-<seq>-<tag>`) that runs them and, beside them,
   waits for that cancel: heard first, it ends saying so and the gates are
