@@ -310,6 +310,7 @@ pub(crate) fn add(shipped: &mut Shipped, meta: Meta, next: fn(&View) -> Value) {
 pub fn install(engine: &Engine) {
     let found: Arc<dyn Behaviours> = Arc::new(behaviours());
     engine.set_behaviours(found);
+    engine.set_compared(crate::plays::compared::stand_in());
 }
 
 /// What an instance of the behaviour `name` keeps as its source.

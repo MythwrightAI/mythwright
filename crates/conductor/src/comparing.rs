@@ -92,17 +92,21 @@ impl Engine {
 
     /// What a step that starts `start.name` starts instead, where a
     /// comparison says, with the labels the child is then under added to
-    /// `labels`. Nothing where no comparison is in force for it.
+    /// `labels`. Nothing where no comparison is in force for it. Where it
+    /// leaves the name as it is written, that is said, by `by`, unless
+    /// `said` says it was already: by the same step, before a stop.
     pub(crate) async fn way_for(
         &self,
         start: &Start<'_>,
         by: &Source,
         labels: &mut Labels,
+        said: impl std::future::Future<Output = bool>,
     ) -> Option<Chosen> {
         let compared = self.inner.compared.get()?;
         match (compared.starts)(self, start, labels).await {
             Starts::Way(chosen) => Some(chosen),
             Starts::Written => None,
+            Starts::Left(_) if said.await => None,
             Starts::Left(why) => {
                 let said = json!({ "blueprint": start.name, "key": start.key, "error": why, "kept": "" });
                 self.emit("instance.call_kept", by.clone(), said).await;
