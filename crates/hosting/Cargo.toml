@@ -48,6 +48,9 @@ path = "standin/main.rs"
 test = false
 doctest = false
 
+[dev-dependencies]
+runs = { workspace = true }
+
 [[test]]
 name = "suite"
 path = "tests/suite/main.rs"

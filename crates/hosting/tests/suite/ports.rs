@@ -19,22 +19,16 @@ use std::net::TcpListener;
 use hosting::ports;
 use serde_json::json;
 
-use crate::standin::cmd;
+use crate::plan::{Plan, plan, step as decided};
+use crate::standin::argv;
 use crate::{Rig, step};
 
-/// A service of that name that does `words` and is given a port.
-fn service(name: &str, words: &[&str], more: &str) -> String {
-    let does = cmd(words);
-    format!(
-        "\
-blueprint: {name}
-permissions: [fleet]
-steps:
-  start:
-    do: service.start
-    with: {{ name: {name}, cmd: {does}{more} }}
-"
-    )
+/// A service of that name that does `words` and is given a port, with
+/// `more` said of it beside.
+fn service(name: &str, words: &[&str], more: serde_json::Value) -> std::sync::Arc<Plan> {
+    let mut with = json!({ "name": name, "cmd": argv(words) });
+    with.as_object_mut().unwrap().extend(more.as_object().cloned().unwrap_or_default());
+    plan(name, &[], vec![decided("start", "service.start", with)], json!({}))
 }
 
 /// The ports this system gives by itself to whoever asks for any, as it
@@ -106,7 +100,7 @@ fn no_port_that_is_given_is_one_this_system_gives_by_itself() {
 async fn a_port_a_service_is_given_is_nobody_elses_from_before_its_program_listens_until_the_service_is_gone()
 {
     let rig = Rig::new().await;
-    let applied = rig.apply(&service("web", &["idle"], ", restart: never"), json!({})).await;
+    let applied = rig.apply(service("web", &["idle"], json!({ "restart": "never" })), json!({})).await;
     let run = rig.finished(&applied).await;
     let port = step(&run, "start").output["port"].as_u64().unwrap() as u16;
 
@@ -130,7 +124,8 @@ async fn a_service_whose_program_has_ended_keeps_its_port_until_it_is_started_ag
     let rig = Rig::new().await;
     // It ends badly at once, and is to be started again in a while:
     // nothing has the port meanwhile.
-    let applied = rig.apply(&service("frail", &["exit", "1"], ", restart_backoff: 30s"), json!({})).await;
+    let applied =
+        rig.apply(service("frail", &["exit", "1"], json!({ "restart_backoff": "30s" })), json!({})).await;
     let port = step(&rig.finished(&applied).await, "start").output["port"].as_u64().unwrap() as u16;
     rig.event("service.restarting", |event| event.data["service"] == "frail").await;
     assert_eq!(rig.hosting.spoken_for(), [port]);
@@ -150,7 +145,7 @@ async fn a_service_that_named_its_port_is_spoken_for_by_nobody() {
     let named = ports::free().unwrap();
     let port = named.port();
     let applied =
-        rig.apply(&service("named", &["idle"], &format!(", port: {port}, restart: never")), json!({})).await;
+        rig.apply(service("named", &["idle"], json!({ "port": port, "restart": "never" })), json!({})).await;
     assert_eq!(step(&rig.finished(&applied).await, "start").output["port"], port);
     assert!(rig.hosting.spoken_for().is_empty(), "a port its owner named was spoken for");
     rig.engine.stop(&applied.instance).await.unwrap();
@@ -160,7 +155,7 @@ async fn a_service_that_named_its_port_is_spoken_for_by_nobody() {
 #[tokio::test]
 async fn a_conductor_that_has_stopped_speaks_for_no_port_and_its_services_go_on() {
     let mut rig = Rig::new().await;
-    let applied = rig.apply(&service("steady", &["idle"], ", restart: never"), json!({})).await;
+    let applied = rig.apply(service("steady", &["idle"], json!({ "restart": "never" })), json!({})).await;
     let port = step(&rig.finished(&applied).await, "start").output["port"].as_u64().unwrap() as u16;
     rig.event("service.healthy", |_| true).await;
     assert_eq!(rig.hosting.spoken_for(), [port]);
