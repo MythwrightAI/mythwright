@@ -16,6 +16,8 @@ mod asked;
 mod begun;
 // What is called by a name a decision was told, and what keeps nothing.
 mod chained;
+// What a comparison starts in place of a name.
+pub(crate) mod compared;
 // What a behaviour starts and calls.
 mod children;
 // What a behaviour that stands hears.
@@ -45,6 +47,7 @@ pub(crate) fn behaviours(shipped: &mut Shipped) {
     begun::behaviours(shipped);
     chained::behaviours(shipped);
     children::behaviours(shipped);
+    compared::behaviours(shipped);
     handlers::behaviours(shipped);
     left::behaviours(shipped);
     meets::behaviours(shipped);

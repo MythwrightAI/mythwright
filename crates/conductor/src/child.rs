@@ -32,6 +32,9 @@ use crate::step::{Done, permit};
 use crate::update::Asker;
 use runs::sink::Sink;
 
+/// What is said where a comparison leaves a name as it is written.
+const CALL_KEPT: &str = "instance.call_kept";
+
 /// What a step asks to be started, and what it is told as it is.
 pub(crate) struct Asked<'a> {
     /// The blueprint, as the step names it.
@@ -257,8 +260,20 @@ pub(crate) async fn start(
         key: &key,
         whom: &cx.principal,
     };
-    let (name, source, args) = match cx.engine.way_for(&start, &cx.source(Some(&step.id)), &mut labels).await
-    {
+    // Done again after a stop, what it said of a name left as it is
+    // written it said already, since the step began.
+    let said = async {
+        let began = match again {
+            true => crate::intrinsic::began(cx, &step.id).await,
+            false => None,
+        };
+        match began {
+            Some(began) => crate::intrinsic::said_since(cx, &step.id, CALL_KEPT, began).await.is_some(),
+            None => false,
+        }
+    };
+    let by = cx.source(Some(&step.id));
+    let (name, source, args) = match cx.engine.way_for(&start, &by, &mut labels, said).await {
         Some(way) => (way.blueprint, way.source, way.args),
         None => (name, None, args),
     };
@@ -437,10 +452,11 @@ impl Engine {
                 whom: &meta.principal,
             };
             let by = kernel::Source::instance(&live.id);
-            let (blueprint, source, params) = match self.way_for(&start, &by, &mut labels).await {
-                Some(way) => (way.blueprint, way.source, way.args),
-                None => (attachment.blueprint.clone(), None, params),
-            };
+            let (blueprint, source, params) =
+                match self.way_for(&start, &by, &mut labels, async { false }).await {
+                    Some(way) => (way.blueprint, way.source, way.args),
+                    None => (attachment.blueprint.clone(), None, params),
+                };
             // Asked by nobody: the text attached is one this instance may run.
             let attached = Apply {
                 blueprint,
