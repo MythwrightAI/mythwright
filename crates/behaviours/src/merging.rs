@@ -74,6 +74,12 @@ fn column_of(row: &Value) -> String {
     }
 }
 
+/// The column of the stage whose role is `role`, where one is.
+pub(crate) fn worked_by(rows: &[Value], role: &str) -> Option<String> {
+    let role = role.trim();
+    rows.iter().find(|row| !role.is_empty() && cell(row, "role") == role).map(column_of)
+}
+
 /// What the rows of `stages` say of the stage whose column is `here`.
 pub(crate) fn of_rows(rows: &[Value], here: &str) -> Merging {
     let rows: Vec<Value> = rows.iter().map(|one| one.get("data").cloned().unwrap_or(one.clone())).collect();

@@ -185,6 +185,7 @@ pub fn register(registry: &mut Registry, places: &Places) {
             "What an item's merge follows up: the earlier items' work it reverts, and those whose files it changes again soon after.",
         )
         .arg("within", T::Int, "how many days before the item's merge an earlier one is looked at in, for files changed again (default 14)")
+        .arg("onto", T::String, "the branch the item was merged onto, where it was one of its own such as `train/c` (default: the one the project's folder has checked out)")
         .output("merged", "the commit of the item's merge, the newest that says the item; empty where there is none, and nothing else is said")
         .output("reverts", "the items whose work the merge reverts: each commit it brought that says it reverts another (as `git revert` writes it), taken back to the merge of an item's that brought that one")
         .output("again", "the items merged within those days before it whose files it changes again (of the thousand newest merges then)")

@@ -160,7 +160,7 @@ fn card(plan: &mut Plan<'_>) -> Option<Came> {
         }
         _ => Came { came: "left".into(), merged: String::new(), says: said, behind: false, to: None },
     };
-    if came.merged == "merged" && !merge_each::follows(plan, &item)? {
+    if came.merged == "merged" && !merge_each::follows(plan, &item, merging.into.as_deref())? {
         return None;
     }
     // Routed by somebody while it rode: there, and no router is asked.
@@ -484,12 +484,17 @@ fn train(plan: &mut Plan<'_>, merging: &Merging, now: Vec<Value>) -> Option<()> 
                 }
             }
             Tested::Failed(words) if merging.on_fail == "fix" => {
-                let fix = json!({
+                let mut fix = json!({
                     "project": project,
                     "title": format!("Put right what the train of {} breaks", group.join(", ")),
                     "body": format!("`{}` fails on {} gathered onto {}:\n\n{words}", merging.gates, group.join(", "), merging.into.as_deref().unwrap_or("the project's branch")),
-                    "fields": { "role": merging.fixer, "fixes": group },
+                    "fields": { "fixes": group },
                 });
+                // For the role `fixer` names: in the column of the stage
+                // that role works, where there is one.
+                if let Some(column) = merging::worked_by(&merging.rows, &merging.fixer) {
+                    fix["status"] = json!(column);
+                }
                 plan.needed(&format!("fix-{tag}"), "board.add", fix)?;
                 // They wait for the next train, with the fix.
                 let back: Vec<Value> = riding
