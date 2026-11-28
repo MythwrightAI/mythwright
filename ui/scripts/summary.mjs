@@ -43,14 +43,11 @@
 //     with it in the check's own words, with the way to them;
 //   - what its runs have cost is said under it once it has run, as counts,
 //     and not before;
-//   - every view the head offers (Summary, Text, Node, Runs, History,
-//     Sandbox, Side by side) is wholly in the window, cut off by nothing
-//     and over no other, at a phone's two widths and three wider ones
-//     (the last again with the side panel beside it),
-//     with every button of the head in the window too, and each pressed
-//     shows its view; and Testing's menu with its four lines
-//     in their order, over the page, in the window, no line over another
-//     or cut short and nothing of the head moved by it, at each of them.
+//   - every view the head offers (Summary, Text, Node, Runs, History) is
+//     wholly in the window, cut off by nothing and over no other, at a
+//     phone's two widths and three wider ones (the last again with the
+//     side panel beside it), with every button of the head (Compare… and
+//     Apply among them) in the window too, and each pressed shows its view.
 //
 // The environment variables are those of walkthrough.mjs.
 import { execFile, spawn } from 'node:child_process';
@@ -60,10 +57,9 @@ import { join, resolve } from 'node:path';
 import { promisify } from 'node:util';
 import { chromium } from 'playwright-core';
 import { endsWithThis } from './ends.mjs';
-import { unfold, unfoldAll } from './folded.mjs';
+import { unfoldAll } from './folded.mjs';
 import { saysWhere } from './where.ts';
 import { bare, heldToTheDaemon, onPage } from './summarised.mjs';
-import { closeTesting, openTesting, pressTesting } from './testing.mjs';
 import { dataModel, fleetMade, madeLaid, TABLES } from './madeof.mjs';
 
 /** Turns the side panel to a view on the rail, unless it is showing already: Resources with what it has read unfolded, as everything there starts folded (`folded.mjs`). */
@@ -262,17 +258,13 @@ try {
       const [scroller, line] = [view?.querySelector('.cm-scroller')?.getBoundingClientRect(), [...(view?.querySelectorAll('.cm-line') ?? [])].find((one) => one.textContent === want)?.getBoundingClientRect()];
       return !!scroller && !!line && line.top >= scroller.top - 0.5 && line.bottom <= scroller.bottom + 0.5;
     }, words);
+  /** Opens a blueprint that ships by its address, as a link to it does. */
   const opens = async (name, on = page) => {
-    await side(on, 'Resources');
-    const nav = on.locator('.nav');
-    if ((await nav.getByText(name, { exact: true }).count()) === 0) {
-      await unfold(on, nav.locator('button.nav-item', { has: on.getByText('std', { exact: true }) }));
-    }
-    await nav.getByText(name, { exact: true }).click();
+    await on.evaluate((to) => (location.hash = to), `/blueprint/${name}`);
     await on.locator('.view-head').getByText(name, { exact: false }).first().waitFor();
   };
 
-  /** Opens a blueprint by its address, as a link to it does: one that is a part of another is folded away in the side panel. */
+  /** The same, for one that is a part of another. */
   const openAt = async (name, on = page) => {
     await on.evaluate((to) => (location.hash = to), `/blueprint/${name}`);
     await on.locator('.view-head').getByText(name, { exact: false }).first().waitFor();
@@ -584,9 +576,9 @@ try {
   await shot(`summary-9-phone-hears-${scheme}`, small);
 
   // ---- every view of the head, at every width ---------------------------------------
-  // A project's own blueprint that has run and been applied has every view there is, once a sandbox test
-  // and a play side by side were run from its tab; each is pressed at each width and shows what it is.
-  const VIEWS = { Summary: '.summary', Text: '.cm-content', Node: '.canvas', Runs: '.runs-beside', History: '.history', Sandbox: '.sandbox', 'Side by side': '.beside-view' };
+  // A project's own blueprint that has run and been applied has every view there is; each is pressed at each width
+  // and shows what it is.
+  const VIEWS = { Summary: '.summary', Text: '.cm-content', Node: '.canvas', Runs: '.runs-beside', History: '.history' };
   /** The head's views and buttons by their boxes: each wholly in the window and not cut off by anything, no view over another. */
   const headLaid = (on) =>
     on.evaluate(() => {
@@ -617,40 +609,13 @@ try {
       views.forEach((a, at) => views.slice(at + 1).forEach((b) => over(a, b) && wrong.push(`"${a.name}" over "${b.name}"`)));
       return { views: views.map((one) => one.name), wrong, sideways: document.documentElement.scrollWidth - innerWidth };
     });
-  /** Testing's menu by its boxes: opened, in the window, its lines and what it says under them none over another, and the head as it was; put away again. */
-  const testingLaid = async (on, touch, picture) => {
-    const head = on.locator('.view-head').locator('visible=true').last();
-    const boxes = () => head.locator('button').evaluateAll((all) => all.filter((one) => one.getClientRects().length > 0).map((one) => { const at = one.getBoundingClientRect(); return `${one.textContent.trim()}@${Math.round(at.left)},${Math.round(at.top)}`; }));
-    const before = await boxes();
-    const menu = await openTesting(on, head, touch);
-    await drawn(on);
-    const laid = await menu.evaluate((box) => {
-      const wrong = [];
-      const at = (el) => el.getBoundingClientRect();
-      const whole = at(box);
-      if (whole.left < -0.5 || whole.right > innerWidth + 0.5 || whole.top < -0.5 || whole.bottom > innerHeight + 0.5) wrong.push('the menu is not wholly in the window');
-      const parts = [...box.children].map((one) => ({ what: one.textContent.trim().slice(0, 30), ...at(one).toJSON() }));
-      const over = (a, b) => Math.min(a.right, b.right) - Math.max(a.left, b.left) > 0.5 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 0.5;
-      parts.forEach((a, k) => parts.slice(k + 1).forEach((b) => over(a, b) && wrong.push(`"${a.what}" over "${b.what}"`)));
-      for (const one of box.querySelectorAll('button .truncate, .menu-note')) if (one.scrollWidth > one.clientWidth + 1) wrong.push(`"${one.textContent.trim()}" cut short`);
-      if (document.elementFromPoint((whole.left + whole.right) / 2, whole.top + 6)?.closest('.row-menu') !== box) wrong.push('the menu is not over the page');
-      return { wrong, lines: [...box.querySelectorAll('button .truncate')].map((one) => one.textContent.trim()) };
-    });
-    const after = await boxes();
-    if (after.join('|') !== before.join('|')) laid.wrong.push(`the head moved: ${before.join(' ')} to ${after.join(' ')}`);
-    if (picture) await shot(picture, on);
-    await closeTesting(on);
-    return laid;
-  };
   const everyView = async (on, when, touch = false) => {
     await drawn(on);
     const now = await headLaid(on);
     expect(`every view of the head ${when}, got ${now.views.join(', ')}`, now.views.join('|') === Object.keys(VIEWS).join('|'));
     expect(`every view and button of the head wholly in the window, cut off by nothing and none over another, ${when}, got ${now.wrong.join('; ')}`, now.wrong.length === 0);
     expect(`nothing to scroll sideways ${when}, got ${now.sideways}`, now.sideways <= 0);
-    const menu = await testingLaid(on, touch, `summary-10-testing-${when.replace(/\W+/g, '-')}-${scheme}`);
-    expect(`Testing's four lines in their order ${when}, got ${menu.lines.join(', ')}`, menu.lines.join('|') === 'Preview|Sandbox test|Side by side|Compare on real work');
-    expect(`Testing's menu over the page, wholly in the window, no line over another and nothing of the head moved ${when}, got ${menu.wrong.join('; ')}`, menu.wrong.length === 0);
+    expect(`Compare… in the head ${when}`, (await on.locator('.view-head').locator('visible=true').last().getByRole('button', { name: 'Compare…', exact: true }).count()) === 1);
     for (const [view, shows] of Object.entries(VIEWS)) {
       const tab = on.locator('.view-head .pills').getByRole('tab', { name: view, exact: true }).last();
       await (touch ? tab.tap() : tab.click());
@@ -658,16 +623,12 @@ try {
       expect(`${view} pressed ${when} to be the view shown; it shows ${await pressed(on)}`, (await pressed(on)) === view);
     }
   };
-  const allViews = async (on, touch = false) => {
+  const allViews = async (on) => {
     await on.evaluate((to) => (location.hash = to), `/file/shop/@blueprints/watch.${ending}`);
     await on.locator('.view-head').getByText(`watch.${ending}`, { exact: false }).first().waitFor();
     await on.locator('.view-head .pills').getByRole('tab', { name: 'History', exact: true }).waitFor();
-    for (const [line, shows] of [['Sandbox test', '.sandbox'], ['Side by side', '.beside-view']]) {
-      await pressTesting(on, on.locator('.view-head').locator('visible=true').last(), line, touch);
-      await on.locator(`${shows} >> visible=true`).first().waitFor();
-    }
   };
-  await allViews(small, true);
+  await allViews(small);
   for (const [width, height] of [[390, 844], [412, 915]]) {
     await small.setViewportSize({ width, height });
     await everyView(small, `at ${width} wide`, true);
