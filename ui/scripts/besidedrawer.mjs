@@ -1,6 +1,6 @@
 // A blueprint's page beside an open drawer (`src/views/besidedrawer.ts`), for
 // the checks that hold it: the drawer lies over the right of the workbench,
-// and the page is laid out within the room left of it, so that Testing and
+// and the page is laid out within the room left of it, so that Compare and
 // Apply, at the right of its head, are never under it and are pressed by
 // the pointer with it open. Where the drawer has the screen (a
 // phone) it lies over the page as it always did, and nothing is held.
@@ -34,7 +34,7 @@ export const besideDrawer = (page) =>
       if (at.right > edge + 0.5) wrong.push(`"${(one.textContent ?? '').trim().slice(0, 30) || one.className}" reaches to ${Math.round(at.right)}, under the drawer at ${Math.round(edge)}`);
     }
     const pressed = [];
-    for (const one of [head.querySelector('button.head-testing'), [...head.querySelectorAll('button.primary')].find(seen)]) {
+    for (const one of [head.querySelector('button.head-compare'), [...head.querySelectorAll('button.primary')].find(seen)]) {
       if (!one || !seen(one)) {
         wrong.push(`${one ? one.textContent.trim() : 'a button'} is not in the head`);
         continue;

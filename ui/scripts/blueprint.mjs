@@ -21,7 +21,6 @@ import { endsWithThis } from './ends.mjs';
 import { unfold, unfoldAll } from './folded.mjs';
 import { besideDrawer } from './besidedrawer.mjs';
 import { legendCrossed } from './legended.mjs';
-import { closeTesting, pressTesting, testingMenu, testingOf } from './testing.mjs';
 import { saysWhere } from './where.ts';
 
 /** Turns the side panel to a view on the rail, unless it is showing already: Resources with what it has read unfolded, as everything there starts folded (`folded.mjs`). */
@@ -412,7 +411,9 @@ try {
   // ---- applying lays it out first ------------------------------------------------
   // The other file is as it was first written. Applying it saves it, and
   // what is saved and applied is laid out the one way.
-  await unfold(page, page.locator('.nav button.nav-item', { has: page.getByText('Blueprints', { exact: true }) }).last());
+  // Each of the project's own is opened by its address, as a link to its file opens it: it is a file of the project's repository.
+  const ownOpened = (file) => page.evaluate((to) => (location.hash = to), `/file/shop/blueprints/${file}`);
+
   // The daemon's check of the text is held until the head has been measured, so that
   // it is answered after the head is drawn, as it is on a busy machine: nothing of
   // the head moves for the answer, under a pointer about to press Apply.
@@ -422,7 +423,7 @@ try {
     await checkHeld;
     await route.continue();
   });
-  await page.locator('.nav').getByText('deploy', { exact: true }).click();
+  await ownOpened(`deploy.${ending}`);
   await page.locator('.view-head').getByText('deploy', { exact: false }).first().waitFor();
   await page.locator('.cm-content').last().waitFor();
   await page.locator('.view-head').getByText('checking', { exact: true }).waitFor();
@@ -510,7 +511,7 @@ try {
   await side(page, 'Resources');
 
   // ---- the head beside an open drawer ----------------------------------------------
-  // The page is laid out within the room left of an open drawer, so that Testing and Apply are never under it: with
+  // The page is laid out within the room left of an open drawer, so that Compare and Apply are never under it: with
   // each drawer open, everything of the head is left of the drawer's edge, the two are pressed by the pointer, and
   // nothing scrolls sideways, at 1280, 1600 and 900 wide (with the side panel open beside the page).
   const viewHead = page.locator('.view-head').locator('visible=true').last();
@@ -520,30 +521,18 @@ try {
       await drawerAtRest(page).waitFor();
       await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
       const found = await besideDrawer(page);
-      expect(`nothing of the head under the drawer with ${what} open at ${width} wide, and Testing and Apply pressed there, got ${found.wrong.slice(0, 4).join('; ')}`, found.wrong.length === 0 && found.pressed.length === 2);
+      expect(`nothing of the head under the drawer with ${what} open at ${width} wide, and Compare and Apply pressed there, got ${found.wrong.slice(0, 4).join('; ')}`, found.wrong.length === 0 && found.pressed.length === 2);
       await page.screenshot({ path: `${out}/blueprint-8c-beside-${what.replace(/\W+/g, '-')}-${width}.png` });
-      // Testing pressed by the pointer, its menu over the page, and put away.
-      await testingOf(viewHead).click();
-      await testingMenu(page).waitFor();
-      await closeTesting(page);
-      expect(`the drawer with ${what} to stay as Testing's menu is put away at ${width} wide`, (await page.locator('.main > .drawer').count()) === 1);
     }
     await page.setViewportSize({ width: 1280, height: 860 });
   };
   await besideEach('what it is applied with');
-  // Previewed, and then Apply pressed by the pointer beside the preview, as somebody does.
-  await pressTesting(page, viewHead, 'Preview');
-  await drawerAtRest(page).locator('.preview').waitFor();
-  await besideEach('its preview');
   // A step of its graph opened in the drawer.
   await page.getByRole('tab', { name: 'Node' }).click();
   await page.locator('.gnode').first().click();
   await drawerAtRest(page).locator('.drawer-body').waitFor();
-  expect('a step of the graph to be opened in the drawer', (await page.locator('.main > .drawer .preview').count()) === 0);
   await besideEach('a step of its graph');
   await page.getByRole('tab', { name: 'Text' }).click();
-  await pressTesting(page, viewHead, 'Preview');
-  await drawerAtRest(page).locator('.preview').waitFor();
   await viewHead.locator('button.primary').click();
   await asks.getByRole('heading', { name: /^Apply / }).waitFor();
   // What is written is kept when another tab is shown, which puts the
@@ -608,7 +597,7 @@ try {
   // whole of either is opened under its line by pressing it.
   await writeFile(join(where, `blueprints/ship.${ending}`), SHIP);
   await cli('apply', join(where, `blueprints/ship.${ending}`), '--project', 'shop').catch(() => {});
-  await page.locator('.nav').getByText('ship', { exact: true }).click();
+  await ownOpened(`ship.${ending}`);
   await page.locator('.view-head').getByText('ship', { exact: false }).first().waitFor();
   await page.getByRole('tab', { name: 'Runs' }).last().click();
   const stepRow = (name) => page.locator('.runs-beside tbody tr.clickable', { hasText: name });
@@ -699,7 +688,7 @@ try {
   // what it is for.
   await writeFile(join(where, `blueprints/told.${ending}`), TOLD);
   await cli('apply', join(where, `blueprints/told.${ending}`), '--project', 'shop');
-  await page.locator('.nav').getByText('told', { exact: true }).click();
+  await ownOpened(`told.${ending}`);
   await page.locator('.view-head').getByText('told', { exact: false }).first().waitFor();
   await page.getByRole('tab', { name: 'Runs' }).last().click();
   const line = (words) => page.locator('.runs-beside .run-line', { has: page.locator('.run-of', { hasText: new RegExp(`^${words}$`) }) });
@@ -853,8 +842,8 @@ try {
   // smaller, before what it runs; nothing a tile says is outside the tile
   // or over anything else it says; and every tile there is as tall as
   // the others.
-  await unfold(page, page.locator('.nav button.nav-item', { has: page.getByText('std', { exact: true }) }));
-  await page.locator('.nav').getByText('std/fleet', { exact: true }).click();
+  // A blueprint that ships, opened by its address as a link to it opens it.
+  await page.evaluate(() => (location.hash = '/blueprint/std/fleet'));
   await page.locator('.view-head').getByText('std/fleet', { exact: false }).first().waitFor();
   await page.getByRole('tab', { name: 'Node' }).last().click();
   await page.locator('.gnode').first().waitFor();
