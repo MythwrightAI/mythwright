@@ -226,6 +226,9 @@ struct World {
     /// next one's gates run; none where it is never cancelled.
     cancelled_after: Option<usize>,
     gated: usize,
+    /// Each card sent back, and whether it was kept among those waiting
+    /// as it was told: its own instance may move it as soon as it is.
+    told_back: Vec<(String, bool)>,
 }
 
 impl World {
@@ -242,6 +245,7 @@ impl World {
             away: BTreeSet::new(),
             cancelled_after: None,
             gated: 0,
+            told_back: Vec::new(),
         }
     }
 
@@ -286,6 +290,12 @@ impl World {
                 json!({ "came": "forwarded", "at": "abc123" })
             }
             "emit" => {
+                if text("topic") == "train.back" {
+                    let waiting =
+                        self.kept.get("waiting").and_then(Value::as_array).cloned().unwrap_or_default();
+                    let there = waiting.iter().any(|one| one["card"] == text("card").as_str());
+                    self.told_back.push((text("card"), there));
+                }
                 self.said.push((text("topic"), text("card")));
                 json!({})
             }
@@ -513,6 +523,11 @@ fn a_train_cancelled_while_its_gates_run_tells_its_cards_and_they_wait_again_and
         assert_eq!(refused, 0, "cancelled after {after}: {:?}", world.said);
         assert_eq!(world.kept["riding"], json!([]));
         assert_eq!(world.kept["waiting"].as_array().unwrap().len(), 4, "{:?}", world.kept);
+        // Each was back among those waiting before it was told: its own
+        // instance may move it on being told, and the train takes out
+        // and tells only a card it finds waiting.
+        assert_eq!(world.told_back.len(), 4, "{:?}", world.told_back);
+        assert!(world.told_back.iter().all(|(_, there)| *there), "{:?}", world.told_back);
         // The next train is gathered again from those that wait, and lands.
         play(&mut world, json!({ "topic": "train.go", "data": { "train": "train-review", "card": "" } }));
         assert_eq!(world.into, ["shop-1", "shop-2", "shop-4"], "cancelled after {after}");
