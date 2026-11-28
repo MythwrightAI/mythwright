@@ -280,15 +280,15 @@ impl Engine {
         }
     }
 
-    /// What a child that stands is held to where what is above it starts
-    /// it again by its name: the version it runs, where that or what its
-    /// name finds now is one somebody loaded (a project's own, or the
-    /// factory's) and the two differ. So a stage, a pool or anything else
-    /// that stands is moved onto a project's own, or back off it, only by
-    /// being applied again by hand (`apply --instance <id> --take`, or by
-    /// its name), as a tree's pins held it to a text until `take`; what
-    /// begins after takes what its name finds. Between versions of what
-    /// ships it follows the program, whose code it is.
+    /// What a child that is running is held to where what is above it
+    /// starts or calls it again by its name: the version it runs, where
+    /// that or what its name finds now is one somebody loaded (a project's
+    /// own, or the factory's) and the two differ. So a stage, a pool or
+    /// anything else running is moved onto a project's own, or back off
+    /// it, only by being applied again by hand (`apply --instance <id>
+    /// --take`, or by its name), as a tree's pins held it to a text until
+    /// `take`; what begins after takes what its name finds. Between
+    /// versions of what ships it follows the program, whose code it is.
     pub(crate) fn held_to(
         &self,
         existing: &InstanceInfo,
@@ -296,9 +296,12 @@ impl Engine {
         request: &Apply,
         asker: Asker,
     ) -> Option<String> {
+        // A `call` of one running (a round its stage asks for again as it
+        // takes up what it had, an arrangement its fleet calls again) is
+        // work in hand: it goes on as it began.
         if request.source.is_some()
             || behaviour::split(&request.blueprint).is_some()
-            || !matches!(asker, Asker::Spawn { .. } | Asker::Below)
+            || asker == Asker::Person
         {
             return None;
         }
