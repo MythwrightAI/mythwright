@@ -283,7 +283,14 @@ pub fn beside(base: &Map<String, Value>, over: Value) -> Value {
 
 /// One of a behaviour's settings, as its text's param says it.
 pub fn setting(name: &str, kind: &str, default: Option<Value>, sentence: &str) -> Setting {
-    Setting { name: name.into(), kind: kind.into(), default, sentence: sentence.into(), choices: Vec::new() }
+    Setting {
+        name: name.into(),
+        kind: kind.into(),
+        default,
+        sentence: sentence.into(),
+        choices: Vec::new(),
+        optional: false,
+    }
 }
 
 /// Reads the view `next` is handed.

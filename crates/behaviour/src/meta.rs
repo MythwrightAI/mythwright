@@ -115,6 +115,11 @@ pub struct Setting {
     /// any other is refused as it is applied. Any, where none are said.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub choices: Vec<Value>,
+    /// It need not be said, and is nothing where it is not (a script's
+    /// `optional: true`, as a text's param with no default that was not
+    /// required).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub optional: bool,
 }
 
 /// Something a behaviour that stands is begun for: a run of it each time

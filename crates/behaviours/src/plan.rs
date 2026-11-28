@@ -119,6 +119,7 @@ pub(crate) fn setting(name: &str, kind: &str, default: Option<Value>, sentence: 
         default,
         sentence: sentence.into(),
         choices: Vec::new(),
+        optional: false,
     }
 }
 
