@@ -11,11 +11,12 @@
 // the secret's name in its place. The environment variables are those of
 // walkthrough.mjs.
 import { execFile, spawn } from 'node:child_process';
-import { mkdir, readdir, rm, writeFile } from 'node:fs/promises';
+import { mkdir, readdir, rm } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { promisify } from 'node:util';
 import { chromium } from 'playwright-core';
+import { behaviour, loaded } from './behaved.mjs';
 import { endsWithThis, stopsAll } from './ends.mjs';
 import { fillsPage } from './filled.mjs';
 import { saysWhere } from './where.ts';
@@ -113,32 +114,27 @@ try {
   // The agent is also handed one nobody has set.
   await cli('agent', 'add', 'builder', '--project', 'shop', '--secret', 'PAY_KEY=stripe', '--secret', 'MAIL=mail-password');
   await kept('stripe').getByText('builder').waitFor();
-  const file = join(home, 'checkout.bp');
-  await writeFile(
-    file,
-    [
-      'blueprint: checkout',
-      'permissions: [fleet, shell, secrets]',
-      'steps:',
-      '  pay:',
-      '    do: shell',
-      '    env: { STRIPE_KEY: { secret: stripe } }',
-      '    with: { run: \'echo "paying with $STRIPE_KEY"\' }',
-      '  serve:',
-      '    needs: [pay]',
-      '    do: service.start',
-      '    env: { STRIPE_KEY: { secret: stripe } }',
-      '    with: { name: checkout, run: \'echo "serving with $STRIPE_KEY"; exec sleep 600\' }',
-      '',
-    ].join('\n'),
+  // Every step it decides is handed the secret, which its meta names once.
+  await loaded(
+    cli,
+    home,
+    behaviour({
+      name: 'checkout',
+      holds: ['fleet', 'shell', 'secrets'],
+      env: { STRIPE_KEY: { secret: 'stripe' } },
+      steps: [
+        { key: 'pay', do: 'shell', with: { run: 'echo "paying with $STRIPE_KEY"' } },
+        { key: 'serve', do: 'service.start', with: { name: 'checkout', run: 'echo "serving with $STRIPE_KEY"; exec sleep 600' } },
+      ],
+    }),
   );
-  const applied = JSON.parse((await cli('apply', file, '--project', 'shop', '--json')).stdout);
+  const applied = JSON.parse((await cli('apply', 'checkout', '--project', 'shop', '--json')).stdout);
   checkout = applied.instance;
-  expect(`the blueprint to have been applied, got ${JSON.stringify(applied)}`, Boolean(checkout && applied.run));
+  expect(`the behaviour to have been applied, got ${JSON.stringify(applied)}`, Boolean(checkout && applied.run));
   await kept('stripe').locator('.secret-named li', { hasText: 'service' }).waitFor();
   await kept('stripe').locator('.secret-named li', { hasText: 'running' }).waitFor();
   const named = (await kept('stripe').locator('.secret-named li').allInnerTexts()).map((line) => line.replace(/\s+/g, ' ').trim());
-  expect(`the agent, the service and the instance that name it, got ${JSON.stringify(named)}`, named.length === 3 && named[0].includes('builder is handed it as PAY_KEY') && named[1].includes('checkout was started with it as STRIPE_KEY') && named[2].includes('checkout names it in an env, in shop'));
+  expect(`the agent, the service and the instance that name it, got ${JSON.stringify(named)}`, named.length === 3 && named[0].includes('builder is handed it as PAY_KEY') && named[1].includes('checkout was started with it as STRIPE_KEY') && /checkout(@\S+)? names it in an env, in shop/.test(named[2]));
   // What is named and was never set is there too, said as that.
   await kept('mail-password').getByText('not set').waitFor();
   expect('the one never set to say who names it', (await kept('mail-password').innerText()).includes('builder'));
@@ -167,7 +163,7 @@ try {
   await kept('stripe').getByRole('button', { name: 'Remove', exact: true }).click();
   await dialog.getByRole('heading', { name: 'Remove stripe?' }).waitFor();
   const asked = (await dialog.locator('.secret-named li').allInnerTexts()).join(' | ');
-  expect(`the question to say what names it, got ${asked}`, asked.includes('the agent builder, as PAY_KEY') && asked.includes('the service checkout, as STRIPE_KEY') && asked.includes('checkout in shop, which is running'));
+  expect(`the question to say what names it, got ${asked}`, asked.includes('the agent builder, as PAY_KEY') && asked.includes('the service checkout, as STRIPE_KEY') && /checkout(@\S+)? in shop, which is running/.test(asked));
   await page.screenshot({ path: `${out}/secrets-5-asked.png` });
   // A dialog listens for Escape a moment after it is drawn; left that way, nothing is taken.
   await page.waitForTimeout(200);
