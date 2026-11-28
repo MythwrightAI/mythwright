@@ -74,15 +74,23 @@ pub(crate) async fn runs_under(rig: &Rig, project: &str, key: &str) -> Vec<Strin
 /// finds there now, as `behaviour take` does, and waits for each carried
 /// over to have been: what the daemon answered.
 pub(crate) async fn take(rig: &Rig, project: &str, name: &str) -> Value {
-    let before = rig.mark();
+    let mut updated = rig.follow("instance.updated");
     let path = format!("/api/projects/{project}/behaviours/{}/take", name.replace('/', "%2F"));
     let took = rig.send(&path, json!({})).await;
-    for one in took["instances"].as_array().unwrap().iter().filter(|one| one["took"] == "carried") {
+    let now = format!("{name}@{}", took["version"].as_str().unwrap());
+    // A carry waits for what the instance has in hand, and one asked for
+    // since another was waiting calls that one off: what is waited for is
+    // the instance called by the version it was to take.
+    for one in took["instances"].as_array().unwrap() {
         let id = one["id"].as_str().unwrap().to_string();
-        rig.event("instance.updated", move |event| {
-            event.seq > before
-                && event.source.instance.as_deref() == Some(id.as_str())
-                && event.data["carried"] == true
+        crate::soon(&format!("{id} to take {now}"), async {
+            loop {
+                let shown = rig.read(&format!("/api/instances/{id}")).await;
+                if shown["instance"]["blueprint"] == now.as_str() {
+                    return;
+                }
+                updated.next().await.unwrap();
+            }
         })
         .await;
     }
