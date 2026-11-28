@@ -227,9 +227,17 @@ impl Default for Keeper {
                 // A card moved out of its column by somebody while it waits.
                 hears("board.item.moved", json!({ "from": "${params.here}" })),
             ],
-            does: ["record.list", "place.gather", "place.forward", "place.clear", "shell", "board.add"]
-                .map(str::to_string)
-                .to_vec(),
+            does: [
+                "record.list",
+                "place.gather",
+                "place.forward",
+                "place.clear",
+                "shell",
+                "board.add",
+                "board.get",
+            ]
+            .map(str::to_string)
+            .to_vec(),
             ends: vec!["on".into()],
             ..Meta::default()
         };
@@ -288,6 +296,20 @@ fn joined(plan: &mut Plan<'_>, data: &Value) -> Option<()> {
     let card = text_at(data, "/card").to_string();
     let there =
         ids(&waiting(plan, "waiting")).contains(&card) || ids(&waiting(plan, "riding")).contains(&card);
+    // Its being moved away may have been heard before its joining: one no
+    // longer in the column is not kept, and its instance is told so.
+    if !there {
+        let now = plan.needed("there", "board.get", json!({ "id": card }))?;
+        if text_at(now, "/status") != plan.text("here") {
+            let said = format!("{card} was moved out of {} before the train took it", plan.text("here"));
+            let left = json!({
+                "topic": "train.left", "project": plan.text("project"), "train": plan.text("train"), "card": card,
+                "why": "moved", "said": said,
+            });
+            plan.needed("told", "emit", left)?;
+            return Some(());
+        }
+    }
     if !there || plan.view.done("waits").is_some() {
         let what = json!({ "card": card, "title": data.get("title").cloned().unwrap_or(json!("")) });
         plan.needed("waits", "keep", json!({ "in": "waiting", "by": "card", "what": what }))?;

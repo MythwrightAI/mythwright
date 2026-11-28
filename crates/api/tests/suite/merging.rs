@@ -395,14 +395,23 @@ async fn each_and_train_raced_on_one_project_each_card_comes_once_under_the_way_
     });
     rig.send("/api/comparisons", race).await;
     let ids = cards(&rig, &["One", "Two", "Three", "Four", "Five", "Six"]).await;
-    // Each comes to an end, or waits in a train for one more.
+    // Each comes to an end, or is kept by the train, waiting for one more:
+    // the train's going is asked for only then, since which of two things
+    // it hears it takes first is chance.
     for id in &ids {
         let card = id.clone();
         rig.event("**", move |event| {
+            let to = event.data["to"].as_str().unwrap_or_default();
             let ended = event.topic == "board.item.moved"
-                && ["done", "draft"].contains(&event.data["to"].as_str().unwrap_or_default());
-            (ended || event.topic == "train.joined")
-                && (event.data["id"] == card.as_str() || event.data["card"] == card.as_str())
+                && event.data["id"] == card.as_str()
+                && ["done", "draft"].contains(&to);
+            let kept = event.topic == "instance.state"
+                && ["waiting", "riding"].iter().any(|list| {
+                    event.data[*list]
+                        .as_array()
+                        .is_some_and(|cards| cards.iter().any(|one| one["card"] == card.as_str()))
+                });
+            ended || kept
         })
         .await;
     }
