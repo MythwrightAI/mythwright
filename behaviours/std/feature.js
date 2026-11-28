@@ -34,7 +34,7 @@
 
 var meta = {
   name: "std/feature",
-  version: 6,
+  version: 7,
   takes: [
     { name: "project", kind: "text", sentence: "The project it works in." },
     { name: "id", kind: "text", sentence: "The feature's id." },
@@ -78,6 +78,39 @@ var meta = {
   holds: ["records", "board", "channels", "agents", "blueprints"],
   ends: ["on"],
   cases: [
+    {
+      name: "a plan that fits is a card for each of its tickets, added as one decision",
+      view: {
+        about: { project: "shop", id: "shop-features-1", channel: "", ready: true, accepts: "person", at: "backlog", planned: "planned", building: "building", done: "done" },
+        kept: { begun: true, mover: "user:ada", wrote: "agent:planner" }, by: "taken",
+        heard: { topic: "feature.moved_on", seq: 9, data: {} },
+        done: [
+          { key: "now", do: "record.get", status: "ended", output: { data: { title: "A cart", plan: "…", gathers: [] } } },
+          { key: "may", do: "actor.holds", status: "ended", output: { holds: true } },
+          { key: "tickets", do: "tickets.read", status: "ended", output: { came: "read", tickets: [{ title: "A" }, { title: "B", after: [1] }] } },
+          { key: "board", do: "rows.read", status: "ended", output: { rows: [] } },
+          { key: "where", do: "board.list", status: "ended", output: { first: "draft", last: "done" } },
+          { key: "fits", do: "tickets.fit", status: "ended", output: { came: "fits", new: [{ title: "A" }, { title: "B" }] } },
+          { key: "accepting", do: "set", status: "ended", output: {} },
+        ],
+      },
+      answer: { do: [
+        { key: "now", do: "record.get", with: { id: "shop-features-1" }, must: true },
+        { key: "may", do: "actor.holds", with: { actor: "user:ada", scope: "board:write", who: "person" } },
+        { key: "tickets", do: "tickets.read", with: { content: "…" }, must: true },
+        { key: "board", do: "rows.read", with: { project: "shop", collection: "board" }, must: true },
+        { key: "where", do: "board.list", with: { project: "shop", ids: [] }, must: true },
+        { key: "fits", do: "tickets.fit", with: {
+          read: "read", unread: "", tickets: [{ title: "A" }, { title: "B", after: [1] }], may: [], rows: [],
+          of: "shop-features-1", over: "done",
+        }, must: true },
+        { key: "accepting", do: "set", with: { why: "" }, must: true },
+        { key: "added", do: "board.add", with: {}, must: true, each: [
+          { project: "shop", title: "A", body: "\n\nA piece of shop-features-1: A cart.", fields: { after: [], part_of: "shop-features-1" }, wrote: "agent:planner" },
+          { project: "shop", title: "B", body: "\n\nA piece of shop-features-1: A cart.", fields: { after: [], part_of: "shop-features-1" }, wrote: "agent:planner" },
+        ] },
+      ] },
+    },
     {
       name: "a feature is put to its agent once it listens",
       view: {
@@ -131,8 +164,10 @@ Steps.prototype.when = function (key, holds) {
 };
 // A step the text does not let fail: what it gave, once it has ended. Where
 // it fails, so does the run, as the text's did.
-Steps.prototype.need = function (key, does, given) {
-  this.decided.push({ key: key, do: does, with: given, must: true });
+Steps.prototype.need = function (key, does, given, each) {
+  var decision = { key: key, do: does, with: given, must: true };
+  if (each) decision.each = each;
+  this.decided.push(decision);
   var one = this.done[key];
   if (!one || one.status !== "ended") throw WAIT;
   return one.output || {};
@@ -144,10 +179,15 @@ Steps.prototype.may = function (key, does, given) {
   if (!one || one.status === "in hand") throw WAIT;
   return one;
 };
-// The same step for each of `items`, one after another, each under the
-// step's name and its place (`linked-2`): what each gave, in order.
+// The same step for each of `items`, one after another, as one decision
+// however many there are, as the text's step over them was: what each
+// gave, in order. A run begun where each was a decision of its own, under
+// the step's name and its place (`linked-2`, as the version before decided
+// them), goes on so.
 Steps.prototype.each = function (key, items, does, given) {
   var self = this;
+  if (items.length === 0) return [];
+  if (!this.done[key + "-1"]) return this.need(key, does, {}, items.map(given));
   return items.map(function (item, at) { return self.need(key + "-" + (at + 1), does, given(item)); });
 };
 
