@@ -353,6 +353,10 @@ try {
   await listed(recent, without, 'one removed from Recents gone at once, with the pointer on the panel');
   expect(`nothing to be pinned by removing, got "${await pinned()}"`, (await pinned()) === kept.pinned);
   expect('what this browser keeps to have it no longer', !(await keptText()).includes('"name":"std/board"'));
+  // Opened by its address, which opens nothing that is showing already: the latest of Recents is shown first, which
+  // changes nothing of them, and the pointer is on the panel again.
+  await page.locator('.tab', { hasText: 'std/cards' }).first().click();
+  await line('recent', 'Shed').hover();
   await shipped('std/board');
   await listed(showingTab, 'std/board', 'the one removed opened again');
   expect(`nothing to come into the list while the panel is pointed at, got "${await recent()}"`, (await recent()) === without);
