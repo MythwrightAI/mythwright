@@ -10,7 +10,17 @@ use serde_json::Value;
 
 // Runs a behaviour decides.
 mod asked;
+// Runs that take turns, each judged when its turn comes.
+mod turns;
+
+use behaviour::Shipped;
+
 use crate::anywhere::Found;
+
+/// The behaviours the plays play, beside those of [`crate::behaved`].
+pub(crate) fn behaviours(shipped: &mut Shipped) {
+    turns::behaviours(shipped);
+}
 
 fn status(found: &Found, instance: &str) -> Value {
     found.usual["instances"][instance]["status"].clone()
