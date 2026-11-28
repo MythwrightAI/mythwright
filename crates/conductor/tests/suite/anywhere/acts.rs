@@ -5,7 +5,7 @@
 use std::future::Future;
 use std::pin::Pin;
 
-use conductor::{InstanceFilter, Library};
+use conductor::InstanceFilter;
 
 use super::Does;
 use crate::Rig;
@@ -79,21 +79,6 @@ pub(super) async fn does(rig: &Rig, does: &Does, may_be_refused: bool) -> Did {
             let said = rig.events(topic).await.iter().any(|event| event.data["act"] == act);
             if !said {
                 let _ = rig.journal.emit(topic, kernel::Source::actor("user:ada"), data.clone()).await;
-            }
-        }
-        Does::Put(text) => {
-            let read = blueprint::check(text, &behaviour::NoCatalog).blueprint.expect("a text that reads");
-            rig.library.put(&read.name, text);
-        }
-        Does::Again(key) => {
-            let filter = InstanceFilter { live_only: true, limit: 1_000, ..Default::default() };
-            let alive = rig.engine.instances(filter).await.unwrap_or_default();
-            if let Some(found) = alive.iter().find(|one| one.key == *key)
-                && let Some(there) = rig.library.load(&found.blueprint, found.project.as_deref())
-                && found.revision != kernel::text::revision(&there)
-                && let Err(err) = rig.engine.apply_again(&found.id, crate::user(), false).await
-            {
-                assert!(may_be_refused, "it was refused: {}", err.message);
             }
         }
         Does::Stop(blueprint) | Does::Stops(blueprint) | Does::StopsAtOnce(blueprint) => {
