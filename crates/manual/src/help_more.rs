@@ -49,11 +49,8 @@ that a library reads and a site is written from:
   {cli} docs export site/reference
 
 writes, in that folder: every command and every topic of this help; every
-keyword of the language blueprints are written in, every action and every
-event, each with its sentence and, where it has one, a whole blueprint that
-uses it; the summary of every blueprint that ships, with what each may be
-told; what each release was; and the guides that say they are public at
-their head, which the program carries in it. `index.md`, at the top, lists
+action and every event, each with its sentence; what each release was; and
+the guides that say they are public at their head, which the program carries in it. `index.md`, at the top, lists
 and links every one of them. Each page says `public: true` and this
 program's version ({version}) at its head.
 
@@ -66,7 +63,7 @@ in it: what one wrote is listed in it (`.exported`), and a folder holding
 anything else is left as it is and the export refused. Written again with
 nothing changed, nothing is written.
 
-A blueprint does the same with the action `docs.export`, into a folder of
+A behaviour does the same with the action `docs.export`, into a folder of
 the project it is applied for (`to`), as whoever applied it, who holds
 `projects:write`: put it in a library's folder (`std/docs`) and `std/site`
 writes it out as web pages with the rest.

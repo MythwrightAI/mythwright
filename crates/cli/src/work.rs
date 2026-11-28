@@ -476,7 +476,7 @@ pub async fn project(client: &Client, args: &Args) -> Result<(), String> {
         }
         Some(other) => {
             return Err(format!(
-                "`project {other}` is not a command; try list, create, tree, scan, blueprints or forget"
+                "`project {other}` is not a command; try list, create, tree, scan or forget"
             ));
         }
     }
