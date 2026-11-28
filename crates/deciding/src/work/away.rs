@@ -21,7 +21,8 @@ use blueprint::{ActionSpec, ValueType as T};
 use conductor::{ActionError, Registry};
 use serde_json::{Value, json};
 
-use super::{Held, HeldCame, Moved, held, words};
+use super::actions::words;
+use super::{Held, HeldCame, Moved, held};
 use crate::add;
 
 /// What [`away`] is asked: a move of an item out of the column it is in
@@ -146,9 +147,6 @@ pub fn moved_since(asked: &Held) -> bool {
 
 /// Adds what is asked here to what a blueprint can do.
 pub fn register(registry: &mut Registry) {
-    let said = |args: &kernel::Fields, key: &str| {
-        args.get(key).and_then(Value::as_str).unwrap_or_default().to_string()
-    };
     add(
         registry,
         ActionSpec::new(
@@ -168,24 +166,30 @@ pub fn register(registry: &mut Registry) {
         .output("came", "`stop`, its round is stopped; `nothing`")
         .output("again", "for `stop`: what its row is to keep of its rounds")
         .idempotent(),
-        move |_, args| async move {
-            let again = args.get("again").and_then(Value::as_array).cloned().unwrap_or_default();
-            let asked = Away {
-                from: said(&args, "from"),
-                to: said(&args, "to"),
-                here: said(&args, "here"),
-                doing: said(&args, "doing"),
-                taken: said(&args, "taken"),
-                again: again.iter().map(blueprint::expr::display).collect(),
-                through: args.get("through").and_then(Value::as_bool).unwrap_or(false),
-                how: said(&args, "how"),
-            };
-            let came = away(&asked).map_err(ActionError::new)?;
-            let again = match &came {
-                AwayCame::Stop(again) => again.clone(),
-                AwayCame::Nothing => Vec::new(),
-            };
-            Ok(json!({ "came": came.word(), "again": again }))
-        },
+        move |_, args| async move { awayed(&args) },
     );
+}
+
+/// What `work.away` answers for what it is handed.
+pub fn awayed(args: &kernel::Fields) -> conductor::ActionResult {
+    let said = |args: &kernel::Fields, key: &str| {
+        args.get(key).and_then(Value::as_str).unwrap_or_default().to_string()
+    };
+    let again = args.get("again").and_then(Value::as_array).cloned().unwrap_or_default();
+    let asked = Away {
+        from: said(args, "from"),
+        to: said(args, "to"),
+        here: said(args, "here"),
+        doing: said(args, "doing"),
+        taken: said(args, "taken"),
+        again: again.iter().map(blueprint::expr::display).collect(),
+        through: args.get("through").and_then(Value::as_bool).unwrap_or(false),
+        how: said(args, "how"),
+    };
+    let came = away(&asked).map_err(ActionError::new)?;
+    let again = match &came {
+        AwayCame::Stop(again) => again.clone(),
+        AwayCame::Nothing => Vec::new(),
+    };
+    Ok(json!({ "came": came.word(), "again": again }))
 }

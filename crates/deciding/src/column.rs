@@ -307,32 +307,7 @@ pub fn register(registry: &mut Registry) {
         .output("came", "`arranged`, they are looked at another way from now; or `same`")
         .output("told", "for `arranged`, where some were looking and some are: the sentence; else empty")
         .idempotent(),
-        move |_, args| async move {
-            let args = crate::begun::with(
-                &args,
-                "taken",
-                &[("was", "was"), ("seats", "seats"), ("needed", "needed"), ("agents", "agents"), ("had", "had")],
-            );
-            let text = |key: &str| args.get(key).and_then(Value::as_str).unwrap_or_default().to_string();
-            let count = |key: &str| args.get(key).and_then(Value::as_i64).unwrap_or(0);
-            let again = args.get("taken").is_some_and(|taken| taken["in_flight"] == "restart");
-            let taken = Taken {
-                column: text("column"),
-                was: text("was"),
-                now: text("now"),
-                seats: count("seats"),
-                needed: count("needed"),
-                agents: count("agents"),
-                had: count("had"),
-                restart: args.get("restart").and_then(Value::as_bool).unwrap_or(again),
-            };
-            let came = changed(&taken).map_err(ActionError::new)?;
-            let told = match &came {
-                Changed::Arranged { told: Some(told) } => told.clone(),
-                _ => String::new(),
-            };
-            Ok(json!({ "came": came.word(), "told": told }))
-        },
+        move |_, args| async move { changed_said(&args) },
     );
     add(
         registry,
@@ -361,45 +336,76 @@ pub fn register(registry: &mut Registry) {
         .output("said", "what is wrong, a sentence each; none where the row can work. What is wrong with the rows of its list comes after what is wrong with the row itself")
         .output("about", "what each sentence about the row itself is about, in order: `astray`, `short`, `idle`")
         .idempotent(),
-        move |_, args| async move {
-            let flag = |key: &str| args.get(key).and_then(Value::as_bool).unwrap_or(false);
-            let columns = args.get("columns").and_then(Value::as_array).map(|columns| {
-                columns.iter().filter_map(|column| column.as_str().map(str::to_string)).collect::<Vec<_>>()
-            });
-            let handed = crate::begun::with(
-                &args,
-                "row",
-                &[
-                    ("title", "title"),
-                    ("pass", "pass"),
-                    ("fail", "fail"),
-                    ("role", "role"),
-                    ("agents", "agents"),
-                    ("seats", "seats"),
-                    ("needed", "needed"),
-                ],
-            );
-            let text = |key: &str| handed.get(key).and_then(Value::as_str).unwrap_or_default().to_string();
-            let count = |key: &str| handed.get(key).and_then(Value::as_i64).unwrap_or(0);
-            let row = Row {
-                title: text("title"),
-                column: text("column"),
-                pass: text("pass"),
-                fail: text("fail"),
-                columns: columns.filter(|_| flag("found")),
-                role: text("role"),
-                agents: count("agents"),
-                seats: count("seats"),
-                needed: count("needed"),
-                reviews: flag("reviews"),
-                works: flag("works"),
-            };
-            let found = wrong(&row).map_err(ActionError::new)?;
-            let (about, mut said): (Vec<&str>, Vec<String>) = found.into_iter().unzip();
-            // And what is wrong with the rows that lay more into what is done here.
-            let (rows, usual) = (crate::segments::rows(&args), crate::segments::usual(&args));
-            said.extend(crate::segments::wrong(&rows, &usual, &row.column, true));
-            Ok(json!({ "said": said, "about": about }))
-        },
+        move |_, args| async move { wrong_said(&args) },
     );
+}
+
+/// What `column.changed` answers for what it is handed.
+pub fn changed_said(args: &kernel::Fields) -> conductor::ActionResult {
+    let args = crate::begun::with(
+        args,
+        "taken",
+        &[("was", "was"), ("seats", "seats"), ("needed", "needed"), ("agents", "agents"), ("had", "had")],
+    );
+    let text = |key: &str| args.get(key).and_then(Value::as_str).unwrap_or_default().to_string();
+    let count = |key: &str| args.get(key).and_then(Value::as_i64).unwrap_or(0);
+    let again = args.get("taken").is_some_and(|taken| taken["in_flight"] == "restart");
+    let taken = Taken {
+        column: text("column"),
+        was: text("was"),
+        now: text("now"),
+        seats: count("seats"),
+        needed: count("needed"),
+        agents: count("agents"),
+        had: count("had"),
+        restart: args.get("restart").and_then(Value::as_bool).unwrap_or(again),
+    };
+    let came = changed(&taken).map_err(ActionError::new)?;
+    let told = match &came {
+        Changed::Arranged { told: Some(told) } => told.clone(),
+        _ => String::new(),
+    };
+    Ok(json!({ "came": came.word(), "told": told }))
+}
+
+/// What `column.wrong` answers for what it is handed.
+pub fn wrong_said(args: &kernel::Fields) -> conductor::ActionResult {
+    let flag = |key: &str| args.get(key).and_then(Value::as_bool).unwrap_or(false);
+    let columns = args.get("columns").and_then(Value::as_array).map(|columns| {
+        columns.iter().filter_map(|column| column.as_str().map(str::to_string)).collect::<Vec<_>>()
+    });
+    let handed = crate::begun::with(
+        args,
+        "row",
+        &[
+            ("title", "title"),
+            ("pass", "pass"),
+            ("fail", "fail"),
+            ("role", "role"),
+            ("agents", "agents"),
+            ("seats", "seats"),
+            ("needed", "needed"),
+        ],
+    );
+    let text = |key: &str| handed.get(key).and_then(Value::as_str).unwrap_or_default().to_string();
+    let count = |key: &str| handed.get(key).and_then(Value::as_i64).unwrap_or(0);
+    let row = Row {
+        title: text("title"),
+        column: text("column"),
+        pass: text("pass"),
+        fail: text("fail"),
+        columns: columns.filter(|_| flag("found")),
+        role: text("role"),
+        agents: count("agents"),
+        seats: count("seats"),
+        needed: count("needed"),
+        reviews: flag("reviews"),
+        works: flag("works"),
+    };
+    let found = wrong(&row).map_err(ActionError::new)?;
+    let (about, mut said): (Vec<&str>, Vec<String>) = found.into_iter().unzip();
+    // And what is wrong with the rows that lay more into what is done here.
+    let (rows, usual) = (crate::segments::rows(args), crate::segments::usual(args));
+    said.extend(crate::segments::wrong(&rows, &usual, &row.column, true));
+    Ok(json!({ "said": said, "about": about }))
 }

@@ -185,7 +185,7 @@ pub fn blueprint_of(meta: &Meta, permissions: Vec<String>) -> Blueprint {
         on_fail: meta.on_fail.iter().filter_map(hook).collect(),
         on_finish: Vec::new(),
         on_stop: meta.stops.iter().map(stop_hook).collect(),
-        on_update: None,
+        on_update: meta.carried.then(Vec::new),
         max_parallel: Some(behaviour::MOST_IN_HAND as u32),
         one_at_a_time: meta.one_at_a_time,
         durable: !meta.keeps_nothing,
@@ -217,6 +217,7 @@ fn stop_hook(stop: &Stop) -> Hook {
 pub fn heard_as(at: usize) -> String {
     format!("heard-{}", at + 1)
 }
+
 
 fn trigger(hears: &Hears, at: usize, flow: Flow) -> Trigger {
     let scope = match hears.scope.as_deref() {
