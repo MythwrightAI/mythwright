@@ -33,16 +33,12 @@ export async function unfoldAll(page) {
   const press = () => panel.getByRole('button', { name: 'Expand all', exact: true }).click();
   await press();
   await panel.locator('h3 .section-fold[aria-expanded="false"]').first().waitFor({ state: 'detached' });
-  // The factory's blueprints are listed once they are read: pressed again then, their families and parts unfold too.
-  await panel.locator('.nav-note', { hasText: 'Reading what there is' }).waitFor({ state: 'detached' });
-  await press();
   if (shown !== 'Resources') await (shown ? rail.getByRole('button', { name: shown, exact: true }) : resources).click();
 }
 
 /**
  * Unfolds one fold of the panel by its arrow, called `name` as its arrow
- * says (`Unfold Shop`, `Unfold Shop repo`, `Unfold the parts of
- * std/board`), or a line that folds (a family of blueprints, a project's
+ * says (`Unfold Shop`, `Unfold Shop repo`), or a line that folds (a project's
  * Blueprints) handed as a locator; one that is open already is left so.
  */
 export async function unfold(page, what) {

@@ -426,11 +426,12 @@ async fn an_action_is_listed_with_what_is_written_inside_its_arguments() {
     assert!(!table.contains("its `type` (text, choice"), "{table}");
     let plain = rig.run(&["actions", "agent.consult"]).await.ok();
     assert!(!plain.contains("inside `"), "an action that says nothing of it lists nothing: {plain}");
-    // And where the same is read in the client is said where the command is explained.
+    // And what the client says of a word pointed at is said where the command is explained; of a Reference, nothing.
     let help = rig.run(&["help", "actions"]).await.ok();
-    assert!(help.contains("The client's Reference shows the same on one page"), "{help}");
+    assert!(help.contains("Pointing\nat a word in a blueprint's text in the client says what it is"), "{help}");
+    assert!(!help.contains("Reference"), "{help}");
     assert_eq!(rig.run(&["help", "action"]).await.ok(), help);
-    assert!(rig.run(&["help", "events"]).await.ok().contains("The client's Reference lists the\nsame kinds"));
+    assert!(!rig.run(&["help", "events"]).await.ok().contains("Reference"));
 }
 
 #[tokio::test(flavor = "multi_thread")]
