@@ -17,9 +17,12 @@ the simulation, stopped at each point and restarted.
 - There is one fleet, `std/fleet`, a Rust behaviour since card 503e
   (`crates/behaviours/src/fleet.rs`, with its arrangement, pools, roles,
   agents, board and cards beside it; `behaviours.md`, *As built: cards 503d
-  and 503e*). A new project is given it directly; a project from before
-  has its own `fleet.bp`, which says where it is and calls it
-  (`crates/projects/src/fleet.bp`, still written by `mw fleet init`). Who is in it and what
+  and 503e*). Every project is given it directly (`mw fleet init`
+  applies it, and `mw apply fleet` names it). A project from before has
+  its own `fleet.bp`, which only called it: since card 522 that file is
+  no longer run, its instance hands the fleet it started up to the top
+  as the daemon starts, and one somebody changed is said so once in the
+  project's channel (`setup::retired`). Who is in it and what
   they do with a card are two project tables, `agents` and `stages`,
   which it declares and fills once; after that the tables decide and no
   param is read for either. A single worker with a person reviewing, and
@@ -276,12 +279,13 @@ the simulation, stopped at each point and restarted.
   `work.rs`, `turn.rs`, `keep.rs`, `send.rs`, `run.rs`), which have the
   bare names `std/lane-round`, `std/work`, `std/turn`, `std/keep`,
   `std/send` and `std/run` (a behaviour is found before a text that
-  ships, `Engine::source_named`); the texts are run by naming their
-  versions (`std/lane-round@15`). Each decides its text's steps one after
+  ships, and before a project's own text of the same name,
+  `Engine::source_named`); the texts are run only by naming their
+  versions (`std/lane-round@15`), as the races do. Each decides its text's steps one after
   another under the steps' names, and the round goes through its list
   itself: each thing called as `segment-<card>-<nth>` under the round,
   with no `std/through` and no tree a level per thing. A project's own
-  fork of a text is still found first. `rounds_raced.rs` in the API suite
+  fork of a text is no longer run (card 522). `rounds_raced.rs` in the API suite
   races the two on the same cards.
 - The round takes the card and hands it on, so a card's history says the
   round moved it. What it does between is asked of the list

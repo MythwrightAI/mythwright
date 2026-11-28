@@ -396,8 +396,6 @@ async fn every_blueprint_that_ships_checks_clean_against_everything_on_the_devic
         "{:?}",
         sources.iter().map(|s| &s.0).collect::<Vec<_>>()
     );
-    let fleet = rig.read(&format!("/api/projects/shop/file?path={}", fleet_file())).await;
-    sources.push(("the fleet template".into(), fleet["content"].as_str().unwrap().to_string()));
     let examples = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/blueprints");
     for entry in std::fs::read_dir(examples).unwrap().flatten() {
         sources.push((
@@ -643,10 +641,9 @@ async fn the_event_stream_delivers_what_happens_and_resumes_where_it_left_off() 
 async fn a_card_that_cannot_be_done_is_reported_and_not_sent_round_again() {
     let rig = Rig::new().await;
     rig.send("/api/projects", json!({ "name": "Shop" })).await;
-    rig.send("/api/projects/shop/fleet", json!({})).await;
-    let applied =
-        rig.send("/api/apply", json!({ "project": "shop", "path": fleet_file(), "wait": true })).await;
-    assert_eq!(applied["finished"]["status"], "ok");
+    // The fleet set up by hand is the one that ships, up once this answers.
+    let applied = rig.send("/api/projects/shop/fleet", json!({})).await;
+    assert!(applied["instance"].is_string(), "{applied}");
 
     // The fleet's worker is the built-in assistant, which cannot do real work.
     rig.board("shop").await;
@@ -946,12 +943,10 @@ async fn a_projects_board_is_what_comes_of_applying_the_blueprint_that_ships_for
 async fn a_handler_under_the_fleet_that_fails_is_said_in_the_fleets_channel() {
     let rig = Rig::new().await;
     rig.send("/api/projects", json!({ "name": "Shop" })).await;
-    rig.send("/api/projects/shop/fleet", json!({})).await;
-    let applied =
-        rig.send("/api/apply", json!({ "project": "shop", "path": fleet_file(), "wait": true })).await;
-    assert_eq!(applied["finished"]["status"], "ok");
-    // The fleet itself is what the project's file calls: its handlers hear
-    // what happens under it.
+    // The fleet set up by hand is the one that ships, up once this answers.
+    let applied = rig.send("/api/projects/shop/fleet", json!({})).await;
+    assert!(applied["instance"].is_string(), "{applied}");
+    // The fleet's handlers hear what happens under it.
     let fleet = rig.event("instance.active", |event| event.data["outputs"].is_object()).await;
     let all = rig.read("/api/instances?live=true&project=shop").await;
     let fleet = all["instances"]

@@ -141,26 +141,28 @@ pub fn listed(rows: &[Row]) -> Value {
 }
 
 /// What each of `rows`' blueprint may be handed as a project is set up,
-/// for whoever sets it up there: its params as its text says them (what
-/// each is, what it is unless said, the choices it has), less what it is
-/// told of the project. The fleet is a text of the project's own, which
-/// is not there before the project is: it is read from what a project's
-/// is written from. One whose text cannot be read is handed nothing to
-/// set.
+/// for whoever sets it up there: its settings as its behaviour says them
+/// (what each is, what it is unless said, the choices it has), less what
+/// it is told of the project. A row of the project's own fleet text from
+/// before is the fleet that ships. One that is no behaviour (a package's,
+/// somebody's own) is read as its text says them, and one whose text
+/// cannot be read is handed nothing to set.
 pub fn settings(engine: &Engine, rows: &[Row]) -> Value {
     let library = engine.library();
     let one = |row: &Row| {
-        // The fleet's are those a project's own fleet text offered (where
-        // it is, what it sends where), not its first rows: they are read
-        // from the text such a one is written from.
-        let text = match row.blueprint.as_str() {
-            setups::FLEET | setups::FLEET_SHIPS => {
-                Some(studio::projects::templates::fleet(setups::FLEET, setups::FLEET))
-            }
-            blueprint => library.load(blueprint, None),
+        let named = match row.blueprint.as_str() {
+            setups::FLEET => setups::FLEET_SHIPS,
+            blueprint => blueprint,
         };
-        let params: Vec<Value> = text
-            .and_then(|text| blueprint::check(&text, &blueprint::NoCatalog).blueprint)
+        let read = match engine.behaviour_meta(named) {
+            Some(meta) => engine
+                .behaviour_checked(&format!("{}{}", behaviour::SOURCE, meta.named()))
+                .and_then(|checked| checked.blueprint),
+            None => library
+                .load(named, None)
+                .and_then(|text| blueprint::check(&text, &blueprint::NoCatalog).blueprint),
+        };
+        let params: Vec<Value> = read
             .map(|read| blueprint::graph(&read).params)
             .unwrap_or_default()
             .into_iter()

@@ -222,3 +222,76 @@ async fn a_project_made_with_what_ships_runs_no_text_and_writes_no_fleet_text_in
         assert!(!path.join(&file).exists(), "{file}");
     }
 }
+
+/// Every instance there has been of `project`, alive or not, by what it
+/// runs, and those that ran a text: a behaviour's is called by its name
+/// and version, a text's by its name alone.
+async fn texts_of(rig: &Rig, project: &str) -> (Vec<String>, Vec<String>) {
+    let all = rig.read(&format!("/api/instances?project={project}")).await;
+    let mut named: Vec<String> = all["instances"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter_map(|one| one["blueprint"].as_str().map(str::to_string))
+        .collect();
+    named.sort_unstable();
+    named.dedup();
+    let texts = named.iter().filter(|name| !name.contains('@')).cloned().collect();
+    (named, texts)
+}
+
+#[tokio::test]
+async fn a_new_factorys_project_given_everything_it_may_start_with_runs_no_text_through_a_card_worked_reviewed_and_merged()
+ {
+    let (rig, _) = crate::fleets::rig().await;
+    let every = ["board", "fleet", "docs", "features", "timed", "ab", "pipelines", "environments", "flags"];
+    let made = rig.send("/api/projects", json!({ "name": "Shop", "set_up": every })).await;
+    let given = &made["set_up"];
+    assert!(given["left"].is_null(), "{made}");
+    for name in every.iter().filter(|name| **name != "environments") {
+        assert!(given[name].is_string(), "{name}: {made}");
+    }
+    let dir = std::path::PathBuf::from(made["path"].as_str().unwrap());
+    for args in [
+        &["init", "--quiet", "."][..],
+        &["config", "user.name", "Ada"],
+        &["config", "user.email", "ada@example.com"],
+    ] {
+        crate::lanes::git(&dir, args);
+    }
+    crate::lanes::git(&dir, &["add", "-A"]);
+    crate::lanes::git(&dir, &["commit", "--quiet", "-m", "first"]);
+    crate::fleets::change(&rig, "agents", "worker", json!({ "adapter": "writer" })).await;
+    crate::fleets::change(&rig, "agents", "reviewer", json!({ "adapter": "critic", "count": 1 })).await;
+    let (named, texts) = texts_of(&rig, "shop").await;
+    assert!(texts.is_empty(), "texts run as the project is set up: {texts:?} of {named:?}");
+
+    let id = crate::fleets::add(&rig, "Add a cart", &[]).await;
+    crate::lanes::move_card(&rig, &id, "ready", None).await;
+    crate::lanes::moved(&rig, &id, "done", 0).await;
+    let (named, texts) = texts_of(&rig, "shop").await;
+    assert!(texts.is_empty(), "texts run as a card is worked, reviewed and merged: {texts:?} of {named:?}");
+    for ships in [
+        "std/flags@",
+        "std/pipeline@",
+        "std/features@",
+        "std/timed@",
+        "std/ab@",
+        "std/review@",
+        "std/lane-round@",
+        "std/turn@",
+        "std/merge",
+    ] {
+        assert!(named.iter().any(|name| name.starts_with(ships)), "{ships} of {named:?}");
+    }
+    // And nothing of the factory's own ran a text either.
+    let query = journal::EventQuery { topics: "run.finished".into(), limit: 100_000, ..Default::default() };
+    let ran: Vec<String> = rig
+        .said(query)
+        .await
+        .iter()
+        .filter_map(|event| event.data["blueprint"].as_str().map(str::to_string))
+        .filter(|name| !name.contains('@'))
+        .collect();
+    assert!(ran.is_empty(), "runs of texts: {ran:?}");
+}

@@ -175,12 +175,14 @@ async fn a_fork_and_a_projects_fleet_are_written_where_the_factory_keeps_them_an
     let there: Vec<_> =
         std::fs::read_dir(&theirs).unwrap().flatten().map(|entry| entry.file_name()).collect();
     assert_eq!(there, ["README.md"], "nothing was written in its folder");
-    // The fleet's blueprint is kept the same way, and the project's folder has no folder of blueprints.
+    // The fleet set up by hand is the one that ships, and nothing is
+    // written for it anywhere: the project's folder has no folder of
+    // blueprints, and the factory keeps no fleet text of the project's.
     let fleet = rig.send("/api/projects/shop/fleet", json!({})).await;
-    assert_eq!(fleet["path"], json!(format!("@blueprints/{}", brand::blueprint_file("fleet"))), "{fleet}");
+    assert!(fleet["instance"].is_string() && fleet["path"].is_null(), "{fleet}");
     let (_, folder) = on_disk(&rig, "blueprints");
     assert!(!folder.exists() && !on_disk(&rig, &brand::blueprint_file("fleet")).1.exists());
-    assert!(rig.node().app.engine.library().is_own("fleet", Some("shop")));
+    assert!(!rig.node().app.engine.library().is_own("fleet", Some("shop")));
 }
 
 #[tokio::test]

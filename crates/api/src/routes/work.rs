@@ -204,7 +204,9 @@ async fn fleet_init(
     Auth(who): Auth,
     Path(id): Path<String>,
 ) -> ApiResult<Json<Value>> {
-    Ok(Json(json!(app.studio.projects.init_fleet(&id, &who).await?)))
+    who.require("projects:write")?;
+    let project = app.studio.projects.get(&id).await?;
+    Ok(Json(setup::given::fleet_for(&app.engine, &project, &who).await?))
 }
 
 /// What each row a project may be set up with may be handed as the
@@ -618,10 +620,15 @@ async fn apply(State(app): State<App>, Auth(who): Auth, Json(body): Json<Value>)
             .into());
         }
     };
+    let mut params = body.get("params").and_then(Value::as_object).cloned().unwrap_or_default();
+    let name = match source {
+        None => setup::given::named(name, project.as_deref(), &mut params),
+        Some(_) => name,
+    };
     let request = Apply {
         blueprint: name,
         source,
-        params: body.get("params").and_then(Value::as_object).cloned().unwrap_or_default(),
+        params,
         key: text(&body, "key").map(str::to_string),
         parent: None,
         target: None,

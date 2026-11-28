@@ -144,10 +144,12 @@ async fn a_folder_that_came_with_a_fleet_blueprint_called_as_yaml_is_not_given_a
     // Their file is as they wrote it, and no other was written beside it.
     assert_eq!(std::fs::read_to_string(theirs.join("fleet.bp.yml")).unwrap(), text);
     assert!(!theirs.join(brand::blueprint_file("fleet")).exists());
-    // Setting the fleet up by hand finds theirs, and writes no second.
+    // Setting the fleet up by hand gives it the fleet that ships, and
+    // leaves theirs as they wrote it, with no second beside it.
     let (status, answer) = rig.post("/api/projects/theirs/fleet", json!({})).await;
     assert_eq!(status, StatusCode::OK, "{answer}");
-    assert_eq!(answer["path"], "fleet.bp.yml", "{answer}");
+    assert!(answer["instance"].is_string(), "{answer}");
+    assert_eq!(std::fs::read_to_string(theirs.join("fleet.bp.yml")).unwrap(), text);
     assert!(!theirs.join(brand::blueprint_file("fleet")).exists());
 }
 
