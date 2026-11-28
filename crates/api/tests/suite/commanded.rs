@@ -268,9 +268,7 @@ async fn what_the_bot_takes_is_listed_beside_its_name_and_is_what_it_says_of_its
                 "<name>" => "nobody".to_string(),
                 "<topic>" => "shop.said".to_string(),
                 // Nothing there by these: each is refused for what it names, and nothing is changed.
-                "<record>" | "<id>" | "<channel>" | "<line>|--all" | "<line>" | "<file|name>" => {
-                    "nothing".into()
-                }
+                "<record>" | "<id>" | "<channel>" | "<line>|--all" | "<line>" => "nothing".into(),
                 "<collection>" | "<env>" | "<branch>" | "<project>|--none" => "nothing".into(),
                 "<message...>" | "<words...>" => "hello".to_string(),
                 word => word.to_string(),

@@ -68,12 +68,10 @@ pub(crate) async fn run(
             format!("`{id}` is stopped, and what it holds with it.")
         }
         "apply" => {
-            // A blueprint by its name: a file on the device is nothing a channel can name.
-            let name = said.word("file|name");
+            // A behaviour by its name: a file on the device is nothing a channel can name.
+            let name = said.word("name");
             if brand::is_blueprint_path(name) || name.starts_with(['.', '/', '~']) || name.contains('\\') {
-                return Err(format!(
-                    "`{name}` is a file: here a blueprint is named, as `std/board` or one of the project's own."
-                ));
+                return Err(format!("`{name}` is a file: here a behaviour is named, as `std/board`."));
             }
             let mut params = Map::new();
             for pair in said.every("param") {

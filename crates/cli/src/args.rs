@@ -33,7 +33,6 @@ const TAKES_VALUE: &[&str] = &[
     "out",
     "ui",
     "projects",
-    "blueprints",
     "packages",
     "device",
     "adapter",
