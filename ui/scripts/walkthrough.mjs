@@ -20,6 +20,7 @@ import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { promisify } from 'node:util';
 import { chromium } from 'playwright-core';
+import { behaviour } from './behaved.mjs';
 import { drawerAtRest, toolsAtRest } from './drawer.mjs';
 import { endsWithThis } from './ends.mjs';
 import { openAdding } from './adding.mjs';
@@ -144,7 +145,7 @@ if ((await page.getByRole('button', { name: /^(Fold|Unfold) Riverside Shop$/ }).
 // Nothing stands between a project and what it has: no line there says what kind of project it is.
 if ((await nav.getByText('App', { exact: true }).count()) !== 0) problems.push('a project is said to have an app');
 
-// A project has no board until a blueprint makes one. Until then there is
+// A project has no board until it is given one. Until then there is
 // no board to go to under it, and its own page says so.
 if ((await nav.getByText('Board', { exact: true }).count()) !== 0) problems.push('a project with no board has one listed under it');
 await page.locator('.tile', { hasText: 'Board' }).click();
@@ -418,7 +419,7 @@ const closeLayout = async () => {
 await addView('Table');
 const heads = (await page.locator('.grid thead th[data-column]').allInnerTexts()).map((one) => one.trim());
 // A card's own, and with them what the standard board keeps of a card besides: the cards it waits on, how often it was sent back, what is asked on it, what it waits for. What is kept on its row for whatever looks after the cards (who asked, where it was taken from, what its agent is next to be told) the board says is left out of a view to begin with.
-const columnsAtFirst = 'Title,Priority,Status,Assignee,After,Fixes,Labels,Due,Rounds,Body,Part of,Plan,Question,Waiting';
+const columnsAtFirst = 'Title,Priority,Status,Assignee,After,Fixes,Labels,Due,Needed,Rounds,Seats,Body,Decides,Part of,Picks,Plan,Question,Seating,Waiting';
 if (heads.join() !== columnsAtFirst) problems.push(`the table's columns are ${heads.join()}`);
 // How a table is drawn is said where its layout is chosen, and moves nothing under it.
 await tool(/^Layout/);
@@ -437,12 +438,12 @@ await columnsShown.getByRole('switch', { name: 'Taken' }).click();
 await page.locator('.grid thead th', { hasText: 'Taken' }).waitFor();
 await columnsShown.getByRole('switch', { name: 'Due' }).click();
 await page.locator('.grid thead th', { hasText: 'Due' }).waitFor({ state: 'detached' });
-if ((await headsNow()) !== 'Title,Priority,Status,Assignee,After,Fixes,Labels,Rounds,Body,Part of,Plan,Question,Taken,Waiting') problems.push(`with a column shown and one left out the table's columns are ${await headsNow()}`);
+if ((await headsNow()) !== 'Title,Priority,Status,Assignee,After,Fixes,Labels,Needed,Rounds,Seats,Body,Decides,Part of,Picks,Plan,Question,Seating,Taken,Waiting') problems.push(`with a column shown and one left out the table's columns are ${await headsNow()}`);
 await shot('board-table-columns');
 await closeLayout();
 await page.reload();
 await page.locator('.grid thead th', { hasText: 'Taken' }).waitFor();
-if ((await headsNow()) !== 'Title,Priority,Status,Assignee,After,Fixes,Labels,Rounds,Body,Part of,Plan,Question,Taken,Waiting') problems.push(`read again, the view does not show what it was left showing: ${await headsNow()}`);
+if ((await headsNow()) !== 'Title,Priority,Status,Assignee,After,Fixes,Labels,Needed,Rounds,Seats,Body,Decides,Part of,Picks,Plan,Question,Seating,Taken,Waiting') problems.push(`read again, the view does not show what it was left showing: ${await headsNow()}`);
 await tool(/^Layout/);
 // Put back, both switches pressed in the time one of them takes to be
 // saved, which on a busy machine is how any two are pressed: the answer
@@ -640,33 +641,51 @@ await show('All workspaces');
 await page.locator('.tile', { hasText: 'Requests' }).first().waitFor();
 
 {
-  // Measurements set side by side. Nothing so far was labelled by a blueprint,
-  // so there is nothing to compare by and nothing is offered.
-  if ((await page.getByLabel('Compare by').count()) !== 0) problems.push('a comparison is offered though no blueprint has labelled anything');
-  // The same work done two ways, each said to be a variant, for two experiments.
-  const trial = `blueprint: trial
-description: The same work done two ways, to see which is better.
-permissions: [agents]
-params:
-  experiment: cart
-steps:
-  a:
-    labels: { experiment: "\${params.experiment}", variant: a }
-    task:
-      work: { do: agent.task, with: { slot: builder, prompt: "add a card Try the \${params.experiment} one way" } }
-      settle: { do: wait, measure: settle, with: { for: 300ms } }
-  b:
-    needs: []
-    labels: { experiment: "\${params.experiment}", variant: b }
-    task:
-      work: { do: agent.task, with: { slot: builder, prompt: "add a card Try the \${params.experiment} another way" } }
-      settle: { do: wait, measure: settle, with: { for: 900ms } }
-      check: { do: fail, allow_failure: true, with: { message: not as good } }
-`;
+  // Measurements set side by side. Nothing so far was labelled by anything
+  // that ran, so there is nothing to compare by and nothing is offered.
+  if ((await page.getByLabel('Compare by').count()) !== 0) problems.push('a comparison is offered though nothing has been labelled');
+  // The same work done two ways, each said to be a variant, for two experiments: a
+  // behaviour of the project's own that calls one way of it twice, each labelled, so
+  // that everything done under each call is measured as its variant.
+  const way = behaviour({
+    name: 'trial-way',
+    description: 'One way of doing the work, measured as it settles.',
+    takes: [
+      { name: 'experiment', kind: 'text', sentence: 'What is being tried.' },
+      { name: 'prompt', kind: 'text', sentence: 'What the builder is asked.' },
+      { name: 'settle', kind: 'number', sentence: 'How long it settles, in milliseconds.' },
+      { name: 'checked', kind: 'flag', default: false, sentence: 'Whether it is checked afterwards, and found wanting.' },
+    ],
+    holds: ['agents'],
+    steps: [
+      { key: 'work', do: 'agent.task', with: ({ about }) => ({ slot: 'builder', prompt: about.prompt }) },
+      { key: 'waited', do: 'wait', with: ({ about }) => ({ for: `${about.settle}ms` }) },
+      { key: 'settled', do: 'measure', with: ({ about }) => ({ name: 'settle', value: about.settle }) },
+      // Checked, it is found wanting: measured as not having gone well.
+      { key: 'checked', do: 'measure', when: ({ about }) => about.checked, with: { name: 'check', ok: false } },
+    ],
+  });
+  const trial = behaviour({
+    name: 'trial',
+    description: 'The same work done two ways, to see which is better.',
+    takes: [{ name: 'experiment', kind: 'text', default: 'cart', sentence: 'What is being tried.' }],
+    holds: ['agents'],
+    steps: [
+      { key: 'a', do: 'call', labels: ({ about }) => ({ experiment: about.experiment, variant: 'a' }), with: ({ about, instance }) => ({ blueprint: 'trial-way', as: `${instance.key}-a`, with: { experiment: about.experiment, prompt: `add a card Try the ${about.experiment} one way`, settle: 300 } }) },
+      { key: 'b', do: 'call', labels: ({ about }) => ({ experiment: about.experiment, variant: 'b' }), with: ({ about, instance }) => ({ blueprint: 'trial-way', as: `${instance.key}-b`, with: { experiment: about.experiment, prompt: `add a card Try the ${about.experiment} another way`, settle: 900, checked: true } }) },
+    ],
+  });
+  for (const source of [way, trial]) {
+    const loaded = await page.evaluate(
+      async (body) => (await fetch('/api/behaviours', { method: 'POST', headers: { ...{ 'x-page-key': localStorage.getItem('page-key') ?? '' }, 'content-type': 'application/json' }, body: JSON.stringify(body) })).json(),
+      { source, file: 'trial.js', project: 'riverside-shop' },
+    );
+    if (loaded.error) problems.push(`the trial's behaviour was not loaded: ${JSON.stringify(loaded)}`);
+  }
   for (const experiment of ['cart', 'search']) {
     const applied = await page.evaluate(
       async (body) => (await fetch('/api/apply', { method: 'POST', headers: { ...{ 'x-page-key': localStorage.getItem('page-key') ?? '' }, 'content-type': 'application/json' }, body: JSON.stringify(body) })).json(),
-      { source: trial, project: 'riverside-shop', key: `trial-${experiment}`, params: { experiment }, wait: true },
+      { blueprint: 'trial', project: 'riverside-shop', key: `trial-${experiment}`, params: { experiment }, wait: true },
     );
     if (applied.finished?.status !== 'ok') problems.push(`the trial of ${experiment} did not run: ${JSON.stringify(applied)}`);
   }
@@ -689,7 +708,8 @@ steps:
   if (turns.length !== 12 || turns[1] !== '2' || turns[6] !== '2') problems.push(`each variant's two turns are not counted beside each other: ${turns.join('|')}`);
   const settled = await line(/^settle$/);
   if (!/^\+\d+ms \(\+\d+%\)$/.test(settled[11] ?? '')) problems.push(`the difference between the variants is not said: ${settled.join('|')}`);
-  const checked = await line(/b\.check$/);
+  const checked = await line(/check$/);
+  if (!checked.length) problems.push(`no row of the check, among ${(await sideBySide.locator('tbody tr td:first-child').allInnerTexts()).join('|')}`);
   if (checked[1] !== 'not measured' || !/2 \(100%\)/.test(checked[3] ?? '')) problems.push(`what only one variant did, and that it failed, is not shown: ${checked.join('|')}`);
   await shot('measurements-side-by-side');
   // Narrowed to one experiment, each variant has the one turn it took for it.
