@@ -319,11 +319,11 @@ try {
       kind: 'pipelines, what else runs unfolded',
       key: 'pipelines:shop',
       open: () => at('#/pipelines/shop'),
-      // What runs here that is no pipeline, the long run among it.
-      ready: '.pipelines-others .pipelines-fold',
+      // The long run is the project's own, so one of its pipelines; what else runs here is under it.
+      ready: '.pipeline-row[data-pipeline="long"] a.run-mark',
       make: async () => {
         await view.getByRole('button', { name: /Everything else that runs here/ }).click();
-        await view.locator('.pipelines-others .pipeline-row[data-blueprint^="long"] a.run-mark').first().waitFor();
+        await view.locator('.pipelines-others .pipeline-row').first().waitFor();
       },
       folds: () => view.locator('.pipelines-fold[aria-expanded="true"]').count(),
     },
