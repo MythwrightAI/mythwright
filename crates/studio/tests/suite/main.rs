@@ -113,11 +113,11 @@ impl Rig {
     /// A project with a board of the usual columns, kept where `store`
     /// says: what applying `std/board` to it makes.
     pub async fn board_in(&self, project: &str, store: studio::Store) {
-        if self.studio.projects.dir_of(&blueprint::expr::slug(project)).is_none() {
+        if self.studio.projects.dir_of(&kernel::text::slug(project)).is_none() {
             self.studio.projects.create(project, None, &ada()).await.unwrap();
         }
         let columns = studio::board::DEFAULT_COLUMNS.iter().map(|column| column.to_string()).collect();
-        self.studio.board.make(&blueprint::expr::slug(project), columns, store, None, &ada()).await.unwrap();
+        self.studio.board.make(&kernel::text::slug(project), columns, store, None, &ada()).await.unwrap();
     }
 
     pub async fn board(&self, project: &str) {

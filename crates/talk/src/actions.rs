@@ -10,7 +10,9 @@
 //! (`studio::Studio::register`): the schema kept for editors lists the
 //! actions in the order they are added.
 
-use blueprint::{ActionSpec, ValueType as T};
+use behaviour::ActionSpec;
+
+use behaviour::ValueType as T;
 use conductor::{ActionCx, ActionError, ActionResult, Registry};
 use kernel::{BoxFut, Fields};
 use serde_json::{Value, json};
@@ -37,7 +39,6 @@ pub(crate) fn register(registry: &mut Registry, channels: &Channels) {
         registry,
         channels,
         ActionSpec::new("channel.ensure", "Make sure a channel exists.")
-.example(ENSURE_ASKED)
             .making("a channel", "name")
             .required("name", T::String, "the channel's name")
             .arg("otherwise", T::String, "what it is called where `name` says nothing")
@@ -85,7 +86,6 @@ pub(crate) fn register(registry: &mut Registry, channels: &Channels) {
         registry,
         channels,
         ActionSpec::new("channel.post", "Post a message to a channel.")
-            .example(POST_ASKED)
             .required("channel", T::String, "the channel's name or id")
             .required("body", T::String, "the message")
             .arg(
@@ -182,7 +182,6 @@ pub(crate) fn register(registry: &mut Registry, channels: &Channels) {
         registry,
         channels,
         ActionSpec::new("channel.join", "Take part in a channel as a bot, under a name of its own.")
-            .example(JOIN_ASKED)
             .making("a bot", "name")
             .required("channel", T::String, "the channel's name or id")
             .required("name", T::String, "what the bot is called; people address it as @name")
@@ -208,7 +207,6 @@ pub(crate) fn register(registry: &mut Registry, channels: &Channels) {
         registry,
         channels,
         ActionSpec::new("channel.leave", "Stop taking part in a channel as a bot.")
-            .example(LEAVE_ASKED)
             .required("channel", T::String, "the channel's name or id")
             .required("name", T::String, "the bot's name")
             .capability("channels:write")
@@ -226,7 +224,6 @@ pub(crate) fn register(registry: &mut Registry, channels: &Channels) {
         registry,
         channels,
         ActionSpec::new("inbox.tell", "Tell somebody something: a line in their inbox, from the factory's bot.")
-.example(TELL_ASKED)
             .required(
                 "to",
                 T::Any,
@@ -300,59 +297,3 @@ pub(crate) fn register(registry: &mut Registry, channels: &Channels) {
     );
     crate::discussed::register(registry, channels);
 }
-
-// What the actions here are shown by in the editor: each a whole
-// blueprint that asks it, held to checking with no warning (the API suite's `examples.rs`).
-const POST_ASKED: &str = "\
-blueprint: said-hello
-permissions: [channels:write]
-
-steps:
-  hello:
-    do: channel.post
-    with: { channel: general, body: The build is done. }
-";
-const ENSURE_ASKED: &str = "\
-blueprint: releases
-permissions: [channels:write]
-
-steps:
-  channel:
-    do: channel.ensure
-    with: { name: releases, topic: \"What is shipped, as it ships.\" }
-
-  said:
-    do: channel.post
-    with: { channel: releases, body: Shipped. }
-";
-const JOIN_ASKED: &str = "\
-blueprint: builder-bot
-permissions: [channels:write]
-
-steps:
-  join:
-    do: channel.join
-    with: { channel: general, name: builder }
-
-  hello:
-    do: channel.post
-    with: { channel: general, as: builder, body: The builder is here. }
-";
-const LEAVE_ASKED: &str = "\
-blueprint: builder-gone
-permissions: [channels:write]
-
-steps:
-  leave:
-    do: channel.leave
-    with: { channel: general, name: builder }
-";
-const TELL_ASKED: &str = "\
-blueprint: tell-me
-permissions: [inbox:write]
-
-steps:
-  tell:
-    do: inbox.tell
-    with: { to: applier, says: The nightly copy is made. }
-";

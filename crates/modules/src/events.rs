@@ -3,8 +3,8 @@
 //! in the write that keeps its row, and heard by whoever may read
 //! blueprints and what they do.
 
-use blueprint::EventSpec;
-use blueprint::ValueType::*;
+use behaviour::EventSpec;
+use behaviour::ValueType::*;
 
 pub fn events() -> Vec<EventSpec> {
     let all = vec![
@@ -27,5 +27,5 @@ pub fn events() -> Vec<EventSpec> {
         .maybe("was", String, "the version that was current before, where one was")
         .maybe("by", String, "who made it current, as an actor"),
     ];
-    blueprint::events::heard(all, &[("behaviour", "blueprints:read")])
+    behaviour::events::heard(all, &[("behaviour", "blueprints:read")])
 }

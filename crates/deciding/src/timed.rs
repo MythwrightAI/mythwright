@@ -22,7 +22,9 @@
 //! It counts and never scores: nothing here says a card, a column or
 //! whoever worked it did well.
 
-use blueprint::{ActionSpec, ValueType as T};
+use behaviour::ActionSpec;
+
+use behaviour::ValueType as T;
 use conductor::Registry;
 use serde_json::{Map, Value, json};
 

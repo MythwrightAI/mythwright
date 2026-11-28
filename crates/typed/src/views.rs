@@ -178,10 +178,10 @@ impl View {
         for (field, any) in map {
             let any: Vec<String> = match any {
                 Value::Array(all) if all.iter().all(|one| !one.is_object() && !one.is_array()) => {
-                    all.iter().map(blueprint::expr::display).collect()
+                    all.iter().map(kernel::text::display).collect()
                 }
                 Value::Array(_) | Value::Object(_) | Value::Null => return Err(wrong()),
-                one => vec![blueprint::expr::display(one)],
+                one => vec![kernel::text::display(one)],
             };
             only.insert(field.clone(), any);
         }

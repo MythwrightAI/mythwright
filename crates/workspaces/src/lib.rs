@@ -367,7 +367,7 @@ impl Workspaces {
 
     /// A workspace by its id, or by what it is called.
     pub async fn get(&self, id_or_name: &str) -> Result<Workspace> {
-        let slug = blueprint::expr::slug(id_or_name);
+        let slug = kernel::text::slug(id_or_name);
         let found = self
             .list()
             .await?
@@ -411,7 +411,7 @@ impl Workspaces {
                 (None, None) => return Ok(settled),
                 (None, Some(name)) => {
                     // It has a letter in it whatever its owner is called.
-                    let id = blueprint::expr::slug(&name);
+                    let id = kernel::text::slug(&name);
                     transaction.execute(MAKE, params![id, name, now])?;
                     writing.say("workspace.created", system(), json!({ "workspace": id, "name": name }))?;
                     settled.made = Some(id.clone());
@@ -463,7 +463,7 @@ impl Workspaces {
     pub async fn create(&self, name: &str, by: &Principal) -> Result<Workspace> {
         by.require("projects:write")?;
         let name = name.trim().to_string();
-        let id = blueprint::expr::slug(&name);
+        let id = kernel::text::slug(&name);
         if id.is_empty() {
             return Err(nameless());
         }
@@ -488,7 +488,7 @@ impl Workspaces {
         by.require("projects:write")?;
         let was = self.get(workspace).await?;
         let name = name.trim().to_string();
-        if blueprint::expr::slug(&name).is_empty() {
+        if kernel::text::slug(&name).is_empty() {
             return Err(nameless());
         }
         if name == was.name {

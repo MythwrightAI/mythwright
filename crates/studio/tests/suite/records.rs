@@ -518,13 +518,13 @@ async fn a_record_is_found_by_its_id_whichever_table_owns_it_however_many_words_
         // a table called in two: nothing in an id says where its
         // project's name ends and its table's begins.
         for (project, table) in [("Shop", "Open questions"), ("Shop Open", "notes"), ("Shop Open", "to-do")] {
-            if rig.studio.projects.dir_of(&blueprint::expr::slug(project)).is_none() {
+            if rig.studio.projects.dir_of(&kernel::text::slug(project)).is_none() {
                 rig.studio.projects.create(project, None, &ada()).await.unwrap();
             }
             let fields =
                 json!({ "title": { "type": "text", "required": true }, "size": { "type": "number" } });
             let spec = Spec::read(&fields, &json!(null), Some(store)).unwrap();
-            let project = blueprint::expr::slug(project);
+            let project = kernel::text::slug(project);
             collections.ensure(&project, table, spec, None, &ada()).await.unwrap();
         }
         for (project, table, id) in [

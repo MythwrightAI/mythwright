@@ -49,12 +49,12 @@ pub const OWN: [&str; 11] = [
     "step.waiting",
 ];
 
-pub use texts::ran::Keeping;
+pub use runs::ran::Keeping;
 /// How many instances there are whose text could be owed each of
 /// [`OWN`], and whether everything is being taken up again, is counted
-/// as texts are taken ([`texts::ran::Owed`]): here under the names it
+/// as texts are taken ([`runs::ran::Owed`]): here under the names it
 /// always had, made with [`OWN`].
-pub(crate) use texts::ran::{Hearing, Owed, heard_by};
+pub(crate) use runs::ran::{Hearing, Owed, heard_by};
 
 impl crate::Engine {
     /// Has what is said on `topics` (patterns, as a handler's are) that is

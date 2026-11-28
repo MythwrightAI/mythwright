@@ -25,7 +25,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 use std::time::Duration;
 
-use blueprint::ActionSpec;
+use behaviour::ActionSpec;
 use conductor::{ActionError, Registry};
 use journal::Journal;
 use kernel::Source;
@@ -143,31 +143,12 @@ impl Followed {
     }
 }
 
-/// What `branches.follow` is shown working with.
-const FOLLOWING: &str = "\
-blueprint: built-on-main
-description: Build the project each time its main branch moves.
-permissions: [projects:read, shell]
-
-steps:
-  followed:
-    do: branches.follow
-
-on:
-  moved:
-    event: project.branch.moved
-    when: ${ event.data.branch == \"main\" && event.data.to != \"\" }
-    do: shell
-    with: { cmd: [make, build] }
-";
-
 /// Adds `branches.follow`.
 pub fn register(registry: &mut Registry, followed: std::sync::Arc<Followed>) {
     let spec = ActionSpec::new(
         "branches.follow",
         "Have the project's branches said as they move (`project.branch.moved`), until the daemon stops. Asked again it changes nothing.",
     )
-    .example(FOLLOWING)
     .capability("projects:read")
     .output("project", "the project whose branches are followed")
     .idempotent();

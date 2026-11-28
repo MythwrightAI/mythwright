@@ -7,8 +7,8 @@
 //! project. Each is heard by whoever may read records, and takes what
 //! reading the topic's table takes.
 
-use blueprint::EventSpec;
-use blueprint::ValueType::*;
+use behaviour::EventSpec;
+use behaviour::ValueType::*;
 
 fn topic(name: &str, says: &str) -> EventSpec {
     EventSpec::new(name, says)
@@ -54,5 +54,5 @@ pub fn events() -> Vec<EventSpec> {
         topic("topic.followed", "Somebody follows a topic now, or follows it no longer.")
             .field("follows", Bool, "whether they follow it now"),
     ];
-    blueprint::events::heard(all, &[("topic", "records:read")])
+    behaviour::events::heard(all, &[("topic", "records:read")])
 }

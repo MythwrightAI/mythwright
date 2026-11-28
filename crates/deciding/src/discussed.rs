@@ -5,7 +5,9 @@
 //! their cases in the kernel's suite (`kernel::discussed`); these only
 //! read what a step hands them.
 
-use blueprint::{ActionSpec, ValueType as T};
+use behaviour::ActionSpec;
+
+use behaviour::ValueType as T;
 use conductor::{ActionError, Registry};
 use kernel::Fields;
 use kernel::discussed::{Next, Settings, Stretch, asked, ending, next};

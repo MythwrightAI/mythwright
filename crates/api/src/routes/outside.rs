@@ -38,8 +38,8 @@ use axum::http::HeaderMap;
 use axum::http::request::Parts;
 use axum::routing::{get, post, put};
 use axum::{Json, Router};
-use blueprint::RESERVED_TOPICS;
-use blueprint::validate::is_topic;
+use behaviour::RESERVED_TOPICS;
+use behaviour::is_topic;
 use kernel::{Error, Principal, Source};
 use serde_json::{Value, json};
 

@@ -18,10 +18,17 @@
 //! It names no piece of work: what a behaviour decides is actions by name
 //! and their arguments.
 
+pub mod at;
+pub mod catalog;
 pub mod each;
+pub mod events;
+pub mod inside;
+pub mod labels;
 mod meta;
 mod read;
 mod shipped;
+pub mod topics;
+pub mod types;
 mod view;
 
 use std::sync::Arc;
@@ -30,6 +37,15 @@ pub use meta::{Case, Hears, Meta, Poll, Setting, Stop, Use};
 pub use read::{Answer, Decision, OWN, read};
 pub use shipped::{Among, Shipped};
 pub use view::{Done, DoneStatus, View};
+
+pub use catalog::{
+    ActionList, ActionSpec, ArgSpec, Catalog, Makes, Modelled, NoCatalog, intrinsic, intrinsics,
+};
+pub use events::{EventList, EventSpec, FieldSpec};
+pub use inside::Within;
+pub use labels::Labels;
+pub use topics::{RESERVED_TOPICS, grants, is_topic};
+pub use types::ValueType;
 
 /// At most so many of a run's decisions are in hand at once.
 pub const MOST_IN_HAND: usize = 16;

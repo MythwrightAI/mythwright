@@ -51,7 +51,7 @@ impl Agents {
     ) -> Result<Slot> {
         by.require("agents:write")?;
         crate::own::not_its_own(name, by)?;
-        let brought = self.brought_by(&blueprint::expr::slug(name), engine).await?;
+        let brought = self.brought_by(&kernel::text::slug(name), engine).await?;
         // Held as it is while one is brought up or given work: no turn is
         // queued for it in the project it is leaving between the look at
         // what it has in hand and the write.

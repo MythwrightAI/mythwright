@@ -3,7 +3,9 @@
 //! since its last turn (`record.said`). Which lines those are is worked
 //! out of the lines by `kernel::parts::discussed`, with its cases.
 
-use blueprint::{ActionSpec, ValueType as T};
+use behaviour::ActionSpec;
+
+use behaviour::ValueType as T;
 use conductor::Registry;
 use kernel::parts::{Line, discussed, said_as_text, worked};
 use serde_json::{Value, json};
@@ -28,7 +30,6 @@ pub(crate) fn register(registry: &mut Registry, studio: &Studio) {
             "record.said",
             "Read what was said on a record since a line of its history, as whoever is to be told it reads it.",
         )
-        .example(kernel::asked::RECORD_SAID)
         .deciding()
         .required("id", T::String, "the record")
         .arg(

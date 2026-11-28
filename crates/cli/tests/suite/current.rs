@@ -55,7 +55,7 @@ async fn the_terminal_says_which_text_each_instance_runs_and_which_are_behind_an
     })
     .await;
 
-    let short = |text: &str| blueprint::revision(text)[..8].to_string();
+    let short = |text: &str| kernel::text::revision(text)[..8].to_string();
     let listed = rig.run(&["instances"]).await.ok();
     assert_eq!(listed.lines().count(), 2, "a row each and nothing under them:\n{listed}");
     let (row, under) = about(&listed, "the-worker");

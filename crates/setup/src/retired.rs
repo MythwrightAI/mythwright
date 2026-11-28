@@ -1,15 +1,13 @@
 //! A project's own texts that are no longer run, said once.
 //!
-//! What a project does is its rows and its settings, and behaviours that
-//! ship stand where the texts did. A project's own text of a name a
-//! behaviour has is passed over for the behaviour (`conductor`'s
-//! `source_named`), and its own fleet text, which only started the fleet
-//! that ships, is no longer applied (`Library::retired`). Where such a
-//! file is the text the factory wrote or shipped, word for word, nothing
-//! of the project changes and nothing is said. Where somebody changed it,
-//! what they changed is no longer done, and that is said once, in a
-//! sentence where the project reports (its channel) and as an event; the
-//! file is left where it is, for them to read.
+//! What a project does is its rows and its settings, and behaviours stand
+//! where the texts did: this program runs no text. A project's own fleet
+//! text, which only started the fleet that ships, is said only where
+//! somebody changed it from what the factory wrote; any other text of the
+//! project's own under a name a behaviour has is said, since what it says
+//! is no longer done, whatever it says. Each is said once, in a sentence
+//! where the project reports (its channel) and as an event; the file is
+//! left where it is, for them to read.
 
 use conductor::{Engine, InstanceFilter};
 use deciding::setups::{FLEET, FLEET_SHIPS};
@@ -17,7 +15,6 @@ use journal::Journal;
 use kernel::Source;
 use serde_json::json;
 use studio::{Place, Studio};
-use texts::library::Library;
 
 /// What has been said of, by project and name, in the factory's small
 /// durable state: said once.
@@ -28,34 +25,52 @@ pub const NAMESPACE: &str = "project.texts.retired";
 /// running has been taken up.
 pub async fn take_up(engine: &Engine, studio: &Studio, journal: &Journal) {
     let Ok(projects) = studio.projects.list().await else { return };
-    let library = engine.library();
     for project in projects {
         let id = project.id.as_str();
         let mut changed = Vec::new();
-        if library.retired(FLEET, Some(id)) && !studio.projects.fleet_as_written(id).await.unwrap_or(true) {
-            changed.push(FLEET.to_string());
-        }
-        for (name, text) in library.own(Some(id)) {
-            if engine.behaviour_meta(&name).is_none() {
-                continue;
-            }
-            let ships = texts::library::standard().load(&name, None);
-            if ships.is_none_or(|ships| !blueprint::means_the_same(&text, &ships)) {
-                changed.push(name);
+        for (name, file) in own_texts(&studio.projects.place_of(id)) {
+            let said = match name == FLEET {
+                true => !studio.projects.fleet_as_written(id).await.unwrap_or(true),
+                false => engine.behaviour_meta(&name).is_some(),
+            };
+            if said {
+                changed.push((name, file));
             }
         }
-        for name in changed {
-            say(engine, studio, journal, id, &name).await;
+        for (name, file) in changed {
+            say(engine, studio, journal, id, &name, &file).await;
         }
     }
 }
 
-async fn say(engine: &Engine, studio: &Studio, journal: &Journal, project: &str, name: &str) {
+/// Each text kept in a project's own place (`place`), by the name it was
+/// applied under and the file it is, as a path of the project's.
+fn own_texts(place: &std::path::Path) -> Vec<(String, String)> {
+    let mut found = Vec::new();
+    let mut folders = vec![place.to_path_buf()];
+    while let Some(folder) = folders.pop() {
+        for entry in std::fs::read_dir(&folder).into_iter().flatten().flatten() {
+            let path = entry.path();
+            if path.is_dir() {
+                folders.push(path);
+                continue;
+            }
+            let Ok(within) = path.strip_prefix(place) else { continue };
+            let within = within.to_string_lossy().replace('\\', "/");
+            if let Some(name) = brand::blueprint_stem(&within) {
+                found.push((name.to_string(), format!("{}/{within}", projects::own::PLACE)));
+            }
+        }
+    }
+    found.sort();
+    found
+}
+
+async fn say(engine: &Engine, studio: &Studio, journal: &Journal, project: &str, name: &str, file: &str) {
     let key = format!("{project}/{name}");
     if journal.kv_get(NAMESPACE, &key).await.ok().flatten().is_some() {
         return;
     }
-    let file = engine.library().called(name, Some(project)).unwrap_or_else(|| brand::blueprint_file(name));
     let body = match name == FLEET {
         true => format!(
             "`{project}`'s own `{file}` was changed by hand, and is no longer run: the project's fleet is the \
@@ -64,7 +79,7 @@ async fn say(engine: &Engine, studio: &Studio, journal: &Journal, project: &str,
             cli = brand::CLI
         ),
         false => format!(
-            "`{project}`'s own `{file}` was changed by hand, and is no longer run: `{name}` is the behaviour \
+            "`{project}`'s own `{file}` is a blueprint text, and is no longer run: `{name}` is the behaviour \
              that ships in its place. The file is left where it is."
         ),
     };

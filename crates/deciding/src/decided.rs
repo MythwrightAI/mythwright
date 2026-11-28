@@ -22,7 +22,9 @@
 //! said has been taken in by the time its ending is, and an ending is
 //! never taken for one that said nothing because it was heard first.
 
-use blueprint::{ActionSpec, ValueType as T};
+use behaviour::ActionSpec;
+
+use behaviour::ValueType as T;
 use conductor::{ActionError, Registry};
 use serde_json::{Value, json};
 

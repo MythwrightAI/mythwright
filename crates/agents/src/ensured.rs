@@ -140,7 +140,7 @@ impl Agents {
             Some(channel) => Some(self.inner.studio.channels.may_write(channel, by).await?),
             None => None,
         };
-        let name = blueprint::expr::slug(&spec.name);
+        let name = kernel::text::slug(&spec.name);
         if name.is_empty() {
             return Err(Error::invalid("an agent needs a name with at least one letter or digit"));
         }

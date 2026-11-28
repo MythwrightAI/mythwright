@@ -1,82 +1,46 @@
-//! Which text an instance runs, whether it is the one now there, and how
-//! it comes to run that one.
+//! Which definition an instance runs, and how it comes to run another.
 //!
-//! An instance keeps the text it was applied with. The text under its
-//! blueprint's name may since have become another: a file was edited, a
-//! package was updated. Nothing tells the instance, and it goes on as it
-//! was, which is right: it did not ask. This module is what is said of
-//! that, and what is done about it.
+//! An instance keeps the behaviour and version it was applied with. A
+//! later version of the behaviour does not move it: it did not ask.
+//! Whoever is shown an instance is shown that version ([`Shown`]).
 //!
-//! **Said.** Whoever is shown an instance is shown the revision of the
-//! text it runs, what that text calls its own version, and whether it is
-//! *behind* the text now there, with how it would come to run it
-//! ([`Takes`]): worked out from the two texts when it is asked for
-//! (`texts::behind`).
-//!
-//! **Done, when somebody applies what is above it.** Applying an instance
-//! again runs its steps again where they have changed, and the children
-//! those steps name are applied by them in their turn. What one of its
-//! *handlers* started is not named by any step that runs again: a lane,
-//! spawned when a card became ready. So, once an apply that somebody asked
-//! for has left the instance as asked, every live instance below it is
-//! looked at, and one that is behind is brought to the text now there by
-//! the rule every apply goes by ([`crate::update`]), as whoever asked,
-//! with one difference: the look below asks for nothing to be run again,
-//! but where the tree above it is held to a text that ships (below).
-//! A child whose text says how it is taken (`on_update`) is carried over
-//! ([`crate::carry`]). One whose text begins as its own does
-//! ([`blueprint::outset`]: the same params and steps, differing only in
-//! its handlers, in what it does when stopped, in what it lists under
-//! `permissions` and in what it says of itself) takes it *where it is*:
-//! nothing is run again and its state is kept; a run under way finishes on
-//! the text it began with, and each handler goes over to the new text when
-//! it is next between runs ([`crate::trigger`]). A child that only its
-//! steps running again would bring to the text (a lane's first steps claim
-//! its card) is left as it is and stays behind, as is one whose text does
-//! not check here or that whoever asked may not apply; but for a text that
-//! ships, which is what the tree above it is held to ([`crate::pinned`]):
-//! somebody who took what ships moved the tree to it, and nothing else
-//! would bring the child there. So a child whose steps have settled has
-//! them run again for that, and what is under it is looked at once they
-//! settle, and not before, so that what they call has its new text before
-//! they run. One whose steps are under way finishes them on the text it
-//! began with.
-//!
-//! **Done, by hand, or by a `spawn`.** One instance can be applied again
+//! **Done, by hand, or by a `start`.** One instance can be applied again
 //! as it is, with the params, the key and the place it has
-//! ([`Engine::apply_again`]), and a step that spawns a child that is there
-//! applies it too. Both are applies like any other and go by the rule: the
-//! instance is carried over, takes the text where it is, or has its steps
-//! run again, as the two texts say. A text taken because a handler's step
-//! asked is taken as of the event that handler's run is for: what the text
-//! adds hears that event.
+//! ([`Engine::apply_again`]), and a decision that starts a child that is
+//! there applies it too. Both are applies like any other and go by the
+//! rule ([`crate::update`]): the instance is carried over where its
+//! behaviour says so (`Meta.carried`), or has its steps run again.
+//!
+//! **The look below.** Once an apply that somebody asked for has left an
+//! instance as asked, what is below it is looked at once its steps settle
+//! (a note kept with what it took, so that a conductor stopped first looks
+//! as it starts). A child runs the behaviour it was started with, which
+//! nothing here moves, so the look finds nothing to bring; the note is
+//! kept and taken off as it always was, for a factory from before.
 
 use std::sync::Arc;
 use std::sync::atomic::Ordering;
 
 use kernel::{Error, Principal, Result};
+use serde::Serialize;
 use serde_json::json;
-pub(crate) use texts::behind::begins_alike;
-pub use texts::behind::{Behind, Shown, Takes};
 use tokio::sync::OwnedMutexGuard;
 
-use blueprint::Blueprint;
-use kernel::{BoxFut, Source};
+use kernel::BoxFut;
+use runs::Blueprint;
 use runs::{Below, Definition, InstanceFilter, InstanceInfo, InstanceStatus, Say, Taken, to_say};
 
 use crate::engine::{Applied, Apply, Engine, Live};
 use crate::trigger;
-use crate::update::{Asker, How};
 use crate::whole::Whole;
 
-/// What looks at an instance to bring it to the text now there for it,
-/// which says which text that is.
-#[derive(Clone, Copy)]
-pub(crate) enum Look {
-    /// The look below a parent somebody applied.
-    Below,
-    /// What follows texts as they change ([`crate::taking`]).
-    Followed,
+/// An instance as it is shown: with the version of the behaviour it
+/// runs, where it runs one.
+#[derive(Clone, Debug, Serialize)]
+pub struct Shown {
+    #[serde(flatten)]
+    pub instance: InstanceInfo,
+    pub version: Option<String>,
 }
 
 impl Live {
@@ -98,24 +62,18 @@ impl Live {
 }
 
 impl Engine {
-    /// The instances as they are shown: each with the version its text
-    /// says and whether it is behind the text now there
-    /// ([`texts::Texts::shown`]).
+    /// The instances as they are shown: each with the version of the
+    /// behaviour it runs.
     pub fn shown(&self, instances: Vec<InstanceInfo>) -> Vec<Shown> {
-        self.inner.texts.shown(self, instances)
+        let version = |instance: &InstanceInfo| {
+            behaviour::of_source(&instance.source).map(|(_, version)| version.to_string())
+        };
+        instances.into_iter().map(|instance| Shown { version: version(&instance), instance }).collect()
     }
 
     /// One instance as it is shown.
     pub fn shown_one(&self, instance: InstanceInfo) -> Shown {
         self.shown(vec![instance]).remove(0)
-    }
-
-    /// What is said of `instance` when `there` is the text now under its
-    /// blueprint's name; nothing when that is the text it runs.
-    /// What is said of `instance` being behind the text `there`, for what
-    /// follows texts ([`crate::taking`]).
-    pub(crate) fn shown_behind(&self, instance: &InstanceInfo, there: &str) -> Option<Behind> {
-        self.inner.texts.behind(self, instance, there)
     }
 
     /// Looks at every live instance below `root` and brings each that is
@@ -182,107 +140,13 @@ impl Engine {
         Ok(written)
     }
 
-    /// For the look below a parent: applies over `instance` the text now
-    /// there for its blueprint, with the params it has, asking for nothing
-    /// to be run again. Anything in the way leaves it exactly as it was.
-    /// Boxed, and so of a type that is written down: an apply looks below,
-    /// and the look below comes here.
-    /// Whether its steps were run again.
+    /// For the look below a parent: what `instance` would be brought to,
+    /// which is nothing, since a behaviour's instance runs the version it
+    /// was started with until it is itself applied again. Whether its
+    /// steps were run again.
     fn bring<'a>(&'a self, instance: InstanceInfo, by: &'a Principal) -> BoxFut<'a, bool> {
-        Box::pin(self.bring_to(instance, Look::Below, by))
-    }
-
-    /// The text `look` brings `instance` to, as the texts now are, and
-    /// whether it is one the tree above it is held to; nothing where there
-    /// is none for it.
-    async fn there(&self, instance: &InstanceInfo, look: Look) -> Option<(String, bool)> {
-        let (name, project) = (instance.blueprint.as_str(), instance.project.as_deref());
-        let there = self.inner.library.load(name, project);
-        match look {
-            // What ships is taken as the tree above it reached it: a look
-            // below brings a child to what its parent now goes by, and not
-            // to what a new program brought that nobody has taken. Of
-            // itself first: one somebody moved on by itself to what ships
-            // goes by that ([`crate::pinned`]), and nothing above it moves
-            // it back.
-            Look::Below => match (&instance.parent, self.holds(name, project)) {
-                (Some(_), true) => match self.pinned_for(&instance.id, name).await {
-                    Some((_, pinned)) => Some((pinned, true)),
-                    None => there.map(|there| (there, true)),
-                },
-                _ => there.map(|there| (there, false)),
-            },
-            // The one this instance may be given: a project's own is
-            // given as it was vouched for.
-            Look::Followed => {
-                let there = there?;
-                let within = self.text_within(&instance.id, &instance.principal, name, project).await;
-                Some((within.unwrap_or(there), false))
-            }
-        }
-    }
-
-    /// Applies over `instance` the text `look` finds for it, with the
-    /// params it has, as `by`, asking for nothing to be run again unless a
-    /// taken text lands that way here ([`crate::taking`]). Anything in the
-    /// way leaves it exactly as it was.
-    ///
-    /// The text is read before the instance's turn is waited for, and
-    /// read again where the turn is held if the instance was given
-    /// anything meanwhile ([`crate::update`]). Whether its steps were run
-    /// again.
-    pub(crate) fn bring_to<'a>(
-        &'a self,
-        instance: InstanceInfo,
-        look: Look,
-        by: &'a Principal,
-    ) -> BoxFut<'a, bool> {
-        Box::pin(async move {
-            let project = instance.project.as_deref();
-            // The text, where it is another than the instance runs and
-            // one it can be given, with the blueprint it is.
-            let other = async || {
-                let (there, held) = self.there(&instance, look).await?;
-                let revision = blueprint::revision(&there);
-                if revision == instance.revision || blueprint::means_the_same(&instance.source, &there) {
-                    return None;
-                }
-                let blueprint = self.compile_new(&instance.blueprint, &there, project).ok()?;
-                let params = blueprint.resolve_params(&instance.params).ok()?;
-                Some((there, revision, blueprint, params, held))
-            };
-            let at = crate::update::mark();
-            let Some(mut read) = other().await else { return false };
-            let mut turn = self.turn_of(&instance, &read.2, by).await;
-            if turn.given_since(at) {
-                let Some(again) = other().await else { return false };
-                read = again;
-            }
-            let (source, revision, blueprint, params, held) = read;
-            let definition = Definition {
-                revision,
-                source,
-                params,
-                principal: Some(by.clone()),
-                state: None,
-                before: None,
-                heard: Some(crate::whose::PROJECT.into()),
-            };
-            let how = How { force: false, asker: Asker::Below, step: None, held };
-            let labels = instance.labels.clone();
-            let brought = self.reapply(&mut turn, instance.clone(), blueprint, definition, labels, how).await;
-            drop(turn);
-            match brought {
-                Ok(applied) => applied.took == Some(crate::update::Took::Again),
-                Err(refused) => {
-                    if !crate::meets::is(&refused) {
-                        let said = json!({ "error": refused.message, "kept": instance.revision });
-                        self.emit("instance.update_failed", Source::instance(&instance.id), said).await;
-                    }
-                    false
-                }
-            }
-        })
+        let _ = (instance, by);
+        Box::pin(async { false })
     }
 
     /// Gives `instance` the text `definition` where it is, as whoever the
@@ -365,18 +229,11 @@ impl Engine {
     /// ([`crate::update`]): it is carried over, takes the text where it
     /// is, or has its steps run again.
     pub async fn apply_again(&self, id: &str, by: Principal, force: bool) -> Result<Applied> {
-        self.apply_again_taking(id, by, force, false).await
+        self.apply_again_taking(id, by, force).await
     }
 
-    /// The same, saying whether the project's own blueprints are taken as
-    /// they now are ([`crate::vouched`]).
-    pub async fn apply_again_taking(
-        &self,
-        id: &str,
-        by: Principal,
-        force: bool,
-        take: bool,
-    ) -> Result<Applied> {
+    /// The same, as `apply_again` does.
+    async fn apply_again_taking(&self, id: &str, by: Principal, force: bool) -> Result<Applied> {
         // Before anything is said of the instance: it needs what applying needs.
         by.require("blueprints:run")?;
         // Noted before it is read: what is asked is what it has, and it
@@ -386,7 +243,7 @@ impl Engine {
         // Applied again by the conductor that keeps it.
         let conductor = self.of(instance.project.as_deref()).await?;
         if !Arc::ptr_eq(&conductor.inner, &self.inner) {
-            return Box::pin(conductor.apply_again_taking(id, by, force, take)).await;
+            return Box::pin(conductor.apply_again_taking(id, by, force)).await;
         }
         let (name, key) = (instance.blueprint.clone(), instance.key.clone());
         if !instance.status.is_live() {
@@ -401,8 +258,8 @@ impl Engine {
         }
         // Said here, where it can be said what to do about it: it was
         // started with params that only what started it knows how to give.
-        if let Some(there) = self.inner.library.load(&name, instance.project.as_deref())
-            && let Ok(blueprint) = self.check_own(&there, instance.project.as_deref()).into_result()
+        if let Some(there) = self.source_named(&name, instance.project.as_deref()).await
+            && let Ok(blueprint) = self.check_own(&there)
             && let Err(wrong) = blueprint.resolve_params(&instance.params)
         {
             return Err(Error::invalid(format!(
@@ -420,7 +277,6 @@ impl Engine {
             project: instance.project,
             principal: by,
             force,
-            take,
             labels: instance.labels,
             environment: (!instance.environment.is_empty()).then_some(instance.environment),
         };

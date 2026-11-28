@@ -7,7 +7,9 @@
 //! not do what was asked, whoever reports the work says so in a sentence:
 //! [`tidied`] is that sentence, a function of what clearing answered.
 
-use blueprint::{ActionSpec, ValueType as T};
+use behaviour::ActionSpec;
+
+use behaviour::ValueType as T;
 use conductor::Registry;
 use serde_json::{Value, json};
 

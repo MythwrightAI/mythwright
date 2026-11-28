@@ -34,7 +34,7 @@ pub struct Cell<'a> {
 
 /// A value as text, as the language writes one out: text as it is,
 /// nothing as nothing, and anything else as JSON writes it
-/// (`blueprint::expr::display`).
+/// (`kernel::text::display`).
 pub fn display(value: &Value) -> String {
     match value {
         Value::String(text) => text.clone(),
@@ -44,7 +44,7 @@ pub fn display(value: &Value) -> String {
 }
 
 /// A name as it is written: lowercase ASCII words joined by single dashes
-/// (`blueprint::expr::slug`).
+/// (`kernel::text::slug`).
 pub fn slug(text: &str) -> String {
     let mut out = String::new();
     for ch in text.chars() {

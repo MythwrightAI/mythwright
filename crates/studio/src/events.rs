@@ -1,7 +1,7 @@
 //! The events the studio emits: what happens to a project, its files, its
 //! channels, its board and whatever else it keeps.
 
-use blueprint::{EventSpec, ValueType::*};
+use behaviour::{EventSpec, ValueType::*};
 
 pub fn events() -> Vec<EventSpec> {
     let carried = "what the record holds of each field its table says is `said` with it, by the field's name: a text \
@@ -285,7 +285,7 @@ pub fn events() -> Vec<EventSpec> {
             .passing(),
     ];
     // Who may be told of each: whoever may read what it is about.
-    let mut all = blueprint::events::heard(
+    let mut all = behaviour::events::heard(
         all,
         &[
             ("project", "projects:read"),

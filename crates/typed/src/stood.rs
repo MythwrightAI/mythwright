@@ -52,7 +52,7 @@ impl Field {
     /// the value it says. None where it does not stand or says nothing.
     pub fn standing(&self, value: Option<&Value>) -> Vec<&str> {
         let Some(value) = value.filter(|value| self.stands && !nothing(value)) else { return Vec::new() };
-        let written = blueprint::expr::display(value);
+        let written = kernel::text::display(value);
         let mut scopes: Vec<&str> = self.takes.scopes().iter().map(String::as_str).collect();
         for scope in self.takes_of.get(&written).map(Takes::scopes).unwrap_or_default() {
             if !scopes.contains(&scope.as_str()) {
@@ -72,7 +72,7 @@ pub fn held(collection: &Collection, record: &Map<String, Value>, by: &Principal
         if lacking.is_empty() {
             continue;
         }
-        let written = value.map(blueprint::expr::display).unwrap_or_default();
+        let written = value.map(kernel::text::display).unwrap_or_default();
         let says = if field.takes_of.contains_key(&written) {
             format!("says `{written}`")
         } else {

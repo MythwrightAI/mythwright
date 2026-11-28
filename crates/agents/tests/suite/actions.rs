@@ -145,7 +145,7 @@ fn doing(name: &str, action: &str, with: &str) -> String {
 }
 
 async fn applied_by(rig: &Rig, who: Principal, source: &str) -> Result<RunInfo, String> {
-    let name = blueprint::check(source, &blueprint::NoCatalog).blueprint.map(|b| b.name).unwrap_or_default();
+    let name = blueprint::check(source, &behaviour::NoCatalog).blueprint.map(|b| b.name).unwrap_or_default();
     let request = Apply { source: Some(source.to_string()), ..Apply::new(name, who) };
     let applied = rig.engine.apply(request).await.map_err(|err| err.message)?;
     Ok(soon("the run to finish", rig.engine.wait_run(applied.run.as_ref().unwrap())).await.unwrap())

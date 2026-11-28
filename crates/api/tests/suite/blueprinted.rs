@@ -661,14 +661,14 @@ async fn where_texts_are_followed_another_folder_of_its_own_is_taken_as_a_save_o
         None,
     )
     .await;
-    let revision = blueprint::revision(&heard_as("third"));
+    let revision = kernel::text::revision(&heard_as("third"));
     rig.send(KEPT, json!({ "folder": "tools/bp" })).await;
     rig.event("instance.updated", move |event| event.data["revision"] == revision.as_str()).await;
     assert_eq!(source().await, heard_as("third"));
 
     // Kept nowhere: as though the file was taken away, and what ships is taken.
     let ships = rig.node().app.engine.library().shipped("reach/round", None).unwrap();
-    let revision = blueprint::revision(&ships);
+    let revision = kernel::text::revision(&ships);
     let mark = rig.mark();
     rig.send(KEPT, json!({ "none": true })).await;
     rig.event("instance.updated", move |event| {

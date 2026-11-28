@@ -6,8 +6,8 @@
 //! run that waits for a person to let it go on (`crate::goes`): heard by
 //! whoever may read blueprints and what they do.
 
-use blueprint::EventSpec;
-use blueprint::ValueType::*;
+use behaviour::EventSpec;
+use behaviour::ValueType::*;
 
 pub fn events() -> Vec<EventSpec> {
     let ask = |topic: &str, summary: &str| {
@@ -69,8 +69,8 @@ pub fn events() -> Vec<EventSpec> {
         .field("by", String, "who decided, as an actor; `system` where it waited its time")
         .maybe("why", String, "what whoever declined said of why, where it was declined"),
     ];
-    let mut all = blueprint::events::heard(all, &[("record", "records:read")]);
+    let mut all = behaviour::events::heard(all, &[("record", "records:read")]);
     // A run is read by whoever may read blueprints and what they do.
-    all.extend(blueprint::events::heard(goes, &[("project.approval", "blueprints:read")]));
+    all.extend(behaviour::events::heard(goes, &[("project.approval", "blueprints:read")]));
     all
 }

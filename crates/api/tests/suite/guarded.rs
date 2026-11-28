@@ -518,7 +518,7 @@ async fn every_event_this_program_describes_says_who_may_be_told_of_it() {
             );
         };
         assert!(
-            scope == blueprint::events::ANYONE || scopes.contains(&scope),
+            scope == behaviour::events::ANYONE || scopes.contains(&scope),
             "`{}` is told to whoever holds `{scope}`, which is not a scope there is",
             spec.topic
         );

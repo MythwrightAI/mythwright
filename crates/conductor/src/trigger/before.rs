@@ -5,9 +5,9 @@
 //! handlers that take turns take what they hear in the order it was said,
 //! and one event in the order they are written in the text.
 
-use blueprint::{Trigger, TriggerSource};
 use journal::Journal;
 use kernel::Event;
+use runs::{Trigger, TriggerSource};
 
 use super::{Handler, everywhere};
 use crate::delivery::Inboxes;

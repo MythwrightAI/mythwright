@@ -14,7 +14,9 @@
 //! word a list ended with comes to there. Each is a function of what it
 //! is handed, with a table of cases.
 
-use blueprint::{ActionSpec, ValueType as T};
+use behaviour::ActionSpec;
+
+use behaviour::ValueType as T;
 use conductor::{ActionError, Registry};
 use serde_json::{Map, Value, json};
 
@@ -91,7 +93,7 @@ pub(crate) fn first_of(args: &kernel::Fields, item: &str, row: &str, order: i64)
         rows: segments::rows(args),
         usual: segments::usual(args),
         item: item.to_string(),
-        labels: labels.map(|all| all.iter().map(blueprint::expr::display).collect()).unwrap_or_default(),
+        labels: labels.map(|all| all.iter().map(kernel::text::display).collect()).unwrap_or_default(),
         part_of: segments::text(args, "part_of"),
         row: row.to_string(),
         order,
@@ -241,7 +243,7 @@ pub fn came_said(args: &kernel::Fields) -> conductor::ActionResult {
     let text = |key: &str| segments::text(args, key);
     let words = |key: &str| -> Vec<String> {
         let said = args.get(key).and_then(Value::as_array);
-        said.map(|all| all.iter().map(blueprint::expr::display).collect()).unwrap_or_default()
+        said.map(|all| all.iter().map(kernel::text::display).collect()).unwrap_or_default()
     };
     let asked = Ended {
         item: text("item"),

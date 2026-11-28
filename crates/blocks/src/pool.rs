@@ -10,7 +10,7 @@
 //! each of those the pool names is still there: one that is gone holds
 //! nothing and waits for nothing, whether or not the pool was told.
 
-use blueprint::{ActionSpec, ValueType};
+use behaviour::{ActionSpec, ValueType};
 use conductor::pool::{
     Abouts, Came, NAMED, Order, Priorities, kept_about, kept_priorities, ranked, told, turn_ranked, who,
 };
@@ -65,7 +65,7 @@ pub fn register(registry: &mut Registry) {
             // up what it keeps is looked for where it is written.
             let named = |key: &str| args.get(key).and_then(Value::as_array).cloned().unwrap_or_default();
             let mut all: Vec<String> =
-                named("held").iter().chain(&named("waiting")).map(blueprint::expr::display).collect();
+                named("held").iter().chain(&named("waiting")).map(kernel::text::display).collect();
             all.extend(text(&args, "asks").map(str::to_string));
             for kept in ["abouts", "priorities"] {
                 all.extend(
@@ -84,7 +84,7 @@ pub fn register(registry: &mut Registry) {
             }
             let here = |who: &String| who.starts_with(NAMED) || there.contains(who);
             let list = |key: &str| -> Vec<String> {
-                named(key).iter().map(blueprint::expr::display).filter(here).collect()
+                named(key).iter().map(kernel::text::display).filter(here).collect()
             };
             let said = |key: &str| text(&args, key);
             // Whoever asks, and whoever gives back: each by the name it
@@ -131,7 +131,7 @@ pub fn register(registry: &mut Registry) {
                 .into_iter()
                 .flatten()
                 .filter(|(who, _)| here(who))
-                .map(|(who, about)| (who.clone(), blueprint::expr::display(about)))
+                .map(|(who, about)| (who.clone(), kernel::text::display(about)))
                 .collect();
             let abouts = kept_about(kept, came, said("about"), &held, &waiting);
             let told = told(&given, &waiting, &held, came, &abouts, &sat);

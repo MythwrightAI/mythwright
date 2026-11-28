@@ -9,9 +9,13 @@
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
-use blueprint::{Blueprint, Step, StepKind, WatchCond, duration, template};
+use runs::{Blueprint, Step, StepKind, WatchCond};
+
+use kernel::duration;
+
 use kernel::{Cancel, Fields, Principal};
 use regex_lite::Regex;
+use runs::holes;
 use runs::{StepInfo, StepStatus};
 use serde_json::{Value, json};
 
@@ -86,7 +90,7 @@ impl StepResult {
     }
 }
 
-pub(crate) use texts::ran::{backoff, duration_in as resolve_duration, view, with_self};
+pub(crate) use runs::ran::{backoff, duration_in as resolve_duration, view, with_self};
 
 /// What an action call produced.
 pub(crate) enum Done {
@@ -652,10 +656,6 @@ async fn run_body(
             let items = match each.expr.eval(scope).map_err(|err| format!("`for_each`: {err}"))? {
                 Value::Array(items) => items,
                 Value::Null => Vec::new(),
-                // So many times: from 1 to the number, as `range()` counts
-                // them out, so that a text says how many and calls nothing.
-                count @ Value::Number(_) => blueprint::expr::up_to(&count)
-                    .map_err(|why| ActionError::new(format!("`for_each` over a number {why}")))?,
                 other => {
                     return Err(ActionError::new(format!(
                         "`for_each` must produce a list, or a number to count up to; got {other}"
@@ -681,7 +681,7 @@ async fn run_body(
     let misnamed = crate::child::misnamed(cx, step).await;
     // Each element of a task has steps of the same names, kept apart by
     // forgetting an element's as it is written down as finished.
-    let inside = (step.kind == StepKind::Task).then(|| blueprint::within::task(&step.id));
+    let inside = (step.kind == StepKind::Task).then(|| runs::within::task(&step.id));
     for (index, item) in items.iter().cloned().enumerate() {
         let mut scope = scope.clone();
         scope.insert("item".into(), item);
@@ -752,7 +752,7 @@ async fn run_once(
     child: &Mutex<Option<String>>,
     each: Option<Each<'_>>,
 ) -> Result<Done, ActionError> {
-    let args = match template::render(&step.with, scope)
+    let args = match holes::render(&step.with, scope)
         .map_err(|err| format!("`with` could not be filled in: {err}"))?
     {
         Value::Object(args) => args,
@@ -761,7 +761,7 @@ async fn run_once(
     };
     let device = match &step.device {
         Some(device) => Some(
-            template::render(&Value::String(device.clone()), scope)
+            holes::render(&Value::String(device.clone()), scope)
                 .map_err(|err| format!("`device`: {err}"))?
                 .as_str()
                 .unwrap_or_default()
@@ -777,7 +777,7 @@ async fn run_once(
             // Interrupted by a restart with nothing saved: only repeat what
             // is safe to repeat, by its action's word or its step's (`again`).
             if resuming && saved.is_none() && !step.again {
-                let idempotent = blueprint::intrinsic(action)
+                let idempotent = behaviour::intrinsic(action)
                     .map(|spec| spec.idempotent)
                     .or_else(|| cx.engine.registry().get(action).map(|handler| handler.spec().idempotent))
                     .unwrap_or(false);
@@ -827,13 +827,13 @@ pub(crate) fn permit(
     principal: &Principal,
     capability: &str,
 ) -> Result<(), ActionError> {
-    texts::ran::permit(blueprint, principal, capability).map_err(ActionError::new)
+    runs::ran::permit(blueprint, principal, capability).map_err(ActionError::new)
 }
 
 /// Invokes one action: built in, registered here, or on another device.
 pub(crate) async fn dispatch(call: Call<'_>, action: &str, args: Fields) -> Result<Done, ActionError> {
     let cx = call.cx;
-    if let Some(spec) = blueprint::intrinsic(action) {
+    if let Some(spec) = behaviour::intrinsic(action) {
         check_args(&spec, &args)?;
         return intrinsic::run(call, action, args).await;
     }
@@ -855,15 +855,15 @@ pub(crate) async fn dispatch(call: Call<'_>, action: &str, args: Fields) -> Resu
     let mut env = std::collections::BTreeMap::new();
     let mut secrets = std::collections::BTreeMap::new();
     for (key, value) in cx.blueprint.env.iter().chain(call.env) {
-        let rendered = template::render(value, call.scope).map_err(|err| format!("env `{key}`: {err}"))?;
+        let rendered = holes::render(value, call.scope).map_err(|err| format!("env `{key}`: {err}"))?;
         // A secret is named, not written: the name goes on to whatever
         // starts a program, which reads the value then. A step's word for
         // a variable replaces the blueprint's, whichever kind each is.
-        match blueprint::secrets::named(&rendered) {
+        match runs::secret_named(&rendered) {
             // Named where it is written, and never by what an expression
             // came to: what a param or an event carries must not choose
             // which secret a program is handed.
-            Some(name) if blueprint::secrets::named(value).is_none() => {
+            Some(name) if runs::secret_named(value).is_none() => {
                 return Err(ActionError::new(format!(
                     "env `{key}`: an expression came to naming the secret `{name}`. A secret is named \
                      where it is written, as `{{ secret: {name} }}`"
@@ -885,7 +885,7 @@ pub(crate) async fn dispatch(call: Call<'_>, action: &str, args: Fields) -> Resu
             }
             None => {
                 secrets.remove(key);
-                env.insert(key.clone(), blueprint::expr::display(&rendered));
+                env.insert(key.clone(), kernel::text::display(&rendered));
             }
         }
     }

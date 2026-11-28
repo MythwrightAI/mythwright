@@ -80,7 +80,7 @@ async fn a_fork_keeps_what_it_was_made_from_to_the_letter_and_says_that_it_was_m
     assert!(said.seq > mark);
     assert_eq!((&said.data["blueprint"], &said.data["version"]), (&json!("reach/round"), &json!("1")));
     assert_eq!(said.data["path"], json!(file));
-    assert_eq!(said.data["revision"], json!(blueprint::revision(&ships)));
+    assert_eq!(said.data["revision"], json!(kernel::text::revision(&ships)));
     let engine = &rig.node().app.engine;
     let origin = engine.forked_from("shop", "reach/round").await.expect("it was kept");
     assert_eq!(origin.source, ships, "to the letter");

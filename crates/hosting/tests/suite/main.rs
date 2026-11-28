@@ -150,7 +150,7 @@ impl Rig {
 
     pub fn request(&self, source: &str, params: Value) -> Apply {
         let name =
-            blueprint::check(source, &blueprint::NoCatalog).blueprint.map(|b| b.name).unwrap_or_default();
+            blueprint::check(source, &behaviour::NoCatalog).blueprint.map(|b| b.name).unwrap_or_default();
         Apply { source: Some(source.to_string()), params: kernel::fields(params), ..Apply::new(name, user()) }
     }
 

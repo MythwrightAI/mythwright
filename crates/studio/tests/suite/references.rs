@@ -35,7 +35,7 @@ fn data(value: Value) -> Map<String, Value> {
 async fn planned(rig: &Rig, project: &str, store: &str) -> (Collection, Collection) {
     rig.studio.projects.create(project, None, &ada()).await.unwrap();
     let collections = &rig.studio.collections;
-    let project = blueprint::expr::slug(project);
+    let project = kernel::text::slug(project);
     let sprints = collections.ensure(&project, "sprints", sprints(store), None, &ada()).await.unwrap();
     let tasks = collections.ensure(&project, "tasks", tasks(store), None, &ada()).await.unwrap();
     (sprints, tasks)

@@ -9,7 +9,9 @@
 //! change was not taken, and what follows, is the blueprint's to say
 //! around it.
 
-use blueprint::{ActionSpec, ValueType as T};
+use behaviour::ActionSpec;
+
+use behaviour::ValueType as T;
 use conductor::Registry;
 use kernel::ErrorKind;
 use serde_json::{Value, json};
@@ -17,7 +19,7 @@ use serde_json::{Value, json};
 use crate::Studio;
 use crate::actions::{add, text};
 
-blueprint::came! {
+kernel::came! {
     /// Which change to a record an event said.
     pub enum Came {
         /// A record was added.
@@ -90,7 +92,7 @@ pub(crate) fn register(registry: &mut Registry, studio: &Studio) {
             let changed: Vec<String> = args
                 .get("changed")
                 .and_then(Value::as_array)
-                .map(|cells| cells.iter().map(blueprint::expr::display).collect())
+                .map(|cells| cells.iter().map(kernel::text::display).collect())
                 .unwrap_or_default();
             let said = said(&topic, &title, &text(&args, "collection").unwrap_or_default(), &changed);
             Ok(json!({ "came": said.came.word(), "says": said.says, "title": title }))

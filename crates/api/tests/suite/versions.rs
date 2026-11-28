@@ -37,7 +37,7 @@ fn repo() -> PathBuf {
 /// What a text comes to: the same for two that differ only in how they
 /// are laid out and in their comments.
 fn comes_to(text: &str) -> String {
-    blueprint::revision(&blueprint::meaning(text).expect("a text that ships can be read"))
+    kernel::text::revision(&blueprint::meaning(text).expect("a text that ships can be read"))
 }
 
 /// A text that ships: its name, where it is kept, and the text.
@@ -61,7 +61,7 @@ fn words_under(folder: &Path, within: &str, found: &mut Vec<(String, PathBuf)>) 
         let (file, name) = (entry.path(), entry.file_name().to_string_lossy().into_owned());
         match file.is_dir() {
             true => words_under(&file, &format!("{within}{name}/"), found),
-            false if name.ends_with(conductor::words::KIND) => found.push((format!("{within}{name}"), file)),
+            false if name.ends_with(blocks::parts::KIND) => found.push((format!("{within}{name}"), file)),
             false => {}
         }
     }
@@ -95,9 +95,9 @@ fn shipped() -> BTreeMap<PathBuf, Vec<Shipped>> {
     }
     // What they link, in `prompts/` beside them.
     let mut linked = Vec::new();
-    words_under(&standard.join(conductor::words::FOLDER), "", &mut linked);
+    words_under(&standard.join(blocks::parts::FOLDER), "", &mut linked);
     for (within, file) in linked {
-        let name = format!("std/{}/{within}", conductor::words::FOLDER);
+        let name = format!("std/{}/{within}", blocks::parts::FOLDER);
         let text = std::fs::read_to_string(&file).unwrap();
         all.entry(repo().join("contract/versions.txt")).or_default().push(Shipped { name, file, text });
     }
@@ -198,7 +198,7 @@ fn the_versions_of_the_texts_that_ship_are_each_one_meaning() {
             let versions = known.entry(name.clone()).or_default();
             // Words a blueprint links: the file of versions says which they are.
             if one.is_words() {
-                let came_to = blueprint::revision(&one.text);
+                let came_to = kernel::text::revision(&one.text);
                 match (next_words(versions, &came_to), write) {
                     (None, _) => {}
                     (Some(next), true) => {
@@ -302,7 +302,7 @@ fn the_words_a_blueprint_links_are_the_version_the_last_of_their_lines_says() {
     assert_eq!(next_words(&lines(&[(1, "aaaa")]), "bbbb"), Some(2));
     assert_eq!(next_words(&lines(&[(1, "aaaa"), (2, "bbbb")]), "aaaa"), Some(3));
     // Every word counts: there is no layout to set aside, as there is in a blueprint.
-    assert_ne!(blueprint::revision("Look at ${item}.\n"), blueprint::revision("Look  at ${item}.\n"));
+    assert_ne!(kernel::text::revision("Look at ${item}.\n"), kernel::text::revision("Look  at ${item}.\n"));
     // Which a text is, is told by its name: a file of a `prompts/`, and no blueprint.
     assert!(
         conductor::library::is_linked("std/prompts/review-seat.md")

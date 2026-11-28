@@ -17,7 +17,9 @@
 
 use std::collections::BTreeMap;
 
-use blueprint::{ActionSpec, ValueType as T};
+use behaviour::ActionSpec;
+
+use behaviour::ValueType as T;
 use conductor::{ActionCx, ActionError, ActionResult, Apply, Engine, InstanceFilter, Registry, RunStatus};
 use deciding::setups::{self, Came, FLEET, FLEET_SHIPS, Reached, Row};
 use kernel::{BoxFut, Fields, Principal};
@@ -39,7 +41,6 @@ pub fn register(registry: &mut Registry, studio: Studio) {
         "what the project is set up with, a row for each thing, given in order: its `name`, the `blueprint` applied for it, whether it is `on`, what it `needs` and `why`, which params are `told` the project and what it is handed (`with`)",
     )
     .arg("later", T::Bool, "whether the project was there before: what it has then counts, and what is alive in it is not applied again")
-    .example(SET_UP_ASKED)
     .capability("blueprints:run")
     .output("given", "each row given, by its name: the instance that is it, and those it had already")
     .output("there", "the rows the project had already, by name")
@@ -50,21 +51,6 @@ pub fn register(registry: &mut Registry, studio: Studio) {
         Box::pin(async move { set_up(&cx, &studio, &args).await })
     });
 }
-
-/// A text of somebody's own that sets a project up with a board and a
-/// library kept in its notes folder.
-const SET_UP_ASKED: &str = "\
-blueprint: set-up-notes
-permissions: [blueprints]
-
-steps:
-  given:
-    do: project.set_up
-    with:
-      rows:
-        - { name: board, blueprint: std/board }
-        - { name: notes, blueprint: std/docs, with: { folder: notes } }
-";
 
 async fn set_up(cx: &ActionCx, studio: &Studio, args: &Fields) -> ActionResult {
     let project =
@@ -249,7 +235,6 @@ async fn apply(
         project: Some(project.to_string()),
         principal: who.clone(),
         force: false,
-        take: false,
         labels: Default::default(),
         // What a project starts with looks after its tables, which are
         // the project's whatever it deploys to: under no environment, said

@@ -30,11 +30,11 @@ pub const LEFT: &str = "thing.left";
 pub fn register(registry: &mut Registry, shared: &Arc<Shared>) {
     action(
         registry,
-        blueprint::ActionSpec::new(
+        behaviour::ActionSpec::new(
             "test.leaves",
             "Leave something behind, once: told it is being done again, look for what was left first.",
         )
-        .required("what", blueprint::ValueType::String, "what is left")
+        .required("what", behaviour::ValueType::String, "what is left")
         .idempotent(),
         shared,
         |cx, args, _| async move {

@@ -13,7 +13,7 @@
 
 use std::path::{Path, PathBuf};
 
-use blueprint::ActionSpec;
+use behaviour::ActionSpec;
 use blueprint::names::{self, How};
 use conductor::library::listed::{APPLIED, Listed, listed};
 use conductor::{Library, MemoryLibrary};

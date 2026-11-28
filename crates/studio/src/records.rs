@@ -147,7 +147,7 @@ impl Records {
         through: Option<&Through>,
     ) -> Result<Record> {
         by.require("records:write")?;
-        let collection = self.collections.get(project, &blueprint::expr::slug(collection)).await?;
+        let collection = self.collections.get(project, &kernel::text::slug(collection)).await?;
         not_a_board(&collection, "added")?;
         collection.may_change(by)?;
         crate::models::own_refused(&collection, fields.keys())?;
@@ -173,7 +173,7 @@ impl Records {
         through: Option<&Through>,
     ) -> Result<Record> {
         by.require("records:write")?;
-        let collection = self.collections.get(project, &blueprint::expr::slug(collection)).await?;
+        let collection = self.collections.get(project, &kernel::text::slug(collection)).await?;
         not_a_board(&collection, "kept")?;
         collection.may_change(by)?;
         let id = crate::collections::record_id(project, &collection.name, number);
@@ -214,7 +214,7 @@ impl Records {
         by: &Principal,
         through: Option<&Through>,
     ) -> Result<Record> {
-        let name = blueprint::expr::slug(collection);
+        let name = kernel::text::slug(collection);
         let table = match self.collections.find(project, &name).await? {
             Some(table) => table,
             None => {
@@ -517,7 +517,7 @@ impl Records {
         if !by.can("board:read") {
             by.require("records:read")?;
         }
-        let collection = self.collections.get(project, &blueprint::expr::slug(collection)).await?;
+        let collection = self.collections.get(project, &kernel::text::slug(collection)).await?;
         collection.may_read(by)?;
         self.collections.records(&collection).await
     }
@@ -534,7 +534,7 @@ impl Records {
         if !by.can("board:read") {
             by.require("records:read")?;
         }
-        let collection = self.collections.get(project, &blueprint::expr::slug(collection)).await?;
+        let collection = self.collections.get(project, &kernel::text::slug(collection)).await?;
         collection.may_read(by)?;
         self.collections.commented(&collection).await
     }

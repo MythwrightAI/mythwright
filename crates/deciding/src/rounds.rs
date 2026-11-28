@@ -12,7 +12,9 @@
 //! is kept and what was said of who it is put to. A blueprint asks it as
 //! `agent.round` and keeps what it is told.
 
-use blueprint::{ActionSpec, ValueType as T};
+use behaviour::ActionSpec;
+
+use behaviour::ValueType as T;
 use conductor::{ActionError, Registry};
 use serde_json::{Value, json};
 
@@ -65,7 +67,7 @@ pub fn round(
     })
 }
 
-blueprint::came! {
+kernel::came! {
     /// What a change to something an agent has in hand is to that agent.
     pub enum News {
         /// Nothing it is to be told of.

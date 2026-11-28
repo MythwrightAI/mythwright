@@ -230,7 +230,7 @@ async fn every_behaviour_that_stands_in_for_a_text_that_ships_hears_under_the_na
             .map(|(at, one)| one["name"].as_str().map_or(format!("heard-{}", at + 1), str::to_string))
             .collect();
         let text = standard.load(&name, None).unwrap();
-        let read = blueprint::check(&text, &blueprint::NoCatalog).blueprint.unwrap();
+        let read = blueprint::check(&text, &behaviour::NoCatalog).blueprint.unwrap();
         for handler in read.triggers.iter().map(|trigger| trigger.name.clone()) {
             // What the text said to itself as it took a row where it was
             // (`stage.taken`), the behaviour does as it is carried.

@@ -252,14 +252,14 @@ async fn a_handlers_place_is_kept_by_what_the_journal_it_follows_is_called_and_s
     assert_eq!(rig.events("w.heard").await.len(), 2);
 }
 
-fn hears(lines: &str) -> blueprint::Blueprint {
+fn hears(lines: &str) -> runs::Blueprint {
     let text = format!("blueprint: h\non:\n  it:\n{lines}    do: noop\n");
-    blueprint::check(&text, &blueprint::NoCatalog).blueprint.unwrap_or_else(|| panic!("it reads: {text}"))
+    blueprint::check(&text, &behaviour::NoCatalog).blueprint.unwrap_or_else(|| panic!("it reads: {text}"))
 }
 
 #[test]
 fn a_handler_that_will_hear_nothing_is_said_to_whoever_applies_it_and_one_that_will_is_not() {
-    use blueprint::{EventSpec, ValueType::String};
+    use behaviour::{EventSpec, ValueType::String};
     let described = [
         EventSpec::new("board.item.moved", "A card moved.").field("project", String, "its project"),
         EventSpec::new("board.item.removed", "A card went.").field("project", String, "its project"),
@@ -312,7 +312,7 @@ fn a_handler_that_will_hear_nothing_is_said_to_whoever_applies_it_and_one_that_w
              inside:\n        do: wait\n        with: {{ {with} }}\non:\n  it:\n    event: w.thing\n    \
              steps:\n      then:\n        do: wait\n        with: {{ {with} }}\n"
         );
-        blueprint::check(&text, &blueprint::NoCatalog).blueprint.unwrap_or_else(|| panic!("it reads: {text}"))
+        blueprint::check(&text, &behaviour::NoCatalog).blueprint.unwrap_or_else(|| panic!("it reads: {text}"))
     };
     let names = |with: &str, project: Option<&str>| -> Vec<std::string::String> {
         let found = conductor::whose::unheard(&waits(with), project, &described);

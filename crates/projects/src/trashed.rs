@@ -103,7 +103,7 @@ pub fn take_out(
     writing.transaction().execute("DELETE FROM trash WHERE id = ?1", [&entry.id])?;
     // A project deleted for good takes where it kept its own blueprints, and its outline, with it (`crate::placed`).
     if entry.kind == Kind::Project && topic == "trash.gone" {
-        writing.forget(texts::library::folders::NAMESPACE, &entry.thing)?;
+        writing.forget(crate::own::NAMESPACE, &entry.thing)?;
         writing.forget(kernel::outline::NAMESPACE, &entry.thing)?;
     }
     let mut data = entry.about();

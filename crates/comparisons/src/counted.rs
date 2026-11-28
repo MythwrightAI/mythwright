@@ -274,7 +274,7 @@ impl Comparisons {
                 // How long since the thing was given its way.
                 let took = (event.ts - went.at.unwrap_or(event.ts)).max(0) as f64;
                 // A word or a few, as a label is, however much the fields it is read from hold.
-                let came: String = count.came(event).chars().take(blueprint::labels::MAX_VALUE).collect();
+                let came: String = count.came(event).chars().take(behaviour::labels::MAX_VALUE).collect();
                 let mut labels = vec![
                     (COMPARED, one.name.as_str()),
                     (WAY, went.way.as_str()),

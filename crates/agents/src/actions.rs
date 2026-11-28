@@ -1,7 +1,9 @@
 //! What blueprints can do with agents: bring one in, give it work, ask it
 //! to decide.
 
-use blueprint::{ActionSpec, ValueType as T};
+use behaviour::ActionSpec;
+
+use behaviour::ValueType as T;
 use conductor::{ActionCx, ActionError, ActionResult, Registry};
 use kernel::{BoxFut, Fields};
 use serde_json::{Value, json};
@@ -32,7 +34,7 @@ pub(crate) fn text(args: &Fields, key: &str) -> Option<String> {
 /// A list that was said, each of its items as text; nothing, for one that
 /// was not said at all.
 pub(crate) fn listed(args: &Fields, key: &str) -> Option<Vec<String>> {
-    args.get(key).and_then(Value::as_array).map(|items| items.iter().map(blueprint::expr::display).collect())
+    args.get(key).and_then(Value::as_array).map(|items| items.iter().map(kernel::text::display).collect())
 }
 
 /// Who the work is named for, where anyone is: whoever the step names
@@ -524,7 +526,7 @@ async fn task(agents: Agents, cx: ActionCx, args: Fields) -> ActionResult {
 /// How long a turn may take (`within`), where it is said.
 fn within_of(args: &Fields) -> Result<Option<i64>, ActionError> {
     let Some(said) = text(args, "within").filter(|said| !said.trim().is_empty()) else { return Ok(None) };
-    let millis = blueprint::duration::parse(said.trim()).map_err(|_| {
+    let millis = kernel::duration::parse(said.trim()).map_err(|_| {
         ActionError::new(format!("`within` is how long the turn may take, as `45m`; `{said}` is no time"))
     })?;
     Ok(Some(millis as i64))
@@ -565,7 +567,6 @@ pub(crate) fn register(registry: &mut Registry, agents: &Agents) {
         registry,
         agents,
         ActionSpec::new("agent.ensure", "Bring an agent into the fleet, or update the one with this name.")
-.example(ENSURE_ASKED)
             .making("an agent", "name")
             .required("name", T::String, "the agent's name")
             .arg("project", T::String, "the project it works in (default: this instance's)")
@@ -673,7 +674,7 @@ pub(crate) fn register(registry: &mut Registry, agents: &Agents) {
                 // saying nothing would leave it holding what it held.
                 scopes: args.get("scopes").and_then(Value::as_array).map(|scopes| match scopes.is_empty() {
                     true => kernel::principal::AGENT_SCOPES.iter().map(|scope| scope.to_string()).collect(),
-                    false => scopes.iter().map(blueprint::expr::display).collect(),
+                    false => scopes.iter().map(kernel::text::display).collect(),
                 }),
                 permission_mode: text(&args, "permission_mode"),
                 signins: listed(&args, "signins"),
@@ -690,7 +691,7 @@ pub(crate) fn register(registry: &mut Registry, agents: &Agents) {
             };
             // One this factory does not start is nothing a blueprint
             // brings up, counts or holds: it is never a row of a fleet's.
-            let outside = agents.find(&blueprint::expr::slug(&spec.name)).await?.filter(Slot::external);
+            let outside = agents.find(&kernel::text::slug(&spec.name)).await?.filter(Slot::external);
             if let Some(outside) = outside {
                 return Err(ActionError::new(format!(
                     "`{name}` is an external agent, which this factory does not start: nothing that runs here \
@@ -715,7 +716,6 @@ pub(crate) fn register(registry: &mut Registry, agents: &Agents) {
 
     registry.add(Task {
         spec: ActionSpec::new("agent.task", "Give an agent a piece of work and wait for it to finish.")
-.example(TASK_ASKED)
             .required("prompt", T::String, "what to do")
             .arg(
                 "slot",
@@ -809,7 +809,6 @@ pub(crate) fn register(registry: &mut Registry, agents: &Agents) {
         registry,
         agents,
         ActionSpec::new("agent.consult", "Ask an agent to look at something and choose what happens next.")
-.example(CONSULT_ASKED)
             .required("prompt", T::String, "what to look at, and what the choice is about")
             .required("options", T::List, "the answers to choose between, e.g. [retry, fail]")
             .arg(
@@ -854,7 +853,7 @@ pub(crate) fn register(registry: &mut Registry, agents: &Agents) {
                 .and_then(Value::as_array)
                 .into_iter()
                 .flatten()
-                .map(blueprint::expr::display)
+                .map(kernel::text::display)
                 .collect();
             if options.is_empty() {
                 return Err(ActionError::new("`options` needs at least one answer to choose from"));
@@ -883,7 +882,6 @@ pub(crate) fn register(registry: &mut Registry, agents: &Agents) {
         registry,
         agents,
         ActionSpec::new("agent.stop", "Stop an agent: at once, or when it has finished what it has in hand.")
-            .example(STOP_ASKED)
             .required("name", T::String, "the agent's name")
             .arg(
                 "idle",
@@ -928,50 +926,3 @@ pub(crate) fn keeps_nothing(engine: &conductor::Engine, source: &str) -> bool {
         said.trim_matches(|quote| quote == '"' || quote == '\'') == "false"
     })
 }
-
-// What the actions here are shown by in the editor: each a whole
-// blueprint that asks it, held to checking with no warning (the API suite's `examples.rs`).
-const ENSURE_ASKED: &str = "\
-blueprint: a-builder
-permissions: [agents:write]
-
-steps:
-  builder:
-    do: agent.ensure
-    with:
-      name: builder
-      role: worker
-      instructions: \"Build what you are asked to, and say what you did.\"
-";
-const TASK_ASKED: &str = "\
-blueprint: fix-the-build
-permissions: [agents:write]
-
-steps:
-  fixed:
-    do: agent.task
-    with: { slot: builder, prompt: The build fails. Find out why and fix it. }
-";
-const CONSULT_ASKED: &str = "\
-blueprint: ship-or-wait
-permissions: [agents:write]
-
-steps:
-  asked:
-    do: agent.consult
-    with: { slot: builder, prompt: The tests pass. Should this ship today?, options: [ship, wait] }
-
-  ship:
-    when: ${ steps.asked.out.decision == \"ship\" }
-    do: emit
-    with: { topic: release.asked }
-";
-const STOP_ASKED: &str = "\
-blueprint: builder-done
-permissions: [agents:write]
-
-steps:
-  stopped:
-    do: agent.stop
-    with: { name: builder, idle: true }
-";

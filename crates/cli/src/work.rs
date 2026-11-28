@@ -164,8 +164,6 @@ pub async fn status(client: &Client) -> Result<(), String> {
     let fleet = client.get("/api/fleet").await?;
     // What every page says across its top (a copy of another factory), and a daemon draining to stop, first.
     let draining = crate::drained::first(client, &meta).await;
-    // A project's own file under the name of what ships that is not what runs there.
-    let own = client.get("/api/blueprints/stands").await.unwrap_or_default();
     show(client, &fleet, || {
         let resources = &fleet["device"]["resources"];
         let mut lines = vec![format!(
@@ -242,9 +240,6 @@ pub async fn status(client: &Client) -> Result<(), String> {
                 text(service, "status"),
                 service["port"]
             ));
-        }
-        for file in list(&own["own"]).iter().filter(|file| file["in_use"] == false) {
-            lines.push(format!("{}: {}", text(file, "project"), text(file, "said")));
         }
         lines.join("\n")
     });
@@ -435,7 +430,6 @@ pub async fn project(client: &Client, args: &Args) -> Result<(), String> {
                 format!("`{id}` is called {} now; its id is as it was", text(&project, "name"))
             });
         }
-        Some("blueprints") => crate::blueprinted::blueprints(client, args).await?,
         Some("outline") => crate::outlined::outline(client, args).await?,
         Some("tree") => {
             let tree = client.get(&format!("/api/projects/{}/tree", args.need(2, "the project")?)).await?;
@@ -521,158 +515,6 @@ pub fn project_of(args: &Args) -> Option<String> {
         .or_else(|| std::env::var(brand::env_var("PROJECT")).ok().filter(|p| !p.is_empty()))
 }
 
-/// Prints diagnostics the way a compiler does. Returns how many are errors.
-pub(crate) fn print_diagnostics(file: &str, diagnostics: &Value) -> usize {
-    let mut errors = 0;
-    for diagnostic in list(diagnostics) {
-        let level = text(diagnostic, "severity");
-        errors += usize::from(level == "error");
-        let start = &diagnostic["span"]["start"];
-        println!("{file}:{}:{}: {level}: {}", start["line"], start["col"], text(diagnostic, "message"));
-    }
-    errors
-}
-
-/// What an editor would mark in a file that is called as YAML
-/// (`fleet.bp.yml`) and that checks all the same: the values written plain
-/// that YAML does not read as they are read here. Each is a warning, with
-/// what puts it right. A file called `.bp` is no editor's YAML until
-/// somebody says so, and is told nothing.
-fn marked_as_yaml(file: &str, source: &str) -> Vec<blueprint::Diagnostic> {
-    if !brand::is_blueprint_as_yaml(file) {
-        return Vec::new();
-    }
-    let said = format!(
-        "this is written plain, and YAML does not read it as it is read here: an editor marks the line, or \
-         takes the value for another. `{} fmt {file}` puts it in quotes, where it is the same to both",
-        brand::CLI
-    );
-    let places = blueprint::format::not_yaml(source);
-    places.into_iter().map(|span| blueprint::Diagnostic::warning("not-yaml", said.clone(), span)).collect()
-}
-
-pub async fn check(client: &Client, args: &Args) -> Result<(), String> {
-    if args.word(1).is_none() {
-        return Err("missing the blueprint file to check".into());
-    }
-    let mut failed = 0;
-    let mut index = 1;
-    while let Some(file) = args.word(index) {
-        index += 1;
-        let source = std::fs::read_to_string(file).map_err(|err| format!("cannot read {file}: {err}"))?;
-        let marked = marked_as_yaml(file, &source);
-        let body = json!({ "source": source, "project": project_of(args) });
-        let mut answered = client.post("/api/blueprints/check", body).await;
-        // Said among what the daemon found, each where it is in the file.
-        if let Ok(checked) = &mut answered
-            && let Some(found) = checked["diagnostics"].as_array_mut()
-        {
-            found.extend(marked.iter().map(|one| json!(one)));
-            let place =
-                |one: &Value| (one["span"]["start"]["line"].as_u64(), one["span"]["start"]["col"].as_u64());
-            found.sort_by_key(place);
-        }
-        let errors = match answered {
-            Ok(checked) if client.json => {
-                println!("{}", serde_json::to_string_pretty(&checked).unwrap_or_default());
-                usize::from(checked["ok"] == false)
-            }
-            Ok(checked) => print_diagnostics(file, &checked["diagnostics"]),
-            // No daemon to ask: check what can be known from the file alone.
-            Err(error) if Client::is_unreachable(&error) => {
-                let mut checked = blueprint::check(&source, &blueprint::NoCatalog);
-                checked.diagnostics.extend(marked);
-                checked.diagnostics.sort_by_key(|one| (one.span.start.line, one.span.start.col));
-                println!("{}", blueprint::render_diagnostics(file, &checked.diagnostics));
-                eprintln!("note: {error}; actions and permissions were not checked");
-                checked.errors().count()
-            }
-            Err(error) => return Err(error),
-        };
-        if errors == 0 && !client.json {
-            println!("{file}: ok");
-        }
-        failed += usize::from(errors > 0);
-    }
-    if failed > 0 { Err(format!("{failed} file(s) have errors")) } else { Ok(()) }
-}
-
-/// A blueprint's graph as indented text: each step, what it runs, what it
-/// waits for and under what condition.
-pub fn graph_text(graph: &Value) -> String {
-    let mut lines = vec![match graph["description"].as_str() {
-        Some(description) => format!("{}: {description}", text(graph, "name")),
-        None => text(graph, "name").to_string(),
-    }];
-    for group in list(&graph["groups"]) {
-        let id = text(group, "id");
-        lines.push(text(group, "label").to_string());
-        let mut rows: Vec<Vec<String>> = Vec::new();
-        for node in list(&graph["nodes"]).iter().filter(|node| node["group"] == id) {
-            let after: Vec<&str> = list(&graph["edges"])
-                .iter()
-                .filter(|edge| edge["to"] == node["id"] && edge["kind"] != "fires")
-                .filter_map(|edge| edge["from"].as_str().and_then(|from| from.rsplit('/').next()))
-                .collect();
-            let what = match text(node, "kind") {
-                "trigger" => format!("when {}", text(node, "target")),
-                "action" => text(node, "target").to_string(),
-                kind => format!("{kind} {}", text(node, "target")),
-            };
-            let mut notes: Vec<String> = Vec::new();
-            if !after.is_empty() {
-                notes.push(format!("after {}", after.join(", ")));
-            }
-            for (key, label) in [
-                ("when", "if"),
-                ("for_each", "for each"),
-                ("timeout", "timeout"),
-                ("retry", "retry"),
-                ("device", "on"),
-            ] {
-                if let Some(value) = node[key].as_str() {
-                    notes.push(format!("{label} {value}"));
-                }
-            }
-            let hooks: Vec<&str> =
-                list(&node["hooks"]).iter().filter_map(|hook| hook["point"].as_str()).collect();
-            if !hooks.is_empty() {
-                notes.push(hooks.join("+"));
-            }
-            if !list(&node["watch"]).is_empty() {
-                notes.push(format!("{} watch rule(s)", list(&node["watch"]).len()));
-            }
-            let name =
-                if node["kind"] == "trigger" { "@".to_string() } else { text(node, "name").to_string() };
-            rows.push(vec![format!("  {name}"), what, notes.join("; ")]);
-        }
-        lines.push(table(&rows));
-    }
-    lines.join("\n")
-}
-
-pub async fn graph(client: &Client, args: &Args) -> Result<(), String> {
-    let file = args.need(1, "the blueprint file")?;
-    let source = std::fs::read_to_string(file).map_err(|err| format!("cannot read {file}: {err}"))?;
-    let checked = match client
-        .post("/api/blueprints/check", json!({ "source": source, "project": project_of(args) }))
-        .await
-    {
-        Ok(checked) => checked,
-        Err(error) if Client::is_unreachable(&error) => {
-            let checked = blueprint::check(&source, &blueprint::NoCatalog);
-            json!({ "graph": checked.blueprint.as_ref().map(blueprint::graph), "diagnostics": checked.diagnostics })
-        }
-        Err(error) => return Err(error),
-    };
-    if checked["graph"].is_null() {
-        print_diagnostics(file, &checked["diagnostics"]);
-        return Err("it has no shape to draw yet".into());
-    }
-    show(client, &checked["graph"], || graph_text(&checked["graph"]));
-    Ok(())
-}
-
 pub fn step_rows(run: &Value) -> String {
     let decided = list(&run["steps"]).iter().any(|step| step["decided"]["do"].is_string());
     let rows: Vec<Vec<String>> = list(&run["steps"])
@@ -695,15 +537,14 @@ pub fn step_rows(run: &Value) -> String {
 }
 
 pub async fn apply(client: &Client, args: &Args) -> Result<(), String> {
-    // An instance that is there, applied again as it is: the text now
-    // there for its blueprint, with what it was started with.
+    // An instance that is there, applied again as it is, with what it was
+    // started with.
     if let Some(instance) = args.value("instance") {
-        let body = json!({ "force": args.has("force"), "take": args.has("take"), "wait": !args.has("no-wait"),
-                "back": args.has("back"), "say": args.has("say") });
+        let body = json!({ "force": args.has("force"), "wait": !args.has("no-wait") });
         let applied = client.post(&format!("/api/instances/{}/apply", encode(instance)), body).await?;
         return crate::applied::applied_as(client, &applied);
     }
-    let target = args.need(1, "a blueprint file or name, or `--instance <id>`")?;
+    let target = args.need(1, "the name of a behaviour, or `--instance <id>`")?;
     let mut params = serde_json::Map::new();
     for pair in args.values("param") {
         let (key, value) =
@@ -719,66 +560,44 @@ pub async fn apply(client: &Client, args: &Args) -> Result<(), String> {
             pair.split_once('=').ok_or_else(|| format!("`--label {pair}` should be `name=value`"))?;
         labels.insert(name.to_string(), Value::String(value.to_string()));
     }
-    let mut body = json!({
+    let body = json!({
         "project": project_of(args),
         "params": params,
         "labels": labels,
         "key": args.value("key"),
         "environment": args.value("environment"),
         "force": args.has("force"),
-        "take": args.has("take"),
-        "back": args.has("back"),
-        "say": args.has("say"),
         "wait": !args.has("no-wait"),
+        "blueprint": target,
     });
-    match std::fs::read_to_string(target) {
-        Ok(source) => body["source"] = json!(source),
-        // Not a file that is there. Something that is plainly meant as a
-        // file is an error; anything else is a name the daemon may know,
-        // which includes names with a slash in them, like `std/rolling`.
-        Err(_)
-            if brand::is_blueprint_path(target)
-                || target.starts_with(['.', '/', '~'])
-                || target.contains('\\') =>
-        {
-            return Err(format!("cannot read {target}"));
-        }
-        Err(_) => body["blueprint"] = json!(target),
+    // A file is a blueprint's text, which is applied no more.
+    if brand::is_blueprint_path(target) || target.starts_with(['.', '/', '~']) || target.contains('\\') {
+        return Err(format!(
+            "`{target}` is a file, and a blueprint's text is no longer applied: name a behaviour (`{} behaviour \
+             list`), or load one of your own as JavaScript (`{} behaviour load`)",
+            brand::CLI,
+            brand::CLI
+        ));
     }
     let applied = client.post("/api/apply", body).await?;
     crate::applied::applied_as(client, &applied)
 }
 
-/// The text an instance runs, in a few characters: the start of its
-/// revision, the version the text says where it says one, and `behind`
-/// when the text now there for its blueprint is another.
+/// What an instance runs, in a few characters: the start of its
+/// revision, and the version of its behaviour where it runs one.
 fn text_of(instance: &Value) -> String {
     let mut said = text(instance, "revision").chars().take(8).collect::<String>();
     if let Some(version) = instance["version"].as_str() {
         said.push_str(&format!(" v{version}"));
     }
-    if !instance["behind"].is_null() {
-        said.push_str(" behind");
-    }
     said
 }
 
 /// What an instance says beyond its row, each line set in under it: what
-/// it says of itself beside its status, why it is behind, and what moved
-/// between the text it runs and the one now there.
+/// it says of itself beside its status.
 fn said_under(instance: &Value) -> Vec<String> {
-    let behind = &instance["behind"];
-    // What moved, by the version each calls itself first.
-    let between = json!({
-        "name": instance["blueprint"], "was": instance["version"], "now": behind["version"],
-        "changed": behind["changed"],
-    });
-    // Said where something moved, or where the two say different versions.
-    let differs =
-        !list(&behind["changed"]).is_empty() || (!behind.is_null() && between["was"] != between["now"]);
-    let moved = differs.then(|| crate::applied::moved(&between));
-    let said = [instance["error"].as_str(), behind["why"].as_str(), moved.as_deref()];
-    said.into_iter().flatten().flat_map(str::lines).map(|line| format!("    {line}")).collect()
+    let said = instance["error"].as_str();
+    said.into_iter().flat_map(str::lines).map(|line| format!("    {line}")).collect()
 }
 
 pub async fn instances(client: &Client, args: &Args) -> Result<(), String> {
@@ -877,7 +696,7 @@ pub async fn stop(client: &Client, args: &Args) -> Result<(), String> {
 
 /// What an argument says is written inside it, as lines: where each
 /// thing is written, what kind of thing it is, and its sentence. In the
-/// order the program itself writes them (`blueprint::Within::rows`).
+/// order the program itself writes them (`behaviour::Within::rows`).
 fn inside(within: &Value, under: &str, rows: &mut Vec<Vec<String>>) {
     let mut row =
         |path: String, kind: &str, says: &str| rows.push(vec![format!("  {path}"), kind.into(), says.into()]);

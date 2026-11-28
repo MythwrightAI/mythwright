@@ -90,7 +90,7 @@ async fn an_instance_is_shown_with_the_text_it_runs_and_takes_a_saved_file_when_
     let is = the_worker(&rig).await;
     assert_eq!(
         (&is["revision"], &is["version"], &is["behind"]),
-        (&json!(blueprint::revision(&first)), &json!("1"), &Value::Null),
+        (&json!(kernel::text::revision(&first)), &json!("1"), &Value::Null),
         "{is}"
     );
 
@@ -99,7 +99,7 @@ async fn an_instance_is_shown_with_the_text_it_runs_and_takes_a_saved_file_when_
     let second = worker(2, "shop.claimed", "shop.new");
     save(&rig, "worker", &second);
     let behind = json!({
-        "revision": blueprint::revision(&second),
+        "revision": kernel::text::revision(&second),
         "version": "2",
         "takes": "in_place",
         "why": "The text of `worker` now there differs from the one this runs only in what it does later: \
@@ -124,7 +124,7 @@ async fn an_instance_is_shown_with_the_text_it_runs_and_takes_a_saved_file_when_
     let is = the_worker(&rig).await;
     assert_eq!(
         (&is["revision"], &is["version"], &is["behind"], &is["status"]),
-        (&json!(blueprint::revision(&second)), &json!("2"), &Value::Null, &json!("active")),
+        (&json!(kernel::text::revision(&second)), &json!("2"), &Value::Null, &json!("active")),
         "{is}"
     );
     emit(&rig, "shop.poke", json!({})).await;
@@ -154,7 +154,7 @@ async fn an_instance_whose_file_now_begins_otherwise_stays_behind_until_it_is_ap
     save(&rig, "worker", &second);
     apply_watcher(&rig).await;
     let is = the_worker(&rig).await;
-    assert_eq!(is["revision"], blueprint::revision(&first), "applying what started it leaves it");
+    assert_eq!(is["revision"], kernel::text::revision(&first), "applying what started it leaves it");
     assert_eq!(is["behind"]["takes"], "again");
     assert_eq!(
         is["behind"]["why"],
@@ -173,7 +173,7 @@ async fn an_instance_whose_file_now_begins_otherwise_stays_behind_until_it_is_ap
     let claimed = rig.event("shop.claimed_again", |_| true).await;
     assert_eq!(claimed.data["room"], "general", "with the params it had");
     let is = the_worker(&rig).await;
-    assert_eq!((&is["revision"], &is["behind"]), (&json!(blueprint::revision(&second)), &Value::Null));
+    assert_eq!((&is["revision"], &is["behind"]), (&json!(kernel::text::revision(&second)), &Value::Null));
     let all = rig.read("/api/instances?project=shop&live=true").await;
     assert_eq!(all["instances"].as_array().unwrap().len(), 2, "no second worker was started");
 
@@ -192,7 +192,7 @@ async fn an_instance_whose_file_now_begins_otherwise_stays_behind_until_it_is_ap
     let (status, refused) = rig.post(&format!("/api/instances/{id}/apply"), json!({})).await;
     assert_eq!(status, StatusCode::BAD_REQUEST, "{refused}");
     assert!(refused["error"]["message"].as_str().unwrap().contains("`log` has no argument `loudly`"));
-    assert_eq!(the_worker(&rig).await["revision"], blueprint::revision(&second), "it is as it was");
+    assert_eq!(the_worker(&rig).await["revision"], kernel::text::revision(&second), "it is as it was");
 
     // It needs what applying needs, and a credential to begin with.
     let (status, _) = rig.call(Method::POST, &format!("/api/instances/{id}/apply"), None, None).await;

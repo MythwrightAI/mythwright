@@ -19,13 +19,15 @@
 //! whatever tells them (`inbox.tell`) says, and refuses one that names
 //! nobody. A blueprint asks it as `tells.whom`, and then tells.
 
-use blueprint::{ActionSpec, ValueType as T};
+use behaviour::ActionSpec;
+
+use behaviour::ValueType as T;
 use conductor::{ActionError, Registry};
 use serde_json::{Map, Value, json};
 
 use crate::add;
 
-blueprint::came! {
+kernel::came! {
     /// What happened, that somebody may be told of.
     pub enum Of {
         /// Something asked a question, and waits for an answer.
@@ -266,10 +268,8 @@ fn slow(thing: &str, said: &Map<String, Value>) -> String {
         true => "its command".to_string(),
         false => format!("`{command}`"),
     };
-    let ran = said
-        .get("running_ms")
-        .and_then(Value::as_u64)
-        .map(|ms| blueprint::duration::format(ms / 1000 * 1000));
+    let ran =
+        said.get("running_ms").and_then(Value::as_u64).map(|ms| kernel::duration::format(ms / 1000 * 1000));
     let past = match word(said, &["after"]) {
         "" => String::new(),
         after => format!(", past the {after} it may run before somebody is told"),

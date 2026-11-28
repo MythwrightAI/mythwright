@@ -217,7 +217,7 @@ impl Collections {
     ) -> Result<Collection> {
         by.require("projects:write")?;
         crate::factory::placed(&self.projects, project, spec.store, by).await?;
-        let name = blueprint::expr::slug(name);
+        let name = kernel::text::slug(name);
         // Saying what changing its records takes, or saying it again of one
         // that says so already, takes holding that: nobody declares a
         // table out from under what guards it.

@@ -18,19 +18,11 @@ pub(crate) async fn found_by(
     loads: Arc<dyn behaviour::Loads>,
     agents: &Agents,
     kept: &Arc<modules::Kept>,
-    texts_only: bool,
 ) -> Result<Arc<modules::Brought>> {
     let shipped: Arc<dyn behaviour::Behaviours> = Arc::new(behaviours::shipped());
     let scripts = Arc::new(modules::Scripts::new(behaviours::SCRIPTS, loads.clone()));
     let brought = brought(journal, loads, agents).await?;
-    if !texts_only {
-        engine.set_behaviours(Arc::new(behaviour::Among(vec![
-            shipped,
-            scripts,
-            brought.clone(),
-            kept.clone(),
-        ])));
-    }
+    engine.set_behaviours(Arc::new(behaviour::Among(vec![shipped, scripts, brought.clone(), kept.clone()])));
     Ok(brought)
 }
 

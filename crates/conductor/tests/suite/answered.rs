@@ -127,7 +127,7 @@ fn carried_once(found: &Found) {
     // not run again; and the handler the text brought heard the event
     // that had the text brought.
     let stays = &found.usual["instances"]["sender[sender] > stays[the-one]"];
-    assert_eq!(stays["text"], blueprint::revision(STAYS_NEXT), "{}", found.usual);
+    assert_eq!(stays["text"], kernel::text::revision(STAYS_NEXT), "{}", found.usual);
     assert_eq!(stays["state"], json!({ "rounds": 1, "came": "from 1" }), "{}", found.usual);
     assert_eq!(asked(found, "claim:test.mark"), 1, "its steps were not run again: {}", found.usual);
     assert_eq!(asked(found, ":test.mark (on_update 1)"), 1, "{}", found.usual);

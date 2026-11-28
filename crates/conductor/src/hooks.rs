@@ -17,8 +17,12 @@
 use std::sync::Arc;
 use std::time::Duration;
 
-use blueprint::{Hook, Step, WatchCond, duration, template};
+use runs::{Hook, Step, WatchCond};
+
+use kernel::duration;
+
 use kernel::{Cancel, Fields};
+use runs::holes;
 use runs::{Say, StepStatus, to_say};
 use serde_json::{Value, json};
 use tokio::sync::mpsc::UnboundedReceiver;
@@ -135,7 +139,7 @@ async fn enter(
     if let Some(decided) = Decision::parse(&hook.action) {
         return Ok(Entered::Decided(decided));
     }
-    let args = match template::render(&hook.with, scope) {
+    let args = match holes::render(&hook.with, scope) {
         Ok(Value::Object(args)) => args,
         Ok(Value::Null) => Fields::new(),
         Ok(other) => {
@@ -594,7 +598,7 @@ impl Around {
     }
 }
 
-pub(crate) use texts::ran::timed;
+pub(crate) use runs::ran::timed;
 
 /// Watches a running step, timed as [`timed`] says from when it began
 /// (`started`, on the conductor's clock). Returns only if a rule with

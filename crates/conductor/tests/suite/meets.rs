@@ -16,7 +16,7 @@
 
 use std::sync::Arc;
 
-use blueprint::{ActionSpec, ValueType};
+use behaviour::{ActionSpec, ValueType};
 use conductor::{ActionError, Apply, InstanceFilter, InstanceStatus, Registry, RunStatus};
 use serde_json::{Value, json};
 

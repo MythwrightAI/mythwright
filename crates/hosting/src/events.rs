@@ -1,6 +1,6 @@
 //! The events hosting emits: what becomes of a service and of a router.
 
-use blueprint::{EventSpec, ValueType::*};
+use behaviour::{EventSpec, ValueType::*};
 
 pub fn events() -> Vec<EventSpec> {
     let service = |topic: &str, summary: &str| {
@@ -51,7 +51,7 @@ pub fn events() -> Vec<EventSpec> {
             .field("effect", String, "what is different because of it"),
     ];
     // Who may be told of each: whoever may see this device's services.
-    blueprint::events::heard(
+    behaviour::events::heard(
         all,
         &[
             ("service", "fleet:read"),

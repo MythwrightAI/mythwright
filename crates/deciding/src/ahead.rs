@@ -19,7 +19,9 @@
 //! nothing of what an item is beyond its id, its column and the column it
 //! was taken from.
 
-use blueprint::{ActionSpec, ValueType as T};
+use behaviour::ActionSpec;
+
+use behaviour::ValueType as T;
 use conductor::{ActionError, Registry};
 use serde_json::{Value, json};
 
@@ -93,7 +95,7 @@ pub fn ahead(asked: &Ahead) -> Result<AheadCame, String> {
     if !merged || asked.status != asked.here {
         return Ok(AheadCame::Go);
     }
-    let said = |item: &Value, key: &str| item.get(key).map(blueprint::expr::display).unwrap_or_default();
+    let said = |item: &Value, key: &str| item.get(key).map(kernel::text::display).unwrap_or_default();
     let unmerged = |status: &str| {
         status != asked.done
             && (status == asked.doing || (!asked.hands_to.is_empty() && status == asked.hands_to))
@@ -103,7 +105,7 @@ pub fn ahead(asked: &Ahead) -> Result<AheadCame, String> {
         .iter()
         .filter(|item| said(item, "id") != asked.item)
         .filter(|item| {
-            item.pointer("/more/taken").map(blueprint::expr::display).unwrap_or_default() == asked.here
+            item.pointer("/more/taken").map(kernel::text::display).unwrap_or_default() == asked.here
         })
         .filter(|item| unmerged(&said(item, "status")))
         .map(|item| said(item, "id"))

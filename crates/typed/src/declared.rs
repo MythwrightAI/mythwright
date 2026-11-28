@@ -153,7 +153,7 @@ impl Spec {
     /// (`Collections::steered`). A fleet's `stages` say `agents`: a stage
     /// gives the fleet's agents their work.
     pub fn steering(mut self, steers: Option<&str>) -> Spec {
-        self.steers = steers.map(blueprint::expr::slug).filter(|name| !name.is_empty());
+        self.steers = steers.map(kernel::text::slug).filter(|name| !name.is_empty());
         self
     }
 
@@ -203,7 +203,7 @@ impl Spec {
             let by = about.get("by").and_then(Value::as_str).map(str::to_string);
             let hides = match about.get("hides") {
                 None | Some(Value::Null) => None,
-                Some(Value::Array(names)) => Some(names.iter().map(blueprint::expr::display).collect()),
+                Some(Value::Array(names)) => Some(names.iter().map(kernel::text::display).collect()),
                 Some(_) => {
                     return Err(Error::invalid(format!(
                         "the view `{name}` says `hides`, which is a list of the fields it leaves out, as in `hides: [notes]`"

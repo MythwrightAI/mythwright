@@ -1,95 +1,19 @@
-//! What is said of an apply that was asked for and answered: what it left
-//! or moved of the texts it reaches, and how the instance came to its own.
+//! What is said of an apply that was asked for and answered: how the
+//! instance came to what was asked.
 
 use serde_json::Value;
 
 use crate::client::{Client, took};
-use crate::work::{list, plain, show, step_rows, text};
-
-/// One text as it moved, by version first: `std/lane-round 3 to 4: the
-/// step `work` is changed`.
-pub fn moved(one: &Value) -> String {
-    let lead = blueprint::differs::lead(text(one, "name"), one["was"].as_str(), one["now"].as_str());
-    let changed: Vec<&str> = list(&one["changed"]).iter().filter_map(Value::as_str).collect();
-    match changed.is_empty() {
-        true => lead,
-        false => format!("{lead}: {}", changed.join("; ")),
-    }
-}
-
-/// What is said above the texts an apply moved a tree to.
-fn applied_how(applied: &Value) -> &'static str {
-    match (applied["back"] == true, applied["said_only"] == true) {
-        (true, true) => "putting it back would put it on (nothing was changed)",
-        (true, false) => "put back on the texts it had",
-        _ => "moved to what ships now",
-    }
-}
+use crate::work::{list, show, step_rows, text};
 
 /// What is printed of an apply that was asked for and answered.
 pub fn applied_as(client: &Client, applied: &Value) -> Result<(), String> {
     let finished = &applied["finished"];
-    // What became of the project's own blueprints that have changed since
-    // this was last applied: left as they were, unless whoever applies
-    // said to take them, and said either way.
-    let named = |of: &str, which: &str| -> Vec<String> {
-        let names = list(&applied[of][which]).iter().filter_map(Value::as_str);
-        names.map(|name| format!("`{name}`")).collect()
-    };
-    let (taken, left) = (named("vouched", "taken"), named("vouched", "left"));
-    if !client.json && !left.is_empty() {
-        println!(
-            "{}",
-            plain(&format!(
-                "the project's own {} changed since this was last applied, and {} left as {} then. Read what \
-                 changed, and apply with `--take` to have the project's blueprints run as they are now",
-                left.join(", "),
-                if left.len() == 1 { "is" } else { "are" },
-                if left.len() == 1 { "it was" } else { "they were" }
-            ))
-        );
-    }
-    if !client.json && !taken.is_empty() {
-        println!("{}", plain(&format!("took up the project's own {} as now written", taken.join(", "))));
-    }
-    // The same of what ships, which is another when the program is: what
-    // is running goes on with it as it was reached until told otherwise.
-    let ships = |which: &str| -> Vec<String> {
-        list(&applied["reached"][which]).iter().map(|one| format!("  {}", moved(one))).collect()
-    };
-    let (taken, left) = (ships("taken"), ships("left"));
-    if !client.json && !left.is_empty() {
-        let cli = brand::CLI;
-        println!(
-            "what ships with this program is other than what this was applied with, and what is running goes \
-             on with it as it was. `{cli} apply ... --take` moves it to what ships now:\n{}",
-            left.join("\n")
-        );
-    }
-    if !client.json && !taken.is_empty() {
-        println!("{}:\n{}", applied_how(applied), taken.join("\n"));
-    }
-    // Asked only what putting it back would put back: that was the answer.
-    if !client.json && applied["said_only"] == true {
-        if taken.is_empty() {
-            println!("it is on the texts it had; putting it back would change nothing");
-        }
-        return Ok(());
-    }
     show(client, applied, || {
         let instance = text(applied, "instance");
         // Asked for what it is in the middle of: its steps were not started
         // over, and the run it is given is the one that was going.
         let under_way = applied["changed"] == false && !applied["run"].is_null();
-        // Its own text is what it was, and what it reaches moved: what is
-        // under it is brought along, which is not nothing.
-        let moved = !list(&applied["reached"]["taken"]).is_empty();
-        if applied["changed"] == false && !under_way && moved {
-            return format!(
-                "instance {instance} runs this text already; what is under it is brought to what it \
-                 now goes by, each part's steps run again where it begins otherwise"
-            );
-        }
         if applied["changed"] == false && !under_way {
             return format!(
                 "instance {instance} is already running this; nothing to do (`--force` to run it again)"

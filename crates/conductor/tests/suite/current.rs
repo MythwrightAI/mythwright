@@ -98,14 +98,14 @@ async fn an_instance_says_which_text_it_runs_and_is_behind_when_the_text_now_the
     let rig = Rig::new().await;
     let (parent, kid) = started(&rig).await;
     let is = shown(&rig, &kid).await;
-    assert_eq!(is.instance.revision, blueprint::revision(CHILD));
+    assert_eq!(is.instance.revision, kernel::text::revision(CHILD));
     assert_eq!(is.version.as_deref(), Some("1"));
     assert_eq!(is.behind, None, "it runs what is there");
     assert_eq!(shown(&rig, &parent).await.version, None, "the parent's text says no version");
 
     rig.library.put("child", &later());
     let behind = shown(&rig, &kid).await.behind.expect("it is behind");
-    assert_eq!(behind.revision, blueprint::revision(&later()));
+    assert_eq!(behind.revision, kernel::text::revision(&later()));
     assert_eq!(behind.version.as_deref(), Some("2"));
     assert_eq!(behind.takes, Takes::InPlace);
     assert_eq!(
@@ -145,13 +145,13 @@ async fn applying_a_parent_again_has_what_its_handler_started_take_a_text_that_d
     again(&rig).await;
 
     let is = rig.instance(&kid).await;
-    assert_eq!(is.revision, blueprint::revision(&later()));
+    assert_eq!(is.revision, kernel::text::revision(&later()));
     assert_eq!(is.status, InstanceStatus::Active, "it was not started again");
     assert_eq!(is.state["seen"], 1, "its state is kept");
     assert_eq!(rig.shared.count("claimed"), 1, "its steps were not run again");
     assert_eq!(
         taken(&rig).await,
-        [(kid.clone(), blueprint::revision(CHILD), blueprint::revision(&later()))],
+        [(kid.clone(), kernel::text::revision(CHILD), kernel::text::revision(&later()))],
         "and it is said, of the child and of nothing else"
     );
     assert_eq!(shown(&rig, &kid).await.behind, None);
@@ -194,7 +194,7 @@ async fn a_run_under_way_when_its_instance_takes_a_text_finishes_on_the_one_it_b
     poke(&rig).await;
     rig.library.put("child", &later());
     again(&rig).await;
-    assert_eq!(rig.instance(&kid.id).await.revision, blueprint::revision(&later()));
+    assert_eq!(rig.instance(&kid.id).await.revision, kernel::text::revision(&later()));
     assert_eq!((rig.shared.count("old"), rig.shared.count("new")), (0, 0), "nothing was cut short");
 
     rig.open("hold");
@@ -214,8 +214,8 @@ async fn a_run_under_way_when_its_instance_takes_a_text_finishes_on_the_one_it_b
     assert_eq!(
         pokes,
         [
-            (blueprint::revision(&held).as_str(), RunStatus::Ok),
-            (blueprint::revision(&later()).as_str(), RunStatus::Ok)
+            (kernel::text::revision(&held).as_str(), RunStatus::Ok),
+            (kernel::text::revision(&later()).as_str(), RunStatus::Ok)
         ],
         "each run says which text it was, and neither was run twice"
     );
@@ -232,7 +232,7 @@ async fn a_child_whose_text_now_begins_otherwise_is_left_as_it_is_and_says_it_mu
     ] {
         rig.library.put("child", &changed);
         again(&rig).await;
-        assert_eq!(rig.instance(&kid).await.revision, blueprint::revision(CHILD), "left as it was");
+        assert_eq!(rig.instance(&kid).await.revision, kernel::text::revision(CHILD), "left as it was");
         let behind = shown(&rig, &kid).await.behind.expect("and behind");
         assert_eq!(behind.takes, Takes::Again);
         assert_eq!(
@@ -269,7 +269,7 @@ async fn a_child_whose_text_no_longer_checks_here_is_left_as_it_is_and_says_what
     rig.library.put("child", &later().replace("key: new", "key: new, loudly: true"));
     let over = rig.engine.apply(rig.request(&parent, json!({}))).await.unwrap();
     assert!(!over.changed);
-    assert_eq!(rig.instance(&kid).await.revision, blueprint::revision(CHILD));
+    assert_eq!(rig.instance(&kid).await.revision, kernel::text::revision(CHILD));
     let behind = shown(&rig, &kid).await.behind.expect("it is behind");
     assert_eq!(behind.takes, Takes::Unfit);
     assert_eq!(
@@ -359,7 +359,7 @@ async fn a_child_that_takes_a_text_acts_as_whoever_applied_its_parent_again_and_
     let is = rig.instance(&kid).await;
     assert_eq!(
         (is.revision.as_str(), is.principal.name.as_str()),
-        (blueprint::revision(&needs("old")).as_str(), "Ada")
+        (kernel::text::revision(&needs("old")).as_str(), "Ada")
     );
     let failed = rig.events("instance.update_failed").await;
     assert_eq!(failed.len(), 1);
@@ -377,7 +377,7 @@ async fn a_child_that_takes_a_text_acts_as_whoever_applied_its_parent_again_and_
     let is = rig.instance(&kid).await;
     assert_eq!(
         (is.revision.as_str(), is.principal.name.as_str()),
-        (blueprint::revision(&needs("new")).as_str(), "builder")
+        (kernel::text::revision(&needs("new")).as_str(), "builder")
     );
     assert_eq!(rig.instance(&applied.instance).await.principal.name, "Ada", "the parent was not changed");
     poke(&rig).await;
@@ -419,7 +419,7 @@ async fn when_a_parent_is_changed_its_steps_run_first_and_what_its_handlers_star
         taken(&rig).await.into_iter().map(|(instance, ..)| instance).collect::<Vec<_>>(),
         std::slice::from_ref(&kid)
     );
-    assert_eq!(rig.instance(&kid).await.revision, blueprint::revision(&later()));
+    assert_eq!(rig.instance(&kid).await.revision, kernel::text::revision(&later()));
 }
 
 #[tokio::test]
@@ -432,7 +432,7 @@ async fn a_step_that_spawns_a_child_already_there_brings_it_to_the_text_now_ther
     moved(&rig, 1).await;
     handled(&rig, "on.ready", 2).await;
     let is = rig.instance(&kid).await;
-    assert_eq!(is.revision, blueprint::revision(&later()));
+    assert_eq!(is.revision, kernel::text::revision(&later()));
     assert_eq!(rig.shared.count("claimed"), 1, "none of its steps ran again");
     assert_eq!(taken(&rig).await.len(), 1);
     let mains = |runs: Vec<conductor::RunInfo>| runs.into_iter().filter(|run| run.flow == "main").count();
@@ -447,7 +447,7 @@ async fn a_step_that_spawns_a_child_already_there_brings_it_to_the_text_now_ther
     let again = runs.iter().find(|run| run.flow == "main").unwrap();
     rig.soon("the child's steps to finish", rig.engine.wait_run(&again.id)).await.unwrap();
     assert_eq!(mains(rig.engine.runs(&kid, 10).await.unwrap()), 2, "a second run of its own steps");
-    assert_eq!(rig.instance(&kid).await.revision, blueprint::revision(&otherwise));
+    assert_eq!(rig.instance(&kid).await.revision, kernel::text::revision(&otherwise));
     assert_eq!(rig.shared.count("claimed-otherwise"), 1);
     assert_eq!(taken(&rig).await.len(), 1, "that is an update, not a text taken where it is");
 }
@@ -465,7 +465,7 @@ async fn one_instance_is_applied_again_as_it_is_with_the_params_and_the_place_it
     assert_eq!((applied.instance.as_str(), applied.created, applied.changed), (kid.as_str(), false, true));
     assert_eq!(rig.finished(&applied).await.status, RunStatus::Ok);
     let is = rig.instance(&kid).await;
-    assert_eq!(is.revision, blueprint::revision(&otherwise));
+    assert_eq!(is.revision, kernel::text::revision(&otherwise));
     assert_eq!(is.params, kernel::fields(json!({ "id": 1 })), "the params it was started with");
     assert_eq!((is.parent.as_deref(), is.key.as_str()), (Some(parent.as_str()), "kid-1"));
     assert_eq!(rig.shared.count("claimed-otherwise"), 1, "its steps ran again, as the new text has them");
@@ -553,7 +553,7 @@ async fn a_run_under_way_is_finished_on_the_text_it_began_with_even_when_the_con
     let other = later().replace("      note: { do: set, with: { seen: ${ state.seen + 1 } } }\n", "");
     rig.library.put("child", &other);
     again(&rig).await;
-    assert_eq!(rig.instance(&kid.id).await.revision, blueprint::revision(&other));
+    assert_eq!(rig.instance(&kid.id).await.revision, kernel::text::revision(&other));
 
     rig.restart().await;
     rig.open("hold");
@@ -580,7 +580,7 @@ async fn a_handler_the_text_it_takes_adds_begins_to_listen_and_one_it_drops_stop
     // Said before the text is taken: it is nobody's.
     rig.journal.emit("test.nudge", Source::default(), json!({})).await.unwrap();
     again(&rig).await;
-    assert_eq!(rig.instance(&kid).await.revision, blueprint::revision(&other));
+    assert_eq!(rig.instance(&kid).await.revision, kernel::text::revision(&other));
 
     poke(&rig).await;
     rig.journal.emit("test.nudge", Source::default(), json!({})).await.unwrap();

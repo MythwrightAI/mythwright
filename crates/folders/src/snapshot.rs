@@ -40,7 +40,9 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::Instant;
 
-use blueprint::{ActionSpec, ValueType as T};
+use behaviour::ActionSpec;
+
+use behaviour::ValueType as T;
 use conductor::{ActionResult, Registry};
 use journal::Journal;
 use journal::copy::Connection;
@@ -73,10 +75,10 @@ pub const EXTENSIONS: &str = "extensions";
 /// The folder of a data folder that files are kept in while they are in
 /// the Trash (`studio::trash`): it goes, with the rows that say them.
 pub const TRASH: &str = studio::trash::FOLDER;
-/// The folder of a data folder that the factory keeps blueprints in: each
-/// project's own, in a folder of its own (`conductor::library::folders`).
-/// It goes whole, as the projects' rows do.
-pub const BLUEPRINTS: &str = conductor::library::folders::KEPT;
+/// The folder of a data folder that the factory keeps each project's own
+/// files in, in a folder of its own (`projects::own`). It goes whole, as
+/// the projects' rows do.
+pub const BLUEPRINTS: &str = projects::own::KEPT;
 /// The folder of a snapshot that the files of projects are in.
 pub const PROJECTS: &str = "projects";
 /// The folder of a data folder that each agent's slot has a folder in, for
@@ -704,7 +706,6 @@ pub(crate) fn register(registry: &mut Registry, source: Source, projects: Projec
         "factory.snapshot",
         "Write a copy of this factory to a folder, to start another factory from. The factory is only read.",
     )
-.example(SNAPSHOT_ASKED)
     .making("a copy of this factory in the folder", "to")
     .required(
         "to",
@@ -770,15 +771,3 @@ pub(crate) fn register(registry: &mut Registry, source: Source, projects: Projec
         })
     });
 }
-
-// What the actions here are shown by in the editor: each a whole
-// blueprint that asks it, held to checking with no warning (the API suite's `examples.rs`).
-const SNAPSHOT_ASKED: &str = "\
-blueprint: copy-of-here
-permissions: [admin]
-
-steps:
-  copied:
-    do: factory.snapshot
-    with: { to: /srv/copies/factory }
-";

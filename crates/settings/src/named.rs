@@ -15,7 +15,7 @@ const NAMING: &[(&str, &str, &str)] = &[
 ];
 
 /// A sentence for each cell of `said` that names nothing `engine` has for
-/// `project`: no blueprint by that name, and no behaviour.
+/// `project`: no behaviour by that name.
 pub(crate) fn unnamed(engine: &Engine, project: &str, said: &Said) -> Vec<String> {
     let mut wrong = Vec::new();
     for table in &said.rows.tables {
@@ -23,17 +23,15 @@ pub(crate) fn unnamed(engine: &Engine, project: &str, said: &Said) -> Vec<String
             for (of, cell, ships) in NAMING.iter().filter(|(of, ..)| *of == table.name) {
                 let Some(Value::String(named)) = row.cells.get(*cell) else { continue };
                 let named = named.trim();
-                let there = named.is_empty()
-                    || engine.library().load(named, Some(project)).is_some()
-                    || engine.behaviour_params(named).is_some();
+                let _ = project;
+                let there = named.is_empty() || engine.behaviour_params(named).is_some();
                 if !there {
                     let line = row.lines.get(*cell).copied().unwrap_or(row.line);
                     let title = row.cells.get("title").and_then(Value::as_str).unwrap_or_default();
                     let said_as = crate::file::said_as(of);
                     wrong.push(format!(
                         "line {line}: the row `{title}` of `{said_as}` says `{cell} = \"{named}\"`, and nothing here is \
-                         called that: name a behaviour, such as {ships}, one the factory keeps, or a blueprint of the \
-                         project's own"
+                         called that: name a behaviour, such as {ships}, or one the factory keeps"
                     ));
                 }
             }

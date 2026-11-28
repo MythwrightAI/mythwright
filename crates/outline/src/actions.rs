@@ -4,31 +4,14 @@
 //! somebody would look for it. A person, a terminal and a blueprint are
 //! equal doors: this asks what the route asks, of the one keeper.
 
-use blueprint::{ActionSpec, ValueType as T};
+use behaviour::ActionSpec;
+
+use behaviour::ValueType as T;
 use conductor::{ActionError, Registry};
 use kernel::{BoxFut, Fields};
 use serde_json::{Value, json};
 
 use crate::Outlines;
-
-/// An example, for the editor.
-const PUT: &str = "\
-blueprint: runs-shown
-description: Keep a table of the runs of a script, shown in a folder of the project called Insights.
-permissions: [projects]
-
-steps:
-  runs:
-    do: collection.ensure
-    with:
-      name: test-runs
-      fields: { title: { type: text, required: true } }
-
-  shown:
-    needs: [runs]
-    do: outline.put
-    with: { things: [\"table:test-runs\"], folder: Insights }
-";
 
 fn words(args: &Fields, key: &str) -> Result<Vec<String>, ActionError> {
     match args.get(key) {
@@ -50,7 +33,6 @@ pub fn register(registry: &mut Registry, outlines: Outlines) {
             "outline.put",
             "Show some of a project's things in a folder of the side panel, making the folder where it is not there.",
         )
-        .example(PUT)
         .required(
             "things",
             T::List,

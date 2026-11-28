@@ -8,7 +8,7 @@
 //! It counts and never scores: a run passed or failed, as the command's
 //! ending said, and nothing is made of how long it took.
 
-use blueprint::{ActionSpec, ValueType};
+use behaviour::{ActionSpec, ValueType};
 use conductor::Registry;
 use serde_json::{Map, Value, json};
 

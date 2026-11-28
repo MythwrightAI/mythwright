@@ -15,7 +15,7 @@
 //! - `chose`: a measurement taken with something chosen (an agent's turn,
 //!   by its `decision`): how many, how many failed, how long on average;
 //! - `spent`: whatever is not a length of time, as its name says
-//!   ([`blueprint::labels::unit`]): what it came to in all, and for each
+//!   ([`behaviour::labels::unit`]): what it came to in all, and for each
 //!   thing the column was given;
 //! - `accepted`, where the comparison says what of what it counts is a
 //!   thing being accepted ([`kernel::compared::accepted`]): how many of
@@ -151,7 +151,7 @@ fn row_named<'a>(name: &str, label: impl Fn(&str) -> &'a str) -> (u8, String) {
             [counted, came].iter().filter(|word| !word.is_empty()).copied().collect::<Vec<_>>().join(" "),
         );
     }
-    match (decision.is_empty(), blueprint::labels::unit(name)) {
+    match (decision.is_empty(), behaviour::labels::unit(name)) {
         (_, Some(_)) => (SPENT, name.to_string()),
         (false, None) => (1, format!("{name} {decision}")),
         (true, None) => (TOOK, name.to_string()),
@@ -274,7 +274,7 @@ fn laid(
     let written = |kind: u8, what: &str, row: &Row, by: Vec<Value>| {
         let mut laid =
             json!({ "kind": KINDS[kind as usize], "what": what, "measured": row.measured, "by": by });
-        if let Some(unit) = blueprint::labels::unit(&row.measured) {
+        if let Some(unit) = behaviour::labels::unit(&row.measured) {
             laid["unit"] = json!(unit);
         }
         laid

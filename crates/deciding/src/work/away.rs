@@ -17,7 +17,9 @@
 //! [`away`] says which, from the move and the item's row, and knows
 //! nothing of what an item is.
 
-use blueprint::{ActionSpec, ValueType as T};
+use behaviour::ActionSpec;
+
+use behaviour::ValueType as T;
 use conductor::{ActionError, Registry};
 use serde_json::{Value, json};
 
@@ -182,7 +184,7 @@ pub fn awayed(args: &kernel::Fields) -> conductor::ActionResult {
         here: said(args, "here"),
         doing: said(args, "doing"),
         taken: said(args, "taken"),
-        again: again.iter().map(blueprint::expr::display).collect(),
+        again: again.iter().map(kernel::text::display).collect(),
         through: args.get("through").and_then(Value::as_bool).unwrap_or(false),
         how: said(args, "how"),
     };

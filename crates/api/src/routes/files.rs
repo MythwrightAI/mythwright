@@ -167,22 +167,7 @@ async fn written(
     if let (true, Some(text)) = (library, text) {
         app.studio.records.file_written(id, &written.path, was.as_deref(), text, who).await;
     }
-    saved(app, id, &written.path, who).await;
-    // Where a file under the name of a text that ships stands, now that it is saved.
-    let mut answer = json!(written);
-    if let Some(said) = crate::forked::said_of_file(app.knowing(), who, id, &written.path).await {
-        answer["stands"] = said;
-    }
-    Ok(answer)
-}
-
-/// Whoever writes or takes away a blueprint of a project's through the
-/// daemon has vouched for it as it now is, where they hold what was
-/// vouched with (`conductor`'s `vouched`): they could have applied it.
-async fn saved(app: &App, project: &str, path: &str, who: &kernel::Principal) {
-    for name in crate::library::names_at(&app.own, project, path) {
-        app.engine.vouch_saved(project, &name, who).await;
-    }
+    Ok(json!(written))
 }
 
 async fn file_remove(
@@ -203,7 +188,6 @@ async fn file_remove(
     }
     if let Some(file) = file {
         app.studio.records.file_removed(&id, &file.path, &who).await;
-        saved(&app, &id, &file.path, &who).await;
     }
     Ok(Json(crate::trash::moved(&app, trash).await))
 }

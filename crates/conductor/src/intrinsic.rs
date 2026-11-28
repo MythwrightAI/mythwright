@@ -8,11 +8,14 @@
 
 use std::time::Duration;
 
-use blueprint::validate::is_topic;
-use blueprint::{Cond, Flow, RESERVED_TOPICS, Step, duration, template, within};
+use behaviour::RESERVED_TOPICS;
+use behaviour::is_topic;
 use journal::EventQuery;
 use kernel::Fields;
+use kernel::duration;
 use runs::Done as Kept;
+use runs::holes::{self, Cond};
+use runs::{Flow, Step, within};
 use serde_json::{Value, json};
 
 use crate::action::ActionError;
@@ -79,7 +82,7 @@ pub(crate) async fn run(call: Call<'_>, action: &str, args: Fields) -> Result<Do
             let work_out = |state: &Fields| {
                 let mut scope = call.scope.clone();
                 scope.insert("state".into(), Value::Object(state.clone()));
-                let args = match template::render(call.with, &scope)
+                let args = match holes::render(call.with, &scope)
                     .map_err(|err| format!("`with` could not be filled in: {err}"))?
                 {
                     Value::Object(args) => args,
@@ -97,12 +100,12 @@ pub(crate) async fn run(call: Call<'_>, action: &str, args: Fields) -> Result<Do
         "keep" | "drop" => kept(&call, action, &args).await,
         "measure" => {
             let name = text("name").unwrap_or_default();
-            if let Some(why) = blueprint::labels::measurement(&name) {
+            if let Some(why) = behaviour::labels::measurement(&name) {
                 return Err(ActionError::new(why));
             }
             let own = match args.get("labels") {
-                None | Some(Value::Null) => blueprint::Labels::new(),
-                Some(Value::Object(own)) => blueprint::labels::given(own).map_err(ActionError::new)?,
+                None | Some(Value::Null) => behaviour::Labels::new(),
+                Some(Value::Object(own)) => behaviour::labels::given(own).map_err(ActionError::new)?,
                 Some(_) => {
                     return Err(ActionError::new("`labels` is a mapping from a label's name to its value"));
                 }
@@ -228,7 +231,7 @@ async fn wait(call: Call<'_>, args: Fields) -> Result<Done, ActionError> {
                 "`ended` is a list of what this instance started, each by the name it was started under (`as`)",
             ));
         };
-        let keys: Vec<String> = keys.iter().map(blueprint::expr::display).collect();
+        let keys: Vec<String> = keys.iter().map(kernel::text::display).collect();
         let every = &cx.engine.inner.factory;
         let cursor = journal::Places::from_kept(&saved["cursor"]).unwrap_or_else(|| every.now());
         let deadline = saved["deadline"].as_i64().or(timeout.map(|timeout| now + timeout as i64));

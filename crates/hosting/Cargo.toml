@@ -17,8 +17,8 @@ test = false
 doctest = false
 
 [dependencies]
+behaviour = { workspace = true }
 brand = { workspace = true }
-blueprint = { workspace = true }
 environments = { workspace = true }
 kernel = { workspace = true }
 link = { workspace = true }

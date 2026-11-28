@@ -40,7 +40,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use blueprint::Labels;
+use behaviour::Labels;
 use conductor::{Chosen, Start, Starts};
 pub use kernel::compared::{COMPARED, Compare, Comparison, Ran, TEXT, WAY, Way};
 use kernel::compared::{next, word};
@@ -125,21 +125,6 @@ impl Comparisons {
             all.push(one.clone());
             all.sort_by_key(|one| one.started);
         }
-    }
-
-    /// The revisions of the texts comparisons keep, which are not put
-    /// away while a comparison says to start them.
-    pub(crate) async fn compared_texts(&self) -> BTreeSet<String> {
-        let all = self.compared().await;
-        let ways = all.iter().flat_map(|one| one.ways.iter());
-        // Its own text, and the words it reads in place of others: as they
-        // were when it began, and each it ran since.
-        ways.flat_map(|way| {
-            let reads = way.prompts.values().filter_map(|reads| reads.revision.clone());
-            let ran = way.texts.iter().flat_map(|ran| ran.prompts.values().cloned());
-            way.revision.clone().into_iter().chain(reads).chain(ran)
-        })
-        .collect()
     }
 
     /// Every comparison, the oldest first; of one project where one is given.
@@ -267,33 +252,13 @@ impl Comparisons {
                 other.name, other.name
             )));
         }
-        let library = self.engine.library();
         let Some(written) = self.engine.source_named(&of, seen).await else {
-            return Err(Error::not_found(format!("there is no blueprint called `{of}` to compare ways of")));
+            return Err(Error::not_found(format!("there is no behaviour called `{of}` to compare ways of")));
         };
         if ways.is_empty() {
             return Err(Error::invalid(
                 "a comparison has at least one way; a way that says nothing is the work as it is written",
             ));
-        }
-        // Every text the comparison's blueprints reach, for the ways that
-        // read other words where one of them links a file.
-        // A behaviour that ships in place of a text links what that text
-        // links: it asks in that text's own words (`behaviours`), so the
-        // text is what is read for which files are linked and what each
-        // is handed.
-        let linking = |text: &str| match behaviour::of_source(text) {
-            Some((named, _)) => library.load(named, seen).unwrap_or_else(|| text.to_string()),
-            None => text.to_string(),
-        };
-        let mut reached = Vec::new();
-        if ways.iter().any(|way| !way.prompts.is_empty()) {
-            let started = also.iter().filter_map(|name| Some((name.clone(), library.load(name, seen)?)));
-            for (name, text) in std::iter::once((of.clone(), written.clone())).chain(started) {
-                let text = linking(&text);
-                reached.extend(self.engine.check_reaching(&text, seen, &BTreeMap::new()).1);
-                reached.push((name, text));
-            }
         }
         let mut names = BTreeSet::new();
         for way in &mut ways {
@@ -312,41 +277,26 @@ impl Comparisons {
             (way.went, way.revision) = (0, None);
             way.texts.clear();
             // What it starts, and that what it hands is something that takes.
-            // One held to a version starts the text that calls itself
-            // that, of the blueprint it names or of the one compared.
-            if (way.version.is_some() || way.source.is_some()) && way.blueprint.is_none() {
+            // One held to a version starts that version of the behaviour
+            // it names, or of the one compared.
+            if way.version.is_some() && way.blueprint.is_none() {
                 way.blueprint = Some(of.clone());
             }
-            // One whose text was sent starts that text under the name, and
-            // is held to it as one held to a version is.
-            let sent = way.source.take();
-            way.sent = sent.is_some();
-            if way.sent && way.version.is_some() {
+            if way.source.take().is_some() {
                 return Err(Error::invalid(format!(
-                    "the way `{}` both sends its text and is held to a version: say one",
+                    "the way `{}` sends a text of its own, and this program runs behaviours only: load it as \
+                     one (`behaviour load`) and name it",
                     way.name
                 )));
             }
+            way.sent = false;
             let (started, text) = match (&way.blueprint, &way.version) {
-                (Some(other), None) if sent.is_some() => (other.as_str(), sent.unwrap_or_default()),
-                // A version no text has may be a behaviour's of that name
-                // (`std/review@12` beside the text `std/review@11`).
-                (Some(other), Some(version)) => {
-                    let text = match self.engine.text_at(other, version, seen).await {
-                        Ok(text) => text,
-                        Err(why) => {
-                            match self.engine.source_named(&behaviour::named(other, version), seen).await {
-                                Some(behaves) if behaviour::of_source(&behaves).is_some() => behaves,
-                                _ => return Err(why.context(format!("the way `{}`", way.name))),
-                            }
-                        }
-                    };
-                    (other.as_str(), text)
-                }
-                (Some(other), None) => {
-                    let text = self.engine.source_named(other, seen).await.ok_or_else(|| {
+                (Some(other), version) => {
+                    let named =
+                        version.as_ref().map_or(other.clone(), |version| behaviour::named(other, version));
+                    let text = self.engine.source_named(&named, seen).await.ok_or_else(|| {
                         Error::not_found(format!(
-                            "the way `{}` starts `{other}`, and there is none",
+                            "the way `{}` starts `{named}`, and there is none",
                             way.name
                         ))
                     })?;
@@ -363,20 +313,13 @@ impl Comparisons {
                     way.name
                 )));
             }
+            // Held to the version it found as it began, whatever is loaded since.
             if way.blueprint.is_some() {
-                let revision = blueprint::revision(&text);
-                self.engine.keep_text(&revision, &text).await;
-                way.revision = Some(revision);
+                way.version = behaviour::of_source(&text).map(|(_, version)| version.to_string());
+                way.revision = Some(kernel::text::revision(&text));
             }
             if !way.prompts.is_empty() {
-                // What its own blueprint reaches links files too.
-                let mut reached = reached.clone();
-                if way.blueprint.is_some() {
-                    let text = linking(&text);
-                    reached.extend(self.engine.check_reaching(&text, seen, &BTreeMap::new()).1);
-                    reached.push((started.to_string(), text));
-                }
-                self.reads_checked(way, &reached, seen).await?;
+                self.reads_checked(way, seen).await?;
             }
         }
         let started = self.engine.journal().now_ms();
@@ -616,42 +559,24 @@ impl Comparisons {
         let mut args = start.args.clone();
         args.extend(way.with.clone());
         let project = start.project;
-        // A way's own text is the one from when the comparison began where
-        // texts are held, and its file as it now is where they are
-        // followed ([`conductor::taking`]): the last that checked, if that one
-        // does not.
+        // A way's own is the version found as the comparison began.
         let (blueprint, source) = match &way.blueprint {
             Some(other) => {
-                let kept = match &way.revision {
-                    Some(revision) => self.engine.text_of(revision).await,
-                    None => None,
-                };
-                // One held to a version, or whose text was sent, is that
-                // text and no other, whatever its file has come to.
-                let there = match self.engine.follows() && way.version.is_none() && !way.sent {
-                    true => self.engine.text_within(start.parent, start.whom, other, project).await,
-                    false => None,
-                };
-                let there = there.filter(|there| self.engine.compile_new(other, there, project).is_ok());
-                (other.clone(), Some(there.or(kept)?))
+                let named =
+                    way.version.as_ref().map_or(other.clone(), |version| behaviour::named(other, version));
+                (other.clone(), Some(self.engine.source_named(&named, project).await?))
             }
             None => (start.name.to_string(), None),
         };
         // The words it reads in place of others, as they are for this
         // thing: settled now, and written down for what is started.
-        let reads = match way.prompts.is_empty() {
-            true => BTreeMap::new(),
-            false => self.reads_now(&way, start.parent, start.whom, project).await,
-        };
+        let reads = Comparisons::reads_now(&way);
         self.keep_reads(start.parent, start.key, reads.clone()).await;
         if counted {
             // What is run, to say which text each measurement is of.
             let ran = match &source {
                 Some(text) => Some(text.clone()),
-                None => match self.engine.pinned_for(start.parent, start.name).await {
-                    Some((_, pinned)) => Some(pinned),
-                    None => self.engine.text_within(start.parent, start.whom, start.name, project).await,
-                },
+                None => self.engine.source_named(start.name, project).await,
             };
             labels.insert(COMPARED.into(), one.name.clone());
             labels.insert(WAY.into(), way.name.clone());
@@ -676,11 +601,11 @@ impl Comparisons {
     /// Notes that `way` ran the text `ran`, where it had not before, and
     /// gives what measurements of it carry as `text`.
     async fn ran(&self, comparison: &str, way: &Way, ran: &str, prompts: BTreeMap<String, String>) -> String {
-        let revision = blueprint::revision(ran);
+        let revision = kernel::text::revision(ran);
         // Other words read with the same text are counted apart from it.
         let told = match prompts.is_empty() {
             true => revision.clone(),
-            false => blueprint::revision(&format!("{revision}\n{prompts:?}")),
+            false => kernel::text::revision(&format!("{revision}\n{prompts:?}")),
         };
         let text: String = told.chars().take(8).collect();
         let same = |last: &Ran| last.revision == revision && last.prompts == prompts;
@@ -704,13 +629,11 @@ impl Comparisons {
         kept.texts.push(Ran {
             text: text.clone(),
             revision: revision.clone(),
-            version: blueprint::version(ran),
+            version: behaviour::of_source(ran).map(|(_, version)| version.to_string()),
             since: self.engine.journal().now_ms(),
             prompts,
         });
         if kept.blueprint.is_some() {
-            // The last of its own that ran is what it goes on with where its file stops checking.
-            self.engine.keep_text(&revision, ran).await;
             kept.revision = Some(revision);
         }
         let _ = self.keep_compared(&one).await;

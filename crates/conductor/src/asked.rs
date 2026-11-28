@@ -31,7 +31,6 @@ use std::sync::{Arc, Mutex};
 use std::time::Instant;
 
 use behaviour::{ASKED_AGAIN, Answer, Behaviour, Decision, Meta};
-use blueprint::{Checked, Diagnostic, Span};
 use kernel::Fields;
 use runs::{StepInfo, StepStatus};
 use serde_json::{Map, Value, json};
@@ -111,27 +110,11 @@ impl Engine {
         }
     }
 
-    /// The source a name finds, where nothing is handed with it: a
-    /// behaviour of that name, before a text of the project's own by it,
-    /// which is no longer run once a behaviour has its name; else a text
-    /// of the project's own by that name; else a behaviour of that name
-    /// (`name@version`, or the name alone for its latest or current one),
-    /// which is found before a text that ships under the same name once
-    /// it has taken that text's place; else whatever text the library has;
-    /// else, for `name@version` that no behaviour is, the text of that
-    /// name that calls itself that version, kept until the text is gone
-    /// (`std/review@11`).
+    /// The source a name finds: a behaviour of that name (`name@version`,
+    /// or the name alone for its latest or current version).
     pub async fn source_named(&self, name: &str, project: Option<&str>) -> Option<String> {
-        let library = &self.inner.library;
-        let behaviour = self.behaviour_source(name);
-        if behaviour.is_none() && library.is_own(name, project) {
-            return library.load(name, project);
-        }
-        if let Some(found) = behaviour.or_else(|| library.load(name, project)) {
-            return Some(found);
-        }
-        let (named, version) = behaviour::split(name)?;
-        self.text_at(named, version, project).await.ok()
+        let _ = project;
+        self.behaviour_source(name)
     }
 
     /// What an instance of the behaviour named `name` keeps as its source,
@@ -169,20 +152,17 @@ impl Engine {
     /// The params a behaviour named `name` takes, as a text's are read,
     /// where `name` names one: for what fits what it hands on to what it
     /// calls by name, which reads a text's own otherwise.
-    pub fn behaviour_params(&self, name: &str) -> Option<Vec<blueprint::Param>> {
+    pub fn behaviour_params(&self, name: &str) -> Option<Vec<runs::Param>> {
         let source = self.behaviour_source(name)?;
-        Some(self.behaviour_checked(&source)?.blueprint?.params)
+        Some(self.behaviour_checked(&source)?.ok()?.params)
     }
 
     /// What a source that names a behaviour is checked as: what the
     /// behaviour says of itself, made a definition; or why it cannot be.
     /// Nothing, for a text.
-    pub fn behaviour_checked(&self, source: &str) -> Option<Checked> {
+    pub fn behaviour_checked(&self, source: &str) -> Option<Result<runs::Blueprint, String>> {
         let (name, version) = behaviour::of_source(source)?;
-        let refused = |why: String| Checked {
-            blueprint: None,
-            diagnostics: vec![Diagnostic::error("behaviour", why, Span::default())],
-        };
+        let refused = |why: String| Err(why);
         let found = match self.behaviour(name, Some(version)) {
             Ok(found) => found,
             Err(why) => return Some(refused(why)),
@@ -207,7 +187,7 @@ impl Engine {
         }
         needs.sort();
         needs.dedup();
-        Some(Checked { blueprint: Some(runs::asked::blueprint_of(meta, needs)), diagnostics: Vec::new() })
+        Some(Ok(runs::asked::blueprint_of(meta, needs)))
     }
 }
 
@@ -216,7 +196,7 @@ impl Engine {
 /// alone, without its version, so that it is the instance the text it
 /// stands in for was keyed as, and applying it over that one brings that
 /// one to it.
-pub(crate) fn keyed(blueprint: &blueprint::Blueprint, source: &str) -> String {
+pub(crate) fn keyed(blueprint: &runs::Blueprint, source: &str) -> String {
     match behaviour::of_source(source) {
         Some((name, _)) => name.to_string(),
         None => blueprint.name.clone(),
@@ -234,7 +214,7 @@ impl Engine {
         &self,
         live: &crate::engine::Live,
         handler: &str,
-        asked: &blueprint::Asked,
+        asked: &runs::model::Asked,
         event: &Value,
     ) -> bool {
         let Ok(behaviour) = self.behaviour(&asked.name, Some(&asked.version)) else { return false };
@@ -443,17 +423,15 @@ fn in_hand(cx: &RunCx, decision: &Decision) -> StepInfo {
     }
 }
 
-/// What the behaviour is shown now: its settings, its words as the run's
-/// instance is held to them, what set the run off, what its instance
+/// What the behaviour is shown now: its settings, its words, what set the run off, what its instance
 /// keeps, and every decision of the run so far.
 async fn view(cx: &RunCx, meta: &Meta, rows: &[StepInfo]) -> behaviour::View {
     let live = cx.live.meta();
     let mut words = Map::new();
     for word in &meta.words {
-        let name = blueprint::parts::linked_as(&meta.name, word);
-        let project = live.project.as_deref();
-        if let Some(linked) = cx.engine.linked_for(&cx.live.id, &cx.principal, &name, project).await {
-            words.insert(word.clone(), Value::String(linked.text));
+        let name = crate::words::linked_as(&meta.name, word);
+        if let Some(text) = cx.engine.shipped_words(&name) {
+            words.insert(word.clone(), Value::String(text));
         }
     }
     // What it is attached to, where it is: a text's `target.id`.

@@ -1,16 +1,27 @@
 //! What a conductor does as it starts with what a program that ran texts
-//! left alive, once: an instance of a text that ships and that a behaviour
-//! took the place of is carried over to it where it is (its key, parent,
-//! children, params, what it keeps and its handlers' places), what its
-//! runs had done taken up by the behaviour under the text's steps' names
-//! (`crate::asked`); and a project's own text that is no longer run hands
-//! what it started up to the top and ends. A comparison's runs as asked.
+//! left alive, once: an instance of a text that ships (or that a package
+//! brought) and that a behaviour took the place of is carried over to it
+//! where it is (its key, parent, children, params, what it keeps and its
+//! handlers' places), what its runs had done taken up by the behaviour
+//! under the text's steps' names (`crate::asked`); a project's own fleet
+//! text hands what it started up to the top and ends; and any other text
+//! is over (`Engine::folded`), as one that keeps nothing always was.
+//!
+//! None of it reads a text: what it goes by is the rows. An instance's
+//! name is what its text was called (`std/review`), which a behaviour
+//! that took its place is called too; its source either names a behaviour
+//! or is a text; its key, parent, params, what it keeps and where its
+//! handlers had got to are carried as they are.
 
 use kernel::{Result, Source};
 use runs::{Definition, InstanceFilter, InstanceInfo, to_say};
 use serde_json::json;
 
 use crate::engine::Engine;
+
+/// What a project's own fleet text was called: the text a project from
+/// before was set going by, which started the fleet that ships.
+pub const FLEET: &str = "fleet";
 
 impl Engine {
     pub(crate) async fn carry_to_behaviours(&self) -> Result<()> {
@@ -19,11 +30,13 @@ impl Engine {
         for info in &instances {
             self.carry_one(info).await?;
         }
-        let library = &self.inner.library;
+        // A project's own fleet text only ever started the fleet that
+        // ships, which is the project's rows and its settings now.
         let retired = instances.iter().filter(|one| {
             one.parent.is_none()
+                && one.project.is_some()
+                && one.blueprint == FLEET
                 && behaviour::of_source(&one.source).is_none()
-                && library.retired(&one.blueprint, one.project.as_deref())
         });
         let retired: Vec<InstanceInfo> = retired.cloned().collect();
         if retired.is_empty() {
@@ -53,36 +66,27 @@ impl Engine {
         Ok(())
     }
 
-    /// Whether `info` runs a text that ships under a name no behaviour
-    /// has: one that what took the place of what started it does itself.
+    /// Whether `info` runs a text still, once what could be carried over
+    /// was: one that ships under a name no behaviour has, which what took
+    /// the place of what started it does itself, or any other, which this
+    /// program does not run. It is over, as one that keeps nothing is.
     pub(crate) fn folded(&self, info: &InstanceInfo) -> bool {
-        let (name, project) = (info.blueprint.as_str(), info.project.as_deref());
-        // What a race was asked to run, it runs.
-        self.inner.behaviours.get().is_some()
-            && behaviour::of_source(&info.source).is_none()
-            && !info.labels.contains_key(kernel::compared::COMPARED)
-            && !self.inner.library.is_own(name, project)
-            && texts::library::is_standard(name)
-            && self.behaviour_source(name).is_none()
+        behaviour::of_source(&info.source).is_none()
     }
 
     async fn carry_one(&self, info: &InstanceInfo) -> Result<()> {
-        let (name, project) = (info.blueprint.as_str(), info.project.as_deref());
-        let compared = info.labels.contains_key(kernel::compared::COMPARED);
-        // What ships with the program; a package's texts are its own, kept
-        // by their versions for what was applied with them.
-        if compared
-            || !texts::library::is_standard(name)
-            || behaviour::of_source(&info.source).is_some()
-            || self.inner.library.is_own(name, project)
-        {
+        let name = info.blueprint.as_str();
+        // What ships with the program or a package is named in its place
+        // (`std/review`, `github/issues`); a project's own text has a name
+        // of its own, which no behaviour is taken to stand in for.
+        if behaviour::of_source(&info.source).is_some() || !name.contains('/') {
             return Ok(());
         }
         let Some(source) = self.behaviour_source(name) else { return Ok(()) };
         let Some((behaviour, version)) = behaviour::of_source(&source) else { return Ok(()) };
         let named = behaviour::named(behaviour, version);
         let definition = Definition {
-            revision: blueprint::revision(&source),
+            revision: kernel::text::revision(&source),
             source: source.clone(),
             params: info.params.clone(),
             principal: None,

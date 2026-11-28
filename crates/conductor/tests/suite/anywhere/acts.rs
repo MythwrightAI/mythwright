@@ -82,7 +82,7 @@ pub(super) async fn does(rig: &Rig, does: &Does, may_be_refused: bool) -> Did {
             }
         }
         Does::Put(text) => {
-            let read = blueprint::check(text, &blueprint::NoCatalog).blueprint.expect("a text that reads");
+            let read = blueprint::check(text, &behaviour::NoCatalog).blueprint.expect("a text that reads");
             rig.library.put(&read.name, text);
         }
         Does::Again(key) => {
@@ -90,7 +90,7 @@ pub(super) async fn does(rig: &Rig, does: &Does, may_be_refused: bool) -> Did {
             let alive = rig.engine.instances(filter).await.unwrap_or_default();
             if let Some(found) = alive.iter().find(|one| one.key == *key)
                 && let Some(there) = rig.library.load(&found.blueprint, found.project.as_deref())
-                && found.revision != blueprint::revision(&there)
+                && found.revision != kernel::text::revision(&there)
                 && let Err(err) = rig.engine.apply_again(&found.id, crate::user(), false).await
             {
                 assert!(may_be_refused, "it was refused: {}", err.message);

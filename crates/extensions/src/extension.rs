@@ -22,8 +22,9 @@ use std::process::Stdio;
 use std::sync::Arc;
 use std::time::Duration;
 
-use blueprint::template::{self, Template};
-use blueprint::{Cond, expr};
+use crate::reading::expr;
+use crate::reading::template::Cond;
+use crate::reading::template::{self, Template};
 use kernel::BoxFut;
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json};
@@ -328,7 +329,7 @@ impl Extension {
     /// by where each is in it (`behaviours/issues.js`), of which what the
     /// manifest names is kept with it. Everything wrong is reported at once.
     pub fn load_package(source: &str, beside: &BTreeMap<String, String>) -> Result<Extension, Vec<String>> {
-        let parsed = blueprint::syntax::parse(source)
+        let parsed = crate::reading::syntax::parse(source)
             .map_err(|err| vec![format!("line {}: {}", err.span.start.line, err.message)])?;
         let root = parsed.to_json();
         let mut check = Check { problems: Vec::new() };
@@ -373,7 +374,6 @@ impl Extension {
         let actions = crate::declared::read(&mut check, &name, top.get("actions"));
         let blueprints = crate::brought::read(&mut check, &name, top.get("blueprints"), &actions);
         let prompts = crate::brought::linked(&mut check, &name, top.get("prompts"));
-        crate::brought::fitted(&mut check, &blueprints, &prompts);
         let (behaviours, files) = crate::brought::scripts(&mut check, &name, top.get("behaviours"), beside);
         let shows = crate::shown::read_shows(&mut check, top.get("repository"), &actions);
         let brings = |what: &str| top.get(what).is_some_and(|value| !value.is_null());

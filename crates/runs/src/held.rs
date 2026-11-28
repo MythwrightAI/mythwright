@@ -6,7 +6,7 @@
 //! there): it is a rule over the rows a run writes, and holds no engine.
 
 use crate::{Say, StepInfo, StepStatus};
-use blueprint::ActionSpec;
+use behaviour::ActionSpec;
 use serde_json::Value;
 
 /// What the steps of an instance's runs have done that is not written
@@ -254,7 +254,7 @@ pub fn holds(action: &ActionSpec) -> Quiet {
 pub fn own(name: &str) -> Option<Quiet> {
     static OWN: std::sync::LazyLock<std::collections::HashMap<String, Quiet>> =
         std::sync::LazyLock::new(|| {
-            blueprint::intrinsics().into_iter().map(|spec| (spec.name.clone(), holds(&spec))).collect()
+            behaviour::intrinsics().into_iter().map(|spec| (spec.name.clone(), holds(&spec))).collect()
         });
     OWN.get(name).copied()
 }

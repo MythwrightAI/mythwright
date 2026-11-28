@@ -4,8 +4,8 @@
 //! whoever may read projects. It carries no rows: whoever is to show them
 //! reads them again.
 
-use blueprint::EventSpec;
-use blueprint::ValueType::*;
+use behaviour::EventSpec;
+use behaviour::ValueType::*;
 
 pub fn events() -> Vec<EventSpec> {
     let all = vec![
@@ -31,7 +31,7 @@ pub fn events() -> Vec<EventSpec> {
         .field("file", String, "the project's file")
         .field("says", String, "the sentence said where the project reports"),
     ];
-    blueprint::events::heard(
+    behaviour::events::heard(
         all,
         &[
             ("project.setup.saved", "projects:read"),

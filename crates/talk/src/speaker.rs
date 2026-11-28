@@ -163,7 +163,7 @@ impl Speaker {
     /// name on everything the factory says of itself.
     pub(crate) async fn call(&self, name: &str, by: &Principal) -> Result<(String, String)> {
         by.require("admin")?;
-        let name = blueprint::expr::slug(name);
+        let name = kernel::text::slug(name);
         if name.is_empty() {
             return Err(Error::invalid(
                 "what the factory speaks as needs a name with at least one letter or digit",

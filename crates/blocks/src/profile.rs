@@ -8,7 +8,7 @@
 //! blueprint changes them, which is the owner's to use: what it changes
 //! is what every blueprint in the factory reads.
 
-use blueprint::{ActionSpec, ValueType};
+use behaviour::{ActionSpec, ValueType};
 use conductor::{ActionResult, Registry};
 use kernel::BoxFut;
 use serde_json::{Value, json};
@@ -20,7 +20,6 @@ pub fn register(registry: &mut Registry) {
         "Say what is true of this profile, the copy of the factory it runs in, for every blueprint here to read as \
          `profile.vars.<name>`. The whole set is replaced. Not for secrets: the values are shown and kept as they are.",
     )
-.example(SET_ASKED)
     .required(
         "vars",
         ValueType::Object,
@@ -45,15 +44,3 @@ pub fn register(registry: &mut Registry) {
         })
     });
 }
-
-// What the actions here are shown by in the editor: each a whole
-// blueprint that asks it, held to checking with no warning (the API suite's `examples.rs`).
-const SET_ASKED: &str = "\
-blueprint: where-the-api-is
-permissions: [admin]
-
-steps:
-  said:
-    do: profile.set
-    with: { vars: { api: \"http://localhost:8080\", workers: 4 } }
-";

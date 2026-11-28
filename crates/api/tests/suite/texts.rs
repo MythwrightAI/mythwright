@@ -70,7 +70,7 @@ async fn the_worker(rig: &Rig) -> Value {
 
 /// Waits for the worker to say it runs `text`.
 async fn runs(rig: &Rig, text: &str) {
-    let revision = blueprint::revision(text);
+    let revision = kernel::text::revision(text);
     rig.event("instance.updated", move |event| event.data["revision"] == revision.as_str()).await;
 }
 
@@ -82,7 +82,7 @@ async fn set(rig: &Rig, token: &str, asked: Value) -> (StatusCode, Value) {
 async fn a_projects_file_is_taken_as_it_changes_only_where_the_owner_said_texts_are_followed() {
     let rig = Rig::new().await;
     let first = shop(&rig).await;
-    assert_eq!(first["revision"], blueprint::revision(&worker(1, "shop.old")));
+    assert_eq!(first["revision"], kernel::text::revision(&worker(1, "shop.old")));
     let usual = rig.read("/api/system/texts").await;
     assert_eq!(
         (&usual["come"], &usual["land"], &usual["usual"]),
@@ -105,7 +105,7 @@ async fn a_projects_file_is_taken_as_it_changes_only_where_the_owner_said_texts_
     let (status, now) = set(&rig, &rig.token, json!({ "come": "follow" })).await;
     assert_eq!(status, StatusCode::OK, "{now}");
     assert_eq!((&now["come"], &now["not_taken"]), (&json!("follow"), &json!([])));
-    assert_eq!(the_worker(&rig).await["revision"], blueprint::revision(&second));
+    assert_eq!(the_worker(&rig).await["revision"], kernel::text::revision(&second));
     // And each change after, as it is written, by whoever may write the file.
     let third = worker(3, "shop.newer");
     write(&rig, &agent, "worker", &third).await;
@@ -121,7 +121,7 @@ async fn a_projects_file_is_taken_as_it_changes_only_where_the_owner_said_texts_
     let before = rig.mark();
     write(&rig, &agent, "worker", &worker(4, "shop.newest")).await;
     rig.event("project.file.changed", move |event| event.seq > before).await;
-    assert_eq!(the_worker(&rig).await["revision"], blueprint::revision(&third));
+    assert_eq!(the_worker(&rig).await["revision"], kernel::text::revision(&third));
 }
 
 #[tokio::test]

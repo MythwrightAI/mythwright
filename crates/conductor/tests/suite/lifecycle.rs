@@ -380,7 +380,7 @@ on:
     assert_eq!(rig.finished(&second).await.status, RunStatus::Failed);
     let is = rig.instance(&first.instance).await;
     assert_eq!(is.status, InstanceStatus::Active);
-    assert_eq!(is.revision, blueprint::revision(one));
+    assert_eq!(is.revision, kernel::text::revision(one));
     assert_eq!(is.state, had, "the key the failed text dropped is back, and what its steps set is undone");
     assert_eq!(is.previous, None, "and there is nothing left to go back to");
 
@@ -409,7 +409,7 @@ fn the_standard_library_is_well_formed() {
     assert!(names.contains(&"std/slot".to_string()) && names.contains(&"std/canary-stage".to_string()));
     for name in names {
         let source = library.load(&name, None).unwrap();
-        let checked = blueprint::check(&source, &blueprint::NoCatalog);
+        let checked = blueprint::check(&source, &behaviour::NoCatalog);
         let errors: Vec<String> = checked.errors().map(|d| d.render(&name)).collect();
         assert_eq!(errors, Vec::<String>::new());
         assert_eq!(checked.blueprint.unwrap().name, name, "a blueprint is filed under its own name");

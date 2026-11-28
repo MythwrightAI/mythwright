@@ -2,16 +2,16 @@
 //! when the words were typed out in the texts themselves: each text's own
 //! parts, and the files it links, put together for what it is handed.
 
-use blueprint::{Blueprint, Step};
+use blocks::parts::{Files, linked_as, links, put};
 use conductor::Library;
-use conductor::words::{Files, linked_as, links, put};
+use runs::{Blueprint, Step};
 use serde_json::{Map, Value, json};
 
 /// The step called `step` of the text that ships as `name`, wherever in
 /// the text it is.
 fn step_of(name: &str, step: &str) -> (Blueprint, Step) {
     let source = conductor::standard().load(name, None).unwrap_or_else(|| panic!("`{name}` ships"));
-    let checked = blueprint::check(&source, &blueprint::NoCatalog);
+    let checked = blueprint::check(&source, &behaviour::NoCatalog);
     let blueprint = checked.blueprint.unwrap_or_else(|| panic!("`{name}` reads"));
     let found =
         blueprint.flows().flat_map(|(_, flow)| flow.steps.iter()).find(|found| found.id == step).cloned();
@@ -23,7 +23,7 @@ fn step_of(name: &str, step: &str) -> (Blueprint, Step) {
 fn told_within(name: &str, step: &str, within: Value) -> String {
     let (blueprint, step) = step_of(name, step);
     let scope: Map<String, Value> = within.as_object().cloned().unwrap_or_default();
-    let with = blueprint::template::render(&step.with, &scope).unwrap();
+    let with = runs::holes::render(&step.with, &scope).unwrap();
     let mut files = Files::new();
     for from in links(&with["parts"]).unwrap() {
         let linked = linked_as(&blueprint.name, &from);
@@ -256,8 +256,7 @@ fn whoever_works_a_card_is_told_what_it_was_told_before_its_words_were_a_file() 
                             "params": params,
                             "steps": { "card": { "out": card }, "made": { "out": { "dir": dir } } },
                         });
-                        let before =
-                            blueprint::template::render(&json!(WORKER_BEFORE), within.as_object().unwrap());
+                        let before = runs::holes::render(&json!(WORKER_BEFORE), within.as_object().unwrap());
                         assert_eq!(json!(told_within("std/work", "asks", within.clone())), before.unwrap());
                         compared += 1;
                     }

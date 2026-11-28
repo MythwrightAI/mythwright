@@ -47,7 +47,7 @@ async fn a_message_in_a_channel_with_one_agent_gets_an_answer_from_it() {
             .await
             .unwrap();
         assert_eq!((spent[0].total.count, spent[0].total.sum), (1, tokens), "{name}");
-        assert_eq!(blueprint::labels::unit(name), Some("tokens"));
+        assert_eq!(behaviour::labels::unit(name), Some("tokens"));
     }
 }
 

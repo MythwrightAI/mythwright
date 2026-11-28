@@ -6,10 +6,10 @@
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU64, Ordering};
 
-use blueprint::TriggerSource;
 use journal::Places;
 use kernel::Cancel;
 use runs::RunInfo;
+use runs::TriggerSource;
 
 use super::places::{begins, prepare_from};
 use super::{Heard, Listening, listen};

@@ -39,7 +39,7 @@ use std::collections::{HashMap, VecDeque};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 
-use blueprint::address::{self, Address};
+use crate::address::{self, Address};
 use journal::{EventQuery, Follow, Journal};
 use kernel::event::topic_matches;
 use kernel::{Event, Result};

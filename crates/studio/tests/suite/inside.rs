@@ -9,7 +9,7 @@
 
 use std::collections::BTreeSet;
 
-use blueprint::Within;
+use behaviour::Within;
 use kernel::inside::{COUNTING, FIELDS, GATHERING, GIVEN, Row, SAYING, VIEWS};
 
 /// A file of a crate's source, by where it is from this crate.

@@ -68,9 +68,6 @@ pub struct Inner {
     pub resuming: crate::resuming::Resuming,
     /// What kind of factory this is, and how it is known on this device.
     pub place: Place,
-    /// The projects with where each keeps its own blueprints
-    /// (`crate::library`).
-    pub own: crate::library::Own,
     /// The behaviours the factory keeps, each version loaded
     /// (`routes::behaved`).
     pub behaviours: Arc<modules::Kept>,
@@ -114,7 +111,6 @@ impl App {
         addr: SocketAddr,
         names: Arc<served::Names>,
         place: Place,
-        own: crate::library::Own,
         (behaviours, brought): (Arc<modules::Kept>, Arc<modules::Brought>),
     ) -> App {
         let stop = tokio::sync::Notify::new();
@@ -136,18 +132,11 @@ impl App {
             drain: Default::default(),
             resuming: Default::default(),
             place,
-            own,
             behaviours,
             brought,
             settings,
         };
         App { inner: Arc::new(inner) }
-    }
-
-    /// What where a text stands among those that ship is worked out from
-    /// (`crate::forked`).
-    pub(crate) fn knowing(&self) -> crate::forked::Knowing<'_> {
-        crate::forked::Knowing { engine: &self.engine, projects: &self.studio.projects, own: &self.own }
     }
 
     /// The app for as long as something else keeps it: for what the app

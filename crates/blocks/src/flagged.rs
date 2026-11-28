@@ -14,7 +14,7 @@
 //! `secrets:use` too: what a flag says reaches a command only as one of
 //! those.
 
-use blueprint::{ActionSpec, ValueType};
+use behaviour::{ActionSpec, ValueType};
 use conductor::environs::Flagging;
 use conductor::{ActionError, ActionResult, Registry};
 use kernel::flags::{self, Kind};
@@ -28,7 +28,6 @@ pub fn register(registry: &mut Registry) {
         "Say what a feature flag of the project this is applied for says in one of its environments, or take it \
          away there: the environment's variable of the flag, written with what is said of it.",
     )
-    .example(SET_ASKED)
     .required("flag", ValueType::String, "the flag, by its name, such as `new-checkout`")
     .required("record", ValueType::String, "the flag's row of the project's `flags`, by its id")
     .arg("kind", ValueType::String, "what kind of value it says: `switch`, `percentage` or `word` (default: switch)")
@@ -116,15 +115,3 @@ pub fn register(registry: &mut Registry) {
         })
     });
 }
-
-// What the action is shown by in the editor: a whole
-// blueprint that asks it, held to checking with no warning.
-const SET_ASKED: &str = "\
-blueprint: dark-mode-on
-permissions: [projects]
-
-steps:
-  dark:
-    do: flag.set
-    with: { flag: dark-mode, record: shop-flags-1, environment: dev, value: \"on\" }
-";

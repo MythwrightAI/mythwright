@@ -7,10 +7,13 @@
 //! None of it asks anything: the asking, and the doing of what it
 //! decided, is the conductor's (`conductor::asked`).
 
+use behaviour::ValueType;
 use behaviour::{Answer, Decision, Done, DoneStatus, Hears, Meta, Setting, Stop, View};
-use blueprint::{
-    Asked, Attachment, Blueprint, Flow, Hook, Param, Span, Step, StepKind, Timing, Trigger, TriggerScope,
-    TriggerSource, ValueType, Watch, WatchCond,
+
+use crate::holes::Cond;
+use crate::model::{
+    Asked, Attachment, Blueprint, Flow, Hook, Param, Step, StepKind, Timing, Trigger, TriggerScope,
+    TriggerSource, Watch, WatchCond,
 };
 use journal::Prepared;
 use kernel::{Fields, Result};
@@ -116,8 +119,8 @@ pub fn step_of(decision: &Decision) -> Step {
 pub const EACH: &str = "each";
 
 /// A condition the runner writes itself, so known to read.
-fn held(source: &str) -> blueprint::template::Cond {
-    let parse = blueprint::template::Cond::parse;
+fn held(source: &str) -> Cond {
+    let parse = Cond::parse;
     parse(source).unwrap_or_else(|_| parse("false").expect("a plain word"))
 }
 
@@ -135,7 +138,6 @@ fn once(decision: &Decision) -> Step {
     };
     Step {
         id: decision.key.clone(),
-        span: Span::default(),
         kind,
         with: literal(with),
         needs: Vec::new(),
@@ -144,7 +146,7 @@ fn once(decision: &Decision) -> Step {
         timeout: decision
             .timeout
             .as_ref()
-            .map(|took| Timing { source: took.clone(), fixed: blueprint::duration::parse(took).ok() }),
+            .map(|took| Timing { source: took.clone(), fixed: kernel::duration::parse(took).ok() }),
         retry: None,
         allow_failure: decision.does != "fail" && !decision.must,
         again: false,
@@ -175,9 +177,8 @@ fn once(decision: &Decision) -> Step {
 /// through: after so long, an event said.
 fn watched(rule: &Value) -> Option<Watch> {
     let after = rule.get("after")?.as_str()?.to_string();
-    let fixed = blueprint::duration::parse(&after).ok();
-    let hook =
-        Hook { action: "emit".into(), with: rule.get("emit")?.clone(), when: None, span: Span::default() };
+    let fixed = kernel::duration::parse(&after).ok();
+    let hook = Hook { action: "emit".into(), with: rule.get("emit")?.clone(), when: None };
     Some(Watch { cond: WatchCond::After(Timing { source: after, fixed }), hook, fail: false })
 }
 
@@ -231,7 +232,6 @@ pub fn blueprint_of(meta: &Meta, permissions: Vec<String>) -> Blueprint {
         max_parallel: Some(behaviour::MOST_IN_HAND as u32),
         one_at_a_time: meta.one_at_a_time,
         durable: !meta.keeps_nothing,
-        span: Span::default(),
     }
 }
 
@@ -241,7 +241,6 @@ fn attached(used: &behaviour::Use) -> Attachment {
         key: used.key.clone(),
         blueprint: used.blueprint.clone(),
         with: Value::Object(used.with.clone()),
-        span: Span::default(),
     }
 }
 
@@ -249,20 +248,18 @@ fn attached(used: &behaviour::Use) -> Attachment {
 fn hook(said: &Value) -> Option<Hook> {
     let action = said.get("do")?.as_str()?.to_string();
     let with = said.get("with").cloned().unwrap_or(Value::Object(Map::new()));
-    Some(Hook { action, with, when: None, span: Span::default() })
+    Some(Hook { action, with, when: None })
 }
 
 /// What is done as the instance stops, as a text's `on_stop` is: what it
 /// is done with is filled as the instance stops, from its settings and
 /// what it keeps, since nothing is asked then.
 fn stop_hook(stop: &Stop) -> Hook {
-    Hook {
-        action: stop.does.clone(),
-        with: Value::Object(stop.with.clone()),
-        when: None,
-        span: Span::default(),
-    }
+    Hook { action: stop.does.clone(), with: Value::Object(stop.with.clone()), when: None }
 }
+
+/// How often at most something outside is looked at (`Hears.poll`).
+pub const MIN_POLL_MS: u64 = 5_000;
 
 /// What a handler of something a behaviour hears is called where it says
 /// no name: by its place among what it hears, from 1.
@@ -280,7 +277,7 @@ fn trigger(hears: &Hears, at: usize, flow: Flow) -> Trigger {
     let source = match (&hears.at, &hears.poll) {
         (Some(time), _) => TriggerSource::At(time.clone()),
         (None, Some(poll)) => TriggerSource::Poll {
-            every_ms: blueprint::duration::parse(&poll.every).unwrap_or(0).max(blueprint::MIN_POLL_MS),
+            every_ms: kernel::duration::parse(&poll.every).unwrap_or(0).max(MIN_POLL_MS),
             action: poll.does.clone(),
             with: Value::Object(poll.with.clone()),
         },
@@ -296,7 +293,6 @@ fn trigger(hears: &Hears, at: usize, flow: Flow) -> Trigger {
         outside: hears.outside,
         turn: hears.turn.clone(),
         flow,
-        span: Span::default(),
     }
 }
 
@@ -316,7 +312,6 @@ fn param(setting: &Setting) -> Param {
         required: setting.default.is_none(),
         description: (!setting.sentence.is_empty()).then(|| setting.sentence.clone()),
         choices: setting.choices.clone(),
-        span: Span::default(),
     }
 }
 

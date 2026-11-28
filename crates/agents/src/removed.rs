@@ -146,7 +146,7 @@ impl Agents {
         engine: &Engine,
         look: bool,
     ) -> Result<Removed> {
-        let brought = self.brought_by(&blueprint::expr::slug(name), engine).await?;
+        let brought = self.brought_by(&kernel::text::slug(name), engine).await?;
         // One added by hand is taken away with its own text, which is
         // stopped first, as somebody would stop it: once nothing is in
         // its way, and before the turn is held that its stopping asks.

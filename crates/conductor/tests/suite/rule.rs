@@ -198,10 +198,10 @@ async fn whoever_asks_an_instance_comes_to_a_text_the_same_way() {
             assert_eq!(is.status, InstanceStatus::Active, "{case}");
             let behind = rig.engine.shown_one(is.clone()).behind;
             if left {
-                assert_eq!(is.revision, blueprint::revision(CHILD), "{case}");
+                assert_eq!(is.revision, kernel::text::revision(CHILD), "{case}");
                 assert_eq!(behind.map(|behind| behind.takes), Some(Takes::Again), "{case}");
             } else {
-                assert_eq!(is.revision, blueprint::revision(&source), "{case}");
+                assert_eq!(is.revision, kernel::text::revision(&source), "{case}");
                 assert_eq!(behind, None, "{case}");
             }
             // What it holds is kept, whichever way it came.
@@ -321,7 +321,7 @@ async fn a_text_taken_because_a_handlers_step_asked_hears_the_event_that_handler
     moved(&rig, 1).await;
     handled(&rig, "on.ready", 3).await;
     handled(&rig, "on.again", 1).await;
-    assert_eq!(rig.instance(&kid).await.revision, blueprint::revision(&with_again()));
+    assert_eq!(rig.instance(&kid).await.revision, kernel::text::revision(&with_again()));
     assert_eq!(rig.shared.count("claimed"), 2, "the steps of neither child ran again");
     assert_eq!(rig.shared.count("taken-up"), 1, "the move that brought the text was heard by what it adds");
 
@@ -330,7 +330,7 @@ async fn a_text_taken_because_a_handlers_step_asked_hears_the_event_that_handler
     moved(&rig, 1).await;
     handled(&rig, "on.again", 2).await;
     assert_eq!(rig.shared.count("taken-up"), 2);
-    assert_eq!(rig.instance(&other).await.revision, blueprint::revision(WITHOUT));
+    assert_eq!(rig.instance(&other).await.revision, kernel::text::revision(WITHOUT));
     let runs = rig.engine.runs(&other, 20).await.unwrap();
     assert!(runs.iter().all(|run| run.flow != "on.again"));
 
@@ -377,7 +377,7 @@ async fn a_child_carried_over_because_a_handlers_step_asked_hears_that_event_too
     rig.open("carrying");
     handled(&rig, "on_update", 1).await;
     handled(&rig, "on.again", 1).await;
-    assert_eq!(rig.instance(&kid).await.revision, blueprint::revision(&says));
+    assert_eq!(rig.instance(&kid).await.revision, kernel::text::revision(&says));
     assert_eq!(rig.shared.count("taken-up"), 1, "the move that brought the text was heard, once");
     assert_eq!(rig.shared.count("claimed-otherwise"), 0, "and its steps were not run");
 }
@@ -401,7 +401,7 @@ async fn a_text_that_fails_to_carry_an_instance_over_leaves_no_place_for_the_han
     rig.library.put("child", &fails);
     moved(&rig, 1).await;
     handled(&rig, "on_update", 1).await;
-    assert_eq!(rig.instance(&kid).await.revision, blueprint::revision(WITHOUT));
+    assert_eq!(rig.instance(&kid).await.revision, kernel::text::revision(WITHOUT));
 
     // Much later a text with that handler is taken, by a person: it
     // listens from then, and is not handed the moves there were between.
@@ -455,7 +455,7 @@ async fn a_handler_a_text_drops_and_a_later_text_brings_back_listens_from_when_i
         if by_steps {
             rig.finished(&again).await;
         }
-        assert_eq!(rig.instance(&kid).await.revision, blueprint::revision(&back));
+        assert_eq!(rig.instance(&kid).await.revision, kernel::text::revision(&back));
         poke(&rig).await;
         handled(&rig, "on.poke", 1).await;
         assert_eq!(rig.shared.count("taken-up"), 1, "by steps: {by_steps}: not the moves there were between");

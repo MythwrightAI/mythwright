@@ -418,7 +418,7 @@ impl Hub {
                     };
                     return Err(ActionError::new(format!(
                         "device `{device}` has not been linked for {}; {since}",
-                        blueprint::duration::format(grace.as_millis() as u64)
+                        kernel::duration::format(grace.as_millis() as u64)
                     ))
                     .with_data(json!({ "device": device, "unreachable": true })));
                 }

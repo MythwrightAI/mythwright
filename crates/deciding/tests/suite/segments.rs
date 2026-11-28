@@ -5,7 +5,7 @@
 
 use std::collections::BTreeSet;
 
-use blueprint::ValueType;
+use behaviour::ValueType;
 use deciding::segments::{
     Asked, Came, IN_WORDS, RAN_WORDS, Ran, Run, RunIn, Said, Usual, WORDS, coming, fitted, next, ran, run_in,
     wrong,

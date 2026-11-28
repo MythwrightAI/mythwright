@@ -11,7 +11,9 @@
 //! there are, with a case for each sentence. So is what a row that was
 //! taken again came to, held against what it said before ([`changed`]).
 
-use blueprint::{ActionSpec, ValueType as T};
+use behaviour::ActionSpec;
+
+use behaviour::ValueType as T;
 use conductor::{ActionError, Registry};
 use serde_json::{Value, json};
 
@@ -246,7 +248,7 @@ pub fn paced_said(args: &kernel::Fields) -> conductor::ActionResult {
     let text = |key: &str| args.get(key).and_then(Value::as_str).unwrap_or_default().to_string();
     let words = |key: &str| -> Vec<String> {
         let said = args.get(key).and_then(Value::as_array);
-        said.map(|all| all.iter().map(blueprint::expr::display).collect()).unwrap_or_default()
+        said.map(|all| all.iter().map(kernel::text::display).collect()).unwrap_or_default()
     };
     // Which column it is said of, where that is to be found: the
     // one whose turns are given by what was named.
@@ -264,7 +266,7 @@ pub fn paced_said(args: &kernel::Fields) -> conductor::ActionResult {
         reviews: args.get("reviews").and_then(Value::as_bool).unwrap_or(looked),
         column,
         why: text("why"),
-        limit: args.get("limit").map(blueprint::expr::display).unwrap_or_default(),
+        limit: args.get("limit").map(kernel::text::display).unwrap_or_default(),
     };
     Ok(json!({ "says": paced(&asked).map_err(ActionError::new)? }))
 }

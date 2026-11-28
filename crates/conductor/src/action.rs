@@ -9,7 +9,7 @@
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
-use blueprint::{ActionList, ActionSpec, Catalog, EventList, EventSpec, Labels};
+use behaviour::{ActionList, ActionSpec, Catalog, EventList, EventSpec, Labels};
 use kernel::{BoxFut, Cancel, Clock, Fields, Principal, Source};
 use serde_json::Value;
 
@@ -585,16 +585,16 @@ impl Registry {
     /// Every action a blueprint can use here now: the ones built into the
     /// language, the ones registered, and the ones that come and go.
     pub fn all_specs(&self) -> Vec<ActionSpec> {
-        let mut specs = blueprint::intrinsics();
+        let mut specs = behaviour::intrinsics();
         specs.extend(self.specs.specs().iter().cloned());
         specs.extend(self.brought().specs().iter().cloned());
         specs
     }
 }
 
-/// Checks filled-in arguments against a spec (`texts::ran::checked`).
+/// Checks filled-in arguments against a spec (`runs::ran::checked`).
 pub fn check_args(spec: &ActionSpec, args: &Fields) -> Result<(), ActionError> {
-    texts::ran::checked(spec, args).map_err(ActionError::new)
+    runs::ran::checked(spec, args).map_err(ActionError::new)
 }
 
 /// Lets the registry stand in wherever a blueprint needs checking.
@@ -609,9 +609,5 @@ impl Catalog for Registry {
 
     fn events(&self) -> Vec<&EventSpec> {
         self.events.iter().collect()
-    }
-
-    fn knows_events(&self) -> bool {
-        self.whole
     }
 }

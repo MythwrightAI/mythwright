@@ -25,6 +25,7 @@ pub mod extension;
 pub mod handed;
 pub mod performed;
 pub mod program;
+pub mod reading;
 pub mod running;
 pub mod shown;
 pub mod walled;

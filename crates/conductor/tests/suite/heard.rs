@@ -2,7 +2,7 @@
 //! applied, and is not held against a text that was kept; and a kept text
 //! whose actions are gone says why.
 
-use blueprint::{ActionSpec, EventSpec, ValueType};
+use behaviour::{ActionSpec, EventSpec, ValueType};
 use conductor::{ActionResult, Engine, InstanceStatus, Registry};
 use kernel::BoxFut;
 use serde_json::{Value, json};

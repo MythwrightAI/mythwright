@@ -32,15 +32,16 @@ use rusqlite::params;
 use serde::Serialize;
 use serde_json::json;
 
+use crate::own::PLACE;
 pub use kernel::given::{put_in_place, real, resolve};
 pub use kernel::walked::{Entry, MAX_ENTRIES};
 pub use kernel::walked::{IGNORED_DIRS, entry, stamp_now, walk};
-use texts::library::folders::PLACE;
 mod closed;
 pub mod copied;
 pub mod events;
 mod first;
 mod made;
+pub mod own;
 mod placed;
 mod renamed;
 mod roots;
@@ -336,7 +337,7 @@ impl Projects {
     ) -> Result<(Project, Option<FirstCommit>)> {
         by.require("projects:write")?;
         let name = name.trim().to_string();
-        let id = blueprint::expr::slug(&name);
+        let id = kernel::text::slug(&name);
         if id.is_empty() {
             return Err(Error::invalid("a project needs a name with at least one letter or digit"));
         }
@@ -442,7 +443,6 @@ impl Projects {
             _ => err,
         })?;
         self.dirs.lock().expect("projects lock").insert(id.clone(), dir);
-        self.placed.said_nothing(&id);
         if project.trusted {
             self.trusted.lock().expect("projects lock").insert(id.clone());
         }
@@ -572,10 +572,9 @@ impl Projects {
             Ok(())
         });
         written.await?;
-        match &trash {
-            None => self.placed.said_nothing(id),
-            // Its own blueprints go with it, to be given back with it.
-            Some(trash) => self.carry_place(id, trash, true)?,
+        // Its own files go with it, to be given back with it.
+        if let Some(trash) = &trash {
+            self.carry_place(id, trash, true)?;
         }
         let lookup = id.to_string();
         self.files(id)

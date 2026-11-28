@@ -8,7 +8,7 @@
 //! is not here: whatever groups channels says it (`studio::workspaces`),
 //! and describes it.
 
-use blueprint::{EventSpec, ValueType::*};
+use behaviour::{EventSpec, ValueType::*};
 
 pub fn events() -> Vec<EventSpec> {
     let all = vec![
@@ -259,5 +259,5 @@ pub fn events() -> Vec<EventSpec> {
     // Who may be told of each: whoever may read channels, and of an
     // inbox whoever may read their own, which each event then holds to
     // its owner by what it takes (`crate::inbox`).
-    blueprint::events::heard(all, &[("channel", "channels:read"), ("inbox", "inbox:read")])
+    behaviour::events::heard(all, &[("channel", "channels:read"), ("inbox", "inbox:read")])
 }

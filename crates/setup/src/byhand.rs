@@ -53,7 +53,7 @@ pub async fn add(
     who: &Principal,
 ) -> Result<Slot> {
     taken_in(&mut spec, &mut more)?;
-    let name = blueprint::expr::slug(&spec.name);
+    let name = kernel::text::slug(&spec.name);
     let existing = agents.find(&name).await?;
     if spec.adapter.as_deref() == Some(EXTERNAL) || existing.as_ref().is_some_and(Slot::external) {
         return agents.ensure(spec, who).await;
@@ -108,7 +108,7 @@ pub async fn give(
     scopes: Vec<String>,
     who: &Principal,
 ) -> Result<Slot> {
-    let name = blueprint::expr::slug(name);
+    let name = kernel::text::slug(name);
     let (slot, own) = match in_by_hand(engine, agents, &name).await? {
         Some(found) => found,
         None => return agents.give(&name, scopes, who).await,
@@ -133,7 +133,7 @@ pub async fn move_to(
     project: Option<String>,
     who: &Principal,
 ) -> Result<Slot> {
-    let name = blueprint::expr::slug(name);
+    let name = kernel::text::slug(name);
     let (slot, own) = match in_by_hand(engine, agents, &name).await? {
         Some(found) => found,
         None => return agents.move_to(&name, project, who, engine).await,
@@ -161,7 +161,7 @@ pub async fn may_give_and_move(
     (scopes, project): (&[String], Option<&String>),
     who: &Principal,
 ) -> Result<()> {
-    let name = blueprint::expr::slug(name);
+    let name = kernel::text::slug(name);
     let spec = SlotSpec { name: name.clone(), scopes: Some(scopes.to_vec()), ..SlotSpec::default() };
     agents.may_ensure(spec, who, true).await?;
     let brought = agents.brought_by(&name, engine).await?;
@@ -269,7 +269,7 @@ pub fn params_of(slot: &Slot) -> Fields {
 fn said(spec: &SlotSpec) -> Fields {
     let on = |yes: &Option<bool>| yes.map(|yes| json!(if yes { "on" } else { "off" }));
     let mut params = Fields::new();
-    params.insert("name".into(), json!(blueprint::expr::slug(&spec.name)));
+    params.insert("name".into(), json!(kernel::text::slug(&spec.name)));
     for (name, value) in [
         ("role", spec.role.as_ref().map(|said| json!(said))),
         ("rank", spec.rank.map(|said| json!(said))),
@@ -309,9 +309,8 @@ fn taken_in(spec: &mut SlotSpec, more: &mut Fields) -> Result<()> {
         more.remove(name).and_then(|value| value.as_str().map(str::to_string))
     };
     let list = |more: &mut Fields, name: &str| {
-        more.remove(name).and_then(|value| {
-            value.as_array().map(|items| items.iter().map(blueprint::expr::display).collect())
-        })
+        more.remove(name)
+            .and_then(|value| value.as_array().map(|items| items.iter().map(kernel::text::display).collect()))
     };
     let word = |said: Option<String>| -> Result<Option<bool>> {
         match said.as_deref() {

@@ -60,7 +60,7 @@ async fn one_that_was_still_waiting_when_the_conductor_stopped_is_carried_over_w
     let is = rig.instance(&lane).await;
     assert_eq!(
         (is.revision.as_str(), is.status),
-        (blueprint::revision(&held).as_str(), InstanceStatus::Active)
+        (kernel::text::revision(&held).as_str(), InstanceStatus::Active)
     );
     assert_eq!(counts(&rig, &["old", "carried"]), [0, 0]);
     // That run is carried on, as the text it began with; then the text
@@ -72,7 +72,7 @@ async fn one_that_was_still_waiting_when_the_conductor_stopped_is_carried_over_w
     let is = rig.instance(&lane).await;
     assert_eq!(
         (is.revision.as_str(), is.status),
-        (blueprint::revision(TWO).as_str(), InstanceStatus::Active)
+        (kernel::text::revision(TWO).as_str(), InstanceStatus::Active)
     );
     assert_eq!(is.state["rounds"], 1);
     assert_eq!(counts(&rig, &["old", "carried", "claimed-again"]), [1, 1, 0]);
@@ -129,14 +129,14 @@ async fn a_later_apply_calls_off_a_text_kept_from_before_the_conductor_stopped()
     rig.open("hold");
     assert_eq!(rig.finished(&second).await.status, RunStatus::Ok);
     assert_eq!(counts(&rig, &["carried", "carried-later"]), [0, 1]);
-    assert_eq!(rig.instance(&lane).await.revision, blueprint::revision(&other));
+    assert_eq!(rig.instance(&lane).await.revision, kernel::text::revision(&other));
 
     // Nor is it taken by a conductor that starts after it was called off.
     rig.restart().await;
     poke(&rig).await;
     handled(&rig, "on.poke", 2).await;
     assert_eq!(counts(&rig, &["carried", "carried-later"]), [0, 1]);
-    assert_eq!(rig.instance(&lane).await.revision, blueprint::revision(&other));
+    assert_eq!(rig.instance(&lane).await.revision, kernel::text::revision(&other));
 }
 
 /// The held text's next, which begins as it does and says nothing of
@@ -169,7 +169,7 @@ async fn a_text_taken_where_the_instance_is_calls_off_one_it_was_waiting_to_be_c
     rig.open("hold");
     handled(&rig, "on.poke", 2).await;
     assert_eq!(counts(&rig, &["old", "older", "carried", "new"]), [1, 1, 0, 0]);
-    assert_eq!(rig.instance(&lane).await.revision, blueprint::revision(&other));
+    assert_eq!(rig.instance(&lane).await.revision, kernel::text::revision(&other));
     assert!(carried(&rig).await.is_empty());
 }
 
@@ -200,7 +200,7 @@ async fn and_calls_it_off_where_the_conductor_stopped_as_the_later_text_was_take
     rig.open("hold");
     handled(&rig, "on.poke", 2).await;
     assert_eq!(counts(&rig, &["old", "older", "carried", "new"]), [1, 1, 0, 0]);
-    assert_eq!(rig.instance(&lane).await.revision, blueprint::revision(&other));
+    assert_eq!(rig.instance(&lane).await.revision, kernel::text::revision(&other));
     assert!(carried(&rig).await.is_empty());
 }
 
@@ -331,7 +331,7 @@ async fn one_a_program_from_before_left_waiting_is_left_as_it_was_and_says_to_ap
     let is = rig.instance(&lane).await;
     assert_eq!(
         (is.revision.as_str(), is.status),
-        (blueprint::revision(&held).as_str(), InstanceStatus::Active)
+        (kernel::text::revision(&held).as_str(), InstanceStatus::Active)
     );
     // The run that was under way is carried on, as the text it began with.
     rig.open("hold");

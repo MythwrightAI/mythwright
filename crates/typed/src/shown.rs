@@ -189,7 +189,7 @@ impl Spec {
         // A name as a table's is written, and no other: one that says a
         // project before it would otherwise be read as a table of this
         // project that is not there, and nobody told.
-        if let Some(written) = beside.filter(|written| blueprint::expr::slug(written) != *written) {
+        if let Some(written) = beside.filter(|written| kernel::text::slug(written) != *written) {
             return Err(Error::invalid(format!(
                 "`beside` names another table of the same project, as in `beside: board`; `{written}` is not a \
                  table's name, and a table sits beside one of its own project and of no other"
@@ -217,7 +217,7 @@ impl Spec {
                 return Err(Error::invalid(format!(
                     "`by_hand` is `false` for a table whose rows are written only by the commands and blueprints \
                      that keep it, and `true` (the usual) for one people write in too; `{}` is neither",
-                    blueprint::expr::display(written)
+                    kernel::text::display(written)
                 )));
             }
         };
@@ -270,7 +270,7 @@ impl Spec {
             if name.is_empty() {
                 return Err(wrong());
             }
-            let fields = fields.iter().map(blueprint::expr::display).collect();
+            let fields = fields.iter().map(kernel::text::display).collect();
             self.shown.groups.push(Group { name: name.to_string(), fields });
         }
         Ok(self)

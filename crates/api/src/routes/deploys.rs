@@ -215,10 +215,11 @@ async fn say_deploy(
         if let Some(why) = conductor::environs::deploy_refused(blueprint) {
             return Err(Error::invalid(why).into());
         }
-        if app.engine.library().load(blueprint, Some(&id)).is_none() {
+        if app.engine.behaviour_params(blueprint).is_none() {
             return Err(Error::not_found(format!(
-                "there is no blueprint `{blueprint}` for `{id}`: write one among the project's own blueprints, \
-                 or name one that ships, such as `std/board`"
+                "there is no behaviour `{blueprint}` for `{id}`: load one of your own (`{} behaviour load`), \
+                 or name one that ships",
+                brand::CLI
             ))
             .into());
         }
@@ -266,23 +267,23 @@ async fn run(
     // The branch is handed as `branch`, which the blueprint has to say it
     // takes: one that does not would be refused by the apply in words that
     // say nothing of why it was handed one.
-    let source = app.engine.library().load(&blueprint, Some(&id)).ok_or_else(|| {
-        Error::not_found(format!(
-            "there is no blueprint `{blueprint}` for `{id}` any more, which `{name}` says it is loaded by: write it \
-             again, or say another (`{} project environment {id} {name} deploy <blueprint>`)",
-            brand::CLI
-        ))
-    })?;
     let declared: Vec<String> = app
         .engine
-        .check(&source, Some(&id))
-        .blueprint
-        .map(|text| text.params.into_iter().map(|param| param.name).collect())
-        .unwrap_or_else(|| vec!["branch".to_string()]);
+        .behaviour_params(&blueprint)
+        .ok_or_else(|| {
+            Error::not_found(format!(
+                "there is no behaviour `{blueprint}` for `{id}` any more, which `{name}` says it is loaded by: \
+                 load it again, or say another (`{} project environment {id} {name} deploy <behaviour>`)",
+                brand::CLI
+            ))
+        })?
+        .into_iter()
+        .map(|param| param.name)
+        .collect();
     if !declared.iter().any(|param| param == "branch") {
         return Err(Error::invalid(format!(
-            "`{blueprint}` does not declare a param `branch`, which running an environment hands it: say \
-             `branch: {{ type: string }}` under its `params:`, and read it as `${{params.branch}}`"
+            "`{blueprint}` does not take a setting `branch`, which running an environment hands it: say \
+             `{{ name: \"branch\", kind: \"text\" }}` among what its meta `takes`"
         ))
         .into());
     }
@@ -297,7 +298,6 @@ async fn run(
         key: Some(key.clone()),
         project: Some(id.clone()),
         force: true,
-        take: true,
         environment: Some(name.clone()),
         ..Apply::new(blueprint.clone(), who.clone())
     };

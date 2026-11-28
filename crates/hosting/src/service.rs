@@ -16,8 +16,8 @@ use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
-use blueprint::duration;
 use conductor::ActionError;
+use kernel::duration;
 use kernel::{Cancel, Fields, Source};
 use rusqlite::params;
 use serde::{Deserialize, Serialize};
@@ -282,7 +282,7 @@ impl ServiceSpec {
         let list = |key: &str| -> Option<Vec<String>> {
             args.get(key)
                 .and_then(Value::as_array)
-                .map(|items| items.iter().map(blueprint::expr::display).collect())
+                .map(|items| items.iter().map(kernel::text::display).collect())
         };
         let (cmd, cli) = (list("cmd").unwrap_or_default(), list("cli"));
         let run = text("run");
@@ -333,7 +333,7 @@ impl ServiceSpec {
             env: args
                 .get("env")
                 .and_then(Value::as_object)
-                .map(|env| env.iter().map(|(k, v)| (k.clone(), blueprint::expr::display(v))).collect())
+                .map(|env| env.iter().map(|(k, v)| (k.clone(), kernel::text::display(v))).collect())
                 .unwrap_or_default(),
             port: args.get("port").and_then(Value::as_u64).unwrap_or(0) as u16,
             port_env: text("port_env").unwrap_or_else(|| "PORT".into()),

@@ -14,7 +14,7 @@
 //! what whoever runs it by hand says. `std/pipeline` asks these and does
 //! what it is told; nothing here starts anything.
 
-use blueprint::{ActionSpec, ValueType};
+use behaviour::{ActionSpec, ValueType};
 use conductor::{ActionError, Registry};
 use serde_json::{Map, Value, json};
 
@@ -45,7 +45,7 @@ impl Row {
     /// A row as `rows.read` hands it: a mapping of its cells.
     pub fn of(row: &Value) -> Row {
         let cell =
-            |name: &str| row.get(name).map(blueprint::expr::display).unwrap_or_default().trim().to_string();
+            |name: &str| row.get(name).map(kernel::text::display).unwrap_or_default().trim().to_string();
         Row {
             id: cell("id"),
             pipeline: cell("pipeline"),
@@ -62,7 +62,7 @@ impl Row {
                 .as_array()
                 .into_iter()
                 .flatten()
-                .map(blueprint::expr::display)
+                .map(kernel::text::display)
                 .filter(|one| !one.trim().is_empty())
                 .collect(),
         }
@@ -262,7 +262,7 @@ pub fn timed(rows: &[Row]) -> Timed {
     let mut timed = Timed::default();
     for row in rows.iter().filter(|row| !row.paused && !row.pipeline.is_empty()) {
         match row.on.as_str() {
-            "every" => match blueprint::duration::parse(&row.every) {
+            "every" => match kernel::duration::parse(&row.every) {
                 Ok(ms) if ms >= MOST_OFTEN_MS => timed.every.push((row.id.clone(), row.every.clone())),
                 Ok(_) => timed.wrong.push((
                     row.id.clone(),
@@ -276,7 +276,7 @@ pub fn timed(rows: &[Row]) -> Timed {
                     format!("`every` says how long after it last ran it runs again, as `6h`: {why}"),
                 )),
             },
-            "at" => match blueprint::at::read(&row.at) {
+            "at" => match behaviour::at::read(&row.at) {
                 Ok(_) => timed.at.push((row.id.clone(), row.at.clone())),
                 Err(why) => timed.wrong.push((row.id.clone(), why)),
             },
@@ -296,7 +296,7 @@ fn rows_of(args: &kernel::Fields) -> Vec<Row> {
 }
 
 fn text(args: &kernel::Fields, name: &str) -> String {
-    args.get(name).map(blueprint::expr::display).unwrap_or_default()
+    args.get(name).map(kernel::text::display).unwrap_or_default()
 }
 
 /// The row a step names: by its id, or by the key of what goes by the
@@ -370,14 +370,11 @@ pub fn register(registry: &mut Registry) {
             let (mut fires, mut refused, mut held) = (Vec::new(), Vec::new(), Vec::new());
             let (applier, asker) = (cx.principal().actor(), text(&args, "by"));
             for one in found {
-                // Read as whoever asks may run it: a project's own as it
-                // was vouched for, and never one nobody vouched for.
-                let text = cx.engine().text_within(cx.instance(), cx.principal(), &one.pipeline, cx.project()).await;
-                let read = text.and_then(|text| blueprint::check(&text, &blueprint::NoCatalog).blueprint);
+                let text = cx.engine().source_named(&one.pipeline, cx.project()).await;
+                let read = text.and_then(|text| cx.engine().behaviour_checked(&text)?.ok());
                 let Some(read) = read else {
                     refused.push(json!({ "row": one.row, "says": format!(
-                        "there is no pipeline called `{}` that may be run here: one of the project's own runs as it was saved through the factory",
-                        one.pipeline
+                        "there is no pipeline called `{}` that may be run here", one.pipeline
                     ) }));
                     continue;
                 };
@@ -424,7 +421,7 @@ pub fn register(registry: &mut Registry) {
         .idempotent(),
         |_, args| async move {
             let lacks: Vec<String> =
-                args.get("lacks").and_then(Value::as_array).into_iter().flatten().map(blueprint::expr::display).collect();
+                args.get("lacks").and_then(Value::as_array).into_iter().flatten().map(kernel::text::display).collect();
             Ok(json!({ "says": refusal(&text(&args, "pipeline"), &text(&args, "says"), &lacks) }))
         },
     );

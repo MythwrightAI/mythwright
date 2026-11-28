@@ -129,7 +129,7 @@ async fn a_running_instance_that_takes_a_text_with_on_update_is_carried_over_and
     assert_eq!((applied.instance.as_str(), applied.created, applied.changed), (lane.as_str(), false, true));
     let run = rig.finished(&applied).await;
     assert_eq!((run.flow.as_str(), run.status), ("on_update", RunStatus::Ok));
-    assert_eq!(run.revision, blueprint::revision(TWO));
+    assert_eq!(run.revision, kernel::text::revision(TWO));
     assert!(run.steps.is_empty(), "none of its steps ran");
     assert_eq!(run.outputs, json!({ "claims": 1 }), "what its steps gave out when they ran is what it gives");
 
@@ -141,19 +141,22 @@ async fn a_running_instance_that_takes_a_text_with_on_update_is_carried_over_and
     let is = rig.instance(&lane).await;
     assert_eq!(
         (is.revision.as_str(), is.status),
-        (blueprint::revision(TWO).as_str(), InstanceStatus::Active)
+        (kernel::text::revision(TWO).as_str(), InstanceStatus::Active)
     );
     assert_eq!(
         is.state,
         kernel::fields(json!({
             "rounds": 1,
             "came_from": "1",
-            "came_as": blueprint::revision(ONE),
+            "came_as": kernel::text::revision(ONE),
             "had_size": 1,
         })),
         "the key it no longer declares is gone, and what it held was read from `was`"
     );
-    assert_eq!(carried(&rig).await, [(lane.clone(), blueprint::revision(ONE), blueprint::revision(TWO))]);
+    assert_eq!(
+        carried(&rig).await,
+        [(lane.clone(), kernel::text::revision(ONE), kernel::text::revision(TWO))]
+    );
     let versions = rig.engine.versions(&lane, 10).await.unwrap();
     assert_eq!((versions.len(), versions[0].outcome.as_str()), (2, "applied"));
     let flows: Vec<String> =
@@ -261,7 +264,7 @@ async fn an_on_update_that_fails_puts_back_the_text_and_the_state_the_instance_h
     let is = rig.instance(&lane).await;
     assert_eq!(
         (is.revision.as_str(), is.status),
-        (blueprint::revision(ONE).as_str(), InstanceStatus::Active)
+        (kernel::text::revision(ONE).as_str(), InstanceStatus::Active)
     );
     assert_eq!(
         is.state,
@@ -275,7 +278,7 @@ async fn an_on_update_that_fails_puts_back_the_text_and_the_state_the_instance_h
     let failed = rig
         .event("instance.update_failed", |event| event.source.instance.as_deref() == Some(lane.as_str()))
         .await;
-    assert_eq!(failed.data["kept"], blueprint::revision(ONE));
+    assert_eq!(failed.data["kept"], kernel::text::revision(ONE));
     let versions = rig.engine.versions(&lane, 10).await.unwrap();
     assert_eq!(versions[0].outcome, "reverted");
     assert_eq!(counts(&rig, &["claimed", "claimed-again"]), [1, 0], "and no steps were run for it");
@@ -314,7 +317,7 @@ async fn the_same_text_with_other_params_is_carried_and_sees_the_params_it_had()
     let is = rig.instance(&applied.instance).await;
     assert_eq!(is.params["size"], 5, "its params are the new ones");
     assert_eq!(is.state["had_size"], 3, "and `was.params` the ones it had");
-    assert_eq!(is.state["came_as"], blueprint::revision(TWO), "the text it had is the one it has");
+    assert_eq!(is.state["came_as"], kernel::text::revision(TWO), "the text it had is the one it has");
     assert_eq!(counts(&rig, &["claimed-again", "carried"]), [1, 1]);
 }
 
@@ -339,7 +342,7 @@ async fn on_update_waits_for_a_run_under_way_which_finishes_on_the_text_it_began
     let is = rig.instance(&lane).await;
     assert_eq!(
         (is.revision.as_str(), is.status, is.state["builds"].clone()),
-        (blueprint::revision(&held).as_str(), InstanceStatus::Active, json!(1)),
+        (kernel::text::revision(&held).as_str(), InstanceStatus::Active, json!(1)),
         "until it is between runs it is as it was"
     );
     assert_eq!(counts(&rig, &["carried", "old"]), [0, 0], "nothing was cut short and nothing begun");
@@ -389,7 +392,7 @@ async fn a_later_apply_calls_off_a_text_the_instance_was_still_waiting_to_be_car
     rig.open("hold");
     assert_eq!(rig.finished(&second).await.status, RunStatus::Ok);
     assert_eq!(counts(&rig, &["carried", "carried-later"]), [0, 1]);
-    assert_eq!(rig.instance(&lane).await.revision, blueprint::revision(&other));
+    assert_eq!(rig.instance(&lane).await.revision, kernel::text::revision(&other));
     assert_eq!(carried(&rig).await.len(), 1);
 }
 
@@ -478,7 +481,7 @@ on:
     let run = rig.finished(&rig.apply(TWO, json!({})).await).await;
     assert_eq!((run.flow.as_str(), run.status), ("main", RunStatus::Ok));
     assert_eq!(counts(&rig, &["claimed-again", "carried"]), [1, 0]);
-    assert_eq!(rig.instance(&applied.instance).await.revision, blueprint::revision(TWO));
+    assert_eq!(rig.instance(&applied.instance).await.revision, kernel::text::revision(TWO));
 }
 
 /// A parent whose handler starts a lane for each card.
@@ -538,7 +541,7 @@ async fn applying_a_parent_again_carries_over_what_its_handler_started_when_the_
     let is = rig.instance(&lane).await;
     assert_eq!(
         (is.revision.as_str(), is.status),
-        (blueprint::revision(TWO).as_str(), InstanceStatus::Active)
+        (kernel::text::revision(TWO).as_str(), InstanceStatus::Active)
     );
     assert_eq!(is.state["rounds"], 1);
     assert_eq!(is.principal.name, "Ada", "it acts as whoever asked for the fleet to be applied");
@@ -585,7 +588,7 @@ async fn a_spawn_of_a_child_that_is_running_carries_it_over_when_its_text_says_h
     moved(&rig, 1).await;
     handled(&rig, "on.ready", 2).await;
     handled(&rig, "on_update", 1).await;
-    assert_eq!(rig.instance(&lane).await.revision, blueprint::revision(TWO));
+    assert_eq!(rig.instance(&lane).await.revision, kernel::text::revision(TWO));
     assert_eq!(
         counts(&rig, &["claimed", "claimed-again", "carried"]),
         [1, 0, 1],
@@ -679,7 +682,7 @@ async fn what_is_below_an_instance_that_was_carried_over_is_looked_at_as_after_a
         })
         .await;
     assert_eq!(took.unwrap()["in_place"], true);
-    assert_eq!(rig.instance(&lane).await.revision, blueprint::revision(&lane_later));
+    assert_eq!(rig.instance(&lane).await.revision, kernel::text::revision(&lane_later));
     assert_eq!(rig.instance(&fleet).await.status, InstanceStatus::Active);
     assert_eq!(counts(&rig, &["fleet-carried", "claimed"]), [1, 1]);
     // And the fleet still hears: its handler is the new text's.

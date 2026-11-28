@@ -40,6 +40,7 @@
 //! ([`stops`]), and what the steps of a run left under way come to
 //! ([`left`]).
 
+pub mod address;
 pub mod apart;
 pub mod asked;
 pub mod beside;
@@ -48,10 +49,13 @@ pub mod delivery;
 mod hands;
 pub mod held;
 mod holders;
+pub mod holes;
 mod instances;
 pub mod left;
+pub mod model;
 pub mod moved;
 mod places;
+pub mod ran;
 mod read;
 mod runs;
 mod schema;
@@ -65,6 +69,7 @@ pub mod whole;
 pub mod written;
 
 pub use hands::Hands;
+pub use model::*;
 pub use places::Place;
 pub use runs::Asked;
 pub use schema::SMALL;

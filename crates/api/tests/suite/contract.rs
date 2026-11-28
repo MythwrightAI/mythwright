@@ -676,7 +676,7 @@ async fn the_notes_list_every_event_as_it_is_described() {
     let stale: Vec<&str> = listed
         .filter(|line| {
             let topic = line.trim_start_matches("| `").split('`').next().unwrap_or_default();
-            blueprint::events::own(topic) && topic.contains('.') && !rows.iter().any(|row| row == line)
+            behaviour::events::own(topic) && topic.contains('.') && !rows.iter().any(|row| row == line)
         })
         .collect();
     assert!(

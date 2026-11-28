@@ -11,7 +11,9 @@
 //! there are and of what was handed, which a blueprint asks as
 //! `agent.present` and then says its own sentences by.
 
-use blueprint::{ActionSpec, ValueType as T};
+use behaviour::ActionSpec;
+
+use behaviour::ValueType as T;
 use conductor::Registry;
 use serde_json::{Value, json};
 
@@ -44,7 +46,7 @@ pub(crate) fn register(registry: &mut Registry, agents: &Agents) {
             let project = text(&args, "project").or_else(|| cx.project().map(str::to_string));
             let roles = |key: &str| -> Vec<String> {
                 let listed = args.get(key).and_then(Value::as_array).into_iter().flatten();
-                listed.map(blueprint::expr::display).filter(|role| !role.is_empty()).collect()
+                listed.map(kernel::text::display).filter(|role| !role.is_empty()).collect()
             };
             // Who takes part in the channel, as agents are known there.
             let members: Vec<String> = match text(&args, "channel") {

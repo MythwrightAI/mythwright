@@ -10,9 +10,9 @@
 
 use std::path::{Path, PathBuf};
 
+use behaviour::{ActionSpec, EventSpec};
 use blueprint::summary::forked::Standing;
 use blueprint::summary::{Known, Line, summary, summary_as};
-use blueprint::{ActionSpec, EventSpec};
 use reqwest::{Method, StatusCode};
 use serde_json::{Value, json};
 
@@ -75,8 +75,8 @@ fn on_a_line(text: &str) -> String {
 /// What a text says of itself in its own words: of the whole, of each
 /// param and of each step. A summary says these as they are written, and
 /// what somebody wrote is theirs to have written as they liked.
-fn authored(read: &blueprint::Blueprint) -> Vec<String> {
-    fn of_steps(flow: &blueprint::Flow, found: &mut Vec<String>) {
+fn authored(read: &runs::Blueprint) -> Vec<String> {
+    fn of_steps(flow: &runs::Flow, found: &mut Vec<String>) {
         for step in &flow.steps {
             found.extend(step.description.as_deref().map(blueprint::summary::says));
             of_steps(&step.inner, found);
@@ -148,7 +148,7 @@ async fn every_blueprint_that_ships_is_said_in_words_with_no_blank_no_id_and_not
         // Each is read once. Whether it checks against this device is
         // another test's (`walkthrough.rs`).
         let read =
-            blueprint::check(text, &blueprint::NoCatalog).blueprint.unwrap_or_else(|| panic!("{of} reads"));
+            blueprint::check(text, &behaviour::NoCatalog).blueprint.unwrap_or_else(|| panic!("{of} reads"));
         // As what it is: one that ships, which says last how what it does is changed.
         let ways = blueprint::summary::forked::Ways::default();
         let ships = Standing::Ships { own: None, part_of: &[], ways: &ways };
@@ -498,7 +498,7 @@ async fn every_standard_blueprint_asked_for_a_project_says_where_what_it_does_is
         let lines = change_lines(&answer["summary"]);
         assert!(!lines.is_empty(), "{name}: says how what it does is changed: {answer}");
         let text = library.load(name, None).unwrap();
-        let read = blueprint::check(&text, &blueprint::NoCatalog).blueprint.unwrap();
+        let read = blueprint::check(&text, &behaviour::NoCatalog).blueprint.unwrap();
         let authored = authored(&read);
         for line in &lines {
             if let Some(why) = unreadable(line, &actions, &authored) {

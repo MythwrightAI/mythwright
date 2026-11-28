@@ -18,9 +18,7 @@ doctest = false
 
 [dependencies]
 brand = { workspace = true }
-blueprint = { workspace = true }
 kernel = { workspace = true }
-reader = { workspace = true }
 journal = { workspace = true }
 runs = { workspace = true }
 people = { workspace = true }
@@ -29,6 +27,7 @@ blocks = { workspace = true }
 comparisons = { workspace = true }
 hosting = { workspace = true }
 studio = { workspace = true }
+projects = { workspace = true }
 talk = { workspace = true }
 served = { workspace = true }
 told = { workspace = true }
@@ -61,7 +60,6 @@ sha2 = { workspace = true }
 base64 = { workspace = true }
 runs = { workspace = true }
 people = { workspace = true }
-yaml-rust2 = { workspace = true }
 
 # The stand-in for a program that the tests start: `hosting`'s, the one
 # source file, as a program of this crate, so that cargo builds it with

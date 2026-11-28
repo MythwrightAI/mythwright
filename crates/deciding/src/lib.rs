@@ -60,7 +60,7 @@ pub mod turn;
 pub mod unkept;
 pub mod work;
 
-use blueprint::ActionSpec;
+use behaviour::ActionSpec;
 use conductor::{ActionCx, ActionResult, Registry};
 use kernel::{BoxFut, Fields};
 

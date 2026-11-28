@@ -1,7 +1,7 @@
 //! Which agents a message said in a channel is for, and the turn each is
 //! given for it.
 
-use blueprint::Labels;
+use behaviour::Labels;
 use journal::optional;
 use kernel::Event;
 

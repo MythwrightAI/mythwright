@@ -160,7 +160,7 @@ impl Engine {
             .await
             .is_ok_and(|children| !children.is_empty());
         if live.blueprint().is_long_lived() || !live.meta().holds.is_empty() || has_children {
-            let note = self.inner.kept.said_by(self, &live.id).await;
+            let note: Option<String> = None;
             // The handlers it has are those of the text it now runs: one
             // an earlier text had and this one has not keeps no place.
             let handlers = live.blueprint().triggers.iter().map(|trigger| trigger.name.clone()).collect();

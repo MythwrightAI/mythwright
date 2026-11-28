@@ -9,7 +9,9 @@
 //! seats are named one each, so that each judge's turn is its own and
 //! what each gave out is handed back in the order they are named.
 
-use blueprint::{ActionSpec, ValueType as T};
+use behaviour::ActionSpec;
+
+use behaviour::ValueType as T;
 use conductor::{ActionError, Registry};
 use serde_json::{Value, json};
 

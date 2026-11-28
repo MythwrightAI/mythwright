@@ -67,7 +67,7 @@ async fn the_terminal_says_an_instance_would_be_carried_over_and_that_it_was_whe
     // Somebody saves the worker's file: other steps, and how to come to it.
     std::fs::write(file("worker"), TWO).unwrap();
     let listed = rig.run(&["instances"]).await.ok();
-    let short = |text: &str| blueprint::revision(text)[..8].to_string();
+    let short = |text: &str| kernel::text::revision(text)[..8].to_string();
     assert!(listed.contains(&format!("  active  {} v1 behind  ", short(ONE))), "{listed}");
     let why = "    The text of `worker` now there says how one that is running takes it (`on_update`). It is \
                carried over to that text where it is, with that done in place of its steps, which are not \

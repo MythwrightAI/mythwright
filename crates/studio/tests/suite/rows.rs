@@ -277,11 +277,11 @@ fn a_column_somebody_added_is_not_handed_and_is_never_what_a_cell_whoever_asks_f
 #[test]
 fn what_the_kernel_writes_out_of_the_language_is_the_languages_own() {
     for text in ["Corner Shop!", "  a__b  ", "Ünïcode word", "x1-y2", "", "--"] {
-        assert_eq!(kernel::rows::slug(text), blueprint::expr::slug(text), "{text:?}");
+        assert_eq!(kernel::rows::slug(text), kernel::text::slug(text), "{text:?}");
     }
     for value in
         [json!("text"), json!(null), json!(true), json!(0), json!(1.5), json!(["a"]), json!({ "a": 1 })]
     {
-        assert_eq!(kernel::rows::display(&value), blueprint::expr::display(&value), "{value}");
+        assert_eq!(kernel::rows::display(&value), kernel::text::display(&value), "{value}");
     }
 }

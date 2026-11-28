@@ -583,7 +583,8 @@ fn number(args: &kernel::Fields, key: &str) -> i64 {
 }
 
 pub(crate) fn register(registry: &mut conductor::Registry, channels: &Channels) {
-    use blueprint::{ActionSpec, ValueType as T};
+    use behaviour::ActionSpec;
+    use behaviour::ValueType as T;
 
     use crate::actions::{add, text};
 

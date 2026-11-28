@@ -12,7 +12,9 @@
 //! text keeps and the event, with a table of cases that reaches every
 //! word it can answer.
 
-use blueprint::{ActionSpec, ValueType as T};
+use behaviour::ActionSpec;
+
+use behaviour::ValueType as T;
 use conductor::{ActionError, Registry};
 use serde_json::{Value, json};
 

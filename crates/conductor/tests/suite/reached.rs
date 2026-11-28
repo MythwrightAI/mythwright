@@ -234,7 +234,7 @@ async fn a_running_instance_goes_on_with_the_last_text_that_checked_when_the_one
             "blueprint": "worker",
             "key": "the-worker",
             "error": format!("`worker` has 1 problem(s):\n{WRONG}\n{}", newer()),
-            "kept": blueprint::revision(WORKER),
+            "kept": kernel::text::revision(WORKER),
         })
     );
     assert_eq!(rig.instance(&watcher).await.status, InstanceStatus::Active);
@@ -316,7 +316,7 @@ async fn a_text_that_checks_again_is_used_and_remembered_and_nothing_more_is_sai
     assert_eq!((rig.shared.count("worked"), rig.shared.count("worked-later")), (2, 2));
     let said = kept(&rig).await;
     assert_eq!(said.len(), 2);
-    assert_eq!(said[1]["kept"], blueprint::revision(LATER_WORKER));
+    assert_eq!(said[1]["kept"], kernel::text::revision(LATER_WORKER));
 }
 
 #[tokio::test]
@@ -392,7 +392,7 @@ async fn a_child_that_is_running_is_left_as_it_is_when_its_text_no_longer_checks
 
     let after = child(&rig).await;
     assert_eq!((after.id.as_str(), after.status), (before.id.as_str(), InstanceStatus::Active));
-    assert_eq!(after.revision, blueprint::revision(listener), "it runs the text it ran");
+    assert_eq!(after.revision, kernel::text::revision(listener), "it runs the text it ran");
     assert!(rig.events("instance.updated,instance.update_failed").await.is_empty());
     assert_eq!(kept(&rig).await.len(), 1);
     let runs = rig.events("run.finished").await;
@@ -422,7 +422,7 @@ async fn a_child_still_starting_is_left_as_it_is_when_its_text_no_longer_checks_
     handled(&rig, "on.ready", 2).await;
     let still = rig.engine.instances(filter.clone()).await.unwrap().remove(0);
     assert_eq!((still.id.as_str(), still.status), (before.id.as_str(), InstanceStatus::Starting));
-    assert_eq!(still.revision, blueprint::revision(listener));
+    assert_eq!(still.revision, kernel::text::revision(listener));
     assert_eq!(kept(&rig).await.len(), 1);
 
     // And once its steps are over it is active, on that text.
@@ -430,7 +430,7 @@ async fn a_child_still_starting_is_left_as_it_is_when_its_text_no_longer_checks_
     active(&rig, &before.id).await;
     let after = rig.engine.instances(filter).await.unwrap().remove(0);
     assert_eq!((after.id.as_str(), after.status), (before.id.as_str(), InstanceStatus::Active));
-    assert_eq!(after.revision, blueprint::revision(listener), "it runs the text it began with");
+    assert_eq!(after.revision, kernel::text::revision(listener), "it runs the text it began with");
     assert!(rig.events("instance.updated,instance.update_failed").await.is_empty());
 }
 

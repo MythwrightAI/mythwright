@@ -2,7 +2,7 @@
 //! let in, refused, coming and going. No invitation and no key is in any
 //! of them; a key is named only by its short name (`id`).
 
-use blueprint::{EventSpec, ValueType::*};
+use behaviour::{EventSpec, ValueType::*};
 
 pub fn events() -> Vec<EventSpec> {
     let device = |topic: &str, summary: &str| {
@@ -43,5 +43,5 @@ pub fn events() -> Vec<EventSpec> {
                 .field("why", String, "what was found, and what to do"),
         ];
     // Who may be told of each: whoever may see the fleet's devices.
-    blueprint::events::heard(all, &[("device", "fleet:read")])
+    behaviour::events::heard(all, &[("device", "fleet:read")])
 }

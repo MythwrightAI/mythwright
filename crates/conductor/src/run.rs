@@ -12,8 +12,12 @@
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::sync::Arc;
 
-use blueprint::{Blueprint, Flow, Labels, template, within};
+use runs::{Blueprint, Flow, within};
+
+use behaviour::Labels;
+
 use kernel::{Cancel, Fields, Principal, Source};
+use runs::holes;
 use runs::{Ending, RunStatus, Say, StepInfo, StepStatus, to_say};
 use serde::Deserialize;
 use serde_json::{Value, json};
@@ -232,7 +236,7 @@ impl RunCx {
     /// is taken up after a stop, one that fails, and one beside another
     /// at work are written as every step is.
     ///
-    /// Where its action only decides ([`blueprint::ActionSpec::decides`]),
+    /// Where its action only decides ([`behaviour::ActionSpec::decides`]),
     /// its beginning and its ending are held. Nothing it gives is acted on
     /// before it is written (whatever acts takes its turn to write first,
     /// and the step's records with it), and stopped before then it has no
@@ -240,7 +244,7 @@ impl RunCx {
     /// have come to.
     ///
     /// Where its action is the same done twice and does more than decide
-    /// ([`blueprint::ActionSpec::idempotent`]: it may leave something
+    /// ([`behaviour::ActionSpec::idempotent`]: it may leave something
     /// behind, a message, a row, an event), its ending alone is held, and
     /// its beginning is written as every step's is. That is the rule, and
     /// it holds for every such action, whatever it does, because it asks
@@ -258,10 +262,10 @@ impl RunCx {
     /// none of that would be so: a stop after it had left a message would
     /// find no record, do the step from its start as though it were new,
     /// and leave a second.
-    pub fn hush(&self, step: &blueprint::Step) {
+    pub fn hush(&self, step: &runs::Step) {
         let quiet = match &step.kind {
             // The language's own first, as a step is done.
-            blueprint::StepKind::Do(name) => match crate::held::own(name) {
+            runs::StepKind::Do(name) => match crate::held::own(name) {
                 Some(quiet) => quiet,
                 None => {
                     self.engine.inner.registry.get(name).map_or(Quiet::Not, |action| holds(action.spec()))
@@ -689,7 +693,7 @@ pub(crate) async fn run_flow(cx: Arc<RunCx>, prior: Vec<StepInfo>, resumed: bool
     if let (RunStatus::Ok, Some((_, said))) = (status, &ended_with) {
         outputs = said.clone();
     } else if status == RunStatus::Ok && cx.flow_id == "main" && !asked {
-        match template::render(&Value::Object(cx.blueprint.outputs.clone()), &scope) {
+        match holes::render(&Value::Object(cx.blueprint.outputs.clone()), &scope) {
             Ok(rendered) => outputs = rendered,
             Err(err) => {
                 status = RunStatus::Failed;

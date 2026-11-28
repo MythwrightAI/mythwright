@@ -327,7 +327,7 @@ async fn where_texts_are_followed_a_way_follows_its_file_and_what_each_text_did_
     assert_eq!((rig.shared.count("mine-plain"), rig.shared.count("later-plain")), (1, 1));
 
     // The way says each text it ran, the one it runs now last.
-    let short = |text: &str| blueprint::revision(text)[..8].to_string();
+    let short = |text: &str| kernel::text::revision(text)[..8].to_string();
     let one = rig.compared.comparison("tones").await.unwrap();
     let ran = |way: usize| one.ways[way].texts.iter().map(|ran| ran.text.clone()).collect::<Vec<_>>();
     assert_eq!((ran(0), ran(1)), (vec![short(WORK)], vec![short(MINE), short(&later)]));
@@ -444,7 +444,7 @@ async fn what_came_of_each_thing_is_counted_under_its_way_with_how_long_since_it
     .await;
     // Every thing is counted once as given to the text of its way it ran, whatever is asked to be
     // counted: what is added up under a way is divided by this.
-    let text = blueprint::revision(WORK)[..8].to_string();
+    let text = kernel::text::revision(WORK)[..8].to_string();
     assert_eq!(given(&rig, "tones").await, [("a".to_string(), text.clone(), 2), ("b".to_string(), text, 2)]);
     let taken = Compare { counts: vec![count("given", "shop.finished", &[])], ..tones(vec![way("a")]) };
     let refused = rig.compared.compare(Compare { name: "other".into(), ..taken }, &user()).await.unwrap_err();
@@ -454,7 +454,7 @@ async fn what_came_of_each_thing_is_counted_under_its_way_with_how_long_since_it
     let by_text = rig.journal.query_metrics(texts).await.unwrap();
     // Four things given, and four things that came of them.
     assert_eq!((by_text.len(), by_text[0].total.count), (1, 8), "{by_text:?}");
-    assert_eq!(by_text[0].labels["text"], blueprint::revision(WORK)[..8]);
+    assert_eq!(by_text[0].labels["text"], kernel::text::revision(WORK)[..8]);
 
     // Ended, it counts no more: the place it counted from is put away.
     rig.compared.end_comparison("tones", None).await.unwrap();
@@ -641,13 +641,13 @@ async fn a_way_named_by_a_version_starts_the_text_the_factory_kept_and_is_refuse
     let started = rig.compared.compare(tones(vec![before.clone(), way("now")]), &user()).await.unwrap();
     assert_eq!(
         (started.ways[0].blueprint.as_deref(), started.ways[0].revision.as_deref()),
-        (Some("work"), Some(blueprint::revision(&first).as_str())),
+        (Some("work"), Some(kernel::text::revision(&first).as_str())),
         "it is held to the text that called itself that"
     );
     ask(&rig, &[1, 2], 0).await;
     assert_eq!((rig.shared.count("plain"), rig.shared.count("later-plain")), (1, 1));
-    assert_eq!(child(&rig, "work-1").await.revision, blueprint::revision(&first));
-    assert_eq!(child(&rig, "work-2").await.revision, blueprint::revision(WORK_LATER));
+    assert_eq!(child(&rig, "work-1").await.revision, kernel::text::revision(&first));
+    assert_eq!(child(&rig, "work-2").await.revision, kernel::text::revision(WORK_LATER));
     // The one there now is a version too, and is found without having been kept.
     rig.compared.end_comparison("tones", None).await.unwrap();
     let now = Way { version: Some("2".into()), ..way("same") };
@@ -723,7 +723,7 @@ async fn a_way_reads_other_words_where_a_file_is_linked_held_or_followed_as_text
         rig.compared.compare(tones(vec![way("usual"), reading("other", "prompts/other.md")]), &user()).await;
     let started = started.unwrap();
     let reads = &started.ways[1].prompts["prompts/work.md"];
-    assert_eq!(reads.revision.as_deref(), Some(blueprint::revision("Make ${id} with care.\n").as_str()));
+    assert_eq!(reads.revision.as_deref(), Some(kernel::text::revision("Make ${id} with care.\n").as_str()));
     assert_eq!(
         reads.handed,
         ["id"],
@@ -739,7 +739,7 @@ async fn a_way_reads_other_words_where_a_file_is_linked_held_or_followed_as_text
         one.ways[way].texts.iter().map(|ran| ran.prompts.values().cloned().collect()).collect()
     };
     assert_eq!(words(&shown, 0), [Vec::<String>::new()]);
-    assert_eq!(words(&shown, 1), [vec![blueprint::revision("Make ${id} with care.\n")]]);
+    assert_eq!(words(&shown, 1), [vec![kernel::text::revision("Make ${id} with care.\n")]]);
     assert_ne!(shown.ways[0].texts[0].text, shown.ways[1].texts[0].text, "other words are counted apart");
     // Ended saying that way goes on: everything reads the other words, uncounted.
     rig.compared.end_comparison("tones", Some("other".into())).await.unwrap();
@@ -760,8 +760,10 @@ async fn a_way_reads_other_words_where_a_file_is_linked_held_or_followed_as_text
     assert_eq!((told(&rig, 11).await, told(&rig, 12).await), ("Make 11.".into(), "Make 12 thrice.".into()));
     let shown = rig.compared.comparison("again").await.unwrap();
     let ran = words(&shown, 1);
-    let twice_then_thrice =
-        [vec![blueprint::revision("Make ${id} twice.\n")], vec![blueprint::revision("Make ${id} thrice.\n")]];
+    let twice_then_thrice = [
+        vec![kernel::text::revision("Make ${id} twice.\n")],
+        vec![kernel::text::revision("Make ${id} thrice.\n")],
+    ];
     assert_eq!(ran, twice_then_thrice, "a column for each of the words it ran");
     assert!(rig.events("run.failed").await.is_empty());
 }

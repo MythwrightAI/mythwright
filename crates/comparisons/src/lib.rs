@@ -64,7 +64,7 @@ impl Comparisons {
             engine: engine.clone(),
             kept: kept.clone(),
         };
-        let (starts, reads, keeps, resumed) = (kept.clone(), kept.clone(), kept.clone(), kept.clone());
+        let (starts, reads, resumed) = (kept.clone(), kept.clone(), kept.clone());
         engine.set_compared(Compared {
             starts: Box::new(move |engine, start, labels| {
                 let this = with(&starts, engine);
@@ -73,10 +73,6 @@ impl Comparisons {
             reads: Box::new(move |engine, instance, name| {
                 let this = with(&reads, engine);
                 Box::pin(async move { this.read_instead(instance, name).await })
-            }),
-            keeps: Box::new(move |engine, alive| {
-                let this = with(&keeps, engine);
-                Box::pin(async move { this.kept_texts(alive).await })
             }),
             resumed: Box::new(move |engine| {
                 let this = with(&resumed, engine);
@@ -99,16 +95,5 @@ impl Comparisons {
             )
         })?;
         Ok(Comparisons { engine: engine.clone(), kept })
-    }
-
-    /// The revisions of the kept texts comparisons still want as a
-    /// conductor starts with `alive` alive: those their ways start and
-    /// read, and those the things started under a way by an instance that
-    /// is alive read. What was kept for instances that are gone is put
-    /// away.
-    async fn kept_texts(&self, alive: &std::collections::HashSet<&str>) -> Vec<String> {
-        let mut wanted: Vec<String> = self.compared_texts().await.into_iter().collect();
-        wanted.extend(self.reads_resumed(alive).await);
-        wanted
     }
 }

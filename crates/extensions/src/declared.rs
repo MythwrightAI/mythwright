@@ -17,9 +17,10 @@
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
-use blueprint::expr::{self, Expr};
-use blueprint::template::{self, Template};
-use blueprint::{ActionSpec, Cond, ValueType};
+use crate::reading::expr::{self, Expr};
+use crate::reading::template::Cond;
+use crate::reading::template::{self, Template};
+use behaviour::{ActionSpec, ValueType};
 use kernel::Fields;
 use serde_json::{Map, Value};
 

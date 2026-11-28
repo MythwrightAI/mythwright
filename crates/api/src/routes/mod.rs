@@ -22,7 +22,6 @@ mod arranged;
 mod asked;
 mod begun;
 mod behaved;
-pub(crate) mod blueprinted;
 mod bot;
 mod channeldocs;
 mod clocked;
@@ -32,7 +31,6 @@ mod conversed;
 mod deploys;
 mod devices;
 mod environments;
-mod examples;
 mod experiments;
 mod external;
 mod files;
@@ -57,9 +55,7 @@ mod secrets;
 mod settled;
 mod setups;
 mod signins;
-mod summary;
 mod talk;
-mod texts;
 mod themes;
 pub(crate) mod topics;
 mod work;
@@ -132,15 +128,11 @@ pub fn router(app: App) -> Router {
         .merge(secrets::routes())
         .merge(compared::routes())
         .merge(behaved::routes())
-        .merge(texts::routes())
-        .merge(blueprinted::routes())
         .merge(outlined::routes())
         .merge(topics::routes())
         .merge(crate::letgo::routes())
         .merge(crate::trash::routes())
         .merge(crate::opened::routes())
-        .merge(summary::routes())
-        .merge(examples::routes())
         .merge(external::routes())
         .merge(releases::routes())
         .merge(about::routes())

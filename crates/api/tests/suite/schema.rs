@@ -191,7 +191,7 @@ async fn the_schema_kept_in_the_repository_is_the_one_this_program_writes() {
     // With the actions this program has by itself: what a package brings
     // is on a factory that has the package, and is in what that factory
     // says of itself.
-    let mut own = blueprint::intrinsics();
+    let mut own = behaviour::intrinsics();
     own.extend(rig.node().app.engine.registry().specs().specs().iter().cloned());
     let written = format!("{}\n", serde_json::to_string_pretty(&blueprint::schema::schema(&own)).unwrap());
 

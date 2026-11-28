@@ -60,7 +60,7 @@ impl Drain {
 /// How long to wait, as somebody said it: the usual where nothing was.
 pub fn within(said: Option<&str>) -> Result<Duration> {
     let Some(said) = said.filter(|said| !said.trim().is_empty()) else { return Ok(USUAL) };
-    let ms = blueprint::duration::parse(said).map_err(Error::invalid)?;
+    let ms = kernel::duration::parse(said).map_err(Error::invalid)?;
     let within = Duration::from_millis(ms);
     if within.is_zero() || within > LONGEST {
         return Err(Error::invalid(format!(

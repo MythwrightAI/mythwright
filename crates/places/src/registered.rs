@@ -3,7 +3,9 @@
 //! kept schema lists them. What each does is beside the item's place it
 //! asks of (`super`, and a file of its own where one is long).
 
-use blueprint::{ActionSpec, ValueType as T};
+use behaviour::ActionSpec;
+
+use behaviour::ValueType as T;
 use conductor::{ActionResult, Registry};
 use kernel::{BoxFut, Fields};
 
@@ -184,7 +186,6 @@ pub fn register(registry: &mut Registry, places: &Places) {
             "place.gather",
             "Gather other items' branches, and any branch named, into an item's place, each merged in turn, taking all of them or none.",
         )
-        .example(GATHER_ASKED)
         .making("a place on a branch of its own, for the item, holding what is gathered", "item")
         .arg("items", T::List, "other items whose branches are gathered, by what each is known by, in the order they are merged; one with no branch of its own has nothing to gather")
         .arg("branches", T::List, "branches of the repository gathered after them, named as the repository knows them, such as `feature` or `origin/feature`")
@@ -207,7 +208,6 @@ pub fn register(registry: &mut Registry, places: &Places) {
             "place.forward",
             "Bring a branch of the project forward to an item's branch where that is a fast-forward, and send it to a remote, as the key the step is handed if it is handed one.",
         )
-        .example(FORWARD_ASKED)
         .arg("onto", T::String, "the project's branch brought forward (default: the one its folder has checked out)")
         .arg("remote", T::String, "the remote it is sent to once it is there; nothing is sent where none is said")
         .arg("to", T::String, "the remote's branch it is sent as (default: the same name)")
@@ -228,7 +228,6 @@ pub fn register(registry: &mut Registry, places: &Places) {
             "place.revert",
             "Take an item's merge back, as a commit of its own on the branch the project's folder has checked out, where nothing put there since changes the same files.",
         )
-        .example(REVERT_ASKED)
         .output("came", "`reverted`, taken back now or found taken back already; `nothing`, the branch holding no merge that says the item; `refused`, something put on it since changing the same files (`by`, `why`), and nothing changed; or `stuck`, something else in the way (`why`)")
         .output("merge", "the item's merge that was taken back, or would have been")
         .output("commit", "the commit that takes it back, where it is `reverted`")
@@ -238,41 +237,3 @@ pub fn register(registry: &mut Registry, places: &Places) {
     );
     super::branches::register(registry, places.branches());
 }
-
-// What the two a person writes in a pipeline of their own are shown by in
-// the editor, each a whole blueprint that asks it.
-const GATHER_ASKED: &str = "\
-blueprint: gather-a-release
-permissions: [shell]
-
-params:
-  items: { type: list, description: The items whose work goes out together. }
-
-steps:
-  gathered:
-    do: place.gather
-    with: { item: release, items: \"${params.items}\" }
-";
-
-const FORWARD_ASKED: &str = "\
-blueprint: release-what-was-gathered
-permissions: [shell]
-
-steps:
-  forwarded:
-    do: place.forward
-    with: { item: release, onto: main, remote: origin }
-";
-
-const REVERT_ASKED: &str = "\
-blueprint: take-back-a-merge
-permissions: [shell]
-
-params:
-  item: { type: string, description: The item whose merge is taken back. }
-
-steps:
-  undone:
-    do: place.revert
-    with: { item: \"${params.item}\" }
-";

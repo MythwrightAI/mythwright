@@ -76,7 +76,7 @@ pub const MOST_LAST: usize = 100;
 pub const MOST_TAB: usize = 40;
 
 /// What is written inside a step's `parts`: each part, as one of them is
-/// said (`blueprint::inside`), for the editor, the notes and the client.
+/// said (`behaviour::inside`), for the editor, the notes and the client.
 pub const INSIDE: &[(&str, &str, &str)] = &[
     ("kind", "string", "what the part is"),
     (

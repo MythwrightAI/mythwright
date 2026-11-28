@@ -7,7 +7,7 @@
 
 use std::collections::HashMap;
 
-use blueprint::Labels;
+use behaviour::Labels;
 use journal::{Prepared, optional};
 use kernel::Result;
 use rusqlite::params;
