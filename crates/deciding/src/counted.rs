@@ -84,17 +84,21 @@ pub fn register(registry: &mut Registry) {
         .output("names", "each that is counted now, from the first")
         .output("past", "each that was there and is counted no longer")
         .idempotent(),
-        |_, args| async move {
-            let text = |key: &str| args.get(key).and_then(Value::as_str).unwrap_or_default();
-            let number = |key: &str| match args.get(key) {
-                None | Some(Value::Null) => Ok(0),
-                Some(said) => said
-                    .as_i64()
-                    .ok_or_else(|| ActionError::new(format!("`{key}` is a whole number, and was given {said}"))),
-            };
-            let counted = counted(text("name"), text("role"), number("count")?, number("had")?, text("called"))
-                .map_err(ActionError::new)?;
-            Ok(json!({ "named": counted.named, "names": counted.names, "past": counted.past }))
-        },
+        |_, args| async move { counted_said(&args) },
     );
+}
+
+/// What `agent.counted` answers for `args`: a function, called by the
+/// action and by a behaviour alike (`crate::answer`).
+pub fn counted_said(args: &kernel::Fields) -> conductor::ActionResult {
+    let text = |key: &str| args.get(key).and_then(Value::as_str).unwrap_or_default();
+    let number = |key: &str| match args.get(key) {
+        None | Some(Value::Null) => Ok(0),
+        Some(said) => said
+            .as_i64()
+            .ok_or_else(|| ActionError::new(format!("`{key}` is a whole number, and was given {said}"))),
+    };
+    let counted = counted(text("name"), text("role"), number("count")?, number("had")?, text("called"))
+        .map_err(ActionError::new)?;
+    Ok(json!({ "named": counted.named, "names": counted.names, "past": counted.past }))
 }

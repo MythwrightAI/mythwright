@@ -9,8 +9,8 @@
 
 use behaviour::{Answer, Decision, Done, DoneStatus, Hears, Meta, Setting, Stop, View};
 use blueprint::{
-    Asked, Blueprint, Flow, Hook, Param, Span, Step, StepKind, Timing, Trigger, TriggerScope, TriggerSource,
-    ValueType, Watch, WatchCond,
+    Asked, Attachment, Blueprint, Flow, Hook, Param, Span, Step, StepKind, Timing, Trigger, TriggerScope,
+    TriggerSource, ValueType, Watch, WatchCond,
 };
 use journal::Prepared;
 use kernel::{Fields, Result};
@@ -219,7 +219,7 @@ pub fn blueprint_of(meta: &Meta, permissions: Vec<String>) -> Blueprint {
         state: Map::new(),
         permissions: Some(permissions),
         env: meta.env.clone(),
-        uses: Vec::new(),
+        uses: meta.uses.iter().map(attached).collect(),
         flow: asked(),
         triggers,
         outputs: Map::new(),
@@ -231,6 +231,16 @@ pub fn blueprint_of(meta: &Meta, permissions: Vec<String>) -> Blueprint {
         max_parallel: Some(behaviour::MOST_IN_HAND as u32),
         one_at_a_time: meta.one_at_a_time,
         durable: !meta.keeps_nothing,
+        span: Span::default(),
+    }
+}
+
+/// What is attached to a behaviour's instance, as a text's `uses`.
+fn attached(used: &behaviour::Use) -> Attachment {
+    Attachment {
+        key: used.key.clone(),
+        blueprint: used.blueprint.clone(),
+        with: Value::Object(used.with.clone()),
         span: Span::default(),
     }
 }
@@ -305,7 +315,7 @@ fn param(setting: &Setting) -> Param {
         default: setting.default.clone(),
         required: setting.default.is_none(),
         description: (!setting.sentence.is_empty()).then(|| setting.sentence.clone()),
-        choices: Vec::new(),
+        choices: setting.choices.clone(),
         span: Span::default(),
     }
 }

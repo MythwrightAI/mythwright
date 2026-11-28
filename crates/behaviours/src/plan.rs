@@ -113,7 +113,13 @@ pub(crate) fn view_of(view: &Value) -> Result<View, behaviour::Failed> {
 
 /// One of a behaviour's settings.
 pub(crate) fn setting(name: &str, kind: &str, default: Option<Value>, sentence: &str) -> behaviour::Setting {
-    behaviour::Setting { name: name.into(), kind: kind.into(), default, sentence: sentence.into() }
+    behaviour::Setting {
+        name: name.into(),
+        kind: kind.into(),
+        default,
+        sentence: sentence.into(),
+        choices: Vec::new(),
+    }
 }
 
 /// A text of `value` at `pointer`, or nothing.

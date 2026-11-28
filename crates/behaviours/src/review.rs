@@ -46,7 +46,7 @@ impl Behaviour for Review {
 }
 
 fn setting(name: &str, kind: &str, default: Option<Value>, sentence: &str) -> Setting {
-    Setting { name: name.into(), kind: kind.into(), default, sentence: sentence.into() }
+    Setting { name: name.into(), kind: kind.into(), default, sentence: sentence.into(), choices: Vec::new() }
 }
 
 fn hears(on: &str, matches: Value, scope: Option<&str>) -> Hears {

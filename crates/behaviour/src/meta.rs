@@ -72,6 +72,21 @@ pub struct Meta {
     /// where it is written, and never decided from what a run heard.
     #[serde(default, skip_serializing_if = "serde_json::Map::is_empty")]
     pub env: serde_json::Map<String, Value>,
+    /// What is attached to its instance and watches it, as a text's
+    /// `uses`: each started beside it, keyed by `key`, with what it is
+    /// handed (which may name a setting, `${params.project}`), and stopped
+    /// with it.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub uses: Vec<Use>,
+}
+
+/// Something attached to a behaviour's instance, as a text's `uses`.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Use {
+    pub key: String,
+    pub blueprint: String,
+    #[serde(default)]
+    pub with: serde_json::Map<String, Value>,
 }
 
 /// One thing done as a behaviour's instance is stopped.
@@ -96,6 +111,10 @@ pub struct Setting {
     /// `says`, which was read as nothing until a page showed it.
     #[serde(default, alias = "says")]
     pub sentence: String,
+    /// The values it may be, where it is one of a few (a text's `enum`):
+    /// any other is refused as it is applied. Any, where none are said.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub choices: Vec<Value>,
 }
 
 /// Something a behaviour that stands is begun for: a run of it each time
