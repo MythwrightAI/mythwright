@@ -52,7 +52,6 @@ import { names } from './inplace.ts';
 import { Modal, SideFold, Twist, useFocus } from './ui.tsx';
 import { AskGroup, channelItemsNow, GroupedChannels, grouping, madeInto, NewGroup, outOfGroup, putMade, RowMenu } from './views/grouped.tsx';
 import { AskToMake } from './views/repomade.tsx';
-import { AskNewBlueprint } from './views/ownblueprints.tsx';
 import { ProjectTree } from './views/projecttree.tsx';
 import { OutlineAsked } from './views/outline.tsx';
 import { NewProject } from './views/newproject.tsx';
@@ -70,10 +69,9 @@ import { readsInbox } from './inboxed.ts';
 import { InboxRail, InboxSide } from './views/inbox.tsx';
 import { Lately, overPanel } from './views/lately.tsx';
 import { Fold, NavItem, Section } from './views/navtree.tsx';
-import { AllBlueprints, useBlueprintsRead } from './views/blueprintlist.tsx';
 import { FoldAll } from './views/folding.tsx';
 import { SECTIONS } from './folds.ts';
-import { FACTORY, NothingFound, PanelSeek, REFERENCE_SAYS, resourcesFound, Sought, typedIn } from './views/panelseek.tsx';
+import { FACTORY, NothingFound, PanelSeek, resourcesFound, Sought, typedIn } from './views/panelseek.tsx';
 import { narrowed, ofMembers, ofProject, shows } from './panelsought.ts';
 import { topicsFound } from './views/topics.tsx';
 import { NewWikiButton, WikiAsked, WikiTree } from './views/wikitree.tsx';
@@ -176,7 +174,6 @@ export function App() {
       <AskGroup />
       <AskSpace />
       <AskToMake />
-      <AskNewBlueprint />
       <AskDoor />
       <AskConversed />
       <AskDirect />
@@ -491,21 +488,19 @@ function TopicsSide() {
 }
 
 /**
- * The side panel for what there is to work on, in three parts that are
+ * The side panel for what there is to work on, in two parts that are
  * not of a kind. The factory is the whole installation: what is running on
  * it, what has happened and how it is doing, across every project (each of
- * those views can be narrowed to one). The blueprints are what anything
- * here can be made to do, whichever project it is done for. The projects
- * are what is worked on.
+ * those views can be narrowed to one). The projects are what is worked
+ * on, each with what runs in it under it (its Behaviours).
  */
 function ResourcesSide() {
   // What is typed in the box narrows everything listed here, to what the panel has read (`panelseek.tsx`).
   const text = typedIn('resources');
-  const { found, blueprints, any } = resourcesFound(text);
+  const { found, any } = resourcesFound(text);
   const searching = found !== null;
   const some = (...ids: string[]) => ids.some((id) => shows(found, id));
   const projectsShown = listedIn(projects.value, workspaces.value, held.value).some((project) => shows(found, ofProject.project(project.id)));
-  useBlueprintsRead();
   return (
     <nav class="sidebar" aria-label="Resources">
       <div class="brand" onMouseDown={grab}>
@@ -521,7 +516,7 @@ function ResourcesSide() {
           {/* What whoever is signed in keeps to hand: what they pinned, and what they lately opened. Neither is drawn while it is empty. */}
           <Lately />
           {/* Each part folds, as everything under it does, and starts folded (`folds.ts`); what was typed in the box holds open a part it finds something in.
-              The parts stand in the order of `SECTIONS`: what is kept to hand, the projects that are worked on, the factory's, and then the blueprints. */}
+              The parts stand in the order of `SECTIONS`: what is kept to hand, the projects that are worked on, and the factory's. */}
           {(!searching || projectsShown) && (
             <Section
               at={SECTIONS.projects}
@@ -551,13 +546,6 @@ function ResourcesSide() {
               <MembersFold found={found} />
               {/* What was deleted, to be given back: the factory's, whatever workspace the panel is of. */}
               {some(FACTORY.trash) && <NavItem tab={{ kind: 'trash' }} glyph={tabTitle({ kind: 'trash' }).glyph} label="Trash" />}
-            </Section>
-          )}
-          {(!searching || some(FACTORY.reference) || blueprints > 0) && (
-            <Section at={SECTIONS.blueprints} label="Blueprints" held={searching}>
-              {/* Everything a blueprint can say: the factory's, whatever workspace the panel is of. */}
-              {some(FACTORY.reference) && <NavItem tab={{ kind: 'reference' }} glyph="§" label="Reference" title={REFERENCE_SAYS} />}
-              <AllBlueprints typed={text} />
             </Section>
           )}
           {!any && <NothingFound text={text} files />}

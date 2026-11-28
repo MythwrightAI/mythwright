@@ -13,7 +13,6 @@ import { ApiError, type Project } from '../api.ts';
 import { type Asked, folderAsked, type KeptIn, keepIn, keptIn, keptLines, keptSaid, mayKeep, readKept } from '../blueprinted.ts';
 import { me, toast } from '../store.ts';
 import { Modal, useEvents, useFocus } from '../ui.tsx';
-import { newBlueprintLine } from './ownblueprints.tsx';
 import type { Lines } from './pagehead.tsx';
 
 /** The project whose other folder is being asked for, with where it keeps them now, while the dialog is open. */
@@ -56,9 +55,6 @@ async function keep(project: Project, asked: Asked): Promise<void> {
 export function keptMenu(project: Project | undefined, kept: KeptIn | null): Lines {
   if (!project || !kept) return [];
   const lines: Lines = [{ said: <span class="menu-note">{keptSaid(kept)}</span> }];
-  // Whoever may write the project's files makes one of its own here, where it keeps any, whatever else they may.
-  const made = kept.said === 'none' ? null : newBlueprintLine(project.id);
-  if (made) lines.push(made);
   if (!mayKeep(me.value?.principal.scopes ?? [])) return lines;
   for (const line of keptLines(kept)) {
     lines.push({

@@ -20,8 +20,6 @@ import { pipelinesOf } from '../pipelines.ts';
 import { signal } from '@preact/signals';
 import { createContext } from 'preact';
 import { held } from '../chosen.ts';
-import { linesOf, sought } from '../blueprintlist.ts';
-import type { Listed as Blueprint } from '../blueprintlist.ts';
 import { pinnedNow, projectOf, recentNow } from '../lately.ts';
 import { knownNow, lately } from '../latelykept.ts';
 import { namesOf } from '../envsheld.ts';
@@ -32,11 +30,11 @@ import { everybody } from './direct.tsx';
 import { touched } from '../phone.ts';
 import type { Found, Item } from '../panelsought.ts';
 import { workspaces } from '../spaces.ts';
-import { callable, collections, hasBoard, librariesOf, me, mockupsOf, projects, searchEverything, tablesOf, trees, used } from '../store.ts';
+import { readsRuns } from '../behaviourlist.ts';
+import { collections, hasBoard, librariesOf, me, mockupsOf, projects, searchEverything, tablesOf, trees, used } from '../store.ts';
 import { tableCalled } from '../called.ts';
 import { tabKey as tabKeyOf } from '../tab.ts';
 import { titled } from '../table.ts';
-import { listed as usedBy } from '../uses.ts';
 import { tabTitle } from '../workbench.tsx';
 import { listed as listedIn } from '../workspaces.ts';
 
@@ -150,19 +148,15 @@ export function NothingFound({ text, files }: { text: string; files?: boolean })
 export const Sought = createContext<Found | null>(null);
 
 /** The Factory's lines, as what is found knows them. */
-export const FACTORY = { activity: 'factory:activity', metrics: 'factory:metrics', trash: 'factory:trash', reference: 'reference' };
-export const REFERENCE_SAYS = 'Every word of the language, every action and every event, as this program describes them';
+export const FACTORY = { activity: 'factory:activity', metrics: 'factory:metrics', trash: 'factory:trash' };
 
-/** What the Resources panel lists, in the order it draws it (`SECTIONS`), held to what was typed: everything but the factory's blueprints, which `sought` holds. */
-export function resourcesFound(text: string): { found: Found | null; blueprints: number; any: boolean } {
+/** What the Resources panel lists, in the order it draws it (`SECTIONS`), held to what was typed. */
+export function resourcesFound(text: string): { found: Found | null; any: boolean } {
   // Nothing typed reads nothing: the panel is as it always was.
-  if (text.trim() === '') return { found: null, blueprints: 0, any: true };
-  const blueprints = (callable.value[''] ?? []) as Blueprint[];
-  const listedBlueprints = linesOf(sought(blueprints, text));
+  if (text.trim() === '') return { found: null, any: true };
   const [kept, known, now, all] = [lately.value, knownNow.value, held.value, workspaces.value];
   const named = (id: string | null | undefined) => projects.value.find((project) => project.id === id)?.name ?? id ?? null;
   const line = (thing: Parameters<typeof tabTitle>[0]) => ({ key: tabKeyOf(thing), title: tabTitle(thing).title, whose: named(projectOf(thing, known)) });
-  const said = new Map(blueprints.map((one) => [one.name, one.description]));
   const items: Item[] = [
     ...keptItems(pinnedNow(kept, known, now, all).map(line), recentNow(kept, known, now, all).map(line)),
     ...listedIn(projects.value, all, now).map((project) =>
@@ -173,7 +167,7 @@ export function resourcesFound(text: string): { found: Found | null; blueprints:
         tables: tablesOf(project.id).map((name) => ({ name, label: calledOf(project.id, name) })),
         libraries: librariesOf(project.id).map((name) => ({ name, label: titled(name) })),
         mockups: mockupsOf(project.id).map((name) => ({ name, label: titled(name) })),
-        blueprints: usedBy(used.value[project.id]).map((one) => ({ name: one.name, description: said.get(one.name) })),
+        behaviours: readsRuns(me.value?.principal.scopes ?? []),
         files: project.folder !== 'own' ? (trees.value[project.id] ?? []) : null,
         environments: namesOf(project.id),
         git: gitListed(project),
@@ -186,8 +180,7 @@ export function resourcesFound(text: string): { found: Found | null; blueprints:
     // Everybody here and the agents of the workspace, under the Members line (`direct.tsx`), found by name and by the words beside each.
     ...memberItems(everybody.value),
     { id: FACTORY.trash, says: ['Trash', 'deleted'] },
-    { id: FACTORY.reference, says: ['Reference', REFERENCE_SAYS] },
   ];
   const found = narrowed(items, text);
-  return { found, blueprints: listedBlueprints, any: listedBlueprints > 0 || anyShown(found) };
+  return { found, any: anyShown(found) };
 }

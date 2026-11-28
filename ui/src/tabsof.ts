@@ -41,7 +41,6 @@ import { effect, untracked } from '@preact/signals';
 import { beginAt, held, hold } from './chosen.ts';
 import { keepSought } from './editor/sought.ts';
 import { forgetOpened } from './summaryfolds.ts';
-import { forgetSandbox } from './sandboxkept.ts';
 import { forgetReturned } from './returned.ts';
 import { forgetOpen } from './handedopen.ts';
 import { spacesAsked, spacesRead, workspaces } from './spaces.ts';
@@ -85,7 +84,6 @@ function lose(keys: string[]): void {
     keepSought(key, null);
     forgetOpened(key);
     forgetOpen(key);
-    forgetSandbox(key);
     forgetReturned(key);
   }
 }

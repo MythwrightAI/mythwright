@@ -4,8 +4,8 @@
 //
 // Collapse all forgets every fold of the panel that is kept, which is
 // everything folded, since all of it starts folded. Expand all unfolds
-// every fold of what was read: the panel's parts, each project it lists,
-// what each of those has that folds, and the factory's blueprints. A
+// every fold of what was read: the panel's parts, each project it lists
+// and what each of those has that folds. A
 // project's files whose folder was not looked at on this page stay
 // folded, so that it asks the daemon for nothing: unfolded, each would
 // have the daemon look at its project's folder (`lookAt`).
@@ -16,15 +16,12 @@
 // what is archived) and every channel it lists with who is in it, so that
 // all of it is in view: both apply to the channels too.
 
-import { blueprintFolds } from '../blueprintlist.ts';
-import type { Listed } from '../blueprintlist.ts';
 import { held } from '../chosen.ts';
 import { channelsUnfolded, foldedAll, ofChannels, ofTopicsPanel, resourcesFolds, topicsUnfolded, unfoldedAll } from '../folds.ts';
 import { foldersOf } from '../outline.ts';
 import { outlineOf } from '../outlined.ts';
 import { workspaces } from '../spaces.ts';
-import { callable, hasLooked, projects, trees, turned, turnedTo, used } from '../store.ts';
-import { listed } from '../uses.ts';
+import { hasLooked, projects, trees, turned, turnedTo } from '../store.ts';
 import { listed as listedIn } from '../workspaces.ts';
 import { channelsDrawn } from './grouped.tsx';
 import { topicsListedNow } from './topics.tsx';
@@ -40,11 +37,10 @@ function topicsHolding(): string[] {
 function expandAll(): void {
   const read = listedIn(projects.value, workspaces.value, held.value).map((project) => ({
     id: project.id,
-    blueprints: listed(used.value[project.id]).length > 0,
     files: project.folder !== 'own' && hasLooked(project.id) ? (trees.value[project.id] ?? null) : null,
     folders: foldersOf(outlineOf(project.id)?.items ?? []),
   }));
-  turnedTo(unfoldedAll(turned.value, resourcesFolds(read, blueprintFolds((callable.value[''] ?? []) as Listed[]))));
+  turnedTo(unfoldedAll(turned.value, resourcesFolds(read)));
 }
 
 /** Collapse all and Expand all, beside the panel's name: of the Resources panel unless it is said to be of the Channels panel or the Topics panel. */

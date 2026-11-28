@@ -97,7 +97,7 @@ function example(text: string, language: BlueprintLanguage | null): HTMLElement 
   return pre;
 }
 
-function shown(note: Note, title?: string, more?: () => void, language: BlueprintLanguage | null = null): HTMLElement {
+function shown(note: Note, title?: string, language: BlueprintLanguage | null = null): HTMLElement {
   const box = document.createElement('div');
   box.className = 'bp-note';
   if (title) box.append(Object.assign(document.createElement('div'), { className: 'bp-note-title', textContent: title }));
@@ -124,12 +124,6 @@ function shown(note: Note, title?: string, more?: () => void, language: Blueprin
   if (note.example) {
     box.append(Object.assign(document.createElement('h4'), { textContent: 'Example' }));
     box.append(example(note.example, language));
-  }
-  // One quiet way on to where everything of it is said, for a word that has an entry there.
-  if (more) {
-    const link = Object.assign(document.createElement('button'), { className: 'bp-note-ref', type: 'button', textContent: 'in the Reference' });
-    link.addEventListener('click', more);
-    box.append(link);
   }
   return box;
 }
@@ -172,7 +166,7 @@ function offering(language: BlueprintLanguage | null, world: () => World) {
 }
 
 /** Everything the editor needs to show a blueprint as one. */
-export function blueprint(language: BlueprintLanguage | null, world: () => World, reference?: (entry: string) => void): Extension {
+export function blueprint(language: BlueprintLanguage | null, world: () => World): Extension {
   return [
     grammar(language),
     syntaxHighlighting(colours),
@@ -186,9 +180,7 @@ export function blueprint(language: BlueprintLanguage | null, world: () => World
       (view, at) => {
         const found = explain(view.state.doc.toString(), at, language, world());
         if (!found) return null;
-        const entry = found.entry;
-        const more = entry && reference ? () => reference(entry) : undefined;
-        return { pos: found.from, end: found.to, above: true, create: () => ({ dom: shown(found.note, found.title, more, language) }) };
+        return { pos: found.from, end: found.to, above: true, create: () => ({ dom: shown(found.note, found.title, language) }) };
       },
       { hoverTime: 250 },
     ),

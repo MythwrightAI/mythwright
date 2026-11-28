@@ -1,0 +1,240 @@
+// A project's Behaviours page: what runs in it, a row a behaviour, with
+// its version, what it is written in, its settings and its latest run,
+// as a list in Notion is a row a page with its properties. Pressing a
+// row's name opens it in the drawer: what it says of itself, each of its
+// settings as the project has it, its instances (each opening its page)
+// and its latest runs (each opening the run's page). What is said is
+// `behaviourlist.ts`; the list is the daemon's
+// (`GET /api/projects/{id}/behaviours`).
+//
+// It is read once, and again (gathered) when an instance of the project
+// begins, ends or comes to run something else, when a run of one of its
+// instances begins or ends, and when a behaviour is loaded or made
+// current; and where the stream says it fell behind. Nothing is read on a
+// timer.
+
+import { signal } from '@preact/signals';
+import { useEffect, useMemo, useState } from 'preact/hooks';
+import { hrefOf } from '../address.ts';
+import { call } from '../api.ts';
+import { saidOf } from '../behaving.ts';
+import { fromSaid, latestRun, ordered, runSaid, settingsLine, settingsOf, stateOf, writtenIn } from '../behaviourlist.ts';
+import type { Listed } from '../behaviourlist.ts';
+import { coalesce } from '../events.ts';
+import type { Run } from '../gave.ts';
+import { drawer, openTab, projects } from '../store.ts';
+import { Badge, Empty, Field, useEvents } from '../ui.tsx';
+import { ago, duration } from '../util.ts';
+import { PageActs } from './pagehead.tsx';
+import { headWord, ThingWas } from './thingwas.tsx';
+
+/** What was last read of each project's behaviours, which the drawer draws from too, so that it follows what is read. */
+const read = signal<Record<string, Listed[]>>({});
+
+/** Why the last reading of a project's behaviours failed, in the daemon's words. */
+const failed = signal<Record<string, string>>({});
+
+const RUNNING = new Set(['starting', 'active']);
+
+export function BehavioursView({ project }: { project: string }) {
+  const name = projects.value.find((one) => one.id === project)?.name ?? project;
+  const listed = read.value[project];
+  const wrong = failed.value[project];
+  const [reading, setReading] = useState(false);
+  const again = useMemo(
+    () =>
+      coalesce(() => {
+        setReading(true);
+        void call<{ behaviours: Listed[] }>('GET', `/projects/${encodeURIComponent(project)}/behaviours`)
+          .then((answer) => {
+            read.value = { ...read.value, [project]: ordered(answer.behaviours) };
+            const { [project]: _, ...rest } = failed.value;
+            failed.value = rest;
+          })
+          .catch((err) => (failed.value = { ...failed.value, [project]: err instanceof Error ? err.message : String(err) }))
+          .finally(() => setReading(false));
+      }, 150),
+    [project],
+  );
+  useEffect(again, [again]);
+  // An instance of this project's, by what was read: what is said of any other is nothing of this page's.
+  const ours = (instance: string | undefined) => !!instance && (read.value[project] ?? []).some((one) => one.instances.some((ran) => ran.id === instance));
+  useEvents(
+    ['instance.started', 'instance.active', 'instance.finished', 'instance.updated', 'run.started', 'run.finished', 'behaviour.loaded', 'behaviour.current'],
+    (event) => {
+      const begun = event.topic === 'instance.started' && event.data?.project === project;
+      if (begun || event.topic.startsWith('behaviour.') || ours(event.source?.instance)) again();
+    },
+    [project, again],
+    again,
+  );
+  const open = (one: Listed) => {
+    drawer.value = { title: one.name, body: () => <Details project={project} name={one.name} /> };
+  };
+  return (
+    <div class="behaviours-page" data-project={project}>
+      <div class="view-head">
+        <h1 class="grow truncate">
+          {name} {headWord(project, 'behaviours', 'behaviours')}
+          <ThingWas project={project} thing="behaviours" />
+        </h1>
+        <PageActs tab={{ kind: 'behaviours', project }} last />
+      </div>
+      <div class="view-body stack behaviours-body">
+        <p class="muted behaviours-says">What runs in {name}: each behaviour, what it is written in, its settings as {name} has them, and its latest run. Press a name for all of it.</p>
+        {wrong && !listed ? (
+          <Empty title="The behaviours could not be read">
+            <p class="muted">{wrong.replaceAll('`', '')}</p>
+            <button onClick={again} disabled={reading}>
+              {reading ? 'Reading again' : 'Try again'}
+            </button>
+          </Empty>
+        ) : !listed ? (
+          <div class="empty">Reading what runs in {name}</div>
+        ) : listed.length === 0 ? (
+          <Empty title={`Nothing runs in ${name} yet`}>
+            <p class="muted">What a project runs begins with its board, its fleet or a pipeline. Open its page to give it one, and what it starts is listed here.</p>
+            <button onClick={() => openTab({ kind: 'project', id: project })}>Open {name}</button>
+          </Empty>
+        ) : (
+          <div class="panel behaviours-panel">
+            <table class="behaviours-table">
+              <thead>
+                <tr>
+                  <th scope="col">Name</th>
+                  <th scope="col">Version</th>
+                  <th scope="col">Written in</th>
+                  <th scope="col">Settings</th>
+                  <th scope="col">Latest run</th>
+                </tr>
+              </thead>
+              <tbody>
+                {listed.map((one) => (
+                  <Row key={one.name} one={one} open={() => open(one)} />
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function Row({ one, open }: { one: Listed; open: () => void }) {
+  const state = stateOf(one);
+  const latest = latestRun(one);
+  return (
+    <tr class="behaviour-row" data-behaviour={one.name}>
+      <td class="behaviour-name" data-label="Name">
+        <div class="behaviour-named">
+          <button type="button" class="link" onClick={open} title={`${one.name}: what it says of itself, its instances and its runs`}>
+            {one.name}
+          </button>
+          <span class={state.running ? 'behaviour-state running' : 'behaviour-state faint'}>{state.says}</span>
+        </div>
+      </td>
+      <td data-label="Version">
+        <code>{one.version ?? '—'}</code>
+      </td>
+      <td data-label="Written in" title={fromSaid(one)}>
+        {writtenIn(one)}
+      </td>
+      <td class="behaviour-settings" data-label="Settings">
+        {settingsLine(one)}
+      </td>
+      <td data-label="Latest run">{latest ? <RunLink run={latest} /> : <span class="faint">Never run</span>}</td>
+    </tr>
+  );
+}
+
+function RunLink({ run }: { run: Run }) {
+  return (
+    <a class="behaviour-run" href={hrefOf({ kind: 'run', id: run.id })} title={`Open this run: ${run.flow}`}>
+      <Badge status={run.status}>{runSaid(run)}</Badge>
+      <span class="faint">{ago(run.started)}</span>
+    </a>
+  );
+}
+
+/** One behaviour in the drawer, as last read: it follows what the page reads. */
+function Details({ project, name }: { project: string; name: string }) {
+  const one = (read.value[project] ?? []).find((listed) => listed.name === name);
+  if (!one) return <Empty title={`${name} runs here no longer`}>It is not among what the project runs now.</Empty>;
+  const settings = settingsOf(one);
+  return (
+    <div class="stack behaviour-details" data-behaviour={one.name}>
+      <p class="muted">
+        Version <code>{one.version ?? '—'}</code>, written in {writtenIn(one)}. {fromSaid(one)}. {stateOf(one).says}.
+      </p>
+      <section class="stack">
+        <h3>Settings</h3>
+        {settings.length === 0 ? (
+          <p class="faint">It takes no settings.</p>
+        ) : (
+          <table class="behaviour-settings-table">
+            <thead>
+              <tr>
+                <th scope="col">Setting</th>
+                <th scope="col">Value</th>
+                <th scope="col">What it is for</th>
+              </tr>
+            </thead>
+            <tbody>
+              {settings.map((setting) => (
+                <tr key={setting.name} data-setting={setting.name}>
+                  <td>
+                    <code>{setting.name}</code> <span class="faint">{setting.kind}</span>
+                  </td>
+                  <td class={setting.usual ? 'faint' : undefined}>{setting.usual ? `${setting.value} (usual)` : setting.value}</td>
+                  <td>{setting.sentence}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+      </section>
+      {one.meta && saidOf(one.meta).length > 0 && (
+        <section class="stack">
+          <h3>What it says of itself</h3>
+          {saidOf({ ...one.meta, takes: [] }).map((part) => (
+            <Field key={part.label} label={part.label}>
+              <div class="stack" style="gap:2px">
+                {part.lines.map((line) => (
+                  <span key={line}>{line}</span>
+                ))}
+              </div>
+            </Field>
+          ))}
+        </section>
+      )}
+      <section class="stack">
+        <h3>Instances</h3>
+        <ul class="behaviour-instances">
+          {one.instances.map((ran) => (
+            <li key={ran.id}>
+              <a href={hrefOf({ kind: 'instance', id: ran.id })}>{ran.key}</a> <Badge status={RUNNING.has(ran.status) ? 'running' : ran.status}>{ran.status}</Badge>{' '}
+              <span class="faint">{ago(ran.updated)}</span>
+            </li>
+          ))}
+        </ul>
+      </section>
+      <section class="stack">
+        <h3>Latest runs</h3>
+        {one.runs.length === 0 ? (
+          <p class="faint">None yet.</p>
+        ) : (
+          <ul class="behaviour-runs">
+            {one.runs.map((run) => (
+              <li key={run.id}>
+                <RunLink run={run} />
+                {run.finished ? <span class="faint"> took {duration(run.finished - run.started)}</span> : null}
+                {run.error ? <span class="behaviour-run-error"> {run.error}</span> : null}
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+    </div>
+  );
+}

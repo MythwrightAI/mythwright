@@ -32,9 +32,7 @@
 //! runs them too, which no text says and whoever asks hands over; and a
 //! blueprint is a part of each of those it is reached from
 //! ([`part_of`]). They are functions of what each names and of nothing
-//! else, and the client's list is the same functions over the same
-//! answer (`ui/src/blueprintlist.ts`): the two are held to one table of
-//! cases (`ui/src/blueprintparts.json`).
+//! else, held to a table of cases (`tests/fixtures/parts.json`).
 
 use std::collections::{BTreeMap, BTreeSet};
 

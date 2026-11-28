@@ -83,7 +83,7 @@ test('the ways somebody writes are told to the daemon, and what is wrong with th
     ],
   });
   assert.deepEqual(asked([written('theirs')]), { ways: [{ name: 'theirs', share: 1 }] });
-  // A text played side by side is sent as it was played, in place of a blueprint by its name.
+  // A text sent as it was goes in place of a blueprint by its name.
   assert.deepEqual(asked([{ ...written('fork', '', '', 'other'), sent: { called: 'The fork in shop', source: 'blueprint: x' } }]), { ways: [{ name: 'fork', share: 1, source: 'blueprint: x' }] });
   assert.deepEqual(asked([{ ...written('strict'), reads: 'std/prompts/review-seat.md = prompts/strict.md\n' }]), {
     ways: [{ name: 'strict', share: 1, prompts: { 'std/prompts/review-seat.md': 'prompts/strict.md' } }],

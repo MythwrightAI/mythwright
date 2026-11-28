@@ -5,7 +5,6 @@ import type { OnWords } from '../anchored.ts';
 import type { Anchor } from '../anchors.ts';
 import type { Diagnostic } from '../api.ts';
 import type { World } from '../blueprint/complete.ts';
-import { showEntry } from '../referenced.ts';
 import { blueprintLanguage, drawer, partMissing } from '../store.ts';
 import type { Editor } from './codemirror.ts';
 import { isEcho, say } from './echo.ts';
@@ -77,7 +76,6 @@ export function CodeEditor(props: CodeEditorProps) {
         blueprint: {
           language: blueprintLanguage,
           world: () => latest.current.world?.() ?? { blueprints: [], agents: [], devices: [] },
-          reference: showEntry,
         },
         sought: {
           kept: () => (tab ? soughtIn(tab) : null),

@@ -1,6 +1,5 @@
 // The tab of a project's Git page somebody asked for: an address that
-// names one (`/<project>/git#pulls`), said apart from the tab as an entry
-// of the Reference is (`referenced.ts`), so that the page brings each
+// names one (`/<project>/git#pulls`), said apart from the tab, so that the page brings each
 // asking to the tab once and a tab shown again asks for nothing. What a
 // tab is known by is `gittabs.ts`.
 

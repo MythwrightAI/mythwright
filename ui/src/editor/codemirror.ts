@@ -49,8 +49,7 @@ export interface EditorOptions {
   /** Asked to lay the text out, where there is a way of laying it out. */
   onFormat: () => void;
   /** For a blueprint: the language as the daemon describes it, and what else there is to offer. */
-  /** `reference`: opens the Reference at an entry, from the card about a word that has one. */
-  blueprint?: { language: () => Promise<BlueprintLanguage | null>; world: () => World; reference?: (entry: string) => void };
+  blueprint?: { language: () => Promise<BlueprintLanguage | null>; world: () => World };
   /** Where what is searched for in the text is kept while the editor is away. */
   sought: Keeping;
   /** A mark over words commented on pressed: its comments, what they are about and where it is on the screen. */
@@ -282,7 +281,7 @@ async function colours(language: Language, about: EditorOptions['blueprint']): P
       // The language is the daemon's to describe. Without it a blueprint is
       // still coloured, only with less known about it, and nothing is offered.
       const [{ blueprint }, described] = await Promise.all([import('./blueprint.ts'), about?.language() ?? null]);
-      return blueprint(described, about?.world ?? (() => ({ blueprints: [], agents: [], devices: [] })), about?.reference);
+      return blueprint(described, about?.world ?? (() => ({ blueprints: [], agents: [], devices: [] })));
     }
     case 'javascript':
     case 'typescript':

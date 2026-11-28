@@ -8,7 +8,6 @@ import { namesOf } from '../envsheld.ts';
 import { checkingSays, checkSays, instanceSays, instanceWord } from '../pills_said.ts';
 import { asked as askedOf } from '../projectenvs.ts';
 import type { ComponentChildren } from 'preact';
-import { lazy, Suspense } from 'preact/compat';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { appliedSaid, shownOnceApplied } from '../applied.ts';
 import type { Mode } from '../applied.ts';
@@ -20,12 +19,10 @@ import { coalesce } from '../events.ts';
 import { NodeDetails } from '../graph/details.tsx';
 import { covers } from '../holds.ts';
 import { runOf } from '../runsaid.ts';
-import { besides, keepBeside, keepSandbox, sandboxes } from '../sandboxkept.ts';
-import { defaultNamed } from '../forked.ts';
 import { firstView, startsAt } from '../summary.ts';
 import { says } from '../graph/tile.ts';
 import { GraphView } from '../graph/view.tsx';
-import { agents, attempt, callable, deviceNames, drawer, learnBlueprints, learnDevices, me, partMissing, projectName, toast } from '../store.ts';
+import { agents, attempt, callable, deviceNames, drawer, learnBlueprints, learnDevices, me, projectName, toast } from '../store.ts';
 import type { Drawer } from '../store.ts';
 import { Badge, Empty, Pills, useEvents } from '../ui.tsx';
 import { baseStep, duration, when } from '../util.ts';
@@ -35,29 +32,10 @@ import { Applying } from './applying.tsx';
 import { compareWays } from './compared.tsx';
 import { useForking } from './forking.tsx';
 import { History } from './history.tsx';
-import Preview from './preview.tsx';
 import { RunDetail } from './run.tsx';
 import { SummaryView } from './summary.tsx';
 import { useKept, useKeptRef } from './returned.tsx';
-import { Testing } from './testing.tsx';
 import { useBesideDrawer } from './besidedrawer.ts';
-
-
-// A sandbox test is run by whoever asks for one, and by nobody else: what runs and draws it is fetched when first shown.
-const SandboxView = lazy(() =>
-  import('./sandboxed.tsx').catch((err) => {
-    partMissing(err);
-    return { default: () => <Empty title="The sandbox test could not be loaded">Reload the page to carry on.</Empty> };
-  }),
-);
-
-// Sandbox tests side by side, the same way: fetched when first shown.
-const SideBySideView = lazy(() =>
-  import('./sidebyside.tsx').catch((err) => {
-    partMissing(err);
-    return { default: () => <Empty title="Side by side could not be loaded">Reload the page to carry on.</Empty> };
-  }),
-);
 
 export interface BlueprintDocProps {
   title: string;
@@ -164,18 +142,12 @@ export function BlueprintDoc(props: BlueprintDocProps) {
   // was asked, the drawing that asked never heard of it, and pressing another view put what it asked away.
   const shown = drawer.value;
   const asking = asked.current !== null && shown === asked.current;
-  // Its preview is in the drawer too, kept beside whichever of its views is read, and drawn again as the text is checked again.
-  const previewed = useKeptRef<Drawer | null>('blueprint.previewed', null);
-  const previewing = previewed.current !== null && shown === previewed.current;
-  // What stays in the drawer as another of its views is chosen: what is asked of it, and its preview.
-  const stays = asking || previewing;
+  // What stays in the drawer as another of its views is chosen: what is asked of it.
+  const stays = asking;
   const [left, setLeft] = useState<{ texts: Moved[]; params?: Fields; where?: string | null } | null>(null);
   const [said, setSaid] = useState<Diagnostic[]>([]);
-  // A sandbox test of the text is kept by the tab this is a view of, which the frame says on the view's box.
-  // Its button is in the head from the first drawing, as the others are: one that came a moment later moved
-  // them from under whoever was pressing one.
   const root = useRef<HTMLDivElement>(null);
-  // Laid out within the room left of an open drawer, so that Testing and Apply are never under it.
+  // Laid out within the room left of an open drawer, so that Compare and Apply are never under it.
   useBesideDrawer(root);
   const [tab, setTab] = useState('');
   const tabOf = () => root.current?.closest<HTMLElement>('[data-tab]')?.dataset.tab ?? kept;
@@ -402,13 +374,6 @@ export function BlueprintDoc(props: BlueprintDocProps) {
   };
   // Another text of it, played side by side, applied as it is with what it was told there: for the project
   // this page is of, or, opened for none, for none.
-  const applyText = async (text: string, params: Fields) => {
-    const applied = await attempt(() => api.apply({ project, source: text, params }));
-    if (!applied) return;
-    toast(applied.created ? `Started ${name} as it was played side by side.` : applied.changed ? `Updated ${name} to the text played side by side.` : `${name} is already running that text; nothing to do.`);
-    for (const line of applied.said ?? []) toast(line, true);
-    find();
-  };
   // The text can be changed while the drawer is open beside it, so what
   // the drawer applies is the text as it is when its button is pressed,
   // and what it asks is what the text takes now.
@@ -442,21 +407,6 @@ export function BlueprintDoc(props: BlueprintDocProps) {
     if (asked.current !== null && drawer.value === asked.current) ask();
   }, [asks, instance?.params]);
 
-  // Previewed from the check's answer the page has, which follows the text as it is written: drawn again with each answer.
-  const preview = () => {
-    const mine: Drawer = {
-      title: `Preview of ${props.title}`,
-      body: () => <Preview key="preview" checked={checked} problems={problems} />,
-    };
-    previewed.current = mine;
-    drawer.value = mine;
-  };
-  useEffect(() => {
-    if (previewed.current !== null && drawer.value === previewed.current) preview();
-  }, [checked, said]);
-  // Why it is not previewed, in the check's own words: a text that does not check has no Summary to play.
-  const unpreviewed = checked && !checked.summary ? (problems.find((problem) => problem.severity === 'error')?.message ?? 'Its text does not check.') : null;
-
   const live = instance && (instance.status === 'active' || instance.status === 'starting');
   const current = shownRun ?? runs[0]?.id ?? null;
 
@@ -474,14 +424,10 @@ export function BlueprintDoc(props: BlueprintDocProps) {
               ['runs', 'Runs'],
               // Once it has been applied, what it was applied with each time.
               ...(instance ? ([['history', 'History']] as [Mode, string][]) : []),
-              // Once a sandbox test of it was run from this tab, what came of it.
-              ...(mode === 'sandbox' || sandboxes.value[tab] ? ([['sandbox', 'Sandbox']] as [Mode, string][]) : []),
-              // Once texts of it were played side by side from this tab, what came of them.
-              ...(mode === 'beside' || besides.value[tab] ? ([['beside', 'Side by side']] as [Mode, string][]) : []),
             ]}
             onChange={(next) => {
               setMode(next);
-              // What it is applied with, and its preview, stay beside whichever of its views is read.
+              // What it is applied with stays beside whichever of its views is read.
               if (!stays) drawer.value = null;
             }}
           />
@@ -520,40 +466,18 @@ export function BlueprintDoc(props: BlueprintDocProps) {
             </button>
           )}
           {forking.button}
-          {/* What tries the text without changing what runs, under one button: there from the first drawing, its lines
-              closed until the text has been checked, so that nothing comes into the head under a pointer. */}
-          <Testing
-            standing={{
-              reads: covers(me.value?.principal.scopes ?? [], 'blueprints:read'),
-              instance: !!props.instanceId,
-              checked: !!checked,
-              errors,
-              named: !!checked?.name,
-              unpreviewed,
-              previewing,
-            }}
-            answered={sandboxes.value[tab]?.answered ?? 0}
-            besideAnswered={besides.value[tab]?.answered ?? 0}
-            does={{
-              preview: () => {
-                if (!checked || unpreviewed) return;
-                if (previewing) drawer.value = null;
-                else preview();
-              },
-              sandbox: () => {
-                setMode('sandbox');
-                // Its view runs it when it is shown: once for this press.
-                keepSandbox(tabOf(), { pressed: true });
-                if (!stays) drawer.value = null;
-              },
-              beside: () => {
-                setMode('beside');
-                keepBeside(tabOf(), { pressed: true });
-                if (!stays) drawer.value = null;
-              },
-              compare: () => checked?.name && compareWays(checked.name, project),
-            }}
-          />
+          {/* Splitting real work between ways of it and counting what each comes to (`compared.tsx`): closed until its
+              text checks, there from the first drawing so that nothing comes into the head under a pointer. */}
+          {!props.instanceId && (
+            <button
+              class="head-compare"
+              disabled={!checked?.name || errors > 0}
+              onClick={() => checked?.name && compareWays(checked.name, project)}
+              title={checked?.name && errors === 0 ? 'Split real work between ways of this blueprint, and count what each comes to' : 'Once its text checks: split real work between ways of this blueprint, and count what each comes to'}
+            >
+              Compare…
+            </button>
+          )}
           {!props.instanceId && (
             // Closed until its text has been checked: before then what it takes is not known,
             // and pressed in that moment it was applied with nothing asked of it.
@@ -686,32 +610,6 @@ export function BlueprintDoc(props: BlueprintDocProps) {
         ))}
 
       {mode === 'history' && (instance ? <History instance={instance} tab={tab} /> : <Empty title="This blueprint has not been applied" />)}
-
-      {mode === 'beside' && tab && (
-        <Suspense fallback={<div class="empty">Opening side by side</div>}>
-          <SideBySideView
-            tab={tab}
-            source={source}
-            project={project}
-            checked={checked}
-            errors={errors}
-            known={instance?.params ?? {}}
-            path={props.path}
-            dirty={props.dirty}
-            isDefault={!!props.ships}
-            ships={!!props.ships || (!!name && defaultNamed(checked?.summary) === name)}
-            onApply={(text, params) => void (text === source ? apply(params) : applyText(text, params))}
-            onFork={forking.fork}
-            onText={props.path && starts.changes ? () => setMode('text') : null}
-          />
-        </Suspense>
-      )}
-
-      {mode === 'sandbox' && tab && (
-        <Suspense fallback={<div class="empty">Opening the sandbox test</div>}>
-          <SandboxView tab={tab} source={source} project={project} checked={checked} errors={errors} known={instance?.params ?? {}} onProblems={() => setMode('text')} />
-        </Suspense>
-      )}
 
     </div>
   );

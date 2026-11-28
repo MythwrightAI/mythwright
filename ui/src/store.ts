@@ -12,7 +12,6 @@ import { NOTHING } from './compare.ts';
 import { forgetApplying } from './applyasked.ts';
 import { forgetSought, keepSought } from './editor/sought.ts';
 import { forgetAllOpened, forgetOpened } from './summaryfolds.ts';
-import { forgetSandbox, forgetSandboxes } from './sandboxkept.ts';
 import { forgetOpen } from './handedopen.ts';
 import { forgetRunning } from './running.ts';
 import { drawerKeeper, forgetAllReturned, forgetReturned } from './returned.ts';
@@ -389,8 +388,6 @@ function letGoOf(key: string): void {
   keepSought(key, null);
   forgetOpened(key);
   forgetOpen(key);
-  // A sandbox test run from it is ended with it, as with a tab closed.
-  forgetSandbox(key);
   forgetReturned(key);
 }
 
@@ -532,7 +529,7 @@ export function closeTab(key: string, sure = false): void {
   }
   if (closing.value === key) closing.value = null;
   keepDraft(key, null);
-  // A sandbox test run from the tab is ended with it; what it showed, kept for when it showed again, goes, drawer and all.
+  // What it showed, kept for when it showed again, goes, drawer and all.
   letGoOf(key);
   forgetBehind(key);
   const rest = tabs.value.filter((tab) => tabKey(tab) !== key);
@@ -964,7 +961,6 @@ function leave(): void {
   forgetSought();
   forgetAllOpened();
   forgetOpen();
-  forgetSandboxes();
   forgetRunning();
   forgetAllReturned();
   edited.value = new Set();

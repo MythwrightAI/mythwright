@@ -11,7 +11,6 @@ import { declared, entriesOf, entriesUnder, placeAt, stepsAround, tokenAt } from
 import type { Entry, Reading } from './read.ts';
 import { shapeOf } from './scan.ts';
 import type { Frame, Place } from './scan.ts';
-import { actionId, eventId, functionId, nameId, wordId } from '../reference.ts';
 import { afterOf } from './told.ts';
 import type { ToldLanguage } from './told.ts';
 import { inside, namedBeside } from './within.ts';
@@ -74,9 +73,19 @@ export interface Explained {
   to: number;
   title: string;
   note: Note;
-  /** The entry of the Reference that says more of it, by its name (`reference.ts`), where it has one. */
+  /** What it is named by, where it is a word, name, function, action or event of the language: where its example is found (`exampleAt`). */
   entry?: string;
 }
+
+// What a word that is pointed at is named by, which says where its example is (`exampleAt`):
+//   word/<mapping>, word/<mapping>/<word>, name/<name>, function/<name>,
+//   action/<action>/<argument>/<key>…, event/<topic>.
+const id = (...parts: string[]) => parts.join('/');
+const wordId = (shape: string, field?: string) => (field === undefined ? id('word', shape) : id('word', shape, field));
+const nameId = (name: string) => id('name', name);
+const functionId = (name: string) => id('function', name);
+const actionId = (action: string, ...keys: string[]) => id('action', action, ...keys);
+const eventId = (topic: string) => id('event', topic);
 
 const WORD = /^[\w.\/@-]*$/;
 const NAME = /^\w*$/;
@@ -577,7 +586,7 @@ export function explain(text: string, offset: number, language: BlueprintLanguag
 }
 
 /**
- * The example of what an entry of the Reference names, where the daemon
+ * The example of what a word pointed at names (`entry`), where the daemon
  * handed one: a word, an action, a name an expression starts with, a
  * function. An argument, a key inside one and an event have none.
  */

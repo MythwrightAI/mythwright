@@ -44,6 +44,8 @@ export type Tab =
   | { kind: 'environments'; project: string }
   /** A project's pipelines (its own blueprints under `pipelines/`), each with its latest runs and Run, and what else runs there. */
   | { kind: 'pipelines'; project: string }
+  /** The behaviours a project runs, each with its version, what it is written in, its settings and its runs. */
+  | { kind: 'behaviours'; project: string }
   | { kind: 'settings' }
   /** What was deleted, kept to be given back: the factory's page, under Resources. */
   | { kind: 'trash' }
@@ -75,15 +77,7 @@ export type Tab =
    * one, said in its address (`/topic/<wiki>/<title>`, `/topic/<title>`
    * for a wiki), and no part of what the tab is known by.
    */
-  | { kind: 'topic'; id: string; title?: string; wiki?: string }
-  /**
-   * Everything a blueprint can say, as the daemon describes it: the words
-   * of the language, the actions and the events. One page, whatever it is
-   * opened at. `at` is the entry an address names (`reference.ts` says
-   * how one is named: `action/collection.ensure/fields/quiet`): said as
-   * the page is opened there, and no part of what the tab is known by.
-   */
-  | { kind: 'reference'; at?: string };
+  | { kind: 'topic'; id: string; title?: string; wiki?: string };
 
 export function tabKey(tab: Tab): string {
   switch (tab.kind) {
@@ -121,6 +115,8 @@ export function tabKey(tab: Tab): string {
       return `environments:${tab.project}`;
     case 'pipelines':
       return `pipelines:${tab.project}`;
+    case 'behaviours':
+      return `behaviours:${tab.project}`;
     default:
       return tab.kind;
   }
@@ -134,9 +130,7 @@ const part = (text: string) => text.split('/').map(encodeURIComponent).join('/')
  * before addresses were paths said after its `#`: `/table/shop/tickets`.
  * Nothing for what no address opens: what is always listed, a channel,
  * settings. A file's path and a blueprint's name keep their `/`; the
- * project a blueprint was opened for is said after a `?`. The Reference
- * is `/reference`, and one entry of it `/reference/<entry>`, the entry
- * as it is named with its `/` kept. A line of the inbox is
+ * project a blueprint was opened for is said after a `?`. A line of the inbox is
  * `/inbox/<line>`: it opens only for the line's owner. A run is
  * `/run/<run>`, and a project's pipelines `/pipelines/<project>`.
  */
@@ -149,6 +143,8 @@ export function keptAs(tab: Tab): string | null {
       return `/${tab.kind}/${part(tab.id)}`;
     case 'pipelines':
       return `/pipelines/${part(tab.project)}`;
+    case 'behaviours':
+      return `/behaviours/${part(tab.project)}`;
     case 'board':
       return `/board/${part(tab.project)}`;
     case 'repo':
@@ -165,8 +161,6 @@ export function keptAs(tab: Tab): string | null {
       return `/file/${part(tab.project)}/${part(tab.path)}`;
     case 'blueprint':
       return `/blueprint/${part(tab.name)}${tab.project ? `?project=${encodeURIComponent(tab.project)}` : ''}`;
-    case 'reference':
-      return tab.at ? `/reference/${part(tab.at)}` : '/reference';
     case 'topic':
       return `/topic/${encodeURIComponent(tab.id)}`;
     default:
@@ -185,8 +179,6 @@ export function fromKept(hash: string): Tab | null {
     return null;
   }
   const [kind, first, ...rest] = parts;
-  // The Reference is one page: with nothing after it, the page; else the entry it is opened at.
-  if (kind === 'reference') return first ? { kind, at: [first, ...rest].join('/') } : { kind };
   // So is the Members page, which has no word of its own a project could not take (`addressOf`).
   if (kind === 'members') return first ? null : { kind };
   if (!first || rest.some((one) => one === '')) return null;
@@ -198,6 +190,7 @@ export function fromKept(hash: string): Tab | null {
     case 'inbox':
       return more ? null : { kind, id: first };
     case 'pipelines':
+    case 'behaviours':
       return more ? null : { kind, project: first };
     case 'topic':
       return more ? null : { kind, id: first };
@@ -265,7 +258,7 @@ export function isServedApart(path: string): boolean {
 }
 
 /** The words after a project that are no table's: what a project has besides its tables. */
-const UNDER_A_PROJECT = ['board', 'repo', 'git', 'environments', 'pipelines', 'blueprints', 'tables'] as const;
+const UNDER_A_PROJECT = ['board', 'repo', 'git', 'environments', 'pipelines', 'behaviours', 'blueprints', 'tables'] as const;
 
 /** What the client knows of a project's tables, to say which a name is and where a library's documents are; nothing for a project whose tables it has not read. */
 export type Known = (project: string) => readonly { name: string; store: string; at?: string | null }[] | undefined;
@@ -330,6 +323,7 @@ function pathOf(tab: Tab, known: Known, owns: Owns): string | null {
     case 'git':
     case 'environments':
     case 'pipelines':
+    case 'behaviours':
       return at(`/${tab.kind}`);
     case 'library':
     case 'mockups':
@@ -359,8 +353,6 @@ function pathOf(tab: Tab, known: Known, owns: Owns): string | null {
     case 'run':
     case 'inbox':
       return `/${tab.kind}/${part(tab.id)}`;
-    case 'reference':
-      return tab.at ? `/reference/${part(tab.at)}` : '/reference';
     case 'topic':
       // By its wiki's title and its own, each whole in one part of the path whatever it holds: never the pages between,
       // so that a page moved within its wiki keeps its address. Said by its id where it has no title to be said by.
@@ -425,7 +417,7 @@ function shownOf(tab: Tab, shown: Shown): string {
  * of those words), and `<library>/<path>` (a document, by where it is in
  * its library); a row of a table is its table's address with the row's
  * id after the `#`. Of what is no project's: `run/<id>`, `instance/<id>`,
- * `inbox/<line>`, `reference` and `reference/<entry>`,
+ * `inbox/<line>`,
  * `blueprint/<name>` (with `?project=<project>` for what ships opened for
  * a project whose own stands in for it), `topic/<wiki>` and `topic/<wiki>/<page>` (a wiki
  * and a page of one, by their titles whole, a `/` in one written `%2F`;
@@ -516,8 +508,6 @@ export function tabAt(address: string, known: Known = NOTHING_KNOWN, owns: Owns 
   if (!first) return null;
   const more = rest.join('/');
   switch (first) {
-    case 'reference':
-      return named(second ? { kind: 'reference', at: [second, ...rest].join('/') } : { kind: 'reference' });
     case 'blueprint': {
       if (!second) return null;
       // As opened for a project: what ships, where the project's own blueprint of the name stands in for it.
@@ -553,6 +543,7 @@ export function tabAt(address: string, known: Known = NOTHING_KNOWN, owns: Owns 
     case 'git':
     case 'environments':
     case 'pipelines':
+    case 'behaviours':
       return more ? null : named({ kind: second, project });
     case 'repo':
       return named(more ? { kind: 'file', project, path: more } : { kind: 'repo', project });

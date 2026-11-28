@@ -787,6 +787,7 @@ textarea.mono { font-family: var(--mono, ui-monospace, monospace); font-size: ca
 .bp-note dd { margin: 0; }
 .bp-note-type { font: calc(11px * var(--size)) var(--mono); color: var(--faint); margin-right: 7px; }
 .bp-note p.bp-note-where { margin-top: 7px; font-size: calc(11px * var(--size)); color: var(--faint); }
+.bp-note .bp-note-example { margin: 7px 0 0; padding: 6px 8px 10px; max-height: 160px; overflow: auto; font: calc(11.5px * var(--size))/1.45 var(--mono); color: var(--text); background: var(--bg1); border: 1px solid var(--line); border-radius: calc(5px * var(--round)); white-space: pre; }
 .problems { border-top: 1px solid var(--line); max-height: 132px; overflow: auto; background: var(--bg1); font-size: calc(12px * var(--size)); }
 .problem { display: flex; gap: 8px; padding: 4px 14px; border: 0; border-radius: 0; height: auto; width: 100%; background: transparent; text-align: left; justify-content: flex-start; white-space: normal; }
 .problem .at { font-family: var(--mono); color: var(--faint); flex: none; }

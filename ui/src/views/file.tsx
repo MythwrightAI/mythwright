@@ -28,7 +28,6 @@ import { besideStyle, DOC_SLIDES, DocTools } from './doctools.tsx';
 import { FileActs } from './filehead.tsx';
 import { signs } from './signs.tsx';
 import { useSlid } from './toolsslide.ts';
-import { showOwnBlueprints } from './ownblueprints.tsx';
 import { PLACE } from '../blueprinted.ts';
 import { Titled } from './pagehead.tsx';
 import { useKept } from './returned.tsx';
@@ -58,9 +57,7 @@ export function Crumbs({ project, path }: { project: string; path: string }) {
       {kept && (
         <span>
           {' / '}
-          <button class="ghost link" title="Where the factory keeps the project's own blueprints" onClick={() => showOwnBlueprints(project)}>
-            Blueprints
-          </button>
+          <span title="Where the factory keeps the project's own blueprints">Blueprints</span>
           {parts.slice(1).map((part, index) => (
             <span key={index}>{` / ${part}`}</span>
           ))}

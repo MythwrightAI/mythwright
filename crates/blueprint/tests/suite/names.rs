@@ -161,8 +161,8 @@ fn a_way_is_handed_out_as_a_word_and_what_it_is_of() {
     assert_eq!(serde_json::to_value(How::Calls).unwrap(), serde_json::json!("calls"));
 }
 
-/// One case of the table the client's list is held to as well
-/// (`ui/src/blueprintparts.json`).
+/// One case of the table of what is applied and what is a part of what
+/// (`tests/fixtures/parts.json`).
 #[derive(Deserialize)]
 struct Case {
     says: String,
@@ -175,8 +175,8 @@ struct Case {
 }
 
 #[test]
-fn what_is_applied_and_what_is_a_part_of_what_come_to_what_the_clients_list_comes_to() {
-    let table = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../ui/src/blueprintparts.json");
+fn what_is_applied_and_what_is_a_part_of_what_come_to_what_the_table_says() {
+    let table = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/parts.json");
     let cases: Vec<Case> =
         serde_json::from_str(&std::fs::read_to_string(table).unwrap()).expect("a list of cases");
     assert!(cases.len() >= 10, "the table was found");
