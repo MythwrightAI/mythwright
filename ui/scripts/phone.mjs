@@ -510,8 +510,8 @@ async function walk(browser, url, width, whole, problems) {
     if ((await rail.getAttribute('aria-pressed')) !== 'true') await rail.tap();
     await page.getByRole('navigation', { name: 'Resources' }).waitFor();
     // Everything the Resources panel lists starts folded (`folded.mjs`): its parts are unfolded and Shop in them, as a
-    // person would, and nothing more, since every blueprint unfolded would put Shop's lines far down the panel.
-    for (const name of ['Projects', 'Factory', 'Blueprints', 'Shop']) {
+    // person would, and nothing more.
+    for (const name of ['Projects', 'Factory', 'Shop']) {
       const fold = nav.getByRole('button', { name: `Unfold ${name}`, exact: true });
       if ((await fold.count()) > 0) await fold.tap();
     }
@@ -701,12 +701,9 @@ async function walk(browser, url, width, whole, problems) {
     await page.locator('.tab[aria-selected="true"]', { hasText: '◈' }).waitFor();
     await page.waitForTimeout(500);
     await seen('instance');
-    await page.getByRole('tab', { name: /^Runs/ }).tap();
-    await page.locator('.view table tbody tr').first().waitFor();
+    // The board is a behaviour: its page says what it says of itself and lists its runs, with no text to have views of.
+    await page.locator('.behaviour-runs tbody tr').first().scrollIntoViewIfNeeded();
     await seen('instance-runs');
-    await page.getByRole('tab', { name: 'History' }).tap();
-    await page.locator('.history-row').first().waitFor();
-    await seen('instance-history');
     await resources();
     await nav.getByText('Shop', { exact: true }).tap();
     await page.locator('.tile').first().waitFor();
@@ -715,8 +712,8 @@ async function walk(browser, url, width, whole, problems) {
     await seen('project-foot');
 
     // What a blueprint is applied with is asked in the drawer, which has the screen here: it fits, and its buttons are reached.
-    await resources('std');
-    await nav.getByText('std/board', { exact: true }).tap();
+    // What ships, opened by its address, as a link to it opens it.
+    await page.evaluate(() => (location.hash = '/blueprint/std/board'));
     // A blueprint that ships opens on what it says in plain words.
     await page.locator('.summary[data-of="std/board"]').waitFor();
     await seen('blueprint');

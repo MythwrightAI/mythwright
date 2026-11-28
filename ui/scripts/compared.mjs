@@ -47,7 +47,6 @@ import { endsWithThis } from './ends.mjs';
 import { fleetTook } from './fleettook.mjs';
 import { unfoldAll } from './folded.mjs';
 import { saysWhere } from './where.ts';
-import { pressTesting } from './testing.mjs';
 
 /** Turns the side panel to a view on the rail, unless it is showing already: Resources with what it has read unfolded, as everything there starts folded (`folded.mjs`). */
 async function side(page, name) {
@@ -188,18 +187,14 @@ try {
   await side(page, 'Resources');
   const nav = page.locator('.nav');
   const project = (name) => nav.locator(':scope > .tree > [data-project]', { has: page.locator(':scope > .nav-row', { hasText: name }) });
-  const list = project('Shop').locator(':scope > .tree > div', { has: page.locator(':scope > button.nav-item, :scope > .nav-line > button.nav-item', { hasText: 'Blueprints' }) });
-  await list.waitFor();
-  const head = list.locator(':scope > button.nav-item, :scope > .nav-line > button.nav-item');
-  if ((await head.getAttribute('aria-expanded')) !== 'true') await head.click();
-  await list.getByText('work', { exact: true }).click();
-  // Compare on real work is a line of Testing in the blueprint's head, offered once its text checks: the menu says what
-  // there was when it was opened, so it is opened once the head says the text checks.
+  // The project's own, opened by the address of its file, as a link to it opens it.
+  await page.evaluate(() => (location.hash = '/file/shop/@blueprints/work.bp'));
+  // Compare… is in the blueprint's head, open once its text checks.
   const viewHead = page.locator('.view-head').locator('visible=true').last();
   const compare = {
     click: async () => {
       await viewHead.getByText('checks', { exact: true }).waitFor();
-      await pressTesting(page, viewHead, 'Compare on real work');
+      await viewHead.getByRole('button', { name: 'Compare…', exact: true }).click();
     },
   };
   await compare.click();
