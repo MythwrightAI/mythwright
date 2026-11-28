@@ -38,11 +38,12 @@
 // three heads lies over anything else at three widths and a phone's. The
 // environment variables are those of walkthrough.mjs.
 import { execFile, spawn } from 'node:child_process';
-import { mkdir, readdir, rm, writeFile } from 'node:fs/promises';
+import { mkdir, readdir, rm } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { promisify } from 'node:util';
 import { chromium } from 'playwright-core';
+import { behaviour, loaded } from './behaved.mjs';
 import { endsWithThis } from './ends.mjs';
 import { fillsPage } from './filled.mjs';
 import { unfoldAll } from './folded.mjs';
@@ -215,8 +216,17 @@ try {
   await listed(whose, 'market-stall, riverside-shop', 'the activity to list what was applied for the workspace\'s projects');
   expect('the factory\'s own log not to be shown for a workspace', (await logged()) === 0);
   // Something applied for no project: it is listed under every workspace, and not for the workspace.
-  await writeFile(join(out, 'nightly.bp'), ['blueprint: nightly', 'description: Says how the night went, when it is asked.', 'steps:', '  told: { do: log, with: { message: "The night went well." } }', 'on:', '  asked:', '    event: night.asked', '    steps:', '      told: { do: log, with: { message: "It went well." } }', ''].join('\n'));
-  await cli('apply', join(out, 'nightly.bp'));
+  await loaded(
+    cli,
+    home,
+    behaviour({
+      name: 'nightly',
+      description: 'Says how the night went, when it is asked.',
+      steps: [{ key: 'told', do: 'emit', with: { topic: 'night.told', said: 'The night went well.' } }],
+      on: { asked: { hears: { on: 'night.asked' }, steps: [{ key: 'told', do: 'emit', with: { topic: 'night.told', said: 'It went well.' } }] } },
+    }),
+  );
+  await cli('apply', 'nightly');
   await listed(whose, 'market-stall, riverside-shop', 'what is nobody\'s not to be listed for a workspace');
 
   // ---- two workspaces
