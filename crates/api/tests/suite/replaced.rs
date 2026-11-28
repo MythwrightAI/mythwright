@@ -70,6 +70,25 @@ pub(crate) async fn runs_under(rig: &Rig, project: &str, key: &str) -> Vec<Strin
     running(rig, project).await.into_iter().filter(|(of, _)| of == key).map(|(_, what)| what).collect()
 }
 
+/// Has everything of `name` that stands in `project` take what its name
+/// finds there now, as `behaviour take` does, and waits for each carried
+/// over to have been: what the daemon answered.
+pub(crate) async fn take(rig: &Rig, project: &str, name: &str) -> Value {
+    let before = rig.mark();
+    let path = format!("/api/projects/{project}/behaviours/{}/take", name.replace('/', "%2F"));
+    let took = rig.send(&path, json!({})).await;
+    for one in took["instances"].as_array().unwrap().iter().filter(|one| one["took"] == "carried") {
+        let id = one["id"].as_str().unwrap().to_string();
+        rig.event("instance.updated", move |event| {
+            event.seq > before
+                && event.source.instance.as_deref() == Some(id.as_str())
+                && event.data["carried"] == true
+        })
+        .await;
+    }
+    took
+}
+
 /// The round's `next`, written as a project's own: it says in the
 /// project's channel that the card is the project's own round's, then
 /// does the round as it ships (by its version) and says what it said.
@@ -163,4 +182,158 @@ async fn a_projects_own_round_loaded_while_a_card_is_worked_is_what_the_next_car
     moved(&rig, &third, "review", 0).await;
     assert!(!said(&rig).await.contains(&format!("Shop's own round has {third}.")));
     assert_eq!(runs_under(&rig, "shop", &format!("round-{third}")).await, ["std/lane-round@16"]);
+}
+
+/// The review's `next`, written as a project's own: the card is looked at
+/// by one of the role, asked in the shop's own words, and what that comes
+/// to is said as the review that ships says it.
+pub(crate) const REVIEW: &str = r#"function found(view, key) {
+  return (view.done || []).filter(function (one) { return one.key === key; })[0];
+}
+
+function waits(one) {
+  return !one || one.status === "in hand";
+}
+
+function next(view) {
+  var about = view.about;
+  var heard = view.heard || {};
+  // Begun for its card, it begins to look once it is there; what else it
+  // hears it lets be.
+  if (heard.topic !== "instance.active") return { end: "on" };
+  var decided = [{ key: "card", do: "board.get", with: { id: about.item } }];
+  var card = found(view, "card");
+  if (waits(card)) return { do: decided };
+  if (card.status === "failed") return { do: decided.concat([{ key: "gone", do: "fail", with: { message: card.why } }]) };
+  decided.push({ key: "looked", do: "agent.task", with: {
+    role: about.role, seats: about.seats, needed: about.needed, looker: about.agent,
+    thread: "review:" + about.item, pick: about.picks, after_restart: about.after_restart,
+    restarts: about.restarts, asking: view.instance.id,
+    about: { card: about.item, title: card.output.title },
+    prompt: "Shop's own review of " + about.item + ", " + card.output.title + ": approve it, or send it back saying what to put right.",
+  } });
+  var looked = found(view, "looked");
+  if (waits(looked)) return { do: decided };
+  if (looked.status === "failed") return { do: decided.concat([{ key: "unlooked", do: "fail", with: { message: looked.why } }]) };
+  var came = looked.output.came;
+  if (came !== "passed" && came !== "failed") came = "undecided";
+  var said = { topic: "review." + came, card: about.item, review: view.instance.key, project: about.project,
+    words: looked.output.words, approved: looked.output.approved, seats: about.seats };
+  if (came !== "undecided") { said.by = looked.output.by; said.against = looked.output.against; }
+  decided.push({ key: came, do: "emit", with: said });
+  if (waits(found(view, came))) return { do: decided };
+  return { end: came };
+}"#;
+
+/// A stage that reviews nothing, written as a project's own: a card that
+/// comes to its column is passed on at once, and says so.
+pub(crate) const STAGE: &str = r#"function next(view) {
+  var heard = view.heard || {};
+  var row = view.about.row || {};
+  var data = heard.data || {};
+  if (view.by !== "came" || data.to !== row.column) return { end: "on" };
+  var decided = [{ key: "passed", do: "board.move", with: { id: data.id, to: row.pass, note: "Passed by the shop's own stage." } }];
+  var passed = (view.done || []).filter(function (one) { return one.key === "passed"; })[0];
+  if (!passed || passed.status === "in hand") return { do: decided };
+  return { end: "on" };
+}"#;
+
+/// What each reviewer was asked, oldest first.
+async fn asked_to_review(rig: &Rig) -> Vec<String> {
+    crate::fleets::given(rig, "shop-reviewer-1").await
+}
+
+#[tokio::test]
+async fn a_projects_own_review_loaded_while_a_review_is_in_session_reviews_the_next_card_and_the_one_in_session_ends_as_it_began()
+ {
+    let (rig, at) = crate::fleets::rig().await;
+    shop(&rig, json!({ "reviewers": 1 })).await;
+    rig.send("/api/projects", json!({ "name": "Till" })).await;
+    let hold = crate::fleets::hold(&at);
+    let first = add(&rig, "Add a cart", &[]).await;
+    move_card(&rig, &first, "ready", None).await;
+    rig.event("agent.turn.started", |event| event.data["slot"] == "shop-reviewer-1").await;
+
+    let own = written_from(&rig, "std/review", REVIEW).await;
+    let loaded = load_for(&rig, "shop", &own).await;
+    assert_eq!(loaded["replaces"], "12", "{loaded}");
+    let version = loaded["version"].as_str().unwrap().to_string();
+    assert_eq!(finds(&rig, "till", "std/review").await, ("12".into(), "program".into()));
+    let second = add(&rig, "Add a till", &[]).await;
+    move_card(&rig, &second, "ready", None).await;
+    crate::fleets::let_go(&hold).await;
+    moved(&rig, &first, "done", 0).await;
+    crate::fleets::let_go(&hold).await;
+    moved(&rig, &second, "done", 0).await;
+
+    let asked = asked_to_review(&rig).await;
+    assert_eq!(asked.len(), 2, "{asked:?}");
+    assert!(!asked[0].contains("Shop's own review"), "{}", asked[0]);
+    assert!(asked[1].contains(&format!("Shop's own review of {second}, Add a till")), "{}", asked[1]);
+    let all = running(&rig, "shop").await;
+    let review_of = |card: &str| -> Vec<String> {
+        let at = format!("review-{card}-");
+        all.iter().filter(|(key, _)| key.starts_with(&at)).map(|(_, what)| what.clone()).collect()
+    };
+    assert_eq!(review_of(&first), ["std/review@12"]);
+    assert_eq!(review_of(&second), [format!("std/review@{version}")]);
+
+    remove_for(&rig, "shop", "std/review").await;
+    let third = add(&rig, "Add a shelf", &[]).await;
+    move_card(&rig, &third, "ready", None).await;
+    crate::fleets::let_go(&hold).await;
+    moved(&rig, &third, "done", 0).await;
+    let asked = asked_to_review(&rig).await;
+    assert!(!asked[2].contains("Shop's own review"), "{}", asked[2]);
+}
+
+#[tokio::test]
+async fn a_stage_goes_on_as_it_ships_until_it_is_applied_again_and_then_runs_the_projects_own_until_it_is_taken_back()
+ {
+    let (rig, at) = crate::fleets::rig().await;
+    shop(&rig, json!({ "reviewers": 1 })).await;
+    let hold = crate::fleets::hold(&at);
+    let stage = crate::fleets::row(&rig, "stages", "review").await;
+    let key = format!("reviewing-{stage}");
+    let first = add(&rig, "Add a cart", &[]).await;
+    move_card(&rig, &first, "ready", None).await;
+    rig.event("agent.turn.started", |event| event.data["slot"] == "shop-reviewer-1").await;
+
+    // Loaded while a card is in review: the stage goes on as it ships, the
+    // card's review ends and the card is merged as it would have been.
+    let own = written_from(&rig, "std/reviewing", STAGE).await;
+    let version = load_for(&rig, "shop", &own).await["version"].as_str().unwrap().to_string();
+    assert_eq!(runs_under(&rig, "shop", &key).await, ["std/reviewing@19"]);
+    crate::fleets::let_go(&hold).await;
+    moved(&rig, &first, "done", 0).await;
+    // Its row changed, the stage is started again by what is above it: it
+    // is held to what it runs.
+    crate::fleets::change(&rig, "stages", "review", json!({ "rounds": 3 })).await;
+    assert_eq!(runs_under(&rig, "shop", &key).await, ["std/reviewing@19"]);
+
+    // Applied again by hand, it takes the project's own.
+    let took = take(&rig, "shop", "std/reviewing").await;
+    assert_eq!(took["instances"][0]["key"], key.as_str(), "{took}");
+    assert_eq!(runs_under(&rig, "shop", &key).await, [format!("std/reviewing@{version}")]);
+    let second = add(&rig, "Add a till", &[]).await;
+    move_card(&rig, &second, "ready", None).await;
+    moved(&rig, &second, "done", 0).await;
+    assert_eq!(asked_to_review(&rig).await.len(), 1, "the shop's own stage asks nobody");
+    let listed = rig.read("/api/projects/shop/behaviours").await;
+    let reviewing =
+        listed["behaviours"].as_array().unwrap().iter().find(|one| one["name"] == "std/reviewing");
+    let reviewing = reviewing.unwrap();
+    assert_eq!((reviewing["from"].clone(), reviewing["version"].clone()), (json!("project"), json!(version)));
+    assert_eq!(reviewing["finds"]["from"], "project", "{reviewing}");
+
+    // Taken away, it goes on with the project's own until applied again.
+    remove_for(&rig, "shop", "std/reviewing").await;
+    assert_eq!(runs_under(&rig, "shop", &key).await, [format!("std/reviewing@{version}")]);
+    take(&rig, "shop", "std/reviewing").await;
+    assert_eq!(runs_under(&rig, "shop", &key).await, ["std/reviewing@19"]);
+    let third = add(&rig, "Add a shelf", &[]).await;
+    move_card(&rig, &third, "ready", None).await;
+    crate::fleets::let_go(&hold).await;
+    moved(&rig, &third, "done", 0).await;
+    assert_eq!(asked_to_review(&rig).await.len(), 2);
 }
