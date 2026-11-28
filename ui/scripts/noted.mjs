@@ -3,11 +3,11 @@
 //
 //   DAEMON=../target/debug/factory node scripts/noted.mjs [out-dir]
 //
-// A watcher calls a worker when something is said in a channel, and the
-// worker's file is then saved by hand: called again, the watcher goes on
-// with the worker as it was applied, and its row says so, a warning on
-// an instance that is active. Beside it a blueprint whose one step fails,
-// which says why, a failure. With neither, no column is drawn. Each note
+// A watcher stands, hearing what is said in a channel, and keeps nothing
+// across a restart: the daemon started again, it is over, and its row says
+// so, a warning on an instance that was stopped and did not fail. Beside it
+// a behaviour whose one step fails, which says why, a failure. With
+// neither, no column is drawn. Each note
 // is one line cut where its column ends, red only for the failure and the
 // other in the colour a warning is drawn in, and the status stands alone
 // in its cell; a row with nothing to say has its cell empty. Pressed, a
@@ -17,12 +17,13 @@
 // row's name and there is no column. The environment variables are
 // those of walkthrough.mjs.
 import { execFile, spawn } from 'node:child_process';
-import { mkdir, readdir, rm, writeFile } from 'node:fs/promises';
+import { mkdir, readdir, rm } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { promisify } from 'node:util';
 import { chromium } from 'playwright-core';
 import { pageCrowded } from './crowded.mjs';
+import { behaviour, loaded } from './behaved.mjs';
 import { drawerAtRest } from './drawer.mjs';
 import { endsWithThis } from './ends.mjs';
 import { unfoldAll } from './folded.mjs';
@@ -42,23 +43,15 @@ const repo = resolve('..');
 const data = join(out, 'noted-data');
 const home = join(out, 'noted-home');
 
-const WATCHER = `blueprint: watcher
-description: Calls a worker when something is said.
-on:
-  said:
-    event: channel.message
-    steps:
-      go: { call: worker, as: the-worker }
-`;
-const worker = (about) => `blueprint: worker
-steps:
-  note: { do: emit, with: { topic: shop.worked${about} } }
-`;
-const BROKEN = `blueprint: broken
-description: Fails at its one step.
-steps:
-  build: { do: shell, with: { run: "exit 3" } }
-`;
+// A watcher that stands, hearing what is said in a channel, and keeps nothing across a restart.
+const WATCHER = behaviour({
+  name: 'watcher',
+  description: 'Says that something was said, and keeps nothing across a restart.',
+  keeps_nothing: true,
+  on: { said: { hears: { on: 'channel.message' }, steps: [{ key: 'go', do: 'emit', with: { topic: 'shop.heard' } }] } },
+});
+const WORKER = behaviour({ name: 'worker', steps: [{ key: 'note', do: 'emit', with: { topic: 'shop.worked' } }] });
+const BROKEN = behaviour({ name: 'broken', description: 'Fails at its one step.', holds: ['shell'], steps: [{ key: 'build', do: 'shell', with: { cmd: ['sh', '-c', 'exit 3'] } }] });
 
 await mkdir(out, { recursive: true });
 for (const dir of [data, home]) await rm(dir, { recursive: true, force: true });
@@ -66,13 +59,17 @@ await mkdir(home, { recursive: true });
 // The daemon and the command line are given a home of their own, so that
 // nothing here reads or writes what a factory already on this machine keeps.
 const env = { ...process.env, HOME: home, XDG_CONFIG_HOME: join(home, 'config'), XDG_DATA_HOME: join(home, 'share') };
-const daemon = spawn(binary, ['serve', '--data', data, '--listen', '127.0.0.1:0', '--adapter', 'builtin'], {
-  cwd: repo,
-  env,
-  stdio: ['ignore', 'pipe', 'inherit'],
-});
-endsWithThis(daemon);
-const url = await saysWhere(daemon);
+/** A daemon on the check's data, ended with the check however it ends. */
+const started = async () => {
+  const one = spawn(binary, ['serve', '--data', data, '--listen', '127.0.0.1:0', '--adapter', 'builtin'], {
+    cwd: repo,
+    env,
+    stdio: ['ignore', 'pipe', 'inherit'],
+  });
+  endsWithThis(one);
+  return { one, url: await saysWhere(one) };
+};
+let { one: daemon, url } = await started();
 const cli = (...args) => run(binary, [...args, '--url', url], { cwd: repo, env });
 
 let failed = null;
@@ -80,13 +77,9 @@ try {
   await cli('register', '--email', 'ada@example.com', '--name', 'Ada', '--password', 'correct horse');
   await cli('project', 'create', '--bare', 'Shop');
   await cli('channel', 'create', 'general');
-  // The project's own blueprints, where the factory keeps them (`@blueprints/` of the project's).
-  const blueprints = join(data, 'blueprints', 'projects', 'shop');
-  await mkdir(blueprints, { recursive: true });
-  await writeFile(join(blueprints, 'watcher.bp'), WATCHER);
-  await writeFile(join(blueprints, 'worker.bp'), worker(''));
-  await cli('project', 'scan', 'shop');
-  await cli('apply', join(blueprints, 'watcher.bp'), '--project', 'shop');
+  for (const text of [WATCHER, WORKER, BROKEN]) await loaded(cli, home, text);
+  await cli('apply', 'watcher', '--project', 'shop');
+  await cli('apply', 'worker', '--project', 'shop');
 
   const cache = `${homedir()}/.cache/ms-playwright`;
   const shells = (await readdir(cache)).filter((entry) => entry.startsWith('chromium_headless_shell')).sort();
@@ -95,34 +88,41 @@ try {
     args: (process.env.BROWSER_FLAGS ?? '').split(' ').filter(Boolean),
     env: process.env.BROWSER_LIBS ? { ...process.env, LD_LIBRARY_PATH: process.env.BROWSER_LIBS } : process.env,
   });
-  const page = await browser.newPage({ viewport: { width: 1280, height: 860 }, colorScheme: process.env.SCHEME ?? 'dark' });
   const problems = [];
-  page.on('pageerror', (err) => problems.push(err.message));
   const expect = (what, ok) => {
     if (!ok) throw new Error(`expected ${what}`);
   };
-  await page.goto(url);
-  await page.getByLabel('Email').fill('ada@example.com');
-  await page.getByLabel('Password').fill('correct horse');
-  await page.getByRole('button', { name: 'Sign in', exact: true }).last().click();
-  await page.locator('.rail').waitFor();
-  await side(page, 'Resources');
-  await page.locator('.nav').getByText('Activity', { exact: true }).click();
-  await page.getByRole('heading', { name: 'Activity', level: 1 }).waitFor();
-  const instances = page.locator('table.instances');
-  const row = (name) => instances.locator('tbody tr', { has: page.locator('strong', { hasText: new RegExp(`^${name}$`) }) }).first();
+  /** A page signed in at the daemon's address as it is now, on Activity. */
+  const opened = async () => {
+    const one = await browser.newPage({ viewport: { width: 1280, height: 860 }, colorScheme: process.env.SCHEME ?? 'dark' });
+    one.on('pageerror', (err) => problems.push(err.message));
+    await one.goto(url);
+    await one.getByLabel('Email').fill('ada@example.com');
+    await one.getByLabel('Password').fill('correct horse');
+    await one.getByRole('button', { name: 'Sign in', exact: true }).last().click();
+    await one.locator('.rail').waitFor();
+    await side(one, 'Resources');
+    await one.locator('.nav').getByText('Activity', { exact: true }).click();
+    await one.getByRole('heading', { name: 'Activity', level: 1 }).waitFor();
+    return one;
+  };
+  let page = await opened();
+  let instances = page.locator('table.instances');
+  // A row is called by what it runs, which may say its version.
+  const row = (name) => instances.locator('tbody tr', { has: page.locator('strong', { hasText: new RegExp(`^${name}(@\\S+)?$`) }) }).first();
 
   // ---- with nothing to say, there is no column for it
   await row('watcher').locator('.badge.active').waitFor();
   expect('no column for notes while no row has one', (await instances.locator('th', { hasText: /^Note$/i }).count()) === 0);
 
-  // ---- the worker's file saved by hand: called again, the watcher goes on with it as it was applied, and says so
-  await writeFile(join(blueprints, 'worker.bp'), worker(', again: true'));
-  await cli('project', 'scan', 'shop');
-  await cli('post', 'general', 'go');
-  // And a blueprint that fails.
-  await writeFile(join(blueprints, 'broken.bp'), BROKEN);
-  await cli('apply', join(blueprints, 'broken.bp'), '--project', 'shop').catch(() => {});
+  // ---- a behaviour that fails; and the daemon started again, where the watcher, which keeps nothing across a restart, is over and says so
+  await cli('apply', 'broken', '--project', 'shop').catch(() => {});
+  await page.close();
+  daemon.kill('SIGTERM');
+  await new Promise((gone) => daemon.on('exit', gone));
+  ({ one: daemon, url } = await started());
+  page = await opened();
+  instances = page.locator('table.instances');
   await page.locator('.view-head .pills').getByRole('tab', { name: 'All', exact: true }).click();
   const warning = row('watcher').locator('td.activity-note .activity-said');
   const failure = row('broken').locator('td.activity-note .activity-said');
@@ -130,10 +130,10 @@ try {
   await failure.waitFor({ timeout: 20_000 });
   expect('the column to be headed Note', (await instances.locator('thead th.activity-note').innerText()).trim().toLowerCase() === 'note');
   const said = (await warning.getAttribute('title')) ?? '';
-  expect(`the watcher's note to say it went on with the worker as it was applied, got "${said}"`, said.includes('went on with it as it was applied'));
+  expect(`the watcher's note to say it keeps nothing across a restart, got "${said}"`, said.includes('keeps nothing across a restart'));
   expect(`the failure to say why, got "${await failure.getAttribute('title')}"`, ((await failure.getAttribute('title')) ?? '').length > 0);
-  expect('the watcher to be active', (await row('watcher').locator('.badge.active').count()) === 1);
-  // Each in its colour: red for the failure alone, and what was gone on past in the colour a warning is drawn in.
+  expect('the watcher to be stopped, not failed', (await row('watcher').locator('.badge.stopped').count()) === 1);
+  // Each in its colour: red for the failure alone, and what it was stopped with in the colour a warning is drawn in.
   const colours = await page.evaluate(() => {
     const probe = (look) => {
       const one = document.createElement('span');
@@ -154,7 +154,7 @@ try {
   expect(`the failure red and the warning in the colour of a warning, got ${JSON.stringify(colours)}`, colours.failure === colours.bad && colours.warning === colours.warned && colours.warning !== colours.bad);
   // The status stands alone in its cell, and a row with nothing to say has its cell empty.
   const statusCell = row('watcher').locator('td').nth(1);
-  expect(`the status cell to hold the badge alone, got "${(await statusCell.innerText()).trim()}"`, (await statusCell.innerText()).trim() === 'active' && (await statusCell.locator('.error-text, .activity-said').count()) === 0);
+  expect(`the status cell to hold the badge alone, got "${(await statusCell.innerText()).trim()}"`, (await statusCell.innerText()).trim() === 'stopped' && (await statusCell.locator('.error-text, .activity-said').count()) === 0);
   expect('a row with nothing to say to have its note cell empty', (await row('worker').locator('td.activity-note').innerText()).trim() === '');
 
   // ---- by the boxes: one line, cut where its column ends, nothing over anything else
@@ -189,7 +189,7 @@ try {
   const whole = drawer.locator('pre.said-whole');
   await whole.waitFor();
   const wrapped = await whole.evaluate((one) => ({ text: one.textContent, lines: Math.round(one.getBoundingClientRect().height / (parseFloat(getComputedStyle(one).lineHeight) || 18)), sideways: one.scrollWidth - one.clientWidth }));
-  expect(`the drawer to say the whole of it, wrapped, got ${JSON.stringify(wrapped)}`, wrapped.text.includes('went on with it as it was applied') && wrapped.lines > 1 && wrapped.sideways <= 0);
+  expect(`the drawer to say the whole of it, wrapped, got ${JSON.stringify(wrapped)}`, wrapped.text.includes('keeps nothing across a restart') && wrapped.lines > 1 && wrapped.sideways <= 0);
   const wholeColour = await whole.evaluate((one) => getComputedStyle(one).color);
   expect(`the whole of a warning in the drawer in the colour of a warning, got ${wholeColour}`, wholeColour === colours.warned);
   expect('pressing the note to open no tab', (await page.locator('.tabs .tab').count()) === tabs);
