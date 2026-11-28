@@ -57,9 +57,9 @@ var meta = {
       answer: { do: [
         { key: "rows", do: "rows.read", with: { project: "shop", collection: "flags" } },
         { key: "due", do: "flags.due", with: { rows: [] } },
-        { key: "told-1", do: "inbox.tell", with: {
-          to: "user:ada", says: "Take it out.", about: "shop-flags-1", why: "due", once: "shop-flags-1/2020-01-31",
-        } },
+        { key: "told", do: "inbox.tell", with: { why: "due" }, each: [
+          { to: "user:ada", says: "Take it out.", about: "shop-flags-1", once: "shop-flags-1/2020-01-31" },
+        ] },
       ] },
     },
     {
@@ -126,12 +126,13 @@ function due(steps, about) {
   if (!rows) return steps.answer();
   var due = steps.need("due", "flags.due", { rows: rows.rows });
   if (!due) return steps.answer();
-  var waiting = false;
-  (due.due || []).forEach(function (one, at) {
-    var told = { to: one.to, says: one.says, about: one.record, why: "due", once: one.record + "/" + one.until };
-    if (!steps.decide("told-" + (at + 1), "inbox.tell", told)) waiting = true;
+  // Each told one after another, as one decision however many are due,
+  // as the text's step over them was: one that cannot be told ends it.
+  var told = (due.due || []).map(function (one) {
+    return { to: one.to, says: one.says, about: one.record, once: one.record + "/" + one.until };
   });
-  return waiting ? steps.answer() : { end: "done", said: {} };
+  if (told.length > 0 && !steps.decide("told", "inbox.tell", { why: "due" }, told)) return steps.answer();
+  return { end: "done", said: {} };
 }
 
 // Somebody asked for a flag to be turned on, or wider, where the
@@ -181,9 +182,13 @@ function Steps(view) {
   this.decided = [];
   this.failing = null;
 }
-// Decides `key`, and gives what it came to once it has settled (ended or failed).
-Steps.prototype.decide = function (key, does, given) {
-  this.decided.push({ key: key, do: does, with: given || {} });
+// Decides `key`, and gives what it came to once it has settled (ended or
+// failed); with `each`, done for each of a list (what each says said over
+// `given`) as one decision.
+Steps.prototype.decide = function (key, does, given, each) {
+  var decision = { key: key, do: does, with: given || {} };
+  if (each) decision.each = each;
+  this.decided.push(decision);
   var done = this.done[key];
   return done && done.status !== "in hand" ? done : null;
 };

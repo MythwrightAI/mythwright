@@ -4,7 +4,7 @@
 //! turning on where the environment's rule names who approves waits for
 //! one of them, and a turning off never does; a key that holds less is
 //! refused, and asks as itself; a flag past its day is told to whose it
-//! is, once; and a percentage flag is started as a comparison of two ways
+//! is, once, however many are; and a percentage flag is started as a comparison of two ways
 //! given its part and the rest.
 
 use reqwest::{Method, StatusCode};
@@ -207,6 +207,40 @@ async fn a_flag_past_its_day_is_told_to_whose_it_is_once() {
     let lines = inbox["lines"].as_array().unwrap().iter().filter(|line| line["about"] == json!(row)).count();
     assert_eq!(lines, 1, "{inbox}");
     assert_eq!(rig.count_of("inbox.told").await, 1);
+}
+
+#[tokio::test]
+async fn twenty_flags_past_their_day_are_each_told_once() {
+    let rig = shop().await;
+    let ada = rig.read("/api/me").await["actor"].as_str().unwrap().to_string();
+    let mut rows = Vec::new();
+    for n in 0..20 {
+        let row =
+            flag(&rig, json!({ "name": format!("old-{n}"), "owner": ada, "until": "2020-01-31" })).await;
+        // Each written looks at every flag: by the last, twenty are due,
+        // more than a run has in hand at once, told as one decision.
+        let told = rig.event("inbox.told", |event| event.data["about"] == json!(row)).await;
+        assert_eq!(told.data["kind"], "told", "{told:?}");
+        rows.push(row);
+    }
+    let mark = rig.mark();
+    let last = rows.last().unwrap().clone();
+    let (status, _) = rig
+        .call(
+            Method::PATCH,
+            &format!("/api/records/{last}"),
+            Some(&rig.token),
+            Some(json!({ "fields": { "about": "again" } })),
+        )
+        .await;
+    assert_eq!(status, StatusCode::OK);
+    let over = rig
+        .event("run.finished", |event| {
+            event.seq > mark && event.data["blueprint"] == "std/flags@3" && event.data["flow"] == "on.heard-2"
+        })
+        .await;
+    assert_eq!(over.data["status"], "ok", "{over:?}");
+    assert_eq!(rig.count_of("inbox.told").await, 20);
 }
 
 /// A text of Shop's own that takes which thing it is for and the word a flag hands it.
