@@ -2,13 +2,13 @@
 //!
 //! What a piece of work is (a card), where it is kept (a board), what is
 //! done with it and by whom (a stage, a lane, a fleet) is said by
-//! blueprints and by the rows of a project's tables, so that it can be
+//! behaviours and by the rows of a project's tables, so that it can be
 //! changed without building the program again. The runner runs steps; a
 //! building block does one thing to whatever it is handed. Neither needs
 //! those words to do its job, and one that does has taken some of the
 //! process into the program.
 //!
-//! So: the code of the runner and of the language names none of them, and
+//! So: the code of the runner names none of them, and
 //! no action is called after one or takes or gives anything called after
 //! one. Comments and notes may. What is let through is listed here with
 //! the reason, and is the whole of it.
@@ -36,7 +36,7 @@ const RUNNER: &[&str] = &[
     "crates/modules/src/",
 ];
 
-/// A line of the runner or the language that may name one: the file, what
+/// A line of the runner that may name one: the file, what
 /// the line holds, and why.
 const LET_THROUGH: &[(&str, &str, &str)] = &[
     (
@@ -48,7 +48,7 @@ const LET_THROUGH: &[(&str, &str, &str)] = &[
     (
         "crates/conductor/src/trigger.rs",
         "TriggerScope::Fleet",
-        "the language's word for a handler that hears what every project says (`scope: fleet`)",
+        "the word for a handler that hears what every project says (`scope: fleet`), kept from the language",
     ),
     ("crates/conductor/src/intrinsic.rs", "Some(\"fleet\") =>", "the same word, where a `wait` is given it"),
     (
@@ -197,7 +197,7 @@ pub fn general(repo: &Repo, _: &Scope) -> GateResult {
     }
     if problems.is_empty() {
         Ok(format!(
-            "{lines} lines of the runner and the language and {actions} actions name no card, board, stage, lane or \
+            "{lines} lines of the runner and {actions} actions name no card, board, stage, lane or \
              fleet, but for {} places and the actions of `{}`, each let through with its reason",
             LET_THROUGH.len(),
             NAMED_FOR[0].0
