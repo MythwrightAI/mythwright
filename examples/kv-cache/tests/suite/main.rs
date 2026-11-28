@@ -20,8 +20,9 @@ use serde_json::{Value, json};
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::TcpStream;
 
-/// The example's behaviours, found after what ships, as the factory's own
-/// are once loaded.
+/// The example's behaviours (`examples/kv-cache/kv-cache.js` and
+/// `examples/kv-cache/logged-service.js`), found after what ships, as the
+/// factory's own are once loaded.
 const OWN: &[(&str, &str)] = &[
     ("kv-cache", include_str!("../../kv-cache.js")),
     ("logged-service", include_str!("../../logged-service.js")),

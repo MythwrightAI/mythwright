@@ -290,6 +290,37 @@ pub fn fleet_lacks(engine: &Engine, who: &Principal) -> Vec<String> {
     takes.filter(|scope| !who.can(scope)).collect()
 }
 
+/// What the built-in assistant gives a project its fleet by: the fleet
+/// that ships, as [`fleet_for`] gives it, where whoever asks holds what
+/// starting it takes ([`fleet_lacks`]), and otherwise what they lack and
+/// what to do instead, in a sentence.
+pub fn fleet_up(engine: &Engine, studio: &Studio) -> agents::FleetUp {
+    let (weak, projects) = (engine.downgrade(), studio.projects.clone());
+    std::sync::Arc::new(move |project: String, who: Principal| {
+        let (weak, projects) = (weak.clone(), projects.clone());
+        Box::pin(async move {
+            let engine = weak.upgrade().ok_or("the daemon is stopping")?;
+            // What starting it takes, said whole, where one scope at a
+            // time would be found by asking again and again.
+            let lacks: Vec<String> =
+                fleet_lacks(&engine, &who).iter().map(|scope| format!("`{scope}`")).collect();
+            if !lacks.is_empty() {
+                return Err(format!(
+                    "starting a fleet takes {}, which {name} does not hold, and an agent holds only what \
+                     somebody gives it. Set it up yourself with `{cli} fleet init {project}`, or give {name} \
+                     those and ask again",
+                    lacks.join(", "),
+                    name = who.name,
+                    cli = brand::CLI,
+                ));
+            }
+            let project = projects.get(&project).await.map_err(|err| err.message)?;
+            let given = fleet_for(&engine, &project, &who).await.map_err(|err| err.message)?;
+            Ok(given["there"] == true)
+        })
+    })
+}
+
 /// Gives a project the fleet that ships, as whoever asks (`mw fleet init`):
 /// as setting the project up gives it, told its project and its channel,
 /// and nothing written into its folder. One it has already is what it has.
