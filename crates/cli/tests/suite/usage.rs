@@ -5,7 +5,7 @@ fn fleet_file() -> String {
 }
 
 #[tokio::test(flavor = "multi_thread")]
-async fn help_is_short_names_the_product_and_carries_the_blueprint_reference() {
+async fn help_is_short_names_the_product_and_says_the_blueprint_language_is_retired() {
     let dir = scratch("help");
     let overview = run_in(&dir, "http://127.0.0.1:1", &[], &["help"]).await.ok();
     assert!(overview.starts_with(&format!("{}: a software factory", brand::DISPLAY)), "{overview}");
@@ -20,11 +20,13 @@ async fn help_is_short_names_the_product_and_carries_the_blueprint_reference() {
         "no command at all is help"
     );
 
-    let reference = run_in(&dir, "http://127.0.0.1:1", &[], &["help", "blueprints"]).await.ok();
+    // The language is retired: what is asked of it says what runs instead.
+    let retired = run_in(&dir, "http://127.0.0.1:1", &[], &["help", "blueprints"]).await.ok();
     assert!(
-        reference.starts_with("# Blueprints")
-            && reference.contains("## Hooks")
-            && reference.contains("## Expressions")
+        retired.starts_with("The blueprint language is retired.")
+            && retired.contains("help behaviour")
+            && retired.contains("help settings"),
+        "{retired}"
     );
 
     let unknown = run_in(&dir, "http://127.0.0.1:1", &[], &["frobnicate"]).await;
@@ -412,12 +414,9 @@ async fn an_action_is_listed_with_what_is_written_inside_its_arguments() {
     assert!(!table.contains("its `type` (text, choice"), "{table}");
     let plain = rig.run(&["actions", "agent.consult"]).await.ok();
     assert!(!plain.contains("inside `"), "an action that says nothing of it lists nothing: {plain}");
-    // And what the client says of a word pointed at is said where the command is explained; of a Reference, nothing.
+    // And where what one behaviour may decide is read is said where the command is explained; of a Reference, nothing.
     let help = rig.run(&["help", "actions"]).await.ok();
-    assert!(
-        help.contains("Pointing\nat a word in a blueprint's text in the client says what it is"),
-        "{help}"
-    );
+    assert!(help.contains("behaviour show <name>` what one may decide"), "{help}");
     assert!(!help.contains("Reference"), "{help}");
     assert_eq!(rig.run(&["help", "action"]).await.ok(), help);
     assert!(!rig.run(&["help", "events"]).await.ok().contains("Reference"));
@@ -956,7 +955,5 @@ async fn the_language_is_printed_as_a_schema_for_an_editor_and_with_no_daemon_as
     // here, and the lines themselves where the language is written up.
     let help = run_in(&dir, "http://127.0.0.1:1", &[], &["help", "schema"]).await.ok();
     assert!(help.contains(".bp.yml") && help.contains("help blueprints"), "{help}");
-    let written_up = run_in(&dir, "http://127.0.0.1:1", &[], &["help", "blueprints"]).await.ok();
-    assert!(written_up.contains("$schema=./blueprint.schema.json"), "the line an editor reads is there");
     let _ = std::fs::remove_dir_all(dir);
 }
