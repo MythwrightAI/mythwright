@@ -25,13 +25,6 @@ const HEARS: &str = "behaviour:test/hears@1";
 const SAYS: &str = "behaviour:test/says@1";
 const EITHER: &str = "behaviour:test/either@1";
 
-const INSTANT: &str = r#"blueprint: instant
-steps:
-  one: { do: test.echo, with: { v: 1 } }
-outputs:
-  v: ${ steps.one.out.v }
-"#;
-
 #[tokio::test]
 async fn one_decision_of_a_behaviour_is_done_once_wherever_the_conductor_is_stopped() {
     let found = anywhere(Scenario::of("one", ONE)).await;
@@ -65,9 +58,9 @@ async fn a_wait_a_behaviour_decided_hears_its_event_once_wherever_the_conductor_
 
 #[tokio::test]
 async fn what_a_behaviour_calls_is_called_once_wherever_the_conductor_is_stopped() {
-    let found = anywhere(Scenario::of("calls", CALLS).with(&[INSTANT])).await;
+    let found = anywhere(Scenario::of("calls", CALLS)).await;
     let run = &found.usual["runs"]["test/calls@1[test/calls]"]["main"][0];
-    let child = json!({ "instance": "<test/calls@1[test/calls] > instant[kid]>", "v": 1 });
+    let child = json!({ "instance": "<test/calls@1[test/calls] > test/instant@1[kid]>", "v": 1 });
     assert_eq!(run["outputs"], json!({ "child": child }), "{}", found.usual);
     assert_eq!(asked(&found, "one:test.echo"), 1);
     found.held();

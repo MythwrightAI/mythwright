@@ -70,8 +70,6 @@ pub(crate) const STILL: usize = 12;
 /// How many things a play may do from outside before it is taken to be
 /// going round for ever.
 const MOVES: usize = 4_000;
-/// What a step that cannot be done twice fails with when it was under way.
-pub const NOT_TWICE: &str = "is not safe to repeat automatically";
 
 /// Somewhere the conductor could be stopped: just after it kept something.
 #[derive(Clone, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
@@ -186,14 +184,6 @@ pub enum Does {
     /// and goes a turn at a time: the order is made where a play is
     /// nobody's, which is how the gates play it.
     StopsAtOnce(&'static str),
-    /// A text is put where texts are found by name, as somebody who
-    /// changed a blueprint would: what runs an earlier one is behind it.
-    Put(&'static str),
-    /// The instance with this key, wherever it is in the tree, is applied
-    /// again as it is by somebody (the button on one that is behind):
-    /// looked for first, and done only where it does not run the text now
-    /// there under its blueprint's name.
-    Again(&'static str),
 }
 
 impl Does {
@@ -219,16 +209,9 @@ pub fn then(does: Does) -> Act {
     Act { when: |_| true, does }
 }
 
-/// Done when the play is at rest and `when` holds of what was kept.
-pub fn once(when: fn(&Seen) -> bool, does: Does) -> Act {
-    Act { when, does }
-}
-
-/// A blueprint, and what is done to it.
+/// A behaviour, and what is done to it.
 pub struct Scenario {
     pub name: &'static str,
-    /// Texts that are there to be called, spawned and attached.
-    pub library: &'static [&'static str],
     pub acts: Vec<Act>,
     /// How much time passes in all, and how much at a time, while
     /// something sleeps. Nothing, where nothing is to sleep.
@@ -260,7 +243,6 @@ impl Scenario {
     pub fn of(name: &'static str, source: &'static str) -> Scenario {
         Scenario {
             name,
-            library: &[],
             acts: vec![then(Does::Apply(source, json!({})))],
             time: ("0s", "1s"),
             judge: |_, usual, came, again| differs(usual, came, again),
@@ -268,31 +250,6 @@ impl Scenario {
             apart: false,
             there: |_| false,
         }
-    }
-
-    pub fn there(mut self, there: fn(&[Event]) -> bool) -> Scenario {
-        self.there = there;
-        self
-    }
-
-    pub fn apart(mut self) -> Scenario {
-        self.apart = true;
-        self
-    }
-
-    pub fn only(mut self, at: fn(&Place) -> bool) -> Scenario {
-        self.only = Some(at);
-        self
-    }
-
-    pub fn judged(mut self, judge: Judge) -> Scenario {
-        self.judge = judge;
-        self
-    }
-
-    pub fn with(mut self, library: &'static [&'static str]) -> Scenario {
-        self.library = library;
-        self
     }
 
     pub fn and(mut self, act: Act) -> Scenario {
@@ -364,29 +321,9 @@ impl Play {
         if crate::own_journals() || scenario.apart {
             rig.owns_each(&scenario.acts).await;
         }
-        rig.makes_environments(&scenario.acts).await;
-        for text in scenario.library {
-            let name =
-                blueprint::check(text, &behaviour::NoCatalog).blueprint.expect("a text that reads").name;
-            rig.library.put(&name, text);
-        }
-        // What keeps nothing as it goes, and the steps it has.
-        let mut plain = HashMap::new();
-        let applied = scenario.acts.iter().filter_map(|act| match &act.does {
-            Does::Apply(source, _)
-            | Does::Asks(source, _)
-            | Does::ApplyFor(_, source, _)
-            | Does::ApplyUnder(_, _, source, _)
-            | Does::ApplyBeside(_, _, source, _) => Some(*source),
-            _ => None,
-        });
-        for text in scenario.library.iter().copied().chain(applied) {
-            if let Some(read) =
-                blueprint::check(text, &behaviour::NoCatalog).blueprint.filter(|read| !read.durable)
-            {
-                plain.insert(read.name.clone(), read.flow.steps.iter().map(|step| step.id.clone()).collect());
-            }
-        }
+        // What keeps nothing as it goes, and the steps it has: a behaviour
+        // decides its steps as it goes, so none is known before.
+        let plain = HashMap::new();
         let (again_at, second) = second.map_or((None, Way::Shut), |(at, way)| (Some(at), way));
         let passed = Arc::new(Mutex::new(Passed::stopped_at(stop.cloned(), again_at, plain)));
         let watching = passed.clone();
@@ -758,8 +695,6 @@ pub struct Found {
     /// or the step that had asked for it, `step`) and what it was owed
     /// (`first`, its first steps; `again`, those of a text it had taken).
     pub begun: BTreeMap<(String, String, String), usize>,
-    /// In how many plays that held it was there ([`Scenario::there`]).
-    pub noted: usize,
 }
 
 /// One play that was stopped: where and how, and where and how a second
@@ -778,26 +713,6 @@ pub struct Tried {
 }
 
 impl Found {
-    /// A play whose fault shows only in one order of two things says so
-    /// when the order was not come to: here, that in some play the step
-    /// that had asked for an instance of `blueprint`, taken up, came to
-    /// it before the conductor's start did. A play that holds without
-    /// ever being there has held nothing of what it is there for.
-    /// `owed` is which steps it was owed: `first`, or `again`.
-    pub fn came_by_the_step(&self, blueprint: &str, owed: &str) {
-        let key = |who: &str| (blueprint.to_string(), who.to_string(), owed.to_string());
-        let by = |who: &str| self.begun.get(&key(who)).copied().unwrap_or(0);
-        assert!(
-            by("step") > 0,
-            "{}: in no play did the step that had asked for `{blueprint}` come to it, written down and its \
-             steps ({owed}) not yet begun, before the conductor's start did (the start came first in {} \
-             plays): the order this play is there for was not come to, and it has held nothing of it. A \
-             start has too little to do for what is made between the two; give it more.",
-            self.name,
-            by("start"),
-        );
-    }
-
     /// Every place that was played came to what was meant: or the test
     /// fails, saying where and how.
     pub fn held(&self) {
@@ -931,6 +846,6 @@ pub async fn anywhere(scenario: Scenario) -> Found {
     // Every other play, in that order and told what it was always told,
     // made several at a time: each on a thread and a conductor of its
     // own, while this thread waits for them ([`abreast`]).
-    let abreast::Played { tried, begun, noted } = abreast::played(&scenario, &usual, &places, everything);
-    Found { name: scenario.name, usual, places, tried, begun, noted }
+    let abreast::Played { tried, begun, .. } = abreast::played(&scenario, &usual, &places, everything);
+    Found { name: scenario.name, usual, places, tried, begun }
 }

@@ -92,13 +92,22 @@ fn waits(view: &View) -> Value {
     }
 }
 
-/// Calls the text `instant` and ends with what it gave.
+/// Calls `test/instant` and ends with what it gave.
 fn calls(view: &View) -> Value {
     match gave(view, "child") {
         Some(out) => json!({ "end": "done", "said": { "child": out } }),
         None => {
-            json!({ "do": [{ "key": "child", "do": "call", "with": { "blueprint": "instant", "as": "kid" } }] })
+            let with = json!({ "blueprint": "test/instant", "as": "kid" });
+            json!({ "do": [{ "key": "child", "do": "call", "with": with }] })
         }
+    }
+}
+
+/// Echoes once and ends with what it echoed: what `test/calls` calls.
+fn instant(view: &View) -> Value {
+    match gave(view, "one") {
+        Some(out) => json!({ "end": "done", "said": { "v": out["v"] } }),
+        None => json!({ "do": [{ "key": "one", "do": "test.echo", "with": { "v": 1 } }] }),
     }
 }
 
@@ -217,6 +226,7 @@ pub fn behaviours() -> Shipped {
     said(meta("test/several", &["test.mark"], &["done"]), several);
     said(meta("test/waits", &[], &["done"]), waits);
     said(meta("test/calls", &[], &["done"]), calls);
+    said(meta("test/instant", &["test.echo"], &["done"]), instant);
     let mut standing = meta("test/stands", &[], &["done"]);
     standing.takes = vec![setting("to", "text", json!("me"))];
     standing.hears = vec![Hears {
