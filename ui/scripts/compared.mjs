@@ -6,7 +6,7 @@
 //   DAEMON=../target/debug/factory node scripts/compared.mjs [out-dir]
 //
 // A shop has a piece of work done for each thing that is wanted, by a
-// blueprint of its own called `work`. Somebody has written another way of
+// behaviour of its own called `work`. Somebody has written another way of
 // doing it, `my-work`, which takes two steps where `work` takes one. They
 // start a comparison: each thing goes one way and
 // keeps to it, and what is made of each is counted by the tone it was made
@@ -37,6 +37,7 @@ import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { promisify } from 'node:util';
 import { chromium } from 'playwright-core';
+import { behaviour, loaded } from './behaved.mjs';
 import { drawerAtRest } from './drawer.mjs';
 import { endsWithThis } from './ends.mjs';
 import { fleetTook } from './fleettook.mjs';
@@ -57,35 +58,40 @@ const repo = resolve('..');
 const data = join(out, 'compared-data');
 const home = join(out, 'compared-home');
 
-const SHOP = `blueprint: shop
-description: Has the work done for each thing that is wanted.
-on:
-  wanted:
-    event: shop.wanted
-    steps:
-      done: { call: work, as: "work-\${ event.data.id }", with: { id: \${ event.data.id } } }
-`;
-
-const WORK = `blueprint: work
-version: 1
-description: The work, done in one step.
-params:
-  id: { type: int }
-  tone: { type: string, default: plain }
-steps:
-  made: { do: emit, with: { topic: shop.made, id: \${ params.id }, tone: "\${ params.tone }" } }
-`;
-
-const MINE = `blueprint: my-work
-version: 1
-description: The same work, looked over before it is made.
-params:
-  id: { type: int }
-  tone: { type: string, default: plain }
-steps:
-  looked: { do: emit, with: { topic: shop.looked, id: \${ params.id } } }
-  made: { needs: [looked], do: emit, with: { topic: shop.made, id: \${ params.id }, tone: "\${ params.tone }" } }
-`;
+/** Has the work done for each thing that is wanted, by calling `work` for it. */
+const SHOP = behaviour({
+  name: 'shop',
+  description: 'Has the work done for each thing that is wanted.',
+  on: {
+    wanted: {
+      hears: { on: 'shop.wanted', outside: true },
+      steps: [{ key: 'done', do: 'call', with: ({ heard }) => ({ blueprint: 'work', as: `work-${heard.data.id}`, with: { id: heard.data.id } }) }],
+    },
+  },
+});
+const TAKES = [
+  { name: 'id', kind: 'int', sentence: 'The thing wanted.' },
+  { name: 'tone', kind: 'text', default: 'plain', sentence: 'How it is made.' },
+];
+/** The work, done in one step. */
+const WORK = behaviour({
+  name: 'work',
+  version: 1,
+  description: 'The work, done in one step.',
+  takes: TAKES,
+  steps: [{ key: 'made', do: 'emit', with: ({ about }) => ({ topic: 'shop.made', id: about.id, tone: about.tone }) }],
+});
+/** The same work, looked over before it is made. */
+const MINE = behaviour({
+  name: 'my-work',
+  version: 1,
+  description: 'The same work, looked over before it is made.',
+  takes: TAKES,
+  steps: [
+    { key: 'looked', do: 'emit', with: ({ about }) => ({ topic: 'shop.looked', id: about.id }) },
+    { key: 'made', do: 'emit', with: ({ about }) => ({ topic: 'shop.made', id: about.id, tone: about.tone }) },
+  ],
+});
 
 // Whoever works and whoever reviews in the last part: one program, told who it is. It reads what it
 // is asked and answers in a line that says what the turn cost and how much was read and written, as
@@ -141,12 +147,9 @@ let failed = null;
 try {
   await cli('register', '--email', 'ada@example.com', '--name', 'Ada', '--password', 'correct horse');
   await cli('project', 'create', '--bare', 'Shop');
-  // The project's own blueprints, where the factory keeps them (`@blueprints/` of the project's).
-  const blueprints = join(data, 'blueprints', 'projects', 'shop');
-  await mkdir(blueprints, { recursive: true });
-  for (const [name, text] of [['shop', SHOP], ['work', WORK], ['my-work', MINE]]) await writeFile(join(blueprints, `${name}.bp`), text);
-  await cli('project', 'scan', 'shop');
-  await cli('apply', join(blueprints, 'shop.bp'), '--project', 'shop');
+  // The project's own behaviours, loaded for it.
+  for (const text of [SHOP, WORK, MINE]) await loaded(cli, home, text, '--project', 'shop');
+  await cli('apply', 'shop', '--project', 'shop');
   // A thing is wanted, and its work is done before the next is asked for.
   const want = async (id) => {
     await cli('emit', 'shop.wanted', `id=${id}`);
@@ -195,7 +198,7 @@ try {
   const said = (await panel.locator('.panel-head').innerText()).replace(/\s+/g, ' ');
   expect(`it to say what is compared, what it counts and how it stands, got "${said}"`, said.includes('ways of work in shop') && said.includes('each id to one way') && said.includes('counting made') && said.includes('going'));
   const ways = await panel.locator('tr.compared-way').evaluateAll((rows) => rows.map((row) => [...row.querySelectorAll('td')].map((cell) => cell.textContent.trim()).join(' | ')));
-  expect(`each way with its share, how many went and what it does, got ${JSON.stringify(ways)}`, ways.join(' / ') === 'theirs | 1 | 2 | as it is written / mine | 1 | 2 | starts my-work, tone=kind');
+  expect(`each way with its share, how many went and what it does, got ${JSON.stringify(ways)}`, ways.join(' / ') === 'theirs | 1 | 2 | as it is written / mine | 1 | 2 | starts my-work at version 1, tone=kind');
   // One table to decide from: a column for each way under the text it ran, how many things it was given, what came of them and what was measured.
   const counts = panel.locator('table.compared-counts');
   const cells = async (row) => (await row.locator('th, td').allInnerTexts()).map((cell) => cell.replace(/\s+/g, ' ').trim());
@@ -230,7 +233,7 @@ try {
   // A fifth thing goes that way, and is not counted as part of what was compared.
   await want(5);
   const fifth = JSON.parse((await cli('instances', '--all', '--json')).stdout).instances.find((one) => one.key === 'work-5');
-  expect(`the fifth thing to have gone their own way, got ${fifth?.blueprint}`, fifth?.blueprint === 'my-work');
+  expect(`the fifth thing to have gone their own way, got ${fifth?.blueprint}`, fifth?.blueprint === 'my-work@1');
   const shown = JSON.parse((await cli('compare', 'show', 'tones', '--json')).stdout);
   expect(`nothing more to be counted under it, got ${JSON.stringify(shown.comparison.ways.map((way) => way.went))}`, shown.comparison.ways.map((way) => way.went).join() === '2,2');
   await page.screenshot({ path: `${out}/compared-3-ended.png` });
@@ -243,7 +246,7 @@ try {
   expect('nothing more to be said of it from here once it says nothing of how the work is started', (await panel.getByRole('button').count()) === 0);
   await want(6);
   const sixth = JSON.parse((await cli('instances', '--all', '--json')).stdout).instances.find((one) => one.key === 'work-6');
-  expect(`the sixth thing to have been done as it is written, got ${sixth?.blueprint}`, sixth?.blueprint === 'work');
+  expect(`the sixth thing to have been done as it is written, got ${sixth?.blueprint}`, sixth?.blueprint === 'work@1');
 
   // What somebody decides from. A project whose fleet works cards: two who work, each a stand-in that says what its turn cost, and one who reviews.
   const standin = join(home, 'standin.sh');
