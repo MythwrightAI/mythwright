@@ -76,7 +76,7 @@ impl Builtin {
     async fn project(&self, named: Option<String>, slot_project: Option<&str>) -> Result<String, String> {
         let projects = self.studio.projects.list().await.map_err(|err| err.message)?;
         if let Some(named) = named {
-            let slug = blueprint::expr::slug(&named);
+            let slug = kernel::rows::slug(&named);
             return match projects.iter().find(|project| project.id == slug) {
                 Some(project) => Ok(project.id.clone()),
                 None => Err(format!("There is no project called `{slug}`. Ask me to set one up first.")),
