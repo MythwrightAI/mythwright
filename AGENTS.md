@@ -444,7 +444,6 @@ Read the one for the area you change.
 - [testing.md](docs/working/testing.md): rigs, ports, stand-ins, processes, Windows, flakes, the gate.
 - [behaviours.md](docs/working/behaviours.md): settings and behaviours, which replace the blueprint language: the interface, naming, loading, racing, the order of replacement, and what each step built.
 - [blueprints.md](docs/working/blueprints.md): the language being retired, shipped-blueprint rules, versions, forks, summaries.
-- [blueprint-tools.md](docs/working/blueprint-tools.md): what is left of the tools made for blueprints, which go with the language: a blueprint's head beside a drawer, the band under a graph, the editor's examples.
 - [board.md](docs/working/board.md): cards, presses, sending back, cost, features, pools.
 - [fleet.md](docs/working/fleet.md): the fleet's tables, stages, rounds, reviews, segments.
 - [projects.md](docs/working/projects.md): project setup, pipelines, environments, feature flags.
