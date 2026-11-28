@@ -3,9 +3,9 @@
 // It is about the project, not its files: what is on its board, who works
 // on it, what was said about it lately and how its last runs went, each
 // of which it sends the reader on to. What is running for it is not a
-// card here: a count of instances by the names of blueprints is the
+// card here: a count of instances by the names of behaviours is the
 // factory's own bookkeeping, and is read where what runs is (Activity,
-// and under the project's blueprints). At its head is a place
+// and under the project's behaviours). At its head is a place
 // to find anything in the project by typing: a file by its name, a card,
 // something said. Its files are a page of their own (`repo.tsx`), under
 // the project in the side panel.
@@ -96,7 +96,7 @@ export function ProjectHome({ id }: { id: string }) {
   }, [id, about?.path, version]);
 
   if (!project) return <Empty title="This project is gone" />;
-  const blueprint = new Map(applied.map((one) => [one.id, one.behaviour]));
+  const behaviour = new Map(applied.map((one) => [one.id, one.behaviour]));
   const working = agents.value.filter((slot) => slot.project === id && slot.active);
   const cards = board?.items ?? [];
   const byColumn = (board?.columns ?? []).map((column) => `${cards.filter((card) => card.status === column).length} ${column}`);
@@ -197,7 +197,7 @@ export function ProjectHome({ id }: { id: string }) {
               {runs.map((run) => (
                 <tr key={run.id} class="clickable" data-run={run.id} title="Open this run as a page of its own" onClick={() => openTab({ kind: 'run', id: run.id })}>
                   <td class="muted">{when(run.started)}</td>
-                  <td>{blueprint.get(run.instance) ?? <Running id={run.instance} plain />}</td>
+                  <td>{behaviour.get(run.instance) ?? <Running id={run.instance} plain />}</td>
                   <td>{run.flow === 'main' ? 'main' : run.flow.replace('on.', 'on ')}</td>
                   <td>
                     <Badge status={run.status} />

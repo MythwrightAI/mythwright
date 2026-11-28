@@ -3,7 +3,7 @@
 //! `device:` says where a step runs, and takes an expression. What was
 //! missing is something to put there when the answer is "wherever there is
 //! room": `device.pick` chooses among this device and those linked to it,
-//! and `device.list` hands a blueprint what is known of each, to choose by
+//! and `device.list` hands a behaviour what is known of each, to choose by
 //! a rule of its own.
 //!
 //! What is known of another device is what it last said of itself, which
@@ -15,7 +15,7 @@
 //! asked for. That spreads work that is asked for together.
 //!
 //! It is not a reservation. Nothing here holds a device to a number; what
-//! does is a blueprint that counts what it placed (`one_at_a_time`, and
+//! does is a behaviour that counts what it placed (`one_at_a_time`, and
 //! its `state`), and a device that is full says so of itself soon enough.
 
 use std::sync::Mutex;

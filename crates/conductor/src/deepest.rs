@@ -8,7 +8,7 @@ pub use kernel::deepest::{DEEPEST, too_deep};
 use crate::engine::Engine;
 
 impl Engine {
-    /// The blueprint of the instance and of each above it, the instance's
+    /// The behaviour of the instance and of each above it, the instance's
     /// first: from what is in hand, which every instance of a running
     /// tree is, and from its row where it is not. Never more than one past
     /// the bound, which is all that is asked of it.

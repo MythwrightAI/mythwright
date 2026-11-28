@@ -1,5 +1,5 @@
 // A table of a project that is neither its board, a library nor its
-// mockups: whatever else a blueprint declared, such as who is in its
+// mockups: whatever else a behaviour declared, such as who is in its
 // fleet and what they do with a card.
 //
 // It is the table and nothing more: a row a record, a cell changed where
@@ -315,7 +315,7 @@ export function RecordsView({ project, name, aside }: { project: string; name: s
         )}
         {views.layout === 'table' && <RowsFind find={find} onFind={setFind} reading={reading} fields={fields} onOpen={open} />}
         <ViewsHead views={views} rows={rows} counted={counted} what={what} aside={aside} />
-        {/* What it is for, as its blueprint says, on a line of its own under the rest of its head. */}
+        {/* What it is for, as its behaviour says, on a line of its own under the rest of its head. */}
         {table.description && <p class="table-said">{table.description}</p>}
       </div>
       {views.layout !== 'table' && counted !== null && !whole ? (

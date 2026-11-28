@@ -27,7 +27,7 @@ use serde_json::{Value, json};
 use studio::Studio;
 use studio::projects::Project;
 
-/// Adds `project.set_up`, and what this crate says, to what a blueprint
+/// Adds `project.set_up`, and what this crate says, to what a behaviour
 /// can do here.
 pub fn register(registry: &mut Registry, studio: Studio) {
     registry.emits(crate::events::events());
@@ -127,7 +127,7 @@ pub async fn give(
 
 /// Whether `project` has what `row` gives: its board where that is the
 /// board, its environments where those, and otherwise something of its
-/// blueprint running for it.
+/// behaviour running for it.
 pub(crate) async fn has(engine: &Engine, studio: &Studio, project: &str, row: &Row) -> bool {
     match row.behaviour.as_str() {
         "std/board" => studio.board.columns(project).await.is_ok(),
@@ -149,9 +149,9 @@ fn given_as(row: &Row) -> &str {
     }
 }
 
-/// What is alive in `project` of `blueprint`: an instance of it, the
+/// What is alive in `project` of `behaviour`: an instance of it, the
 /// newest where there are several. That is what the project's list of
-/// the blueprints it uses goes by, and so what a page goes by that says
+/// the behaviours it uses goes by, and so what a page goes by that says
 /// whether the project has it.
 async fn alive(engine: &Engine, behaviour: &str, project: &str) -> Option<String> {
     let filter = InstanceFilter {
@@ -181,12 +181,12 @@ async fn fleet(
     row: &Row,
 ) -> std::result::Result<Fleet, String> {
     let id = &project.id;
-    // A folder that was already there may have come with a fleet blueprint
+    // A folder that was already there may have come with a fleet behaviour
     // of its own. Whoever wrote the folder wrote it, and applying ours
     // beside it would be two fleets on one board. One that is word for word
     // what this factory once wrote is nobody's text but ours: a project that
     // was let go of and is taken up again has its fleet back.
-    let files = brand::blueprint_files(FLEET);
+    let files = brand::text_files(FLEET);
     let theirs = studio
         .projects
         .tree(id)
@@ -209,7 +209,7 @@ async fn fleet(
     apply(engine, &ships, id, who).await.map(Ok)
 }
 
-/// Applies `row`'s blueprint to the project as `who`, handed what the row
+/// Applies `row`'s behaviour to the project as `who`, handed what the row
 /// says beside what it is told of the project, and waits for its steps:
 /// the instance, or why there is none that is as its text says.
 async fn apply(

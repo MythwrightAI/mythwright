@@ -4,11 +4,11 @@
 //! Something that has just brought agents up says so to people, and what
 //! it says is only of use if it says who is there: who can be talked to
 //! where this is said, and how many there are to do the work. Which roles
-//! those are is its blueprint's to say (it knows what its roles are for;
+//! those are is its behaviour's to say (it knows what its roles are for;
 //! nothing here does), and it hands them: the roles whose agents are
 //! named if they take part in the channel, and the roles whose agents are
 //! counted. What comes of it is [`present`], a function of the agents
-//! there are and of what was handed, which a blueprint asks as
+//! there are and of what was handed, which a behaviour asks as
 //! `agent.present` and then says its own sentences by.
 
 use behaviour::ActionSpec;

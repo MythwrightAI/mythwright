@@ -14,7 +14,7 @@ use serde_json::{Value, json};
 use crate::Rig;
 use crate::held::{applied, key, said};
 
-/// A table declared by a blueprint, with `more` said of it beside its fields.
+/// A table declared by a behaviour, with `more` said of it beside its fields.
 fn table(name: &str, more: &str) -> String {
     format!(
         "blueprint: {name}\nsteps:\n  made:\n    do: collection.ensure\n    with:\n      name: {name}\n{more}      fields:\n        title: {{ type: text, required: true }}\n        column: {{ type: text }}\n"
@@ -64,7 +64,7 @@ async fn a_blueprint_says_a_table_sits_beside_another_and_what_a_row_is_about_an
     assert_eq!(applied(&rig, &narrow, &stages).await.0, "ok");
     assert_eq!(declared(&rig, "stages").await["beside"], "board");
 
-    // What it cannot say is refused where the blueprint is applied, each
+    // What it cannot say is refused where the behaviour is applied, each
     // in its sentence, and the table is left as it was.
     for (more, why) in [
         (
@@ -237,7 +237,7 @@ async fn a_table_whose_rows_are_not_written_by_hand_says_so_and_every_door_write
     let loose = table("loose", "      by_hand: true\n      history: [\"record.*\"]\n");
     assert_eq!(applied(&rig, &rig.token, &loose).await.0, "ok");
     assert!(declared(&rig, "loose").await.get("by_hand").is_none());
-    // A blueprint's step adds a row to it, as a script's command does.
+    // A behaviour's step adds a row to it, as a script's command does.
     let adds = "blueprint: adds\nsteps:\n  added:\n    do: record.add\n    with:\n      collection: runs\n      fields: { title: review, column: passed }\n";
     assert_eq!(applied(&rig, &rig.token, adds).await, ("ok".to_string(), String::new()));
     rig.send(

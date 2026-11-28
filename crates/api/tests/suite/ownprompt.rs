@@ -7,7 +7,7 @@ use serde_json::{Value, json};
 
 use crate::Rig;
 
-/// Writes `text` among `shop`'s own blueprints, at `file`, through the daemon.
+/// Writes `text` among `shop`'s own behaviours, at `file`, through the daemon.
 async fn write(rig: &Rig, file: &str, text: &str) {
     let body = json!({ "path": format!("@blueprints/{file}"), "content": text });
     let (status, answer) =

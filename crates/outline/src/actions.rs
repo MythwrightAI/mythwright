@@ -1,7 +1,7 @@
-//! What a blueprint asks of a project's outline: that things be shown in
-//! a folder of it (`outline.put`), as whoever applied the blueprint, so
-//! that a blueprint or a script that declares a table can show it where
-//! somebody would look for it. A person, a terminal and a blueprint are
+//! What a behaviour asks of a project's outline: that things be shown in
+//! a folder of it (`outline.put`), as whoever applied the behaviour, so
+//! that a behaviour or a script that declares a table can show it where
+//! somebody would look for it. A person, a terminal and a behaviour are
 //! equal doors: this asks what the route asks, of the one keeper.
 
 use behaviour::ActionSpec;

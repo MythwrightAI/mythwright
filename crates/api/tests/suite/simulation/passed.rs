@@ -14,7 +14,7 @@ use super::{BEGAN, Place};
 /// the same place each time the scenario is played.
 #[derive(Default)]
 pub(super) struct Passed {
-    /// The blueprint each instance runs, and the flow each run is.
+    /// The behaviour each instance runs, and the flow each run is.
     pub(super) instances: HashMap<String, String>,
     pub(super) runs: HashMap<String, String>,
     pub(super) times: HashMap<(String, String, String, String, String), usize>,

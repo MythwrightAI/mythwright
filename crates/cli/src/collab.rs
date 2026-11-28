@@ -58,8 +58,8 @@ pub async fn board(client: &Client, args: &Args) -> Result<(), String> {
                 let lines: Vec<String> = list(&kept["history"])
                     .iter()
                     .map(|line| {
-                        // What a blueprint's step did is the factory's bot's doing,
-                        // and the blueprint is said after it, as detail.
+                        // What a behaviour's step did is the factory's bot's doing,
+                        // and the behaviour is said after it, as detail.
                         let via = kernel::worded::through(&line["data"])
                             .map(|behaviour| format!(" · via {behaviour}"));
                         format!(
@@ -631,7 +631,7 @@ async fn kinds(client: &Client, topic: Option<&str>) -> Result<(), String> {
 }
 
 /// `emit <topic> [key=value]... [--data JSON]`: says an event of a
-/// blueprint's own topic, as whoever the key in hand lets it be said by.
+/// behaviour's own topic, as whoever the key in hand lets it be said by.
 pub async fn emit(client: &Client, args: &Args) -> Result<(), String> {
     let topic = args.need(1, "the topic to say, such as `shop.paid`")?;
     let mut data = match args.value("data") {
@@ -779,7 +779,7 @@ pub async fn metrics(client: &Client, args: &Args) -> Result<(), String> {
     Ok(())
 }
 
-/// The labels blueprints gave to what was measured, and the values of each:
+/// The labels behaviours gave to what was measured, and the values of each:
 /// what `--by` and `--label` can be given besides what every measurement
 /// says of itself.
 async fn labels_there_are(client: &Client, args: &Args, narrowed: &str) -> Result<(), String> {

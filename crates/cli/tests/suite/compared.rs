@@ -33,7 +33,7 @@ async fn the_terminal_says_what_a_comparison_counts_of_each_thing_and_shows_it_u
     rig.run(&["project", "create", "--bare", "Shop"]).await.ok();
     let blueprints = rig.placed("shop");
     std::fs::create_dir_all(&blueprints).unwrap();
-    let file = |name: &str| blueprints.join(brand::blueprint_file(name));
+    let file = |name: &str| blueprints.join(brand::text_file(name));
     std::fs::write(file("shop"), SHOP).unwrap();
     std::fs::write(file("work"), WORK).unwrap();
     // What the work links, and other words for it.
@@ -188,7 +188,7 @@ async fn the_terminal_starts_a_comparison_whose_ways_are_named_by_the_start_besi
     rig.run(&["project", "create", "--bare", "Shop"]).await.ok();
     let blueprints = rig.placed("shop");
     std::fs::create_dir_all(&blueprints).unwrap();
-    let file = |name: &str| blueprints.join(brand::blueprint_file(name));
+    let file = |name: &str| blueprints.join(brand::text_file(name));
     std::fs::write(file("asks"), ASKS).unwrap();
     std::fs::write(file("tuned"), TUNED).unwrap();
     rig.run(&["apply", file("asks").to_str().unwrap(), "--project", "shop"]).await.ok();
@@ -198,7 +198,7 @@ async fn the_terminal_starts_a_comparison_whose_ways_are_named_by_the_start_besi
     let asked = rig.run(&[&start[..], &["--asked"]].concat()).await.ok();
     assert!(asked.contains("tones of tuned in shop, its ways named by the start: going"), "{asked}");
     assert!(asked.contains("whose params say `compared: tones` and `way: <one of its ways>`"), "{asked}");
-    // One that shares its ways out may be in force for the same blueprint beside it.
+    // One that shares its ways out may be in force for the same behaviour beside it.
     let shared = ["compare", "start", "shares", "--project", "shop", "--of", "tuned", "--way", "c"];
     let shares = rig.run(&shared).await.ok();
     assert!(shares.contains("each thing `tuned` is started for goes one of its ways"), "{shares}");
@@ -248,7 +248,7 @@ async fn the_terminal_gives_a_comparison_a_rule_its_shares_grow_by_and_says_them
     rig.run(&["project", "create", "--bare", "Shop"]).await.ok();
     let blueprints = rig.placed("shop");
     std::fs::create_dir_all(&blueprints).unwrap();
-    let file = |name: &str| blueprints.join(brand::blueprint_file(name));
+    let file = |name: &str| blueprints.join(brand::text_file(name));
     std::fs::write(file("shop"), SHOP.replace("call: work", "call: made")).unwrap();
     std::fs::write(file("made"), MADE).unwrap();
     rig.run(&["apply", file("shop").to_str().unwrap(), "--project", "shop"]).await.ok();

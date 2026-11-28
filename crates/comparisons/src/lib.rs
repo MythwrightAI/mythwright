@@ -1,4 +1,4 @@
-//! Comparisons: one blueprint started several ways, side by side.
+//! Comparisons: one behaviour started several ways, side by side.
 //!
 //! What a comparison is and how one is done is in [`compared`]; what a
 //! way reads in place of a linked file in [`instead`]; what is counted of
@@ -43,7 +43,7 @@ pub struct Comparisons {
     kept: Arc<compared::Kept>,
 }
 
-/// Says what this crate emits, and adds what a blueprint asks of
+/// Says what this crate emits, and adds what a behaviour asks of
 /// comparisons (`compare.start`, `compare.end`).
 pub fn register(registry: &mut Registry) {
     registry.emits(events::events());

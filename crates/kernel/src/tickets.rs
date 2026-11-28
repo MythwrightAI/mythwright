@@ -5,7 +5,7 @@
 //! in a block of that document: a list written as JSON between a line that
 //! says ` ```tickets ` and one that says ` ``` `, each a mapping with a
 //! `title` and, where wanted, a `body` and `after`, the places in the list
-//! of the tickets it waits on. A blueprint makes something of each
+//! of the tickets it waits on. A behaviour makes something of each
 //! (`std/plan` adds a card), and then has the document say what they came
 //! to where the block was, so that the same document read again lists
 //! none.
@@ -44,7 +44,7 @@ impl Came {
     /// Every word it can come to, in the order they are declared.
     pub const ALL: &'static [Came] = &[Came::None, Came::Read, Came::Unread];
 
-    /// The word a blueprint reads.
+    /// The word a behaviour reads.
     pub const fn word(self) -> &'static str {
         match self {
             Came::None => "none",

@@ -29,7 +29,7 @@ export function offeredOf(instance: Pick<Instance, 'parent'>, scopes: string[]):
   return { change: may, stop: may };
 }
 
-/** What a line says under its name: the key it is applied under where that is not its blueprint's name, its environment, and what started it. */
+/** What a line says under its name: the key it is applied under where that is not its behaviour's name, its environment, and what started it. */
 export function saidOf(instance: Pick<Instance, 'behaviour' | 'key' | 'environment' | 'parent'>): string {
   const parts = [];
   if (instance.key && instance.key !== instance.behaviour) parts.push(`as ${instance.key}`);
@@ -56,7 +56,7 @@ export function askedOf(params: GraphParam[], instance: Pick<Instance, 'params'>
 
 /**
  * What is sent to apply it again, through the door the apply drawer uses:
- * the same blueprint, key, project, environment and labels, with what the
+ * the same behaviour, key, project, environment and labels, with what the
  * form says and what was kept. The labels are what it was applied with,
  * which everything measured under it carries: applied without them it
  * would carry none from then on.

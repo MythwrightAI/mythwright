@@ -1,5 +1,5 @@
 //! What a count says makes an event one thing that happened to its thing
-//! (`once`): said again of the same, as what a blueprint that keeps
+//! (`once`): said again of the same, as what a behaviour that keeps
 //! nothing says where it is done again after a stop, it is counted once;
 //! and one said of the same thing by another, or another of the count's
 //! topics said by the same, is another.

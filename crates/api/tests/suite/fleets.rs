@@ -3,7 +3,7 @@
 //! what they do with a card are two tables of the project, and a row of
 //! either can be changed while work is under way. Played with stand-ins
 //! for the agents. Nothing the factory is built from knows a worker from
-//! a reviewer: it is all that blueprint, `std/arrangement`, the stages
+//! a reviewer: it is all that behaviour, `std/arrangement`, the stages
 //! (`std/working`, `std/reviewing`),
 //! `std/role`, `std/lane-round` and `std/review`.
 

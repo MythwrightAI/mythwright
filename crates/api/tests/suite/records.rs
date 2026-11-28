@@ -1,6 +1,6 @@
 //! Records of a collection that is not a board, from the outside: a
-//! blueprint declares a project's sprints, and they are made, changed and
-//! taken away over HTTP and by a blueprint's steps.
+//! behaviour declares a project's sprints, and they are made, changed and
+//! taken away over HTTP and by a behaviour's steps.
 
 use reqwest::{Method, StatusCode};
 use serde_json::{Value, json};
@@ -438,7 +438,7 @@ async fn a_watch_says_in_a_channel_what_happens_to_a_record_that_is_not_a_card()
 #[tokio::test]
 async fn a_tables_rows_are_read_with_what_they_leave_unsaid_filled_in_whatever_the_table_is_for() {
     // Shelves and the boxes on them: tables of nobody's fleet. What a row
-    // leaves unsaid is filled in by what the blueprint that reads hands,
+    // leaves unsaid is filled in by what the behaviour that reads hands,
     // and where it hands nothing, by the kind of field it is.
     let rig = Rig::new().await;
     rig.send("/api/projects", json!({ "name": "Shop" })).await;

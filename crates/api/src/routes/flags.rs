@@ -251,10 +251,10 @@ async fn taken_away(
     Ok(Json(json!({ "flag": flags::key(&called), "environment": name, "taken_away": flagged.written })))
 }
 
-/// A percentage flag started as a comparison on real work: the blueprint
+/// A percentage flag started as a comparison on real work: the behaviour
 /// started for each thing its param `per` names, two ways, `on` for the
 /// flag's part of the things in `environment` and `off` for the rest, each
-/// handed its word as the blueprint's param `param`. It is counted as
+/// handed its word as the behaviour's param `param`. It is counted as
 /// `counts` says, and never scored (`/api/comparisons`).
 async fn compare(
     State(app): State<App>,

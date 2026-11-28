@@ -62,7 +62,7 @@ async fn a_row_given_a_cell_the_fleet_refuses_is_one_message_that_names_the_row_
     let body = refused.data["body"].as_str().unwrap();
     assert!(body.contains("`worker`") && body.contains("`agents`") && body.contains("`reads`"), "{body}");
     assert!(body.contains("a folder or a file is written from the top"), "{body}");
-    // The names of steps inside the blueprints are what it is opened for.
+    // The names of steps inside the behaviours are what it is opened for.
     assert!(!body.contains("step `"), "{body}");
     let detail = refused.data["said_by"]["detail"].as_str().unwrap_or_default();
     assert!(detail.contains("step `"), "{}", refused.data);
@@ -97,7 +97,7 @@ async fn a_factory_from_before_speaks_as_the_bot_with_nothing_applied_again_and_
     let (mut rig, _at) = rig().await;
     shop(&rig, json!({})).await;
     // What a fleet said before there was a bot: kept as the system's, under
-    // the blueprint's name.
+    // the behaviour's name.
     rig.node()
         .app
         .studio
@@ -158,7 +158,7 @@ async fn what_the_bot_is_called_is_the_owners_to_say_and_what_was_said_keeps_the
         .filter(|actor| actor.starts_with("bot:"))
         .collect();
     assert_eq!(bots, ["bot:foreman"], "{channel}");
-    // It says what blueprints say from here on, and is what is spoken to.
+    // It says what behaviours say from here on, and is what is spoken to.
     let asked = rig.send("/api/channels/shop/messages", json!({ "body": "@foreman help" })).await;
     let answer = rig.event("channel.message", move |event| event.data["reply_to"] == asked["id"]).await;
     assert_eq!(answer.data["author"], "bot:foreman", "{}", answer.data);
@@ -185,7 +185,7 @@ async fn a_new_agent_is_not_given_the_bots_name_and_one_that_had_it_before_goes_
         why.contains("Choose another name for the agent") && why.contains("channel speaker <name>"),
         "{why}"
     );
-    // And by a blueprint that brings an agent up.
+    // And by a behaviour that brings an agent up.
     let brings = "blueprint: brings\npermissions: [agents]\nsteps:\n  up:\n    do: agent.ensure\n    with: { name: conductor }\n";
     let applied = rig.send("/api/apply", json!({ "source": brings, "project": "shop", "wait": true })).await;
     assert_eq!(applied["finished"]["status"], "failed", "{applied}");

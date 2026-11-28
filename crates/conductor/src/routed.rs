@@ -91,7 +91,7 @@ async fn of(engine: &Engine, project: Option<&str>) -> Result<Vec<Engine>> {
     })
 }
 
-/// Which blueprints are in use where, in every conductor.
+/// Which behaviours are in use where, in every conductor.
 pub(crate) async fn in_use(engine: &Engine) -> Result<Vec<(String, String)>> {
     let mut all = Vec::new();
     for one in engine.every_up().await {

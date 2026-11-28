@@ -31,7 +31,7 @@
 //! as Slack had it; it is now held as a channel's details are. An archived
 //! channel is not renamed: it is given back first ([`unarchive_first`]).
 //! What is refused above this crate, which knows what runs: something
-//! running that names the channel by what it is called (a blueprint
+//! running that names the channel by what it is called (a behaviour
 //! finds its channel by its name, and would make another of the old
 //! name), which the route asks; and an agent being asked something
 //! there, whose answer is said where it was asked, by whoever keeps

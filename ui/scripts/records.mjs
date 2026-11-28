@@ -207,7 +207,7 @@ try {
 
   // ---- what else a board keeps of a card, in the card's own form ------------
   // Opened, the card's form has a place for each field its board's
-  // blueprint declared beyond a card's own, each changed by what its kind
+  // behaviour declared beyond a card's own, each changed by what its kind
   // is changed with in the table: a choice of records, a number, a tick.
   await line.hover();
   await line.getByRole('button', { name: 'Open Checkout', exact: true }).click();

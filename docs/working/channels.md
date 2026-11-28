@@ -356,7 +356,7 @@ the bot, or the client's channel views. How agents behave in channels is in
   (`saidNow`, `whoNow`, `addedBy`).
 - A step's own `emit` carries no `through`; the history keeper finds the
   blueprint from the emitting instance (`studio::through`,
-  `Engine::running_in_hand`, `runs::blueprint_kept`). Checked by `lanes.rs`
+  `Engine::running_in_hand`, `runs::behaviour_kept`). Checked by `lanes.rs`
   and the studio suite's `stepped.rs`.
 - `wrote` (an agent's actor only) names whose work a step adds a record from
   (`kernel::worded::from_what`, `fromWhat`); it grants nothing, and shipped

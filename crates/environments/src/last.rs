@@ -3,7 +3,7 @@
 //! in a terminal): one sentence, with when beside it where there is a
 //! when, each door writing the time as it writes times.
 //!
-//! In this order: what was last loaded through Run (its deploy blueprint,
+//! In this order: what was last loaded through Run (its deploy behaviour,
 //! under `deploy-<env>`); else the latest run of anything applied under
 //! the environment, said as what was applied; else, where something runs
 //! under it with no run of it read, that; else that nothing ran, with the
@@ -95,7 +95,7 @@ pub fn how(status: Option<&str>) -> &'static str {
 
 /// What `name` of `project` last ran. `loaded` is what it was last loaded
 /// with through Run and how that run went, where it was; `deploy` the
-/// blueprint it says it is loaded by; `read` what was read of the project,
+/// behaviour it says it is loaded by; `read` what was read of the project,
 /// nothing where whoever asks may not be told what runs.
 pub fn last(
     project: &str,

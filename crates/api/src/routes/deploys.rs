@@ -1,15 +1,15 @@
 //! An environment loaded from a branch: the branches of a project's
 //! repository to choose from, fetched fresh when a person asks, the
-//! blueprint an environment says it is loaded by, and Run.
+//! behaviour an environment says it is loaded by, and Run.
 //!
-//! What a deploy does is the blueprint's, the project's own or one that
-//! ships, and nothing here knows it: Run applies that blueprint for the
+//! What a deploy does is the behaviour's, the project's own or one that
+//! ships, and nothing here knows it: Run applies that behaviour for the
 //! project under the environment, as whoever pressed it, through the one
 //! door every apply goes through (`Engine::apply`), handed the branch as
 //! its param `branch` (and the commit as `commit`, where it declares one).
 //! It is applied under a key of the environment's own (`deploy-<env>`), so
 //! that each environment has its one deploy, and with its steps run again
-//! each time (`force`) taking the project's own blueprints as they are
+//! each time (`force`) taking the project's own behaviours as they are
 //! then (`take`): Run is somebody asking, now. What the environment was
 //! last loaded with is kept with it (`Environment::ran`); how that went
 //! is the run's to say, and is read from the run as the environment is
@@ -192,9 +192,9 @@ async fn fetch(State(app): State<App>, Auth(who): Auth, Route(id): Route<String>
     ))
 }
 
-/// Says the blueprint an environment is loaded by, or none
-/// (`{ "blueprint": null }`): for whoever may change the environment. A
-/// name is taken only where there is a blueprint of that name for the
+/// Says the behaviour an environment is loaded by, or none
+/// (`{ "behaviour": null }`): for whoever may change the environment. A
+/// name is taken only where there is a behaviour of that name for the
 /// project, so that a name misspelt is said now and not at Run.
 async fn say_deploy(
     State(app): State<App>,
@@ -233,7 +233,7 @@ async fn say_deploy(
     Ok(Json(json!({ "environment": shown, "changed": changed })))
 }
 
-/// Loads an environment from a branch: its deploy blueprint applied for
+/// Loads an environment from a branch: its deploy behaviour applied for
 /// the project under it, as whoever pressed Run, handed the branch.
 async fn run(
     State(app): State<App>,
@@ -264,7 +264,7 @@ async fn run(
             brand::CLI
         ))
     })?;
-    // The branch is handed as `branch`, which the blueprint has to say it
+    // The branch is handed as `branch`, which the behaviour has to say it
     // takes: one that does not would be refused by the apply in words that
     // say nothing of why it was handed one.
     let declared: Vec<String> = app
@@ -407,7 +407,7 @@ pub async fn under(app: &App, who: &kernel::Principal, project: &str) -> Option<
 
 /// The run of an environment's deploy that is newer than what the
 /// environment keeps of its last, said as what it keeps is: the newest
-/// instance under its key (`deploy-<env>`) of the blueprint it says or
+/// instance under its key (`deploy-<env>`) of the behaviour it says or
 /// last ran, and the newest run of that instance's steps, where that is
 /// not the run kept. The branch is what the instance was handed, and the
 /// commit too where it takes one; otherwise the commit is not known, and
@@ -415,11 +415,11 @@ pub async fn under(app: &App, who: &kernel::Principal, project: &str) -> Option<
 async fn newer_than_kept(app: &App, project: &str, shown: &Value) -> Option<Value> {
     let key = key_of(shown["name"].as_str()?);
     let kept = &shown["ran"];
-    let mut blueprints: Vec<&str> =
+    let mut names: Vec<&str> =
         [shown["deploy"].as_str(), kept["behaviour"].as_str()].into_iter().flatten().collect();
-    blueprints.dedup();
+    names.dedup();
     let mut newest: Option<conductor::InstanceInfo> = None;
-    for behaviour in blueprints {
+    for behaviour in names {
         let filter = conductor::InstanceFilter {
             project: Some(project.to_string()),
             behaviour: Some(behaviour.to_string()),

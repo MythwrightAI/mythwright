@@ -24,7 +24,7 @@ fn an_event_emitted_as_it_is_described_has_nothing_wrong_with_it() {
     assert_eq!(list.fault("board.item.moved", &json!({ "id": "c-1", "to": "done", "note": null })), None);
     // One that carries names of its emitter's own is held to nothing more.
     assert_eq!(list.fault("instance.state", &json!({ "rounds": 3 })), None);
-    // And what a blueprint says is not this program's to describe.
+    // And what a behaviour says is not this program's to describe.
     assert_eq!(list.fault("shop.restocked", &json!({ "anything": 1 })), None);
 }
 #[test]

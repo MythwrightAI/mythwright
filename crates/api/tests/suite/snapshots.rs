@@ -535,7 +535,7 @@ async fn a_factory_started_from_a_snapshot_holds_what_the_other_held_with_nobody
     let found = dev.read("/api/search?q=thoughts").await;
     assert!(!found["hits"].as_array().unwrap().is_empty(), "{found}");
 
-    // The board is given its life again by applying its blueprint here.
+    // The board is given its life again by applying its behaviour here.
     dev.board("web").await;
     dev.send("/api/board/web/items", json!({ "title": "Only in dev" })).await;
     assert_eq!(titles(&dev.read("/api/board/web").await).len(), 3);

@@ -30,8 +30,8 @@ import { useCarried } from './outlinedrag.tsx';
 
 /**
  * A project in the sidebar: its name, which opens its own page, and under
- * it what the project has. Its board, once a blueprint has made it one,
- * and whatever else a blueprint keeps for it (tables, libraries,
+ * it what the project has. Its board, once a behaviour has made it one,
+ * and whatever else a behaviour keeps for it (tables, libraries,
  * mockups); its environments; its pipelines; the behaviours it runs;
  * its Git page and its files where its folder is one whoever added it
  * said. Each is directly under the project, or in a folder of its
@@ -159,11 +159,11 @@ function Line({ project, thing }: { project: Project; thing: string }) {
   const shown = shows(found, ofProject.thing(id, thing));
   const [kind, called] = [thing.slice(0, thing.indexOf(':')), thing.slice(thing.indexOf(':') + 1)];
   if (thing === 'board') return shown ? <NavItem tab={{ kind: 'board', project: id }} glyph="▦" label={said(id, thing)} /> : null;
-  // Whatever else a blueprint keeps for it as a table. One that says it sits beside another is not listed: it is reached from that one's page (`sits.ts`).
+  // Whatever else a behaviour keeps for it as a table. One that says it sits beside another is not listed: it is reached from that one's page (`sits.ts`).
   if (kind === 'table') return shown ? <NavItem tab={{ kind: 'table', project: id, name: called }} glyph="▥" label={tableOf(id, called)} /> : null;
-  // What is written about it, where a blueprint has made its documents a library.
+  // What is written about it, where a behaviour has made its documents a library.
   if (kind === 'library') return shown ? <NavItem tab={{ kind: 'library', project: id, name: called }} glyph="❏" label={said(id, thing)} /> : null;
-  // Pages to try an idea with, where a blueprint has made a folder of them its mockups.
+  // Pages to try an idea with, where a behaviour has made a folder of them its mockups.
   if (kind === 'mockups') return shown ? <NavItem tab={{ kind: 'mockups', project: id, name: called }} glyph="◰" label={said(id, thing)} /> : null;
   // Its environments, where it says any: one it has none of is made from its own page.
   if (thing === 'environments') return shown ? <NavItem tab={{ kind: 'environments', project: id }} glyph="◇" label={said(id, thing)} /> : null;
@@ -220,7 +220,7 @@ function Entries({ project, entries, under, kept }: { project: string; entries: 
   const making = mayMake().length > 0;
   // While something is typed, only what was found and is within the bound is drawn (`filesBounded`).
   const here = entries.filter((entry) => parentOf(entry.path) === under && (kept ? kept.has(ofProject.entry(project, entry.path)) : shows(found, ofProject.entry(project, entry.path))));
-  // Blueprints first: they are what runs the project.
+  // Behaviours first: they are what runs the project.
   here.sort(drawnFirst);
   return (
     <>

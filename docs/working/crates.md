@@ -61,7 +61,7 @@ ceilings, one test binary per crate) are at the end.
   from them, each write with its events) and the runner machinery that
   needs no engine once handed a way to start a task (`runs::Hands`,
   which `Engine` implements): the definition an instance runs, made from
-  what a behaviour says of itself (`model`, `asked::blueprint_of`), what
+  what a behaviour says of itself (`model`, `asked::shape_of`), what
   the runner fills in itself (`holes`: a value with holes, a condition of
   paths and words, a time of day), a handler's address (`address`), what
   a running instance comes to from its definition alone (`ran`), event delivery to handlers (`delivery`),

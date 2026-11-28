@@ -1,5 +1,5 @@
 //! A feature: something wanted that takes several cards. It is a record of
-//! a table of its own that is a board of its own, with a blueprint of its
+//! a table of its own that is a board of its own, with a behaviour of its
 //! own for each (`std/features`, `std/feature`): planned by an agent,
 //! accepted by a person, and done when the cards its plan lists are.
 
@@ -122,7 +122,7 @@ async fn a_feature_is_planned_by_an_agent_accepted_by_a_person_and_done_when_the
     assert_eq!((&first["title"], &second["title"]), (&json!("The cart's model"), &json!("The cart's page")));
     assert_eq!(second["more"]["after"], json!(["shop-1"]), "{second}");
     assert_eq!(first["more"]["part_of"], id.as_str(), "{first}");
-    // Each was added by the feature's blueprint from what its agent wrote,
+    // Each was added by the feature's behaviour from what its agent wrote,
     // which is the factory's bot's doing, and its history says so, not
     // whoever applied the features.
     let wrote = format!("conductor added it to draft from what {ARCHITECT} wrote");

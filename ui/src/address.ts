@@ -57,8 +57,6 @@ import { showRow } from './views/records.tsx';
 /** What the page has read of each project's tables. */
 const known: Known = (project) => collections.value[project];
 
-/** What the page has read of each project's own blueprints: what its Blueprints line lists. */
-
 /** The view of a table this reader looks at, where it is not the one the table is shown by first, which an address need not say. */
 function viewNow(project: string, name: string): string | undefined {
   const view = viewShown(project, name);

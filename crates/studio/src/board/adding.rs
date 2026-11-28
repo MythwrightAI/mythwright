@@ -1,5 +1,5 @@
 //! A card added to a board: by a person, with a key they were given, or
-//! by a blueprint's step.
+//! by a behaviour's step.
 
 use kernel::{Error, Principal, Result};
 use serde_json::{Map, Value, json};
@@ -17,7 +17,7 @@ pub struct New {
     pub status: Option<String>,
     pub labels: Vec<String>,
     /// What else its board keeps of a card: the fields the board's
-    /// blueprint declared beyond a card's own. A board that needs one of
+    /// behaviour declared beyond a card's own. A board that needs one of
     /// them is given a card no other way.
     pub more: Map<String, Value>,
 }
@@ -48,10 +48,10 @@ impl Board {
         self.added(project, card, by, None, None).await
     }
 
-    /// The same, saying which blueprint's step it was: the card's history
-    /// then says the blueprint added it, and whose work it was added from
-    /// where the blueprint knew that, and not whoever applied the
-    /// blueprint, whose authority it was added with all the same.
+    /// The same, saying which behaviour's step it was: the card's history
+    /// then says the behaviour added it, and whose work it was added from
+    /// where the behaviour knew that, and not whoever applied the
+    /// behaviour, whose authority it was added with all the same.
     pub async fn add_through(
         &self,
         project: &str,

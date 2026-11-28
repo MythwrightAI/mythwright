@@ -14,7 +14,7 @@ fn data(value: Value) -> Map<String, Value> {
     value.as_object().cloned().unwrap()
 }
 
-/// A card's fields as a blueprint writes them, as the model has them.
+/// A card's fields as a behaviour writes them, as the model has them.
 fn card_fields() -> Value {
     json!({
         "title": { "type": "text", "required": true },
@@ -99,7 +99,7 @@ fn a_card_is_read_through_a_struct_that_has_each_field_the_model_says_and_no_oth
     let odd = Card::read(data(json!({ "title": "Basket", "status": "todo", "labels": "urgent", "due": 7 })));
     assert_eq!((odd.title.as_str(), odd.labels.len(), odd.due.as_deref()), ("Basket", 0, None));
 
-    // The board that is made when no blueprint says what one is, is the model's.
+    // The board that is made when no behaviour says what one is, is the model's.
     let made = studio::board::spec(&["todo".to_string()], studio::Store::Local);
     assert_eq!(made.model.as_deref(), Some("card"));
     assert_eq!(CARD.hold("board", made.fields.clone()).unwrap(), made.fields);
@@ -176,7 +176,7 @@ async fn a_field_of_the_model_left_out_is_there_all_the_same_unless_a_card_canno
     assert_eq!((moved.status.as_str(), moved.due.as_deref()), ("done", Some("2026-11-30")));
 
     // What a card cannot do without must be declared: nothing can say for
-    // the blueprint what a card's columns are, and a title is needed.
+    // the behaviour what a card's columns are, and a title is needed.
     for (gone, said) in [("status", "a `choice` that is needed"), ("title", "a `text` that is needed")] {
         let without = fields_but(|fields| {
             fields.remove(gone);
@@ -206,7 +206,7 @@ async fn a_board_is_a_card_whether_or_not_it_says_so_and_anything_else_is_one_on
     let cards = declare(collections, "cards", card_fields(), Some("card")).await.unwrap();
     assert_eq!(cards.model.as_deref(), Some("card"));
 
-    // The board is one without saying, as it was before a blueprint could say.
+    // The board is one without saying, as it was before a behaviour could say.
     let unsaid = declare(collections, "board", plain, None).await.unwrap_err();
     assert!(unsaid.message.starts_with("`board` is a `card`, which has `status`"), "{}", unsaid.message);
     let board = declare(collections, "board", card_fields(), None).await.unwrap();

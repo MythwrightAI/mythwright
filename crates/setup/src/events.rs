@@ -11,7 +11,7 @@ pub fn events() -> Vec<EventSpec> {
     let all = vec![
         EventSpec::new(
             "project.setup.saved",
-            "A setup new projects may be set up with was saved: rows of blueprints, under a name, or as the factory's default.",
+            "A setup new projects may be set up with was saved: rows of behaviours, under a name, or as the factory's default.",
         )
         .field("name", String, "what it is called; `default` for the factory's default for new projects")
         .field("rows", Int, "how many rows it has")

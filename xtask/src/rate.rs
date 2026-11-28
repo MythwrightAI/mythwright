@@ -262,7 +262,7 @@ pub struct Summary {
     /// The handlers whose runs took the most time, each as
     /// `blueprint:handler` with the part of the window its runs took
     /// (more than 1 where several ran at once), how many ran a card and
-    /// how long one took on average. A handler of a blueprint that does
+    /// how long one took on average. A handler of a behaviour that does
     /// one thing at a time near 1 is a part that is full.
     pub busiest_runs: Vec<(String, f64, f64, f64)>,
 }
@@ -388,8 +388,8 @@ pub fn summarise(
     }
 }
 
-/// Actions whose steps' time is an agent's or another blueprint's, not
-/// the action's own: a turn, a blueprint called by its name, and a call
+/// Actions whose steps' time is an agent's or another behaviour's, not
+/// the action's own: a turn, a behaviour called by its name, and a call
 /// by a name worked out as it runs.
 fn wraps(action: &str) -> bool {
     action == "agent.task" || action.contains('/') || action.starts_with("${")

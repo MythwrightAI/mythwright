@@ -20,9 +20,9 @@ use crate::approvals::{LASTS_MS, Status};
 /// What a step asked to be let go on with, as an ask keeps it.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Asking {
-    /// What is to go on, in the blueprint's words.
+    /// What is to go on, in the behaviour's words.
     pub says: String,
-    /// The blueprint whose run waits, and its instance.
+    /// The behaviour whose run waits, and its instance.
     pub behaviour: String,
     pub instance: String,
     /// The environment whose rule says who approves; nothing, where there is none.

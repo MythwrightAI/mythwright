@@ -5,8 +5,8 @@
 // When it was last changed is worked out from what the page read. What it
 // cannot see is said to whoever points at it: a record that was taken
 // away, which nothing that is still there says. A table kept private says
-// so in a word, since nothing here shares or unshares one: its blueprint
-// says who reads it. And the gear opens the instance whose blueprint
+// so in a word, since nothing here shares or unshares one: its behaviour
+// says who reads it. And the gear opens the instance whose behaviour
 // declared the table, which is where its columns are said.
 //
 // A table and a board are written out as a CSV file, every record of

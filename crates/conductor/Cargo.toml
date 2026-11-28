@@ -1,6 +1,6 @@
 [package]
 name = "conductor"
-description = "Runs blueprints: durable instances, runs and steps, with hooks, watchers and triggers."
+description = "Runs behaviours: durable instances, runs and steps, with hooks, watchers and triggers."
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

@@ -79,7 +79,7 @@ pub(crate) const FLOW: &str = "on_update";
 
 impl Engine {
     /// Begins carrying `live` over to `definition`, whose text is
-    /// `blueprint`, and returns at once with the run that will do it.
+    /// `shape`, and returns at once with the run that will do it.
     /// Called where nobody else is applying over the instance.
     pub(crate) async fn carry(
         &self,

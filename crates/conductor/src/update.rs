@@ -198,7 +198,7 @@ impl Turn {
 
 impl Engine {
     /// Takes the turn of `existing` at being applied over, for `by`, who
-    /// asks for `blueprint`: waited for where somebody else has it.
+    /// asks for `shape`: waited for where somebody else has it.
     pub(crate) async fn turn_of(&self, existing: &InstanceInfo, shape: &Arc<Shape>, by: &Principal) -> Turn {
         let (live, loaded) = match self.live(&existing.id) {
             Some(live) => (live, false),

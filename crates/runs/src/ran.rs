@@ -95,8 +95,8 @@ pub fn timed(step: &Step, scope: &Fields) -> std::result::Result<Vec<Option<u64>
     step.watch.iter().map(time).collect()
 }
 
-/// Why `blueprint`, run by `principal`, may not use `capability`, if it
-/// may not: the blueprint does not list it, or whoever runs it lacks it.
+/// Why `shape`, run by `principal`, may not use `capability`, if it
+/// may not: the behaviour does not list it, or whoever runs it lacks it.
 pub fn permit(shape: &Shape, principal: &Principal, capability: &str) -> std::result::Result<(), String> {
     if let Some(declared) = &shape.permissions
         && !declared.iter().any(|granted| behaviour::grants(granted, capability))
@@ -122,7 +122,7 @@ fn same_authority(one: &Principal, other: &Principal) -> bool {
 }
 
 /// Refuses an apply over `existing` by someone who does not hold what the
-/// blueprint says it needs.
+/// behaviour says it needs.
 ///
 /// A step that needs what its instance's bearer lacks fails when it runs,
 /// and that is what holds the rule. This is said earlier, before anything
@@ -155,7 +155,7 @@ pub fn may_apply_over(existing: &InstanceInfo, shape: &Shape, by: &Principal) ->
     )))
 }
 
-/// Whether an instance running `blueprint` could come to be owed what is
+/// Whether an instance running `shape` could come to be owed what is
 /// said on `topic`: one of its handlers hears it, or a `wait` anywhere in
 /// it (a step, a step of a task, a hook) is for it.
 pub fn hears(shape: &Shape, topic: &str) -> bool {
@@ -163,7 +163,7 @@ pub fn hears(shape: &Shape, topic: &str) -> bool {
     handlers || waits
 }
 
-/// Which of what an instance running `blueprint` does could come to be
+/// Which of what an instance running `shape` does could come to be
 /// owed what is said on `topic`: one of its handlers, which keeps its
 /// place among the events where it is said, and a `wait` anywhere in it,
 /// which keeps its own with its step.
@@ -320,7 +320,7 @@ impl Hearing {
         hearing
     }
 
-    /// The instance runs `blueprint` from now.
+    /// The instance runs `shape` from now.
     pub fn hear(&self, shape: &Shape) {
         let own = self.of.own;
         let now = own

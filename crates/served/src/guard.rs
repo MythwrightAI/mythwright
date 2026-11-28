@@ -188,7 +188,7 @@ fn turned_away(names: &Names, request: &Request) -> Option<String> {
     })
 }
 
-/// The action by which a blueprint tells the daemon a name it is asked
+/// The action by which a behaviour tells the daemon a name it is asked
 /// under: what puts the daemon behind another address says so as it does.
 pub(crate) fn register(registry: &mut Registry, names: Arc<Names>) {
     let spec = ActionSpec::new(

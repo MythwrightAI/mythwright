@@ -457,7 +457,7 @@ impl Remote for Dispatch {
         let (hub, known) = (self.hub.clone(), self.known.clone());
         let (device, action) = (device.to_string(), action.to_string());
         Box::pin(async move {
-            // A name nobody has is a mistake in the blueprint, not a device
+            // A name nobody has is a mistake in the behaviour, not a device
             // that is slow to link: say so now rather than after the grace.
             Hub::require_known(&known().await, &device)?;
             hub.run(device, action, args, cx).await

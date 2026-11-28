@@ -8,7 +8,7 @@
 //! the language's notes on that say how a row is written: `*` is a thing
 //! by a name of its writer's choosing, `each` says what each such thing
 //! is, and `word` one of the few words the key before it may be). Whoever
-//! shows a blueprint explains and offers by them: an editor, the notes,
+//! shows a behaviour explains and offers by them: an editor, the notes,
 //! the command line, a schema. Nothing is checked by them; what reads the
 //! words is what takes or refuses them, and tests hold each table to that
 //! reading, so that a word that is read and not said here, or said here

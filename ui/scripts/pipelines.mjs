@@ -173,7 +173,7 @@ try {
   }
   const others = list.locator('.pipelines-others');
   await others.getByRole('button', { name: /Everything else that runs here/ }).click();
-  await others.locator('.pipeline-row[data-blueprint="std/board"]').waitFor();
+  await others.locator('.pipeline-row[data-behaviour="std/board"]').waitFor();
   await page.screenshot({ path: `${out}/pipelines-0-list${look}.png` });
 
   // ---- Run: the run's page, as a tab called what it is a run of

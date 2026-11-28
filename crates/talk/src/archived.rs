@@ -14,7 +14,7 @@
 //! one write ([`Channels::saying`]), which reads the channel's row first
 //! and refuses where it is archived, in a sentence that says so and how
 //! it is given back ([`refused`]), with nothing written: a person, an
-//! agent, the factory's bot and a blueprint's step are each refused it
+//! agent, the factory's bot and a behaviour's step are each refused it
 //! there, whoever read the channel a moment before. The bot is asked
 //! before it is put in a channel by what it says
 //! ([`Channels::post_speaker`]).

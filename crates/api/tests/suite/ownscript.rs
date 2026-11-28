@@ -1,4 +1,4 @@
-//! What a blueprint could say of itself, said by a person's own script:
+//! What a behaviour could say of itself, said by a person's own script:
 //! a sentence of what it is for, a setting that is one of a few values,
 //! a whole number or a length of time, its settings changed where it
 //! stands (a text's `on_update`), and words files beside it held to its

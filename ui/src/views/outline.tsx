@@ -186,7 +186,7 @@ export function thingLines(project: Project, thing: string): Offered[] {
   return tab ? [...lines, ...newTabLines(tab)] : lines;
 }
 
-/** What a thing of a project's outline opens, by its key: nothing for one that opens nothing of its own (Blueprints). */
+/** What a thing of a project's outline opens, by its key: nothing for one that opens nothing of its own (Behaviours). */
 function thingTab(project: string, thing: string): Tab | null {
   const [kind, name] = [thing.slice(0, thing.indexOf(':')), thing.slice(thing.indexOf(':') + 1)];
   if (kind === 'table' || kind === 'library' || kind === 'mockups') return { kind, project, name };

@@ -1,5 +1,5 @@
 {
-  "says": "A key that GitHub will not take is said when the blueprint is applied, as the key's fault and not as nobody being signed in.",
+  "says": "A key that GitHub will not take is said when the behaviour is applied, as the key's fault and not as nobody being signed in.",
   "steps": [
     {"run": ["project", "create", "--bare", "Shop"]},
     {"run": ["apply", "std/board", "--project", "shop"]},

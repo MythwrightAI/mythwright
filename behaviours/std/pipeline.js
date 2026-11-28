@@ -1,5 +1,5 @@
 // std/pipeline: what runs a project's pipelines, the rows of its
-// `triggers`, each a pipeline (a blueprint of the project's,
+// `triggers`, each a pipeline (a behaviour of the project's,
 // `pipelines/<name>`) and what runs it: somebody asking (`hand`), a branch
 // of its repository moving (`branch`), a card coming to a column
 // (`column`), so long after it last ran (`every`), or a time of day with

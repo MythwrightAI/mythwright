@@ -4,7 +4,7 @@
 // choice beside Send that asks the agents a message names to discuss it,
 // drawn only while it names two or more who take part; a message's mark;
 // and the line of a channel's menu that opens what it offers as a form,
-// made from `std/discuss`'s own params (`Applying`, as any blueprint is
+// made from `std/discuss`'s own params (`Applying`, as any behaviour is
 // applied with) and applied for that channel.
 
 import { signal } from '@preact/signals';

@@ -366,8 +366,8 @@ trait implemented is `behaviour::Behaviour`.
 | | `const MOST_IN_HAND: usize = 16`, `const MOST_DECIDED: usize = 256`, `const ASKED_AGAIN: u32 = 3` | The bounds of section 1 |
 | | `Decision.each`, `mod each` (`items`, `parts`), `const MOST_EACH: usize = 100_000` | A decision over a list (card 518) |
 | `modules` | `fn script(source: &str, fuel: u64) -> Result<Arc<dyn Behaviour>, String>`, `fn module(bytes: &[u8], fuel: u64) -> Result<Arc<dyn Behaviour>, String>`, `struct Loader` (implements `Loads`), `script::FUEL` (400,000,000), `MEMORY` (64 MB), `engine()`, `compiled()`, `system`, `warm` | The WebAssembly host |
-| `runs` | `mod asked`: `fn view(about, words, heard, kept, steps: &[StepInfo]) -> View`, `fn fresh(answer: &Answer, view: &View) -> Vec<Decision>` (what is new), `fn step_of(decision: &Decision) -> blueprint::model::Step` | The pure half of an asked run |
-| `conductor` | `mod asked` (`asked::steps`, the third arm of `run_flow`), `Engine::set_behaviours`, `blueprint::model::Flow::asked: Option<Asked>` with `struct Asked { name, version }` | The one door |
+| `runs` | `mod asked`: `fn view(about, words, heard, kept, steps: &[StepInfo]) -> View`, `fn fresh(answer: &Answer, view: &View) -> Vec<Decision>` (what is new), `fn step_of(decision: &Decision) -> runs::model::Step` | The pure half of an asked run |
+| `conductor` | `mod asked` (`asked::steps`, the third arm of `run_flow`), `Engine::set_behaviours`, `runs::model::Flow::asked: Option<Asked>` with `struct Asked { name, version }` | The one door |
 | `behaviours` | `fn register(into: &mut Shipped)`, one module a behaviour (`review.rs` for `std/review`, …), each `impl Behaviour` with `meta()` and `next()` | What ships, in Rust |
 | `settings` | `enum Kind { Team, Board, Hosting, Pipelines, Bots }`, `struct Definition { kind, name, version, rows }`, `fn export(&Definition) -> String`, `fn parse(kind, text) -> Result<Definition, Vec<Refused>>`, `fn diff(&Definition, &Definition) -> Vec<Change>`, `struct Refused { line, cell, sentence }` | Section 4 |
 
@@ -434,7 +434,7 @@ The layers, with them (the new crates in bold):
 - **The one door in the runner.** Today `run_flow`
   (`crates/conductor/src/run.rs`) runs either a text's steps
   (`run_steps`) or what a carry does (`carry::steps`). A flow may now be
-  *asked*: `blueprint::model::Flow` gains `asked: Option<Asked>` (the
+  *asked*: `runs::model::Flow` gains `asked: Option<Asked>` (the
   behaviour's name and version), and `run_flow` gets a third arm,
   `asked::steps`, which asks, reads the answer, begins each new decision
   as a step built from it (a `Step` of `StepKind::Do`, its id the key)
@@ -733,7 +733,7 @@ JavaScript, loaded with `mw behaviour load` and named in the same cell.
 - **The train is two behaviours.** What the stage calls for a card is
   `std/merge-train`, which ends as a merge ends; the train that stands is
   `std/merge-train-keeper`, applied once at the project's top level under
-  `train-<column>` by the first card's instance (`blueprint.apply`, which
+  `train-<column>` by the first card's instance (`instance.start`, which
   is the same apply again for every card after), so the train outlives
   each card's instance. A card's instance hands its card over and waits
   for what becomes of it in one `wait` that says `train.joined` once it
@@ -801,7 +801,7 @@ JavaScript, loaded with `mw behaviour load` and named in the same cell.
   stage by what it runs, and in a column some stage has, not its `fail`;
   or sent on by an earlier rerouting of the same rule, whose move says so
   (`reroute::note`, `marked`). Where a card is is read with
-  `blueprint.live` (the instances alive in the project under a key: its
+  `instance.live` (the instances alive in the project under a key: its
   merge, `merge-<card>-`, and the train's kept `waiting` and `riding`):
   one being merged by itself where it is, or landed and not yet sent on
   by that stage, is left to that stage's own rule. Each card is a few
@@ -2964,7 +2964,7 @@ is in scope.
 
 | A blueprint could | A behaviour now | |
 |---|---|---|
-| Do an action (`do`, `with`) | A decision `{ key, do, with }` of any action of the registry: all 162 offered at `67fab12b` are still registered, and `blueprint.live` beside them (`mw actions`) | same |
+| Do an action (`do`, `with`) | A decision `{ key, do, with }` of any action of the registry: all 162 offered at `67fab12b` are still registered, and `instance.live` beside them (`mw actions`) | same |
 | Run steps in an order (`needs`), or side by side | Decide the next only once what it needs has ended in the view; decide several at once to have them in hand together | same |
 | Pass a step over (`when`) | Not decide it | same |
 | Let a step fail (`allow_failure`), or not | A failed decision is in the next view with `why`; one that `must` not fail fails the run | same |

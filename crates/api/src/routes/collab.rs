@@ -55,7 +55,7 @@ struct CollectionsQuery {
     project: Option<String>,
 }
 
-/// The collections blueprints have declared: of one project, or of all.
+/// The collections behaviours have declared: of one project, or of all.
 async fn collections(
     State(app): State<App>,
     Auth(who): Auth,
@@ -162,7 +162,7 @@ async fn record_remove(
 }
 
 /// Says something on a record, a card included. It is kept in the
-/// record's history; what follows from it is its blueprint's to say.
+/// record's history; what follows from it is its behaviour's to say.
 /// `public` beside the words marks it so, and it is private without: a
 /// mark that is neither yes nor no is refused, since what was meant to be
 /// kept in must not go out on a guess, nor the other way. `anchor` says
@@ -239,7 +239,7 @@ async fn view_save(
         group: text(&body, "group").filter(|field| !field.is_empty()).map(str::to_string),
         done: text(&body, "done").filter(|field| !field.is_empty()).map(str::to_string),
         only: studio::View::held_to(text(&body, "name").unwrap_or_default(), body.get("only"))?,
-        // The order of its columns, which it is frozen up to and the figures at their feet, as a blueprint says them.
+        // The order of its columns, which it is frozen up to and the figures at their feet, as a behaviour says them.
         shown: match body.as_object() {
             Some(said) => kernel::columns::Columns::read(text(&body, "name").unwrap_or_default(), said)?,
             None => Default::default(),
@@ -483,7 +483,7 @@ async fn item_change(
         labels: strings(&body, "labels"),
         // The same for the day it is wanted by.
         due: body.get("due").map(|value| value.as_str().filter(|day| !day.is_empty()).map(str::to_string)),
-        // Anything else is a field the board's blueprint declared beyond
+        // Anything else is a field the board's behaviour declared beyond
         // a card's own, by its name; the board says so if it is not. They
         // may also be given together as `fields`, as they are when a card
         // is added.

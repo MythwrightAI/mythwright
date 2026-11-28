@@ -192,7 +192,7 @@ impl Args {
         }
         // The command is said by its word and the word after it where that
         // reads as one of its own (`agent add`), and not as a file, a
-        // blueprint's name or anything else it is handed (`apply std/board`).
+        // behaviour's name or anything else it is handed (`apply std/board`).
         let word = |word: &&String| word.chars().all(|letter| letter.is_ascii_lowercase() || letter == '-');
         let said: Vec<&str> = args
             .words

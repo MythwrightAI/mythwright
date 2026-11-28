@@ -1,5 +1,5 @@
 //! Cells of a file that name what does the work: each is to name a
-//! behaviour or a blueprint there is, or the file is refused with the
+//! behaviour or a behaviour there is, or the file is refused with the
 //! line that says it, as a write of such a row would be found wanting
 //! only once the work came to it.
 

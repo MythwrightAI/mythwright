@@ -59,7 +59,7 @@ export interface About {
   columns: string[];
   /** The board keeps a day for a card. */
   dated: boolean;
-  /** The fields its blueprint declared beyond a card's own, each changed by what its kind is changed with. */
+  /** The fields its behaviour declared beyond a card's own, each changed by what its kind is changed with. */
   extras: Field[];
   people: { value: string; name: string }[];
   others: Named;
@@ -304,7 +304,7 @@ export function CardForm({ item, about, at, onChanged, onDone }: { item: Item; a
           <input type="date" value={due} onInput={(event) => setDue(event.currentTarget.value)} />
         </label>
       )}
-      {/* What else this board keeps of a card, as its blueprint declared it. */}
+      {/* What else this board keeps of a card, as its behaviour declared it. */}
       {about.extras.map((field) => (
         <fieldset key={field.name} class="card-fields" disabled={!mayGive(field)}>
         <FieldInput
@@ -320,7 +320,7 @@ export function CardForm({ item, about, at, onChanged, onDone }: { item: Item; a
       ))}
       </fieldset>
       <p class="faint">
-        {/* By whoever its history says added it: the factory's bot where a blueprint did, the blueprint after it, and never whoever applied it. */}
+        {/* By whoever its history says added it: the factory's bot where a behaviour did, the behaviour after it, and never whoever applied it. */}
         In {item.status} · added {ago(item.created)} by {added?.who ?? item.created_by.split(':')[0]}
         {added?.via && ` · via ${added.via}`}
       </p>
@@ -356,7 +356,7 @@ export function CardForm({ item, about, at, onChanged, onDone }: { item: Item; a
 }
 
 /**
- * What the cards of a board name, where the board's blueprint gave them a field that names a record of
+ * What the cards of a board name, where the board's behaviour gave them a field that names a record of
  * another collection: a card's sprint. Another card is already there; anything else is read, and read again
  * when one of its records is added, changed or taken away, when that collection is declared again, or when a
  * file of the project changes, which is how one kept as files is added to by hand. Kept by the tab under `kept`.
@@ -389,7 +389,7 @@ export function useOthers(project: string, fields: Field[], kept: string): Named
 
 /**
  * What a card's form has to know of the board `board` of `project`, read for a card opened away from its
- * board's page (the Tools panel): the board's table as its blueprint declared it, what its cards name, where
+ * board's page (the Tools panel): the board's table as its behaviour declared it, what its cards name, where
  * a card sent back goes and what a column offers to be pressed. Nothing until all of it is read.
  */
 export function useAbout(project: string, board: Board | null): About | null {

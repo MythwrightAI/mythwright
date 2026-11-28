@@ -1,5 +1,5 @@
 //! A round as a list: what is done with a card where it is worked is the
-//! work, the keeping of it and the sending, each a small blueprint, and
+//! work, the keeping of it and the sending, each a small behaviour, and
 //! what the project's `segments` lays between them or in the place of one.
 //!
 //! A row between the work and the keeping (`std/run`, with a command of
@@ -34,7 +34,7 @@ async fn add(rig: &Rig, title: &str, labels: &[&str]) -> String {
     rig.send("/api/board/shop/items", card).await["id"].as_str().unwrap().to_string()
 }
 
-/// The blueprints that were started for a card's round, by what each is called.
+/// The behaviours that were started for a card's round, by what each is called.
 async fn segments_of(rig: &Rig, id: &str) -> Vec<(String, String)> {
     let query =
         journal::EventQuery { topics: "instance.started".into(), limit: 10_000, ..Default::default() };

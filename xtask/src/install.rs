@@ -3,7 +3,7 @@
 //! What is installed is a copy, in a folder of its own: the programs, the
 //! client and the packages that come with it. The command names are links
 //! to the copies. A copy reads nothing from this checkout (the standard
-//! blueprints are built into the program, and it serves the client and
+//! behaviours are built into the program, and it serves the client and
 //! offers the packages that are beside it), so a factory somebody is using
 //! is not changed by anything built or edited here. It changes when this
 //! is run again, and from then on when its daemon is next started.

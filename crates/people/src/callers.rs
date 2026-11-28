@@ -24,7 +24,7 @@
 //!
 //! A service that signs no time can be sent again by anyone who saw the
 //! call, for as long as its secret stands. That is the service's choice
-//! and not something that can be made up for here; `docs/blueprints.md`
+//! and not something that can be made up for here; `docs/behaviours.md`
 //! says so where it describes callers.
 //!
 //! It came out of the daemon (`api`), which offers it under the name it

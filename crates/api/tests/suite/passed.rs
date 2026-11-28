@@ -74,7 +74,7 @@ async fn heard_leaving(rig: &Rig, id: &str, after: u64) {
     .await;
 }
 
-/// How many instances of a blueprint were started.
+/// How many instances of a behaviour were started.
 async fn started(rig: &Rig, behaviour: &'static str) -> usize {
     let all = journal::EventQuery { topics: "instance.started".into(), limit: 1000, ..Default::default() };
     let named = |event: &&kernel::Event| {

@@ -130,7 +130,7 @@ steps:
 outputs:
   said: ${ steps.pay.out.stdout }
 "#;
-    let file = daemon.file(&brand::blueprint_file("leaks"), text);
+    let file = daemon.file(&brand::text_file("leaks"), text);
     let applied = daemon.run(&["apply", &file, "--json"]).await.ok();
     assert!(!applied.contains(VALUE), "{applied}");
     let applied: Value = serde_json::from_str(&applied).unwrap();
@@ -200,7 +200,7 @@ async fn a_service_handed_a_secret_is_stopped_when_its_program_has_ended_and_its
         away = away.display(),
         up = up.display()
     );
-    let file = daemon.file(&brand::blueprint_file("tidy"), &text);
+    let file = daemon.file(&brand::text_file("tidy"), &text);
     let applied = daemon.run(&["apply", &file, "--json"]).await.ok();
     let applied: Value = serde_json::from_str(&applied).unwrap();
     assert_eq!(applied["finished"]["status"], "ok", "{applied}");

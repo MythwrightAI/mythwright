@@ -405,7 +405,7 @@ HANDLERS.labelled = function (run, view, p, data) {
   }, { may: true, when: run.out("may", "holds") === false });
 };
 
-// Something was said on a card and marked public, by somebody and not by a blueprint.
+// Something was said on a card and marked public, by somebody and not by a behaviour.
 HANDLERS.said = function (run, view, p, data) {
   if (!(data.public === true && data.through == null)) throw END;
   var heard = view.heard || {};
@@ -634,7 +634,7 @@ HANDLERS.keep = function (run, view, p, data) {
 
 // Something said on an issue by somebody whose words are taken: whether it
 // answers what an agent asked on the card is asked of the board, as it is
-// of what a person says on the card. What a blueprint says on a card
+// of what a person says on the card. What a behaviour says on a card
 // answers nothing by itself.
 HANDLERS.answered = function (run, view, p, data) {
   run.step("what", "board.said", { id: data.card, by: "github:" + str(data.by) });

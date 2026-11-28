@@ -119,7 +119,7 @@ pub fn ahead(asked: &Ahead) -> Result<AheadCame, String> {
     Ok(AheadCame::Behind { ids, why, news })
 }
 
-/// Adds what is asked here to what a blueprint can do.
+/// Adds what is asked here to what a behaviour can do.
 pub fn register(registry: &mut Registry) {
     add(
         registry,

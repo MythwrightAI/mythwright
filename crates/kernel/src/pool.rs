@@ -1,10 +1,10 @@
 //! Who is given a place: what a pool works out, as a function of what it
 //! keeps and what has just happened.
 //!
-//! A pool is a blueprint (`std/pool`) that keeps who holds a place and
+//! A pool is a behaviour (`std/pool`) that keeps who holds a place and
 //! who waits for one. What its two lists become when something asks or
 //! gives a place back is worked out here, from plain values, with
-//! nothing kept and no engine in it: a blueprint asks it as `pool.turn`
+//! nothing kept and no engine in it: a behaviour asks it as `pool.turn`
 //! (`blocks::pool`), and the runner offers it under the names it always
 //! had (`conductor::pool`).
 

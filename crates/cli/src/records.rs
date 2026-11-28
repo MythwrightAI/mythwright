@@ -1,4 +1,4 @@
-//! Commands about the records of a collection a blueprint declared: a
+//! Commands about the records of a collection a behaviour declared: a
 //! project's sprints, its releases, whatever it keeps beside its board.
 
 use reqwest::Method;

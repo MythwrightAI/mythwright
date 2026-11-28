@@ -75,7 +75,7 @@ pub fn left(asked: &Asked) -> Left {
     Left { given, found }
 }
 
-/// Adds what is asked here to what a blueprint can do.
+/// Adds what is asked here to what a behaviour can do.
 pub fn register(registry: &mut Registry) {
     add(
         registry,

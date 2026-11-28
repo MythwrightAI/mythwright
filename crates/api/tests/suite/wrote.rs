@@ -1,8 +1,8 @@
-//! Who added a record, as its history says it: where a blueprint's step
+//! Who added a record, as its history says it: where a behaviour's step
 //! added it, the factory's bot, by the name it has as the line is read,
 //! and where the step was told whose work it added it from, that agent
-//! after; never whoever applied the blueprint, whose authority it was
-//! added with all the same, and never the blueprint, which is kept with
+//! after; never whoever applied the behaviour, whose authority it was
+//! added with all the same, and never the behaviour, which is kept with
 //! the line as detail (`through`). A record somebody added says them.
 
 use axum::http::{Method, StatusCode};
@@ -55,7 +55,7 @@ async fn a_card_a_plan_added_says_the_bot_as_it_is_called_now_and_the_agent_that
     add_row(&rig, "agents", architect).await;
 
     // The architect writes a plan through the factory: the card its ticket
-    // came to was added by the plan's blueprint, from what it wrote, and
+    // came to was added by the plan's behaviour, from what it wrote, and
     // the event says so beside who lent the authority.
     let token = std::fs::read_to_string(rig.dir.join(format!("data/slots/{ARCHITECT}/token"))).unwrap();
     let from = rig.mark();
@@ -75,7 +75,7 @@ async fn a_card_a_plan_added_says_the_bot_as_it_is_called_now_and_the_agent_that
     assert_eq!(created.source.actor.as_deref(), created.data["by"].as_str());
     assert!(created.data["by"].as_str().is_some_and(|by| by.starts_with("user:")), "{:?}", created.data);
 
-    // A plan a person wrote names no agent: the blueprint added the card,
+    // A plan a person wrote names no agent: the behaviour added the card,
     // which is the bot's doing.
     let till = plan(&rig, &rig.token, "docs/plans/till.md", "The till").await;
     assert_eq!(first(&rig, &till).await, ("conductor added it to draft".into(), "conductor".into()));
@@ -86,11 +86,11 @@ async fn a_card_a_plan_added_says_the_bot_as_it_is_called_now_and_the_agent_that
     let id = add(&rig, "The shelves", &[]).await;
     assert_eq!(first(&rig, &id).await, ("Ada added it to draft".into(), "Ada".into()));
 
-    // So is any record a blueprint added: the fleet's first rows.
+    // So is any record a behaviour added: the fleet's first rows.
     let worker = row(&rig, "agents", "worker").await;
     assert_eq!(first(&rig, &worker).await, ("conductor added it".into(), "conductor".into()));
 
-    // The bot called something else, every line of what a blueprint's step
+    // The bot called something else, every line of what a behaviour's step
     // did says the name it has now, written before or after; a person's
     // says the person still.
     let (status, answer) = rig

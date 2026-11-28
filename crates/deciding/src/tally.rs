@@ -125,7 +125,7 @@ fn text(args: &kernel::Fields, key: &str) -> Option<String> {
     args.get(key).and_then(Value::as_str).map(str::to_string).filter(|text| !text.is_empty())
 }
 
-/// Adds what is asked here to what a blueprint can do.
+/// Adds what is asked here to what a behaviour can do.
 pub fn register(registry: &mut Registry) {
     add(
         registry,

@@ -1,7 +1,7 @@
 //! A role: so many agents that do the same kind of work, brought up by a
-//! blueprint, and given work as a role and not by name. The factory knows
+//! behaviour, and given work as a role and not by name. The factory knows
 //! what a slot is and that slots can share a word; what the word means is
-//! the instructions those slots are given and the blueprints that give
+//! the instructions those slots are given and the behaviours that give
 //! them work.
 
 use serde_json::{Value, json};

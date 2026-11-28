@@ -329,7 +329,7 @@ pub fn ended_with(dir: &Path) {
 /// Fails the test whose node emitted an event that is not as this program
 /// says its events are (`Node::undeclared`): every node a test starts is
 /// asked as it is put away, so that the whole suite holds the program to
-/// what blueprints are checked against.
+/// what behaviours are checked against.
 fn held(node: &Node) {
     let undeclared = node.undeclared();
     if !std::thread::panicking() && !undeclared.is_empty() {
@@ -544,7 +544,7 @@ impl Rig {
         }
     }
 
-    /// Where the factory keeps `project`'s own blueprints on the disk
+    /// Where the factory keeps `project`'s own behaviours on the disk
     /// (`@blueprints/` of the project's): a test that writes one as an
     /// editor or a program from before would writes it here.
     pub fn placed(&self, project: &str) -> std::path::PathBuf {
@@ -613,7 +613,7 @@ impl Rig {
         token: Option<&str>,
         body: Option<Value>,
     ) -> (StatusCode, Value) {
-        // What a test wrote as a blueprint's text is applied as a
+        // What a test wrote as a behaviour's text is applied as a
         // behaviour of its own, loaded first ([`texted`]).
         let mut body = body;
         if path.starts_with("/api/apply")
@@ -659,7 +659,7 @@ impl Rig {
         self.sent(method, path, token, body).await
     }
 
-    /// What a test wrote as a blueprint's text, loaded as a behaviour of
+    /// What a test wrote as a behaviour's text, loaded as a behaviour of
     /// the suite's own ([`texted`]): the name it is applied by.
     pub async fn loaded(&self, text: &str) -> String {
         let (name, script) = texted::script(text).unwrap_or_else(|why| panic!("{why}:\n{text}"));

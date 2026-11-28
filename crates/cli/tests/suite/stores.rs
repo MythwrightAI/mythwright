@@ -1,7 +1,7 @@
 //! The store program, and the behaviour that makes a database and hosts it.
 //!
 //! Both are run for real: the program as a process of its own, and the
-//! blueprint by a daemon that is the real binary, since what the blueprint
+//! behaviour by a daemon that is the real binary, since what the behaviour
 //! hosts is that binary.
 //!
 //! Unix's alone: the store and the daemon here are the real program as

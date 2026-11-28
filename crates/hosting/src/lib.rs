@@ -1,9 +1,9 @@
 //! Running things on this device.
 //!
-//! This crate gives blueprints their hands: `shell` to run a command,
+//! This crate gives behaviours their hands: `shell` to run a command,
 //! `service.*` to keep a process alive and healthy, `router.*` to put a
 //! stable address in front of services and shift traffic between them, and
-//! `system.check` to look before leaping. None of it knows about blueprints
+//! `system.check` to look before leaping. None of it knows about behaviours
 //! beyond being registered as actions; all of it reports what it does as
 //! events and measurements.
 
@@ -230,7 +230,7 @@ impl Hosting {
     /// environment a `shell` step's command has: where the product's own
     /// program and the daemon are, what the factory's profile is
     /// called, none of the conductor's credentials, and then `env`, which
-    /// is what the blueprint and the step said.
+    /// is what the behaviour and the step said.
     pub fn dress(
         &self,
         command: &mut tokio::process::Command,

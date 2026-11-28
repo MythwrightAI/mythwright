@@ -8,7 +8,7 @@
 //! name finds a behaviour of this program's, of a package or that the
 //! factory keeps ([`Engine::source_named`]).
 //!
-//! A source that names no behaviour is a blueprint text, which a program
+//! A source that names no behaviour is a text of the language that was removed, which a program
 //! from before ran and this one does not: a definition is refused for one,
 //! saying so. What a factory from before left running on a text is carried
 //! to its behaviour, or ended, as a conductor starts (`crate::upgraded`),

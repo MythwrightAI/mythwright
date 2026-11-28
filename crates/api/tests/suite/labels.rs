@@ -39,7 +39,7 @@ steps:
 ";
 
 /// A project with a board, two agents that are the built-in assistant, and
-/// the two blueprints in it.
+/// the two behaviours in it.
 async fn shop(rig: &Rig) {
     rig.send("/api/projects", json!({ "name": "Shop" })).await;
     rig.board("shop").await;
@@ -47,7 +47,7 @@ async fn shop(rig: &Rig) {
         rig.send("/api/agents", json!({ "name": agent, "adapter": "builtin", "project": "shop" })).await;
     }
     for (name, content) in [("lane", LANE), ("trial", TRIAL)] {
-        let path = format!("@blueprints/{}", brand::blueprint_file(name));
+        let path = format!("@blueprints/{}", brand::text_file(name));
         let body = json!({ "path": path, "content": content });
         let (status, answer) =
             rig.call(Method::PUT, "/api/projects/shop/file", Some(&rig.token), Some(body)).await;
@@ -83,7 +83,7 @@ async fn the_turns_two_agents_take_for_the_same_work_are_measured_side_by_side()
         counted(&turns),
         [(json!({ "slot": "ada", "variant": "a" }), 1), (json!({ "slot": "grace", "variant": "b" }), 1)]
     );
-    // So do the steps and the runs of each lane, and nothing of the blueprint that called them.
+    // So do the steps and the runs of each lane, and nothing of the behaviour that called them.
     // Each measured by what it ran, a behaviour of its own named with its version.
     let steps = rig.read("/api/metrics?name=step&by=behaviour,variant&labels=experiment:cart-7").await;
     let steps: Vec<(Value, u64)> = counted(&steps)

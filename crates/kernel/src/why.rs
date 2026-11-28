@@ -4,7 +4,7 @@
 //! A step that fails fails its run, and each run a failure comes up
 //! through puts the name of its step in front ([`within`]). The whole of
 //! it says where; the reason alone ([`reason`]) is what a person is told,
-//! who has no use for the names of steps inside a blueprint they did not
+//! who has no use for the names of steps inside a behaviour they did not
 //! write. Both are a matter of the words alone, and whatever says a
 //! failure, in whichever crate, says it by these.
 //!

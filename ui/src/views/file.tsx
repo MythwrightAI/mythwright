@@ -1,5 +1,5 @@
 // A file in a project. A document opens to be written in, a picture as
-// the picture it is, and anything else (a blueprint from before among it)
+// the picture it is, and anything else (a text from before among it)
 // to be read: coloured, numbered, and not changed until Edit is chosen.
 //
 // A file that is a document of one of its project's libraries has a panel
@@ -36,13 +36,13 @@ export function FileView({ project, path }: { project: string; path: string }) {
   return isPicture(path) ? <Picture project={project} path={path} /> : <TextFile project={project} path={path} />;
 }
 
-/** Where the factory kept a project's own blueprints from before, as a path of the project's. */
+/** Where the factory keeps a project's own files, as a path of the project's. */
 const PLACE = '@blueprints';
 
 /**
  * Where a file is: its project and each folder down to it, each of which
  * opens the project's page there. One of those the factory kept for the
- * project (`@blueprints/`, its blueprints from before) is in no folder of
+ * project (`@blueprints/`, its own words and its texts from before) is in no folder of
  * the project's, and the folders under it are only said.
  */
 export function Crumbs({ project, path }: { project: string; path: string }) {

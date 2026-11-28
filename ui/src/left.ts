@@ -13,7 +13,7 @@
 // It is left only for as long as nobody has moved it since: how a card
 // came to be where it is, is on its row too (`moved`: where from, the kind
 // of actor, what was said, how many moves), and a round's own move is a
-// blueprint's. A card somebody has moved since has been seen to.
+// behaviour's. A card somebody has moved since has been seen to.
 
 /** A card that was left for a person. */
 export interface Left {

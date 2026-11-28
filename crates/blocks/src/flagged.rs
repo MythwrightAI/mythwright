@@ -1,5 +1,5 @@
 //! `flag.set`: a project's feature flag said in one of its environments by
-//! a blueprint (`std/flags`, once a change that waited for a go-ahead was
+//! a behaviour (`std/flags`, once a change that waited for a go-ahead was
 //! let go on, and when a flag's row is taken away), as the route that
 //! changes a flag says it for whoever asks.
 //!
@@ -21,7 +21,7 @@ use kernel::flags::{self, Kind};
 use kernel::{BoxFut, Error};
 use serde_json::{Value, json};
 
-/// Adds `flag.set` to what a blueprint can do.
+/// Adds `flag.set` to what a behaviour can do.
 pub fn register(registry: &mut Registry) {
     let spec = ActionSpec::new(
         "flag.set",

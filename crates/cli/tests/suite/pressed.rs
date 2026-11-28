@@ -5,7 +5,7 @@
 use crate::Rig;
 
 /// What can be pressed on a board's cards: a table that is an action's,
-/// beside the board, as a fleet's `actions` is. Any blueprint may make one.
+/// beside the board, as a fleet's `actions` is. Any behaviour may make one.
 const ACTIONS: &str = r#"blueprint: signing
 permissions: [projects, board, records]
 steps:

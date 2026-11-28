@@ -230,7 +230,7 @@ impl Drop for Ended<'_> {
 /// Fails the test whose node emitted an event that is not as this program
 /// says its events are (`Node::undeclared`): every node a test starts is
 /// asked as it is put away, so that the whole suite holds the program to
-/// what blueprints are checked against.
+/// what behaviours are checked against.
 fn held(node: &Node) {
     let undeclared = node.undeclared();
     if !std::thread::panicking() && !undeclared.is_empty() {
@@ -312,21 +312,21 @@ pub fn command_in(dir: &std::path::Path, url: &str, args: &[&str]) -> tokio::pro
     command
 }
 
-/// Runs the binary that way, and waits for it. A blueprint's text a test
+/// Runs the binary that way, and waits for it. A behaviour's text a test
 /// applies by its file is played as a behaviour of the test's own, loaded
 /// first (the API suite's `texted.rs`).
 pub async fn run_in(dir: &std::path::Path, url: &str, env: &[(&str, String)], args: &[&str]) -> Ran {
     let mut args: Vec<String> = args.iter().map(|one| one.to_string()).collect();
     if let Some(at) = args.iter().position(|one| one == "apply")
         && let Some(file) = args.get(at + 1).cloned()
-        && brand::is_blueprint_path(&file)
+        && brand::is_text_path(&file)
         && let Ok(text) = std::fs::read_to_string(&file)
     {
         // What it calls by name beside it is loaded first, the same way.
         let beside = std::path::Path::new(&file).parent().map(std::fs::read_dir);
         for other in beside.into_iter().flatten().flatten().flatten() {
             let path = other.path().to_string_lossy().into_owned();
-            if path == file || !brand::is_blueprint_path(&path) {
+            if path == file || !brand::is_text_path(&path) {
                 continue;
             }
             let Ok(other) = std::fs::read_to_string(&path) else { continue };
@@ -403,7 +403,7 @@ impl Rig {
         self.dir.join("data/projects").join(id)
     }
 
-    /// Where the factory keeps `id`'s own blueprints, in its data folder
+    /// Where the factory keeps `id`'s own behaviours, in its data folder
     /// (`@blueprints/` of the project's): a test that writes one as an
     /// editor would writes it here.
     pub fn placed(&self, id: &str) -> PathBuf {

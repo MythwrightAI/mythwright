@@ -21,7 +21,7 @@ var meta = {
     { name: "record", kind: "text", default: "", says: "The one thing to watch, by its id: a card's, say. Empty to watch every one of a kind." },
     { name: "collection", kind: "text", default: "", says: "With no `record`: the kind to watch in this project, by the name its table was given (`board`). Empty for everything in the project that keeps a history." },
     { name: "name", kind: "text", default: "watch", says: "What it is called in the channel." },
-    { name: "quiet", kind: "list", default: ["card.opened"], says: "News it does not pass on, by the topic of what happened. A card's own blueprint taking it up is said of every card the moment it is added, and tells a reader nothing the adding did not." },
+    { name: "quiet", kind: "list", default: ["card.opened"], says: "News it does not pass on, by the topic of what happened. A card's own behaviour taking it up is said of every card the moment it is added, and tells a reader nothing the adding did not." },
   ],
   // What is watched is said as an address, so that a watch is woken for
   // what it watches: one thing by its id, whatever project this was

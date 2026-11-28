@@ -1,5 +1,5 @@
 //! A project's own behaviours saved as files of its folder, loaded as
-//! they are saved, as a project's own blueprint was run as its file was
+//! they are saved, as a project's own behaviour was run as its file was
 //! saved.
 //!
 //! A behaviour's file is `<project>/<product>/behaviours/<name>.js` (the

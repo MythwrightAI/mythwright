@@ -120,7 +120,7 @@ async fn what_a_key_was_being_told_stops_when_the_key_is_withdrawn() {
     .await;
 }
 
-/// A blueprint that stays, listening, once it is applied.
+/// A behaviour that stays, listening, once it is applied.
 fn stays(name: &str) -> String {
     format!(
         "blueprint: {name}\non:\n  heard:\n    event: channel.message\n    steps:\n      again: {{ do: emit, with: {{ topic: {name}.heard }} }}\n"

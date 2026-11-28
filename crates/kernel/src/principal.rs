@@ -1,6 +1,6 @@
 //! Who is acting, and what they may do.
 //!
-//! Every request, command and blueprint run carries a principal. Identity
+//! Every request, command and behaviour run carries a principal. Identity
 //! never comes from the network a request arrived on: reachability says who
 //! *can* talk to the daemon, a credential says who *is* talking.
 

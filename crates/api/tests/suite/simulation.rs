@@ -165,7 +165,7 @@ pub const BEGAN: &str = "program.began";
 pub struct Place {
     /// What was said.
     pub topic: String,
-    /// The blueprint of the instance that said it; nothing for the daemon itself.
+    /// The behaviour of the instance that said it; nothing for the daemon itself.
     pub behaviour: String,
     /// Which of the instance's runs: `main`, or `on.<handler>`.
     pub flow: String,
@@ -423,7 +423,7 @@ impl Play {
     /// says, and stop taking anything at the place the play stops at;
     /// `catching` where what it said before is still to be read back.
     async fn watch(&self, catching: bool) {
-        // Which blueprint each instance runs: what was alive before this
+        // Which behaviour each instance runs: what was alive before this
         // daemon was listened to said so to nobody here.
         let filter = conductor::InstanceFilter { live_only: false, limit: 100_000, ..Default::default() };
         let alive = self.rig.node().app.engine.instances(filter).await.unwrap();

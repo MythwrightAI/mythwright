@@ -70,7 +70,7 @@ impl Placed {
 
     /// What is written with the row of a project made anew, and not given
     /// back from the Trash: nothing said of where it keeps its own
-    /// blueprints, and its place.
+    /// behaviours, and its place.
     pub(crate) fn anew(
         &self,
     ) -> impl Fn(&mut Writing<'_>, &str, Option<&str>, &Source) -> rusqlite::Result<()> + Send + 'static {
@@ -84,7 +84,7 @@ impl Placed {
 
     /// What is written with the row of a project that is forgotten, and
     /// where it is deleted for good and not kept in the Trash, that it
-    /// said nothing of where it keeps its own blueprints.
+    /// said nothing of where it keeps its own behaviours.
     pub(crate) fn forgotten(
         &self,
     ) -> impl Fn(&mut Writing<'_>, &str, &Source, bool) -> rusqlite::Result<()> + Send + 'static {

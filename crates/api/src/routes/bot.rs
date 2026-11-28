@@ -20,9 +20,9 @@ struct Asked {
 
 /// What the factory's bot did lately, for whoever reads about it, newest
 /// first and `limit` at most (fifty unless said, two hundred at most):
-/// each line of a record's history that a blueprint's step wrote, which
-/// is the bot's doing, with the blueprint it was done through; and each
-/// thing it said in a channel, with the blueprint that had it say so.
+/// each line of a record's history that a behaviour's step wrote, which
+/// is the bot's doing, with the behaviour it was done through; and each
+/// thing it said in a channel, with the behaviour that had it say so.
 /// Each is held to what whoever asks may read as that record's history
 /// and that channel are: nothing of a record or a channel kept from them
 /// is handed, nor said to be there.

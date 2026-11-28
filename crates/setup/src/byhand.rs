@@ -1,7 +1,7 @@
 //! An agent added by hand, which is an instance of `std/agent` like any
 //! other agent the factory starts.
 //!
-//! What an agent is set up as is a blueprint's to say, so that a project
+//! What an agent is set up as is a behaviour's to say, so that a project
 //! may set its agents up another way by forking it; the routes that add
 //! one and change one (`POST /api/agents`, `PATCH /api/agents/{name}`,
 //! `POST /api/channels/{id}/agents`, and the commands over them) apply

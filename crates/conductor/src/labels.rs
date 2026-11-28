@@ -1,4 +1,4 @@
-//! Labels, carried: how what a blueprint says of the work it starts reaches
+//! Labels, carried: how what a behaviour says of the work it starts reaches
 //! every measurement of that work.
 //!
 //! A step that is a `call`, a `spawn` or a task may say `labels:`. They are
@@ -15,7 +15,7 @@
 //!   has done elsewhere, such as an agent's turn, is measured with them too.
 //!
 //! The step that says `labels:` is not itself under them: it is measured as
-//! a step of the blueprint it is written in.
+//! a step of the behaviour it is written in.
 
 use behaviour::Labels;
 pub(crate) use behaviour::labels::beside;

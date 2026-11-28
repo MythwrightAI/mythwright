@@ -4,7 +4,7 @@
 //! records. None carries the cells' values: those are read through the
 //! line's part, by whoever may read the record. And what is said of a
 //! run that waits for a person to let it go on (`crate::goes`): heard by
-//! whoever may read blueprints and what they do.
+//! whoever may read behaviours and what they do.
 
 use behaviour::EventSpec;
 use behaviour::ValueType::*;
@@ -70,7 +70,7 @@ pub fn events() -> Vec<EventSpec> {
         .maybe("why", String, "what whoever declined said of why, where it was declined"),
     ];
     let mut all = behaviour::events::heard(all, &[("record", "records:read")]);
-    // A run is read by whoever may read blueprints and what they do.
+    // A run is read by whoever may read behaviours and what they do.
     all.extend(behaviour::events::heard(goes, &[("project.approval", "blueprints:read")]));
     all
 }

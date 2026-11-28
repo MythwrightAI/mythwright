@@ -1,13 +1,13 @@
-//! Which blueprint's step said an event of a record that says no
+//! Which behaviour's step said an event of a record that says no
 //! `through` of its own, for its line of the record's history.
 //!
-//! What a blueprint's step does to a record is the factory's doing, said
+//! What a behaviour's step does to a record is the factory's doing, said
 //! as its bot (`kernel::worded::as_called`). The actions that change a
-//! record say which blueprint did (`through`); an event a step says for
+//! record say which behaviour did (`through`); an event a step says for
 //! itself (`emit`: a card waits its turn, its turn came, an agent worked
 //! on it) says only where in which run it was said, and whoever applied
-//! the blueprint as its actor, and was written under that person. So the
-//! keeper of histories asks which blueprint that instance runs, and the
+//! the behaviour as its actor, and was written under that person. So the
+//! keeper of histories asks which behaviour that instance runs, and the
 //! line says it as `through` from then on, as one an action said does.
 //!
 //! It never waits for anything: the instance is looked for in hand where
@@ -24,9 +24,9 @@ use conductor::{Downgraded, Engine};
 use journal::Journal;
 use kernel::Event;
 
-/// How many instances' blueprints are remembered before the memory is let
+/// How many instances' behaviours are remembered before the memory is let
 /// go of and begun again: a step says many things in a row, and an
-/// instance's blueprint never changes.
+/// instance's behaviour never changes.
 const REMEMBERED: usize = 4096;
 
 /// The engine the instances run in, where one was attached, and what was
@@ -43,7 +43,7 @@ impl SaidBy {
         let _ = self.engine.set(engine.downgrade());
     }
 
-    /// The blueprint whose step said `event`, where a step of a run did
+    /// The behaviour whose step said `event`, where a step of a run did
     /// and the event does not say so itself: nothing for anybody else's
     /// doing, and nothing where the instance is found neither in hand nor
     /// by its row in `journals`.

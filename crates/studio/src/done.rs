@@ -1,5 +1,5 @@
 //! What the factory's bot did to records lately: the lines of records'
-//! histories a blueprint's step wrote, which are the bot's doing
+//! histories a behaviour's step wrote, which are the bot's doing
 //! (`kernel::worded`), for whoever reads about the bot. Nothing is kept
 //! for it: it is read from the histories as they are, and each line is
 //! held to what its reader may read as that record's history is.
@@ -27,14 +27,14 @@ pub struct Done {
 /// reader may read.
 const PAGE: usize = 200;
 
-/// The lines of a history a blueprint's step wrote, newest first.
+/// The lines of a history a behaviour's step wrote, newest first.
 const THROUGH: &str = "SELECT record, seq, ts, topic, actor, who, said, data FROM record_history \
                        WHERE instr(data, '\"through\"') > 0 AND coalesce(json_extract(data, '$.through'), '') <> '' \
                        ORDER BY ts DESC, seq DESC LIMIT ?1 OFFSET ?2";
 
 impl Collections {
     /// What the bot did to records lately: the lines of every record's
-    /// history a blueprint's step wrote, newest first and `most` at most,
+    /// history a behaviour's step wrote, newest first and `most` at most,
     /// each worded as the bot is called now, and only of a record `by`
     /// may read the history of (`Collection::may_read`): a line of a
     /// table that is not there any more, or kept from them, is passed

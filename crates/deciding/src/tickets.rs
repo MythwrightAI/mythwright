@@ -3,10 +3,10 @@
 //!
 //! What each works out is a function of text and plain values and is the
 //! kernel's ([`kernel::tickets`]), offered here under the names it always
-//! had; this is how a blueprint asks it.
+//! had; this is how a behaviour asks it.
 //!
 //! It was the studio's (`studio::tickets`), and came here with nothing of a
-//! table in it: a fleet's blueprints ask it as they ask the rest here.
+//! table in it: a fleet's behaviours ask it as they ask the rest here.
 
 use behaviour::ActionSpec;
 

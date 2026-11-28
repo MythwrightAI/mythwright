@@ -1,6 +1,6 @@
 //! A channel archived and given back, through the daemon's routes
 //! (`talk::archived`, `routes/archived.rs`): by whoever may write in it,
-//! read and searched as before, written in by nobody, a blueprint's step
+//! read and searched as before, written in by nobody, a behaviour's step
 //! refused there and let be where it says so, no agent asked there, and
 //! refused while something running posts there.
 
@@ -82,7 +82,7 @@ async fn an_archived_channel_is_read_and_searched_as_before_and_nobody_says_anyt
         assert!(why(&refused).starts_with("#general is archived"), "{refused}");
         assert!(why(&refused).contains("channel unarchive general"), "{refused}");
     }
-    // A blueprint's step is refused the same, and let be where it says so;
+    // A behaviour's step is refused the same, and let be where it says so;
     // making sure of the channel finds it, says so, and makes no other.
     let posting = "blueprint: says\npermissions: [channels]\nsteps:\n  sure: { do: channel.ensure, with: { name: general } }\n  say: { needs: [sure], do: channel.post, with: { channel: general, body: medlar } }\n";
     let failed = applied(&rig, posting).await;

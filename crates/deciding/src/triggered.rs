@@ -2,7 +2,7 @@
 //! something that happened, under which key and handed what; which rows
 //! go by the clock and how; and what whoever runs one by hand has to hold.
 //!
-//! A row says the pipeline it runs (`pipeline`, a blueprint of the
+//! A row says the pipeline it runs (`pipeline`, a behaviour of the
 //! project's), what runs it (`on`: `hand`, `branch`, `column`, `every`,
 //! `at`) with what that kind goes by (`branch`, `column`, `every`, `at`),
 //! the environment its runs are under (`environment`; none where it says
@@ -351,7 +351,7 @@ pub fn register(registry: &mut Registry) {
         .arg("row", T::String, "with `due`, the row whose time came")
         .arg("key", T::String, "with `due` and no `row`, what goes by the clock for the row was called (`every-<id>`)")
         .output("fires", "each run that is due: `row`, `pipeline`, `key`, `environment` (the one it is run under; empty for none), `with`, what it is handed, and `asks`, whether one of those the environment's rule names lets it go on first: unless whoever applied the triggers, whoever last wrote the row's environment and whoever asked by hand are each one of them")
-        .output("holds", "with `hand`, what whoever asked is to hold beside running blueprints: what the pipeline runs with")
+        .output("holds", "with `hand`, what whoever asked is to hold beside running behaviours: what the pipeline runs with")
         .output("refused", "each row that fires and cannot be run, with why (`row`, `says`): its pipeline is not there to be run here, or does not take what is handed")
         .output("says", "with `hand`, why nothing runs, where nothing does; empty otherwise")
         .output("due", "with `due`, the row whose time came, by its id; empty where the key names none")

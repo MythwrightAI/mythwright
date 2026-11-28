@@ -78,7 +78,7 @@ pub const TRASH: &str = studio::trash::FOLDER;
 /// The folder of a data folder that the factory keeps each project's own
 /// files in, in a folder of its own (`projects::own`). It goes whole, as
 /// the projects' rows do.
-pub const BLUEPRINTS: &str = projects::own::KEPT;
+pub const OWN: &str = projects::own::KEPT;
 /// The folder of a snapshot that the files of projects are in.
 pub const PROJECTS: &str = "projects";
 /// The folder of a data folder that each agent's slot has a folder in, for
@@ -90,7 +90,7 @@ const TOKEN: &str = "token";
 /// holds for its agents' programs are in, a file each. It does not go, and
 /// neither does a row that speaks of one.
 pub const SIGNINS: &str = "signins";
-/// The folder of a data folder that the secrets blueprints hand to the
+/// The folder of a data folder that the secrets behaviours hand to the
 /// programs they run are in, a file each. It does not go.
 pub const SECRETS: &str = "secrets";
 
@@ -531,7 +531,7 @@ pub(crate) fn take(
         for file in [MANIFEST_FILE.to_string(), DATABASE.to_string()].into_iter().chain(beside) {
             let _ = std::fs::remove_file(to.join(file));
         }
-        for folder in [ATTACHMENTS, EXTENSIONS, TRASH, BLUEPRINTS, PROJECTS, JOURNALS] {
+        for folder in [ATTACHMENTS, EXTENSIONS, TRASH, OWN, PROJECTS, JOURNALS] {
             let _ = std::fs::remove_dir_all(to.join(folder));
         }
         if made {
@@ -620,7 +620,7 @@ fn write(
     }
     copier.folder(&source.data.join(EXTENSIONS), &to.join(EXTENSIONS), EXTENSIONS, &mut tally)?;
     copier.folder(&source.data.join(TRASH), &to.join(TRASH), TRASH, &mut tally)?;
-    copier.folder(&source.data.join(BLUEPRINTS), &to.join(BLUEPRINTS), BLUEPRINTS, &mut tally)?;
+    copier.folder(&source.data.join(OWN), &to.join(OWN), OWN, &mut tally)?;
     let mut extensions: Vec<String> = std::fs::read_dir(to.join(EXTENSIONS))
         .into_iter()
         .flatten()
@@ -699,7 +699,7 @@ fn write(
     Ok((manifest, tally, stood_ms))
 }
 
-/// Adds `factory.snapshot` to what a blueprint can do here.
+/// Adds `factory.snapshot` to what a behaviour can do here.
 pub(crate) fn register(registry: &mut Registry, source: Source, projects: Projects) {
     let source = Arc::new(source);
     let spec = ActionSpec::new(

@@ -29,7 +29,7 @@ use crate::hooks::Around;
 use crate::step::{self, End, StepResult};
 use crate::{carry, labels};
 
-/// Steps of one flow that may run at once, unless the blueprint says otherwise.
+/// Steps of one flow that may run at once, unless the behaviour says otherwise.
 const DEFAULT_PARALLEL: usize = 8;
 
 /// What a run needs to know about itself.
@@ -56,7 +56,7 @@ pub(crate) struct RunCx {
     pub labels: Labels,
     /// What these steps are inside of: each task around them, with which
     /// try of it this is and which element of its list. Nothing, for a
-    /// blueprint's own steps. A step inside a task has the same name each
+    /// behaviour's own steps. A step inside a task has the same name each
     /// time the task is done, and this is what tells one time from another
     /// ([`crate::ActionCx::doing`]).
     pub under: String,
@@ -288,7 +288,7 @@ impl RunCx {
     /// hold, or its run ended before its turn), and has that written down,
     /// without a write of its own where it can be.
     ///
-    /// A blueprint's handlers pass over as many steps as they run, and a
+    /// A behaviour's handlers pass over as many steps as they run, and a
     /// write for each was as much again on the disk for nothing having
     /// happened. What it came to is held, and written with the next thing
     /// this run writes down: the next step it runs, or its ending.
@@ -358,7 +358,7 @@ impl RunCx {
         self.live.held.forget(&self.run_id, prefix);
     }
 
-    /// Where what a blueprint has this run say comes from: an `emit` step
+    /// Where what a behaviour has this run say comes from: an `emit` step
     /// and what a step starts. That is its text's own to say, as whoever
     /// applied it, and takes nothing. What the runner says of the run
     /// for itself is said with [`RunCx::about`].
@@ -796,7 +796,7 @@ pub(crate) async fn run_flow(cx: Arc<RunCx>, prior: Vec<StepInfo>, resumed: bool
     outcome
 }
 
-/// Does what a blueprint says is done as its instance stops (`on_stop`),
+/// Does what a behaviour says is done as its instance stops (`on_stop`),
 /// on a context that is not cancelled even though the instance is.
 ///
 /// It is done in no run, so how far it has come is kept in the

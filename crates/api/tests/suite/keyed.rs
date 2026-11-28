@@ -11,7 +11,7 @@ use crate::fleets::{add, card, params};
 use crate::lanes::{git, move_card};
 use crate::reapplied::{WORKER, began, stand_ins};
 
-/// Everything alive that is the project's: its blueprint and the key it runs as.
+/// Everything alive that is the project's: its behaviour and the key it runs as.
 async fn alive_in_shop(rig: &crate::Rig) -> Vec<(String, Option<String>)> {
     let filter = conductor::InstanceFilter {
         live_only: true,

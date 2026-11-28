@@ -1,6 +1,6 @@
 //! What a new project starts with, as whoever adds it asks: a board to
 //! write work up on, a fleet, where it is said who works it, and a
-//! library of its documents. Each is a blueprint applied as whoever added
+//! library of its documents. Each is a behaviour applied as whoever added
 //! the project, so what they could not apply themselves they do not get
 //! by adding a project; and each is asked for by name, or all of them by
 //! saying yes.
@@ -10,7 +10,7 @@ use serde_json::json;
 
 use crate::Rig;
 
-/// The blueprints of what is running for a project, but for what a
+/// The behaviours of what is running for a project, but for what a
 /// stage calls as it comes up and is over in a moment: two projects set
 /// up alike were held to each other, and one of them still had such a
 /// thing alive where the other's had ended (on a machine held to four
@@ -85,7 +85,7 @@ async fn a_project_added_with_the_usual_has_a_board_a_fleet_and_a_library_and_on
     // Its fleet is the behaviour that ships and its rows: no fleet text
     // is written for it, in its folder or where the factory keeps one.
     let tree = rig.read("/api/projects/shop/tree").await;
-    let fleet = brand::blueprint_file("fleet");
+    let fleet = brand::text_file("fleet");
     assert!(
         !tree["entries"].as_array().unwrap().iter().any(|entry| entry["path"] == fleet.as_str()),
         "{tree}"
@@ -177,7 +177,7 @@ async fn what_a_new_project_may_start_with_is_one_list_that_the_daemon_hands_out
         "{meta}"
     );
     for start in &starts {
-        // Each says what it is called, what it is and which blueprint it is; and all but
+        // Each says what it is called, what it is and which behaviour it is; and all but
         // features, card times, A/B testing, pipelines, environments and flags, which are given where they are asked for,
         // are on unless said.
         for word in ["title", "said", "says", "behaviour"] {
@@ -304,7 +304,7 @@ async fn features_are_given_where_they_are_asked_for_and_whoever_asks_for_one_wi
 #[tokio::test]
 async fn a_project_is_given_what_was_asked_for_by_name_and_nothing_else() {
     let rig = Rig::new().await;
-    let fleet = brand::blueprint_file("fleet");
+    let fleet = brand::text_file("fleet");
 
     // A board and no fleet: nothing of a fleet is written or run, and no document, since no library was asked for.
     let made = rig.send("/api/projects", json!({ "name": "Ledger", "set_up": ["board"] })).await;
@@ -353,7 +353,7 @@ async fn a_fleet_asked_for_with_no_board_is_left_out_and_said_to_be_with_why() {
     assert!(said.contains("apply std/fleet --project shop"), "it says how, once there is a board: {said}");
     // Nothing of a fleet was written or begun.
     assert_eq!(running(&rig, "shop").await, ["std/docs"]);
-    assert!(!files(&rig, "shop").await.contains(&brand::blueprint_file("fleet")));
+    assert!(!files(&rig, "shop").await.contains(&brand::text_file("fleet")));
 }
 
 #[tokio::test]
@@ -410,7 +410,7 @@ async fn a_request_that_names_something_no_project_starts_with_adds_nothing() {
     assert_eq!(status, StatusCode::NOT_FOUND, "{gone}");
 }
 
-/// The instances there ever were of a blueprint for a project, alive or not.
+/// The instances there ever were of a behaviour for a project, alive or not.
 async fn ever(rig: &Rig, project: &str, behaviour: &str) -> Vec<String> {
     let all = rig.read(&format!("/api/instances?project={project}&limit=500")).await;
     all["instances"]
@@ -526,7 +526,7 @@ async fn giving_a_project_something_later_is_applying_and_is_refused_whoever_may
     let rig = Rig::new().await;
     rig.send("/api/projects", json!({ "name": "Shop", "set_up": ["board", "fleet"] })).await;
     let before = (running(&rig, "shop").await, tables(&rig, "shop").await);
-    // What a member holds, but for applying: they read blueprints and may not run one.
+    // What a member holds, but for applying: they read behaviours and may not run one.
     let less: Vec<&str> = kernel::principal::MEMBER_SCOPES
         .iter()
         .map(|scope| if *scope == "blueprints" { "blueprints:read" } else { scope })
@@ -565,8 +565,8 @@ async fn what_a_project_is_given_later_is_applied_as_whoever_asked_and_does_no_m
     let rig = Rig::new().await;
     rig.send("/api/projects", json!({ "name": "Shop", "set_up": ["board", "fleet"] })).await;
     let before = (running(&rig, "shop").await, tables(&rig, "shop").await);
-    // Somebody who may apply a blueprint and may not write a project: declaring a table for one takes that,
-    // and the features' blueprint is applied as them, so it is refused where it declares its table.
+    // Somebody who may apply a behaviour and may not write a project: declaring a table for one takes that,
+    // and the features' behaviour is applied as them, so it is refused where it declares its table.
     let narrow =
         crate::held::key(&rig, &["projects:read", "records", "board", "channels", "agents", "blueprints"])
             .await;
@@ -653,7 +653,7 @@ async fn whoever_may_add_a_project_and_may_not_apply_a_blueprint_is_given_the_pr
     assert_eq!(running(&rig, "shop").await, Vec::<String>::new());
     assert_eq!(tables(&rig, "shop").await, Vec::<String>::new());
     let tree = rig.read("/api/projects/shop/tree").await;
-    let fleet = brand::blueprint_file("fleet");
+    let fleet = brand::text_file("fleet");
     assert!(
         !tree["entries"].as_array().unwrap().iter().any(|entry| entry["path"] == fleet.as_str()),
         "{tree}"
@@ -664,10 +664,10 @@ async fn whoever_may_add_a_project_and_may_not_apply_a_blueprint_is_given_the_pr
 async fn a_folder_that_came_with_a_fleet_blueprint_of_its_own_is_given_a_board_and_its_blueprint_is_not_applied()
  {
     let rig = Rig::new().await;
-    // Somebody else's folder: its fleet blueprint is theirs, and would start a service if it were applied.
+    // Somebody else's folder: its fleet behaviour is theirs, and would start a service if it were applied.
     let theirs = rig.dir.join("theirs");
     std::fs::create_dir_all(&theirs).unwrap();
-    let fleet = brand::blueprint_file("fleet");
+    let fleet = brand::text_file("fleet");
     let text = "blueprint: fleet\nsteps:\n  up:\n    service: { name: theirs, cmd: [sleep, '600'] }\n";
     std::fs::write(theirs.join(&fleet), text).unwrap();
 
@@ -701,8 +701,8 @@ async fn a_folder_taken_up_with_no_fleet_blueprint_is_given_the_fleet_that_ships
     assert!(made["set_up"]["board"].is_string() && made["set_up"]["fleet"].is_string(), "{made}");
     assert!(made["set_up"]["left"].is_null(), "{made}");
     // Nothing was written for its fleet, in its folder or where the factory keeps a project's own.
-    assert!(!rig.placed("theirs").join(brand::blueprint_file("fleet")).exists());
-    assert!(!theirs.join(brand::blueprint_file("fleet")).exists());
+    assert!(!rig.placed("theirs").join(brand::text_file("fleet")).exists());
+    assert!(!theirs.join(brand::text_file("fleet")).exists());
     let live = running(&rig, "theirs").await;
     assert!(live.iter().any(|name| name == "std/fleet"), "{live:?}");
 }
@@ -717,7 +717,7 @@ async fn a_project_let_go_of_and_taken_up_again_has_its_fleet_back() {
     let asked = json!({ "name": "Theirs", "path": theirs, "set_up": true });
     let first = rig.send("/api/projects", asked.clone()).await;
     assert!(first["set_up"]["fleet"].is_string(), "{first}");
-    let kept = rig.placed("theirs").join(brand::blueprint_file("fleet"));
+    let kept = rig.placed("theirs").join(brand::text_file("fleet"));
 
     // Let go of: what ran for it is stopped, and the project forgotten. Its folder is as it was.
     for instance in [first["set_up"]["fleet"].as_str().unwrap(), first["set_up"]["board"].as_str().unwrap()] {
@@ -726,7 +726,7 @@ async fn a_project_let_go_of_and_taken_up_again_has_its_fleet_back() {
     let (status, gone) = rig.call(Method::DELETE, "/api/projects/theirs", Some(&rig.token), None).await;
     assert_eq!(status, StatusCode::OK, "{gone}");
     // Its folder is as it was.
-    assert!(!kept.exists() && !theirs.join(brand::blueprint_file("fleet")).exists());
+    assert!(!kept.exists() && !theirs.join(brand::text_file("fleet")).exists());
 
     // Taken up again, it is given its fleet again, where the factory keeps it, and it is applied.
     let again = rig.send("/api/projects", asked).await;
@@ -898,7 +898,7 @@ async fn a_project_given_its_environments_has_each_empty_and_what_else_it_starts
 #[tokio::test]
 async fn what_a_project_starts_with_is_set_up_as_it_is_added_by_what_each_blueprint_takes() {
     let rig = Rig::new().await;
-    // What each may be set up with is its blueprint's params, less what it is told of the project.
+    // What each may be set up with is its behaviour's params, less what it is told of the project.
     let settings = rig.read("/api/starts").await;
     let of = |name: &str| -> Vec<String> {
         let start =
@@ -948,7 +948,7 @@ async fn what_a_project_starts_with_is_set_up_as_it_is_added_by_what_each_bluepr
     assert!(refused.to_string().contains("`project` of `features` is the project's"), "{refused}");
     let (_, listed) = rig.call(Method::GET, "/api/projects/depot", Some(&rig.token), None).await;
     assert!(listed["error"].is_object(), "{listed}");
-    // A param its blueprint does not take is its apply's to refuse: it is left out, saying so, and the rest is given.
+    // A param its behaviour does not take is its apply's to refuse: it is left out, saying so, and the rest is given.
     let body = json!({ "name": "Ledger", "set_up": ["board", { "name": "docs", "with": { "shelf": "x" } }] });
     let made = rig.send("/api/projects", body).await;
     let left = made["set_up"]["left"][0].as_str().unwrap_or_default();

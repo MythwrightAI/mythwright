@@ -76,10 +76,10 @@ test('each thing is offered where it says, and one that says nothing as a projec
   assert.deepEqual(usual(offeredAt([...STARTS, start('rug', { offered: 'shelf' })], ADDING)), ['ledger', 'clerk', 'shelf']);
 });
 
-test('a project has what of the list is alive in it, by the blueprint each is', () => {
+test('a project has what of the list is alive in it, by the behaviour each is', () => {
   assert.deepEqual(hasOf(STARTS, ['std/shelf', 'std/ledger', 'std/else']), ['ledger', 'shelf']);
   assert.deepEqual(hasOf(STARTS, []), []);
-  // A blueprint two of the list would be is both of them, and one nobody lists is none.
+  // A behaviour two of the list would be is both of them, and one nobody lists is none.
   assert.deepEqual(hasOf([start('a', { behaviour: 'one' }), start('b', { behaviour: 'one' })], ['one']), ['a', 'b']);
 });
 

@@ -101,7 +101,7 @@ pub fn take_out(
     more: Value,
 ) -> rusqlite::Result<()> {
     writing.transaction().execute("DELETE FROM trash WHERE id = ?1", [&entry.id])?;
-    // A project deleted for good takes where it kept its own blueprints, and its outline, with it (`crate::placed`).
+    // A project deleted for good takes where it kept its own behaviours, and its outline, with it (`crate::placed`).
     if entry.kind == Kind::Project && topic == "trash.gone" {
         writing.forget(crate::own::NAMESPACE, &entry.thing)?;
         writing.forget(kernel::outline::NAMESPACE, &entry.thing)?;
@@ -335,7 +335,7 @@ impl Projects {
         })
         .await?;
         self.journal.own(&project.id).await?;
-        // Its own blueprints are back before it is, and back in the Trash where it is not.
+        // Its own files the factory keeps are back before it is, and back in the Trash where it is not.
         self.carry_place(&project.id, &entry.id, false)?;
         let workspace = entry.kept["workspace"].as_str().map(str::to_string);
         let (row, placing, out) = (project.clone(), self.placed.making(), entry.clone());

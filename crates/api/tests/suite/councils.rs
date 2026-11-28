@@ -168,7 +168,7 @@ async fn cards_with_a_label_are_reviewed_as_a_row_held_to_the_label_says_and_the
     assert_eq!(seats, [2], "one review of it, the row's");
 }
 
-/// A blueprint of the project's own that a row names: it waits until
+/// A behaviour of the project's own that a row names: it waits until
 /// somebody has said something on the card, and then the card goes on.
 const SIGN_OFF: &str = "\
 blueprint: sign-off
@@ -234,7 +234,7 @@ async fn a_stage_that_names_its_own_review_has_its_cards_reviewed_by_that_while_
     // The project's own way of reviewing, saved by its owner: it passes a
     // card as it is, asking nobody.
     let saved = json!({
-        "path": format!("@blueprints/{}", brand::blueprint_file("looked-over")),
+        "path": format!("@blueprints/{}", brand::text_file("looked-over")),
         "content": crate::rows::LOOKED_OVER,
     });
     let (status, answer) =

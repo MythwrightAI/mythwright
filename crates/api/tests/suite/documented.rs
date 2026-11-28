@@ -134,7 +134,7 @@ fn every_setting_of_a_behaviour_that_ships_in_rust_says_what_it_is() {
     );
 }
 
-/// Applies a blueprint of one step that writes the pages into `with`'s
+/// Applies a behaviour of one step that writes the pages into `with`'s
 /// folder of `shop`, as `token`.
 async fn export(rig: &Rig, token: &str, to: &str) -> (StatusCode, Value) {
     let source = format!(

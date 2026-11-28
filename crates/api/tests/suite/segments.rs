@@ -1,5 +1,5 @@
 //! Segments: what more is done with a card where it is, said by a row of
-//! the project's `segments` and done by a small blueprint the row names.
+//! the project's `segments` and done by a small behaviour the row names.
 //!
 //! The fleet that ships reviews a card that was worked. A row laid into
 //! that list before the review (`std/run`, with a command of the
@@ -7,7 +7,7 @@
 //! goes on to be looked at, one that does not goes back with what was
 //! printed and nobody is asked to look, or is left for a person where the
 //! row says so. A row may be held to one card. What a row says that its
-//! blueprint has no param for, and a blueprint of the project's own that
+//! behaviour has no param for, and a behaviour of the project's own that
 //! nobody vouched for, are said in a sentence and leave the card for a
 //! person; nothing is run that should not be. And a list that changes
 //! while a card is in one of its segments changes what comes after.
@@ -81,7 +81,7 @@ async fn a_command_a_row_names_is_run_where_the_card_was_worked_before_anybody_l
     assert_eq!(came(&rig, &id).await, [(10, "review".to_string())]);
     assert_eq!(given(&rig, "shop-reviewer-1").await.len(), 1, "it was looked at once, after its check");
     assert!(dir.join("CHANGES.md").exists(), "and merged");
-    // What was run for it was an instance of the row's blueprint, called
+    // What was run for it was an instance of the row's behaviour, called
     // by the stage for that card.
     let ran: Vec<String> = kept(&rig, "instance.started")
         .await
@@ -248,7 +248,7 @@ async fn what_a_row_says_wrongly_and_a_behaviour_that_is_not_there_leave_the_car
     moved(&rig, &id, "done", before).await;
     assert_eq!(kept(&rig, "shop.checked").await.len(), 1);
 
-    // And a row that says something its blueprint has no param for is
+    // And a row that says something its behaviour has no param for is
     // refused in a sentence that says what it takes.
     let id = add(&rig, "Add a wish list", &[]).await;
     let mut row = check("Tests", 3, PASSES);

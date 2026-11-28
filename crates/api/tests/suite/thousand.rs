@@ -48,7 +48,7 @@ async fn a_stage_given_a_column_of_a_thousand_cards_says_each_is_due_once_and_st
         json!({ "agents": agents, "stages": stages }),
     )
     .await;
-    let path = format!("@blueprints/{}", brand::blueprint_file("checks"));
+    let path = format!("@blueprints/{}", brand::text_file("checks"));
     let body = json!({ "path": path, "content": CHECKS });
     let (status, answer) =
         rig.call(Method::PUT, "/api/projects/shop/file", Some(&rig.token), Some(body)).await;

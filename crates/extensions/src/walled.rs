@@ -194,7 +194,7 @@ pub fn folders(said: &[String], what: &str) -> Result<Vec<String>> {
     Ok(kept)
 }
 
-/// Whether a wall was asked for, as it is said in a blueprint, a row or a
+/// Whether a wall was asked for, as it is said in a behaviour, a row or a
 /// request: `on` or `off`, true or false. Nothing, or the empty text, says
 /// nothing of it.
 pub fn said(wall: Option<&Value>) -> Result<Option<bool>> {

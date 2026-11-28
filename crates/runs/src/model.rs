@@ -1,7 +1,7 @@
-//! What an instance runs, as the runner sees it: its definition.
+//! What an instance runs, as the runner sees it: its shape.
 //!
 //! An instance of a behaviour is given one made from what the behaviour
-//! says of itself (`asked::blueprint_of`): its settings as params, a
+//! says of itself (`asked::shape_of`): its settings as params, a
 //! handler for each of what it hears, and flows whose steps are asked of
 //! it, each decision a step (`asked::step_of`). The shape is the one the
 //! runner always ran: `flow` once as an instance starts, and `triggers`,
@@ -26,10 +26,10 @@ pub struct Shape {
     pub params: Vec<Param>,
     /// Durable properties of an instance, with their initial values.
     pub state: Map<String, Value>,
-    /// Capabilities the blueprint may use. `None` means it did not say.
+    /// Capabilities the behaviour may use. `None` means it did not say.
     pub permissions: Option<Vec<String>>,
     pub env: Map<String, Value>,
-    /// Other blueprints attached to every instance of this one.
+    /// Other behaviours attached to every instance of this one.
     pub uses: Vec<Attachment>,
     pub flow: Flow,
     pub triggers: Vec<Trigger>,
@@ -118,7 +118,7 @@ pub struct Step {
     /// when the step starts (see [`crate::labels`]).
     pub labels: Map<String, Value>,
     /// For `call`/`spawn`: the child's key within its parent. Re-applying a
-    /// blueprint reuses the child with the same key.
+    /// behaviour reuses the child with the same key.
     pub key: Option<String>,
     /// For `call`/`spawn`: one of the project's environments the child is
     /// started under, where the instance the step runs in is under none
@@ -141,9 +141,9 @@ pub struct Step {
 pub enum StepKind {
     /// Run an action from the catalog.
     Do(String),
-    /// Run another blueprint and wait for its steps to finish.
+    /// Run another behaviour and wait for its steps to finish.
     Call(String),
-    /// Start another blueprint and carry on.
+    /// Start another behaviour and carry on.
     Spawn(String),
     /// Run the steps in [`Step::inner`] as one.
     Task,
@@ -175,7 +175,7 @@ impl StepKind {
 /// `release.build.compile` where a task is inside another.
 ///
 /// This is the one place that is decided. Whatever writes such a name or
-/// takes one apart does it through here, so that what a blueprint is drawn
+/// takes one apart does it through here, so that what a behaviour is drawn
 /// as and what the conductor says it ran cannot come to differ.
 pub mod within {
     /// What goes before the names of the steps of the task called `task`,
@@ -185,7 +185,7 @@ pub mod within {
     }
 
     /// The full name of `step`, which is directly under `before`. With
-    /// nothing before it, a step of the blueprint itself, that is its own.
+    /// nothing before it, a step of the behaviour itself, that is its own.
     pub fn name(before: &str, step: &str) -> String {
         format!("{before}{step}")
     }
@@ -267,7 +267,7 @@ pub struct Trigger {
     /// Collapse a burst of events into one run after this quiet period.
     pub debounce_ms: Option<u64>,
     /// `outside: true`: its event is said from outside (a person, a key, a
-    /// caller), so no blueprint need say it and what it carries is not
+    /// caller), so no behaviour need say it and what it carries is not
     /// known here.
     pub outside: bool,
     /// `turn:`: what an event that comes to this handler takes its turn by,
@@ -327,7 +327,7 @@ pub struct Attachment {
 }
 
 impl Shape {
-    /// Every flow in the blueprint with a label: the main one, then one per
+    /// Every flow in the behaviour with a label: the main one, then one per
     /// trigger.
     pub fn flows(&self) -> impl Iterator<Item = (Option<&Trigger>, &Flow)> {
         std::iter::once((None, &self.flow))

@@ -1,7 +1,7 @@
 //! A view: one way of looking at a collection.
 //!
 //! How its records are laid out, what that goes by, and which of its
-//! fields it leaves out. A blueprint declares some with the collection
+//! fields it leaves out. A behaviour declares some with the collection
 //! (`collection.ensure`), and whoever looks at it saves the rest beside
 //! them; either is kept with the collection.
 
@@ -49,13 +49,13 @@ pub struct View {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub only: Option<BTreeMap<String, Vec<String>>>,
     /// Somebody looking at the collection saved it, and it is theirs to
-    /// change and take away. One that is not was declared by the blueprint,
-    /// and is the blueprint's.
+    /// change and take away. One that is not was declared by the behaviour,
+    /// and is the behaviour's.
     #[serde(default)]
     pub saved: bool,
     /// The fields it leaves out, by name, where it says which (`hides`).
     /// One that says nothing leaves out what the collection's fields say
-    /// is left out to begin with (`hidden`), if it is the blueprint's, and
+    /// is left out to begin with (`hidden`), if it is the behaviour's, and
     /// nothing if somebody saved it: a view saved before a view could say
     /// this showed every field, and goes on showing them. A name that is
     /// no field of the collection leaves nothing out.
@@ -79,7 +79,7 @@ impl View {
         Ok(())
     }
 
-    /// Says that what a blueprint's view leaves out are fields of the
+    /// Says that what a behaviour's view leaves out are fields of the
     /// collection. Asked of a view as it is declared, where a name that is
     /// no field is a slip of whoever wrote it; never of one somebody
     /// saved, which may outlast a field it left out.
@@ -159,7 +159,7 @@ impl View {
         Ok(())
     }
 
-    /// What a view is held to, as a blueprint writes `only` and as a
+    /// What a view is held to, as a behaviour writes `only` and as a
     /// page sends it: a map from each field to the things a record is to
     /// hold one of there, a list or one alone. Nothing, where nothing is
     /// said or the map is empty.

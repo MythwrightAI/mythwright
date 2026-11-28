@@ -1,6 +1,6 @@
 //! What else is asked of the instances as they are kept, each for one
 //! thing the runner does: the text an instance takes where it is, what it
-//! is called under its parent, the labels it carries, which blueprints
+//! is called under its parent, the labels it carries, which behaviours
 //! are in use where, and an instance beside the last run of its steps as
 //! of one moment. Each was written beside what asks it, in the runner,
 //! and is here because it reads or writes the rows.
@@ -95,7 +95,7 @@ impl Store {
     }
 
     /// The live children of `parent` whose key is some name with `#` and a
-    /// position after it, by that name: `(its id, the blueprint it is of)`.
+    /// position after it, by that name: `(its id, the behaviour it is of)`.
     pub async fn misnamed_children(&self, parent: &str) -> Result<HashMap<String, Vec<(String, String)>>> {
         let parent = parent.to_string();
         self.db
@@ -151,7 +151,7 @@ impl Store {
             .map(|_| ())
     }
 
-    /// Each project, with the name of each blueprint that has an instance
+    /// Each project, with the name of each behaviour that has an instance
     /// alive there, at any depth. Asked of the instances as they are, so
     /// it is as true with ten thousand of them as with ten.
     pub async fn in_use(&self) -> Result<Vec<(String, String)>> {

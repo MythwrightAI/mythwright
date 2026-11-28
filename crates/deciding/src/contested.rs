@@ -81,7 +81,7 @@ pub(crate) fn count(args: &kernel::Fields, key: &str) -> i64 {
     args.get(key).and_then(Value::as_i64).unwrap_or(0)
 }
 
-/// Adds what is asked of a contest to what a blueprint can do.
+/// Adds what is asked of a contest to what a behaviour can do.
 pub fn register(registry: &mut Registry) {
     pending::register(registry);
     ways::register(registry);

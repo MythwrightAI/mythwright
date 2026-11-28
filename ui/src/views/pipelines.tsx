@@ -160,7 +160,7 @@ export function PipelinesView({ project }: { project: string }) {
             {othersOpen && (
               <ul class="pipelines-list">
                 {others.slice(0, OTHERS).map((other) => (
-                  <li key={other} class="pipeline-row" data-blueprint={other}>
+                  <li key={other} class="pipeline-row" data-behaviour={other}>
                     <div class="pipeline-what">
                       <span class="pipeline-name">{other}</span>
                     </div>

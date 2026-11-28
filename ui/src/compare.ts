@@ -1,6 +1,6 @@
 // Measurements side by side: the same measure under each value of a label.
 //
-// A blueprint that does the same work two ways says which is which with
+// A behaviour that does the same work two ways says which is which with
 // `labels:`, and everything measured under each carries it. Here those
 // measurements are put beside each other: a row for each thing measured,
 // a group of columns for each value of the label, and where there are
@@ -111,7 +111,7 @@ const TITLES: Record<string, string> = {
   step: 'Steps',
   poll: 'Polls',
 };
-/** The order the measures everyone has come in; what blueprints named themselves comes after. */
+/** The order the measures everyone has come in; what behaviours named themselves comes after. */
 const ORDER = ['agent.turn', 'agent.cost_usd', 'run', 'step', 'poll'];
 
 /** What a series is counted in, as the daemon says with it: a measurement says what it is of by how its name ends, which is read in one place there, and no name is listed here. */

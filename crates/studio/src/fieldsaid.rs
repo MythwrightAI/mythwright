@@ -2,12 +2,12 @@
 //!
 //! An event about a record says which record it is (`id`, `project`,
 //! `collection`) and what was done to it, put together in Rust from a
-//! list that does not change. A field a blueprint adds to its table is
+//! list that does not change. A field a behaviour adds to its table is
 //! not on that list, so a handler that is to be chosen by it (`for:`, a
 //! plain `when`) had to read the record first, and whatever followed the
 //! events from outside had to ask. A field that says it is `said` with
 //! them is in every event about a record of its table, by its name under one key of
-//! the event's data ([`KEY`]), so that nothing a blueprint adds can come
+//! the event's data ([`KEY`]), so that nothing a behaviour adds can come
 //! to mean something the event already says. It is put there in one
 //! place every such event goes through ([`Say::carrying`], asked where a
 //! record is written, taken away or given back, and of what is said on

@@ -107,7 +107,7 @@ const DEEPEST: usize = 6;
 ///   that is a number above nothing: one that says nothing, or a number
 ///   not above nothing, is passed over, and where every one is, nothing.
 ///
-/// A table is what its blueprint hands: nothing here knows what any cell
+/// A table is what its behaviour hands: nothing here knows what any cell
 /// means. A form this cannot read is refused, saying which row.
 fn comes_to(
     table: &str,

@@ -412,7 +412,7 @@ async fn a_fleet_in_its_project_gives_an_external_agent_no_work_and_a_card_it_ta
     assert_eq!(said_of(&rig, "agent.turn.queued", "slot", "walls").await, 0);
     let is = card(&rig, &own).await;
     assert_eq!((&is["status"], &is["assignee"]), (&json!("doing"), &json!("agent:walls")), "{is}");
-    // And the fleet's own blueprints bring up nobody of its name.
+    // And the fleet's own behaviours bring up nobody of its name.
     let source =
         "blueprint: brings\nsteps:\n  it: { do: agent.ensure, with: { name: walls, role: worker } }\n";
     let asked = json!({ "source": source, "project": "shop", "wait": true });

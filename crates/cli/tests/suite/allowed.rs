@@ -58,7 +58,7 @@ async fn what_an_agent_holds_is_said_whole_from_the_terminal_of_a_new_one_and_of
     assert!(reader.trim_end().ends_with("It holds: board:read, search"), "{reader}");
 
     // With a key that may change agents and apply what an agent is set up
-    // by (`std/agent`), and nothing else of blueprints, that is not given,
+    // by (`std/agent`), and nothing else of behaviours, that is not given,
     // and is refused by name; nothing is changed.
     let mut key = vec!["key", "arranger", "--scope", "agents", "--scope", "blueprints:run"];
     for scope in USUAL {

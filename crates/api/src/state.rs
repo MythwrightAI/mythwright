@@ -156,7 +156,7 @@ impl Inner {
     /// holds what reading the thing the event is about needs. A credential
     /// says what its bearer may do, and being told is one of those things:
     /// what is said in a channel is in the event that says so. The
-    /// conductor asks the same of what a blueprint's handlers hear.
+    /// conductor asks the same of what a behaviour's handlers hear.
     pub fn may_hear(&self, who: &Principal, event: &kernel::Event) -> bool {
         // And what the event itself says hearing it takes: it was said of
         // something kept from those without that.

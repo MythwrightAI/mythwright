@@ -1,4 +1,4 @@
-//! The parts of a line a blueprint told (`kernel::parts`), as whoever's
+//! The parts of a line a behaviour told (`kernel::parts`), as whoever's
 //! line it is reads them now, and a card such a part lists passed or
 //! failed from there. It came out of `api` when that crate was at its
 //! ceiling, and serves nothing: the routes there ask it
@@ -46,7 +46,7 @@ use studio::Studio;
 pub use asks::{Ask, Asks, Came};
 
 /// What this crate says, among what the factory describes, and what a
-/// blueprint may ask of it (`approval.ask`), over the factory's journal and
+/// behaviour may ask of it (`approval.ask`), over the factory's journal and
 /// its studio.
 pub fn register(registry: &mut conductor::Registry, journal: &Journal, studio: &Studio) {
     registry.emits(events::events());

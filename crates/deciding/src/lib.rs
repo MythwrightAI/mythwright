@@ -1,6 +1,6 @@
-//! What a fleet's blueprints ask so as to work nothing out themselves.
+//! What a fleet's behaviours ask so as to work nothing out themselves.
 //!
-//! A blueprint that ships says what exists, what is heard and what is
+//! A behaviour that ships says what exists, what is heard and what is
 //! done; what is decided is asked of a block: a function of plain values
 //! with a table of cases, and the action that hands it what a step was
 //! handed. The blocks here are the ones a fleet's texts ask of a piece
@@ -18,7 +18,7 @@
 //! step come to (`sides`), which came out of the studio, whose tables
 //! they knew nothing of. Each is
 //! handed the words of a row as plain arguments and answers a word and what goes with it. And one
-//! that no blueprint asks, of the
+//! that no behaviour asks, of the
 //! same kind: what one card cost, by round (`spent`), which the daemon
 //! lays out for whoever reads a card.
 //!
@@ -65,7 +65,7 @@ use behaviour::ActionSpec;
 use conductor::{ActionCx, ActionResult, Registry};
 use kernel::{BoxFut, Fields};
 
-/// Adds every block here to what a blueprint can do, in the order they
+/// Adds every block here to what a behaviour can do, in the order they
 /// always were: `between` is asked where the agents' own `agent.present`
 /// stands among them, by what adds the agents' actions, and does nothing
 /// for a registry with no agents in it (each is a function of what it
@@ -100,7 +100,7 @@ pub fn register(registry: &mut Registry, between: impl FnOnce(&mut Registry)) {
     ahead::register(registry);
 }
 
-/// Adds one action to what a blueprint can do: handed what its step was
+/// Adds one action to what a behaviour can do: handed what its step was
 /// handed, and the step's context where what it answers is read as the
 /// step's instance may read it.
 pub(crate) fn add<F, Fut>(registry: &mut Registry, spec: ActionSpec, run: F)

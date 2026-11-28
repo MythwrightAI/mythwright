@@ -1,6 +1,6 @@
 [package]
 name = "setup"
-description = "What a project and an agent are set up with as somebody asks: what a new project starts with, an agent added by hand, and an example put into a project, each the blueprints that ship applied or written as whoever asked."
+description = "What a project and an agent are set up with as somebody asks: what a new project starts with, an agent added by hand, and an example put into a project, each the behaviours that ship applied or written as whoever asked."
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

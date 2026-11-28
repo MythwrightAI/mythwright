@@ -1,14 +1,14 @@
-//! A board is held to what a card is when its blueprint is applied, from
-//! the outside: a blueprint that says otherwise is refused with the field,
+//! A board is held to what a card is when its behaviour is applied, from
+//! the outside: a behaviour that says otherwise is refused with the field,
 //! one that leaves out what a card can do without still has it, and one
-//! written before a blueprint could name a model works as it did.
+//! written before a behaviour could name a model works as it did.
 
 use reqwest::{Method, StatusCode};
 use serde_json::{Value, json};
 
 use crate::Rig;
 
-/// A blueprint that makes a board with these lines about it.
+/// A behaviour that makes a board with these lines about it.
 fn board(about: &str) -> String {
     format!(
         "blueprint: cards
@@ -205,7 +205,7 @@ async fn a_cards_row_says_where_it_was_moved_from_by_what_kind_of_actor_what_was
     move_saying(&rig, &id, json!({ "status": "ready", "note": "  It is wanted this week. " })).await;
     assert_eq!(came(&rig, &id).await, json!(["draft", "user", "It is wanted this week.", "1"]));
 
-    // A blueprint's step moves it on, saying nothing: counted, and what
+    // A behaviour's step moves it on, saying nothing: counted, and what
     // was said before is not said of this move.
     let on = format!(
         "blueprint: on\npermissions: [board]\nsteps:\n  on: {{ do: board.move, with: {{ id: {id}, to: doing }} }}\n"

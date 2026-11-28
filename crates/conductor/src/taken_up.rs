@@ -53,7 +53,7 @@ impl Engine {
 
     /// Fails an instance whose kept text no longer checks against this
     /// device's actions and events, as a conductor starts: the actions
-    /// changed under a stored blueprint, and it is said so and not
+    /// changed under a stored behaviour, and it is said so and not
     /// guessed at. Written as owing its taking down, as an instance that
     /// fails is, so that what it started is stopped
     /// ([`Engine::take_down_owed`], asked once all of them are written)

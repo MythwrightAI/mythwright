@@ -1,9 +1,9 @@
 //! The speaker: the one bot that says what the factory's behaviours say.
 //!
-//! A blueprint's step that posts to a channel, and names no bot to speak
+//! A behaviour's step that posts to a channel, and names no bot to speak
 //! as, is not a member of anything: it is one of a dozen texts the
 //! conductor is running. So what it says is said by one bot, a member of
-//! the channel like any other, and which blueprint said it, in which run,
+//! the channel like any other, and which behaviour said it, in which run,
 //! is kept on the message for whoever opens it ([`SaidBy`]). What the
 //! factory's own code has to say in a channel (that an agent could not
 //! answer, say) is said by the same bot: there is one voice for the
@@ -12,7 +12,7 @@
 //!
 //! What the bot is called is a setting of the whole factory, with a
 //! default. It is kept in the journal's small durable state, because it is
-//! true of the factory and of nothing smaller: no project, blueprint or
+//! true of the factory and of nothing smaller: no project, behaviour or
 //! environment owns it, and a copy of a factory takes it along, so that a
 //! channel goes on under the name it had. Changing it changes nothing that
 //! was said: a message keeps the name it was said under.
@@ -25,7 +25,7 @@
 //! it holds nothing of its own, and does what it is told as whoever told
 //! it, held to no more than the ceiling (`kernel::Principal::within`).
 //! Nothing said is the usual: everything its commands reach, so nothing
-//! changes until somebody narrows it. What a blueprint says as the bot is
+//! changes until somebody narrows it. What a behaviour says as the bot is
 //! whoever applied it, and is not narrowed by it.
 
 use std::sync::{Arc, Mutex, OnceLock};
@@ -42,7 +42,7 @@ pub const NAMESPACE: &str = "speaker";
 /// What the bot is called until somebody says otherwise.
 pub const DEFAULT: &str = "conductor";
 
-/// Which step of which blueprint said a message, for one a blueprint said.
+/// Which step of which behaviour said a message, for one a behaviour said.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct SaidBy {
     pub behaviour: String,

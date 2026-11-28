@@ -4,13 +4,13 @@
 //! has to do some of the work one way and some the other, keep each piece
 //! of work to the way it began, and be able to tell afterwards which
 //! measurement was of which. None of that is the work's own business, so
-//! none of it is written in a blueprint: a comparison is said from
-//! outside, of a blueprint by its name, and is done where that blueprint
+//! none of it is written in a behaviour: a comparison is said from
+//! outside, of a behaviour by its name, and is done where that behaviour
 //! is started by a step: the runner asks there what to start
 //! (`conductor::Compared`), and is answered here.
 //!
-//! - **A comparison is of one blueprint** (`of`), in one project or in
-//!   none, and has **ways**. A way may say another blueprint to start in
+//! - **A comparison is of one behaviour** (`of`), in one project or in
+//!   none, and has **ways**. A way may say another behaviour to start in
 //!   its place, what to hand it over what the step hands, both, or
 //!   neither: a way that says neither is the work as it is written.
 //! - **Each thing goes one way and keeps to it.** What a start is *for*
@@ -22,7 +22,7 @@
 //! - **Everything started a way is measured with it**: the labels
 //!   `compared` (the comparison) and `way` are added to those the child
 //!   is under, and carried as labels are (the runner's `labels`). Other
-//!   blueprints started for the same thing may be named to carry them too
+//!   behaviours started for the same thing may be named to carry them too
 //!   (`also`), started as they are written. What is counted is asked of
 //!   the measurements by those labels; nothing here says which is better.
 //! - **A way's own text is the one that was there when the comparison was
@@ -243,7 +243,7 @@ impl Comparisons {
         }
         let all = self.compared().await;
         // One whose ways the start names is not the one in force for its
-        // blueprint, and any number of those may be.
+        // behaviour, and any number of those may be.
         let in_force =
             |one: &&Comparison| !one.asked && one.in_force() && one.of == of && one.project == project;
         if let Some(other) = all.iter().filter(|one| one.name != name).find(in_force).filter(|_| !asked) {
@@ -798,7 +798,7 @@ fn also_thing(one: &Comparison, start: &Start<'_>) -> Option<String> {
 }
 
 /// What a start is for, as `one` tells things apart: what the param it
-/// names was handed, or (for the blueprint it is of, `placed`) where the
+/// names was handed, or (for the behaviour it is of, `placed`) where the
 /// child is in the tree.
 fn thing(one: &Comparison, start: &Start<'_>, placed: bool) -> Option<String> {
     let said = one.per.as_ref().and_then(|per| start.args.get(per)).and_then(|value| match value {

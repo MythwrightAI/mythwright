@@ -135,14 +135,14 @@ pub fn cleared_env(windows: bool, value_of: impl Fn(&str) -> Option<String>) -> 
 
 /// The variable in which everything started here is told where the
 /// product's own program is: the daemon is also the command line, and a
-/// blueprint that needs to run it (`"$FACTORY_CLI" store serve ...`) has no
+/// behaviour that needs to run it (`"$FACTORY_CLI" store serve ...`) has no
 /// other way to name it that is true on every device, installed or run
 /// from a checkout. It is the program only: no credential comes with it,
 /// so a command that talks to the daemon still has to sign in as someone.
 pub const PROGRAM_ENV: &str = kernel::git::PROGRAM;
 
 /// The variable in which everything started here is told where the daemon
-/// itself answers, as `http://127.0.0.1:7700`: a blueprint that puts the
+/// itself answers, as `http://127.0.0.1:7700`: a behaviour that puts the
 /// daemon within reach of something else (another device, a proxy) has to
 /// say what is to be reached, and the address is whatever the daemon was
 /// started with. It is the address only. Like the program, it comes with
@@ -174,7 +174,7 @@ pub(crate) fn program() -> Option<&'static Path> {
 }
 
 /// This program with `args` after it, as a command run without a shell:
-/// what `cli: [...]` on a `shell` step or a service means. A blueprint we
+/// what `cli: [...]` on a `shell` step or a service means. A behaviour we
 /// ship that needs this program (`std/store`) names it this way and not
 /// as `"$FACTORY_CLI"`, which only a shell expands and each shell its own
 /// way. It is found afresh each time something is started, so that a
@@ -191,7 +191,7 @@ pub(crate) fn own(args: &[String]) -> std::result::Result<Vec<String>, String> {
 /// Gives a command the environment of everything started from here: the
 /// conductor's own without its credentials, where the product's program and
 /// the daemon are, what the factory's profile is called, and then
-/// whatever the blueprint and the step said, which is theirs to say.
+/// whatever the behaviour and the step said, which is theirs to say.
 pub(crate) fn dress(
     command: &mut tokio::process::Command,
     address: Option<&str>,

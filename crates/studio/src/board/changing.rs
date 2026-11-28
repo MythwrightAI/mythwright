@@ -19,7 +19,7 @@ pub struct Changes {
     /// `Some(None)` takes the day it is wanted by away.
     pub due: Option<Option<String>>,
     /// What else its board keeps of it, each field by its name: the
-    /// sprint a card is in, on a board whose blueprint declared one.
+    /// sprint a card is in, on a board whose behaviour declared one.
     pub more: Map<String, Value>,
 }
 
@@ -63,7 +63,7 @@ impl Board {
         self.update_through(id, changes, by, None).await
     }
 
-    /// The same, saying which blueprint's step it was when it was one.
+    /// The same, saying which behaviour's step it was when it was one.
     pub async fn update_through(
         &self,
         id: &str,

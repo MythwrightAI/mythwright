@@ -56,7 +56,7 @@ impl Sink {
 
     /// Writes down what the step was handed, in a factory that was started
     /// to say so: its arguments as they came to, and for a step that
-    /// starts another blueprint, which one and as what. Nothing of a
+    /// starts another behaviour, which one and as what. Nothing of a
     /// secret is in it: a secret is named in `env` and is never what an
     /// argument came to.
     pub fn handed(&self, to: Option<(&str, &str)>, args: &Fields) {

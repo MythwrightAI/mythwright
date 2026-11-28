@@ -1,4 +1,4 @@
-//! Playing a blueprint to see what it does: a daemon started with
+//! Playing a behaviour to see what it does: a daemon started with
 //! `--handed` says what each step was handed, `logs <run>` reads a run
 //! step by step, and `down --at` stops the daemon as a step begins.
 //!
@@ -45,7 +45,7 @@ async fn runs_of(daemon: &Daemon, instance: &str) -> Vec<String> {
     runs["runs"].as_array().unwrap().iter().map(|run| run["id"].as_str().unwrap().to_string()).collect()
 }
 
-/// The id of the one instance of a blueprint there is.
+/// The id of the one instance of a behaviour there is.
 async fn instance_of(daemon: &Daemon, behaviour: &str) -> String {
     let all = daemon.run(&["instances", "--all", "--json"]).await.ok();
     let all: serde_json::Value = serde_json::from_str(&all).unwrap();
@@ -83,10 +83,10 @@ async fn a_blueprint_played_in_a_factory_that_says_what_is_handed_is_read_step_b
         .run(&["register", "--email", "ada@example.com", "--name", "Ada", "--password", "correct horse"])
         .await
         .ok();
-    // Bare: what is played here is a blueprint of its own, and not the fleet.
+    // Bare: what is played here is a behaviour of its own, and not the fleet.
     daemon.run(&["project", "create", "Shop", "--bare"]).await.ok();
-    daemon.file(&brand::blueprint_file("hello"), HELLO);
-    let greeter = daemon.file(&brand::blueprint_file("greeter"), GREETER);
+    daemon.file(&brand::text_file("hello"), HELLO);
+    let greeter = daemon.file(&brand::text_file("greeter"), GREETER);
 
     // The daemon is told where to stop before anything is played.
     let told = daemon.run(&["down", "--at", "tell", "--of", "hello"]).await.ok();

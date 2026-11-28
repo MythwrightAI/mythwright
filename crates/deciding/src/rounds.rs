@@ -9,7 +9,7 @@
 //! put to, as what that agent acts (so that what it does itself is not
 //! taken for an answer), whether there may be another, and what to call
 //! whoever has it in a sentence. Those are [`round`], a function of what
-//! is kept and what was said of who it is put to. A blueprint asks it as
+//! is kept and what was said of who it is put to. A behaviour asks it as
 //! `agent.round` and keeps what it is told.
 
 use behaviour::ActionSpec;
@@ -118,7 +118,7 @@ pub fn news(change: Change<'_>) -> News {
     }
 }
 
-/// Adds what is asked here to what a blueprint can do.
+/// Adds what is asked here to what a behaviour can do.
 pub fn register(registry: &mut Registry) {
     add(
         registry,

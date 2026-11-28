@@ -152,7 +152,7 @@ try {
   };
 
   page = await opened();
-  // ── Both listed under the settings, each by its blueprint ─────────────────────────────────────────
+  // ── Both listed under the settings, each by its behaviour ─────────────────────────────────────────
   await lineOf(page, UPDATING).waitFor();
   await lineOf(page, BOT).waitFor();
   expect('the bot said by its key', (await lineOf(page, BOT).locator('.runsin-said').textContent()) === 'as bot-echo');

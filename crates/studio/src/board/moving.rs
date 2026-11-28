@@ -57,7 +57,7 @@ impl Board {
     }
 
     /// The same, with what was said as it was moved (`note`: why a card in
-    /// review was sent back, say), and saying which blueprint's step it was
+    /// review was sent back, say), and saying which behaviour's step it was
     /// when it was one. The note goes with the event and into the card's
     /// history; it is not kept on the card.
     pub async fn move_through(
@@ -132,7 +132,7 @@ impl Board {
         let actor = said.map(str::to_string).unwrap_or_else(|| by.actor());
         // How it came to be there goes on the row in the write that puts
         // it there: whatever reads the row next knows it, whoever has
-        // heard of the move by then. A board whose own blueprint keeps
+        // heard of the move by then. A board whose own behaviour keeps
         // something else under that name is left what it keeps.
         if from != status && board.field(MOVED).is_some_and(|field| field.kind == "list") {
             let kind =

@@ -2,8 +2,8 @@
 // the graph of the text it ran. Functions of plain values, with their
 // cases in `staged.test.ts`; what is drawn is `views/pipelinerun.tsx`.
 //
-// A pipeline is a blueprint, and every run of every blueprint is a
-// pipeline run: nothing here is of one kind of blueprint. A stage is what
+// A pipeline is a behaviour, and every run of every behaviour is a
+// pipeline run: nothing here is of one kind of behaviour. A stage is what
 // a step at the top of the run's flow is: a `task` (the steps inside it,
 // which a run names `build.compile`), a `call` or a `spawn` (whose inside
 // is the child's run), or a lone step, a stage of one. "Stage" is the

@@ -11,15 +11,15 @@ export interface Moved {
   now: string | null;
   changed: string[];
 }
-/** One of the ways a comparison has a blueprint started. */
+/** One of the ways a comparison has a behaviour started. */
 export interface Way {
   name: string;
   share: number;
-  /** The blueprint started in place of the one compared, where it says one. */
+  /** The behaviour started in place of the one compared, where it says one. */
   behaviour?: string;
   /** The version of it the way is held to, where one was said. */
   version?: string;
-  /** Its text was sent as it was, in place of a blueprint by its name, and it is held to that text. */
+  /** Its text was sent as it was, in place of a behaviour by its name, and it is held to that text. */
   sent?: boolean;
   /** What it is handed, over what the step hands. */
   with?: Fields;
@@ -30,11 +30,11 @@ export interface Way {
   /** The texts it has run, the one it runs now last. */
   texts?: { text: string; revision: string; version: string | null; since: number }[];
 }
-/** One blueprint started several ways, side by side. */
+/** One behaviour started several ways, side by side. */
 export interface Comparison {
   name: string;
   project: string | null;
-  /** The blueprint whose starting it is about. */
+  /** The behaviour whose starting it is about. */
   of: string;
   /** The param that says which thing a start is for. */
   per?: string;

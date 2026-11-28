@@ -39,7 +39,7 @@ export const revoke = (id: string, leave: boolean) =>
 export const roll = (id: string) =>
   call<{ token: string; id: string; name: string; scopes: string[] }>('POST', `/credentials/${encodeURIComponent(id)}/roll`, {});
 
-/** One instance as a line: its blueprint, where, and its id. */
+/** One instance as a line: its behaviour, where, and its id. */
 export function appliedLine(one: Applied): string {
   const where = one.project ? ` in ${one.project}` : '';
   return `${one.behaviour}${where} (${one.id})`;

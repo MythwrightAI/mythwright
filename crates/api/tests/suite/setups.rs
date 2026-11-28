@@ -1,6 +1,6 @@
-//! Setting a project up is a blueprint, `std/project`, applied for it as
+//! Setting a project up is a behaviour, `std/project`, applied for it as
 //! whoever adds it, whose rows are what it starts with: those that ship,
-//! a row of somebody's own blueprint beside them, and setups the factory
+//! a row of somebody's own behaviour beside them, and setups the factory
 //! keeps, one of them its default for new projects.
 
 use reqwest::{Method, StatusCode};
@@ -120,7 +120,7 @@ async fn a_setup_is_saved_by_whoever_may_and_one_that_cannot_be_read_is_refused_
     let (status, refused) =
         rig.call(Method::PUT, "/api/setups/default", Some(&member), Some(rows.clone())).await;
     assert_eq!(status, StatusCode::FORBIDDEN, "{refused}");
-    // Somebody who may not apply a blueprint keeps none: it is a list of blueprints applied as whoever uses it.
+    // Somebody who may not apply a behaviour keeps none: it is a list of behaviours applied as whoever uses it.
     let reader = crate::held::key(&rig, &["projects"]).await;
     let (status, refused) =
         rig.call(Method::PUT, "/api/setups/theirs", Some(&reader), Some(rows.clone())).await;
@@ -161,7 +161,7 @@ async fn a_setup_is_saved_by_whoever_may_and_one_that_cannot_be_read_is_refused_
 async fn a_setup_with_a_row_of_its_own_gives_somebody_who_may_not_apply_the_project_alone_and_says_why() {
     let rig = Rig::new().await;
     rig.call(Method::PUT, "/api/setups/research", Some(&rig.token), Some(json!({ "rows": [notes()] }))).await;
-    // Somebody who may add a project and may not apply a blueprint is given the project alone, told why.
+    // Somebody who may add a project and may not apply a behaviour is given the project alone, told why.
     let narrow = crate::held::key(&rig, &["projects"]).await;
     let asked = Some(json!({ "name": "Lab", "set_up": { "setup": "research" } }));
     let (status, made) = rig.call(Method::POST, "/api/projects", Some(&narrow), asked).await;
@@ -175,7 +175,7 @@ async fn a_setup_with_a_row_of_its_own_gives_somebody_who_may_not_apply_the_proj
     );
     assert_eq!(of(&rig, "lab", "std/project@3").await, Vec::<Value>::new());
     assert_eq!(of(&rig, "lab", "std/docs").await, Vec::<Value>::new());
-    // And a row whose blueprint is not there is left out with why, the rest given.
+    // And a row whose behaviour is not there is left out with why, the rest given.
     let asked =
         json!({ "name": "Desk", "set_up": ["board", { "name": "gone", "behaviour": "shop/nowhere" }] });
     let made = rig.send("/api/projects", asked).await;
@@ -218,7 +218,7 @@ async fn a_project_made_with_what_ships_runs_no_text_and_writes_no_fleet_text_in
     }
     // Its folder has no fleet text of its own: what its fleet is, is its rows.
     let path = std::path::PathBuf::from(made["path"].as_str().unwrap());
-    for file in brand::blueprint_files("fleet") {
+    for file in brand::text_files("fleet") {
         assert!(!path.join(&file).exists(), "{file}");
     }
 }

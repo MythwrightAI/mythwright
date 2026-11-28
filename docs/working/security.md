@@ -326,7 +326,7 @@ with more authority than whoever asked for it.
   when a history is read.
 - An event a step emits itself (`emit`) carries no `through`; the history
   keeper finds the blueprint from the emitting instance (`studio::through`,
-  `Engine::running_in_hand`, else `runs::blueprint_kept`) without waiting.
+  `Engine::running_in_hand`, else `runs::behaviour_kept`) without waiting.
   Checked by `lanes.rs` and the studio suite's `stepped.rs`.
 - Where a step is told whose work it records (`wrote`, an agent's actor
   only), the event and line name the agent (`kernel::worded::from_what`).

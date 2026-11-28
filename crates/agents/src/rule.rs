@@ -42,7 +42,7 @@ pub struct Offered {
     pub aside_until: Option<i64>,
 }
 
-/// What the rule is asked: the `params` of the blueprint.
+/// What the rule is asked: the `params` of the behaviour.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct Asked {
     /// The slot whose turn is about to start, and the package it runs on.
@@ -71,7 +71,7 @@ pub fn in_turn(signins: &[Offered]) -> Vec<Offered> {
     free
 }
 
-/// What the rule says: the `outputs` of the blueprint.
+/// What the rule says: the `outputs` of the behaviour.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Decision {
     /// Hand the turn this one, by name (`take`).

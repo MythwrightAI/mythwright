@@ -102,7 +102,7 @@ async fn a_table_made_anew_is_the_same_done_twice_under_its_own_key_and_never_de
     let still = table(&rig, "reading").await.unwrap();
     assert_eq!(still["views"][0]["kind"], "gallery", "{still}");
 
-    // Nor is the board, which another blueprint declared, declared over.
+    // Nor is the board, which another behaviour declared, declared over.
     let board = rig.send("/api/apply", made("board", "list")).await;
     assert_eq!(board["finished"]["status"], "failed", "{board}");
     let kept = table(&rig, "board").await.unwrap();

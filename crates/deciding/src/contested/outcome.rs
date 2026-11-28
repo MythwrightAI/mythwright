@@ -358,7 +358,7 @@ pub fn outcome(asked: &Asked) -> Result<Outcome, String> {
     }
 }
 
-/// Adds `contest.outcome` to what a blueprint can do.
+/// Adds `contest.outcome` to what a behaviour can do.
 pub fn register(registry: &mut Registry) {
     add(
         registry,

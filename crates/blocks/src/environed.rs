@@ -1,5 +1,5 @@
 //! `environment.ensure`: a project's environments made ready by a
-//! blueprint, as `mw project environment add` makes one.
+//! behaviour, as `mw project environment add` makes one.
 //!
 //! What an environment is and how it is kept with what is said of it is
 //! the runner's (`conductor::environs`, over `environments::project`).
@@ -19,7 +19,7 @@ use serde_json::{Value, json};
 /// What making an environment takes, beside writing the project, which the action says it needs.
 const MAKING: &[&str] = &["shell", "secrets:use"];
 
-/// Adds `environment.ensure` to what a blueprint can do.
+/// Adds `environment.ensure` to what a behaviour can do.
 pub fn register(registry: &mut Registry) {
     let spec = ActionSpec::new(
         "environment.ensure",

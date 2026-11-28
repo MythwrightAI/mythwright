@@ -93,7 +93,7 @@ pub struct InstanceInfo {
     pub state: Fields,
     pub status: InstanceStatus,
     pub parent: Option<String>,
-    /// Its name within its parent; re-applying a blueprint with the same key
+    /// Its name within its parent; re-applying a behaviour with the same key
     /// updates this instance rather than starting another.
     pub key: String,
     /// The instance this one is attached to, when it was started by `uses`.
@@ -124,7 +124,7 @@ pub struct InstanceInfo {
     pub environment: String,
 }
 
-/// A blueprint's text, the params it was applied with, and who applied it.
+/// A behaviour's text, the params it was applied with, and who applied it.
 #[derive(Clone, Debug, PartialEq, Serialize, serde::Deserialize)]
 pub struct Definition {
     pub revision: String,
@@ -316,15 +316,15 @@ pub struct InstanceFilter {
 
 /// What each reading of one instance's or run's row is measured as that
 /// is asked for want of it being in hand (its parent, whose it is, or the
-/// blueprint it runs), by what was read (`kind`: `parent`, `project`,
-/// `run`, and `blueprint`, read by the keeper of a record's history in
+/// behaviour it runs), by what was read (`kind`: `parent`, `project`,
+/// `run`, and `behaviour`, read by the keeper of a record's history in
 /// each journal in turn: `studio::through`). Whoever asks looks
 /// in hand first, so whether one is read goes by whether the instance had
 /// been let go of in that moment, as it ends: what one piece of work cost
 /// the factory is read without them (`costed.rs` in the API suite).
 pub const LOOKED_UP: &str = "instance.looked_up";
 
-/// The blueprint an instance runs, by the name it was made with, read
+/// The behaviour an instance runs, by the name it was made with, read
 /// from its row in `db`: nothing where `db` keeps no row of it, or keeps
 /// no instances at all. It makes nothing and opens no store, so that
 /// what reads it with no runner in hand (a record's history,

@@ -3,7 +3,7 @@
 //!
 //! Whoever looks after the items of a column does a usual few things with
 //! each (a review, say), and a table of the project may say more: a row
-//! names something to be done (`does`, a blueprint), whose column's list it
+//! names something to be done (`does`, a behaviour), whose column's list it
 //! is in is whoever asks to say, and where in it (`order`). The rows are changes to the
 //! usual list and not the list: a row at an order between two usual things
 //! goes between them, a row at the order of a usual thing stands in for
@@ -11,7 +11,7 @@
 //! one item, to items with a label or to items that are part of something;
 //! of two rows at one order, the one held to more stands.
 //!
-//! Each thing in the list is a *segment*: a blueprint that is handed the
+//! Each thing in the list is a *segment*: a behaviour that is handed the
 //! item and what it declares of what was said, and that ends in a word.
 //! [`next`] says, from where an item is in the list and the word the
 //! segment there came to, what comes next: another segment is run, the
@@ -73,7 +73,7 @@ const MOST: i64 = 2;
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Usual {
     pub order: i64,
-    /// The blueprint that does it.
+    /// The behaviour that does it.
     pub does: String,
     /// It is begun and heard from, and not called and waited for: what
     /// begins it is whoever asks, with what its own row says.
@@ -87,7 +87,7 @@ pub struct Said {
     pub title: String,
     /// Whose list it is in, by what that one is called.
     pub order: i64,
-    /// The blueprint it names; nothing, to take out what is usual there.
+    /// The behaviour it names; nothing, to take out what is usual there.
     pub does: String,
     /// What it says that a segment may be handed, cell by cell.
     pub cells: Map<String, Value>,
@@ -531,7 +531,7 @@ fn declared(engine: &conductor::Engine, source: &str) -> Result<Vec<(String, Val
     }
 }
 
-/// Adds what is asked here to what a blueprint can do.
+/// Adds what is asked here to what a behaviour can do.
 pub fn register(registry: &mut Registry) {
     use ValueType as T;
     // What is begun for an item by whoever goes through such a list, and what that came to.

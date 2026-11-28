@@ -1,5 +1,5 @@
 //! What a fleet's rows hand on is held as the cells beside it are. A row
-//! of `segments` names a small blueprint that a stage runs as whoever
+//! of `segments` names a small behaviour that a stage runs as whoever
 //! applied the fleet, and hands it what the row says in its cells and in
 //! `with`; a row of `stages` is handed whole to what runs the stage, with
 //! what it leaves unsaid filled in from what the fleet was told. So what
@@ -22,7 +22,7 @@ use crate::fleets::{add, rig as fleet_rig, row, shop};
 use crate::held::{key, said};
 use crate::lanes::{move_card, said as reported};
 
-/// Somebody who may change the fleet's rows, apply blueprints and read
+/// Somebody who may change the fleet's rows, apply behaviours and read
 /// what is said, and holds neither `shell` nor `secrets:use`.
 const ARRANGES: &[&str] =
     &["projects", "channels", "board", "records", "blueprints", "agents", "fleet", "search"];
@@ -251,7 +251,7 @@ async fn a_turn_that_is_one_of_several_pieces_of_work_on_a_card_holds_a_conversa
     let (rig, _at) = fleet_rig().await;
     shop(&rig, json!({ "reviewers": 1 })).await;
     // Laid in by somebody who may run commands, since what a row hands a
-    // segment by name (`with`) may be anything its blueprint takes.
+    // segment by name (`with`) may be anything its behaviour takes.
     let row = json!({
         "title": "A look of its own", "stage": "work", "order": 15, "does": "std/turn", "role": "reviewer",
         "with": ["way=second-look"],

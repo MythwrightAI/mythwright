@@ -1,4 +1,4 @@
-//! What a blueprint tells somebody with beside its words (`parts` of
+//! What a behaviour tells somebody with beside its words (`parts` of
 //! `inbox.tell`, `kernel::parts`), read and pressed from their line: a
 //! board's cards in one column, each passed or failed where the line is
 //! read, a card failed going back to be worked with why, and what was

@@ -874,7 +874,7 @@ pub fn step<'a>(run: &'a RunInfo, id: &str) -> &'a StepInfo {
     run.steps.iter().find(|step| step.step == id).unwrap_or_else(|| panic!("run has no step `{id}`"))
 }
 
-/// `(step, status)` for every step of a run, in the blueprint's order.
+/// `(step, status)` for every step of a run, in the behaviour's order.
 pub fn statuses(run: &RunInfo, order: &[&str]) -> Vec<(String, &'static str)> {
     order.iter().map(|id| (id.to_string(), step(run, id).status.as_str())).collect()
 }

@@ -4,12 +4,12 @@
 //! fields of a table, each by a name with its `type` and whether it is
 //! `quiet`; a health check, which is `tcp`, `http` or `cmd`. The action
 //! reads those words, and nothing in the language knows them. This is how
-//! an action says what they are, so that whoever shows a blueprint can say
+//! an action says what they are, so that whoever shows a behaviour can say
 //! what one of them means and offer those not yet written: an editor, the
 //! notes, the command line, a schema, and a form of a step's arguments.
 //!
 //! It describes and never decides. Nothing is checked by it, when a
-//! blueprint is read, checked or run: a key it does not name is one it
+//! behaviour is read, checked or run: a key it does not name is one it
 //! says nothing of, since the action is what takes or refuses it, and a
 //! text may be older than this description.
 //!

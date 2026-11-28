@@ -56,7 +56,7 @@ pub fn own_url(addr: SocketAddr) -> String {
     format!("http://{addr}")
 }
 
-/// Adds what a blueprint may ask of the folder (a snapshot of the
+/// Adds what a behaviour may ask of the folder (a snapshot of the
 /// factory, `factory.snapshot`), with the events said of it.
 pub fn register(registry: &mut Registry, source: snapshot::Source, projects: studio::Projects) {
     snapshot::register(registry, source, projects);

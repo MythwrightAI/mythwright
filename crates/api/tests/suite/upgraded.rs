@@ -188,7 +188,8 @@ async fn a_projects_own_text_under_a_behaviours_name_is_not_run_and_is_said_once
     fleets::shop(&rig, json!({})).await;
     // The arrangement as a text of the project's own, saved by the owner.
     let text = "blueprint: std/arrangement\nsteps:\n  planted: { do: emit, with: { topic: shop.planted } }\n";
-    let save = json!({ "path": format!("@blueprints/{}", brand::blueprint_file("std/arrangement")), "content": text });
+    let save =
+        json!({ "path": format!("@blueprints/{}", brand::text_file("std/arrangement")), "content": text });
     let (status, answer) =
         rig.call(reqwest::Method::PUT, "/api/projects/shop/file", Some(&rig.token), Some(save)).await;
     assert_eq!(status, reqwest::StatusCode::OK, "{answer}");

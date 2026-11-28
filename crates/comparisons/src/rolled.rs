@@ -10,7 +10,7 @@
 //! counts reads each event of the rule's count into what the rule has
 //! read ([`Comparisons::roll`]), and the block says what that comes to;
 //! the shares, what was read and what is said of it are one write. A
-//! person, or a blueprint (`compare.share`), says the shares again the
+//! person, or a behaviour (`compare.share`), says the shares again the
 //! same way, and the rule goes on from there.
 //!
 //! Nothing here scores or knows what a thing is: the rule is whoever

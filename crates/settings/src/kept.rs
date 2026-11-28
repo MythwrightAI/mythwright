@@ -92,7 +92,7 @@ pub enum Looked {
 #[derive(Clone)]
 pub struct Settings {
     studio: Studio,
-    /// What says whether a cell that names a behaviour or a blueprint
+    /// What says whether a cell that names a behaviour or a behaviour
     /// names one there is ([`crate::named`]); nothing is checked so
     /// without it.
     engine: Option<conductor::Engine>,

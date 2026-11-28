@@ -1,4 +1,4 @@
-//! `record`: the records of a collection a blueprint declared, from the terminal.
+//! `record`: the records of a collection a behaviour declared, from the terminal.
 
 use crate::Rig;
 
@@ -208,7 +208,7 @@ async fn records_are_listed_added_shown_changed_and_taken_away_from_the_terminal
     let long = "x".repeat(401);
     let refused = rig.run(&["record", "comment", "shop-sprints-1", "--on", &long, "Hm."]).await;
     assert!(refused.code != 0 && refused.err.contains("400 characters at most"), "{}", refused.err);
-    // This board's blueprint keeps no history of its cards, so what was
+    // This board's behaviour keeps no history of its cards, so what was
     // said on one would be kept nowhere: it is refused, with what to do.
     rig.run(&["board", "add", "shop", "Till"]).await.ok();
     let unkept = rig.run(&["record", "comment", "shop-1", "When?"]).await;

@@ -1,7 +1,7 @@
 //! A task: a step whose work is a graph of steps of its own.
 //!
 //! Nothing about a step is different for being inside a task. Each is run
-//! by the scheduler that runs a blueprint's own steps, is recorded under the
+//! by the scheduler that runs a behaviour's own steps, is recorded under the
 //! task's name and its own (`build.compile`), and says when it starts and
 //! how it ends. What the task adds is that they are one thing to whatever is
 //! around them: the task is a step like any other, so its guard, timeout,

@@ -1,4 +1,4 @@
-//! What a blueprint asks of a person: that its run be let go on
+//! What a behaviour asks of a person: that its run be let go on
 //! (`approval.ask`, [`crate::goes`]). The step makes one ask, tells whoever
 //! may decide it, and waits for it to be decided; approved, it gives who
 //! let it go on; declined, it fails with why, which `on_fail` or

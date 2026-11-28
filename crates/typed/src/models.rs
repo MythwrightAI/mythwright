@@ -1,17 +1,17 @@
 //! Models: the records this program itself reads, field by field.
 //!
-//! What a collection's records are made of is whatever its blueprint
+//! What a collection's records are made of is whatever its behaviour
 //! declares, and nearly all of it is kept, checked and handed on without
 //! anything here knowing what it means. A few records are different: the
 //! board moves a card by its `status`, and reads and writes the rest of a
 //! card by name. Code that reads a field by its name is right only while
-//! the field is there and is what the code takes it to be, and a blueprint
+//! the field is there and is what the code takes it to be, and a behaviour
 //! is a text that can be written, or changed, long after this was built.
 //!
 //! A model is that understanding written once: the fields, and beside
 //! them the struct the code reads them through. The compiler holds the
 //! code to the struct, a test holds the struct to the description, and a
-//! collection is held to the description when its blueprint is applied:
+//! collection is held to the description when its behaviour is applied:
 //! one that says it is a model's (`model: card`) may write the model's
 //! fields out, and must then say of each what the model says. What it
 //! leaves out that a record can do without is there all the same, so that
@@ -19,7 +19,7 @@
 //! already is, with nothing applied again.
 //!
 //! There is a model only where code here reads fields by name. Anything
-//! else a blueprint declares is its own, and needs none.
+//! else a behaviour declares is its own, and needs none.
 
 use kernel::{Error, Result};
 use serde::de::DeserializeOwned;
@@ -29,7 +29,7 @@ use serde_json::{Map, Value};
 use crate::fields::Field;
 
 /// One field as a model has it. What a choice can be is not the model's
-/// to say: a board's columns are its blueprint's.
+/// to say: a board's columns are its behaviour's.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Has {
     pub name: &'static str,
@@ -75,7 +75,7 @@ impl Has {
 
     /// Whether a collection can be given the field without being told
     /// anything more: a choice needs what can be chosen, a record the
-    /// collection it names, and those only a blueprint says.
+    /// collection it names, and those only a behaviour says.
     fn stands_alone(&self) -> bool {
         !matches!(self.kind, "choice" | "record" | "records")
     }
@@ -90,9 +90,9 @@ fn said(kind: &str, required: bool) -> String {
 pub struct Model {
     pub name: &'static str,
     pub fields: &'static [Has],
-    /// The collection that is one of these whether or not its blueprint
+    /// The collection that is one of these whether or not its behaviour
     /// says so: the code that reads the model reads that collection, as it
-    /// did before a blueprint could say.
+    /// did before a behaviour could say.
     pub home: Option<&'static str>,
     /// What writes the fields it keeps for itself (`own`), for whoever is
     /// refused one at a door that writes any record.
@@ -213,7 +213,7 @@ pub fn own_refused<'a>(
     }
 }
 
-/// The model of the collection called `collection`: the one its blueprint
+/// The model of the collection called `collection`: the one its behaviour
 /// names (`said`), or the one that collection always is.
 pub fn of(collection: &str, said: Option<&str>) -> Result<Option<&'static Model>> {
     match said.map(str::trim).filter(|said| !said.is_empty()) {
@@ -234,10 +234,10 @@ impl Model {
         self.fields.iter().any(|has| has.name == name)
     }
 
-    /// The fields of `collection` as its blueprint declared them, held to
+    /// The fields of `collection` as its behaviour declared them, held to
     /// the model: one of the model's that is declared must be what the
     /// model says it is, one that is not declared is added where a record
-    /// can do without it, and the rest are the blueprint's own.
+    /// can do without it, and the rest are the behaviour's own.
     pub fn hold(&self, collection: &str, mut declared: Vec<Field>) -> Result<Vec<Field>> {
         for has in self.fields {
             match declared.iter().find(|field| field.name == has.name) {
@@ -275,10 +275,10 @@ impl Model {
         }
     }
 
-    /// Says that `fields`, as a blueprint writes them, write every field
+    /// Says that `fields`, as a behaviour writes them, write every field
     /// of the model out and say of each what the model says. A collection
     /// is not held to this when it is declared, where a field left out is
-    /// simply given; the blueprints that ship are, so that each can be
+    /// simply given; the behaviours that ship are, so that each can be
     /// read by itself and says the whole of what it makes.
     pub fn written(&self, fields: &Value) -> Result<()> {
         for has in self.fields {
@@ -356,7 +356,7 @@ pub struct Card {
     pub seating: Option<String>,
     #[serde(default, deserialize_with = "some_text")]
     pub decides: Option<String>,
-    /// What else its board keeps of it: the fields the board's blueprint
+    /// What else its board keeps of it: the fields the board's behaviour
     /// declared beyond a card's own, each by its name, where it has one.
     /// Nothing here reads them; they are carried.
     #[serde(default, skip_serializing_if = "Map::is_empty")]

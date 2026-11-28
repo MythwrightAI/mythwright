@@ -208,7 +208,7 @@ impl Channels {
     }
 
     /// The channel `asked` names, created if it is not there: what a
-    /// blueprint's step asks, which is the same done twice. An open one
+    /// behaviour's step asks, which is the same done twice. An open one
     /// is the one of that name. A kept one is called nothing among the
     /// names channels share, so the one such a step made before, or one
     /// somebody kept since, is found as the kept channel of the same

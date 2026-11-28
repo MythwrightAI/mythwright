@@ -55,7 +55,7 @@ struct Came {
     /// How often each agent was asked.
     asked: BTreeMap<String, u64>,
     /// What was said to have failed, from the stop on: the topic, the
-    /// blueprint and the reason of each.
+    /// behaviour and the reason of each.
     failed: Vec<String>,
 }
 

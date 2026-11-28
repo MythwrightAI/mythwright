@@ -1,19 +1,19 @@
 //! `profile.set`: the variables of the profile, the copy of the factory a
-//! blueprint runs in, as a blueprint sets them.
+//! behaviour runs in, as a behaviour sets them.
 //!
 //! What the variables are and what an expression reads of them is the
 //! runner's (`conductor::profile`), and how they are kept is
 //! `environments::factory`: they are the scope every expression is worked
 //! out in. This is the one way a
-//! blueprint changes them, which is the owner's to use: what it changes
-//! is what every blueprint in the factory reads.
+//! behaviour changes them, which is the owner's to use: what it changes
+//! is what every behaviour in the factory reads.
 
 use behaviour::{ActionSpec, ValueType};
 use conductor::{ActionResult, Registry};
 use kernel::BoxFut;
 use serde_json::{Value, json};
 
-/// Adds `profile.set` to what a blueprint can do.
+/// Adds `profile.set` to what a behaviour can do.
 pub fn register(registry: &mut Registry) {
     let spec = ActionSpec::new(
         "profile.set",
@@ -25,7 +25,7 @@ pub fn register(registry: &mut Registry) {
         ValueType::Object,
         "the variables, each a name and a plain value (text, a number, true or false); one left out is no longer set, and `{}` clears them all",
     )
-    // What every blueprint in the factory reads, and so what each of them
+    // What every behaviour in the factory reads, and so what each of them
     // does: the owner's to say, and nobody else's.
     .capability("admin")
     .output("set", "the names that were not set before")

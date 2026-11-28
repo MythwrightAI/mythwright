@@ -103,7 +103,7 @@ impl Drop for Waiting<'_> {
     }
 }
 
-/// Adds `factory.restart` to what a blueprint can do.
+/// Adds `factory.restart` to what a behaviour can do.
 pub fn register(registry: &mut Registry, restarting: Arc<Restarting>, agents: agents::Agents) {
     let spec = ActionSpec::new(
         "factory.restart",

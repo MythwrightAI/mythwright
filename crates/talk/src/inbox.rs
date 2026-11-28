@@ -5,7 +5,7 @@
 //! about: that somebody was named in a channel (`named`), that something
 //! was said in a conversation of theirs (`message`: one line a
 //! conversation, raised by each thing somebody else says there), and
-//! that a blueprint told them something (`told`, [`crate::telling`]),
+//! that a behaviour told them something (`told`, [`crate::telling`]),
 //! and that they were named in something said on a record (`commented`,
 //! [`crate::commented`]: about the comment, opening the record), and that
 //! a page they follow changed (`followed`, [`crate::followed`]: one line a
@@ -14,8 +14,8 @@
 //! there; one that is about nothing is one for each telling. It keeps no
 //! words of a message: those are read from the message, as whoever
 //! reads the box may read it then ([`crate::inboxed`]), so the box is no
-//! second place where what was said is kept. What a blueprint told is
-//! the blueprint's own words, and those the line keeps.
+//! second place where what was said is kept. What a behaviour told is
+//! the behaviour's own words, and those the line keeps.
 //!
 //! **Passed over.** A line of something said in a channel its owner
 //! does not read as things stand (the channel was kept to its members
@@ -128,7 +128,7 @@ pub enum Kind {
     Named,
     /// Something was said in a conversation of its owner's.
     Message,
-    /// A blueprint told its owner something, in words of its own.
+    /// A behaviour told its owner something, in words of its own.
     Told,
     /// Its owner was named in something said on a record: about the
     /// comment, by its number, opening the record.
@@ -174,23 +174,23 @@ pub struct Line {
     pub owner: String,
     pub kind: Kind,
     /// What it is about: for somebody named, the message; for what a
-    /// blueprint told, the id of what it said it is about, or nothing.
+    /// behaviour told, the id of what it said it is about, or nothing.
     pub about: String,
-    /// What opens it: a channel's id, or for what a blueprint told
+    /// What opens it: a channel's id, or for what a behaviour told
     /// whatever it said opens it.
     pub place: String,
     /// The actor it came from.
     pub from: String,
     /// Why it is in the box, in a word.
     pub why: String,
-    /// Its own words, for what a blueprint told: a line of something
+    /// Its own words, for what a behaviour told: a line of something
     /// said keeps none.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub says: Option<String>,
     /// What said it last: which telling this is.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub said_by: Option<String>,
-    /// What else a blueprint told it with, beside its words: its parts,
+    /// What else a behaviour told it with, beside its words: its parts,
     /// each a mapping with a `kind` (`kernel::parts`), as they were last
     /// told. Nothing, for a line of something said, or one told without.
     /// Handed out without the cards a part kept (`kernel::parts::shown`).
@@ -230,7 +230,7 @@ pub struct Tell {
     /// same, nothing is told. Nothing, where what it is about is itself
     /// the telling (somebody named in a message is named in it once).
     pub said_by: Option<String>,
-    /// What a blueprint tells with beside its words, as they are kept.
+    /// What a behaviour tells with beside its words, as they are kept.
     pub parts: Option<serde_json::Value>,
 }
 

@@ -531,7 +531,7 @@ pub fn up_to(count: &Value) -> Result<Vec<Value>, String> {
     };
     let count = count.ok_or_else(|| "takes a whole number".to_string())?;
     // Something to go through one by one, and not a way to make a list of
-    // any length: a blueprint that asks for a million of something has
+    // any length: a manifest that asks for a million of something has
     // made a mistake.
     if count > 1000 {
         return Err(format!("goes to 1000 at most, and was asked for {count}"));

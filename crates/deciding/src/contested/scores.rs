@@ -182,7 +182,7 @@ pub fn scores(entries: &[Known], replies: &[Reply], scale: i64, then: &str) -> R
     }
 }
 
-/// Adds `contest.scores` to what a blueprint can do.
+/// Adds `contest.scores` to what a behaviour can do.
 pub fn register(registry: &mut Registry) {
     add(
         registry,

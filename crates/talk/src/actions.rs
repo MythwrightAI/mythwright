@@ -1,11 +1,11 @@
-//! What a blueprint can do in a channel: make sure of one, say something
+//! What a behaviour can do in a channel: make sure of one, say something
 //! there, and take part under a name of its own; and tell somebody
 //! something, in their inbox ([`crate::telling`]).
 //!
 //! Each acts as the principal the instance runs as, and asks as that
 //! principal whether the channel is one it may write in
 //! ([`Channels::may_write`]): a channel kept to its members is not there
-//! for a blueprint whose applier is not one of them. They are added to a
+//! for a behaviour whose applier is not one of them. They are added to a
 //! registry where they always were, among the studio's own
 //! (`studio::Studio::register`): the schema kept for editors lists the
 //! actions in the order they are added.
@@ -170,7 +170,7 @@ pub(crate) fn register(registry: &mut Registry, channels: &Channels) {
             };
             let message = match text(&args, "as") {
                 Some(bot) => channels.post_bot(&reader, &channel, &bot, &body, place).await?,
-                // Said by the factory's one bot: a blueprint is no member
+                // Said by the factory's one bot: a behaviour is no member
                 // of a channel, and a dozen of them are not a dozen voices.
                 None => channels.post_speaker(&reader, &channel, &body, place).await?,
             };

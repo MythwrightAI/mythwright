@@ -351,7 +351,7 @@ impl Index {
     /// How many handlers it went to is measured for each topic or pattern
     /// it was looked up under, and labelled with that and not with the
     /// event's own topic: what handlers wait on is a few things said in
-    /// blueprints, and what is published can be a topic for every card.
+    /// behaviours, and what is published can be a topic for every card.
     fn hand(&mut self, event: &Arc<Event>, journal: &Journal) -> Idle {
         let mut idle = Idle::new();
         if let Some(waiting) = self.topics.get_mut(&event.topic) {

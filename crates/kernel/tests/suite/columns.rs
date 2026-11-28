@@ -1,5 +1,5 @@
 //! What a view says of its columns (`kernel::columns`): read as a
-//! blueprint writes it and as a page sends it, and held to the table it
+//! behaviour writes it and as a page sends it, and held to the table it
 //! is a view of. Functions of plain values, each with its cases.
 
 use kernel::columns::{Columns, FIGURES, NARROWEST, WIDEST, fits};

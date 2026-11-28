@@ -27,7 +27,7 @@ pub enum Store {
     /// As files in the project, one a record, in a folder named after the
     /// collection.
     Files,
-    /// By a store service: a process some blueprint made and hosts, which
+    /// By a store service: a process some behaviour made and hosts, which
     /// answers at the collection's address (`at`).
     Service,
     /// As the Markdown files of a folder of the project (`at`; the one
@@ -79,7 +79,7 @@ pub struct Collection {
     pub store: Store,
     /// For one kept by a store service: where that service answers.
     pub at: Option<String>,
-    /// The instance whose blueprint declared it.
+    /// The instance whose behaviour declared it.
     pub owner: Option<String>,
     /// The scope changing its records takes, beside what changing any
     /// record does (`declared`).

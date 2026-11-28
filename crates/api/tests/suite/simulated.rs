@@ -94,7 +94,7 @@ pub(crate) fn tidied(play: &Play) -> usize {
 
 /// A project `shop` that is a repository, with a board and a fleet of so
 /// many who work and so many who review, each a stand-in. `own` is what
-/// the project has of its own in place of blueprints that ship, by name,
+/// the project has of its own in place of behaviours that ship, by name,
 /// and `rows` what its fleet's tables say that they would not otherwise.
 pub(crate) async fn shop(workers: u64, reviewers: u64, own: &[(&str, String)], rows: &[Row]) -> Play {
     let (rig, at) = node_with_stand_ins("api-simulated").await;
@@ -116,7 +116,7 @@ pub(crate) async fn shop_with_a_board(rig: &Rig, own: &[(&str, String)]) -> Path
     let project = rig.send("/api/projects", json!({ "name": "Shop" })).await;
     let dir = PathBuf::from(project["path"].as_str().unwrap());
     for (name, text) in own {
-        let path = format!("@blueprints/{}", brand::blueprint_file(name));
+        let path = format!("@blueprints/{}", brand::text_file(name));
         let (status, answer) = rig
             .call(
                 reqwest::Method::PUT,

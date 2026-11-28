@@ -24,7 +24,7 @@ fn added(at: i64, status: &str) -> Line {
     }
 }
 
-/// A move at `at` minutes, by a person, or through a blueprint where `through` says one.
+/// A move at `at` minutes, by a person, or through a behaviour where `through` says one.
 fn moved(at: i64, from: &str, to: &str, by: &str, through: Option<&str>) -> Line {
     let mut data = json!({ "from": from, "to": to });
     if let Some(behaviour) = through {

@@ -10,7 +10,7 @@
 //! said to be due is the card's row's to say: it is in the column now,
 //! and this coming of it has not been taken up already.
 //!
-//! The stage here does a word of its own, a blueprint of the project's
+//! The stage here does a word of its own, a behaviour of the project's
 //! that says what it was started for and ends.
 
 use axum::http::{Method, StatusCode};
@@ -46,7 +46,7 @@ async fn checking(rig: &Rig, column: &str) {
     let stages = json!([{ "title": "check", "column": column, "does": "checks", "role": "worker" }]);
     let columns = ["draft", "ready", "doing", "review", "done"];
     shop_with(rig, &columns, json!({ "agents": agents, "stages": stages })).await;
-    let path = format!("@blueprints/{}", brand::blueprint_file("checks"));
+    let path = format!("@blueprints/{}", brand::text_file("checks"));
     let body = json!({ "path": path, "content": CHECKS });
     let (status, answer) =
         rig.call(Method::PUT, "/api/projects/shop/file", Some(&rig.token), Some(body)).await;

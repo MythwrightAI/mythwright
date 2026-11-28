@@ -1,7 +1,7 @@
 //! `cargo xtask changes`: of the changes made, how many needed a rebuild.
 //!
 //! The product rests on a claim: what changes often is configuration (a
-//! blueprint, a package, the client), which is read while the daemon runs,
+//! behaviour, a package, the client), which is read while the daemon runs,
 //! and not the code the daemon is compiled from. If that holds, the share
 //! of commits that need the daemon built again falls as the product
 //! settles. This reads the history and says what the share has been, a
@@ -46,7 +46,7 @@ const COMPILED: &[&str] = &["crates/", "desktop/", "xtask/"];
 /// ones at the top; a crate's own manifest is under its folder.
 const MANIFESTS: &[&str] = &["Cargo.toml", "Cargo.lock", "rust-toolchain.toml", "brand.toml"];
 const CLIENT: &[&str] = &["ui/"];
-/// Blueprints, packages, and the examples.
+/// Behaviours, packages, and the examples.
 const TEXT: &[&str] = &["blueprints/", "extensions/", "examples/"];
 
 /// What is asked of git: every commit the branch has, as a line that is a
@@ -81,7 +81,7 @@ pub enum Group {
     Rebuild,
     /// The client is built again, and the daemon is not.
     Client,
-    /// A blueprint, a package or an example: nothing is built.
+    /// A behaviour, a package or an example: nothing is built.
     Text,
     /// Nothing that runs.
     Notes,

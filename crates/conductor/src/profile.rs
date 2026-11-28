@@ -1,14 +1,14 @@
-//! The profile a blueprint runs in, and the environment it was applied
+//! The profile a behaviour runs in, and the environment it was applied
 //! under, as an expression sees them.
 //!
 //! A **profile** is a copy of the factory: a daemon on a data folder of its
 //! own, with a name such as `prod` or `dev1`, or none. It is true of where
-//! a blueprint runs and not of what it was started with, so that a
-//! blueprint can say "not here" without being told each time. An
+//! a behaviour runs and not of what it was started with, so that a
+//! behaviour can say "not here" without being told each time. An
 //! expression is handed it as `profile`: what it is called is
 //! `profile.name`, and what its owner has said is true of it is
 //! `profile.vars`, the **variables**, each a name and a plain value (text,
-//! a number, true or false), so that one blueprint reads the right address
+//! a number, true or false), so that one behaviour reads the right address
 //! in `prod` and in `dev1` without being edited. One that was not set
 //! reads as nothing.
 //!
@@ -24,12 +24,12 @@
 //! held of the profile's variables is `environments::factory`, which came
 //! out of the runner; what is the runner's is what an expression is
 //! handed and what is said of a change. The variables are set whole
-//! ([`Engine::set_variables`]), which a blueprint asks with the
+//! ([`Engine::set_variables`]), which a behaviour asks with the
 //! `profile.set` action (`blocks`) and is the owner's to use: what it
-//! changes is what every blueprint in the factory reads.
+//! changes is what every behaviour in the factory reads.
 //!
 //! They are not for secrets. They are shown to whoever may read
-//! blueprints and instances, kept in the database as they are, and may
+//! behaviours and instances, kept in the database as they are, and may
 //! appear in events and in the history of what was applied.
 
 pub(crate) use environments::factory::Held;

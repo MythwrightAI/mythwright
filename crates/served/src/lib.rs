@@ -34,7 +34,7 @@ use conductor::Registry;
 pub use events::events;
 pub use guard::Names;
 
-/// Adds the action by which a blueprint tells the daemon a name it is
+/// Adds the action by which a behaviour tells the daemon a name it is
 /// asked under (`system.answer_as`), with the events said here.
 pub fn register(registry: &mut Registry, names: Arc<Names>) {
     guard::register(registry, names);

@@ -84,7 +84,7 @@ pub fn fresh(answer: &Answer, view: &View) -> Vec<Decision> {
 /// The step a decision is done as: its id the decision's key, its action
 /// what was decided, its arguments what was decided with, written so that
 /// nothing in them is read as a hole to fill (`${`). `start` and `call`
-/// start what `with.blueprint` names, as `with.as`, with `with.with`.
+/// start what `with.behaviour` names, as `with.as`, with `with.with`.
 /// Every decision may fail: what became of it is in the next view, and
 /// the behaviour decides what that comes to; but `fail`, which fails the
 /// run with what it says, and one that `must` not, which fails the run as

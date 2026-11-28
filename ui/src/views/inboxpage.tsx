@@ -1,4 +1,4 @@
-// One line of the inbox as a page of its own: what a blueprint told
+// One line of the inbox as a page of its own: what a behaviour told
 // whoever is signed in, opened by pressing its line in the box.
 //
 // It says who told it (the factory's bot, by its name) and when, on the
@@ -59,7 +59,7 @@ export function Linked({ words }: { words: string }) {
   );
 }
 
-/** Shows what a blueprint said a line is about. A record is asked for first: one that is not the reader's to read, or is gone, shows nothing. */
+/** Shows what a behaviour said a line is about. A record is asked for first: one that is not the reader's to read, or is gone, shows nothing. */
 export async function showThing(thing: Thing): Promise<void> {
   if (thing.kind === 'channel') return openTab({ kind: 'channel', id: thing.id });
   // What runs, and one run of it, are shown as a run: the run's page, of what runs its latest.

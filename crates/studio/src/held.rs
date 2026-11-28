@@ -1,7 +1,7 @@
 //! What a table's rows hold of one field, asked where a declaration or a
 //! change of a column needs it, and only then.
 //!
-//! A table declared again is declared at each apply of its blueprint, and
+//! A table declared again is declared at each apply of its behaviour, and
 //! a table may hold a million rows. So what its rows hold is asked only of
 //! a field that is to be something else than it was: whether a row still
 //! chooses an option going away, whether every row fits a field of another
@@ -184,7 +184,7 @@ impl Collections {
     /// every time it is written, so one that holds what a field no longer
     /// takes, or nothing where something is newly needed, could not be
     /// changed or moved at all afterwards; that is found here, when the
-    /// blueprint is applied, and said of the field. A field that is no
+    /// behaviour is applied, and said of the field. A field that is no
     /// longer declared needs nothing said: what records held of it is no
     /// longer read. A field that is as it was asks the rows nothing.
     pub(crate) async fn refit(&self, was: &Collection, now: &[Field]) -> Result<()> {

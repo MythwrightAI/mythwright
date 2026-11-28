@@ -27,7 +27,7 @@ pub struct Differs {
 }
 
 /// Where `came` differs from `installed`, each a manifest as it was read.
-/// Mappings are gone into; anything else (a list, a blueprint's text) is
+/// Mappings are gone into; anything else (a list, a behaviour's text) is
 /// one thing, the same or not.
 pub fn differs(installed: &Value, came: &Value) -> Differs {
     let mut found = Differs::default();

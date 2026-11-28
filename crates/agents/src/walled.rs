@@ -36,7 +36,7 @@
 //! A repository's own folder (`.git`) is shown to read and never to
 //! change: what is written there (a hook, a setting) is run by whoever
 //! next asks git for something, and that is the daemon, with no wall.
-//! What an agent changed is committed for it by the blueprint that gave
+//! What an agent changed is committed for it by the behaviour that gave
 //! it the work.
 //!
 //! What a package says its program needs there, and what a turn behind

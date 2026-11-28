@@ -2,9 +2,9 @@
 //!
 //! A play is held to coming to what it comes to with nothing in its way,
 //! and what it came to is what its instances are, how their runs ended
-//! and what was said that is a blueprint's to say. What the conductor
+//! and what was said that is a behaviour's to say. What the conductor
 //! says of its own runs is not counted there: a run taken up says so,
-//! and that is no part of what a blueprint came to. But some of it is
+//! and that is no part of what a behaviour came to. But some of it is
 //! true of every run wherever the conductor was stopped, and whatever
 //! hears it is owed it once: a run that has ended said that it finished,
 //! once; none of its steps reads as under way; a run that was taken up,

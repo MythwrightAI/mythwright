@@ -1,5 +1,5 @@
 //! The variables of a factory's profile: set whole by its owner with
-//! `std/profile`, and read by every blueprint there as
+//! `std/profile`, and read by every behaviour there as
 //! `profile.vars`.
 
 use reqwest::{Method, StatusCode};
@@ -7,7 +7,7 @@ use serde_json::{Value, json};
 
 use crate::Rig;
 
-/// A blueprint that needs nothing, and gives out what it reads.
+/// A behaviour that needs nothing, and gives out what it reads.
 const READER: &str = "\
 blueprint: reader
 permissions: []
@@ -28,7 +28,7 @@ pub(crate) async fn set(rig: &Rig, vars: Value) -> Value {
     rig.send("/api/apply", asking(vars)).await["finished"].clone()
 }
 
-/// What a blueprint applied in this factory reads of them.
+/// What a behaviour applied in this factory reads of them.
 pub(crate) async fn read(rig: &Rig) -> Value {
     let applied = rig.send("/api/apply", json!({ "source": READER, "wait": true })).await;
     assert_eq!(applied["finished"]["status"], "ok", "{applied}");
@@ -59,7 +59,7 @@ async fn the_owner_says_what_is_true_of_the_profile_and_every_blueprint_there_re
         })
     );
 
-    // A command is not handed them: it has what a blueprint passes it.
+    // A command is not handed them: it has what a behaviour passes it.
     // Of everything the first is started with, it says what the factory
     // tells every program, and whatever holds the address: which is
     // nothing.

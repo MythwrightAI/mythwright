@@ -242,7 +242,7 @@ impl Engine {
     }
 }
 
-/// What an instance of `blueprint`, read from `source`, is keyed by where
+/// What an instance of `shape`, read from `source`, is keyed by where
 /// nothing says its key: what it is called, and for a behaviour the name
 /// alone, without its version, so that it is the instance the text it
 /// stands in for was keyed as, and applying it over that one brings that
@@ -559,8 +559,8 @@ fn ask(cx: &RunCx, behaviour: &dyn Behaviour, view: &behaviour::View) -> Result<
         Ok(Err(failed)) => Err(failed.0),
         Ok(Ok(answer)) => behaviour::read(behaviour.meta(), view, &answer),
     };
-    // Said by what it is said of everywhere else (`blueprint`), with its
-    // version, so that what is measured has no label a blueprint could give.
+    // Said by what it is said of everywhere else (`behaviour`), with its
+    // version, so that what is measured has no label a behaviour could give.
     let named = behaviour.meta().named();
     let of = [("behaviour", named.as_str())];
     cx.engine.own().measure("behaviour.asked", &crate::labels::beside(&of, &cx.labels), took, read.is_ok());

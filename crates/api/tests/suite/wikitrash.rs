@@ -1,6 +1,6 @@
 //! A page of a wiki deleted takes every page under it into the Trash, over
 //! HTTP: by the route that deletes a record and by a
-//! blueprint's `record.remove`, in one write and one entry, which the
+//! behaviour's `record.remove`, in one write and one entry, which the
 //! Trash lists as the page with how many pages it holds; given back in one
 //! write under its page, or as a wiki of its own where its page is gone,
 //! which is said; deleted for good with every page's revisions and what

@@ -1,7 +1,7 @@
 //! What changing a collection's records asks of the other tables of its
 //! project: whether a record of one that steers another may be written
 //! (`steered`), and whether a row is the one an agent is brought up by.
-//! What a blueprint says a collection is, and what reading and changing
+//! What a behaviour says a collection is, and what reading and changing
 //! one takes of whoever does it, is `typed::declared`, offered here under
 //! the names it had.
 

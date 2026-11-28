@@ -262,7 +262,7 @@ impl Engine {
         false
     }
 
-    /// The blueprint an instance runs, by the name it was made with,
+    /// The behaviour an instance runs, by the name it was made with,
     /// where some conductor has it in hand: asks nothing of a database,
     /// so that what reads it as each event is heard (whose step said
     /// something of a record) costs nothing for what is under way.

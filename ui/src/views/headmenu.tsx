@@ -54,7 +54,7 @@ export interface Heads {
   /** Every field of the table as columns stand when nothing says otherwise, whatever the view leaves out. */
   fields: Field[];
   groups?: Group[] | null;
-  /** Which table it is, and the instance whose blueprint declared it. */
+  /** Which table it is, and the instance whose behaviour declared it. */
   name: string;
   owner?: string | null;
   /** Where what a reader does with the view for themselves is kept: the project, the table and the view. */

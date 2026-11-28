@@ -10,7 +10,7 @@
 //! column of `talk`'s.
 //!
 //! A project is a directory. Its files are the project's resources: docs,
-//! blueprints, code. Nothing about a project lives only in the database, so
+//! behaviours, code. Nothing about a project lives only in the database, so
 //! an existing repository can be added as it stands and a project can be
 //! opened in any other tool.
 //!
@@ -81,10 +81,10 @@ pub const SCHEMA: &[&str] = &[
 ",
 ];
 
-/// The files a project's fleet blueprint may be, at its top and in the
+/// The files a project's fleet behaviour may be, at its top and in the
 /// factory's place for its own.
 fn fleet_files() -> Vec<String> {
-    let files = brand::blueprint_files("fleet");
+    let files = brand::text_files("fleet");
     files.iter().cloned().chain(files.iter().map(|file| format!("{PLACE}/{file}"))).collect()
 }
 
@@ -104,7 +104,7 @@ pub struct Project {
     pub path: String,
     /// The directory already had files when it was added; adding it wrote nothing to it.
     pub brownfield: bool,
-    /// Its own files may stand in for the blueprints that ship. A project
+    /// Its own files may stand in for the behaviours that ship. A project
     /// made of a folder that was already there starts without this: what
     /// is in it was written by whoever wrote the folder.
     pub trusted: bool,
@@ -124,7 +124,7 @@ pub struct Project {
 /// files that were already somewhere.
 pub const GIVEN: &str = "given";
 /// A project's folder is one the factory made for it, since nobody said
-/// one: where its documents and blueprints are kept, and nothing anybody
+/// one: where its documents and behaviours are kept, and nothing anybody
 /// asked to have.
 pub const OWN: &str = "own";
 
@@ -234,13 +234,13 @@ impl Projects {
         *self.data.lock().expect("projects lock") = Some(data.to_path_buf());
     }
 
-    /// Whether a project's own files may stand in for the blueprints that
+    /// Whether a project's own files may stand in for the behaviours that
     /// ship, without touching the database.
     pub fn is_trusted(&self, id: &str) -> bool {
         self.trusted.lock().expect("projects lock").contains(id)
     }
 
-    /// Says whether a project's own files may stand in for the blueprints
+    /// Says whether a project's own files may stand in for the behaviours
     /// that ship. The owner's to say, and nobody else's: from then on a
     /// file in that project called `std/board` is what `std/board` means
     /// there, with the authority of whoever applies it.
@@ -724,7 +724,7 @@ impl Projects {
         Ok(())
     }
 
-    /// Whether a project's fleet blueprint is there and is word for word
+    /// Whether a project's fleet behaviour is there and is word for word
     /// what this factory writes for it: one a factory made, in a folder
     /// that was let go of and is taken up again, and nobody else's text.
     pub async fn fleet_as_written(&self, id: &str) -> Result<bool> {

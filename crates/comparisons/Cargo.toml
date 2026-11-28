@@ -1,6 +1,6 @@
 [package]
 name = "comparisons"
-description = "One blueprint started several ways, side by side: the ways and their shares, what a way reads instead, and what came of each thing counted."
+description = "One behaviour started several ways, side by side: the ways and their shares, what a way reads instead, and what came of each thing counted."
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

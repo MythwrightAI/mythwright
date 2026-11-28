@@ -1,5 +1,5 @@
 //! The variables of a profile, as a person says them on the command
-//! line and a blueprint reads them: one file, two factories.
+//! line and a behaviour reads them: one file, two factories.
 //!
 //! Every command here says which factory it means, by `--profile`.
 //!

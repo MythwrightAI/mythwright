@@ -1,7 +1,7 @@
 //! An environment loaded from a branch: the branches of a project that is
 //! a repository, fetched fresh from a remote that is another repository in
-//! the rig's folder, the blueprint the environment says it is loaded by,
-//! and Run, which applies that blueprint under the environment handed the
+//! the rig's folder, the behaviour the environment says it is loaded by,
+//! and Run, which applies that behaviour under the environment handed the
 //! branch; what it last ran said with it and how that went read from the
 //! run; and who may do each.
 
@@ -50,7 +50,7 @@ steps:
 ";
 
 async fn write(rig: &Rig, name: &str, content: &str) {
-    let body = json!({ "path": format!("@blueprints/{}", brand::blueprint_file(name)), "content": content });
+    let body = json!({ "path": format!("@blueprints/{}", brand::text_file(name)), "content": content });
     let (status, answer) =
         rig.call(Method::PUT, "/api/projects/shop/file", Some(&rig.token), Some(body)).await;
     assert_eq!(status, StatusCode::OK, "{answer}");
@@ -154,7 +154,7 @@ async fn an_environment_is_loaded_from_a_branch_by_the_blueprint_it_says_and_say
     assert_eq!(status, StatusCode::NOT_FOUND, "{refused}");
     assert!(said(&refused).contains("`--fetch` asks"), "{refused}");
 
-    // Run: the blueprint applied for the project under the environment,
+    // Run: the behaviour applied for the project under the environment,
     // handed the branch and its commit, its steps begun.
     let (status, ran) = rig.post(&run, json!({ "branch": "origin/dev" })).await;
     assert_eq!(status, StatusCode::OK, "{ran}");

@@ -1,4 +1,4 @@
-//! The actions of places as a blueprint sees them: what each is called,
+//! The actions of places as a behaviour sees them: what each is called,
 //! what it takes and gives and what it says of itself, in the order the
 //! kept schema lists them. What each does is beside the item's place it
 //! asks of (`super`, and a file of its own where one is long).

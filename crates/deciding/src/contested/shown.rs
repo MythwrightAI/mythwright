@@ -69,7 +69,7 @@ pub fn seated(seats: i64) -> Vec<String> {
     (1..=seats.max(1)).map(|seat| format!("seat-{seat}")).collect()
 }
 
-/// Adds `contest.shown` to what a blueprint can do.
+/// Adds `contest.shown` to what a behaviour can do.
 pub fn register(registry: &mut Registry) {
     add(
         registry,

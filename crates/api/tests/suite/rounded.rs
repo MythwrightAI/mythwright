@@ -5,7 +5,7 @@
 //! project that sends its cards' branches to a remote and whose
 //! `segments` has one row: a command run where the card was worked,
 //! between the work and the keeping of it. So the round is four things,
-//! each a blueprint that keeps nothing: the work, the command, the
+//! each a behaviour that keeps nothing: the work, the command, the
 //! keeping, the sending. What is new to be stopped in is each of those
 //! and the moments between them. A round begun again where the daemon
 //! went begins at the first of its list and finds done what was done:

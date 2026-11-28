@@ -13,7 +13,7 @@
 //!
 //! **One write for every change of a record of a model** whose keeper
 //! says so ([`Written`]): a topic changes by its page, a row of a table
-//! view, `record set`, a CSV read in, a blueprint's step and an agent, and
+//! view, `record set`, a CSV read in, a behaviour's step and an agent, and
 //! what goes with a change of it (a revision, what its status came to) is
 //! written in the write that keeps the record whichever door it came by,
 //! asked of the record as it was there and as it is written. Nothing of

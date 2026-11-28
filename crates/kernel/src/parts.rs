@@ -1,5 +1,5 @@
-//! The parts of something a blueprint tells somebody: what a told line
-//! holds beside its words, chosen by the blueprint that tells, and what
+//! The parts of something a behaviour tells somebody: what a told line
+//! holds beside its words, chosen by the behaviour that tells, and what
 //! each comes to when it is read and pressed.
 //!
 //! A part is a mapping with a `kind` and the words that kind takes. Two
@@ -827,7 +827,7 @@ pub fn thread(lines: &[Line], column: &str) -> Vec<Line> {
     };
     let from = lines.iter().rposition(came).map_or(0, |at| at + 1);
     let said = lines[from..].iter().filter(|line| line.said());
-    // A question is its agent's, whoever's blueprint said it.
+    // A question is its agent's, whoever's behaviour said it.
     said.map(|line| match line.topic == ASKED && !line.agent.is_empty() {
         true => Line { actor: format!("agent:{}", line.agent), who: line.agent.clone(), ..line.clone() },
         false => line.clone(),
