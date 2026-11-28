@@ -46,12 +46,14 @@ use crate::observed::{
 use crate::simulation::{BEGAN, Came, Grain, Holds, Pace, Place, Play, Scenario, simulate};
 use applied::AppliedThenWorked;
 use argued::Argued;
+use replaced::{Replaced, Which};
 use rolled::RolledOut;
 
 mod applied;
 pub(crate) mod argued;
 mod flagged;
 mod made;
+mod replaced;
 mod rerouted;
 mod rolled;
 mod trained;
@@ -674,6 +676,42 @@ async fn a_card_sent_back_is_worked_again_all_the_same_whichever_of_its_rounds_t
 async fn a_card_stopped_in_its_work_or_in_its_review_is_reviewed_and_merged_all_the_same() {
     let grain = Grain::asked_or(Grain::Where(in_hand));
     simulate("a card reviewed by an agent and merged", ReviewedAndMerged::default(), grain).await.holds();
+}
+
+/// Within what the project's own runs, as it is loaded, as the stage is
+/// applied again to take it: and, in the gate, each kind of run besides.
+fn replacing(place: &Place) -> bool {
+    replaced::own_or_loading(place) || in_hand(place)
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn the_round_replaced_by_the_projects_own_while_a_card_is_worked_works_both_cards_the_same_wherever_it_is_stopped()
+ {
+    let grain = Grain::asked_or(Grain::Where(replacing));
+    simulate("the round replaced while a card is worked", Replaced(Which::Round), grain).await.holds();
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn the_work_of_a_round_replaced_by_the_projects_own_while_a_card_is_worked_works_both_the_same_wherever_it_is_stopped()
+ {
+    let grain = Grain::asked_or(Grain::Where(replacing));
+    simulate("the work of a round replaced while a card is worked", Replaced(Which::Work), grain)
+        .await
+        .holds();
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn the_review_replaced_by_the_projects_own_while_a_card_is_reviewed_reviews_both_the_same_wherever_it_is_stopped()
+ {
+    let grain = Grain::asked_or(Grain::Where(replacing));
+    simulate("the review replaced while a card is reviewed", Replaced(Which::Review), grain).await.holds();
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn a_stage_replaced_by_the_projects_own_while_a_card_is_reviewed_and_taken_passes_both_the_same_wherever_it_is_stopped()
+ {
+    let grain = Grain::asked_or(Grain::Where(replacing));
+    simulate("a stage replaced while a card is reviewed", Replaced(Which::Stage), grain).await.holds();
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]

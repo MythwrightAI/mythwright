@@ -111,6 +111,23 @@ function next(view) {
   return { end: "on", said: said };
 }"#;
 
+/// A `next` written as a project's own that does what ships, by its
+/// version (`std/work@12`), with what it was given, and says what that
+/// said: the start of one that does something more.
+pub(crate) fn doing_as_it_ships(shipped: &str) -> String {
+    format!(
+        r#"function next(view) {{
+  var decided = [{{ key: "shipped", do: "call", with: {{ blueprint: "{shipped}", with: view.about }} }}];
+  var shipped = (view.done || []).filter(function (one) {{ return one.key === "shipped"; }})[0];
+  if (!shipped || shipped.status === "in hand") return {{ do: decided }};
+  if (shipped.status === "failed") return {{ do: decided.concat([{{ key: "failed", do: "fail", with: {{ message: shipped.why }} }}]) }};
+  var said = {{}};
+  Object.keys(shipped.output || {{}}).forEach(function (key) {{ if (key !== "instance") said[key] = shipped.output[key]; }});
+  return {{ end: "on", said: said }};
+}}"#
+    )
+}
+
 /// A node whose worker waits at a hold, once there is one, before it does
 /// the work: the hold, made.
 async fn held_worker() -> (Rig, PathBuf) {
