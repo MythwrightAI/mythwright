@@ -54,6 +54,7 @@ pub(crate) mod argued;
 mod flagged;
 mod made;
 mod replaced;
+mod policied;
 mod rerouted;
 mod rolled;
 mod trained;
@@ -719,6 +720,13 @@ async fn a_card_argued_out_by_a_council_written_as_javascript_is_merged_all_the_
 {
     let grain = Grain::asked_or(Grain::Where(in_hand));
     simulate("a card argued out by a council of three", Argued, grain).await.holds();
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn a_card_given_a_council_of_its_own_in_work_and_changed_between_marks_is_merged_wherever_it_is_stopped()
+ {
+    let grain = Grain::asked_or(Grain::Where(policied::of_the_council));
+    simulate("a card given a council of its own", policied::Policied, grain).await.holds();
 }
 
 /// Where an agent has just been given work to wait its turn, and whoever
