@@ -56,24 +56,51 @@ impl Behaviours for Shipped {
 }
 
 /// Behaviours found in several places, the first that has a name
-/// answering for it: the program's own, then those the factory keeps.
-/// Names do not meet, since what the factory keeps is called by a name
-/// with no `/` and what ships by one with. Where none has it, what is
-/// said is the sentence of the one that has the name and not the version
-/// asked, or else of the last.
+/// answering for it, in the order given: the factory's keeper first (what
+/// a project or the factory loaded, under a name of its own or of one that
+/// ships), then what ships in Rust, in JavaScript and with the packages.
+/// A version is one text wherever it is kept, so a name and a version is
+/// found by whichever has it. Where none has it, what is said is the
+/// sentence of the last that has the name, whose versions it lists, or
+/// else that there is none.
 #[derive(Clone, Default)]
 pub struct Among(pub Vec<Arc<dyn Behaviours>>);
 
-impl Behaviours for Among {
-    fn find(&self, name: &str, version: Option<&str>) -> Result<Arc<dyn Behaviour>, String> {
+impl Among {
+    fn first(
+        &self,
+        name: &str,
+        found: impl Fn(&dyn Behaviours) -> Result<Arc<dyn Behaviour>, String>,
+    ) -> Result<Arc<dyn Behaviour>, String> {
         let mut why = None;
         for one in &self.0 {
-            match one.find(name, version) {
+            match found(one.as_ref()) {
                 Ok(found) => return Ok(found),
-                Err(said) if !said.contains("no behaviour called") => return Err(said),
-                Err(said) => why = Some(said),
+                Err(said) if !said.contains("no behaviour called") => why = Some(said),
+                Err(said) => {
+                    why.get_or_insert(said);
+                }
             }
         }
         Err(why.unwrap_or_else(|| format!("there is no behaviour called `{name}`")))
+    }
+}
+
+impl Behaviours for Among {
+    fn find(&self, name: &str, version: Option<&str>) -> Result<Arc<dyn Behaviour>, String> {
+        self.first(name, |one| one.find(name, version))
+    }
+
+    fn find_for(
+        &self,
+        project: Option<&str>,
+        name: &str,
+        version: Option<&str>,
+    ) -> Result<Arc<dyn Behaviour>, String> {
+        self.first(name, |one| one.find_for(project, name, version))
+    }
+
+    fn loaded(&self, name: &str, version: &str) -> bool {
+        self.0.iter().any(|one| one.loaded(name, version))
     }
 }
