@@ -161,12 +161,12 @@ fn asked(query: &[(&str, &str)]) -> String {
 }
 
 /// One case's daemon, and the folder its stand-in lives in.
-struct Stage {
+pub(crate) struct Stage {
     daemon: Daemon,
     /// Where the stand-in is, and what it keeps.
     standin: PathBuf,
     /// The package's name, and the instances applying its blueprints made.
-    package: String,
+    pub(crate) package: String,
     instances: BTreeMap<String, String>,
     /// The keys the case made, by name.
     keys: BTreeMap<String, String>,
@@ -180,6 +180,8 @@ struct Stage {
     texts: BTreeMap<String, String>,
     /// The runs the case's steps waited for, in the order they were.
     waited: std::sync::Mutex<Vec<String>>,
+    /// The steps of the run the daemon was stopped in, in order.
+    places: std::sync::Mutex<Vec<String>>,
 }
 
 /// Whether `ran` is `expected`, where `{any}` in what is expected stands
@@ -280,7 +282,7 @@ impl Stage {
     }
 
     /// The daemon read as the case's owner: what it answers, as JSON.
-    async fn read(&self, path: &str, query: &[(&str, &str)]) -> Value {
+    pub(crate) async fn read(&self, path: &str, query: &[(&str, &str)]) -> Value {
         let asked = reqwest::Client::new()
             .get(format!("{}{path}?{}", self.daemon.url, asked(query)))
             .bearer_auth(self.reader().await)
@@ -517,6 +519,11 @@ impl Stage {
         if let (Some(handler), Some(place)) = (step["sets_off"].as_str(), place) {
             self.run_of(handler, &place, step).await;
         }
+        // Where a run with a step of that name could be stopped (`everywhere`).
+        if let Some(at) = step["places_of"].as_str() {
+            let places = crate::everywhere::places(self, at).await;
+            *self.places.lock().expect("places lock") = places;
+        }
     }
 
     /// Makes a key that holds what the step says and no more.
@@ -714,11 +721,29 @@ impl Stage {
 
 /// Plays one case, applying what `texts` names as those texts, and gives
 /// back what the factory said as it was played ([`Stage::said`]).
-async fn play(package: &Path, example: &Path, texts: BTreeMap<String, String>) -> Vec<String> {
+async fn play(package: &Path, example: &Path, texts: BTreeMap<String, String>) -> Played {
     let case: Value = serde_json::from_str(&std::fs::read_to_string(example).unwrap())
         .unwrap_or_else(|err| panic!("{}: {err}", example.display()));
     let said = example.file_name().unwrap().to_string_lossy().into_owned();
+    play_case(package, case, said, texts).await
+}
 
+/// What playing a case came to.
+pub(crate) struct Played {
+    /// What the factory said ([`Stage::said`]).
+    pub said: Vec<String>,
+    /// Where the run the daemon was stopped in could have been stopped:
+    /// each of its steps, in order, where the case stops it at one.
+    pub places: Vec<String>,
+}
+
+/// Plays `case`, called `said`.
+pub(crate) async fn play_case(
+    package: &Path,
+    case: Value,
+    said: String,
+    texts: BTreeMap<String, String>,
+) -> Played {
     // Where the daemon looks for programs: the stand-in's folder, and
     // nowhere else. Whatever these tests' own path holds, the real program
     // among it, cannot be run by a case; and a blueprint that reached for a
@@ -781,6 +806,7 @@ async fn play(package: &Path, example: &Path, texts: BTreeMap<String, String>) -
         reader: tokio::sync::OnceCell::new(),
         texts,
         waited: std::sync::Mutex::new(Vec::new()),
+        places: std::sync::Mutex::new(Vec::new()),
     };
     for step in case["steps"].as_array().expect("a case has `steps`") {
         if !step["given"].is_null() {
@@ -816,8 +842,9 @@ async fn play(package: &Path, example: &Path, texts: BTreeMap<String, String>) -
         }
     }
     let said = stage.said().await;
+    let places = stage.places.lock().expect("places lock").clone();
     let _ = std::fs::remove_dir_all(bin);
-    said
+    Played { said, places }
 }
 
 #[tokio::test(flavor = "multi_thread")]
@@ -837,13 +864,17 @@ async fn every_package_here_that_brings_blueprints_does_what_its_cases_say() {
             tokio::spawn(async move {
                 let _turn = at_once.acquire_owned().await.expect("nothing closes it");
                 let as_written = play(&package, &example, BTreeMap::new()).await;
+                // Stopped at one step, it is played stopped at each of them
+                // where that is asked for (`EVERYWHERE=1`).
+                crate::everywhere::played(&package, &example).await;
+                let as_written = as_written.said;
                 // A case of a package whose behaviours stand in for its
                 // texts is played again with the texts, and must come out
                 // the same: what the program was asked, what it holds,
                 // what the command line said, and what the factory said.
                 let texts = crate::raced::texts(&package, &example);
                 if !texts.is_empty() {
-                    let as_texts = play(&package, &example, texts).await;
+                    let as_texts = play(&package, &example, texts).await.said;
                     crate::raced::same(&example, &as_written, &as_texts);
                 }
             })

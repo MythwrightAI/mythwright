@@ -21,6 +21,7 @@ mod daemon;
 mod documented;
 mod drained;
 mod environed;
+mod everywhere;
 mod explained;
 mod external;
 mod filed;
