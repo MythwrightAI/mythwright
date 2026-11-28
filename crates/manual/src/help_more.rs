@@ -336,7 +336,8 @@ WebAssembly module of its own exporting `memory`, `alloc`, `meta` and `next`
             (`meta.cases`: views and the answer each must give) and keeps it
             as a version, made current. Its version is what its meta says,
             or its text's hash; other text under a kept version is refused
-  show      its versions, which is current, and what each says of itself
+  show      its versions, which is current, and what that one says of itself:
+            what it takes, what it is begun for, what it may do and end with
   current   makes a kept version the one what begins from now on asks; a
             running instance keeps the version it began with
   try       asks it once with the view in the file and says its answer, or
@@ -348,7 +349,14 @@ file, no network, no clock (it says 0) and no chance (the same numbers each
 time). One that throws, runs out, grows past its memory or its time fails
 its asking with a sentence that says which, and nothing else is touched.
 Listing and trying need `blueprints:read`; loading and making one current,
-`blueprints:run`. `docs/working/behaviours.md` is the whole design."
+`blueprints:run`.
+
+`show` and `{cli} explain` say what a behaviour says of itself, one that
+ships (`std/review`) as well as one the factory keeps; `{cli} instance <id>`
+says it of what runs, and `{cli} run <id>` each decision a run made with the
+action it was decided as. To race one against another, name each as a way
+of a comparison (`help compare`). The guide `behaviours` (`docs/behaviours.md`,
+written out by `{cli} docs export`) says all of it with an example."
     )
 }
 
