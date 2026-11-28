@@ -220,6 +220,8 @@ struct World {
     into: Vec<String>,
     said: Vec<(String, String)>,
     kept: Map<String, Value>,
+    /// Cards moved out of the column before their joining was heard.
+    away: BTreeSet<String>,
 }
 
 impl World {
@@ -233,6 +235,7 @@ impl World {
             into: Vec::new(),
             said: Vec::new(),
             kept: Map::new(),
+            away: BTreeSet::new(),
         }
     }
 
@@ -272,6 +275,9 @@ impl World {
                 self.said.push((text("topic"), text("card")));
                 json!({})
             }
+            // Every card is in the stage's column, but one moved away.
+            "board.get" if self.away.contains(&text("id")) => json!({ "id": text("id"), "status": "draft" }),
+            "board.get" => json!({ "id": text("id"), "status": "review" }),
             "set" => {
                 self.kept.extend(with.clone());
                 Value::Object(with.clone())
@@ -466,4 +472,13 @@ fn a_card_routed_by_somebody_while_it_rides_goes_on_waiting_and_goes_there_when_
     let answer = asked(&train, &view(done));
     assert_eq!(answer["end"], "on", "{answer}");
     assert_eq!(answer["said"]["to"], "a", "{answer}");
+}
+
+#[test]
+fn a_card_moved_away_before_its_joining_is_heard_is_not_kept_and_is_told() {
+    let mut world = World::new(&[], &[], 0);
+    world.away.insert("shop-1".into());
+    play(&mut world, joined("shop-1"));
+    assert_eq!(world.kept.get("waiting"), None);
+    assert_eq!(world.said, [("train.left".to_string(), "shop-1".to_string())]);
 }
