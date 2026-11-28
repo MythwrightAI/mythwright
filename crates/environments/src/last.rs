@@ -197,10 +197,7 @@ pub fn runs(name: &str, read: &Read) -> Vec<Acted> {
         while let Some(parent) = top.parent.as_deref().and_then(under) {
             top = parent;
         }
-        let what = match top.key.is_empty() || top.key == top.blueprint {
-            true => top.blueprint.clone(),
-            false => format!("{} as {}", top.blueprint, top.key),
-        };
+        let what = kernel::parts::instance_called(&top.blueprint, &top.key);
         listed.push(Acted {
             run: once.id.clone(),
             status: once.status.clone(),

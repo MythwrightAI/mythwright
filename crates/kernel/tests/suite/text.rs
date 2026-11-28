@@ -80,3 +80,15 @@ fn a_duration_needs_its_unit_and_is_written_back_the_shortest_way() {
     assert_eq!(duration::format(0), "0s");
     assert_eq!(duration::format(86_400_250), "1d250ms");
 }
+
+#[test]
+fn a_behaviours_instance_is_known_by_its_name_without_its_version() {
+    for (named, known) in [
+        ("std/review@12", "std/review"),
+        ("deploy@1b234dd4be9ac0e7", "deploy"),
+        ("deploy", "deploy"),
+        ("", ""),
+    ] {
+        assert_eq!(kernel::text::unversioned(named), known, "{named}");
+    }
+}
