@@ -1,5 +1,3 @@
-<!-- public -->
-
 # Blueprints
 
 **The blueprint language has been removed.** How work goes is said in
