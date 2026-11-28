@@ -15,15 +15,14 @@
 // there; what is under it moved into the factory from the gear, the
 // project keeping its own where the factory keeps them again, the fork
 // still its own and now a file of the factory's data folder, and the
-// repository's file left where it was; its own listed under its
-// Blueprints in the side panel; a new one made from the gear, a name that
-// ships refused, kept by the factory and opened, where it is said leading
-// back to that list, which has it, the bar saying it by its name under the
+// repository's file left where it was; a new one written where the
+// factory keeps the project's own and opened, where it is said naming
+// that place and leading nowhere, the bar saying it by its name under the
 // project (`/shop/blueprints/tools/release`), which opens it as its file
 // in a page opened there, and the fork of the board opened by its name
 // under the open page, which is never read again, as the project's file
 // and not what ships; nothing of the gear's menu, cut short
-// or outside the window at any look, or of the dialogs over anything else
+// or outside the window at any look, or of the dialog over anything else
 // at three widths and a phone's; and
 // somebody who may not take a folder up, told where they are and offered
 // nothing, and refused by the route.
@@ -40,7 +39,6 @@ import { chromium } from 'playwright-core';
 import { pageCrowded } from './crowded.mjs';
 import { endsWithThis } from './ends.mjs';
 import { linesOf, menuOf, openGear } from './gear.mjs';
-import { resourcesOf, unfold, unfoldAll } from './folded.mjs';
 import { saysWhere } from './where.ts';
 
 const run = promisify(execFile);
@@ -207,39 +205,19 @@ try {
   await summary().getByText('This project runs its own fork of it').first().waitFor();
   await page.screenshot({ path: `${out}/blueprinted-5-moved-in.png` });
 
-  // Its own listed under its Blueprints in the side panel, from where the factory keeps them.
-  await unfoldAll(page);
-  const resources = page.locator('.rail').getByRole('button', { name: 'Resources', exact: true });
-  if ((await resources.getAttribute('aria-pressed')) !== 'true') await resources.click();
-  const shop = resourcesOf(page).locator('[data-project="shop"]');
-  const ownList = shop.locator(':scope > .tree > div', { has: page.locator(':scope > button.nav-item, :scope > .nav-line > button.nav-item', { hasText: 'Blueprints' }) });
-  await unfold(page, ownList.locator(':scope > button.nav-item, :scope > .nav-line > button.nav-item'));
-  await ownList.locator(':scope > .tree > .nav-item', { hasText: 'std/board' }).waitFor();
-
-  // A new one of its own, from the gear: a name that ships refused before anything is asked, one made, kept by the factory and opened.
-  await goes(page, '/project/shop');
-  await showing().getByRole('heading', { name: 'Shop', level: 1 }).waitFor();
-  await openGear(page);
-  await menuOf(page).getByRole('menuitem', { name: 'New blueprint…' }).click();
-  const naming = page.getByRole('dialog');
-  await naming.getByRole('heading', { name: "A new blueprint of Shop's own" }).waitFor();
-  await naming.getByLabel('Name').fill('std/fleet');
-  await naming.getByText('std/fleet ships with the factory').waitFor();
-  expect('nothing to make for a name that ships', await naming.getByRole('button', { name: 'Make the blueprint' }).isDisabled());
-  await naming.getByLabel('Name').fill('tools/release');
-  for (const [width, height] of [
-    [1280, 860],
-    [390, 844],
-  ]) {
-    await page.setViewportSize({ width, height });
-    await crowded(`the dialog that names a blueprint at ${width}`, '.modal');
-  }
-  await page.setViewportSize({ width: 1280, height: 860 });
-  await page.screenshot({ path: `${out}/blueprinted-6-naming.png` });
-  await naming.getByRole('button', { name: 'Make the blueprint' }).click();
-  await naming.waitFor({ state: 'detached' });
+  // A new one of its own, kept by the factory, written as an agent or a terminal writes a file of the project's, and opened.
+  const written = await page.evaluate(async () => {
+    const answer = await fetch('/api/projects/shop/file', {
+      method: 'PUT',
+      headers: { 'x-page-key': localStorage.getItem('page-key') ?? '', 'content-type': 'application/json' },
+      body: JSON.stringify({ path: '@blueprints/tools/release.bp', content: 'blueprint: tools/release\nsteps:\n  go: { do: noop }\n', new: true }),
+    });
+    return answer.ok ? '' : await answer.text();
+  });
+  expect(`the new one written, got ${written}`, written === '');
   const made = join(data, 'blueprints', 'projects', 'shop', 'tools', 'release.bp');
   expect('the new one in the factory\'s data folder', (await readFile(made, 'utf8')).includes('blueprint: tools/release'));
+  await goes(page, '/file/shop/@blueprints/tools/release.bp');
   const crumbs = page.locator('.crumbs').locator('visible=true');
   await crumbs.getByRole('heading', { name: 'release.bp' }).waitFor();
   // Its address is its name under the project, which the bar says while its tab shows, on this page never read again.
@@ -267,13 +245,9 @@ try {
   await fresh.close();
   await goes(page, '/file/shop/@blueprints/tools/release.bp');
   await crumbs.getByRole('heading', { name: 'release.bp' }).waitFor();
-  // Where it is said leads back to the list of the project's blueprints, which has it, and to no folder of the repository.
-  await crumbs.getByRole('button', { name: 'Blueprints', exact: true }).click();
-  await ownList.locator(':scope > .tree > .nav-item', { hasText: 'tools/release' }).waitFor();
-  const focused = await page.evaluate(() => document.activeElement?.textContent?.trim());
-  expect(`the list's line to have the keyboard, got ${focused}`, focused === 'Blueprints');
-  await ownList.locator('.own-new .nav-item', { hasText: 'New blueprint…' }).waitFor();
-  await page.screenshot({ path: `${out}/blueprinted-7-listed.png` });
+  // Where it is said names where the factory keeps the project's own, and leads to no folder of the repository.
+  expect('the crumbs to say Blueprints and lead nowhere', /Shop\s*\/\s*Blueprints\s*\/\s*tools/.test(await crumbs.innerText()) && (await crumbs.getByRole('button', { name: 'Blueprints' }).count()) === 0);
+  await page.screenshot({ path: `${out}/blueprinted-7-crumbs.png` });
 
   // Somebody who may not take a folder up is told where they are and offered nothing, and the route refuses them.
   await cli('tier', 'premium');
