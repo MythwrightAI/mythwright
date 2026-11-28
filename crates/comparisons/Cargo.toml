@@ -31,6 +31,7 @@ rusqlite = { workspace = true }
 
 [dev-dependencies]
 blocks = { workspace = true }
+runs = { workspace = true }
 
 [[test]]
 name = "suite"

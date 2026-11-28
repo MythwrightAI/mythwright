@@ -49,6 +49,16 @@ impl Step {
     }
 
     /// The same, run with `env`.
+    pub fn env(self, env: Value) -> Step {
+        self.run_with(env)
+    }
+
+    /// The same, given `timeout` to take.
+    pub fn timeout(self, timeout: &'static str) -> Step {
+        self.within(timeout)
+    }
+
+    /// The same, with `env` in its program's environment.
     pub fn run_with(mut self, env: Value) -> Step {
         self.env = env;
         self
@@ -77,6 +87,33 @@ pub struct Plan {
 /// `steps` one after another, ending with `outputs`.
 pub fn plan(name: &str, takes: &[&str], steps: Vec<Step>, outputs: Value) -> Arc<Plan> {
     planned_in(name, takes, Value::Null, steps, outputs)
+}
+
+/// The same, each setting it takes with what it is unless said.
+pub fn plan_taking(name: &str, takes: &[(&str, Value)], steps: Vec<Step>, outputs: Value) -> Arc<Plan> {
+    let names: Vec<&str> = takes.iter().map(|(one, _)| *one).collect();
+    let mut made = made(name, &names, Value::Null, steps, outputs);
+    for (setting, (_, default)) in made.meta.takes.iter_mut().zip(takes) {
+        setting.default = Some(default.clone());
+    }
+    Arc::new(made)
+}
+
+/// A behaviour that stands and, for each event on `topic` it hears (its
+/// handler called `handler`), decides `steps` one after another, their
+/// holes filled from the event too (`${event.data.id}`). Its own steps,
+/// as it is started, are none.
+pub fn hearing(
+    name: &str,
+    takes: &[(&str, Value)],
+    (handler, topic): (&str, &str),
+    steps: Vec<Step>,
+) -> Arc<Plan> {
+    let mut made = Arc::try_unwrap(plan_taking(name, takes, steps, json!({}))).ok().expect("made here");
+    let hears =
+        behaviour::Hears { name: Some(handler.to_string()), on: topic.to_string(), ..Default::default() };
+    made.meta.hears = vec![hears];
+    Arc::new(made)
 }
 
 /// The same, each of its steps run with the environment `env` (a
@@ -154,6 +191,10 @@ impl Behaviour for Plan {
             });
             scope.as_object().cloned().unwrap_or_default()
         };
+        // What stands does its steps for what it hears, and none as it starts.
+        if !self.meta.hears.is_empty() && view.heard.is_null() {
+            return Ok(json!({ "end": "ok", "said": {} }));
+        }
         for one in &self.steps {
             match view.done(one.key) {
                 Some(done) if done.status == DoneStatus::InHand => return Ok(json!({ "do": [] })),
