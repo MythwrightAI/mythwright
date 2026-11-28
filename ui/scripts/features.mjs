@@ -95,7 +95,8 @@ try {
     args: (process.env.BROWSER_FLAGS ?? '').split(' ').filter(Boolean),
     env: process.env.BROWSER_LIBS ? { ...process.env, LD_LIBRARY_PATH: process.env.BROWSER_LIBS } : process.env,
   });
-  const page = await browser.newPage({ viewport: { width: 1500, height: 900 }, colorScheme: process.env.SCHEME ?? 'dark' });
+  const own = await browser.newContext({ viewport: { width: 1500, height: 900 }, colorScheme: process.env.SCHEME ?? 'dark' });
+  const page = await own.newPage();
   const problems = [];
   page.on('pageerror', (err) => problems.push(err.message));
   const expect = (what, ok) => {
@@ -195,16 +196,18 @@ try {
   const under = (id, on = page) => on.locator(`.nav [data-project="${id}"]`);
   // Its line has its menu after it for whoever may arrange the project (`views/outline.tsx`).
   const listsFeatures = (id, on = page) => under(id, on).locator(':scope > .tree > button.nav-item, :scope > .tree > .nav-line > button.nav-item', { hasText: /Features$/ });
-  // The blueprints a project uses, as its list in the side panel says them: unfolded, so that one coming or going is seen.
+  // What runs in a project, as its Behaviours page says it, in a page of its own beside the one being looked at, which
+  // follows what begins and ends there; a behaviour's state on its row.
   const uses = async (id, on = page) => {
-    // The project unfolded by its arrow where it is folded, as everything of the panel starts.
-    await unfold(on, under(id, on).locator(':scope > .nav-row > button.nav-twist'));
-    const list = under(id, on).locator(':scope > .tree > div', { has: on.locator(':scope > button.nav-item, :scope > .nav-line > button.nav-item', { hasText: 'Blueprints' }) });
-    const fold = list.locator(':scope > button.nav-item, :scope > .nav-line > button.nav-item');
-    await fold.waitFor();
-    if ((await fold.getAttribute('aria-expanded')) !== 'true') await fold.click();
+    const beside = await on.context().newPage();
+    await beside.goto(`${url}/${id}/behaviours`);
+    await beside.locator('.rail').or(beside.getByLabel('Email')).first().waitFor();
+    if ((await beside.getByLabel('Email').count()) > 0) await signIn(beside);
+    const list = beside.locator(`.behaviours-page[data-project="${id}"]`);
+    await list.waitFor();
     return list;
   };
+  const stateOf = (list, name) => list.locator(`tr.behaviour-row[data-behaviour="${name}"] .behaviour-state`);
   // What is drawn of the gear's menu on a page: its lines by their words, and where everything is.
   const head = (on = page) => {
     const gear = on.locator('.view-head .head-acts').getByRole('button', { name: 'More for this page', exact: true });
@@ -340,7 +343,7 @@ try {
 
   // Somebody who may not apply is told that it is on, on a page that followed it, and has nothing to press.
   await listsFeatures('works', lesser).waitFor();
-  await theirUses.getByText('std/features', { exact: true }).waitFor();
+  await stateOf(theirUses, 'std/features').filter({ hasText: /^Running/ }).waitFor();
   await theirs.gear.click();
   await theirs.menu.waitFor();
   expect(`somebody who may not apply to be told the project has its features and offered no switch; got ${(await theirs.lines()).join(' | ')}`, (await theirs.line.count()) === 0 && (await theirs.lines())[1] === 'Features: on for this project.');
@@ -351,10 +354,10 @@ try {
   // What looks after the features is stopped where everything running is. The table and what is in it
   // stay, the line is off again, and pressed it gives the project its features back over what it kept.
   const used = await uses('works');
-  await used.getByText('std/features', { exact: true }).waitFor();
+  await stateOf(used, 'std/features').filter({ hasText: /^Running/ }).waitFor();
   await cli('record', 'add', 'works', 'features', 'title=A loyalty card', 'status=building');
   await cli('stop', fromTerminal[0].id);
-  await used.getByText('std/features', { exact: true }).waitFor({ state: 'detached' });
+  await stateOf(used, 'std/features').filter({ hasText: /^Not running/ }).waitFor();
   expect('the features to be listed still once what looks after them is stopped', (await listsFeatures('works').count()) === 1);
   await gear.click();
   await line.waitFor();
@@ -388,7 +391,7 @@ try {
   await line.click({ force: true });
   letGo();
   await menu.locator('[role="menuitemcheckbox"][aria-checked="true"]', { hasText: 'Features' }).waitFor();
-  await used.getByText('std/features', { exact: true }).waitFor();
+  await stateOf(used, 'std/features').filter({ hasText: /^Running/ }).waitFor();
   await page.keyboard.press('Escape');
   await menu.waitFor({ state: 'detached' });
   // Read once the answer is in and what came of it is listed: a second asking would have reached the daemon long since.

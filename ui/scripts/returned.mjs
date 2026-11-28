@@ -397,15 +397,15 @@ try {
       typed: () => view.getByLabel('Reply to the topic', { exact: true }).inputValue(),
     },
     {
-      kind: 'reference, unfolded',
-      key: 'reference',
-      open: () => at('#/reference'),
-      ready: '.reference',
+      kind: 'behaviours, one in the drawer',
+      key: 'behaviours:shop',
+      open: () => at('#/behaviours/shop'),
+      ready: '.behaviours-page tr.behaviour-row',
       make: async () => {
-        await view.locator('.reference').getByRole('button').filter({ hasText: /^collection\.ensure/ }).first().click().catch(() => {});
-        await frames(6);
+        await view.locator('tr.behaviour-row .behaviour-name button').first().click();
+        await page.locator(DRAWER_AT_REST).waitFor();
       },
-      folds: () => view.locator('[aria-expanded="true"]').count(),
+      drawer: true,
     },
   ];
 
