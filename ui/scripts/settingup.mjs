@@ -243,7 +243,8 @@ try {
   expect('no Remove for a row that is the setup’s own now', (await again.getByRole('button', { name: 'Remove mockups' }).count()) === 0);
   await again.getByRole('button', { name: 'Create', exact: true }).click();
   await again.waitFor({ state: 'detached' });
-  const lab = (await asked('/api/instances?project=lab&live=true')).instances.map((one) => one.blueprint);
+  // A behaviour's instance is named by its version beside its name (`std/board@16`).
+  const lab = (await asked('/api/instances?project=lab&live=true')).instances.map((one) => one.blueprint.split('@')[0]);
   expect(`the project to be set up as the setup says, got ${lab.join(', ')}`, lab.includes('std/mockups') && lab.includes('std/board') && !lab.includes('std/docs'));
 
   // Chosen at the top as a project is added, a setup's rows are its own; the factory's default is the usual.
