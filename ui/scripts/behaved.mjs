@@ -12,7 +12,8 @@
 // of the check around it: what it needs is a setting (`takes`), or written
 // into it. `on` is what it hears, each by the name its handler is called,
 // `{ hears: { on, where, outside, scope }, steps }`; `steps` is what is done
-// as it is applied. Every step must end well: one that fails fails its run.
+// as it is applied. Every step must end well, one that fails failing its
+// run, unless it says `must: false`: then what it gave, or `null`, is in `out`.
 //
 // `loaded(cli, dir, written, ...)` saves the text where the check keeps its
 // files and loads it, with what is said after it (`--project`).
@@ -53,14 +54,14 @@ function next(view) {
   for (var at = 0; at < flow.length; at++) {
     var step = flow[at];
     if (step.when && !step.when(handed)) continue;
-    var decision = { key: step.key, do: step.do, with: typeof step.with === "function" ? step.with(handed) : (step.with || {}), must: true };
+    var decision = { key: step.key, do: step.do, with: typeof step.with === "function" ? step.with(handed) : (step.with || {}), must: step.must !== false };
     ["device", "timeout", "labels", "env"].forEach(function (field) {
       if (step[field] !== undefined) decision[field] = typeof step[field] === "function" ? step[field](handed) : step[field];
     });
     decided.push(decision);
     var had = done[step.key];
     if (!had || had.status === "in hand") return { do: decided };
-    handed.out[step.key] = had.output;
+    handed.out[step.key] = had.status === "ended" ? had.output : null;
   }
   var end = { end: ${JSON.stringify(ends[0])} };
   if (SAID && !view.by) end.said = SAID(handed);
@@ -69,8 +70,8 @@ function next(view) {
 `;
 }
 
-/** What the runner does itself, which a behaviour does not list among the actions it does. */
-const RUNNERS = new Set(['emit', 'set', 'keep', 'drop', 'wait', 'start', 'call', 'stop', 'fail']);
+/** What the runner does itself (`behaviour::read::OWN`), which a behaviour does not list among the actions it does. */
+const RUNNERS = new Set(['emit', 'set', 'keep', 'drop', 'wait', 'start', 'call', 'stop', 'measure', 'log', 'fail', 'each']);
 
 /** One step as the text says it: its fields as JSON, a function as its source. */
 function stepText(step) {
