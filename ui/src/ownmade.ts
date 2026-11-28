@@ -25,15 +25,3 @@ export function blueprintNamed(name: string, written: string, has: string[], shi
   if (ships.includes(called)) return { wrong: `${called} ships with the factory: it is forked from its own page, which says what it was forked from.` };
   return { name: called, path: `${written}/${called}.bp` };
 }
-
-/** What a new blueprint says as it is made: its name and one step that does nothing, so that it checks and can be applied as it is. */
-export function firstBlueprint(name: string): string {
-  return `blueprint: ${name}\nsteps:\n  first: { do: noop }\n`;
-}
-
-/** What a file a blueprint links is called under it in the list: its path from the folder the blueprint is in. */
-export function linkCalled(blueprint: string, link: string): string {
-  const folder = blueprint.split('/').slice(0, -1).join('/');
-  const within = link.replace(/^@blueprints\//, '');
-  return folder && within.startsWith(`${folder}/`) ? within.slice(folder.length + 1) : within;
-}
