@@ -798,7 +798,7 @@ async fn a_card_passed_by_hand_is_merged_where_its_stage_says_so_for_one_who_hol
         async move {
             rig.event("run.finished", move |event| {
                 event.seq > after
-                    && event.data["blueprint"] == "std/working"
+                    && event.data["blueprint"] == "std/working@18"
                     && event.data["flow"] == "on.tidied"
             })
             .await;

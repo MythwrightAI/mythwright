@@ -222,16 +222,25 @@ async fn a_held_card_is_held_still_when_the_daemon_is_back_and_is_said_to_be_onc
 }
 
 /// What the working stage's look at a card came to, the first time it is
-/// looked at after `after`: the word its row's `due` answered.
+/// looked at after `after`: the word its row's `due` answered, as what the
+/// stage did of it says (`due` is asked as a function, and is no step).
 async fn looked(rig: &Rig, after: u64) -> String {
     let finished = rig
         .event("run.finished", move |event| {
-            event.seq > after && event.data["blueprint"] == "std/working" && event.data["flow"] == "on.begun"
+            event.seq > after
+                && event.data["blueprint"] == "std/working@18"
+                && event.data["flow"] == "on.begun"
         })
         .await;
     let run = rig.read(&format!("/api/runs/{}", finished.source.run.as_deref().unwrap())).await;
-    let due = run["steps"].as_array().unwrap().iter().find(|step| step["step"] == "due").unwrap();
-    due["output"]["came"].as_str().unwrap_or_default().to_string()
+    let did = |name: &str| run["steps"].as_array().unwrap().iter().any(|step| step["step"] == name);
+    let came = match () {
+        _ if did("hold") => "held",
+        _ if did("held") => "waits",
+        _ if did("turn") || did("at_once") || did("board") => "turn",
+        _ => "nothing",
+    };
+    came.to_string()
 }
 
 #[tokio::test]

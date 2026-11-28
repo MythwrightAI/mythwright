@@ -25,9 +25,11 @@ pub mod review;
 pub mod round;
 pub mod run;
 pub mod send;
+pub mod stage;
 pub mod stepped;
 pub mod turn;
 pub mod work;
+pub mod working;
 
 use std::sync::Arc;
 
@@ -82,6 +84,7 @@ pub fn register(into: &mut Shipped) {
     into.add(Arc::new(keep::behaviour()));
     into.add(Arc::new(send::behaviour()));
     into.add(Arc::new(run::behaviour()));
+    into.add(Arc::new(working::behaviour()));
 }
 
 /// Every behaviour that ships.

@@ -70,11 +70,13 @@ pub struct Steps<'a> {
     pub view: &'a View,
     decided: Vec<Value>,
     failing: Option<String>,
+    /// A step the run fails at, and why, as the text's run fails at it.
+    refused: Option<(String, String)>,
 }
 
 impl<'a> Steps<'a> {
     pub fn new(view: &'a View) -> Steps<'a> {
-        Steps { view, decided: Vec::new(), failing: None }
+        Steps { view, decided: Vec::new(), failing: None, refused: None }
     }
 
     /// What the run was started with, by name.
@@ -134,6 +136,25 @@ impl<'a> Steps<'a> {
         self.held(key, did)
     }
 
+    /// What the block a text's step `key` asks (`work.turn`) answers for
+    /// `args`, called as a function: no step, since it only decides, and
+    /// the same for the same. One that refuses what it is handed fails the
+    /// run as the text's step would, with the step's name before why.
+    pub fn decided(&mut self, key: &str, block: &str, args: Value) -> Option<Did> {
+        let did = answered(block, args);
+        if did.failed {
+            self.fail(key, did.error_or(""));
+            return None;
+        }
+        Some(did)
+    }
+
+    /// The run fails at the text's step `key`, with why: as that step of
+    /// the text failed, the run saying `step `key` failed: …`.
+    pub fn fail(&mut self, key: &str, why: String) {
+        self.refused = Some((key.to_string(), why));
+    }
+
     fn held(&mut self, key: &str, did: Did) -> Option<Did> {
         if did.failed {
             self.failing = Some(within(key, &did.error_or("")));
@@ -147,8 +168,29 @@ impl<'a> Steps<'a> {
     pub fn answer(mut self) -> Value {
         if let Some(why) = self.failing.take() {
             self.decided.push(json!({ "key": "failed", "do": "fail", "with": { "message": why } }));
+        } else if let Some((key, why)) = self.refused.take() {
+            self.decided.push(json!({ "key": key, "do": "fail", "with": { "message": why } }));
         }
         json!({ "do": self.decided })
+    }
+}
+
+/// What the block `block` answers for `args`, called as a function, as a
+/// step the text lets fail reads it: what it gave, or why it refused.
+pub fn answered(block: &str, args: Value) -> Did {
+    let args = match args {
+        Value::Object(args) => args,
+        _ => Map::new(),
+    };
+    match deciding::answer(block, &args) {
+        Some(Ok(out)) => Did { ok: true, failed: false, out, error: None },
+        Some(Err(why)) => Did { ok: false, failed: true, out: Value::Null, error: Some(why) },
+        None => Did {
+            ok: false,
+            failed: true,
+            out: Value::Null,
+            error: Some(format!("`{block}` is no block here")),
+        },
     }
 }
 

@@ -251,6 +251,8 @@ name = "behaviours"
 version = "0.1.0"
 dependencies = [
  "behaviour",
+ "deciding",
+ "kernel",
  "serde_json",
 ]
 
