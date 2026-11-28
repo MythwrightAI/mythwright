@@ -39,7 +39,7 @@ blueprints
   texts [held|follow|usual] [--lands in-place|again] | own <blueprint> --project P [--say|--back]   how what is running comes by new blueprints (help texts) | one that ships made the project's own (help own)
   apply --instance <id> | stop <id>   apply one again as it is (it says how it took the text) | stop it and what it holds
   runs [--instance ID] | run <id> | logs <run> [step] | logs [--keep DAYS|always] [--folder DIR|usual]     a run step by step: what each was handed and gave (help play) | how long what steps printed is kept, and where (help logs)
-  actions [name] | example list | example add <name> --project P     what a blueprint can `do` on this device | blueprints to read and try that came with the program, and one put among a project's own (help example)
+  actions [name] | example list | example add <name>     what a behaviour can `do` on this device | behaviours to read and try that came with the program, and one loaded into the factory (help example)
 
 working together
   channel list | channel create <name> [--project P | --workspace W] [--kept] | channel keep|open|add|leave|alone|from|archive|unarchive|rename|docs|end <channel> ... | channel belongs <name> ... | channel remove <name> [--force] | channel speaker [name]     (help channel)

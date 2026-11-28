@@ -1,18 +1,18 @@
-//! The examples that came with the program: which there are, and one put
-//! among a project's own blueprints ([`crate::examples`]).
+//! The examples that came with the program: which there are, and one
+//! loaded into the factory ([`crate::examples`]).
 
 use axum::extract::{Path, State};
 use axum::routing::{get, post};
 use axum::{Json, Router};
-use kernel::Error;
+use behaviour::Kind;
 use serde_json::{Value, json};
 
-use crate::examples::{OFFERED, put};
+use crate::examples::{OFFERED, offered};
 use crate::http::ApiResult;
 use crate::state::{App, Auth};
 
 pub fn routes() -> Router<App> {
-    Router::new().route("/examples", get(listed)).route("/projects/{id}/examples", post(add))
+    Router::new().route("/examples", get(listed)).route("/examples/{name}", post(add))
 }
 
 /// Which there are, for anybody signed in: they came with the program,
@@ -21,17 +21,17 @@ async fn listed(Auth(_): Auth) -> Json<Value> {
     Json(json!(OFFERED.iter().map(|one| one.listed()).collect::<Vec<_>>()))
 }
 
-async fn add(
-    State(app): State<App>,
-    Auth(who): Auth,
-    Path(id): Path<String>,
-    Json(body): Json<Value>,
-) -> ApiResult<Json<Value>> {
-    // Before anything is said of the project: this writes files of it.
-    who.require("projects:write")?;
-    let name = body
-        .get("example")
-        .and_then(Value::as_str)
-        .ok_or_else(|| Error::invalid("`example` is needed: the name of the one to put there"))?;
-    Ok(Json(put(&app.engine, &app.studio, &app.own, &id, name, &who).await?))
+/// Loads each behaviour of an example as the factory's own, as `behaviour
+/// load` loads one: kept as a version, and made current. Loaded again as
+/// it came, each is the version that is there, made current again.
+async fn add(State(app): State<App>, Auth(who): Auth, Path(name): Path<String>) -> ApiResult<Json<Value>> {
+    // Before anything is said of what the factory keeps: this is loading.
+    who.require("blueprints:run")?;
+    let example = offered(&name)?;
+    let mut loaded = Vec::new();
+    for (file, source) in example.files {
+        let one = app.behaviours.load(Kind::Script, source, &who).await?;
+        loaded.push(json!({ "file": file, "name": one.name, "version": one.version, "new": one.new }));
+    }
+    Ok(Json(json!({ "example": example.name, "behaviours": loaded })))
 }
