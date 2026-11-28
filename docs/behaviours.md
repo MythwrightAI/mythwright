@@ -187,7 +187,7 @@ refused, saying which.
 
 | Field | What it says |
 |---|---|
-| `name` | What it is called, and named by: a word with no `/` (one with `/` is the program's own or a package's). |
+| `name` | What it is called, and named by: a word with no `/`, or the name of one that ships (`std/lane-round`), which it is then used in place of (*Making one that ships your own*). |
 | `version` | Which meaning this is; the hash of its text where it says none. |
 | `takes` | Its settings, each `{ name, kind, default, sentence }`: `kind` is `text`, `number`, `flag`, `list` or `table`, and one with no `default` must be given. What it was started with is `view.about`. |
 | `hears` | For one that stands and waits: what it is begun for, each `{ name, on, where }`, the event's topic and plain equalities on its fields (`where: { project: "shop" }`). The event is `view.heard`, and which of these it was `view.by`. |
@@ -263,6 +263,57 @@ lays it before or after what the column usually does
 ([fleet.md](fleet.md), *Something more done with a card where it is*,
 has what each order means, and what a segment of your own is handed and
 ends with).
+
+## Making one that ships your own
+
+Any behaviour that ships can be replaced in one project by one of your
+own of the same name, while the factory runs: the card's round
+(`std/lane-round`), its review (`std/review`), a stage (`std/working`,
+`std/reviewing`, `std/planning`), the fleet and the board, and every one
+that ships as JavaScript. Other projects go on with what ships.
+
+```sh
+mw behaviour show std/lane-round --source > round.js   # what to begin from
+mw behaviour load std/lane-round round.js --project shop
+mw behaviour list --project shop                        # what runs there: its own, or as it ships
+mw behaviour take std/reviewing --project shop          # what stands takes it now
+mw behaviour remove std/lane-round --project shop       # what ships, again
+```
+
+- **What to begin from.** For one that ships as JavaScript, `--source` is
+  its text: copy it, change it, and take its `version` line out (or say
+  another), since a version is one text. One that ships in Rust has no
+  JavaScript to copy: `--source` gives what it says of itself, exactly as
+  the program says it (what it takes, hears, may decide and hold, and what
+  it ends with), as the start of a file whose `next` is yours to write.
+  Written from it, yours is started, heard and called as the one that
+  ships is. Keep each decision's key and each agent's asking word as the
+  one that ships has them where work in hand must be found again after a
+  stop. `mw behaviour try std/lane-round --view view.json` asks the one
+  that ships with any view, and `--project shop` asks yours, so the two
+  can be set side by side; `mw run <id>` shows what a run of the one that
+  ships decided, step by step. A behaviour of yours may also do what ships
+  and something more: a round of your own that says something in the
+  channel and then calls `std/lane-round@16` (the one that ships, by its
+  version) with what it was given, and ends with what that said.
+- **What is in hand** as yours is loaded finishes on the version it began
+  with: a card being worked, a review in session, a stop of the daemon in
+  the middle of either. **What begins after** runs yours: the next card's
+  round, the next review.
+- **What stands** (a stage, a pool, the fleet) goes on with the version it
+  runs until it is applied again by hand: `mw behaviour take <name>
+  --project <project>` applies again each of that name there that runs
+  another version, and `mw apply --instance <id> --take` one. Nothing else
+  moves it, a change of the project's rows included.
+- **Taken away** (`mw behaviour remove`), what begins in the project finds
+  what ships again; what stands keeps yours until it is taken.
+- Loaded with no `--project`, it is the factory's, for every project that
+  has none of its own of the name.
+
+Loading one needs what it may use besides `blueprints:run`, since it runs
+as whoever started what it is used in (the person who applied the fleet).
+The project's **Behaviours** page says of each whether it is the project's
+own or as it ships, with its version, and what new work there runs.
 
 ## Racing two ways on real work
 

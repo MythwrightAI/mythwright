@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { fromSaid, latestRun, listsRuns, ordered, readsRuns, runSaid, settingsLine, settingsOf, stateOf, writtenIn } from './behaviourlist.ts';
+import { fromSaid, latestRun, listsRuns, newWorkSaid, ordered, readsRuns, runSaid, settingsLine, settingsOf, stateOf, writtenIn } from './behaviourlist.ts';
 import type { Listed, Ran } from './behaviourlist.ts';
 import type { Run } from './gave.ts';
 
@@ -31,6 +31,7 @@ test('what a behaviour is written in and where it comes from are said as people 
   assert.equal(fromSaid({ from: 'program' }), 'Comes with the program');
   assert.equal(fromSaid({ from: 'package' }), 'Comes with an installed package');
   assert.equal(fromSaid({ from: 'factory' }), 'Loaded into this factory');
+  assert.equal(fromSaid({ from: 'project' }), "This project's own");
 });
 
 test('a setting is what its running instances were given, else its default, else that nothing is said', () => {
@@ -93,4 +94,17 @@ test('the list is by name, and only whoever may read what runs has it', () => {
   assert.ok(!listsRuns(['blueprints:read'], { applied: [] }));
   assert.ok(!listsRuns(['blueprints:read'], undefined));
   assert.ok(!listsRuns(['board:read'], { applied: ['std/board'] }));
+});
+
+test('what new work runs is said only where it is not what runs now: a project\'s own loaded since, or what ships once it is removed', () => {
+  assert.equal(newWorkSaid({ version: '19', from: 'program', finds: { version: '19', from: 'program' } }), null);
+  assert.equal(newWorkSaid({ version: '19', from: 'program' }), null);
+  assert.equal(
+    newWorkSaid({ version: '19', from: 'program', finds: { version: '5aa1', from: 'project' } }),
+    "New work here runs this project's own, version 5aa1.",
+  );
+  assert.equal(
+    newWorkSaid({ version: '5aa1', from: 'project', finds: { version: '19', from: 'program' } }),
+    'New work here runs the one that comes with the program, version 19.',
+  );
 });

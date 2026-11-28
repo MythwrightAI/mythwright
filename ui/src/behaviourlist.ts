@@ -29,7 +29,9 @@ export interface Listed {
   /** What its newest instance runs. */
   version: string | null;
   written: 'rust' | 'javascript' | 'typescript' | 'webassembly';
-  from: 'program' | 'package' | 'factory';
+  from: 'program' | 'package' | 'factory' | 'project';
+  /** What new work in the project runs under the name now: the project's own where it has one, else as it ships. */
+  finds?: { version: string; from: Listed['from'] } | null;
   /** What it says of itself, its settings among it; none where it is not found any more. */
   meta: Meta | null;
   /** How many of its instances are running. */
@@ -67,11 +69,31 @@ const FROM: Record<Listed['from'], string> = {
   program: 'Comes with the program',
   package: 'Comes with an installed package',
   factory: 'Loaded into this factory',
+  project: "This project's own",
 };
 
 /** Where it comes from, in a few words. */
 export function fromSaid(one: Pick<Listed, 'from'>): string {
   return FROM[one.from] ?? '';
+}
+
+const WHOSE: Record<Listed['from'], string> = {
+  program: 'the one that comes with the program',
+  package: 'the one its package brings',
+  factory: "the factory's own",
+  project: "this project's own",
+};
+
+/**
+ * What new work here runs, where that is not what runs now: a project's
+ * own loaded since, or the one that ships once the project's own is
+ * removed, which what stands takes once applied again. Nothing where the
+ * two are the same.
+ */
+export function newWorkSaid(one: Pick<Listed, 'version' | 'from' | 'finds'>): string | null {
+  const finds = one.finds;
+  if (!finds || (finds.version === one.version && finds.from === one.from)) return null;
+  return `New work here runs ${WHOSE[finds.from] ?? finds.from}, version ${finds.version}.`;
 }
 
 /** One of its settings as it stands in the project: what it is set to, or that its instances differ. */
