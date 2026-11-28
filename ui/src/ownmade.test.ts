@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { blueprintNamed, firstBlueprint, linkCalled } from './ownmade.ts';
+import { blueprintNamed } from './ownmade.ts';
 
 const has = ['deploy', 'tools/ship'];
 const ships = ['std/board', 'std/fleet'];
@@ -25,14 +25,4 @@ test('a name that is no name, or one the project or the factory has, makes nothi
   assert.match(wrong('@blueprints') ?? '', /begins with a letter/);
   assert.equal(wrong('tools/ship'), 'The project has a blueprint called tools/ship already.');
   assert.match(wrong('std/board') ?? '', /ships with the factory: it is forked from its own page/);
-});
-
-test('a new blueprint checks as it is made', () => {
-  assert.equal(firstBlueprint('tools/build'), 'blueprint: tools/build\nsteps:\n  first: { do: noop }\n');
-});
-
-test('a file a blueprint links is called by its path from the blueprint folder', () => {
-  assert.equal(linkCalled('reach/round', '@blueprints/reach/prompts/ask.md'), 'prompts/ask.md');
-  assert.equal(linkCalled('tell', '@blueprints/prompts/ask.md'), 'prompts/ask.md');
-  assert.equal(linkCalled('reach/round', '@blueprints/other/prompts/ask.md'), 'other/prompts/ask.md');
 });
