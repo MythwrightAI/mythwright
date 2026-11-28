@@ -6674,7 +6674,7 @@ descriptions.)
 | `instance.state` | An instance's state changed. | names of its emitter's own |
 | `instance.stopped` | An instance was stopped. | `blueprint`, `why` |
 | `instance.update_failed` | An instance could not take what was applied over it. | `error`, `kept` |
-| `instance.updated` | An instance came to run another text, or other params. Nothing said after this is handled by the text from before. | `blueprint`, `revision`, `from`, `in_place`?, `carried`? |
+| `instance.updated` | An instance came to run another text, or other params. Nothing said after this is handled by the text from before. | `blueprint`, `revision`, `from`, `in_place`?, `carried`?, `upgraded`? |
 | `log.line` | A line something printed. Passed on, not kept. | `stream`, `text`, `service`? |
 | `poll.failed` | What a handler asks on a timer could not be asked. | `handler`, `error` |
 | `project.created` | A project was made, or a folder was taken up as one. | `project`, `name`, `path`, `brownfield`, `committed`?, `restored`? |
@@ -6692,6 +6692,7 @@ descriptions.)
 | `project.arranged` | How a project's things are arranged in the side panel was changed: a folder made, renamed or removed, something put in one or out of it, a thing shown as something else, or the arrangement forgotten. Kept with the outline, in the factory's own journal, and heard as the project's. | `project`, `nth`, `by`, `forgot` |
 | `project.setup.saved` | A setup new projects may be set up with was saved: rows of blueprints, under a name, or as the factory's default. | `name`, `rows`, `by` |
 | `project.setup.removed` | A setup new projects could be set up with was taken away; the factory's default taken away is what ships again. | `name`, `by` |
+| `project.text_retired` | A project's own text that somebody changed is no longer run: a behaviour that ships stands in its place, or its fleet is the one that ships. Said once; the file is left. | `project`, `blueprint`, `file`, `says` |
 | `topic.revised` | What a topic says was changed (its title, its body or its summary): a revision of it, kept whole, numbered from its first, which was its making. | `record`, `title`, `project`?, `workspace`?, `by`?, `nth` |
 | `topic.answered` | A topic was answered: a reply was marked as what answered it, or its status said so. | `record`, `title`, `project`?, `workspace`?, `by`?, `answer`? |
 | `topic.closed` | A topic was closed. | `record`, `title`, `project`?, `workspace`?, `by`? |

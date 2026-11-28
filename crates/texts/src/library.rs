@@ -39,6 +39,14 @@ pub trait Library: Send + Sync + 'static {
         Vec::new()
     }
 
+    /// Whether the project's own text for `name` is no longer run: what
+    /// an instance of it started goes on as the project's own, at the
+    /// top, and the instance ends, once, as a conductor starts. A text
+    /// whose only work was to start what now stands as a behaviour.
+    fn retired(&self, _name: &str, _project: Option<&str>) -> bool {
+        false
+    }
+
     /// The text there would be for `name` if the project had none of its
     /// own: the one that ships, or nothing.
     fn shipped(&self, name: &str, project: Option<&str>) -> Option<String> {
@@ -344,6 +352,10 @@ impl Library for Layers {
         self.layers.iter().flat_map(|layer| layer.own(project)).collect()
     }
 
+    fn retired(&self, name: &str, project: Option<&str>) -> bool {
+        self.layers.iter().any(|layer| layer.retired(name, project))
+    }
+
     fn shipped(&self, name: &str, project: Option<&str>) -> Option<String> {
         self.layers.iter().find_map(|layer| layer.shipped(name, project))
     }
@@ -356,6 +368,13 @@ impl Library for Layers {
     fn folder(&self, project: Option<&str>) -> Option<folders::Folder> {
         self.layers.iter().find_map(|layer| layer.folder(project))
     }
+}
+
+/// Whether `name` is one of the blueprints that ship with the product
+/// ([`standard`]), whatever text a layer gives for it.
+pub fn is_standard(name: &str) -> bool {
+    static NAMES: std::sync::OnceLock<Vec<String>> = std::sync::OnceLock::new();
+    NAMES.get_or_init(|| standard().names(None)).iter().any(|one| one == name)
 }
 
 /// The blueprints that ship with the product, under `std/`. They are plain

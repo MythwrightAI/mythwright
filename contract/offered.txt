@@ -3083,6 +3083,7 @@ event instance.updated
   carries from string always
   carries in_place bool
   carries carried bool
+  carries upgraded bool
 
 event log.line
   passing
@@ -3349,6 +3350,13 @@ event project.setup.saved
   carries name string always
   carries rows int always
   carries by string always
+
+event project.text_retired
+  heard projects:read
+  carries project string always
+  carries blueprint string always
+  carries file string always
+  carries says string always
 
 event project.trusted
   heard projects:read

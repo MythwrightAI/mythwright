@@ -53,6 +53,7 @@ mod task;
 mod trigger;
 mod unbegun;
 mod update;
+mod upgraded;
 mod vouched;
 pub mod whose;
 mod why;

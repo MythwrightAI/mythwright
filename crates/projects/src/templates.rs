@@ -3,6 +3,9 @@
 //! Kept small on purpose. A scaffold is a place to begin, and everything in
 //! it is an ordinary file the person or their agent will rewrite.
 
+/// What a project's own fleet text is called, as a blueprint.
+pub const FLEET: &str = "fleet";
+
 /// Where a new project's first documents are, from its top.
 const DOCUMENTS: &str = "docs/";
 

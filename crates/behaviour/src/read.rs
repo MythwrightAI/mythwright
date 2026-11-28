@@ -110,7 +110,9 @@ pub fn read(meta: &Meta, view: &View, answer: &Value) -> Result<Answer, String> 
             return Err(format!("{}, and it decided `{}` twice: a key is one decision", said(), one.key));
         }
         match view.done(&one.key) {
-            Some(done) if done.does != one.does => {
+            // One a text's step did, carried over to the behaviour that
+            // took the text's place, is shown with no action of its own.
+            Some(done) if !done.does.is_empty() && done.does != one.does => {
                 return Err(format!(
                     "{}, and `{}` was decided as `{}` before and is `{}` now: a key is one decision, and the same \
                      view gives the same answer",
