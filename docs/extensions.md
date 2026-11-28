@@ -167,6 +167,9 @@ actions:                    # optional: ways its program is run, each under a na
     args: ["status", "--json"]
     ...
 
+behaviours:                 # optional: behaviours it brings, each a name and its file in the package's behaviours/
+  setup: behaviours/setup.js
+
 blueprints:                 # optional: blueprints it brings, each a name and its text
   setup: |
     blueprint: example/setup
@@ -182,8 +185,8 @@ repository:                 # optional: what it shows of a repository it serves,
     - { name: open, title: Open requests, action: open, columns: [{ field: title, title: Title }], link: url }
 ```
 
-A package with none of `agent`, `actions` and `blueprints` brings nothing
-and is refused.
+A package with none of `agent`, `actions`, `behaviours` and `blueprints`
+brings nothing and is refused.
 
 A package with no agent names the program its actions run at the top
 level, `program: example`, where an agent's would be under `agent`. That
@@ -646,9 +649,80 @@ not take) is refused when the package is checked, with where.
   after one of the device's own action groups (`board`, `agent`,
   `service`, `shell`, ...): installing it is refused.
 
+## Behaviours a package brings
+
+What a package does with somebody else's service (keep its tickets in
+step with cards, open a pull request for each branch) is what people
+change most, so it is written as JavaScript, a behaviour
+([working/behaviours.md](working/behaviours.md)), in the package where
+anybody can read it, copy it and load their own. The three packages that
+ship with a service of their own (`github`, `jira`, `notion-pages`) each
+do all they do this way.
+
+A behaviour is a file of the package's `behaviours/` folder, and the
+manifest names it under `behaviours:`:
+
+```yaml
+extension: jira
+program: curl
+actions:
+  account: ...
+  issue: ...
+
+behaviours:
+  issues: behaviours/issues.js
+  issues-timer: behaviours/issues-timer.js
+```
+
+The file defines `var meta = {…}` and `function next(view)`, as any
+behaviour does: `next` is shown what its run has done so far and answers
+what is done next (the package's actions, the factory's own, `emit`,
+`set`, `start`, `stop`, `fail`), or how the run ends. `extensions/jira/
+behaviours/issues.js` is the model: each handler's steps are decided one
+after another under the names its blueprint gave them, so a daemon
+stopped as one begins is taken up there, and what may not be done twice
+(making an issue) is looked for before it is done again.
+
+- **Its name is `<package>/<name>`**, and its meta calls it that
+  (`name: "jira/issues"`), with a version of its own (`version: "2"`). A
+  version is one text: a package that brings another text under a
+  version it brought before is refused; give the new text the next
+  number.
+- **Its handlers are named** as a blueprint's are (`{ name: "keep", on:
+  "jira.due", scope: "own", turn: "${event.data.link}" }`), so that a
+  run is of `on.keep` and the view's `by` says `keep`. What it hears by
+  asking on a timer is a `poll`: `{ name: "asked", poll: { every: "1m",
+  do: "jira.changed", with: { site: "${params.site}" } } }`, begun each
+  time what the action gives is not what it gave last.
+- **What its program acts as is said once**, in the meta's `env`
+  (`env: { JIRA_KEY: { secret: "${params.key}" } }`), as a blueprint's
+  `env` is: every step it decides is run with it, and which secret is
+  handed is named by a setting and never decided from what a run heard.
+  A decision may say `timeout` (`"2m"`), as a blueprint's step does.
+- **It goes with the package.** `mw extension add <folder>` hands the
+  daemon the manifest and the files of `behaviours/`, and the daemon
+  keeps what the manifest names beside the manifest it installs. Each is
+  loaded then: one that does not load, or calls itself by another name,
+  refuses the package, and nothing is installed. Each version a package
+  has brought is kept by the factory (`behaviour.loaded`), as the
+  behaviours it loads are, so an instance started on one goes on with it
+  after the package is updated or removed.
+- **It is found by its name before a blueprint of that name**: `mw apply
+  jira/issues` applies the behaviour, after what ships and before what
+  the factory keeps. A blueprint the package still brings under the same
+  name is reached by its version (`mw apply jira/issues@1`), for what
+  was applied with it and runs on.
+- **Its cases run at every load** (`meta.cases`), and the package's
+  examples hold it as they hold a blueprint (*Examples keep a package
+  honest*, below).
+
+To change what one does for your factory, copy its file, give it a name
+of your own (`name: "our-issues"`) and load it (`mw behaviour load
+our-issues.js`); then apply `our-issues` with the same settings.
+
 ## Blueprints a package brings
 
-A package stays one file. Under `blueprints:` it has a name for each
+Under `blueprints:` a package has a name for each
 blueprint and, after `|`, the blueprint's text, exactly as it would be in
 a file of its own ([blueprints.md](blueprints.md)):
 
@@ -700,7 +774,7 @@ blueprints:
   anything under `std/`: no package may have that name.
 - **Linked files are in the package too.** A blueprint's long text is a
   file it links (`from:` of `text.put`), which for a project is a file in
-  `prompts/` beside its blueprints. A package is one file, so those go
+  `prompts/` beside its blueprints. A blueprint of a package has them in the manifest: they go
   under `prompts:`, each a file name and, after `|`, its text. `ask.md`
   there is what a blueprint of the package links as `from: ask.md`, and
   it is in the library as `<package>/prompts/ask.md`. These are checked
@@ -1146,6 +1220,19 @@ and a stand-in for an agent's program, where a case is about what an
 agent is then asked. Long text a package's program is asked can be
 written once, in `examples/words.json`, and referred to by name in its
 cases.
+
+A package whose behaviours stand in for blueprints it still brings is
+raced against them by the same cases: each case is played twice, once
+as written (the behaviours) and once with every blueprint it applies
+named by its text's version, and both ways must hold every step of the
+case and come to the same main runs and the same runs the case waited
+for, each of the same handler, begun for the same thing and saying the
+same things (`crates/cli/tests/suite/raced.rs`; `RACED_FIGURES=1` prints
+each way's runs, steps and events). And where `EVERYWHERE=1` is set, a
+case that stops the daemon as a step begins is played once more with
+nothing stopped, to learn the steps of the run it stops in, and then
+stopped as each of those begins: each must come to what the case says
+(`everywhere.rs`).
 
 An example that is a package (a folder of the repository's `examples/`
 with a manifest in it, as `examples/tracker`) has cases and a stand-in

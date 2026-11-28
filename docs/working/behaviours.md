@@ -1749,6 +1749,90 @@ council of three 192 of 192, a fleet brought up 412 of 414 and over a
 waiting card 401 of 402, the ones never reached going either way by
 design).
 
+## As built: the packages' blueprints in JavaScript
+
+What a package does with somebody else's service is what people are most
+likely to change, so by the owner's rule it is JavaScript, shipped in the
+package. A package now carries behaviours: its manifest's `behaviours:`
+names files of its `behaviours/` folder (`issues: behaviours/issues.js`),
+which `mw extension add <folder>` hands the daemon beside the manifest
+and the daemon keeps beside the manifest it installs
+(`extensions::brought::scripts`, `agents::Agents::add_package`). They
+are loaded as the package is installed, and each version is kept as the
+factory's own are (`modules::Brought`, rows of `behaviours.brought`, said
+by `behaviour.loaded`): one that does not load refuses the package, a
+version brought again with another text is refused, and an instance
+started on a version goes on with it after the package changes or is
+removed. The runner finds them after what ships and before what the
+factory keeps (`Among([shipped, scripts, brought, kept])`), by the
+package's name, so the name finds the behaviour before the blueprint the
+package still brings under it, which is reached by its version.
+
+| Behaviour | Stands in for | Lines (with cases) | Texts' lines |
+|---|---|---:|---:|
+| `github/pull-requests` 4 | `github/pull-requests` 3 | 196 | 105 |
+| `github/issues` 3, `github/issues-timer` 2 | the texts of those names | 693 | 965 |
+| `github/work` 2 | `github/work` 1 | 270 | 203 |
+| `jira/issues` 2, `jira/issues-timer` 2 | the texts of those names | 698 | 938 |
+| `notion-pages/pages` 2, `notion-pages/pages-timer` 2 | the texts of those names | 670 | 884 |
+
+Each handler's steps are decided one after another under the names the
+text gave them (a hundred lines of the same `Run` in each file), so that
+`down --at <step> --of <package>/<name>` stops where it stopped the text
+(the route now matches a behaviour by its name whatever its version) and
+what may not be done twice is looked for again as the text looked.
+
+**Beside the design, each defaulted so that a meta or an answer that
+says nothing reads as before:** `Meta.env` (a text's `env`: what every
+step is run with, a secret named only by a setting, so which secret a
+program is handed is never decided from what a run heard); `Hears.poll`
+(a text's `poll:`, `{ every, do, with }`, its topic `poll.changed`); and
+`Decision.timeout` (a step's `timeout`). `Hears.name` came with 503f.
+
+**The race** is the packages' own cases (`raced.rs` in the CLI suite):
+every case of a package that brings a behaviour and a text of a name it
+applies is played twice, as written and with each such name applied by
+its text's version, and both ways hold every step of the case (what the
+program was asked, exactly and in order; what the stand-in holds; what
+the command line said) and come to the same main runs and the same runs
+the case waited for, each of the same handler, begun for the same thing
+and saying the same things, their ids, the journal's numbers and the
+clock left out. What nothing in a case waited for goes by the clock in
+the texts as in the behaviours (a look heard before or after a ticket it
+brought was written down says it is due again or does not) and is held
+only by the stand-in's calls and folders. 59 cases (47 of `github`, 7 of
+`jira`, 5 of `notion-pages`) hold, in the gate. All runs, steps and kept
+events of the packages' instances, every case together (`RACED_FIGURES=1`;
+the behaviour's figures include `github`'s three cases with no text to
+race):
+
+| Package | Runs: text, behaviour | Steps | Events kept |
+|---|---:|---:|---:|
+| `github` | 414, 413 | 3,529, 1,737 | 656, 657 |
+| `jira` | 96, 94 | 883, 383 | 148, 148 |
+| `notion-pages` | 56, 55 | 513, 239 | 82, 82 |
+
+A step a text passes over is a step of its run; a decision not made is
+nothing, so the behaviours take half the steps. The runs one fewer are a
+text's handler begun and ended at once (`moved` of a card the text moved
+itself), which a behaviour is not begun for.
+
+**Played at every place** (`EVERYWHERE=1`, `everywhere.rs`): each of the
+six cases that stops the daemon as a step of a package's behaviour
+begins is played once with nothing stopped, to learn the steps of the
+run it stops in, and then stopped as each of them begins (44 places:
+`jira/issues`' `make` at 7, `notion-pages/pages`' `make` at 7,
+`github/issues`' `make` at 8 in two cases, `bring` at 7 and `say` at 7):
+each came to what the case says, one issue, page, card or thing said,
+and its link saying which.
+
+**Left as it is:** the texts stay in the manifests, reached by their
+versions, for what runs them and for the race; the manifests are as
+long as they were until texts go. A run decides at most 256 things, so
+an issue with more than about eighty things said on it that the card has
+not heard of is not brought across in one run, where the text had no
+such bound.
+
 ## Questions for the owner, answered
 
 Answered on 2026-11-27 (through the coordinator; the owner may overrule
