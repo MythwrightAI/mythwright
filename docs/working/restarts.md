@@ -92,6 +92,9 @@ was only the text machinery's own is at the end.
 | What could not be done around a step, heard; a step passed over, heard | any of those | `stopped::a_step_passed_over_and_something_around_a_step…` |
 | Carried over, a run in hand finishing on the version it began | meta `carried` | `asked::a_run_in_hand_of_one_that_takes_turns…`, `stopped::a_child_started_again_at_its_next_version…` |
 | What is done as it is carried over (`was`) | meta `on_update` | `meta::what_is_said_and_done_as_a_behaviour_is_carried_over…` |
+| Asked as it is carried over, shown `was` | meta `asked_as_carried` | `meta::a_behaviour_asked_as_it_is_carried_over…` |
+| More in hand than sixteen | meta `most_in_hand` | `meta::more_in_hand_than_the_usual…` |
+| A step's tries and time, the instance's name, parent and device, the run's id | the view (`done[].attempts`, `.duration_ms`, `instance`, `run`) | `meta::more_in_hand_than_the_usual_and_what_a_behaviour_is_shown…` |
 | A run of a handler the next version has not | carried to a version with fewer `hears` | `stopped::a_run_of_a_handler_the_next_version_has_no_longer…` |
 | Taken where it is | meta `in_place` | `meta::a_version_taken_where_an_instance_is…` |
 | What it keeps as it begins | meta `keeps` | `meta::what_an_instance_keeps_as_it_begins…` |
