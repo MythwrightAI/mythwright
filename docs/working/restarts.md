@@ -451,6 +451,14 @@ started again*); the runner itself is in [runner.md](runner.md).
 - A `wait` takes its place among the journals as its action begins and
   emits `step.waiting` after `step.started`. A test emits what a wait is to
   hear only after the wait says it waits (`Rig::started`; `several.rs`).
+- A behaviour may end its run with a step still in hand (a train's gates
+  that end as a cancel is heard, the shell still running): the end calls
+  that step off. Stopped in that moment, the step is written as called off
+  and the end is not, and a run taken up with a step called off is
+  cancelled still; so it is first asked again (`asked::steps`), and an
+  answer that ends is how it ends, as the view its rows make is the one it
+  ended on. Any other answer leaves it cancelled. Played by the conductor
+  suite's `plays::asked` (`test/either`); before, it failed its instance.
 
 ## The simulation
 
