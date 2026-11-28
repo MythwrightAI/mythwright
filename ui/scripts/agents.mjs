@@ -416,7 +416,7 @@ try {
   const counted = await dialog.locator('.take-away-why').innerText();
   expect(
     `the question to say what counts it and where it is changed, got "${counted}"`,
-    counted.startsWith('shop-worker-1 is brought up by') && counted.includes('(std/role, in_') && counted.includes('in the agents table of the project shop, lower the row\'s count or take the row away'),
+    counted.startsWith('shop-worker-1 is brought up by') && /\(std\/role(@\d+)?, in_/.test(counted) && counted.includes('in the agents table of the project shop, lower the row\'s count or take the row away'),
   );
   expect('nothing to take it away by', (await dialog.getByRole('button', { name: 'Remove it' }).count()) === 0 && (await dialog.getByRole('button', { name: 'Close', exact: true }).count()) === 1);
   await within(page, dialog, 'the question of one a fleet counts');

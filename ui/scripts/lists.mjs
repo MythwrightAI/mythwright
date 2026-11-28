@@ -204,7 +204,7 @@ try {
   await cli('board', 'add', 'shop', 'A till');
   expect(`Shop to list what it did once it has a card, got ${(await names(list('Shop'))).join(', ')}`, (await names(list('Shop'))).join() === 'watcher,std/board,std/cards');
   // Stopped, a blueprint is no longer used there; one that is the project's own file still is its own.
-  const board = /^(in_\S+)\s+std\/board\s/m.exec((await cli('instances', '--project', 'shop')).stdout)?.[1];
+  const board = /^(in_\S+)\s+std\/board(@\d+)?\s/m.exec((await cli('instances', '--project', 'shop')).stdout)?.[1];
   expect('the board to be among the instances of its project', !!board);
   await cli('stop', board);
   await list('Shop').getByText('std/board', { exact: true }).waitFor({ state: 'detached' });
@@ -326,7 +326,7 @@ try {
     await list('Works').locator(':scope > .tree > .nav-item', { hasText: name }).first().waitFor();
   }
   const uses = await names(list('Works'));
-  expect(`Works to list its board, its fleet, what the fleet is made of and its library, got ${uses.join(', ')}`, ['fleet', 'std/board', 'std/docs@2', 'std/fleet', 'std/working'].every((name) => uses.includes(name)));
+  expect(`Works to list its board, its fleet, what the fleet is made of and its library, got ${uses.join(', ')}`, ['std/board', 'std/docs', 'std/fleet', 'std/working'].every((name) => uses.includes(name)) && !uses.includes('fleet'));
   await page.locator('.tabs').getByRole('tab', { name: /Works/ }).waitFor();
   // What a project has is listed straight under it, in one order and with
   // nothing between: its board, its library, the blueprints it uses, its
@@ -358,7 +358,7 @@ try {
   await list('Shelf').waitFor();
   await unfold(list('Shelf'));
   await list('Shelf').locator(':scope > .tree > .nav-item', { hasText: 'std/docs' }).first().waitFor();
-  expect(`Shelf to list its library and nothing else, got ${(await names(list('Shelf'))).join(', ')}`, (await names(list('Shelf'))).join() === 'std/docs@2');
+  expect(`Shelf to list its library and nothing else, got ${(await names(list('Shelf'))).join(', ')}`, (await names(list('Shelf'))).join() === 'std/docs');
   expect('nothing to be said about what was left out on purpose', (await page.locator('.toast').count()) === 0);
   await add('Plain', ['Board', 'Docs']);
   expect('a project added without any of them to use no blueprint', (await list('Plain').count()) === 0);
