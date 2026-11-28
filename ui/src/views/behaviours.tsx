@@ -23,7 +23,7 @@ import { hrefOf } from '../address.ts';
 import { api, call } from '../api.ts';
 import type { Fields } from '../api.ts';
 import { paramsOf, saidOf } from '../behaving.ts';
-import { fromSaid, latestRun, ordered, runSaid, settingsLine, settingsOf, stateOf, writtenIn } from '../behaviourlist.ts';
+import { fromSaid, latestRun, newWorkSaid, ordered, runSaid, settingsLine, settingsOf, stateOf, writtenIn } from '../behaviourlist.ts';
 import type { Listed, Ran } from '../behaviourlist.ts';
 import { covers } from '../holds.ts';
 import { againOf } from '../runsin.ts';
@@ -153,6 +153,8 @@ function Row({ one, open }: { one: Listed; open: () => void }) {
       </td>
       <td data-label="Version">
         <code>{one.version ?? '—'}</code>
+        {one.from === 'project' && <span class="behaviour-own faint"> This project's own</span>}
+        {newWorkSaid(one) && <div class="behaviour-new faint">{newWorkSaid(one)}</div>}
       </td>
       <td data-label="Written in" title={fromSaid(one)}>
         {writtenIn(one)}
@@ -185,6 +187,7 @@ function Details({ project, name }: { project: string; name: string }) {
     <div class="stack behaviour-details" data-behaviour={one.name}>
       <p class="muted">
         Version <code>{one.version ?? '—'}</code>, written in {writtenIn(one)}. {fromSaid(one)}. {stateOf(one).says}.
+        {newWorkSaid(one) && ` ${newWorkSaid(one)}`}
       </p>
       {runs && (
         <div class="row behaviour-acts">

@@ -259,11 +259,14 @@ of each way is counted and never scored (`help compare`)."
 pub fn behaviours() -> String {
     let cli = brand::CLI;
     format!(
-        "{cli} behaviour list
-{cli} behaviour load <file> [--kind script|module]
-{cli} behaviour show <name>
-{cli} behaviour current <name> <version>
-{cli} behaviour try <name> --view <file> [--version V]
+        "{cli} behaviour list [--project P]
+{cli} behaviour load [<name>] <file> [--project P] [--kind script|module]
+{cli} behaviour show <name> [--source] [--project P]
+{cli} behaviour cases <name>
+{cli} behaviour current <name> <version> [--project P]
+{cli} behaviour take <name> --project P
+{cli} behaviour remove <name> [--project P]
+{cli} behaviour try <name> --view <file> [--version V] [--project P]
 
 A behaviour is one function, `next(view)`, asked what is to be done next
 and answering with decisions, a wait or an end; it keeps nothing of its own
@@ -276,21 +279,49 @@ WebAssembly module of its own exporting `memory`, `alloc`, `meta` and `next`
   load      reads the file, compiles it, checks its meta, runs its cases
             (`meta.cases`: views and the answer each must give) and keeps it
             as a version, made current. Its version is what its meta says,
-            or its text's hash; other text under a kept version is refused
+            or its text's hash; other text under a kept version is refused.
+            With `--project`, it is that project's own: what begins there
+            under its name from then on, and no other project's. Its name
+            may be one that ships (`std/lane-round`): it is then used in
+            place of that one there (and, with no project, everywhere)
+  list      what the factory keeps; with `--project`, what runs there under
+            each name, the project's own or as it ships, and what still runs
+            a version it began with
   show      its versions, which is current, and what that one says of itself:
-            what it takes, what it is begun for, what it may do and end with
+            what it takes, what it is begun for, what it may do and end with.
+            `--source` gives the text to begin one of your own from: the
+            JavaScript of one that ships as JavaScript (take its `version`
+            line out, or say another), or, for one that ships in Rust, what
+            it says of itself as the start of a file whose `next` is yours to
+            write, since there is no JavaScript of it to copy
+  cases     the cases a script is held to as it is loaded; one in Rust is
+            held to the program's own suite, and `try` asks it with any view
   current   makes a kept version the one what begins from now on asks; a
             running instance keeps the version it began with
+  take      applies again, by hand, everything of the name that stands in
+            the project (a stage, a pool, the fleet) and runs another version
+            than the name finds there now, so each takes it. Nothing else
+            moves what stands onto or off a project's own: whatever started
+            it, starting it again, keeps what it runs
+  remove    takes the project's own (or the factory's) away: what begins
+            there finds what ships again; what runs the version goes on with
+            it, and what stands takes what ships once taken (`take`)
   try       asks it once with the view in the file and says its answer, or
-            why the answer is refused; nothing is done of it
+            why the answer is refused; nothing is done of it. One that ships
+            is asked as any other, so one of your own can be set beside it
+
+What is in hand as one is loaded or taken away ends on the version it
+began with, a card's round or review among it, a stop of the daemon in
+the middle of it or not.
 
 Every asking is a fresh instance of the engine, held to its fuel (400
 million instructions for a script), 64 MB of memory and ten seconds, with no
 file, no network, no clock (it says 0) and no chance (the same numbers each
 time). One that throws, runs out, grows past its memory or its time fails
 its asking with a sentence that says which, and nothing else is touched.
-Listing and trying need `blueprints:read`; loading and making one current,
-`blueprints:run`.
+Listing and trying need `blueprints:read`; loading, making one current,
+taking and taking away, `blueprints:run`, and loading also what the
+behaviour may use, since it runs as whoever starts what it is used in.
 
 `show` and `{cli} explain` say what a behaviour says of itself, one that
 ships (`std/review`) as well as one the factory keeps; `{cli} instance <id>`
