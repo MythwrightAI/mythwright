@@ -69,8 +69,7 @@ more than one device
   device invite <name>                on the hub: an invitation for a device, with its join command
   device join <invitation> | device leave | device remove <name>     on the device: join that hub's fleet | leave it | take one out
 
-  help behaviours                     what decides what happens next, and loading and racing your own
-  help blueprints                     the blueprint language, for what is written in it until it is retired
+  help blueprints                     the blueprint language, until it is retired (help behaviour: what replaces it)
   help views                          how to show a chart or a page in a channel
   help stores                         keeping a table in a database that a blueprint hosts
   help extensions                     how agents other than the built-in one, and other products, are added

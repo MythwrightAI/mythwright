@@ -341,7 +341,7 @@ restarted for either.
 
 What works a card is a behaviour (`std/lane-round`, which a stage starts
 for each card that is made ready: what it decided for each card is kept,
-`mw instances --project shop`, then `mw instance <id>`), and who works it
+`mw instances`, then `mw instance <id>`), and who works it
 is a row, so two ways of working the board's own cards are set side by
 side the same way, on the cards you would have added anyway. A way may
 also name a behaviour of your own that takes what the round takes

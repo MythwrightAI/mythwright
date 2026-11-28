@@ -66,7 +66,7 @@ the behaviour and its version (`std/review@12`); one started for a piece
 of work, as a card's review, is keyed by that card.
 
 ```sh
-mw instances --project shop            # what runs, each by its behaviour or blueprint
+mw instances                           # what runs, each by its behaviour or blueprint
 mw instance <id>                       # what the behaviour says of itself: what it takes, hears, may do and ends with
 mw runs --instance <id>                # each of its runs
 mw run <run>                           # what that run decided, a step a decision, with the action each was
