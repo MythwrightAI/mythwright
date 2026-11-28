@@ -317,9 +317,10 @@ pub fn intrinsics() -> Vec<ActionSpec> {
             .arg("timeout", Duration, "give up waiting for the event after this long")
             .arg(
                 "after",
-                Int,
-                "the number of an event an earlier wait of the run heard, in the journal its project keeps: heard \
-                 from just after it there, so that nothing said between the two waits is missed, a stop included",
+                Any,
+                "where an earlier wait of the run heard its event, as it gave it back (`place`: `{ in, seq }`), or \
+                 that event's number alone in the journal its project keeps: heard from just after it there, so \
+                 that nothing said between the two waits is missed, a stop included",
             )
             .arg(
                 "scope",
@@ -338,6 +339,7 @@ pub fn intrinsics() -> Vec<ActionSpec> {
             )
             .output("timed_out", "true when the timeout passed before the event")
             .output("event", "the event that arrived")
+            .output("place", "where that event was said, `{ in, seq }`: what a wait after it begins just after (`after`)")
             .output("ended", "with `ended`: how each ended, by its name; nothing for one that was never started")
             .output("gave", "with `ended`: what each gave out, in the order they are named; nothing for one that never ran")
             .idempotent(),

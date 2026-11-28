@@ -315,12 +315,25 @@ async fn wait(call: Call<'_>, args: Fields) -> Result<Done, ActionError> {
             // the first was handed it (taken up after a stop, it is handed
             // what was said while the daemon was down, and what came after
             // that was said already). Every other journal is from now.
+            // Or just after an event of any journal, as an earlier wait
+            // gave it back (`{ "in": <journal>, "seq": <number> }`): an
+            // event of nobody's is kept in the factory's journal, whatever
+            // project the run is of, and its number is a number there.
             let begun = || {
                 let mut now = every.now();
-                if let Some(after) = args.get("after").and_then(Value::as_u64) {
-                    let project = json!({ "project": cx.live.meta().project });
-                    let kept_in = cx.engine.kept_in(&project);
-                    let name = kept_in.name().to_string();
+                let after = match args.get("after") {
+                    Some(Value::Object(place)) => place
+                        .get("seq")
+                        .and_then(Value::as_u64)
+                        .map(|seq| (place.get("in").and_then(Value::as_str).map(str::to_string), seq)),
+                    Some(seq) => seq.as_u64().map(|seq| (None, seq)),
+                    None => None,
+                };
+                if let Some((named, after)) = after {
+                    let name = named.unwrap_or_else(|| {
+                        let project = json!({ "project": cx.live.meta().project });
+                        cx.engine.kept_in(&project).name().to_string()
+                    });
                     now.put(&name, after.min(now.of(&name)));
                 }
                 now
@@ -412,7 +425,9 @@ async fn wait(call: Call<'_>, args: Fields) -> Result<Done, ActionError> {
                         continue;
                     }
                 }
-                return Ok(Done::Out(json!({ "timed_out": false, "event": event })));
+                // Where it was heard, for a wait begun just after it.
+                let place = json!({ "in": heard_in, "seq": event["seq"] });
+                return Ok(Done::Out(json!({ "timed_out": false, "event": event, "place": place })));
             }
         }
     }
