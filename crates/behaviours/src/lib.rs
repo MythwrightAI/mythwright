@@ -34,6 +34,7 @@ pub mod arrangement;
 pub mod board;
 pub mod cards;
 pub mod fleet;
+pub mod gating;
 pub mod going;
 pub mod keep;
 pub mod merge_each;
@@ -117,6 +118,7 @@ pub fn register(into: &mut Shipped) {
     into.add(Arc::new(merge_each::MergeEach::default()));
     into.add(Arc::new(merge_train::MergeTrain::default()));
     into.add(Arc::new(merge_train::Keeper::default()));
+    into.add(Arc::new(gating::Gates::default()));
     into.add(Arc::new(routes::NextColumn::default()));
     into.add(Arc::new(pool::behaviour()));
     into.add(Arc::new(cards::behaviour()));

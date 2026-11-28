@@ -2450,6 +2450,7 @@ event card.routed
   carries to string always
   carries stage string always
   carries why string
+  carries rule string
 
 event channel.archived
   heard channels:read
@@ -3990,6 +3991,14 @@ event topic.untracked
   carries project string
   carries workspace string
   carries by string
+
+event train.cancel
+  heard board:read
+  carries project string always
+  carries train string always
+  carries stage string always
+  carries by string always
+  carries why string
 
 event trash.gone
   heard projects:read

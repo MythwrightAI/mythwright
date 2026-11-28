@@ -178,6 +178,7 @@ pub async fn board(client: &Client, args: &Args) -> Result<(), String> {
         // Something its column offers pressed on a card, as its button is
         // pressed, or taken back: by whoever this terminal is signed in as.
         Some("route") => crate::routed::route(client, args).await?,
+        Some("train") => crate::routed::train(client, args).await?,
         Some("press") => {
             let (id, action) =
                 (args.need(2, "the card")?, args.need(3, "what is pressed: its name, as its row says")?);

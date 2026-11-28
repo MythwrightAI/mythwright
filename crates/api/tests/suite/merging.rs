@@ -27,7 +27,7 @@ pub(crate) async fn rig() -> (Rig, PathBuf) {
 
 /// A stage that reviews the cards of `column` and merges them, going on to
 /// `pass`, with these cells of its own.
-fn stage(column: &str, pass: &str, cells: Value) -> Value {
+pub(crate) fn stage(column: &str, pass: &str, cells: Value) -> Value {
     let mut row = json!({
         "title": column, "column": column, "does": "review", "role": "reviewer", "pass": pass,
         "fail": "draft", "rounds": 1, "merge": true,
@@ -36,17 +36,17 @@ fn stage(column: &str, pass: &str, cells: Value) -> Value {
     row
 }
 
-fn work(pass: &str) -> Value {
+pub(crate) fn work(pass: &str) -> Value {
     json!({ "title": "work", "column": "ready", "does": "work", "role": "worker", "pass": pass })
 }
 
 /// A shop whose board has these columns and whose fleet these stages.
-async fn chain(rig: &Rig, columns: &[&str], stages: Value) -> PathBuf {
+pub(crate) async fn chain(rig: &Rig, columns: &[&str], stages: Value) -> PathBuf {
     shop_with(rig, columns, json!({ "workers": 1, "reviewers": 1, "stages": stages })).await
 }
 
 /// Cards added and moved to `ready`, one after another.
-async fn cards(rig: &Rig, titles: &[&str]) -> Vec<String> {
+pub(crate) async fn cards(rig: &Rig, titles: &[&str]) -> Vec<String> {
     let mut ids = Vec::new();
     for title in titles {
         let id = add(rig, title, &[]).await;
@@ -57,7 +57,7 @@ async fn cards(rig: &Rig, titles: &[&str]) -> Vec<String> {
 }
 
 /// The files of the cards a branch holds, each `<card>.md`.
-fn holds(dir: &Path, branch: &str) -> Vec<String> {
+pub(crate) fn holds(dir: &Path, branch: &str) -> Vec<String> {
     // One that is not there holds nothing (a branch never made is not a ref).
     let named = branch.strip_prefix("refs/heads/").unwrap_or(branch);
     if !named.chars().all(|c| c.is_ascii_hexdigit())
@@ -86,7 +86,7 @@ fn places(dir: &Path, branch: &str) -> Vec<Vec<String>> {
 }
 
 /// What the train said of each card, in order, by card.
-async fn said_of(rig: &Rig) -> std::collections::BTreeMap<String, Vec<String>> {
+pub(crate) async fn said_of(rig: &Rig) -> std::collections::BTreeMap<String, Vec<String>> {
     let query = journal::EventQuery { topics: "train.*".into(), limit: 10_000, ..Default::default() };
     let mut all: std::collections::BTreeMap<String, Vec<String>> = Default::default();
     for event in rig.said(query).await {
@@ -101,7 +101,7 @@ async fn said_of(rig: &Rig) -> std::collections::BTreeMap<String, Vec<String>> {
 
 /// Says `train.go` for the stage of `column`, as the first card that had
 /// waited long enough would.
-async fn go(rig: &Rig, column: &str) {
+pub(crate) async fn go(rig: &Rig, column: &str) {
     let source = format!(
         "blueprint: errand\nsteps:\n  go:\n    do: emit\n    with: {{ topic: train.go, project: shop, train: train-{column}, card: \"\" }}\n"
     );
@@ -180,7 +180,7 @@ async fn trains_chained_onto_one_branch_after_another_land_every_card_once_a_sta
 /// A team's own router: a card labelled `hotfix` skips to the last train,
 /// one that changes anything under `core/` goes to the middle one, and
 /// any other goes on to the next column.
-const ROUTER: &str = r#"
+pub(crate) const ROUTER: &str = r#"
 var meta = {
   name: "hotfix-first",
   takes: [
@@ -249,7 +249,7 @@ async fn a_router_the_team_wrote_in_javascript_sends_each_card_where_it_says_and
     assert_eq!(routes.len(), 2, "{routes:?}");
 }
 
-async fn rig_moves(rig: &Rig, query: journal::EventQuery, id: &str) -> Vec<String> {
+pub(crate) async fn rig_moves(rig: &Rig, query: journal::EventQuery, id: &str) -> Vec<String> {
     rig.said(query)
         .await
         .iter()
@@ -623,7 +623,7 @@ async fn a_card_routed_by_hand_while_its_train_is_gated_is_not_moved_until_the_t
     assert_eq!(routes, 0);
 }
 
-fn moves() -> journal::EventQuery {
+pub(crate) fn moves() -> journal::EventQuery {
     journal::EventQuery { topics: "board.item.moved".into(), limit: 10_000, ..Default::default() }
 }
 

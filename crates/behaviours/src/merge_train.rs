@@ -31,6 +31,7 @@
 use behaviour::{Behaviour, Failed, Hears, Meta, View};
 use serde_json::{Value, json};
 
+use crate::gating;
 use crate::merge_each::{self, Came};
 use crate::merging::{self, Merging};
 use crate::plan::{Plan, end, setting, text_at, view_of};
@@ -122,7 +123,7 @@ fn card(plan: &mut Plan<'_>) -> Option<Came> {
     let joined = json!({ "topic": "train.joined", "project": project, "train": train, "card": item, "title": plan.text("title") });
     let go = json!({ "topic": "train.go", "project": project, "train": train, "card": item });
     let (mut say, mut timeout) = (Some(joined), Some(merging.wait.clone()));
-    let (mut heard, mut routed) = (Value::Null, None);
+    let (mut heard, mut routed) = (Value::Null, Routed::None);
     for nth in 1..=HEARD {
         let key = if nth == 1 { "joined".to_string() } else { format!("heard-{nth}") };
         let mut waited = json!({ "event": "**", "where": about });
@@ -138,10 +139,32 @@ fn card(plan: &mut Plan<'_>) -> Option<Came> {
             (say, timeout) = (Some(go.clone()), None);
             continue;
         }
-        if text_at(&heard, "/event/topic") != "card.routed" {
-            break;
+        let data = heard.pointer("/event/data").cloned().unwrap_or(Value::Null);
+        match text_at(&heard, "/event/topic") {
+            // Somebody sent it elsewhere, or the rule of the stage that sent
+            // it here changed: kept, and gone on with once its train lands.
+            "card.routed" => routed = Routed::of(&data),
+            // Its train was cancelled while its gates ran, and it gathers
+            // again: where it is to go elsewhere, it goes now, as a card
+            // routed while it waits does, and its train gives it up.
+            "train.back" => {
+                let (to, why) = match std::mem::replace(&mut routed, Routed::None) {
+                    Routed::None => (None, ""),
+                    Routed::To(to) => (Some(to), "as it was routed while its train's gates ran"),
+                    Routed::Rule(rule) => {
+                        let tag = format!("back-{nth}");
+                        (Some(merging::asked_again(plan, &item, &merging.rows, &rule, &tag)?), RULE_CHANGED)
+                    }
+                };
+                if let Some(to) = to.filter(|to| *to != here) {
+                    let note =
+                        format!("routed to {to}: {why}, once its train was cancelled ({})", said_of(&data));
+                    let moved = json!({ "id": item, "to": to, "note": note });
+                    plan.needed(&format!("moved-{nth}"), "board.move", moved)?;
+                }
+            }
+            _ => break,
         }
-        routed = Some(text_at(&heard, "/event/data/to").to_string()).filter(|to| !to.is_empty());
     }
     let event = heard.get("event").cloned().unwrap_or(Value::Null);
     let data = event.get("data").cloned().unwrap_or(Value::Null);
@@ -164,13 +187,54 @@ fn card(plan: &mut Plan<'_>) -> Option<Came> {
         return None;
     }
     // Routed by somebody while it rode: there, and no router is asked.
-    if came.came == "on" && routed.is_some() {
-        came.to = routed;
+    // The rule of the stage that sent it here changed while it rode: that
+    // rule is asked again, now that it has landed, and where it says here
+    // it goes on as this stage's own rule says.
+    let again = match (&came.came[..], routed) {
+        ("on", Routed::To(to)) => Some(to),
+        ("on", Routed::Rule(rule)) => {
+            Some(merging::asked_again(plan, &item, &merging.rows, &rule, "landed")?).filter(|to| *to != here)
+        }
+        _ => None,
+    };
+    if again.is_some() {
+        came.to = again;
     } else if came.came == "on" {
         plan.decide("card", "board.get", json!({ "id": item }))?;
         came.to = merging::route(plan, &item, &merging)?;
     }
     Some(came)
+}
+
+/// What a card riding a train was routed to while it waited: nothing; a
+/// column somebody named (`board route`); or the column of the stage whose
+/// routing rule changed, whose rule is asked again (`reroute`).
+enum Routed {
+    None,
+    To(String),
+    Rule(String),
+}
+
+impl Routed {
+    fn of(data: &Value) -> Routed {
+        match (text_at(data, "/rule"), text_at(data, "/to")) {
+            ("", "") => Routed::None,
+            ("", to) => Routed::To(to.to_string()),
+            (rule, _) => Routed::Rule(rule.to_string()),
+        }
+    }
+}
+
+/// Why a card is routed again where the rule of the stage that routed it
+/// changed, as `card.routed` says it.
+pub const RULE_CHANGED: &str = "rule changed";
+
+/// Why a train was cancelled, as its cards are told it.
+fn said_of(data: &Value) -> String {
+    match text_at(data, "/said") {
+        "" => "nothing was said of why".into(),
+        said => said.to_string(),
+    }
 }
 
 /// What a merge that came to `merged` comes to, as the verdict says it.
@@ -230,17 +294,9 @@ impl Default for Keeper {
                 // A card moved out of its column by somebody while it waits.
                 hears("moved", "board.item.moved", json!({ "from": "${params.here}" })),
             ],
-            does: [
-                "record.list",
-                "place.gather",
-                "place.forward",
-                "place.clear",
-                "shell",
-                "board.add",
-                "board.get",
-            ]
-            .map(str::to_string)
-            .to_vec(),
+            does: ["record.list", "place.gather", "place.forward", "place.clear", "board.add", "board.get"]
+                .map(str::to_string)
+                .to_vec(),
             ends: vec!["on".into()],
             one_at_a_time: true,
             ..Meta::default()
@@ -389,6 +445,8 @@ enum Tested {
     Failed(String),
     /// Something else in the way.
     Stuck(String),
+    /// The train was cancelled while its gates ran, with who and why.
+    Cancelled(String),
 }
 
 /// The cards gathered in a place of their own onto `into` and gated:
@@ -417,12 +475,33 @@ fn tried(plan: &mut Plan<'_>, merging: &Merging, tag: &str, group: &[String]) ->
     if merging.gates.is_empty() || text_at(&gathered, "/came") == "none" {
         return Some(Tested::Passed(place));
     }
+    // Run as a child of the train's own, one for each gathering of each
+    // train (keyed by what set the train off), so that a cancel heard while
+    // they run cuts them off.
+    let seq = plan.view.heard.get("seq").and_then(Value::as_u64).unwrap_or_default();
     let gates = json!({
-        "run": merging.gates, "cwd": text_at(&gathered, "/dir"), "ok_codes": merging::every_code(),
-        "env": { "CARDS": group.join(" ") },
+        "blueprint": behaviour::named(gating::NAME, gating::VERSION),
+        "as": format!("gates-{seq}-{tag}"),
+        "with": {
+            "project": plan.text("project"), "train": plan.text("train"), "run": merging.gates,
+            "cwd": text_at(&gathered, "/dir"), "cards": group.join(" "),
+        },
     });
-    let ran = merging::ran(plan, &format!("gates-{tag}"), gates)?;
+    let ran = match plan.tried(&format!("gates-{tag}"), "call", gates)? {
+        Ok(ran) if ran.get("error").is_none() => Ok(ran.clone()),
+        Ok(ran) => Err(text_at(ran, "/error").to_string()),
+        Err(why) => Err(why),
+    };
     let (code, words) = match &ran {
+        Ok(ran) if ran.get("cancelled").and_then(Value::as_bool) == Some(true) => {
+            clear(plan)?;
+            let by = Some(text_at(ran, "/by")).filter(|by| !by.is_empty()).unwrap_or("somebody");
+            let said = match text_at(ran, "/why") {
+                "" => format!("the train was cancelled by {by} while its gates ran"),
+                why => format!("the train was cancelled by {by} while its gates ran: {why}"),
+            };
+            return Some(Tested::Cancelled(said));
+        }
         Ok(ran) => (ran.get("code").and_then(Value::as_i64).unwrap_or(-1), merging::printed(ran)),
         Err(why) => {
             clear(plan)?;
@@ -506,8 +585,12 @@ fn train(plan: &mut Plan<'_>, merging: &Merging, now: Vec<Value>) -> Option<()> 
                 plan.needed("waits-again", "set", json!({ "riding": [], "waiting": waiting }))?;
                 return Some(());
             }
+            Tested::Cancelled(said) => return cancelled(plan, &riding, &group, &said),
             Tested::Failed(words) => {
-                let broke = breakers(plan, merging, &tag, &group)?;
+                let broke = match breakers(plan, merging, &tag, &group)? {
+                    Ok(broke) => broke,
+                    Err(said) => return cancelled(plan, &riding, &group, &said),
+                };
                 for card in &broke {
                     let said = format!(
                         "`{}` fails with {card} in the train onto {}:\n{words}",
@@ -566,6 +649,31 @@ fn train(plan: &mut Plan<'_>, merging: &Merging, now: Vec<Value>) -> Option<()> 
     Some(())
 }
 
+/// A train cancelled while its gates ran: its cards that were still in it
+/// are told so (`train.back`) and go back to gathering, before those that
+/// waited, as a train that waits for a fix does.
+fn cancelled(plan: &mut Plan<'_>, riding: &[Value], group: &[String], said: &str) -> Option<()> {
+    let (project, train) = (plan.text("project").to_string(), plan.text("train").to_string());
+    let told: Vec<(String, &str, Value)> = group
+        .iter()
+        .map(|card| {
+            let event = json!({
+                "topic": "train.back", "project": project, "train": train, "card": card, "why": "cancelled",
+                "said": said,
+            });
+            (format!("back-{card}"), "emit", event)
+        })
+        .collect();
+    if !plan.all(told) {
+        return None;
+    }
+    let back: Vec<Value> =
+        riding.iter().filter(|one| group.contains(&text_at(one, "/card").to_string())).cloned().collect();
+    let waiting = [back, waiting(plan, "waiting")].concat();
+    plan.needed("cancelled", "set", json!({ "riding": [], "waiting": waiting }))?;
+    Some(())
+}
+
 fn name_of(merging: &Merging) -> String {
     merging.into.clone().unwrap_or_else(|| "the project's branch".into())
 }
@@ -574,37 +682,53 @@ fn name_of(merging: &Merging) -> String {
 /// and gated on its own, and a half that fails halved again, down to one
 /// card. Where neither half fails alone, the later half broke it with
 /// what came before it, and is what goes back.
-fn breakers(plan: &mut Plan<'_>, merging: &Merging, tag: &str, group: &[String]) -> Option<Vec<String>> {
+/// Cancelled while it halves, it says so and finds nothing (`Err`).
+fn breakers(
+    plan: &mut Plan<'_>,
+    merging: &Merging,
+    tag: &str,
+    group: &[String],
+) -> Option<Result<Vec<String>, String>> {
     if group.len() == 1 {
-        return Some(group.to_vec());
+        return Some(Ok(group.to_vec()));
     }
     let mid = group.len() / 2;
     let (first, second) = group.split_at(mid);
-    let fails = |plan: &mut Plan<'_>, part: &[String], name: &str| -> Option<bool> {
+    let fails = |plan: &mut Plan<'_>, part: &[String], name: &str| -> Option<Result<bool, String>> {
         let tag = format!("{tag}{name}");
         Some(match tried(plan, merging, &tag, part)? {
-            Tested::Failed(_) => true,
+            Tested::Failed(_) => Ok(true),
             Tested::Passed(place) => {
                 plan.decide(
                     &format!("clear-{tag}"),
                     "place.clear",
                     json!({ "item": place, "discard": true }),
                 )?;
-                false
+                Ok(false)
             }
-            Tested::Conflict(..) | Tested::Stuck(_) => false,
+            Tested::Cancelled(said) => Err(said),
+            Tested::Conflict(..) | Tested::Stuck(_) => Ok(false),
         })
     };
-    let (a, b) = (fails(plan, first, "a")?, fails(plan, second, "b")?);
+    let a = match fails(plan, first, "a")? {
+        Ok(a) => a,
+        Err(said) => return Some(Err(said)),
+    };
+    let b = match fails(plan, second, "b")? {
+        Ok(b) => b,
+        Err(said) => return Some(Err(said)),
+    };
     let mut broke = Vec::new();
-    if a {
-        broke.extend(breakers(plan, merging, &format!("{tag}a"), first)?);
-    }
-    if b {
-        broke.extend(breakers(plan, merging, &format!("{tag}b"), second)?);
+    for (fails, part, name) in [(a, first, "a"), (b, second, "b")] {
+        if fails {
+            match breakers(plan, merging, &format!("{tag}{name}"), part)? {
+                Ok(found) => broke.extend(found),
+                Err(said) => return Some(Err(said)),
+            }
+        }
     }
     if broke.is_empty() {
         broke = second.to_vec();
     }
-    Some(broke)
+    Some(Ok(broke))
 }
