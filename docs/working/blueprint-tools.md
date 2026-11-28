@@ -1,5 +1,15 @@
 # Trying a blueprint without changing what runs
 
+**This describes what is being retired.** These tools were made for the
+blueprint language, which is being replaced by settings and behaviours
+and then removed ([behaviours.md](behaviours.md)); they go with it. They
+are not extended for behaviours. A behaviour is tried by its cases, run
+at every load, by asking it once (`mw behaviour try`), by a race against
+the one it would replace through a comparison, and on its instance's page,
+which says what it says of itself and what its runs decided. What of
+these tools is worth having for behaviours is made again for them where
+it makes sense, and the rest goes.
+
 This file covers the tools that let somebody try a blueprint's text without
 touching what is running in the factory: the Testing menu on a blueprint's
 page, Preview, the band under a graph, the Reference page with its examples

@@ -1,5 +1,15 @@
 # Blueprints: the language and what ships
 
+**This describes what is being retired.** The application is moving from
+its blueprint language to settings (rows, mirrored by TOML files) and
+behaviours (Rust for the core, JavaScript for the rest and for what people
+make their own). Every shipped blueprint is replaced once a race against
+it holds, most already are, and the language is then removed in one
+landing. Nothing new is written as a blueprint: new behaviour is a
+behaviour, and what exists and who does what is a setting. Read
+[behaviours.md](behaviours.md) first. What follows holds for the texts
+that still ship and for what still reads them, until then.
+
 This file covers the blueprint language as a developer of Mythwright meets
 it: the rules every blueprint that ships is held to and the gate or test
 that holds each, how a word or an action is described, the formatter and

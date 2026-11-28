@@ -90,6 +90,14 @@ name of a blueprint that ships is not used in place of that blueprint.
 
 ## 4. Its board, made by a blueprint
 
+How work goes in a factory is moving from blueprints to settings (rows of
+the project's tables, which are also TOML files of its folder) and
+behaviours (what decides what happens next: [behaviours.md](behaviours.md)).
+Most of what ships already runs as behaviours; what makes a board and a
+fleet is still a blueprint, and is the next to become settings. So this
+step and the next still go through blueprints, and what they make is
+changed as settings.
+
 A project has no board until a blueprint makes one. Every blueprint is
 listed under **Factory**: open **Blueprints** there and choose
 `std/board`. It opens on its **Summary**: what it is, what it makes and
@@ -128,7 +136,9 @@ are two tables of the project, **Agents** and **Stages**, which sit
 beside its board once the fleet is applied. The gear at the right of the
 board's head lists them under **Its tables**; each opens beside the
 board (and from there in a tab of its own), and each column's head shows
-the stage for that column.
+the stage for that column. Both tables are settings: `mw settings export
+shop` writes them as files of the project's folder, and either changes
+the other ([settings.md](settings.md)).
 
 At first there is an architect to talk to in the project's channel and
 one worker. A card that reaches *ready* gets a lane of its own, and once
@@ -203,17 +213,24 @@ opens a lane for it and hands it to a worker.
 
 **Columns** on the board adds, removes or reorders its columns by applying
 its blueprint again; the blueprint's **History** keeps what it was applied
-with each time.
+with each time. The board's columns are a setting too: `mw settings export
+shop board` writes them, with the stages and steps, into
+`mythwright/boards/shop.toml` of the project's folder, and a change to
+that file is applied with `mw settings apply shop board`
+([settings.md](settings.md)).
 
 ## 8. What is running, and which text it runs
 
-**Activity**, under **Factory**, lists every instance (a blueprint that
-was applied) and every run. Like **Measurements** beside it, and the
+**Activity**, under **Factory**, lists every instance (a behaviour or a
+blueprint that was started) and every run. An instance of a behaviour
+opens on what the behaviour says of itself (what it takes, what it is
+begun for, what it may do and end with) and on what its runs decided, a
+step a decision; one of a blueprint opens on its text. Like **Measurements** beside it, and the
 agents on the **Agents** tab of **Members**, it shows the workspace the
 side panel shows; the choice in its head
 narrows it to one project, or widens it to **All workspaces**, which adds
 what was applied for no project and the factory's own log. Each instance
-says which text it runs. When the text for its name has changed it is
+of a blueprint says which text it runs. When the text for its name has changed it is
 marked **behind**, with how it would take the new one: in place, with
 nothing run again, when only what it does later changed; carried over,
 when the text says how (`on_update`); or by running its steps again.
@@ -322,10 +339,13 @@ restarted for either.
 
 ### Two ways of working a card
 
-What works a card is a blueprint as well (`std/lane-round`, which a stage
-starts for each card that is made ready), and who works it is a row, so
-two ways of working the board's own cards are set side by side the same
-way, on the cards you would have added anyway. Here the two ways differ
+What works a card is a behaviour (`std/lane-round`, which a stage starts
+for each card that is made ready: what it decided for each card is kept,
+`mw instances --project shop`, then `mw instance <id>`), and who works it
+is a row, so two ways of working the board's own cards are set side by
+side the same way, on the cards you would have added anyway. A way may
+also name a behaviour of your own that takes what the round takes
+([behaviours.md](behaviours.md), *Racing two ways on real work*). Here the two ways differ
 in who is given a card: the row of workers the project started with, or a
 second row that is told something more. That second row is where another
 model would be said (the row's `model`), or another agent package (its

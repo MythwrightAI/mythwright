@@ -22,9 +22,12 @@ what they ship.
 
 Mythwright is a software factory you run yourself, for small teams to
 build and maintain large projects with agents. People and agents talk in
-channels and work from a board, and what happens to the work is written in
-**blueprints**: short files that a daemon runs, keeps running across
-restarts, and updates while they run.
+channels and work from a board. What exists and who does what are
+**settings**: rows of a project's tables, which are also plain TOML files
+in its folder. What decides what happens next is **behaviours**: the core
+of how a card is worked and reviewed is built in, and the rest is short
+JavaScript you can read, replace with your own while the factory runs,
+and race against the one that ships on real work.
 
 It runs on your machine and sends nothing anywhere by itself: no telemetry
 and no update checks. The agents are the ones you
@@ -39,7 +42,7 @@ What you can do with it today, each covered in more detail below:
 - Have agents work your board: each card is taken, worked on a branch of its own, reviewed (by you, an agent or a council) and merged.
 - Arrange the agents by editing rows in two tables (who is in the fleet, and what is done in each column), even while work is under way.
 - Try two ways of working (a model, a prompt, a whole way of doing a card) on real work, and compare the counts side by side ([one real run, two models on five of our own cards](docs/ab-run-opus-sol.md)).
-- Write blueprints, read a plain-language summary of each, preview, sandbox-test and fork them, and change one while it runs.
+- Change how work goes while it runs: a setting (a row, or a line of a TOML file), or a behaviour of your own in JavaScript, loaded live and raced against the one that ships ([docs/behaviours.md](docs/behaviours.md)).
 - Talk in channels, threads, private channels, conversations and a forum's topics; anything that mentions you waits in your inbox.
 - Keep a project's tables, documents and mockups, with comments, attachments, history and a Trash.
 - Run a project's own pipelines by hand, or when a branch moves, a card reaches a column or a set time comes, under environments with feature flags and approvals.
@@ -47,7 +50,70 @@ What you can do with it today, each covered in more detail below:
 - Keep a board's cards in sync with a Jira project's issues or a Notion database's pages, with the packages for them, or with a tracker of your own through a package written from [an example](examples/tracker).
 - Use it in a browser or in its own window, with a theme of your own and nothing sent anywhere.
 
-A whole blueprint can be this short:
+A whole behaviour can be this short:
+
+```js
+var meta = {
+  name: "greeter",
+  hears: [{ on: "board.item.moved", where: { to: "done" } }],
+  does: ["channel.ensure", "channel.post"],
+  ends: ["done"],
+};
+
+function next(view) {
+  var done = view.done || [];
+  var todo = [];
+  if (!view.heard) {
+    // As it starts: the channel it says things in, kept for what it hears.
+    todo.push({ key: "room", do: "channel.ensure", with: { name: "general" } });
+    if (done[0] && done[0].status === "ended") todo.push({ key: "kept", do: "set", with: { room: done[0].output.id } });
+  } else {
+    var card = view.heard.data;
+    todo.push({ key: "said", do: "channel.post", with: { channel: view.kept.room, body: card.title + " is done." } });
+  }
+  var settled = done.filter(function (one) { return one.status !== "in hand"; });
+  return settled.length < todo.length ? { do: todo } : { end: "done" };
+}
+```
+
+Load it (`mw behaviour load greeter.js`) and start it for a project
+(`mw apply greeter --project shop`): it makes sure of a `#general`
+channel, and each time a card of that project reaches *done* it says so
+there. It is checked as it is loaded, every action it may decide against
+those the program has. Change the sentence, load it again and apply it
+again, and it says the new one from then on; nothing is restarted. What it decided
+each time is kept, a step a decision (`mw runs`, `mw run <id>`).
+
+## Before you start
+
+- **Linux on x86_64 is the only system it is tested on.** Windows has
+  been tried lightly; macOS is supported in the code but has never been run.
+- **Copy your data before you upgrade.** There is no promise yet that data,
+  or behaviours and blueprints you write, will carry over from one version to the next
+  ([Which build](#which-build)).
+- **Agents run on your own accounts with their providers**, and what they
+  use is billed to you. Each card shows what it cost, round by round, to
+  the extent the agent's program reports it (`mw board cost <card>`).
+- **Mythwright sends nothing anywhere on its own**: no telemetry, no update
+  checks.
+
+[Known limitations](#known-limitations) lists the rest, and [Product
+vision](#product-vision) describes where it is going.
+
+## Blueprints, while they last
+
+Before settings and behaviours, everything in Mythwright happened through
+**blueprints**: short texts in a language of its own that the daemon
+checks before running any of it, keeps running across restarts, and
+updates while they run. They are being retired. Each one that ships is
+replaced by settings and behaviours once a race against it on the same
+work comes out the same, most already have been, and the language goes
+when the last has. Until then a blueprint still runs, and the examples
+below still work as written. For something new, write a behaviour or
+change a setting ([docs/behaviours.md](docs/behaviours.md)).
+
+A short one, which says in a channel whenever a card of this project is
+done, as the behaviour above does:
 
 ```yaml
 blueprint: greeter
@@ -76,29 +142,8 @@ after that the blueprint stays alive and posts a message each time a card
 in that project reaches *done*. Change the sentence and apply it again, and
 the running blueprint picks up the new text in place.
 
-## Before you start
-
-- **Linux on x86_64 is the only system it is tested on.** Windows has
-  been tried lightly; macOS is supported in the code but has never been run.
-- **Copy your data before you upgrade.** There is no promise yet that data,
-  or blueprints you write, will carry over from one version to the next
-  ([Which build](#which-build)).
-- **Agents run on your own accounts with their providers**, and what they
-  use is billed to you. Each card shows what it cost, round by round, to
-  the extent the agent's program reports it (`mw board cost <card>`).
-- **Mythwright sends nothing anywhere on its own**: no telemetry, no update
-  checks.
-
-[Known limitations](#known-limitations) lists the rest, and [Product
-vision](#product-vision) describes where it is going.
-
-## Blueprints, by example
-
-Everything in Mythwright happens through blueprints. A board, a fleet of
-agents, a pipeline, a rule about who is notified of what: each is a short
-text that the daemon checks before running any of it, keeps running across
-restarts, and updates while it runs. The blueprints that ship are written
-the same way as yours, and yours can call them. A test (`api`: `readme.rs`)
+The blueprints that ship are written the same way as yours, and yours can
+call them. A test (`api`: `readme.rs`)
 checks every blueprint in this README, holds it to the layout `mw fmt`
 gives it, and plays it as described here. `ui/scripts/readme.mjs`
 regenerates the pictures from these texts (`WRITE_README=1` into `docs/readme/`).
@@ -307,7 +352,9 @@ flowchart LR
   settings** take effect immediately, and an open page picks up a new build
   of the client.
 - **A new version of the program** needs a restart, and so, for now, does
-  a new version of the standard blueprints, which are built into it.
+  a new version of the standard blueprints and of the behaviours that ship,
+  which are built into it. A behaviour of your own needs none: loaded, it
+  is used by what begins after it.
 
 ## Known limitations
 
@@ -406,15 +453,19 @@ locally: standing up the infrastructure a change needs on your own
 hardware to test it, and using it for research (one architecture against
 another, one thread against many) before anything reaches a cloud.
 
-**Blueprints that people and agents can read together.** Blueprints were
-founded on this idea: put the hard parts in Rust, behind a few
-plain keywords and a set of common actions, so that what a factory does
-keeps Rust's performance and the care of a designed language while
-reading as a short, clear text that a person and an agent can both
-understand and change. Since then they have grown quite complex, further
-from that idea than we meant. Making them simple again, so that a
-person can see at a glance what one does and work on it with an agent, is
-a high priority.
+**Settings and behaviours in place of a language of our own.** Blueprints
+were founded on the idea that the hard parts go in Rust, behind a few
+plain keywords and common actions, so that what a factory does reads as a
+short text a person and an agent can both change. They grew long and
+intricate, and a language of our own needed its own editor, checker,
+formatter and tools to stay usable, while what was worth changing was
+mostly configuration. So the language is being retired: what exists and
+who does what becomes settings (rows, mirrored by TOML files anyone can
+diff), and what decides what happens next becomes behaviours, Rust for the
+core everyone uses and JavaScript for the rest and for anything a team
+makes its own, loaded live, held in a sandbox, and raced against what
+ships before it is trusted. Moving every shipped blueprint across, each
+only once a race shows it holds, is a high priority.
 
 **Agents kept within their bounds, as safely as we can make it.** The
 point of a factory is that you can let agents work in it without watching
@@ -444,12 +495,12 @@ into the factory.
 **Extensions and connectors** will come from us and from other people. A
 package runs its program as you, so install only packages you trust.
 
-**Sharing blueprints** with other people is coming.
+**Sharing behaviours and settings** with other people is coming.
 
-**The standard blueprints** will be versioned and released separately
-from the program, always free, so that they can change faster than it
-does. They will be installed and updated the way an extension is, with no
-restart, and a version you have will keep working.
+**The behaviours that ship as JavaScript** will be versioned and released
+separately from the program, always free, so that they can change faster
+than it does. They will be installed and updated the way an extension is,
+with no restart, and a version you have will keep working.
 
 **The interface in more languages** is on the roadmap.
 
@@ -621,8 +672,9 @@ CSV file and imported back from the gear on its page.
 ### Example fleet configurations
 
 A fleet is nothing more than the rows of its two tables, `agents` and
-`stages`, so each of these runs the same blueprints with different rows in
-those tables:
+`stages`, so each of these runs the same behaviours with different rows in
+those tables (or the same lines of `mythwright/teams/shop.toml` and
+`mythwright/boards/shop.toml`, `mw help settings`):
 
 | What you want | In `agents` | In `stages` |
 |---|---|---|
@@ -640,8 +692,11 @@ table, `segments`. For example, the project's tests can run before anybody
 looks at a card (`mw record add shop segments title=Tests stage=review order=5
 does=std/run command='cargo test'`), and a card that fails them goes back
 with what they printed. If the daemon is stopped while agents have cards,
-the work goes on once it is started again. All of it is done by blueprints that ship
-([docs/blueprints.md](docs/blueprints.md), *The fleet that ships*).
+the work goes on once it is started again. All of it is done by what
+ships: a card's round and its review are behaviours, and the stages that
+look after each column are blueprints still, being replaced
+([docs/behaviours.md](docs/behaviours.md); [docs/blueprints.md](docs/blueprints.md),
+*The fleet that ships*).
 
 Without a real agent you can still walk through everything except the
 work itself: the built-in assistant needs no model and no network, and
@@ -721,8 +776,10 @@ that matters. In short:
 - [docs/protected.md](docs/protected.md): what is protected, and what is not.
 - [docs/upgrading.md](docs/upgrading.md): moving to another build, and back.
 - [docs/api.md](docs/api.md): the daemon's HTTP API, for a program or a service that connects to it (`mw help api`): keys and scopes, errors, following events and saying them from outside, a worked example, and every route with the scope it takes.
-- [docs/blueprints.md](docs/blueprints.md): the blueprint language, the actions and the events (`mw help blueprints`). Name a blueprint's file `<name>.bp.yml` and give your editor the schema that `mw schema` prints, and the editor completes and checks it as you type (*In an editor of your own*).
-- [docs/blueprint-pages.md](docs/blueprint-pages.md): every button the app has for blueprints, what each does and never does, with an example to try.
+- [docs/behaviours.md](docs/behaviours.md): what decides what happens next, how to see what one did, how to load your own in JavaScript and race it against the one that ships, and the settings files (`mw help behaviour`, `mw help settings`).
+- [docs/settings.md](docs/settings.md): a project's settings as TOML files of its folder, applied and kept with its rows.
+- [docs/blueprints.md](docs/blueprints.md): the blueprint language, being retired, with the actions and the events a behaviour decides and hears as well (`mw help blueprints`). Name a blueprint's file `<name>.bp.yml` and give your editor the schema that `mw schema` prints, and the editor completes and checks it as you type (*In an editor of your own*).
+- [docs/blueprint-pages.md](docs/blueprint-pages.md): every button the app has for blueprints, what each does and never does, with an example to try; they go with the language.
 - [docs/ab-run-opus-sol.md](docs/ab-run-opus-sol.md): a real A/B run, Claude Opus 5.5 against GPT-5.6 Sol on five cards of this project's own board: the setup, every turn's time and cost, the judges' scores, and what it showed.
 - [docs/example-ab-service.md](docs/example-ab-service.md): an example use case, A/B testing a change to a service from the change to the decision.
 - [docs/example-choosing-models.md](docs/example-choosing-models.md): an example use case, two models or two prompts for the agents compared on the project's own cards, counted and decided.

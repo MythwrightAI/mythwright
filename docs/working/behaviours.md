@@ -10,8 +10,10 @@ raced, which of today's blueprint jobs become settings, the order in which
 every shipped blueprint is replaced, how the owner's factory is carried
 across, what each card's tests are, and what it all costs, measured. Read
 it before working on cards 499 to 503 or on anything that runs a
-behaviour. Nothing here is built yet; the trial that measured the costs
-was thrown away (*What it costs*).
+behaviour. Sections 1 to 8 are the design as written before anything
+was built (the trial that measured the costs was thrown away, *What it
+costs*); what was built, and where it departs, is in the *As built*
+sections after them. The people's guide is [../behaviours.md](../behaviours.md).
 
 It was written on 2026-11-27 from the application at `67fab12b`, the
 Rust-like-Erlang spike (`compare/target/work/otp2`, `COMPARE-otp.md`),

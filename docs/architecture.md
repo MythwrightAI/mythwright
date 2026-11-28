@@ -7,8 +7,8 @@ lesson is named. The last section lists what does not exist yet.
 ## The shape
 
 One daemon per device, one binary (more than one on a device is more than
-one factory; see *Factories and profiles*). It holds the journal, runs blueprints,
-supervises what they start, serves the HTTP API and serves the client. The
+one factory; see *Factories and profiles*). It holds the journal, runs
+behaviours (and blueprints, until they are retired), supervises what they start, serves the HTTP API and serves the client. The
 command line is a client of that API, and so are agents, and so is the web
 client; there is no second way in. The desktop app is a window onto the web
 client.
@@ -19,6 +19,13 @@ enforces it). The old codebase had
 one crate whose test build needed 6.4 GB of memory in a single compiler
 process; small crates are the structural fix for that, and for "a one-line
 change rebuilds everything".
+
+What the runner runs is behaviours (*Settings and behaviours*, below):
+what a behaviour is, is the `behaviour` crate, which knows nothing of
+WebAssembly; those that ship in Rust are the `behaviours` crate, which
+also carries the texts of those that ship as JavaScript; `modules` hosts a
+script; and the conductor asks whichever is found by a name. A blueprint
+is read and run by the same conductor until the language is removed.
 
 The runner is two of them. `runs` is what it keeps on disk: the tables of
 instances, runs, steps and the places of handlers, the shapes they are
@@ -587,10 +594,50 @@ declares one, nor does a column somebody added. A file given
 back beside what took its place is the document of its new path, and
 what was said on it goes there with it, in the write that gives it back.
 
+## Settings and behaviours
+
+Changing how work gets done must never mean rebuilding the product. That
+was the reason for blueprints, and it is kept; the language is not. How
+work goes is said in two kinds of thing, and the design, the order every
+shipped blueprint is replaced in and what each step built are in
+[working/behaviours.md](working/behaviours.md):
+
+- **Settings** say what exists and who does what: rows of a project's
+  tables (the team, the board's columns, stages, steps, actions, tells and
+  chain, pipelines' triggers, flags), each kind mirrored by a TOML file of
+  the project's folder (`mw settings`; [settings.md](settings.md)). The
+  rows are the truth; a file written by hand or by an agent is checked
+  row by row and applied as one journal write, or refused with the line
+  that is wrong. A setting holds no logic: defaults and checks are Rust.
+- **Behaviours** decide what happens next. A behaviour is one pure
+  function, `next(view)`, with what it says of itself (its meta: what it
+  takes, hears, may do and ends with). The runner shows it what its run
+  has done so far, does what it decides, records each decision as a step,
+  and asks again: so a restart is asking again, and nothing is done
+  twice. Rust for the core everyone uses (the card's round, merging,
+  reviews, the stages: the `behaviours` crate); JavaScript for the rest
+  and for whatever a team or an agent makes its own (`behaviours/std/`,
+  and a factory's own loaded with `mw behaviour load`), run by the
+  WebAssembly host (`modules`), each asking a fresh instance held to its
+  fuel, memory and time. A setting names a behaviour where one is chosen
+  (a stage's review, a step's `does`, how work merges).
+
+Changing how work gets done is changing a row or a file of settings, or
+loading a behaviour. Both are taken while the factory runs: what is
+running keeps the version it began with, what begins after takes the new
+one, and two versions are raced through a comparison before one is made
+the default. There is no second engine: a behaviour runs on the conductor
+as a blueprint does (instances, runs, steps, handlers, pins, comparisons,
+restarts), and the conductor knows a behaviour, a view and a decision, and
+never a card.
+
 ## Blueprints
 
-A blueprint is a file. It is the unit of iteration: changing how work gets
-done should mean editing a file and applying it, not rebuilding the product.
+A blueprint is a file in a language of the product's own, and it was the
+unit of iteration before settings and behaviours. The language is being
+retired: each shipped blueprint is replaced once a race against it holds,
+and then the language is removed in one landing, with the tooling made for
+it. What follows describes it as it is until then.
 
 - **A strict subset of YAML, parsed by hand**, keeping the position of
   everything. That gives precise diagnostics, lets the graph view point back
@@ -770,7 +817,7 @@ Full reference: [blueprints.md](blueprints.md).
 
 ## Instances and runs
 
-An **instance** is a blueprint that has been applied: a durable object with
+An **instance** is a behaviour or a blueprint that has been started (applied): a durable object with
 parameters, state, things it holds (services, routers, agents) and children.
 This is what the spec calls a sub-conductor: a stage of a fleet is an
 instance that looks after every card in one column of a board, and a round
@@ -5333,8 +5380,12 @@ Linux's setting, which nobody set. There the app asks Windows.
 ## Extending it
 
 - A new **action**: one function registered with a spec (name, arguments,
-  capability). It appears in `mw actions`, is checked in blueprints and can be
-  sent to other devices with no further work.
+  capability). It appears in `mw actions`, is checked in every behaviour
+  that may decide it (and in blueprints) and can be sent to other devices
+  with no further work.
+- A new **behaviour**: Rust in the `behaviours` crate for the core, a
+  JavaScript file under `behaviours/std/` for the rest, or a factory's own
+  loaded while it runs (`mw behaviour load`). A setting names it.
 - A new **agent**: an extension package, with no code at all; or
   `--command name=program` for something that only reads and prints.
 - **Somebody else's product, set up on this device**: an extension package
@@ -5344,10 +5395,10 @@ Linux's setting, which nobody set. There the app asks Windows.
   actions each time one is done, so they come and go with the package.
   Opening a pull request for each branch a project's lanes send is one
   ([extensions.md](extensions.md)).
-- A new **source of blueprints**: a library layer. Projects, a directory,
+- A new **source of blueprints** (while they last): a library layer. Projects, a directory,
   the installed packages and the built-in standard library are layers
   already.
-- A new **database to keep tables in**: a blueprint that makes and hosts it
+- A new **database to keep tables in**: a behaviour (or a blueprint) that makes and hosts it
   and gives out a `url`, and a program at that address that speaks the
   store protocol ([stores.md](stores.md)). Nothing in the application
   changes.
