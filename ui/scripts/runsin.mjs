@@ -2,13 +2,13 @@
 //
 //   DAEMON=../target/debug/factory node scripts/runsin.mjs [out-dir]
 //
-// `#project-updates` has two things applied for it: a project's own
-// blueprint, `status-updates`, written through the daemon as the owner
+// `#project-updates` has two things applied for it: a behaviour of the
+// factory's own, `status-updates`, loaded from a terminal as the owner
 // would, and the bot that ships (`std/bot`), applied from a terminal
 // under a key of its own. Ada opens the Channel tab, where both are listed
 // under its settings, each opening its own page; Settings… of the
-// project's own opens a form made from its params in the drawer, as the
-// apply drawer makes one, with the channel it is listed by not asked;
+// factory's own opens a form made from what it takes in the drawer, with
+// the channel it is listed by not asked;
 // a setting is changed and applied, and the same thing runs with it and
 // the labels it was applied with. The
 // bot's form is the same kind of form. Stop… asks first what stops,
@@ -45,26 +45,24 @@ await mkdir(out, { recursive: true });
 for (const dir of [data, home]) await rm(dir, { recursive: true, force: true });
 await mkdir(home, { recursive: true });
 
-/** A project's own blueprint that says how the work stands in a channel, and stays. */
-const UPDATES = `blueprint: status-updates
-description: Say how the work stands in a channel every so often.
-params:
-  channel: { type: string, description: "The channel it says the status in." }
-  every:
-    type: string
-    default: 10m
-    description: "How often it says it."
-  failures:
-    type: bool
-    default: true
-    description: "Whether runs that failed are said."
-on:
-  asked:
-    event: status.asked
-    do: set
-    with: { asked: true }
+/** A behaviour of the factory's own that says how the work stands in a channel, and stays: it hears when it is asked. */
+const UPDATES = `
+var meta = {
+  name: "status-updates",
+  version: "1",
+  takes: [
+    { name: "channel", kind: "text", sentence: "The channel it says the status in." },
+    { name: "every", kind: "text", default: "10m", sentence: "How often it says it." },
+    { name: "failures", kind: "flag", default: true, sentence: "Whether runs that failed are said." },
+  ],
+  hears: [{ name: "asked", on: "status.asked" }],
+  ends: ["said"],
+};
+function next(view) { return { end: "said" }; }
 `;
-const written = join(home, 'status-updates.bp');
+// What runs is named by its behaviour and version.
+const UPDATING = 'status-updates@1';
+const written = join(home, 'status-updates.js');
 await writeFile(written, UPDATES);
 
 const daemon = spawn(binary, ['serve', '--data', data, '--listen', '127.0.0.1:0', '--adapter', 'builtin'], { cwd: repo, stdio: ['ignore', 'pipe', 'inherit'] });
@@ -79,7 +77,7 @@ try {
   await cli('register', '--email', 'ada@example.com', '--name', 'Ada', '--password', 'correct horse');
   await cli('project', 'create', 'shop', '--bare');
   await cli('channel', 'create', 'project-updates');
-  await cli('file', 'write', 'shop', '@blueprints/status-updates.bp', '--from', written);
+  await cli('behaviour', 'load', written);
   await cli('apply', 'status-updates', '--project', 'shop', '--param', 'channel=project-updates', '--param', 'every=10m', '--label', 'experiment=weekly');
   await cli('apply', 'std/bot', '--key', 'bot-echo', '--param', 'channel=project-updates', '--param', 'name=echo');
 
@@ -155,7 +153,7 @@ try {
 
   page = await opened();
   // ── Both listed under the settings, each by its blueprint ─────────────────────────────────────────
-  await lineOf(page, 'status-updates').waitFor();
+  await lineOf(page, UPDATING).waitFor();
   await lineOf(page, BOT).waitFor();
   expect('the bot said by its key', (await lineOf(page, BOT).locator('.runsin-said').textContent()) === 'as bot-echo');
   expect('the part after the settings', await page.locator('.context').evaluate((panel) => {
@@ -167,12 +165,12 @@ try {
 
   // A page that is never read again, told Ada holds nothing that applies: the lines, and nothing to press on them.
   const other = await opened(['channels', 'blueprints:read', 'projects:read', 'inbox', 'themes', 'arranged']);
-  await lineOf(other, 'status-updates').waitFor();
+  await lineOf(other, UPDATING).waitFor();
   expect('no Settings… or Stop… for whoever may not apply', (await partOf(other).locator('.runsin-acts').count()) === 0);
 
-  // ── Settings…: a form made from the project's own blueprint, the channel not asked ────────────────
-  const before = (await runningNow(page)).find((one) => one.blueprint === 'status-updates');
-  await lineOf(page, 'status-updates').getByRole('button', { name: 'Settings of status-updates' }).click();
+  // ── Settings…: a form made from what the behaviour takes, the channel not asked ────────────────
+  const before = (await runningNow(page)).find((one) => one.blueprint === UPDATING);
+  await lineOf(page, UPDATING).getByRole('button', { name: `Settings of ${UPDATING}` }).click();
   await drawerAtRest(page).waitFor();
   const form = page.locator('.drawer form.applying');
   for (const param of ['every', 'failures']) {
@@ -185,7 +183,7 @@ try {
   await page.screenshot({ path: `${out}/runsin-2-settings.png` });
   await form.getByRole('button', { name: 'Apply', exact: true }).click();
   await page.locator('.drawer').waitFor({ state: 'detached' });
-  const after = (await runningNow(page)).find((one) => one.blueprint === 'status-updates');
+  const after = (await runningNow(page)).find((one) => one.blueprint === UPDATING);
   expect(
     `the same thing to run with what was set and the labels it was applied with, got ${JSON.stringify(after)}`,
     after.id === before.id && after.params.every === '5m' && after.params.channel === 'project-updates' && after.labels.experiment === 'weekly',
