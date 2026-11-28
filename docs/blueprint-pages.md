@@ -2,9 +2,13 @@
 
 # Blueprints in the app
 
-Everything the factory does is set going by a blueprint: a board, a fleet
-of agents, a pipeline, a bot. [blueprints.md](blueprints.md) is the
-language itself. This guide is the other half: every button the app has
+The blueprint language is being retired in favour of settings and
+behaviours ([behaviours.md](behaviours.md)), and these pages go with it.
+Until then a board, a fleet of agents and the pipelines a project writes
+are still set going by blueprints, and what is a behaviour already (a bot,
+a card's round and review, the pipelines' runner) opens on a page of its
+own that says what it says of itself and what its runs decided.
+[blueprints.md](blueprints.md) is the language itself. This guide is the other half: every button the app has
 for blueprints, where it is, what pressing it does, what it never does,
 and who may press it, each with a short example to try.
 

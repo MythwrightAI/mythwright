@@ -30,13 +30,15 @@ as the application meets it.
   contacts our services (the `offline` gate holds that on every change),
   nothing in the application depends on them, and two machines of one's
   own can be linked directly.
-- **Sharing blueprints** with other people is coming: a blueprint, or a
-  set of them, handed to another factory and installed there.
-- **The standard blueprints are to be versioned and released on their
-  own**, always free, so that they can change faster than the program,
-  and installed and updated the way an extension is, with no restart. A
-  version somebody has keeps working. Today they are built into the
-  program, and a new version of them needs a new program and a restart.
+- **Sharing behaviours and settings** with other people is coming: a
+  behaviour, or a project's settings files, handed to another factory and
+  installed there.
+- **The behaviours that ship as JavaScript are to be versioned and
+  released on their own**, always free, so that they can change faster
+  than the program, and installed and updated the way an extension is,
+  with no restart. A version somebody has keeps working. Today they are
+  built into the program, and a new version of them needs a new program
+  and a restart; one a factory loads itself needs neither.
 - **The interface in more languages.** The client and the command line
   speak English today; other languages are planned.
 
@@ -61,32 +63,62 @@ as the application meets it.
   what matters is that devices of one's own can be set up, joined on one
   network and managed from one place.
 
-### Why blueprints
+### Settings and behaviours, in place of blueprints (decided)
 
-In a system that is run by agents and people together, the logic at its
-core does not change often. What changes is configuration: who gets what,
-which version takes how much, what happens when something fails. A factory
-has to answer such a change at once, and without being built again.
+In a system run by agents and people together, the logic at its core does
+not change often. What changes is configuration: who gets what, which
+version takes how much, what happens when something fails. A factory has
+to take such a change at once, without being built again, and has to let
+two ways of doing a thing be tried against each other on real work.
 
-So the line between a blueprint and compiled code is how often a thing
-changes, not what kind of thing it is. What varies, or is worth trying two
-ways, is text. What stays the same is an action or a component.
+That is what blueprints were for: a language of our own in which what
+exists, what is heard and what is done were written as short texts, with
+the hard parts in Rust behind a few keywords and common actions. They
+did not stay short. The ones that ship grew long and intricate; deciding
+anything in them needed expressions, so the `plain` gate pushed every
+decision out into Rust blocks the text then called, and what was left
+was wiring. Keeping the language usable took its own reader, checker,
+formatter, schema, editor, summary, preview, sandbox and Reference, and
+still a person reading one could not easily tell what it did.
 
-It follows that how a running factory takes a changed text is the product
-itself: which instances are behind, a text taken in place, state carried
-over, everything put back when a change fails. That has to be seamless.
+So the language is being retired, and how work goes is said in two kinds
+of thing ([behaviours.md](behaviours.md);
+[working/behaviours.md](working/behaviours.md) has the design and what
+each step built):
 
-**A priority: blueprints people and agents read together.** The founding
-idea was that the hard parts are Rust, behind a few plain keywords and
-common actions, so that a blueprint keeps Rust's performance and the care
-of a designed language while being a short text a person and an agent can
-both understand and change. The blueprints that ship have grown long and
-intricate since, further from that than was meant. Bringing them back to
-it is a high priority, as the README's *Product Vision* says. The `plain`
-gate (a blueprint decides nothing itself) and the rule that shipped
-blueprints only get shorter are steps toward it, not the end of it: what
-a blueprint still spells out step by step is to move into actions and a
-few words, until one can be read at a glance.
+- **Settings**: rows, with their defaults and checks in Rust, for what
+  exists and who does what (the team, the board's columns and stages,
+  pipelines, hosting, flags). Each kind is mirrored by a TOML file of the
+  project's folder, so a change is a diff a person or an agent can read,
+  applied as one write or refused with the line that is wrong
+  ([settings.md](settings.md)).
+- **Behaviours**: what decides what happens next. Each is one pure
+  function, `next(view)`, which the runner asks what to do, does, records
+  and asks again; so a stop anywhere is taken up by asking again, and the
+  same view always gives the same answer. **Rust** for the core everyone
+  uses: the card's round, merging, reviews, the stages. **JavaScript** for
+  the rest, and for anything a team or an agent makes its own: shipped
+  under `behaviours/std/`, or loaded while the factory runs
+  (`mw behaviour load`), held by the WebAssembly host to its fuel, memory
+  and time.
+
+What made blueprints worth having stays: a change is taken by a running
+factory with nothing rebuilt, what is running keeps the version it began
+with, and two versions (a behaviour against another, or against the
+blueprint it replaces) are raced through a comparison on the same work
+and counted side by side. The line between a setting, a behaviour and
+compiled code is still how often a thing changes and whether it is worth
+trying two ways.
+
+**Every shipped blueprint is replaced**, each only after a race against
+it comes out the same; most already are, and what runs under their names
+is the behaviour. What is left, in order: the stages, how approved work
+is merged (each card on its own, or a train gated once), the pools, and
+what sets a project's board and fleet up (which become settings). The
+language itself is then removed in one landing, with the tooling made
+for it; what of that tooling is worth having for behaviours is made again
+for them, and the rest goes. A factory in use is carried across by an
+upgrade.
 
 ### Components (leaning)
 
@@ -94,39 +126,41 @@ The aim is an easy way to write the parts of a system (services, the things
 a cloud would otherwise be rented for) in Rust, with what is hard about
 Rust made lighter. A component is a program built by itself, with a build
 of its own, that the factory provisions, supervises, rolls out and
-measures. A blueprint is its kit: what it is, what it needs and what it
-offers are text, and the conductor owns time, retries, state and doing
-many things at once, so that the program can stay small. It need not be
-Rust.
+measures. Its kit is settings and a behaviour: what it is, what it needs
+and what it offers are rows, and the conductor owns time, retries, state
+and doing many things at once, so that the program can stay small. It
+need not be Rust.
 
-What is missing is written out under *Designs*, below: saying in text that
-a running service's actions are requests to it, and comparing two running
-components on what they answered.
+What is missing is written out under *Designs*, below: saying in a
+setting that a running service's actions are requests to it, and
+comparing two running components on what they answered.
 
 ## The rules it is built by
 
 - **What happens per request is a primitive; what happens per decision is
-  a blueprint.** Carrying connections, checking health and supervising a
-  process are in the daemon, compiled once. Which version gets how much
-  traffic, when to go on and when to go back, is a blueprint: text, changed
-  and applied again in moments, with nothing to build.
+  a behaviour or a setting.** Carrying connections, checking health and
+  supervising a process are in the daemon, compiled once. Which version
+  gets how much traffic, when to go on and when to go back, is a setting
+  and a behaviour that reads it: changed and loaded again in moments,
+  with nothing to build.
 - **Primitives are few and general.** A new need is first tried as a
-  blueprint over the ones there are. A canary rollout is one already: the
-  router is the primitive, `std/slot` and `std/canary-stage` are text.
-- **Text is only quicker than Rust if nobody has to remember it.** What can
-  be written at a place is offered there, with what it means: the fields,
-  the actions this device has, an action's arguments, the steps and what
-  each gives back, the events and what each carries. The editor is handed
-  all of it by the daemon, so what is added is offered without the client
-  being changed ([architecture.md](architecture.md), *The client*).
+  behaviour over the actions there are. A canary rollout is one already:
+  the router is the primitive, `std/slot` is a behaviour in JavaScript.
+- **A behaviour is only quicker than Rust if nobody has to remember it.**
+  What it may decide is the actions this device has, each with its
+  arguments and what it gives back, and what it hears is the events, each
+  with what it carries; all of it is offered by the daemon (`mw actions`,
+  `mw events --kinds`), and a behaviour is checked against it as it is
+  loaded. (For blueprints this was the editor's job, which goes with the
+  language.)
 - **Adding a primitive must not mean building the daemon.** A package
   brings actions of its own, each a way its program is run
   ([extensions.md](extensions.md)). What still means building the daemon is
   anything that has to run for long or answer many times; that is what a
   component is for.
 - **What ships is the same on every system** (built). A script is one
-  shell's, so a blueprint that ships, standard or a package's, has none of
-  its own: what it asks of a program is the program and its arguments
+  shell's, so a behaviour or a blueprint that ships, standard or a
+  package's, has none of its own: what it asks of a program is the program and its arguments
   (`cmd:`, and `cli:` for this program's own command line), and what a
   script would decide is steps, each seen in a run. A command its user
   hands it as a param is theirs. The `portable` gate holds it.
@@ -171,8 +205,10 @@ components on what they answered.
     restarted, so for that long a newer client talks to an older daemon.
   - *Not run:* Windows and macOS, where the folder and the form of the
     commands differ.
-- **The contract with blueprints is checked both ways** (built). A
-  blueprint is held to what this program offers when it is applied: every
+- **The contract with blueprints is checked both ways** (built; it goes
+  with the language, and a behaviour is held to the actions and events
+  there are as it is loaded). A blueprint is held to what this program
+  offers when it is applied: every
   action and argument, through everything it reaches, and every event a
   handler hears and what it reads of it. And what the program offers is
   held to what it offered before: `contract/offered.txt` is everything a
@@ -212,11 +248,19 @@ components on what they answered.
     2026-11-20 and 2026-11-24 while the code grew by half, brought back
     under 120 s after 0.1.0.
 
-## Blueprints and the conductor
+## The conductor, and the blueprint language it is leaving
 
-What is built here is described in [blueprints.md](blueprints.md) and in
-[architecture.md](architecture.md), *Instances and runs* and *How an event
-reaches a handler*. What is left of each:
+The conductor stays: a behaviour runs on it as a blueprint did, as an
+instance with its runs, steps, handlers, pins, comparisons and restarts,
+and only where a run's next steps come from is new. What follows is what
+was built for the blueprint language and what was left of it. Whatever
+here is the language's own (its words, its layout, `on_update`, tasks,
+`if_fail_ask_agent`, `requires:`) goes when the language is removed and
+is not built further; whatever is the conductor's (addressed delivery,
+how a running instance takes a new version, labels, profiles) stays for
+behaviours. What is built is described in [blueprints.md](blueprints.md)
+and in [architecture.md](architecture.md), *Instances and runs* and *How
+an event reaches a handler*. What is left of each:
 
 **Addressed delivery** (built). The conductor decides who an event is for:
 a handler gives its address with `for:`, and an event wakes only the
@@ -830,7 +874,9 @@ appear when someone is invited ([first-run.md](first-run.md), step 1).
 ## Designs
 
 Six proposals, none built. Each is what it is for, what is proposed, and
-what is still open.
+what is still open. They were written while blueprints were how work was
+said: where one says a blueprint, read a behaviour and the settings that
+name it, which is what each would be built as now.
 
 ### Experiments
 

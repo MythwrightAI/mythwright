@@ -161,8 +161,8 @@ do the work, and what would.
   program it is and what it has.
 - `mw help`, and `mw help <command>`: every command, and one in full.
 - The terminal running `mw up`: what the daemon itself says.
-- `mw runs`, then `mw run <id>` and `mw logs <id>`: what a blueprint did,
-  step by step, and what each step printed.
+- `mw runs`, then `mw run <id>` and `mw logs <id>`: what a behaviour
+  decided or a blueprint did, step by step, and what each step printed.
 - `mw events --limit 20`: the last things that happened.
 - `mw agent list` and `mw agent try <name>`: whether an agent's program
   is found, starts and is signed in, without asking it anything.
@@ -200,15 +200,28 @@ structure: most "why is it like this" questions are answered there.
 ## What it is made of
 
 A Rust workspace (`crates/`), a web client in TypeScript and Preact
-(`ui/`), the blueprints that ship (`blueprints/std/`), packages for agent
-programs (`extensions/`), examples (`examples/`), the desktop window
-(`desktop/`) and the build tooling (`xtask/`, standard library only).
+(`ui/`), the behaviours that ship as JavaScript (`behaviours/std/`; those
+in Rust are the `behaviours` crate), the blueprints that ship until they
+are replaced (`blueprints/std/`), packages for agent programs
+(`extensions/`), examples (`examples/`), the desktop window (`desktop/`)
+and the build tooling (`xtask/`, standard library only).
 
 The daemon keeps everything in a journal of events and tables (SQLite,
-one thread per database). The runner (the `conductor` crate) runs
-*blueprints*: YAML-like texts that say what exists, what is heard and
-what is done. What a blueprint does is *actions*, written in Rust. The
-client and the command line `mw` are two doors to the same HTTP API.
+one thread per database). How work goes is **settings** and
+**behaviours**. Settings are rows of a project's tables, mirrored by TOML
+files of its folder (`mw settings`), for what exists and who does what.
+A behaviour is what decides what happens next: one pure function,
+`next(view)`, asked by the runner (the `conductor` crate) what is to be
+done, answering with decisions, each an *action* written in Rust, which
+the runner does and records. Behaviours are Rust for the core everyone
+uses (the card's round, merging, reviews, the stages) and JavaScript for
+the rest and for anything people make their own, run by the WebAssembly
+host (`modules`) in a sandbox and loaded while the daemon runs.
+*Blueprints*, YAML-like texts in a language of our own, are what the
+runner ran before; each that ships is being replaced once a race against
+it holds ([docs/working/behaviours.md](docs/working/behaviours.md)), and
+the language is then removed. The client and the command line `mw` are
+two doors to the same HTTP API.
 
 Dependencies point one way. A crate may use the crates before it in this
 list, never those after it (the `layers` gate):
@@ -321,8 +334,8 @@ When a gate fails it says why it exists.
   `xtask/src/gates.rs`.
 - **The runner and the blocks know no process** (`general`). `conductor`,
   `blueprint`, `runs`, `comparisons` and `blocks` name no card, board,
-  stage, lane or fleet. What a piece of work is lives in blueprints and
-  table rows. Exceptions are listed with reasons in `xtask/src/general.rs`.
+  stage, lane or fleet. What a piece of work is lives in behaviours,
+  blueprints while they last, and table rows. Exceptions are listed with reasons in `xtask/src/general.rs`.
 - **Dependencies point one way** (`layers`), as listed above, dev-dependencies included.
 - **Every dependency is declared once**, with its features, in the root
   `Cargo.toml`; members say `{ workspace = true }`. The licence is set
@@ -368,7 +381,10 @@ When a gate fails it says why it exists.
   in between, and an existing step never changes. `contract/steps.txt`
   holds them (`WRITE_STEPS=1 cargo test -p api the_steps`).
 - **Nothing is taken out of the blueprint language.** Running factories
-  keep the texts they were applied with.
+  keep the texts they were applied with. This holds until the landing
+  that removes the language whole, once every shipped blueprint is
+  replaced, which rewrites this rule; nothing is taken out piecemeal
+  before then.
 - **A device has no credential but the key it proves**: a Noise
   handshake and sealed frames (`link`, the `snow` crate); no cipher of our own.
 
@@ -384,11 +400,19 @@ The `ui` gate type-checks, tests and builds the client.
 - Errors are sentences for the person reading them, and say what to do
   next where there is something to do.
 - New capability is usually a new **action** (`Registry::add_fn` in a
-  crate's `actions.rs`), not a change to the runner. New behaviour is
-  usually a **blueprint** under `blueprints/std/`.
+  crate's `actions.rs`), not a change to the runner. New behaviour is a
+  **behaviour**, never a new blueprint: in Rust in the `behaviours` crate
+  for the core everyone uses (the card's round, merging, reviews, the
+  stages), in JavaScript under `behaviours/std/` (listed in
+  `behaviours::SCRIPTS`) for the rest and for anything people are likely
+  to change, each with its cases in its meta. What exists and who does
+  what is a **setting**: a row with its default and checks in Rust.
+- What replaces a shipped blueprint lands only after a race against it
+  on the same work comes out the same ([behaviours.md](docs/working/behaviours.md),
+  *The order of replacement* and the *As built* sections).
 - A word of the blueprint language is one entry in
   `crates/blueprint/src/vocabulary.rs`, with a sentence and an example.
-  The reader, the editor and the Reference page take it from there.
+  No word is added to it now: the language is being retired.
 - A record field the daemon reads is a model field in
   `crates/typed/src/models.rs`; nothing else reads a record's field by name.
 - The client never polls: it reads once and follows `/api/events`. The
@@ -419,9 +443,9 @@ Read the one for the area you change.
 - [data.md](docs/working/data.md): tables, records, fields, migrations, windows, the Trash.
 - [security.md](docs/working/security.md): scopes, keys, sessions, secrets, private tables, devices.
 - [testing.md](docs/working/testing.md): rigs, ports, stand-ins, processes, Windows, flakes, the gate.
-- [blueprints.md](docs/working/blueprints.md): the language, shipped-blueprint rules, versions, forks, summaries.
-- [blueprint-tools.md](docs/working/blueprint-tools.md): Preview, the Reference, sandbox tests, side by side.
-- [behaviours.md](docs/working/behaviours.md): the design for settings and behaviours in place of the blueprint language (cards 499 to 503), with what it costs.
+- [behaviours.md](docs/working/behaviours.md): settings and behaviours, which replace the blueprint language: the interface, naming, loading, racing, the order of replacement, and what each step built.
+- [blueprints.md](docs/working/blueprints.md): the language being retired, shipped-blueprint rules, versions, forks, summaries.
+- [blueprint-tools.md](docs/working/blueprint-tools.md): the tools made for blueprints, which go with the language: Preview, the Reference, sandbox tests, side by side.
 - [board.md](docs/working/board.md): cards, presses, sending back, cost, features, pools.
 - [fleet.md](docs/working/fleet.md): the fleet's tables, stages, rounds, reviews, segments.
 - [projects.md](docs/working/projects.md): project setup, pipelines, environments, feature flags.

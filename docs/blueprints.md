@@ -2,9 +2,21 @@
 
 # Blueprints
 
+**The blueprint language is being retired.** How work goes is now said in
+settings (rows of a project's tables, which are also TOML files of its
+folder) and behaviours (what decides what happens next: Rust for the core,
+JavaScript for the rest and for your own). Each blueprint that ships is
+replaced by them once a race against it on the same work comes out the
+same; most already are, and what runs by their names is the behaviour.
+The language is removed once the last is. For anything new, write a
+behaviour or change a setting: [behaviours.md](behaviours.md) says how.
+This page stays true for what is still written as a blueprint until
+then, and its lists of actions and events are what a behaviour decides
+and hears as well.
+
 A blueprint is a text file that describes a piece of work as a graph of
 steps, and what to do when things happen around it. The conductor runs it.
-Everything in the factory is set up and kept running by blueprints: a
+Everything in the factory was set up and kept running by blueprints: a
 service, a rollout, a board, a fleet, a research task.
 
 This page is the whole language. `mw help blueprints` prints it. What each
@@ -1973,6 +1985,13 @@ else, nothing at all is written: those words are somebody's.
 
 ### Changing what a blueprint that ships does
 
+Where a behaviour now runs by the name (`mw explain <name>` says which),
+change what it does by its settings (1 and 2 below), or write a behaviour
+of your own that takes what it takes and name it where it is used, in
+place of a fork ([behaviours.md](behaviours.md)); race the two first
+(*Comparing without writing it*). What follows is for a name that is
+still a blueprint.
+
 A blueprint that ships is the default. There are three ways to change what
 it does; reach for them in this order. Its Summary lists, last, which of
 them it has (`mw explain std/fleet`, or the Summary on its page in the
@@ -2310,7 +2329,11 @@ somewhere else.
 ## Built-in actions
 
 These actions are part of the language itself. Every other action is
-registered by the device (see the end of this section).
+registered by the device (see the end of this section). A behaviour
+decides the same actions, each by its name with its arguments as `with`;
+of these, the runner's own (`emit`, `set`, `keep`, `drop`, `wait`,
+`start`, `call`, `stop`, `measure`, `log`, `fail`) are what it may
+decide without naming them in its meta.
 
 | Action | Does |
 |---|---|
@@ -4028,8 +4051,11 @@ command (`mw help invite`). No step gives one work:
 #### The fleet that ships
 
 Nothing above is about architects, workers or reviewers, and nothing in
-the factory is. Which role gets what, when, and what it is told, is text
-and table rows. `std/fleet` is that text as it ships.
+the factory is. Which role gets what, when, and what it is told, is
+behaviours and table rows. `std/fleet` is the text that sets a fleet up
+and keeps its stages, as it still ships; what a stage starts for each
+card (its round and its review) are behaviours, and the fleet's own text
+becomes settings next.
 
 A project does not apply `std/fleet` by name. `mw fleet init shop` writes
 the project a blueprint of its own, `fleet.bp`, which says where the
@@ -5502,8 +5528,9 @@ with `env:`.
 A project's **pipelines** are its own blueprints kept under
 `pipelines/` (`@blueprints/pipelines/<name>.bp`, called
 `pipelines/<name>`).
-`mw apply std/pipeline --project shop --param project=shop` runs them
-as the rows of the project's `triggers` say. A row names the pipeline
+`mw apply std/pipeline --project shop --param project=shop` (a
+behaviour) runs them as the rows of the project's `triggers` say, which
+are also the project's pipelines file (`mw settings`). A row names the pipeline
 and what runs it:
 
 | `on` | What runs it | What the run is handed, where the pipeline takes it |
@@ -6229,7 +6256,8 @@ listing and removing those sign-ins takes `admin`.
 Everything that happens is an event with a topic: `run.started`,
 `step.finished`, `step.failed`, `instance.active`, `service.unhealthy`,
 `board.item.moved`, `channel.message`, `agent.turn.finished`. Handlers
-react to events, the client is drawn from them, and every measurement is
+react to events (and so does a behaviour that stands, by what its meta
+says it hears), the client is drawn from them, and every measurement is
 derived from them. `mw events --follow` shows them as they happen.
 
 A **topic** is what an event is published to. An event reaches the
