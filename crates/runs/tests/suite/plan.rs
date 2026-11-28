@@ -144,6 +144,7 @@ fn made(name: &str, takes: &[&str], env: Value, steps: Vec<Step>, outputs: Value
             default: Some(Value::Null),
             sentence: String::new(),
             choices: Vec::new(),
+            optional: false,
         })
         .collect();
     let env = env.as_object().cloned().unwrap_or_default();

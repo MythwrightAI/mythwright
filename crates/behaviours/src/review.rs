@@ -46,7 +46,14 @@ impl Behaviour for Review {
 }
 
 fn setting(name: &str, kind: &str, default: Option<Value>, sentence: &str) -> Setting {
-    Setting { name: name.into(), kind: kind.into(), default, sentence: sentence.into(), choices: Vec::new() }
+    Setting {
+        name: name.into(),
+        kind: kind.into(),
+        default,
+        sentence: sentence.into(),
+        choices: Vec::new(),
+        optional: false,
+    }
 }
 
 /// What the text's handler `name` heard: named as it was, so that a

@@ -52,6 +52,7 @@ fn setting(name: &str, kind: &str, default: Value) -> Setting {
         default: Some(default),
         sentence: String::new(),
         choices: Vec::new(),
+        optional: false,
     }
 }
 

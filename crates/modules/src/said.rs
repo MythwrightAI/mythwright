@@ -16,7 +16,7 @@ use serde_json::{Value, json};
 pub const MOST_NAME: usize = 80;
 
 /// The kinds a setting may be.
-pub const SETTING_KINDS: &[&str] = &["text", "number", "flag", "list", "table"];
+pub const SETTING_KINDS: &[&str] = &["text", "number", "flag", "list", "table", "any"];
 
 /// What a meta may say.
 const FIELDS: &[&str] = &[
@@ -33,6 +33,7 @@ const FIELDS: &[&str] = &[
     "stops",
     "keeps_nothing",
     "env",
+    "uses",
 ];
 
 /// What a run begun by asking on a timer hears: the answer, as it changed.
@@ -113,6 +114,7 @@ fn fits(kind: &str, value: &Value) -> bool {
     matches!(
         (kind, value),
         (_, Value::Null)
+            | ("any", _)
             | ("text", Value::String(_))
             | ("table", Value::Object(_))
             | ("number", Value::Number(_))
@@ -136,8 +138,10 @@ fn setting(value: &Value) -> Result<Value, String> {
     }
     let sentence =
         value.get("sentence").or_else(|| value.get("says")).and_then(Value::as_str).unwrap_or_default();
+    // One with no default must be said, unless it says it need not be.
+    let optional = value.get("optional").and_then(Value::as_bool).unwrap_or(false);
     let default = if default.is_null() { None } else { Some(default) };
-    Ok(json!({ "name": name, "kind": kind, "default": default, "sentence": sentence }))
+    Ok(json!({ "name": name, "kind": kind, "default": default, "sentence": sentence, "optional": optional }))
 }
 
 fn hears(value: &Value) -> Result<Value, String> {
@@ -265,7 +269,7 @@ pub fn meta(value: &Value) -> Result<Meta, String> {
     if let Some(field) = fields.keys().find(|key| !FIELDS.contains(&key.as_str())) {
         return Err(format!(
             "its meta says `{field}`, which a meta does not: it says name, version, takes, hears, does, ends, words, \
-             cases, holds, one_at_a_time, stops, keeps_nothing and env"
+             cases, holds, one_at_a_time, stops, keeps_nothing, env and uses"
         ));
     }
     let name = name_of("name", &value["name"])?;
@@ -309,6 +313,9 @@ pub fn meta(value: &Value) -> Result<Meta, String> {
         "stops": stops,
         "keeps_nothing": value.get("keeps_nothing").and_then(Value::as_bool).unwrap_or(false),
         "env": environment(value.get("env"))?,
+        // What is attached to its instance: each a `key`, the `blueprint`
+        // it starts and what it is handed (`with`).
+        "uses": value.get("uses").cloned().unwrap_or_else(|| json!([])),
     });
     serde_json::from_value(read).map_err(|error| format!("its meta cannot be read: {error}"))
 }
