@@ -281,7 +281,7 @@ export interface Extension {
   agent: boolean;
   /** The actions it brings, each a way its program is run, described as every action is. */
   actions: ActionSpec[];
-  /** The behaviours it brings, each by the name it is found by (`github/issues`); none from a daemon from before. */
+  /** The behaviours it brings, each by the name it is found by (`<package>/<name>`); none from a daemon from before. */
   behaviours?: string[];
   /** Installed, and not the one of its name that came with this version; `differs` says where (`came.ts`). */
   behind?: boolean;
