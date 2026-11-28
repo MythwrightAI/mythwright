@@ -19,13 +19,14 @@
 // offered by touch. The environment variables are those of
 // walkthrough.mjs; `LOOK` is worn as every check wears it.
 import { execFile, spawn } from 'node:child_process';
-import { mkdir, readdir, rm, writeFile } from 'node:fs/promises';
+import { mkdir, readdir, rm } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { promisify } from 'node:util';
 import { chromium } from 'playwright-core';
 import { pageCrowded } from './crowded.mjs';
 import { sideSettled } from './drawer.mjs';
+import { behaviour, loaded } from './behaved.mjs';
 import { endsWithThis } from './ends.mjs';
 import { resourcesOf, unfold, unfoldAll } from './folded.mjs';
 import { saysWhere } from './where.ts';
@@ -37,29 +38,15 @@ const repo = resolve('..');
 const data = join(out, 'tablemade-data');
 const home = join(out, 'tablemade-home');
 const hers = join(out, 'tablemade-home-nell');
-const tables = join(out, 'tablemade-tables.bp');
 
 await mkdir(out, { recursive: true });
 for (const dir of [data, home, hers]) await rm(dir, { recursive: true, force: true });
 for (const dir of [home, hers]) await mkdir(dir, { recursive: true });
-await writeFile(
-  tables,
-  `blueprint: shop-tables
-permissions: [projects]
-steps:
-  notes:
-    do: collection.ensure
-    with:
-      name: notes
-      fields: { title: { type: text, required: true } }
-  diary:
-    do: collection.ensure
-    with:
-      name: diary
-      reads: private:journal
-      fields: { title: { type: text, required: true } }
-`,
-);
+const TABLES = behaviour({
+  name: 'shop-tables',
+  holds: ['projects'],
+  steps: [['notes'], ['diary', { reads: 'private:journal' }]].map(([name, more]) => ({ key: name, do: 'collection.ensure', with: { name, ...more, fields: { title: { type: 'text', required: true } } } })),
+});
 const as = (dir) => ({ ...process.env, HOME: dir, XDG_CONFIG_HOME: join(dir, 'config'), XDG_DATA_HOME: join(dir, 'share') });
 const daemon = spawn(binary, ['serve', '--data', data, '--listen', '127.0.0.1:0', '--adapter', 'builtin'], {
   cwd: repo,
@@ -79,7 +66,8 @@ try {
   await nell('register', '--email', 'nell@example.com', '--name', 'Nell', '--password', 'correct horse', '--invite', code);
   await cli('project', 'create', '--bare', 'Shop');
   await cli('apply', 'std/board', '--project', 'shop');
-  await cli('apply', tables, '--project', 'shop');
+  await loaded(cli, home, TABLES);
+  await cli('apply', 'shop-tables', '--project', 'shop');
   await cli('project', 'outline', 'shop', '--folder', 'Insights');
 
   const cache = `${homedir()}/.cache/ms-playwright`;
@@ -279,7 +267,6 @@ try {
   daemon.kill('SIGTERM');
   await new Promise((gone) => daemon.on('exit', gone));
   for (const dir of [data, home, hers]) await rm(dir, { recursive: true, force: true });
-  await rm(tables, { force: true });
 }
 if (failed) {
   console.error(failed);

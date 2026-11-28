@@ -27,6 +27,7 @@ import { promisify } from 'node:util';
 import { chromium } from 'playwright-core';
 import { pageCrowded } from './crowded.mjs';
 import { drawerAtRest } from './drawer.mjs';
+import { behaviour, loaded } from './behaved.mjs';
 import { endsWithThis } from './ends.mjs';
 import { unfoldAll } from './folded.mjs';
 import { saysWhere } from './where.ts';
@@ -41,17 +42,11 @@ const looked = process.env.LOOK ? '-looked' : '';
 
 /** A picture a pixel across, which a browser draws. */
 /** A table of the project's own, whose rows carry what is attached as a card does. */
-const NOTES = `blueprint: notes
-permissions: [projects, records]
-steps:
-  notes:
-    do: collection.ensure
-    with:
-      name: notes
-      fields:
-        title: { type: text, required: true }
-        done: { type: flag }
-`;
+const NOTES = behaviour({
+  name: 'notes',
+  holds: ['projects', 'records'],
+  steps: [{ key: 'notes', do: 'collection.ensure', with: { name: 'notes', fields: { title: { type: 'text', required: true }, done: { type: 'flag' } } } }],
+});
 
 const PIXEL = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFBQIAX8jx0gAAAABJRU5ErkJggg==';
 
@@ -77,9 +72,8 @@ try {
   const log = join(home, 'till.log');
   await writeFile(log, 'the till said no\nand then it said yes\n');
   await cli('record', 'attach', 'shop-1', log);
-  const notes = join(home, 'notes.bp');
-  await writeFile(notes, NOTES);
-  await cli('apply', notes, '--project', 'shop');
+  await loaded(cli, home, NOTES);
+  await cli('apply', 'notes', '--project', 'shop');
   await cli('record', 'add', 'shop', 'notes', 'title=Till numbers');
   await cli('record', 'attach', 'shop-notes-1', log);
 

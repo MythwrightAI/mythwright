@@ -1,10 +1,10 @@
 // A table whose rows are not written by hand: one that the commands and
-// blueprints that keep it fill (a row for each heavy run of a script),
+// behaviours that keep it fill (a row for each heavy run of a script),
 // read in the client and written there by nobody.
 //
 //   DAEMON=../target/debug/factory node scripts/byhand.mjs [out-dir]
 //
-// A project has a table of runs whose blueprint says `by_hand: false`,
+// A project has a table of runs whose behaviour says `by_hand: false`,
 // filled from a terminal, and beside it a table of notes that says
 // nothing. Held here, by what the page shows and by the boxes:
 //
@@ -32,13 +32,14 @@
 // The environment variables are those of walkthrough.mjs, with `LOOK`
 // (`looked.ts`) to hold it at a look of a theme's.
 import { execFile, spawn } from 'node:child_process';
-import { mkdir, readdir, rm, writeFile } from 'node:fs/promises';
+import { mkdir, readdir, rm } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { promisify } from 'node:util';
 import { chromium } from 'playwright-core';
 import { pageCrowded } from './crowded.mjs';
 import { drawerAtRest, sideSettled } from './drawer.mjs';
+import { behaviour, loaded } from './behaved.mjs';
 import { endsWithThis } from './ends.mjs';
 import { unfoldAll } from './folded.mjs';
 import { linesOf, menuOf, openGear } from './gear.mjs';
@@ -74,29 +75,23 @@ async function spaced(page, where) {
   }
 }
 
-const TABLES = `blueprint: kept
-description: A table of runs that what keeps it fills, and a table of notes people write in.
-permissions: [projects]
-steps:
-  runs:
-    do: collection.ensure
-    with:
-      name: runs
-      by_hand: false
-      fields:
-        title: { type: text, required: true }
-        result: { type: choice, of: [passed, failed] }
-        seconds: { type: number }
-        held: { type: flag }
-        commit: { type: text }
-  notes:
-    do: collection.ensure
-    with:
-      name: notes
-      fields:
-        title: { type: text, required: true }
-        status: { type: choice, of: [todo, done] }
-`;
+const TABLES = behaviour({
+  name: 'kept',
+  description: 'A table of runs that what keeps it fills, and a table of notes people write in.',
+  holds: ['projects'],
+  steps: [
+    {
+      key: 'runs',
+      do: 'collection.ensure',
+      with: {
+        name: 'runs',
+        by_hand: false,
+        fields: { title: { type: 'text', required: true }, result: { type: 'choice', of: ['passed', 'failed'] }, seconds: { type: 'number' }, held: { type: 'flag' }, commit: { type: 'text' } },
+      },
+    },
+    { key: 'notes', do: 'collection.ensure', with: { name: 'notes', fields: { title: { type: 'text', required: true }, status: { type: 'choice', of: ['todo', 'done'] } } } },
+  ],
+});
 
 /** What the runs' head says, and what it says where it is pointed at. */
 const WORDS = 'written by what keeps it';
@@ -121,12 +116,9 @@ let lastPage = null;
 try {
   await cli('register', '--email', 'ada@example.com', '--name', 'Ada', '--password', 'correct horse');
   await cli('project', 'create', '--bare', 'Shop');
-  // A blueprint of the project's own, where the factory keeps it (`@blueprints/` of the project's).
-  const plan = join(data, 'blueprints', 'projects', 'shop', 'kept.bp');
-  await mkdir(join(data, 'blueprints', 'projects', 'shop'), { recursive: true });
-  await writeFile(plan, TABLES);
-  await cli('project', 'scan', 'shop');
-  await cli('apply', plan, '--project', 'shop');
+  // A behaviour of the factory's own, loaded and applied for the project.
+  await loaded(cli, home, TABLES);
+  await cli('apply', 'kept', '--project', 'shop');
   // What a script's command adds, a row a run.
   for (const [title, result, seconds, held, commit] of [
     ['Nov 22, 9:14 AM', 'passed', 152, 'true', 'a0a76d9c'],

@@ -44,11 +44,12 @@
 // (`looked.ts`) to hold it at a look of a theme's. Several may be run at
 // once, each with a folder of its own under `out-dir`.
 import { execFile, spawn } from 'node:child_process';
-import { mkdir, readdir, rm, writeFile } from 'node:fs/promises';
+import { mkdir, readdir, rm } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { promisify } from 'node:util';
 import { chromium } from 'playwright-core';
+import { behaviour, loaded } from './behaved.mjs';
 import { pageCrowded } from './crowded.mjs';
 import { sideSettled } from './drawer.mjs';
 import { endsWithThis } from './ends.mjs';
@@ -66,20 +67,18 @@ const data = join(out, `${own}-data`);
 const home = join(out, `${own}-home`);
 const looked = process.env.LOOK ? '-looked' : '';
 
-const TABLES = `blueprint: runs
-description: A table of runs, a row for each, as a script's command keeps them.
-permissions: [projects]
-steps:
-  runs:
-    do: collection.ensure
-    with:
-      name: runs
-      fields:
-        title: { type: text, required: true }
-        result: { type: choice, of: [passed, failed] }
-        seconds: { type: number }
-        commit: { type: text }
-`;
+const TABLES = behaviour({
+  name: 'runs',
+  description: "A table of runs, a row for each, as a script's command keeps them.",
+  holds: ['projects'],
+  steps: [
+    {
+      key: 'runs',
+      do: 'collection.ensure',
+      with: { name: 'runs', fields: { title: { type: 'text', required: true }, result: { type: 'choice', of: ['passed', 'failed'] }, seconds: { type: 'number' }, commit: { type: 'text' } } },
+    },
+  ],
+});
 
 /** The runs, as each is made: one in seven failed. */
 const pad = (n) => String(n).padStart(6, '0');
@@ -106,11 +105,8 @@ let lastPage = null;
 try {
   await cli('register', '--email', 'ada@example.com', '--name', 'Ada', '--password', 'correct horse');
   await cli('project', 'create', '--bare', 'Shop');
-  const plan = join(data, 'blueprints', 'projects', 'shop', 'runs.bp');
-  await mkdir(join(data, 'blueprints', 'projects', 'shop'), { recursive: true });
-  await writeFile(plan, TABLES);
-  await cli('project', 'scan', 'shop');
-  await cli('apply', plan, '--project', 'shop');
+  await loaded(cli, home, TABLES);
+  await cli('apply', 'runs', '--project', 'shop');
   // Made through the route that adds one record, a few at a time: what a script's command does, faster.
   const key = JSON.parse((await cli('key', 'filler', '--json')).stdout).token;
   const add = (fields) =>

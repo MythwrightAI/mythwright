@@ -5,7 +5,7 @@
 //
 // Shop has a board and three tables, arranged from a terminal: Insights
 // with its runs in it, Archive with nothing, then the board, two tables and
-// its blueprints. On Ada's page: a line held and moved, nothing of the
+// its behaviours. On Ada's page: a line held and moved, nothing of the
 // panel moved as the carry begins (by the boxes of every line), drawn
 // fainter where it stands; what says where it lands lying over the page, a
 // line between two lines at the line it would go before, and a folder's
@@ -24,12 +24,13 @@
 // so) carries nothing. The environment variables are those of
 // walkthrough.mjs; `LOOK` is worn as every check wears it.
 import { execFile, spawn } from 'node:child_process';
-import { mkdir, readdir, rm, writeFile } from 'node:fs/promises';
+import { mkdir, readdir, rm } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { promisify } from 'node:util';
 import { chromium } from 'playwright-core';
 import { pageCrowded } from './crowded.mjs';
+import { behaviour, loaded } from './behaved.mjs';
 import { endsWithThis } from './ends.mjs';
 import { resourcesOf, unfoldAll } from './folded.mjs';
 import { saysWhere } from './where.ts';
@@ -40,20 +41,15 @@ const binary = resolve(process.env.DAEMON ?? '../target/debug/factory');
 const repo = resolve('..');
 const data = join(out, 'outlinedrag-data');
 const home = join(out, 'outlinedrag-home');
-const tables = join(out, 'outlinedrag-tables.bp');
 
 await mkdir(out, { recursive: true });
 for (const dir of [data, home]) await rm(dir, { recursive: true, force: true });
 await mkdir(home, { recursive: true });
-await writeFile(
-  tables,
-  `blueprint: shop-tables
-permissions: [projects]
-steps:
-${['test-runs', 'deployments', 'notes']
-  .map((name) => `  ${name.replace('-', '_')}:\n    do: collection.ensure\n    with:\n      name: ${name}\n${name === 'test-runs' ? '      title: Test runs\n' : ''}      fields: { title: { type: text, required: true } }\n`)
-  .join('')}`,
-);
+const TABLES = behaviour({
+  name: 'shop-tables',
+  holds: ['projects'],
+  steps: [['test-runs', { title: 'Test runs' }], ['deployments'], ['notes']].map(([name, more]) => ({ key: name, do: 'collection.ensure', with: { name, ...more, fields: { title: { type: 'text', required: true } } } })),
+});
 const as = (dir) => ({ ...process.env, HOME: dir, XDG_CONFIG_HOME: join(dir, 'config'), XDG_DATA_HOME: join(dir, 'share') });
 const daemon = spawn(binary, ['serve', '--data', data, '--listen', '127.0.0.1:0', '--adapter', 'builtin'], {
   cwd: repo,
@@ -69,7 +65,8 @@ try {
   await cli('register', '--email', 'ada@example.com', '--name', 'Ada', '--password', 'correct horse');
   await cli('project', 'create', '--bare', 'Shop');
   await cli('apply', 'std/board', '--project', 'shop');
-  await cli('apply', tables, '--project', 'shop');
+  await loaded(cli, home, TABLES);
+  await cli('apply', 'shop-tables', '--project', 'shop');
   const outline = (...args) => cli('project', 'outline', 'shop', ...args);
   await outline('--folder', 'Insights', '--put', 'table:test-runs', '--in', 'Insights');
   await outline('--folder', 'Archive');
@@ -344,7 +341,6 @@ try {
   daemon.kill('SIGTERM');
   await new Promise((gone) => daemon.on('exit', gone));
   for (const dir of [data, home]) await rm(dir, { recursive: true, force: true });
-  await rm(tables, { force: true });
 }
 if (failed) {
   console.error(failed);
