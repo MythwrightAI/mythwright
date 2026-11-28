@@ -1,18 +1,20 @@
-<!-- public -->
-
 # Blueprints
 
-**The blueprint language is being retired.** How work goes is now said in
-settings (rows of a project's tables, which are also TOML files of its
-folder) and behaviours (what decides what happens next: Rust for the core,
-JavaScript for the rest and for your own). Each blueprint that ships is
-replaced by them once a race against it on the same work comes out the
-same; most already are, and what runs by their names is the behaviour.
-The language is removed once the last is. For anything new, write a
-behaviour or change a setting: [behaviours.md](behaviours.md) says how.
-This page stays true for what is still written as a blueprint until
-then, and its lists of actions and events are what a behaviour decides
-and hears as well.
+**The blueprint language is retired.** What runs in a factory is
+behaviours (what decides what happens next: Rust for the core,
+JavaScript for the rest and for your own) and settings (rows of a
+project's tables, which are also TOML files of its folder): every
+blueprint that shipped is now one or the other, and a new factory runs no
+blueprint text. To make something of your own, write a behaviour
+([behaviours.md](behaviours.md)); to change how a project works, change
+its settings ([settings.md](settings.md), and [fleet.md](fleet.md) for
+who is in a fleet and what is done with each card).
+
+This page is the language's reference, kept only until the language is
+taken out of the program, for the tests that hold it until then. It is no
+guide for people, and nothing here is to be written anew. Its lists of
+actions and events are what a behaviour decides and hears as well; `mw
+actions` and `mw events --kinds` say them as this program has them.
 
 A blueprint is a text file that describes a piece of work as a graph of
 steps, and what to do when things happen around it. The conductor runs it.
