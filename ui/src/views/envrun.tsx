@@ -103,9 +103,9 @@ export function Loaded({ project, environment }: { project: string; environment:
     <section class="envs-part envs-loaded">
       <h3>Loaded from a branch</h3>
       <label class="envs-field">
-        <span>Blueprint it is loaded by</span>
+        <span>Behaviour it is loaded by</span>
         <input
-          aria-label="The blueprint it is loaded by"
+          aria-label="The behaviour it is loaded by"
           placeholder="deploy"
           spellcheck={false}
           disabled={!may.change}

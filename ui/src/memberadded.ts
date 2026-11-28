@@ -27,7 +27,7 @@ export type Kind = 'agent' | 'person' | 'bot';
 export const KINDS: [Kind, string, string][] = [
   ['agent', 'An agent', 'One this factory runs, or one from outside, invited.'],
   ['person', 'A person', 'Somebody with an account here, or invited to make one.'],
-  ['bot', 'A bot', 'A blueprint that answers by itself, with no model.'],
+  ['bot', 'A bot', 'Something running here that answers by itself, with no model.'],
 ];
 
 /** What `std/bot` lists under `permissions`, which whoever applies it is to hold. */

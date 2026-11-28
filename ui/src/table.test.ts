@@ -96,7 +96,7 @@ test('a table says where it is kept when that is not the installation itself', (
   });
   assert.deepEqual(keptIn({ name: 'board', store: 'service', at: 'http://127.0.0.1:7801' }, 'card'), {
     words: 'kept in a database at 127.0.0.1:7801',
-    more: 'The cards are kept by a store service: a database that a blueprint made and hosts, at http://127.0.0.1:7801',
+    more: 'The cards are kept by a store service: a database that a behaviour made and hosts, at http://127.0.0.1:7801',
   });
   // One whose address the daemon did not say is still said to be in a service.
   assert.equal(keptIn({ name: 'notes', store: 'service', at: null })?.words, 'kept in a database at an address that is not known');

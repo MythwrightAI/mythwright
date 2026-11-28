@@ -33,7 +33,7 @@ import { openRow } from './records.tsx';
 import { readAbout } from './seen.tsx';
 
 /** What a history says where nothing of it has been kept. */
-const UNKEPT = "Nothing has been kept of this yet. A board keeps its cards' history once its blueprint says what that is; apply it again and what has already happened is filled in.";
+const UNKEPT = "Nothing has been kept of this yet. A board keeps its cards' history once what keeps the board says what that is; apply it again and what has already happened is filled in.";
 
 /** A record's history as it is now: null while it is first being read. */
 export function useJourney(record: string): HistoryLine[] | null {

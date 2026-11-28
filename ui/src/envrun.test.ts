@@ -20,11 +20,11 @@ test('the branch chosen is what was picked, else what it last ran, else the firs
   assert.equal(chosen([], 'main', ran), '');
 });
 
-test('run is closed with why until there is a blueprint, a repository with a branch and a branch chosen, for whoever may', () => {
+test('run is closed with why until there is a behaviour, a repository with a branch and a branch chosen, for whoever may', () => {
   const open = { deploy: 'deploy', branches: listed, branch: 'main', may: true };
   assert.equal(runClosed(open), null);
-  assert.match(runClosed({ ...open, may: false })!, /applying a blueprint/);
-  assert.match(runClosed({ ...open, deploy: null })!, /Say the blueprint/);
+  assert.match(runClosed({ ...open, may: false })!, /applying a behaviour/);
+  assert.match(runClosed({ ...open, deploy: null })!, /Say the behaviour/);
   assert.match(runClosed({ ...open, branches: null })!, /Reading/);
   assert.equal(runClosed({ ...open, branches: { repository: false, branches: [], said: '`shop` is no repository' } }), '`shop` is no repository');
   assert.match(runClosed({ ...open, branches: { repository: true, branches: [] } })!, /nothing is committed/);

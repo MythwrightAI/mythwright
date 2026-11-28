@@ -49,7 +49,7 @@ export interface Sits {
   about?: string | null;
   /** Its columns in groups: headings in the order they are drawn, each with the fields under it in order (`groups.ts`). */
   groups?: Group[] | null;
-  /** `false` where its rows are written only by the commands and blueprints that keep it (`byhand.ts`). */
+  /** `false` where its rows are written only by the commands and behaviours that keep it (`byhand.ts`). */
   by_hand?: boolean | null;
   /** What it is called for people, as its blueprint declared it, and what somebody called it, which stands over that (`called.ts`). */
   title?: string | null;
@@ -127,7 +127,7 @@ export function keptIn(table: { name: string; store: string; at?: string | null 
     const at = table.at ?? '';
     return {
       words: `kept in a database at ${at.replace(/^https?:\/\//, '') || 'an address that is not known'}`,
-      more: `The ${what}s are kept by a store service: a database that a blueprint made and hosts${at ? `, at ${at}` : ''}`,
+      more: `The ${what}s are kept by a store service: a database that a behaviour made and hosts${at ? `, at ${at}` : ''}`,
     };
   }
   return null;

@@ -335,7 +335,7 @@ try {
   await open(page, 'Notes');
   const name = menu(page).getByLabel('Name of Notes');
   expect('the name to be a box with what the column is called in it', (await name.inputValue()) === 'Notes');
-  await menu(page).getByText('Blueprints and files call it notes.').waitFor();
+  await menu(page).getByText('Behaviours and files call it notes.').waitFor();
   await menu(page).getByText('A column somebody added to this table', { exact: true }).waitFor();
   expect(`the lines of the menu of a column somebody added, got ${(await said(page)).join(' | ')}`, (await said(page)).join(' | ') === 'Change type | Filter | Sort ascending | Sort descending | Calculate | Freeze up to here | Hide | Move left | Insert left | Insert right | Duplicate column | Delete column | What filling it takes');
   await laidOut(page, '.headmenu', 'the menu of a column somebody added');
@@ -366,7 +366,7 @@ try {
   await standsAs(beside, CALLED.map((one) => (one === 'Points' ? 'Score' : one)));
   expect('a declared column to keep its name', (await fieldOf(page, 'points'))?.label_chosen === 'Score');
   await open(page, 'Score');
-  await menu(page).getByText('Blueprints and files call it points.').waitFor();
+  await menu(page).getByText('Behaviours and files call it points.').waitFor();
   await menu(page).getByLabel('Name of Score').fill('Points');
   // The caret leaving the box is the answer too.
   await line(page, 'Sort ascending').focus();
@@ -477,7 +477,7 @@ try {
   await open(page, 'Points');
   const declared = await said(page);
   expect(`a declared column to offer no change of type and no delete, got ${declared.join(' | ')}`, !declared.includes('Change type') && !declared.includes('Delete column') && declared.includes('This column is read by stock, which declares it'));
-  await menu(page).getByText('What it holds, and whether it is there, are changed where the table is declared. Blueprints and files call it points.').waitFor();
+  await menu(page).getByText('What it holds, and whether it is there, are changed where the table is declared. Behaviours and files call it points.').waitFor();
   await laidOut(page, '.headmenu', 'the menu of a declared column');
   await page.screenshot({ path: `${out}/columned-05-a-declared-column.png` });
   // What filling it takes, read from what the table says, with whether whoever looks may.

@@ -271,7 +271,7 @@ export function OutlineAsked() {
         title={`Rename ${called}`}
         label="Name"
         typed={called}
-        says={`What everybody reading ${drawn.project.name} sees it as. What blueprints and commands call it (${whatIs(thing)}) stays as it is; left empty, it is called ${usual} again.`}
+        says={`What everybody reading ${drawn.project.name} sees it as. What behaviours and commands call it (${whatIs(thing)}) stays as it is; left empty, it is called ${usual} again.`}
         check={(typed) => {
           const named = shownName(typed);
           return 'wrong' in named ? named.wrong : null;
@@ -318,7 +318,7 @@ export function OutlineAsked() {
       title={`Rename ${called}`}
       label="Table name"
       typed={called}
-      says={`What everybody reads it as. Its name, ${name}, which blueprints, scripts and its address know it by, stays as it is; left empty, it is called that again.`}
+      says={`What everybody reads it as. Its name, ${name}, which behaviours, scripts and its address know it by, stays as it is; left empty, it is called that again.`}
       check={(typed) => {
         const titled = tableTitled(typed);
         return 'wrong' in titled ? titled.wrong : null;

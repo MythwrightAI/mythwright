@@ -332,7 +332,7 @@ function Card({ member }: { member: Member }) {
     return (
       <>
         {head('bot')}
-        <p class="who-note">A blueprint taking part in this channel. It answers by itself, the same way every time, with no model behind it.</p>
+        <p class="who-note">A bot taking part in this channel. It answers by itself, the same way every time, with no model behind it.</p>
         <p class="faint">Write @{handleOf(member.name)} to ask it. Stopping its instance, under Activity, takes it out.</p>
       </>
     );
@@ -349,7 +349,7 @@ function Card({ member }: { member: Member }) {
   return (
     <>
       {head('a notice')}
-      <p class="faint">Posted by a blueprint as it ran, not by anyone in the channel.</p>
+      <p class="faint">Posted by something running here as it ran, not by anyone in the channel.</p>
     </>
   );
 }
