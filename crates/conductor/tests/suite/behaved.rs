@@ -118,6 +118,22 @@ fn stands(view: &View) -> Value {
     }
 }
 
+/// Stands, its runs one at a time, and is carried over where it is applied
+/// again at another version: for each `ping.said` it sleeps a minute and
+/// then sets what it heard last.
+fn carried(view: &View) -> Value {
+    if view.heard.is_null() {
+        return json!({ "end": "done" });
+    }
+    match (gave(view, "held"), gave(view, "kept")) {
+        (Some(_), Some(_)) => json!({ "end": "done" }),
+        (None, _) => json!({ "do": [{ "key": "held", "do": "test.sleep", "with": { "for": "1m" } }] }),
+        (Some(_), None) => {
+            json!({ "do": [{ "key": "kept", "do": "set", "with": { "last": view.heard["data"]["word"] } }] })
+        }
+    }
+}
+
 /// Marks, and fails the run where the mark failed; otherwise ends.
 fn tolerates(view: &View) -> Value {
     match view.done("odd") {
@@ -227,6 +243,12 @@ pub fn behaviours() -> Shipped {
         ..Hears::default()
     }];
     said(standing, stands);
+    let mut carrying = meta("test/carried", &["test.sleep"], &["done"]);
+    carrying.hears = vec![Hears { on: "ping.said".into(), ..Hears::default() }];
+    (carrying.one_at_a_time, carrying.carried) = (true, true);
+    said(carrying.clone(), carried);
+    // The same at the version after it, which one at the first is carried over to.
+    said(Meta { version: "2".into(), ..carrying }, carried);
     said(meta("test/tolerates", &["test.fails"], &["done"]), tolerates);
     said(meta("test/gated", &["test.gate"], &["done"]), gated);
     said(meta("test/nonsense", &[], &["done"]), nonsense);
@@ -425,4 +447,31 @@ async fn the_decisions_of_each_item_of_a_list_are_done_one_after_another_and_one
         assert_eq!(rig.shared.count(key), 1, "{key}");
     }
     assert_eq!(rig.shared.count("b-1"), 0);
+}
+
+#[tokio::test]
+async fn a_run_in_hand_of_one_that_takes_turns_ends_after_a_restart_and_then_it_is_carried_over() {
+    let mut rig = Rig::new().await;
+    let since = rig.clock.sleep_count();
+    let lane = rig.apply(&source("test/carried"), json!({})).await.instance;
+    crate::handlers::active(&rig, &lane).await;
+    let ping = json!({ "word": "first" });
+    rig.journal.emit("ping.said", kernel::Source::default(), ping).await.unwrap();
+    rig.soon("the run it heard to sleep", rig.clock.sleeps_started(since + 1)).await;
+    let asked = rig.apply("behaviour:test/carried@2", json!({})).await;
+    let waiting = rig.engine.run(asked.run.as_ref().unwrap()).await.unwrap();
+    assert_eq!((waiting.flow.as_str(), waiting.status), ("on_update", RunStatus::Running));
+
+    // Stopped with the run in hand and the carrying waiting for it: the
+    // run is taken up, ends on the text it began with, and then the
+    // instance is carried over.
+    rig.restart().await;
+    rig.advance_after(since + 1, 1, "1m").await;
+    assert_eq!(rig.finished(&asked).await.status, RunStatus::Ok);
+    let is = rig.instance(&lane).await;
+    assert_eq!((is.source.as_str(), is.state["last"].clone()), ("behaviour:test/carried@2", json!("first")));
+    let ended = rig.events("run.finished").await;
+    let heard =
+        ended.iter().find(|event| event.data["flow"] == "on.heard-1").expect("the run it heard ended");
+    assert_eq!(heard.data["status"], "ok", "{:?}", heard.data);
 }
