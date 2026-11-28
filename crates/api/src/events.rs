@@ -47,6 +47,7 @@ pub fn events() -> Vec<EventSpec> {
         .field("train", String, "the train, `train-<column>`")
         .field("stage", String, "its stage, by its title")
         .field("by", String, "who cancelled it, as an actor")
+        .field("gates", String, "the instance of the gates it cuts off: a cancel is said once for them")
         .maybe("why", String, "why, as they said"),
         EventSpec::new("system.stopping", "The daemon was asked to stop.")
             .maybe(

@@ -6581,7 +6581,7 @@ descriptions.)
 | `caller.set` | A caller was described, or described again: a service outside that signs what it sends. | `name`, `topic`, `by_name` |
 | `card.approved` | Somebody approved a card: a review that passed it, or a person who passed it where a told line lists it, said then in the write of the move or the press the line says follows. | `card`, `project`, `by`, `words`, `fields`? |
 | `card.routed` | A card is sent to another stage than its router sent it: by somebody (`board route`), or because the routing rule of the stage that sent it changed and was asked again (its row's `reroute`). One riding a train whose gates are running is kept by the train, and goes there once it lands. | `card`, `project`, `train`, `to`, `stage`, `why`?, `rule`? |
-| `train.cancel` | Somebody cancelled a stage's train while its gates ran (`board train cancel`): the gates are cut off, and the train sends its cards back to gathering, telling each (`train.back`). | `project`, `train`, `stage`, `by`, `why`? |
+| `train.cancel` | Somebody cancelled a stage's train while its gates ran (`board train cancel`): the gates are cut off, and the train sends its cards back to gathering, telling each (`train.back`). | `project`, `train`, `stage`, `by`, `gates`, `why`? |
 | `channel.created` | A channel was made, or given back from the Trash. | `channel`, `name`, `project`?, `restored`? |
 | `channel.speaker_held` | What the factory's bot may ask was narrowed, or given back to everything its commands reach. | `name`, `holds`? |
 | `channel.removed` | A channel was taken away, with what was said in it. | `channel`, `name`, `project`?, `messages`, `attachments`, `trash`? |

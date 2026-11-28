@@ -67,6 +67,50 @@ async fn a_train_cancelled_while_its_gates_run_cuts_them_off_and_its_cards_go_ba
     }
 }
 
+/// Asked again before the gates it cut off have ended (a person whose
+/// answer was lost, as when the daemon stops just after the cancel is
+/// heard and the gates end once it is back), a train is not cancelled
+/// twice: the cancel is said once, and every other asking is refused,
+/// saying it was cancelled already or that no gates run now.
+#[tokio::test]
+async fn a_train_asked_to_be_cancelled_again_while_its_cut_off_gates_end_is_cancelled_once() {
+    let (rig, at) = crate::merging::rig().await;
+    let gate = at.join("hold-gates");
+    crate::hold(&gate);
+    let cells = json!({ "merges": "std/merge-train", "size": 1, "gates": held_gates(&gate) });
+    let stages = json!([work("review"), stage("review", "done", cells)]);
+    chain(&rig, &["draft", "ready", "doing", "review", "done"], stages).await;
+    let id = cards(&rig, &["One"]).await.remove(0);
+    rig.event("step.started", |event| event.data["target"] == "shell").await;
+    // Asked three times at once, each looks while the gates still run.
+    let asked = tokio::join!(
+        cancel(&rig, "review", "the rule changed"),
+        cancel(&rig, "review", "the rule changed"),
+        cancel(&rig, "review", "the rule changed"),
+    );
+    let answers = [asked.0, asked.1, asked.2];
+    let back = id.clone();
+    rig.event("train.back", move |event| event.data["card"] == back.as_str()).await;
+    // And once more after: the gates it cut off may not have ended yet.
+    let (status, again) = cancel(&rig, "review", "the rule changed").await;
+    assert_eq!(status, reqwest::StatusCode::CONFLICT, "{again}");
+    let query = journal::EventQuery { topics: "train.cancel".into(), limit: 1000, ..Default::default() };
+    assert_eq!(rig.said(query).await.len(), 1, "{answers:?}");
+    let done: Vec<&Value> =
+        answers.iter().filter(|(status, _)| status.is_success()).map(|(_, said)| said).collect();
+    assert_eq!(done.len(), 1, "{answers:?}");
+    assert_eq!(done[0]["cards"], json!([id]), "{answers:?}");
+    for (status, refused) in answers.iter().filter(|(status, _)| !status.is_success()) {
+        assert_eq!(*status, reqwest::StatusCode::CONFLICT, "{refused}");
+        let message = refused["error"]["message"].as_str().unwrap();
+        assert!(
+            message.contains("cancelled already") || message.contains("has no gates running"),
+            "{refused}"
+        );
+    }
+    assert_eq!(said_of(&rig).await[&id], ["train.back train-review"]);
+}
+
 /// A router the team wrote, called `name`, that sends every card to `to`
 /// (its stage's `pass` where `to` is empty).
 pub(crate) fn router(name: &str, to: &str) -> String {
