@@ -143,8 +143,9 @@ pub fn says(cells: &[Cell]) -> String {
     let taken = if seating == "each" { "each taken when its agent is ready" } else { "taken together" };
     let decided = if decides == "all" { "once every seat has marked it" } else { "as soon as enough have" };
     format!(
-        "it is reviewed by {} seats{}, {} of them to approve{}, {taken}{}; decided {decided}{}; who sits: {}{}",
+        "it is reviewed by {} {}{}, {} of them to approve{}, {taken}{}; decided {decided}{}; who sits: {}{}",
         value("seats"),
+        if value("seats") == "1" { "seat" } else { "seats" },
         of("seats"),
         value("needed"),
         of("needed"),
@@ -255,6 +256,9 @@ pub fn weigh(marks: &[Mark], seats: i64, needed: i64, decides: &str) -> Result<W
     let mut counted: Vec<&Mark> = marks.iter().filter(|mark| mark.seat >= 1 && mark.seat <= seats).collect();
     counted.sort_by_key(|mark| mark.seat);
     counted.dedup_by_key(|mark| mark.seat);
+    // Said by who marked, whichever seat each was given: which agent took
+    // which seat is whoever was free first, and is no part of the verdict.
+    counted.sort_by(|one, other| (&one.vote.by, one.seat).cmp(&(&other.vote.by, other.seat)));
     let votes: Vec<Vote> = counted.iter().map(|mark| mark.vote.clone()).collect();
     let tallied = tally(&Counted { votes: &votes, seats, needed, yes: YES, no: NO })?;
     let all_in = votes.len() as i64 >= seats;

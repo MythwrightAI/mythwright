@@ -122,6 +122,7 @@ How to read the tables:
 | `POST /api/board/items/{id}/route` | `board:write` | Sends a card to another stage than where its merge sends it (`to`, by its title or column; `why`): moved there at once, or, riding a train whose gates run, once the train lands (`card.routed`). |
 | `POST /api/board/{project}/trains/{stage}/cancel` | `board:write` | Cancels the train of a stage (by its title or column) while its gates run (`why`): the gates are cut off and its cards go back to gathering (`train.cancel`, then `train.back` for each). Refused where its gates are not running, or were cancelled already and are still ending. |
 | `GET /api/board/items/{id}/cost` | `board:read` | What a card cost, round by round: turns, what agents said they used. |
+| `GET /api/board/items/{id}/review` | `board:read` | What a card's review is under (`seats`, `needed`, `picks`, `seating`, `decides`), each field with where it came from: the card's own, its column's, or the default. |
 | `POST /api/board/{project}/columns` | `board:write` | Sets a board's `columns`; a column that still has cards stays. |
 
 ## Tables and records
