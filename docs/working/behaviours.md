@@ -69,6 +69,7 @@ version:
 |---|---|---|
 | `name`, `version` | What it is called and which meaning this is. A script's version is its content's hash unless it says one | A version is one text: loading other text under a version is refused |
 | `takes` | Its settings: each a name, a kind (`text`, `number`, `flag`, `list`, `table`), a default and a sentence | Kinds known; every default fits |
+| `takes_more` | That it may be handed settings beside those it names, and is shown only those it names (below) | A flag |
 | `hears` | For a behaviour that stands (a stage, a keeper): what it is begun for, each `{ on, where, turn }` (a topic, plain equalities on the event's fields, the key it takes turns by) | Topics are events the program emits; `where` is equalities only |
 | `does` | The actions it may decide, by name | Each is an action of the registry; the principal it will run as holds what each needs |
 | `ends` | The outcomes it may end with (`passed`, `failed`, `undecided`; `on`, `back`, `left`) | Words |
@@ -77,6 +78,23 @@ version:
 
 A behaviour of the program's own (Rust) gives the same meta, so the
 client (a project's Behaviours page, an instance's page) and `mw behaviour show` read every behaviour alike.
+
+Beside these, a meta may say what the runner does as a run of it fails,
+however it fails (`on_fail`: each `{ "do": action, "with": { … } }`, an
+action of `does` or one of the runner's own, whose texts may name its
+settings, what it keeps and why the run failed: `${params.item}`,
+`${state.row}`, `${run.error}`), as a text's `on_fail` did; a script
+says it as a Rust behaviour does.
+
+**A setting it does not name is refused** where it is handed one, so a
+setting misspelt is said and not passed over. A behaviour called as others
+are, with all of what they take (a project's own judge, called as the
+judges that ship are), says `takes_more: true` and declares only what it
+uses: it is handed only those (`Engine::handed`, as an instance is made or
+applied over). That is the behaviour's to say, and not the caller's to
+narrow to what each takes: a caller is a behaviour too, which sees no
+other's meta, and a runner that dropped whatever a behaviour does not take
+would pass over every misspelt setting, of every behaviour.
 
 ### The view
 
@@ -287,7 +305,7 @@ trait implemented is `behaviour::Behaviour`.
 | Crate | Name | What it is |
 |---|---|---|
 | `behaviour` | `trait Behaviour: Send + Sync { fn meta(&self) -> &Meta; fn next(&self, view: &serde_json::Value) -> Result<serde_json::Value, Failed>; }` | Every behaviour, Rust or loaded |
-| | `struct Meta { name, version, takes: Vec<Setting>, hears: Vec<Hears>, does: Vec<String>, ends: Vec<String>, words: Vec<String>, cases: Vec<Case> }` | What a behaviour says of itself (section 1, *Meta*) |
+| | `struct Meta { name, version, takes: Vec<Setting>, takes_more, hears: Vec<Hears>, does: Vec<String>, ends: Vec<String>, words: Vec<String>, cases: Vec<Case>, on_fail, … }` | What a behaviour says of itself (section 1, *Meta*) |
 | | `struct View { about, words, heard, kept, done: Vec<Done> }`, `struct Done { key, does, status: DoneStatus, output, why }`, `enum DoneStatus { InHand, Ended, Failed }` | What `next` is shown; built by `runs::asked` and serialized |
 | | `enum Answer { Do(Vec<Decision>), End { outcome, said } }`, `struct Decision { key, does, with }` | What an answer is read as |
 | | `fn read(meta: &Meta, view: &View, answer: &Value) -> Result<Answer, String>` | Reading an answer, or the sentence that refuses it; with a table of cases |
@@ -1739,7 +1757,7 @@ beside two contenders' turns and a judge's.
 | `std/ab` 6 | `std/ab` | 318 | 243 |
 | `std/contest` 5 | `std/contest` | 191 | 139 |
 | `std/contended` 7 | `std/contended` | 332 | 349 |
-| `std/entry` 4 | `std/entry` | 157 | 134 |
+| `std/entry` 5 | `std/entry` | 172 | 134 |
 | `std/judge` 3 | `std/judge`, `std/judge-seat`, `std/judge-talk` | 223 | 370 |
 | `std/judge-scores` 3 | `std/judge-scores` (and `std/judge-seat`) | 156 | 126 |
 
@@ -1756,8 +1774,8 @@ beside two contenders' turns and a judge's.
 - **A contender is still a behaviour of its own** (`std/entry`), started
   for each and waited for together (`wait` with `ended`), so any number
   work at once. What its text did as it failed (its row saying `failed`)
-  it decides itself before it fails, since a script's meta says no
-  `on_fail`.
+  its meta's `on_fail` does, on the row whose id it keeps as it finds it
+  (`set`, `${state.row}`).
 - **They keep nothing as they go** (`keeps_nothing`, which a script's
   meta may now say): the round that begins a test begins it again after a
   stop, and every decision is the same done twice. Kept, a test said 58
@@ -1806,10 +1824,11 @@ again 290 of 290, a council of three 192 of 192, waiting for its turn 466
 of 466, a fleet brought up 413 of 414, the one it never reached going
 either way by design).
 
-**Left as it is:** a judge of a project's own declares every setting the
-judges that ship are called with, since a call hands them all and a
-setting it does not take is refused; and a script's meta says no
-`on_fail`, so `std/entry` marks its row failed itself before it fails.
+**Since:** a judge of a project's own may declare only the settings it
+uses, saying `takes_more` (`ownjudge.rs` has one that declares only
+`entries`); and a script's meta says `on_fail` as a Rust one does, which
+`std/entry` uses to mark its row (`scripted.rs`, a script whose run fails
+doing what its `on_fail` says).
 
 ## As built: card 503f and 503h, plans, features, told lines and chains
 

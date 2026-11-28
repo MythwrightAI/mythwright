@@ -642,7 +642,7 @@ impl Engine {
         }
         let project = request.project.as_deref();
         let blueprint = self.compile(&existing.blueprint, &existing.source, project)?;
-        let params = blueprint.resolve_params(&request.params).map_err(|wrong| {
+        let params = blueprint.resolve_params(&self.handed(&existing.source, &request.params)).map_err(|wrong| {
             Error::invalid(format!(
                 "`{}` was moved on by itself to another text of `{}` than the one what asks for it is held \
                  to, and what it is asked with does not fit that: {wrong}. Nothing was changed. Apply what \

@@ -74,6 +74,32 @@ fn a_meta_may_name_its_handlers_hear_by_asking_on_a_timer_and_say_what_its_steps
 }
 
 #[test]
+fn a_meta_may_say_what_is_done_as_a_run_of_it_fails_and_that_it_takes_settings_it_does_not_name() {
+    let said = json!({
+        "name": "entry",
+        "version": "5",
+        "takes": [{ "name": "item" }],
+        "takes_more": true,
+        "does": ["record.update"],
+        "on_fail": [
+            { "do": "record.update", "with": { "id": "${state.row}", "fields": { "state": "failed" } } },
+            { "do": "emit", "with": { "topic": "entry.failed", "why": "${run.error}" } },
+        ],
+    });
+    let meta = modules::said::meta(&said).unwrap();
+    assert!(meta.takes_more);
+    assert_eq!(
+        meta.on_fail[0],
+        json!({ "do": "record.update", "with": { "id": "${state.row}", "fields": { "state": "failed" } } })
+    );
+    assert_eq!(meta.on_fail[1]["do"], "emit", "the runner's own may be done without being named");
+    assert_eq!(modules::said::meta(&modules::said::meta_json(&meta)).unwrap(), meta);
+    // Where it says neither, it takes only what it names, and does nothing as it fails.
+    let plain = modules::said::meta(&json!({ "name": "plain" })).unwrap();
+    assert!(!plain.takes_more && plain.on_fail.is_empty());
+}
+
+#[test]
 fn a_meta_that_is_not_one_is_refused_with_what_is_wrong_in_it() {
     let cases: &[(Value, &str)] = &[
         (json!([]), "where it is an object that says its name"),
@@ -119,6 +145,15 @@ fn a_meta_that_is_not_one_is_refused_with_what_is_wrong_in_it() {
         ),
         (json!({ "name": "x", "hears": [{ "on": "a.b", "name": "two words" }] }), "is not a name"),
         (json!({ "name": "x", "env": { "KEY": 3 } }), "a text or a secret named as"),
+        (json!({ "name": "x", "on_fail": { "do": "a.b" } }), "its `on_fail` is"),
+        (
+            json!({ "name": "x", "on_fail": [{ "do": "record.update" }] }),
+            "it is to `record.update` as a run of it fails, which is not among what it may decide",
+        ),
+        (
+            json!({ "name": "x", "does": ["a.b"], "on_fail": [{ "do": "a.b", "with": 3 }] }),
+            "as a run of it fails is done with 3, where that is fields and values",
+        ),
     ];
     for (said, says) in cases {
         let refused = modules::said::meta(said).unwrap_err();

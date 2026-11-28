@@ -112,7 +112,8 @@ impl Engine {
         within: Option<&str>,
     ) -> Result<Read> {
         let (source, blueprint, reaches) = self.text_for(request, caller, within).await?;
-        let params = blueprint.resolve_params(&request.params).map_err(Error::invalid)?;
+        let params =
+            blueprint.resolve_params(&self.handed(&source, &request.params)).map_err(Error::invalid)?;
         Ok(Read { source, blueprint, reaches, params })
     }
 
