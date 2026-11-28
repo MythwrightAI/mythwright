@@ -30,7 +30,7 @@ import { everybody } from './direct.tsx';
 import { touched } from '../phone.ts';
 import type { Found, Item } from '../panelsought.ts';
 import { workspaces } from '../spaces.ts';
-import { readsRuns } from '../behaviourlist.ts';
+import { listsRuns } from '../behaviourlist.ts';
 import { collections, hasBoard, librariesOf, me, mockupsOf, projects, searchEverything, tablesOf, trees, used } from '../store.ts';
 import { tableCalled } from '../called.ts';
 import { tabKey as tabKeyOf } from '../tab.ts';
@@ -167,7 +167,7 @@ export function resourcesFound(text: string): { found: Found | null; any: boolea
         tables: tablesOf(project.id).map((name) => ({ name, label: calledOf(project.id, name) })),
         libraries: librariesOf(project.id).map((name) => ({ name, label: titled(name) })),
         mockups: mockupsOf(project.id).map((name) => ({ name, label: titled(name) })),
-        behaviours: readsRuns(me.value?.principal.scopes ?? []),
+        behaviours: listsRuns(me.value?.principal.scopes ?? [], used.value[project.id]),
         files: project.folder !== 'own' ? (trees.value[project.id] ?? []) : null,
         environments: namesOf(project.id),
         git: gitListed(project),

@@ -12,6 +12,7 @@ import type { Fields } from './api.ts';
 import type { Run } from './gave.ts';
 import type { Meta, Setting } from './behaving.ts';
 import { covers } from './holds.ts';
+import type { Uses } from './uses.ts';
 
 /** One of the instances of a behaviour in the project, as the list hands it. */
 export interface Ran {
@@ -39,9 +40,20 @@ export interface Listed {
   runs: Run[];
 }
 
-/** Whether whoever is signed in may read what runs, and so has a project's Behaviours line and page. */
+/** Whether whoever is signed in may read what runs, and so has a project's Behaviours page. */
 export function readsRuns(scopes: string[]): boolean {
   return covers(scopes, 'blueprints:read');
+}
+
+/**
+ * Whether a project has a Behaviours line in the side panel: for whoever
+ * may read what runs, where something runs in it (`applied` of what the
+ * daemon says it uses: what has an instance alive there). A project that
+ * runs nothing lists nothing under it for it, as a page with nothing under
+ * it has no arrow.
+ */
+export function listsRuns(scopes: string[], uses: Pick<Uses, 'applied'> | undefined): boolean {
+  return readsRuns(scopes) && (uses?.applied.length ?? 0) > 0;
 }
 
 const WRITTEN: Record<Listed['written'], string> = { rust: 'Rust', javascript: 'JavaScript', typescript: 'TypeScript', webassembly: 'WebAssembly' };

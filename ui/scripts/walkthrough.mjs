@@ -23,7 +23,7 @@ import { chromium } from 'playwright-core';
 import { drawerAtRest, toolsAtRest } from './drawer.mjs';
 import { endsWithThis } from './ends.mjs';
 import { openAdding } from './adding.mjs';
-import { unfold, unfoldAll } from './folded.mjs';
+import { unfoldAll } from './folded.mjs';
 import { gearLine, gearOf, headButtons } from './gear.mjs';
 import { pickColour } from './picked.mjs';
 import { saysWhere } from './where.ts';
@@ -158,28 +158,17 @@ await page.getByRole('heading', { name: 'Riverside Shop repo', level: 1 }).waitF
 await page.locator('.files tbody').getByText('README.md').first().waitFor();
 if ((await nav.getByText('Repo', { exact: true }).count()) !== 0) problems.push('opening the files of a project put a Repo line under it');
 
-// A first blueprint, by hand. The project uses none yet, so nothing under
-// it is called Blueprints: every blueprint there is, is listed once, in a
-// part of the panel of their own, each family under its name. The one
-// that makes a board is among those that ship.
+// A first blueprint, by hand. The panel lists the projects and then the
+// factory's, and no blueprint: the one that makes a board ships, and is
+// opened by its address, as a link to it opens it.
 // Read it, apply it, say which project it is for, and the board is there.
-const lists = nav.getByText('Blueprints', { exact: true });
-if ((await lists.count()) !== 1) problems.push(`a project that uses no blueprint has a list of them, or the factory has none: ${await lists.count()} lists`);
-await nav.getByText('std', { exact: true }).waitFor();
+if ((await nav.getByText('Blueprints', { exact: true }).count()) !== 0) problems.push('the side panel lists blueprints');
 const factoryNames = await page.locator('.nav > h3, .nav > .tree > *').evaluateAll((all) => all.map((one) => (one.querySelector('.truncate') ?? one.firstChild ?? one).textContent.trim()));
-// Under their heading the Reference comes first, which says what any of them can say, and then the families: the
-// box that narrows them is the panel's, over everything it lists.
-// The projects come first, then the factory's, whose last line is its Trash (`SECTIONS`): the blueprints are last.
+// The projects come first, then the factory's, whose last line is its Trash (`SECTIONS`).
 const projectsAt = factoryNames.indexOf('Projects');
 const trashAt = factoryNames.indexOf('Trash', factoryNames.indexOf('Factory', projectsAt));
-const inOrder = [trashAt, ...['Blueprints', 'Reference', 'std'].map((name) => factoryNames.indexOf(name, trashAt))];
-if (projectsAt < 0 || inOrder.some((at, nth) => at < 0 || (nth > 0 && at !== inOrder[nth - 1] + 1))) problems.push(`the blueprints are not in a part of their own after the projects and the factory's: ${factoryNames.join(', ')}`);
-// Unfolded by its arrow, where Expand all has not unfolded it already.
-await unfold(page, nav.getByRole('button', { name: 'std', exact: true }));
-await nav.getByText('std/board', { exact: true }).waitFor();
-if ((await nav.getByText('std/watch', { exact: true }).count()) !== 1) problems.push('the blueprints that ship are not all listed for the factory');
-await shot('blueprints-there-are');
-await nav.getByText('std/board', { exact: true }).click();
+if (projectsAt < 0 || trashAt !== factoryNames.length - 1) problems.push(`the factory's is not last, after the projects: ${factoryNames.join(', ')}`);
+await page.evaluate(() => (location.hash = '/blueprint/std/board'));
 // A blueprint that ships opens on what it says in plain words; its text is one press from there.
 await page.locator('.summary[data-of="std/board"]').waitFor();
 await shot('board-blueprint-in-words');
@@ -263,22 +252,17 @@ await page.keyboard.press('Escape');
 await field.getByText('Select an option or create one').waitFor({ state: 'detached' });
 await asks.getByRole('button', { name: 'Apply', exact: true }).click();
 // It is the project's now, and is shown as the project's: one tab of that
-// name, saying whose it is, and the project lists it among what it uses.
+// name, saying whose it is; and the project's Behaviours page says a blueprint runs there.
 await page.getByText('applies to Riverside Shop').waitFor();
 if ((await page.locator('.tab', { hasText: 'std/board' }).count()) !== 1) problems.push('applying a blueprint from the factory\'s list left two tabs of the same name');
 await page.getByRole('tab', { name: 'Node' }).click();
 await page.locator('.gnode.status-ok[data-node="main/board"]').waitFor();
 await shot('board-blueprint-applied');
 await side(page, 'Resources');
-await lists.nth(1).waitFor();
-await unfold(page, nav.locator('[data-project] button.nav-item', { has: page.getByText('Blueprints', { exact: true }) }));
-const uses = await nav.locator('[data-project] .tree .tree .nav-item', { hasText: /^◆/ }).allInnerTexts();
-// The board, and what looks after its cards, which runs beside it.
-if (uses.map((one) => one.replace(/^◆\s*/, '').trim()).join() !== 'std/board,std/cards') problems.push(`a project does not list what it uses, and only that: ${uses.join(', ')}`);
-await shot('blueprints-a-project-uses');
-// Those that ship are put away again: what follows is the project's.
-await nav.getByText('std', { exact: true }).click();
-await nav.getByText('std/watch', { exact: true }).waitFor({ state: 'detached' });
+await nav.locator('[data-project] .tree button.nav-item', { hasText: 'Behaviours' }).click();
+// Applied as its text, the board is a blueprint and no behaviour: the page says blueprints run there, and where to see them.
+await page.locator('.behaviours-page').getByText(/blueprints? runs? in Riverside Shop as a text/).waitFor();
+await shot('behaviours-a-project-runs');
 // The board is under the project now that there is one, without being
 // asked for: with the columns that were chosen, and nothing on it yet.
 await side(page, 'Resources');
@@ -294,27 +278,19 @@ if ((await page.locator('.card').count()) !== 0) problems.push('a new board has 
 await shot('board-from-blueprint');
 await page.locator('.tab', { hasText: 'general' }).click();
 
-// 8-9. Ask it for the fleet. The blueprint appears among the blueprints
-// the project uses, under the project's Blueprints, by its name and ahead
-// of what is only applied there. The factory keeps a project's own
+// 8-9. Ask it for the fleet. The factory keeps a project's own
 // blueprints, so it is no file of the project's repository, whose page
-// lists none of it.
+// lists none of it; the assistant says where it is kept.
 await say('Now set up the fleet for Riverside Shop');
-await side(page, 'Resources');
-const blueprint = nav.locator('[data-project]').getByText('fleet', { exact: true });
-await blueprint.waitFor();
+await page.getByText('The fleet for riverside-shop is set up', { exact: false }).first().waitFor();
 await page.locator('.tab', { hasText: 'Riverside Shop repo' }).click();
 await page.locator('.files tbody tr').first().waitFor();
 if ((await page.locator('.files tbody').getByText(/\bfleet\./).count()) !== 0) problems.push("the fleet's blueprint is listed among the project's repository's files");
 await page.locator('.tab', { hasText: 'general' }).click();
-// Among what the project uses, which is under the project: a blueprint somebody lately opened is listed at the panel's top too.
-const order = await nav.locator('[data-project] .nav-item', { hasText: /^◆/ }).allInnerTexts();
-if (!/fleet$/.test(order[0] ?? '')) problems.push(`the project's own blueprint is not listed first: ${order.join(', ')}`);
-await page.waitForTimeout(600);
 await shot('fleet-blueprint-appears');
 
-// 10-11. Open it: a document that reads like YAML, with Text and Node pills.
-await blueprint.click();
+// 10-11. Open it, by the address of its file: a document that reads like YAML, with Text and Node pills.
+await page.evaluate(() => (location.hash = '/file/riverside-shop/@blueprints/fleet.bp'));
 await page.locator('.cm-content').waitFor();
 await shot('blueprint-as-text');
 
