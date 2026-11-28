@@ -3163,7 +3163,7 @@ policy*).
 Card 526 took the runner's plays with the language: what they played
 was written in its words. Each is played again, stopped at every place,
 on behaviours of the conductor's suite (`crates/conductor/tests/suite/plays/`,
-from 23 tests to 112), and every feature a blueprint could use at
+from 23 tests to 108), and every feature a blueprint could use at
 `67fab12b` is reached from a behaviour: a decision's fields and the
 runner's own `end` and `noop` (section 1, *What a decision may say
 beside its action*), the meta's (*Meta*), and the expression language a
