@@ -49,7 +49,7 @@ var NAME = "github/issues";
 
 var meta = {
   name: NAME,
-  version: "3",
+  version: "4",
   takes: [
     { name: "key", kind: "text", default: "", sentence: "A secret the factory keeps that the program acts as at GitHub: a token of a bot's account or an application's, with leave to read and write this repository's issues and nothing else. Left empty, the program acts as whoever is signed in to it on this device." },
     { name: "channel", kind: "text", default: "", sentence: "Where to say that a ticket was linked, or that something could not be done. Left empty, the channel called what the project is." },
@@ -149,6 +149,40 @@ Run.prototype.step = function (name, does, given, how) {
   return (this.steps[name] = {
     ok: ended, failed: !ended, out: ended ? done.output || {} : null, error: ended ? null : done.why || "",
   });
+};
+
+// `name` done as `does` for each of `items`, one after another, with what
+// each item says said over `given`; or, where `does` is `each`, each item
+// the decisions of an `Item`, done one after another for that item. One
+// decision however many there are, as the text's step over a list was,
+// its items recorded as they go, so a list of thousands is one: what it
+// came to once all are done, as `step` says it, `out` what each gave.
+// Nothing is decided for an empty list.
+Run.prototype.each = function (name, does, given, items, how) {
+  how = how || {};
+  if (how.when === false || items.length === 0) return (this.steps[name] = { ok: false, failed: false, out: null, error: null });
+  var decision = { key: name, do: does, each: items };
+  if (does !== "each") decision.with = given || {};
+  if (!how.may) decision.must = true;
+  this.decided.push(decision);
+  var done = this.done[name];
+  if (!done || done.status === "in hand") throw WAIT;
+  var ended = done.status === "ended";
+  return (this.steps[name] = {
+    ok: ended, failed: !ended, out: ended ? done.output || [] : null, error: ended ? null : done.why || "",
+  });
+};
+
+// The decisions done for one item of a list (`Run.each` with `each`), each
+// as `Run.step` decides one, under the name the text's task gave it.
+function Item() { this.parts = []; }
+Item.prototype.step = function (name, does, given, how) {
+  how = how || {};
+  if (how.when === false) return;
+  var part = { key: name, do: does, with: given || {} };
+  if (!how.may) part.must = true;
+  if (how.timeout) part.timeout = how.timeout;
+  this.parts.push(part);
 };
 
 // What a step gave, by the path of a field in it: nothing for a step that
@@ -314,9 +348,12 @@ function merged(one, two) {
 // Each link a card has that names an issue too is brought together.
 function due(run, view, card) {
   run.step("link", "rows.read", { collection: "links", saying: { card: card, issue: { said: true } } });
-  (run.out("link", "those") || []).forEach(function (link, n) {
-    run.step("due-" + (n + 1), "emit", { topic: "ticket.due", project: project(view), link: link });
-  });
+  run.each("due", "emit", { topic: "ticket.due", project: project(view) }, links(run.out("link", "those")));
+}
+
+// Each link, as what is said over what each of a list says.
+function links(those) {
+  return (those || []).map(function (link) { return { link: link }; });
 }
 
 HANDLERS.reworded = function (run, view, p, data) {
@@ -373,12 +410,10 @@ HANDLERS.said = function (run, view, p, data) {
   if (!(data.public === true && data.through == null)) throw END;
   var heard = view.heard || {};
   run.step("link", "rows.read", { collection: "links", saying: { card: data.id, issue: { said: true } } });
-  (run.out("link", "those") || []).forEach(function (link, n) {
-    run.step("say-" + (n + 1), "emit", {
-      topic: "ticket.said", project: project(view), link: link, card: data.id, body: data.body, mark: heard.seq,
-      actor: (heard.source || {}).actor,
-    });
-  });
+  run.each("say", "emit", {
+    topic: "ticket.said", project: project(view), card: data.id, body: data.body, mark: heard.seq,
+    actor: (heard.source || {}).actor,
+  }, links(run.out("link", "those")));
 };
 
 // GitHub said something happened to an issue of this repository. Of what
@@ -400,11 +435,9 @@ HANDLERS.started = function (run, view) {
 
 HANDLERS.look = function (run, view) {
   run.step("changed", "github.changed", {}, { timeout: "2m" });
-  (run.out("changed", "issues") || []).forEach(function (issue, n) {
-    run.step("heard-" + (n + 1), "emit", {
-      topic: "issues.heard", project: project(view), number: issue.number, stamp: or(issue.stamp), labels: or(issue.labels),
-    });
-  });
+  run.each("heard", "emit", { topic: "issues.heard", project: project(view) }, (run.out("changed", "issues") || []).map(function (issue) {
+    return { number: issue.number, stamp: or(issue.stamp), labels: or(issue.labels) };
+  }));
 };
 
 // An issue may have changed.
@@ -414,9 +447,7 @@ HANDLERS.heard = function (run, view, p, data) {
   run.step("news", "rows.read", {
     collection: "links", saying: { issue: data.number, card: { said: true }, seen: { not: or(data.stamp, "") } },
   });
-  (run.out("news", "those") || []).forEach(function (link, n) {
-    run.step("due-" + (n + 1), "emit", { topic: "ticket.due", project: project(view), link: link });
-  });
+  run.each("due", "emit", { topic: "ticket.due", project: project(view) }, links(run.out("news", "those")));
   var unlinked = p.in_label !== "" && or(run.out("linked", "those"), [])[0] == null;
   // Linked with nothing, and a label links. Heard of with no word of its
   // labels, the issue as it is now says whether it has the label.
@@ -587,17 +618,18 @@ HANDLERS.keep = function (run, view, p, data) {
   // Each is said on the card, with who said it there and whether GitHub
   // says they have standing, never as public, and then kept as said.
   // Whether it may answer what an agent asked on the card goes by whose
-  // words are taken.
-  (run.out("owed", "those") || []).forEach(function (item, n) {
-    var each = "hear-" + (n + 1) + "-";
-    run.step(each + "said", "record.comment", {
+  // words are taken. However many there are, one decision over them.
+  run.each("hear", "each", null, (run.out("owed", "those") || []).map(function (item) {
+    var each = new Item();
+    each.step("said", "record.comment", {
       id: link.card, body: str(item.who) + " said on GitHub:\n\n" + str(item.body) + "\n\n" + str(item.url),
     });
-    run.step(each + "kept", "record.update", { id: data.link, fields: { came: item.kept } });
+    each.step("kept", "record.update", { id: data.link, fields: { came: item.kept } });
     var answered = { topic: "ticket.answered", project: project(view), card: link.card, by: item.by, body: item.body };
-    run.step(each + "anybodys", "emit", answered, { when: p.takes_in === "everyone" });
-    run.step(each + "somebodys", "emit", answered, { when: p.takes_in === "trusted" && !!item.trusted });
-  });
+    each.step("anybodys", "emit", answered, { when: p.takes_in === "everyone" });
+    each.step("somebodys", "emit", answered, { when: p.takes_in === "trusted" && !!item.trusted });
+    return each.parts;
+  }));
 };
 
 // Something said on an issue by somebody whose words are taken: whether it

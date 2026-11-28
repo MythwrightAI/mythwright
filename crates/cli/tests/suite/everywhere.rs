@@ -35,7 +35,9 @@ pub async fn places(stage: &Stage, at: &str) -> Vec<String> {
                 .filter_map(|step| step["step"].as_str().map(str::to_string))
                 .collect();
             let began = shown["started"].as_i64().unwrap_or_default();
-            if steps.iter().any(|step| step == at) && found.as_ref().is_none_or(|(last, _)| began < *last) {
+            if steps.iter().any(|step| within(at, step))
+                && found.as_ref().is_none_or(|(last, _)| began < *last)
+            {
                 found = Some((began, steps));
             }
         }
@@ -47,6 +49,13 @@ pub async fn places(stage: &Stage, at: &str) -> Vec<String> {
         }
     }
     places
+}
+
+/// Whether `at` is the step `step`, or a step inside it: what is done for
+/// each item of a list (`hear.kept`) is written over as its items end, and
+/// is found by the step it is in.
+fn within(at: &str, step: &str) -> bool {
+    at == step || at.strip_prefix(step).is_some_and(|rest| rest.starts_with('.'))
 }
 
 /// Where `EVERYWHERE=1` asks for it, plays the case once with nothing
@@ -65,12 +74,18 @@ pub async fn played(package: &Path, example: &Path) {
     let name = example.file_name().unwrap().to_string_lossy().into_owned();
     // The same, with what brings the step about done and nothing stopped.
     let mut unstopped = case.clone();
-    let Some(by) = stop["by"]["run"].as_array() else { return };
+    // A command or a call, with where its run could be stopped asked for.
+    let mut by = stop["by"].clone();
+    if !(by["run"].is_array() || by["call"].is_string()) {
+        return;
+    }
+    by["sets_off"] = stop["sets_off"].clone();
+    by["places_of"] = Value::String(written.clone());
     unstopped["steps"] = Value::Array(steps[..=at].to_vec());
-    unstopped["steps"][at] =
-        serde_json::json!({ "run": by, "sets_off": stop["sets_off"], "places_of": written });
+    unstopped["steps"][at] = by;
     let places = play_case(package, unstopped, format!("{name}, not stopped"), BTreeMap::new()).await.places;
-    assert!(places.contains(&written), "{name}: played with nothing stopped, no run had a step `{written}`");
+    let had = places.iter().any(|place| within(&written, place));
+    assert!(had, "{name}: played with nothing stopped, no run had a step `{written}`");
     for place in places.iter().filter(|place| **place != written) {
         let mut stopped = case.clone();
         stopped["steps"][at]["stopped_at"] = Value::String(place.clone());

@@ -48,7 +48,7 @@ var NAME = "jira/issues";
 
 var meta = {
   name: NAME,
-  version: "2",
+  version: "3",
   takes: [
     { name: "site", kind: "text", sentence: "The address of the Jira site, as https://acme.atlassian.net." },
     { name: "jira_project", kind: "text", sentence: "The key of the Jira project whose issues are kept in step with this project's cards, as SHOP." },
@@ -125,7 +125,7 @@ var meta = {
     },
     {
       name: "a card this moved is not looked at again",
-      view: { by: "moved", instance: { project: "shop" }, kept: { closed: "done" }, heard: { data: { id: "shop-1", to: "done", through: "jira/issues@2" } } },
+      view: { by: "moved", instance: { project: "shop" }, kept: { closed: "done" }, heard: { data: { id: "shop-1", to: "done", through: "jira/issues@3" } } },
       answer: { end: "done", said: {} },
     },
   ],
@@ -161,6 +161,40 @@ Run.prototype.step = function (name, does, given, how) {
   return (this.steps[name] = {
     ok: ended, failed: !ended, out: ended ? done.output || {} : null, error: ended ? null : done.why || "",
   });
+};
+
+// `name` done as `does` for each of `items`, one after another, with what
+// each item says said over `given`; or, where `does` is `each`, each item
+// the decisions of an `Item`, done one after another for that item. One
+// decision however many there are, as the text's step over a list was,
+// its items recorded as they go, so a list of thousands is one: what it
+// came to once all are done, as `step` says it, `out` what each gave.
+// Nothing is decided for an empty list.
+Run.prototype.each = function (name, does, given, items, how) {
+  how = how || {};
+  if (how.when === false || items.length === 0) return (this.steps[name] = { ok: false, failed: false, out: null, error: null });
+  var decision = { key: name, do: does, each: items };
+  if (does !== "each") decision.with = given || {};
+  if (!how.may) decision.must = true;
+  this.decided.push(decision);
+  var done = this.done[name];
+  if (!done || done.status === "in hand") throw WAIT;
+  var ended = done.status === "ended";
+  return (this.steps[name] = {
+    ok: ended, failed: !ended, out: ended ? done.output || [] : null, error: ended ? null : done.why || "",
+  });
+};
+
+// The decisions done for one item of a list (`Run.each` with `each`), each
+// as `Run.step` decides one, under the name the text's task gave it.
+function Item() { this.parts = []; }
+Item.prototype.step = function (name, does, given, how) {
+  how = how || {};
+  if (how.when === false) return;
+  var part = { key: name, do: does, with: given || {} };
+  if (!how.may) part.must = true;
+  if (how.timeout) part.timeout = how.timeout;
+  this.parts.push(part);
 };
 
 // What a step gave, by the path of a field in it: nothing for a step that
@@ -318,9 +352,12 @@ function merged(one, two) {
 // Each link a card has that names an issue too is brought together.
 function due(run, view, card) {
   run.step("link", "rows.read", { collection: "links", saying: { card: card, issue: { said: true } } });
-  (run.out("link", "those") || []).forEach(function (link, n) {
-    run.step("due-" + (n + 1), "emit", { topic: "jira.due", project: project(view), link: link });
-  });
+  run.each("due", "emit", { topic: "jira.due", project: project(view) }, links(run.out("link", "those")));
+}
+
+// Each link, as what is said over what each of a list says.
+function links(those) {
+  return (those || []).map(function (link) { return { link: link }; });
 }
 
 HANDLERS.reworded = function (run, view, p, data) {
@@ -377,12 +414,10 @@ HANDLERS.said = function (run, view, p, data) {
   if (!(data.public === true && data.through == null)) throw END;
   var heard = view.heard || {};
   run.step("link", "rows.read", { collection: "links", saying: { card: data.id, issue: { said: true } } });
-  (run.out("link", "those") || []).forEach(function (link, n) {
-    run.step("say-" + (n + 1), "emit", {
-      topic: "jira.said", project: project(view), link: link, card: data.id, body: data.body, mark: heard.seq,
-      actor: (heard.source || {}).actor,
-    });
-  });
+  run.each("say", "emit", {
+    topic: "jira.said", project: project(view), card: data.id, body: data.body, mark: heard.seq,
+    actor: (heard.source || {}).actor,
+  }, links(run.out("link", "those")));
 };
 
 // Jira said something happened to an issue of the Jira project. Of what it
@@ -403,12 +438,9 @@ HANDLERS.started = function (run, view) {
 
 HANDLERS.look = function (run, view, p) {
   run.step("changed", "jira.changed", { site: p.site, project: p.jira_project }, { timeout: "2m" });
-  (run.out("changed", "issues") || []).forEach(function (issue, n) {
-    run.step("heard-" + (n + 1), "emit", {
-      topic: "jira.heard", project: project(view), issue: issue.key, stamp: at(issue, "fields.updated"),
-      labels: at(issue, "fields.labels"),
-    });
-  });
+  run.each("heard", "emit", { topic: "jira.heard", project: project(view) }, (run.out("changed", "issues") || []).map(function (issue) {
+    return { issue: issue.key, stamp: at(issue, "fields.updated"), labels: at(issue, "fields.labels") };
+  }));
 };
 
 // An issue may have changed.
@@ -418,9 +450,7 @@ HANDLERS.heard = function (run, view, p, data) {
   run.step("news", "rows.read", {
     collection: "links", saying: { issue: data.issue, card: { said: true }, seen: { not: or(data.stamp, "") } },
   });
-  (run.out("news", "those") || []).forEach(function (link, n) {
-    run.step("due-" + (n + 1), "emit", { topic: "jira.due", project: project(view), link: link });
-  });
+  run.each("due", "emit", { topic: "jira.due", project: project(view) }, links(run.out("news", "those")));
   var unlinked = p.in_label !== "" && or(run.out("linked", "those"), [])[0] == null;
   // Linked with nothing, and a label links. Heard of with no word of its
   // labels, the issue as it is now says whether it has the label.
@@ -593,21 +623,22 @@ HANDLERS.keep = function (run, view, p, data) {
   // What was said from here carries its mark, and is kept as said and not
   // said back. Whether it may answer what an agent asked on the card goes
   // by whose words are taken.
-  (run.out("owed", "those") || []).forEach(function (item, n) {
-    var each = "hear-" + (n + 1) + "-";
+  run.each("hear", "each", null, (run.out("owed", "those") || []).map(function (item) {
+    var each = new Item();
     var author = item.author || {};
     var customer = author.accountType === "customer";
     var marked = has(item.body, "{anchor:said-");
     var where = "\n\n" + str(item.body) + "\n\n" + p.site + "/browse/" + link.issue + "?focusedCommentId=" + str(item.id);
-    run.step(each + "said", "record.comment", { id: link.card, body: str(author.displayName) + " said in Jira:" + where }, { when: !customer && !marked });
-    run.step(each + "said_by_a_customer", "record.comment", {
+    each.step("said", "record.comment", { id: link.card, body: str(author.displayName) + " said in Jira:" + where }, { when: !customer && !marked });
+    each.step("said_by_a_customer", "record.comment", {
       id: link.card, body: str(author.displayName) + ", a customer of a service desk, said in Jira:" + where,
     }, { when: customer });
-    run.step(each + "kept", "record.update", { id: data.link, fields: { came: item.kept } });
+    each.step("kept", "record.update", { id: data.link, fields: { came: item.kept } });
     var answered = { topic: "jira.answered", project: project(view), card: link.card, by: author.accountId, body: item.body };
-    run.step(each + "anybodys", "emit", answered, { when: p.takes_in === "everyone" && !marked });
-    run.step(each + "somebodys", "emit", answered, { when: p.takes_in === "trusted" && !customer && !marked });
-  });
+    each.step("anybodys", "emit", answered, { when: p.takes_in === "everyone" && !marked });
+    each.step("somebodys", "emit", answered, { when: p.takes_in === "trusted" && !customer && !marked });
+    return each.parts;
+  }));
 };
 
 // Something said on an issue by somebody whose words are taken: whether

@@ -16,6 +16,9 @@
 //!
 //! * `{ "given": { "<file>": "<text>" } }`: files beside the stand-in,
 //!   which is how it is told what state to answer from; `null` removes one.
+//!   With `"times": <n>`, each is written once for each number from 1 to
+//!   `n`, `{n}` in its name and its text standing for the number: how a
+//!   case has a program hold hundreds of things.
 //! * `{ "apply": "<blueprint>", "params": {..}, "force": true }`, with what
 //!   must come of it: `"gives": {..}` (its outputs), `"unchanged": true`,
 //!   or `"fails": "<part of the sentence>"`. One that is applied warns
@@ -26,7 +29,8 @@
 //!   arguments as the case's owner, which is how a case makes what a
 //!   blueprint needs to be there (a project, a board, a card) and says
 //!   what a blueprint hears. `"says": "<part of what it prints>"` is what
-//!   it must then print, and `"sets_off": "<handler>"` waits for the run
+//!   it must then print, `"counts": { "<part>": <times> }` how often each
+//!   part is in what it prints, and `"sets_off": "<handler>"` waits for the run
 //!   of that handler which follows, of whichever blueprint, or of the
 //!   one `"in": "<blueprint>"` names where two have a handler called
 //!   that. `"refused": "<part of the sentence>"`
@@ -516,14 +520,19 @@ impl Stage {
                 ran.out
             );
         }
+        for (part, times) in step["counts"].as_object().into_iter().flatten() {
+            let found = ran.out.matches(&self.text(part)).count();
+            assert_eq!(
+                Some(found as u64),
+                times.as_u64(),
+                "{case}: `{}` says `{part}` so often",
+                args.join(" ")
+            );
+        }
         if let (Some(handler), Some(place)) = (step["sets_off"].as_str(), place) {
             self.run_of(handler, &place, step).await;
         }
-        // Where a run with a step of that name could be stopped (`everywhere`).
-        if let Some(at) = step["places_of"].as_str() {
-            let places = crate::everywhere::places(self, at).await;
-            *self.places.lock().expect("places lock") = places;
-        }
+        self.places_of(step).await;
     }
 
     /// Makes a key that holds what the step says and no more.
@@ -576,6 +585,16 @@ impl Stage {
         assert!(status.is_success(), "{case}: the call to `{name}` was refused: {status} {said}");
         if let (Some(handler), Some(place)) = (step["sets_off"].as_str(), place) {
             self.run_of(handler, &place, step).await;
+        }
+        self.places_of(step).await;
+    }
+
+    /// Where a run with a step of the name `places_of` says could be
+    /// stopped (`everywhere`).
+    async fn places_of(&self, step: &Value) {
+        if let Some(at) = step["places_of"].as_str() {
+            let places = crate::everywhere::places(self, at).await;
+            *self.places.lock().expect("places lock") = places;
         }
     }
 
@@ -809,7 +828,12 @@ pub(crate) async fn play_case(
         places: std::sync::Mutex::new(Vec::new()),
     };
     for step in case["steps"].as_array().expect("a case has `steps`") {
-        if !step["given"].is_null() {
+        if let Some(times) = step["times"].as_u64() {
+            for n in 1..=times {
+                let numbered = step["given"].to_string().replace("{n}", &n.to_string());
+                stage.given(&serde_json::from_str(&numbered).expect("a case's `given` is files and texts"));
+            }
+        } else if !step["given"].is_null() {
             stage.given(&step["given"]);
         } else if !step["apply"].is_null() {
             stage.apply(step).await;
