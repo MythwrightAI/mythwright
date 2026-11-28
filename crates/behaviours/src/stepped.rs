@@ -115,6 +115,15 @@ impl<'a> Steps<'a> {
         self.decide(decision)
     }
 
+    /// Decides `key` as `does` done for each of `items`, one after another,
+    /// with what each says said over `with`: one decision, however many
+    /// there are, its items recorded as they go. What it gave is the list
+    /// of what each gave; one that failed fails it, with what came before
+    /// it done.
+    pub fn each(&mut self, key: &str, does: &str, with: Value, items: Vec<Value>) -> Option<Did> {
+        self.decide(json!({ "key": key, "do": does, "with": with, "each": items }))
+    }
+
     fn decide(&mut self, decision: Value) -> Option<Did> {
         let key = decision["key"].as_str().unwrap_or_default().to_string();
         self.decided.push(decision);

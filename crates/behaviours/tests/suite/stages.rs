@@ -261,23 +261,23 @@ fn a_cards_turn_begins_its_round_and_what_the_round_came_to_is_done_here() {
 }
 
 #[test]
-fn the_look_at_a_column_says_each_card_due_one_after_another() {
+fn the_look_at_a_column_says_each_card_due_as_one_decision_over_the_column() {
     let first =
         || asked("std/working", "first", its_own("instance.active")).kept(json!({ "catch_up": true }));
     assert_eq!(first().decides(), ["taken set"]);
-    let looked = vec![
-        ended("taken", "set", json!({})),
-        ended("look-waiting", "board.list", json!({ "ids": ["shop-1", "shop-2"] })),
-    ];
-    assert_eq!(
-        first().done(looked.clone()).decides(),
-        ["taken set", "look-waiting board.list", "look-0 emit"]
-    );
-    let mut all = looked;
-    all.push(ended("look-0", "emit", json!({})));
-    let (decided, answer) = first().done(all).answer();
-    assert_eq!(decided.last().unwrap(), "look-1 emit");
-    assert_eq!(answer["do"][3]["with"]["card"], "shop-2");
+    let ids: Vec<String> = (1..=1000).map(|n| format!("shop-{n}")).collect();
+    let looked =
+        vec![ended("taken", "set", json!({})), ended("look-waiting", "board.list", json!({ "ids": ids }))];
+    let (decided, answer) = first().done(looked.clone()).answer();
+    assert_eq!(decided, ["taken set", "look-waiting board.list", "look-each emit"]);
+    let each = &answer["do"][2];
+    assert_eq!(each["with"]["topic"], "stage.due");
+    assert_eq!(each["each"].as_array().map(Vec::len), Some(1000));
+    assert_eq!(each["each"][999], json!({ "card": "shop-1000" }));
+    // An empty column is looked at, nothing is said, and the run is over.
+    let empty =
+        vec![ended("taken", "set", json!({})), ended("look-waiting", "board.list", json!({ "ids": [] }))];
+    assert_eq!(first().done(empty).decides(), ["end on"]);
     // Asked again once the set is done, with nothing more to catch up on,
     // it goes on with what it began.
     let taken = vec![ended("taken", "set", json!({}))];
