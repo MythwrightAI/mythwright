@@ -146,7 +146,7 @@ fn timed(view: &View) -> Value {
 }
 
 pub(super) fn behaviours(shipped: &mut Shipped) {
-    let mut hearing = meta("test/hears", &["test.mark", "test.sleep"], &["done"]);
+    let mut hearing = meta("test/hearing", &["test.mark", "test.sleep"], &["done"]);
     hearing.one_at_a_time = true;
     hearing.hears = vec![
         Hears { outside: true, ..heard("plain", "thing.happened") },
@@ -222,16 +222,16 @@ async fn handlers_hear_what_is_theirs_once_wherever_the_conductor_is_stopped() {
     let happened = |act: u64, id: &str, n: u64| {
         then(Does::Say("thing.happened", json!({ "act": act, "id": id, "n": n })))
     };
-    let hearing = Scenario::of("hears", "behaviour:test/hears@1")
+    let hearing = Scenario::of("hears", "behaviour:test/hearing@1")
         .and(happened(1, "a", 1))
         .and(happened(2, "b", 1))
         .and(happened(3, "a", 0))
         .over("5m", "1m");
     let found = anywhere(hearing).await;
     assert_eq!(asked(&found, "plain:test.mark"), 3, "{}", found.usual);
-    assert_eq!(found.usual["instances"]["test/hears@1[test/hears]"]["state"], json!({ "heard": 1 }));
+    assert_eq!(found.usual["instances"]["test/hearing@1[test/hearing]"]["state"], json!({ "heard": 1 }));
     assert_eq!(said(&found, "thing.noted"), 1);
-    let own = &found.usual["runs"]["test/hears@1[test/hears]"]["on.own"];
+    let own = &found.usual["runs"]["test/hearing@1[test/hearing]"]["on.own"];
     assert_eq!(own.as_array().map(Vec::len), Some(1), "{}", found.usual);
     found.held();
 }
