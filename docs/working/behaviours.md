@@ -88,14 +88,22 @@ as a text's was:
 | `stops` | What is done as its instance stops: actions of `does` or the runner's own (`emit`, `set`, …), each with `with` and `when` | `on_stop` |
 | `carried`, `on_update` | Applied over, it is carried over where it is, and the entries of `on_update` are done in place of its steps (`${was.state.n}`) | `on_update` |
 | `in_place` | Applied over, it takes the other version where it is, nothing run again or done in place of its steps | a text that began as its own did |
+| `asked_as_carried` | Carried over, it is asked too: a run called `on_update`, its `by` `on_update`, shown `was` (`version`, `revision`, `state`, `params`), decides what is done in place of its steps | `on_update`'s steps |
+| `most_in_hand` | How many decisions may be in hand at once (16 where not said) | `max_parallel` |
 | `keeps` | What its instance keeps as it begins (`{ "n": "${params.start}" }`) | `state` |
 | `keeps_nothing`, `one_at_a_time`, `env`, `uses`, `holds` | As before | `durable: false`, `one_at_a_time`, `env`, `uses`, `permissions` |
 | `hears[].every`, `.when`, `.debounce`, `.at`, `.poll` | A handler on a timer; one that begins nothing where its condition (`event.data.n > 0`) does not hold, asked as the event comes and again when its turn comes; one that takes a burst as one run after a quiet | `every`, `when`, `debounce`, `at`, `poll` |
 
 What a text's steps gave as its `outputs` a behaviour says with `said` as
 it ends; what a text's `needs` ordered a behaviour orders by deciding the
-next once the one before is in its view; what `max_parallel` held, by how
-much it decides at once.
+next once the one before is in its view.
+
+The view shows beside what is above (card 532): each decision's
+`attempts` and, once ended, `duration_ms`, as its record says them;
+`instance` with `name`, `parent` and `device` beside `id`, `key`,
+`project` and `target`; `run`, its `id` and `flow`; and, in a run that
+carries it over, `was`. Each is what the run's rows and the instance's
+row say, so a restart shows the same.
 
 Beside these, a meta may say what the runner does as a run of it fails,
 however it fails (`on_fail`: each `{ "do": action, "with": { … } }`, an
