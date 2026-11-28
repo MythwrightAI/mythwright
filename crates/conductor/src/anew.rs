@@ -122,6 +122,27 @@ pub(crate) fn of_step<'a>(call: &crate::step::Call<'a>) -> Option<&'a Arc<Anew>>
     }
 }
 
+impl Anew {
+    /// What the run this one is begun again in the place of made under
+    /// `key`: found a level at a time from the kept step's run, the first
+    /// level the one the conductor's stop ended (the last there by its
+    /// name that is over), and each below it the last by its name. So a
+    /// call of a run begun again begins its child on what the one before
+    /// began it on.
+    pub(crate) async fn made_before(&self, engine: &Engine, key: &str) -> Option<runs::InstanceInfo> {
+        let store = &engine.inner.store;
+        let mut parent = store.run(&self.top).await.ok()??.instance;
+        for (nth, (_, level)) in self.levels.iter().enumerate() {
+            let found = match nth {
+                0 => store.last_over_by_key(&parent, level).await,
+                _ => store.last_instance_by_key(&parent, level).await,
+            };
+            parent = found.ok()??.id;
+        }
+        store.last_instance_by_key(&parent, key).await.ok()?
+    }
+}
+
 impl Engine {
     /// Whether `run` was a run of the same asking as `anew`: asked for by
     /// the same steps, of children of the same names, a level at a time
