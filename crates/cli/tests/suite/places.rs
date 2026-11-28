@@ -1,4 +1,4 @@
-//! Where a program reads its blueprints, packages and client from: the
+//! Where a program reads its packages and client from: the
 //! checkout it was built in while it is run from there, and never from a
 //! copy of it anywhere else.
 
