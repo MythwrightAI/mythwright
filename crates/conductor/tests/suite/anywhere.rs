@@ -271,6 +271,11 @@ impl Scenario {
         self
     }
 
+    pub fn only(mut self, at: fn(&Place) -> bool) -> Scenario {
+        self.only = Some(at);
+        self
+    }
+
     pub fn apart(mut self) -> Scenario {
         self.apart = true;
         self
@@ -733,6 +738,8 @@ pub struct Found {
     /// or the step that had asked for it, `step`) and what it was owed
     /// (`first`, its first steps; `again`, those of a text it had taken).
     pub begun: BTreeMap<(String, String, String), usize>,
+    /// In how many plays that held it was there ([`Scenario::there`]).
+    pub noted: usize,
 }
 
 /// One play that was stopped: where and how, and where and how a second
@@ -751,6 +758,26 @@ pub struct Tried {
 }
 
 impl Found {
+    /// A play whose fault shows only in one order of two things says so
+    /// when the order was not come to: here, that in some play the step
+    /// that had asked for an instance of `blueprint`, taken up, came to
+    /// it before the conductor's start did. A play that holds without
+    /// ever being there has held nothing of what it is there for.
+    /// `owed` is which steps it was owed: `first`, or `again`.
+    pub fn came_by_the_step(&self, blueprint: &str, owed: &str) {
+        let key = |who: &str| (blueprint.to_string(), who.to_string(), owed.to_string());
+        let by = |who: &str| self.begun.get(&key(who)).copied().unwrap_or(0);
+        assert!(
+            by("step") > 0,
+            "{}: in no play did the step that had asked for `{blueprint}` come to it, written down and its \
+             steps ({owed}) not yet begun, before the conductor's start did (the start came first in {} \
+             plays): the order this play is there for was not come to, and it has held nothing of it. A \
+             start has too little to do for what is made between the two; give it more.",
+            self.name,
+            by("start"),
+        );
+    }
+
     /// Every place that was played came to what was meant: or the test
     /// fails, saying where and how.
     pub fn held(&self) {
@@ -884,6 +911,6 @@ pub async fn anywhere(scenario: Scenario) -> Found {
     // Every other play, in that order and told what it was always told,
     // made several at a time: each on a thread and a conductor of its
     // own, while this thread waits for them ([`abreast`]).
-    let abreast::Played { tried, begun, .. } = abreast::played(&scenario, &usual, &places, everything);
-    Found { name: scenario.name, usual, places, tried, begun }
+    let abreast::Played { tried, begun, noted } = abreast::played(&scenario, &usual, &places, everything);
+    Found { name: scenario.name, usual, places, tried, begun, noted }
 }
