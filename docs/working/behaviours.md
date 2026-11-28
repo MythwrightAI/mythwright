@@ -657,7 +657,7 @@ today (`contract/lines.txt`).
 | 6 | 502, 503e | `std/fleet`, `std/arrangement`, `std/board`, `std/project` | 1,623 | Settings (team, board, setups), and one Rust behaviour that brings a project to its definitions (`std/arrange`) |
 | | | `std/role`, `std/agent` | 366 | Settings (team rows), and Rust `std/agent` |
 | 7 | 503f | `std/proposal`, `std/proposal-round`, `std/plan`, `std/feature`, `std/feature-round`, `std/features` | 1,710 | Rust behaviours |
-| 8 | 503g | `std/ab`, `std/contest`, `std/contended`, `std/entry`, `std/judge`, `std/judge-seat`, `std/judge-talk`, `std/judge-scores` | 1,361 | Rust behaviours (the Rust copy did these in 1,098 lines, `COMPARE-ab.md`); a judge of a project's own is a JS behaviour |
+| 8 | 503g | `std/ab`, `std/contest`, `std/contended`, `std/entry`, `std/judge`, `std/judge-seat`, `std/judge-talk`, `std/judge-scores` | 1,361 | Rust behaviours (the Rust copy did these in 1,098 lines, `COMPARE-ab.md`); a judge of a project's own is a JS behaviour. As built, JavaScript (*As built: card 503g*) |
 | 9 | 503h | `std/told`, `std/chain`, `std/chain-wait` | 992 | Rust behaviours that stand, over `tells` and `chain` rows |
 | 10 | 503i | `std/discuss`, `std/discussion`, `std/discussion-turn`, `std/bot`, `std/watch` | 518 | Bots rows; Rust behaviours |
 | 11 | 503j | `std/slot`, `std/canary-stage`, `std/store`, `std/log-feed`, `std/site`, `std/rolling`, `std/rolling-step`, `std/snapshot` | 639 | Hosting rows; Rust behaviours (`canary-stage` and `rolling-step` folded into `slot` and `rolling`) |
@@ -1488,6 +1488,91 @@ The instance of a behaviour is called by its name and version
 something posts in it now names and the side panel and a channel's
 list of what runs in it show; the client finds a channel's discussions,
 and the settings of what runs in a channel, by either name.
+
+## As built: card 503g, A/B tests and their judges in JavaScript
+
+Section 5 had these in Rust; the owner's later rule (Rust for the core
+everyone uses, JavaScript for the rest and for whatever people make their
+own) puts them in JavaScript, and judging is what teams change most. No
+measurement asked for Rust: a test asks its behaviours a few dozen times
+beside two contenders' turns and a judge's.
+
+| Behaviour | Stands in for | Lines (with cases) | Texts' lines |
+|---|---|---:|---:|
+| `std/ab` 6 | `std/ab` | 318 | 243 |
+| `std/contest` 5 | `std/contest` | 191 | 139 |
+| `std/contended` 7 | `std/contended` | 332 | 349 |
+| `std/entry` 4 | `std/entry` | 157 | 134 |
+| `std/judge` 3 | `std/judge`, `std/judge-seat`, `std/judge-talk` | 223 | 370 |
+| `std/judge-scores` 3 | `std/judge-scores` (and `std/judge-seat`) | 156 | 126 |
+
+- **The judges ask their agents themselves.** Each seat is an
+  `agent.task` of the judge's own run, all in hand at once, keyed by the
+  seat (`seat-1`; `seat-1-2` in a talking council's second stretch), with
+  the text's thread and asking word (`judge:<card>:seat-1`,
+  `seat-1-<round>-<stretch>`), so a judge's turn is found again after a
+  stop as the text found it. A talking council is a loop of stretches in
+  one run, not a text that calls itself. A seat whose turn failed said
+  nothing, as a failed `std/judge-seat` gave nothing. So at most sixteen
+  judge at once (`MOST_IN_HAND`). `std/judge-seat` and `std/judge-talk`
+  stay shipped, for a project's own judge text that names them.
+- **A contender is still a behaviour of its own** (`std/entry`), started
+  for each and waited for together (`wait` with `ended`), so any number
+  work at once. What its text did as it failed (its row saying `failed`)
+  it decides itself before it fails, since a script's meta says no
+  `on_fail`.
+- **They keep nothing as they go** (`keeps_nothing`, which a script's
+  meta may now say): the round that begins a test begins it again after a
+  stop, and every decision is the same done twice. Kept, a test said 58
+  step events where its texts said 19.
+- **What the text does not let fail, the behaviour decides as `must`**,
+  so it fails with the text's words; what it lets fail (`compare.went`,
+  a place cleared, a comparison ended) is tolerated.
+- **A judge of a project's own** is a script it loads (`mw behaviour
+  load house-judge.js`) and names in a test's `judging`. It takes what the
+  judges that ship take and ends with what they said (`judged`, `winner`,
+  `why`, `said`, `question`, `by`); the API suite's `ownjudge.rs` has one
+  asked in the house's own words, whose pick is taken.
+- **One departure:** a test set up wrongly (`contest.ways` came to
+  `wrong`) is left saying why, where the text went on to `place.take`
+  with nothing to take and failed there.
+
+**The race** (`abraced.rs`): the same card tested the same way in two
+factories, one whose project keeps the eight texts as its own (so that
+every name the test calls finds a text, the round being the behaviours
+of 503a in both), one running what ships; the test's row, each attempt
+(way, letter, state, verdict, agent, what the judges said) and the
+card's assignee came out the same, and so did every event said under
+the test and `std/ab` beside the runner's own, with its data, in order a
+lane at a time (a contender's work, an agent's turns, `std/ab`, the test
+itself: contenders work at once). Runs, steps and events, text against
+behaviour (debug build, busy machine):
+
+| Race | Text | Behaviour |
+|---|---:|---:|
+| Picked by one judge | 16, 101, 107 | 15, 80, 97 |
+| Sent back after its test | 16, 101, 107 | 15, 80, 97 |
+| A shadow test judged by ways | 16, 101, 107 | 15, 80, 97 |
+| Scores, and a person takes B | 19, 135, 128 | 18, 95, 116 |
+| A council of two that votes | 17, 102, 111 | 15, 81, 97 |
+| A council of two that talks for two stretches | 21, 114, 127 | 15, 85, 97 |
+
+**Played at every place** (`SIMULATE=everything`, 2026-11-27, with each
+line of the channel and of a card's history counted as often as it was
+said): a card's A/B test, its contenders and judge stopped anywhere, 474 of
+474 places as meant; a shadow test, 474 of 474; and a card sent back after
+its test, worked again by the winner's agent wherever the daemon stopped as
+the work was handed over (the play the Rust copy lost 13 of 107 places
+of), 654 of 654. Nothing said twice or lost. The simulation's other
+scenarios, run in the same go, held as before (a card sent back and worked
+again 290 of 290, a council of three 192 of 192, waiting for its turn 466
+of 466, a fleet brought up 413 of 414, the one it never reached going
+either way by design).
+
+**Left as it is:** a judge of a project's own declares every setting the
+judges that ship are called with, since a call hands them all and a
+setting it does not take is refused; and a script's meta says no
+`on_fail`, so `std/entry` marks its row failed itself before it fails.
 
 ## Questions for the owner, answered
 
