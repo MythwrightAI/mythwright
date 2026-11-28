@@ -55,7 +55,7 @@ pub struct MergeTrain {
 impl Default for MergeTrain {
     fn default() -> MergeTrain {
         let mut does = merge_each_does();
-        does.push("blueprint.apply".into());
+        does.push("instance.start".into());
         let meta = Meta {
             name: NAME.into(),
             version: VERSION.into(),
@@ -111,7 +111,7 @@ fn card(plan: &mut Plan<'_>) -> Option<Came> {
         "params": { "project": project, "here": here, "train": train },
         "wait": true,
     });
-    plan.needed("train", "blueprint.apply", keeper)?;
+    plan.needed("train", "instance.start", keeper)?;
     // Its card handed to the train, once the wait for what becomes of it
     // has its place: nothing the train says of it can come too soon.
     // What becomes of it in the train, and somebody routing it elsewhere

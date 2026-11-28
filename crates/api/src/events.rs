@@ -105,18 +105,6 @@ pub fn events() -> Vec<EventSpec> {
         .field("from", String, "the commit it was at; empty where it was made")
         .field("to", String, "the commit it is at now; empty where it was taken away"),
         EventSpec::new(
-            "project.blueprints",
-            "Where a project keeps blueprints of its own was said: in the factory's place for them, in a folder \
-             of its repository read before that, or nowhere. Kept with the setting, in the factory's own journal, \
-             and heard as the project's.",
-        )
-        .field("project", String, "the project")
-        .field("said", String, "`usual`, `folder` or `none`")
-        .maybe("folder", String, "the folder of its repository read for them now, from its top, where it said one")
-        .maybe("was", String, "the folder of its repository read for them before, where it said one")
-        .maybe("was_said", String, "what it said before: `usual`, `folder` or `none`")
-        .field("usual", String, "where a project keeps them where it says nothing: the factory's place, as a path of the project's"),
-        EventSpec::new(
             "project.git.changed",
             "Something of a project's repository may have changed: a commit, a branch made, moved or switched to, \
              a file staged, a fetch. Said as the system says its files changed.",
@@ -151,7 +139,6 @@ pub fn events() -> Vec<EventSpec> {
             ("device.sample", "fleet:read"),
             // Who is let in from outside is the owner's to say and to see.
             ("caller", "admin"),
-            ("project.blueprints", "projects:read"),
             ("project.git", "projects:read"),
             ("project.branch.moved", "projects:read"),
             ("card.routed", "board:read"),

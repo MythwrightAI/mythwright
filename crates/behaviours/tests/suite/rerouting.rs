@@ -85,7 +85,7 @@ fn play(
 fn world(live: Value) -> impl Fn(&str, &Map<String, Value>) -> Value {
     move |does, with| match does {
         "call" => json!({ "to": "done" }),
-        "blueprint.live" => live[with["key"].as_str().unwrap()].clone(),
+        "instance.live" => live[with["key"].as_str().unwrap()].clone(),
         _ => json!({}),
     }
 }
@@ -177,7 +177,7 @@ fn a_card_told_the_rule_changed_while_it_rides_asks_that_rule_once_its_train_lan
         json!({ "event": { "topic": "train.landed", "data": { "card": "shop-1", "train": "train-b" } } });
     let mut done = vec![
         ended("row", "record.list", rows("unlanded")),
-        ended("train", "blueprint.apply", json!({})),
+        ended("train", "instance.start", json!({})),
         ended("joined", "wait", routed),
         ended("heard-2", "wait", landed),
         ended("then", "review.verdict", json!({ "word": "on", "says": "merged", "behind": false })),
@@ -223,7 +223,7 @@ fn a_card_whose_train_was_cancelled_waits_as_long_again_before_it_asks_for_the_t
     let back = json!({ "event": { "topic": "train.back", "data": { "card": "shop-1", "train": "train-b", "why": "cancelled" } } });
     let done = vec![
         ended("row", "record.list", row),
-        ended("train", "blueprint.apply", json!({})),
+        ended("train", "instance.start", json!({})),
         ended("joined", "wait", json!({ "timed_out": true })),
         ended("heard-2", "wait", back),
     ];

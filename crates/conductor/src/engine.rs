@@ -829,7 +829,7 @@ impl Engine {
             // Work done for a step on another device has no instance here.
             return Err(Error::conflict(
                 "this action leaves something running, which needs an instance on this device to own it; \
-                 apply a blueprint here instead (`do: blueprint.apply` with the same `device:`)",
+                 start a behaviour here instead (a decision `instance.start` with the same `device`)",
             ));
         }
         let Some(live) = self.live(instance) else {

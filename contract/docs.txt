@@ -19,9 +19,6 @@ page actions/agent.round.md
 page actions/agent.stop.md
 page actions/agent.task.md
 page actions/approval.ask.md
-page actions/blueprint.apply.md
-page actions/blueprint.live.md
-page actions/blueprint.stop.md
 page actions/board.add.md
 page actions/board.after.md
 page actions/board.came.md
@@ -81,6 +78,9 @@ page actions/flags.due.md
 page actions/fs.read.md
 page actions/fs.write.md
 page actions/inbox.tell.md
+page actions/instance.live.md
+page actions/instance.start.md
+page actions/instance.stop.md
 page actions/items.passed.md
 page actions/keep.md
 page actions/library.export.md
@@ -369,7 +369,6 @@ page events/poll.failed.md
 page events/project.approval.asked.md
 page events/project.approval.decided.md
 page events/project.arranged.md
-page events/project.blueprints.md
 page events/project.branch.moved.md
 page events/project.created.md
 page events/project.environment.changed.md

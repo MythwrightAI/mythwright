@@ -55,7 +55,7 @@ impl Default for Reroute {
                 setting("project", "text", None, "The project it works in."),
                 setting("here", "text", None, "The column of the stage whose routing rule changed."),
             ],
-            does: ["record.list", "board.list", "board.get", "board.move", "place.changed", "blueprint.live"]
+            does: ["record.list", "board.list", "board.get", "board.move", "place.changed", "instance.live"]
                 .map(str::to_string)
                 .to_vec(),
             ends: vec!["on".into()],
@@ -162,7 +162,7 @@ fn one(
     // Where it is now: in a train of the stage there, and how far; under
     // way in a merge of its own there; or neither.
     let live =
-        plan.needed(&format!("live-{card}"), "blueprint.live", json!({ "key": format!("merge-{card}-") }))?;
+        plan.needed(&format!("live-{card}"), "instance.live", json!({ "key": format!("merge-{card}-") }))?;
     let merges: Vec<String> = live
         .get("instances")
         .and_then(Value::as_array)
@@ -175,7 +175,7 @@ fn one(
     let (riding, gathering) = match in_train {
         false => (false, false),
         true => {
-            let kept = plan.needed(&format!("train-{card}"), "blueprint.live", json!({ "key": train }))?;
+            let kept = plan.needed(&format!("train-{card}"), "instance.live", json!({ "key": train }))?;
             let kept = kept
                 .get("instances")
                 .and_then(Value::as_array)

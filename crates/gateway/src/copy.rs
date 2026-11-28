@@ -30,7 +30,7 @@ pub(crate) const SEEN: &str = "gateway.seen";
 /// is this device's own history and no part of a copy.
 pub(crate) const UNJOINED: &str = "gateway.unjoined";
 /// Where a device keeps which instances its hub's steps started on it
-/// (`blueprint.apply` sent there), by the instance: so that a device its
+/// (`instance.start` sent there), by the instance: so that a device its
 /// hub has taken out can say what of the hub's is still running on it.
 /// This device's own, and no part of a copy.
 pub(crate) const STARTED: &str = "gateway.started";

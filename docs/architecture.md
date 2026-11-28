@@ -3875,7 +3875,7 @@ follows from holding to that:
   the steps it was running for the hub, keeps no answer for them,
   forgets the hub as it does when it leaves, and says so once
   (`device.unjoined`). What the hub's steps had started there earlier
-  (`blueprint.apply` sent to it) is not stopped unasked, since that is
+  (`instance.start` sent to it) is not stopped unasked, since that is
   the device's owner's to say: it is named, there and in what `mw device
   list` prints, with how to stop it. After that
   it asks that hub nothing more, now or after a restart, and whoever
@@ -4458,7 +4458,7 @@ steps it sends (`device: <name>`).
   only together go a few at a time, and a line of a log that is too long
   is cut.
 - Hosting on another device is applying a blueprint there
-  (`blueprint.apply`), so what runs there has an owner there.
+  (`instance.start`), so what runs there has an owner there.
 
 ## What leaves the machine
 

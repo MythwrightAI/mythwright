@@ -191,7 +191,7 @@ async fn what_must_stay_running_on_a_member_is_started_as_a_blueprint_there() {
     let run = rig.hub.run(plan("orphan", &[], vec![keep], json!({}))).await;
     let error = step(&run, "keep").error.clone().unwrap();
     assert!(
-        error.contains("needs an instance on this device to own it") && error.contains("blueprint.apply"),
+        error.contains("needs an instance on this device to own it") && error.contains("instance.start"),
         "{error}"
     );
 
@@ -201,7 +201,7 @@ async fn what_must_stay_running_on_a_member_is_started_as_a_blueprint_there() {
     let host = json!({ "behaviour": web.named(), "key": "web", "params": { "greeting": "hello" } });
     rig.shared.planned.add(web);
     let placer =
-        plan("placer", &[], vec![step_of("host", "blueprint.apply", host).on("builder-1")], json!({}));
+        plan("placer", &[], vec![step_of("host", "instance.start", host).on("builder-1")], json!({}));
     let run = rig.hub.run(placer).await;
     assert_eq!(run.status, RunStatus::Ok, "{run:?}");
     let out = &step(&run, "host").output;
@@ -231,8 +231,8 @@ async fn what_must_stay_running_on_a_member_is_started_as_a_blueprint_there() {
 
     // And it is stopped the same way.
     let steps = vec![
-        step_of("stop", "blueprint.stop", json!({ "key": "web" })).on("builder-1"),
-        step_of("again", "blueprint.stop", json!({ "key": "web" })).on("builder-1"),
+        step_of("stop", "instance.stop", json!({ "key": "web" })).on("builder-1"),
+        step_of("again", "instance.stop", json!({ "key": "web" })).on("builder-1"),
     ];
     let run = rig.hub.run(plan("remover", &[], steps, json!({}))).await;
     assert_eq!(
@@ -277,7 +277,7 @@ async fn a_device_taken_out_stops_what_it_was_doing_for_the_hub_and_the_step_tha
     let host = json!({ "behaviour": web.named(), "key": "web" });
     rig.shared.planned.add(web);
     let placer =
-        plan("placer", &[], vec![step_of("host", "blueprint.apply", host).on("builder-1")], json!({}));
+        plan("placer", &[], vec![step_of("host", "instance.start", host).on("builder-1")], json!({}));
     let run = rig.hub.run(placer).await;
     assert_eq!(run.status, RunStatus::Ok, "{run:?}");
     let web = step(&run, "host").output["instance"].as_str().unwrap().to_string();

@@ -692,7 +692,7 @@ stream.on('instance.*', (event) => {
 });
 
 // Trusting a project changes which of its own blueprints are its own, and so does where it keeps them.
-stream.on(['project.created', 'project.removed', 'project.trusted', 'project.untrusted', 'project.blueprints'], (event) => {
+stream.on(['project.created', 'project.removed', 'project.trusted', 'project.untrusted'], (event) => {
   projectsChanged();
   usedChanged();
   if (event.topic === 'project.removed') {
