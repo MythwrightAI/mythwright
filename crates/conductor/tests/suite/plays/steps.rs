@@ -132,7 +132,24 @@ fn keeps(view: &View) -> Value {
     staged(view, &stages, json!({ "end": "done", "said": { "n": view.kept.get("n") } }))
 }
 
+/// For each of three items, marks it; for the first, says so in time;
+/// for the second, fails at what may not fail, so that the third is never
+/// come to and the run fails.
+fn tasked(view: &View) -> Value {
+    let mut told = one("told", "test.mark", json!({ "key": "b-0" }));
+    told["timeout"] = json!("1m");
+    let mut bad = one("bad", "test.fails", json!({ "message": "not this one" }));
+    bad["must"] = json!(true);
+    let mark = |at: u64| one("mark", "test.mark", json!({ "key": format!("a-{at}") }));
+    let items = json!([[mark(0), told], [mark(1), bad], [mark(2)]]);
+    let each =
+        json!({ "key": "items", "do": "each", "each": items, "must": true, "labels": { "sort": "plain" } });
+    let stages = [vec![each], vec![one("never", "test.mark", json!({ "key": "never" }))]];
+    staged(view, &stages, json!({ "end": "done" }))
+}
+
 pub(super) fn behaviours(shipped: &mut Shipped) {
+    add(shipped, meta("test/tasked", &["test.mark", "test.fails"], &["done"]), tasked);
     add(shipped, meta("test/lenient", &["test.fails", "test.echo"], &["done"]), lenient);
     add(shipped, meta("test/strict", &["test.fails", "test.mark"], &["done"]), strict);
     add(shipped, meta("test/timed-out", &["test.sleep", "test.echo"], &["done"]), timed_out);
@@ -244,5 +261,18 @@ async fn what_an_instance_keeps_says_measures_and_prints_is_kept_and_said_once_w
     assert_eq!(said(&found, "keeps.said"), 1);
     assert_eq!(asked(&found, "none:test.mark"), 0);
     assert_eq!(status(&found, "test/keeps@1[test/keeps]"), "active");
+    found.held();
+}
+
+#[tokio::test]
+async fn an_item_that_fails_at_what_may_not_fail_fails_the_run_once_what_came_before_it_done_wherever_the_conductor_is_stopped()
+ {
+    let found = anywhere(Scenario::of("tasked", "behaviour:test/tasked@1")).await;
+    assert_eq!(status(&found, "test/tasked@1[test/tasked]"), "failed", "{}", found.usual);
+    let asked_of =
+        ["items.mark:test.mark", "items.told:test.mark", "items.bad:test.fails", "never:test.mark"];
+    let asked_of: Vec<u64> = asked_of.iter().map(|key| asked(&found, key)).collect();
+    assert_eq!(asked_of, [2, 1, 1, 0], "the third item was never come to: {}", found.usual);
+    assert_eq!(said(&found, "run.failed"), 1);
     found.held();
 }

@@ -320,6 +320,14 @@ pub(crate) async fn steps(cx: &Arc<RunCx>, prior: Vec<StepInfo>, resumed: bool) 
     // done, it is shown as decided; in hand, it is taken up once the
     // behaviour decides it again under the step's name.
     let (mut rows, mut texts): (Vec<StepInfo>, BTreeMap<String, StepInfo>) = (Vec::new(), BTreeMap::new());
+    // The steps of a decision over a list of decisions are that
+    // decision's to take up (`each`, a task): its items' own rows, named
+    // under its key, are no decision of the run's, and none a text left.
+    let decided: Vec<String> =
+        prior.iter().filter(|row| row.decided.is_some()).map(|row| runs::within::task(&row.step)).collect();
+    let prior = prior.into_iter().filter(|row| {
+        row.decided.is_some() || !decided.iter().any(|task| row.step.starts_with(task.as_str()))
+    });
     for mut row in prior {
         match (&row.decided, row.status) {
             (Some(_), _) => rows.push(row),
