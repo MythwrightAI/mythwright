@@ -413,3 +413,41 @@ async fn seats_taken_each_and_seats_taken_together_come_to_the_same_verdict_on_t
     let each_seats = rig.count_of("card.marked").await;
     assert_eq!(each_seats, 3);
 }
+
+#[tokio::test]
+async fn a_cards_policy_takes_what_changing_the_card_takes_and_its_columns_what_changing_the_stage_row_takes()
+{
+    let (rig, _) = rig().await;
+    shop(&rig, json!({})).await;
+    let id = add(&rig, "Add a cart", &[]).await;
+    let board_only =
+        crate::held::key(&rig, &["board:read", "board:write", "records:read", "records:write"]).await;
+    let card_changed = json!({ "fields": { "seats": 3, "seating": "each" } });
+    let (status, answer) = rig
+        .call(Method::PATCH, &format!("/api/board/items/{id}"), Some(&board_only), Some(card_changed))
+        .await;
+    assert_eq!(status, StatusCode::OK, "{answer}");
+    assert_eq!((&answer["seats"], &answer["seating"]), (&json!(3), &json!("each")));
+
+    // The column's is the stage row's, which takes what changing the fleet's tables takes.
+    let row = crate::fleets::row(&rig, "stages", "review").await;
+    let column_changed = json!({ "fields": { "seating": "each" } });
+    let (status, answer) = rig
+        .call(Method::PATCH, &format!("/api/records/{row}"), Some(&board_only), Some(column_changed))
+        .await;
+    assert_eq!(status, StatusCode::FORBIDDEN, "{answer}");
+    assert!(crate::held::said(&answer).contains("agents:write"), "{answer}");
+
+    // And whoever may not change the card may not give it a policy.
+    let reader = crate::held::key(&rig, &["board:read"]).await;
+    let (status, answer) = rig
+        .call(
+            Method::PATCH,
+            &format!("/api/board/items/{id}"),
+            Some(&reader),
+            Some(json!({ "fields": { "seats": 1 } })),
+        )
+        .await;
+    assert_eq!(status, StatusCode::FORBIDDEN, "{answer}");
+    assert_eq!(card(&rig, &id).await["seats"], 3);
+}
