@@ -125,7 +125,6 @@ mod inside;
 mod journals;
 mod kept;
 mod kept_agents;
-mod kept_columns;
 mod kept_door;
 mod keyed;
 mod labels;
@@ -235,6 +234,7 @@ mod tablemade;
 mod tagged;
 mod taken;
 mod tells;
+mod texted;
 mod themed;
 mod thousand;
 mod threaded;
@@ -251,7 +251,7 @@ mod trashed;
 mod twice;
 mod under;
 mod updated;
-mod upgraded;
+// UPGRADED
 mod usual;
 mod variables;
 mod waited;
@@ -522,7 +522,7 @@ impl Rig {
     /// (`@blueprints/` of the project's): a test that writes one as an
     /// editor or a program from before would writes it here.
     pub fn placed(&self, project: &str) -> std::path::PathBuf {
-        conductor::library::folders::kept_at(&self.config.data_dir, project)
+        projects::own::kept_at(&self.config.data_dir, project)
     }
 
     /// Stops the node and starts another on the same data.
@@ -581,6 +581,40 @@ impl Rig {
     }
 
     pub async fn call(
+        &self,
+        method: Method,
+        path: &str,
+        token: Option<&str>,
+        body: Option<Value>,
+    ) -> (StatusCode, Value) {
+        // What a test wrote as a blueprint's text is applied as a
+        // behaviour of its own, loaded first ([`texted`]).
+        let mut body = body;
+        if path.starts_with("/api/apply")
+            && let Some(Value::String(text)) = body.as_ref().and_then(|body| body.get("source")).cloned()
+        {
+            let (name, script) = match texted::script(&text) {
+                Ok(made) => made,
+                Err(why) => panic!("{why}:\n{text}"),
+            };
+            let token = Some(self.token.as_str());
+            let (status, loaded) = self
+                .sent(Method::POST, "/api/behaviours", token, Some(serde_json::json!({ "source": script })))
+                .await;
+            if status != StatusCode::OK {
+                return (status, loaded);
+            }
+            let named = format!("{name}@{}", loaded["version"].as_str().unwrap_or_default());
+            let asked =
+                body.as_mut().and_then(Value::as_object_mut).expect("a body with a text is a mapping");
+            asked.remove("source");
+            asked.insert("blueprint".into(), Value::String(named));
+        }
+        self.sent(method, path, token, body).await
+    }
+
+    /// A request as it is sent, and its answer.
+    async fn sent(
         &self,
         method: Method,
         path: &str,

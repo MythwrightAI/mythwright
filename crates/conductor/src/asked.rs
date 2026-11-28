@@ -173,7 +173,12 @@ impl Engine {
             match self.inner.registry.get(does) {
                 Some(action) => needs.extend(action.spec().capability.clone()),
                 None => {
-                    return Some(refused(format!("`{name}` may decide `{does}`, which is no action here")));
+                    // What is missing says why where it can: a package not installed.
+                    let why = match self.inner.registry.absent(does, false) {
+                        Some(why) => format!("`{name}` may decide `{does}`, and {why}"),
+                        None => format!("`{name}` may decide `{does}`, which is no action here"),
+                    };
+                    return Some(refused(why));
                 }
             }
         }

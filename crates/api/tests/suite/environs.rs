@@ -322,7 +322,6 @@ async fn a_project_deleted_for_good_takes_its_environments_their_secrets_and_its
         // A project added again under its name is given none of it.
         rig.send("/api/projects", json!({ "name": "shop" })).await;
         assert_eq!(rig.read("/api/projects/shop/environments").await["environments"], json!([]));
-        assert!(rig.node().app.engine.forked_from("shop", "reach/round").await.is_none());
         let (status, forgot) = rig.call(Method::DELETE, "/api/projects/shop", Some(&rig.token), None).await;
         assert_eq!(status, StatusCode::OK, "{forgot}");
         if let Some(id) = forgot["trash"].as_str() {

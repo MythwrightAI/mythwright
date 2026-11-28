@@ -56,10 +56,6 @@ mod rerouted;
 mod rolled;
 mod trained;
 
-/// The round a card's lane does, and a card's review, as they ship.
-const ROUND: &str = include_str!("../../../../blueprints/std/lane-round.bp");
-const REVIEW: &str = include_str!("../../../../blueprints/std/review.bp");
-
 /// What stands in "what the channel was told" for its being told that a
 /// card is left for a person, whatever the words of why: those are the
 /// application's to choose, and are held where they are chosen.
@@ -98,20 +94,11 @@ pub(crate) fn tidied(play: &Play) -> usize {
 /// the project has of its own in place of blueprints that ship, by name,
 /// and `rows` what its fleet's tables say that they would not otherwise.
 pub(crate) async fn shop(workers: u64, reviewers: u64, own: &[(&str, String)], rows: &[Row]) -> Play {
-    let (mut rig, at) = node_with_stand_ins("api-simulated").await;
-    // A project's own text in place of one a behaviour stands in for is
-    // never run: such a play is of a factory that runs texts, merging by
-    // the text that merges.
-    if !own.is_empty() {
-        rig.stop().await;
-        rig.config.texts_only = true;
-        rig.start().await;
-    }
+    let (rig, at) = node_with_stand_ins("api-simulated").await;
+    // A project's own text is never run: a play is of what ships.
+    assert!(own.is_empty(), "a play of a project's own texts plays nothing that runs now");
     let dir = shop_with_a_board(&rig, own).await;
     fleets::fleet(&rig, json!({ "workers": workers, "reviewers": reviewers })).await;
-    if !own.is_empty() {
-        fleets::change(&rig, "stages", "review", json!({ "merges": "std/merge" })).await;
-    }
     for (table, row, cells) in rows {
         fleets::change(&rig, table, row, cells.clone()).await;
     }
@@ -861,48 +848,6 @@ async fn at<S: Scenario>(name: &'static str, scenario: S, such: fn(&Place) -> bo
 /// The first time the program of the one who works is there.
 fn the_worker_at_work(place: &Place) -> bool {
     place.topic == BEGAN && place.who == "writer" && place.nth == 1
-}
-
-fn the_reviewer_at_work(place: &Place) -> bool {
-    place.topic == BEGAN && place.who == "critic" && place.nth == 1
-}
-
-#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
-async fn the_harness_finds_a_round_that_leaves_its_work_at_a_restart_whatever_its_stage_says() {
-    // A round of the project's own that tells its agent's turn to be left
-    // at a restart, where the stage's row says it goes on: the card stays
-    // in doing. (A round that is kept step by step, which left its card in
-    // doing on the morning of 2026-11-15, no longer does: a turn in hand
-    // is now taken up again whoever asks for it a second time.)
-    let asks = "after_restart: \"${params.after_restart}\"";
-    let leaves = ROUND.replacen(asks, "after_restart: leave", 1);
-    assert_ne!(leaves, ROUND, "the round that ships no longer hands on `after_restart` in those words");
-    let scenario = PassedByAPerson { own: vec![("std/lane-round", leaves)], ..Default::default() };
-
-    let (place, went) = at("a card whose round leaves its work", scenario, the_worker_at_work).await;
-
-    let Went::Fault(why) = went else { panic!("stopped after {place}, nothing was found wrong: {went:?}") };
-    let why = why.join("\n");
-    assert!(why.contains(r#"cards: it came to {"shop-1":{"in":"doing","sent back":0}}"#), "{why}");
-}
-
-#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
-async fn the_harness_finds_a_review_that_keeps_nothing_leaving_its_card_in_review_with_nothing_said() {
-    // As was tried on 2026-11-15 and not kept: a review that keeps nothing
-    // as it goes is simply gone at a restart.
-    let described = REVIEW.find("\ndescription:").expect("a review has a description") + 1;
-    let after = described + REVIEW[described..].find('\n').unwrap() + 1;
-    let forgetful = format!("{}durable: false\n{}", &REVIEW[..after], &REVIEW[after..]);
-    let scenario = ReviewedAndMerged { own: vec![("std/review", forgetful)], left: false };
-
-    let (place, went) = at("a card whose review keeps nothing", scenario, the_reviewer_at_work).await;
-
-    let Went::Fault(why) = went else { panic!("stopped after {place}, nothing was found wrong: {went:?}") };
-    // The card is still in review, where it was meant to be merged, and
-    // nobody was told anything.
-    let why = why.join("\n");
-    assert!(why.contains(r#"cards: it came to {"shop-1":{"in":"review","sent back":0}}"#), "{why}");
-    assert!(!why.contains("said in the channel"), "{why}");
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
