@@ -91,7 +91,7 @@ async fn a_board_whose_blueprint_leaves_out_what_a_card_can_do_without_has_it_al
             names(&is),
             [
                 "size", "status", "title", "body", "assignee", "labels", "due", "moved", "pressed", "sent",
-                "given"
+                "given", "seats", "needed", "picks", "seating", "decides"
             ],
             "{store}"
         );
@@ -172,9 +172,9 @@ async fn a_board_whose_blueprint_was_written_before_one_could_name_a_model_works
     assert_eq!(
         names(&is),
         [
-            "after", "again", "asker", "assignee", "at", "body", "due", "fixes", "given", "labels", "moved",
-            "part_of", "plan", "pressed", "priority", "question", "rounds", "rung", "sent", "status",
-            "taken", "title", "waiting"
+            "after", "again", "asker", "assignee", "at", "body", "decides", "due", "fixes", "given",
+            "labels", "moved", "needed", "part_of", "picks", "plan", "pressed", "priority", "question",
+            "rounds", "rung", "seating", "seats", "sent", "status", "taken", "title", "waiting"
         ]
     );
 }

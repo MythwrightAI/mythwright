@@ -13,7 +13,7 @@ use serde_json::{Value, json};
 use crate::stepped::{Stands, Steps, ended, meta, one_of, takes};
 
 pub const NAME: &str = "std/board";
-pub const VERSION: &str = "16";
+pub const VERSION: &str = "17";
 
 /// The columns a board starts with, left to right.
 pub const COLUMNS: [&str; 5] = ["backlog", "ready", "doing", "review", "done"];
@@ -33,6 +33,14 @@ pub fn behaviour() -> Stands {
     let mut meta = meta(NAME, VERSION, takes, &["collection.ensure"], &["projects", "board", "blueprints"]);
     meta.keeps_nothing = false;
     Stands { meta, next }
+}
+
+/// The same under the version before it declared a card's own review
+/// policy (16): a board applied under it goes on under what it is now.
+pub fn was() -> Stands {
+    let mut was = behaviour();
+    was.meta.version = "16".into();
+    was
 }
 
 /// What is next for `view`.
@@ -73,6 +81,12 @@ fn declared(steps: &Steps) -> Value {
             "pressed": hidden(),
             "sent": { "type": "text", "quiet": true, "hidden": true },
             "given": { "type": "number", "quiet": true, "hidden": true },
+            // Its own review policy, over its column's, a field at a time.
+            "seats": { "type": "number" },
+            "needed": { "type": "number" },
+            "picks": { "type": "text", "suggests": ["first", "turn", "least", "rank"] },
+            "seating": { "type": "text", "suggests": ["together", "each"] },
+            "decides": { "type": "text", "suggests": ["all", "enough"] },
             "question": { "type": "text", "quiet": true },
             "asker": { "type": "text", "quiet": true, "hidden": true },
             "plan": { "type": "text", "quiet": true },
@@ -131,6 +145,8 @@ fn history() -> Value {
         "card.unkept": "what was changed could not be committed: {why}",
         "card.left": "it was left for a person[, having been sent back {rounds} times][: {why}]",
         "card.waits": "{why}",
+        "card.council": "{said}",
+        "card.marked": "{by} marked it: {mark}[ ({counted})][: {words}]",
         "card.slow": "its command was still running after {after}",
         "card.reverted": "{by} reverted its work",
         "card.fixed": "{by} says it fixes it",
