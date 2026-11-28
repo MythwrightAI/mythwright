@@ -166,10 +166,12 @@ pub(crate) fn register(registry: &mut Registry, hosting: &Hosting) {
             loop {
                 let now = state.borrow_and_update().clone();
                 match now.status {
-                    Status::Healthy => {
+                    Status::Healthy if now.said => {
                         return Ok(json!({ "healthy": true, "after_ms": cx.clock().now_ms() - started }));
                     }
-                    Status::Starting | Status::Unhealthy => {}
+                    // Healthy, and yet to be said so: what is done next
+                    // comes after `service.healthy`.
+                    Status::Healthy | Status::Starting | Status::Unhealthy => {}
                     gone => {
                         let why = now.reason.unwrap_or_else(|| match now.last_exit {
                             Some(code) => format!("it exited with code {code}"),
