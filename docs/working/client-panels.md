@@ -131,7 +131,7 @@ checks in `client-checks.md`.
   one write (`Outlines::put_in`). Something new that arranges from a blueprint goes through it.
 - **Carrying a line** (`views/outlinedrag.tsx`, handed to the tree as `useCarried`): every placeable
   line says what it is (`data-place` on its own row), and only its own line is grabbed, never a Repo
-  file or a blueprint under Blueprints. Where it lands is one function of line boxes measured at the
+  file. Where it lands is one function of line boxes measured at the
   start and the pointer (`landing`); a keyboard step (Alt and arrows) is another (`stepped`); each
   lands by one `put` through `moveTo`. Nothing moves during a carry; a folded folder is landed in at
   its end without unfolding.
@@ -175,18 +175,20 @@ checks in `client-checks.md`.
 ## Folds and Collapse/Expand all
 
 - Everything the Resources panel lists folds. Parts are under headings in a fixed order: Pinned,
-  Recents, Projects, Factory, Blueprints (`SECTIONS`; `Section` in `ui/src/views/navtree.tsx`).
-  Pinned and Recents are drawn only when non-empty.
-- In a browser that kept nothing, Projects, Factory and Blueprints start unfolded; everything under
+  Recents, Projects, Factory (`SECTIONS`; `Section` in `ui/src/views/navtree.tsx`).
+  Pinned and Recents are drawn only when non-empty. What runs in a project is its Behaviours line
+  (`blueprint-tools.md`), a page and no fold; the Blueprints part and a project's Blueprints fold
+  are gone, and what a browser kept of their folds is dropped as it is read (`BLUEPRINTS_BEFORE`).
+- In a browser that kept nothing, Projects and Factory start unfolded; everything under
   them, and Pinned and Recents, start folded.
 - The browser keeps only what was turned from how a fold starts (`turned`, `client.turned`; names in
-  `ui/src/folds.ts`: `SECTIONS`, `projectFold`). For the three parts that start unfolded, the name
+  `ui/src/folds.ts`: `SECTIONS`, `projectFold`). For the two parts that start unfolded, the name
   records that it was folded (`section:<part>:folded`, `STARTS_UNFOLDED`, `startsUnfolded`); for
   everything else, that it was unfolded. Code that unfolds a part for somebody hands it to
   `unfoldedAll`, never adds its name. Old names that no longer mean anything are dropped as they are
   read (`turnedNow`); a fold that is taken away is removed too.
 - A project's name opens its page and unfolds it (`openedByName`); pressing it again does not fold
-  it (its arrow does). Repo, a blueprint with parts and Members under Factory open their page only. Opening a channel
+  it (its arrow does). Repo and Members under Factory open their page only. Opening a channel
   unfolds nothing.
 - At the panel's head, Collapse all forgets every fold of that panel (`foldedAll`; the other panels'
   folds are kept) and Expand all unfolds every fold of what was read (`resourcesFolds`,
@@ -374,8 +376,8 @@ checks in `client-checks.md`.
 
 - Each panel that lists things (Resources, Channels, Topics, inbox) has one box under its head
   (`PanelSeek` in `ui/src/views/panelseek.tsx`) that narrows everything the panel lists: in
-  Resources pinned and recents, the Factory lines and Members, the Reference, the factory's
-  blueprints (`sought`), and each project with its contents and files as far as read; in Channels
+  Resources pinned and recents, the Factory lines and Members, and each project with its contents
+  (its Behaviours line among them) and files as far as read; in Channels
   each channel by name (`calledOf`, `hashed`), with groups, pinned and project branches; in Topics
   each topic by title, summary's first line, status and project (`topicsFound`); in the inbox each
   line by sender, place and words.
@@ -383,9 +385,9 @@ checks in `client-checks.md`.
   nothing either (`onOpen` of `Fold` is not called while `held`).
 - Matching is one plain function (`narrowed` in `ui/src/panelsought.ts`, with cases) over a tree
   each panel builds (`projectItem`, `keptItems`, `channelItems`; inbox: `linesFound`), using
-  `wordsOf` and `says` from `blueprintlist.ts`: every typed word must appear in the thing or in the
-  name of a container that carries its name (`shop board` finds Shop's board; Repo or Blueprints
-  carry nothing).
+  `wordsOf` and `says` from `matching.ts`: every typed word must appear in the thing or in the
+  name of a container that carries its name (`shop board` finds Shop's board; Repo carries
+  nothing).
 - A thing that matches itself shows as left, folds and all; a container that matches only through
   its contents shows only those, held open (`held`, arrow inert), and returns to its folds when the
   box is emptied (by hand or Escape, which is then the box's alone).
@@ -525,9 +527,10 @@ checks in `client-checks.md`.
   `repo/<path>`, `git`, `environments`, `pipelines`, `blueprints/<name>`, `<table>` (a table,
   library or mockups by name; `tables/<table>` for one named like a reserved word) and
   `<library>/<path>` (a document). Not of a project: `run/<id>`, `instance/<id>`, `inbox/<line>`,
-  `reference`, `reference/<entry>`, `blueprint/<name>`.
+  `blueprint/<name>`. A project's Behaviours page is `<project>/behaviours`. (`reference` stays a
+  word no project takes, so that an address of the Reference from before opens nothing of one.)
 - `blueprints/<name>` opens the project's own blueprint of that name, its fork of one that ships
-  among them, as the file it is (as its Blueprints line in the side panel opens it), and that
+  among them, as the file it is, and that
   file's tab says this address, wherever the file is kept (`@blueprints/` or a folder of its
   repository). Which name is whose own comes from what the page read of what each project uses
   (`/api/blueprints/used`, the `Owns` of `tab.ts`), read first if the project is not there yet. A

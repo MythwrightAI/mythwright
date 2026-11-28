@@ -230,7 +230,7 @@ list, never those after it (the `layers` gate):
 `people`, `manual`, `windowed` → `texts`, `environments` → `conductor`,
 `projects` → `blocks`, `talk`, `pages` → `workspaces`, `search`,
 `typed` → `comparisons`, `hosting`, `studio` → `deciding`, `trash`, `places`,
-`told`, `outline`, `topics`, `extensions` → `agents`, `sandbox`, `behaviours` →
+`told`, `outline`, `topics`, `extensions` → `agents`, `behaviours` →
 `gateway` → `folders` → `setup`, `served`, `modules` → `api` → `cli`.
 
 One line each (more in [docs/working/crates.md](docs/working/crates.md)):
@@ -267,7 +267,6 @@ One line each (more in [docs/working/crates.md](docs/working/crates.md)):
 - `topics`: the forum's topics.
 - `extensions`: a package's manifest and one turn of its program.
 - `agents`: agents (slots), turns, walls, dispatch, councils.
-- `sandbox`: a blueprint run in a throwaway factory of its own.
 - `behaviours`: the behaviours that ship: in Rust (`std/review`, the card's round, the stages), and the texts of those written as JavaScript (`behaviours/std/`, run by `modules`).
 - `gateway`: devices and hubs.
 - `folders`: a factory's data folder worked on as files: copies, moves, repack, the lock.
@@ -445,7 +444,7 @@ Read the one for the area you change.
 - [testing.md](docs/working/testing.md): rigs, ports, stand-ins, processes, Windows, flakes, the gate.
 - [behaviours.md](docs/working/behaviours.md): settings and behaviours, which replace the blueprint language: the interface, naming, loading, racing, the order of replacement, and what each step built.
 - [blueprints.md](docs/working/blueprints.md): the language being retired, shipped-blueprint rules, versions, forks, summaries.
-- [blueprint-tools.md](docs/working/blueprint-tools.md): the tools made for blueprints, which go with the language: Preview, the Reference, sandbox tests, side by side.
+- [blueprint-tools.md](docs/working/blueprint-tools.md): what is left of the tools made for blueprints, which go with the language: a blueprint's head beside a drawer, the band under a graph, the editor's examples.
 - [board.md](docs/working/board.md): cards, presses, sending back, cost, features, pools.
 - [fleet.md](docs/working/fleet.md): the fleet's tables, stages, rounds, reviews, segments.
 - [projects.md](docs/working/projects.md): project setup, pipelines, environments, feature flags.

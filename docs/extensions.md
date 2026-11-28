@@ -762,7 +762,7 @@ blueprints:
   problem.
 - **It exists while the package is installed**, not while the package is
   merely offered: among the blueprints that can be applied
-  (`GET /api/blueprints`, the factory's **Blueprints** in the client),
+  (`GET /api/blueprints`),
   applied by name (`mw apply github/pull-requests`), and called from
   other blueprints (`call: github/pull-requests`). The package's page in
   the client lists the blueprints it brings.

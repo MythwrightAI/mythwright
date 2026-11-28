@@ -109,8 +109,8 @@ steps:
     with: { title: "${params.title}", status: ready, labels: [nightly] }
 ```
 
-Save each as a project's own blueprint, from the client (the project's
-Blueprints, in the side panel) or from a terminal:
+Save each as a project's own blueprint from a terminal (each then opens
+in the client at `/shop/blueprints/<name>`):
 
 ```sh
 mw check nightly.bp
@@ -118,9 +118,8 @@ mw file write shop @blueprints/pipelines/nightly.bp --from nightly.bp
 mw file write shop @blueprints/nightly-found.bp --from nightly-found.bp
 ```
 
-`mw sandbox pipelines/nightly --project shop --first std/board --tell shell
-code=0 stdout="..."` plays it in a factory of its own with your check stood
-in, so you can see the cards it would add before it touches the board.
+`mw explain pipelines/nightly --project shop` says in plain words what it
+does, so you can see what it would add before it touches the board.
 
 ## 3. Run it at two in the morning
 

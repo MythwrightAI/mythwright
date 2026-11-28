@@ -303,7 +303,6 @@ page commands/register.md
 page commands/repack.md
 page commands/run.md
 page commands/runs.md
-page commands/sandbox.md
 page commands/schema.md
 page commands/search.md
 page commands/secret.md
@@ -623,7 +622,6 @@ page help/project.md
 page help/record.md
 page help/register.md
 page help/repack.md
-page help/sandbox.md
 page help/schema.md
 page help/secret.md
 page help/settings.md

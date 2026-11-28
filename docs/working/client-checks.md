@@ -50,7 +50,7 @@ are in `client.md`.
   settings of its own), `built.ts`, `windowed.ts`, `looked.ts`, `ends.mjs` (`endsWithThis`: the
   daemon is stopped however the check exits, and leftover processes fail it).
 - `drawer.mjs` (`drawerAtRest`, `toolsAtRest`, `sideAtRest`, `watchLeaving`), `entering.mjs`
-  (`beforeEntering`), `gear.mjs` (`gearLine`, `tablesRead`), `testing.mjs` (`pressTesting`),
+  (`beforeEntering`), `gear.mjs` (`gearLine`, `tablesRead`),
   `folded.mjs` (`unfoldAll`, `unfoldChannels`, `unfold`), `adding.mjs` (`openAdding`), `lit.mjs`
   (`litAs`: the browser asked for dark or light, and the page followed before anything is read).
 - Box-checking helpers: `crowded.mjs` (nothing on a page overlaps or leaves the window),
@@ -69,8 +69,8 @@ part of itself; that one is not run alone.
 
 ### First run, daemon and window
 
-- `walkthrough.mjs`: the first-run story, about forty pictures, including an instance's History
-  with what it was applied with.
+- `walkthrough.mjs`: the first-run story, about forty pictures, including a project's Behaviours
+  page and an instance's History with what it was applied with.
 - `firstrun.mjs`: a fresh daemon with no registration, `mw open` and its link, a password set on
   the Profile.
 - `canary.mjs`: what is running during a rollout under Activity, and the measurements after.
@@ -102,8 +102,6 @@ part of itself; that one is not run alone.
   removing; runs `movedto.mjs`, `spacepart.mjs`.
 - `narrowed.mjs`: Activity, Measurements and Agents narrowed to the panel's workspace or one
   project.
-- `lists.mjs`: the side panel's blueprints in two levels, a project's own, the add-project
-  dialog, Repo lines; runs `listed.mjs`.
 - `folding.mjs`: folds of the Resources and Channels panels, Collapse all and Expand all; uses
   `joined.mjs`.
 - `lately.mjs`: Pinned and Recents at the top of Resources, holding still under the pointer.
@@ -138,35 +136,33 @@ part of itself; that one is not run alone.
 - `trusted.mjs`: trusting a project made from an existing folder, from its page's gear.
 - `features.mjs`: a project's features board, and features given from the board's gear.
 - `blueprinted.mjs`: where a project keeps its own blueprints, chosen from its page's gear; one
-  of its own and its fork opened by their name under the project (`/shop/blueprints/<name>`).
+  of its own and its fork opened by their name under the project (`/shop/blueprints/<name>`), where
+  it is said naming where the factory keeps them.
 
 ### Behaviours, blueprints and runs
 
 - `behaving.mjs`: an instance of a behaviour, shown by what it says of itself, what its newest
   run decided (each decision with its action) and its runs.
-- `blueprint.mjs`: writing a blueprint, applying in the drawer, a run's steps and outputs, graph
-  tiles; uses `legended.mjs`, `besidedrawer.mjs`.
-- `summary.mjs`: a blueprint's Summary in plain words, folds, data model; runs `madeof.mjs` and
-  `summarised.mjs`.
-- `previewed.mjs`: Preview under Testing: each part played frame by frame against the daemon's
-  graph; uses `legended.mjs`.
+- `behaviours.mjs`: a project's Behaviours page, opened from its line in the side panel: a row a
+  behaviour with its version, what it is written in, its settings as the project has them and its
+  latest run; one applied from a terminal listed as it begins, by what the page is told; one in
+  the drawer with its settings, what it says of itself, its instances and its runs, a run opening
+  its page; a project that runs nothing saying so and what to do; by the boxes at 1280 and 390
+  (each row a card of its fields there). Run it with `LOOK` too.
+- `blueprint.mjs`: writing a blueprint, applying in the drawer, Compare… and Apply pressed beside
+  it, a run's steps and outputs, graph tiles; uses `legended.mjs`, `besidedrawer.mjs`.
+- `summary.mjs`: a blueprint's Summary in plain words, folds, data model, and its head's five views
+  and buttons by their boxes at five widths; runs `madeof.mjs` and `summarised.mjs`.
 - `within.mjs`: what the editor explains and offers inside a step's arguments.
 - `forked.mjs`: forking a shipped blueprint, the fork's Summary, going back; uses
   `summarised.mjs`.
-- `reference.mjs`: the Reference page: keywords, actions, events, search, addresses, the
-  editor's card link.
-- `scenarios.mjs`: a Reference word shown working with Run it in a sandbox in the drawer.
 - `behind.mjs`: an instance behind the current text, brought up to date; a shipped blueprint
   that changed, taken at the top with one press, which brings what runs under it along.
 - `noted.mjs`: an instance's note column on Activity, warnings and failures, and the drawer.
-- `compared.mjs`: comparing ways of starting a blueprint, the columns of measurements, ending a
-  comparison.
+- `compared.mjs`: comparing ways of starting a blueprint, begun by Compare… in its head, the
+  columns of measurements, ending a comparison.
 - `find.mjs`: Ctrl+F in the code editor: the bar, matches, keys, replacing, Escape order.
 - `scrolled.mjs`: a blueprint's text scrolled fast is numbered and coloured on every frame.
-- `sandboxed.mjs`: a sandbox test from a blueprint's page: acts, stand-ins answered, runs
-  compared, nothing in the factory.
-- `sidebyside.mjs`: sandbox tests of several texts side by side, Apply, Compare on real work,
-  Fork.
 - `pipelines.mjs`: a run's own page as a pipeline run, and a project's Pipelines page with Run;
   a run's graph with marks and times, a step's output in the drawer, a run as long as a preview's
   folded, unfolded, under way, failed and at a phone's width, and a told line's Deployment tab.

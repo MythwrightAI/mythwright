@@ -98,27 +98,28 @@ fleet is still a blueprint, and is the next to become settings. So this
 step and the next still go through blueprints, and what they make is
 changed as settings.
 
-A project has no board until a blueprint makes one. Every blueprint is
-listed under **Factory**: open **Blueprints** there and choose
-`std/board`. It opens on its **Summary**: what it is, what it makes and
-what it may do, in plain words. Switch to **Text** for the blueprint
-itself or **Node** for it as a graph, and press **Apply**. (In the text,
-pointing at a word says what it means, and **Reference**, the line above
-the blueprints, lists every word, action and event.) A drawer at the
+A project has no board until a blueprint makes one. The project's page
+says so: press **Make one with a blueprint**, which opens `std/board`
+(the Setup Guide's **Open the blueprint** does the same). It opens on its
+**Summary**: what it is, what it makes and what it may do, in plain words.
+Switch to **Text** for the blueprint itself or **Node** for it as a
+graph, and press **Apply**. (In the text, pointing at a word says what it
+means, with an example.) A drawer at the
 side asks what to apply it with, with the text still beside it: the
 project it is for, the columns (each a pill: press one to leave it out,
 type to add another) and where the cards are kept. Press **Apply** at
 the drawer's foot, and **Board** appears under the project, empty.
 
-The project now has a **Blueprints** list of its own, of what it uses:
-so far, `std/board`. A blueprint is a file that says how something is
-done, and this is the smallest useful one.
+Something runs in the project now, so it has a **Behaviours** line: what
+runs there, each with its version, its settings and its runs. A
+blueprint is a file that says how something is done, and this is the
+smallest useful one.
 
 ## 5. Its fleet
 
-Ask the agent: *set up the fleet for Shop*. `fleet` appears among the
-project's blueprints, and `fleet.bp` among its files (`mw fleet init
-<project>` writes the same file).
+Ask the agent: *set up the fleet for Shop*. It says where it kept
+`fleet.bp` for the project, and the Setup Guide's **Open it** opens it
+(`mw fleet init <project>` writes the same file).
 
 Open it. It is YAML, and as you type the editor suggests what can go
 there: Ctrl-Space asks on an empty line, and pointing at a word explains
@@ -131,7 +132,7 @@ text first.
 
 A fleet gives work to agents: who works the project's board, and how.
 The file says where the fleet is and calls the one that ships
-(`std/fleet`, under **std**). Who is in it and what they do with a card
+(`std/fleet`). Who is in it and what they do with a card
 are two tables of the project, **Agents** and **Stages**, which sit
 beside its board once the fleet is applied. The gear at the right of the
 board's head lists them under **Its tables**; each opens beside the

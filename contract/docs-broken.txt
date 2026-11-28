@@ -1,0 +1,5 @@
+# Every page the program writes out of itself that was taken away, or a head that came to say
+# something else: the day, what, and why. A test adds to this when asked
+# (BREAK_DOCS="why" cargo test -p api the_docs); nothing is taken off it.
+2026-11-28	page commands/sandbox.md is no longer written	The sandbox test (mw sandbox) was taken out with the other tools made for the blueprint language
+2026-11-28	page help/sandbox.md is no longer written	The sandbox test (mw sandbox) was taken out with the other tools made for the blueprint language

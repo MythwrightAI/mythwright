@@ -454,7 +454,7 @@ the bot, or the client's channel views. How agents behave in channels is in
   `POST`/`GET /api/records/{id}/attachments`, `DELETE …/{attachment}`,
   `GET /api/attachments/{id}` (a `ratt_` id is a record's,
   `attaching::is_of_a_record`), `mw record attach|attachments|detach`,
-  `mw attachment`, and the action `record.attach` (a stand-in in a sandbox).
+  `mw attachment`, and the action `record.attach`.
 - Stored like a channel's: a file in the same data folder
   (`snapshot::ATTACHMENTS`; a copy takes it by the ids its databases list,
   `attaching::attached_ids`, `copy::attached`) and a row of
