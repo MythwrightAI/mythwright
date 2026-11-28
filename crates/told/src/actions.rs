@@ -30,7 +30,7 @@ pub fn register(registry: &mut Registry, journal: &Journal, studio: &Studio) {
             "approval.ask",
             "Wait for a person to let the run go on, telling whoever may decide in their inbox.",
         )
-        .required("says", T::String, "what is to go on, in the blueprint's words: whoever may decide is told it")
+        .required("says", T::String, "what is to go on, in the behaviour's words: whoever may decide is told it")
         .arg(
             "to",
             T::List,

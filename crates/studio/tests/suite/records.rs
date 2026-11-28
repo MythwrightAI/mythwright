@@ -457,7 +457,7 @@ async fn a_collection_that_would_keep_nothing_of_what_is_said_refuses_it_and_say
     );
 
     // A board made before cards could be spoken on counts the board's own
-    // events and nothing of this one: it says to apply its blueprint again.
+    // events and nothing of this one: it says to apply its behaviour again.
     let old = json!(["board.item.*", "card.*"]);
     let columns = vec!["draft".to_string(), "done".to_string()];
     let spec = studio::board::spec(&columns, studio::Store::Local).with_history(&old).unwrap();
@@ -468,7 +468,7 @@ async fn a_collection_that_would_keep_nothing_of_what_is_said_refuses_it_and_say
         refused,
         format!(
             "what is said on a record of `board` would be kept nowhere: `board` in `shop` keeps no history \
-             of it. This board was made before cards could be spoken on: apply its blueprint again \
+             of it. This board was made before cards could be spoken on: apply its behaviour again \
              (`{} apply std/board --project shop`, or the project's own)",
             brand::CLI
         )

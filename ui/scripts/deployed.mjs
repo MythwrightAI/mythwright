@@ -165,7 +165,7 @@ try {
   const panel = page.locator('.envs-page');
   const row = panel.locator('tr[data-environment="dev"]');
   // Nothing has run under it and it names no behaviour it is loaded by: said, with the command that names one.
-  const unsaid = /^nothing has run under it, and no blueprint loads it from a branch: `\S+ project environment shop dev deploy <blueprint>` names one$/;
+  const unsaid = /^nothing has run under it, and no behaviour loads it from a branch: `\S+ project environment shop dev deploy <behaviour>` names one$/;
   await row.locator('[data-last-run]', { hasText: unsaid }).waitFor();
   await row.click();
   const drawer = drawerAtRest(page);
@@ -288,7 +288,7 @@ try {
 
   // ---- something applied under an environment from a terminal, by a key of its own and no Run -----
   const plainRow = page.locator('.envs-page tr[data-environment="dev"]');
-  await plainRow.locator('[data-last-run]', { hasText: /^nothing has run under it, and no blueprint loads it from a branch/ }).waitFor();
+  await plainRow.locator('[data-last-run]', { hasText: /^nothing has run under it, and no behaviour loads it from a branch/ }).waitFor();
   await load(cli, home, PREVIEW, '--project', 'plain');
   await cli('apply', 'preview', '--project', 'plain', '--environment', 'dev', '--key', 'dev-preview');
   // Followed with the page not read again: what ran under it, said as what was applied, and never "never run" beside it.

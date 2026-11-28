@@ -215,7 +215,7 @@ impl Spec {
             Value::Bool(false) => Some(false),
             _ => {
                 return Err(Error::invalid(format!(
-                    "`by_hand` is `false` for a table whose rows are written only by the commands and blueprints \
+                    "`by_hand` is `false` for a table whose rows are written only by the commands and behaviours \
                      that keep it, and `true` (the usual) for one people write in too; `{}` is neither",
                     kernel::text::display(written)
                 )));

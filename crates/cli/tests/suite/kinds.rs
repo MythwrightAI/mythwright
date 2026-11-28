@@ -46,7 +46,7 @@ async fn the_kinds_of_event_there_are_and_what_one_carries_are_listed_from_the_t
     let theirs = rig.run(&["events", "--kinds", "shop.restocked"]).await;
     assert!(
         theirs.err.contains(
-            "this program emits no event called `shop.restocked`. What a blueprint says with `emit` is not listed here"
+            "this program emits no event called `shop.restocked`. What a behaviour says with `emit` is not listed here"
         ),
         "{}",
         theirs.err

@@ -676,7 +676,7 @@ async fn a_folder_that_came_with_a_fleet_blueprint_of_its_own_is_given_a_board_a
     assert!(made["set_up"]["board"].is_string() && made["set_up"]["fleet"].is_null(), "{made}");
     let left = made["set_up"]["left"][0].as_str().unwrap_or_default();
     assert!(
-        left.contains("a fleet blueprint of its own") && left.contains("apply fleet --project theirs"),
+        left.contains("a fleet text of its own") && left.contains("apply std/fleet --project theirs"),
         "{made}"
     );
 

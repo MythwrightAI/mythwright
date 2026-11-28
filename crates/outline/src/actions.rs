@@ -59,7 +59,7 @@ pub fn register(registry: &mut Registry, outlines: Outlines) {
                 let project = match args.get("project").and_then(Value::as_str) {
                     Some(project) => project.to_string(),
                     None => cx.project().map(str::to_string).ok_or_else(|| {
-                        ActionError::new("which project? give `project`, or apply this blueprint within one")
+                        ActionError::new("which project? give `project`, or apply this behaviour within one")
                     })?,
                 };
                 let path = args

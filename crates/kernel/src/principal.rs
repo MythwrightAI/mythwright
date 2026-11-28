@@ -41,7 +41,7 @@ pub const SCOPES: &[(&str, &str)] = &[
     ("inbox:read", "read one's own inbox: what was addressed to whoever holds this, and to nobody else"),
     (
         "inbox:write",
-        "say that a line of one's own inbox was read, put one away, and have a blueprint tell somebody something",
+        "say that a line of one's own inbox was read, put one away, and have a behaviour tell somebody something",
     ),
     (
         "themes:read",
@@ -67,15 +67,15 @@ pub const SCOPES: &[(&str, &str)] = &[
     ("clock:write", "change how a time is written for oneself"),
     ("board:read", "read work items"),
     ("board:write", "create, change and move work items"),
-    ("records:read", "read the records of the collections blueprints declared"),
+    ("records:read", "read the records of the collections behaviours declared"),
     ("records:write", "add, change and take away records of those collections, other than a board's cards"),
     (
         "columns",
         "add a column to a table for everybody who opens it, change what kind of thing it holds and what can be \
-         chosen in it, and take it away; what a blueprint declares of a table is not changed by it",
+         chosen in it, and take it away; what a behaviour declares of a table is not changed by it",
     ),
-    ("blueprints:read", "read blueprints, instances and runs"),
-    ("blueprints:run", "start, apply and stop blueprint instances"),
+    ("blueprints:read", "read behaviours, their instances and their runs"),
+    ("blueprints:run", "load behaviours of one's own, and start, apply and stop instances of behaviours"),
     ("agents:read", "see agent slots"),
     ("agents:write", "create, change and talk to agent slots"),
     ("fleet:read", "see devices, services and metrics"),
@@ -93,12 +93,12 @@ pub const SCOPES: &[(&str, &str)] = &[
     (
         "secrets:use",
         "use what the factory keeps secret, without being shown it: tell an agent to draw its sign-in from those the \
-         factory holds, and have a blueprint hand a secret to a program it runs",
+         factory holds, and have a behaviour hand a secret to a program it runs",
     ),
     ("shell", "run commands on a device"),
     (
         "emit",
-        "say an event of a blueprint's own topics from outside; `emit:<topic>` is one topic's, which is all a key \
+        "say an event of a behaviour's own topics from outside; `emit:<topic>` is one topic's, which is all a key \
          written into an address may hold",
     ),
     (

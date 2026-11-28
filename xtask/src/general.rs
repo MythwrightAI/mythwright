@@ -149,7 +149,7 @@ pub fn general(repo: &Repo, _: &Scope) -> GateResult {
                 continue;
             }
             problems.push(format!(
-                "{file}:{}: the runner names a {word} in its code: `{}`. What it does there is a blueprint's to say, \
+                "{file}:{}: the runner names a {word} in its code: `{}`. What it does there is a behaviour's to say, \
                  or a block's that is handed what it works on",
                 index + 1,
                 line.trim()

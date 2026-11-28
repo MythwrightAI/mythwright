@@ -205,11 +205,11 @@ async fn say_deploy(
     super::environments::may_change(&who)?;
     app.studio.projects.get(&id).await?;
     let behaviour = match body.get("behaviour") {
-        None => return Err(Error::invalid("`blueprint` is needed: its name, or null for none").into()),
+        None => return Err(Error::invalid("`behaviour` is needed: its name, or null for none").into()),
         Some(Value::Null) => None,
         Some(Value::String(said)) if said.trim().is_empty() => None,
         Some(Value::String(said)) => Some(said.trim().to_string()),
-        Some(_) => return Err(Error::invalid("`blueprint` is a blueprint's name, or null for none").into()),
+        Some(_) => return Err(Error::invalid("`behaviour` is a behaviour's name, or null for none").into()),
     };
     if let Some(behaviour) = &behaviour {
         if let Some(why) = conductor::environs::deploy_refused(behaviour) {
@@ -248,8 +248,8 @@ async fn run(
     let environment = app.engine.environment_of(&id, &name).await?.ok_or_else(|| missing(&id, &name))?;
     let Some(behaviour) = environment.deploy.clone() else {
         return Err(Error::invalid(format!(
-            "`{name}` says no blueprint it is loaded by, so there is nothing to run: `{} project environment {id} \
-             {name} deploy <blueprint>` says one",
+            "`{name}` says no behaviour it is loaded by, so there is nothing to run: `{} project environment {id} \
+             {name} deploy <behaviour>` says one",
             brand::CLI
         ))
         .into());

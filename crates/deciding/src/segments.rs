@@ -546,7 +546,7 @@ pub fn register(registry: &mut Registry) {
         )
         .deciding()
         .arg("rows", T::List, "the rows of the table, as `rows.read` gives them")
-        .arg("usual", T::List, "what is usually done, each with its `order`, the blueprint that `does` it, and whether it is `spawned`")
+        .arg("usual", T::List, "what is usually done, each with its `order`, the behaviour that `does` it, and whether it is `spawned`")
         .arg("of", T::Object, "which rows are this list's: the cells a row of it says, and what each says")
         .required("item", T::String, "the item")
         .arg("labels", T::List, "the labels it holds")
@@ -588,7 +588,7 @@ pub fn register(registry: &mut Registry) {
         .output("spawns", "for `run`: it is begun by whoever asks, as that one usually begins it")
         .output("tells", "whoever asked for one to be begun has something to say on: it is called, or there is none to begin")
         .output("passes", "the word to say on where there is none to begin")
-        .output("name", "for `run`: the blueprint")
+        .output("name", "for `run`: the behaviour")
         .output("row", "for `run`: the row that names it; empty for one of the usual")
         .output("order", "for `run`: its order")
         .output("title", "for `run`: what it is called")
@@ -736,7 +736,7 @@ pub fn register(registry: &mut Registry) {
             {
                 let says = format!(
                     "{}: there is more to do with it in {} than is gone through at once, and {} was not begun: it is \
-                     left for a person. Take a row of `segments` away, or put two of them in one blueprint",
+                     left for a person. Take a row of `segments` away, or put two of them in one behaviour",
                     asked.item, asked.here, run.title
                 );
                 came = Came::Left { says };

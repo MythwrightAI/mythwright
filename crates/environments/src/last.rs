@@ -7,7 +7,7 @@
 //! under `deploy-<env>`); else the latest run of anything applied under
 //! the environment, said as what was applied; else, where something runs
 //! under it with no run of it read, that; else that nothing ran, with the
-//! command that names the blueprint it is loaded by where it names none.
+//! command that names the behaviour it is loaded by where it names none.
 //! Nothing is ever said to have not run beside something that runs.
 //!
 //! The runs that acted under it are listed the same way ([`runs`]), the
@@ -68,7 +68,7 @@ pub struct Read {
 pub struct Last {
     /// `loaded` (through Run), `applied` (something applied under it),
     /// `running` (something runs under it with no run of it read),
-    /// `unsaid` (nothing ran, and it names no blueprint it is loaded by),
+    /// `unsaid` (nothing ran, and it names no behaviour it is loaded by),
     /// `never` (nothing ran).
     pub kind: &'static str,
     /// The sentence, without when.
@@ -144,12 +144,12 @@ pub fn last(
     };
     match deploy {
         None => {
-            let command = format!("`{} project environment {project} {name} deploy <blueprint>`", brand::CLI);
+            let command = format!("`{} project environment {project} {name} deploy <behaviour>`", brand::CLI);
             let said = match nothing {
                 Some(nothing) => {
-                    format!("{nothing}, and no blueprint loads it from a branch: {command} names one")
+                    format!("{nothing}, and no behaviour loads it from a branch: {command} names one")
                 }
-                None => format!("No blueprint loads it from a branch: {command} names one"),
+                None => format!("No behaviour loads it from a branch: {command} names one"),
             };
             plain("unsaid", said)
         }

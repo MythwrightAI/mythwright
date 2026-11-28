@@ -339,9 +339,9 @@ try {
   await head.waitFor();
   await panel.locator('tr[data-environment="staging"]').getByText('2 running', { exact: true }).waitFor();
   // What it last ran is what was applied under it, with no Run: said as what was applied, beside what runs
-  // under it, and the one with nothing under it and no blueprint it is loaded by says the command that names one.
+  // under it, and the one with nothing under it and no behaviour it is loaded by says the command that names one.
   await panel.locator('tr[data-environment="staging"] [data-last-run]', { hasText: /^std\/board(@\d+)?( as \S+)?, (running|went well), by Ada, / }).waitFor();
-  await panel.locator('tr[data-environment="prod"] [data-last-run]', { hasText: /^nothing has run under it, and no blueprint loads it from a branch: `\S+ project environment shop prod deploy <blueprint>` names one$/ }).waitFor();
+  await panel.locator('tr[data-environment="prod"] [data-last-run]', { hasText: /^nothing has run under it, and no behaviour loads it from a branch: `\S+ project environment shop prod deploy <behaviour>` names one$/ }).waitFor();
   expect('nothing said never to have run beside something running', !(await panel.innerText()).includes('never run'));
   await page.screenshot({ path: `${out}/projectenvs-7-last-run.png` });
   for (const [width, height] of [[1280, 860], [900, 800], [640, 800], [390, 844]]) {

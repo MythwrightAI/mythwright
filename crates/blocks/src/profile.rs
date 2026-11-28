@@ -17,7 +17,7 @@ use serde_json::{Value, json};
 pub fn register(registry: &mut Registry) {
     let spec = ActionSpec::new(
         "profile.set",
-        "Say what is true of this profile, the copy of the factory it runs in, for every blueprint here to read as \
+        "Say what is true of this profile, the copy of the factory it runs in, for every behaviour here to read as \
          `profile.vars.<name>`. The whole set is replaced. Not for secrets: the values are shown and kept as they are.",
     )
     .required(

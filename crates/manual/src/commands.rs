@@ -92,7 +92,6 @@ pub const COMMANDS: &[(&str, &[&str])] = &[
 /// Held by a test of the command line's suite to the topics the help
 /// answers, word for word.
 pub const TOPICS: &[&[&str]] = &[
-    &["blueprints", "blueprint"],
     &["views", "view"],
     &["stores", "store"],
     &["api", "http"],

@@ -210,7 +210,7 @@ pub async fn secret(client: &Client, args: &Args) -> Result<(), String> {
             let path = format!("/api/secrets/{}", crate::client::encode(name));
             client.call(reqwest::Method::PUT, &path, Some(body)).await?;
             println!(
-                "{name} is set. A blueprint names it where a program reads it: `env: {{ KEY: {{ secret: {name} }} }}`"
+                "{name} is set. A behaviour names it where a program it runs reads it, in its meta: `env: {{ KEY: {{ secret: \"{name}\" }} }}`"
             );
             Ok(())
         }

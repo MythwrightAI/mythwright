@@ -81,15 +81,9 @@ The daemon is found at --url, ${prefix}_URL, the saved session, or http://127.0.
 pub fn topic(name: &str) -> Option<String> {
     let cli = brand::CLI;
     Some(match name {
-        // The language that was removed, said to be; how to show a page in a
-        // channel, and keeping a table in a database of a project's own: the
-        // guides of those names, as they are written out.
-        "blueprints" | "blueprint" => format!(
-            "The blueprint language is retired. It was removed from the program, and nothing runs a text. What \
-             runs is behaviours, which decide what happens next, and settings, the rows that say what exists and \
-             who does what: `{cli} help behaviour` says how one of your own is written as JavaScript and \
-             loaded, and `{cli} help settings` how a project's settings are changed, as rows or as files."
-        ),
+        // How to show a page in a channel, and keeping a table in a
+        // database of a project's own: the guides of those names, as they
+        // are written out.
         "views" | "view" => body(guide("views")).to_string(),
         "stores" | "store" => body(guide("stores")).to_string(),
         "api" | "http" => body(guide("api")).to_string(),
@@ -251,8 +245,8 @@ Starts an instance of a behaviour by its name, or applies the one that
 already exists under the same key again. A name is looked up among what ships
 (`std/...`), what the packages installed bring (`<package>/...`), and the
 factory's own (`{cli} behaviour load`), by its name alone for its current
-version, or `name@version`. A file is refused: a blueprint's text is no longer
-applied (`{cli} help blueprints`).
+version, or `name@version`. A file is refused: a behaviour of your own is
+loaded first (`{cli} help behaviour`), and then applied by its name.
 
   --project P     the project it belongs to (default: ${prefix}_PROJECT)
   --param k=v     a setting; the value is read as JSON if it parses, else as

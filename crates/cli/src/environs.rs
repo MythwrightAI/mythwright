@@ -10,7 +10,7 @@
 //! project environment <project> <env> set K=V… [--agents | --not]
 //! project environment <project> <env> unset K…
 //! project environment <project> <env> agents K… [--not]
-//! project environment <project> <env> deploy <blueprint>|--none
+//! project environment <project> <env> deploy <behaviour>|--none
 //! project environment <project> <env> approve <who>…|--none
 //! project environment <project> <env> branches <branch>…|--any
 //! project environment <project> <env> run <branch>
@@ -106,7 +106,7 @@ pub async fn run(client: &Client, args: &Args) -> Result<(), String> {
             let behaviour = match (args.word(5), none) {
                 (Some(behaviour), false) => json!(behaviour),
                 (None, true) => Value::Null,
-                _ => return Err("say the blueprint it is loaded by, or `--none` for none".to_string()),
+                _ => return Err("say the behaviour it is loaded by, or `--none` for none".to_string()),
             };
             let body = json!({ "behaviour": behaviour });
             client.call(Method::PUT, &format!("{at}/deploy"), Some(body)).await?["environment"].clone()

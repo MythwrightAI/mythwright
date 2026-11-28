@@ -18,15 +18,15 @@ pub fn events() -> Vec<EventSpec> {
             .field("id", String, "the record")
             .field("project", String, "the project it is kept for")
             .field("collection", String, "the collection it is a record of")
-            .maybe("through", String, "the blueprint that did it, when one did")
+            .maybe("through", String, "the behaviour that did it, when one did")
             .maybe(crate::fieldsaid::KEY, Object, carried)
     };
-    let doing = "which of the things done under the name of the blueprint's step that did it this was \
+    let doing = "which of the things done under the name of the behaviour's step that did it this was \
                  (its action, at which try, for which of a list), which the step looks for where it is done again \
                  after the daemon stopped in the middle of it; left out where no step did it";
-    let wrote = "the agent whose work the blueprint that did it did it from, as an actor (`agent:<name>`), where the \
-                 blueprint was told that";
-    let through = "the blueprint that did it, when one did";
+    let wrote = "the agent whose work the behaviour that did it did it from, as an actor (`agent:<name>`), where the \
+                 behaviour was told that";
+    let through = "the behaviour that did it, when one did";
     let all = vec![
         EventSpec::new(
             "collection.exported",
@@ -100,8 +100,8 @@ pub fn events() -> Vec<EventSpec> {
             .field("to", String, "the column it is in now")
             .field("by", String, "who moved it, as an actor")
             .maybe("note", String, "what was said as it was moved")
-            .maybe("decided", String, "the agent whose decision the move was (`agent:<name>`), where a blueprint moved it as an agent decided")
-            .maybe("uncounted", Bool, "that a blueprint sent it back for something other than a verdict on its work (to be brought up to date), which is not counted among the times it was sent back")
+            .maybe("decided", String, "the agent whose decision the move was (`agent:<name>`), where a behaviour moved it as an agent decided")
+            .maybe("uncounted", Bool, "that a behaviour sent it back for something other than a verdict on its work (to be brought up to date), which is not counted among the times it was sent back")
             .maybe("given", Int, "how many more times than its stage allows it may be sent back, given it with this move, which is not counted as one; `note` then says what it was last sent back with")
             .maybe(
                 "late",
@@ -122,7 +122,7 @@ pub fn events() -> Vec<EventSpec> {
                 "who changed it, as an actor: the key, where it was changed with a key somebody made",
             )
             .maybe("through", String, through)
-            .maybe("decided", String, "the agent whose decision it was (`agent:<name>`), where a blueprint moved it where it was as an agent decided")
+            .maybe("decided", String, "the agent whose decision it was (`agent:<name>`), where a behaviour moved it where it was as an agent decided")
             .maybe("approved_by", String, "who approved it, as an actor, where it was changed as whoever asked for it (`record.asked`)")
             .maybe("asked", String, "the ask it was approved by"),
         card("board.item.removed", "A card was taken off its board."),
@@ -191,11 +191,11 @@ pub fn events() -> Vec<EventSpec> {
             .maybe(
                 "decided",
                 String,
-                "the agent whose words a blueprint said (`agent:<name>`): a question it asked, which the record's history says is that agent's",
+                "the agent whose words a behaviour said (`agent:<name>`): a question it asked, which the record's history says is that agent's",
             )
-            .maybe("once", String, "which saying a blueprint's step says it is, which the step done again looks for")
+            .maybe("once", String, "which saying a behaviour's step says it is, which the step done again looks for")
             .maybe("doing", String, doing)
-            .maybe("asker", String, "who asked a question a blueprint said: an agent's name, or a record that asks, which the bot speaks for")
+            .maybe("asker", String, "who asked a question a behaviour said: an agent's name, or a record that asks, which the bot speaks for")
             .maybe(
                 "parent",
                 Int,
@@ -221,7 +221,7 @@ pub fn events() -> Vec<EventSpec> {
             .field("name", String, "the collection")
             .field("store", String, "where its records are kept: `local`, `files` or `service`")
             .maybe("at", String, "the address of its store service")
-            .maybe("owner", String, "the instance whose blueprint declared it")
+            .maybe("owner", String, "the instance whose behaviour declared it")
             .field("made", Bool, "it was not there before"),
         EventSpec::new("collection.views", "The views kept of a collection changed.")
             .field("project", String, "the project")

@@ -506,7 +506,6 @@ page help/api.md
 page help/apply.md
 page help/ask.md
 page help/behaviour.md
-page help/blueprints.md
 page help/caller.md
 page help/channel.md
 page help/compare.md

@@ -1,4 +1,4 @@
-//! The speaker: the one bot that says what the factory's blueprints say.
+//! The speaker: the one bot that says what the factory's behaviours say.
 //!
 //! A blueprint's step that posts to a channel, and names no bot to speak
 //! as, is not a member of anything: it is one of a dozen texts the

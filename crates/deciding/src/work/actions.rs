@@ -102,7 +102,7 @@ pub fn register(registry: &mut Registry) {
         .arg("pressed", T::List, "what the item keeps of what was pressed on it")
         .output("hold", "for `held`: which coming of it this is (`at`), what is still to be pressed (`waits`) and the sentence (`says`)")
         .output("at", "for `begin`: which coming this is, by the count of its moves, to be kept with the item")
-        .arg("name", T::String, "what is started for it: a blueprint, by its name")
+        .arg("name", T::String, "what is started for it: a behaviour, by its name")
         .arg("said", T::Int, "how often at most it goes round, as the row says; the usual, if 0 or not said")
         .arg("most", T::Int, "how often at most where the row says none (once, if not said)")
         .arg("rows", T::List, "the rows of a table that lay more into the things done here, as `segments.next` takes them")
@@ -160,7 +160,7 @@ pub fn register(registry: &mut Registry) {
              round where its row says none.",
         )
         .deciding()
-        .required("name", T::String, "what is started: a blueprint, by its name")
+        .required("name", T::String, "what is started: a behaviour, by its name")
         .required("item", T::String, "the item it is started for")
         .arg("said", T::Int, "how often at most, as the row says; the usual, if 0 or not said")
         .arg("usual", T::Int, "how often at most where the row says none (once, if not said)")

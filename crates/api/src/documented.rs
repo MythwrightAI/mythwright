@@ -134,7 +134,7 @@ async fn export(
 pub(crate) fn register(registry: &mut Registry, studio: Studio) {
     let spec = ActionSpec::new(
         "docs.export",
-        "Write everything this program says of itself into a folder of the project, as pages a library reads: its commands, its language, its actions and events, the blueprints that ship and its guides.",
+        "Write everything this program says of itself into a folder of the project, as pages a library reads: its commands, its actions and events and its guides.",
     )
     .making("the pages of what the program says of itself, in the folder", "to")
     .required(
@@ -157,7 +157,7 @@ pub(crate) fn register(registry: &mut Registry, studio: Studio) {
                 .filter(|project| !project.is_empty())
                 .or_else(|| cx.project().map(str::to_string))
                 .ok_or_else(|| {
-                    Error::invalid("which project? give `project`, or apply this blueprint within one")
+                    Error::invalid("which project? give `project`, or apply this behaviour within one")
                 })?;
             let to = said("to").unwrap_or_default();
             Ok(export(&studio, cx.engine().registry(), &project, &to, cx.principal()).await?)
