@@ -280,6 +280,16 @@ pub fn named(name: String, project: Option<&str>, params: &mut Fields) -> String
     FLEET_SHIPS.to_string()
 }
 
+/// What `who` would need beside what it holds to be given the fleet that
+/// ships: what applying takes, what the fleet does, and saying what it
+/// does (`emit`: `fleet.arranged` and the rest), which its meta does not
+/// list since everybody but an agent holds it.
+pub fn fleet_lacks(engine: &Engine, who: &Principal) -> Vec<String> {
+    let holds = engine.behaviour_meta(FLEET_SHIPS).map(|meta| meta.holds).unwrap_or_default();
+    let takes = std::iter::once("blueprints:run".to_string()).chain(holds).chain(["emit".to_string()]);
+    takes.filter(|scope| !who.can(scope)).collect()
+}
+
 /// Gives a project the fleet that ships, as whoever asks (`mw fleet init`):
 /// as setting the project up gives it, told its project and its channel,
 /// and nothing written into its folder. One it has already is what it has.

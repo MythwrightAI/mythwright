@@ -88,6 +88,7 @@ pub use deciding::{
     begun, column, counted, decided, reviews, rounds, segments, spent, tally, turn, unkept, work,
 };
 
+pub use builtin::FleetUp;
 pub use deciding::picks::Order;
 pub use external::{Invitation, Invite, Joined, Standing};
 pub use filed::{TURN_LOOKED_UP, TURN_WAITED};
@@ -308,6 +309,9 @@ struct Inner {
     /// The conductor, held weakly, for a rule the factory keeps as a behaviour.
     engine: OnceLock<conductor::Downgraded>,
     adapters: Mutex<HashMap<String, Arc<dyn Adapter>>>,
+    /// What the built-in assistant gives a project its fleet by, once the
+    /// daemon has handed it in.
+    fleet_up: Arc<OnceLock<builtin::FleetUp>>,
     extensions: Mutex<BTreeMap<String, Arc<Extension>>>,
     /// The names the application's own actions are under (`board` for
     /// `board.add`), once the conductor that has them is known. A package
@@ -457,6 +461,7 @@ impl Agents {
                 engine: OnceLock::new(),
                 environs: OnceLock::new(),
                 adapters: Mutex::default(),
+                fleet_up: Arc::default(),
                 extensions: Mutex::new(extensions.clone()),
                 taken: OnceLock::new(),
                 models: Mutex::default(),
@@ -476,7 +481,8 @@ impl Agents {
                 tasks: Mutex::default(),
             }),
         };
-        agents.add_adapter("builtin", Arc::new(builtin::Builtin::new(studio)));
+        let fleet_up = agents.inner.fleet_up.clone();
+        agents.add_adapter("builtin", Arc::new(builtin::Builtin::new(studio, fleet_up)));
         for extension in extensions.values() {
             agents.say_retired(extension, Source::actor("system")).await;
         }
@@ -499,6 +505,13 @@ impl Agents {
             }
         }
         Ok(agents)
+    }
+
+    /// Hands the built-in assistant what gives a project the fleet that
+    /// ships, which it asks when it is asked to set one up. Only the first
+    /// is kept.
+    pub fn sets_up_fleets(&self, how: FleetUp) {
+        let _ = self.inner.fleet_up.set(how);
     }
 
     /// Makes an adapter available to slots under `name`.

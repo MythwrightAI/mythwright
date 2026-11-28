@@ -1,16 +1,11 @@
 //! The product's first-run story, end to end over HTTP: sign up, open a
-//! channel, bring in an agent, have it set up a project and its fleet, open
-//! the fleet blueprint as text and as a graph, start the fleet, and move a
-//! card across the board.
+//! channel, bring in an agent, have it set up a project and its fleet, see
+//! the fleet that ships running for it, and move a card across the board.
 
 use reqwest::{Method, StatusCode};
 use serde_json::{Value, json};
 
 use crate::{Rig, soon};
-
-fn fleet_file() -> String {
-    format!("@blueprints/{}", brand::blueprint_file("fleet"))
-}
 
 /// What an agent or a person said in a channel, as `author: body`.
 async fn transcript(rig: &Rig, channel: &str) -> Vec<String> {
@@ -31,7 +26,12 @@ async fn from_signing_up_to_a_running_fleet() {
 
     // "User starts their first channel and brings in an agent."
     rig.send("/api/channels", json!({ "name": "general" })).await;
-    let brought = rig.send("/api/channels/general/agents", json!({ "name": "helper" })).await;
+    // Given what starting a fleet takes, beside what an agent holds unless
+    // somebody says otherwise: the fleet it starts runs as it.
+    let mut scopes: Vec<&str> = kernel::principal::AGENT_SCOPES.to_vec();
+    scopes.extend(["blueprints", "agents", "fleet", "shell", "emit", "inbox"]);
+    let brought =
+        rig.send("/api/channels/general/agents", json!({ "name": "helper", "scopes": scopes })).await;
     assert_eq!(
         (brought["agent"]["name"].as_str(), brought["agent"]["adapter"].as_str()),
         (Some("helper"), Some("builtin"))
@@ -59,67 +59,42 @@ async fn from_signing_up_to_a_running_fleet() {
     };
     let tree = rig.read("/api/projects/riverside-shop/tree").await;
     assert!(paths(&tree).contains(&"docs/overview.md".to_string()), "{:?}", paths(&tree));
-    let at = format!("/api/projects/riverside-shop/file?path={}", fleet_file());
-    assert_eq!(rig.call(Method::GET, &at, Some(&rig.token), None).await.0, StatusCode::NOT_FOUND);
-
-    // "You can then ask the agent to set up your fleet, which scaffolds fleet.bp under the project."
+    // "You can then ask the agent to set up your fleet": the fleet that
+    // ships, given the project as `fleet init` gives it, and no file.
     rig.send("/api/channels/general/messages", json!({ "body": "Now set up your fleet for Riverside Shop" }))
         .await;
     rig.count("agent.turn.finished", 2).await;
-    assert_eq!(rig.call(Method::GET, &at, Some(&rig.token), None).await.0, StatusCode::OK);
     let said = transcript(&rig, "general").await;
     assert!(said[1].starts_with("helper: Created the project **Riverside Shop**"), "{said:?}");
-    assert!(said[3].contains("is kept for the project now"), "{said:?}");
+    assert!(said[3].starts_with("helper: The fleet for `riverside-shop` is set up"), "{said:?}");
+    let tree = rig.read("/api/projects/riverside-shop/tree").await;
+    assert!(paths(&tree).iter().all(|path| !path.contains("fleet.")), "{:?}", paths(&tree));
 
-    // "User clicks on fleet.bp: a doc that looks like a yml file..."
-    let file = rig.read(&at).await;
-    let source = file["content"].as_str().unwrap();
-    assert!(source.contains("blueprint: fleet") && source.contains("params:") && source.contains("steps:"));
-
-    // "...and in the node view we see a DAG of the same file."
-    let checked =
-        rig.send("/api/blueprints/check", json!({ "source": source, "project": "riverside-shop" })).await;
-    assert_eq!(checked["ok"], true, "{}", checked["diagnostics"]);
+    // It runs as the behaviour that ships, told the project and its channel.
+    rig.event("instance.started", |event| event.data["blueprint"] == "std/fleet@34").await;
+    let ran = rig.read("/api/projects/riverside-shop/behaviours").await;
+    let fleet = ran["behaviours"].as_array().unwrap().iter().find(|one| one["name"] == "std/fleet").cloned();
+    let fleet = fleet.unwrap_or_else(|| panic!("the fleet is not among what the project runs: {ran}"));
+    assert_eq!((fleet["live"].as_u64(), fleet["written"].as_str()), (Some(1), Some("rust")), "{fleet}");
+    let params = &fleet["instances"][0]["params"];
     assert_eq!(
-        checked["diagnostics"],
-        json!([]),
-        "the scaffolded fleet checks clean against everything on this device"
+        (params["project"].as_str(), params["channel"].as_str()),
+        (Some("riverside-shop"), Some("riverside-shop"))
     );
-    let nodes: Vec<&str> = checked["graph"]["nodes"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .map(|node| node["id"].as_str().unwrap())
-        .collect();
-    // The file says where the fleet is, and is one step: the fleet that
-    // ships, called for the project. What that does is `std/fleet`'s own graph.
-    assert_eq!(nodes, ["main/fleet"]);
-    let first = &checked["graph"]["nodes"][0];
-    assert_eq!((first["target"].as_str(), first["kind"].as_str()), (Some("std/fleet"), Some("call")));
-    let whole = rig.read("/api/blueprints/source?name=std/fleet").await;
-    let whole = rig
-        .send("/api/blueprints/check", json!({ "source": whole["source"], "project": "riverside-shop" }))
+    assert_eq!(ran["texts"], 0, "{ran}");
+    // Asked again, it is the fleet that is there.
+    rig.send("/api/channels/general/messages", json!({ "body": "Set up the fleet for Riverside Shop" }))
         .await;
-    let steps: Vec<&str> =
-        whole["graph"]["nodes"].as_array().unwrap().iter().map(|node| node["id"].as_str().unwrap()).collect();
-    for expected in
-        ["main/check", "main/agents", "main/stages", "main/arranged", "on.changed/again", "on.trouble/run"]
-    {
-        assert!(steps.contains(&expected), "the fleet's graph has no `{expected}`: {steps:?}");
-    }
-    assert!(first["line"].as_u64().unwrap() > 1, "each node knows where it is in the text");
+    rig.count("agent.turn.finished", 3).await;
+    let said = transcript(&rig, "general").await;
+    assert!(said[5].starts_with("helper: The fleet for `riverside-shop` was set up already"), "{said:?}");
 
-    // Start the fleet.
-    let applied = rig
-        .send("/api/apply", json!({ "project": "riverside-shop", "path": fleet_file(), "wait": true }))
-        .await;
-    assert_eq!(applied["finished"]["status"], "ok", "{}", applied["finished"]);
-    let instance = rig.read(&format!("/api/instances/{}", applied["instance"].as_str().unwrap())).await;
-    assert_eq!(
-        (instance["instance"]["status"].as_str(), instance["instance"]["project"].as_str()),
-        (Some("active"), Some("riverside-shop"))
-    );
-    assert_eq!(instance["graph"]["name"], "fleet");
+    rig.event("channel.message", |event| {
+        event.data["body"]
+            .as_str()
+            .is_some_and(|body| body.starts_with("The fleet for riverside-shop is up."))
+    })
+    .await;
     let said = transcript(&rig, "riverside-shop").await;
     assert_eq!(
         said,
@@ -180,7 +155,7 @@ async fn from_signing_up_to_a_running_fleet() {
     let lanes = rig.read("/api/instances?live=true&project=riverside-shop").await;
     let blueprints: Vec<&str> =
         lanes["instances"].as_array().unwrap().iter().map(|i| i["blueprint"].as_str().unwrap()).collect();
-    assert!(blueprints.contains(&"fleet"), "{blueprints:?}");
+    assert!(blueprints.contains(&"std/fleet@34"), "{blueprints:?}");
     let for_the_card: Vec<&Value> = lanes["instances"]
         .as_array()
         .unwrap()
@@ -259,6 +234,29 @@ async fn from_signing_up_to_a_running_fleet() {
     assert!(!listed.is_empty(), "the project's runs are listed: {runs}");
     assert!(listed.iter().all(|run| known.contains(&run["instance"].as_str().unwrap())), "{runs}");
     assert_eq!(rig.read("/api/runs?project=nonesuch").await["runs"], json!([]));
+}
+
+#[tokio::test]
+async fn the_assistant_asked_for_a_fleet_it_may_not_start_says_what_it_lacks_and_starts_nothing() {
+    let rig = Rig::new().await;
+    rig.send("/api/channels", json!({ "name": "general" })).await;
+    rig.send("/api/channels/general/agents", json!({ "name": "helper" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.send("/api/channels/general/messages", json!({ "body": "Set up the fleet for Shop" })).await;
+    rig.count("agent.turn.finished", 1).await;
+    let said = transcript(&rig, "general").await;
+    assert_eq!(
+        said[1],
+        "helper: I could not set the fleet up: starting a fleet takes `blueprints:run`, `fleet`, `agents`, \
+         `blueprints`, `shell`, `emit`, which helper does not hold, and an agent holds only what somebody gives it. \
+         Set it up yourself with `mw fleet init shop`, or give helper those and ask again. `shop` has no board \
+         yet, and a fleet works one: give it its board first (`mw apply std/board --project shop`).",
+        "{said:?}"
+    );
+    let live = rig.read("/api/instances?live=true&project=shop").await;
+    let fleets =
+        live["instances"].as_array().unwrap().iter().filter(|one| one["blueprint"] == "std/fleet@34");
+    assert_eq!(fleets.count(), 0, "{live}");
 }
 
 #[tokio::test]
