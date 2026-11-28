@@ -61,7 +61,6 @@ outline = { path = "crates/outline" }
 topics = { path = "crates/topics" }
 extensions = { path = "crates/extensions" }
 agents = { path = "crates/agents" }
-sandbox = { path = "crates/sandbox" }
 behaviours = { path = "crates/behaviours" }
 gateway = { path = "crates/gateway" }
 folders = { path = "crates/folders" }

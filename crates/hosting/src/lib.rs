@@ -84,8 +84,7 @@ struct Inner {
 
 /// Adds the two blocks of a rollout (`rollout.next`, `rollout.watched`)
 /// to `registry`: each a function of what it is handed, which no
-/// `Hosting` is needed for. A sandbox test has these as
-/// they are, and a stand-in for everything else here.
+/// `Hosting` is needed for.
 pub fn register_blocks(registry: &mut Registry) {
     rollout::register(registry);
 }

@@ -277,9 +277,6 @@ const NOT_WRITTEN_THERE: &[(&str, usize, &[&str])] = &[
     // keeps nothing, or said by itself where nothing is written beside it,
     // each kept or passed on as it was made ready.
     ("runs/src/together.rs", 6, &[]),
-    // An event said by hand to a sandbox, a factory of its own: whatever
-    // topic whoever runs the test says, in the sandbox's own journal.
-    ("sandbox/src/inside.rs", 1, &[]),
     // What is said of a settings file in the write that keeps which
     // version of its rows it says.
     ("settings/src/kept.rs", 1, &["definition.written", "definition.differs", "definition.refused"]),

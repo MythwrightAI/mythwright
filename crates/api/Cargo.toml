@@ -37,7 +37,6 @@ topics = { workspace = true }
 trash = { workspace = true }
 places = { workspace = true }
 agents = { workspace = true }
-sandbox = { workspace = true }
 behaviour = { workspace = true }
 behaviours = { workspace = true }
 gateway = { workspace = true }

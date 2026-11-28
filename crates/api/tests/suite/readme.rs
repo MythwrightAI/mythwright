@@ -10,7 +10,7 @@
 //! that comes to do something else fails here, saying which.
 
 use reqwest::{Method, StatusCode};
-use serde_json::{Value, json};
+use serde_json::json;
 
 use crate::{Rig, soon};
 
@@ -148,49 +148,4 @@ async fn an_event_of_ones_own_said_with_a_key_for_that_topic_puts_a_card_on_the_
     })
     .await;
     assert_eq!(told, format!("Order o-17 is paid: {id} is to pack it."));
-}
-
-/// What a sandbox of the README's `nudge` came to, with `acts` done to it in order.
-async fn nudged(rig: &Rig, acts: &[Value]) -> Value {
-    let source = text_of("nudge");
-    let made = rig.send("/api/sandboxes", json!({ "source": source, "first": ["std/board"] })).await;
-    let id = made["sandbox"].as_str().unwrap().to_string();
-    let path = format!("/api/sandboxes/{id}/acts");
-    for act in acts {
-        rig.send(&path, act.clone()).await;
-    }
-    rig.read(&format!("/api/sandboxes/{id}")).await
-}
-
-/// What was said in a sandbox's channel called `name`.
-fn told(sandbox: &Value, name: &str) -> Vec<String> {
-    let channels = sandbox["channels"].as_array().cloned().unwrap_or_default();
-    let messages = channels
-        .iter()
-        .filter(|channel| channel["name"] == name)
-        .flat_map(|channel| channel["messages"].as_array().cloned().unwrap_or_default());
-    messages.map(|message| message["body"].as_str().unwrap_or_default().to_string()).collect()
-}
-
-#[tokio::test]
-async fn a_card_that_waits_a_day_in_review_is_said_and_one_that_moves_on_within_the_day_is_not() {
-    let rig = Rig::new().await;
-    // What the README's sandbox is told, by the routes `mw sandbox` asks.
-    let does = |action: &str, with: Value| json!({ "do": { "action": action, "with": with } });
-    let by = |by: &str| json!({ "advance": { "by": by } });
-    let into_review = [
-        does("channel.ensure", json!({ "name": "sandbox" })),
-        does("board.add", json!({ "title": "A post about the launch", "status": "doing" })),
-        does("board.move", json!({ "id": "sandbox-1", "to": "review" })),
-    ];
-
-    let waited = nudged(&rig, &[into_review.to_vec(), vec![by("25h")]].concat()).await;
-    assert_eq!(told(&waited, "sandbox"), ["A post about the launch has waited a day in review."], "{waited}");
-
-    let moved_on = [
-        into_review.to_vec(),
-        vec![by("2h"), does("board.move", json!({ "id": "sandbox-1", "to": "done" })), by("25h")],
-    ];
-    let went = nudged(&rig, &moved_on.concat()).await;
-    assert_eq!(told(&went, "sandbox"), Vec::<String>::new(), "{went}");
 }

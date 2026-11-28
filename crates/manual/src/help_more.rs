@@ -1,64 +1,7 @@
 //! What the command line says of things that each have a file of their
-//! own in the command line: a sandbox test, what a card cost, groups
-//! of people and agents, and a project's feature flags.
+//! own in the command line: what a card cost, groups of people and
+//! agents, and a project's feature flags.
 
-/// What `help sandbox` says.
-pub fn sandbox() -> String {
-    let cli = brand::CLI;
-    format!(
-        "{cli} sandbox <file|name> [--project P] [--param k=v]... [--first NAME]...
-        [--say TOPIC k=v...]... [--do ACTION k=v...]... [--advance 5m]...
-        [--tell ACTION k=v...]... [--json]
-
-Runs a blueprint in a sandbox and says what happened: a sandbox test. The
-sandbox is a factory of its own, made for this and of nothing of the one
-in use: a journal in memory, a clock only it moves, and one made-up
-project called `sandbox`. The text is applied there, what is asked after
-it is done in the order it is asked, and the sandbox is ended.
-
-  {cli} sandbox std/board
-  {cli} sandbox std/fleet --first std/board --do board.add title=\"Try it\" status=ready
-  {cli} sandbox blueprints/release.{ext} --project shop --say release.asked version=2 --advance 10m
-
-What a blueprint does to the factory's own tables is done for real, in
-the sandbox's: a table declared, a card added and moved, a row, a channel
-and what is said in it. Everything that reaches outside them is stood in:
-a command (`shell`, a service, a router), an agent asked or brought up, a
-repository, a project's file read or written, another device, a copy of
-the factory. A stand-in runs nothing. It writes down what it was asked and
-answers at once: what `--tell` said its action answers each time
-(`--tell agent.task available=true decision=done`), else what its action
-says a stand-in answers (a command ends with 0), else nothing. So a step
-that asks an agent is answered that nobody was there, unless told.
-
-  --first NAME     apply that blueprint first: what the text needs to be
-                   there before it, such as a board before a fleet
-  --say TOPIC ...  say an event, carrying what follows as `key=value`
-  --do ACTION ...  do something to the tables by hand, as a made-up person:
-                   board.add, board.move, board.update, record.add,
-                   record.update, record.remove, record.comment,
-                   channel.ensure or channel.post, each with what the
-                   action of that name takes
-  --advance 5m     move the sandbox's clock on: a `wait` goes on, a timer fires
-  --project P      read P's own blueprints, so the text may call them (and
-                   find a name among them); nothing else of P is in a sandbox
-
-A file is read where it is; anything else is a blueprint's name, found as
-an apply finds it. A text that is told which `project` it is for is told
-`sandbox`. What is printed is what happened in the order it came about:
-each run, its steps by what each says of itself, what was said and
-started, and at the foot what was stood in. --json prints all of it as
-the daemon hands it: the instances and runs as real ones are handed, every
-event, the tables with their rows, the channels, and each asking of a
-stand-in.
-
-A sandbox test shows what the text does with what it is given. It does not
-show what the things stood in would have done: nothing was built, nobody
-was asked, nothing was sent. Passing here is not passing for real. It ends
-with an error where something in it failed.",
-        ext = brand::BLUEPRINT_EXT,
-    )
-}
 /// `help cost`.
 pub fn cost() -> String {
     let cli = brand::CLI;

@@ -67,8 +67,8 @@ use kernel::{BoxFut, Fields};
 /// Adds every block here to what a blueprint can do, in the order they
 /// always were: `between` is asked where the agents' own `agent.present`
 /// stands among them, by what adds the agents' actions, and does nothing
-/// for a registry with no agents in it (a sandbox test has
-/// these as they are: each is a function of what it is handed).
+/// for a registry with no agents in it (each is a function of what it
+/// is handed).
 pub fn register(registry: &mut Registry, between: impl FnOnce(&mut Registry)) {
     tally::register(registry);
     counted::register(registry);

@@ -515,7 +515,7 @@ names it (`@conductor board`) is one of
   read <channel> | post <channel> <message...> | channel rename <channel> <name>
   inbox [--all] | inbox read <line>|--all | inbox away <line>
   project environment <project> [<env> run <branch>]
-  compare [list] | compare show | compare end | sandbox <name> | search <words...>
+  compare [list] | compare show | compare end | search <words...>
   emit <topic> [k=v]... | help
 
 each as `{cli} help` writes it (`@conductor help` lists them whole), with or

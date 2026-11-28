@@ -68,8 +68,6 @@ pub struct Inner {
     pub resuming: crate::resuming::Resuming,
     /// What kind of factory this is, and how it is known on this device.
     pub place: Place,
-    /// The sandbox tests under way (`crate::sandboxes`).
-    pub sandboxes: crate::sandboxes::Sandboxes,
     /// The projects with where each keeps its own blueprints
     /// (`crate::library`).
     pub own: crate::library::Own,
@@ -116,7 +114,6 @@ impl App {
         addr: SocketAddr,
         names: Arc<served::Names>,
         place: Place,
-        sandboxes: crate::sandboxes::Sandboxes,
         own: crate::library::Own,
         (behaviours, brought): (Arc<modules::Kept>, Arc<modules::Brought>),
     ) -> App {
@@ -139,7 +136,6 @@ impl App {
             drain: Default::default(),
             resuming: Default::default(),
             place,
-            sandboxes,
             own,
             behaviours,
             brought,

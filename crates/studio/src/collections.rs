@@ -226,7 +226,6 @@ impl Collections {
         if spec.store == Store::Service {
             by.require("fleet:write")?;
         }
-        crate::within::keeps(&self.projects, spec.store)?;
         let guarded = self.find(project, &name).await?;
         // Made anew, a table is never declared over one the project has that something else declared: a
         // table somebody made from the side panel is not a fleet's, and a fleet's is not theirs.

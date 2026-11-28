@@ -62,7 +62,6 @@ pub mod trash;
 mod unsaid;
 pub mod whole;
 pub mod window;
-mod within;
 pub use ::workspaces;
 // What a table is, what its records are made of and the models this
 // program reads came out of this crate as plain values (`typed`), and are

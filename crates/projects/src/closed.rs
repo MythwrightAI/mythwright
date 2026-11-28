@@ -153,10 +153,6 @@ impl Projects {
         if !dir.join(".git").exists() {
             return false;
         }
-        // Where nothing is started, git is not asked: taken to hold them.
-        if self.is_within() {
-            return true;
-        }
         // The whole project kept: whatever is in the repository is of it.
         if folders.iter().any(|folder| folder.is_empty()) {
             return true;

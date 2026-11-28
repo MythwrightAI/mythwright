@@ -87,8 +87,8 @@ fn reply_of(line: &studio::history::Line) -> Value {
 pub struct Topics {
     journal: Journal,
     studio: Studio,
-    /// What applies `std/topics` where it is not yet: nothing in a sandbox
-    /// or a test that makes its tables itself.
+    /// What applies `std/topics` where it is not yet: nothing in a test
+    /// that makes its tables itself.
     engine: Option<Engine>,
 }
 
