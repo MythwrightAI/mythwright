@@ -185,6 +185,19 @@ fn hears(view: &View) -> Value {
     }
 }
 
+/// Waits a long while and for `go.now` at once, and ends with what it
+/// heard as soon as it hears it, the long wait still in hand: ending, it
+/// calls that off.
+fn either(view: &View) -> Value {
+    match gave(view, "wait") {
+        Some(out) => json!({ "end": "done", "said": { "heard": out["event"]["data"]["word"] } }),
+        None => json!({ "do": [
+            { "key": "long", "do": "wait", "with": { "for": "100h" } },
+            { "key": "wait", "do": "wait", "with": { "event": "go.now" } },
+        ] }),
+    }
+}
+
 /// Answers what cannot be read.
 fn nonsense(_: &View) -> Value {
     json!({ "do": [{ "key": "r2", "do": "agent.tsk" }] })
@@ -222,6 +235,7 @@ pub fn behaviours() -> Shipped {
     said(marking, marks);
     said(meta("test/hears", &["test.mark"], &["done"]), hears);
     said(meta("test/says", &[], &["done"]), says);
+    said(meta("test/either", &[], &["done"]), either);
     let mut forgets = meta("test/forgets", &["test.mark"], &["done"]);
     forgets.keeps_nothing = true;
     said(forgets, several);

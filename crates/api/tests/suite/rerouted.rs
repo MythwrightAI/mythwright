@@ -17,7 +17,7 @@ async fn cancel(rig: &Rig, stage: &str, why: &str) -> (reqwest::StatusCode, Valu
 }
 
 /// The gates `gate` holds until it is let go, as a train's gates.
-fn held_gates(gate: &std::path::Path) -> String {
+pub(crate) fn held_gates(gate: &std::path::Path) -> String {
     format!("'{}' held '{}' gates", crate::STANDIN, gate.display())
 }
 
@@ -69,7 +69,7 @@ async fn a_train_cancelled_while_its_gates_run_cuts_them_off_and_its_cards_go_ba
 
 /// A router the team wrote, called `name`, that sends every card to `to`
 /// (its stage's `pass` where `to` is empty).
-fn router(name: &str, to: &str) -> String {
+pub(crate) fn router(name: &str, to: &str) -> String {
     let to = if to.is_empty() { "view.about.pass".to_string() } else { format!("{to:?}") };
     format!(
         r#"

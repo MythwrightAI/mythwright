@@ -19,7 +19,7 @@ const TITLES: [&str; 4] = ["Add a cart", "Add a till", "Add a shelf", "Add a doo
 const KEYS: [&str; 4] = ["one", "two", "three", "four"];
 
 /// What the train said of each card, in order.
-async fn trained(play: &Play) -> Value {
+pub(super) async fn trained(play: &Play) -> Value {
     let query = journal::EventQuery { topics: "train.*".into(), limit: 10_000, ..Default::default() };
     let mut all: BTreeMap<String, Vec<String>> = BTreeMap::new();
     for event in play.rig.said(query).await {
@@ -37,7 +37,7 @@ async fn trained(play: &Play) -> Value {
 
 /// How much of the work each place a branch has been at holds, oldest
 /// first: what the cards wrote, counted.
-fn places(dir: &Path, branch: &str) -> Value {
+pub(super) fn places(dir: &Path, branch: &str) -> Value {
     if git(dir, &["branch", "--list", branch]).trim().is_empty() {
         return json!([]);
     }
@@ -155,7 +155,7 @@ impl Scenario for Chained {
 
 /// A shop whose board has a column for each train, and whose fleet's
 /// stages are the chain's.
-async fn chained_shop(stages: Value) -> Play {
+pub(super) async fn chained_shop(stages: Value) -> Play {
     let (rig, at) = crate::observed::node_with_stand_ins("api-simulated").await;
     let project = rig.send("/api/projects", json!({ "name": "Shop" })).await;
     let dir = PathBuf::from(project["path"].as_str().unwrap());
