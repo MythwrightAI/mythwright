@@ -22,6 +22,8 @@ import { saidDeleted } from './trash.tsx';
 import { ago } from '../util.ts';
 import { addedBy, asker, questionOf, waitingOn } from '../journey.ts';
 import { CardCost } from './cardcost.tsx';
+import { CardReview } from './cardreview.tsx';
+import { POLICY } from '../cardreview.ts';
 import { CardRows } from './cardrows.tsx';
 import { CardTabs } from './cardtabs.tsx';
 import { answerIn } from '../cardasked.ts';
@@ -38,12 +40,15 @@ import { useBeside } from './sits.tsx';
 import { FieldInput } from './table.tsx';
 import { useKept } from './returned.tsx';
 
+/** What a card holds of its own review policy, which is its own and not among what else its board keeps. */
+const ownCell = (item: Item, name: string): unknown => (POLICY.includes(name) ? (item as unknown as Record<string, unknown>)[name] : undefined);
+
 /** A card as a row of the table it is in. */
 export const rowOf = (item: Item): Row => ({
   id: item.id,
   number: item.number,
   // What else its board keeps of it first: a card's own are what they are.
-  data: { ...item.more, title: item.title, body: item.body, status: item.status, assignee: item.assignee, labels: item.labels, due: item.due ?? null },
+  data: { ...item.more, ...Object.fromEntries(POLICY.map((name) => [name, ownCell(item, name) ?? null])), title: item.title, body: item.body, status: item.status, assignee: item.assignee, labels: item.labels, due: item.due ?? null },
   position: item.position,
   created: item.created,
   updated: item.updated,
@@ -305,7 +310,7 @@ export function CardForm({ item, about, at, onChanged, onDone }: { item: Item; a
         <FieldInput
           key={field.name}
           field={field}
-          value={field.name in more ? more[field.name] : item.more?.[field.name]}
+          value={field.name in more ? more[field.name] : (item.more?.[field.name] ?? ownCell(item, field.name))}
           people={about.people}
           others={about.others}
           self={item.id}
@@ -342,6 +347,7 @@ export function CardForm({ item, about, at, onChanged, onDone }: { item: Item; a
         </button>
       </div>
       )}
+      <CardReview id={item.id} project={item.project} />
       <CardRows project={item.project} card={item.id} />
       <CardCost id={item.id} />
     </form>
