@@ -272,10 +272,16 @@ fn ids(cards: &[Value]) -> Vec<String> {
 pub fn keeper(view: &View) -> Value {
     let mut plan = Plan::new(view);
     let heard = view.heard.clone();
-    let done = match text_at(&heard, "/topic") {
-        "train.joined" => joined(&mut plan, &heard["data"]),
-        "train.go" => went(&mut plan),
-        "board.item.moved" => moved(&mut plan, &heard["data"]),
+    // By the handler the run was begun for, which a run taken up again
+    // after a stop is still begun for, whatever is shown of what it heard.
+    let by = match view.by.as_str() {
+        "" => text_at(&heard, "/topic").trim_start_matches("train.").to_string(),
+        by => by.to_string(),
+    };
+    let done = match by.as_str() {
+        "joined" => joined(&mut plan, &heard["data"]),
+        "go" => went(&mut plan),
+        "moved" | "board.item.moved" => moved(&mut plan, &heard["data"]),
         // Its own run, as it is applied: it stands, and waits for cards.
         _ => Some(()),
     };
@@ -292,7 +298,17 @@ fn taken(plan: &Plan<'_>) -> Option<Vec<Value>> {
     Some(riding.clone())
 }
 
+/// Whether this run has decided to take its train and that is still in
+/// hand: asked again then (as it is after a stop, the `set` taken up), it
+/// waits for it, and never reads what it keeps as though it had not.
+fn taking(plan: &Plan<'_>) -> bool {
+    plan.view.done("riding").is_some_and(|done| done.status == behaviour::DoneStatus::InHand)
+}
+
 fn joined(plan: &mut Plan<'_>, data: &Value) -> Option<()> {
+    if taking(plan) {
+        return None;
+    }
     if let Some(riding) = taken(plan) {
         let merging = merging::read(plan)?;
         return train(plan, &merging, riding);
@@ -348,6 +364,9 @@ fn moved(plan: &mut Plan<'_>, data: &Value) -> Option<()> {
 }
 
 fn went(plan: &mut Plan<'_>) -> Option<()> {
+    if taking(plan) {
+        return None;
+    }
     if let Some(riding) = taken(plan) {
         let merging = merging::read(plan)?;
         return train(plan, &merging, riding);
