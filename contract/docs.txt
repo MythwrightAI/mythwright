@@ -471,6 +471,7 @@ page events/project.renamed.md
 page events/project.rescanned.md
 page events/project.setup.removed.md
 page events/project.setup.saved.md
+page events/project.text_retired.md
 page events/project.trusted.md
 page events/project.unforked.md
 page events/project.untrusted.md

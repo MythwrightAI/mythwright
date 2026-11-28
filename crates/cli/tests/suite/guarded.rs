@@ -45,7 +45,8 @@ async fn a_folder_that_was_there_is_said_not_to_be_trusted_until_its_owner_trust
     let board = rig.run(&["board", "shop"]).await.ok();
     assert!(board.to_lowercase().contains("backlog"), "the board that ships has its columns: {board}");
 
-    // Trusted, its own is what `std/board` is there; and taken back again.
+    // Trusted, its own is still not run: `std/board` is the behaviour that
+    // ships, which a project's own file of its name never stands in for.
     let trusted = rig.run(&["project", "trust", "shop"]).await.ok();
     assert!(trusted.contains("`shop` is trusted"), "{trusted}");
     assert!(!line(&rig.run(&["project", "list"]).await.ok(), "shop").contains("not trusted"));
@@ -53,7 +54,7 @@ async fn a_folder_that_was_there_is_said_not_to_be_trusted_until_its_owner_trust
     assert_eq!(theirs.code, 0, "{}\n{}", theirs.out, theirs.err);
     assert!(!theirs.err.contains("note:"), "{}", theirs.err);
     let events = rig.run(&["events", "--topics", "theirs.ran,project.trusted"]).await.ok();
-    assert!(events.contains("theirs.ran") && events.contains("project.trusted"), "{events}");
+    assert!(!events.contains("theirs.ran") && events.contains("project.trusted"), "{events}");
 
     let distrusted = rig.run(&["project", "distrust", "shop"]).await.ok();
     assert!(distrusted.contains("`shop` is not trusted"), "{distrusted}");

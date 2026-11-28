@@ -22,9 +22,21 @@ pub fn events() -> Vec<EventSpec> {
         )
         .field("name", String, "what it was called")
         .field("by", String, "who took it away, as an actor"),
+        EventSpec::new(
+            "project.text_retired",
+            "A project's own text that somebody changed is no longer run: a behaviour that ships stands in its place, or its fleet is the one that ships. Said once; the file is left.",
+        )
+        .field("project", String, "the project")
+        .field("blueprint", String, "the text's name")
+        .field("file", String, "the project's file")
+        .field("says", String, "the sentence said where the project reports"),
     ];
     blueprint::events::heard(
         all,
-        &[("project.setup.saved", "projects:read"), ("project.setup.removed", "projects:read")],
+        &[
+            ("project.setup.saved", "projects:read"),
+            ("project.setup.removed", "projects:read"),
+            ("project.text_retired", "projects:read"),
+        ],
     )
 }

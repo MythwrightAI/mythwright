@@ -56,7 +56,7 @@ fn half_done(dir: &Path, id: &str) -> std::path::PathBuf {
 #[tokio::test]
 async fn a_card_moved_out_of_doing_while_its_agent_is_at_it_has_its_round_stopped_and_brought_back_is_taken_up_where_it_was_left()
  {
-    let (rig, at) = stand_ins("api-out-of-hand", None).await;
+    let (rig, at) = stand_ins("api-out-of-hand", false).await;
     let mut there = Listening::at(&at.join("began"));
     for who in [WORKER, REVIEWER] {
         crate::hold(&at.join(format!("hold-{who}")));
@@ -124,7 +124,7 @@ async fn a_card_moved_out_of_doing_while_its_agent_is_at_it_has_its_round_stoppe
 
 #[tokio::test]
 async fn a_stage_whose_row_says_finish_lets_the_round_of_a_card_moved_away_go_on_to_its_end() {
-    let (rig, at) = stand_ins("api-out-of-hand-finish", None).await;
+    let (rig, at) = stand_ins("api-out-of-hand-finish", false).await;
     let mut there = Listening::at(&at.join("began"));
     for who in [WORKER, REVIEWER] {
         crate::hold(&at.join(format!("hold-{who}")));

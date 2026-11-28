@@ -252,11 +252,12 @@ impl Engine {
         };
         // Whether the text in hand is a file of the project's: such a one
         // is never stood in for by anything but what was vouched for.
-        let mut own = request.source.is_none() && there.is_some() && library.is_own(name, project);
+        let named = there.as_deref().is_none_or(|there| behaviour::of_source(there).is_none());
+        let mut own = request.source.is_none() && there.is_some() && named && library.is_own(name, project);
         let mut instead = None;
         // A step that calls or spawns is its instance doing something.
         let within = within.or(caller.as_ref().and_then(|step| step.instance.as_deref()));
-        if let (None, Some(instance)) = (&request.source, within) {
+        if let (None, Some(instance), true) = (&request.source, within, named) {
             let held = self.held_to(instance, &request.principal, name, project, there.as_deref()).await;
             if let Held::Instead { source, why } = held {
                 let Some(source) = source else {
@@ -275,12 +276,11 @@ impl Engine {
             let other = there.as_deref().is_none_or(|there| {
                 blueprint::revision(there) != revision && !blueprint::means_the_same(&source, there)
             });
-            // A behaviour that has taken the place of the text that ships
-            // is what a tree goes on with where what it reached is that
-            // very text: a pin holds a tree to what it began with, and the
-            // text it reached is still there for whatever names its version.
-            let stood_in = there.as_deref().is_some_and(|there| behaviour::of_source(there).is_some())
-                && library.load(name, project).is_some_and(|ships| blueprint::revision(&ships) == revision);
+            // A behaviour that has taken the place of a text that ships
+            // is what a tree goes on with, whichever version of the text it
+            // reached: a pin held a tree to what it began with, and the
+            // texts are still there for whatever names their versions.
+            let stood_in = there.as_deref().is_some_and(|there| behaviour::of_source(there).is_some());
             let other = other && !stood_in;
             // One this program can no longer run is not gone on with: the
             // one there now is tried, and stood in for as it always was.

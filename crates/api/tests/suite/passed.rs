@@ -77,7 +77,11 @@ async fn heard_leaving(rig: &Rig, id: &str, after: u64) {
 /// How many instances of a blueprint were started.
 async fn started(rig: &Rig, blueprint: &'static str) -> usize {
     let all = journal::EventQuery { topics: "instance.started".into(), limit: 1000, ..Default::default() };
-    rig.said(all).await.iter().filter(|event| event.data["blueprint"] == blueprint).count()
+    let named = |event: &&kernel::Event| {
+        let of = event.data["blueprint"].as_str().unwrap_or_default();
+        of == blueprint || of.strip_prefix(blueprint).is_some_and(|version| version.starts_with('@'))
+    };
+    rig.said(all).await.iter().filter(named).count()
 }
 
 #[tokio::test]
@@ -266,7 +270,7 @@ async fn where_the_next_card_is_taken_once_the_last_is_merged_one_a_person_passe
         },
         {
             "title": "review", "column": "review", "does": "review", "role": "reviewer",
-            "pass": "done", "fail": "doing", "rounds": 2, "merge": true, "merges": "std/merge",
+            "pass": "done", "fail": "doing", "rounds": 2, "merge": true, "merges": "held-hand",
         },
     ]);
     let dir = shop(&rig, json!({ "reviewers": 0, "stages": stages })).await;
@@ -274,8 +278,8 @@ async fn where_the_next_card_is_taken_once_the_last_is_merged_one_a_person_passe
     // could be taken in between if anything took it then.
     let gate = at.join("hold-gate");
     crate::hold(&gate);
-    let fork = crate::segments::held_first(&rig, "std/pass-by-hand", &gate);
-    let fork = json!({ "path": "@blueprints/std/pass-by-hand.bp", "content": fork });
+    let fork = crate::segments::held_hand(&rig, &gate);
+    let fork = json!({ "path": "@blueprints/held-hand.bp", "content": fork });
     let (status, answer) =
         rig.call(axum::http::Method::PUT, "/api/projects/shop/file", Some(&rig.token), Some(fork)).await;
     assert_eq!(status, axum::http::StatusCode::OK, "{answer}");
@@ -285,7 +289,7 @@ async fn where_the_next_card_is_taken_once_the_last_is_merged_one_a_person_passe
     move_card(&rig, &second, "ready", None).await;
     rig.event("card.waiting", |_| true).await;
     move_card(&rig, &first, "done", None).await;
-    rig.event("instance.started", |event| event.data["blueprint"] == "std/pass-by-hand").await;
+    rig.event("instance.started", |event| event.data["blueprint"] == "held-hand").await;
     crate::let_go("the hand merge to be waiting at its gate", &gate).await;
 
     // The second was worked from the first's work, merged before it was taken.

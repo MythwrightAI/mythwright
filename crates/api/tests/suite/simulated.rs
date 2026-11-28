@@ -98,9 +98,20 @@ pub(crate) fn tidied(play: &Play) -> usize {
 /// the project has of its own in place of blueprints that ship, by name,
 /// and `rows` what its fleet's tables say that they would not otherwise.
 pub(crate) async fn shop(workers: u64, reviewers: u64, own: &[(&str, String)], rows: &[Row]) -> Play {
-    let (rig, at) = node_with_stand_ins("api-simulated").await;
+    let (mut rig, at) = node_with_stand_ins("api-simulated").await;
+    // A project's own text in place of one a behaviour stands in for is
+    // never run: such a play is of a factory that runs texts, merging by
+    // the text that merges.
+    if !own.is_empty() {
+        rig.stop().await;
+        rig.config.texts_only = true;
+        rig.start().await;
+    }
     let dir = shop_with_a_board(&rig, own).await;
     fleets::fleet(&rig, json!({ "workers": workers, "reviewers": reviewers })).await;
+    if !own.is_empty() {
+        fleets::change(&rig, "stages", "review", json!({ "merges": "std/merge" })).await;
+    }
     for (table, row, cells) in rows {
         fleets::change(&rig, table, row, cells.clone()).await;
     }
