@@ -52,7 +52,9 @@ are in `client.md`.
 - `drawer.mjs` (`drawerAtRest`, `toolsAtRest`, `sideAtRest`, `watchLeaving`), `entering.mjs`
   (`beforeEntering`), `gear.mjs` (`gearLine`, `tablesRead`),
   `folded.mjs` (`unfoldAll`, `unfoldChannels`, `unfold`), `adding.mjs` (`openAdding`), `lit.mjs`
-  (`litAs`: the browser asked for dark or light, and the page followed before anything is read).
+  (`litAs`: the browser asked for dark or light, and the page followed before anything is read),
+  `behaved.mjs` (`behaviour`, `loaded`: a check's own behaviour in JavaScript, its steps done in
+  turn and its handlers, loaded with `mw behaviour load`, for what a check sets up).
 - Box-checking helpers: `crowded.mjs` (nothing on a page overlaps or leaves the window),
   `filled.mjs` (a page of tables fills its tab evenly), `apart.mjs` (the Members page's
   Agents tab and Settings by their boxes), `heads.mjs` (table heads keep their words whole), `joined.mjs` (each
