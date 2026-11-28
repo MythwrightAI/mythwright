@@ -39,7 +39,7 @@ import { promisify } from 'node:util';
 import { chromium } from 'playwright-core';
 import { drawerAtRest, sideSettled } from './drawer.mjs';
 import { endsWithThis } from './ends.mjs';
-import { unfold, unfoldAll, unfoldChannels } from './folded.mjs';
+import { unfoldAll, unfoldChannels } from './folded.mjs';
 import { saysWhere } from './where.ts';
 
 const run = promisify(execFile);
@@ -244,8 +244,8 @@ try {
   expect(`a view for the tab showing in each group, got "${firstViews}"`, firstViews.split(' ').length === 2 && firstViews.includes('project:shop'));
   await side('Resources');
   // A drawer: what a blueprint is applied with is asked in one, beside its text.
-  await unfold(page, resources.locator('.nav > .tree > div > button.nav-item', { has: says('std') }));
-  await resources.locator('.nav > .tree > div', { has: page.locator(':scope > button.nav-item', { has: says('std') }) }).locator('.tree button.nav-item', { has: says('std/board') }).click();
+  // What ships, opened by its address, as a link to it opens it.
+  await page.evaluate(() => (location.hash = '/blueprint/std/board'));
   // A blueprint that ships opens on what it says in plain words; what it is applied with is asked from there as from its text.
   await page.locator('.summary[data-of="std/board"]').waitFor();
   await page.locator('.view-head button.primary').last().click();

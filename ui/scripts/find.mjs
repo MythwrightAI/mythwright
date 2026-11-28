@@ -13,7 +13,7 @@ import { join, resolve } from 'node:path';
 import { promisify } from 'node:util';
 import { chromium } from 'playwright-core';
 import { endsWithThis } from './ends.mjs';
-import { unfold, unfoldAll } from './folded.mjs';
+import { unfoldAll } from './folded.mjs';
 import { saysWhere } from './where.ts';
 
 /** Turns the side panel to a view on the rail, unless it is showing already: Resources with what it has read unfolded, as everything there starts folded (`folded.mjs`). */
@@ -250,8 +250,8 @@ try {
     .find((word) => times(shipped, word) === 1);
   expect('a word that is said once, far down the fleet that ships', !!far);
   await side(page, 'Resources');
-  await unfold(page, page.locator('.nav button.nav-item', { has: page.getByText('std', { exact: true }) }));
-  await page.locator('.nav').getByText('std/fleet', { exact: true }).click();
+  // What ships, opened by its address, as a link to it opens it.
+  await page.evaluate(() => (location.hash = '/blueprint/std/fleet'));
   await page.locator('.view-head').getByText('std/fleet', { exact: false }).first().waitFor();
   // A blueprint that ships opens on what it says in plain words: its text is one press from there.
   await page.getByRole('tab', { name: 'Text' }).last().click();
@@ -730,8 +730,7 @@ try {
   const other = scheme === 'dark' ? 'light' : 'dark';
   lit = await signIn(other);
   await side(lit, 'Resources');
-  await unfold(lit, lit.locator('.nav button.nav-item', { has: lit.getByText('std', { exact: true }) }));
-  await lit.locator('.nav').getByText('std/fleet', { exact: true }).click();
+  await lit.evaluate(() => (location.hash = '/blueprint/std/fleet'));
   await lit.locator('.view-head').getByText('std/fleet', { exact: false }).first().waitFor();
   await lit.getByRole('tab', { name: 'Text' }).last().click();
   await lit.locator('.cm-line', { hasText: shippedLines[0] }).waitFor();
