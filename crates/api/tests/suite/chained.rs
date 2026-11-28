@@ -45,7 +45,7 @@ async fn rung(rig: &Rig, fields: Value) {
     let before = rig.mark();
     rig.send("/api/collections/shop/chain/records", json!({ "fields": fields })).await;
     rig.event("run.finished", move |event| {
-        event.seq > before && event.data["blueprint"] == "std/chain" && event.data["flow"] == "on.changed"
+        event.seq > before && event.data["blueprint"] == "std/chain@3" && event.data["flow"] == "on.changed"
     })
     .await;
 }
@@ -54,7 +54,7 @@ async fn rung(rig: &Rig, fields: Value) {
 /// handler `flow`, is over.
 async fn heard(rig: &Rig, flow: &'static str, said: u64) {
     rig.event("run.finished", move |event| {
-        event.seq > said && event.data["blueprint"] == "std/chain" && event.data["flow"] == flow
+        event.seq > said && event.data["blueprint"] == "std/chain@3" && event.data["flow"] == flow
     })
     .await;
 }
@@ -85,7 +85,7 @@ async fn a_card_that_waits_is_told_to_each_rung_of_the_chain_in_turn_while_it_wa
     let waits = rig.event("card.waits", move |event| event.data["card"] == its.as_str()).await;
     crate::tells::heard(&rig, "on.waited", waits.seq).await;
     let chained =
-        |event: &kernel::Event| event.topic == "run.started" && event.data["blueprint"] == "std/chain";
+        |event: &kernel::Event| event.topic == "run.started" && event.data["blueprint"] == "std/chain@3";
     let all = journal::EventQuery { topics: "run.started".into(), limit: 10_000, ..Default::default() };
     let ran: Vec<_> = rig.said(all).await.into_iter().filter(|event| chained(event)).collect();
     assert!(ran.iter().all(|event| event.data["flow"] == "main"), "{ran:?}");
