@@ -21,7 +21,7 @@ use serde_json::{Value, json};
 
 /// What it is named, and the version that follows the text's last.
 pub const NAME: &str = "std/review";
-pub const VERSION: &str = "12";
+pub const VERSION: &str = "13";
 
 pub struct Review {
     meta: Meta,
@@ -30,6 +30,16 @@ pub struct Review {
 impl Default for Review {
     fn default() -> Review {
         Review { meta: meta() }
+    }
+}
+
+impl Review {
+    /// The same under the version before it took a card's own policy
+    /// (12): a review begun under it goes on under what it is now.
+    pub fn was() -> Review {
+        let mut meta = meta();
+        meta.version = "12".into();
+        Review { meta }
     }
 }
 
@@ -108,6 +118,11 @@ fn meta() -> Meta {
                 "The pool a review takes a place in before its session begins; none to begin at once.",
             ),
             text("arranged", "", "What its stage calls the arrangement this review was begun under."),
+            text(
+                "decides",
+                "enough",
+                "`enough`: decided as soon as enough approve, or enough no longer can; `all`: once every seat has chosen.",
+            ),
         ],
         hears: vec![
             hears("begin", "instance.active", json!({}), Some("own")),
@@ -254,50 +269,16 @@ impl<'a> Said<'a> {
         let shown = self.decide("shown", "place.changed", json!({ "item": item }))?;
         let shown = shown.ended().cloned().unwrap_or(Value::Null);
         self.needed("session", "set", json!({ "seated": true }))?;
-        let plan = card.pointer("/more/plan").cloned().unwrap_or(Value::Null);
-        let asks = json!({ "parts": [
-            {
-                "from": "review/asks.md",
-                "with": {
-                    "body": card.get("body").cloned().unwrap_or(Value::Null),
-                    "planned": [{ "if": plan, "from": "review/planned.md" }],
-                    "plan": if plan.is_null() { json!("") } else { plan.clone() },
-                },
-            },
-            "\n",
-        ] });
-        let asks = self.needed("asks", "text.put", asks)?.clone();
+        let asks = self.needed("asks", "text.put", asks_parts(&card))?.clone();
         let seats = self.about("seats").clone();
-        let (changed, dir) = (shown.get("changed").cloned(), shown.get("dir").cloned());
-        let asked = json!({ "parts": [
-            {
-                "from": "review-seat.md",
-                "with": {
-                    "item": item,
-                    "title": card.get("title").cloned().unwrap_or(Value::Null),
-                    "body": asks.get("text").cloned().unwrap_or(Value::Null),
-                    "changed": [{
-                        "if": changed.clone().unwrap_or(json!("")),
-                        "from": "review-seat/changed.md",
-                        "with": { "changed": changed.unwrap_or(Value::Null) },
-                    }],
-                    "where": [
-                        { "if": dir.clone().unwrap_or(json!("")), "from": "review-seat/in-worktree.md", "with": { "item": item } },
-                        { "if": !truthy(dir.as_ref()), "from": "review-seat/in-project.md" },
-                    ],
-                    "among": [{
-                        "if": seats.as_i64().unwrap_or(1) > 1,
-                        "say": [" ", { "from": "review-seat/among.md", "with": { "among": seats } }],
-                    }],
-                },
-            },
-            "\n",
-        ] });
+        let asked = asked_parts(&item, &card, &asks, &shown, &seats);
         let asked = self.needed("asked", "text.put", asked)?.clone();
+        let dir = shown.get("dir").cloned();
         let looked = json!({
             "role": self.about("role"),
             "seats": seats,
             "needed": self.about("needed"),
+            "decides": self.about("decides"),
             "looker": self.about("agent"),
             "thread": format!("review:{}", item.as_str().unwrap_or_default()),
             "pick": self.about("picks"),
@@ -352,7 +333,15 @@ impl<'a> Said<'a> {
     fn arranged(&mut self) -> Option<&'static str> {
         let data = &self.view.heard["data"];
         let stage = data.get("stage").and_then(Value::as_str).unwrap_or(self.text("stage"));
-        let other = data.get("arranged") != Some(self.about("arranged"));
+        // Said of one card, it is that card's policy changed, and no other's.
+        let card = data.get("card").and_then(Value::as_str);
+        if card.is_some_and(|card| Some(card) != self.about("item").as_str()) {
+            return Some("on");
+        }
+        // Weighed as a whole: what a row says now, with what this card says
+        // of its own beside it where it was said of the row alone.
+        let now = data.get("arranged").and_then(Value::as_str).unwrap_or_default();
+        let other = !deciding::policy::same(self.text("arranged"), now);
         let finish = data.get("in_flight").and_then(Value::as_str) == Some("finish");
         if stage != self.text("stage") || !other || (finish && self.seated()) {
             return Some("on");
@@ -403,4 +392,51 @@ fn truthy(value: Option<&Value>) -> bool {
         Some(Value::String(text)) => !text.is_empty(),
         Some(_) => true,
     }
+}
+
+/// What a seat is told the card asks: its body, and its plan where it has one.
+pub(crate) fn asks_parts(card: &Value) -> Value {
+    let plan = card.pointer("/more/plan").cloned().unwrap_or(Value::Null);
+    json!({ "parts": [
+        {
+            "from": "review/asks.md",
+            "with": {
+                "body": card.get("body").cloned().unwrap_or(Value::Null),
+                "planned": [{ "if": plan, "from": "review/planned.md" }],
+                "plan": if plan.is_null() { json!("") } else { plan.clone() },
+            },
+        },
+        "\n",
+    ] })
+}
+
+/// What a seat is asked: the card, what it asks (`asks`, as `text.put` put
+/// it), what was changed and where (`shown`, of `place.changed`), and how
+/// many look beside it.
+pub(crate) fn asked_parts(item: &Value, card: &Value, asks: &Value, shown: &Value, seats: &Value) -> Value {
+    let (changed, dir) = (shown.get("changed").cloned(), shown.get("dir").cloned());
+    json!({ "parts": [
+        {
+            "from": "review-seat.md",
+            "with": {
+                "item": item,
+                "title": card.get("title").cloned().unwrap_or(Value::Null),
+                "body": asks.get("text").cloned().unwrap_or(Value::Null),
+                "changed": [{
+                    "if": changed.clone().unwrap_or(json!("")),
+                    "from": "review-seat/changed.md",
+                    "with": { "changed": changed.unwrap_or(Value::Null) },
+                }],
+                "where": [
+                    { "if": dir.clone().unwrap_or(json!("")), "from": "review-seat/in-worktree.md", "with": { "item": item } },
+                    { "if": !truthy(dir.as_ref()), "from": "review-seat/in-project.md" },
+                ],
+                "among": [{
+                    "if": seats.as_i64().unwrap_or(1) > 1,
+                    "say": [" ", { "from": "review-seat/among.md", "with": { "among": seats } }],
+                }],
+            },
+        },
+        "\n",
+    ] })
 }

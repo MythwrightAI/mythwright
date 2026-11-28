@@ -154,7 +154,7 @@ fn each_stage_is_found_by_its_name_and_the_version_after_its_texts_last_and_hear
     let shipped = behaviours::shipped();
     for (name, version, first, last) in [
         ("std/working", "18", "updated", "tidied"),
-        ("std/reviewing", "19", "updated", "decided"),
+        ("std/reviewing", "20", "updated", "marked"),
         ("std/planning", "7", "updated", "taken_off"),
     ] {
         let found = shipped.find(name, None).unwrap();

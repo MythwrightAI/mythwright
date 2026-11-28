@@ -263,7 +263,7 @@ async fn a_stage_that_names_its_own_review_has_its_cards_reviewed_by_that_while_
         }
     }
     reviews.sort();
-    assert_eq!(reviews, [r#"looked-over in "review""#, r#"std/review@12 in "checked""#]);
+    assert_eq!(reviews, [r#"looked-over in "review""#, r#"std/review@13 in "checked""#]);
     assert_eq!(given(&rig, "shop-reviewer-1").await.len(), 1);
     assert!(dir.join("CHANGES.md").exists(), "merged where the fleet's review passed it");
 }

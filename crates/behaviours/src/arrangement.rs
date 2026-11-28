@@ -176,7 +176,7 @@ fn stages_asked(steps: &Steps, agents: &Did, actions: &Did) -> Value {
             "not": { "by": "does", "work": "reviewing", "otherwise": "working" },
             "nor": { "by": "does", "review": "planning", "work": "planning", "otherwise": "reviewing" },
             "hands_to": { "like": "pass", "else": "review" },
-            "restarting": { "by": "review", "std/review": true, "std/review@12": true, "otherwise": false },
+            "restarting": { "by": "review", "std/review": true, "std/review@12": true, "std/review@13": true, "otherwise": false },
             "begins": { "by": "does", "plan": { "like": "proposal" }, "otherwise": { "like": "does" } },
         },
         "gathering": {
