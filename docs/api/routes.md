@@ -225,7 +225,7 @@ the rows of its tables. `{kind}` is `team`, `board`, `pipelines` or
 | `GET /api/behaviours/{name}` | `blueprints:read` | A behaviour's versions, which is current, and what each says of itself. |
 | `PUT /api/behaviours/{name}/current` | `blueprints:run` | Makes a kept `version` the one what begins from now on asks. |
 | `POST /api/behaviours/{name}/try` | `blueprints:read` | Asks it once with `view` (at `version`, or its current one): its answer, or why it is refused or failed. Nothing is done of it. |
-| `GET /api/projects/{id}/behaviours` | `blueprints:read` | The behaviours the project runs: each one's `name`, the `version` its newest instance runs, what it is `written` in (`rust`, `javascript`, `typescript`, `webassembly`) and where it is `from` (`program`, `package`, `factory`), what it says of itself (`meta`, its settings as `takes`), how many instances are `live`, its `instances` there with their `params`, and its latest `runs`. |
+| `GET /api/projects/{id}/behaviours` | `blueprints:read` | The behaviours the project runs: each one's `name`, the `version` its newest instance runs, what it is `written` in (`rust`, `javascript`, `typescript`, `webassembly`) and where it is `from` (`program`, `package`, `factory`), what it says of itself (`meta`, its settings as `takes`), how many instances are `live`, its `instances` there with their `params`, and its latest `runs`; and how many `texts` (blueprints, not behaviours) run there. |
 
 ## Environments, deploys and flags
 
