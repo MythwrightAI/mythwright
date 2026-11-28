@@ -169,6 +169,12 @@ export interface Item {
   moved?: string[];
   /** How many more rounds than its stage allows it was given, all told, where it was given any. */
   given?: number;
+  /** Its own review policy, each field where it says one and over its column's (`cardreview.ts`). */
+  seats?: number | null;
+  needed?: number | null;
+  picks?: string | null;
+  seating?: string | null;
+  decides?: string | null;
   /** What else its board keeps of it: the fields its blueprint declared beyond a card's own, where the card has one. */
   more?: Record<string, unknown>;
   position: number;
