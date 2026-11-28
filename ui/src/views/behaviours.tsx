@@ -31,6 +31,9 @@ import { headWord, ThingWas } from './thingwas.tsx';
 /** What was last read of each project's behaviours, which the drawer draws from too, so that it follows what is read. */
 const read = signal<Record<string, Listed[]>>({});
 
+/** How many blueprints run in each project as texts, which are no behaviours and are not listed. */
+const texts = signal<Record<string, number>>({});
+
 /** Why the last reading of a project's behaviours failed, in the daemon's words. */
 const failed = signal<Record<string, string>>({});
 
@@ -39,15 +42,17 @@ const RUNNING = new Set(['starting', 'active']);
 export function BehavioursView({ project }: { project: string }) {
   const name = projects.value.find((one) => one.id === project)?.name ?? project;
   const listed = read.value[project];
+  const asTexts = textsSaid(texts.value[project] ?? 0, name);
   const wrong = failed.value[project];
   const [reading, setReading] = useState(false);
   const again = useMemo(
     () =>
       coalesce(() => {
         setReading(true);
-        void call<{ behaviours: Listed[] }>('GET', `/projects/${encodeURIComponent(project)}/behaviours`)
+        void call<{ behaviours: Listed[]; texts?: number }>('GET', `/projects/${encodeURIComponent(project)}/behaviours`)
           .then((answer) => {
             read.value = { ...read.value, [project]: ordered(answer.behaviours) };
+            texts.value = { ...texts.value, [project]: answer.texts ?? 0 };
             const { [project]: _, ...rest } = failed.value;
             failed.value = rest;
           })
@@ -92,9 +97,9 @@ export function BehavioursView({ project }: { project: string }) {
         ) : !listed ? (
           <div class="empty">Reading what runs in {name}</div>
         ) : listed.length === 0 ? (
-          <Empty title={`Nothing runs in ${name} yet`}>
-            <p class="muted">What a project runs begins with its board, its fleet or a pipeline. Open its page to give it one, and what it starts is listed here.</p>
-            <button onClick={() => openTab({ kind: 'project', id: project })}>Open {name}</button>
+          <Empty title={asTexts ? `No behaviour runs in ${name}` : `Nothing runs in ${name} yet`}>
+            <p class="muted">{asTexts ?? 'What a project runs begins with its board, its fleet or a pipeline. Open its page to give it one, and what it starts is listed here.'}</p>
+            <button onClick={() => openTab(asTexts ? { kind: 'activity' } : { kind: 'project', id: project })}>{asTexts ? 'Open Activity' : `Open ${name}`}</button>
           </Empty>
         ) : (
           <div class="panel behaviours-panel">
@@ -116,6 +121,8 @@ export function BehavioursView({ project }: { project: string }) {
             </table>
           </div>
         )}
+        {/* What runs there as a text is no behaviour, and is said rather than left to look like nothing. */}
+        {listed && listed.length > 0 && asTexts && <p class="faint behaviours-texts">{asTexts}</p>}
       </div>
     </div>
   );
@@ -237,4 +244,11 @@ function Details({ project, name }: { project: string; name: string }) {
       </section>
     </div>
   );
+}
+
+/** What is said of the blueprints that run in a project as texts, which are no behaviours: nothing where none does. */
+function textsSaid(count: number, name: string): string | null {
+  if (count === 0) return null;
+  const them = count === 1 ? 'One blueprint runs' : `${count} blueprints run`;
+  return `${them} in ${name} as a text, which is no behaviour and is not listed here: Activity shows what each is doing.`;
 }

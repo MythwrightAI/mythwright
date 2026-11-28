@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { fromSaid, latestRun, ordered, readsRuns, runSaid, settingsLine, settingsOf, stateOf, writtenIn } from './behaviourlist.ts';
+import { fromSaid, latestRun, listsRuns, ordered, readsRuns, runSaid, settingsLine, settingsOf, stateOf, writtenIn } from './behaviourlist.ts';
 import type { Listed, Ran } from './behaviourlist.ts';
 import type { Run } from './gave.ts';
 
@@ -85,4 +85,9 @@ test('the list is by name, and only whoever may read what runs has it', () => {
   assert.ok(readsRuns(['blueprints:read']));
   assert.ok(readsRuns(['blueprints']));
   assert.ok(!readsRuns(['board:read']));
+  // Its line in the side panel is there where something runs in the project, and not where nothing does.
+  assert.ok(listsRuns(['blueprints:read'], { applied: ['std/board'] }));
+  assert.ok(!listsRuns(['blueprints:read'], { applied: [] }));
+  assert.ok(!listsRuns(['blueprints:read'], undefined));
+  assert.ok(!listsRuns(['board:read'], { applied: ['std/board'] }));
 });

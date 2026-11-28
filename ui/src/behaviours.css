@@ -1,6 +1,6 @@
 /* A project's Behaviours page (`views/behaviours.tsx`): a row a behaviour, and one in the drawer. */
 .behaviours-body { gap: calc(14px * var(--density)); min-width: 0; }
-.behaviours-says { margin: 0; }
+.behaviours-says, .behaviours-texts { margin: 0; }
 .behaviours-panel { overflow-x: auto; }
 .behaviours-table { width: 100%; border-collapse: collapse; font-size: calc(13px * var(--size)); }
 .behaviours-table th { text-align: left; font-weight: 500; color: var(--faint); padding: calc(6px * var(--density)) 12px; border-bottom: 1px solid var(--line); white-space: nowrap; }

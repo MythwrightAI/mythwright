@@ -31,7 +31,7 @@ import { changeOutline, outlineOf, thingShown } from '../outlined.ts';
 import { pipelinesOf } from '../pipelines.ts';
 import { collections, hasBoard, librariesOf, me, mockupsOf, projects, tablesOf, toast, turned, turnedTo, used } from '../store.ts';
 import { Modal, useFocus } from '../ui.tsx';
-import { readsRuns } from '../behaviourlist.ts';
+import { listsRuns } from '../behaviourlist.ts';
 import type { Offered } from './grouped.tsx';
 import { signs } from './signs.tsx';
 import { newTabLines } from './newtab.tsx';
@@ -51,7 +51,7 @@ export function listingOf(project: Project): Listing {
     mockups: mockupsOf(id),
     environments: namesOf(id).length > 0,
     pipelines: pipelinesOf(used.value[id]).length > 0,
-    behaviours: readsRuns(me.value?.principal.scopes ?? []),
+    behaviours: listsRuns(me.value?.principal.scopes ?? [], used.value[id]),
     git: gitListed(project),
     // Where its folder is one whoever added it said; a daemon from before says nothing, and its files are listed.
     repo: project.folder !== 'own',
