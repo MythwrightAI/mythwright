@@ -112,8 +112,13 @@ impl Handler {
         };
         let journal = self.engine.own().clone();
         let source = kernel::Source::instance(&self.live.id);
-        let sink =
-            Sink::new(journal, self.engine.logs().clone(), log_id(&self.live.id, &self.trigger.name), source);
+        let (sink, _) = Sink::new(
+            journal,
+            self.engine.logs().clone(),
+            log_id(&self.live.id, &self.trigger.name),
+            source,
+            Vec::new(),
+        );
         let call = Call {
             cx: &cx,
             step: "",
@@ -135,6 +140,7 @@ impl Handler {
         };
         match step::dispatch(call, action, args).await {
             Ok(Done::Out(value)) => Ok(value),
+            Ok(Done::End(_)) => Ok(Value::Null),
             Err(error) => Err(error.message),
         }
     }

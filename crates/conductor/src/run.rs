@@ -17,6 +17,7 @@ use runs::{Blueprint, Flow, within};
 use behaviour::Labels;
 
 use kernel::{Cancel, Fields, Principal, Source};
+use runs::holes;
 use runs::{Ending, RunStatus, Say, StepInfo, StepStatus, to_say};
 use serde::Deserialize;
 use serde_json::{Value, json};
@@ -25,8 +26,11 @@ use tokio::task::JoinSet;
 use crate::engine::{Engine, Live};
 use crate::held::{Quiet, holds};
 use crate::hooks::Around;
-use crate::step::{self, StepResult};
+use crate::step::{self, End, StepResult};
 use crate::{carry, labels};
+
+/// Steps of one flow that may run at once, unless the blueprint says otherwise.
+const DEFAULT_PARALLEL: usize = 8;
 
 /// What a run needs to know about itself.
 pub(crate) struct RunCx {
@@ -269,7 +273,12 @@ impl RunCx {
             },
             _ => Quiet::Not,
         };
-        let alone = step.watch.is_empty() && step.for_each.is_none() && step.device.is_none();
+        let alone = [&step.on_start, &step.on_success, &step.on_fail, &step.on_timeout, &step.on_finish]
+            .iter()
+            .all(|hooks| hooks.is_empty())
+            && step.watch.is_empty()
+            && step.for_each.is_none()
+            && step.device.is_none();
         if quiet != Quiet::Not && self.kept() && alone {
             self.live.held.hush(&self.run_id, &step.id, quiet);
         }
@@ -414,8 +423,7 @@ impl RunCx {
 
 pub(crate) enum Halt {
     Failed(String),
-    /// The behaviour said the run ends.
-    Ended,
+    Ended(End),
 }
 
 /// Where a graph of steps is: the run's own, or inside a task.
@@ -435,7 +443,8 @@ pub(crate) struct Place {
 pub(crate) struct Steps {
     /// Every step that ran, by its name in the graph.
     pub settled: BTreeMap<String, StepResult>,
-    /// What stopped the rest, where something did.
+    /// What an expression after the graph sees as `steps`.
+    pub views: Fields,
     pub halt: Option<Halt>,
 }
 
@@ -464,16 +473,22 @@ pub(crate) async fn run_steps(cx: &Arc<RunCx>, flow: &Flow, place: &Place, prior
     }
     let mut begun: BTreeSet<String> = settled.keys().cloned().collect();
     let mut running: JoinSet<(String, StepResult)> = JoinSet::new();
+    let limit = cx.blueprint.max_parallel.map_or(DEFAULT_PARALLEL, |max| max as usize);
     // Steps that were done before a restart are not done again, and one
-    // of them may have failed it: then it is still failed, and as it was
-    // (by the first to have done so, where several did). A step that had
-    // failed, with nothing to let it, and whose run was stopped before it
-    // was written down as failed, left a run that went on past it when it
-    // was taken up, and ended well.
+    // of them may have ended the run, or failed it: then it is still
+    // ended, and as it was (by the first to have done so, where several
+    // did). A step that had failed, with nothing to let it, and whose run
+    // was stopped before it was written down as failed, left a run that
+    // went on past it when it was taken up, and ended well.
     let ended = settled.iter().filter_map(|(id, result)| {
-        let failed = result.status == StepStatus::Failed && !result.tolerated;
-        let how = Halt::Failed(crate::why::within(id, result.error.as_deref().unwrap_or_default()));
-        failed.then_some((result.finished, how))
+        let how = match &result.end {
+            Some(end) => Halt::Ended(end.clone()),
+            None if result.status == StepStatus::Failed && !result.tolerated => {
+                Halt::Failed(crate::why::within(id, result.error.as_deref().unwrap_or_default()))
+            }
+            None => return None,
+        };
+        Some((result.finished, how))
     });
     let mut halt: Option<Halt> = ended.min_by_key(|(at, _)| *at).map(|(_, how)| how);
     // And one of them may have been cancelled: then the run was being
@@ -493,6 +508,9 @@ pub(crate) async fn run_steps(cx: &Arc<RunCx>, flow: &Flow, place: &Place, prior
     loop {
         if halt.is_none() && !cx.cancel.is_cancelled() {
             for step in &flow.steps {
+                if running.len() >= limit {
+                    break;
+                }
                 let ready =
                     step.needs.iter().all(|need| settled.contains_key(need) || flow.step(need).is_none());
                 if begun.contains(&step.id) || !ready {
@@ -524,7 +542,10 @@ pub(crate) async fn run_steps(cx: &Arc<RunCx>, flow: &Flow, place: &Place, prior
                 continue;
             }
         };
-        if result.status == StepStatus::Failed && !result.tolerated {
+        if let Some(end) = &result.end {
+            halt.get_or_insert(Halt::Ended(end.clone()));
+            cx.cancel.cancel();
+        } else if result.status == StepStatus::Failed && !result.tolerated {
             let error = result.error.clone().unwrap_or_default();
             halt.get_or_insert(Halt::Failed(crate::why::within(&id, &error)));
             cx.cancel.cancel();
@@ -534,29 +555,41 @@ pub(crate) async fn run_steps(cx: &Arc<RunCx>, flow: &Flow, place: &Place, prior
     }
 
     // Everything that never ran gets a status, so the record is complete.
+    let ended_early = matches!(halt, Some(Halt::Ended(_)));
     for step in &flow.steps {
         if settled.contains_key(&step.id) {
             continue;
         }
         let now = journal.now_ms();
         let name = within::name(&place.prefix, &step.id);
-        let says = vec![cx.engine.own_say("step.cancelled", cx.about(Some(&name)), json!({}))];
-        record(
-            cx,
-            &name,
-            StepStatus::Cancelled,
-            0,
-            false,
-            Value::Null,
-            None,
-            Value::Null,
-            now,
-            Some(now),
-            says,
-        )
-        .await;
+        match ended_early {
+            // Its run ended before its turn, which is being passed over
+            // as much as a `when` that did not hold: no write of its own.
+            true => {
+                let info = StepInfo {
+                    run: cx.run_id.clone(),
+                    step: name.clone(),
+                    status: StepStatus::Skipped,
+                    attempt: 0,
+                    tolerated: false,
+                    output: Value::Null,
+                    error: None,
+                    saved: Value::Null,
+                    started: now,
+                    finished: Some(now),
+                    decided: None,
+                };
+                cx.pass_over(info, cx.about(Some(&name)), json!({})).await;
+            }
+            false => {
+                let cancelled = StepStatus::Cancelled;
+                let says = vec![cx.engine.own_say("step.cancelled", cx.about(Some(&name)), json!({}))];
+                record(cx, &name, cancelled, 0, false, Value::Null, None, Value::Null, now, Some(now), says)
+                    .await;
+            }
+        }
     }
-    Steps { settled, halt }
+    Steps { settled, views, halt }
 }
 
 /// Whether a run said that it started: one that was written down and
@@ -600,14 +633,15 @@ pub(crate) async fn run_flow(cx: Arc<RunCx>, prior: Vec<StepInfo>, resumed: bool
     let topic = if resumed { "run.resumed" } else { "run.started" };
     engine.begin_run(&cx, topic).await;
 
-    // An instance being carried over to another definition does that in
-    // place of its steps ([`crate::carry`]).
+    // An instance being carried over to another text runs what that text
+    // says in place of its steps ([`crate::carry`]).
     let carried = cx.flow_id == carry::FLOW;
     // One whose steps a behaviour decides asks it ([`crate::asked`]).
     let asked = !carried && flow.asked.is_some();
-    let Steps { halt, .. } = match carried {
-        true => carry::steps(&cx).await,
-        false => crate::asked::steps(&cx, prior, resumed).await,
+    let Steps { settled, views, halt } = match (carried, asked) {
+        (true, _) => carry::steps(&cx, resumed).await,
+        (false, true) => crate::asked::steps(&cx, prior, resumed).await,
+        (false, false) => run_steps(&cx, &flow, &Place::default(), prior).await,
     };
 
     // A run is cancelled where something of it was cut short: a step
@@ -616,14 +650,22 @@ pub(crate) async fn run_flow(cx: Arc<RunCx>, prior: Vec<StepInfo>, resumed: bool
     // nothing from it: a handler whose last step stops its own instance,
     // which is how a review ends, read as cancelled or as having gone
     // well by which of the two the database answered first.
+    let ended = |id: &String| settled.get(id).is_some_and(|step| step.status != StepStatus::Cancelled);
     // One a behaviour decides did all it was to do where it said it ended.
-    let whole = asked && matches!(halt, Some(Halt::Ended));
+    let whole = match asked {
+        true => matches!(halt, Some(Halt::Ended(_))),
+        false => !carried && flow.steps.iter().all(|step| ended(&step.id)),
+    };
     // Stopped or applied over by now, whatever the run reads as: what is
     // done as its steps end is not done for it.
     let overtaken = halt.is_none() && cx.cancel.is_cancelled();
-    let (status, error) = match halt {
+    let ended_early = matches!(halt, Some(Halt::Ended(_)));
+    let (mut status, mut error) = match halt {
         Some(Halt::Failed(error)) => (RunStatus::Failed, Some(error)),
-        Some(Halt::Ended) => (RunStatus::Ok, None),
+        Some(Halt::Ended(End { failed: true, reason })) => {
+            (RunStatus::Failed, Some(reason.unwrap_or_else(|| "ended as failed".into())))
+        }
+        Some(Halt::Ended(_)) => (RunStatus::Ok, None),
         None if overtaken && !whole => (RunStatus::Cancelled, Some("cancelled".into())),
         None => (RunStatus::Ok, None),
     };
@@ -633,35 +675,54 @@ pub(crate) async fn run_flow(cx: Arc<RunCx>, prior: Vec<StepInfo>, resumed: bool
     // ending ([`RunCx::write_held`]): its hooks, what a text does as it
     // is carried over; and always where the run ended early, which only
     // those records say. Otherwise it goes with the ending, in its write.
-    // What is done as a run of its steps fails, however it fails.
-    let failing = cx.flow_id == "main" && !overtaken && status == RunStatus::Failed;
-    let hooks = failing && !cx.blueprint.on_fail.is_empty();
+    let own = &cx.blueprint;
+    let hooks = !(own.on_success.is_empty() && own.on_fail.is_empty() && own.on_finish.is_empty());
     // A behaviour that ends its run says so in no step's record: what is
     // held goes with the ending, as it does for a run whose steps all ran.
-    if carried || hooks {
+    if (ended_early && !asked) || carried || (cx.flow_id == "main" && hooks) {
         cx.write_held().await;
     }
 
+    let scope = cx.scope(&views);
     let mut outputs = Value::Null;
     if status == RunStatus::Ok && carried {
         outputs = carry::outputs(&cx).await;
     }
     // What a behaviour said as it ended the run is what the run gives.
-    if let (RunStatus::Ok, Some((_, said))) = (status, cx.decided.ended()) {
-        outputs = said;
+    let ended_with = cx.decided.ended();
+    if let (RunStatus::Ok, Some((_, said))) = (status, &ended_with) {
+        outputs = said.clone();
+    } else if status == RunStatus::Ok && cx.flow_id == "main" && !asked {
+        match holes::render(&Value::Object(cx.blueprint.outputs.clone()), &scope) {
+            Ok(rendered) => outputs = rendered,
+            Err(err) => {
+                status = RunStatus::Failed;
+                error = Some(format!("`outputs` could not be filled in: {err}"));
+            }
+        }
     }
 
-    if hooks {
-        let mut scope = cx.scope(&Fields::new());
+    if cx.flow_id == "main" && !overtaken {
+        // What is done by how its steps went, and then what is done when
+        // they have ended however they went.
+        let by_outcome =
+            if status == RunStatus::Ok { &cx.blueprint.on_success } else { &cx.blueprint.on_fail };
+        let mut scope = scope.clone();
         scope.insert("run".into(), json!({ "id": cx.run_id, "status": status.as_str(), "error": error }));
         // Taken up among them it goes on from the next: which were done
         // is kept with the run, and read only when a run is taken up.
-        let mut around = match resumed && cx.kept() {
-            true => Around::kept(&cx).await,
+        let after = &cx.blueprint.on_finish;
+        let any = !(by_outcome.is_empty() && after.is_empty());
+        let mut around = match resumed && cx.kept() && any {
+            true => Around::kept(&cx, "").await,
             false => Around::default(),
         };
-        around.begin(&cx).await;
-        around.ending(&cx, "on_fail", &cx.blueprint.on_fail, &scope).await;
+        if any {
+            around.begin(&cx).await;
+        }
+        let list = if status == RunStatus::Ok { "on_success" } else { "on_fail" };
+        around.ending(&cx, "", 0, list, by_outcome, &scope, false, after.is_empty()).await;
+        around.ending(&cx, "", by_outcome.len(), "on_finish", after, &scope, false, true).await;
     }
 
     let finished = journal.now_ms();
@@ -708,7 +769,7 @@ pub(crate) async fn run_flow(cx: Arc<RunCx>, prior: Vec<StepInfo>, resumed: bool
         "duration_ms": finished - started,
         "error": outcome.error,
     });
-    if let Some((outcome, _)) = cx.decided.ended() {
+    if let Some((outcome, _)) = ended_with {
         ended["ended"] = Value::String(outcome);
     }
     says.push(engine.own_say("run.finished", cx.about(None), ended));
@@ -767,7 +828,7 @@ pub(crate) async fn run_stop_hooks(engine: &Engine, live: &Arc<Live>, why: &str)
         decided: Default::default(),
     };
     let mut around = match cx.kept() {
-        true => Around::kept(&cx).await,
+        true => Around::kept(&cx, "").await,
         false => Around::default(),
     };
     around.stopping(why);

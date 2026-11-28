@@ -84,7 +84,7 @@ use serde_json::json;
 use tokio::sync::OwnedMutexGuard;
 
 use crate::apply::Apply;
-use crate::engine::{Applied, Engine, Live};
+use crate::engine::{Applied, Engine, Live, initial_state};
 use crate::reach::Read;
 
 /// Who asks for an apply over an instance that is there.
@@ -463,9 +463,9 @@ impl Engine {
 
         // 2 and what a `call` asks: the steps, whatever else is so.
         let gently = !force && asker != Asker::Call;
-        // 3. A behaviour that says a running instance takes it where it is
-        // is taken that way by one whose steps have settled ([`crate::carry`]).
-        let carried = gently && blueprint.carried && existing.status == InstanceStatus::Active;
+        // 3. A text that says how a running instance takes it is taken that
+        // way by one whose steps have settled ([`crate::carry`]).
+        let carried = gently && blueprint.on_update.is_some() && existing.status == InstanceStatus::Active;
         // 4. Taking another where it is, with nothing run again, was for a
         // text that began as its own did; a behaviour's version is one
         // meaning, so another runs again or is carried over.
@@ -493,7 +493,9 @@ impl Engine {
 
         // Everything that can refuse the update comes before anything is
         // changed, so that a refusal leaves the instance exactly as it was.
-        let state = may_apply_over(&existing, &blueprint, &by).map(|()| live.meta().state);
+        let state = may_apply_over(&existing, &blueprint, &by).and_then(|()| {
+            initial_state(self, &blueprint, (&definition.params, self.seen_by(&live)), &live.meta().state)
+        });
         let state = match state {
             Ok(state) => state,
             Err(refused) => {
