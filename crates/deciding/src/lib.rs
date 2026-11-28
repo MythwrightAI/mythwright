@@ -127,6 +127,8 @@ pub fn answer(name: &str, args: &Fields) -> Option<Result<serde_json::Value, Str
         "column.changed" => column::changed_said(args),
         "column.wrong" => column::wrong_said(args),
         "place.tidied" => begun::tidied::tidied_said(args),
+        "agent.counted" => counted::counted_said(args),
+        "column.paced" => column::paced_said(args),
         _ => return None,
     };
     Some(answered.map_err(|err| err.message))

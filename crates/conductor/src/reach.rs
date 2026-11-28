@@ -184,6 +184,11 @@ impl Engine {
     /// project's own, for the blueprint or for one it reaches, that is not
     /// the one used, as the sentence a check says of it.
     pub fn passed_over(&self, source: &str, project: Option<&str>) -> Vec<String> {
+        // A behaviour that ships passes over the project's own text of its
+        // name as the text it stands in for did.
+        if let Some((name, _)) = behaviour::of_source(source) {
+            return self.inner.library.passed_over(name, project).into_iter().collect();
+        }
         let mut said: Vec<String> = self
             .check(source, project)
             .diagnostics

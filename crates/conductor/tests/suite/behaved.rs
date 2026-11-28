@@ -46,7 +46,13 @@ fn meta(name: &str, does: &[&str], ends: &[&str]) -> Meta {
 }
 
 fn setting(name: &str, kind: &str, default: Value) -> Setting {
-    Setting { name: name.into(), kind: kind.into(), default: Some(default), sentence: String::new() }
+    Setting {
+        name: name.into(),
+        kind: kind.into(),
+        default: Some(default),
+        sentence: String::new(),
+        choices: Vec::new(),
+    }
 }
 
 /// What a decision `key` gave, where it ended.

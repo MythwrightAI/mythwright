@@ -172,6 +172,35 @@ impl<'a> Steps<'a> {
         Some(did)
     }
 
+    /// Decides `count` steps one after another, as a text's `for_each`
+    /// runs its elements, `one` deciding the `nth`: each begun once the one
+    /// before it has ended, so what they come to, and the order it is said
+    /// in, is the text's. Gives what each came to, in order, once every
+    /// one has ended.
+    pub fn each(
+        &mut self,
+        count: usize,
+        mut one: impl FnMut(&mut Steps, usize) -> Option<Did>,
+    ) -> Option<Vec<Did>> {
+        let (mut came, mut in_hand) = (Vec::with_capacity(count), 0);
+        for nth in 0..count {
+            if in_hand >= SIDE_BY_SIDE {
+                break;
+            }
+            match one(self, nth) {
+                Some(did) => came.push(did),
+                None if self.failing.is_some() || self.refused.is_some() => return None,
+                None => in_hand += 1,
+            }
+        }
+        (came.len() == count).then_some(came)
+    }
+
+    /// Whether the run fails at what was decided so far.
+    pub fn failing(&self) -> bool {
+        self.failing.is_some() || self.refused.is_some()
+    }
+
     /// What is answered where the run does not end: what was decided so
     /// far, and the failing where the run fails.
     pub fn answer(mut self) -> Value {
@@ -183,6 +212,10 @@ impl<'a> Steps<'a> {
         json!({ "do": self.decided })
     }
 }
+
+/// How many of a text's `for_each` a behaviour has in hand at once: one,
+/// as the runner runs a text's elements one after another.
+pub const SIDE_BY_SIDE: usize = 1;
 
 /// What the block `block` answers for `args`, called as a function, as a
 /// step the text lets fail reads it: what it gave, or why it refused.
@@ -250,7 +283,7 @@ pub fn beside(base: &Map<String, Value>, over: Value) -> Value {
 
 /// One of a behaviour's settings, as its text's param says it.
 pub fn setting(name: &str, kind: &str, default: Option<Value>, sentence: &str) -> Setting {
-    Setting { name: name.into(), kind: kind.into(), default, sentence: sentence.into() }
+    Setting { name: name.into(), kind: kind.into(), default, sentence: sentence.into(), choices: Vec::new() }
 }
 
 /// Reads the view `next` is handed.
@@ -284,6 +317,15 @@ pub fn meta(
         keeps_nothing: true,
         ..behaviour::Meta::default()
     }
+}
+
+/// `settings` with the setting `name` one of `choices` only, as a text's
+/// param that says `enum`.
+pub fn one_of(mut settings: Vec<Setting>, name: &str, choices: &[&str]) -> Vec<Setting> {
+    if let Some(setting) = settings.iter_mut().find(|one| one.name == name) {
+        setting.choices = choices.iter().map(|one| json!(one)).collect();
+    }
+    settings
 }
 
 /// Settings written as a text's params are: `(name, kind, default,

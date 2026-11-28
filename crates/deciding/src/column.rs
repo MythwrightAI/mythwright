@@ -239,6 +239,36 @@ pub fn paced(asked: &Paced) -> Result<String, String> {
     }
 }
 
+/// What `column.paced` answers for `args`: a function, called by the
+/// action and by a behaviour alike (`crate::answer`).
+pub fn paced_said(args: &kernel::Fields) -> conductor::ActionResult {
+    let args = crate::begun::with(args, "said", &[("why", "why"), ("limit", "limit"), ("pool", "pool")]);
+    let text = |key: &str| args.get(key).and_then(Value::as_str).unwrap_or_default().to_string();
+    let words = |key: &str| -> Vec<String> {
+        let said = args.get(key).and_then(Value::as_array);
+        said.map(|all| all.iter().map(blueprint::expr::display).collect()).unwrap_or_default()
+    };
+    // Which column it is said of, where that is to be found: the
+    // one whose turns are given by what was named.
+    let (under, pool) = (text("under"), text("pool"));
+    let found = words("columns").into_iter().find(|column| format!("{under}/{column}") == pool);
+    let column = match (args.contains_key("columns"), found) {
+        (true, Some(column)) => column,
+        // Said of something that gives no column here its turns.
+        (true, None) => return Ok(json!({ "says": "" })),
+        (false, _) => text("column"),
+    };
+    let looked = words("looked").contains(&column);
+    let asked = Paced {
+        topic: text("topic"),
+        reviews: args.get("reviews").and_then(Value::as_bool).unwrap_or(looked),
+        column,
+        why: text("why"),
+        limit: args.get("limit").map(blueprint::expr::display).unwrap_or_default(),
+    };
+    Ok(json!({ "says": paced(&asked).map_err(ActionError::new)? }))
+}
+
 /// Adds what is asked here to what a blueprint can do.
 pub fn register(registry: &mut Registry) {
     add(
@@ -259,33 +289,7 @@ pub fn register(registry: &mut Registry) {
         .arg("limit", T::Any, "how many are done at a time from now")
         .output("says", "the sentence; empty where it was said of no column there is")
         .idempotent(),
-        move |_, args| async move {
-            let args = crate::begun::with(&args, "said", &[("why", "why"), ("limit", "limit"), ("pool", "pool")]);
-            let text = |key: &str| args.get(key).and_then(Value::as_str).unwrap_or_default().to_string();
-            let words = |key: &str| -> Vec<String> {
-                let said = args.get(key).and_then(Value::as_array);
-                said.map(|all| all.iter().map(blueprint::expr::display).collect()).unwrap_or_default()
-            };
-            // Which column it is said of, where that is to be found: the
-            // one whose turns are given by what was named.
-            let (under, pool) = (text("under"), text("pool"));
-            let found = words("columns").into_iter().find(|column| format!("{under}/{column}") == pool);
-            let column = match (args.contains_key("columns"), found) {
-                (true, Some(column)) => column,
-                // Said of something that gives no column here its turns.
-                (true, None) => return Ok(json!({ "says": "" })),
-                (false, _) => text("column"),
-            };
-            let looked = words("looked").contains(&column);
-            let asked = Paced {
-                topic: text("topic"),
-                reviews: args.get("reviews").and_then(Value::as_bool).unwrap_or(looked),
-                column,
-                why: text("why"),
-                limit: args.get("limit").map(blueprint::expr::display).unwrap_or_default(),
-            };
-            Ok(json!({ "says": paced(&asked).map_err(ActionError::new)? }))
-        },
+        move |_, args| async move { paced_said(&args) },
     );
     add(
         registry,
