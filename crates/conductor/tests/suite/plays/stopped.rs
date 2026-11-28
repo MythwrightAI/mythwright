@@ -355,7 +355,7 @@ async fn a_child_started_again_at_its_next_version_is_carried_over_once_wherever
         ))
         .over("3m", "1m");
     let found = anywhere(sending).await;
-    let one = "test/sender@1[test/sender] > test/stays@1[the-one]";
+    let one = "test/sender@1[test/sender] > test/stays@2[the-one]";
     assert_eq!(found.usual["instances"][one]["state"], json!({ "rounds": 1 }), "{}", found.usual);
     assert_eq!(asked(&found, "claim:test.mark"), 1, "its steps were not run again: {}", found.usual);
     assert_eq!(asked(&found, "after:test.mark"), 1, "{}", found.usual);

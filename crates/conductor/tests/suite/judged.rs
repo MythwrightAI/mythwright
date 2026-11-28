@@ -66,7 +66,7 @@ pub fn kept_nothing(_: &Place, usual: &Value, came: &Value, again: &BTreeMap<Str
 /// else held as it always is.
 pub fn left_behind(_: &Place, usual: &Value, came: &Value, again: &BTreeMap<String, usize>) -> Vec<String> {
     const WHY: &str = "its handler is not in the text its instance now runs";
-    let (of, flow) = ("test/drops@1[test/drops]", "on.work");
+    let (of, flow) = ("test/drops@2[test/drops]", "on.work");
     let mut came = came.clone();
     let mut found = Vec::new();
     let run = came["runs"][of][flow][0].clone();
