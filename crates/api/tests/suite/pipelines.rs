@@ -153,7 +153,9 @@ async fn a_card_coming_to_a_column_runs_the_pipeline_its_row_says_and_one_under_
     let mark = rig.mark();
     let asked = json!({ "project": "shop", "pipeline": "pipelines/gates", "with": { "hold": true, "note": "first" } });
     rig.send("/api/emit/pipeline.asked", asked).await;
-    rig.event("step.waiting", |event| event.seq > mark).await;
+    // Waiting to be let go, not for its place in the pool, which it waits
+    // for first: let go before it waits, it would wait for ever.
+    rig.event("step.waiting", |event| event.seq > mark && event.data["event"] == "gates.go").await;
 
     let card = crate::fleets::add(&rig, "Add a cart", &[]).await;
     move_card(&rig, &card, "review", None).await;
