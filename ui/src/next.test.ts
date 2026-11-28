@@ -46,7 +46,7 @@ test('what is next is four lines, each with something to press, and says what wa
   assert.match(agent.detail, /`fx record set <row> adapter=<package>`/);
   assert.equal(agent.action, 'Open its agents');
   assert.match(experiment.detail, /`fx example add research`/);
-  assert.equal(experiment.action, 'Read how');
+  assert.equal(experiment.action, 'Load it');
   assert.match(device.detail, /`fx device invite <name>`/);
 
   // A project whose fleet made no such table yet is sent to where packages are installed.

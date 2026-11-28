@@ -29,7 +29,10 @@ import { covers } from '../holds.ts';
 import { namesOf } from '../envsheld.ts';
 import { asked as environmentsAsked } from '../projectenvs.ts';
 import { coalesce } from '../events.ts';
-import { askedOf, asksFirst, asksTriggers, latestOf, othersOf, pipelinesOf, refusedOf, shortName } from '../pipelines.ts';
+import { askedOf, asksFirst, asksTriggers, latestOf, othersOf, pipelinesOf, refusedOf, shortName, triggered } from '../pipelines.ts';
+
+/** The table whose rows say what runs a project's pipelines. */
+const TRIGGERS_TABLE = 'triggers';
 import type { Mark } from '../pipelines.ts';
 import { ranAs, runsOf } from '../runread.ts';
 import { attempt, drawer, learnUsed, me, openTab, projects, toast, used } from '../store.ts';
@@ -78,7 +81,17 @@ export function PipelinesView({ project }: { project: string }) {
     [project, names],
   );
   const readOthers = useMemo(() => coalesce(() => void marksOf(project, others.slice(0, OTHERS)).then(setElsewise), 120), [project, others.join('\n')]);
-  const readNames = useMemo(() => coalesce(() => void api.instances({ project, limit: 500 }).then((all) => setRan(all.map((one) => nameOf(one.blueprint)))).catch(() => {}), 120), [project]);
+  const readNames = useMemo(
+    () =>
+      coalesce(() => {
+        // What has run there, and what its triggers name, which is listed before it has run.
+        const named = api.records(project, TRIGGERS_TABLE).then(triggered, () => [] as string[]);
+        void Promise.all([api.instances({ project, limit: 500 }), named])
+          .then(([all, rows]) => setRan([...rows, ...all.map((one) => nameOf(one.blueprint))]))
+          .catch(() => {});
+      }, 120),
+    [project],
+  );
   useEffect(readNames, [readNames]);
   useEffect(read, [read]);
   useEffect(() => {
@@ -95,6 +108,8 @@ export function PipelinesView({ project }: { project: string }) {
     return what === undefined || (what !== 'gone' && what.project === project);
   };
   useEvents(['run.started', 'run.finished'], (event) => ours(event.source?.instance) && again(), [read, readNames, readOthers, othersOpen, project], again);
+  // A row of its triggers added or changed may name a pipeline not listed yet.
+  useEvents(['record.created', 'record.updated', 'record.removed'], (event) => event.data?.project === project && event.data?.collection === TRIGGERS_TABLE && readNames(), [readNames, project]);
   const applies = holds('blueprints:run');
 
   return (

@@ -1,10 +1,11 @@
 // The start page: where things stand, and the next thing worth doing.
 
 import { useState } from 'preact/hooks';
+import { api } from '../api.ts';
 import { showAbout } from '../aboutshown.ts';
 import { agentsTable, hasRealAgent, whatNext } from '../next.ts';
 import type { Next } from '../next.ts';
-import { agents, asking, channels, collections, meta, openTab, projects, providers, side, used } from '../store.ts';
+import { agents, asking, channels, collections, meta, openTab, projects, providers, side, toast, used } from '../store.ts';
 import { giveBoard } from './giveboard.tsx';
 
 export function Home() {
@@ -73,7 +74,12 @@ export function Home() {
     else if (line.key === 'agent' && table) openTab({ kind: 'table', project, name: table });
     else if (line.key === 'agent') side.value = 'extensions';
     else if (line.key === 'device') openTab({ kind: 'settings' });
-    else showAbout('docs/behaviours');
+    else if (line.done) showAbout('docs/first-run');
+    else
+      void api.addExample('research').then(
+        (loaded) => toast(`${loaded.behaviours.map((one) => one.name).join(' and ')} are loaded into the factory. Ask its questions with research, applied to ${firstProject.name}: ${cli} help example says how.`),
+        (refused: Error) => toast(refused.message, true),
+      );
   };
 
   return (

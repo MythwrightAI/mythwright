@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { askedOf, asksFirst, asksTriggers, hasPipelines, isPipeline, LATEST, latestOf, othersOf, pipelinesOf, refusedOf, shortName } from './pipelines.ts';
+import { askedOf, asksFirst, asksTriggers, hasPipelines, triggered, isPipeline, LATEST, latestOf, othersOf, pipelinesOf, refusedOf, shortName } from './pipelines.ts';
 
 const names = ['std/fleet', 'pipelines/check', 'std/run', 'std/fleet', 'pipelines/deploy', 'pipelines/check'];
 const uses = { applied: ['std/fleet', 'pipelines/check', 'std/run'] };
@@ -60,4 +60,10 @@ test('a project has its Pipelines line where its triggers are kept or a pipeline
   assert.equal(hasPipelines({ applied: ['pipelines/check'] }), true);
   assert.equal(hasPipelines({ applied: ['std/fleet'] }), false);
   assert.equal(hasPipelines(undefined), false);
+});
+
+test('the pipelines a project’s triggers name are listed before they have run, each by the name its row says', () => {
+  const rows = [{ data: { pipeline: 'pipelines/quick', on: 'hand' } }, { data: { pipeline: '' } }, { data: { on: 'hand' } }, { data: { pipeline: 'pipelines/check' } }];
+  assert.deepEqual(triggered(rows), ['pipelines/quick', 'pipelines/check']);
+  assert.deepEqual(pipelinesOf([...triggered(rows), 'pipelines/check', 'std/board']), [{ name: 'pipelines/check' }, { name: 'pipelines/quick' }]);
 });

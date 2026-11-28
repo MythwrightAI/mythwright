@@ -1,6 +1,6 @@
 // A project's pipelines: what runs in it under a name in `pipelines/`
-// (`pipelines/check`). The folder says only which of what has run there
-// are listed first and offered Run; every run of anything is still shown
+// (`pipelines/check`), and what a row of its `triggers` names. The folder
+// says only which of what has run there are listed first and offered Run; every run of anything is still shown
 // as a pipeline run (`staged.ts`). These are functions of plain values,
 // with their cases in `pipelines.test.ts`; what is drawn is
 // `views/pipelines.tsx`.
@@ -29,6 +29,11 @@ export function pipelinesOf(names: readonly string[]): Pipeline[] {
     .filter(isPipeline)
     .sort((a, b) => a.localeCompare(b))
     .map((name) => ({ name }));
+}
+
+/** The names the rows of a project's `triggers` say, each a pipeline that table runs: what is listed of it before it has run. */
+export function triggered(rows: readonly { data: Record<string, unknown> }[]): string[] {
+  return rows.map((row) => row.data.pipeline).filter((name): name is string => typeof name === 'string' && name !== '');
 }
 
 /** Everything else that has run for the project, by name: what is no pipeline, the fleet's rounds and a deploy among it. */
