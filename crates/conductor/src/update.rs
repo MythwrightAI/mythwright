@@ -239,6 +239,10 @@ impl Engine {
         let spawned = caller.as_ref().filter(|_| matches!(asker, Asker::Spawn { .. }));
         let step = spawned
             .and_then(|step| Some(crate::carry::asked_by(step.run.as_deref()?, step.step.as_deref()?)));
+        if let Some(held) = self.held_to(&existing, &read.source, &request, asker) {
+            request.source = Some(held);
+            read = self.read(&request, caller.clone(), within.as_deref()).await?;
+        }
         let mut turn = self.turn_of(&existing, &read.blueprint, &request.principal).await;
         if turn.given_since(at) {
             if let Some(now) = self.inner.store.instance(&id).await? {
@@ -249,7 +253,11 @@ impl Engine {
             if as_it_is {
                 request.params = existing.params.clone();
             }
-            read = self.read(&request, caller, within.as_deref()).await?;
+            read = self.read(&request, caller.clone(), within.as_deref()).await?;
+            if let Some(held) = self.held_to(&existing, &read.source, &request, asker) {
+                request.source = Some(held);
+                read = self.read(&request, caller, within.as_deref()).await?;
+            }
             // Named by what it runs, which is now another: it is not
             // what is asked for any more.
             if request.key.is_none() && crate::asked::keyed(&read.blueprint, &read.source) != key {
@@ -270,6 +278,34 @@ impl Engine {
                 Err(self.met(refused, &id, &key, asks.as_deref()).await)
             }
         }
+    }
+
+    /// What a child that stands is held to where what is above it starts
+    /// it again by its name: the version it runs, where that or what its
+    /// name finds now is one somebody loaded (a project's own, or the
+    /// factory's) and the two differ. So a stage, a pool or anything else
+    /// that stands is moved onto a project's own, or back off it, only by
+    /// being applied again by hand (`apply --instance <id> --take`, or by
+    /// its name), as a tree's pins held it to a text until `take`; what
+    /// begins after takes what its name finds. Between versions of what
+    /// ships it follows the program, whose code it is.
+    pub(crate) fn held_to(
+        &self,
+        existing: &InstanceInfo,
+        found: &str,
+        request: &Apply,
+        asker: Asker,
+    ) -> Option<String> {
+        if request.source.is_some()
+            || behaviour::split(&request.blueprint).is_some()
+            || !matches!(asker, Asker::Spawn { .. } | Asker::Below)
+        {
+            return None;
+        }
+        let ((had, _), (now, _)) = (behaviour::of_source(&existing.source)?, behaviour::of_source(found)?);
+        let moved = had == now && existing.source != found;
+        (moved && (self.loaded_source(&existing.source) || self.loaded_source(found)))
+            .then(|| existing.source.clone())
     }
 
     /// An apply, for whoever asks: somebody, an instance on its own

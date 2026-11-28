@@ -228,12 +228,18 @@ impl Engine {
     /// for `by`. An apply like any other, by the one rule
     /// ([`crate::update`]): it is carried over, takes the text where it
     /// is, or has its steps run again.
-    pub async fn apply_again(&self, id: &str, by: Principal, force: bool) -> Result<Applied> {
-        self.apply_again_taking(id, by, force).await
+    ///
+    /// With `take`, it is applied by what its behaviour's name finds now
+    /// for its project, and not the version it runs: a project's own
+    /// loaded since, the factory's, or what ships once a project's own is
+    /// taken away. What is below it keeps what it runs, and is applied
+    /// again on its own to take it.
+    pub async fn apply_again(&self, id: &str, by: Principal, force: bool, take: bool) -> Result<Applied> {
+        self.apply_again_taking(id, by, force, take).await
     }
 
     /// The same, as `apply_again` does.
-    async fn apply_again_taking(&self, id: &str, by: Principal, force: bool) -> Result<Applied> {
+    async fn apply_again_taking(&self, id: &str, by: Principal, force: bool, take: bool) -> Result<Applied> {
         // Before anything is said of the instance: it needs what applying needs.
         by.require("blueprints:run")?;
         // Noted before it is read: what is asked is what it has, and it
@@ -243,9 +249,12 @@ impl Engine {
         // Applied again by the conductor that keeps it.
         let conductor = self.of(instance.project.as_deref()).await?;
         if !Arc::ptr_eq(&conductor.inner, &self.inner) {
-            return Box::pin(conductor.apply_again_taking(id, by, force)).await;
+            return Box::pin(conductor.apply_again_taking(id, by, force, take)).await;
         }
-        let (name, key) = (instance.blueprint.clone(), instance.key.clone());
+        let (mut name, key) = (instance.blueprint.clone(), instance.key.clone());
+        if take && let Some((bare, _)) = behaviour::of_source(&instance.source) {
+            name = bare.to_string();
+        }
         if !instance.status.is_live() {
             let was = match instance.status {
                 InstanceStatus::Done => "has finished",

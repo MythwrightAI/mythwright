@@ -104,27 +104,50 @@ impl Engine {
     }
 
     fn behaviour(&self, name: &str, version: Option<&str>) -> Result<Arc<dyn Behaviour>, String> {
+        self.behaviour_found(None, name, version)
+    }
+
+    /// The behaviour `name` (at `version`, or what begins in `project`
+    /// finds under the name: the project's own, the factory's, or what
+    /// ships), or why there is none.
+    pub fn behaviour_found(
+        &self,
+        project: Option<&str>,
+        name: &str,
+        version: Option<&str>,
+    ) -> Result<Arc<dyn Behaviour>, String> {
         match self.inner.behaviours.get() {
-            Some(behaviours) => behaviours.find(name, version),
+            Some(behaviours) => behaviours.find_for(project, name, version),
             None => Err(format!("no behaviours are installed here, so `{name}` cannot be asked")),
         }
     }
 
-    /// The source a name finds: a behaviour of that name (`name@version`,
-    /// or the name alone for its latest or current version).
+    /// Whether `source` names a version somebody loaded (a project's own or
+    /// the factory's), and not one of what ships.
+    pub(crate) fn loaded_source(&self, source: &str) -> bool {
+        let Some((name, version)) = behaviour::of_source(source) else { return false };
+        self.inner.behaviours.get().is_some_and(|behaviours| behaviours.loaded(name, version))
+    }
+
+    /// The source a name finds for what begins in `project`: a behaviour of
+    /// that name (`name@version`, or the name alone for the project's own,
+    /// else the factory's current, else the latest that ships).
     pub async fn source_named(&self, name: &str, project: Option<&str>) -> Option<String> {
-        let _ = project;
-        self.behaviour_source(name)
+        self.behaviour_source_in(name, project)
     }
 
     /// What an instance of the behaviour named `name` keeps as its source,
     /// where one is named so: `name@version`, or the name alone.
     pub(crate) fn behaviour_source(&self, name: &str) -> Option<String> {
+        self.behaviour_source_in(name, None)
+    }
+
+    fn behaviour_source_in(&self, name: &str, project: Option<&str>) -> Option<String> {
         let (named, version) = match behaviour::split(name) {
             Some((named, version)) => (named, Some(version)),
             None => (name, None),
         };
-        let found = self.behaviour(named, version).ok()?;
+        let found = self.behaviour_found(project, named, version).ok()?;
         Some(format!("{}{}", behaviour::SOURCE, found.meta().named()))
     }
 
@@ -178,23 +201,29 @@ impl Engine {
     /// Nothing, for a text.
     pub fn behaviour_checked(&self, source: &str) -> Option<Result<runs::Blueprint, String>> {
         let (name, version) = behaviour::of_source(source)?;
-        let refused = |why: String| Err(why);
         let found = match self.behaviour(name, Some(version)) {
             Ok(found) => found,
-            Err(why) => return Some(refused(why)),
+            Err(why) => return Some(Err(why)),
         };
         let meta = found.meta();
+        Some(self.needs_of(meta).map(|needs| runs::asked::blueprint_of(meta, needs)))
+    }
+
+    /// What whoever runs a behaviour that says `meta` of itself must hold:
+    /// what each action it may decide needs, what it holds beyond them, and
+    /// what starting and calling take; or why it cannot be run here.
+    pub fn needs_of(&self, meta: &Meta) -> Result<Vec<String>, String> {
+        let name = &meta.name;
         let mut needs = vec!["blueprints:run".to_string()];
         for does in &meta.does {
             match self.inner.registry.get(does) {
                 Some(action) => needs.extend(action.spec().capability.clone()),
                 None => {
                     // What is missing says why where it can: a package not installed.
-                    let why = match self.inner.registry.absent(does, false) {
+                    return Err(match self.inner.registry.absent(does, false) {
                         Some(why) => format!("`{name}` may decide `{does}`, and {why}"),
                         None => format!("`{name}` may decide `{does}`, which is no action here"),
-                    };
-                    return Some(refused(why));
+                    });
                 }
             }
         }
@@ -202,13 +231,13 @@ impl Engine {
         needs.extend(meta.holds.iter().cloned());
         if let Some(stop) = meta.stops.iter().find(|stop| !meta.does.contains(&stop.does)) {
             let does = &stop.does;
-            return Some(refused(format!(
+            return Err(format!(
                 "`{name}` is to `{does}` as it stops, which is not among what it may decide"
-            )));
+            ));
         }
         needs.sort();
         needs.dedup();
-        Some(Ok(runs::asked::blueprint_of(meta, needs)))
+        Ok(needs)
     }
 }
 
