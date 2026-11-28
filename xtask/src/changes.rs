@@ -15,7 +15,8 @@
 //!   which is not Rust and is compiled in all the same: the `brand`
 //!   crate's build script turns it into constants;
 //! - `client`: anything under `ui/`;
-//! - `text`: anything under `blueprints/`, `extensions/` or `examples/`;
+//! - `text`: anything under `extensions/` or `examples/`, or under
+//!   `blueprints/`, which a commit from before the language went touched;
 //! - `notes`: everything else.
 //!
 //! A commit that touched no file here is not a change here, and is not
