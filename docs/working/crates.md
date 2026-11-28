@@ -275,8 +275,10 @@ ceilings, one test binary per crate) are at the end.
 - **`setup`**: what a project and an agent are set up with when somebody
   asks, by applying shipped blueprints as that person: a new project
   (`usual`, which applies `std/project`; saved setups, `setups`), an
-  agent added by hand through `std/agent` (`byhand`), and an example put
-  among a project's blueprints (`examples`). Offered as `api::usual`,
+  agent added by hand through `std/agent` (`byhand`), the examples that
+  come with the program (`examples`, loaded into the factory by the API's
+  route), and what the built-in assistant gives a project its fleet by
+  (`given::fleet_up`). Offered as `api::usual`,
   `api::byhand`, `api::examples`; its tests are the API suite's
   `usual.rs`, `byhand.rs`, `examples.rs`.
 - **`served`**: what the daemon serves over HTTP beside the API routes,

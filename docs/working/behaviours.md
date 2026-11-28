@@ -2477,7 +2477,8 @@ them. Each is once: a start finds behaviours and nothing more to carry.
 - Every other suite holds as before: the API suite (1,196), the CLI suite
   (206), the conductor's (496), `behaviour`, `behaviours` and `modules`.
 
-**What is left before the language can go:** the packages' `blueprints:`
+**What was left before the language could go** (card 527 took it, *As
+built: card 527*): the packages' `blueprints:`
 (reached by their versions, for the races and for what was applied with
 them; not carried at a start); `examples/` (`research`, which the
 program offers to put in a project, `blueprints/`, `scenarios/` and the
@@ -2488,6 +2489,75 @@ owner's kinds that keep nothing (`std/owed`, `std/through`,
 `std/cleared`, `std/looked`, `std/due`, `std/merge` 3 and 5), which no
 play had alive at its stop (each ends in a moment) and which a start ends
 as it always has.
+
+## As built: card 527, what was still a text and used
+
+After this card nothing a person is shown, offered or taught is a text of
+the language: the examples, the packages, the built-in assistant's fleet,
+the client and the guides are behaviours and settings, so that the
+language can be taken out whole (the card beside it).
+
+**The examples** are behaviours written as JavaScript, each loaded and
+held to its own cases by the API suite's `examples.rs`
+(`every_behaviour_of_an_example_loads_and_answers_its_own_cases`):
+
+| Was | Is |
+|---|---|
+| `research/ask`, `research/answer` and two words files | `research` and `research-answer` (`examples/research/`): how the agent is asked is the second's setting `words` (`brief`, `careful`), so a comparison gives each question a way by `--with careful.words=careful` where it read another file (`--prompt`) |
+| `blueprints/kv-cache.bp` | `kv-cache` (`examples/kv-cache/kv-cache.js`), calling `std/slot`; the example's own suite runs it on the shipped behaviours and nothing of the slot as a text (the stages are the slot's `watch-<n>` steps, where they were `std/canary-stage` instances) |
+| `blueprints/logged-service.bp` | `logged-service`: a script's meta may now say `uses` (`modules::said`), as a Rust behaviour's could |
+| `blueprints/period-notes.bp` | `period-notes` (`examples/period-notes/`) |
+| `scenarios/compare-agents.bp` | `compare-agents` (`examples/compare-agents/`): a decision may now say `labels`, what is measured under its step (`behaviour::Decision::labels`, handed to the step by `runs::asked::step_of`), as a text's step's `labels:` |
+| `scenarios/flaky-build.bp` | gone: it showed a text's `task:` and `retry:`, which a behaviour decides for itself |
+| `councils/*.js` | as they were |
+| the tracker package's `tickets` | `tracker/tickets` and `tracker/tickets-timer`, in its `behaviours:` |
+
+`mw example add <name>` loads an example's behaviours into the factory
+(`POST /api/examples/{name}`, `blueprints:run`), each kept as a version
+and made current; `POST /api/projects/{id}/examples`, which wrote texts
+among a project's own, is gone.
+
+**The packages** bring no `blueprints:` (nor `prompts:`). A manifest from
+before that says them loads; nothing of them runs or is found by name,
+and that is said once (`extension.retired`, and a line of `mw extension
+add`). Their cases are played against the behaviours alone; the race of
+the cases against the texts (`raced.rs`) went.
+
+**The built-in assistant's fleet** is the fleet that ships, given as
+`fleet init` gives it (`setup::given::fleet_up`, handed to the assistant
+as the daemon starts, since `agents` comes before `setup`), and no file is
+written. The fleet runs as whoever starts it, and an agent holds only
+what somebody gives it: so where the assistant's slot does not hold what
+starting a fleet takes (`blueprints:run`, the fleet's `holds`, `emit`;
+`setup::given::fleet_lacks`) it starts nothing and says what it lacks and
+that `fleet init` does it. Both walkthroughs (the API suite's and the
+client's) give it those, the client's after showing the refusal.
+
+**The client** has no blueprint page, editor, completion, graph or
+language copies; a behaviour's settings are changed (Settings… on an
+instance, applying it again by its name), its runs read and a comparison
+of it begun (Compare…) from its project's Behaviours page; a project is
+given its board by a press; nothing asks `/api/blueprints*`.
+
+**The guides** teach behaviours and settings (`behaviours.md`,
+`settings.md`, and `fleet.md`, new); `blueprint-pages.md` went, and
+`blueprints.md` is no guide (no mark, not in `manual::GUIDES`), kept for
+the tests of the language that read it until the language goes.
+
+**What still reaches the language, for the card that removes it:** the
+`blueprint` crate's tests and the API suite's `contract.rs` (its events
+table) and `inside.rs` read `docs/blueprints.md`; the manifests' `${ }`
+expressions are read by `blueprint` (`extensions`); a profile's or an
+environment's variables are read only by a text's expressions, so a
+behaviour is told them as settings; `projects::templates::fleet` is kept
+only to know a project's own fleet text from before
+(`Projects::fleet_as_written`, `setup::retired`); client checks that set
+something up by applying a text (`compared`, `pipelines`, `phone`,
+`walkthrough`'s labelled trial, `devices`, `columned`, `byhand`, `noted`,
+`deployed`, `returned`, `projectenvs`, `pathlinks`); and the help of the
+commands that go with the language (`check`, `explain`, `graph`, `schema`,
+`fmt`, `texts`, `own`, `project trust`, `project blueprints`), under its
+"retired" heading.
 
 ## Questions for the owner, answered
 

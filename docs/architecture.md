@@ -722,7 +722,7 @@ it. What follows describes it as it is until then.
   made of nothing of the live one (a `sandbox` crate, `mw sandbox`,
   `/api/sandboxes`), with stand-ins for whatever reached outside the
   tables. It was taken out with the other tools made for the language
-  (`docs/working/blueprint-tools.md`): a behaviour is held to its cases
+  (the client's blueprint page and editor went with them): a behaviour is held to its cases
   at every load, asked once by `mw behaviour try`, and raced against what
   it replaces through a comparison.
 - **Expressions always terminate.** No loops, no assignment, no user
@@ -793,7 +793,7 @@ execution of a flow: the main steps, or one firing of a handler.
   starts. A child stopped for its parent's stopping asks nothing of it.
   It is not let go of as soon as its steps end: what a parent with none of
   its own handlers attaches or calls and keeps alive (a slot it hosts, a
-  feed it attaches: `examples/blueprints/logged-service.bp`) is matched
+  feed it attaches: `examples/kv-cache/logged-service.js`) is matched
   by key when it is applied again, and is stopped with it, only while it
   is active. What may differ at a restart is whether it said it was
   active on its way, which the plays' judge says (`rested` in the
@@ -2605,8 +2605,9 @@ and is done:
   a rule that says something said it twice wherever it was kept, and
   now finds what it said the same time before and says nothing. What it
   does besides saying (a mark, a post) is done again, as it always was.
-  Of what ships only an example has rules that say anything
-  (`examples/blueprints/kv-cache.bp`), and those name no project.
+  Of what ships nothing has rules that say anything now (the cache
+  example's, `kv-cache.bp`, went when it became a behaviour, which
+  watches nothing).
   Played stopped just after each such event is kept (`elsewhere.rs` in
   the runner's suite, with a rule's; the plays of `watched` hold a
   rule's event in its own journal to being said once).

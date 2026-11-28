@@ -17,8 +17,9 @@ file names, a project's own blueprints and forks, the plain-words summary,
 what is written inside an action's arguments, how the shipped blueprints
 are listed, and how steps are named on the graph. Read it before you add or
 change anything under `blueprints/std/`, an action's description, or a word
-of the language. What is left of the tools made for blueprints is in
-`blueprint-tools.md`; cards, stages and the fleet are in `board.md`.
+of the language. The tools made for blueprints (the client's blueprint
+page, its editor and the sandbox) are gone; cards, stages and the fleet
+are in `board.md`.
 
 ## Rules for the blueprints that ship
 
@@ -103,8 +104,7 @@ of the language. What is left of the tools made for blueprints is in
   (`ActionSpec::example`; the language's own in `catalog/asked.rs`, the
   studio's as rows in `kernel::asked`). The blueprint suite's `shown.rs`
   and the API suite's `exampled.rs` check this. Give a new word or action
-  its sentence and example in the same commit. See `blueprint-tools.md`
-  for how examples are shown.
+  its sentence and example in the same commit.
 - **Nothing is taken out of the language.** Running factories keep the
   texts they were applied with; removing a word, a kind of step or a
   function breaks them on upgrade. What is no longer wanted stays readable
@@ -283,7 +283,7 @@ of the language. What is left of the tools made for blueprints is in
   as the file it is, by what `/api/blueprints/used` says each project has
   of its own, with the files each links, `api::library::own_links`). The
   side panel's list of them and New blueprint… went with the tools made for
-  blueprints (`blueprint-tools.md`); a pipeline is still made from the
+  blueprints; a pipeline is still made from the
   Pipelines page (names checked by `blueprintNamed`). Breadcrumbs of such
   a file say where the factory keeps them and lead nowhere.
 

@@ -307,7 +307,7 @@ From the top of the repository:
   browser. Every other client check is
   `DAEMON=../target/debug/factory node scripts/<name>.mjs ../target/shots`;
   each is listed in [docs/working/client-checks.md](docs/working/client-checks.md).
-- `cargo run -q -p cli -- fmt blueprints/std examples`: lay the shipped blueprints out.
+- `cargo run -q -p cli -- fmt blueprints/std`: lay the shipped blueprints out.
 
 Before pushing, run the gate on four processors, which is what the hosted
 machines have: `CARGO_BUILD_JOBS=4 taskset -c 0-3 cargo xtask check`.
