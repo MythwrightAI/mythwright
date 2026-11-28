@@ -279,7 +279,7 @@ async fn a_card_goes_between_a_worker_and_a_reviewer_and_passed_is_merged_and_do
     assert_eq!(git(&dir, &["log", "-1", "--format=%s"]), format!("{id}: Add a cart"));
     // The stage that worked it tidied up after it: the worktree is gone, and the branch with it.
     rig.event("run.finished", |event| {
-        event.data["blueprint"] == "std/working" && event.data["flow"] == "on.tidied"
+        event.data["blueprint"] == "std/working@18" && event.data["flow"] == "on.tidied"
     })
     .await;
     assert!(!dir.join(".lanes").join(&id).exists());

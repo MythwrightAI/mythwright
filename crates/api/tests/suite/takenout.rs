@@ -69,7 +69,9 @@ async fn node(label: &str) -> (Rig, PathBuf) {
 
 /// Whether the stage's run for the card's round has ended.
 fn round_over(event: &Event) -> bool {
-    event.topic == "run.finished" && event.data["blueprint"] == "std/working" && event.data["flow"] == "on.go"
+    event.topic == "run.finished"
+        && event.data["blueprint"] == "std/working@18"
+        && event.data["flow"] == "on.go"
 }
 
 /// Whether the worker's turn has begun.

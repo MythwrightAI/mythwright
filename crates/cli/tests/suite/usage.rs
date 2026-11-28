@@ -95,7 +95,7 @@ async fn the_first_run_story_from_a_terminal() {
     // keeps: its roles, and the pools that say how many cards are worked
     // and reviewed at once.
     let alive = rig.run(&["instances"]).await.ok();
-    for one in ["fleet", "std/fleet", "std/arrangement", "std/role", "std/working", "std/pool"] {
+    for one in ["fleet", "std/fleet", "std/arrangement", "std/role", "std/working@18", "std/pool"] {
         assert!(
             alive.lines().any(|line| line.contains(&format!("  {one} ")) && line.contains("active")),
             "{alive}"

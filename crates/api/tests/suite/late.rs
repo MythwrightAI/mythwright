@@ -122,7 +122,12 @@ async fn looked_again(rig: &mut Rig) -> u64 {
     come_up(rig).await;
     let before = rig.mark();
     rig.restart().await;
-    rig.event("run.finished", move |event| event.seq > before && event.data["blueprint"] == "std/owed").await;
+    rig.event("run.finished", move |event| {
+        event.seq > before
+            && event.data["blueprint"] == "std/working@18"
+            && event.data["flow"] == "on.started"
+    })
+    .await;
     before
 }
 
@@ -440,7 +445,7 @@ async fn a_turn_that_comes_for_a_card_sent_back_before_the_move_is_heard_tells_i
     let turns = std::sync::atomic::AtomicUsize::new(0);
     rig.event("run.finished", move |event| {
         let go =
-            event.seq > again && event.data["blueprint"] == "std/working" && event.data["flow"] == "on.go";
+            event.seq > again && event.data["blueprint"] == "std/working@18" && event.data["flow"] == "on.go";
         go && turns.fetch_add(1, std::sync::atomic::Ordering::SeqCst) >= 1
     })
     .await;
