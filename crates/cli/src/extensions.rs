@@ -17,6 +17,11 @@ fn brought(extension: &Value) -> Vec<&str> {
     extension["blueprints"].as_array().into_iter().flatten().filter_map(Value::as_str).collect()
 }
 
+/// The behaviours a package brings, by name.
+fn behaviours(extension: &Value) -> Vec<&str> {
+    extension["behaviours"].as_array().into_iter().flatten().filter_map(Value::as_str).collect()
+}
+
 /// The actions a package brings, each as it is described everywhere.
 fn actions(extension: &Value) -> impl Iterator<Item = &Value> {
     extension["actions"].as_array().into_iter().flatten()
@@ -179,7 +184,11 @@ pub async fn extension(client: &Client, args: &Args) -> Result<(), String> {
             let given = Path::new(wanted);
             let manifest = if given.is_dir() { given.join(MANIFEST) } else { given.to_path_buf() };
             let body = match std::fs::read_to_string(&manifest) {
-                Ok(source) => json!({ "source": source }),
+                // What its manifest may name beside it goes with it.
+                Ok(source) => {
+                    let folder = manifest.parent().unwrap_or(Path::new("."));
+                    json!({ "source": source, "files": agents::extension::beside(folder) })
+                }
                 // Not a file here: one of those the daemon has beside it.
                 Err(_) if !wanted.contains(['/', '\\', '.']) => json!({ "name": wanted }),
                 Err(err) => {
@@ -209,6 +218,14 @@ pub async fn extension(client: &Client, args: &Args) -> Result<(), String> {
                 }
                 for blueprint in brought(&added) {
                     said.push_str(&format!("\nit brings `{blueprint}`: `{} apply {blueprint}`", brand::CLI));
+                }
+                for behaviour in behaviours(&added) {
+                    if !brought(&added).contains(&behaviour) {
+                        said.push_str(&format!(
+                            "\nit brings `{behaviour}`: `{} apply {behaviour}`",
+                            brand::CLI
+                        ));
+                    }
                 }
                 if added["available"] != true {
                     said.push_str(&format!(

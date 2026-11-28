@@ -654,6 +654,7 @@ fn extension_info(extension: &agents::Extension) -> Value {
         "agent": extension.agent,
         "actions": extension.actions.values().map(|action| &action.spec).collect::<Vec<_>>(),
         "blueprints": extension.blueprints.keys().collect::<Vec<_>>(),
+        "behaviours": extension.behaviours.keys().collect::<Vec<_>>(),
     })
 }
 
@@ -692,8 +693,19 @@ async fn extension_add(
     Json(body): Json<Value>,
 ) -> ApiResult<Json<Value>> {
     let extension = match text(&body, "name") {
-        Some(name) => app.agents.add_offered(name, &who).await?,
-        None => app.agents.add_extension(required(&body, "source")?, &who).await?,
+        Some(name) => {
+            crate::packaged::kept(&app.brought, app.agents.add_offered(name, &who).await?, &who).await?
+        }
+        None => {
+            // The files of the package's folder beside its manifest, by
+            // where each is in it: what its manifest names is kept.
+            let beside: std::collections::BTreeMap<String, String> =
+                serde_json::from_value(body.get("files").cloned().unwrap_or_else(|| json!({}))).map_err(
+                    |_| kernel::Error::invalid("`files` is each file's place in the package and its text"),
+                )?;
+            crate::packaged::install(&app.agents, &app.brought, required(&body, "source")?, &beside, &who)
+                .await?
+        }
     };
     Ok(Json(extension_info(&extension)))
 }
@@ -708,6 +720,7 @@ async fn extension_update(
     Path(name): Path<String>,
 ) -> ApiResult<Json<Value>> {
     let taken = app.agents.take_what_came(&name, &who).await?;
+    crate::packaged::kept(&app.brought, taken.extension.clone(), &who).await?;
     let mut info = extension_info(&taken.extension);
     info["updated"] = json!(taken.differs.is_some());
     if let Some(differs) = &taken.differs {

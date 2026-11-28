@@ -138,6 +138,13 @@ pub struct Extension {
     /// The files its blueprints link, under the names they are looked up
     /// by: `<package>/prompts/<file>`.
     pub prompts: BTreeMap<String, String>,
+    /// The behaviours it brings, written as JavaScript, under the names
+    /// they are found by (`<package>/<name>`), each its text.
+    pub behaviours: BTreeMap<String, String>,
+    /// The files of the package beside its manifest that the manifest
+    /// names (its behaviours' texts), by where each is in the package's
+    /// folder: what is kept beside the manifest as it is installed.
+    pub files: BTreeMap<String, String>,
     /// What it shows of a repository it serves, beside what git says of it
     /// ([`crate::shown`]).
     pub shows: Option<crate::shown::Shows>,
@@ -311,8 +318,16 @@ struct Agent {
 }
 
 impl Extension {
-    /// Reads a manifest. Everything wrong with it is reported at once.
+    /// Reads a manifest, of a package that has nothing beside it.
+    /// Everything wrong with it is reported at once.
     pub fn load(source: &str) -> Result<Extension, Vec<String>> {
+        Self::load_package(source, &BTreeMap::new())
+    }
+
+    /// Reads a package: its manifest, and `beside` the files of its folder
+    /// by where each is in it (`behaviours/issues.js`), of which what the
+    /// manifest names is kept with it. Everything wrong is reported at once.
+    pub fn load_package(source: &str, beside: &BTreeMap<String, String>) -> Result<Extension, Vec<String>> {
         let parsed = blueprint::syntax::parse(source)
             .map_err(|err| vec![format!("line {}: {}", err.span.start.line, err.message)])?;
         let root = parsed.to_json();
@@ -328,6 +343,7 @@ impl Extension {
             "blueprints",
             "prompts",
             "repository",
+            "behaviours",
         ];
         let Some(top) = check.fields("the manifest", &root, &known) else {
             return Err(check.problems);
@@ -358,13 +374,14 @@ impl Extension {
         let blueprints = crate::brought::read(&mut check, &name, top.get("blueprints"), &actions);
         let prompts = crate::brought::linked(&mut check, &name, top.get("prompts"));
         crate::brought::fitted(&mut check, &blueprints, &prompts);
+        let (behaviours, files) = crate::brought::scripts(&mut check, &name, top.get("behaviours"), beside);
         let shows = crate::shown::read_shows(&mut check, top.get("repository"), &actions);
         let brings = |what: &str| top.get(what).is_some_and(|value| !value.is_null());
-        if !brings_agent && !brings("actions") && !brings("blueprints") {
+        if !brings_agent && !brings("actions") && !brings("blueprints") && !brings("behaviours") {
             check.problem(
                 "the manifest",
                 "brings nothing: it needs `agent`, which says how a program is run as an agent, `actions`, \
-                 `blueprints`, or more than one of them",
+                 `blueprints`, `behaviours`, or more than one of them",
             );
         }
         // The program is said once. With an agent it is the agent's.
@@ -401,6 +418,8 @@ impl Extension {
             actions,
             blueprints,
             prompts,
+            behaviours,
+            files,
             shows,
             args: agent.args,
             input: agent.input,
@@ -946,7 +965,7 @@ pub fn load_all(dir: &std::path::Path) -> (BTreeMap<String, Arc<Extension>>, Vec
     for entry in std::fs::read_dir(dir).into_iter().flatten().flatten() {
         let manifest = entry.path().join(MANIFEST);
         let Ok(source) = std::fs::read_to_string(&manifest) else { continue };
-        match Extension::load(&source) {
+        match Extension::load_package(&source, &beside(&entry.path())) {
             Ok(extension) => {
                 found.insert(extension.name.clone(), Arc::new(extension));
             }
@@ -954,4 +973,21 @@ pub fn load_all(dir: &std::path::Path) -> (BTreeMap<String, Arc<Extension>>, Vec
         }
     }
     (found, problems)
+}
+
+/// The files of a package's folder that a manifest may name beside it (its
+/// behaviours, in `behaviours/`), by where each is in the folder.
+pub fn beside(folder: &std::path::Path) -> BTreeMap<String, String> {
+    let mut found = BTreeMap::new();
+    let within = folder.join(crate::brought::BEHAVIOURS);
+    for entry in std::fs::read_dir(within).into_iter().flatten().flatten() {
+        let name = entry.file_name().to_string_lossy().into_owned();
+        if !crate::brought::is_script(&name) {
+            continue;
+        }
+        if let Ok(text) = std::fs::read_to_string(entry.path()) {
+            found.insert(format!("{}/{name}", crate::brought::BEHAVIOURS), text);
+        }
+    }
+    found
 }

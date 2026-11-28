@@ -76,6 +76,9 @@ pub struct Inner {
     /// The behaviours the factory keeps, each version loaded
     /// (`routes::behaved`).
     pub behaviours: Arc<modules::Kept>,
+    /// The behaviours the packages installed bring, each version kept
+    /// (`crate::packaged`).
+    pub brought: Arc<modules::Brought>,
     /// Each project's settings files, kept with its rows (`settings`).
     pub settings: settings::Settings,
 }
@@ -115,7 +118,7 @@ impl App {
         place: Place,
         sandboxes: crate::sandboxes::Sandboxes,
         own: crate::library::Own,
-        behaviours: Arc<modules::Kept>,
+        (behaviours, brought): (Arc<modules::Kept>, Arc<modules::Brought>),
     ) -> App {
         let stop = tokio::sync::Notify::new();
         let settings = settings::Settings::new(&studio);
@@ -139,6 +142,7 @@ impl App {
             sandboxes,
             own,
             behaviours,
+            brought,
             settings,
         };
         App { inner: Arc::new(inner) }

@@ -178,3 +178,70 @@ pub fn fitted(check: &mut Check, blueprints: &BTreeMap<String, String>, prompts:
         }
     }
 }
+
+/// The folder of a package that its behaviours are in.
+pub const BEHAVIOURS: &str = "behaviours";
+
+/// Whether a file's name is that of a behaviour's text.
+pub fn is_script(name: &str) -> bool {
+    name.ends_with(".js") && name.len() > 3 && !name.starts_with('.')
+}
+
+/// Reads what a manifest says under `behaviours`: each name and the file
+/// of the package that is its text, as JavaScript (`issues:
+/// behaviours/issues.js`), found among `beside`. What it comes to is kept
+/// under the names they are found by (`<package>/<name>`), and the files
+/// by where each is in the package. Whether each text loads, and calls
+/// itself by its name, is asked where the program that runs behaviours
+/// is, as the package is installed.
+pub fn scripts(
+    check: &mut Check,
+    package: &str,
+    value: Option<&Value>,
+    beside: &BTreeMap<String, String>,
+) -> (BTreeMap<String, String>, BTreeMap<String, String>) {
+    let (mut brought, mut files) = (BTreeMap::new(), BTreeMap::new());
+    let entries = match value {
+        None | Some(Value::Null) => return (brought, files),
+        Some(Value::Object(entries)) => entries,
+        Some(_) => {
+            check.problem(
+                "behaviours",
+                "must be a mapping from a name to the file of the package that is its text",
+            );
+            return (brought, files);
+        }
+    };
+    if entries.is_empty() {
+        check.problem("behaviours", "is empty: leave it out if the package brings none");
+    }
+    for (key, file) in entries {
+        let at = format!("behaviours.{key}");
+        if key.is_empty() || *key != expr::slug(key) {
+            check.problem(&at, "must be named in lowercase letters, digits and dashes");
+            continue;
+        }
+        let Some(file) = file.as_str() else {
+            check.problem(
+                &at,
+                format!("must be the file of the package that is its text, as `{BEHAVIOURS}/{key}.js`"),
+            );
+            continue;
+        };
+        let within = file.strip_prefix(&format!("{BEHAVIOURS}/")).unwrap_or_default();
+        if within.contains(['/', '\\']) || !is_script(within) {
+            check.problem(
+                &at,
+                format!("names `{file}`: a behaviour's text is a file of the package's `{BEHAVIOURS}/` folder that ends `.js`"),
+            );
+            continue;
+        }
+        let Some(text) = beside.get(file) else {
+            check.problem(&at, format!("names `{file}`, which is not in the package's folder"));
+            continue;
+        };
+        brought.insert(format!("{package}/{key}"), text.clone());
+        files.insert(file.to_string(), text.clone());
+    }
+    (brought, files)
+}

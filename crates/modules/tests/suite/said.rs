@@ -50,6 +50,30 @@ fn a_meta_is_read_with_its_settings_what_it_hears_and_its_cases_and_written_back
 }
 
 #[test]
+fn a_meta_may_name_its_handlers_hear_by_asking_on_a_timer_and_say_what_its_steps_are_run_with() {
+    let said = json!({
+        "name": "reach/open",
+        "version": "2",
+        "hears": [
+            { "name": "look", "on": "reach.look" },
+            { "name": "asked", "poll": { "every": "1m", "do": "reach.changed", "with": { "site": "${params.site}" } } },
+        ],
+        "does": ["reach.changed"],
+        "env": { "REACH_KEY": { "secret": "${params.key}" }, "REACH_SITE": "${params.site}" },
+    });
+    let meta = modules::said::meta(&said).unwrap();
+    assert_eq!(meta.hears[0].name.as_deref(), Some("look"));
+    let poll = meta.hears[1].poll.as_ref().unwrap();
+    assert_eq!(
+        (meta.hears[1].on.as_str(), poll.every.as_str(), poll.does.as_str()),
+        ("poll.changed", "1m", "reach.changed")
+    );
+    assert_eq!(poll.with["site"], json!("${params.site}"));
+    assert_eq!(meta.env["REACH_KEY"], json!({ "secret": "${params.key}" }));
+    assert_eq!(modules::said::meta(&modules::said::meta_json(&meta)).unwrap(), meta);
+}
+
+#[test]
 fn a_meta_that_is_not_one_is_refused_with_what_is_wrong_in_it() {
     let cases: &[(Value, &str)] = &[
         (json!([]), "where it is an object that says its name"),
@@ -89,6 +113,12 @@ fn a_meta_that_is_not_one_is_refused_with_what_is_wrong_in_it() {
         (json!({ "name": "x", "ends": ["passed", "passed"] }), "it names `passed` twice in its outcomes"),
         (json!({ "name": "x", "ends": ["sent back"] }), "its outcome `sent back` is not a name"),
         (json!({ "name": "x", "cases": [{ "view": {} }] }), "its case 1 has no `view` and `answer`"),
+        (
+            json!({ "name": "x", "hears": [{ "poll": { "every": "often", "do": "a.b" } }] }),
+            "where that is how often",
+        ),
+        (json!({ "name": "x", "hears": [{ "on": "a.b", "name": "two words" }] }), "is not a name"),
+        (json!({ "name": "x", "env": { "KEY": 3 } }), "a text or a secret named as"),
     ];
     for (said, says) in cases {
         let refused = modules::said::meta(said).unwrap_err();

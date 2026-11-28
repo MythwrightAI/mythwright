@@ -2,9 +2,10 @@
 # they are linked with, a ticket at a time.
 #
 # Nothing in the application knows this service or how it is reached.
-# Everything about it is in this file: the actions below say each way the
-# program is run, the blueprints after them do those actions, and the
-# application is told only that a package brought actions and blueprints.
+# Everything about it is in this package: the actions below say each way
+# the program is run, the behaviours after them (in `behaviours/`) do those
+# actions, and the application is told only that a package brought
+# actions and behaviours.
 # It is `github/issues` of the package beside this one, done for Jira:
 # the same table of links, the same blocks that say what crosses
 # (`sides.cross`, `sides.owed`), and the same care where the daemon is
@@ -351,6 +352,18 @@ actions:
     out:
       url: ${ with.site + "/browse/" + with.issue + "?focusedCommentId=" + string(answer.id) }
 
+# What keeps the cards in step with the issues, written as JavaScript in
+# this package's `behaviours/` folder: each `next(view)` decides the
+# actions above and the factory's own, a step at a time, and is what is
+# applied by the name (`jira/issues`). Read one, copy it and load your own
+# under a name of yours (`mw behaviour load`) to have it do otherwise.
+behaviours:
+  issues: behaviours/issues.js
+  issues-timer: behaviours/issues-timer.js
+
+# The blueprints they stand in for, as they were. Each is reached by its
+# version (`jira/issues@1`), for what was applied with it and runs on,
+# until texts go; the name alone finds the behaviour.
 blueprints:
   issues: |
     # Keeps the cards of one project that are linked with an issue of a

@@ -136,6 +136,11 @@ fn cases() -> Vec<(PathBuf, PathBuf)> {
             }
         }
     }
+    // `CASES=<package>` plays only the cases whose path says that, for
+    // whoever works on one package.
+    if let Ok(only) = std::env::var("CASES") {
+        found.retain(|(_, case)| case.to_string_lossy().contains(&only));
+    }
     found.sort();
     found
 }
@@ -805,6 +810,55 @@ blueprints:
     let gone = rig.run(&["apply", "reach/open", "--key", "again"]).await;
     assert_eq!(gone.code, 1, "{}", gone.out);
     assert!(gone.err.contains("there is no blueprint called `reach/open`"), "{}", gone.err);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_package_that_brings_a_behaviour_is_added_and_applied_by_its_name_and_its_text_by_its_version() {
+    // A package for a product there is not, whose behaviour stands in for
+    // the blueprint it brings too.
+    let rig = crate::Rig::signed_in().await;
+    let folder = rig.dir.join("reach");
+    std::fs::create_dir_all(folder.join("behaviours")).unwrap();
+    let manifest = "\
+extension: reach
+title: Reach
+behaviours:
+  open: behaviours/open.js
+blueprints:
+  open: |
+    blueprint: reach/open
+    version: 1
+    steps:
+      knock: { do: noop }
+    outputs:
+      came: text
+";
+    let script = "\
+var meta = { name: \"reach/open\", version: \"2\", takes: [{ name: \"door\", kind: \"number\", default: 9 }], ends: [\"done\"] };
+function next(view) { return { end: \"done\", said: { came: \"behaviour\", door: view.about.door } }; }
+";
+    std::fs::write(folder.join("extension.yaml"), manifest).unwrap();
+    std::fs::write(folder.join("behaviours/open.js"), script).unwrap();
+    let cli = brand::CLI;
+
+    let added = rig.run(&["extension", "add", folder.to_str().unwrap()]).await.ok();
+    assert_eq!(added, format!("`reach` is installed\nit brings `reach/open`: `{cli} apply reach/open`\n"));
+    let applied = rig.run(&["apply", "reach/open", "--param", "door=3"]).await.ok();
+    assert!(applied.ends_with("outputs: {\"came\":\"behaviour\",\"door\":3}\n"), "{applied}");
+    let text = rig.run(&["apply", "reach/open@1", "--key", "text"]).await.ok();
+    assert!(text.ends_with("outputs: {\"came\":\"text\"}\n"), "the text is reached by its version: {text}");
+
+    // A behaviour that does not load refuses the package, and nothing is installed.
+    std::fs::write(
+        folder.join("behaviours/open.js"),
+        script.replace("\"2\"", "\"3\"").replace("function", "func"),
+    )
+    .unwrap();
+    let refused = rig.run(&["extension", "add", folder.to_str().unwrap()]).await;
+    assert_eq!(refused.code, 1, "{}", refused.out);
+    assert!(refused.err.contains("the package's behaviour `reach/open` does not load"), "{}", refused.err);
+    let again = rig.run(&["apply", "reach/open", "--key", "again"]).await.ok();
+    assert!(again.contains("\"came\":\"behaviour\""), "the package installed before is as it was: {again}");
 }
 
 #[tokio::test(flavor = "multi_thread")]

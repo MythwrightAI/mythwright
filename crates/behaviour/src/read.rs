@@ -60,6 +60,10 @@ pub struct Decision {
     /// not said, a failed decision is shown in the next view.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub must: bool,
+    /// How long its step may take before it is stopped and fails, as a
+    /// text's step's `timeout` (`2m`); nothing for the runner's own.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub timeout: Option<String>,
 }
 
 /// Reads what `meta`'s behaviour answered for `view`: what is to be done,
@@ -155,12 +159,12 @@ fn decision(meta: &Meta, item: &Value, said: &dyn Fn() -> String) -> Result<Deci
     let Value::Object(fields) = item else {
         return Err(format!("{}, and each decision is a mapping of `key`, `do` and `with`", said()));
     };
-    if let Some(other) = fields
-        .keys()
-        .find(|key| !["key", "do", "with", "device", "env", "watch", "must"].contains(&key.as_str()))
-    {
+    if let Some(other) = fields.keys().find(|key| {
+        !["key", "do", "with", "device", "env", "watch", "must", "timeout"].contains(&key.as_str())
+    }) {
         return Err(format!(
-            "{}, and a decision says `key`, `do`, `with`, `device`, `env`, `watch` and `must`, never `{other}`",
+            "{}, and a decision says `key`, `do`, `with`, `device`, `env`, `watch`, `must` and `timeout`, never \
+             `{other}`",
             said()
         ));
     }
@@ -215,7 +219,21 @@ fn decision(meta: &Meta, item: &Value, said: &dyn Fn() -> String) -> Result<Deci
         Some(Value::Bool(must)) => *must,
         Some(_) => return Err(format!("{}, and the `must` of `{key}` is `true` or `false`", said())),
     };
-    Ok(Decision { key: key.clone(), does: does.clone(), with, device, env, watch, must })
+    let timeout = match fields.get("timeout") {
+        None | Some(Value::Null) => None,
+        Some(Value::String(took)) if is_duration(took) => Some(took.clone()),
+        Some(_) => {
+            return Err(format!("{}, and the `timeout` of `{key}` is how long, as `90s` or `2m`", said()));
+        }
+    };
+    Ok(Decision { key: key.clone(), does: does.clone(), with, device, env, watch, must, timeout })
+}
+
+/// Whether `took` says how long, as a step's `timeout` does: a whole
+/// number and its unit (`500ms`, `90s`, `2m`, `1h`).
+fn is_duration(took: &str) -> bool {
+    let digits = took.chars().take_while(char::is_ascii_digit).count();
+    digits > 0 && ["ms", "s", "m", "h"].contains(&&took[digits..])
 }
 
 /// A rule watched while a decision's step runs: a time after which it
