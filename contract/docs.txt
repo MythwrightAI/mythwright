@@ -192,6 +192,7 @@ page commands/docs.md
 page commands/down.md
 page commands/emit.md
 page commands/events.md
+page commands/example.md
 page commands/extension.md
 page commands/file.md
 page commands/flag.md
@@ -504,6 +505,7 @@ page help/api.md
 page help/apply.md
 page help/ask.md
 page help/behaviour.md
+page help/blueprints.md
 page help/caller.md
 page help/channel.md
 page help/compare.md
@@ -514,6 +516,7 @@ page help/down.md
 page help/emit.md
 page help/environment.md
 page help/events.md
+page help/example.md
 page help/extensions.md
 page help/file.md
 page help/flag.md
