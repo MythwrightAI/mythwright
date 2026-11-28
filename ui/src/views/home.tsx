@@ -61,7 +61,7 @@ export function Home() {
     {
       done: Boolean(fleetFile),
       title: 'Ask the agent to set up the fleet',
-      detail: `It writes a blueprint, fleet.${meta.value?.blueprint_ext}, which the factory keeps for the project. It appears under the project's Blueprints in Resources.`,
+      detail: `It writes a blueprint, fleet.${meta.value?.blueprint_ext}, which the factory keeps for the project, and says where it is. The next step opens it.`,
     },
     {
       done: Boolean(fleetFile) && [...applied].some((name) => name !== 'std/board' && !name.startsWith('std/')),

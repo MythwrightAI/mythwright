@@ -275,7 +275,7 @@ export function BlueprintDoc(props: BlueprintDocProps) {
     setGoTo((now) => ({ line, tick: now.tick + 1 }));
     drawer.value = null;
   };
-  // Asked from elsewhere for a line of it (where the Reference says a word is used).
+  // Asked from elsewhere for a line of it (an address that names one, `#L12`).
   useEffect(() => {
     if (props.line && props.lineAsked) showText(props.line);
   }, [props.lineAsked]);
