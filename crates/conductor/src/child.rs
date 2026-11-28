@@ -229,6 +229,21 @@ async fn never_ran(cx: &RunCx, child: &InstanceInfo) -> std::result::Result<Opti
     }
 }
 
+/// What the child a call made before the conductor stopped ran, where it
+/// is asked for again and its name finds another now, that or the other
+/// being somebody's own (`Engine::held_to`): work in hand goes on with
+/// the version it began with, whatever was loaded since.
+async fn began_with(cx: &RunCx, name: &str, key: &str, after: i64) -> Option<String> {
+    let store = &cx.engine.inner.store;
+    let made = store.child_since(&cx.live.id, key, after).await.ok()??;
+    let project = cx.live.meta().project;
+    let found = cx.engine.source_named(name, project.as_deref()).await?;
+    let (had, now) = (behaviour::of_source(&made.source)?.0, behaviour::of_source(&found)?.0);
+    let moved = had == now && made.source != found && behaviour::split(name).is_none();
+    (moved && (cx.engine.loaded_source(&made.source) || cx.engine.loaded_source(&found)))
+        .then_some(made.source)
+}
+
 /// The child a `spawn` step made before the conductor stopped, where the
 /// step is being done again.
 ///
@@ -348,6 +363,7 @@ pub(crate) async fn start(
     let by = crate::carry::asked_by(&cx.run_id, &step.id);
     let asked = kernel::asking::Asking::named(&cx.event);
     let asking = kernel::asking::Asking { parent: cx.live.id.clone(), key: key.clone(), by, asked };
+    let mut source = source;
     if !spawned {
         match saved.as_ref().and_then(|saved| saved.get("after")).and_then(Value::as_i64) {
             // Under way when the conductor stopped: the child it made then
@@ -356,6 +372,12 @@ pub(crate) async fn start(
                 let had = had(cx, &key, after, child, &asking);
                 if let Some(gave) = kernel::asking::within(asking.clone(), had).await? {
                     return Ok(gave);
+                }
+                // Asked for again, as one that kept nothing is once the
+                // conductor has stopped under it: it is begun on what it
+                // began with, and not on what its name finds since.
+                if source.is_none() {
+                    source = began_with(cx, &name, &key, after).await;
                 }
             }
             // Asking for the first time: where the instances stood is
