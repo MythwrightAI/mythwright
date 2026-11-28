@@ -53,7 +53,6 @@ mod renamed;
 mod reviewed;
 mod routed;
 mod rows;
-mod sandboxes;
 mod secrets;
 mod settled;
 mod setups;
@@ -141,7 +140,6 @@ pub fn router(app: App) -> Router {
         .merge(crate::trash::routes())
         .merge(crate::opened::routes())
         .merge(summary::routes())
-        .merge(sandboxes::routes())
         .merge(examples::routes())
         .merge(external::routes())
         .merge(releases::routes())

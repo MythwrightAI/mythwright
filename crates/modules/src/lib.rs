@@ -149,7 +149,7 @@ pub(crate) fn crashed(what: &str, error: wasmtime::Error, held: &held::Held) -> 
 }
 
 /// What loads a kept text as a behaviour, each call held to its kind's
-/// limits: handed to `sandbox` and to the factory's keeper as a
+/// limits: handed to the factory's keeper as a
 /// [`behaviour::Loads`], so that nothing below `api` links this host.
 #[derive(Clone, Copy, Debug)]
 pub struct Loader {

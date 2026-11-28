@@ -106,7 +106,6 @@ pub const TAKES: &[(&str, &str)] = &[
     ("compare [list]", "what is being compared"),
     ("compare show <name>", "one comparison"),
     ("compare end <name> [--goes <way>]", "end a comparison"),
-    ("sandbox <file|name> [--project P] [--param k=v]...", "run a blueprint where nothing is real"),
     ("search <words...> [--kind KIND] [--project P]", "find anything you may read, of one kind where said"),
     ("emit <topic> [k=v]...", "say an event"),
     ("help", "what it takes, said in the channel"),

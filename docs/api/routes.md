@@ -227,11 +227,6 @@ the rows of its tables. `{kind}` is `team`, `board`, `pipelines` or
 | `GET /api/behaviours/{name}` | `blueprints:read` | A behaviour's versions, which is current, and what each says of itself. |
 | `PUT /api/behaviours/{name}/current` | `blueprints:run` | Makes a kept `version` the one what begins from now on asks. |
 | `POST /api/behaviours/{name}/try` | `blueprints:read` | Asks it once with `view` (at `version`, or its current one): its answer, or why it is refused or failed. Nothing is done of it. |
-| `POST /api/sandboxes` | `blueprints:read`; `projects:read` with `project` | Runs `source` or `name` in a throwaway factory of its own with `params`. |
-| `POST /api/sandboxes/beside` | as a sandbox | Two to four `texts` in sandboxes side by side, each doing the same `acts`. |
-| `GET /api/sandboxes/{id}` | `blueprints:read`, its maker | What has happened in a sandbox. |
-| `POST /api/sandboxes/{id}/acts` | `blueprints:read`, its maker | Does one thing in a sandbox: `apply`, `say`, `do`, `advance`, `answer`. |
-| `DELETE /api/sandboxes/{id}` | `blueprints:read`, its maker | Ends a sandbox. |
 
 ## Environments, deploys and flags
 

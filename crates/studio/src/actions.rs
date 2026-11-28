@@ -70,10 +70,8 @@ pub(crate) fn register(registry: &mut Registry, studio: &Studio) {
 }
 
 /// What works something out, and what reads and writes the tables the
-/// studio keeps in its journal: the actions a sandbox test of a blueprint
-/// is given as they are, over a journal of the sandbox's own
-/// (`Studio::register_kept`).
-pub(crate) fn kept(registry: &mut Registry, studio: &Studio) {
+/// studio keeps in its journal.
+fn kept(registry: &mut Registry, studio: &Studio) {
     crate::rows::register(registry, studio);
     crate::first::register(registry, studio);
     talk::answered::register(registry);
@@ -657,8 +655,7 @@ pub(crate) fn kept(registry: &mut Registry, studio: &Studio) {
 }
 
 /// What reaches outside the tables: a project's files, written and read,
-/// and a folder taken up as a project. An action added here is one that
-/// a sandbox test is given a stand-in for and never the thing itself; one that only keeps rows is added in [`kept`].
+/// and a folder taken up as a project. One that only keeps rows is added in [`kept`].
 fn outside(registry: &mut Registry, studio: &Studio) {
     crate::attaching::register(registry, studio);
     add(

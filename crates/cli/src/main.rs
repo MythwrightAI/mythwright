@@ -46,7 +46,6 @@ mod records;
 mod removed;
 mod repack;
 mod routed;
-mod sandbox;
 mod schema;
 mod serve;
 mod settled;
@@ -214,7 +213,6 @@ async fn act(args: &Args) -> ExitCode {
         "fleet" => work::fleet(&client, args).await,
         "check" => work::check(&client, args).await,
         "explain" => explain::explain(&client, args).await,
-        "sandbox" => sandbox::sandbox(&client, args).await,
         "graph" => work::graph(&client, args).await,
         "schema" => schema::schema(&client).await,
         "apply" => work::apply(&client, args).await,

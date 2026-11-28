@@ -637,7 +637,7 @@ async fn a_channels_talk_the_inbox_and_an_agents_project_are_asked_of_the_bot_as
             .await
             .contains("This is the channel of `shop`")
     );
-    // What is running, applied and stopped; a sandbox test; environments, comparisons and search.
+    // What is running, applied and stopped; environments, comparisons and search.
     let applied = asked(&rig, &rig.token, "@conductor apply std/docs").await;
     assert!(applied.starts_with("`std/docs` is applied: `"), "{applied}");
     let instance = applied.split('`').nth(3).unwrap().to_string();
@@ -651,8 +651,6 @@ async fn a_channels_talk_the_inbox_and_an_agents_project_are_asked_of_the_bot_as
         format!("`{instance}` is stopped, and what it holds with it.")
     );
     assert!(asked(&rig, &rig.token, "@conductor apply ./mine.bp").await.contains("is a file"));
-    let tried = asked(&rig, &rig.token, "@conductor sandbox std/board").await;
-    assert!(tried.starts_with("A sandbox test of `std/board`, where nothing is real."), "{tried}");
     assert_eq!(
         asked(&rig, &rig.token, "@conductor project environment").await,
         "`shop` has no environments."

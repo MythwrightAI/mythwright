@@ -427,7 +427,7 @@ impl Records {
 }
 
 /// The action a blueprint asks to attach a file of a project to a record,
-/// which reaches the project's files: a stand-in in a sandbox.
+/// which reaches the project's files.
 pub(crate) fn register(registry: &mut Registry, studio: &Studio) {
     add(
         registry,

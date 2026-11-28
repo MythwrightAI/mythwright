@@ -46,7 +46,6 @@ mod renamed;
 mod roots;
 pub mod templates;
 pub mod trashed;
-mod within;
 mod writing;
 pub use closed::holds;
 pub use first::FirstCommit;
@@ -171,8 +170,6 @@ pub struct Projects {
     /// What is written with a project's row as it is made and as it is
     /// forgotten, by what keeps where things belong.
     pub(crate) placed: placed::Placed,
-    /// Whether nothing is reached but what this was handed (`Projects::within`).
-    pub(crate) within: Arc<std::sync::atomic::AtomicBool>,
     /// Whether a new project's starting files are its first commit (`first`).
     pub(crate) commits_first: Arc<std::sync::atomic::AtomicBool>,
     /// The files being written through here, which a look leaves alone (`writing`).
@@ -218,7 +215,6 @@ impl Projects {
             data: Arc::default(),
             kept: Arc::default(),
             placed: placed::Placed::default(),
-            within: Arc::default(),
             commits_first: Arc::default(),
             writing: writing::Writing::default(),
         };
@@ -372,7 +368,7 @@ impl Projects {
             None => self.root.join(&id),
         };
         let (scaffold_dir, scaffold_name) = (dir.clone(), name.clone());
-        let (holdings, within, commits) = (self.holdings(), self.is_within(), self.commits_first());
+        let (holdings, commits) = (self.holdings(), self.commits_first());
         let (brownfield, first_commit) = blocking(move || {
             // Before anything is written: a directory that is refused is left as it was.
             if let Some(holdings) = holdings {
@@ -398,9 +394,6 @@ impl Projects {
             // was started with as its first commit, so that lanes can
             // branch it and merge into it (`first`). Not having git is not
             // an error.
-            if within {
-                return Ok((false, None));
-            }
             let made = kernel::git::git(&scaffold_dir)
                 .args(["init", "--quiet", "--initial-branch=main"])
                 .stdout(std::process::Stdio::null())

@@ -64,8 +64,6 @@ pub use folders::{
 pub use hosting::Walls;
 // A caller that signs what it sends is a kind of credential, which is `people`'s.
 pub use people::callers;
-// What keeps the sandbox tests under way is `sandbox`'s.
-pub use sandbox::kept as sandboxes;
 pub use setup::{byhand, examples, setups, usual};
 pub use state::App;
 // What is served beside the API's routes, and what every request is held
@@ -374,9 +372,6 @@ impl Node {
         // cut off before or after it was decided: a file that no
         // project's journal is kept in.
         let unnamed = moved::clear(data);
-        // And what a sandbox test left, where a daemon was killed in the
-        // middle of one: a folder nothing will ever read.
-        sandboxes::clear(data);
         // Opened waiting for the disk or not, as was said: the journals
         // of its projects are then opened as this one was.
         let open = |file: &std::path::Path| match config.disk {
@@ -521,11 +516,8 @@ impl Node {
         // ships with the product. The last two cannot meet: a package's
         // are under its own name, and no package may be called `std`.
         let mut shipped = Layers::new();
-        let checkout: Option<Arc<dyn conductor::Library>> = config.blueprints_dir.as_ref().map(|dir| {
-            Arc::new(conductor::DirLibrary::new(dir, brand::BLUEPRINT_EXT)) as Arc<dyn conductor::Library>
-        });
-        if let Some(checkout) = &checkout {
-            shipped = shipped.then(checkout.clone());
+        if let Some(dir) = &config.blueprints_dir {
+            shipped = shipped.then(Arc::new(conductor::DirLibrary::new(dir, brand::BLUEPRINT_EXT)));
         }
         let shipped: Arc<dyn conductor::Library> =
             Arc::new(shipped.then(agents.library()).then(Arc::new(conductor::standard())));
@@ -537,20 +529,10 @@ impl Node {
         folders.read(&journal).await;
         let own_blueprints = library::Own { projects: studio.projects.clone(), folders };
         let own = library::ProjectLibrary::new(own_blueprints.clone(), shipped.clone());
-        // A sandbox test reads the blueprints that ship, and is handed
-        // nothing that is this factory's: what its packages bring is
-        // read as texts as each sandbox is made.
         // What loads a behaviour, the WebAssembly host's: handed to the
-        // sandboxes and to the keeper of the factory's behaviours.
+        // keeper of the factory's behaviours.
         let loads: Arc<dyn behaviour::Loads> = Arc::new(modules::Loader::new());
         let behaviours = Arc::new(modules::Kept::open(journal.clone(), loads.clone()).await?);
-        let sandboxes = sandboxes::Sandboxes::new(
-            data,
-            journal.clock().clone(),
-            checkout,
-            agents.library(),
-            Some(loads.clone()),
-        );
         let layers = Layers::new().then(Arc::new(own)).then(shipped);
         let engine = Engine::new(journal.clone(), logs.clone(), registry, Arc::new(layers)).await?;
         let _ = described.set(engine.downgrade());
@@ -604,7 +586,6 @@ impl Node {
             addr,
             names,
             place,
-            sandboxes,
             own_blueprints.clone(),
             (behaviours, brought),
         );
@@ -774,8 +755,6 @@ impl Node {
         // nothing more is asked of it: stopped half way it leaves a
         // worktree half made or a lock that the next daemon meets.
         self.app.agents.settle(GIT_PATIENCE).await;
-        // Every sandbox test is over: its thread, its databases and its folder.
-        self.app.sandboxes.end_all().await;
         self.app.engine.halt();
         self.app.gateway.halt();
         self.app.agents.halt();
@@ -881,7 +860,6 @@ impl Drop for Node {
         if let Some(serving) = &self.serving {
             serving.abort();
         }
-        self.app.sandboxes.let_go();
         self.app.engine.halt();
         self.app.gateway.halt();
         self.app.agents.halt();

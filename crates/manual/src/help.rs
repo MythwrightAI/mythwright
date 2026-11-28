@@ -32,7 +32,7 @@ projects
   fleet init <project> | file write|read|remove|mkdir <project> <path> [--from FILE]     write the project's fleet blueprint, which starts the fleet that works its board | one of its files, byte for byte from standard input, to standard output, or to the Trash, or a folder made (help file)
 
 blueprints
-  check <file>... | explain <file|name> | sandbox <file|name> | graph <file> | schema     what is wrong with a blueprint | it in plain words (help explain) | it run where nothing is real (help sandbox) | as a graph, in text | the language, for an editor (help schema)
+  check <file>... | explain <file|name> | graph <file> | schema     what is wrong with a blueprint | it in plain words (help explain) | as a graph, in text | the language, for an editor (help schema)
   fmt [--check] [file|folder]...      lay blueprints out the one way; --check only says which would change (help fmt)
   apply <file|name> [--project P [--environment E]] [--param k=v]... [--label k=v]... [--key K] [--force] [--take] [--no-wait]
   instances [--all] [--limit N] | instance <id>   what is alive, the text each runs, and which are behind it | one instance, its runs and children
@@ -308,7 +308,6 @@ there, with its line; `{cli} fmt` puts it in quotes, where it is the same
 to both. A file called `.{ext}` is told nothing of it.",
             ext = brand::BLUEPRINT_EXT,
         ),
-        "sandbox" => crate::help_more::sandbox(),
         "cost" | "costs" | "spent" => crate::help_more::cost(),
         "group" | "groups" => crate::help_more::group(),
         "flag" | "flags" => crate::help_more::flag(),
