@@ -17,7 +17,7 @@ file names, a project's own blueprints and forks, the plain-words summary,
 what is written inside an action's arguments, how the shipped blueprints
 are listed, and how steps are named on the graph. Read it before you add or
 change anything under `blueprints/std/`, an action's description, or a word
-of the language. How to try a blueprint without changing what runs is in
+of the language. What is left of the tools made for blueprints is in
 `blueprint-tools.md`; cards, stages and the fleet are in `board.md`.
 
 ## Rules for the blueprints that ship
@@ -279,13 +279,13 @@ of the language. How to try a blueprint without changing what runs is in
   daemon, or into the place on disk (`place_of`). A test that writes
   `blueprints/...` into the project folder sets that folder first and is
   testing the opt-in.
-- In the client they are the project's Blueprints in the side panel
-  (`views/ownblueprints.tsx`, over `/api/blueprints/used`, which returns
-  each with the files it links, `api::library::own_links`). A line makes
-  a new one for whoever may write the project's files
-  (`newBlueprintLine`; names checked by `blueprintNamed`): it writes
-  `@blueprints/<name>.bp` with one no-op step. Breadcrumbs of such a file
-  lead back to that list (`showOwnBlueprints`).
+- In the client one is opened by its address (`/<project>/blueprints/<name>`,
+  as the file it is, by what `/api/blueprints/used` says each project has
+  of its own, with the files each links, `api::library::own_links`). The
+  side panel's list of them and New blueprint… went with the tools made for
+  blueprints (`blueprint-tools.md`); a pipeline is still made from the
+  Pipelines page (names checked by `blueprintNamed`). Breadcrumbs of such
+  a file say where the factory keeps them and lead nowhere.
 
 ## Forks of shipped blueprints
 
@@ -343,8 +343,8 @@ of the language. How to try a blueprint without changing what runs is in
   `views/forking.tsx`). Going back asks the daemon first what goes and
   what is lost. `ui/scripts/forked.mjs` checks it.
 - **Nothing merges.** Not built: taking a later default into a fork and
-  moving the record forward; trying a fork in a sandbox and comparing it
-  on real work before keeping it. Something new kept of a fork is a field
+  moving the record forward; comparing a fork on real work before keeping
+  it. Something new kept of a fork is a field
   of `Origin`; something new said of standing is a line of
   `summary/forked.rs` with a case.
 

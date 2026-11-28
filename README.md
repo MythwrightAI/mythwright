@@ -298,27 +298,18 @@ when it was due to. A handler can also run on a schedule (`every: 1h`, or
 branch moves, a card reaches a column or a set time comes
 (`docs/blueprints.md`, *A project's pipelines*).
 
-### Trying it before it runs
-
-You do not have to wait a day to see that rule work:
+### Reading it before it runs
 
 ```sh
 mw explain nudge.bp                          # what it is and does, in plain words
-mw sandbox nudge.bp --first std/board --do channel.ensure name=sandbox \
-  --do board.add title="A post about the launch" status=doing \
-  --do board.move id=sandbox-1 to=review --advance 25h
 ```
 
-`mw sandbox` runs it in a throwaway factory whose one project (and so its
-channel) is called `sandbox`, with a clock that only the test moves, and
-prints what happened step by step. The output includes
-`#sandbox conductor: A post about the launch has waited a day in review.`
-Nothing of yours is touched. In the client, a blueprint's page gives the
-same description in plain words (its **Summary**), and **Testing** at the
-top of the page offers **Preview** (what it does, played on its graph),
-**Sandbox test**, **Side by side** (two versions against the same things)
-and **Compare on real work** ([docs/blueprints.md](docs/blueprints.md)
-describes the whole language).
+In the client, a blueprint's page gives the same description in plain
+words (its **Summary**), and **Compare…** at the top of the page splits
+real work between ways of it and counts what each comes to
+([docs/blueprints.md](docs/blueprints.md) describes the whole language).
+What runs in a project, each behaviour with its version, its settings and
+its runs, is its **Behaviours** page, under the project in the side panel.
 
 ![The nudge blueprint's page, its Summary in plain words](docs/readme/summary.png)
 

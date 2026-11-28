@@ -268,8 +268,8 @@ mw compare show models
 mw compare end models
 ```
 
-From the client, open a blueprint's page, press **Testing**, and choose
-**Compare on real work**.
+From the client, open a blueprint's page and press **Compare…** in its
+head.
 
 - From when it is started, every start of `--of` in the project goes one
   of the ways. With `--per item` each thing (a card) goes one way and

@@ -124,7 +124,7 @@ that is not a single page. The side panel and page heads are in `client-panels.m
   else.
 - **The seam is `openTab`** in the store. In the window it opens a tab; in a browser it shows
   the thing in place (`showInPlace`). What was left is kept by its key among the last
-  `KEPT_BEHIND` shown (`parked`: what it read, its scroll, its drawer, its sandbox, through
+  `KEPT_BEHIND` shown (`parked`: what it read, its scroll, its drawer, through
   `Returned` and `drawerkept.ts`); older ones are let go as a closed tab is, except half-written
   text (`keepDraft`).
 - A thing opened by somebody gets its own browser history entry (`placeKeeper.opening`, which

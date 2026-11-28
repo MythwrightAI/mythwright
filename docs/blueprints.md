@@ -20,8 +20,8 @@ Everything in the factory was set up and kept running by blueprints: a
 service, a rollout, a board, a fleet, a research task.
 
 This page is the whole language. `mw help blueprints` prints it. What each
-button of a blueprint's page in the app does (Summary, Testing, Fork, Apply,
-Stop, the Reference, pipelines), with an example to try for each, is in
+button of a blueprint's page in the app does (Summary, Compare…, Fork,
+Apply, Stop, pipelines), with an example to try for each, is in
 [blueprint-pages.md](blueprint-pages.md).
 
 ## Start here
@@ -81,8 +81,8 @@ Where to read on:
 - *Events*: every event there is and what it carries.
 - *Permissions* and *Secrets*: what a blueprint may use, and how it is
   handed a secret.
-- *Writing one* and *Checking and running*: the editor, `mw check`, the
-  sandbox and what a run looks like.
+- *Writing one* and *Checking and running*: the editor, `mw check`,
+  `mw explain` and what a run looks like.
 
 ## The shape
 
@@ -1495,10 +1495,8 @@ them with its code:
   reached one of them is let go of it once, when this version first starts,
   and its note about it goes in that start. From its next call it gets what
   is there now.
-- In the client, a project's own blueprints are listed under its Blueprints
-  in the side panel, with the files each links under it. *New blueprint…*
-  there, and in the gear of its page, makes one where the factory keeps
-  them.
+- In the client, a project's own blueprint is opened by its address,
+  `/<project>/blueprints/<name>`, as the file it is.
 - A file of a project's repository under a name that ships is used only
   once the project is trusted (`mw project trust`). One the factory keeps is
   always used.
@@ -3315,7 +3313,7 @@ nothing. It takes:
 - a channel: read, posted in, renamed;
 - the asker's own inbox;
 - a project's environments and their runs;
-- comparisons, sandbox tests and search;
+- comparisons and search;
 - `emit` and `help` (`@conductor help` lists them).
 
 Each is written as the command line's help writes it (a leading `mw` means
@@ -6880,44 +6878,21 @@ there (*What is written inside an argument*, above):
 A key that no action names gets no description and no mark. Whether it is
 accepted is the action's to say when the step runs.
 
-#### The Reference
-
-All of this is on one page in the client, the **Reference**: every word of
-the language with what goes after it; every action this device has, with
-what it takes (down to what is written inside an argument), gives and
-needs; and every event, with what it carries and who hears it.
-
-- It is the line over the blueprints in the side panel, and a line of
-  Help's menu.
-- The card about a word you point at in a blueprint's text has a link that
-  opens the Reference at that word.
-- A box at its top finds what you type, in a name or in a sentence.
-- Each entry has a mark that copies an address that opens the page there.
-
-It is made from the same descriptions as the tables on this page and as
-`mw actions`, `mw events --kinds` and `mw schema`, and writes none of its
-own. A package you add is on it once it is installed.
-
 #### Examples
 
-Every word there, and every action you would write in a blueprint of your
-own, says what it is for and is shown by an **example**: a whole
-blueprint, a few lines long, written with it, coloured as the editor
-colours it, with a mark that copies it. Tests hold each example: it reads,
+Every word, and every action you would write in a blueprint of your own,
+says what it is for and is shown by an **example**: a whole blueprint, a
+few lines long, written with it. The card about a word you point at shows
+it, coloured as the editor colours it. Tests hold each example: it reads,
 checks with no warning against every action there is, and is laid out as
-the formatter lays it out. So one copied from the page can be applied as
-it stands.
-
-Under each example are the blueprints that ship that use the word, the
-shortest first; each line opens that blueprint's text at the place. The
-card about a word you point at shows the example too.
+the formatter lays it out, so one can be applied as it stands. The same
+descriptions are what `mw actions`, `mw events --kinds` and `mw schema`
+print.
 
 A word's example is written where the word is
 (`crates/blueprint/src/vocabulary/shown.rs`), and an action's beside the
 action (`.example(...)`; the studio's in `crates/kernel/src/asked.rs`). A
 new word or action without one fails a test that says where to add it.
-Where the blueprints use each word is worked out from their texts, and is
-written nowhere.
 
 #### Finding and replacing
 
@@ -7118,7 +7093,6 @@ by this.
 ```sh
 mw check fleet.bp            # what is wrong with it, with line numbers
 mw explain fleet.bp          # what it is and does, in plain words (*In plain words*)
-mw sandbox fleet.bp          # run it where nothing is real, and see what happens (*In a sandbox*)
 mw fmt fleet.bp              # lay it out the one way (*Laying one out*)
 mw graph fleet.bp            # the graph, as text
 mw apply fleet.bp            # start it, or update the instance that exists
@@ -7292,190 +7266,6 @@ cost is shown under its Summary, from what was measured under its name
 anything else measured under it that is not a length of time), and only
 where something was measured.
 
-### In a sandbox
-
-`mw explain` says what a blueprint would do. `mw sandbox <file|name>` has
-it done somewhere it cannot matter: a *sandbox test*. The daemon makes a
-sandbox, applies the blueprint in it, and says what happened. A sandbox is
-a factory of its own with nothing of yours in it:
-
-- a journal in memory;
-- a clock that only the test moves;
-- one made-up project called `sandbox`, owned by a made-up person who may
-  do anything there.
-
-```sh
-mw sandbox std/board
-mw sandbox std/fleet --first std/board --do board.add title="Try it" status=ready
-mw sandbox blueprints/release.bp --project shop --advance 10m --say release.asked version=2
-```
-
-#### What is real and what is stood in
-
-What a blueprint does to the factory's own tables is done for real, in the
-sandbox's tables: a table declared, a card added and moved, a row, a
-channel and what is said in it, somebody told something (`inbox.tell`),
-and every block that only works something out. Whoever is told something
-there is the made-up person: `applier` is them, and a handle names nobody,
-since the sandbox has no account but theirs. Every table is kept in the
-sandbox's journal: one kept as files, as a library's documents or by a
-store service is refused.
-
-Everything that reaches outside those tables is **stood in**: a command
-(`shell`, a service, a router), an agent brought up or asked, a
-repository, a file of a project read or written, a library written out,
-another device, a copy of the factory. A stand-in has the same name and
-takes the same arguments, so a text that checks still checks there. It
-runs nothing. It writes down what it was asked, and answers with the first
-of:
-
-1. what you said its action answers (`--tell shell code=3`);
-2. what the action says a stand-in answers: a command ends with 0 and says
-   nothing, a device has room, nobody of a fleet is there yet, a card's
-   place is as in a project that is no repository;
-3. nothing.
-
-So a step that asks an agent is answered that nobody was there, unless it
-is told otherwise: `--tell agent.task available=true decision=done`.
-
-#### What you can do to it
-
-What is asked after the blueprint is done in the order it is written:
-
-| Flag | What it does |
-|---|---|
-| `--first NAME` | Apply that blueprint first: what the text needs to be there before it, such as a board before a fleet. |
-| `--param k=v` | What the blueprint is told. A blueprint that asks which `project` it is for is told `sandbox`. |
-| `--say TOPIC k=v...` | Say an event, carrying what follows. One this program describes is held to what it carries. A handler hears it once its instance's steps have ended, as anywhere. |
-| `--do ACTION k=v...` | Do something to the tables by hand, as the made-up person: `board.add`, `board.move`, `board.update`, `record.add`, `record.update`, `record.remove`, `record.comment`, `channel.ensure` (a channel for the text to say things in) or `channel.post`, each with what the action of that name takes. |
-| `--advance 5m` | Move the sandbox's clock on: a `wait` goes on, a timeout runs out, an `every:` fires. Nothing else moves it. |
-| `--tell ACTION k=v...` | What a stand-in for that action answers, each time it is asked. |
-| `--project P` | Read P's own blueprints, so the text may call them and a name is found among them. Nothing else of P is in a sandbox. |
-
-#### What it prints
-
-What happened, in the order it came about:
-
-- each run under a heading that names its instance;
-- each step by what it says of itself, with its key and what it does, and
-  its outputs;
-- what was said and started between steps;
-- under a step that was stood in, what it was asked and what it answered.
-
-What an action says of a table or a channel is under the run it was said
-for. What was said for no run (an event said by hand) stands apart. At the
-foot are the tables and channels the sandbox ended with, what was told to
-whom, and the actions that were stood in. `--json` prints all of it as the
-daemon hands it. The command exits with an error where something in the
-sandbox failed.
-
-#### Through the API
-
-Four routes, for whoever may read blueprints (`blueprints:read`). That is
-all a sandbox takes, since nothing it does is real.
-
-| Route | What it does |
-|---|---|
-| `POST /api/sandboxes` | Makes one and applies the text. Takes `source` or `name`, and `project`, `params`, `first`, `told`, and `answers`: `asked` (a stand-in waits to be answered; the default) or `default` (it answers at once). |
-| `POST /api/sandboxes/<id>/acts` | Does one thing to it: `apply`, `say`, `do`, `advance`, `answer` a waiting stand-in with what it `gives` or why it `fails`, or `answers`. Answers when what came of it is at rest. |
-| `GET /api/sandboxes/<id>` | Hands back everything. |
-| `DELETE /api/sandboxes/<id>` | Ends it (`DELETE` on the same address). |
-
-Limits:
-
-- A sandbox belongs to whoever made it, alone.
-- A daemon has at most eight at once.
-- One that is asked nothing for a quarter of an hour is ended.
-- It is held to a few thousand steps and a few megabytes: what its
-  journals keep and what its steps write to their logs, together. It is
-  meant to be light.
-
-#### Several texts side by side
-
-`POST /api/sandboxes/beside` tries several texts of one blueprint against
-the same things done. It takes:
-
-- `texts`, two to four, each `called` what heads its column, and either
-  its `source` or `ships` (what ships under `name`);
-- what one sandbox is made with, and the `acts` to do to each, as the
-  route above takes them. An `answer` that says `usual` is answered in
-  each sandbox with what a stand-in for its action usually answers.
-
-Each text gets a sandbox of its own, and the acts are played in each. An
-answer for a stand-in a text does not ask is skipped there, and said so
-(`skipped`). An act one sandbox refuses ends its playing there
-(`refused`).
-
-What each came to is handed back whole (`sandboxes`), and laid side by
-side as a comparison's columns are (`beside`): a column for each text, and
-rows by kind. `came` is each event said that is not the runner's own
-report of its work; `took` is what was measured of what ran, and each
-action stood in, by how often. It counts and never scores: no column is
-ordered, marked or named as the better one. The sandboxes are kept like
-any others and ended by their own route. Where a text does not check, what
-is wrong with each is said and no sandbox is made.
-
-#### In the client
-
-On a blueprint's page, **Testing** in its head holds what tries a text
-without changing what runs: Preview, Sandbox test, Side by side and Compare
-on real work, each with a few words on what it does.
-
-**Sandbox test** runs the text as it stands there, saved or not, and shows
-a view called Sandbox.
-
-- On one side is what is done to it: what goes first, what it is told, and
-  Run. Then: an event to say (its topic, with a box for each thing it
-  carries), something done by hand, the clock moved on, and each stand-in
-  that waits, with what it was asked. A waiting stand-in can be answered
-  three ways: with what a stand-in for it usually answers, that it fails,
-  or with an answer written out as JSON. Or every stand-in can be told to
-  answer as usual from then on, which is also how a test can be begun.
-  Which project a blueprint is for is not asked: it is told the sandbox's
-  one.
-- On the other side is what happened: how it stands, in a sentence; the
-  blueprint's graph, with a mark on each step that ran, was stood in, was
-  passed over or failed; each run with its steps in the order they came
-  about; the tables with their rows; what was said in channels; and what
-  somebody was told.
-- At its foot, always in view, is what it was: a sandbox test, what was
-  stood in and how often, and that passing there is not passing for real.
-
-Everything done to it is kept in order. After you change the text, **Run
-again** does the same things to the new text and says what differs from
-the run before. The sandbox is ended when its tab is closed, and by the
-daemon when nobody has asked it anything for a quarter of an hour; the
-page then says so and runs it again. Nothing of a sandbox is listed
-anywhere else in the client: it is not the factory's.
-
-**Side by side**, under it, plays the same things against two or more
-texts of the blueprint, each in a sandbox of its own:
-
-- the text as it stands on the page;
-- the file as it was saved;
-- the default, as it ships;
-- each project's fork of it, as many as there are to read.
-
-A text that is the same, to the letter, as another is no second column.
-What is played is what the tab's sandbox test was run with and had done to
-it, so what you tried by hand on one text is tried on the others.
-
-Each text is a column: what it ran, how it stands, what was counted of it
-(in the rows a comparison has, in the same order in every column), and
-under that its own sandbox, as the Sandbox view draws one, with the
-sentence that it was a sandbox test at its foot. Nothing is marked as
-better. From a column, its text can be applied, and the default can be
-forked where the page offers a fork. **Compare on real work** opens the
-drawer that starts a comparison, with each text a way of its own, started
-as it was played whatever its file comes to.
-
-#### What a sandbox does not show
-
-A sandbox test shows what the text does with what it is given. It does not
-show what the stood-in things would have done: nothing was built, nobody
-was asked, nothing was sent, and what those would have said as they worked
-is not said. Passing in a sandbox is not passing for real.
-
 ### Which runs which
 
 Most of the blueprints that ship are never applied by anybody: they are
@@ -7490,7 +7280,7 @@ A blueprint is a part of another where that one names it:
 - the name is written whole as a value anywhere else in its text (the list
   of what a round does, the table of what a row's `does` comes to);
 - an action it asks reaches the blueprint by itself, which the action says
-  (`reaches`, on the Reference: giving an agent work reaches
+  (`reaches`, in what `mw actions` says of it: giving an agent work reaches
   `std/dispatch` and `std/signin`).
 
 A name in a sentence, a comment, an expression or a key names nothing.
@@ -7498,20 +7288,12 @@ What a part runs is a part too, and what nothing names is something
 somebody applies.
 
 Three blueprints are applied by people though another also runs them:
-`std/plan`, `std/pool` and `std/slot`. The list shows these for now in a
-group of their own at the end of `std`, called **misc**, as well as under
-what runs them.
+`std/plan`, `std/pool` and `std/slot`.
 
-So the client's list under **Blueprints** shows, for `std` and for each
-package, what somebody applies, and under each, folded, its parts and how
-many. The box over the list finds one by its name or by what it says it
-is, a part under each thing it is a part of. A part's Summary says what it
-is a part of (`mw explain std/cards`: `A part of std/board.`).
-`GET /api/blueprints` hands, with each blueprint that is not a project's,
-what it names (`runs`).
-
-A blueprint of your own names what it likes and makes nothing a part: a
-project's list is what the project uses, as before.
+A part's Summary says what it is a part of (`mw explain std/cards`: `A
+part of std/board.`). `GET /api/blueprints` hands, with each blueprint
+that is not a project's, what it names (`runs`). A blueprint of your own
+names what it likes and makes nothing a part.
 
 ### Playing one to see what it does
 

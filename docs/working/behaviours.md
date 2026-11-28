@@ -76,7 +76,7 @@ version:
 | `cases` | Optional: views and the answer each must give | Each is run at load; one that differs refuses the load, with the case named |
 
 A behaviour of the program's own (Rust) gives the same meta, so the
-client, `mw behaviour show` and the Reference read every behaviour alike.
+client (a project's Behaviours page, an instance's page) and `mw behaviour show` read every behaviour alike.
 
 ### The view
 
@@ -343,20 +343,18 @@ The layers, with them (the new crates in bold):
 `brand`, `link`, `reader` → `blueprint`, `kernel` → `journal`,
 **`behaviour`** → `runs`, `people`, `manual`, `windowed` → `texts`,
 `environments` → `conductor`, `projects` → … → `studio` →
-`deciding`, … → `agents`, `sandbox`, **`behaviours`** → `gateway` →
+`deciding`, … → `agents`, **`behaviours`** → `gateway` →
 `folders` → `setup`, `served`, **`settings`**, **`modules`** → `api` →
 `cli`.
 
 - Each goes on one line of `LAYERS` (`xtask/src/gates.rs`): `behaviour`
-  beside `journal`, `behaviours` beside `agents` and `sandbox`,
+  beside `journal`, `behaviours` beside `agents`,
   `settings` and `modules` beside `setup` and `served`.
 - **`modules` sits just below `api`** so that only `api` and `cli` can
   take it: the `layers` gate itself keeps `wasmtime` out of every lower
   crate and every lower crate's test program, with no new rule. The
   conductor's, the runs', the agents' and the deciding suites never link
-  it, and test a behaviour with one written in Rust. `sandbox`, which is
-  below, is handed what loads a script (an `Arc<dyn behaviour::Loads>`)
-  by `api`, as the conductor is handed the comparisons.
+  it, and test a behaviour with one written in Rust.
 - **The conductor is handed the behaviours**, as it is handed the
   comparisons (`Engine::set_compared`): `Engine::set_behaviours(Arc<dyn
   behaviour::Behaviours>)`, which finds a behaviour by name and version

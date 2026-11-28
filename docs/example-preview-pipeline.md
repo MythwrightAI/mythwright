@@ -54,8 +54,8 @@ mw project environment shop dev deploy preview
 ```
 
 `preview` is the blueprint below, saved among the project's own
-(`mw file write shop @blueprints/preview.bp --from preview.bp`, or in the
-client under the project's Blueprints). A project's own blueprint of a
+(`mw file write shop @blueprints/preview.bp --from preview.bp`), opened in
+the client at `/shop/blueprints/preview`. A project's own blueprint of a
 name is found before one that ships.
 
 Then, each time there is something to try, apply it for the environment
@@ -196,9 +196,8 @@ outputs:
 
 Read it from the top: each step says in its `description` what is true
 once it has run, and `needs` says what it waits for. `mw explain
-preview.bp` says the same in plain words, `mw graph preview.bp` draws it,
-and `mw sandbox preview.bp` runs it where nothing is real, before you
-trust it with your board.
+preview.bp` says the same in plain words, and `mw graph preview.bp` draws
+it, before you trust it with your board.
 
 ## What you see
 

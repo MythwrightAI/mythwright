@@ -16,9 +16,9 @@ The examples use a project called `shop` and the board that ships,
 `std/board`. Where a terminal does the same, the command is given beside
 it. Two things hold everywhere:
 
-- **Trying never changes what runs.** Preview, Sandbox test, Side by side
-  and `mw explain` start nothing in your factory. Only Apply (and Run, and
-  a comparison started on real work) does.
+- **Reading never changes what runs.** The Summary, Text, Node and
+  `mw explain` start nothing in your factory. Only Apply (and Run, and a
+  comparison started on real work) does.
 - **A button you may not use is not there**, or is there and closed with a
   sentence that says why. What you may do is what your role, and what you
   were given beyond it, holds: reading blueprints (`blueprints:read`),
@@ -29,28 +29,19 @@ it. Two things hold everywhere:
 
 Open **Resources** on the rail at the left.
 
-- **Blueprints**, a part of the panel of its own, lists every blueprint
-  there is for the factory, in families: `std` for those that ship, and one
-  for each installed package that brings some. Under each family is what
-  somebody applies; under each of those, folded, its **parts**: the
-  blueprints it runs for itself, with how many beside its name. A part
-  that several blueprints run is listed under each. A small group called
-  **misc**, at the end of a family, holds the few blueprints that are run by
-  others and applied by people too.
-- **Reference**, the line over the families, opens the whole language as a
-  page (below).
-- Under each project, **Blueprints** lists the ones it uses and those it
-  keeps of its own, each with the files it links under it, and a last line,
-  **New blueprint…**, for whoever may write the project's files.
+- Under each project in which something runs, **Behaviours** opens what
+  runs there: a row a behaviour, with its version, what it is written in
+  (Rust, JavaScript), its settings as the project has them and its latest
+  run. Pressing a name opens it at the side, with what it says of itself,
+  its instances and its runs, each opening its own page. A blueprint
+  applied as its text is no behaviour, and the page says how many run so.
 - Under a project that has any, **Pipelines** opens its pipelines (below).
+- A blueprint's page is opened from wherever it is named: a board's page,
+  a project's page, a pipeline, a run, or its address
+  (`/blueprint/std/board`, and `/shop/blueprints/<name>` for a project's
+  own).
 
-The box at the head of the panel narrows every list in it as you type: a
-part is found under each blueprint that runs it, with what it is under held
-open; Escape empties the box and leaves every fold as it was.
-
-*Try it.* Unfold **Blueprints**, then `std`, then the parts of `std/fleet`.
-Each is a blueprint of its own that the fleet runs; pressing one opens its
-page, whose Summary says what it is a part of.
+*Try it.* Unfold Shop and press **Behaviours**.
 
 ```sh
 mw explain std/fleet
@@ -68,12 +59,11 @@ to right:
   saved, **unsaved**;
 - for one that ships, a line saying so (*ships with the product; applies to
   Shop*); for a project's own, where its file is, with **Save**;
-- then the buttons: **Stop**, **Fork**, **Testing** and **Apply** (or
+- then the buttons: **Stop**, **Fork**, **Compare…** and **Apply** (or
   **Apply changes**), each only where it can do something.
 
 Under the head, the **views** of the page: **Summary**, **Text**, **Node**
-and **Runs**, and once they mean something, **History**, **Sandbox** and
-**Side by side**.
+and **Runs**, and once it has been applied, **History**.
 
 ### Summary
 
@@ -113,7 +103,7 @@ mw explain std/board --json
 
 The text itself, in the editor: coloured, with what can be written next
 offered as you type, and a word explained where the pointer rests on it
-(with a link into the Reference). A blueprint that ships is only read here.
+(with an example of it). A blueprint that ships is only read here.
 
 - **Save** (or Ctrl and S) writes a project's own blueprint. It is laid out
   first, the one way every blueprint is laid out: the same indentation and
@@ -159,101 +149,10 @@ and the text it ran then. **Apply it like this again** applies that text
 with those params again; it is offered only for what somebody applied
 themselves, since what a blueprint started is its own to start.
 
-## Testing
-
-**Testing** in the head is one button with a menu of four lines. Each says
-under it what it does, and a line that cannot be used yet says why (most
-often: *Once its text has been checked*). **None of them changes anything
-that runs in your factory but the last.**
-
-### Preview
-
-*Plays what it does on its graph; runs nothing.* The drawer opens beside
-the page with the graph over the Summary's parts. As you scroll to a part,
-what it says is played on the graph once: the steps in the order they wait
-on each other, a handler's event arriving and its steps after it, how it
-ends. Under the graph are **Play** and **Pause** (Space), **Previous frame**
-and **Next frame** (the arrows, or `,` and `.`), and a track you can press
-or drag. A line of a part pressed (**See this on the graph**) goes to its
-first frame. Nothing is asked of the daemon to play it, so it follows the
-text as you write it, before it is saved. Pressing Preview again, or
-Escape, puts it away.
-
-Who may: whoever reads blueprints. A text that does not check has no
-preview; the line says why in the check's own words.
-
-*Try it.* Open `std/board`, then Testing and Preview. Scroll to what it
-does when it is applied: the step that declares the table lights, then the
-one that starts `std/cards`.
-
-### Sandbox test
-
-*Runs this text in a factory of its own, with stand-ins.* The page shows
-the **Sandbox** view. The text, as it stands on the page whether or not it
-is saved, is applied in a sandbox: a factory of its own, made for this, with
-a journal in memory, one made-up project and a clock only it moves. What it
-does to tables, channels and cards is done for real there. Anything that
-reaches outside (a command, an agent, a repository, a file, another device)
-is a **stand-in** that runs nothing and answers.
-
-The view has three parts:
-
-- **Run it**: what it is told, **What goes first** (a blueprint applied
-  before it, chosen and added with **Add**: a fleet needs the board first),
-  whether stand-ins wait for you or answer as usual, and **Run** (**Run
-  again** once it has run). Running again plays everything you did to the
-  last one again, against the text as it is now, and says what differs.
-- **What is done to it**, once it is up: **Say an event** (a topic and what
-  it carries, then **Say it**), **Do something by hand** (**Do it**),
-  **Move the clock on** (**Move it on**: a step that waits goes on, a time
-  runs out), and for each stand-in that waits to be answered, how it
-  answers (as usual, **It fails**, or **An answer written out**) and
-  **Answer it**, or **Answer every one as usual from here on**.
-- **What happened**: each run and what it did in order, the graph lit by
-  what ran (a mark on each tile that did), the tables it made with their
-  rows, what was said in its channels and who was told what; and at the
-  foot, in the daemon's own sentences, that it was a sandbox test and what
-  was stood in, how often.
-
-Nothing of a sandbox is ever in the factory, the side panel, Activity or
-anybody's inbox. Closing the tab ends it.
-
-Who may: whoever reads blueprints.
-
-*Try it.* Open `std/fleet`, add `std/board` under What goes first, and
-press Run. The fleet asks its stand-in agents a few things as it comes up;
-answer them as usual. Then do `board.add` by hand with a title and
-`status=ready`, and watch the card be taken up.
-
-```sh
-mw sandbox std/board
-mw sandbox std/fleet --first std/board --do board.add title="Try it" status=ready
-mw sandbox greet --project shop --param who=Ada
-```
-
-### Side by side
-
-*The same played against each text there is of it.* The page shows the
-**Side by side** view: under **The texts**, each text of the blueprint the
-page knows (as it stands on the page, as it was saved, the default that
-ships, each project's fork of it), chosen with a tick. **Play them** (or
-**Play them again**) plays the same things against each in a sandbox of its
-own, and lays what came of each out in a column: what ran, how it stands,
-and the figures it was measured by, counted and never scored. Under a
-column, **Apply** applies that text in the factory, and **Fork**, under the
-default's column, forks it. With two texts or more, **Compare on real work**
-starts a comparison with them as its ways.
-
-Where there is only one text, it says so, and what would make a second
-(change the text on the page, or fork it).
-
-Who may: whoever reads blueprints; Apply and Compare on real work are for
-whoever may apply.
-
-### Compare on real work
+## Compare…
 
 *Splits real work between ways in this factory, and counts what each comes
-to.* This is the one line of Testing that changes what runs. The drawer
+to.* This changes what runs. The drawer
 asks what the comparison is **Called**, what **A thing is** (a card, an
 item), what is **Counted of each thing**, and each way: a name, its share,
 and what it starts in place of the blueprint (another blueprint, a version
@@ -268,7 +167,7 @@ things, how many were accepted and what each cost. There **Give it a rule…**
 has the shares follow what is counted, and **End it** ends it, saying which
 way goes on from then (or none).
 
-Who may: whoever may apply. The line is closed until the text checks.
+Who may: whoever may apply. The button is closed until the text checks.
 
 ```sh
 mw compare start trial --project shop --of std/lane-round --per item --way one --way two
@@ -299,7 +198,7 @@ what it has.
 Who may: whoever may apply (`blueprints:run`). It runs as you, with what you
 hold.
 
-*Try it.* Open `std/board` from Shop's Blueprints and press Apply. The
+*Try it.* On Shop's page press **Make one with a blueprint**, which opens `std/board`, and press Apply. The
 drawer asks for the columns; leave them as they are and press Apply.
 
 ```sh
@@ -388,15 +287,14 @@ mw apply --instance in_1m7gm1c0h511x8qr
 A project's own blueprints are kept by the factory, not in the project's
 repository, unless the project says otherwise.
 
-- **New blueprint…**, the last line under a project's Blueprints in the side
-  panel (and a line of the project page's gear), asks a **Name** (it may
-  have folders: `tools/build`) and makes it with **Make the blueprint**: a
-  file with one step that does nothing, opened to be written in. A name the
-  project has, or one that ships, is refused before anything is asked.
+- A new one is a file where the factory keeps them for the project
+  (`@blueprints/<name>.bp`), written by an agent or from a terminal
+  (`mw file write shop @blueprints/greet.bp < greet.bp`), and opened by its
+  address (`/shop/blueprints/greet`).
 - Write it in Text and **Save**. Its page then has everything a blueprint
   that ships has, but Fork.
 
-*Try it.* Make one called `greet` in Shop and write:
+*Try it.* Write one called `greet` for Shop:
 
 ```yaml
 blueprint: greet
@@ -419,9 +317,8 @@ steps:
     with: { channel: greetings, body: "hello, ${params.who}" }
 ```
 
-Save it, read its Summary, Preview it, and run it in a sandbox: the
-sandbox's `greetings` channel gets the message, and nothing of yours does.
-Then Apply it, and `#greetings` is in the side panel's Channels.
+Open it, read its Summary, and Apply it: `#greetings` is in the side
+panel's Channels, with the message in it.
 
 ```sh
 mw example list
@@ -453,25 +350,10 @@ mw project blueprints shop tools/blueprints
 mw project blueprints shop --move-in
 ```
 
-## The Reference, and Run it
+## What the language offers
 
-**Reference**, over the factory's blueprints in the side panel, is every
-word of the language, every action and every event, as the daemon describes
-them: three parts, **Keywords**, **Actions** and **Events**, each counted,
-found by what you type in its box. Each entry says what it is for and has an
-**Example**, a whole small blueprint written with it, with a button to copy
-it, and **Used in**, the blueprints that ship that use it, each opening at
-the line. The button beside an entry's name copies an address that opens the
-Reference there.
-
-Where a word is easier seen working than read, its example has **Run it**: the
-drawer runs the example in a sandbox, does to it what its scenario says, and
-shows **What was done to it** and **What happened**, with a sentence on what
-to notice. Nothing of it is in your factory, and putting the drawer away
-ends it.
-
-*Try it.* Find `retry` in the Reference and press Run it: the step fails
-twice and goes on the third time.
+Pointing at a word in a blueprint's text says what it is, with an example.
+From a terminal, every action and event there is:
 
 ```sh
 mw actions
@@ -551,4 +433,4 @@ mw texts held
 - [blueprints.md](blueprints.md): the language, every action and event.
 - [first-run.md](first-run.md): a board and a fleet set up step by step.
 - [environments.md](environments.md): what runs under `dev` and `prod`.
-- `mw help sandbox`, `mw help own`, `mw help compare`, `mw help explain`.
+- `mw help own`, `mw help compare`, `mw help explain`, `mw help behaviour`.

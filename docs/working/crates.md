@@ -14,7 +14,7 @@ ceilings, one test binary per crate) are at the end.
   `people`, `manual`, `windowed` → `texts`, `environments` → `conductor`,
   `projects` → `blocks`, `talk`, `pages` → `workspaces`, `search`,
   `typed` → `comparisons`, `hosting`, `studio` → `deciding`, `trash`, `places`,
-  `told`, `outline`, `topics`, `extensions` → `agents`, `sandbox`, `behaviours` →
+  `told`, `outline`, `topics`, `extensions` → `agents`, `behaviours` →
   `gateway` → `folders` → `setup`, `served`, `modules` → `api` → `cli`.
 - The `layers` gate checks this, dev-dependencies included: a crate may
   not take a crate above it even for its tests.
@@ -244,8 +244,6 @@ ceilings, one test binary per crate) are at the end.
 - **`agents`**: agent slots, turns, dispatch, walls, keys and sign-ins,
   which packages are installed and the actions they bring
   (`brought::Brought`, `performed::Offered`), and `Agents::behind`.
-- **`sandbox`**: sandbox tests: a blueprint run in a factory of its own
-  that is handed nothing live (`sandbox::Made`, `sandbox::kept`).
 - **`behaviours`**: the behaviours that ship, in Rust, each a pure
   `next` with its table of cases (`std/review`, `review.rs`; the card's
   round, `round.rs` and what it calls; the three stages, `working.rs`,
@@ -300,7 +298,7 @@ ceilings, one test binary per crate) are at the end.
   a second (`warm`), what loads a kept text (`Loader`, a
   `behaviour::Loads`) and the factory's keeper of the versions loaded
   (`kept`, a `behaviour::Behaviours`). Just below `api`, so that only
-  `api` and `cli` link `wasmtime`; `sandbox` is handed a `Loads`.
+  `api` and `cli` link `wasmtime`.
 - **`api`**: the node and the HTTP routes (`routes/`), the `App`, the
   event stream, the bot's command routes (`api::commands`).
 - **`cli`**: the `mw` command line, including the wrapper word and the

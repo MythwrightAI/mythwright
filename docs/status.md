@@ -7,7 +7,7 @@ Version 0.1.0. It is early, and this is what that means.
 
 | | |
 |---|---|
-| **Works, and is tested on every change** | Linux on x86_64: the daemon, the command line and the client's own logic (the desktop window's own is tested by the hosted run, when that is asked for, and not by the gate). A card taken by an agent, worked on a branch of its own, sent back from review and merged. An agent's program behind a wall. A daemon stopped while agents have cards and started again, held place by place. A running tree kept to the blueprints it reached, taken forward and put back when asked. One blueprint started several ways and counted side by side, an agent's words among them. No blueprint that ships works anything out for itself, and each is said in plain words from its text. A blueprint run in a sandbox, a factory of its own made for the test, with the factory in use held to being as it was. What holds each is listed below the table, by the test that does. |
+| **Works, and is tested on every change** | Linux on x86_64: the daemon, the command line and the client's own logic (the desktop window's own is tested by the hosted run, when that is asked for, and not by the gate). A card taken by an agent, worked on a branch of its own, sent back from review and merged. An agent's program behind a wall. A daemon stopped while agents have cards and started again, held place by place. A running tree kept to the blueprints it reached, taken forward and put back when asked. One blueprint started several ways and counted side by side, an agent's words among them. No blueprint that ships works anything out for itself, and each is said in plain words from its text. What holds each is listed below the table, by the test that does. |
 | **Played with stand-ins, and in daily use** | The whole loop (a card planned, worked, reviewed, sent back and merged; several agents; councils; a restart in the middle of work; comparisons) is played end to end on every change by the test suites, with stand-in programs in place of the agents' own, and the daemon stopped and started at every step of it. The project's own work is tracked and worked through a factory every day: an agent from outside working cards on its board, with a person reviewing. What is not yet shown: agents' real programs left to run many cards unattended over a long stretch, and many agents at once at volume. Nor has a real agent's program been left at work while the daemon was down, and a program kept going that way has not been run behind a wall the system really holds (the test of it tells a stand-in for the wall what to show). The packages for Codex and Kimi have answered in channels and have not taken a card end to end. The GitHub package is played with a stand-in for its program, written from that program's documentation. The Jira and Notion packages are played the same way, with a stand-in for curl answering as each service's web API is documented to, and neither has been run against its service. Issues kept in step with cards have also been tried by hand against GitHub itself, on 2026-11-24, on one private repository with a factory made for it: issues linked out and in by a label each, what is not linked kept on its own side, a title and a body changed both ways, an issue closed and opened again both ways, things said both ways with what was said on a card and not marked public kept on the card, a label given later bringing an issue in, and an issue made on GitHub coming in by the timer within a minute. Not run against GitHub: the signed call GitHub sends (its webhook), pull requests, the Git page's parts and the Git table, a repository with many issues, and what GitHub says of an author's standing in a repository, which so far only the stand-in has said. Claude Code, Codex and Kimi behind a wall: each has been started behind one and has answered which models it offers (`mw agent try`); none has yet done a piece of work behind one. The client is looked at by driving it in a headless browser (`ui/scripts`), by hand and not on every change, and the desktop window has only been looked at on Linux. On Windows, by hand, once, on one machine, with the program built for it on Linux and stand-ins for agents' programs: the daemon started, stopped and started again with what it kept; a project with its board, fleet and library; a card worked, committed, reviewed and merged; a step's program, a script of that system's shell, a service and an agent's program started and stopped, each with what it had started; and a service and an agent's kept program going on without the daemon and found again by the next. No real agent's program and no wall has been run there. The window's program has been built there by that system's own toolchain and run where it opens no window (on 2026-11-21): asked what it takes, and told to start nothing at an address where nothing answered, which it said in a sentence before it ended; no window of it has been seen there. The suites have been built and run there too, by hand, on that machine and by that system's own toolchain, on 2026-11-19 and again on 2026-11-20: that second day every one of the 2,047 tests compiled for Windows passed, among them the runner's whole suite and nearly all of the API suite's, with a card worked, reviewed and merged by a fleet and the daemon stopped and started in the middle of each, its agents' programs a stand-in that is a program on every system. 218 fewer tests are compiled there than the 2,265 that run on Linux: what needs a wall, the tests of packages and of sign-ins whose stand-ins are files of a Unix shell, the command line's tests that start the real program as a daemon of its own and stop it with a signal, and three modules of the tooling's ([docs/build-times.md](build-times.md), *Run on Windows*, has each crate and each reason). No gate runs anything there, so that says what held on those days. The suites played the other ways they are to hold (every project in the factory's own journal, as a factory an earlier program made keeps them; each play of the runner's suite a project's with a journal of its own; whatever waits for a database kept by one commit; and the journal's own suite with every piece of work kept by a commit of its own): by `cargo xtask ways`, which is asked for before a change to where anything is kept and by the hosted run after its gate. No gate plays them: the gates play every suite as a daemon is, a project that is added having a journal of its own. |
 | **Written for, and never run** | macOS, and on Windows everything the row above does not name. The code avoids what is particular to one system; the workflow that would build and test it on either has never been run, and no test has been run on macOS. That the application and its tests would compile for both is checked from Linux, by hand, which says nothing of what any of it does there ([docs/build-times.md](build-times.md), *Checked for other systems, from this one*). A package for each: what one is called, what is in it and what its page says on each system are functions played on Linux (`xtask/tests/suite/systems.rs`, `package.rs`, `zip.rs`, `sha256.rs`; that it carries the notices of the libraries it is built from, made from what is locked now, `notices.rs` and `noticed.rs`), and one for Windows has been made on Linux and read back there; none has been made on Windows or on macOS, the workflow that would make and release them has never been run, and macOS's own `tar` has never been asked what the tooling asks it. What starts a program for the factory, waits for it and says how it ended is the program itself on every system, with no shell. Stopping a program and everything it started on Windows is a job object, held by what started the program, and a stop is an ending: nothing is asked first ([below](#what-is-not-held-yet), *Systems*). |
 | **Not built** | An installer for any system, and anything signed: a package is a folder to unpack, and Windows and macOS each ask before they start a program from one. An application for macOS (a bundle, with its icon): the window there is a plain program started from a terminal. The icon in the Windows programs. Asking a program to stop on Windows, before it is ended. A wall on macOS or Windows, and one around anything but an agent's program: a command a blueprint runs, or a service, runs as you ([protected.md](protected.md)). Hosting a library of documents on the web (it is written out as pages for a host of your own). Comparing two running services request by request. [docs/roadmap.md](roadmap.md) has all of it. |
@@ -388,19 +388,20 @@ named by its file under
   `hosting`: `services.rs`; `api`: `inside.rs`, `contract.rs`; `cli`:
   `usage.rs`; the client's `within.test.ts`). In the client it is looked
   at by a check that is run by hand (`ui/scripts/within.mjs`).
-- **The Reference.** Everything a blueprint can say is one page of the
-  client, made from what the daemon describes and writing none of it:
-  every name and every sentence the daemon hands is on the page's
-  model, wherever it is, and what is typed finds what says it (the
-  client's `reference.test.ts`, `tab.test.ts` and `within.test.ts`;
-  `blueprint`: `vocabulary.rs`, for what goes after each word). Every
-  word says what it is for and every word, and every action a person
-  writes, is shown by a whole blueprint that reads, is laid out as the
-  formatter lays it out and checks with no warning (`blueprint`:
-  `shown.rs`; `api`: `exampled.rs`), and where the blueprints that ship
-  use each is worked out from their texts (`blueprint`: `used.rs`). The
-  page itself, its address and the ways to it are looked at by a check
-  that is run by hand (`ui/scripts/reference.mjs`).
+- **Examples.** Every word says what it is for and every word, and
+  every action a person writes, is shown by a whole blueprint that
+  reads, is laid out as the formatter lays it out and checks with no
+  warning (`blueprint`: `shown.rs`; `api`: `exampled.rs`); the editor's
+  card about a word pointed at shows it (the client's `within.test.ts`).
+  The Reference, a page of all of it, was taken out with the other tools
+  made for blueprints.
+- **A project's behaviours.** What runs in a project is one list, a
+  behaviour a row with its version, what it is written in, its settings
+  as the project has them, its instances and its latest runs, and how
+  many blueprints run there as texts (`api`: `ran.rs`); in the client a
+  project's Behaviours page that follows what begins and ends there (the
+  client's `behaviourlist.test.ts`; `ui/scripts/behaviours.mjs`, run by
+  hand).
 - **In plain words.** A blueprint is said for somebody who does not
   write them, by one function of its text and of what each action and
   event says of itself: what it is, makes, does, hears and may do, with
@@ -414,47 +415,7 @@ named by its file under
   prints it, and says a file from its text alone where there is no
   daemon (`cli`: `explained.rs`). In the client it is a blueprint's
   Summary, looked at by a check that is run by hand
-  (`ui/scripts/summary.mjs`). Its Preview plays each part of it on the
-  blueprint's graph as the part is read, worked out from the text alone
-  and written for no blueprint: steps in the order of what waits on
-  what, a step's condition and a handler's event arriving, its
-  condition and its steps, and each way it ends as what it is (by the
-  word its summary gives each ending, `blueprint`: `summary.rs`), still
-  where less movement is asked for (the
-  client's `preview.test.ts`, held to the daemon's graph by a check run
-  by hand, `ui/scripts/previewed.mjs`).
-- **In a sandbox.** A blueprint is run in a factory of its own, made
-  for the test and of nothing of the one in use, and what came of it is
-  handed back as a real run is: its runs with their steps in the order
-  they began, everything said in the order it was, its tables and
-  channels, what a blueprint told somebody, and what was stood in with
-  what each was asked and answered; what its steps write to their logs
-  counts toward what it may keep
-  (`sandbox`: `shapes.rs`, `kinds.rs`, `limits.rs`). Beside sandbox
-  tests of every blueprint that ships, of the fleet working a card and
-  of a text that asks every action there is, a factory in use is as it
-  was: every row of every table of each of its journals, everything it
-  said, every file in its folder. No command is run there, however it
-  is said; a secret's value is in nothing a sandbox hands back; nothing
-  of the factory can be named in one; and every action of a sandbox is
-  the real one for a reason that is written down, or a stand-in (`api`:
-  `sandboxed.rs`). A sandbox is its maker's, there are eight at once,
-  and one that is ended, is asked nothing for a quarter of an hour or
-  whose daemon stops leaves no thread and no file (`api`:
-  `sandboxes.rs`; `sandbox`: `ends.rs`); its code names nothing it
-  could hold of the factory in use (`sandbox`: `held.rs`). `mw sandbox`
-  prints what happened, with the real program (`cli`: `sandboxed.rs`).
-  In the client it is a view of a blueprint's page, whose model is
-  held by its cases (`ui/src/sandbox.test.ts`) and whose page is looked
-  at by a check that is run by hand (`ui/scripts/sandboxed.mjs`).
-  Several texts of one blueprint (the default, its forks, the text as
-  it stands and as it was saved) are played against the same acts, each
-  in a sandbox of its own, and what each came to is laid out side by
-  side as a comparison's columns are, with nothing of any of them in
-  the factory (`api`: `sidebyside.rs`); a comparison on real work may
-  then start those very texts (`comparisons`: `compared.rs`). In the
-  client that is a view of the page (`ui/src/sidebyside.test.ts`,
-  `ui/scripts/sidebyside.mjs`).
+  (`ui/scripts/summary.mjs`).
 - **A tab shown again.** A tab that another was shown over is drawn
   again as it was left, from what it last read and read again behind:
   scrolled where it was, the same view of it, what was unfolded, and
@@ -1625,49 +1586,6 @@ form (*Stopped anywhere, and started again*, and at the end of *Identity*).
   round is handed now, which that copy does not take: the fleet's apply
   says so. The copy is kept under another name and named in a row of
   `segments` at the place of the work, or its change is made a row.
-
-**A sandbox test**
-
-- A sandbox test (`mw sandbox`) shows what a blueprint does with what
-  it is given, and nothing of what the things stood in would have done:
-  no command is run, no agent is asked, and no repository, file of a
-  project, service, router or other device is touched. A step that asks
-  one of those is answered what whoever runs the test says, else what
-  its action says a stand-in answers (a command ends with 0), else
-  nothing: so the fleet in a sandbox is told that nobody was there to
-  give a card to, unless it is told otherwise. Passing there is not
-  passing for real.
-- What such an action would have said as it worked (an agent's turn
-  beginning and ending, a service started, a file changed) is not said
-  in a sandbox: a handler that waits for one of those hears it only
-  where whoever runs the test says it by hand.
-- A sandbox starts empty: one made-up project, with no rows. Nothing of
-  a real project is in it but the texts of its own blueprints, as they
-  were read when the sandbox was made. A copy of real tables to begin
-  from is not built.
-- The factory's bot takes no command there, an agent named in a
-  channel is asked nothing, and nothing said there is searched: those
-  are the daemon's doing, and a sandbox has none. Nor has it the
-  factory's variables or its profile's name: a text that reads
-  `profile.vars` reads nothing there.
-- A table kept anywhere but in the journal is refused in a sandbox: by
-  a store service, which is an address requests are sent to, as files,
-  and as a library's documents or a project's mockups, which are files
-  of a project, and a sandbox has none. So what `std/docs`,
-  `std/mockups` and `std/site` do is not shown there.
-- A package's action cannot say what a stand-in for it answers: it is
-  answered nothing, unless whoever runs the test says.
-- Somebody a blueprint tells (`inbox.tell`) is the made-up person where
-  it says `applier`, and nobody where it says a handle or an actor: a
-  sandbox has no account but theirs, so a step that tells `@grace` is
-  refused there as a handle that names nobody is, where in the factory
-  in use she would be told.
-- On its page a sandbox test runs to rest after each thing done to it:
-  there is no stepping through a run a step at a time. A stand-in is
-  answered what it usually answers, that it fails, or what is written
-  out; an action says no other choices. And the page's sandbox is not
-  kept over a reload of the page: the daemon ends it when nobody has
-  asked it anything for a quarter of an hour.
 
 **Logs**
 

@@ -718,82 +718,13 @@ it. What follows describes it as it is until then.
   `blueprint::differs` already says what moved between two texts in.
   Nothing is merged, and no record is made up for a fork from before
   there was one.
-- **Run in a sandbox, which is a factory of its own.** A sandbox test
-  (`mw sandbox`, `/api/sandboxes`) runs a blueprint to see what it does,
-  and the one thing it must never be is a way to touch the factory in
-  use. So a sandbox is not a mode of the daemon's conductor: it is made
-  new, of nothing of the live factory, by a crate of its own
-  (`sandbox`) that stands beside `agents` and on nothing above
-  `deciding`, and so cannot name the daemon, the agents or the gateway.
-  It is a journal in memory with its projects' beside it
-  (`Journal::memory`), a clock nobody else moves (`ManualClock`), a
-  studio over that journal that starts no program, asks no service and
-  keeps no table as files (`Studio::open_within`), a made-up owner and one made-up project,
-  and a conductor with a registry built for it, on a thread of its own
-  whose runtime has a timer and nothing else: nothing on it can open a
-  socket or wait on a program, whatever code came to ask, and what a
-  sandbox starts is over when its thread is. The daemon hands it plain
-  values and one thing more (`sandbox::Made`): the text, a project's
-  own texts as they are read at that moment, what each action and each
-  event on the device says of itself, and the blueprints that ship,
-  to be read: the standard ones, which are compiled in, a checkout's
-  folder of them where the program is run from one, and what the
-  installed packages bring as texts read at that moment too, since the
-  agents keep those. It hands it no journal, no studio, no agents, no
-  secret and no key, and takes nothing from it but what it answers.
-  An action in a sandbox is one of three kinds, said where it is
-  registered and by no list of names (`sandbox::offered`). What a
-  crate adds through an entrance that is handed nothing (`blocks`,
-  `deciding`, the two blocks of a rollout) is a function of what a step
-  hands it. What the studio adds through the entrance for its tables
-  (`Studio::register_kept`) is its own code over the sandbox's journal:
-  a table, a card, a row, a channel. Everything else the device
-  describes is given a stand-in under that description, so that a text
-  which checks on the device checks there: it writes down what it was
-  asked and answers what whoever runs the test said, else what the
-  action says a stand-in answers (`ActionSpec::stands`), else nothing.
-  What answers for such an action is chosen in one place as a sandbox
-  is made (`sandbox::outside`), and what was asked and answered is one
-  record whoever answers (`stood::Record`). So an action somebody adds
-  to the daemon is a stand-in in a sandbox from the moment it is
-  described, and is the real one only where its crate adds it through
-  one of those entrances; a test holds the real ones to a list with
-  why each reaches nothing outside.
-  A sandbox is acted on (the text applied, an event said, a card moved
-  by hand, the clock moved on, a stand-in answered), and each act is
-  answered when what came of it is at rest, which is worked out and
-  never waited for by a clock (`sandbox::rest`). Everything a sandbox
-  runs is a task of its own thread's runtime, woken only by another of
-  its tasks or by one of its databases answering. So rest is three
-  things known exactly: the runtime says it has nothing left to run;
-  no action that is the real one is in the middle of its work (each
-  counts itself in and out); and each database, asked a piece of work
-  that it does after everything asked before, did nothing else
-  meanwhile, twice running, since a piece is counted as done a moment
-  before whoever asked for it is answered. It is held to so many steps,
-  events and bytes, and stopped past them. What it hands back is read
-  from its own journal as a factory's is: its instances and runs in the
-  shapes the daemon hands real ones in, everything said in the order it
-  was written (`journal::Order`, since its clock stands still), its
-  tables and channels, the lines of the one inbox it has, and what was
-  stood in. What an action of its own says for a step often names no
-  run (the studio says it as whoever applied the text): each such
-  action writes down where the order of what was said stood as it began
-  and ended, and what was said between is put with its run where that
-  is known: one run alone had an action at work, or of several one
-  alone was of an instance the event names, or one alone had an action
-  of the event's own family at work (`channel.ensure` says
-  `channel.created`). Where it is not known it is said to be no run's,
-  never put with the nearest. Its one folder,
-  `sandboxes/<id>/` in the data folder, is where its project is said to
-  be and a step's lines go (counted, as they are written, toward the
-  bytes it may keep), and nothing else: every table of a sandbox
-  is in its journal, and one kept as files is refused as one kept by a
-  store service is. It is removed as the sandbox ends, and the whole of
-  `sandboxes/` as a daemon starts.
-  It is no part of a copy and nothing follows it. The daemon keeps
-  eight at most, each its maker's, each ended when nobody has asked it
-  anything for a quarter of an hour (`api::sandboxes`).
+- **No sandbox.** A blueprint was once tried in a factory of its own
+  made of nothing of the live one (a `sandbox` crate, `mw sandbox`,
+  `/api/sandboxes`), with stand-ins for whatever reached outside the
+  tables. It was taken out with the other tools made for the language
+  (`docs/working/blueprint-tools.md`): a behaviour is held to its cases
+  at every load, asked once by `mw behaviour try`, and raced against what
+  it replaces through a comparison.
 - **Expressions always terminate.** No loops, no assignment, no user
   functions. A path that leads nowhere is `null`. This is what makes it safe
   to evaluate guards and templates inside the conductor.
@@ -5080,7 +5011,6 @@ What still runs on a timer, in full:
 | Writing measurements to disk | 10 s while anything worth a write was measured; at rest, once an hour | nothing |
 | A sign-in that was set aside being good again | once, at the earliest such moment, and only while a turn waits for one | turns waiting for a sign-in |
 | Sampling this device's load and memory | 30 s, kept in memory | nothing |
-| A sandbox test that nobody asks anything, ended (`api::sandboxes`, on the daemon's clock, begun again by whatever is asked of it) | once, a quarter of an hour after it was last asked | sandboxes there are, eight at most |
 
 Adding a timer means adding a row here.
 
@@ -5096,7 +5026,7 @@ most of it the measurement of the write before.
 ## The client
 
 TypeScript, Preact and signals; about 65 kB of script to start. The editor
-(CodeMirror) and the Reference are separate chunks fetched on first use.
+(CodeMirror) and the document writer are separate chunks fetched on first use.
 
 The fleet's page, which drew what was running and the agents with the
 cards they had in hand, flat and in 3D (three.js), was taken out of the
@@ -5309,7 +5239,7 @@ The daemon serves the client from disk, so changing it never rebuilds Rust.
   content, new files are written beside the old, and the entry page is
   replaced last, in one step: that is the moment the new client exists. The
   builds before it stay on disk, because a page still on one of them
-  fetches the editor and the Reference only when they are first opened,
+  fetches the editor only when it is first opened,
   and a page is left open for days: every build replaced within a week,
   twenty at most (`ui/scripts/generations.ts`). An installed copy keeps the
   builds it served by the same rule (`xtask::generations`, `client.kept`

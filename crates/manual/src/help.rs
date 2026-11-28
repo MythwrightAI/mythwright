@@ -552,11 +552,9 @@ Lists what a blueprint can `do` on this device, each with what it does. With
 a name, that one: what it takes, and under that what an argument says is
 written inside it, what it gives back and what it needs of whoever applies.
 `{cli} events --kinds [topic]` says the same of the events a handler can
-hear, and `{cli} schema` prints the language whole, for an editor.
-
-The client's Reference shows the same on one page, with the words of the
-language: it is the line over the blueprints in the side panel, and a line
-of Help. Pointing at a word in a blueprint's text there leads to it."
+hear, and `{cli} schema` prints the language whole, for an editor. Pointing
+at a word in a blueprint's text in the client says what it is, with an
+example."
         ),
         "events" => format!(
             "{cli} events [--topics PATTERNS] [--limit N] [--follow]
@@ -570,8 +568,7 @@ patterns, where `*` is one word and `**` any number: `step.*`, `board.**`.
 that one carries: the names a handler may put under `for:` and read as
 `event.data.<name>`. A blueprint is held to these when it is checked. What
 blueprints say to each other with `emit` is not listed: what such an event
-carries is what the `emit` step writes. The client's Reference lists the
-same kinds, with who may hear each."
+carries is what the `emit` step writes."
         ),
         "secret" | "secrets" => format!(
             "{cli} secret list [--where]
