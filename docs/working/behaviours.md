@@ -2894,9 +2894,9 @@ is in scope.
 | A blueprint could | A behaviour now | |
 |---|---|---|
 | Be named, with a version of its own (`blueprint`, `version`) | Meta `name`, `version` (or its text's hash); `mw behaviour load`, `show`, `list` | same |
-| Say what it is for (`description`) | Meta `description`, shown by `mw behaviour show` and `GET /api/behaviours/{name}` | closed by a7c29e2f |
+| Say what it is for (`description`) | Meta `description`, shown by `mw behaviour show` and `GET /api/behaviours/{name}` | closed by 7d05f011 |
 | Take params, each with a type, a default, `required` and a `description` | Meta `takes`: `{ name, kind, default, optional, sentence }`; `mw apply --param`, the client's Settings…, a definition's file where a row names it | same |
-| A param that is one of a few values (`enum`) | `takes[].choices`, refused as it is applied; a default or a choice that does not fit the kind refused at load | closed by 75c7a644 (card 533) for scripts, the refusals at load by a7c29e2f (Rust had it, 503e) |
+| A param that is one of a few values (`enum`) | `takes[].choices`, refused as it is applied; a default or a choice that does not fit the kind refused at load | closed by 75c7a644 (card 533) for scripts, the refusals at load by 7d05f011 (Rust had it, 503e) |
 | A param of type `int` or `duration` | `kind: "int"`, `kind: "duration"` (any kind the runner reads), checked as a default at load and as a value when applied | closed by 75c7a644 (card 533) for scripts (Rust had it) |
 | Hand a whole mapping on (`...: ${params}`) | The behaviour writes it (`Object.assign`), with its own keys over it; a callee that takes what others do says `takes_more` | same |
 | Durable `state` with starting values | `kept`; `set`, `keep`, `drop` decided, needing no declaration; a value not yet kept is read with the behaviour's own default (`view.kept.x \|\| 0`), and in `on_fail` and `stops` with `??` | same |
@@ -2941,7 +2941,7 @@ is in scope.
 | `wait` for a duration, an event (`where`, `timeout`, `after`, `scope`, `say`), or for what it started to end (`ended`) | The runner's own `wait`, with the same arguments | same |
 | A handler on an event, with `for:` (plain equalities, `${params}`, `${instance}`, `${target}`) | Meta `hears: [{ name, on, where }]` | same |
 | A handler's `when` | Its run's first answer: one that ends at once having decided nothing begins no run (`Engine::passes_by`) | same |
-| A handler's `scope` (`project`, `fleet`, `own`, `target`) | `hears[].scope`; a scope that is none is refused at load | same (refusal closed by a7c29e2f) |
+| A handler's `scope` (`project`, `fleet`, `own`, `target`) | `hears[].scope`; a scope that is none is refused at load | same (refusal closed by 7d05f011) |
 | A handler at a time of day (`at`) | `hears[].at`, which may name a setting | same |
 | A handler on a timer (`every`) | `hears` says no `every`; the runner has the timer (`TriggerSource::Every`) | card 532 |
 | A handler on what an action gives when it changes (`poll`) | `hears[].poll: { every, do, with }` | same |
@@ -2966,7 +2966,7 @@ is in scope.
 | `on_fail` of the whole blueprint, with `${run.error}` | Meta `on_fail` (`${params}`, `${state}`, `${run.error}`) | same |
 | `on_stop`, filled from params and state | Meta `stops` | same |
 | A `when` on a hook of the blueprint (`on_fail`, `on_stop`) | `on_fail` and `stops` say no `when`: every one is done | card 532 |
-| Take a new text in place with `on_update` (carried, not begun again) | Meta `carried`: an apply over it keeps what it keeps and its runs, and nothing is asked | closed by 75c7a644 (card 533) for scripts (Rust had it, 503c); a7c29e2f refuses one that is not a flag and holds both ways with a script |
+| Take a new text in place with `on_update` (carried, not begun again) | Meta `carried`: an apply over it keeps what it keeps and its runs, and nothing is asked | closed by 75c7a644 (card 533) for scripts (Rust had it, 503c); 7d05f011 refuses one that is not a flag and holds both ways with a script |
 | `on_update` steps that see `was` (`version`, `revision`, `state`, `params`) and set what is kept from it | A carried behaviour is not asked at the update, and no view shows `was`; the stages do it at their next run (`updated`, 503c) | card 532 |
 | A failed update put back to the text and state it had | The runner's own, for an apply over a behaviour as for a text | same |
 | What it reaches checked as it is applied | `reach.rs`: a behaviour named is found and its settings checked as it is applied | same |
@@ -2994,17 +2994,17 @@ is in scope.
 
 | A blueprint could | A behaviour now | |
 |---|---|---|
-| Ask an agent in words from a file beside it, linked and held to its version (`text.put` `from:`) | Meta `words`; the `.md` files of `prompts/` beside the file are handed with it by `mw behaviour load` (`words` of `POST /api/behaviours`), kept with that version and in its hash; in `view.words` and read by `text.put` `from:` | closed by 7d3f6f19 |
+| Ask an agent in words from a file beside it, linked and held to its version (`text.put` `from:`) | Meta `words`; the `.md` files of `prompts/` beside the file are handed with it by `mw behaviour load` (`words` of `POST /api/behaviours`), kept with that version and in its hash; in `view.words` and read by `text.put` `from:` | closed by b983f49f |
 | A project's own words (`text.put` `own:`, a role's prompt) | The same | same |
 | A comparison's way reading other words (`--prompt`) | The same | same |
 | A package bringing texts (`blueprints:`) | `behaviours:` in its manifest (`<package>/<name>`), each version kept | same |
-| A package bringing the words its texts link (`prompts:`) | The `.md` files of the package's `behaviours/prompts/`, kept with the version that reads them; one a meta names that the package has not refuses the package | closed by 99514465 |
+| A package bringing the words its texts link (`prompts:`) | The `.md` files of the package's `behaviours/prompts/`, kept with the version that reads them; one a meta names that the package has not refuses the package | closed by 5e986a75 |
 | A version of its own, held: other text under a kept version refused | The same, for a script and a package's behaviour, and for other words under a version | same |
 | A running instance on the text it was applied with (pins), moved on with `take` | An instance names its version and keeps it whatever is loaded since; what stands, started or called again by what is above it, is held to its version where a project's own is in play (`Engine::held_to`); `mw apply --instance <id> --take`, and `mw behaviour take <name> --project P` for all that stands of the name | closed by 6cb9dbf6 and 2b7f40f8 (card 533) |
 | Go back to an earlier text | `mw behaviour current` an earlier version (`--project P` for a project's), apply `name@version`, or `mw behaviour remove <name> --project P` to go back to what ships | same (`remove` by 75c7a644, card 533) |
 | The history of what an instance was given | `GET /api/instances/{id}/versions` | same |
 | Trust and vouching: a project's own text written by somebody who may not run it does not run until somebody who may vouches | A behaviour runs only once somebody holding `blueprints:run` loads it, and the loader must hold what it may use (its actions' scopes and `holds`, `Engine::needs_of`), since it runs as whoever starts what it is used in; nothing in a project's folder runs by being written there | closed by 2b7f40f8 (card 533) |
-| A project's own texts (`@blueprints/`, in the project's repository, taking effect live) | `mw behaviour load [<name>] <file> --project P`: kept as the project's own versions, found for that project first, live with no restart; `mw behaviour list --project P` says which runs where. It is loaded by the command, not read as a file is saved in the project's folder | closed by 75c7a644 and 2b7f40f8 (card 533) |
+| A project's own texts (`@blueprints/`, in the project's repository, taking effect live) | `mw behaviour load [<name>] <file> --project P`: kept as the project's own versions, found for that project first, live with no restart; `mw behaviour list --project P` says which runs where. Where the project's files are followed (`mw settings follow`), a file saved as `<product>/behaviours/<name>.js` of its folder is loaded so as it is saved, as whoever follows them; one that does not load changes nothing and is said in the project's channel or the follower's inbox (`behaviour.refused`) | closed by 75c7a644 and 2b7f40f8 (card 533), saved files by add01f97 |
 | Fork a shipped text in a project, the fork running in its place there | A project's own behaviour under any name that ships, found for that project first; work in hand finishes on what it began with; `mw behaviour show <name> --source` hands out a starting file (a Rust one's meta, its `next` to write) | closed by 75c7a644 and 7377a9fa (card 533) |
 | An example put into a project | `mw example add <name>` loads its behaviours (527) | same |
 
@@ -3025,16 +3025,17 @@ is in scope.
 
 ### Counted
 
-Of 99 lines: 75 same; 3 closed here (a7c29e2f: what a script is for,
+Of 99 lines: 75 same; 3 closed here (7d05f011: what a script is for,
 with a misspelt scope, a choice or default that does not fit, and a
-`carried` that is no flag refused beside it; 7d3f6f19: words beside a
-behaviour of somebody's own; 99514465: words beside a package's
+`carried` that is no flag refused beside it; b983f49f: words beside a
+behaviour of somebody's own; 5e986a75: words beside a package's
 behaviour); 7 closed by card 533 (a setting's choices, `int` and
 `duration`, `carried`, pins and `take`, vouching, a project's own, a
-fork of what ships); 13 card 532; and 1 cannot (holes filled by the
-runner). Card 533's lines cite its commits on release (`75c7a644` to
-`14a544ce`); this branch was cut before them, so its own tests of
-`carried`, `choices` and `int` hold what 533 also built.
+fork of what ships), of which a project's own saved as a file of its
+folder is closed here too (add01f97); 13 card 532; and 1 cannot (holes
+filled by the runner). Card 533's lines cite its commits (`75c7a644` to
+`14a544ce`); this branch's tests of `carried`, `choices` and `int` hold
+from a script what 533 built.
 What each closing holds:
 
 - `crates/api/tests/suite/ownscript.rs`: a script with a description and
@@ -3053,14 +3054,24 @@ What each closing holds:
   `.md` files of `prompts/` beside the file, refuses one whose meta
   names a words file not there, and loads other words as another
   version.
+- `ownscript.rs` again: with the shop's files followed, a behaviour saved
+  as a file of its folder (and its words beside it) is loaded as the
+  shop's own and runs there; saved broken, nothing changes, the last good
+  one runs and the follower is told why in their inbox (the shop has no
+  channel); put right with other words it is loaded again; and one saved
+  while the daemon was away is loaded as it starts. Crowded 24 times,
+  three at once on two processors: none failed.
 - `crates/api/tests/suite/brought.rs`: a package whose behaviour reads
   `behaviours/prompts/hello.md` is refused without it, reads it once
   installed and after the daemon starts again, and other words under
   the same version are refused.
 
-Of these, only the words reach across a stop, and they are kept with the
-version, so a view made again after a start shows the same words (both
-tests start the daemon again and read them). A load and the refusals are
+Of these, only the words and the saved files reach across a stop: the
+words are kept with the version, so a view made again after a start shows
+the same words, and a file saved while the daemon was away is looked at as
+it starts (each test starts the daemon again). A file is looked at again
+whole wherever it is heard of, and loading the same text again is
+nothing new, so a stop in the middle of a look leaves it to the next. A load and the refusals are
 one write or none. A `carried` instance across a stop is the runner's
 carry, played at every place for the stages (503c) and for a project's
 own taken (card 533's `simulated::replaced`).
