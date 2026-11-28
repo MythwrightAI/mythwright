@@ -32,6 +32,12 @@
         "type": "duration"
       },
       {
+        "help": "the number of an event an earlier wait of the run heard, in the journal its project keeps: heard from just after it there, so that nothing said between the two waits is missed, a stop included",
+        "name": "after",
+        "required": false,
+        "type": "int"
+      },
+      {
         "help": "whose events it hears: `project`, its own project's and the factory's own, which are no project's (the usual); or `fleet`, every project's",
         "name": "scope",
         "required": false,
