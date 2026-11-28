@@ -204,7 +204,9 @@ pub struct Keeper {
 impl Default for Keeper {
     fn default() -> Keeper {
         // One turn for all it hears: the train is one thing at a time.
-        let hears = |on: &str, matches: Value| Hears {
+        // Each handler is called what it hears, as a text's would be.
+        let hears = |name: &str, on: &str, matches: Value| Hears {
+            name: Some(name.into()),
             on: on.into(),
             matches: matches.as_object().cloned().unwrap_or_default(),
             turn: Some("${params.train}".into()),
@@ -222,10 +224,10 @@ impl Default for Keeper {
                 text("train", "What the train is called, which the cards handed to it say."),
             ],
             hears: vec![
-                hears("train.joined", train.clone()),
-                hears("train.go", train),
+                hears("joined", "train.joined", train.clone()),
+                hears("go", "train.go", train),
                 // A card moved out of its column by somebody while it waits.
-                hears("board.item.moved", json!({ "from": "${params.here}" })),
+                hears("moved", "board.item.moved", json!({ "from": "${params.here}" })),
             ],
             does: [
                 "record.list",
