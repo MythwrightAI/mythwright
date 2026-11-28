@@ -33,6 +33,8 @@ const FIELDS: &[&str] = &[
     "stops",
     "keeps_nothing",
     "env",
+    "on_fail",
+    "takes_more",
 ];
 
 /// What a run begun by asking on a timer hears: the answer, as it changed.
@@ -228,6 +230,27 @@ fn stop(value: &Value) -> Result<Value, String> {
     Ok(json!({ "do": does, "with": with }))
 }
 
+/// What is done as a run of it fails: an action it may decide, with what
+/// it is done with, as a Rust behaviour's `on_fail` says it.
+fn on_fail(value: &Value, does: &[String]) -> Result<Value, String> {
+    let action = name_of("action done as a run of it fails", &value["do"])?;
+    if !does.contains(&action) && !behaviour::OWN.contains(&action.as_str()) {
+        return Err(format!(
+            "it is to `{action}` as a run of it fails, which is not among what it may decide"
+        ));
+    }
+    let with = match value.get("with") {
+        None | Some(Value::Null) => json!({}),
+        Some(with) if with.is_object() => with.clone(),
+        Some(other) => {
+            return Err(format!(
+                "what it does of `{action}` as a run of it fails is done with {other}, where that is fields and values"
+            ));
+        }
+    };
+    Ok(json!({ "do": action, "with": with }))
+}
+
 fn case(nth: usize, value: &Value) -> Result<Value, String> {
     let (Some(view), Some(answer)) = (value.get("view"), value.get("answer")) else {
         return Err(format!("its case {} has no `view` and `answer`, which every case has", nth + 1));
@@ -265,7 +288,7 @@ pub fn meta(value: &Value) -> Result<Meta, String> {
     if let Some(field) = fields.keys().find(|key| !FIELDS.contains(&key.as_str())) {
         return Err(format!(
             "its meta says `{field}`, which a meta does not: it says name, version, takes, hears, does, ends, words, \
-             cases, holds, one_at_a_time, stops, keeps_nothing and env"
+             cases, holds, one_at_a_time, stops, keeps_nothing, env, on_fail and takes_more"
         ));
     }
     let name = name_of("name", &value["name"])?;
@@ -295,12 +318,17 @@ pub fn meta(value: &Value) -> Result<Meta, String> {
         .map(|(nth, one)| case(nth, one))
         .collect::<Result<Vec<_>, _>>()?;
     let stops = list("stops", value.get("stops"))?.iter().map(stop).collect::<Result<Vec<_>, _>>()?;
+    let does = names("action", value.get("does"))?;
+    let failing = list("on_fail", value.get("on_fail"))?
+        .iter()
+        .map(|one| on_fail(one, &does))
+        .collect::<Result<Vec<_>, _>>()?;
     let read = json!({
         "name": name,
         "version": version,
         "takes": takes,
         "hears": heard,
-        "does": names("action", value.get("does"))?,
+        "does": does,
         "ends": names("outcome", value.get("ends"))?,
         "words": names("words file", value.get("words"))?,
         "cases": cases,
@@ -309,6 +337,8 @@ pub fn meta(value: &Value) -> Result<Meta, String> {
         "stops": stops,
         "keeps_nothing": value.get("keeps_nothing").and_then(Value::as_bool).unwrap_or(false),
         "env": environment(value.get("env"))?,
+        "on_fail": failing,
+        "takes_more": value.get("takes_more").and_then(Value::as_bool).unwrap_or(false),
     });
     serde_json::from_value(read).map_err(|error| format!("its meta cannot be read: {error}"))
 }
