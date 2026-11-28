@@ -9,11 +9,12 @@
 // and `topic.mjs`, each of which this runs. The environment variables are
 // those of walkthrough.mjs.
 import { execFile, spawn } from 'node:child_process';
-import { mkdir, readdir, rm, writeFile } from 'node:fs/promises';
+import { mkdir, readdir, rm } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { promisify } from 'node:util';
 import { chromium } from 'playwright-core';
+import { behaviour, loaded } from './behaved.mjs';
 import { toolsAtRest, sideSettled } from './drawer.mjs';
 import { attaching } from './attaching.mjs';
 import { participants } from './participants.mjs';
@@ -125,7 +126,7 @@ try {
   await page.screenshot({ path: `${out}/channel-2-human.png` });
   await adding.getByRole('button', { name: 'Done' }).click();
 
-  // A bot: a blueprint, applied to this channel, that joins under its name.
+  // A bot: a behaviour, applied to this channel, that joins under its name.
   await add('A bot');
   await adding.getByLabel('Name').fill('Parrot');
   await adding.getByText('People will address it as @parrot.').waitFor();
@@ -820,44 +821,35 @@ try {
     await panel.getByText('No project of this workspace has a board yet').waitFor();
   }
 
-  // What a blueprint says is said by the factory's one bot, which is in the
-  // channel from then on, a member like any other. Which blueprint had it
+  // What a behaviour says is said by the factory's one bot, which is in the
+  // channel from then on, a member like any other. Which behaviour had it
   // said is no part of the channel; a message that keeps more than it says
   // (the whole of what went wrong) opens to that.
-  await writeFile(
-    join(out, 'plain.bp'),
-    ['blueprint: plain', 'description: Says the night went well.', 'permissions: [channels]', 'steps:', '  told:', '    do: channel.post', '    with:', '      channel: general', '      body: "The nightly build passed."', ''].join('\n'),
+  await loaded(cli, home, behaviour({ name: 'plain', description: 'Says the night went well.', holds: ['channels'], steps: [{ key: 'told', do: 'channel.post', with: { channel: 'general', body: 'The nightly build passed.' } }] }));
+  await loaded(
+    cli,
+    home,
+    behaviour({
+      name: 'nightly',
+      description: 'Says how the night went.',
+      holds: ['channels'],
+      steps: [{ key: 'told', do: 'channel.post', with: { channel: 'general', body: 'The nightly build failed: two tests of the cart.', detail: 'step `tests` failed: cart::totals and cart::empties' } }],
+    }),
   );
-  await writeFile(
-    join(out, 'nightly.bp'),
-    [
-      'blueprint: nightly',
-      'description: Says how the night went.',
-      'permissions: [channels]',
-      'steps:',
-      '  told:',
-      '    do: channel.post',
-      '    with:',
-      '      channel: general',
-      '      body: "The nightly build failed: two tests of the cart."',
-      '      detail: "step `tests` failed: cart::totals and cart::empties"',
-      '',
-    ].join('\n'),
-  );
-  await cli('apply', join(out, 'nightly.bp'));
+  await cli('apply', 'nightly');
   const told = inChannel.filter({ hasText: 'The nightly build failed' });
   await told.waitFor();
-  expect(`what a blueprint says to be under the bot's name, got "${await told.locator('.who').last().innerText()}"`, (await told.locator('.who').last().innerText()) === 'conductor');
+  expect(`what a behaviour says to be under the bot's name, got "${await told.locator('.who').last().innerText()}"`, (await told.locator('.who').last().innerText()) === 'conductor');
   expect('it to be marked as a bot\'s', (await told.locator('.when', { hasText: 'bot' }).count()) === 1);
-  // It is the bot's message, as anybody's is theirs: nothing in the channel says which blueprint had it said, pointed at or not.
+  // It is the bot's message, as anybody's is theirs: nothing in the channel says which behaviour had it said, pointed at or not.
   await told.hover();
   expect('nothing on the message to open what said it', (await told.getByRole('button', { name: 'What said this' }).count()) === 0 && (await told.locator('.said-by').count()) === 0);
   await told.getByRole('button', { name: 'Details' }).click();
   const opened = (await told.locator('.said-by').innerText()).replace(/\s+/g, ' ');
-  expect(`the message opened to the whole of what went wrong, and to name no blueprint, step or run, got "${opened}"`, opened.includes('cart::totals and cart::empties') && !opened.includes('Said by') && !opened.includes('nightly') && !/run_/.test(opened));
+  expect(`the message opened to the whole of what went wrong, and to name no behaviour, step or run, got "${opened}"`, opened.includes('cart::totals and cart::empties') && !opened.includes('Said by') && !opened.includes('nightly') && !/run_/.test(opened));
   expect('a way from there to what was running, for whoever wants it', (await told.locator('.said-by').getByRole('button', { name: 'Open what was running' }).count()) === 1);
   // A message that keeps no more than it says has nothing to open.
-  await cli('apply', join(out, 'plain.bp'));
+  await cli('apply', 'plain');
   const plain = inChannel.filter({ hasText: 'The nightly build passed.' });
   await plain.waitFor();
   await plain.hover();
@@ -881,15 +873,15 @@ try {
 
   // The bot is read about like anybody: pressed by its picture, it is
   // under Channel in the panel, with what it takes and what it said here
-  // lately, each with the blueprint that had it said. That is where a
-  // blueprint is named, and not in the channel.
+  // lately, each with the behaviour that had it said. That is where a
+  // behaviour is named, and not in the channel.
   {
     await told.locator('.avatar').last().click();
     const panel = page.getByRole('complementary', { name: 'Tools' });
     await panel.getByRole('navigation', { name: 'Where this is' }).getByText('conductor', { exact: true }).waitFor();
     const about = (await panel.locator('.context-about').innerText()).replace(/\s+/g, ' ');
     expect(`the bot's commands to be listed where it is read about, got "${about}"`, about.includes('@conductor board move <card> <column>') && about.includes('move a card') && about.includes('@conductor status'));
-    expect(`what it said here lately to say which blueprint had it said, got "${about}"`, about.includes('The nightly build failed') && about.includes('from nightly') && about.includes('from plain'));
+    expect(`what it said here lately to say which behaviour had it said, got "${about}"`, about.includes('The nightly build failed') && about.includes('from nightly') && about.includes('from plain'));
     await page.screenshot({ path: `${out}/channel-20-conductor-profile.png` });
     // A command pressed there is begun where the message is written.
     await box.fill('');
@@ -902,7 +894,7 @@ try {
     const offers = page.getByRole('listbox', { name: 'What conductor takes' });
     await offers.waitFor();
     const offered = async () => (await offers.getByRole('option').locator('code').allInnerTexts()).map((one) => one.trim());
-    expect(`all it takes to be offered once it is named, got ${(await offered()).join(' | ')}`, (await offered()).length === 38 && (await offered()).includes('board move <card> <column> [--note TEXT] [--give N]') && (await offered()).includes('board press <card> <action> [--back]'));
+    expect(`all it takes to be offered once it is named, got ${(await offered()).join(' | ')}`, (await offered()).length === 37 && (await offered()).includes('board move <card> <column> [--note TEXT] [--give N]') && (await offered()).includes('board press <card> <action> [--back]'));
     await page.keyboard.type('bo');
     expect(`what is typed to narrow them, got ${(await offered()).join(' | ')}`, (await offered()).join(' | ') === 'board <project> | board columns <project> [<column>...] | board add <project> <title...> [--body TEXT] [--status COLUMN] [--label L]... [--field name=value]... | board move <card> <column> [--note TEXT] [--give N] | board give <card> <agent>|<person>|nobody | board set <card> <field=value>... | board press <card> <action> [--back] | board history <card> | board cost <card>');
     await page.screenshot({ path: `${out}/channel-20-conductor-offers.png` });

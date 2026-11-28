@@ -4,9 +4,9 @@
 // starts no daemon and no browser: it is handed the page `channel.mjs` has
 // open on #general, the command line of its factory and its program.
 //
-// A blueprint of the night's steps, three that go well and one that fails,
+// A behaviour of the night's steps, three that go well and one that fails,
 // and a handler that says the failure in #general as the fleet says one
-// (`slipped` of `std/fleet`: the reason, the whole of it as detail, and the
+// (as the fleet says one: the reason, the whole of it as detail, and the
 // run it is about). Opened, the message offers the run that failed first
 // and what was running after it; the first opens the run's page as a tab,
 // with the stage that failed marked, in view, saying why and what it
@@ -15,8 +15,7 @@
 // anything else of them, and the stage is in view, at three widths and a
 // phone's, plainly and at whatever look the check is run with.
 
-import { writeFile } from 'node:fs/promises';
-import { join } from 'node:path';
+import { behaviour, loaded } from './behaved.mjs';
 
 /** Each box of what the details hold, to hold that none lies over another. */
 const boxes = (where) =>
@@ -30,46 +29,45 @@ const crossing = (all) =>
   all.flatMap((a, i) => all.slice(i + 1).filter((b) => a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1).map((b) => `${a.what} over ${b.what}`));
 
 export async function failedRun({ page, out, expect, cli, binary }) {
-  const night = (name, about) =>
-    [
-      `blueprint: ${name}`,
-      "description: Runs the night's steps, and says in the channel when one fails.",
-      'permissions: [channels, shell]',
-      'on:',
-      '  went:',
-      `    event: ${name}.go`,
-      '    steps:',
-      ...['first', 'second', 'third'].flatMap((step, at) => [
-        `      ${step}:`,
-        ...(at > 0 ? [`        needs: [${['first', 'second'][at - 1]}]`] : []),
-        '        description: Says what the factory takes.',
-        '        do: shell',
-        '        with:',
-        `          cmd: [${JSON.stringify(binary)}, help]`,
-      ]),
-      '      onward:',
-      '        needs: [third]',
-      '        description: Hands the night on.',
-      '        do: shell',
-      '        with:',
-      `          cmd: [${JSON.stringify(binary)}, --no-such-flag]`,
-      '  slipped:',
-      '    event: run.failed',
-      '    scope: own',
-      '    when: ${ event.data.flow != "main" }',
-      '    do: channel.post',
-      '    with:',
-      '      channel: general',
-      `      body: "${name} failed: \${ event.data.reason ?? event.data.error }"`,
-      '      detail: "${event.data.flow} of ${event.data.blueprint}: ${event.data.error}"',
-      `      about_run: ${about}`,
-      '',
-    ].join('\n');
-  await writeFile(join(out, 'failing.bp'), night('failing', `"\${ event.source.run ?? '' }"`));
-  // About a run that is not there: one that went, or was never kept here.
-  await writeFile(join(out, 'forgotten.bp'), night('forgotten', 'run_1m85442mg8j93j1c'));
-  for (const name of ['failing', 'forgotten']) {
-    await cli('apply', join(out, `${name}.bp`));
+  // The night's steps, and what says the failure: `gone`, where it is said, is the run the message is about in place of the one that failed.
+  const night = (name, gone) =>
+    behaviour({
+      name,
+      description: "Runs the night's steps, and says in the channel when one fails.",
+      holds: ['channels', 'shell'],
+      takes: [
+        { name: 'name', kind: 'text', default: name, sentence: 'What the night is called where its failure is said.' },
+        { name: 'gone', kind: 'text', default: gone, sentence: 'A run the failure is said to be about in place of its own, or nothing.' },
+      ],
+      on: {
+        went: {
+          hears: { on: `${name}.go` },
+          steps: [
+            ...['first', 'second', 'third'].map((key) => ({ key, do: 'shell', with: { cmd: [binary, 'help'] } })),
+            { key: 'onward', do: 'shell', with: { cmd: [binary, '--no-such-flag'] } },
+          ],
+        },
+        slipped: {
+          hears: { on: 'run.failed', scope: 'own' },
+          steps: [
+            {
+              key: 'said',
+              do: 'channel.post',
+              when: ({ heard }) => heard.data.flow !== 'main',
+              with: ({ about, heard }) => ({
+                channel: 'general',
+                body: `${about.name} failed: ${heard.data.reason ?? heard.data.error}`,
+                detail: `${heard.data.flow} of ${heard.data.blueprint}: ${heard.data.error}`,
+                about_run: about.gone || (heard.source && heard.source.run) || '',
+              }),
+            },
+          ],
+        },
+      },
+    });
+  for (const [name, gone] of [['failing', ''], ['forgotten', 'run_1m85442mg8j93j1c']]) {
+    await loaded(cli, out, night(name, gone));
+    await cli('apply', name);
     await cli('emit', `${name}.go`);
   }
   const inChannel = page.locator('.channel .messages [data-id]');
@@ -152,7 +150,8 @@ export async function failedRun({ page, out, expect, cli, binary }) {
   }
   await page.setViewportSize({ width: 1280, height: 860 });
   // Back to the channel, as it was: the run's tab closed.
-  await page.locator('.tab', { has: page.getByText('failing run', { exact: true }) }).locator('.close').click();
+  // The tab is called what the run is of, which may say its version.
+  await page.locator('.tab', { has: page.getByText(/^failing(@\S+)? run$/) }).locator('.close').click();
   await page.locator('.tab', { has: page.getByText('general', { exact: true }) }).click();
   await page.locator('.channel').waitFor();
 }
