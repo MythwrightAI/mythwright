@@ -277,6 +277,12 @@ impl Library for ProjectLibrary {
         self.load(name, project).is_some()
     }
 
+    // A project's own fleet text only ever started the fleet that ships,
+    // which is the project's rows and its settings now.
+    fn retired(&self, name: &str, project: Option<&str>) -> bool {
+        name == studio::projects::templates::FLEET && self.is_own(name, project)
+    }
+
     fn called(&self, name: &str, project: Option<&str>) -> Option<String> {
         let project = project?;
         let Named::File(file) = self.read_from(name, project) else { return None };

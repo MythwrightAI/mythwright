@@ -214,6 +214,8 @@ pub struct Config {
     /// answering (`resuming::Held`): for a test that asks it things
     /// meanwhile. Never said for a factory that is run.
     pub held: Option<Arc<resuming::Held>>,
+    /// Every blueprint run as its text, as before behaviours: what a test plays an upgrade from.
+    pub texts_only: bool,
 }
 
 impl Config {
@@ -247,6 +249,7 @@ impl Config {
             makes_owner: false,
             commits_first: false,
             held: None,
+            texts_only: false,
         }
     }
 }
@@ -548,12 +551,12 @@ impl Node {
         agents.attach(&engine);
         gateway.attach(&engine);
         let comparisons = comparisons::Comparisons::attach(&engine);
-        // What the program has of its own to ask in place of a text's
-        // steps (in Rust, then in JavaScript, compiled as each is first
-        // asked for), what the packages installed bring, and then what the
-        // factory keeps, loaded while it runs: found by the runner before it
-        // takes anything up.
-        let brought = crate::packaged::found_by(&engine, &journal, loads, &agents, &behaviours).await?;
+        // What the program has of its own to ask in place of a text's steps (Rust, then
+        // JavaScript), what the packages installed bring, and then what the factory keeps,
+        // loaded while it runs: found by the runner before it takes anything up.
+        let brought =
+            crate::packaged::found_by(&engine, &journal, loads, &agents, &behaviours, config.texts_only)
+                .await?;
 
         // An owner before anybody is answered, where there is none and the
         // factory makes one; and so their workspace, below.
@@ -836,6 +839,7 @@ async fn take_up(app: &App, own: &library::Own) -> Result<usize> {
     // An agent added by hand before agents had a text of their own
     // is given its text, once ([`byhand::take_up`]).
     byhand::take_up(&app.engine, &app.agents).await;
+    setup::retired::take_up(&app.engine, &app.studio, &app.journal).await;
     // What a factory from before vouched for of a folder its projects no longer read, once.
     library::settle(own, &app.engine, &app.journal).await;
     // Last: resumed steps for other devices are waiting by the time the

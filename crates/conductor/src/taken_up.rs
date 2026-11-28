@@ -128,6 +128,8 @@ impl Engine {
         self.take_down_owed().await;
         // Nor is one whose stop had begun: it is finished.
         self.finish_stops().await;
+        // What a program that ran texts left is carried over, once.
+        self.carry_to_behaviours().await?;
         // Owed one look, by a journal a program from before this wrote.
         let unlooked = self.inner.store.owing("said").await.unwrap_or_default();
         let unlooked: std::collections::HashSet<String> = unlooked.into_iter().map(|one| one.id).collect();
@@ -156,7 +158,9 @@ impl Engine {
                 unread = true;
                 continue;
             }
-            let plain = compiled.is_ok_and(|blueprint| !blueprint.durable);
+            // A text that ships and that nothing stands in for was folded
+            // into what started it: it keeps nothing here either.
+            let plain = compiled.is_ok_and(|blueprint| !blueprint.durable) || self.folded(info);
             // Stopped, with why and with its runs, as one thing: before
             // anything that is kept goes on, since what called it looks
             // at its run (`Engine::over_at_start`).

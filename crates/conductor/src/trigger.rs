@@ -373,6 +373,12 @@ impl Handler {
         }
         let versions = self.engine.inner.store.versions(&self.live.id, 1000).await.ok()?;
         let version = versions.into_iter().find(|version| version.revision == revision)?;
+        // But a behaviour that took the place of the text goes on with
+        // what the text's run had done, under its steps' names.
+        let asked = self.live.blueprint().flow.asked.is_some();
+        if asked && behaviour::of_source(&version.source).is_none() {
+            return None;
+        }
         let blueprint =
             self.engine.compile(&meta.blueprint, &version.source, meta.project.as_deref()).ok()?;
         // Only if that text still has this handler; otherwise it is the

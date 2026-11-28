@@ -92,14 +92,15 @@ pub fn events() -> Vec<EventSpec> {
         instance("instance.stopped", "An instance was stopped.").field("blueprint", String, "the blueprint").field(
             "why",
             String,
-            "`asked`, by somebody or by a step that says so; `parent`, what it was started under ended; `restarted`, it keeps nothing as it goes and the conductor was started again; `withdrawn`, the key it was applied with was withdrawn",
+            "`asked`, by somebody or by a step that says so; `parent`, what it was started under ended; `restarted`, it keeps nothing as it goes and the conductor was started again; `retired`, it is a project's own text that is no longer run, and what it started went on as the project's own; `withdrawn`, the key it was applied with was withdrawn",
         ),
         instance("instance.updated", "An instance came to run another text, or other params. Nothing said after this is handled by the text from before.")
             .field("blueprint", String, "the blueprint")
             .field("revision", String, "the text it runs now")
             .field("from", String, "the text it ran before")
             .maybe("in_place", Bool, "it took the text where it was; nothing ran again")
-            .maybe("carried", Bool, "it was carried over by the text's `on_update`"),
+            .maybe("carried", Bool, "it was carried over by the text's `on_update`")
+            .maybe("upgraded", Bool, "it was carried over, as the conductor started, to the behaviour that took its text's place"),
         instance("instance.update_failed", "An instance could not take what was applied over it.")
             .field("error", String, "why")
             .field("kept", String, "the text it goes on running"),

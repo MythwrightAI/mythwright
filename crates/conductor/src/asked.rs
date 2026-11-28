@@ -111,8 +111,10 @@ impl Engine {
         }
     }
 
-    /// The source a name finds, where nothing is handed with it: a text of
-    /// the project's own by that name; else a behaviour of that name
+    /// The source a name finds, where nothing is handed with it: a
+    /// behaviour of that name, before a text of the project's own by it,
+    /// which is no longer run once a behaviour has its name; else a text
+    /// of the project's own by that name; else a behaviour of that name
     /// (`name@version`, or the name alone for its latest or current one),
     /// which is found before a text that ships under the same name once
     /// it has taken that text's place; else whatever text the library has;
@@ -121,10 +123,11 @@ impl Engine {
     /// (`std/review@11`).
     pub async fn source_named(&self, name: &str, project: Option<&str>) -> Option<String> {
         let library = &self.inner.library;
-        if library.is_own(name, project) {
+        let behaviour = self.behaviour_source(name);
+        if behaviour.is_none() && library.is_own(name, project) {
             return library.load(name, project);
         }
-        if let Some(found) = self.behaviour_source(name).or_else(|| library.load(name, project)) {
+        if let Some(found) = behaviour.or_else(|| library.load(name, project)) {
             return Some(found);
         }
         let (named, version) = behaviour::split(name)?;
@@ -282,8 +285,22 @@ pub(crate) async fn steps(cx: &Arc<RunCx>, prior: Vec<StepInfo>, resumed: bool) 
         Ok(behaviour) => behaviour,
         Err(why) => return none(Halt::Failed(why)),
     };
-    // What was decided before a stop, in the order it began.
-    let mut rows: Vec<StepInfo> = prior.into_iter().filter(|row| row.decided.is_some()).collect();
+    // What was decided before a stop, in the order it began; and what a
+    // text did that the run was carried over from (`crate::upgraded`):
+    // done, it is shown as decided; in hand, it is taken up once the
+    // behaviour decides it again under the step's name.
+    let (mut rows, mut texts): (Vec<StepInfo>, BTreeMap<String, StepInfo>) = (Vec::new(), BTreeMap::new());
+    for mut row in prior {
+        match (&row.decided, row.status) {
+            (Some(_), _) => rows.push(row),
+            (None, StepStatus::Running) => drop(texts.insert(row.step.clone(), row)),
+            (None, StepStatus::Ok | StepStatus::Failed) => {
+                row.decided = Some(json!({ "key": row.step, "do": "" }));
+                rows.push(row);
+            }
+            (None, _) => {}
+        }
+    }
     let mut running: JoinSet<(String, StepResult)> = JoinSet::new();
     let mut halt = None;
     for row in &rows {
@@ -351,7 +368,8 @@ pub(crate) async fn steps(cx: &Arc<RunCx>, prior: Vec<StepInfo>, resumed: bool) 
                     for decision in runs::asked::fresh(&answer, &view) {
                         cx.decided.note(&decision);
                         rows.push(in_hand(cx, &decision));
-                        begin(cx, &mut running, &decision, None);
+                        let text = texts.remove(&decision.key);
+                        begin(cx, &mut running, &decision, text);
                     }
                 }
             }
