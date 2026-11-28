@@ -3990,49 +3990,6 @@ event topic.untracked
   carries workspace string
   carries by string
 
-event train.go
-  heard board:read
-  carries project string always
-  carries train string always
-  carries card string always
-
-event train.joined
-  heard board:read
-  carries project string always
-  carries train string always
-  carries card string always
-  carries title string
-
-event train.landed
-  heard board:read
-  carries project string always
-  carries train string always
-  carries card string always
-  carries into string
-  carries why string
-  carries said string
-  carries with string
-
-event train.left
-  heard board:read
-  carries project string always
-  carries train string always
-  carries card string always
-  carries into string
-  carries why string
-  carries said string
-  carries with string
-
-event train.refused
-  heard board:read
-  carries project string always
-  carries train string always
-  carries card string always
-  carries into string
-  carries why string
-  carries said string
-  carries with string
-
 event trash.gone
   heard projects:read
   carries id string always

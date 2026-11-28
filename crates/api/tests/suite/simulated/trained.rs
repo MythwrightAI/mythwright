@@ -38,12 +38,7 @@ async fn trained(play: &Play) -> Value {
 /// How much of the work each place a branch has been at holds, oldest
 /// first: what the cards wrote, counted.
 fn places(dir: &Path, branch: &str) -> Value {
-    let there = std::process::Command::new("git")
-        .args(["rev-parse", "--verify", "--quiet", &format!("refs/heads/{branch}")])
-        .current_dir(dir)
-        .output()
-        .is_ok_and(|said| said.status.success());
-    if !there {
+    if git(dir, &["branch", "--list", branch]).trim().is_empty() {
         return json!([]);
     }
     let listed = git(dir, &["reflog", "show", "--format=%H", branch]);
