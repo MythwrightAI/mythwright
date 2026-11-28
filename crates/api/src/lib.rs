@@ -26,6 +26,7 @@ mod letgo;
 mod loaded;
 mod mockups;
 pub mod opened;
+mod packaged;
 pub mod releases;
 pub mod resuming;
 mod routes;
@@ -567,13 +568,10 @@ impl Node {
         let comparisons = comparisons::Comparisons::attach(&engine);
         // What the program has of its own to ask in place of a text's
         // steps (in Rust, then in JavaScript, compiled as each is first
-        // asked for), and then what the factory keeps, loaded while it runs:
-        // found by the runner before it takes anything up.
-        let shipped: Arc<dyn behaviour::Behaviours> = Arc::new(behaviours::shipped());
-        let scripts: Arc<dyn behaviour::Behaviours> =
-            Arc::new(modules::Scripts::new(behaviours::SCRIPTS, loads));
-        let kept: Arc<dyn behaviour::Behaviours> = behaviours.clone();
-        engine.set_behaviours(Arc::new(behaviour::Among(vec![shipped, scripts, kept])));
+        // asked for), what the packages installed bring, and then what the
+        // factory keeps, loaded while it runs: found by the runner before it
+        // takes anything up.
+        let brought = crate::packaged::found_by(&engine, &journal, loads, &agents, &behaviours).await?;
 
         // An owner before anybody is answered, where there is none and the
         // factory makes one; and so their workspace, below.
@@ -608,7 +606,7 @@ impl Node {
             place,
             sandboxes,
             own_blueprints.clone(),
-            behaviours,
+            (behaviours, brought),
         );
         // Answered from here, before what it was doing is taken up: what
         // is read is answered at once, and what changes anything waits

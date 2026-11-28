@@ -102,7 +102,10 @@ pub fn step_of(decision: &Decision) -> Step {
         needs: Vec::new(),
         needs_implicit: false,
         when: None,
-        timeout: None,
+        timeout: decision
+            .timeout
+            .as_ref()
+            .map(|took| Timing { source: took.clone(), fixed: blueprint::duration::parse(took).ok() }),
         retry: None,
         allow_failure: decision.does != "fail" && !decision.must,
         again: false,
@@ -176,7 +179,7 @@ pub fn blueprint_of(meta: &Meta, permissions: Vec<String>) -> Blueprint {
         params: meta.takes.iter().map(param).collect(),
         state: Map::new(),
         permissions: Some(permissions),
-        env: Map::new(),
+        env: meta.env.clone(),
         uses: Vec::new(),
         flow: asked(),
         triggers,
@@ -225,9 +228,14 @@ fn trigger(hears: &Hears, at: usize, flow: Flow) -> Trigger {
         Some("target") => TriggerScope::Target,
         _ => TriggerScope::Project,
     };
-    let source = match &hears.at {
-        Some(time) => TriggerSource::At(time.clone()),
-        None => TriggerSource::Event(hears.on.clone()),
+    let source = match (&hears.at, &hears.poll) {
+        (Some(time), _) => TriggerSource::At(time.clone()),
+        (None, Some(poll)) => TriggerSource::Poll {
+            every_ms: blueprint::duration::parse(&poll.every).unwrap_or(0).max(blueprint::MIN_POLL_MS),
+            action: poll.does.clone(),
+            with: Value::Object(poll.with.clone()),
+        },
+        (None, None) => TriggerSource::Event(hears.on.clone()),
     };
     Trigger {
         name: hears.name.clone().filter(|name| !name.is_empty()).unwrap_or_else(|| heard_as(at)),

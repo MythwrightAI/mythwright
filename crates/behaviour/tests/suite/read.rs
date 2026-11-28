@@ -44,7 +44,7 @@ fn an_answer_is_read_as_what_to_do_how_it_ends_or_waiting() {
             View::default(),
             json!({ "do": [{
                 "key": "ran", "do": "agent.task", "env": { "KEY": { "secret": "k" } },
-                "must": true, "watch": [{ "after": "20m", "emit": { "topic": "card.slow" } }],
+                "must": true, "watch": [{ "after": "20m", "emit": { "topic": "card.slow" } }], "timeout": "2m",
             }] }),
             Answer::Do(vec![Decision {
                 key: "ran".into(),
@@ -52,6 +52,7 @@ fn an_answer_is_read_as_what_to_do_how_it_ends_or_waiting() {
                 env: json!({ "KEY": { "secret": "k" } }).as_object().unwrap().clone(),
                 watch: vec![json!({ "after": "20m", "emit": { "topic": "card.slow" } })],
                 must: true,
+                timeout: Some("2m".into()),
                 ..Decision::default()
             }]),
         ),
@@ -123,6 +124,11 @@ fn an_answer_that_cannot_be_read_is_refused_with_a_sentence_that_says_why() {
             "each decision has a `key`, a word unique in its run",
         ),
         (&nothing, json!({ "do": [{ "key": "", "do": "emit" }] }), "a key is 1 to 80 characters"),
+        (
+            &nothing,
+            json!({ "do": [{ "key": "r1", "do": "emit", "timeout": "soon" }] }),
+            "the `timeout` of `r1` is how long, as `90s` or `2m`",
+        ),
         (&nothing, json!({ "do": [{ "key": long, "do": "emit" }] }), "a key is 1 to 80 characters"),
         (&nothing, json!({ "do": [{ "key": "a.b", "do": "emit" }] }), "a key has no dot and no space in it"),
         (&nothing, json!({ "do": [{ "key": "a", "do": "emit", "when": 1 }] }), "never `when`"),

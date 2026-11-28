@@ -43,7 +43,9 @@ fn every_package_here_checks_and_reads_its_own_examples_as_it_says_it_should() {
     for package in packages {
         let name = package.file_name().unwrap().to_string_lossy().into_owned();
         let source = std::fs::read_to_string(package.join(MANIFEST)).unwrap();
-        let extension = Extension::load(&source).unwrap_or_else(|problems| panic!("{name}: {problems:#?}"));
+        let beside = extensions::extension::beside(&package);
+        let extension = Extension::load_package(&source, &beside)
+            .unwrap_or_else(|problems| panic!("{name}: {problems:#?}"));
         assert_eq!(extension.name, name, "a package is called what its folder is called");
         let examples: Vec<PathBuf> = std::fs::read_dir(package.join("examples"))
             .unwrap()
@@ -56,10 +58,10 @@ fn every_package_here_checks_and_reads_its_own_examples_as_it_says_it_should() {
         // play them: the command line's tests do that. Here, only that
         // there are some, and the stand-in for its program they are played
         // against.
-        if !extension.blueprints.is_empty() {
+        if !extension.blueprints.is_empty() || !extension.behaviours.is_empty() {
             assert!(
                 ending(".case.json") > 0 && ending("stand-in.sh") == 1,
-                "{name} has no cases, so nothing says its blueprints do what they say"
+                "{name} has no cases, so nothing says its blueprints and behaviours do what they say"
             );
         }
         if !extension.agent {
@@ -226,4 +228,40 @@ fn a_package_brings_an_agent_or_blueprints_or_both_and_names_its_program_once() 
         panic!("a program said twice must not load")
     };
     assert_eq!(problems, ["`program` is said under `agent` when the package brings one; say it there only"]);
+}
+
+#[test]
+fn a_package_brings_behaviours_from_files_of_its_folder_it_names_and_is_refused_one_it_has_not() {
+    let manifest = "extension: reach\ntitle: Reach\nbehaviours:\n  open: behaviours/open.js\n";
+    let text = "var meta = { name: \"reach/open\", ends: [\"done\"] };\nfunction next() { return { end: \"done\" }; }\n";
+    let beside: BTreeMap<String, String> = [
+        ("behaviours/open.js".to_string(), text.to_string()),
+        ("behaviours/unnamed.js".to_string(), "var meta = {};".to_string()),
+    ]
+    .into();
+    let read = Extension::load_package(manifest, &beside).unwrap_or_else(|problems| panic!("{problems:#?}"));
+    assert_eq!(
+        read.behaviours.get("reach/open").map(String::as_str),
+        Some(text),
+        "found under the package's name"
+    );
+    assert_eq!(
+        read.files.keys().collect::<Vec<_>>(),
+        ["behaviours/open.js"],
+        "what it names is kept, and no more"
+    );
+
+    let missing = Extension::load(manifest).err().unwrap().join("\n");
+    assert!(
+        missing
+            .contains("`behaviours.open` names `behaviours/open.js`, which is not in the package's folder"),
+        "{missing}"
+    );
+    let outside = Extension::load_package(&manifest.replace("behaviours/open.js", "../open.js"), &beside)
+        .err()
+        .unwrap();
+    assert!(
+        outside.join("\n").contains("a file of the package's `behaviours/` folder that ends `.js`"),
+        "{outside:?}"
+    );
 }

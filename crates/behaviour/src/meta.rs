@@ -65,6 +65,13 @@ pub struct Meta {
     /// not said, its main run is asked again, as a text's steps are run.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub carried: bool,
+    /// What every step it decides is run with in its environment, as a
+    /// text's `env`: each name with a value, or a secret the factory keeps
+    /// (`{ "secret": "${params.key}" }`), which may name a setting and
+    /// nothing else. So which secret a program is handed is said once,
+    /// where it is written, and never decided from what a run heard.
+    #[serde(default, skip_serializing_if = "serde_json::Map::is_empty")]
+    pub env: serde_json::Map<String, Value>,
 }
 
 /// One thing done as a behaviour's instance is stopped.
@@ -131,6 +138,24 @@ pub struct Hears {
     /// nothing to match it by.
     #[serde(default)]
     pub scope: Option<String>,
+    /// For something outside that cannot say what changed: an action asked
+    /// on a timer, begun for each time what it gives is not what it gave
+    /// last (the first reading is only where it begins), as a text's
+    /// `poll:`. Its `with` may name settings (`${params.site}`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub poll: Option<Poll>,
+}
+
+/// An action asked on a timer, for what a behaviour hears by asking.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct Poll {
+    /// How often: a duration (`1m`), never less than the runner allows.
+    pub every: String,
+    /// The action asked, one of the behaviour's `does`.
+    #[serde(rename = "do")]
+    pub does: String,
+    #[serde(default)]
+    pub with: serde_json::Map<String, Value>,
 }
 
 /// A view and the answer a behaviour must give for it.

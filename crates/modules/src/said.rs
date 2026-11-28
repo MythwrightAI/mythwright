@@ -32,7 +32,11 @@ const FIELDS: &[&str] = &[
     "one_at_a_time",
     "stops",
     "keeps_nothing",
+    "env",
 ];
+
+/// What a run begun by asking on a timer hears: the answer, as it changed.
+const POLLED: &str = "poll.changed";
 
 /// The word a kind is kept and said by.
 pub fn kind_word(kind: Kind) -> &'static str {
@@ -143,7 +147,10 @@ fn hears(value: &Value) -> Result<Value, String> {
         Some(Value::String(at)) if !at.trim().is_empty() => Some(at.clone()),
         Some(other) => return Err(format!("it hears at {other}, where that is a time of day with its zone")),
     };
+    // What is heard by asking on a timer says what it asks, and no topic.
+    let asks = value.get("poll").is_some_and(|poll| !poll.is_null());
     let on = match (&at, value.get("on")) {
+        (None, None | Some(Value::Null)) if asks => POLLED.to_string(),
         (Some(at), None | Some(Value::Null)) => format!("at {at}"),
         (Some(at), Some(Value::String(on))) if on.is_empty() => format!("at {at}"),
         _ => name_of("topic heard", &value["on"])?,
@@ -174,9 +181,37 @@ fn hears(value: &Value) -> Result<Value, String> {
         Some(name) => Some(name_of("handler's name", name)?),
     };
     let on = if at.is_some() { String::new() } else { on };
-    Ok(
-        json!({ "name": name, "on": on, "at": at, "where": held, "turn": turn, "scope": scope, "outside": outside }),
-    )
+    let poll = match value.get("poll") {
+        None | Some(Value::Null) => None,
+        Some(poll) => Some(polled(&on, poll)?),
+    };
+    Ok(json!({
+        "on": on, "at": at, "where": held, "turn": turn, "scope": scope, "outside": outside, "name": name,
+        "poll": poll,
+    }))
+}
+
+/// What a behaviour asks on a timer to hear something that cannot say.
+fn polled(on: &str, value: &Value) -> Result<Value, String> {
+    let every = value.get("every").and_then(Value::as_str).unwrap_or_default();
+    let digits = every.chars().take_while(char::is_ascii_digit).count();
+    if digits == 0 || !["s", "m", "h"].contains(&&every[digits..]) {
+        return Err(format!(
+            "what it asks to hear `{on}` says `every` {}, where that is how often, as `1m`",
+            value["every"]
+        ));
+    }
+    let does = name_of("action it asks on a timer", &value["do"])?;
+    let with = match value.get("with") {
+        None | Some(Value::Null) => json!({}),
+        Some(with) if with.is_object() => with.clone(),
+        Some(other) => {
+            return Err(format!(
+                "what it asks of `{does}` on a timer is asked with {other}, where that is fields and values"
+            ));
+        }
+    };
+    Ok(json!({ "every": every, "do": does, "with": with }))
 }
 
 fn stop(value: &Value) -> Result<Value, String> {
@@ -201,6 +236,26 @@ fn case(nth: usize, value: &Value) -> Result<Value, String> {
     Ok(json!({ "name": name, "view": view, "answer": answer }))
 }
 
+/// What every step is run with in its environment: each name a text, or a
+/// secret named (`{ "secret": "${params.key}" }`).
+fn environment(value: Option<&Value>) -> Result<Value, String> {
+    let fields = match value {
+        None | Some(Value::Null) => return Ok(json!({})),
+        Some(Value::Object(fields)) => fields,
+        Some(other) => return Err(format!("its `env` is {other}, where it is names and what each is")),
+    };
+    for (name, is) in fields {
+        let secret =
+            is.as_object().is_some_and(|is| is.len() == 1 && is.get("secret").is_some_and(Value::is_string));
+        if !is.is_string() && !secret {
+            return Err(format!(
+                "its `env` says `{name}` is {is}, where that is a text or a secret named as {{ \"secret\": \"…\" }}"
+            ));
+        }
+    }
+    Ok(Value::Object(fields.clone()))
+}
+
 /// A meta as a loaded behaviour gives it, or the sentence that refuses it.
 /// A version it does not say is left empty, for whoever loads it to say.
 pub fn meta(value: &Value) -> Result<Meta, String> {
@@ -210,7 +265,7 @@ pub fn meta(value: &Value) -> Result<Meta, String> {
     if let Some(field) = fields.keys().find(|key| !FIELDS.contains(&key.as_str())) {
         return Err(format!(
             "its meta says `{field}`, which a meta does not: it says name, version, takes, hears, does, ends, words, \
-             cases, holds, one_at_a_time, stops and keeps_nothing"
+             cases, holds, one_at_a_time, stops, keeps_nothing and env"
         ));
     }
     let name = name_of("name", &value["name"])?;
@@ -253,6 +308,7 @@ pub fn meta(value: &Value) -> Result<Meta, String> {
         "one_at_a_time": value.get("one_at_a_time").and_then(Value::as_bool).unwrap_or(false),
         "stops": stops,
         "keeps_nothing": value.get("keeps_nothing").and_then(Value::as_bool).unwrap_or(false),
+        "env": environment(value.get("env"))?,
     });
     serde_json::from_value(read).map_err(|error| format!("its meta cannot be read: {error}"))
 }

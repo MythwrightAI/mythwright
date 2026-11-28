@@ -35,6 +35,7 @@
 //! never the host's: the daemon goes on.
 
 pub mod abi;
+pub mod brought;
 pub mod events;
 pub mod held;
 pub mod kept;
@@ -53,6 +54,7 @@ use sha2::{Digest, Sha256};
 use wasmtime::{Config, Engine, Module, Trap};
 
 pub use abi::module;
+pub use brought::Brought;
 pub use held::Limits;
 pub use kept::Kept;
 pub use said::{kind_of, kind_of_file, kind_word};

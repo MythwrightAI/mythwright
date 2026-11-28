@@ -133,7 +133,7 @@ async fn stop_at(app: &App, step: String, of: Option<String>) -> ApiResult<()> {
         }
         event.topic == "step.started"
             && event.source.step.as_deref() == Some(step.as_str())
-            && of.as_ref().is_none_or(|of| runs.get(instance) == Some(of))
+            && of.as_ref().is_none_or(|of| runs.get(instance).is_some_and(|runs| same_name(runs, of)))
     });
     let app = app.clone();
     tokio::spawn(async move {
@@ -141,6 +141,12 @@ async fn stop_at(app: &App, step: String, of: Option<String>) -> ApiResult<()> {
         app.stop.notify_one();
     });
     Ok(())
+}
+
+/// Whether what an instance runs is what `of` names: a text by its name,
+/// or a behaviour by its name, whichever version it is.
+fn same_name(runs: &str, of: &str) -> bool {
+    runs == of || behaviour::split(runs).is_some_and(|(named, _)| named == of)
 }
 
 /// Everything the fleet is (this device and the others, what runs, who

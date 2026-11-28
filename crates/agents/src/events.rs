@@ -96,7 +96,8 @@ pub fn events() -> Vec<EventSpec> {
             .field("extension", String, "the package's name")
             .maybe("program", String, "the program it runs")
             .field("actions", List, "the actions it brings")
-            .field("blueprints", List, "the blueprints it brings"),
+            .field("blueprints", List, "the blueprints it brings")
+            .maybe("behaviours", List, "the behaviours it brings, written as JavaScript"),
         EventSpec::new("extension.removed", "A package was taken away.").field(
             "extension",
             String,
