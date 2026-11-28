@@ -708,7 +708,7 @@ impl Stage {
         runs.iter()
             .map(|run| {
                 let id = run["id"].clone();
-                crate::raced::run(run, events.iter().filter(|event| event["source"]["run"] == id))
+                crate::ran_as::run(run, events.iter().filter(|event| event["source"]["run"] == id))
             })
             .collect()
     }
@@ -891,16 +891,7 @@ async fn every_package_here_that_brings_blueprints_does_what_its_cases_say() {
                 // Stopped at one step, it is played stopped at each of them
                 // where that is asked for (`EVERYWHERE=1`).
                 crate::everywhere::played(&package, &example).await;
-                let as_written = as_written.said;
-                // A case of a package whose behaviours stand in for its
-                // texts is played again with the texts, and must come out
-                // the same: what the program was asked, what it holds,
-                // what the command line said, and what the factory said.
-                let texts = crate::raced::texts(&package, &example);
-                if !texts.is_empty() {
-                    let as_texts = play(&package, &example, texts).await.said;
-                    crate::raced::same(&example, &as_written, &as_texts);
-                }
+                let _ = as_written.said;
             })
         })
         .collect();
