@@ -72,13 +72,13 @@ var meta = {
         ],
       },
       answer: { do: [
-        { key: "begun", do: "rows.read", with: { project: "shop", collection: "entries", saying: { contest: "t1" } } },
-        { key: "ways", do: "contest.ways", with: {
+        { key: "begun", must: true, do: "rows.read", with: { project: "shop", collection: "entries", saying: { contest: "t1" } } },
+        { key: "ways", must: true, do: "contest.ways", with: {
           known: [], rows: [], item: "shop-1", contest: "t1", contenders: ["otter", "slate"], compared: "",
           judges: "", blind: true, shadow: "", finish: [], later: [], lasts: "",
         } },
-        { key: "board", do: "board.list", with: { project: "shop", ids: [] } },
-        { key: "compared", do: "compare.start", with: {
+        { key: "board", must: true, do: "board.list", with: { project: "shop", ids: [] } },
+        { key: "compared", must: true, do: "compare.start", with: {
           name: "ab-t1", of: "std/work", per: "entry", also: ["std/work"], also_per: "item", ways: [], counts: [
             { name: "judged", topic: "record.updated", thing: "id", by: ["chose.verdict"] },
             { name: "reviewed", topic: "card.approved", thing: "card", accepts: ["approved"] },
@@ -88,9 +88,9 @@ var meta = {
             { name: "after", topic: "card.fixed", thing: "card", once: ["by"] },
           ],
         } },
-        { key: "rows", do: "rows.start", with: { project: "shop", collection: "entries", rows: [] } },
-        { key: "working", do: "record.update", with: { id: "t1", fields: { state: "working" } } },
-        { key: "each-1", do: "start", with: { blueprint: "std/entry", as: "entry-otter", with: {
+        { key: "rows", must: true, do: "rows.start", with: { project: "shop", collection: "entries", rows: [] } },
+        { key: "working", must: true, do: "record.update", with: { id: "t1", fields: { state: "working" } } },
+        { key: "each-1", must: true, do: "start", with: { blueprint: "std/entry", as: "entry-otter", with: {
           project: "shop", item: "shop-1", way: "otter", key: "shop-1--a", name: "n", counted: "ab-t1",
           hidden: [], patch: 9, asking: "otter-r1", channel: "shop", finishing: {},
         } } },
@@ -302,10 +302,12 @@ Steps.prototype.decide = function (key, does, given) {
   var done = this.done[key];
   return done && done.status !== "in hand" ? done : null;
 };
-// The same, for what it cannot go on without: what it gave, once it has
-// ended; where it failed, the run fails with what it said.
+// The same, for what it cannot go on without, as a text's step that does
+// not let it fail: what it gave, once it has ended; where it fails, the
+// run fails with it (`must`).
 Steps.prototype.need = function (key, does, given) {
   var done = this.decide(key, does, given);
+  this.decided[this.decided.length - 1].must = true;
   if (!done) return null;
   if (done.status === "ended") return done.output || {};
   this.failing = { key: key, why: done.why || "" };

@@ -50,11 +50,11 @@ var meta = {
         ],
       },
       answer: { do: [
-        { key: "test", do: "record.get", with: { id: "shop-contests-1" } },
-        { key: "laid", do: "rows.read", with: {
+        { key: "test", must: true, do: "record.get", with: { id: "shop-contests-1" } },
+        { key: "laid", must: true, do: "rows.read", with: {
           project: "shop", collection: "segments", saying: { title: "ab-shop-contests-1" },
         } },
-        { key: "lay", do: "rows.start", with: { project: "shop", collection: "segments", rows: [
+        { key: "lay", must: true, do: "rows.start", with: { project: "shop", collection: "segments", rows: [
           { title: "ab-shop-contests-1", stage: "work", order: 10, does: "std/contest", item: "shop-1" },
         ] } },
       ] },
@@ -71,11 +71,11 @@ var meta = {
         ],
       },
       answer: { do: [
-        { key: "laid", do: "rows.read", with: {
+        { key: "laid", must: true, do: "rows.read", with: {
           project: "shop", collection: "segments", saying: { title: "ab-shop-contests-1" },
         } },
         { key: "lift-1", do: "record.remove", with: { id: "shop-segments-4" } },
-        { key: "own", do: "contest.own", with: { tests: ["shop-contests-1"] } },
+        { key: "own", must: true, do: "contest.own", with: { tests: ["shop-contests-1"] } },
         { key: "ended-1", do: "compare.end", with: { name: "ab-shop-contests-1" } },
       ] },
     },
@@ -288,10 +288,12 @@ Steps.prototype.decide = function (key, does, given) {
   var done = this.done[key];
   return done && done.status !== "in hand" ? done : null;
 };
-// The same, for what it cannot go on without: what it gave, once it has
-// ended; where it failed, the run fails with what it said.
+// The same, for what it cannot go on without, as a text's step that does
+// not let it fail: what it gave, once it has ended; where it fails, the
+// run fails with it (`must`).
 Steps.prototype.need = function (key, does, given) {
   var done = this.decide(key, does, given);
+  this.decided[this.decided.length - 1].must = true;
   if (!done) return null;
   if (done.status === "ended") return done.output || {};
   this.failing = { key: key, why: done.why || "" };

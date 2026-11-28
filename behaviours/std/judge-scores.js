@@ -55,9 +55,9 @@ var meta = {
         ],
       },
       answer: { do: [
-        { key: "shown", do: "contest.shown", with: { entries: [{ way: "otter", letter: "A" }], blind: true, seats: 1 } },
-        { key: "card", do: "board.get", with: { id: "shop-1" } },
-        { key: "asks", do: "text.put", with: { parts: [{ from: "judge.md", with: {
+        { key: "shown", must: true, do: "contest.shown", with: { entries: [{ way: "otter", letter: "A" }], blind: true, seats: 1 } },
+        { key: "card", must: true, do: "board.get", with: { id: "shop-1" } },
+        { key: "asks", must: true, do: "text.put", with: { parts: [{ from: "judge.md", with: {
           item: "shop-1", title: "Add a cart", body: "", told: "",
           how: [{ from: "judge/scores.md", with: { scale: 10 } }], shown: "A: …",
         } }] } },
@@ -65,7 +65,7 @@ var meta = {
           slot: "", role: "judge", thread: "judge:shop-1:seat-1", apart: "judge:shop-1:", not: [], options: [],
           prompt: "Score them.", asking: "seat-1-r1",
         } },
-        { key: "scores", do: "contest.scores", with: {
+        { key: "scores", must: true, do: "contest.scores", with: {
           entries: [{ way: "otter", letter: "A" }], replies: [null], scale: 10, then: "highest",
         } },
       ] },
@@ -137,10 +137,12 @@ Steps.prototype.decide = function (key, does, given) {
   var done = this.done[key];
   return done && done.status !== "in hand" ? done : null;
 };
-// The same, for what it cannot go on without: what it gave, once it has
-// ended; where it failed, the run fails with what it said.
+// The same, for what it cannot go on without, as a text's step that does
+// not let it fail: what it gave, once it has ended; where it fails, the
+// run fails with it (`must`).
 Steps.prototype.need = function (key, does, given) {
   var done = this.decide(key, does, given);
+  this.decided[this.decided.length - 1].must = true;
   if (!done) return null;
   if (done.status === "ended") return done.output || {};
   this.failing = { key: key, why: done.why || "" };

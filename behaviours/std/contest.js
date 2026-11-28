@@ -59,15 +59,15 @@ var meta = {
         ],
       },
       answer: { do: [
-        { key: "tests", do: "rows.read", with: {
+        { key: "tests", must: true, do: "rows.read", with: {
           project: "shop", collection: "contests", saying: { card: "shop-1" }, fill: {
             judging: "std/judge", judges: "reviewer", seats: 1, needed: 0, council: "votes", stretches: 3,
             then: "person", scale: 10, known_by: "letters", losers: "branch", alone: "person",
             undecided: "person", challengers: "judged", state: "waiting",
           },
         } },
-        { key: "next", do: "contest.pending", with: { item: "shop-1", contests: [{ id: "t1", card: "shop-1" }] } },
-        { key: "done", do: "call", with: { blueprint: "std/contended", as: "contended-shop-1", with: {
+        { key: "next", must: true, do: "contest.pending", with: { item: "shop-1", contests: [{ id: "t1", card: "shop-1" }] } },
+        { key: "done", must: true, do: "call", with: { blueprint: "std/contended", as: "contended-shop-1", with: {
           project: "shop", item: "shop-1", test: { id: "t1", card: "shop-1" }, asking: "r1", answer: false,
           note: "", channel: "shop", finish: [], later: [], lasts: "",
         } } },
@@ -172,10 +172,12 @@ Steps.prototype.decide = function (key, does, given) {
   var done = this.done[key];
   return done && done.status !== "in hand" ? done : null;
 };
-// The same, for what it cannot go on without: what it gave, once it has
-// ended; where it failed, the run fails with what it said.
+// The same, for what it cannot go on without, as a text's step that does
+// not let it fail: what it gave, once it has ended; where it fails, the
+// run fails with it (`must`).
 Steps.prototype.need = function (key, does, given) {
   var done = this.decide(key, does, given);
+  this.decided[this.decided.length - 1].must = true;
   if (!done) return null;
   if (done.status === "ended") return done.output || {};
   this.failing = { key: key, why: done.why || "" };
