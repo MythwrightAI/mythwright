@@ -218,7 +218,6 @@ pub fn heard_as(at: usize) -> String {
     format!("heard-{}", at + 1)
 }
 
-
 fn trigger(hears: &Hears, at: usize, flow: Flow) -> Trigger {
     let scope = match hears.scope.as_deref() {
         Some("own") => TriggerScope::Own,

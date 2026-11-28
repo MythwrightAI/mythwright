@@ -99,7 +99,13 @@ fn updated(steps: &mut Steps) -> Option<()> {
     if !its_own(steps) {
         return Some(());
     }
-    taking(steps).map(|_| ())
+    // Where the row changed, this run looks at the column itself: what
+    // else hears that the stage is active (`first`) weighed it before the
+    // row was taken in, where the text's `on_update` had taken it in first.
+    if taking(steps)? {
+        catch_up(steps)?;
+    }
+    Some(())
 }
 
 /// What the text's `on_update` did: what its row said before of how cards
@@ -242,8 +248,12 @@ fn first(steps: &mut Steps) -> Option<()> {
     catch_up(steps)
 }
 
+/// And when the fleet has been arranged again, where that is said later.
+/// The row changed is taken in where the stage hears it is active again
+/// (`updated`), and only there, as the text's `on_update` took it in one
+/// place: heard first, this finds nothing to catch up on yet, and `first`
+/// looks once it has been taken in.
 fn staffed(steps: &mut Steps) -> Option<()> {
-    taking(steps)?;
     catch_up(steps)
 }
 

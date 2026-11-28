@@ -166,8 +166,9 @@ the simulation, stopped at each point and restarted.
   the text's steps under their names, and what the texts called
   (`std/due`, `std/looked`, `std/resumed`, `std/owed`, `std/cleared`,
   `std/segments` and `std/through`, `std/onward`) is steps of the stage's
-  own run. What the text's `on_update` did is done by the first run that
-  hears the row changed, held against the row the stage kept (`row`).
+  own run. What the text's `on_update` did is done by the run that hears
+  the stage active again (`updated`), held against the row the stage kept
+  (`row`).
   Where this file says a text or a handler of one, the behaviour has the
   same handler and step. `stages_raced.rs` in the API suite races the two
   on the same cards; `docs/working/behaviours.md`, *As built: card 503c*.
