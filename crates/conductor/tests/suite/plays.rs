@@ -29,7 +29,7 @@ pub(crate) mod left;
 // What asks for something while it is being stopped.
 pub(crate) mod meets;
 // What a run's own decisions do.
-mod steps;
+pub(crate) mod steps;
 // What a behaviour waits for.
 mod waits;
 // Whose events a behaviour hears and says.
