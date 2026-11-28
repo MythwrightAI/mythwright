@@ -328,11 +328,9 @@ version = "0.1.0"
 dependencies = [
  "behaviour",
  "conductor",
- "journal",
  "kernel",
  "runs",
  "serde_json",
- "tokio",
 ]
 
 [[package]]
@@ -1716,6 +1714,7 @@ dependencies = [
  "kernel",
  "link",
  "notify",
+ "runs",
  "rusqlite",
  "rustix",
  "serde",

@@ -23,10 +23,6 @@ kernel = { workspace = true }
 conductor = { workspace = true }
 serde_json = { workspace = true }
 
-[dev-dependencies]
-journal = { workspace = true }
-tokio = { workspace = true }
-
 [[test]]
 name = "suite"
 path = "tests/suite/main.rs"
