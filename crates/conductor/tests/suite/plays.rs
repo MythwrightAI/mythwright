@@ -12,6 +12,10 @@ use serde_json::Value;
 mod asked;
 // What a behaviour starts and calls.
 mod children;
+// What a behaviour that stands hears.
+mod handlers;
+// What is stopped, and what is done as something stops, fails or is carried.
+mod stopped;
 // What a run's own decisions do.
 mod steps;
 // What a behaviour waits for.
@@ -26,7 +30,9 @@ use crate::anywhere::Found;
 /// The behaviours the plays play, beside those of [`crate::behaved`].
 pub(crate) fn behaviours(shipped: &mut Shipped) {
     children::behaviours(shipped);
+    handlers::behaviours(shipped);
     steps::behaviours(shipped);
+    stopped::behaviours(shipped);
     waits::behaviours(shipped);
     turns::behaviours(shipped);
 }
