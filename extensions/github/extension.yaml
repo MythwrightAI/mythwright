@@ -3,14 +3,15 @@
 # with.
 #
 # Nothing in the application knows this service or its program. Everything
-# about them is in this file: the actions below say each way the program is
-# run, the blueprint after them does those actions, and the application is
-# told only that a package brought actions and a blueprint.
+# about them is in this package: the actions below say each way the program
+# is run, the behaviours after them (in `behaviours/`) do those actions,
+# and the application is told only that a package brought actions and
+# behaviours.
 #
 # The application's side is general. A lane that has sent its branch to the
 # repository's remote says so, as an event of its card (`card.pushed`, with
 # the card, the project, the branch, the remote and the card's title). The
-# blueprint here hears that for one project, and opens a pull request for
+# behaviour here hears that for one project, and opens a pull request for
 # the branch unless it has one. A card that is sent back from review and
 # pushed again needs nothing done: what is pushed to a branch is in its
 # pull request already.
@@ -21,7 +22,7 @@ description: Open a pull request on GitHub for each branch a project's lanes sen
 # The program its actions run: GitHub's own command-line tool. It has to be
 # installed on the daemon's device, and to act as somebody at GitHub: as
 # whoever runs the daemon, signed in there, or as a key the factory keeps
-# (`key` of the blueprint below), which is a bot's account or an
+# (`key` of the behaviours below), which is a bot's account or an
 # application's and says what it may do.
 program: gh
 install: "Get it from https://cli.github.com, and sign in with `gh auth login`, as whoever runs the daemon; or hand it a key the factory keeps (`key`)."
@@ -505,6 +506,21 @@ repository:
         - { field: at, title: Started }
       link: url
 
+# What opens the pull requests, keeps the cards in step with the issues and
+# keeps the Git table, written as JavaScript in this package's
+# `behaviours/` folder: each `next(view)` decides the actions above and the
+# factory's own, a step at a time, and is what is applied by the name
+# (`github/issues`). Read one, copy it and load your own under a name of
+# yours (`mw behaviour load`) to have it do otherwise.
+behaviours:
+  pull-requests: behaviours/pull-requests.js
+  issues: behaviours/issues.js
+  issues-timer: behaviours/issues-timer.js
+  work: behaviours/work.js
+
+# The blueprints they stand in for, as they were. Each is reached by its
+# version (`github/issues@2`), for what was applied with it and runs on,
+# until texts go; the name alone finds the behaviour.
 blueprints:
   pull-requests: |
     # Opens a pull request for each branch the lanes of one project send to
