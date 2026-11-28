@@ -68,8 +68,6 @@ function thingOf(read: unknown): Tab | null {
       return text(project) && text(name) ? { kind, project, name } : null;
     case 'file':
       return text(project) && text(path) ? { kind, project, path } : null;
-    case 'blueprint':
-      return text(name) ? (text(project) ? { kind, name, project } : { kind, name }) : null;
     default:
       return null;
   }
@@ -188,8 +186,6 @@ export function projectOf(thing: Tab, known: Known): string | null | undefined {
     case 'table':
     case 'file':
       return thing.project;
-    case 'blueprint':
-      return thing.project ?? null;
     default:
       return null;
   }

@@ -75,11 +75,6 @@
   .drawer, .drawer-leaving, .context.context-coming, .context-leaving, .doc-tools.doc-tools-coming, .doc-tools-leaving, .shell.side-coming > .sidebar, .shell.side-coming > .rail, .side-leaving, .shell.side-coming > .side-under, .side-under-leaving { animation: none; }
 }
 
-/* A blueprint's page keeps clear of an open drawer (`views/besidedrawer.ts`), and is laid out in the room that leaves:
-   its one column is as wide as that room and never as wide as what is in it, so that its head wraps as on a narrow
-   screen and nothing of it is under the drawer. */
-.blueprint-page { grid-template-columns: minmax(0, 1fr); }
-
 /* A card that moves to another column slides there in the same time and easing (`views/cardslide.ts`): from
    where it was to where it is, by `transform` alone, and is then where it always is with nothing on it. The cards it
    leaves and lands among close up and open the same way. One whose way begins outside the list of its column, which

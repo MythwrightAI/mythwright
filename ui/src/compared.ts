@@ -1,4 +1,4 @@
-// Comparisons: one blueprint started several ways, as they are shown.
+// Comparisons: one behaviour started several ways, as they are shown.
 //
 // The daemon does the comparing, the counting and the laying out: a column
 // for each text of each way, and a row for each thing measured. What is
@@ -118,19 +118,15 @@ export function counting(written: string): { counts: Counted[] } | { wrong: stri
 /** A way as somebody writes it when starting a comparison. */
 export interface Written {
   name: string;
-  /** Another blueprint to start in its place, or nothing. */
+  /** Another behaviour to start in its place, or another version of it (`name@version`), or nothing. */
   blueprint: string;
   share: string;
   /** What it hands, a line each: `param=value`. */
   hands: string;
-  /** What it reads in place of a file a step links, a line each: `file=other file`, by their names in the library. */
-  reads?: string;
-  /** A text it starts as it is sent, in place of a blueprint by its name: one played side by side in sandboxes, by what its column was called there. */
-  sent?: { called: string; source: string };
 }
 
 /** What is wrong with what was written, where something is; else the ways as the daemon is told them. */
-export function asked(ways: Written[]): { ways: { name: string; share?: number; blueprint?: string; source?: string; with?: Fields; prompts?: Record<string, string> }[] } | { wrong: string } {
+export function asked(ways: Written[]): { ways: { name: string; share?: number; blueprint?: string; with?: Fields }[] } | { wrong: string } {
   const told = [];
   for (const way of ways) {
     const name = way.name.trim();
@@ -150,14 +146,8 @@ export function asked(ways: Written[]): { ways: { name: string; share?: number; 
       }
       hands[line.slice(0, at).trim()] = read;
     }
-    const reads: Record<string, string> = {};
-    for (const line of (way.reads ?? '').split('\n').map((line) => line.trim()).filter(Boolean)) {
-      const at = line.indexOf('=');
-      if (at < 1 || !line.slice(at + 1).trim()) return { wrong: `What ${name} reads is written a line each, as file=other file; "${line}" is not.` };
-      reads[line.slice(0, at).trim()] = line.slice(at + 1).trim();
-    }
-    const starts = way.sent ? { source: way.sent.source } : way.blueprint ? { blueprint: way.blueprint } : {};
-    told.push({ name, share, ...starts, ...(Object.keys(hands).length > 0 ? { with: hands } : {}), ...(Object.keys(reads).length > 0 ? { prompts: reads } : {}) });
+    const starts = way.blueprint ? { blueprint: way.blueprint } : {};
+    told.push({ name, share, ...starts, ...(Object.keys(hands).length > 0 ? { with: hands } : {}) });
   }
   return { ways: told };
 }

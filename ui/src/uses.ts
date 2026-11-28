@@ -1,16 +1,28 @@
-// What a project uses, as the daemon says it (`/api/blueprints/used`): the
-// blueprints applied there that are still alive and the ones that are files
-// of its own. A project that runs nothing has no Behaviours line in the
-// side panel (`behaviourlist.ts`, `listsRuns`).
+// What runs in each project, from the instances alive in the factory
+// (`GET /api/instances?live=true`): each behaviour or blueprint with an
+// instance alive there, by its name whatever version it runs. A project
+// that runs nothing has no Behaviours line in the side panel
+// (`behaviourlist.ts`, `listsRuns`).
 
-/** What a project uses, as the daemon says it. */
+import type { Instance } from './api.ts';
+import { nameOf } from './behaving.ts';
+
+/** What runs in a project. */
 export interface Uses {
-  /** The blueprints with an instance alive in the project, at any depth. */
+  /** Each name with an instance alive in the project, at any depth, once, in the order first met. */
   applied: string[];
-  /** The project's own, each with the file it is and the files of its own it links. */
-  own: { name: string; file: string; links?: string[] }[];
-  /** Where a new one of its own is written, as a path of the project's: nothing where it keeps none, or the daemon is from before and does not say. */
-  written?: string | null;
+}
+
+/** What runs in each project, by its id, from the instances alive: an instance of no project runs in none. */
+export function usesOf(instances: Pick<Instance, 'blueprint' | 'project'>[]): Record<string, Uses> {
+  const by: Record<string, Uses> = {};
+  for (const one of instances) {
+    if (!one.project) continue;
+    const uses = (by[one.project] ??= { applied: [] });
+    const name = nameOf(one.blueprint);
+    if (!uses.applied.includes(name)) uses.applied.push(name);
+  }
+  return by;
 }
 
 /** Whether an event may have changed what some project uses: an instance came or went. */

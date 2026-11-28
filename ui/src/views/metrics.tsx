@@ -183,14 +183,14 @@ export function Metrics() {
           )}
         </div>
 
-        <Table title="Steps" note="what blueprints do, by step" series={data?.steps} keys={['blueprint', 'step', 'action']} />
+        <Table title="Steps" note="what each step did, by what it was of" series={data?.steps} keys={['blueprint', 'step', 'action']} />
         {data && data.custom.length > 0 && <Table title="Named measurements" note="steps that carry `measure:`" series={data.custom} keys={['blueprint', 'step']} named />}
-        <Table title="Runs" note="by blueprint and flow" series={data?.runs} keys={['blueprint', 'flow']} />
+        <Table title="Runs" note="by what ran and its flow" series={data?.runs} keys={['blueprint', 'flow']} />
         {!project && <Table title="Requests" note="to the daemon, by route" series={data?.http} keys={['method', 'route']} />}
         {data && data.turns.length > 0 && <Table title="Agent turns" series={data.turns} keys={['slot', 'kind']} />}
         {data && data.health.length > 0 && <Table title="Health checks" series={data.health} keys={['service']} />}
         {data && data.router.length > 0 && <Table title="Routed connections" note="how long each was held open" series={data.router} keys={['router', 'backend']} />}
-        {data && data.polls.length > 0 && <Table title="Polls" note="each one is a blueprint asking the outside world a question" series={data.polls} keys={['blueprint', 'handler']} />}
+        {data && data.polls.length > 0 && <Table title="Polls" note="each one asking the outside world a question" series={data.polls} keys={['blueprint', 'handler']} />}
       </div>
     </div>
   );
@@ -207,7 +207,7 @@ function Comparing({ labels, choice }: { labels: Labels; choice: Choice }) {
       <select
         class="narrow"
         aria-label="Compare by"
-        title="Set what was measured side by side, by a label a blueprint gave it"
+        title="Set what was measured side by side, by a label it was given"
         value={choice.by}
         onChange={(event) => (comparing.value = { by: event.currentTarget.value, only: '' })}
       >

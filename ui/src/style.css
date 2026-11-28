@@ -346,21 +346,6 @@ code .path-link, .code-block-text .path-link { color: inherit; text-decoration: 
 /* The factory's log: when, what in a word, and the rest of it. */
 .factory-log td:first-child, .factory-log td:nth-child(2) { white-space: nowrap; width: 1%; vertical-align: top; }
 .factory-log td:last-child { color: var(--dim); }
-/* The history of what something was applied with: the versions down the
-   side, and the one that is chosen beside them. */
-.history { display: grid; grid-template-columns: 300px 1fr; min-height: 0; height: 100%; }
-.history-list { overflow: auto; border-right: 1px solid var(--line); padding: 4px 8px; }
-.history-row { display: grid; gap: 2px; height: auto; padding: 7px 8px; font-size: calc(12px * var(--size)); }
-.history-row .row { gap: 6px; font-size: calc(13px * var(--size)); }
-.history-change { color: var(--dim); white-space: normal; }
-/* An instance that is behind the text now there: the mark that says so, and why, which may be an error of several lines. */
-.lag-mark { padding: 0; border: 0; background: none; display: inline-flex; }
-.lag-why, .lag-moved, .lag-leave { white-space: pre-wrap; overflow-wrap: anywhere; }
-/* The button that applies it again says what that does, which is a sentence: it goes over two lines where one is too narrow, and never past the edge of what it is in. */
-button.lag-again { height: auto; min-height: calc(28px * var(--tall)); padding: 4px 10px; white-space: normal; text-align: left; }
-.history-shown { display: grid; grid-template-rows: auto auto 1fr; min-height: 0; }
-.history-head { padding: 10px 16px; border-bottom: 1px solid var(--line); }
-.history-text { min-height: 0; margin-top: 10px; border-top: 1px solid var(--line); }
 /* A board's stages in the drawer: each, how many are at it, and which. */
 .stages td { padding: 3px 8px 3px 0; vertical-align: top; }
 .stages td:first-child { white-space: nowrap; }

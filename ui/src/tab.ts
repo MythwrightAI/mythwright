@@ -30,8 +30,6 @@ export type Tab =
    */
   | { kind: 'members'; at?: string }
   | { kind: 'extension'; name: string }
-  /** A blueprint that is not a file: opened for a project, or for none, from the factory's list. */
-  | { kind: 'blueprint'; name: string; project?: string }
   /** A project's files. Kept under the word open tabs were first kept by, which a browser may still hold. */
   | { kind: 'repo'; project: string }
   /**
@@ -105,8 +103,6 @@ export function tabKey(tab: Tab): string {
       return `topic:${tab.id}`;
     case 'extension':
       return `extension:${tab.name}`;
-    case 'blueprint':
-      return `blueprint:${tab.project ?? ''}:${tab.name}`;
     case 'repo':
       return `repo:${tab.project}`;
     case 'git':
@@ -129,8 +125,7 @@ const part = (text: string) => text.split('/').map(encodeURIComponent).join('/')
  * pinned in Resources, with the account), and what an address written
  * before addresses were paths said after its `#`: `/table/shop/tickets`.
  * Nothing for what no address opens: what is always listed, a channel,
- * settings. A file's path and a blueprint's name keep their `/`; the
- * project a blueprint was opened for is said after a `?`. A line of the inbox is
+ * settings. A file's path keeps its `/`. A line of the inbox is
  * `/inbox/<line>`: it opens only for the line's owner. A run is
  * `/run/<run>`, and a project's pipelines `/pipelines/<project>`.
  */
@@ -159,8 +154,6 @@ export function keptAs(tab: Tab): string | null {
       return `/${tab.kind}/${part(tab.project)}/${part(tab.name)}`;
     case 'file':
       return `/file/${part(tab.project)}/${part(tab.path)}`;
-    case 'blueprint':
-      return `/blueprint/${part(tab.name)}${tab.project ? `?project=${encodeURIComponent(tab.project)}` : ''}`;
     case 'topic':
       return `/topic/${encodeURIComponent(tab.id)}`;
     default:
@@ -170,7 +163,7 @@ export function keptAs(tab: Tab): string | null {
 
 /** The thing what is kept says (`keptAs`), as an address written before addresses were paths said it after its `#`; nothing where it names none or makes no sense. */
 export function fromKept(hash: string): Tab | null {
-  const [way = '', asked = ''] = hash.replace(/^#/, '').split('?');
+  const [way = ''] = hash.replace(/^#/, '').split('?');
   if (!way.startsWith('/')) return null;
   let parts: string[];
   try {
@@ -208,11 +201,6 @@ export function fromKept(hash: string): Tab | null {
       return rest.length === 1 ? { kind, project: first, name: more } : null;
     case 'file':
       return more ? { kind, project: first, path: more } : null;
-    case 'blueprint': {
-      const project = new URLSearchParams(asked).get('project');
-      const name = [first, ...rest].join('/');
-      return project ? { kind, name, project } : { kind, name };
-    }
     default:
       return null;
   }
@@ -265,15 +253,6 @@ export type Known = (project: string) => readonly { name: string; store: string;
 const NOTHING_KNOWN: Known = () => undefined;
 
 /**
- * What the client knows of a project's own blueprints, each by its name
- * and the file it is (`/api/blueprints/used`, what its Blueprints line
- * in the side panel lists): nothing for a project whose list it has not
- * read. A fork of one that ships is among them, under the name it forks.
- */
-export type Owns = (project: string) => readonly { name: string; file: string }[] | undefined;
-const NOTHING_OWNED: Owns = () => undefined;
-
-/**
  * How a thing is shown, after the `#`: a view of a table by its name
  * (`#newest`); a line of a file or a blueprint (`#L12`); a document's
  * comments (`#comments`); a card of a board, at a comment of it where
@@ -307,7 +286,7 @@ const libraryOf = (tables: ReturnType<Known>, name: string) => tables?.find((one
 const folderOfLibrary = (library: { name: string; at?: string | null }) => (library.at === '.' ? '' : (library.at ?? library.name));
 
 /** The path that names a thing, by the names people know it by: nothing for what no address opens. */
-function pathOf(tab: Tab, known: Known, owns: Owns): string | null {
+function pathOf(tab: Tab, known: Known): string | null {
   const project = 'project' in tab && typeof tab.project === 'string' ? tab.project : tab.kind === 'project' ? tab.id : null;
   // A project made before its word was kept is written as addresses were then, which still opens.
   if (project !== null && isReserved(project)) {
@@ -330,9 +309,6 @@ function pathOf(tab: Tab, known: Known, owns: Owns): string | null {
     case 'table':
       return at(UNDER_A_PROJECT.includes(tab.name as (typeof UNDER_A_PROJECT)[number]) ? `/tables/${part(tab.name)}` : `/${part(tab.name)}`);
     case 'file': {
-      // A project's own blueprint is named by its name, as it is called, wherever its file is kept.
-      const own = owns(tab.project)?.find((one) => one.file === tab.path);
-      if (own) return at(`/blueprints/${part(own.name)}`);
       // A document is named by its library and where it is in it; any other file by where it is in the project.
       for (const library of (known(tab.project) ?? []).filter((one) => one.store === 'documents')) {
         if (UNDER_A_PROJECT.includes(library.name as (typeof UNDER_A_PROJECT)[number])) continue;
@@ -343,12 +319,6 @@ function pathOf(tab: Tab, known: Known, owns: Owns): string | null {
       }
       return at(`/repo/${part(tab.path)}`);
     }
-    case 'blueprint':
-      if (!tab.project) return `/blueprint/${part(tab.name)}`;
-      // Where the project has a blueprint of its own under the name (its fork of one that ships), the name under the
-      // project is that one's; what ships is the factory's, said as opened for the project.
-      if (owns(tab.project)?.some((one) => one.name === tab.name)) return `/blueprint/${part(tab.name)}?project=${encodeURIComponent(tab.project)}`;
-      return at(`/blueprints/${part(tab.name)}`);
     case 'instance':
     case 'run':
     case 'inbox':
@@ -397,7 +367,7 @@ function shownOf(tab: Tab, shown: Shown): string {
   if (tab.kind === 'topic' && shown.part === 'talk') return shown.at !== undefined ? `talk/r-${shown.at}` : 'talk';
   if (tab.kind === 'topic' && shown.part === 'history') return shown.at !== undefined ? `history/${shown.at}` : 'history';
   if (tab.kind === 'topic' && shown.section) return `s/${encodeURIComponent(shown.section)}`;
-  if ((tab.kind === 'file' || tab.kind === 'blueprint') && shown.line) return `L${shown.line}`;
+  if (tab.kind === 'file' && shown.line) return `L${shown.line}`;
   if (tab.kind === 'file' && shown.comments) return 'comments';
   return '';
 }
@@ -410,16 +380,12 @@ function shownOf(tab: Tab, shown: Shown): string {
  *
  * Under a project (`/<project>`, its page): `board`, `repo` (its files),
  * `repo/<path>` (one of them), `git`, `environments`, `pipelines`,
- * `blueprints/<name>` (a blueprint opened for it: the project's own of
- * the name where it has one, its fork of one that ships among them, and
- * else what ships), `<table>` (a table, a
+ * `behaviours`, `<table>` (a table, a
  * library or mockups by its name; `tables/<table>` for one called as one
  * of those words), and `<library>/<path>` (a document, by where it is in
  * its library); a row of a table is its table's address with the row's
  * id after the `#`. Of what is no project's: `run/<id>`, `instance/<id>`,
- * `inbox/<line>`,
- * `blueprint/<name>` (with `?project=<project>` for what ships opened for
- * a project whose own stands in for it), `topic/<wiki>` and `topic/<wiki>/<page>` (a wiki
+ * `inbox/<line>`, `topic/<wiki>` and `topic/<wiki>/<page>` (a wiki
  * and a page of one, by their titles whole, a `/` in one written `%2F`;
  * by the id where a title does not say which), `channels/<id>`, `extensions/<name>`,
  * and the factory's own pages by their words (`settings`, `activity`,
@@ -427,13 +393,13 @@ function shownOf(tab: Tab, shown: Shown): string {
  * the Members page at `agents` (its Agents tab) and `/#/members` (its People):
  * a browser keeps each by its address, so that a thing is shown again by
  * Back and Forward and opened in a tab of the browser's own. A file's
- * path, a blueprint's name and an entry keep their `/`.
+ * path and an entry keep their `/`.
  */
-export function addressOf(tab: Tab, known: Known = NOTHING_KNOWN, shown: Shown = {}, owns: Owns = NOTHING_OWNED): string | null {
+export function addressOf(tab: Tab, known: Known = NOTHING_KNOWN, shown: Shown = {}): string | null {
   // The agents are where the Agents page was; the people have no word of the factory's own, which a project could have
   // taken, and are said as a thing is said whose word a project took (`/#/...`).
   if (tab.kind === 'members') return (shown.part ?? tab.at) === 'agents' ? '/agents' : '/#/members';
-  const path = pathOf(tab, known, owns);
+  const path = pathOf(tab, known);
   if (path === null) return null;
   const after = path.startsWith('/#') ? '' : shownOf(tab, shown);
   return after ? `${path}#${after}` : path;
@@ -453,10 +419,10 @@ function shownAt(tab: Tab, after: string): Shown {
   } catch {
     return {};
   }
-  if (tab.kind === 'file' || tab.kind === 'blueprint') {
+  if (tab.kind === 'file') {
     const line = /^L([1-9][0-9]*)$/.exec(text);
     if (line) return { line: Number(line[1]) };
-    if (tab.kind === 'file' && text === 'comments') return { comments: true };
+    if (text === 'comments') return { comments: true };
     return {};
   }
   if (tab.kind === 'git' || tab.kind === 'about') return { part: text };
@@ -487,14 +453,14 @@ function shownAt(tab: Tab, after: string): Shown {
  * paths (`/#/table/shop/tickets`) opens what it always did. Nothing where
  * it names nothing or makes no sense.
  */
-export function tabAt(address: string, known: Known = NOTHING_KNOWN, owns: Owns = NOTHING_OWNED): Asked | null {
+export function tabAt(address: string, known: Known = NOTHING_KNOWN): Asked | null {
   const hashAt = address.indexOf('#');
   const [path, after] = hashAt < 0 ? [address, ''] : [address.slice(0, hashAt), address.slice(hashAt + 1)];
   if (after.startsWith('/')) {
     const tab = fromKept(after);
     return tab ? { tab, shown: {} } : null;
   }
-  const [way = '', asked = ''] = path.split('?');
+  const [way = ''] = path.split('?');
   if (!way.startsWith('/')) return null;
   let parts: string[];
   try {
@@ -508,13 +474,6 @@ export function tabAt(address: string, known: Known = NOTHING_KNOWN, owns: Owns 
   if (!first) return null;
   const more = rest.join('/');
   switch (first) {
-    case 'blueprint': {
-      if (!second) return null;
-      // As opened for a project: what ships, where the project's own blueprint of the name stands in for it.
-      const project = new URLSearchParams(asked).get('project');
-      const name = [second, ...rest].join('/');
-      return named(project ? { kind: 'blueprint', name, project } : { kind: 'blueprint', name });
-    }
     case 'run':
     case 'instance':
     case 'inbox':
@@ -547,12 +506,9 @@ export function tabAt(address: string, known: Known = NOTHING_KNOWN, owns: Owns 
       return more ? null : named({ kind: second, project });
     case 'repo':
       return named(more ? { kind: 'file', project, path: more } : { kind: 'repo', project });
-    case 'blueprints': {
-      if (!more) return null;
-      // The project's own of the name, its fork where it is one, is the file it is, as its Blueprints line opens it.
-      const own = owns(project)?.find((one) => one.name === more);
-      return named(own ? { kind: 'file', project, path: own.file } : { kind: 'blueprint', name: more, project });
-    }
+    // A blueprint opened for the project, as addresses said it before blueprints went: nothing is there now.
+    case 'blueprints':
+      return null;
   }
   const tables = known(project);
   const name = second === 'tables' ? rest[0] : second;
@@ -578,7 +534,7 @@ export function tabAt(address: string, known: Known = NOTHING_KNOWN, owns: Owns 
  * in a tab of the browser's. Nothing for any other address, and for what
  * the daemon serves itself (a library's pages, mockups).
  */
-export function thingOfLink(href: string, here: { origin: string }, known: Known = NOTHING_KNOWN, owns: Owns = NOTHING_OWNED): Asked | null {
+export function thingOfLink(href: string, here: { origin: string }, known: Known = NOTHING_KNOWN): Asked | null {
   let to: URL;
   try {
     to = new URL(href);
@@ -586,5 +542,5 @@ export function thingOfLink(href: string, here: { origin: string }, known: Known
     return null;
   }
   if (to.origin !== here.origin || isServedApart(to.pathname)) return null;
-  return tabAt(`${to.pathname}${to.search}${to.hash}`, known, owns);
+  return tabAt(`${to.pathname}${to.search}${to.hash}`, known);
 }

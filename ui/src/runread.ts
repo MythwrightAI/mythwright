@@ -2,7 +2,7 @@
 // beyond what the client's first shapes of it ask for (`api.ts`, which
 // is at its ceiling): a step's output from its end, and what came before
 // that a page at a time; the
-// instances of one blueprint; and the graph of the very text a run ran.
+// instances of one blueprint; and who applied what a run is of.
 // Nothing here keeps or follows anything: the views do.
 
 import { signal } from '@preact/signals';
@@ -37,22 +37,19 @@ export function runsOf(instance: string, limit = 20): Promise<Run[]> {
   return api.runs({ instance, limit });
 }
 
-/** The graphs of texts already read, by revision: a text of one revision is the same text wherever it is read. */
-const graphs = new Map<string, Graph | null>();
-
 /**
- * The graph of the text a run ran: its instance's where that is the text,
- * else the version the instance had at that revision, checked as any text
- * is; nothing where it can be had neither way, and the run is then shown
- * by its steps' names.
+ * The graph of what a run ran, as its instance's page hands it: only where
+ * the run is of the very text the instance runs now, and nothing for a
+ * behaviour, which has no text. A run with none is shown by its steps.
  */
-export async function graphOf(run: Pick<Run, 'instance' | 'revision'>, detail: { instance: Instance; graph: Graph | null }): Promise<Graph | null> {
-  if (detail.instance.revision === run.revision) return detail.graph;
-  if (graphs.has(run.revision)) return graphs.get(run.revision)!;
-  const version = (await api.versions(run.instance).catch(() => [])).find((one) => one.revision === run.revision);
-  const graph = version ? ((await api.check(version.source, detail.instance.project).catch(() => null))?.graph ?? null) : null;
-  graphs.set(run.revision, graph);
-  return graph;
+export function graphOf(run: Pick<Run, 'revision'>, detail: { instance: Instance; graph: Graph | null }): Graph | null {
+  return detail.instance.revision === run.revision ? detail.graph : null;
+}
+
+/** Who applied what a run is of, as it was when the run began: as the instance's versions say, else nobody said. */
+export async function appliedBy(instance: string, began: number): Promise<string | null> {
+  const read = await call<{ versions: { applied: number; by_name: string }[] }>('GET', `/instances/${id(instance)}/versions`).catch(() => null);
+  return read?.versions.find((one) => one.applied <= began)?.by_name ?? null;
 }
 
 /** What each run whose page was opened is of, by its id: what its tab is called. */

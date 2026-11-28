@@ -348,16 +348,6 @@
   .hit { padding: 10px; }
   .log { max-height: 50dvh; }
 
-  /* The versions of something, and under them the one that is chosen; and the same for its runs,
-     which say how they are laid out where they are drawn, so are told more firmly. */
-  .history { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(120px, 32%) minmax(0, 1fr); }
-  .history-list { border-right: 0; border-bottom: 1px solid var(--line); }
-  .nav-item.history-row { height: auto; }
-  .runs-beside { grid-template-columns: minmax(0, 1fr) !important; grid-template-rows: minmax(120px, 32%) minmax(0, 1fr); }
-  .runs-beside > :first-child { border-right: 0 !important; border-bottom: 1px solid var(--line); }
-  .runs-beside > :last-child { padding: 12px 12px 20px !important; }
-
-
   /* A document is read to the edges of the screen. */
   .page { padding: 24px 16px 72px; }
 }

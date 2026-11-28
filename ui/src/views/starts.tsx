@@ -42,10 +42,10 @@ type Given = Record<string, string | string[] | undefined> & { there?: string[];
 
 /** What is being given just now, by project and by name: asked for once, however often its switch is pressed before the answer is in. */
 const giving = new Set<string>();
-const GIVING = 'It is being given: its blueprint is being applied.';
+const GIVING = 'It is being given: what it is is being applied.';
 
 /** What is said of something that is on, where a line can only say it. */
-const ON = 'On for this project. Stopping its blueprint, under Activity, ends what it does and keeps what it made.';
+const ON = 'On for this project. Stopping what runs it, under Activity, ends what it does and keeps what it made.';
 
 /** The lines a page of `where` hands its gear for `project`: a switch for each thing a project may be given there. */
 export function startLines(project: string, where: string): Lines {
@@ -59,7 +59,7 @@ export function startLines(project: string, where: string): Lines {
     const apart = lines.length === 0;
     if (on()) {
       // Whoever could not have turned it on is only told; whoever could sees the switch, which does not turn off here.
-      if (may) lines.push({ label: start.title, mark: glyph('◈'), apart, on, closed: 'It is on, and is not turned off here: its blueprint is stopped under Activity.', act: () => {} }, note(ON));
+      if (may) lines.push({ label: start.title, mark: glyph('◈'), apart, on, closed: 'It is on, and is not turned off here: what runs it is stopped under Activity.', act: () => {} }, note(ON));
       else lines.push(note(`${start.title}: on for this project.`, apart));
       continue;
     }

@@ -1,7 +1,6 @@
 // The daemon's API: one function per thing the client asks for, and the
 // shapes of what comes back. Nothing here keeps state.
 
-import type { Uses } from './uses.ts';
 import type { Profile } from './profiles.ts';
 import type { Carried, Field, Guarded, Row, Saved, Sits, View } from './table.ts';
 import type { Area } from './holds.ts';
@@ -10,13 +9,11 @@ import type { Seen } from './sees.ts';
 import type { Turn } from './agenthistory.ts';
 export type { Turn } from './agenthistory.ts';
 export type { Start } from './starts.ts';
-import type { Beside, Comparison, Counts, Moved, TextsSetting } from './comparing.ts';
+import type { Beside, Comparison, Counts, Moved } from './comparing.ts';
 export type { Beside, BesideRow, Comparison, Counts, Moved, Way } from './comparing.ts';
 import type { Run } from './gave.ts';
-import type { Within } from './blueprint/within.ts';
-export type { Within, WithinKey, WithinWord } from './blueprint/within.ts';
 export type { Run, Step } from './gave.ts';
-import type { Diagnostic, Graph, GraphParam } from './graph/shapes.ts';
+import type { Graph } from './graph/shapes.ts';
 export type { Diagnostic, Graph, GraphEdge, GraphHook, GraphNode, GraphParam, GraphWatch, Pos } from './graph/shapes.ts';
 
 export type Json = null | boolean | number | string | Json[] | { [key: string]: Json };
@@ -284,8 +281,8 @@ export interface Extension {
   agent: boolean;
   /** The actions it brings, each a way its program is run, described as every action is. */
   actions: ActionSpec[];
-  /** The blueprints it brings, by the names they are applied by. */
-  blueprints: string[];
+  /** The behaviours it brings, each by the name it is found by (`github/issues`); none from a daemon from before. */
+  behaviours?: string[];
   /** Installed, and not the one of its name that came with this version; `differs` says where (`came.ts`). */
   behind?: boolean;
   differs?: { words: string };
@@ -297,88 +294,15 @@ export interface Model {
   /** The one the provider uses when none is named. */
   default: boolean;
 }
-/** A word that may be written, and what it means. */
-export interface Choice {
-  name: string;
-  help: string;
-}
-/** What may be written after a field's colon. */
-export type ValueKind =
-  | { kind: 'text' | 'flag' | 'number' | 'duration' | 'expression' | 'action' | 'decision' | 'blueprint' | 'agent' | 'device' | 'topic' | 'steps' | 'capabilities' | 'data' | 'any' }
-  | { kind: 'one_of'; of: Choice[] }
-  | { kind: 'shape' | 'map_of' | 'list_of'; of: string }
-  | { kind: 'arguments'; of: string | null };
-export interface LanguageField {
-  name: string;
-  value: ValueKind;
-  help: string;
-}
-/** A mapping with a closed set of fields: a step, a hook, the file itself. */
-export interface LanguageShape {
-  name: string;
-  what: string;
-  /** What a bare value in its place means, when one is allowed. */
-  short: ValueKind | null;
-  /** Fields that stand in for each other: one of each group, never two. */
-  alternatives: string[][];
-  fields: LanguageField[];
-}
 export interface ActionSpec {
   name: string;
   summary: string;
-  /** `within`: what an argument says is written inside it; not there from a daemon older than this client. */
-  args: { name: string; type: string; required: boolean; help: string; within?: Within }[];
+  args: { name: string; type: string; required: boolean; help: string }[];
   /** Takes arguments beyond those listed. */
   open: boolean;
   capability: string | null;
   outputs: [string, string][];
   idempotent: boolean;
-}
-/** One kind of event the daemon emits, and what it carries. */
-export interface EventSpec {
-  topic: string;
-  summary: string;
-  fields: { name: string; type: string; always: boolean; help: string }[];
-  /** Carries more than is listed, under names of its emitter's own. */
-  open: boolean;
-  /** Kept, so that a handler can hear it. One that is not is only passed on. */
-  kept: boolean;
-}
-/**
- * The blueprint language as the daemon describes it. The editor colours
- * and offers from this, and knows nothing about blueprints of its own.
- */
-export interface BlueprintLanguage {
-  /** Every mapping there is. The first is the file itself. */
-  shapes: LanguageShape[];
-  actions: ActionSpec[];
-  /** The events a handler can hear. Not there from a daemon older than this client. */
-  events?: EventSpec[];
-  functions: { name: string; usage: string }[];
-  /** The names an expression may start with, and what may follow each. */
-  names: { name: string; meaning: string; members: Choice[] }[];
-  /** What may follow `steps.<id>` and `self`. */
-  step: Choice[];
-  /** The words a failure hook may answer with. */
-  decisions: string[];
-}
-/** A blueprint that can be called, with what it is started with and gives back. */
-export interface Described {
-  name: string;
-  /** The file it is, within the project, when it is the project's own. One with none ships with the product, or came with an extension. */
-  file: string | null;
-  description: string | null;
-  params: GraphParam[];
-  outputs: string[];
-}
-export interface Checked {
-  ok: boolean;
-  diagnostics: Diagnostic[];
-  name: string | null;
-  graph: Graph | null;
-  /** The text in plain words, where it checks (`summary.ts`): of the same text as the graph. */
-  summary?: import('./summary.ts').Summary | null;
-  revision: string;
 }
 /** The text an instance is behind, and how it would come to run it. */
 export interface Behind {
@@ -439,23 +363,8 @@ export interface Applied {
   finished?: { status: string; error: string | null } | null;
   /** What became of the blueprints that ship among those it reaches, where they are other than it was applied with: left as they were, or taken. */
   reached?: { taken: Moved[]; left: Moved[] };
-  /** What the check says of the text short of refusing it, said again by the apply, which went ahead: among them a handler that will hear nothing where the text was applied (`unheard`). */
-  warnings?: Diagnostic[];
   /** What the daemon had to say of the apply beside its outcome: a file of the project's own passed over, or what the project lacks that this cannot work without (a fleet, and no board), with the command that gives it. */
   said?: string[];
-}
-/** One of the definitions an instance has been given: what it was applied with, by whom, and whether it held. */
-export interface Version {
-  /** Counted from 1, in the order they were applied. */
-  version: number;
-  revision: string;
-  source: string;
-  params: Fields;
-  by: string;
-  by_name: string;
-  applied: number;
-  /** `reverted`: the update failed and was undone, and the instance went back to the one before. */
-  outcome: 'applied' | 'reverted';
 }
 export interface LogLine {
   line: number;
@@ -796,29 +705,12 @@ export const api = {
     call<unknown>('DELETE', `/projects/${id(project)}/file${query({ path })}`),
   initFleet: (project: string) => call<unknown>('POST', `/projects/${id(project)}/fleet`, {}),
 
-  /** The language itself, as an editor needs it. It does not change while the daemon runs. */
-  language: () => call<BlueprintLanguage>('GET', '/blueprints/language'),
-  /** The blueprints that can be called from a project: its own, the ones installed extensions bring, and the ones that ship. */
-  blueprints: (project?: string | null) =>
-    call<{ blueprints: Described[] }>('GET', `/blueprints${query({ project: project ?? undefined })}`).then((answer) => answer.blueprints),
-  check: (source: string, project?: string | null, is?: { path?: string; ships?: boolean }) =>
-    call<Checked>('POST', '/blueprints/check', { source, project: project ?? undefined, ...is }),
-  /** A blueprint's text laid out the one way, as its project says; `null` for one that does not read. */
-  layOut: (source: string, project?: string | null, path?: string) =>
-    call<{ formatted: string | null }>('POST', '/blueprints/format', { source, project: project ?? undefined, path }).then((r) => r.formatted),
   apply: (body: { project?: string | null; environment?: string; path?: string; source?: string; blueprint?: string; key?: string; params?: Fields; labels?: Record<string, string>; force?: boolean; take?: boolean; wait?: boolean }) =>
     call<Applied>('POST', '/apply', body),
   instances: (params: { live?: boolean; project?: string | string[]; limit?: number } = {}) =>
     call<{ instances: Instance[] }>('GET', `/instances${query(params)}`).then((r) => r.instances),
   instance: (instance: string) => call<InstanceDetail>('GET', `/instances/${id(instance)}`),
-  /** Every definition an instance has been given, the latest first. */
-  versions: (instance: string) => call<{ versions: Version[] }>('GET', `/instances/${id(instance)}/versions`).then((answer) => answer.versions),
   stopInstance: (instance: string) => call<unknown>('POST', `/instances/${id(instance)}/stop`, {}),
-  /** Applies an instance again as it is: the text now there, with what it was started with. How it came to that text is `took` in the answer: it took it where it is and nothing ran, it was carried over (the text says `on_update`), or its steps ran again. */
-  applyAgain: (instance: string) => call<Applied>('POST', `/instances/${id(instance)}/apply`, { wait: true }),
-  /** How what is running comes by new texts, and how a taken one lands; changing it is the owner's. */
-  texts: () => call<TextsSetting>('GET', '/system/texts'),
-  setTexts: (asked: { come?: string; land?: string }) => call<TextsSetting>('POST', '/system/texts', asked),
   /** The comparisons there are, the oldest first; of one project where one is given. */
   comparisons: (project?: string) =>
     call<{ comparisons: Comparison[] }>('GET', `/comparisons${query({ project })}`).then((answer) => answer.comparisons),
@@ -882,7 +774,7 @@ export const api = {
     const declared = (await api.collections(project)).find((one) => one.name === 'board');
     return declared ? { board: await api.board(project), store: declared.store, table: declared } : null;
   },
-  /** What blueprints have declared for a project. */
+  /** The tables declared for a project. */
   collections: (project: string) =>
     call<{ collections: Collection[] }>('GET', `/collections${query({ project })}`).then((answer) => answer.collections),
   /** The records of one collection, in the order they were made: what a field that names one is chosen from. */
@@ -930,11 +822,6 @@ export const api = {
   /** A document as the page it would be published as. Its text is sent, so the preview is of what is in the editor, saved or not. */
   pagePreview: (source: string, name: string) =>
     call<{ html: string; title: string | null }>('POST', '/pages/preview', { source, name }).then((answer) => answer.html),
-  /** What each project uses of the blueprints there are: those applied there that are alive, and its own files. */
-  blueprintsUsed: () => call<{ projects: Record<string, Uses> }>('GET', '/blueprints/used').then((answer) => answer.projects),
-  /** The text of a blueprint that is not a file in a project: one that ships with the product. */
-  blueprintSource: (name: string) =>
-    call<{ name: string; source: string }>('GET', `/blueprints/source${query({ name })}`).then((answer) => answer.source),
   /** The factory's secrets by name, with who set each and what names it: the owner's to ask. No route gives a value out. */
   secrets: () => call<{ secrets: Secret[] }>('GET', '/secrets?named=true').then((answer) => answer.secrets),
   /** Sets a secret, or sets it again over what was there. */
@@ -966,7 +853,7 @@ export const api = {
   reindex: () => call<unknown>('POST', '/search/reindex', {}),
   metrics: (params: { name: string; since?: string; by?: string; step?: string; labels?: string }) =>
     call<{ series: Series[] }>('GET', `/metrics${query(params)}`).then((r) => r.series),
-  /** The labels blueprints gave to what was measured, each with its values: what there is to compare by. */
+  /** The labels given to what was measured, each with its values: what there is to compare by. */
   metricLabels: (params: { since?: string; labels?: string }) =>
     call<{ labels: Record<string, string[]> }>('GET', `/metrics/labels${query(params)}`).then((r) => r.labels),
 

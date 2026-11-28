@@ -1,10 +1,10 @@
-// What a blueprint is applied with, asked before it is applied.
+// What a behaviour is applied with, its settings, asked before it is
+// applied.
 //
-// It is asked in the drawer, so that the blueprint's text stays readable
-// beside it: each param is its name, its box under that and what the
-// blueprint says of it under the box, and what the form is left by is
-// kept at the drawer's foot. For a blueprint opened for no project it
-// also asks which project it is for. What is written is kept as it is
+// It is asked in the drawer, beside the page it was asked from: each
+// setting is its name, its box under that and what the behaviour says of
+// it under the box, and what the form is left by is kept at the drawer's
+// foot. Where it is asked so, it also asks which project it is for. What is written is kept as it is
 // written (`applyasked.ts`): the drawer is put away when another tab is
 // shown, and has what was typed when it is opened again.
 
@@ -18,11 +18,11 @@ import { Select } from '../select.tsx';
 import { projects } from '../store.ts';
 import { Prose } from '../ui.tsx';
 
-/** What is chosen in the list of projects for a blueprint that is for none of them. */
+/** What is chosen in the list of projects for what is for none of them. */
 const NO_PROJECT = '-';
 
 export interface ApplyingProps {
-  /** What the draft is kept by: the blueprint and the project it is of. */
+  /** What the draft is kept by: the behaviour and the project it is of. */
   kept: string;
   params: GraphParam[];
   /** What it was last applied with, where it is running. */
@@ -71,15 +71,15 @@ export function Applying(props: ApplyingProps) {
     <form class="comparing applying" onSubmit={(event) => void submit(event)}>
       <p class="muted comparing-about">
         {props.params.length > 0
-          ? 'What this blueprint is handed when it is applied. A box that is left empty says nothing, and the blueprint goes by what its text says there.'
-          : 'A blueprint does what it does to a project, or to the factory as a whole.'}
+          ? 'Its settings, as it is applied with them. A box that is left empty says nothing, and it goes by what it usually is there.'
+          : 'It takes no settings: it does what it does to a project, or to the factory as a whole.'}
       </p>
       {props.asksProject && (
         <label class="comparing-field">
           <span class="comparing-label">
             Project <span class="faint">(needed)</span>
           </span>
-          {/* Nothing is chosen until somebody chooses: what a blueprint does, it does to a project. */}
+          {/* Nothing is chosen until somebody chooses: what it does, it does to a project. */}
           <select required aria-label="Project" value={form.where} onChange={(event) => write({ ...form, where: event.currentTarget.value })}>
             <option value="" disabled>
               Choose a project
@@ -91,7 +91,7 @@ export function Applying(props: ApplyingProps) {
             ))}
             <option value={NO_PROJECT}>No project: for the factory as a whole</option>
           </select>
-          <span class="comparing-said">This blueprint was opened from the factory's list, so it is not any project's yet.</span>
+          <span class="comparing-said">It is not any project's yet.</span>
         </label>
       )}
       {choose && (
@@ -131,9 +131,9 @@ export function Applying(props: ApplyingProps) {
 }
 
 /**
- * One thing a blueprint is told: its name, its box under that and what
- * the blueprint says of it under the box. `now` is what is written in
- * the box; `known` is what the blueprint was last applied with, where a
+ * One setting: its name, its box under that and what the behaviour says
+ * of it under the box. `now` is what is written in the box; `known` is
+ * what it was last applied with, where a
  * list starts from it.
  */
 export function ParamField({ param, now, known, onSet }: { param: GraphParam; now: string; known: Fields; onSet: (text: string) => void }) {

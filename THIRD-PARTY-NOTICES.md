@@ -34,13 +34,13 @@ taken under, a crate that is under two of them at once counted under each:
 - `Unicode-3.0`: 19
 - `Zlib`: 1
 
-The client is built from 102 packages:
+The client is built from 101 packages:
 
 - `Apache-2.0`: 5
 - `BSD-2-Clause`: 1
 - `BSD-3-Clause`: 4
 - `ISC`: 14
-- `MIT`: 78
+- `MIT`: 77
 
 ## The programs: Rust crates
 
@@ -7543,7 +7543,6 @@ SOFTWARE.
 - `@codemirror/lang-rust` 6.0.2, https://www.npmjs.com/package/@codemirror/lang-rust
 - `@codemirror/language` 6.13.1, https://www.npmjs.com/package/@codemirror/language
 - `@codemirror/legacy-modes` 6.5.5, https://www.npmjs.com/package/@codemirror/legacy-modes
-- `@codemirror/lint` 6.9.7, https://www.npmjs.com/package/@codemirror/lint
 - `@codemirror/search` 6.7.2, https://www.npmjs.com/package/@codemirror/search
 - `@codemirror/state` 6.7.6, https://www.npmjs.com/package/@codemirror/state
 - `@codemirror/streamparser` 6.0.0, https://www.npmjs.com/package/@codemirror/streamparser

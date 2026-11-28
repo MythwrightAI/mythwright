@@ -1,7 +1,6 @@
-// One instance: the blueprint it is running, drawn with how its steps
-// went, and what it currently holds; or, for one that runs a behaviour,
-// what the behaviour says of itself and what its runs decided
-// (`behaving.tsx`), there being no text to draw.
+// One instance: what the behaviour it runs says of itself and what its
+// runs decided (`behaving.tsx`), there being no text to draw, and in the
+// drawer what it was given and holds.
 
 import { namesOf } from '../envsheld.ts';
 import { underSaid } from '../projectenvs.ts';
@@ -11,12 +10,10 @@ import type { Instance, InstanceDetail } from '../api.ts';
 import { coalesce } from '../events.ts';
 import { noteOf } from '../noted.ts';
 import { tell } from '../running.ts';
-import { attempt, drawer, isBlueprint, openTab, toast } from '../store.ts';
+import { drawer, openTab } from '../store.ts';
 import { Badge, Empty, Field, useEvents } from '../ui.tsx';
 import { ago, hasContent, show } from '../util.ts';
-import { applied as appliedAs, lag, running } from '../versions.ts';
 import { BehaviourInstance } from './behaving.tsx';
-import { BlueprintDoc } from './blueprint.tsx';
 import { Running, WithRunning } from './running.tsx';
 import { useKept } from './returned.tsx';
 import { goneBy } from '../drawerkept.ts';
@@ -45,15 +42,12 @@ export function InstanceView({ id }: { id: string }) {
   );
   useEffect(reload, [reload]);
   useEvents('instance.*', (event) => (event.source?.instance === id || event.data?.parent === id) && reload(), [id]);
-  // Whether it is behind is worked out when it is read, so it is read again when a blueprint's file is said to have changed.
-  useEvents(['project.file.changed', 'project.rescanned'], (event) => (!event.data?.path || isBlueprint(event.data.path)) && reload(), [id]);
-  // A behaviour's runs are said on its page, which has no graph to follow them: read again as one begins or ends.
-  useEvents(['run.started', 'run.finished'], (event) => !!detail?.behaviour && event.source?.instance === id && reload(), [id, !!detail?.behaviour], reload);
+  // Its runs are said on its page: read again as one begins or ends.
+  useEvents(['run.started', 'run.finished'], (event) => event.source?.instance === id && reload(), [id], reload);
 
   if (missing) return <Empty title="This instance cannot be shown">{missing}</Empty>;
   if (!detail) return <div class="empty">Reading the instance</div>;
   const { instance, children } = detail;
-  const behind = lag(instance);
   const about = () => {
     drawer.value = { title: titleOf(instance), body: () => <Details instance={instance} children={children} />, gone: goneBy(() => api.instance(instance.id)) };
   };
@@ -67,25 +61,13 @@ export function InstanceView({ id }: { id: string }) {
         {children.length ? ` · ${children.length} ${children.length === 1 ? 'child' : 'children'}` : ''}
         {under ? ` · ${under}` : ''}
       </span>
-      {behind && (
-        <button class="lag-mark" title={behind.why} onClick={about}>
-          <Badge status="warning">{behind.mark}</Badge>
-        </button>
-      )}
       <button onClick={about}>Details</button>
     </>
   );
-  if (detail.behaviour) {
-    return (
-      <BehaviourInstance instance={instance} meta={detail.behaviour} runs={detail.runs}>
-        {head}
-      </BehaviourInstance>
-    );
-  }
   return (
-    <BlueprintDoc title={instance.blueprint} source={detail.source} project={instance.project} instanceId={id} readOnly>
+    <BehaviourInstance instance={instance} meta={detail.behaviour ?? null} runs={detail.runs}>
       {head}
-    </BlueprintDoc>
+    </BehaviourInstance>
   );
 }
 
@@ -93,15 +75,8 @@ const titleOf = (instance: Instance) => `${instance.blueprint} (${instance.id})`
 
 /** What is said of an instance in the drawer: how it stands, the whole of what its row says, and what it was given and holds. */
 function Details({ instance, children }: { instance: Instance; children: Instance[] }) {
-  const behind = lag(instance);
   // Red only for a failure: what it went on past is a warning (`noted.ts`).
   const note = noteOf(instance);
-  const again = async () => {
-    const applied = await attempt(() => api.applyAgain(instance.id));
-    // What the details said was of the text it had.
-    if (applied) drawer.value = null;
-    if (applied) toast(appliedAs(instance.blueprint, instance.key, applied.took, applied.changed));
-  };
   return (
     <>
       <div class="row">
@@ -109,25 +84,6 @@ function Details({ instance, children }: { instance: Instance; children: Instanc
         <span class="muted">updated {ago(instance.updated)}</span>
       </div>
       {note && <pre class={`code-box said-whole ${note.is === 'failure' ? 'error-text' : 'warn-text'}`}>{note.says}</pre>}
-      <Field label="Text">
-        <code>{running(instance)}</code>
-      </Field>
-      {behind && (
-        <Field label={`Behind ${behind.there}`}>
-          <div class="stack" style="gap:6px">
-            <span class="muted lag-why">{behind.why}</span>
-            {behind.moved && <span class="lag-moved">{behind.moved}</span>}
-            {behind.again && (
-              <div class="row">
-                <button class="lag-again" onClick={() => void again()}>
-                  {behind.again}
-                </button>
-              </div>
-            )}
-            <span class="faint lag-leave">{behind.leave}</span>
-          </div>
-        </Field>
-      )}
       <Field label="Key">
         <code>{instance.key}</code>
       </Field>
@@ -180,7 +136,6 @@ function Details({ instance, children }: { instance: Instance; children: Instanc
                 <span class="truncate">
                   {child.blueprint} · {child.key}
                 </span>
-                {child.behind && <Badge status="warning">behind</Badge>}
               </button>
             ))}
           </div>
