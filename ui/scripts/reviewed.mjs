@@ -1,4 +1,4 @@
-// What a blueprint told shown with parts beside its words, on the line's
+// What a behaviour told shown with parts beside its words, on the line's
 // own page: a link, and the cards of a column of a board, each passed or
 // failed there.
 //
@@ -9,7 +9,7 @@
 // worker is a stand-in that writes down what it is asked and says it did the work,
 // and whose work goes to `staging` and stays there. Two cards are made
 // ready from a terminal, and once both are worked into staging a
-// blueprint tells her, and Grace, with a link and the cards in staging,
+// behaviour tells her, and Grace, with a link and the cards in staging,
 // which go to done when passed and back to ready when failed. Her page is
 // opened once and never read again: the line pressed opens its page, which
 // lists the two cards it was told of, under the cards that were in
@@ -53,6 +53,7 @@ import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { promisify } from 'node:util';
 import { chromium } from 'playwright-core';
+import { behaviour, loaded } from './behaved.mjs';
 import { drawerAtRest, sideSettled } from './drawer.mjs';
 import { endsWithThis } from './ends.mjs';
 import { fleetTook } from './fleettook.mjs';
@@ -94,19 +95,25 @@ const WORKER = 'storefront-worker-1';
 const WIDTHS = [2400, 1820, 1280, 1100];
 const TABLE = LOOKED ? [2400, 1820, 1280] : WIDTHS;
 
-const TOLD = `blueprint: preview-told
-permissions: [inbox]
-steps:
-  told:
-    do: inbox.tell
-    with:
-      to: [applier, "@grace"]
-      says: The preview is ready to try.
-      why: preview
-      parts:
-        - { kind: links, links: ["http://127.0.0.1:7760/"] }
-        - { kind: cards, column: staging, pass_to: done, fail_to: ready }
-`;
+const TOLD = behaviour({
+  name: 'preview-told',
+  holds: ['inbox'],
+  steps: [
+    {
+      key: 'told',
+      do: 'inbox.tell',
+      with: {
+        to: ['applier', '@grace'],
+        says: 'The preview is ready to try.',
+        why: 'preview',
+        parts: [
+          { kind: 'links', links: ['http://127.0.0.1:7760/'] },
+          { kind: 'cards', column: 'staging', pass_to: 'done', fail_to: 'ready' },
+        ],
+      },
+    },
+  ],
+});
 
 let failed = null;
 try {
@@ -141,9 +148,8 @@ try {
   // Whom it is given to, by a name that wants room in its cell, and what its body says; staging looks at neither.
   await cli('board', 'give', 'storefront-2', WORKER);
   await cli('board', 'set', 'storefront-2', `body=${BODY}`);
-  const told = join(home, 'told.bp');
-  await writeFile(told, TOLD);
-  await cli('apply', told, '--project', 'storefront');
+  await loaded(cli, home, TOLD);
+  await cli('apply', 'preview-told', '--project', 'storefront');
 
   const cache = `${homedir()}/.cache/ms-playwright`;
   const shells = (await readdir(cache)).filter((entry) => entry.startsWith('chromium_headless_shell')).sort();

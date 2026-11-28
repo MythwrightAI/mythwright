@@ -51,6 +51,7 @@ import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { promisify } from 'node:util';
 import { chromium } from 'playwright-core';
+import { behaviour, loaded } from './behaved.mjs';
 import { drawerAtRest, sideSettled } from './drawer.mjs';
 import { endsWithThis } from './ends.mjs';
 import { unfoldAll } from './folded.mjs';
@@ -99,23 +100,18 @@ const nell = (...args) => run(binary, [...args, '--url', url], { cwd: repo, env:
 const WHY = 'Which total: with tax, or without? The card does not say, and the two come to different sums on every line of the receipt.';
 const QUESTION = `shop-1 is left for a person: ${WHY}`;
 /** Says that a card is left for a person, as what works it says (`card.left`), which the fleet tells whoever its rows say. */
-const leaves = (card) => `blueprint: leaves-${card}
-steps:
-  left:
-    do: emit
-    with: { topic: card.left, card: ${card}, project: shop, why: "${WHY}" }
-`;
+const leaves = (card) =>
+  behaviour({ name: `leaves-${card}`, steps: [{ key: 'left', do: 'emit', with: { topic: 'card.left', card, project: 'shop', why: WHY } }] });
 // Tells whoever applied it, about what it is handed: something running, or nothing.
-const NIGHTLY = `blueprint: nightly
-permissions: [inbox]
-params:
-  about: { type: string, default: "" }
-  says: { type: string }
-steps:
-  tell:
-    do: inbox.tell
-    with: { to: applier, says: "\${params.says}", why: built, about: "\${params.about}" }
-`;
+const NIGHTLY = behaviour({
+  name: 'nightly',
+  holds: ['inbox'],
+  takes: [
+    { name: 'about', kind: 'text', default: '', sentence: 'What it is about: something running, or nothing.' },
+    { name: 'says', kind: 'text', sentence: 'What it tells.' },
+  ],
+  steps: [{ key: 'tell', do: 'inbox.tell', with: ({ about }) => ({ to: 'applier', says: about.says, why: 'built', about: about.about }) }],
+});
 
 let failed = null;
 try {
@@ -130,8 +126,7 @@ try {
   await cli('apply', 'fleet', '--project', 'shop');
   await cli('record', 'set', 'shop-agents-2', 'adapter=asks');
   await cli('board', 'add', 'shop', 'Add a cart');
-  const nightly = join(home, 'nightly.bp');
-  await writeFile(nightly, NIGHTLY);
+  for (const text of [NIGHTLY, leaves('shop-1'), leaves('shop-2')]) await loaded(cli, home, text);
 
   const cache = `${homedir()}/.cache/ms-playwright`;
   const shells = (await readdir(cache)).filter((entry) => entry.startsWith('chromium_headless_shell')).sort();
@@ -233,15 +228,14 @@ try {
   await page.mouse.move(760, 520);
 
   // ── A card left for a person, and whoever applied the fleet is told ──
-  await writeFile(join(home, 'leaves-1.bp'), leaves('shop-1'));
-  await cli('apply', join(home, 'leaves-1.bp'), '--project', 'shop');
+  await cli('apply', 'leaves-shop-1', '--project', 'shop');
   await waits(page, 1, 'once the card was left, on a page that was not read again');
   await page.screenshot({ path: `${out}/told-2-rail.png` });
   if ((await box.count()) === 0) await tray(page, 1).first().click();
   await box.waitFor();
   const asked = line(box, 'shop-1 is left for a person');
   await asked.waitFor();
-  expect(`the line to be what a blueprint told, got ${await asked.getAttribute('data-kind')}`, (await asked.getAttribute('data-kind')) === 'told');
+  expect(`the line to be what a behaviour told, got ${await asked.getAttribute('data-kind')}`, (await asked.getAttribute('data-kind')) === 'told');
   // From the bot, by its name; in the fleet's words; and of no channel.
   expect(`the line to be from the factory's bot, got "${await asked.locator('.inbox-from').innerText()}"`, (await asked.locator('.inbox-from').innerText()) === 'conductor');
   expect(`the line to say why the card was left, got "${await asked.locator('.inbox-words').innerText()}"`, (await asked.locator('.inbox-words').innerText()) === QUESTION);
@@ -343,9 +337,9 @@ try {
 
   // ── Told about something running, and about nothing ──
   await page.mouse.move(760, 520);
-  const running = JSON.parse((await cli('instances', '--json')).stdout).instances.find((one) => one.blueprint === 'std/fleet').id;
-  await cli('apply', nightly, '--key', 'one', '--param', `about=${running}`, '--param', 'says=The fleet is as its tables say.');
-  await cli('apply', nightly, '--key', 'two', '--param', 'says=The night went well.');
+  const running = JSON.parse((await cli('instances', '--json')).stdout).instances.find((one) => one.blueprint.replace(/@[^@/]+$/, '') === 'std/fleet').id;
+  await cli('apply', 'nightly', '--key', 'one', '--param', `about=${running}`, '--param', 'says=The fleet is as its tables say.');
+  await cli('apply', 'nightly', '--key', 'two', '--param', 'says=The night went well.');
   await waits(page, 2, 'once two more things were told');
   const fleet = line(box, 'The fleet is as its tables say.');
   await fleet.locator('.inbox-press').click({ position: { x: 24, y: 10 } });
@@ -357,7 +351,7 @@ try {
   await runs.locator('.running-is').waitFor();
   expect(`what it is about to say what runs, got "${await runs.innerText()}"`, (await runs.innerText()).includes('std/fleet'));
   // A page never read again follows the same thing told again: told twice, its words as told last.
-  await cli('apply', nightly, '--key', 'one-again', '--param', `about=${running}`, '--param', 'says=The fleet is as its tables say, still.');
+  await cli('apply', 'nightly', '--key', 'one-again', '--param', `about=${running}`, '--param', 'says=The fleet is as its tables say, still.');
   await ofFleet.locator('.inbox-page-words', { hasText: 'The fleet is as its tables say, still.' }).waitFor();
   await ofFleet.locator('.inbox-page-times', { hasText: 'Told 2 times, first' }).waitFor();
   await waits(page, 2, 'once the line on the page was told again');
@@ -371,7 +365,7 @@ try {
   await page.mouse.move(760, 520);
 
   // ── A web address in what was told is a link, in the box and on the line's page ──
-  await cli('apply', nightly, '--key', 'three', '--param', `says=${SAYS}`);
+  await cli('apply', 'nightly', '--key', 'three', '--param', `says=${SAYS}`);
   await waits(page, 2, 'once a telling with an address in it came');
   const ready = line(box, 'Preview ready:');
   const link = ready.locator('.inbox-words a.inbox-link');
@@ -440,7 +434,7 @@ try {
   await page.screenshot({ path: `${out}/told-8-link.png` });
 
   // ── A long telling: pointed at, the start of its words, and that the whole is on its page ──
-  await cli('apply', nightly, '--key', 'long', '--param', `says=${LONG}`);
+  await cli('apply', 'nightly', '--key', 'long', '--param', `says=${LONG}`);
   await waits(page, 2, 'once a long telling came');
   const long = line(box, 'The preview ran every check:');
   await long.waitFor();
@@ -493,7 +487,7 @@ try {
   await page.mouse.move(760, 520);
 
   // ── A line's page headed by its first sentence whole, its tab by its first words ──
-  await cli('apply', nightly, '--key', 'sentence', '--param', `says=${SENTENCE} What it said: the tests would not build. Nothing was merged.`);
+  await cli('apply', 'nightly', '--key', 'sentence', '--param', `says=${SENTENCE} What it said: the tests would not build. Nothing was merged.`);
   await waits(page, 2, 'once a telling of a long first sentence came');
   await line(box, 'its agent could not do').locator('.inbox-press').click({ position: { x: 24, y: 10 } });
   await waits(page, 1, 'once that line was pressed');
@@ -538,8 +532,7 @@ try {
 
   // ── A phone's width ──
   await cli('board', 'add', 'shop', 'Add a till');
-  await writeFile(join(home, 'leaves-2.bp'), leaves('shop-2'));
-  await cli('apply', join(home, 'leaves-2.bp'), '--project', 'shop');
+  await cli('apply', 'leaves-shop-2', '--project', 'shop');
   await waits(page, 2, 'once a second card was left');
   const phone = await signedIn({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 });
   await phone.getByRole('button', { name: 'Expand the side panel' }).tap();
