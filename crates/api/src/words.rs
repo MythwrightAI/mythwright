@@ -1,8 +1,10 @@
 //! Where the runner finds words (`conductor::words`): those that ship
 //! with the behaviours (`behaviours::words`), those a behaviour the factory
-//! keeps was loaded with (`modules::Kept::words`), and a project's own,
-//! files of the factory's place for it. A package brings no words: what it
-//! said of them before is passed over (`extensions::brought`).
+//! keeps was loaded with (`modules::Kept::words`) or a package brought
+//! beside its behaviours (`modules::Brought::words`, from its
+//! `behaviours/prompts/`), and a project's own, files of the factory's
+//! place for it. What a manifest from before said of `prompts` is passed
+//! over (`extensions::brought`).
 
 use conductor::words::Words;
 
@@ -10,6 +12,7 @@ use conductor::words::Words;
 pub(crate) struct Found {
     pub projects: studio::Projects,
     pub kept: std::sync::Arc<modules::Kept>,
+    pub brought: std::sync::Arc<modules::Brought>,
 }
 
 impl Words for Found {
@@ -19,7 +22,10 @@ impl Words for Found {
 
     fn beside(&self, named: &str, file: &str) -> Option<String> {
         let (name, version) = behaviour::split(named)?;
-        self.kept.words(name, version, file)
+        match name.contains('/') {
+            true => self.brought.words(name, version, file),
+            false => self.kept.words(name, version, file),
+        }
     }
 
     fn own(&self, project: &str, name: &str) -> Option<String> {

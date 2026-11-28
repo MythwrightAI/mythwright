@@ -508,10 +508,6 @@ impl Node {
         let loads: Arc<dyn behaviour::Loads> = Arc::new(modules::Loader::new());
         let behaviours = Arc::new(modules::Kept::open(journal.clone(), loads.clone()).await?);
         let engine = Engine::new(journal.clone(), logs.clone(), registry).await?;
-        engine.set_words(Arc::new(words::Found {
-            projects: studio.projects.clone(),
-            kept: behaviours.clone(),
-        }));
         let _ = described.set(engine.downgrade());
         engine.in_profile(name.clone().unwrap_or_default());
         let place = state::Place {
@@ -532,6 +528,13 @@ impl Node {
         // JavaScript), what the packages installed bring, and then what the factory keeps,
         // loaded while it runs: found by the runner before it takes anything up.
         let brought = crate::packaged::found_by(&engine, &journal, loads, &agents, &behaviours).await?;
+        // And where the words they read are found: what ships, what each
+        // was loaded or brought with, and a project's own.
+        engine.set_words(Arc::new(words::Found {
+            projects: studio.projects.clone(),
+            kept: behaviours.clone(),
+            brought: brought.clone(),
+        }));
 
         // An owner before anybody is answered, where there is none and the
         // factory makes one; and so their workspace, below.

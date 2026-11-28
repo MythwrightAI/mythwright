@@ -36,7 +36,7 @@ async fn a_version_a_package_brought_is_found_by_its_version_after_the_package_b
     let brought = Brought::open(journal.clone(), Arc::new(Loader::new()), texts.clone()).await.unwrap();
     let who = Principal::system();
     *now.lock().unwrap() = Some(text("2"));
-    brought.keep(&[("reach/open".into(), text("2"))], Some(&who)).await.unwrap();
+    brought.keep(&[("reach/open".into(), text("2"))], &Default::default(), Some(&who)).await.unwrap();
     assert_eq!(
         brought.find("reach/open", None).unwrap().meta().version,
         "2",
@@ -44,7 +44,7 @@ async fn a_version_a_package_brought_is_found_by_its_version_after_the_package_b
     );
 
     *now.lock().unwrap() = Some(text("3"));
-    brought.keep(&[("reach/open".into(), text("3"))], Some(&who)).await.unwrap();
+    brought.keep(&[("reach/open".into(), text("3"))], &Default::default(), Some(&who)).await.unwrap();
     assert_eq!(brought.find("reach/open", None).unwrap().meta().version, "3");
     assert_eq!(
         brought.find("reach/open", Some("2")).unwrap().meta().version,
@@ -71,13 +71,24 @@ async fn a_package_whose_behaviour_cannot_be_kept_is_refused_with_a_sentence() {
     let (_, texts) = installed();
     let brought = Brought::open(journal, Arc::new(Loader::new()), texts).await.unwrap();
     let who = Principal::system();
-    brought.keep(&[("reach/open".into(), text("2"))], Some(&who)).await.unwrap();
+    brought.keep(&[("reach/open".into(), text("2"))], &Default::default(), Some(&who)).await.unwrap();
 
     let other = text("2").replace("said: {", "said: { other: true,");
-    let refused = brought.keep(&[("reach/open".into(), other)], Some(&who)).await.unwrap_err().to_string();
+    let refused = brought
+        .keep(&[("reach/open".into(), other)], &Default::default(), Some(&who))
+        .await
+        .unwrap_err()
+        .to_string();
     assert!(refused.contains("`reach/open` was brought at version 2 with another text"), "{refused}");
-    let named = brought.keep(&[("reach/shut".into(), text("4"))], Some(&who)).await.unwrap_err().to_string();
+    let named = brought
+        .keep(&[("reach/shut".into(), text("4"))], &Default::default(), Some(&who))
+        .await
+        .unwrap_err()
+        .to_string();
     assert!(named.contains("the package's behaviour `reach/shut` calls itself `reach/open`"), "{named}");
-    let broken = brought.keep(&[("reach/open".into(), "var meta = ".into())], Some(&who)).await.unwrap_err();
+    let broken = brought
+        .keep(&[("reach/open".into(), "var meta = ".into())], &Default::default(), Some(&who))
+        .await
+        .unwrap_err();
     assert!(broken.to_string().contains("the package's behaviour `reach/open` does not load"), "{broken}");
 }

@@ -94,3 +94,45 @@ async fn a_package_that_brings_nothing_or_is_called_what_is_kept_for_the_factory
     assert!(refused(&rig, &outside).await.contains("not `builtin`, `std` or `external`"));
     assert!(rig.read("/api/extensions").await["extensions"].as_array().unwrap().is_empty());
 }
+
+/// A package that brings one behaviour, which reads a words file of the
+/// package's and ends saying it.
+const GREETS: &str = "extension: reach\ntitle: Reach\ndescription: Not a real product.\nbehaviours:\n  greet: behaviours/greet.js\n";
+
+const GREET: &str = r#"
+var meta = { name: "reach/greet", version: "1", words: ["hello.md"], ends: ["said"] };
+function next(view) { return { end: "said", said: { words: view.words["hello.md"] } }; }
+"#;
+
+fn greets(words: Option<&str>) -> serde_json::Value {
+    let mut files = json!({ "behaviours/greet.js": GREET });
+    if let Some(words) = words {
+        files["behaviours/prompts/hello.md"] = json!(words);
+    }
+    json!({ "source": GREETS, "files": files })
+}
+
+#[tokio::test]
+async fn a_packages_behaviour_reads_the_words_files_beside_it_held_to_its_version() {
+    let mut rig = Rig::new().await;
+    let (status, refused) = rig.post("/api/extensions", greets(None)).await;
+    assert_eq!(status, StatusCode::BAD_REQUEST, "{refused}");
+    let said = refused["error"]["message"].as_str().unwrap_or_default();
+    assert!(said.contains("reads the words file `hello.md`, which the package has not"), "{refused}");
+
+    rig.send("/api/extensions", greets(Some("Hello, shop."))).await;
+    let greet = json!({ "blueprint": "reach/greet", "key": "greet", "wait": true });
+    let applied = rig.send("/api/apply", greet.clone()).await;
+    assert_eq!(applied["finished"]["status"], "ok", "{applied}");
+    assert!(applied.to_string().contains("Hello, shop."), "{applied}");
+
+    // Installed, the words are kept beside its manifest and with its version.
+    rig.restart().await;
+    let applied = rig.send("/api/apply", greet).await;
+    assert!(applied.to_string().contains("Hello, shop."), "{applied}");
+
+    let (status, refused) = rig.post("/api/extensions", greets(Some("Goodbye."))).await;
+    assert_eq!(status, StatusCode::CONFLICT, "{refused}");
+    let said = refused["error"]["message"].as_str().unwrap_or_default();
+    assert!(said.contains("was brought at version 1 with another text, or other words"), "{refused}");
+}

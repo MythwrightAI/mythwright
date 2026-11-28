@@ -699,6 +699,13 @@ stopped as one begins is taken up there, and what may not be done twice
   has brought is kept by the factory (`behaviour.loaded`), as the
   behaviours it loads are, so an instance started on one goes on with it
   after the package is updated or removed.
+- **The words it asks in may be files beside it.** A meta that says
+  `words: ["ask.md"]` reads `behaviours/prompts/ask.md` of the package:
+  it is in the view (`view.words["ask.md"]`), and `text.put` fills it
+  (`{ from: "ask.md", with: { … } }`). The words go with the package and
+  are kept with the version that reads them: other words under a version
+  brought before are refused, as another text is. One a meta names that
+  the package has not refuses the package.
 - **It is found by its name**: `mw apply jira/issues` applies it, found
   after what ships and before what the factory keeps.
 - **Its cases run at every load** (`meta.cases`), and the package's

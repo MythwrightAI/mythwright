@@ -140,8 +140,9 @@ pub struct Extension {
     /// they are found by (`<package>/<name>`), each its text.
     pub behaviours: BTreeMap<String, String>,
     /// The files of the package beside its manifest that the manifest
-    /// names (its behaviours' texts), by where each is in the package's
-    /// folder: what is kept beside the manifest as it is installed.
+    /// names (its behaviours' texts, and the words they read), by where
+    /// each is in the package's folder: what is kept beside the manifest
+    /// as it is installed.
     pub files: BTreeMap<String, String>,
     /// What it shows of a repository it serves, beside what git says of it
     /// ([`crate::shown`]).
@@ -973,7 +974,8 @@ pub fn load_all(dir: &std::path::Path) -> (BTreeMap<String, Arc<Extension>>, Vec
 }
 
 /// The files of a package's folder that a manifest may name beside it (its
-/// behaviours, in `behaviours/`), by where each is in the folder.
+/// behaviours, in `behaviours/`, and the words they read, in
+/// `behaviours/prompts/`), by where each is in the folder.
 pub fn beside(folder: &std::path::Path) -> BTreeMap<String, String> {
     let mut found = BTreeMap::new();
     let within = folder.join(crate::brought::BEHAVIOURS);
@@ -986,5 +988,6 @@ pub fn beside(folder: &std::path::Path) -> BTreeMap<String, String> {
             found.insert(format!("{}/{name}", crate::brought::BEHAVIOURS), text);
         }
     }
+    crate::brought::words_in(folder, &mut found);
     found
 }
