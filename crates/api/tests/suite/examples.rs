@@ -92,6 +92,27 @@ fn an_example_built_into_the_program_is_its_folder_of_the_repository_whole() {
     }
 }
 
+#[test]
+fn every_behaviour_of_an_example_loads_and_answers_its_own_cases() {
+    let mut loaded = 0;
+    for entry in std::fs::read_dir(repo().join("examples")).unwrap().flatten() {
+        // A package's behaviours are held by its cases (`packages.rs`).
+        if entry.path().join("extension.yaml").is_file() {
+            continue;
+        }
+        for file in std::fs::read_dir(entry.path()).into_iter().flatten().flatten() {
+            let path = file.path();
+            if path.extension().is_some_and(|ending| ending == "js") {
+                let text = std::fs::read_to_string(&path).unwrap();
+                modules::script(&text, modules::script::FUEL)
+                    .unwrap_or_else(|why| panic!("{} does not load: {why}", path.display()));
+                loaded += 1;
+            }
+        }
+    }
+    assert!(loaded >= 8, "only {loaded} behaviours were found under examples/");
+}
+
 #[tokio::test]
 async fn an_example_is_loaded_into_the_factory_as_its_own_behaviours_and_again_is_what_is_kept() {
     let rig = Rig::new().await;
@@ -342,4 +363,44 @@ fn every_example_that_ships_is_run_by_a_test_or_a_check() {
          start it in a test (as `examples.rs` does) and say there what it is to do, or, for an \
          example that is a package, give it cases beside a stand-in for its program (`examples/`)"
     );
+}
+
+#[tokio::test]
+async fn the_notes_by_period_are_five_tables_each_naming_the_one_it_is_in_with_the_days_kept_private() {
+    let rig = Rig::new().await;
+    rig.send("/api/projects", json!({ "name": "Life", "bare": true })).await;
+    let source = std::fs::read_to_string(repo().join("examples/period-notes/period-notes.js")).unwrap();
+    rig.send("/api/behaviours", json!({ "source": source, "file": "period-notes.js" })).await;
+    let asked = json!({ "blueprint": "period-notes", "project": "life", "wait": true });
+    let applied = rig.send("/api/apply", asked).await;
+    assert_eq!(applied["finished"]["status"], "ok", "{applied}");
+    let listed = rig.read("/api/collections?project=life").await;
+    let of = |name: &str| {
+        let all = listed["collections"].as_array().unwrap();
+        all.iter().find(|one| one["name"] == name).cloned().unwrap_or_else(|| panic!("no {name}: {listed}"))
+    };
+    for (table, names) in [
+        ("years", None),
+        ("quarters", Some("year")),
+        ("months", Some("quarter")),
+        ("weeks", Some("month")),
+        ("days", Some("week")),
+    ] {
+        let read = of(table);
+        let field = |name: &str| {
+            let all = read["fields"].as_array().unwrap();
+            all.iter().find(|one| one["name"] == name).cloned().unwrap_or_else(|| panic!("{table}: {read}"))
+        };
+        assert_eq!(
+            (field("title")["kind"].clone(), read["at"].clone()),
+            (json!("text"), json!(format!("notes/{table}")))
+        );
+        if let Some(named) = names {
+            let one = field(named);
+            assert_eq!(one["kind"], "record", "{table}: {read}");
+            assert_eq!(one["of"], json!([format!("{named}s")]), "{table}: {read}");
+        }
+    }
+    let days = of("days");
+    assert_eq!(days["reads"], "private:journal", "{days}");
 }

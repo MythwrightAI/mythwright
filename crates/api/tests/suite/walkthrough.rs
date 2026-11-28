@@ -394,13 +394,6 @@ async fn every_blueprint_that_ships_checks_clean_against_everything_on_the_devic
         "{:?}",
         sources.iter().map(|s| &s.0).collect::<Vec<_>>()
     );
-    let examples = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/blueprints");
-    for entry in std::fs::read_dir(examples).unwrap().flatten() {
-        sources.push((
-            entry.file_name().to_string_lossy().into_owned(),
-            std::fs::read_to_string(entry.path()).unwrap(),
-        ));
-    }
 
     for (name, source) in sources {
         let checked = rig.send("/api/blueprints/check", json!({ "source": source, "project": "shop" })).await;
