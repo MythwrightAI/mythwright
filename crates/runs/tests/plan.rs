@@ -27,6 +27,12 @@ pub struct Step {
     pub may_fail: bool,
     /// How long it may take (`1m`), where that is said.
     pub timeout: Option<&'static str>,
+    /// The device it is done on, where it is another: its name, which
+    /// may have holes as what it is done with may.
+    pub device: Option<String>,
+    /// What it is run with, beside what the behaviour's meta says: a
+    /// variable's value, or `{ secret: <name> }`.
+    pub env: Value,
 }
 
 impl Step {
@@ -35,16 +41,28 @@ impl Step {
         self.timeout = Some(timeout);
         self
     }
+
+    /// The same, done on `device`.
+    pub fn on(mut self, device: &str) -> Step {
+        self.device = Some(device.to_string());
+        self
+    }
+
+    /// The same, run with `env`.
+    pub fn run_with(mut self, env: Value) -> Step {
+        self.env = env;
+        self
+    }
 }
 
 /// A step that fails the run where it fails.
 pub fn step(key: &'static str, does: &'static str, with: Value) -> Step {
-    Step { key, does, with, may_fail: false, timeout: None }
+    Step { key, does, with, may_fail: false, timeout: None, device: None, env: Value::Null }
 }
 
 /// A step whose failing does not fail the run.
 pub fn tolerated(key: &'static str, does: &'static str, with: Value) -> Step {
-    Step { key, does, with, may_fail: true, timeout: None }
+    Step { key, does, with, may_fail: true, timeout: None, device: None, env: Value::Null }
 }
 
 /// The behaviour.
@@ -92,7 +110,10 @@ fn made(name: &str, takes: &[&str], env: Value, steps: Vec<Step>, outputs: Value
         })
         .collect();
     let env = env.as_object().cloned().unwrap_or_default();
-    let secret = env.values().any(|value| value.get("secret").is_some());
+    let named =
+        |env: &Value| env.as_object().is_some_and(|env| env.values().any(|one| one.get("secret").is_some()));
+    let secret =
+        env.values().any(|value| value.get("secret").is_some()) || steps.iter().any(|one| named(&one.env));
     let meta = Meta {
         name: format!("test/{name}"),
         version: "1".into(),
@@ -153,6 +174,13 @@ impl Behaviour for Plan {
                         json!({ "key": one.key, "do": one.does, "with": with, "must": !one.may_fail });
                     if let Some(timeout) = one.timeout {
                         decision["timeout"] = json!(timeout);
+                    }
+                    if let Some(device) = &one.device {
+                        decision["device"] =
+                            runs::holes::render(&json!(device), &scope(&steps)).map_err(Failed)?;
+                    }
+                    if one.env.is_object() {
+                        decision["env"] = one.env.clone();
                     }
                     return Ok(json!({ "do": [decision] }));
                 }

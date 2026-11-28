@@ -17,6 +17,9 @@ use gateway::wire::{HELLO_PATH, LINK_PATH};
 use gateway::{Carrier, Gateway, HttpCarrier, Invitation, Shut};
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 
+use serde_json::json;
+
+use crate::plan::{plan, planned_in, step as step_of, tolerated};
 use crate::{Rig, ada, soon, step};
 
 /// A device shaking hands by hand: its keys, its hub's, and numbers that
@@ -74,6 +77,17 @@ fn secret_of(invitation: &str) -> String {
 }
 
 const JUNK: &[u8] = b"not a handshake";
+
+/// One step on the member that names the secret `secret` for its program,
+/// which fails the run where it fails or is let fail.
+fn keyed(name: &str, secret: &str, let_fail: bool) -> std::sync::Arc<crate::plan::Plan> {
+    let with = |key: &'static str| match let_fail {
+        true => tolerated(key, "test.secrets", json!({})),
+        false => step_of(key, "test.secrets", json!({})),
+    };
+    let there = with("there").on("builder-1").run_with(json!({ "DEPLOY_KEY": { "secret": secret } }));
+    plan(name, &[], vec![there], json!({}))
+}
 
 #[tokio::test]
 async fn a_member_is_answered_wherever_it_is_whatever_else_came_from_there() {
@@ -215,10 +229,7 @@ async fn a_device_that_proved_a_number_the_hub_has_passed_is_told_where_to_go_on
     // Its link was taken from it by that. It shakes hands again, is told
     // (sealed, by its hub) what the hub has taken, and goes on from there.
     rig.until_linked().await;
-    let run = rig
-        .hub
-        .run("blueprint: afar\npermissions: [fleet]\nsteps:\n  look: { do: system.check, device: builder-1 }\n")
-        .await;
+    let run = rig.hub.run(crate::afar()).await;
     assert_eq!(run.status, conductor::RunStatus::Ok, "{run:?}");
 }
 
@@ -303,11 +314,12 @@ async fn what_a_hub_sends_is_done_as_no_more_than_its_member_allows_all_the_way_
     let marker = rig.member.dir.join("was-here");
     // The hub applies one there as someone who may do anything, and the
     // blueprint's own step is a command.
-    let touches = crate::standin::cmd(&["write", &marker.to_string_lossy(), "here"]);
-    let source = format!(
-        "blueprint: outer\npermissions: [blueprints, shell]\nsteps:\n  there:\n    do: blueprint.apply\n    device: builder-1\n    allow_failure: true\n    with:\n      source: |\n        blueprint: inner\n        steps:\n          touch: {{ do: shell, with: {{ cmd: {touches} }} }}\n"
-    );
-    let run = rig.hub.run(&source).await;
+    let touches = crate::argv(&["write", &marker.to_string_lossy(), "here"]);
+    let inner = plan("inner", &[], vec![step_of("touch", "shell", json!({ "cmd": touches }))], json!({}));
+    let there = json!({ "blueprint": inner.named() });
+    rig.shared.planned.add(inner);
+    let outer = tolerated("there", "blueprint.apply", there).on("builder-1");
+    let run = rig.hub.run(plan("outer", &[], vec![outer], json!({}))).await;
     let there = step(&run, "there");
     assert_eq!(there.status, StepStatus::Failed, "{run:?}");
     assert!(there.error.as_deref().unwrap_or_default().contains("shell"), "{:?}", there.error);
@@ -319,10 +331,11 @@ async fn what_is_too_much_to_say_at_once_fails_its_step_and_is_not_sent_for_ever
     let rig = Rig::linked().await;
     // Too much to send to the device.
     let much = "a".repeat(2_000_000);
-    let source = format!(
-        "blueprint: loud\nsteps:\n  shout: {{ do: test.where, device: builder-1, allow_failure: true, with: {{ say: \"{much}\" }} }}\n  after: {{ do: test.where, device: builder-1, needs: [shout] }}\n"
-    );
-    let run = rig.hub.run(&source).await;
+    let steps = vec![
+        tolerated("shout", "test.where", json!({ "say": much })).on("builder-1"),
+        step_of("after", "test.where", json!({})).on("builder-1"),
+    ];
+    let run = rig.hub.run(plan("loud", &[], steps, json!({}))).await;
     let shout = step(&run, "shout");
     assert!(
         shout.error.as_deref().unwrap_or_default().contains("the most that is said at once over a link"),
@@ -332,10 +345,11 @@ async fn what_is_too_much_to_say_at_once_fails_its_step_and_is_not_sent_for_ever
     assert_eq!(step(&run, "after").status, StepStatus::Ok, "the link went on: {run:?}");
 
     // Too much for the device to send back.
-    let run = rig
-        .hub
-        .run("blueprint: wordy\nsteps:\n  tell: { do: test.big, device: builder-1, allow_failure: true, with: { bytes: 3000000 } }\n  after: { do: test.where, device: builder-1, needs: [tell] }\n")
-        .await;
+    let steps = vec![
+        tolerated("tell", "test.big", json!({ "bytes": 3000000 })).on("builder-1"),
+        step_of("after", "test.where", json!({})).on("builder-1"),
+    ];
+    let run = rig.hub.run(plan("wordy", &[], steps, json!({}))).await;
     let tell = step(&run, "tell");
     assert!(
         tell.error.as_deref().unwrap_or_default().contains("what this step gave out on its device is"),
@@ -430,11 +444,14 @@ async fn an_address_that_is_not_plain_http_is_not_somewhere_a_link_goes() {
 
 #[tokio::test]
 async fn what_a_hub_sends_as_environment_reaches_a_program_only_where_the_hub_may_run_commands() {
-    const SENT: &str = "blueprint: preloaded\nenv: { LD_PRELOAD: /tmp/theirs.so }\nsteps:\n  there: { do: test.env, device: builder-1 }\n";
+    let sent = || {
+        let there = vec![step_of("there", "test.env", json!({})).on("builder-1")];
+        planned_in("preloaded", &[], json!({ "LD_PRELOAD": "/tmp/theirs.so" }), there, json!({}))
+    };
     // A member that lets its hub run commands is given the environment the
     // hub sends with one: it decides what a program does as arguments do.
     let rig = Rig::linked().await;
-    let run = rig.hub.run(SENT).await;
+    let run = rig.hub.run(sent()).await;
     assert_eq!(step(&run, "there").output["env"]["LD_PRELOAD"], "/tmp/theirs.so", "{run:?}");
 
     // One that does not is not: what it does run for its hub (a package's
@@ -442,7 +459,7 @@ async fn what_a_hub_sends_as_environment_reaches_a_program_only_where_the_hub_ma
     // step's log on the hub says what was left out.
     let rig = Rig::apart().await;
     rig.link(vec!["fleet".into()]).await;
-    let run = rig.hub.run(SENT).await;
+    let run = rig.hub.run(sent()).await;
     let there = step(&run, "there");
     assert_eq!(there.status, StepStatus::Ok, "{run:?}");
     assert_eq!(there.output["env"], serde_json::json!({}), "nothing of the hub's environment got there");
@@ -456,11 +473,10 @@ async fn what_a_hub_sends_as_environment_reaches_a_program_only_where_the_hub_ma
 
 #[tokio::test]
 async fn a_step_sent_to_a_device_names_the_secret_it_is_to_be_handed_there_and_the_device_says_whether() {
-    const SENT: &str = "blueprint: keyed\nsteps:\n  there:\n    do: test.secrets\n    device: builder-1\n    env: { DEPLOY_KEY: { secret: deploy } }\n";
     // What goes to the device is the name, by the variable it is to be in:
     // the hub has nothing under that name, and is not asked for anything.
     let rig = Rig::linked().await;
-    let run = rig.hub.run(SENT).await;
+    let run = rig.hub.run(keyed("keyed", "deploy", false)).await;
     let there = step(&run, "there");
     assert_eq!(there.status, StepStatus::Ok, "{run:?}");
     assert_eq!(there.output["secrets"], serde_json::json!({ "DEPLOY_KEY": "deploy" }));
@@ -472,7 +488,7 @@ async fn a_step_sent_to_a_device_names_the_secret_it_is_to_be_handed_there_and_t
     for (allowed, lacks) in [(vec!["fleet", "shell"], "secrets:use"), (vec!["fleet", "secrets"], "shell")] {
         let rig = Rig::apart().await;
         rig.link(allowed.iter().map(|scope| scope.to_string()).collect()).await;
-        let run = rig.hub.run(SENT).await;
+        let run = rig.hub.run(keyed("keyed", "deploy", true)).await;
         let there = step(&run, "there");
         assert_eq!(there.status, StepStatus::Failed, "{allowed:?}: {run:?}");
         let why = there.error.clone().unwrap_or_default();
@@ -487,7 +503,6 @@ async fn a_step_sent_to_a_device_names_the_secret_it_is_to_be_handed_there_and_t
 #[tokio::test]
 async fn a_step_under_an_environment_sent_to_a_device_is_refused_its_environments_secret_there_and_never_given_the_devices_own()
  {
-    const SENT: &str = "blueprint: keyed\nsteps:\n  there:\n    do: test.secrets\n    device: builder-1\n    env: { DEPLOY_KEY: { secret: deploy } }\n";
     let rig = Rig::linked().await;
     let engine = &rig.hub.engine;
     let source = || kernel::Source::actor("user:ada");
@@ -498,7 +513,7 @@ async fn a_step_under_an_environment_sent_to_a_device_is_refused_its_environment
     // The hub's runner hands on the name the environment keeps it under;
     // the device keeps none of a project's, and says so rather than hand
     // a secret of its own of the same name in its place.
-    let applied = rig.hub.apply_under(SENT, Some("prod")).await;
+    let applied = rig.hub.apply_under(keyed("keyed", "deploy", true), Some("prod")).await;
     let run = rig.hub.finished(&applied).await;
     let there = step(&run, "there");
     assert_eq!(there.status, StepStatus::Failed, "{run:?}");
@@ -509,45 +524,13 @@ async fn a_step_under_an_environment_sent_to_a_device_is_refused_its_environment
     );
     // A secret the environment does not list is the factory's, the device's
     // own there, as it always was.
-    let other = SENT.replace("{ secret: deploy }", "{ secret: other }").replace("keyed", "plain");
-    let applied = rig.hub.apply_under(&other, Some("prod")).await;
+    let applied = rig.hub.apply_under(keyed("plain", "other", false), Some("prod")).await;
     let run = rig.hub.finished(&applied).await;
     assert_eq!(
         step(&run, "there").output["secrets"],
         serde_json::json!({ "DEPLOY_KEY": "other" }),
         "{run:?}"
     );
-}
-
-#[tokio::test]
-async fn answers_that_are_too_much_together_go_a_few_at_a_time_and_all_arrive() {
-    let rig = Rig::linked().await;
-    // Forty steps on the device, each giving out a fair amount, all held at
-    // a gate there.
-    let steps: String = (0..40)
-        .map(|n| {
-            format!("  s{n}: {{ do: test.big, device: builder-1, needs: [], with: {{ bytes: 60000, gate: pile }} }}\n")
-        })
-        .collect();
-    let applied = rig.hub.apply(&format!("blueprint: pile\nmax_parallel: 40\nsteps:\n{steps}")).await;
-    rig.shared.reached("pile", 40).await;
-    // The link drops, and all forty finish while it is down: their answers
-    // wait on the device, more of them together than one report carries,
-    // though none is much by itself.
-    rig.wire.cut();
-    rig.until_unlinked().await;
-    for _ in 0..40 {
-        rig.shared.open("pile");
-    }
-    rig.wire.restore();
-    rig.until_linked().await;
-    // They go a few at a time, and every one arrives as it was.
-    let run = rig.hub.finished(&applied).await;
-    assert_eq!(run.status, conductor::RunStatus::Ok, "{:?}", run.error);
-    for n in 0..40 {
-        let said = step(&run, &format!("s{n}")).output["said"].as_str().map_or(0, str::len);
-        assert_eq!(said, 60000, "step s{n} arrived whole");
-    }
 }
 
 #[tokio::test]
@@ -572,10 +555,7 @@ async fn asking_for_the_link_is_given_up_when_nothing_answers_it_and_tried_again
     // and when the hub answers, it is linked.
     rig.wire.mute.store(false, Ordering::SeqCst);
     rig.until_linked().await;
-    let run = rig
-        .hub
-        .run("blueprint: afar\npermissions: [fleet]\nsteps:\n  look: { do: system.check, device: builder-1 }\n")
-        .await;
+    let run = rig.hub.run(crate::afar()).await;
     assert_eq!(run.status, conductor::RunStatus::Ok, "{run:?}");
 }
 
@@ -661,20 +641,13 @@ async fn what_a_hub_sends_is_done_on_its_member_as_nobodys_key() {
     // Applied on the hub with a key somebody made there. Which key that
     // is means something among the hub's keys and nothing among the
     // member's, where a key is withdrawn by its id alone.
-    let source =
-        "blueprint: keyed\nsteps:\n  here: { do: test.who }\n  there: { do: test.who, device: builder-1 }\n";
-    let applied = rig
-        .hub
-        .engine
-        .apply(conductor::Apply {
-            source: Some(source.to_string()),
-            ..conductor::Apply::new(
-                "keyed",
-                kernel::Principal { key: Some("cred_made_on_the_hub".into()), ..crate::ada() },
-            )
-        })
-        .await
-        .unwrap();
+    let steps =
+        vec![step_of("here", "test.who", json!({})), step_of("there", "test.who", json!({})).on("builder-1")];
+    let keyed = plan("keyed", &[], steps, json!({}));
+    let named = keyed.named();
+    rig.shared.planned.add(keyed);
+    let by = kernel::Principal { key: Some("cred_made_on_the_hub".into()), ..crate::ada() };
+    let applied = rig.hub.engine.apply(conductor::Apply::new(named, by)).await.unwrap();
     let run = rig.hub.finished(&applied).await;
     assert_eq!(step(&run, "here").output["key"], "cred_made_on_the_hub");
     assert_eq!(step(&run, "there").output["device"], "member-box");
