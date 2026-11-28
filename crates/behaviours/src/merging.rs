@@ -238,24 +238,79 @@ pub(crate) fn after(plan: &mut Plan<'_>, item: &str, merging: &Merging, came: &m
 /// Where a card that went on goes: nothing for the row's `pass`, or the
 /// column the row's `routes` answers, asked once for the card.
 pub(crate) fn route(plan: &mut Plan<'_>, item: &str, merging: &Merging) -> Option<Option<String>> {
+    let card = plan.view.done("card").and_then(|done| done.ended()).cloned().unwrap_or(Value::Null);
+    let (here, pass) = plan.columns();
+    let asking = Asking { here: &here, pass: &pass, card: &card, tag: "", tests: true };
+    route_with(plan, item, merging, &asking)
+}
+
+/// What a rule is asked of a card, and under which keys.
+pub(crate) struct Asking<'a> {
+    /// The column of the stage whose rule it is, and its `pass`.
+    pub here: &'a str,
+    pub pass: &'a str,
+    /// The card as `board.get` read it.
+    pub card: &'a Value,
+    /// What tells this asking's steps from another's of the same run:
+    /// nothing for the one asking of a card that went on.
+    pub tag: &'a str,
+    /// Whether what the tests after its merge said is shown (`after`).
+    pub tests: bool,
+}
+
+/// The same, of the stage `merging` is, as `asking` says.
+pub(crate) fn route_with(
+    plan: &mut Plan<'_>,
+    item: &str,
+    merging: &Merging,
+    asking: &Asking<'_>,
+) -> Option<Option<String>> {
     if merging.routes == routes::NAME {
         return Some(None);
     }
-    let card = plan.view.done("card").and_then(|done| done.ended()).cloned().unwrap_or(Value::Null);
-    let shown = plan.tried("shown", "place.changed", json!({ "item": item }))?;
+    let keyed = |key: &str| match asking.tag {
+        "" => key.to_string(),
+        tag => format!("{key}-{tag}"),
+    };
+    let shown = plan.tried(&keyed("shown"), "place.changed", json!({ "item": item }))?;
     let shown = shown.ok().cloned().unwrap_or(Value::Null);
+    let tests = if asking.tests { plan.view.done("after").and_then(|done| done.ended()) } else { None };
     let view = json!({
         "project": plan.text("project"),
         "item": item,
-        "here": plan.columns().0,
-        "pass": plan.columns().1,
-        "card": routes::card_view(&card, &shown, plan.view.done("after").and_then(|done| done.ended())),
+        "here": asking.here,
+        "pass": asking.pass,
+        "card": routes::card_view(asking.card, &shown, tests),
         "stages": merging.rows.iter().map(routes::stage_view).collect::<Vec<_>>(),
     });
-    let asked = json!({ "blueprint": merging.routes, "as": format!("route-{item}"), "with": view });
-    let routed = match plan.tried("route", "call", asked)? {
+    let named = match asking.tag {
+        "" => format!("route-{item}"),
+        tag => format!("route-{item}-{tag}"),
+    };
+    let asked = json!({ "blueprint": merging.routes, "as": named, "with": view });
+    let routed = match plan.tried(&keyed("route"), "call", asked)? {
         Ok(out) => out.clone(),
         Err(_) => return Some(None),
     };
     Some(routes::answered(&routed, &merging.rows))
+}
+
+/// Where the stage of `column` (among `rows`) sends `item` as its rule now
+/// says, asked again: the column its router answers, or its `pass`.
+pub(crate) fn asked_again(
+    plan: &mut Plan<'_>,
+    item: &str,
+    rows: &[Value],
+    column: &str,
+    tag: &str,
+) -> Option<String> {
+    let stage = of_rows(rows, column);
+    let pass = cell(&stage.row, "pass").to_string();
+    let card = match plan.tried(&format!("card-{tag}"), "board.get", json!({ "id": item }))? {
+        Ok(card) => card.clone(),
+        Err(_) => Value::Null,
+    };
+    let asking = Asking { here: column, pass: &pass, card: &card, tag, tests: false };
+    let routed = route_with(plan, item, &stage, &asking)?;
+    Some(routed.unwrap_or(pass))
 }

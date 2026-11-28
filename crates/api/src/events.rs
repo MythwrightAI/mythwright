@@ -22,15 +22,32 @@ pub fn events() -> Vec<EventSpec> {
             .field("runs_from", String, "`installed`, or `checkout` for one run from where it was built"),
         EventSpec::new(
             "card.routed",
-            "Somebody sent a card that rides a train whose gates are running to another stage than its router \
-             would (`board route`): the train keeps it, and sends the card there once it lands.",
+            "A card is sent to another stage than its router sent it: by somebody (`board route`), or because the \
+             routing rule of the stage that sent it changed and was asked again (its row's `reroute`). One riding a \
+             train whose gates are running is kept by the train, and goes there once it lands.",
         )
         .field("card", String, "the card")
         .field("project", String, "its project")
-        .field("train", String, "the train it rides, `train-<column>`")
+        .field("train", String, "the train it rides or waits in, `train-<column>`; empty where it is in none")
         .field("to", String, "the column of the stage it goes to")
         .field("stage", String, "that stage, by its title")
-        .maybe("why", String, "why, as whoever routed it said"),
+        .maybe("why", String, "why, as whoever routed it said; `rule changed` where its stage's routing rule did")
+        .maybe(
+            "rule",
+            String,
+            "the column of the stage whose routing rule changed, where that is why: its rule is asked again once \
+             the train lands, in place of the train's own",
+        ),
+        EventSpec::new(
+            "train.cancel",
+            "Somebody cancelled a stage's train while its gates ran (`board train cancel`): the gates are cut off, \
+             and the train sends its cards back to gathering, telling each (`train.back`).",
+        )
+        .field("project", String, "its project")
+        .field("train", String, "the train, `train-<column>`")
+        .field("stage", String, "its stage, by its title")
+        .field("by", String, "who cancelled it, as an actor")
+        .maybe("why", String, "why, as they said"),
         EventSpec::new("system.stopping", "The daemon was asked to stop.")
             .maybe(
                 "at",
@@ -137,6 +154,7 @@ pub fn events() -> Vec<EventSpec> {
             ("project.git", "projects:read"),
             ("project.branch.moved", "projects:read"),
             ("card.routed", "board:read"),
+            ("train.cancel", "board:read"),
         ],
     )
 }

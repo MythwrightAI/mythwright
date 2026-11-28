@@ -222,6 +222,10 @@ struct World {
     kept: Map<String, Value>,
     /// Cards moved out of the column before their joining was heard.
     away: BTreeSet<String>,
+    /// How many gatings are gated before the train is cancelled while the
+    /// next one's gates run; none where it is never cancelled.
+    cancelled_after: Option<usize>,
+    gated: usize,
 }
 
 impl World {
@@ -236,6 +240,8 @@ impl World {
             said: Vec::new(),
             kept: Map::new(),
             away: BTreeSet::new(),
+            cancelled_after: None,
+            gated: 0,
         }
     }
 
@@ -257,8 +263,16 @@ impl World {
                 self.gathered.insert(format!("/w/{place}"), items);
                 json!({ "came": "gathered", "dir": format!("/w/{place}") })
             }
-            "shell" => {
-                let holds = &self.gathered[&text("cwd")];
+            // The gates, a child of the train's own: cancelled while they run,
+            // where the play says, or what they came to.
+            "call" => {
+                let with = with["with"].as_object().unwrap();
+                self.gated += 1;
+                if self.cancelled_after.is_some_and(|after| self.gated > after) {
+                    self.cancelled_after = None;
+                    return json!({ "cancelled": true, "by": "ada", "why": "the rule changed" });
+                }
+                let holds = &self.gathered[with["cwd"].as_str().unwrap()];
                 let code = i64::from(holds.iter().any(|card| self.breaks.contains(card)));
                 json!({ "code": code, "stdout": if code == 1 { "a test failed" } else { "" }, "stderr": "" })
             }
@@ -481,4 +495,50 @@ fn a_card_moved_away_before_its_joining_is_heard_is_not_kept_and_is_told() {
     play(&mut world, joined("shop-1"));
     assert_eq!(world.kept.get("waiting"), None);
     assert_eq!(world.said, [("train.left".to_string(), "shop-1".to_string())]);
+}
+
+#[test]
+fn a_train_cancelled_while_its_gates_run_tells_its_cards_and_they_wait_again_and_land_in_the_next() {
+    // Cancelled at its first gating, and at each gating of its halving.
+    for after in [0, 1, 2] {
+        let mut world = World::new(&[], &["shop-3"], 0);
+        world.cancelled_after = Some(after);
+        for card in ["shop-1", "shop-2", "shop-3", "shop-4"] {
+            play(&mut world, joined(card));
+        }
+        assert!(world.into.is_empty(), "nothing landed: {:?}", world.into);
+        let backs = world.said.iter().filter(|(topic, _)| topic == "train.back").count();
+        let refused = world.said.iter().filter(|(topic, _)| topic == "train.refused").count();
+        assert_eq!(backs, 4, "cancelled after {after}: {:?}", world.said);
+        assert_eq!(refused, 0, "cancelled after {after}: {:?}", world.said);
+        assert_eq!(world.kept["riding"], json!([]));
+        assert_eq!(world.kept["waiting"].as_array().unwrap().len(), 4, "{:?}", world.kept);
+        // The next train is gathered again from those that wait, and lands.
+        play(&mut world, json!({ "topic": "train.go", "data": { "train": "train-review", "card": "" } }));
+        assert_eq!(world.into, ["shop-1", "shop-2", "shop-4"], "cancelled after {after}");
+        let endings = endings(&world);
+        assert_eq!(endings["shop-3"], ["train.back", "train.refused"]);
+        assert_eq!(endings["shop-1"], ["train.back", "train.landed"]);
+    }
+}
+
+#[test]
+fn the_gates_of_a_train_end_with_what_they_came_to_or_that_the_train_was_cancelled_while_they_ran() {
+    let gates = behaviours::gating::Gates::default();
+    let about = map(
+        json!({ "project": "shop", "train": "train-c", "run": "make test", "cwd": "/w/p", "cards": "shop-1" }),
+    );
+    let view = |done: Vec<Done>| View { about: about.clone(), done, ..View::default() };
+    let answer = asked(&gates, &view(vec![]));
+    assert_eq!(decided(&answer), ["cancel wait", "gates shell"], "both at once: {answer}");
+    assert_eq!(answer["do"][1]["with"]["env"]["CARDS"], "shop-1");
+    let ran = ended("gates", "shell", json!({ "code": 1, "stdout": "a test failed", "stderr": "" }));
+    let answer = asked(&gates, &view(vec![ran]));
+    assert_eq!(
+        answer,
+        json!({ "end": "on", "said": { "code": 1, "stdout": "a test failed", "stderr": "" } })
+    );
+    let heard = json!({ "event": { "topic": "train.cancel", "data": { "train": "train-c", "by": "ada", "why": "now" } } });
+    let answer = asked(&gates, &view(vec![ended("cancel", "wait", heard)]));
+    assert_eq!(answer, json!({ "end": "on", "said": { "cancelled": true, "by": "ada", "why": "now" } }));
 }

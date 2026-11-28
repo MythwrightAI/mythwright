@@ -8,6 +8,10 @@
 //! other card is moved there at once, the move saying who and why, which is
 //! one write with its event; a card waiting for a train in the column it
 //! leaves is taken out of the train as any card moved away is.
+//!
+//! And a train cancelled while its gates run (`train.cancel`, one write):
+//! its gates, a child of the train's own, hear it and are cut off, and the
+//! train sends its cards back to gathering, telling each (`train.back`).
 
 use axum::extract::{Path, State};
 use axum::routing::post;
@@ -21,7 +25,9 @@ use crate::http::ApiResult;
 use crate::state::{App, Auth};
 
 pub fn routes() -> Router<App> {
-    Router::new().route("/board/items/{id}/route", post(route))
+    Router::new()
+        .route("/board/items/{id}/route", post(route))
+        .route("/board/{project}/trains/{stage}/cancel", post(cancel))
 }
 
 /// The column of the stage `named` (by its title or its column), and its
@@ -52,8 +58,8 @@ async fn stage_of(
     )))
 }
 
-/// Whether `card` rides a train whose gates are running in its column.
-async fn riding(app: &App, project: &str, column: &str, card: &str) -> Result<bool, Error> {
+/// The train that stands for the stage of `column`, where one does.
+async fn keeper(app: &App, project: &str, column: &str) -> Result<Option<conductor::InstanceInfo>, Error> {
     let filter = InstanceFilter {
         live_only: true,
         roots_only: true,
@@ -62,8 +68,12 @@ async fn riding(app: &App, project: &str, column: &str, card: &str) -> Result<bo
         ..InstanceFilter::default()
     };
     let train = format!("train-{column}");
-    let standing = app.engine.instances(filter).await?;
-    let Some(keeper) = standing.iter().find(|one| one.key == train) else { return Ok(false) };
+    Ok(app.engine.instances(filter).await?.into_iter().find(|one| one.key == train))
+}
+
+/// Whether `card` rides a train whose gates are running in its column.
+async fn riding(app: &App, project: &str, column: &str, card: &str) -> Result<bool, Error> {
+    let Some(keeper) = keeper(app, project, column).await? else { return Ok(false) };
     let riding = keeper.state.get("riding").and_then(Value::as_array).cloned().unwrap_or_default();
     Ok(riding.iter().any(|one| one.get("card").and_then(Value::as_str) == Some(card)))
 }
@@ -102,4 +112,43 @@ async fn route(
     }
     let moved = app.studio.board.move_through(&id, &column, None, Some(&said), &who, None).await?;
     Ok(Json(json!({ "card": id, "to": moved.status, "came": "moved", "says": said })))
+}
+
+/// The train of the stage `stage` (by its title or its column) cancelled
+/// while its gates run, with why: its cards go back to gathering.
+async fn cancel(
+    State(app): State<App>,
+    Auth(who): Auth,
+    Path((project, stage)): Path<(String, String)>,
+    Json(body): Json<Value>,
+) -> ApiResult<Json<Value>> {
+    who.require("board:write")?;
+    let why = text(&body, "why").unwrap_or_default().to_string();
+    let (column, title) = stage_of(&app, &project, &stage, &who).await?;
+    let none = || {
+        Error::conflict(format!(
+            "the train of {title} has no gates running, and nothing is cancelled: a train is cancelled while its \
+             gates run, and one gathering is changed by moving its cards"
+        ))
+    };
+    let keeper = keeper(&app, &project, &column).await?.ok_or_else(none)?;
+    let children = InstanceFilter {
+        live_only: true,
+        parent: Some(keeper.id.clone()),
+        limit: 1000,
+        ..InstanceFilter::default()
+    };
+    let gating = app.engine.instances(children).await?.iter().any(|one| one.key.starts_with("gates-"));
+    if !gating {
+        return Err(none().into());
+    }
+    let train = format!("train-{column}");
+    let data = json!({ "project": project, "train": train, "stage": title, "why": why, "by": who.actor() });
+    let journal = app.studio.collections.journal_of(&project);
+    journal.emit("train.cancel", Source::actor(who.actor()), data).await?;
+    let riding = keeper.state.get("riding").and_then(Value::as_array).cloned().unwrap_or_default();
+    let cards: Vec<&str> = riding.iter().filter_map(|one| one.get("card").and_then(Value::as_str)).collect();
+    Ok(Json(json!({ "train": train, "cards": cards, "came": "asked", "says": format!(
+        "the train of {title} is cancelled: its gates are cut off, and {} go back to gathering", cards.join(", ")
+    ) })))
 }

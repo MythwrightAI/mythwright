@@ -550,6 +550,7 @@ page events/topic.placed.md
 page events/topic.revised.md
 page events/topic.standing.md
 page events/topic.untracked.md
+page events/train.cancel.md
 page events/trash.gone.md
 page events/trash.put.md
 page events/trash.restored.md
