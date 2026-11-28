@@ -222,7 +222,8 @@ impl Behaviour for Plan {
                             runs::holes::render(&json!(device), &scope(&steps)).map_err(Failed)?;
                     }
                     if one.env.is_object() {
-                        decision["env"] = one.env.clone();
+                        // Its holes filled as the step's own, as a text's `env` was.
+                        decision["env"] = runs::holes::render(&one.env, &scope(&steps)).map_err(Failed)?;
                     }
                     return Ok(json!({ "do": [decision] }));
                 }
