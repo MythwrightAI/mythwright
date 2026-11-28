@@ -634,6 +634,11 @@ member views. Channels themselves are in `docs/working/channels.md`.
 
 ### A fleet's telling: `std/told`
 
+- `std/told` ships as a JavaScript behaviour (`behaviours/std/told.js`,
+  version 6), each of the text's handlers one of what it hears under the
+  same name (`on.waited`); the text stays reachable as `std/told@5`
+  (`docs/working/behaviours.md`, *As built: card 503f and 503h*). So does
+  the chain (`std/chain` 3, `std/chain-wait` 6).
 - `std/told` is attached by the fleet (`uses`), not spawned: it hears the
   fleet's failures as the fleet does (`scope: target`, the guards of
   `trouble`, `let_be`, `slipped` with `target.id`), never its own.

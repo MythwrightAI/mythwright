@@ -312,7 +312,7 @@ try {
   expect('nothing to be said to have gone wrong', (await page.locator('.toast.bad').count()) === 0);
   await framed('with the line just turned on');
   expect('nothing of the page to move for the switch being pressed', (await places()) === before);
-  const fromTerminal = JSON.parse((await cli('instances', '--project', 'works', '--json')).stdout).instances.filter((one) => one.blueprint === 'std/features');
+  const fromTerminal = JSON.parse((await cli('instances', '--project', 'works', '--json')).stdout).instances.filter((one) => one.blueprint.split('@')[0] === 'std/features');
   expect(`one instance of the features' blueprint to be alive for Works, told where its fleet reports; got ${JSON.stringify(fromTerminal.map((one) => one.params))}`, fromTerminal.length === 1 && fromTerminal[0].params.channel === 'works' && fromTerminal[0].params.project === 'works');
   await page.screenshot({ path: `${out}/features-5-gear-turned-on.png` });
   // Pressed again where the menu was opened while it was off, nothing is applied: it says that it is on.
@@ -336,7 +336,7 @@ try {
   await page.screenshot({ path: `${out}/features-6-gear-on.png` });
   await page.keyboard.press('Escape');
   await menu.waitFor({ state: 'detached' });
-  expect('one instance of it still, however often the line was pressed', JSON.parse((await cli('instances', '--project', 'works', '--all', '--json')).stdout).instances.filter((one) => one.blueprint === 'std/features').length === 1);
+  expect('one instance of it still, however often the line was pressed', JSON.parse((await cli('instances', '--project', 'works', '--all', '--json')).stdout).instances.filter((one) => one.blueprint.split('@')[0] === 'std/features').length === 1);
 
   // Somebody who may not apply is told that it is on, on a page that followed it, and has nothing to press.
   await listsFeatures('works', lesser).waitFor();
@@ -392,7 +392,7 @@ try {
   await page.keyboard.press('Escape');
   await menu.waitFor({ state: 'detached' });
   // Read once the answer is in and what came of it is listed: a second asking would have reached the daemon long since.
-  const alive = JSON.parse((await cli('instances', '--project', 'works', '--json')).stdout).instances.filter((one) => one.blueprint === 'std/features');
+  const alive = JSON.parse((await cli('instances', '--project', 'works', '--json')).stdout).instances.filter((one) => one.blueprint.split('@')[0] === 'std/features');
   expect(`the daemon to have been asked once for three presses, and one instance of it to be alive; asked ${asked} times, ${alive.length} alive`, asked === 1 && alive.length === 1);
   await page.unroute('**/api/projects/works/starts');
   const kept = JSON.parse((await cli('record', 'list', 'works', 'features', '--json')).stdout).records ?? [];
