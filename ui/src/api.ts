@@ -857,8 +857,8 @@ export const api = {
   metricLabels: (params: { since?: string; labels?: string }) =>
     call<{ labels: Record<string, string[]> }>('GET', `/metrics/labels${query(params)}`).then((r) => r.labels),
 
-  /** Puts an example that came with the program among a project's own blueprints; the same asked twice. */
-  addExample: (project: string, example: string) => call<unknown>('POST', `/projects/${id(project)}/examples`, { example }),
+  /** Loads an example that came with the program into the factory, its behaviours each as a version made current; the same asked twice. */
+  addExample: (example: string) => call<{ example: string; behaviours: { name: string; version: string; new: boolean }[] }>('POST', `/examples/${id(example)}`, {}),
   devices: () => call<{ this: string; id: string; devices: Device[]; hub: HubLink | null }>('GET', '/devices'),
   inviteDevice: (name: string, at?: string) =>
     call<{ name: string; invitation: string; expires: number; join: string; note: string | null }>('POST', '/devices', at ? { name, at } : { name }),

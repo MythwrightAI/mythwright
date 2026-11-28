@@ -88,8 +88,8 @@ export function whatNext(stands: Stands): Next[] {
       title: 'Try two ways side by side',
       detail: stands.example
         ? `The example research runs in ${project.name}. \`${cli} help example\` says how its questions are asked two ways and what came of each is read.`
-        : `The example research is a behaviour that puts questions to an agent of the project, each answer kept as a document, with two ways of asking: each question goes one of the two ways, and what comes of them is counted side by side (\`${cli} example add research\`, then \`${cli} help example\`).`,
-      action: 'Read how',
+        : `The example research is a behaviour that puts questions to an agent of the project, each answer kept as a document, with two ways of asking: each question goes one of the two ways, and what comes of them is counted side by side. Load it into the factory here or with \`${cli} example add research\`; \`${cli} help example\` says how it is asked.`,
+      action: stands.example ? 'Read how' : 'Load it',
       done: stands.example,
     },
     {

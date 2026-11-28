@@ -730,6 +730,10 @@ async function walk(browser, url, width, whole, problems) {
     }
     await applying.getByRole('button', { name: 'Not now', exact: true }).tap();
     await applying.locator('.applying').waitFor({ state: 'detached' });
+    // Put away, the drawer is the behaviour's again, which is closed as any drawer is.
+    await drawerAtRest(page).locator('.behaviour-details').waitFor();
+    await drawerAtRest(page).getByRole('button', { name: 'Close', exact: true }).tap();
+    await page.locator('.drawer').waitFor({ state: 'detached' });
 
     // A project's files, and one of them.
     await resources();

@@ -152,7 +152,7 @@ try {
   const shop = page.locator('[data-project="shop"]');
 
   // ---- the project's Pipelines page, opened by its address
-  await page.evaluate(() => (location.hash = '/shop/pipelines'));
+  await page.evaluate(() => (location.hash = '/pipelines/shop'));
   const list = page.locator('.pipelines-page');
   await list.locator('h1', { hasText: 'Shop pipelines' }).waitFor();
   const row = (name) => list.locator(`.pipeline-row[data-pipeline="pipelines/${name}"]`);
