@@ -341,8 +341,8 @@ pub fn refused(rows: &[Row], who: &str, project: &str, cli: &str) -> String {
 /// (`file`), which is left for whoever added it to read.
 pub fn theirs(project: &str, file: &str, cli: &str) -> String {
     format!(
-        "`{project}` came with a fleet blueprint of its own (`{file}`), which was not applied: read it, and then \
-         `{cli} apply {FLEET} --project {project}`"
+        "`{project}` came with a fleet text of its own (`{file}`), which nothing runs, and was given no fleet: read it, and \
+         then `{cli} apply std/fleet --project {project}`"
     )
 }
 

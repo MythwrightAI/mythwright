@@ -164,13 +164,13 @@ fn check(vars: &Fields) -> Result<()> {
         if !is_name(name) {
             return Err(Error::invalid(format!(
                 "`{name}` cannot be the name of a variable. A name is letters, digits and `_`, and does not start \
-                 with a digit, so that a blueprint can read it as `profile.vars.<name>`"
+                 with a digit, so that a behaviour can read it as `profile.vars.<name>`"
             )));
         }
         if let Some(kind) = kind(value) {
             return Err(Error::invalid(format!(
                 "the variable `{name}` is {kind}, and a variable is plain: text, a number, or true or false. \
-                 Leave a variable out to have it not set; write anything larger as text, for the blueprint \
+                 Leave a variable out to have it not set; write anything larger as text, for the behaviour \
                  that reads it to take apart"
             )));
         }

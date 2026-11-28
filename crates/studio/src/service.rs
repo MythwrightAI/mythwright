@@ -55,7 +55,7 @@ pub(crate) fn address(written: &str) -> Result<String> {
     let plain = Url::parse(trimmed).is_ok_and(|url| url.scheme() == "http" && url.has_host());
     if !plain {
         return Err(Error::invalid(format!(
-            "`{written}` is not the address of a store service. One is written like http://127.0.0.1:7801, and is what the blueprint that hosts the store gives out as `url`"
+            "`{written}` is not the address of a store service. One is written like http://127.0.0.1:7801, and is what the behaviour that hosts the store gives out as `url`"
         )));
     }
     Ok(trimmed.to_string())
@@ -75,7 +75,7 @@ pub(crate) fn place(
         (Store::Service, Some(at)) => address(at).map(Some),
         (Store::Service, None) => was.and_then(|was| was.at.clone()).map(Some).ok_or_else(|| {
             Error::invalid(format!(
-                "`{name}` is to be kept by a store service and needs `at`: the address the service answers at, which the blueprint that hosts it gives out as `url`"
+                "`{name}` is to be kept by a store service and needs `at`: the address the service answers at, which the behaviour that hosts it gives out as `url`"
             ))
         }),
         (Store::Documents | Store::Mockups, written) => crate::documents::place(name, written, was).map(Some),
@@ -162,7 +162,7 @@ impl StoreService {
     fn url(&self, collection: &Collection, id: Option<&str>) -> Result<Url> {
         let broken = || {
             Error::internal(format!(
-                "`{}` is kept by a store service and has no usable address; apply the blueprint that declared it again, with `at`",
+                "`{}` is kept by a store service and has no usable address; apply the behaviour that declared it again, with `at`",
                 collection.name
             ))
         };
@@ -171,7 +171,7 @@ impl StoreService {
         // not point at the store of the factory it was made from.
         let nowhere = || {
             Error::unavailable(format!(
-                "`{name}` of `{project}` is kept by a store service, and has no store here: this factory was started from a copy of another, and a copy does not reach into the store of the factory it was made from. Host a store here and say where it is by applying the blueprint that declared `{name}` again with its address (for a board: `{cli} apply std/store --project {project}`, then `{cli} apply std/board --project {project} --param store=service --param database=<its url>`)",
+                "`{name}` of `{project}` is kept by a store service, and has no store here: this factory was started from a copy of another, and a copy does not reach into the store of the factory it was made from. Host a store here and say where it is by applying the behaviour that declared `{name}` again with its address (for a board: `{cli} apply std/store --project {project}`, then `{cli} apply std/board --project {project} --param store=service --param database=<its url>`)",
                 name = collection.name,
                 project = collection.project,
                 cli = brand::CLI,

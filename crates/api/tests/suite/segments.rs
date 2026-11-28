@@ -321,7 +321,7 @@ async fn a_stage_that_does_fewer_things_at_most_than_a_cards_list_holds_leaves_i
     let line = format!(
         "{id}: there is more to do with it in ready than is gone through at once (2 things at most), and Lint \
          was not begun: it is left for a person. Take a row of `segments` away, put two of them in one \
-         blueprint, or raise how many are done: `{} record set {stage} most=3`",
+         behaviour, or raise how many are done: `{} record set {stage} most=3`",
         brand::CLI
     );
     assert_eq!(left.data["why"], line.as_str());

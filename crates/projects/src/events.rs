@@ -40,10 +40,10 @@ pub fn events() -> Vec<EventSpec> {
         .field("by", String, "who called it so, as an actor"),
         EventSpec::new(
             "project.trusted",
-            "A project's own files may stand in for the blueprints that ship: its factory's owner said so.",
+            "A project made of a folder that was there before it was trusted: its factory's owner said so.",
         )
         .field("project", String, "its id"),
-        EventSpec::new("project.untrusted", "That was taken back: the blueprints that ship are used there.")
+        EventSpec::new("project.untrusted", "That was taken back.")
             .field("project", String, "its id"),
         EventSpec::new("project.file.changed", "A file of a project was added, changed or removed.")
             .field("project", String, "the project")

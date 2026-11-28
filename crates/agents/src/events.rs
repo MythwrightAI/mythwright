@@ -105,7 +105,7 @@ pub fn events() -> Vec<EventSpec> {
              installed.",
         )
         .field("extension", String, "the package's name")
-        .field("retired", List, "what is passed over: each blueprint by its name, and each file they linked"),
+        .field("retired", List, "what is passed over: each text by its name, and each file they linked"),
         EventSpec::new("extension.removed", "A package was taken away.").field(
             "extension",
             String,

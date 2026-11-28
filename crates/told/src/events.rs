@@ -49,7 +49,7 @@ pub fn events() -> Vec<EventSpec> {
             .field("run", String, "the run that waits")
             .field("step", String, "the step of it that asked")
             .field("instance", String, "what runs")
-            .field("behaviour", String, "the blueprint it runs")
+            .field("behaviour", String, "the behaviour it runs")
             .field("environment", String, "the environment whose rule says who approves; nothing, where none")
             .field("asker", String, "who started the run, as an actor")
             .maybe("project", String, "the project it runs for, where it runs for one")

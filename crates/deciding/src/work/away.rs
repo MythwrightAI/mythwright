@@ -163,7 +163,7 @@ pub fn register(registry: &mut Registry) {
         .required("doing", T::String, "the column an item is in while it is in hand")
         .arg("taken", T::String, "the column its row says it was taken from")
         .arg("again", T::List, "what its row keeps of its rounds")
-        .arg("through", T::Bool, "the move was made by a blueprint's step")
+        .arg("through", T::Bool, "the move was made by a behaviour's step")
         .arg("how", T::String, "what the row of whoever asks says of an item moved away from its round: `stop`, or `finish`; `stop`, if not said")
         .output("came", "`stop`, its round is stopped; `nothing`")
         .output("again", "for `stop`: what its row is to keep of its rounds")

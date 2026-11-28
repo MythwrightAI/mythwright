@@ -297,7 +297,7 @@ pub struct Channels {
     pub(crate) journal: Journal,
     /// What is attached to messages.
     pub attachments: Attachments,
-    /// The bot that says what the factory's blueprints say.
+    /// The bot that says what the factory's behaviours say.
     pub speaker: Speaker,
     /// Who is in each channel that is kept to its members.
     pub(crate) memory: Arc<Memory>,

@@ -25,7 +25,7 @@ pub const VERSION: &str = "7";
 
 const ROW: &str = "The stage's row of the project's `stages`, as the fleet read it, with what the fleet says of \
                    every stage beside it: `column`, `does`, `role`, `agents` (how many the role has), `pass`, \
-                   `rounds`, `picks`, `after_restart`, `restarts`, and `begins`, the blueprint that is begun for \
+                   `rounds`, `picks`, `after_restart`, `restarts`, and `begins`, the behaviour that is begun for \
                    a card.";
 
 fn heard_by() -> Vec<Handler> {

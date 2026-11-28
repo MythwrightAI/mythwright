@@ -221,7 +221,7 @@ pub fn flag() -> String {
         "{cli} flag list <project>
 {cli} flag set <project> <flag> <environment> <value>
 {cli} flag unset <project> <flag> <environment>
-{cli} flag ways <project> <flag> --environment E --blueprint B --per P --param F
+{cli} flag ways <project> <flag> --environment E --behaviour B --per P --param F
 
 A feature flag is a row of a project's `flags` table: what it is called, what
 it is for, whose it is, the day it is to be taken out, and what kind of value
@@ -247,7 +247,7 @@ and asks. Turning one off, or narrower, never waits.
 A flag past its day is told to whose it is, once.
 
 `ways` starts a percentage flag as a comparison on real work: the
-behaviour `--blueprint` names, started for each thing its setting `--per`
+behaviour `--behaviour` names, started for each thing its setting `--per`
 names, given two ways, `on` for the flag's part of the things in that
 environment and `off` for the rest, each handed its word as its setting
 `--param`. What comes

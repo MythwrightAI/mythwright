@@ -447,9 +447,9 @@ impl Arrived {
         let was_running =
             if was_running.is_empty() { String::new() } else { format!(": {}", was_running.join(", and ")) };
         said.push(format!(
-            "Nothing is running here{was_running}. Apply again the blueprints you want running here; \
+            "Nothing is running here{was_running}. Apply again the behaviours you want running here; \
              `{cli} apply std/board --project <project>` gives a project its board again, and each unfinished \
-             card its own blueprint.",
+             card its own behaviour.",
         ));
         if !self.left_out.agents.is_empty() {
             said.push(format!(

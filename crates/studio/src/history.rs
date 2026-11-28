@@ -125,7 +125,7 @@ pub async fn who(identity: &Identity, source: &Source) -> String {
         Some(("system", _)) => "the factory".to_string(),
         Some((_, name)) if !name.is_empty() => name.to_string(),
         Some((actor, _)) => actor.to_string(),
-        None if source.instance.is_some() => "a blueprint".to_string(),
+        None if source.instance.is_some() => "a behaviour".to_string(),
         None => "the factory".to_string(),
     }
 }

@@ -7,7 +7,7 @@
 //! flag list <project>                                      each flag and what it says in each environment
 //! flag set <project> <flag> <environment> <value>           on, off, a percentage or a word
 //! flag unset <project> <flag> <environment>                 its variable taken away there
-//! flag ways <project> <flag> --environment E --blueprint B --per P --param F
+//! flag ways <project> <flag> --environment E --behaviour B --per P --param F
 //! ```
 
 use reqwest::Method;
@@ -50,7 +50,7 @@ pub async fn run(client: &Client, args: &Args) -> Result<(), String> {
             let flag = args.need(3, "the flag")?;
             let asked = json!({
                 "environment": args.value("--environment").unwrap_or_default(),
-                "behaviour": args.value("--blueprint").unwrap_or_default(),
+                "behaviour": args.value("--behaviour").unwrap_or_default(),
                 "per": args.value("--per").unwrap_or_default(),
                 "param": args.value("--param").unwrap_or_default(),
             });

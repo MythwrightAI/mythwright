@@ -1,4 +1,4 @@
-//! What the factory's blueprints say in a channel: said by one bot, with
+//! What the factory's behaviours say in a channel: said by one bot, with
 //! what said it kept on the message, and a refusal said once.
 
 use reqwest::{Method, StatusCode};

@@ -74,7 +74,7 @@ pub async fn down(client: &Client, args: &Args) -> Result<(), String> {
     let at = json!({ "at": args.value("at"), "of": args.value("of") });
     let (drain, within) = (args.has("drain"), args.value("within"));
     if args.value("of").is_some() && args.value("at").is_none() {
-        return Err("`--of` says which blueprint the step of `--at` is a step of: name the step too".into());
+        return Err("`--of` says which behaviour the step of `--at` is a step of: name the step too".into());
     }
     match (drain, within.is_some(), args.value("at").is_some()) {
         (true, _, true) => {
@@ -381,7 +381,7 @@ pub async fn project(client: &Client, args: &Args) -> Result<(), String> {
                 // until the owner says it may.
                 let trust = if project["trusted"] == false {
                     format!(
-                        "\nIts own files do not stand in for the blueprints that ship until it is trusted: `{} project trust {}`",
+                        "\nIt is not trusted, since its folder was there before it: `{} project trust {}`",
                         brand::CLI,
                         text(&project, "id")
                     )
@@ -403,15 +403,7 @@ pub async fn project(client: &Client, args: &Args) -> Result<(), String> {
             let project =
                 client.post(&format!("/api/projects/{id}/trust"), json!({ "trusted": trusted })).await?;
             show(client, &project, || {
-                if trusted {
-                    format!(
-                        "`{id}` is trusted: a blueprint among its own files with the name of one that ships is used in its place there"
-                    )
-                } else {
-                    format!(
-                        "`{id}` is not trusted: the blueprints that ship are used there, whatever its own files are called"
-                    )
-                }
+                if trusted { format!("`{id}` is trusted") } else { format!("`{id}` is not trusted") }
             });
         }
         Some("rename") => {
@@ -571,10 +563,10 @@ pub async fn apply(client: &Client, args: &Args) -> Result<(), String> {
         "wait": !args.has("no-wait"),
         "behaviour": target,
     });
-    // A file is a blueprint's text, which is applied no more.
+    // A file is no behaviour: one of your own is loaded first, then applied by its name.
     if brand::is_blueprint_path(target) || target.starts_with(['.', '/', '~']) || target.contains('\\') {
         return Err(format!(
-            "`{target}` is a file, and a blueprint's text is no longer applied: name a behaviour (`{} behaviour \
+            "`{target}` is a file, and a file is not applied: name a behaviour (`{} behaviour \
              list`), or load one of your own as JavaScript (`{} behaviour load`)",
             brand::CLI,
             brand::CLI

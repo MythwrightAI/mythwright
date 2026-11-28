@@ -13,7 +13,7 @@ pub fn events() -> Vec<EventSpec> {
         EventSpec::new(topic, summary)
             .field("name", String, "what the comparison is called")
             .maybe("project", String, "the project it is in")
-            .field("of", String, "the blueprint whose starting it is about")
+            .field("of", String, "the behaviour whose starting it is about")
             .maybe("per", String, "the param that says which thing a start is for")
             .maybe("also", List, "blueprints that carry a thing's way when started for it")
             .maybe("also_per", String, "the param that says which thing a start of one of those is for, where it is another than `per`")
@@ -57,11 +57,11 @@ pub fn events() -> Vec<EventSpec> {
     let all = vec![
         compared(
             "system.comparison.started",
-            "A comparison was started: from now, one blueprint is started one of several ways.",
+            "A comparison was started: from now, one behaviour is started one of several ways.",
         ),
         compared(
             "system.comparison.added",
-            "Ways or counts were added to a comparison whose ways are named by the start, as a blueprint asked for it again.",
+            "Ways or counts were added to a comparison whose ways are named by the start, as a behaviour asked for it again.",
         ),
         compared(
             "system.comparison.ended",

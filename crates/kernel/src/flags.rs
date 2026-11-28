@@ -334,7 +334,7 @@ pub fn compared(asked: Compared<'_>) -> Result<Compare, String> {
     for (what, said) in [("behaviour", asked.behaviour), ("per", asked.per), ("param", asked.param)] {
         if said.trim().is_empty() {
             return Err(format!(
-                "a flag started as a comparison says `{what}`: the blueprint started for each thing (`blueprint`), \
+                "a flag started as a comparison says `{what}`: the behaviour started for each thing (`behaviour`), \
                  its param that says which thing (`per`) and its param handed `on` or `off` (`param`)"
             ));
         }

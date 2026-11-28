@@ -454,7 +454,7 @@ pub async fn compare(client: &Client, args: &Args) -> Result<(), String> {
         Some("start") => {
             let name = args.need(2, "what to call the comparison, such as `models`")?;
             let of = args.value("of").ok_or_else(|| {
-                "missing `--of <blueprint>`: the blueprint whose starting is compared, such as `std/lane-round`"
+                "missing `--of <behaviour>`: the behaviour whose starting is compared, such as `std/lane-round`"
                     .to_string()
             })?;
             let asked = json!({

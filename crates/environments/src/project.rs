@@ -126,7 +126,7 @@ pub struct Ended {
     pub ready: bool,
     /// When it ended, in milliseconds.
     pub at: i64,
-    /// Where it is reached, where the blueprint it is loaded by gave one
+    /// Where it is reached, where the behaviour it is loaded by gave one
     /// out as `address`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub address: Option<String>,
@@ -200,7 +200,7 @@ pub struct Changed {
     pub secrets_removed: Vec<String>,
     /// Secrets whose variable for agents is another than it was.
     pub secrets_marked: Vec<String>,
-    /// Whether the blueprint it is loaded by is another than it was.
+    /// Whether the behaviour it is loaded by is another than it was.
     pub deploy: bool,
     /// Whether what it holds to is another than it was.
     pub rules: bool,
@@ -325,7 +325,7 @@ impl Environment {
         Ok(Changed { rules: true, ..Changed::default() })
     }
 
-    /// Says the blueprint it is loaded by, or none. A name that cannot be
+    /// Says the behaviour it is loaded by, or none. A name that cannot be
     /// a blueprint's is refused; whether there is one of that name is
     /// whoever asks's to look.
     pub fn say_deploy(&mut self, behaviour: Option<&str>) -> Result<Changed> {
@@ -605,7 +605,7 @@ pub fn deploy_refused(name: &str) -> Option<String> {
         && name.chars().all(|ch| ch.is_ascii_alphanumeric() || matches!(ch, '-' | '_' | '.' | '/'));
     (!shaped).then(|| {
         format!(
-            "`{name}` cannot be the name of a blueprint: a name is letters, digits, `-`, `_` and `.`, in parts \
+            "`{name}` cannot be the name of a behaviour: a name is letters, digits, `-`, `_` and `.`, in parts \
              joined by `/`, such as `deploy` or `site/deploy`"
         )
     })
@@ -630,7 +630,7 @@ fn check_var(name: &str, value: &Value) -> Result<()> {
     if !is_name(name) {
         return Err(Error::invalid(format!(
             "`{name}` cannot be the name of a variable. A name is letters, digits and `_`, and does not start \
-             with a digit, so that a blueprint can read it as `environment.vars.<name>`"
+             with a digit, so that a behaviour can read it as `environment.vars.<name>`"
         )));
     }
     let kind = match value {
@@ -641,7 +641,7 @@ fn check_var(name: &str, value: &Value) -> Result<()> {
     };
     Err(Error::invalid(format!(
         "the variable `{name}` is {kind}, and a variable is plain: text, a number, or true or false. Write \
-         anything larger as text, for the blueprint that reads it to take apart"
+         anything larger as text, for the behaviour that reads it to take apart"
     )))
 }
 

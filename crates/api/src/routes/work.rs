@@ -280,14 +280,14 @@ async fn apply(State(app): State<App>, Auth(who): Auth, Json(body): Json<Value>)
     // text, or a file of a project's, is refused as one this runs no more.
     if text(&body, "path").is_some() || body.get("source").is_some_and(|source| !source.is_null()) {
         return Err(Error::invalid(format!(
-            "a blueprint's text is no longer applied: this program runs behaviours only. Give the name of one \
+            "a text or a file is not applied: this program runs behaviours only. Give the name of one \
              (`{} behaviour list`), or load your own as JavaScript (`behaviour load`)",
             brand::CLI
         ))
         .into());
     }
     let name = text(&body, "behaviour")
-        .ok_or_else(|| Error::invalid("give `blueprint`, the name of a behaviour"))?;
+        .ok_or_else(|| Error::invalid("give `behaviour`, the name of a behaviour"))?;
     // Said by whoever applies it, of everything measured under it: what a
     // blueprint that called this one would say with `labels:`.
     let labels = match body.get("labels") {

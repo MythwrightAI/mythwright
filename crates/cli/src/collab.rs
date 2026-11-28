@@ -595,7 +595,7 @@ async fn kinds(client: &Client, topic: Option<&str>) -> Result<(), String> {
             .collect();
         match near.is_empty() {
             true => format!(
-                "this program emits no event called `{topic}`. What a blueprint says with `emit` is not listed here"
+                "this program emits no event called `{topic}`. What a behaviour says with `emit` is not listed here"
             ),
             false => format!("there is no event called `{topic}`; under `{family}.` there are: {}", near.join(", ")),
         }
@@ -799,7 +799,7 @@ async fn labels_there_are(client: &Client, args: &Args, narrowed: &str) -> Resul
             })
             .collect();
         if lines.is_empty() {
-            "nothing measured in that window carries a label; a blueprint gives them with `labels:`".into()
+            "nothing measured in that window carries a label; a behaviour gives them to what it starts, with `labels` on the decision".into()
         } else {
             lines.join("\n")
         }

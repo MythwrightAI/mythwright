@@ -20,14 +20,13 @@ async fn help_is_short_names_the_product_and_says_the_blueprint_language_is_reti
         "no command at all is help"
     );
 
-    // The language is retired: what is asked of it says what runs instead.
-    let retired = run_in(&dir, "http://127.0.0.1:1", &[], &["help", "blueprints"]).await.ok();
-    assert!(
-        retired.starts_with("The blueprint language is retired.")
-            && retired.contains("help behaviour")
-            && retired.contains("help settings"),
-        "{retired}"
-    );
+    // The language that was removed has no help of its own: what runs is
+    // behaviours, whose help is there.
+    let removed = run_in(&dir, "http://127.0.0.1:1", &[], &["help", "blueprints"]).await;
+    assert_eq!(removed.code, 2, "{}", removed.err);
+    assert!(removed.err.contains("there is no help on `blueprints`"), "{}", removed.err);
+    let behaviours = run_in(&dir, "http://127.0.0.1:1", &[], &["help", "behaviours"]).await.ok();
+    assert!(behaviours.contains("behaviour load"), "{behaviours}");
 
     let unknown = run_in(&dir, "http://127.0.0.1:1", &[], &["frobnicate"]).await;
     assert_eq!(unknown.code, 2);
@@ -457,7 +456,7 @@ async fn a_second_device_is_invited_on_the_hub_and_joins_with_the_invitation() {
     assert_eq!(
         joined.lines().next().unwrap(),
         format!(
-            "joined the fleet at {} ({own}); this device now does what that hub's blueprints send it, limited to: fleet, shell",
+            "joined the fleet at {} ({own}); this device now does what that hub's behaviours send it, limited to: fleet, shell",
             hub.url
         )
     );
@@ -521,14 +520,10 @@ async fn a_blueprint_that_ships_with_the_product_is_applied_by_its_name() {
     let unknown = rig.run(&["apply", "std/no-such-thing"]).await;
     assert_eq!(unknown.code, 1);
     assert!(unknown.err.contains("std/no-such-thing"), "{}", unknown.err);
-    // A file is no name: a blueprint's text is no longer applied.
+    // A file is no name: a file is not applied.
     let missing = rig.run(&["apply", "./nowhere/thing.bp"]).await;
     assert_eq!(missing.code, 1);
-    assert!(
-        missing.err.contains("is a file, and a blueprint's text is no longer applied"),
-        "{}",
-        missing.err
-    );
+    assert!(missing.err.contains("is a file, and a file is not applied"), "{}", missing.err);
 }
 
 #[tokio::test(flavor = "multi_thread")]

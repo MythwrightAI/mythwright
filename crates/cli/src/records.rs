@@ -244,7 +244,7 @@ pub async fn record(client: &Client, args: &Args) -> Result<(), String> {
             let (said, usual) = (args.rest(4), args.has("usual"));
             if said.trim().is_empty() == !usual {
                 return Err(format!(
-                    "say what `{collection}` is to be called, or `--usual` to call it what its blueprint does again, \
+                    "say what `{collection}` is to be called, or `--usual` to call it what the behaviour that made it calls it again, \
                      not both: `record title {project} {collection} <words...>`"
                 ));
             }

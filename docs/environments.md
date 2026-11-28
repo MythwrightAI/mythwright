@@ -434,10 +434,10 @@ Flags that are never removed are the cost of having them.
 A percentage flag can be started as a comparison on real work:
 
 ```
-mw flag ways <project> <flag> --environment E --blueprint B --per P --param F
+mw flag ways <project> <flag> --environment E --behaviour B --per P --param F
 ```
 
-The behaviour `--blueprint` names is started for each thing its `per`
+The behaviour `--behaviour` names is started for each thing its `per`
 setting names, in two ways: `on` for the flag's share of the things and
 `off` for the rest, each handed its word as its setting `param`. What comes of each
 way is counted, never scored, as in any comparison (`mw compare show`).

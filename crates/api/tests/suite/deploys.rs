@@ -235,7 +235,7 @@ async fn an_environment_is_loaded_from_a_branch_by_the_blueprint_it_says_and_say
     assert_eq!(unset["environment"]["deploy"], Value::Null, "{unset}");
     let (status, refused) = rig.post(&run, json!({ "branch": "main" })).await;
     assert_eq!(status, StatusCode::BAD_REQUEST, "{refused}");
-    assert!(said(&refused).contains("says no blueprint it is loaded by"), "{refused}");
+    assert!(said(&refused).contains("says no behaviour it is loaded by"), "{refused}");
 }
 
 #[tokio::test]
@@ -310,13 +310,13 @@ async fn an_environments_last_run_says_what_ran_under_it_however_it_was_started_
     rig.send(base, json!({ "name": "dev" })).await;
     let last = |shown: &Value| shown["last"].clone();
 
-    // Nothing has run, and it names no blueprint it is loaded by: said, with the command that names one.
+    // Nothing has run, and it names no behaviour it is loaded by: said, with the command that names one.
     let dev = rig.read(&format!("{base}/dev")).await;
     assert_eq!(last(&dev)["kind"], "unsaid", "{dev}");
-    let command = format!("`{} project environment shop dev deploy <blueprint>`", brand::CLI);
+    let command = format!("`{} project environment shop dev deploy <behaviour>`", brand::CLI);
     assert_eq!(
         last(&dev)["said"],
-        format!("nothing has run under it, and no blueprint loads it from a branch: {command} names one")
+        format!("nothing has run under it, and no behaviour loads it from a branch: {command} names one")
     );
 
     // Something applied under it by its own key, and not through Run: its run is what it last ran.
@@ -342,7 +342,7 @@ async fn an_environments_last_run_says_what_ran_under_it_however_it_was_started_
     assert_eq!(status, StatusCode::OK, "{read}");
     assert_eq!(
         last(&read)["said"],
-        format!("No blueprint loads it from a branch: {command} names one"),
+        format!("No behaviour loads it from a branch: {command} names one"),
         "{read}"
     );
     assert!(last(&read)["run"].is_null(), "{read}");

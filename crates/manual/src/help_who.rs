@@ -850,10 +850,9 @@ board first (`{cli} instances`, `{cli} stop <id>`).
 
 `project trust` and `project distrust` say whether a project made of a
 directory that was already there is trusted; `project list` says which are
-not. A project's own blueprint files are of the retired language (`{cli}
-help blueprints`): nothing runs one, and nothing new is written as one. Its
-own words (a role's prompt, what `text.put` names with `own:`) are files of
-the factory's place for it, named by paths that begin `@blueprints/`
+not. A project's own words (a role's prompt, what `text.put` names with
+`own:`) are files of the factory's place for it, named by paths that begin
+`@blueprints/`
 (`{cli} file read <project> @blueprints/prompts/<name>.md`).
 
 `project rename <project> <name>` calls a project something else, for

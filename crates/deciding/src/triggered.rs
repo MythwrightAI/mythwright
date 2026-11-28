@@ -217,8 +217,8 @@ pub fn holds(permissions: Option<&[String]>, pipeline: &str) -> Result<Vec<Strin
     match permissions {
         Some(said) => Ok(said.to_vec()),
         None => Err(format!(
-            "`{pipeline}` says nothing of what it may use, so it is run by hand by nobody: write its `permissions`, \
-             as `permissions: [shell, projects]`, and whoever has those may run it"
+            "`{pipeline}` says nothing of what it may use, so it is run by hand by nobody: say what it holds in its \
+             meta, as `holds: [\"shell\", \"projects\"]`, and whoever holds those may run it"
         )),
     }
 }

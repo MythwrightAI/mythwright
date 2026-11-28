@@ -11,7 +11,7 @@ fn life(spec: EventSpec) -> EventSpec {
         .field("environment", String, "what the environment is called")
         .field("branch", String, "the branch it was loaded from, as it was chosen")
         .field("commit", String, "the commit the branch was at, whole")
-        .field("behaviour", String, "the blueprint it is loaded by")
+        .field("behaviour", String, "the behaviour it is loaded by")
         .field("instance", String, "the instance it was loaded as")
         .maybe("run", String, "the run of its steps the load began")
 }
@@ -29,7 +29,7 @@ pub fn events() -> Vec<EventSpec> {
         .field("by_name", String, "who made it, by name"),
         EventSpec::new(
             "project.environment.changed",
-            "The variables or the secrets of a project's environment, the blueprint it is loaded by, or what \
+            "The variables or the secrets of a project's environment, the behaviour it is loaded by, or what \
              it holds to, were changed. What changed is said by name, and no value is said.",
         )
         .field("project", String, "the project whose environment it is")
@@ -41,20 +41,20 @@ pub fn events() -> Vec<EventSpec> {
         .field("secrets", List, "the secrets set, or set again: by name, never what they are")
         .field("secrets_removed", List, "the secrets no longer kept")
         .field("secrets_marked", List, "the secrets now handed to agents as another variable, or no longer")
-        .field("deploy", Bool, "whether the blueprint it is loaded by, for a branch, was said, changed or taken away")
+        .field("deploy", Bool, "whether the behaviour it is loaded by, for a branch, was said, changed or taken away")
         .field("rules", Bool, "whether what it holds to (who approves what goes under it) was said, changed or taken away")
         .field("by", String, "who changed them, as an actor")
         .field("by_name", String, "who changed them, by name"),
         EventSpec::new(
             "project.environment.ran",
-            "A project's environment was loaded from a branch: the blueprint it says it is loaded by was \
+            "A project's environment was loaded from a branch: the behaviour it says it is loaded by was \
              applied for the project under it, handed the branch. How that goes is the run's to say.",
         )
         .field("project", String, "the project whose environment it is")
         .field("environment", String, "what the environment is called")
         .field("branch", String, "the branch as it was chosen, such as dev or origin/dev")
         .field("commit", String, "the commit the branch was at, whole")
-        .field("behaviour", String, "the blueprint that was applied")
+        .field("behaviour", String, "the behaviour that was applied")
         .field("instance", String, "the instance it was applied as")
         .maybe("run", String, "the run of its steps that it began, where it began one")
         .field("by", String, "who ran it, as an actor")
@@ -62,17 +62,17 @@ pub fn events() -> Vec<EventSpec> {
         life(EventSpec::new(
             "project.environment.ready",
             "The run a project's environment was last loaded by ended well: what it is loaded as is ready, with \
-             where it is reached and the cards it holds where the blueprint it is loaded by gave them out.",
+             where it is reached and the cards it holds where the behaviour it is loaded by gave them out.",
         ))
         .field("took_ms", Int, "how long the load took, from Run to its run's end, in milliseconds")
-        .maybe("address", String, "where it is reached: what the blueprint gave out as `address`")
-        .field("cards", List, "the cards it holds: what the blueprint gave out as `cards`; none where it gave none"),
+        .maybe("address", String, "where it is reached: what the behaviour gave out as `address`")
+        .field("cards", List, "the cards it holds: what the behaviour gave out as `cards`; none where it gave none"),
         life(EventSpec::new(
             "project.environment.failed",
             "The run a project's environment was last loaded by did not end well: it failed, or was cut short.",
         ))
         .field("took_ms", Int, "how long the load took before it failed, in milliseconds")
-        .field("cards", List, "the cards it would hold, where the blueprint gave them out")
+        .field("cards", List, "the cards it would hold, where the behaviour gave them out")
         .maybe("reason", String, "why, as the run said it"),
         life(EventSpec::new(
             "project.environment.down",

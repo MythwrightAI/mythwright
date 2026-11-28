@@ -33,12 +33,12 @@ pub fn register(registry: &mut Registry, studio: Studio) {
     registry.emits(crate::events::events());
     let spec = ActionSpec::new(
         "project.set_up",
-        "Set the project up with each of these rows that is on: each a blueprint applied for it as whoever applied this, saying what each came to.",
+        "Set the project up with each of these rows that is on: each a behaviour applied for it as whoever applied this, saying what each came to.",
     )
     .required(
         "rows",
         T::List,
-        "what the project is set up with, a row for each thing, given in order: its `name`, the `blueprint` applied for it, whether it is `on`, what it `needs` and `why`, which params are `told` the project and what it is handed (`with`)",
+        "what the project is set up with, a row for each thing, given in order: its `name`, the `behaviour` applied for it, whether it is `on`, what it `needs` and `why`, which params are `told` the project and what it is handed (`with`)",
     )
     .arg("later", T::Bool, "whether the project was there before: what it has then counts, and what is alive in it is not applied again")
     .capability("blueprints:run")

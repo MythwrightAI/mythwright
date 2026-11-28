@@ -32,7 +32,7 @@ pub(crate) struct Read {
 /// Why a source that names no behaviour is not run.
 pub(crate) fn retired(name: &str) -> String {
     format!(
-        "`{name}` is a behaviour text, and this program runs behaviours only: start the behaviour that took its \
+        "`{name}` is a text of the language that was removed, and this program runs behaviours only: start the behaviour that took its \
          place, or load one of your own (`behaviour load`)"
     )
 }

@@ -3,7 +3,7 @@
 //! Kept small on purpose. A scaffold is a place to begin, and everything in
 //! it is an ordinary file the person or their agent will rewrite.
 
-/// What a project's own fleet text is called, as a blueprint.
+/// What a project's own fleet text from before was called.
 pub const FLEET: &str = "fleet";
 
 /// Where a new project's first documents are, from its top.
@@ -15,7 +15,6 @@ const DOCUMENTS: &str = "docs/";
 /// not told of a folder it has not got.
 pub fn project(name: &str, documents: bool) -> Vec<(String, String)> {
     let product = brand::DISPLAY;
-    let fleet = brand::blueprint_file("fleet");
     let kept = match documents {
         true => "- `docs/` holds what is known and decided. Start with `docs/overview.md`.\n",
         false => "",
@@ -28,9 +27,8 @@ pub fn project(name: &str, documents: bool) -> Vec<(String, String)> {
                  What this project is, in a paragraph. Replace this.\n\n\
                  ## Where things are\n\n\
                  {kept}\
-                 - Its own blueprints, `{fleet}` among them once the fleet is set up, are kept by {product}\n  \
-                   and not in this folder: one with the same name as a standard one replaces it for\n  \
-                   this project.\n"
+                 - What {product} keeps of its own for it, such as the words a role is prompted with,\n  \
+                   is kept by {product} and not in this folder.\n"
             ),
         ),
         (
@@ -58,7 +56,7 @@ pub fn project(name: &str, documents: bool) -> Vec<(String, String)> {
     files
 }
 
-/// The fleet blueprint a program from before wrote when a project's fleet
+/// The fleet text a program from before wrote when a project's fleet
 /// was first set up (`fleet.bp`, beside this, with the project's name and
 /// id put in). Nothing writes it now: it is kept so that one a factory
 /// wrote is told from somebody's own text of that name

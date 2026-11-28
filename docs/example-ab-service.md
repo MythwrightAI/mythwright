@@ -60,7 +60,7 @@ can also be started as a comparison, so that each order (or whatever your
 service handles) is counted under the side of the flag it fell on:
 
 ```sh
-mw flag ways shop restock-v2 --environment prod --blueprint restock --per order --param restock
+mw flag ways shop restock-v2 --environment prod --behaviour restock --per order --param restock
 mw compare show restock-v2
 ```
 

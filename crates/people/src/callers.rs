@@ -197,7 +197,7 @@ impl Caller {
         if RESERVED_TOPICS.contains(&self.topic.split('.').next().unwrap_or_default()) {
             return Some(format!(
                 "`{}` is in a namespace only the system may publish under; a caller says a topic of your \
-                 blueprint's own",
+                 behaviour's own",
                 self.topic
             ));
         }

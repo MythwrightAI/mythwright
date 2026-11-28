@@ -30,7 +30,7 @@ pub const VERSION: &str = "20";
 const ROW: &str = "The stage's row of the project's `stages`, as the fleet read it, with what the fleet says of \
                    every stage beside it: `column`, `role`, `agents` (how many the role has), `seated` (how \
                    many look at each card), `needed`, `pass`, `fail`, `rounds`, `merge`, `by_hand`, `picks`, \
-                   `in_flight`, `reports`, `after_restart`, `restarts`, and `review`, the blueprint that reviews \
+                   `in_flight`, `reports`, `after_restart`, `restarts`, and `review`, the behaviour that reviews \
                    one card.";
 
 fn heard_by() -> Vec<Handler> {
