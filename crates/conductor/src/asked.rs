@@ -480,7 +480,9 @@ async fn view(cx: &RunCx, meta: &Meta, rows: &[StepInfo]) -> behaviour::View {
     let mut words = Map::new();
     for word in &meta.words {
         let name = crate::words::linked_as(&meta.name, word);
-        if let Some(text) = cx.engine.shipped_words(&name) {
+        if let Some(text) =
+            cx.engine.shipped_words(&name).or_else(|| cx.engine.words_beside(&meta.named(), word))
+        {
             words.insert(word.clone(), Value::String(text));
         }
     }

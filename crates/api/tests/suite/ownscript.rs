@@ -1,8 +1,9 @@
 //! What a blueprint could say of itself, said by a person's own script:
 //! a sentence of what it is for, a setting that is one of a few values,
-//! a whole number or a length of time, and its settings changed where it
-//! stands (a text's `on_update`); each refused, with a sentence, where it
-//! is said wrong.
+//! a whole number or a length of time, its settings changed where it
+//! stands (a text's `on_update`), and words files beside it held to its
+//! version (a text's linked files); each refused, with a sentence, where
+//! it is said wrong.
 
 use reqwest::StatusCode;
 use serde_json::{Value, json};
@@ -165,4 +166,70 @@ async fn a_script_that_says_carried_takes_its_settings_changed_where_it_stands_a
     }
     let shown = rig.read("/api/behaviours/tally").await;
     assert_eq!(shown["versions"][0]["meta"]["carried"], json!(true), "{shown}");
+}
+
+/// A script that reads a words file of its own, in its view and by
+/// `text.put`, and says what it read.
+const ASKER: &str = r#"
+var meta = { name: "asker", words: ["ask.md"], does: ["text.put"], ends: ["done"] };
+function found(view, key) {
+  return (view.done || []).filter(function (one) { return one.key === key; })[0];
+}
+function next(view) {
+  var put = found(view, "put");
+  if (!put) return { do: [{ key: "put", do: "text.put", with: { parts: [{ from: "ask.md", with: { item: "shop-1" } }] } }] };
+  if (put.status === "in hand") return { do: [] };
+  if (!found(view, "said")) {
+    return { do: [{ key: "said", do: "emit", with: {
+      topic: "asker.said", seen: view.words["ask.md"], put: put.output ? put.output.text : put.why,
+    } }] };
+  }
+  return { end: "done" };
+}
+"#;
+
+fn asking(words: &str) -> Value {
+    json!({ "source": ASKER, "file": "asker.js", "words": { "ask.md": words, "other.md": "not read" } })
+}
+
+#[tokio::test]
+async fn a_script_loaded_with_its_words_files_reads_them_in_its_view_and_by_text_put_held_to_its_version() {
+    let rig = Rig::new().await;
+    let (status, refused) = rig.post("/api/behaviours", json!({ "source": ASKER, "file": "asker.js" })).await;
+    assert_eq!(status, StatusCode::BAD_REQUEST, "{refused}");
+    assert!(
+        message(&refused).contains("`asker` reads the words file `ask.md`, which was not handed with it"),
+        "{refused}"
+    );
+
+    let first = rig.send("/api/behaviours", asking("Look at ${item} closely.")).await;
+    let second = rig.send("/api/behaviours", asking("Look at ${item} again.")).await;
+    assert_ne!(first["version"], second["version"], "other words are another version");
+    let again = rig.send("/api/behaviours", asking("Look at ${item} again.")).await;
+    assert_eq!((&again["version"], &again["new"]), (&second["version"], &json!(false)));
+    let shown = rig.read("/api/behaviours/asker").await;
+    assert_eq!(
+        shown["versions"][0]["meta"]["words"],
+        json!(["ask.md"]),
+        "only what it reads is kept: {shown}"
+    );
+
+    let ask = |named: String, key: &str| json!({ "blueprint": named, "key": key, "wait": true });
+    let applied = rig.send("/api/apply", ask("asker".to_string(), "asker")).await;
+    assert_eq!(applied["finished"]["status"], "ok", "{applied}");
+    let said = rig.event("asker.said", |_| true).await;
+    assert_eq!(
+        (&said.data["seen"], &said.data["put"]),
+        (&json!("Look at ${item} again."), &json!("Look at shop-1 again."))
+    );
+
+    let older = format!("asker@{}", first["version"].as_str().unwrap());
+    let applied = rig.send("/api/apply", ask(older, "older")).await;
+    assert_eq!(applied["finished"]["status"], "ok", "{applied}");
+    let said = rig.event("asker.said", |event| event.data["put"] != json!("Look at shop-1 again.")).await;
+    assert_eq!(
+        said.data["put"],
+        json!("Look at shop-1 closely."),
+        "a version reads the words it was loaded with"
+    );
 }

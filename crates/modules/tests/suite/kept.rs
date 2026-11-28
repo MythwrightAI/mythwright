@@ -101,8 +101,11 @@ fn ships() -> Arc<dyn Behaviours> {
     Arc::new(all)
 }
 
+/// No words handed beside a text.
+static NO_WORDS: std::collections::BTreeMap<String, String> = std::collections::BTreeMap::new();
+
 fn loading<'a>(source: &'a str, who: &'a Principal, project: Option<&'a str>) -> Loading<'a> {
-    Loading { kind: Kind::Script, source, by: who, project, name: None, vouch: &|_| Ok(()) }
+    Loading { kind: Kind::Script, source, by: who, project, name: None, vouch: &|_| Ok(()), words: &NO_WORDS }
 }
 
 #[tokio::test]

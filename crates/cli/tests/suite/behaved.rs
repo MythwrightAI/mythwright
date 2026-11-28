@@ -110,3 +110,38 @@ async fn the_terminal_makes_a_behaviour_that_ships_a_projects_own_says_which_run
     let listed = rig.run(&["behaviour", "list", "--project", "shop"]).await.ok();
     assert!(!listed.contains("std/lane-round  its own"), "{listed}");
 }
+
+/// A behaviour that reads a words file of its own and says it as it ends.
+const READER: &str = r#"
+var meta = { name: "reader", words: ["ask.md"], ends: ["read"] };
+function next(view) { return { end: "read", said: { words: view.words["ask.md"] } }; }
+"#;
+
+#[tokio::test(flavor = "multi_thread")]
+async fn the_terminal_hands_the_words_files_beside_a_behaviour_with_it_and_its_version_goes_by_them() {
+    let rig = Rig::signed_in().await;
+    let dir = scratch("behaviour-words");
+    let file = dir.join("reader.js");
+    std::fs::write(&file, READER).unwrap();
+    let refused = rig.run(&["behaviour", "load", file.to_str().unwrap()]).await;
+    assert_ne!(refused.code, 0);
+    assert!(
+        refused.err.contains("reads the words file `ask.md`, which was not handed with it"),
+        "{}",
+        refused.err
+    );
+
+    std::fs::create_dir_all(dir.join("prompts")).unwrap();
+    std::fs::write(dir.join("prompts").join("ask.md"), "Look closely.").unwrap();
+    let first = rig.run(&["behaviour", "load", file.to_str().unwrap()]).await.ok();
+    assert!(first.starts_with("loaded `reader` at version "), "{first}");
+    std::fs::write(dir.join("prompts").join("ask.md"), "Look again.").unwrap();
+    let second = rig.run(&["behaviour", "load", file.to_str().unwrap()]).await.ok();
+    assert!(second.starts_with("loaded `reader` at version ") && second != first, "{first} / {second}");
+
+    let applied = rig.run(&["apply", "reader", "--key", "reader", "--json"]).await.ok();
+    assert!(
+        applied.contains("Look again."),
+        "the current version reads the words it was loaded with: {applied}"
+    );
+}

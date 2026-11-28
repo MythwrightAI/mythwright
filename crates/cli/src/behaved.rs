@@ -13,6 +13,36 @@ fn read(file: &str, what: &str) -> Result<String, String> {
     std::fs::read_to_string(file).map_err(|err| format!("could not read the {what} `{file}`: {err}"))
 }
 
+/// The most words files handed with a behaviour from beside its file.
+const MOST_BESIDE: usize = 64;
+
+/// The words files beside a behaviour's file (each `.md` of `prompts/`
+/// next to it), by their names: what it reads of them (its meta's
+/// `words`) is kept with it, and the rest passed over.
+fn beside(file: &str) -> Result<serde_json::Map<String, Value>, String> {
+    let folder = std::path::Path::new(file).parent().unwrap_or(std::path::Path::new("")).join("prompts");
+    let mut words = serde_json::Map::new();
+    let Ok(entries) = std::fs::read_dir(&folder) else { return Ok(words) };
+    let mut found: Vec<std::path::PathBuf> = entries
+        .filter_map(|entry| Some(entry.ok()?.path()))
+        .filter(|path| path.is_file() && path.extension().is_some_and(|ending| ending == "md"))
+        .collect();
+    found.sort();
+    if found.len() > MOST_BESIDE {
+        return Err(format!(
+            "`{}` has {} words files, and at most {MOST_BESIDE} are handed with a behaviour",
+            folder.display(),
+            found.len()
+        ));
+    }
+    for path in found {
+        let Some(name) = path.file_name().and_then(|name| name.to_str()) else { continue };
+        let text = read(&path.to_string_lossy(), "words file")?;
+        words.insert(name.to_string(), Value::String(text));
+    }
+    Ok(words)
+}
+
 /// One line of a kept behaviour or version: its name, its version, what it
 /// is written as and what it may end with.
 fn line(one: &Value) -> String {
@@ -105,6 +135,7 @@ pub async fn behaviour(client: &Client, args: &Args) -> Result<(), String> {
             let asked = json!({
                 "source": read(file, "behaviour")?, "file": file, "kind": args.value("kind"),
                 "project": crate::work::project_of(args), "name": name,
+                "words": beside(file)?,
             });
             let loaded = client.post("/api/behaviours", asked).await?;
             show(client, &loaded, || {
