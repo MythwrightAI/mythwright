@@ -51,7 +51,7 @@ fn place(parent: &str, key: &str) -> String {
 
 impl Comparisons {
     /// Holds what the way `way` reads instead to being something that can
-    /// be: each file it names is words that ship; the file read in its
+    /// be: each file it names is words that ship or the project's own; the file read in its
     /// place is there; and it has no blank that the first has not. What
     /// was found is kept on the way.
     pub(crate) async fn reads_checked(&self, way: &mut Way, project: Option<&str>) -> Result<()> {
@@ -66,16 +66,14 @@ impl Comparisons {
                     )));
                 }
             }
-            let Some(stood_in) = self.engine.shipped_words(linked) else {
+            let own = |name: &str| project.and_then(|project| self.engine.own_words(project, name));
+            let Some(stood_in) = self.engine.shipped_words(linked).or_else(|| own(linked)) else {
                 return Err(Error::invalid(format!(
-                    "the way `{}` reads `{}` in place of `{linked}`, and no words ship under that name",
+                    "the way `{}` reads `{}` in place of `{linked}`, and no words ship under that name, nor are                      any the project's own",
                     way.name, reads.name
                 )));
             };
-            let words = match self.engine.shipped_words(&reads.name) {
-                Some(words) => Some(words),
-                None => project.and_then(|project| self.engine.own_words(project, &reads.name)),
-            };
+            let words = self.engine.shipped_words(&reads.name).or_else(|| own(&reads.name));
             let Some(words) = words else {
                 return Err(Error::not_found(format!(
                     "the way `{}` reads `{}` in place of `{linked}`, and there is no such file: write it as \

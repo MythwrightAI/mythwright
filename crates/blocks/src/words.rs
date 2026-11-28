@@ -56,6 +56,11 @@ pub fn register(registry: &mut Registry) {
             // written for the project in the factory's place for its own.
             for own in owned(parts).map_err(ActionError::new)? {
                 let name = own_as(&own);
+                // A way of a comparison may read other words in place of these too.
+                if let Some(instead) = cx.engine().read_instead(cx.instance(), &name).await {
+                    files.insert(own_key(&own), instead);
+                    continue;
+                }
                 let found = cx.project().and_then(|project| cx.engine().own_words(project, &name));
                 let Some(text) = found else {
                     let whose = cx.project().map_or("no project".to_string(), |project| format!("`{project}`"));
