@@ -268,7 +268,7 @@ One line each (more in [docs/working/crates.md](docs/working/crates.md)):
 - `extensions`: a package's manifest and one turn of its program.
 - `agents`: agents (slots), turns, walls, dispatch, councils.
 - `sandbox`: a blueprint run in a throwaway factory of its own.
-- `behaviours`: the behaviours that ship: in Rust (`std/review`), and the texts of those written as JavaScript (`behaviours/std/`, run by `modules`).
+- `behaviours`: the behaviours that ship: in Rust (`std/review`, the card's round, the stages), and the texts of those written as JavaScript (`behaviours/std/`, run by `modules`).
 - `gateway`: devices and hubs.
 - `folders`: a factory's data folder worked on as files: copies, moves, repack, the lock.
 - `setup`: what a new project or agent is set up with.

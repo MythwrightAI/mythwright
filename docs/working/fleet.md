@@ -158,6 +158,19 @@ the simulation, stopped at each point and restarted.
   agent is whoever holds the conversation (`plan:<card>`, `lane:<card>`).
   Something new done with a card in a column is a word in a row and a
   blueprint of that name, never a second pipeline or Rust.
+- **The stages are Rust behaviours** (`crates/behaviours`: `working.rs`,
+  `reviewing.rs`, `planning.rs`, with `stage.rs` and `going.rs`), which
+  have the bare names `std/working`, `std/reviewing` and `std/planning`;
+  the texts are run by naming their versions (`std/working@17`). Each run
+  is the text's handler of the same name (`on.came`, `on.go`), deciding
+  the text's steps under their names, and what the texts called
+  (`std/due`, `std/looked`, `std/resumed`, `std/owed`, `std/cleared`,
+  `std/segments` and `std/through`, `std/onward`) is steps of the stage's
+  own run. What the text's `on_update` did is done by the first run that
+  hears the row changed, held against the row the stage kept (`row`).
+  Where this file says a text or a handler of one, the behaviour has the
+  same handler and step. `stages_raced.rs` in the API suite races the two
+  on the same cards; `docs/working/behaviours.md`, *As built: card 503c*.
 - A card arriving in a column is due what its stage does, emitted as the
   stage's own event (`stage.due`, `review.due`), and what is done with a
   due card is emitted once.
@@ -678,7 +691,10 @@ the simulation, stopped at each point and restarted.
 - The card is then handed on by something that keeps nothing and looks
   first (`std/onward`, called by `after`, which keeps how the row said the
   card arrived): a kept step's move can be repeated after a stop, which is
-  harmless only where nothing takes the card up at once. Something new
+  harmless only where nothing takes the card up at once. The behaviour
+  looks as its run goes and hands the move how often the card had been
+  moved then (`had` of `board.move`), so a move taken up again moves a
+  card already moved nowhere. Something new
   that hands a card to a column another stage has looks first, as a round
   does (`work.held`).
 - Something new a stage does with a card is a segment and a row before it

@@ -22,6 +22,7 @@
 
 pub mod going;
 pub mod keep;
+pub mod planning;
 pub mod review;
 pub mod reviewing;
 pub mod round;
@@ -88,6 +89,7 @@ pub fn register(into: &mut Shipped) {
     into.add(Arc::new(run::behaviour()));
     into.add(Arc::new(working::behaviour()));
     into.add(Arc::new(reviewing::behaviour()));
+    into.add(Arc::new(planning::behaviour()));
 }
 
 /// Every behaviour that ships.

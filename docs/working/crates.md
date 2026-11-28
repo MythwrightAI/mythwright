@@ -247,8 +247,11 @@ ceilings, one test binary per crate) are at the end.
 - **`sandbox`**: sandbox tests: a blueprint run in a factory of its own
   that is handed nothing live (`sandbox::Made`, `sandbox::kept`).
 - **`behaviours`**: the behaviours that ship, in Rust, each a pure
-  `next` with its table of cases (`std/review`, `review.rs`), registered
-  into what `api` hands the runner (`behaviours::shipped`); and the
+  `next` with its table of cases (`std/review`, `review.rs`; the card's
+  round, `round.rs` and what it calls; the three stages, `working.rs`,
+  `reviewing.rs`, `planning.rs`), registered into what `api` hands the
+  runner (`behaviours::shipped`). They call `deciding`'s blocks that only
+  decide as functions (`deciding::answer`); and the
   texts of those that ship written as JavaScript (`behaviours::SCRIPTS`,
   the files of `behaviours/std/`), which `modules::Scripts` compiles as
   each is first asked for. Something new of hosting, flags, pipelines,
