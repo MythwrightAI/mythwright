@@ -35,6 +35,7 @@ const FIELDS: &[&str] = &[
     "env",
     "on_fail",
     "takes_more",
+    "uses",
 ];
 
 /// What a run begun by asking on a timer hears: the answer, as it changed.
@@ -279,6 +280,29 @@ fn environment(value: Option<&Value>) -> Result<Value, String> {
     Ok(Value::Object(fields.clone()))
 }
 
+/// What is attached to its instance (`uses`): each a `key` of its own, the
+/// behaviour started beside it, and what that is handed.
+fn attached(value: Option<&Value>) -> Result<Value, String> {
+    let mut keys = std::collections::BTreeSet::new();
+    let mut read = Vec::new();
+    for one in list("uses", value)? {
+        let key = name_of("key of what it uses", &one["key"])?;
+        let blueprint = name_of("behaviour it uses", &one["blueprint"])?;
+        let with = match one.get("with") {
+            None | Some(Value::Null) => json!({}),
+            Some(Value::Object(with)) => Value::Object(with.clone()),
+            Some(other) => {
+                return Err(format!("what it hands `{blueprint}` is {other}, where it is settings"));
+            }
+        };
+        if !keys.insert(key.clone()) {
+            return Err(format!("it uses two things under the key `{key}`"));
+        }
+        read.push(json!({ "key": key, "blueprint": blueprint, "with": with }));
+    }
+    Ok(Value::Array(read))
+}
+
 /// A meta as a loaded behaviour gives it, or the sentence that refuses it.
 /// A version it does not say is left empty, for whoever loads it to say.
 pub fn meta(value: &Value) -> Result<Meta, String> {
@@ -288,7 +312,7 @@ pub fn meta(value: &Value) -> Result<Meta, String> {
     if let Some(field) = fields.keys().find(|key| !FIELDS.contains(&key.as_str())) {
         return Err(format!(
             "its meta says `{field}`, which a meta does not: it says name, version, takes, hears, does, ends, words, \
-             cases, holds, one_at_a_time, stops, keeps_nothing, env, on_fail and takes_more"
+             cases, holds, one_at_a_time, stops, keeps_nothing, env, on_fail, takes_more and uses"
         ));
     }
     let name = name_of("name", &value["name"])?;
@@ -339,6 +363,7 @@ pub fn meta(value: &Value) -> Result<Meta, String> {
         "env": environment(value.get("env"))?,
         "on_fail": failing,
         "takes_more": value.get("takes_more").and_then(Value::as_bool).unwrap_or(false),
+        "uses": attached(value.get("uses"))?,
     });
     serde_json::from_value(read).map_err(|error| format!("its meta cannot be read: {error}"))
 }

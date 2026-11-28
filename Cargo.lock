@@ -2184,11 +2184,13 @@ dependencies = [
 name = "kv-cache"
 version = "0.1.0"
 dependencies = [
- "blueprint",
+ "behaviour",
+ "behaviours",
  "conductor",
  "hosting",
  "journal",
  "kernel",
+ "modules",
  "serde_json",
  "tokio",
 ]
