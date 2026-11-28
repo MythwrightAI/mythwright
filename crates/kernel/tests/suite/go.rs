@@ -163,7 +163,7 @@ fn an_ask_waits_as_long_as_its_step_is_given_and_seven_days_where_it_says_nothin
 fn what_a_step_asked_is_kept_and_read_back_whole() {
     let asking = Asking {
         says: "Deploy 4f2a to prod".into(),
-        blueprint: "pipelines/deploy".into(),
+        behaviour: "pipelines/deploy".into(),
         instance: "in_1".into(),
         environment: "prod".into(),
         links: vec!["https://example.com/preview".into()],
@@ -176,7 +176,7 @@ fn what_a_step_asked_is_kept_and_read_back_whole() {
 #[test]
 fn the_words_of_its_line_and_of_what_came_of_it_say_whose_run_of_what_and_why() {
     let mut asking =
-        Asking { says: " Deploy 4f2a ".into(), blueprint: "pipelines/deploy".into(), ..Asking::default() };
+        Asking { says: " Deploy 4f2a ".into(), behaviour: "pipelines/deploy".into(), ..Asking::default() };
     assert_eq!(line("Ada", &asking), "Ada's run of pipelines/deploy waits for your go-ahead: Deploy 4f2a");
     asking.environment = "prod".into();
     asking.says = String::new();

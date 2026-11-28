@@ -69,7 +69,7 @@ function next(view) {
   // The database, made if it is not there. The file is one argument of
   // the command and no part of it, so that no name anyone gives it is run.
   if (!steps.need("create", "shell", { cli: ["store", "init", "--db", file] })) return steps.answer();
-  var hosted = steps.need("host", "call", { blueprint: "std/slot", as: "slot", with: {
+  var hosted = steps.need("host", "call", { behaviour: "std/slot", as: "slot", with: {
     name: service,
     listen: about.port,
     rollout: "replace",

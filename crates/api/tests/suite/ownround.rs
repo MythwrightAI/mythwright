@@ -65,7 +65,7 @@ async fn a_card_a_working_stage_took_before_it_looked_for_what_was_left_in_hand_
     crate::hold(&hold);
     fleet(&rig, json!({ "reviewers": 0 })).await;
     rig.event("run.finished", |event| {
-        event.data["blueprint"] == "std/working@18" && event.data["flow"] == "on.took"
+        event.data["behaviour"] == "std/working@18" && event.data["flow"] == "on.took"
     })
     .await;
 
@@ -84,7 +84,7 @@ async fn a_card_a_working_stage_took_before_it_looked_for_what_was_left_in_hand_
     let found = card(&rig, &id).await;
     let stage = rig.read("/api/instances?project=shop&live=true&limit=1000").await;
     let stage =
-        stage["instances"].as_array().unwrap().iter().find(|one| one["blueprint"] == "std/working@18");
+        stage["instances"].as_array().unwrap().iter().find(|one| one["behaviour"] == "std/working@18");
     let stage = stage.unwrap()["id"].as_str().unwrap().to_string();
     let said = json!({ "card": id, "moved": found["moved"], "project": "shop", "stage": "ready" });
     let resumed = rig.node().app.journal.emit("stage.resumed", kernel::Source::instance(&stage), said).await;

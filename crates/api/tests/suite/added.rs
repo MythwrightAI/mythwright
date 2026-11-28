@@ -291,7 +291,7 @@ async fn a_fleet_applied_again_keeps_the_columns_somebody_added_to_its_tables_an
     assert_eq!(tests["data"]["remarks"], "always");
     // The board's blueprint applied again too, saying a column more.
     let board = json!({
-        "blueprint": "std/board", "project": "shop",
+        "behaviour": "std/board", "project": "shop",
         "params": { "columns": ["draft", "ready", "doing", "testing", "review", "done"] }, "wait": true,
     });
     assert_eq!(rig.send("/api/apply", board).await["finished"]["status"], "ok");

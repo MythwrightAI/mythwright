@@ -46,14 +46,14 @@ async fn runs_of(daemon: &Daemon, instance: &str) -> Vec<String> {
 }
 
 /// The id of the one instance of a blueprint there is.
-async fn instance_of(daemon: &Daemon, blueprint: &str) -> String {
+async fn instance_of(daemon: &Daemon, behaviour: &str) -> String {
     let all = daemon.run(&["instances", "--all", "--json"]).await.ok();
     let all: serde_json::Value = serde_json::from_str(&all).unwrap();
     let found = all["instances"].as_array().unwrap().iter().find(|instance| {
         // A behaviour of the test's own is named with its version.
-        instance["blueprint"].as_str().is_some_and(|named| named.split('@').next() == Some(blueprint))
+        instance["behaviour"].as_str().is_some_and(|named| named.split('@').next() == Some(behaviour))
     });
-    found.unwrap_or_else(|| panic!("no instance of {blueprint}: {all}"))["id"].as_str().unwrap().to_string()
+    found.unwrap_or_else(|| panic!("no instance of {behaviour}: {all}"))["id"].as_str().unwrap().to_string()
 }
 
 /// Follows what the daemon says until a line has all of `words`.

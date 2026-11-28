@@ -86,7 +86,7 @@ async fn a_command_a_row_names_is_run_where_the_card_was_worked_before_anybody_l
     let ran: Vec<String> = kept(&rig, "instance.started")
         .await
         .iter()
-        .filter(|event| event.data["blueprint"] == "std/run@9")
+        .filter(|event| event.data["behaviour"] == "std/run@9")
         .map(|event| event.data["key"].as_str().unwrap().to_string())
         .collect();
     assert_eq!(ran.len(), 1, "{ran:?}");
@@ -155,12 +155,12 @@ async fn a_row_held_to_one_card_is_run_for_that_card_and_no_other() {
     }
     assert_eq!(came(&rig, &one).await, [(10, "review".to_string())]);
     let ran = kept(&rig, "instance.started").await;
-    assert_eq!(ran.iter().filter(|event| event.data["blueprint"] == "std/run@9").count(), 1);
+    assert_eq!(ran.iter().filter(|event| event.data["behaviour"] == "std/run@9").count(), 1);
     // The other has nothing before its review: its review is begun at
     // once, and no list is gone through for it.
     assert_eq!(came(&rig, &other).await, [], "the other is looked at with nothing run");
     // and the list is gone through by the stage itself, with no instance of its own.
-    assert_eq!(ran.iter().filter(|event| event.data["blueprint"] == "std/segments").count(), 0);
+    assert_eq!(ran.iter().filter(|event| event.data["behaviour"] == "std/segments").count(), 0);
     assert_eq!(given(&rig, "shop-reviewer-1").await.len(), 2, "each was looked at once");
 }
 
@@ -191,7 +191,7 @@ async fn a_row_added_while_a_cards_list_is_gone_through_is_for_the_next_card() {
     crate::pass(&pipe, 16);
     moved(&rig, &id, "done", reviewed).await;
     let ran =
-        |all: &[kernel::Event]| all.iter().filter(|event| event.data["blueprint"] == "std/run@9").count();
+        |all: &[kernel::Event]| all.iter().filter(|event| event.data["behaviour"] == "std/run@9").count();
     assert_eq!(ran(&kept(&rig, "instance.started").await), 1);
     assert_eq!(came(&rig, &id).await, [(10, "review".to_string())]);
 
@@ -362,7 +362,7 @@ async fn a_stage_given_fewer_things_at_most_while_a_cards_list_is_gone_through_h
     crate::pass(&pipe, 16);
     moved(&rig, &id, "done", reviewed).await;
     let ran =
-        |all: &[kernel::Event]| all.iter().filter(|event| event.data["blueprint"] == "std/run@9").count();
+        |all: &[kernel::Event]| all.iter().filter(|event| event.data["behaviour"] == "std/run@9").count();
     assert_eq!(ran(&kept(&rig, "instance.started").await), 2);
 
     // The next card's list is begun with the number as it is now: one
@@ -402,7 +402,7 @@ async fn a_card_reviewed_while_another_cards_gate_runs_after_its_review_is_appro
     move_card(&rig, &first, "ready", None).await;
     let approved = |card: String| move |event: &kernel::Event| event.data["card"] == card;
     rig.event("card.approved", approved(first.clone())).await;
-    rig.event("instance.started", |event| event.data["blueprint"] == "std/run@9").await;
+    rig.event("instance.started", |event| event.data["behaviour"] == "std/run@9").await;
     // While the first card's gate is under way, the second is worked, reviewed and approved: what a
     // review of a card comes to takes its turn by that card, and not behind what another card's does
     // (an approval was said seconds after its review passed, behind two gates).

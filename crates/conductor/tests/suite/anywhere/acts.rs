@@ -81,10 +81,10 @@ pub(super) async fn does(rig: &Rig, does: &Does, may_be_refused: bool) -> Did {
                 let _ = rig.journal.emit(topic, kernel::Source::actor("user:ada"), data.clone()).await;
             }
         }
-        Does::Stop(blueprint) | Does::Stops(blueprint) | Does::StopsAtOnce(blueprint) => {
+        Does::Stop(behaviour) | Does::Stops(behaviour) | Does::StopsAtOnce(behaviour) => {
             let filter = InstanceFilter { live_only: true, limit: 1_000, ..Default::default() };
             let alive = rig.engine.instances(filter).await.unwrap_or_default();
-            if let Some(found) = alive.iter().find(|one| one.blueprint == *blueprint && one.parent.is_none())
+            if let Some(found) = alive.iter().find(|one| one.behaviour == *behaviour && one.parent.is_none())
             {
                 let (engine, id) = (rig.engine.clone(), found.id.clone());
                 let stopping = async move {

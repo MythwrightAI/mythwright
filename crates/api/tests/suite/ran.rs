@@ -30,7 +30,7 @@ async fn a_project_lists_the_behaviours_it_runs_with_what_each_is_written_in_its
     let applied = rig
         .send(
             "/api/apply",
-            json!({ "blueprint": "greeter", "project": "shop", "params": { "greeting": "hi" }, "wait": true }),
+            json!({ "behaviour": "greeter", "project": "shop", "params": { "greeting": "hi" }, "wait": true }),
         )
         .await;
     assert_eq!(applied["finished"]["status"], "ok", "{applied}");

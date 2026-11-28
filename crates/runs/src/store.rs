@@ -85,7 +85,7 @@ impl StepStatus {
 #[derive(Clone, Debug, Serialize)]
 pub struct InstanceInfo {
     pub id: String,
-    pub blueprint: String,
+    pub behaviour: String,
     pub revision: String,
     #[serde(skip)]
     pub source: String,
@@ -214,7 +214,7 @@ pub(crate) fn called_after(
 ) -> rusqlite::Result<()> {
     if let Some((name, version)) = behaviour::of_source(source) {
         connection.execute_kept(
-            "UPDATE instances SET blueprint = ?2 WHERE id = ?1",
+            "UPDATE instances SET behaviour = ?2 WHERE id = ?1",
             params![id, behaviour::named(name, version)],
         )?;
     }
@@ -308,7 +308,7 @@ pub struct InstanceFilter {
     /// Only instances with no parent.
     pub roots_only: bool,
     pub project: Option<String>,
-    pub blueprint: Option<String>,
+    pub behaviour: Option<String>,
     /// Only those under this environment of their project's.
     pub environment: Option<String>,
     pub limit: usize,
@@ -329,12 +329,12 @@ pub const LOOKED_UP: &str = "instance.looked_up";
 /// no instances at all. It makes nothing and opens no store, so that
 /// what reads it with no runner in hand (a record's history,
 /// `studio::through`) may ask it of any journal's database.
-pub async fn blueprint_kept(db: &Db, id: &str) -> Option<String> {
+pub async fn behaviour_kept(db: &Db, id: &str) -> Option<String> {
     let id = id.to_string();
     let read = db.call(move |connection| {
         optional(
             connection
-                .query_row_kept("SELECT blueprint FROM instances WHERE id = ?1", [&id], |row| row.get(0)),
+                .query_row_kept("SELECT behaviour FROM instances WHERE id = ?1", [&id], |row| row.get(0)),
         )
     });
     read.await.ok().flatten()
@@ -422,7 +422,7 @@ impl Store {
                     ),
                     params![
                         info.id,
-                        info.blueprint,
+                        info.behaviour,
                         info.revision,
                         Value::Object(info.params).to_string(),
                         Value::Object(info.state).to_string(),
@@ -637,11 +637,11 @@ impl Store {
                 }
                 // A name finds the behaviour of that name too, which an
                 // instance names with its version (`std/pipeline@5`).
-                if let Some(blueprint) = filter.blueprint {
-                    values.push(rusqlite::types::Value::Text(blueprint));
+                if let Some(behaviour) = filter.behaviour {
+                    values.push(rusqlite::types::Value::Text(behaviour));
                     let at = values.len();
                     clauses.push(format!(
-                        "(instances.blueprint = ?{at} OR substr(instances.blueprint, 1, length(?{at}) + 1) = ?{at} || '@')"
+                        "(instances.behaviour = ?{at} OR substr(instances.behaviour, 1, length(?{at}) + 1) = ?{at} || '@')"
                     ));
                 }
                 if filter.live_only && !alive {
@@ -971,7 +971,7 @@ fn spans(info: &InstanceInfo, parents: &str) -> String {
         "`{}` was not started: it was asked for as something of {}, under `{}`, which is of {}. What an \
          instance starts is of its own project, so that a tree of instances is never of two; apply it for \
          that project, or by itself",
-        info.blueprint,
+        info.behaviour,
         of(info.project.as_deref()),
         info.parent.as_deref().unwrap_or_default(),
         of(Some(parents)),

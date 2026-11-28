@@ -569,7 +569,7 @@ pub async fn apply(client: &Client, args: &Args) -> Result<(), String> {
         "environment": args.value("environment"),
         "force": args.has("force"),
         "wait": !args.has("no-wait"),
-        "blueprint": target,
+        "behaviour": target,
     });
     // A file is a blueprint's text, which is applied no more.
     if brand::is_blueprint_path(target) || target.starts_with(['.', '/', '~']) || target.contains('\\') {
@@ -625,7 +625,7 @@ pub async fn instances(client: &Client, args: &Args) -> Result<(), String> {
                 };
                 vec![
                     text(i, "id").into(),
-                    text(i, "blueprint").into(),
+                    text(i, "behaviour").into(),
                     text(i, "key").into(),
                     text(i, "status").into(),
                     text_of(i),
@@ -654,7 +654,7 @@ pub async fn instance(client: &Client, args: &Args) -> Result<(), String> {
         let mut lines = vec![format!(
             "{} {} ({}) {}",
             text(i, "id"),
-            text(i, "blueprint"),
+            text(i, "behaviour"),
             text(i, "key"),
             text(i, "status")
         )];
@@ -676,7 +676,7 @@ pub async fn instance(client: &Client, args: &Args) -> Result<(), String> {
             lines.push(format!(
                 "  child {} {} {}",
                 text(child, "id"),
-                text(child, "blueprint"),
+                text(child, "behaviour"),
                 text(child, "status")
             ));
         }

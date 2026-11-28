@@ -45,10 +45,10 @@ var meta = {
       answer: { do: [
         { key: "card-a", do: "board.add", with: { project: "shop", title: "Add a cart (A: w1)", body: "", labels: ["experiment", "a"] }, must: true },
         { key: "card-b", do: "board.add", with: { project: "shop", title: "Add a cart (B: w2)", body: "", labels: ["experiment", "b"] }, must: true },
-        { key: "a", do: "call", with: { blueprint: "std/lane-round", as: "round-shop-1", with: {
+        { key: "a", do: "call", with: { behaviour: "std/lane-round", as: "round-shop-1", with: {
           project: "shop", item: "shop-1", agent: "w1", from: "backlog", channel: "",
         } }, labels: { experiment: "add-a-cart", variant: "a" }, must: true },
-        { key: "b", do: "call", with: { blueprint: "std/lane-round", as: "round-shop-2", with: {
+        { key: "b", do: "call", with: { behaviour: "std/lane-round", as: "round-shop-2", with: {
           project: "shop", item: "shop-2", agent: "w2", from: "backlog", channel: "",
         } }, labels: { experiment: "add-a-cart", variant: "b" }, must: true },
       ] },
@@ -85,7 +85,7 @@ function next(view) {
   // other's round. Its card is taken from where it was added, the board's
   // first column, and not from where a stage of the fleet would take one.
   var round = function (key, which, added, agent) {
-    return { key: key, do: "call", with: { blueprint: "std/lane-round", as: "round-" + added.output.id, with: {
+    return { key: key, do: "call", with: { behaviour: "std/lane-round", as: "round-" + added.output.id, with: {
       project: about.project, item: added.output.id, agent: agent, from: added.output.status, channel: about.channel,
     } }, labels: { experiment: slug(about.title), variant: which }, must: true };
   };

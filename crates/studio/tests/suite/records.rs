@@ -201,7 +201,7 @@ async fn what_a_blueprints_step_does_to_a_record_is_said_of_the_blueprint() {
     let rig = planned("local").await;
     let records = &rig.studio.records;
     let step = Through {
-        blueprint: "plan".into(),
+        behaviour: "plan".into(),
         source: Source::instance("inst_1"),
         wrote: None,
         decided: None,
@@ -262,7 +262,7 @@ async fn what_is_said_on_a_record_is_kept_in_its_history_whatever_it_is_a_record
         records.add("shop", "sprints", data(json!({ "title": "November" })), &ada(), None).await.unwrap();
     // A step of a blueprint, acting with Ada's authority.
     let round = Through {
-        blueprint: "std/lane-round".into(),
+        behaviour: "std/lane-round".into(),
         source: Source { instance: Some("in_1".into()), ..Source::actor("user:ada") },
         wrote: None,
         decided: None,
@@ -345,7 +345,7 @@ async fn what_is_said_is_private_unless_it_is_marked_public_and_said_with_a_key_
     // A key of Ada's, and a step of a blueprint applied with it.
     let key = Principal { key: Some("key_1".into()), ..ada() };
     let step = Through {
-        blueprint: "season".into(),
+        behaviour: "season".into(),
         source: Source { instance: Some("in_1".into()), ..Source::actor("user:ada") },
         wrote: None,
         decided: None,
@@ -691,7 +691,7 @@ async fn a_step_that_moves_a_card_an_agent_decided_is_the_agents_and_leaves_a_ca
     // A rung of the chain, acting with Ada's authority as the lead decided,
     // having looked at the card before it was ever moved.
     let rung = Through {
-        blueprint: "std/chain-wait".into(),
+        behaviour: "std/chain-wait".into(),
         source: Source { instance: Some("in_1".into()), ..Source::actor("user:ada") },
         wrote: None,
         decided: Some("agent:shop-lead-1".into()),

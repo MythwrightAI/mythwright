@@ -200,7 +200,7 @@ fn a_turn_asks_its_agent_by_the_word_it_was_given_and_once_more_where_its_time_r
     let (decided, answer) = answered("std/turn", json!({ "lasts": "45m" }), done);
     assert_eq!(decided.last().unwrap(), "again call");
     let again = &answer["do"][6]["with"];
-    assert_eq!(again["blueprint"], "std/turn");
+    assert_eq!(again["behaviour"], "std/turn");
     assert_eq!((&again["with"]["agent"], &again["with"]["given"]), (&json!("shop-worker-1"), &json!(1)));
 }
 
@@ -228,7 +228,7 @@ fn work_gives_its_card_to_the_turn_that_stands_in_for_the_text_and_says_who_work
     let (decided, answer) = answered("std/work", json!({ "place": "shop-pool" }), done.clone());
     assert_eq!(decided.last().unwrap(), "work call");
     let work = &answer["do"][4]["with"];
-    assert_eq!((&work["blueprint"], &work["as"]), (&json!("std/turn"), &json!("turn-shop-1")));
+    assert_eq!((&work["behaviour"], &work["as"]), (&json!("std/turn"), &json!("turn-shop-1")));
     let mut done = done;
     done.push(ended(
         "work",

@@ -169,7 +169,7 @@ try {
   expect('no Settings… or Stop… for whoever may not apply', (await partOf(other).locator('.runsin-acts').count()) === 0);
 
   // ── Settings…: a form made from what the behaviour takes, the channel not asked ────────────────
-  const before = (await runningNow(page)).find((one) => one.blueprint === UPDATING);
+  const before = (await runningNow(page)).find((one) => one.behaviour === UPDATING);
   await lineOf(page, UPDATING).getByRole('button', { name: `Settings of ${UPDATING}` }).click();
   await drawerAtRest(page).waitFor();
   const form = page.locator('.drawer form.applying');
@@ -183,7 +183,7 @@ try {
   await page.screenshot({ path: `${out}/runsin-2-settings.png` });
   await form.getByRole('button', { name: 'Apply', exact: true }).click();
   await page.locator('.drawer').waitFor({ state: 'detached' });
-  const after = (await runningNow(page)).find((one) => one.blueprint === UPDATING);
+  const after = (await runningNow(page)).find((one) => one.behaviour === UPDATING);
   expect(
     `the same thing to run with what was set and the labels it was applied with, got ${JSON.stringify(after)}`,
     after.id === before.id && after.params.every === '5m' && after.params.channel === 'project-updates' && after.labels.experiment === 'weekly',

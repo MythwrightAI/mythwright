@@ -244,7 +244,7 @@ function RunButton({ project, name }: { project: string; name: string }) {
       toast(`Asked for a run of ${shortName(name)}; its page opens once it begins.`);
       return true;
     }
-    const applied = await attempt(() => api.apply({ project, blueprint: name, params: values, environment: under, force: true }));
+    const applied = await attempt(() => api.apply({ project, behaviour: name, params: values, environment: under, force: true }));
     setBusy(false);
     if (!applied) return false;
     for (const line of applied.said ?? []) toast(line, true);

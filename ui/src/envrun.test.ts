@@ -4,7 +4,7 @@ import { type Branch, type Branches, type Ran, branchSaid, chosen, gave, lastRun
 
 const branch = (name: string, subject = ''): Branch => ({ name, commit: `${name.length}abcdef0123456789`, at: 0, subject, ...(name.includes('/') ? { remote: name.split('/')[0] } : {}) });
 const listed: Branches = { repository: true, branches: [branch('main'), branch('origin/dev', 'dev, as it is there')] };
-const ran: Ran = { branch: 'origin/dev', commit: 'abcdef0123456789', blueprint: 'deploy', at: 5, by_name: 'Ada', instance: 'in_1', run: 'run_1', status: 'ok' };
+const ran: Ran = { branch: 'origin/dev', commit: 'abcdef0123456789', behaviour: 'deploy', at: 5, by_name: 'Ada', instance: 'in_1', run: 'run_1', status: 'ok' };
 
 test('who may run is who may apply, and who may fetch writes the project and holds shell', () => {
   assert.deepEqual(mayRun(['blueprints', 'projects:read']), { run: true, fetch: false });

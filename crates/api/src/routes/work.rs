@@ -171,7 +171,7 @@ async fn still_running(app: &App, project: &str, who: &kernel::Principal) -> Val
             ..InstanceFilter::default()
         };
         let applied = app.engine.instances(filter).await.unwrap_or_default();
-        let one = |one: &conductor::InstanceInfo| json!({ "id": one.id, "blueprint": one.blueprint, "key": one.key });
+        let one = |one: &conductor::InstanceInfo| json!({ "id": one.id, "behaviour": one.behaviour, "key": one.key });
         still["instances"] = json!(applied.iter().map(one).collect::<Vec<_>>());
     }
     if who.can("agents:read") {
@@ -286,7 +286,7 @@ async fn apply(State(app): State<App>, Auth(who): Auth, Json(body): Json<Value>)
         ))
         .into());
     }
-    let name = text(&body, "blueprint")
+    let name = text(&body, "behaviour")
         .ok_or_else(|| Error::invalid("give `blueprint`, the name of a behaviour"))?;
     // Said by whoever applies it, of everything measured under it: what a
     // blueprint that called this one would say with `labels:`.
@@ -303,7 +303,7 @@ async fn apply(State(app): State<App>, Auth(who): Auth, Json(body): Json<Value>)
     let mut params = body.get("params").and_then(Value::as_object).cloned().unwrap_or_default();
     let name = setup::given::named(name.to_string(), project.as_deref(), &mut params);
     let request = Apply {
-        blueprint: name,
+        behaviour: name,
         source: None,
         params,
         key: text(&body, "key").map(str::to_string),
@@ -323,11 +323,11 @@ async fn apply(State(app): State<App>, Auth(who): Auth, Json(body): Json<Value>)
         // the blueprint it runs and its key. The id alone says nothing, and
         // whoever applied a text that was there already was told so of a
         // name they had not got (`null is already running this`).
-        (answer["blueprint"], answer["key"]) = (json!(instance.blueprint), json!(instance.key));
+        (answer["behaviour"], answer["key"]) = (json!(instance.behaviour), json!(instance.key));
         // What the project has not got that this cannot work without: a
         // fleet applied for a project with no board.
         let said =
-            crate::usual::lacks(&app.engine, &app.studio, &instance.blueprint, instance.project.as_deref())
+            crate::usual::lacks(&app.engine, &app.studio, &instance.behaviour, instance.project.as_deref())
                 .await;
         if !said.is_empty() {
             answer["said"] = json!(said);
@@ -350,7 +350,7 @@ struct InstancesQuery {
     roots: Option<bool>,
     /// Only those of this blueprint (what a project's pipeline ran as),
     /// and only those under this environment of their project's.
-    blueprint: Option<String>,
+    behaviour: Option<String>,
     environment: Option<String>,
     limit: Option<usize>,
 }
@@ -387,7 +387,7 @@ async fn instances(
         project,
         parent: query.parent.clone(),
         roots_only: query.roots.unwrap_or(false),
-        blueprint: query.blueprint.clone(),
+        behaviour: query.behaviour.clone(),
         environment: query.environment.clone(),
         // One more than is handed, so that whether there are more is said and not guessed.
         limit: listed + 1,

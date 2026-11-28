@@ -56,7 +56,7 @@ fn hears(view: &View) -> Value {
         }
         _ => standing(
             view,
-            &[vec![one("own", "call", json!({ "blueprint": "test/quick", "with": { "n": 2 } }))]],
+            &[vec![one("own", "call", json!({ "behaviour": "test/quick", "with": { "n": 2 } }))]],
         ),
     }
 }
@@ -184,7 +184,7 @@ pub(super) fn behaviours(shipped: &mut Shipped) {
     hosting.hears = vec![Hears { outside: true, ..heard("go", "host.go") }];
     hosting.uses = vec![Use {
         key: "w".into(),
-        blueprint: "test/watcher".into(),
+        behaviour: "test/watcher".into(),
         with: object(json!({ "word": "seen" })),
     }];
     add(shipped, hosting, host);
@@ -196,7 +196,7 @@ pub(super) fn behaviours(shipped: &mut Shipped) {
     geared.takes = vec![setting("size", "text", json!("many"))];
     geared.uses = vec![Use {
         key: "g".into(),
-        blueprint: "test/gear".into(),
+        behaviour: "test/gear".into(),
         with: object(json!({ "teeth": "${params.size}" })),
     }];
     geared.hears = vec![heard("went", "geared.go")];

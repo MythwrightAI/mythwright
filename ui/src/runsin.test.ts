@@ -23,9 +23,9 @@ test('what was applied by somebody is changed and stopped by whoever may apply, 
 });
 
 test('a line says the key where it is not the blueprint, the environment and what started it, and nothing where there is nothing', () => {
-  assert.equal(saidOf({ blueprint: 'status-updates', key: 'status-updates', environment: '', parent: null }), '');
-  assert.equal(saidOf({ blueprint: 'std/discuss', key: 'discuss-ch_7', parent: null }), 'as discuss-ch_7');
-  assert.equal(saidOf({ blueprint: 'std/watch', key: 'watch', environment: 'staging', parent: 'in_2' }), 'as watch, under staging, started by what runs above it');
+  assert.equal(saidOf({ behaviour: 'status-updates', key: 'status-updates', environment: '', parent: null }), '');
+  assert.equal(saidOf({ behaviour: 'std/discuss', key: 'discuss-ch_7', parent: null }), 'as discuss-ch_7');
+  assert.equal(saidOf({ behaviour: 'std/watch', key: 'watch', environment: 'staging', parent: 'in_2' }), 'as watch, under staging, started by what runs above it');
 });
 
 test('the form asks every param but the channel it is listed by, which is kept as it was', () => {
@@ -46,9 +46,9 @@ test('the form asks every param but the channel it is listed by, which is kept a
 });
 
 test('applied again it is the same blueprint, key, project, environment and labels, with what the form says and the channel kept', () => {
-  const instance = { blueprint: 'status-updates', key: 'status-updates', project: 'shop', environment: 'dev', labels: { experiment: 'weekly' } };
+  const instance = { behaviour: 'status-updates', key: 'status-updates', project: 'shop', environment: 'dev', labels: { experiment: 'weekly' } };
   assert.deepEqual(againOf(instance, { every: '5m' }, { channel: 'project-updates' }), {
-    blueprint: 'status-updates',
+    behaviour: 'status-updates',
     key: 'status-updates',
     project: 'shop',
     environment: 'dev',
@@ -58,7 +58,7 @@ test('applied again it is the same blueprint, key, project, environment and labe
   });
   // No environment and no labels are said where it has none, and a kept value is not written over by the form.
   assert.deepEqual(againOf({ ...instance, project: null, environment: '', labels: {} }, { channel: 'elsewhere' }, { channel: 'ch_7' }), {
-    blueprint: 'status-updates',
+    behaviour: 'status-updates',
     key: 'status-updates',
     project: null,
     params: { channel: 'ch_7' },
@@ -67,8 +67,8 @@ test('applied again it is the same blueprint, key, project, environment and labe
 });
 
 test('the question before stopping names what stops, its key where that is other, and says what stays', () => {
-  assert.equal(stopSaid({ blueprint: 'status-updates', key: 'status-updates' }, '#project-updates').title, 'Stop status-updates?');
-  const discuss = stopSaid({ blueprint: 'std/discuss', key: 'discuss-ch_7' }, '#design');
+  assert.equal(stopSaid({ behaviour: 'status-updates', key: 'status-updates' }, '#project-updates').title, 'Stop status-updates?');
+  const discuss = stopSaid({ behaviour: 'std/discuss', key: 'discuss-ch_7' }, '#design');
   assert.equal(discuss.title, 'Stop std/discuss (discuss-ch_7)?');
   assert.match(discuss.says, /says nothing more in #design/);
   assert.match(discuss.stays, /stays/);

@@ -149,7 +149,7 @@ export interface Message {
   /** What is attached to it. */
   attachments?: Attachment[];
   /** For one a blueprint's step said: which, and in which run. The name on it is the bot's it was said as. */
-  said_by?: { blueprint: string; instance: string; run: string; step: string; detail?: string; about_run?: string } | null;
+  said_by?: { behaviour: string; instance: string; run: string; step: string; detail?: string; about_run?: string } | null;
   /** What its author marked it as: a plan, or something for agents to discuss (`kernel::discussed::MARKS`). */
   mark?: string | null;
   created: number;
@@ -270,7 +270,7 @@ export interface Secret {
   named: {
     agents: { name: string; project: string | null; variable: string; active: boolean }[];
     services: { name: string; instance: string; project: string | null; variable: string }[];
-    instances: { id: string; blueprint: string; key: string | null; project: string | null }[];
+    instances: { id: string; behaviour: string; key: string | null; project: string | null }[];
   };
 }
 
@@ -325,7 +325,7 @@ export interface Behind {
 }
 export interface Instance {
   id: string;
-  blueprint: string;
+  behaviour: string;
   /** Which text it runs. */
   revision: string;
   /** What that text calls its own version, where it says. */
@@ -359,7 +359,7 @@ export interface InstanceDetail {
 export interface Applied {
   instance: string;
   /** Which instance that is, as everything that names one says it: the blueprint it runs and its key. A daemon from before says neither. */
-  blueprint?: string; key?: string;
+  behaviour?: string; key?: string;
   run: string | null;
   created: boolean;
   changed: boolean;
@@ -711,7 +711,7 @@ export const api = {
     call<unknown>('DELETE', `/projects/${id(project)}/file${query({ path })}`),
   initFleet: (project: string) => call<unknown>('POST', `/projects/${id(project)}/fleet`, {}),
 
-  apply: (body: { project?: string | null; environment?: string; path?: string; source?: string; blueprint?: string; key?: string; params?: Fields; labels?: Record<string, string>; force?: boolean; take?: boolean; wait?: boolean }) =>
+  apply: (body: { project?: string | null; environment?: string; path?: string; source?: string; behaviour?: string; key?: string; params?: Fields; labels?: Record<string, string>; force?: boolean; take?: boolean; wait?: boolean }) =>
     call<Applied>('POST', '/apply', body),
   instances: (params: { live?: boolean; project?: string | string[]; limit?: number } = {}) =>
     call<{ instances: Instance[] }>('GET', `/instances${query(params)}`).then((r) => r.instances),
@@ -722,7 +722,7 @@ export const api = {
     call<{ comparisons: Comparison[] }>('GET', `/comparisons${query({ project })}`).then((answer) => answer.comparisons),
   /** One comparison, and every measurement taken under it by the way it was taken under. */
   comparison: (name: string) => call<{ comparison: Comparison; measured: Series[]; beside: Beside }>('GET', `/comparisons/${id(name)}`),
-  compare: (asked: { name: string; project?: string | null; of: string; per?: string; also?: string[]; counts?: Counts; ways: { name: string; share?: number; blueprint?: string; source?: string; with?: Fields; prompts?: Record<string, string> }[] }) =>
+  compare: (asked: { name: string; project?: string | null; of: string; per?: string; also?: string[]; counts?: Counts; ways: { name: string; share?: number; behaviour?: string; source?: string; with?: Fields; prompts?: Record<string, string> }[] }) =>
     call<Comparison>('POST', '/comparisons', asked),
   /** Ends one; `goes` is the way everything goes from then on, as it is written where none. */
   endComparison: (name: string, goes?: string) => call<Comparison>('POST', `/comparisons/${id(name)}/end`, { goes: goes ?? null }),

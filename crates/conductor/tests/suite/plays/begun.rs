@@ -37,7 +37,7 @@ const A_GREAT_DEAL: usize = 24;
 /// to rest.
 fn crowded(many: usize, listens: usize) -> Vec<Vec<Value>> {
     let started = (1..=many)
-        .map(|at| one(&format!("w-{at}"), "start", json!({ "blueprint": format!("test/listens@{listens}") })))
+        .map(|at| one(&format!("w-{at}"), "start", json!({ "behaviour": format!("test/listens@{listens}") })))
         .collect();
     vec![started, vec![one("rest", "test.sleep", json!({ "for": "1m" }))]]
 }
@@ -52,9 +52,9 @@ fn crowd(view: &View) -> Value {
         vec![one(
             "q",
             "call",
-            json!({ "blueprint": "test/doubles", "as": "the-called", "with": { "n": 21 } }),
+            json!({ "behaviour": "test/doubles", "as": "the-called", "with": { "n": 21 } }),
         )],
-        vec![one("s", "start", json!({ "blueprint": "test/napping", "as": "the-started" }))],
+        vec![one("s", "start", json!({ "behaviour": "test/napping", "as": "the-started" }))],
         vec![one("use", "test.echo", json!({ "got": got }))],
     ]);
     staged(view, &stages, json!({ "end": "done" }))
@@ -67,9 +67,9 @@ fn asks(view: &View, behind: bool) -> Value {
     let failed = |key: &str| view.done(key).is_some_and(|done| done.why.is_some());
     stages.extend([
         vec![one("before", "test.mark", json!({ "key": "before" }))],
-        vec![one("called", "call", json!({ "blueprint": "test/geared", "as": "the-called" }))],
+        vec![one("called", "call", json!({ "behaviour": "test/geared", "as": "the-called" }))],
         vec![one("between", "test.mark", json!({ "key": "between" }))],
-        vec![one("left", "start", json!({ "blueprint": "test/geared", "as": "the-started" }))],
+        vec![one("left", "start", json!({ "behaviour": "test/geared", "as": "the-started" }))],
         vec![one("after", "test.echo", json!({ "called": failed("called"), "left": failed("left") }))],
     ]);
     staged(view, &stages, json!({ "end": "done" }))
@@ -82,7 +82,7 @@ fn recalls(view: &View, many: usize, listens: usize) -> Value {
     let mut stages = crowded(many, listens);
     let doubled = |key: &str| gave(view, key).map_or(Value::Null, |out| out["doubled"].clone());
     let call = |key: &str, n: u64| {
-        one(key, "call", json!({ "blueprint": "test/twice", "as": "the-child", "with": { "n": n } }))
+        one(key, "call", json!({ "behaviour": "test/twice", "as": "the-child", "with": { "n": n } }))
     };
     stages.extend([
         vec![call("first", 1)],
@@ -258,7 +258,7 @@ async fn whoever_comes_to_it_second_as_its_steps_end_does_not_have_them_run_agai
         let source: &'static str =
             Box::leak(format!("behaviour:test/recalls-behind@{many}").into_boxed_str());
         let recalls = Scenario::of("recalls", source).over("3m", "1m").only(|place| {
-            place.blueprint == "test/twice@1"
+            place.behaviour == "test/twice@1"
                 && matches!(place.topic.as_str(), "instance.started" | "instance.updated")
         });
         let found = anywhere(recalls).await;

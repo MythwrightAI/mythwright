@@ -31,7 +31,7 @@ impl Store {
                 let transaction = writing.transaction();
                 let text = record_version(transaction, &id, None, &definition, now)?;
                 transaction.execute_kept(
-                    "UPDATE instances SET blueprint = ?2, revision = ?3, source = '', text = ?4, updated = ?5
+                    "UPDATE instances SET behaviour = ?2, revision = ?3, source = '', text = ?4, updated = ?5
                      WHERE id = ?1",
                     params![id, named, definition.revision, text, now],
                 )?;

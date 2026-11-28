@@ -18,7 +18,7 @@ export interface Start {
   /** What it is, in a line. */
   says: string;
   /** The blueprint that is applied for it. */
-  blueprint: string;
+  behaviour: string;
   /** Whether a project is given it unless whoever adds it says not. */
   on: boolean;
   /** What it cannot be given without, by name. */
@@ -54,7 +54,7 @@ export function offeredAt(starts: Start[], where: string): Start[] {
  * asked to give one.
  */
 export function hasOf(starts: Start[], applied: string[]): string[] {
-  return starts.filter((start) => applied.includes(start.blueprint)).map((start) => start.name);
+  return starts.filter((start) => applied.includes(start.behaviour)).map((start) => start.name);
 }
 
 /**

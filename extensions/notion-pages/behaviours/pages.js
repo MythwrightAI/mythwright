@@ -300,7 +300,7 @@ function applied(run, view, p) {
   });
   // Asked on a timer, for a factory Notion cannot reach.
   run.step("asks", "start", {
-    blueprint: "notion-pages/pages-timer", as: "timer", with: { database: p.database, key: p.key },
+    behaviour: "notion-pages/pages-timer", as: "timer", with: { database: p.database, key: p.key },
   }, { when: p.timer === true });
   run.step("asks_not", "stop", { instance: "timer", missing_ok: true }, { when: p.timer !== true });
 }

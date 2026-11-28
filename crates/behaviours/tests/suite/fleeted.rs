@@ -166,7 +166,7 @@ fn each_is_found_by_its_name_and_the_version_after_its_texts_last() {
         assert_eq!(meta.hears.iter().filter(|one| one.name.is_none()).count(), 0, "{name}");
     }
     let fleet = shipped.find("std/fleet", None).unwrap();
-    let attached: Vec<&str> = fleet.meta().uses.iter().map(|one| one.blueprint.as_str()).collect();
+    let attached: Vec<&str> = fleet.meta().uses.iter().map(|one| one.behaviour.as_str()).collect();
     assert_eq!(attached, ["std/told", "std/chain"]);
 }
 
@@ -416,7 +416,7 @@ fn the_arrangement_brings_up_a_role_for_each_row_a_pool_and_a_stage_for_each_sta
         json!({ "name": "shop/ready", "project": "shop", "limit": 1, "order": "first" })
     );
     assert_eq!(played[7].1, json!({ "instance": "reviewing-shop-stages-1", "missing_ok": true }));
-    assert_eq!(played[9].1["blueprint"], "std/working");
+    assert_eq!(played[9].1["behaviour"], "std/working");
     assert_eq!(played[9].1["as"], "working-shop-stages-1");
     assert_eq!(end["said"]["working"], json!(["worker"]));
 }
@@ -491,7 +491,7 @@ fn a_board_is_its_table_and_one_thing_that_looks_after_its_cards() {
     assert_eq!(played[0].1["fields"]["status"]["of"], json!(["backlog", "ready", "doing", "review", "done"]));
     assert_eq!(
         played[1].1,
-        json!({ "blueprint": "std/cards", "as": "cards", "with": { "project": "shop" } })
+        json!({ "behaviour": "std/cards", "as": "cards", "with": { "project": "shop" } })
     );
     assert_eq!(end["said"]["store"], "local");
 }
@@ -502,7 +502,7 @@ fn a_project_is_set_up_with_the_rows_that_ship_whose_fleet_is_the_fleet_that_shi
     assert_eq!(keys(&played), ["given project.set_up"]);
     let rows = played[0].1["rows"].as_array().unwrap();
     let fleet = rows.iter().find(|row| row["name"] == "fleet").unwrap();
-    assert_eq!(fleet["blueprint"], "std/fleet");
+    assert_eq!(fleet["behaviour"], "std/fleet");
     assert_eq!(fleet["told"], json!(["project", "channel"]));
     let on: Vec<&str> =
         rows.iter().filter(|row| row["on"] != false).filter_map(|row| row["name"].as_str()).collect();

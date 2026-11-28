@@ -86,7 +86,7 @@ const LET_THROUGH: &[(&str, &str, &str)] = &[
     ),
     (
         "crates/conductor/src/upgraded.rs",
-        "one.blueprint == FLEET",
+        "one.behaviour == FLEET",
         "the same name, where an instance of that text is found",
     ),
 ];

@@ -95,7 +95,7 @@ const TOLD = behaviour({
           { kind: 'runs', key: 'deploy-dev', tab: 'Deployment' },
           { kind: 'rows', table: 'test-runs', saying: { commit: { in: ['a1b2c3d4', 'e5f6a7b8'] } }, columns: ['title', 'result', 'seconds', 'commit'], tab: 'Insights' },
           { kind: 'rows', table: 'notes', saying: {}, tab: 'Insights' },
-          { kind: 'measures', measures: ['run'], labels: { blueprint: 'deploy@1' }, last: 5, tab: 'Insights' },
+          { kind: 'measures', measures: ['run'], labels: { behaviour: 'deploy@1' }, last: 5, tab: 'Insights' },
           { kind: 'links', links: ['http://127.0.0.1:7760/'], tab: 'Links' },
         ],
       },

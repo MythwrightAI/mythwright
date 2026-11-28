@@ -163,7 +163,7 @@ impl Engine {
             for row in alive {
                 let live = conductor.inner.live.lock().expect("engine lock").get(&row.id).cloned();
                 let Some(live) = live else {
-                    return Ok(Err(format!("`{}` is alive and was not in hand", row.blueprint)));
+                    return Ok(Err(format!("`{}` is alive and was not in hand", row.behaviour)));
                 };
                 let shape = live.shape();
                 let (mut handlers, mut waits) = (false, false);
@@ -172,7 +172,7 @@ impl Engine {
                     (handlers, waits) = (handlers || hears, waits || waits_for);
                 }
                 if waits {
-                    return Ok(Err(format!("`{}` waits for what is said of steps", row.blueprint)));
+                    return Ok(Err(format!("`{}` waits for what is said of steps", row.behaviour)));
                 }
                 if !handlers {
                     continue;

@@ -80,7 +80,7 @@ pub struct Place {
     pub topic: String,
     /// The blueprint of the instance that said it; nothing for what was
     /// said from outside.
-    pub blueprint: String,
+    pub behaviour: String,
     /// Which of the instance's runs: `main`, `on.<handler>`, a hook.
     pub flow: String,
     pub step: String,
@@ -91,8 +91,8 @@ pub struct Place {
 impl fmt::Display for Place {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         write!(f, "`{}`", self.topic)?;
-        if !self.blueprint.is_empty() {
-            write!(f, " of {}", self.blueprint)?;
+        if !self.behaviour.is_empty() {
+            write!(f, " of {}", self.behaviour)?;
         }
         if !self.flow.is_empty() {
             write!(f, " ({})", self.flow)?;
@@ -568,7 +568,7 @@ impl Play {
         let path = |id: &str| -> String {
             let (mut names, mut at) = (Vec::new(), by_id.get(id).copied());
             while let Some(one) = at {
-                names.push(format!("{}[{}]", one.blueprint, one.key));
+                names.push(format!("{}[{}]", one.behaviour, one.key));
                 at = one.parent.as_deref().and_then(|parent| by_id.get(parent).copied());
             }
             names.reverse();
@@ -766,12 +766,12 @@ impl Found {
     /// it before the conductor's start did. A play that holds without
     /// ever being there has held nothing of what it is there for.
     /// `owed` is which steps it was owed: `first`, or `again`.
-    pub fn came_by_the_step(&self, blueprint: &str, owed: &str) {
-        let key = |who: &str| (blueprint.to_string(), who.to_string(), owed.to_string());
+    pub fn came_by_the_step(&self, behaviour: &str, owed: &str) {
+        let key = |who: &str| (behaviour.to_string(), who.to_string(), owed.to_string());
         let by = |who: &str| self.begun.get(&key(who)).copied().unwrap_or(0);
         assert!(
             by("step") > 0,
-            "{}: in no play did the step that had asked for `{blueprint}` come to it, written down and its \
+            "{}: in no play did the step that had asked for `{behaviour}` come to it, written down and its \
              steps ({owed}) not yet begun, before the conductor's start did (the start came first in {} \
              plays): the order this play is there for was not come to, and it has held nothing of it. A \
              start has too little to do for what is made between the two; give it more.",
@@ -814,9 +814,9 @@ impl Found {
             twice,
             rested,
         );
-        for ((blueprint, by, owed), plays) in &self.begun {
+        for ((behaviour, by, owed), plays) in &self.begun {
             eprintln!(
-                "{}: `{blueprint}`, written down and its steps ({owed}) not yet begun, was begun by the {by} in {plays} plays",
+                "{}: `{behaviour}`, written down and its steps ({owed}) not yet begun, was begun by the {by} in {plays} plays",
                 self.name
             );
         }

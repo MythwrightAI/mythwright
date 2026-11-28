@@ -133,12 +133,12 @@ impl Engine {
     }
 
     /// Refuses what somebody applies while nothing new is begun.
-    pub(crate) fn not_while_held(&self, blueprint: &str) -> Result<()> {
+    pub(crate) fn not_while_held(&self, behaviour: &str) -> Result<()> {
         if !self.holds_new_work() {
             return Ok(());
         }
         Err(Error::conflict(format!(
-            "`{blueprint}` was not applied: the daemon is draining to stop, and begins nothing new. Apply it again \
+            "`{behaviour}` was not applied: the daemon is draining to stop, and begins nothing new. Apply it again \
              once it is started again (`{} up`)",
             brand::CLI
         )))
@@ -268,7 +268,7 @@ impl Engine {
     /// something of a record) costs nothing for what is under way.
     pub fn running_in_hand(&self, id: &str) -> Option<String> {
         let live = self.every().iter().find_map(|one| one.live(id))?;
-        Some(live.meta.lock().expect("live lock").blueprint.clone())
+        Some(live.meta.lock().expect("live lock").behaviour.clone())
     }
 
     /// Another conductor that keeps the instance `id`, where this one

@@ -24,7 +24,7 @@ pub(crate) fn object(text: String) -> Fields {
 /// versions keeps it (a row a program from before wrote, and one that
 /// went back to what it ran before an update), and is read from that
 /// version otherwise: one row found by its key.
-pub(crate) const INSTANCE_COLUMNS: &str = "id, blueprint, revision, CASE WHEN instances.text IS NULL THEN instances.source \
+pub(crate) const INSTANCE_COLUMNS: &str = "id, behaviour, revision, CASE WHEN instances.text IS NULL THEN instances.source \
                                 ELSE (SELECT CASE WHEN kept.held_by IS NULL THEN kept.source \
                                       ELSE (SELECT held.source FROM instance_versions held \
                                             WHERE held.instance = kept.held_by AND held.version = kept.held_at) END \
@@ -42,14 +42,14 @@ pub(crate) const KEPT_TEXT: &str = "CASE WHEN kept.held_by IS NULL THEN kept.sou
 /// The columns an instance is written with, in the order it is handed
 /// them: what it is read by, with its text left out of the row and the
 /// version that keeps it said in its place ([`crate::store::record_version`]).
-pub(crate) const INSTANCE_WRITTEN: &str = "id, blueprint, revision, source, params, state, status, parent, key, target, \
+pub(crate) const INSTANCE_WRITTEN: &str = "id, behaviour, revision, source, params, state, status, parent, key, target, \
                                 project, principal, holds, error, created, updated, previous, labels, heard, text, environment";
 
 pub(crate) fn read_instance(row: &Row<'_>) -> rusqlite::Result<InstanceInfo> {
     let principal: String = row.get(11)?;
     Ok(InstanceInfo {
         id: row.get(0)?,
-        blueprint: row.get(1)?,
+        behaviour: row.get(1)?,
         revision: row.get(2)?,
         source: row.get(3)?,
         params: object(row.get(4)?),

@@ -159,7 +159,7 @@ async fn a_board_whose_blueprint_was_written_before_one_could_name_a_model_works
 
     // The standard board says which model its cards are, and is the same thing.
     let standard =
-        rig.send("/api/apply", json!({ "blueprint": "std/board", "project": "shop", "wait": true })).await;
+        rig.send("/api/apply", json!({ "behaviour": "std/board", "project": "shop", "wait": true })).await;
     assert_eq!(standard["finished"]["status"], "ok", "{standard}");
     let is = declared(&rig).await.unwrap();
     assert_eq!(is["model"], "card");
@@ -211,13 +211,13 @@ async fn a_cards_row_says_where_it_was_moved_from_by_what_kind_of_actor_what_was
         "blueprint: on\npermissions: [board]\nsteps:\n  on: {{ do: board.move, with: {{ id: {id}, to: doing }} }}\n"
     );
     assert_eq!(applied(&rig, &on).await["finished"]["status"], "ok");
-    assert_eq!(came(&rig, &id).await, json!(["ready", "blueprint", "", "2"]));
+    assert_eq!(came(&rig, &id).await, json!(["ready", "behaviour", "", "2"]));
 
     // Put above another card in the column it is in, it has not been
     // moved from anywhere, and its row says what it said.
     let other = rig.send("/api/board/shop/items", json!({ "title": "Till", "status": "doing" })).await;
     move_saying(&rig, &id, json!({ "status": "doing", "before": other["id"] })).await;
-    assert_eq!(came(&rig, &id).await, json!(["ready", "blueprint", "", "2"]));
+    assert_eq!(came(&rig, &id).await, json!(["ready", "behaviour", "", "2"]));
 }
 
 #[tokio::test]
@@ -262,7 +262,7 @@ async fn a_board_declared_before_a_card_said_how_it_came_takes_it_with_its_cards
     // Declared again by the board that ships, over its rows as they are,
     // it is the same board with the same card.
     let again = json!({
-        "blueprint": "std/board", "project": "shop", "wait": true,
+        "behaviour": "std/board", "project": "shop", "wait": true,
         "params": { "columns": ["draft", "ready", "doing", "review", "done", "kept"] },
     });
     let applied = rig.send("/api/apply", again).await;

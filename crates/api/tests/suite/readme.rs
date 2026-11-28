@@ -42,7 +42,7 @@ fn text_of(name: &str) -> String {
 async fn applied(rig: &Rig, source: &str, project: &str) {
     let loaded = rig.send("/api/behaviours", json!({ "source": source, "file": "readme.js" })).await;
     let name = loaded["name"].as_str().unwrap();
-    let body = json!({ "blueprint": name, "project": project, "wait": true });
+    let body = json!({ "behaviour": name, "project": project, "wait": true });
     let applied = rig.send("/api/apply", body).await;
     assert_eq!(applied["finished"]["status"], "ok", "{applied}");
 }

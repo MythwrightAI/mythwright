@@ -279,8 +279,8 @@ impl Comparisons {
             // What it starts, and that what it hands is something that takes.
             // One held to a version starts that version of the behaviour
             // it names, or of the one compared.
-            if way.version.is_some() && way.blueprint.is_none() {
-                way.blueprint = Some(of.clone());
+            if way.version.is_some() && way.behaviour.is_none() {
+                way.behaviour = Some(of.clone());
             }
             if way.source.take().is_some() {
                 return Err(Error::invalid(format!(
@@ -290,7 +290,7 @@ impl Comparisons {
                 )));
             }
             way.sent = false;
-            let (started, text) = match (&way.blueprint, &way.version) {
+            let (started, text) = match (&way.behaviour, &way.version) {
                 (Some(other), version) => {
                     let named =
                         version.as_ref().map_or(other.clone(), |version| behaviour::named(other, version));
@@ -304,9 +304,9 @@ impl Comparisons {
                 }
                 (None, _) => (of.as_str(), written.clone()),
             };
-            let blueprint = self.engine.compile_new(started, &text, seen)?;
+            let behaviour = self.engine.compile_new(started, &text, seen)?;
             if let Some(unknown) =
-                way.with.keys().find(|key| !blueprint.params.iter().any(|p| &p.name == *key))
+                way.with.keys().find(|key| !behaviour.params.iter().any(|p| &p.name == *key))
             {
                 return Err(Error::invalid(format!(
                     "the way `{}` hands `{unknown}`, which `{started}` does not take",
@@ -314,7 +314,7 @@ impl Comparisons {
                 )));
             }
             // Held to the version it found as it began, whatever is loaded since.
-            if way.blueprint.is_some() {
+            if way.behaviour.is_some() {
                 way.version = behaviour::of_source(&text).map(|(_, version)| version.to_string());
                 way.revision = Some(kernel::text::revision(&text));
             }
@@ -422,7 +422,7 @@ impl Comparisons {
         if labels.get(COMPARED) != Some(&one.name) {
             return false;
         }
-        let own = labels.get(WAY).and_then(|way| one.way(way)).and_then(|way| way.blueprint.as_deref());
+        let own = labels.get(WAY).and_then(|way| one.way(way)).and_then(|way| way.behaviour.as_deref());
         let Some(own) = own else { return false };
         // No tree is as deep as this, and nothing is followed for ever.
         let mut at = Some(start.parent.to_string());
@@ -430,7 +430,7 @@ impl Comparisons {
             let Some(id) = at else { return false };
             let Ok(above) = self.engine.instance(&id).await else { return false };
             // An instance of a behaviour is called by its name and version.
-            let named = behaviour::split(&above.blueprint).map_or(above.blueprint.as_str(), |(name, _)| name);
+            let named = behaviour::split(&above.behaviour).map_or(above.behaviour.as_str(), |(name, _)| name);
             if named == own {
                 return true;
             }
@@ -562,7 +562,7 @@ impl Comparisons {
         args.extend(way.with.clone());
         let project = start.project;
         // A way's own is the version found as the comparison began.
-        let (blueprint, source) = match &way.blueprint {
+        let (behaviour, source) = match &way.behaviour {
             Some(other) => {
                 let named =
                     way.version.as_ref().map_or(other.clone(), |version| behaviour::named(other, version));
@@ -593,11 +593,11 @@ impl Comparisons {
             }
         }
         // A behaviour is started under the name its instance is known by.
-        let blueprint = match source.as_deref().and_then(behaviour::of_source) {
+        let behaviour = match source.as_deref().and_then(behaviour::of_source) {
             Some((name, version)) => behaviour::named(name, version),
-            None => blueprint,
+            None => behaviour,
         };
-        Some(Chosen { blueprint, source, args })
+        Some(Chosen { behaviour, source, args })
     }
 
     /// Notes that `way` ran the text `ran`, where it had not before, and
@@ -635,7 +635,7 @@ impl Comparisons {
             since: self.engine.journal().now_ms(),
             prompts,
         });
-        if kept.blueprint.is_some() {
+        if kept.behaviour.is_some() {
             kept.revision = Some(revision);
         }
         let _ = self.keep_compared(&one).await;

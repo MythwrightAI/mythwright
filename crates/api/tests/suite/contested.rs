@@ -41,7 +41,7 @@ async fn tested(judges: u64) -> (Rig, PathBuf, PathBuf) {
 async fn given_ab(rig: Rig, at: PathBuf, judges: u64, judged_by: &str) -> (Rig, PathBuf, PathBuf) {
     let dir = shop(&rig, json!({ "agents": agents(judges, judged_by) })).await;
     let ab =
-        json!({ "blueprint": "std/ab", "project": "shop", "params": { "project": "shop" }, "wait": true });
+        json!({ "behaviour": "std/ab", "project": "shop", "params": { "project": "shop" }, "wait": true });
     let given = rig.send("/api/apply", ab).await;
     assert_eq!(given["finished"]["status"], "ok", "{given}");
     (rig, at, dir)
@@ -351,7 +351,7 @@ async fn a_card_sent_back_while_its_list_still_says_its_test_is_worked_by_the_wi
     rows.as_array_mut().unwrap().retain(|row| row["title"] != "reviewer");
     let dir = shop(&rig, json!({ "agents": rows })).await;
     let ab =
-        json!({ "blueprint": "std/ab", "project": "shop", "params": { "project": "shop" }, "wait": true });
+        json!({ "behaviour": "std/ab", "project": "shop", "params": { "project": "shop" }, "wait": true });
     assert_eq!(rig.send("/api/apply", ab).await["finished"]["status"], "ok");
     says(&at, "shop-judge-1", "A is the one.", "A");
     let (id, test) = contested(&rig, json!({ "contenders": ["otter", "slate"], "judges": "judge" })).await;
@@ -545,7 +545,7 @@ async fn one_kept() -> (Rig, PathBuf, PathBuf) {
     agents[2]["adapter"] = json!("quitter");
     let dir = shop(&rig, json!({ "agents": agents })).await;
     let ab =
-        json!({ "blueprint": "std/ab", "project": "shop", "params": { "project": "shop" }, "wait": true });
+        json!({ "behaviour": "std/ab", "project": "shop", "params": { "project": "shop" }, "wait": true });
     assert_eq!(rig.send("/api/apply", ab).await["finished"]["status"], "ok");
     (rig, at, dir)
 }

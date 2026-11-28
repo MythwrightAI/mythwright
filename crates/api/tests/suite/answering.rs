@@ -26,7 +26,7 @@ fn bodies(said: &[Value], author: &str) -> Vec<Value> {
 
 /// Whether `event` is a run of a handler of the behaviour named so ending.
 fn ended(event: &Event, of: &str) -> bool {
-    let of_it = event.data["blueprint"].as_str().is_some_and(|named| named.starts_with(of));
+    let of_it = event.data["behaviour"].as_str().is_some_and(|named| named.starts_with(of));
     event.topic == "run.finished" && of_it && event.data["flow"] != "main"
 }
 
@@ -37,9 +37,9 @@ enum Ran {
 }
 
 impl Ran {
-    fn applied(self, blueprint: &str, key: &str, params: Value) -> Value {
+    fn applied(self, behaviour: &str, key: &str, params: Value) -> Value {
         let Ran::Behaviour = self;
-        json!({ "blueprint": blueprint, "key": key, "params": params, "wait": true })
+        json!({ "behaviour": behaviour, "key": key, "params": params, "wait": true })
     }
 }
 

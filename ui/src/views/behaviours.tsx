@@ -306,7 +306,7 @@ async function changeSettings(one: Listed, ran: Ran): Promise<void> {
         known={instance.params}
         onClose={() => drawer.value === mine && (drawer.value = back)}
         onApply={async (values: Fields) => {
-          const applied = await attempt(() => api.apply({ ...againOf(instance, values, {}), blueprint: one.name }));
+          const applied = await attempt(() => api.apply({ ...againOf(instance, values, {}), behaviour: one.name }));
           if (!applied) return false;
           toast(applied.changed ? `${ran.key} goes by its new settings from now.` : `${ran.key} was set so already; nothing changed.`);
           if (drawer.value === mine) drawer.value = back;

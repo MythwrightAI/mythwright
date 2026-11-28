@@ -63,14 +63,14 @@ impl Scenario for ByHand {
 /// Who holds a place in the project's pool for pipelines, and who waits.
 async fn pool(play: &Play) -> Value {
     let pools = play.rig.read("/api/instances?project=shop&live=true").await;
-    let pool = pools.as_array().into_iter().flatten().find(|one| one["blueprint"] == "std/pool@10");
+    let pool = pools.as_array().into_iter().flatten().find(|one| one["behaviour"] == "std/pool@10");
     pool.map(|pool| json!([pool["state"]["held"], pool["state"]["waiting"]])).unwrap_or(Value::Null)
 }
 
 /// Where the run is under way: anything of what runs the project's
 /// pipelines, of its pool, of the pipeline, and what is said of them.
 fn in_the_running(place: &Place) -> bool {
-    ["std/pipeline@5", "std/pool", "pipelines-gates"].iter().any(|blueprint| place.within(blueprint))
+    ["std/pipeline@5", "std/pool", "pipelines-gates"].iter().any(|behaviour| place.within(behaviour))
         || place.topic.starts_with("pipeline.")
         || place.topic.starts_with("pool.")
 }

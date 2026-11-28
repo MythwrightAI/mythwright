@@ -163,7 +163,7 @@ async fn loading_an_example_takes_what_loading_a_behaviour_takes() {
 /// Asks these questions of the shop, and gives what the run came to.
 async fn ask(rig: &Rig, questions: &[&str]) -> serde_json::Value {
     let params = json!({ "project": "shop", "questions": questions, "channel": "desk" });
-    let asked = json!({ "blueprint": "research", "project": "shop", "params": params, "wait": true });
+    let asked = json!({ "behaviour": "research", "project": "shop", "params": params, "wait": true });
     rig.send("/api/apply", asked).await
 }
 
@@ -371,7 +371,7 @@ async fn the_notes_by_period_are_five_tables_each_naming_the_one_it_is_in_with_t
     rig.send("/api/projects", json!({ "name": "Life", "bare": true })).await;
     let source = std::fs::read_to_string(repo().join("examples/period-notes/period-notes.js")).unwrap();
     rig.send("/api/behaviours", json!({ "source": source, "file": "period-notes.js" })).await;
-    let asked = json!({ "blueprint": "period-notes", "project": "life", "wait": true });
+    let asked = json!({ "behaviour": "period-notes", "project": "life", "wait": true });
     let applied = rig.send("/api/apply", asked).await;
     assert_eq!(applied["finished"]["status"], "ok", "{applied}");
     let listed = rig.read("/api/collections?project=life").await;

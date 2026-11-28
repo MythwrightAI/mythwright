@@ -48,7 +48,7 @@ pub(super) async fn rename(
         let naming = named_by_name(&channel, &live);
         if let Some(first) = naming.first() {
             let named: Vec<String> =
-                naming.iter().map(|one| format!("`{}` ({}, {})", one.key, one.blueprint, one.id)).collect();
+                naming.iter().map(|one| format!("`{}` ({}, {})", one.key, one.behaviour, one.id)).collect();
             return Err(Error::conflict(format!(
                 "{} is where {} {}, and {} running: it finds the channel by what it is called, and would make \
                  another of that name. Stop it first (`{cli} stop {}`), then rename the channel",

@@ -96,7 +96,7 @@ impl Scenario for RuleChanged {
         crate::lanes::git(&dir, &["config", "user.email", "ada@example.com"]);
         crate::lanes::git(&dir, &["commit", "--quiet", "--allow-empty", "-m", "first"]);
         let columns = ["draft", "ready", "doing", "c", "b", "a", "done"];
-        let board = json!({ "blueprint": "std/board", "project": "shop", "params": { "columns": columns }, "wait": true });
+        let board = json!({ "behaviour": "std/board", "project": "shop", "params": { "columns": columns }, "wait": true });
         let applied = rig.send("/api/apply", board).await;
         assert_eq!(applied["finished"]["status"], "ok", "{applied}");
         let stages = self.rows(&crate::rerouted::held_gates(&gate));
@@ -149,7 +149,7 @@ impl Scenario for RuleChanged {
             (1, Held::Kept) => event.topic == "stage.taken" && event.data["stage"] == "c",
             (1, _) => {
                 event.topic == "run.finished"
-                    && event.data["blueprint"].as_str().is_some_and(|one| one.starts_with("std/reroute@"))
+                    && event.data["behaviour"].as_str().is_some_and(|one| one.starts_with("std/reroute@"))
             }
             (_, Held::Kept) => true,
             (_, _) => tidied(play) == 1,
@@ -188,8 +188,8 @@ impl Scenario for RuleChanged {
 /// merge in the train and of the train, and as the stage takes the change.
 fn in_the_rerouting(place: &crate::simulation::Place) -> bool {
     let ours = ["std/reroute@", "std/merge-train@", "std/merge-train-keeper@", "std/merge-train-gates@"];
-    let taken = place.blueprint.starts_with("std/reviewing@") && place.step.starts_with("row-");
-    (ours.iter().any(|one| place.blueprint.starts_with(one)) || taken) && place.topic == "step.finished"
+    let taken = place.behaviour.starts_with("std/reviewing@") && place.step.starts_with("row-");
+    (ours.iter().any(|one| place.behaviour.starts_with(one)) || taken) && place.topic == "step.finished"
 }
 
 async fn played(name: &'static str, held: Held) {

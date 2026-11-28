@@ -47,7 +47,7 @@ const WROTE: &str = "the agent whose work it is added from, as an actor (`agent:
 /// then says the blueprint did it, and not whoever applied the blueprint.
 pub(crate) fn through(cx: &ActionCx) -> crate::board::Through {
     crate::board::Through {
-        blueprint: kernel::worded::bare(cx.blueprint()).to_string(),
+        behaviour: kernel::worded::bare(cx.behaviour()).to_string(),
         source: cx.source(),
         wrote: None,
         decided: None,
@@ -190,7 +190,7 @@ fn kept(registry: &mut Registry, studio: &Studio) {
                 .described(text(&args, "description").as_deref())?
                 .with_history(args.get("history").unwrap_or(&Value::Null))?
                 .anew(args.get("anew").and_then(Value::as_bool).unwrap_or(false))
-                .declared_by(cx.blueprint());
+                .declared_by(cx.behaviour());
             let collection =
                 studio.collections.ensure(&project, &name, spec, Some(cx.instance()), cx.principal()).await?;
             // The instance whose blueprint said so is the one that has it.

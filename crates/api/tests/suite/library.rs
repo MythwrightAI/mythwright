@@ -25,7 +25,7 @@ async fn shop(rig: &Rig) -> PathBuf {
 }
 
 async fn library(rig: &Rig) {
-    let asked = json!({ "blueprint": "std/docs", "project": "shop", "wait": true });
+    let asked = json!({ "behaviour": "std/docs", "project": "shop", "wait": true });
     let applied = rig.send("/api/apply", asked).await;
     assert_eq!(applied["finished"]["status"], "ok", "{applied}");
 }
@@ -314,7 +314,7 @@ async fn a_watch_says_in_a_channel_what_happens_to_a_document() {
     shop(&rig).await;
     library(&rig).await;
     let params = json!({ "collection": "docs", "channel": "general" });
-    let asked = json!({ "blueprint": "std/watch", "project": "shop", "key": "watch-docs", "params": params, "wait": true });
+    let asked = json!({ "behaviour": "std/watch", "project": "shop", "key": "watch-docs", "params": params, "wait": true });
     assert_eq!(rig.send("/api/apply", asked).await["finished"]["status"], "ok");
 
     let made = json!({ "fields": { "title": "Returns", "body": "Thirty days." } });

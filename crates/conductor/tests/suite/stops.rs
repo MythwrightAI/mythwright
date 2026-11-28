@@ -23,7 +23,7 @@ pub type Kind = (String, String, String, String);
 
 impl Place {
     pub fn kind(&self) -> Kind {
-        (self.topic.clone(), self.blueprint.clone(), self.flow.clone(), self.step.clone())
+        (self.topic.clone(), self.behaviour.clone(), self.flow.clone(), self.step.clone())
     }
 }
 
@@ -108,7 +108,7 @@ impl Passed {
         }
         let text = |value: &Value| value.as_str().unwrap_or_default().to_string();
         if let (Some(instance), "instance.started") = (&event.source.instance, event.topic.as_str()) {
-            self.instances.insert(instance.clone(), text(&event.data["blueprint"]));
+            self.instances.insert(instance.clone(), text(&event.data["behaviour"]));
             if self.alone.is_some_and(|project| event.data["project"] == project) {
                 self.its.insert(instance.clone());
             }
@@ -126,7 +126,7 @@ impl Passed {
             }
             self.runs.insert(run.clone(), text(&event.data["flow"]));
             if let Some(instance) = &event.source.instance {
-                self.instances.entry(instance.clone()).or_insert_with(|| text(&event.data["blueprint"]));
+                self.instances.entry(instance.clone()).or_insert_with(|| text(&event.data["behaviour"]));
             }
         }
         let known = |map: &HashMap<String, String>, id: &Option<String>| {
@@ -150,7 +150,7 @@ impl Passed {
         );
         let times = self.times.entry(kind.clone()).or_insert(0);
         *times += 1;
-        let place = Place { topic: kind.0, blueprint: kind.1, flow: kind.2, step: kind.3, nth: *times };
+        let place = Place { topic: kind.0, behaviour: kind.1, flow: kind.2, step: kind.3, nth: *times };
         // Kept in the write the place was kept in, after it: part of what
         // was there when the conductor stopped, and no place of its own.
         if self.between.is_some() {
@@ -232,7 +232,7 @@ impl Passed {
             }
         }
         for instance in self.going.values() {
-            let steps = self.instances.get(instance).and_then(|blueprint| self.plain.get(blueprint));
+            let steps = self.instances.get(instance).and_then(|behaviour| self.plain.get(behaviour));
             for step in steps.into_iter().flatten() {
                 *under_way.entry(step.clone()).or_default() += 1;
             }

@@ -65,7 +65,7 @@ const SHOP = behaviour({
   on: {
     wanted: {
       hears: { on: 'shop.wanted', outside: true },
-      steps: [{ key: 'done', do: 'call', with: ({ heard }) => ({ blueprint: 'work', as: `work-${heard.data.id}`, with: { id: heard.data.id } }) }],
+      steps: [{ key: 'done', do: 'call', with: ({ heard }) => ({ behaviour: 'work', as: `work-${heard.data.id}`, with: { id: heard.data.id } }) }],
     },
   },
 });
@@ -233,7 +233,7 @@ try {
   // A fifth thing goes that way, and is not counted as part of what was compared.
   await want(5);
   const fifth = JSON.parse((await cli('instances', '--all', '--json')).stdout).instances.find((one) => one.key === 'work-5');
-  expect(`the fifth thing to have gone their own way, got ${fifth?.blueprint}`, fifth?.blueprint === 'my-work@1');
+  expect(`the fifth thing to have gone their own way, got ${fifth?.behaviour}`, fifth?.behaviour === 'my-work@1');
   const shown = JSON.parse((await cli('compare', 'show', 'tones', '--json')).stdout);
   expect(`nothing more to be counted under it, got ${JSON.stringify(shown.comparison.ways.map((way) => way.went))}`, shown.comparison.ways.map((way) => way.went).join() === '2,2');
   await page.screenshot({ path: `${out}/compared-3-ended.png` });
@@ -246,7 +246,7 @@ try {
   expect('nothing more to be said of it from here once it says nothing of how the work is started', (await panel.getByRole('button').count()) === 0);
   await want(6);
   const sixth = JSON.parse((await cli('instances', '--all', '--json')).stdout).instances.find((one) => one.key === 'work-6');
-  expect(`the sixth thing to have been done as it is written, got ${sixth?.blueprint}`, sixth?.blueprint === 'work@1');
+  expect(`the sixth thing to have been done as it is written, got ${sixth?.behaviour}`, sixth?.behaviour === 'work@1');
 
   // What somebody decides from. A project whose fleet works cards: two who work, each a stand-in that says what its turn cost, and one who reviews.
   const standin = join(home, 'standin.sh');

@@ -94,8 +94,8 @@ pub(crate) fn register(registry: &mut Registry, gateway: Gateway) {
             "blueprint.apply",
             "Start a behaviour as an instance of its own, or apply again the one it started before.",
         )
-        .making("an instance of its own of the behaviour", "blueprint")
-        .required("blueprint", T::String, "the behaviour's name, as known on the device this runs on")
+        .making("an instance of its own of the behaviour", "behaviour")
+        .required("behaviour", T::String, "the behaviour's name, as known on the device this runs on")
         .arg("params", T::Object, "its parameters")
         .arg("key", T::String, "which instance this is; applying again with the same key updates it")
         .arg("wait", T::Bool, "wait for its steps to finish (default: true)")
@@ -107,12 +107,12 @@ pub(crate) fn register(registry: &mut Registry, gateway: Gateway) {
         |cx, args| {
             Box::pin(async move {
                 let text = |key: &str| args.get(key).and_then(Value::as_str).filter(|text| !text.is_empty());
-                let name = text("blueprint").ok_or_else(|| ActionError::new("give `blueprint`"))?.to_string();
+                let name = text("behaviour").ok_or_else(|| ActionError::new("give `blueprint`"))?.to_string();
                 let engine = cx.engine().clone();
                 // A step asks, and nobody: a text of the project's own is
                 // one the instance this step is of may run.
                 let request = Apply {
-                    blueprint: name,
+                    behaviour: name,
                     source: None,
                     params: args.get("params").and_then(Value::as_object).cloned().unwrap_or_default(),
                     key: text("key").map(str::to_string),
@@ -220,7 +220,7 @@ pub(crate) fn register(registry: &mut Registry, gateway: Gateway) {
                     .await?
                     .into_iter()
                     .filter(|instance| instance.key.starts_with(&key))
-                    .map(|instance| json!({ "key": instance.key, "blueprint": instance.blueprint, "kept": instance.state }))
+                    .map(|instance| json!({ "key": instance.key, "behaviour": instance.behaviour, "kept": instance.state }))
                     .collect();
                 // In one order however they were read: what is decided by it is the same asked again.
                 found.sort_by(|one, other| one["key"].as_str().cmp(&other["key"].as_str()));

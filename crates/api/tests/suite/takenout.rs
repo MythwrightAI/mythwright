@@ -70,7 +70,7 @@ async fn node(label: &str) -> (Rig, PathBuf) {
 /// Whether the stage's run for the card's round has ended.
 fn round_over(event: &Event) -> bool {
     event.topic == "run.finished"
-        && event.data["blueprint"] == "std/working@18"
+        && event.data["behaviour"] == "std/working@18"
         && event.data["flow"] == "on.go"
 }
 
@@ -158,7 +158,7 @@ async fn a_card_moved_out_of_doing_while_its_agent_is_at_it_comes_to_the_same_wh
     // With nothing in its way the worker's program was there before the
     // card was moved away, and was started again for the round after.
     let moved_away =
-        |place: &Place| place.topic == "board.item.moved" && place.blueprint.is_empty() && place.nth == 2;
+        |place: &Place| place.topic == "board.item.moved" && place.behaviour.is_empty() && place.nth == 2;
     let there = found.passed.iter().position(writer_there);
     let away = found.passed.iter().position(moved_away);
     assert!(

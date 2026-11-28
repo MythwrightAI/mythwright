@@ -137,7 +137,7 @@ async fn a_train_of_four_lands_on_the_projects_branch_at_once_and_each_card_is_d
         .filter(|one| one["key"] == "train-review")
         .collect();
     assert_eq!(keepers.len(), 1, "{instances}");
-    assert_eq!(keepers[0]["blueprint"], "std/merge-train-keeper@1");
+    assert_eq!(keepers[0]["behaviour"], "std/merge-train-keeper@1");
 }
 
 #[tokio::test]
@@ -333,7 +333,7 @@ async fn a_card_under_way_in_a_train_ends_in_it_when_the_stage_is_switched_to_ea
             .unwrap()
             .iter()
             .find(|one| one["key"].as_str().unwrap_or_default().starts_with(&format!("merge-{id}-")))
-            .map(|one| one["blueprint"].clone())
+            .map(|one| one["behaviour"].clone())
     };
     assert_eq!(
         (ran(&first), ran(&second)),
@@ -357,8 +357,8 @@ async fn each_and_train_raced_on_one_project_each_card_comes_once_under_the_way_
     let race = json!({
         "name": "merging", "project": "shop", "of": "std/merge-each", "per": "item", "counts": "cards",
         "ways": [
-            { "name": "each", "blueprint": "std/merge-each@1" },
-            { "name": "train", "blueprint": "std/merge-train@1" },
+            { "name": "each", "behaviour": "std/merge-each@1" },
+            { "name": "train", "behaviour": "std/merge-train@1" },
         ],
     });
     rig.send("/api/comparisons", race).await;
@@ -399,7 +399,7 @@ async fn each_and_train_raced_on_one_project_each_card_comes_once_under_the_way_
             .unwrap()
             .iter()
             .find(|one| one["key"].as_str().unwrap_or_default().starts_with(&format!("merge-{id}-")))
-            .map(|one| one["blueprint"].as_str().unwrap_or_default().to_string())
+            .map(|one| one["behaviour"].as_str().unwrap_or_default().to_string())
             .unwrap_or_default()
     };
     let mut came: std::collections::BTreeMap<String, std::collections::BTreeMap<String, u64>> =

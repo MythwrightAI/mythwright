@@ -12,7 +12,7 @@ impl Play {
     pub(crate) async fn begun(&self) -> Vec<(String, String, String)> {
         let query = journal::MetricQuery {
             name: "instance.begun".into(),
-            group_by: vec!["blueprint".into(), "by".into(), "owed".into()],
+            group_by: vec!["behaviour".into(), "by".into(), "owed".into()],
             ..Default::default()
         };
         let label =
@@ -20,7 +20,7 @@ impl Play {
         let measured = self.rig.journal.query_metrics(query).await.unwrap_or_default();
         measured
             .iter()
-            .map(|series| (label(series, "blueprint"), label(series, "by"), label(series, "owed")))
+            .map(|series| (label(series, "behaviour"), label(series, "by"), label(series, "owed")))
             .collect()
     }
 

@@ -131,7 +131,7 @@ pub async fn alive(rig: &Rig, project: Option<&str>) -> Value {
     };
     let mut alive: BTreeMap<String, u64> = BTreeMap::new();
     for instance in rig.node().app.engine.instances(filter).await.unwrap() {
-        *alive.entry(instance.blueprint.clone()).or_insert(0) += 1;
+        *alive.entry(instance.behaviour.clone()).or_insert(0) += 1;
     }
     json!(alive)
 }
@@ -158,7 +158,7 @@ pub async fn at_work(rig: &Rig) -> (usize, usize, Vec<String>) {
     let mut running = 0;
     for run in runs_under_way(rig).await {
         running += 1;
-        let of = app.engine.instance(&run.instance).await.map(|instance| instance.blueprint);
+        let of = app.engine.instance(&run.instance).await.map(|instance| instance.behaviour);
         said.push(format!("a run of {} ({})", of.unwrap_or_else(|_| run.instance.clone()), run.flow));
     }
     // In every file that keeps turns: a project's agents' are in its own.
@@ -212,7 +212,7 @@ pub async fn waiting(rig: &Rig) -> Vec<String> {
     let app = &rig.node().app;
     let mut said = Vec::new();
     for run in runs_under_way(rig).await {
-        let of = app.engine.instance(&run.instance).await.map(|instance| instance.blueprint);
+        let of = app.engine.instance(&run.instance).await.map(|instance| instance.behaviour);
         let of = format!("{} ({})", of.unwrap_or_else(|_| run.instance.clone()), run.flow);
         for step in run.steps.iter().filter(|step| step.status == conductor::StepStatus::Running) {
             let last = app.engine.logs().tail("runs", &format!("{}.{}", run.id, step.step), 1);

@@ -103,9 +103,9 @@ fn waited(play: &Play) -> usize {
 /// Whether a place is within what the project's own runs, or of loading
 /// and taking it: what the gate stops at.
 pub(crate) fn own_or_loading(place: &Place) -> bool {
-    let own = place.blueprint.split_once('@').is_some_and(|(_, version)| version.parse::<u64>().is_err());
+    let own = place.behaviour.split_once('@').is_some_and(|(_, version)| version.parse::<u64>().is_err());
     own || place.topic.starts_with("behaviour.")
-        || (place.topic == "instance.updated" && place.blueprint.is_empty())
+        || (place.topic == "instance.updated" && place.behaviour.is_empty())
 }
 
 impl Replaced {
@@ -164,7 +164,7 @@ impl Scenario for Replaced {
     fn heard(&self, nth: usize, play: &Play, event: &Event) -> bool {
         let reviewed = self.reviewed();
         match nth {
-            0 => event.topic == "run.started" && event.data["blueprint"] == self.0.in_hand(),
+            0 => event.topic == "run.started" && event.data["behaviour"] == self.0.in_hand(),
             1 if self.0 == Which::Stage => play.notes.contains_key("loaded") && tidied(play) >= 1,
             1 => play.notes.contains_key("loaded"),
             2 if reviewed => tidied(play) >= 2,
@@ -194,7 +194,7 @@ impl Scenario for Replaced {
             .into_iter()
             .flatten()
             .filter_map(|one| {
-                let (named, version) = one["blueprint"].as_str()?.split_once('@')?;
+                let (named, version) = one["behaviour"].as_str()?.split_once('@')?;
                 let whose = if version.parse::<u64>().is_ok() { version } else { "the shop's own" };
                 // A card's round or review is keyed by the card; the stage by its row.
                 let key = one["key"].as_str()?;

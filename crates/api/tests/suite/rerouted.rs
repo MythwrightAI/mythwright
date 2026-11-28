@@ -178,7 +178,7 @@ async fn joined(rig: &Rig, id: &str) {
 async fn rerouted(rig: &Rig) -> Value {
     let ended = rig
         .event("run.finished", |event| {
-            event.data["blueprint"].as_str().is_some_and(|one| one.starts_with("std/reroute@"))
+            event.data["behaviour"].as_str().is_some_and(|one| one.starts_with("std/reroute@"))
         })
         .await;
     assert_eq!(ended.data["status"], "ok", "{:?}", ended.data);

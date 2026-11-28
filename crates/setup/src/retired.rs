@@ -84,7 +84,7 @@ async fn say(engine: &Engine, studio: &Studio, journal: &Journal, project: &str,
         ),
     };
     let (said, at) =
-        (json!({ "project": project, "blueprint": name, "file": file, "says": body }), key.clone());
+        (json!({ "project": project, "behaviour": name, "file": file, "says": body }), key.clone());
     let wrote = journal
         .write(move |writing| {
             writing.keep(NAMESPACE, &at, &json!({ "said": true }))?;
@@ -96,7 +96,7 @@ async fn say(engine: &Engine, studio: &Studio, journal: &Journal, project: &str,
     let live = InstanceFilter {
         live_only: true,
         project: Some(project.to_string()),
-        blueprint: Some(FLEET_SHIPS.to_string()),
+        behaviour: Some(FLEET_SHIPS.to_string()),
         limit: 1,
         ..InstanceFilter::default()
     };

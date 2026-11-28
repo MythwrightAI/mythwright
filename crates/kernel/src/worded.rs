@@ -167,16 +167,16 @@ fn filled(piece: &str, event: &Event, who: &str) -> (String, bool) {
 /// The blueprint a line says did what it is about, where a step of one
 /// did: nothing for anybody else's doing.
 pub fn through(data: &Value) -> Option<&str> {
-    data.get("through").and_then(Value::as_str).filter(|blueprint| !blueprint.is_empty())
+    data.get("through").and_then(Value::as_str).filter(|behaviour| !behaviour.is_empty())
 }
 
 /// What a line says did it, by the name it is known by: a behaviour that
 /// stands in for a text runs under its name and version (`std/feature@6`),
 /// and is said by its name alone, as the text was (`std/feature`).
-pub fn bare(blueprint: &str) -> &str {
-    match blueprint.rsplit_once('@') {
+pub fn bare(behaviour: &str) -> &str {
+    match behaviour.rsplit_once('@') {
         Some((name, version)) if !name.is_empty() && !version.is_empty() => name,
-        _ => blueprint,
+        _ => behaviour,
     }
 }
 

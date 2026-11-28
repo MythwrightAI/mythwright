@@ -93,7 +93,7 @@ pub use runs::{
     Definition, InstanceFilter, InstanceInfo, InstanceStatus, RunInfo, RunStatus, Started, StepInfo,
     StepStatus, Version,
 };
-pub use runs::{LOOKED_UP, blueprint_kept};
+pub use runs::{LOOKED_UP, behaviour_kept};
 pub use taken_up::HowFar;
 pub use update::Took;
 pub use why::reason;

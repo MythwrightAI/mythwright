@@ -156,7 +156,7 @@ async fn a_channel_something_running_posts_in_is_not_archived_until_that_is_stop
     let rig = Rig::new().await;
     rig.send("/api/channels", json!({ "name": "general" })).await;
     let params = json!({ "channel": "general", "name": "Parrot", "run": "exit 0" });
-    let bot = json!({ "blueprint": "std/bot", "key": "bot-parrot", "params": params, "wait": true });
+    let bot = json!({ "behaviour": "std/bot", "key": "bot-parrot", "params": params, "wait": true });
     let bot = rig.send("/api/apply", bot).await["instance"].as_str().unwrap().to_string();
     let (status, refused) = ask(&rig, &rig.token, "/api/channels/general/archive").await;
     assert_eq!(status, StatusCode::CONFLICT, "{refused}");

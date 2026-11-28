@@ -118,7 +118,7 @@ impl Scenario for Held {
             .as_array()
             .into_iter()
             .flatten()
-            .map(|one| json!([one["blueprint"], one["key"], one["environment"], one["status"]]))
+            .map(|one| json!([one["behaviour"], one["key"], one["environment"], one["status"]]))
             .collect();
         ran.sort_by_key(Value::to_string);
         let asked = rig.read("/api/asked").await;

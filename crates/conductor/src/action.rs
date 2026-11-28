@@ -116,7 +116,7 @@ pub struct ActionCx {
 pub(crate) struct CxInner {
     pub engine: Engine,
     pub instance: String,
-    pub blueprint: String,
+    pub behaviour: String,
     pub project: Option<String>,
     pub run: String,
     pub step: String,
@@ -215,8 +215,8 @@ impl ActionCx {
         &self.inner.instance
     }
 
-    pub fn blueprint(&self) -> &str {
-        &self.inner.blueprint
+    pub fn behaviour(&self) -> &str {
+        &self.inner.behaviour
     }
 
     /// The project this instance belongs to, if any.

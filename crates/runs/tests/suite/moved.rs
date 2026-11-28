@@ -349,8 +349,8 @@ async fn what_is_kept_beside_the_rows_goes_with_its_instance_or_its_project_and_
             (FITS, "yard\nkid", r#"{"revision":"r-yard"}"#),
             (FITS, "\nkid", r#"{"revision":"r-kid"}"#),
             // What a fork of each project's was made from.
-            (FORKED, "shop\nstd/board", r#"{"blueprint":"std/board"}"#),
-            (FORKED, "yard\nstd/board", r#"{"blueprint":"std/board"}"#),
+            (FORKED, "shop\nstd/board", r#"{"behaviour":"std/board"}"#),
+            (FORKED, "yard\nstd/board", r#"{"behaviour":"std/board"}"#),
             // And each project's environments.
             (PROJECT_ENVIRONMENTS, "shop\nstaging", r#"{"name":"staging"}"#),
             (PROJECT_ENVIRONMENTS, "yard\nprod", r#"{"name":"prod"}"#),

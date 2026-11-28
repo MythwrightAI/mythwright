@@ -71,7 +71,7 @@ function next(view) {
   var log = (source.output || {}).log;
   var follows = "tail -n +1 -F '" + log + "'";
   var run = about.to ? follows + " | " + about.to : follows + " >> " + service + ".feed.log";
-  decided.push({ key: "feed", do: "call", with: { blueprint: "std/slot", as: "feed-" + service, with: {
+  decided.push({ key: "feed", do: "call", with: { behaviour: "std/slot", as: "feed-" + service, with: {
     name: service + "-feed", expose: false, rollout: "replace", service: { run: run, restart: "always" },
   } } });
   var feed = settled("feed");

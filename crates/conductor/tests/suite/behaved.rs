@@ -117,7 +117,7 @@ fn calls(view: &View) -> Value {
     match gave(view, "child") {
         Some(out) => json!({ "end": "done", "said": { "child": out } }),
         None => {
-            let with = json!({ "blueprint": "test/instant", "as": "kid" });
+            let with = json!({ "behaviour": "test/instant", "as": "kid" });
             json!({ "do": [{ "key": "child", "do": "call", "with": with }] })
         }
     }

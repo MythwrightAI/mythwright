@@ -22,7 +22,7 @@ async fn an_apply_to_a_project_that_is_not_there_is_refused_and_starts_nothing()
     // name nothing answers to.
     for asked in [
         json!({ "source": HELLO, "project": "shpo", "wait": true }),
-        json!({ "blueprint": "std/docs", "project": "shpo" }),
+        json!({ "behaviour": "std/docs", "project": "shpo" }),
     ] {
         let (status, refused) = rig.post("/api/apply", asked).await;
         assert_eq!(status, StatusCode::NOT_FOUND, "{refused}");

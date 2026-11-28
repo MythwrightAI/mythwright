@@ -283,7 +283,7 @@ fn begun(steps: &mut Steps) -> Option<()> {
         with["note"] = note;
         ("other", owed.text_or("/called", ""))
     };
-    steps.must(key, "start", json!({ "blueprint": begins_as, "as": named, "with": with }))?;
+    steps.must(key, "start", json!({ "behaviour": begins_as, "as": named, "with": with }))?;
     Some(())
 }
 

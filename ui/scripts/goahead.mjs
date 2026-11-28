@@ -71,7 +71,7 @@ try {
     await cli('apply', name, '--project', 'shop', '--no-wait');
     for (let tries = 0; ; tries += 1) {
       const asked = JSON.parse((await grace('asked', '--json')).stdout).asked ?? [];
-      const found = asked.find((one) => one.kind === 'go' && one.blueprint.replace(/@[^@/]+$/, '') === name);
+      const found = asked.find((one) => one.kind === 'go' && one.behaviour.replace(/@[^@/]+$/, '') === name);
       if (found) return found;
       if (tries > 100) throw new Error(`Grace was never shown the run of ${name} waiting: ${JSON.stringify(asked)}`);
       await new Promise((later) => setTimeout(later, 100));

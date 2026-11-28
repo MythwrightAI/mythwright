@@ -34,7 +34,7 @@ fn ways(args: &Args) -> Result<Vec<Value>, String> {
                 None => (starts, None),
             };
             if !starts.is_empty() {
-                way.insert("blueprint".into(), json!(starts));
+                way.insert("behaviour".into(), json!(starts));
             }
             if let Some(version) = version {
                 way.insert("version".into(), json!(version));
@@ -223,7 +223,7 @@ fn counting(one: &Value) -> String {
 /// What a way starts and hands, in a few words.
 fn does(way: &Value) -> String {
     let mut said = Vec::new();
-    if let Some(starts) = way["blueprint"].as_str() {
+    if let Some(starts) = way["behaviour"].as_str() {
         said.push(match way["version"].as_str() {
             Some(version) => format!("starts {starts} at version {version}"),
             None => format!("starts {starts}"),

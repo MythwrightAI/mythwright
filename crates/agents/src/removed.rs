@@ -275,13 +275,13 @@ impl Agents {
             None => "its project's `agents` table".to_string(),
         };
         Some(format!(
-            "`{name}` is brought up by `{key}` ({blueprint}, {id}), which is running, counts it, and would bring \
+            "`{name}` is brought up by `{key}` ({behaviour}, {id}), which is running, counts it, and would bring \
              it up again. An agent of a fleet is changed in its row: in {table}, lower the row's count or take \
              the row away, and an agent that is no longer counted can be taken away. One that something else \
              brought up goes when that is stopped (`{cli} stop {id}`)",
             name = slot.name,
             key = holder.key,
-            blueprint = holder.blueprint,
+            behaviour = holder.behaviour,
             id = holder.id,
             cli = brand::CLI,
         ))

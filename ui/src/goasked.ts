@@ -15,7 +15,7 @@ export interface Go {
   run: string;
   step: string;
   instance: string;
-  blueprint: string;
+  behaviour: string;
   says: string;
   environment: string;
   links: string[];
@@ -40,7 +40,7 @@ export interface GoPart {
 /** What the part is headed with: whose run of what, and under which environment. */
 export function goHead(go: Go): string {
   const under = go.environment ? `, to go under ${go.environment}` : '';
-  return `${go.asker.name}'s run of ${nameOf(go.blueprint)} waits for a go-ahead${under}`;
+  return `${go.asker.name}'s run of ${nameOf(go.behaviour)} waits for a go-ahead${under}`;
 }
 
 /** How it stands, in words: what waits and until when, or what it came to and by whom. */
@@ -81,9 +81,9 @@ export function goOffered(go: Go): { decide: boolean; why: string | null } {
 export function goDecidedSaid(go: Go): string | null {
   switch (go.status) {
     case 'approved':
-      return `Approved: the run of ${nameOf(go.blueprint)} goes on.`;
+      return `Approved: the run of ${nameOf(go.behaviour)} goes on.`;
     case 'declined':
-      return `Declined: the run of ${nameOf(go.blueprint)} goes no further.`;
+      return `Declined: the run of ${nameOf(go.behaviour)} goes no further.`;
     default:
       return null;
   }

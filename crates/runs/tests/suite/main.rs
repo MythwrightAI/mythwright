@@ -40,7 +40,7 @@ async fn kept() -> (Journal, Store) {
 fn instance(id: &str) -> InstanceInfo {
     InstanceInfo {
         id: id.into(),
-        blueprint: "greet".into(),
+        behaviour: "greet".into(),
         revision: "r1".into(),
         source: "name: greet\n".into(),
         params: Fields::new(),

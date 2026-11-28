@@ -20,7 +20,7 @@ export interface Said {
   author: string;
   body: string;
   replies?: number;
-  said_by?: { instance: string; step: string; blueprint?: string } | null;
+  said_by?: { instance: string; step: string; behaviour?: string } | null;
 }
 
 /** Whether `body` names somebody: `@` and a name, at the start of a word (an address `a@b.c` names nobody). */

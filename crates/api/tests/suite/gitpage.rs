@@ -304,7 +304,7 @@ async fn a_projects_repository_is_followed_once_for_its_git_page_and_its_branche
         .await;
     let gone_by = |event: &kernel::Event| {
         event.seq > before
-            && event.data["blueprint"] == "std/pipeline@6"
+            && event.data["behaviour"] == "std/pipeline@6"
             && event.data["flow"] == "on.changed"
     };
     rig.event("run.finished", gone_by).await;

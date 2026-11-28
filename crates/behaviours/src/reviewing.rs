@@ -249,7 +249,7 @@ fn reroute(steps: &mut Steps, key: &str, row: &Map<String, Value>) -> Option<()>
     let column = shown(row.get("column").unwrap_or(&Value::Null));
     let with = json!({ "project": steps.text("project"), "here": column });
     let named = json!({
-        "blueprint": crate::reroute::NAME, "as": format!("reroute-{column}-{}", seq(steps)), "with": with,
+        "behaviour": crate::reroute::NAME, "as": format!("reroute-{column}-{}", seq(steps)), "with": with,
     });
     steps.must(key, "start", named)?;
     Some(())
@@ -338,7 +338,7 @@ fn came(steps: &mut Steps) -> Option<()> {
             none if none.is_empty() => "std/pass-by-hand".to_string(),
             said => said,
         };
-        let called = json!({ "blueprint": hands, "as": format!("by-hand-{}", shown(&id)), "with": with });
+        let called = json!({ "behaviour": hands, "as": format!("by-hand-{}", shown(&id)), "with": with });
         steps.step("pass", "call", called)?;
     }
     Some(())
@@ -540,7 +540,7 @@ fn due(steps: &mut Steps) -> Option<()> {
     let review = steps.step(
         "review",
         "start",
-        json!({ "blueprint": row(steps, "review"), "as": key, "with": with }),
+        json!({ "behaviour": row(steps, "review"), "as": key, "with": with }),
     )?;
     if review.failed {
         steps.must("unbegun", "drop", json!({ "from": "reviewing", "by": "card", "is": id }))?;
@@ -670,7 +670,7 @@ fn decided(steps: &mut Steps) -> Option<()> {
             with.extend(more.clone());
         }
         let called =
-            json!({ "blueprint": merges(steps), "as": format!("merge-{id}-{}", seq(steps)), "with": with });
+            json!({ "behaviour": merges(steps), "as": format!("merge-{id}-{}", seq(steps)), "with": with });
         merged = steps.must("merged", "call", called)?;
     }
     if listed.holds("/begins") {

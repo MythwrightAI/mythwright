@@ -58,7 +58,7 @@ pub fn stand_ins(registry: &mut Registry, shared: &Arc<Shared>) {
             "Apply a behaviour by name as an instance of its own, for the instance this step is of, and wait \
              for its steps.",
         )
-        .required("blueprint", ValueType::String, "its name")
+        .required("behaviour", ValueType::String, "its name")
         .arg("params", ValueType::Object, "its params")
         .idempotent(),
         shared,
@@ -67,7 +67,7 @@ pub fn stand_ins(registry: &mut Registry, shared: &Arc<Shared>) {
             let request = Apply {
                 params: args.get("params").and_then(Value::as_object).cloned().unwrap_or_default(),
                 project: cx.project().map(str::to_string),
-                ..Apply::new(args["blueprint"].as_str().unwrap(), cx.principal().clone())
+                ..Apply::new(args["behaviour"].as_str().unwrap(), cx.principal().clone())
             };
             let applied = engine.apply_within(request, cx.instance()).await?;
             if let Some(run) = &applied.run {
@@ -108,7 +108,7 @@ fn slow(view: &View, first: &str) -> Value {
 /// Starts what is slow to stop; stops it when told to, and as it is told
 /// asks for it again, `asking` (`call` or `start`).
 fn asks_its_own(view: &View, asking: &str) -> Value {
-    let kid = json!({ "blueprint": "test/slow-up@1", "as": "the-kid" });
+    let kid = json!({ "behaviour": "test/slow-up@1", "as": "the-kid" });
     let back = gave(view, "back").map_or(Value::Null, |back| back["n"].clone());
     match view.by.as_str() {
         "" => staged(view, &[vec![one("kid", "start", kid)]], json!({ "end": "done" })),
@@ -121,7 +121,7 @@ fn asks_its_own(view: &View, asking: &str) -> Value {
             json!({ "end": "done" }),
         ),
         _ => {
-            let again = json!({ "blueprint": "test/slow-up@1", "as": "the-kid", "with": { "n": 2 } });
+            let again = json!({ "behaviour": "test/slow-up@1", "as": "the-kid", "with": { "n": 2 } });
             let after = format!("back-{}", kernel::text::display(&back));
             let stages =
                 [vec![one("back", asking, again)], vec![one("after", "test.mark", json!({ "key": after }))]];
@@ -152,7 +152,7 @@ fn keeper(view: &View) -> Value {
         ),
         _ => {
             let back =
-                one("back", "test.apply", json!({ "blueprint": "test/slow-up@1", "params": { "n": 2 } }));
+                one("back", "test.apply", json!({ "behaviour": "test/slow-up@1", "params": { "n": 2 } }));
             staged(
                 view,
                 &[vec![back], vec![one("after", "test.mark", json!({ "key": "back" }))]],
@@ -171,7 +171,7 @@ fn turns(view: &View, next: bool) -> Value {
                 one(
                     "kid",
                     "start",
-                    json!({ "blueprint": "test/slow-up@1", "as": "the-kid", "with": { "n": n } }),
+                    json!({ "behaviour": "test/slow-up@1", "as": "the-kid", "with": { "n": n } }),
                 )
             };
             let stages = match next {
@@ -332,7 +332,7 @@ async fn a_stop_whose_asker_is_cut_short_goes_on_to_its_end_and_what_asks_for_th
     // again say. Before that, a conductor that comes back finishes the
     // stop before anybody applies, and nothing is cut.
     let since_cut = |place: &Place| {
-        let again = place.nth == 2 && (place.step == "kid" || place.blueprint == "test/slow-up@1");
+        let again = place.nth == 2 && (place.step == "kid" || place.behaviour == "test/slow-up@1");
         place.step == "mark" || again
     };
     let cut_short = Scenario::of("turns", "behaviour:test/turns@1")

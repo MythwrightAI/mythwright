@@ -109,7 +109,7 @@ async function openDiscussions(channel: Channel): Promise<void> {
   if (!discuss) return toast('There is no std/discuss here to have the agents talk things over with.', true);
   const live = (await attempt(() => api.instances({ live: true }))) ?? [];
   // Running by its name, whatever version (`std/discuss@2`).
-  const running = live.find((one) => nameOf(one.blueprint) === 'std/discuss' && one.key === keyOf(channel));
+  const running = live.find((one) => nameOf(one.behaviour) === 'std/discuss' && one.key === keyOf(channel));
   // The channel is the one it was opened from, and is not asked.
   const params = paramsOf(discuss.takes ?? []).filter((param) => param.name !== 'channel');
   const kept = `discussions:${channel.id}`;
@@ -123,7 +123,7 @@ async function openDiscussions(channel: Channel): Promise<void> {
         known={running?.params ?? {}}
         onClose={() => drawer.value === mine && (drawer.value = null)}
         onApply={async (values: Fields) => {
-          const body = { blueprint: 'std/discuss', key: keyOf(channel), project: null, params: { ...values, channel: channel.id }, wait: true };
+          const body = { behaviour: 'std/discuss', key: keyOf(channel), project: null, params: { ...values, channel: channel.id }, wait: true };
           const applied = await attempt(() => api.apply(body));
           if (!applied) return false;
           toast(running ? 'The discussions here are said otherwise from now.' : 'The agents here talk things over from now.');

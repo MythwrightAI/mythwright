@@ -13,7 +13,7 @@ export const BOARD = 'std/board';
 
 /** Gives `project` its board; whether it was given. */
 export async function giveBoard(project: string): Promise<boolean> {
-  const given = await attempt(() => api.apply({ project, blueprint: BOARD, wait: true }));
+  const given = await attempt(() => api.apply({ project, behaviour: BOARD, wait: true }));
   if (!given) return false;
   nowUses(project, BOARD);
   toast(`${projectName(project)} has its board.`);

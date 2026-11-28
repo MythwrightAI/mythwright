@@ -129,7 +129,7 @@ pub async fn give(
 /// board, its environments where those, and otherwise something of its
 /// blueprint running for it.
 pub(crate) async fn has(engine: &Engine, studio: &Studio, project: &str, row: &Row) -> bool {
-    match row.blueprint.as_str() {
+    match row.behaviour.as_str() {
         "std/board" => studio.board.columns(project).await.is_ok(),
         // What makes them ready holds nothing and is over once they are made: the project has them.
         "std/environments" => {
@@ -143,7 +143,7 @@ pub(crate) async fn has(engine: &Engine, studio: &Studio, project: &str, row: &R
 /// of the project's own fleet text (a setup kept from before that text
 /// was no longer written) is the fleet that ships, applied for it.
 fn given_as(row: &Row) -> &str {
-    match row.blueprint.as_str() {
+    match row.behaviour.as_str() {
         FLEET => FLEET_SHIPS,
         named => named,
     }
@@ -153,11 +153,11 @@ fn given_as(row: &Row) -> &str {
 /// newest where there are several. That is what the project's list of
 /// the blueprints it uses goes by, and so what a page goes by that says
 /// whether the project has it.
-async fn alive(engine: &Engine, blueprint: &str, project: &str) -> Option<String> {
+async fn alive(engine: &Engine, behaviour: &str, project: &str) -> Option<String> {
     let filter = InstanceFilter {
         live_only: true,
         project: Some(project.to_string()),
-        blueprint: Some(blueprint.to_string()),
+        behaviour: Some(behaviour.to_string()),
         limit: 1,
         ..InstanceFilter::default()
     };
@@ -200,7 +200,7 @@ async fn fleet(
         return Ok(Err(theirs.path));
     }
     let mut ships = row.clone();
-    ships.blueprint = FLEET_SHIPS.to_string();
+    ships.behaviour = FLEET_SHIPS.to_string();
     for told in ["project", "channel"] {
         if !ships.told.iter().any(|one| one == told) {
             ships.told.push(told.to_string());
@@ -218,7 +218,7 @@ async fn apply(
     project: &str,
     who: &Principal,
 ) -> std::result::Result<String, String> {
-    let blueprint = &row.blueprint;
+    let behaviour = &row.behaviour;
     // What whoever asked set of it, and what it is told of the project:
     // which it is for, and to report where the project's fleet does.
     let mut params = row.with.clone();
@@ -226,7 +226,7 @@ async fn apply(
         params.insert(param.clone(), json!(project));
     }
     let request = Apply {
-        blueprint: blueprint.clone(),
+        behaviour: behaviour.clone(),
         source: None,
         params,
         key: None,
@@ -247,7 +247,7 @@ async fn apply(
         if finished.status != RunStatus::Ok {
             return Err(finished
                 .error
-                .unwrap_or_else(|| format!("applying `{blueprint}` did not finish well")));
+                .unwrap_or_else(|| format!("applying `{behaviour}` did not finish well")));
         }
     }
     Ok(applied.instance)
@@ -317,7 +317,7 @@ pub async fn fleet_for(engine: &Engine, project: &Project, who: &Principal) -> k
     let mut row = rows.into_iter().find(|row| row.name == FLEET).ok_or_else(|| {
         kernel::Error::internal("the rows a project is set up with have no fleet".to_string())
     })?;
-    row.blueprint = FLEET_SHIPS.to_string();
+    row.behaviour = FLEET_SHIPS.to_string();
     for told in ["project", "channel"] {
         if !row.told.iter().any(|one| one == told) {
             row.told.push(told.to_string());

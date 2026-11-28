@@ -322,8 +322,8 @@ async fn ran(rig: &Rig, said: &[kernel::Event]) -> Vec<Ran> {
     let numbers: BTreeSet<u64> = said.iter().map(|event| rig.number(event.seq)).collect();
     let mut ran = Vec::new();
     for event in said.iter().filter(|event| event.topic == "run.started") {
-        let (blueprint, flow) =
-            (event.data["blueprint"].as_str().unwrap_or("?"), event.data["flow"].as_str().unwrap_or("?"));
+        let (behaviour, flow) =
+            (event.data["behaviour"].as_str().unwrap_or("?"), event.data["flow"].as_str().unwrap_or("?"));
         let run = event.source.run.clone().unwrap_or_default();
         let info = rig.node().app.engine.run(&run).await.ok();
         let by = info.as_ref().map(|info| info.event.clone()).unwrap_or(Value::Null);
@@ -340,8 +340,8 @@ async fn ran(rig: &Rig, said: &[kernel::Event]) -> Vec<Ran> {
         }
         let instance = event.source.instance.clone().unwrap_or_default();
         ran.push(Ran {
-            kind: format!("{blueprint} {flow}, set off by {topic}{when}"),
-            said: format!("{run} of {instance} ({blueprint} {flow}), set off by {topic}{when} {data}"),
+            kind: format!("{behaviour} {flow}, set off by {topic}{when}"),
+            said: format!("{run} of {instance} ({behaviour} {flow}), set off by {topic}{when} {data}"),
         });
     }
     ran

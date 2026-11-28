@@ -100,7 +100,7 @@ pub struct Ran {
     /// The commit the branch was at when it was run, whole.
     pub commit: String,
     /// The blueprint that was run, as the environment said it then.
-    pub blueprint: String,
+    pub behaviour: String,
     /// When, in milliseconds, and by whom, as an actor and by name.
     pub at: i64,
     pub by: String,
@@ -328,16 +328,16 @@ impl Environment {
     /// Says the blueprint it is loaded by, or none. A name that cannot be
     /// a blueprint's is refused; whether there is one of that name is
     /// whoever asks's to look.
-    pub fn say_deploy(&mut self, blueprint: Option<&str>) -> Result<Changed> {
-        if let Some(name) = blueprint
+    pub fn say_deploy(&mut self, behaviour: Option<&str>) -> Result<Changed> {
+        if let Some(name) = behaviour
             && let Some(why) = deploy_refused(name)
         {
             return Err(Error::invalid(why));
         }
-        if self.deploy.as_deref() == blueprint {
+        if self.deploy.as_deref() == behaviour {
             return Ok(Changed::default());
         }
-        self.deploy = blueprint.map(str::to_string);
+        self.deploy = behaviour.map(str::to_string);
         Ok(Changed { deploy: true, ..Changed::default() })
     }
 

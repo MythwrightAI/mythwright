@@ -438,7 +438,7 @@ impl Summary {
                 let labels = series.get("labels");
                 let name = format!(
                     "{}:{}",
-                    labels.get("blueprint").text().unwrap_or_default(),
+                    labels.get("behaviour").text().unwrap_or_default(),
                     labels.get("flow").text().unwrap_or_default()
                 );
                 (name, total(series, "sum") / window_ms, total(series, "count") / cards, total(series, "avg"))

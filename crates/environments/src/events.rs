@@ -11,7 +11,7 @@ fn life(spec: EventSpec) -> EventSpec {
         .field("environment", String, "what the environment is called")
         .field("branch", String, "the branch it was loaded from, as it was chosen")
         .field("commit", String, "the commit the branch was at, whole")
-        .field("blueprint", String, "the blueprint it is loaded by")
+        .field("behaviour", String, "the blueprint it is loaded by")
         .field("instance", String, "the instance it was loaded as")
         .maybe("run", String, "the run of its steps the load began")
 }
@@ -54,7 +54,7 @@ pub fn events() -> Vec<EventSpec> {
         .field("environment", String, "what the environment is called")
         .field("branch", String, "the branch as it was chosen, such as dev or origin/dev")
         .field("commit", String, "the commit the branch was at, whole")
-        .field("blueprint", String, "the blueprint that was applied")
+        .field("behaviour", String, "the blueprint that was applied")
         .field("instance", String, "the instance it was applied as")
         .maybe("run", String, "the run of its steps that it began, where it began one")
         .field("by", String, "who ran it, as an actor")

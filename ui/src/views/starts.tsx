@@ -84,7 +84,7 @@ async function give(project: string, start: Start, on: () => boolean): Promise<v
     const given = await attempt(() => call<Given>('POST', `/projects/${encodeURIComponent(project)}/starts`, { names: [start.name] }));
     if (!given) return;
     for (const left of given.left ?? []) toast(left, true);
-    if (typeof given[start.name] === 'string') nowUses(project, start.blueprint);
+    if (typeof given[start.name] === 'string') nowUses(project, start.behaviour);
   } finally {
     giving.delete(key);
   }

@@ -209,7 +209,7 @@ factory's), `labels` (what everything measured under it says, as
 `{ variant: "a" }`, so that two ways are told apart in Measurements), and
 `each` (above). Its key is a word unique in the run. To start another
 behaviour and wait for what it ends with: `{ key: "ask", do: "call",
-with: { blueprint: "research-answer", with: { … } } }`; `start` begins
+with: { behaviour: "research-answer", with: { … } } }`; `start` begins
 one and does not wait.
 
 ### Starting one by hand
@@ -562,7 +562,7 @@ How to read the table:
 | `record.add` | `declaring.*.takes.*` | each | a value of the field as it is written, with the scope, or the list of scopes, giving the field that value takes |
 | `compare.start` | `ways.name` | string | what the way is called: a word, such as `otter`, which a start names as its `way` |
 | `compare.start` | `ways.share` | int | its part of the things where they are shared out; a start that names its way is given it whatever the shares (default 1) |
-| `compare.start` | `ways.blueprint` | string | a blueprint started in place of the one compared |
+| `compare.start` | `ways.behaviour` | string | a behaviour started in place of the one compared |
 | `compare.start` | `ways.version` | string | the version of what it starts that it is held to |
 | `compare.start` | `ways.with` | object | what it hands, over what the start hands |
 | `compare.start` | `ways.prompts` | object | for a file a step links, by its name in the library, the file it reads instead |

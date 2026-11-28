@@ -458,6 +458,12 @@ pub(crate) const SCHEMA: &[&str] = &[
     ALTER TABLE steps ADD COLUMN decided TEXT;
     ALTER TABLE runs ADD COLUMN asked_again INTEGER NOT NULL DEFAULT 0;
 ",
+    "
+    -- What an instance runs is named by its behaviour (`behaviour`), the
+    -- word everything says now. A column renamed, which rewrites the
+    -- schema and no row of the table.
+    ALTER TABLE instances RENAME COLUMN blueprint TO behaviour;
+",
 ];
 
 /// What a journal from before still has that nothing reads any more:

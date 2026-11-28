@@ -310,8 +310,8 @@ async fn runs(app: &App, project: Option<&str>, text: &str) -> Result<Vec<Named>
     for one in app.engine.instances(filter).await? {
         // A behaviour's instance is named with its version, which says
         // nothing to whoever searches: it is found by its name.
-        let name = kernel::text::unversioned(&one.blueprint);
-        let title = match one.key.is_empty() || one.key == one.blueprint || one.key == name {
+        let name = kernel::text::unversioned(&one.behaviour);
+        let title = match one.key.is_empty() || one.key == one.behaviour || one.key == name {
             true => name.to_string(),
             false => format!("{name} · {}", one.key),
         };

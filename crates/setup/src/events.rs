@@ -27,7 +27,7 @@ pub fn events() -> Vec<EventSpec> {
             "A project's own text that somebody changed is no longer run: a behaviour that ships stands in its place, or its fleet is the one that ships. Said once; the file is left.",
         )
         .field("project", String, "the project")
-        .field("blueprint", String, "the text's name")
+        .field("behaviour", String, "the text's name")
         .field("file", String, "the project's file")
         .field("says", String, "the sentence said where the project reports"),
     ];

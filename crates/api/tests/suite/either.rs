@@ -20,8 +20,8 @@ use crate::simulation::Place;
 
 /// Whether a place is something `blueprint` said while one of these of
 /// its handlers ran.
-fn in_flows(place: &Place, blueprint: &str, flows: &[&str]) -> bool {
-    place.within(blueprint) && flows.contains(&place.flow.as_str())
+fn in_flows(place: &Place, behaviour: &str, flows: &[&str]) -> bool {
+    place.within(behaviour) && flows.contains(&place.flow.as_str())
 }
 
 /// Whether a place is something a stage said while one of these of its
@@ -63,7 +63,7 @@ pub fn coming_up(place: &Place) -> Option<&'static str> {
 /// it or is not there yet. What comes of the card is held wherever the
 /// daemon is stopped; that every play says each of those things is not.
 pub fn coming_up_over_a_card(place: &Place) -> Option<&'static str> {
-    let handler = |blueprint: &str| place.within(blueprint) && place.flow.starts_with("on.");
+    let handler = |behaviour: &str| place.within(behaviour) && place.flow.starts_with("on.");
     let stage =
         |such: &dyn Fn(&str) -> bool| such("std/working") || such("std/reviewing") || such("std/planning");
     let state =
@@ -136,10 +136,10 @@ pub fn a_proposal_ended(place: &Place) -> Option<&'static str> {
 }
 
 /// A place of the tests' own: something a blueprint said in a handler.
-fn said(topic: &str, blueprint: &str, flow: &str, step: &str, nth: usize) -> Place {
+fn said(topic: &str, behaviour: &str, flow: &str, step: &str, nth: usize) -> Place {
     Place {
         topic: topic.to_string(),
-        blueprint: blueprint.to_string(),
+        behaviour: behaviour.to_string(),
         flow: flow.to_string(),
         step: step.to_string(),
         who: String::new(),
@@ -156,23 +156,23 @@ fn a_scenario_says_two_ways_only_of_what_has_a_run_in_one_order_and_none_in_the_
         assert!(coming_up(&said("run.started", "std/working", flow, "", 1)).is_some(), "{flow}");
         assert!(coming_up(&said("step.started", "std/working", flow, "look", 2)).is_some(), "{flow}");
     }
-    for (blueprint, flow) in [("std/working", "on.go"), ("std/reviewing", "main"), ("std/pool", "on.asked")] {
-        assert_eq!(coming_up(&said("run.started", blueprint, flow, "", 1)), None, "{blueprint} {flow}");
+    for (behaviour, flow) in [("std/working", "on.go"), ("std/reviewing", "main"), ("std/pool", "on.asked")] {
+        assert_eq!(coming_up(&said("run.started", behaviour, flow, "", 1)), None, "{behaviour} {flow}");
     }
     assert_eq!(coming_up(&said("run.started", "std/lane-round", "main", "", 1)), None);
 
     // Over a card: what the stages and their pools hear, and what each
     // keeps; never the card's round, what the cards themselves say, or
     // what the fleet is made of as it is started.
-    for (topic, blueprint, flow) in [
+    for (topic, behaviour, flow) in [
         ("run.started", "std/reviewing", "on.came"),
         ("review.due", "std/reviewing", "on.came"),
         ("pool.granted", "std/pool", "on.released"),
         ("instance.state", "std/pool", ""),
     ] {
-        assert!(coming_up_over_a_card(&said(topic, blueprint, flow, "", 1)).is_some(), "{topic} {flow}");
+        assert!(coming_up_over_a_card(&said(topic, behaviour, flow, "", 1)).is_some(), "{topic} {flow}");
     }
-    for (topic, blueprint, flow) in [
+    for (topic, behaviour, flow) in [
         ("run.started", "std/lane-round", "main"),
         ("run.started", "std/working", "main"),
         ("instance.started", "std/pool", ""),
@@ -180,7 +180,7 @@ fn a_scenario_says_two_ways_only_of_what_has_a_run_in_one_order_and_none_in_the_
         ("board.item.moved", "", ""),
         ("collection.history", "", ""),
     ] {
-        assert_eq!(coming_up_over_a_card(&said(topic, blueprint, flow, "", 1)), None, "{topic} {blueprint}");
+        assert_eq!(coming_up_over_a_card(&said(topic, behaviour, flow, "", 1)), None, "{topic} {behaviour}");
     }
 
     // A second review: the first time something waits is the second
@@ -204,10 +204,10 @@ fn a_scenario_says_two_ways_only_of_what_has_a_run_in_one_order_and_none_in_the_
     // A review over: what hears its ending, and nothing else of a stage.
     assert!(a_review_over(&said("run.started", "std/reviewing", "on.ended", "", 1)).is_some());
     assert!(a_review_over(&said("step.started", "std/reviewing", "on.ended", "", 1)).is_some());
-    for (blueprint, flow) in
+    for (behaviour, flow) in
         [("std/reviewing", "on.decided"), ("std/reviewing", "on.came"), ("std/working", "on.ended")]
     {
-        assert_eq!(a_review_over(&said("run.started", blueprint, flow, "", 1)), None, "{blueprint} {flow}");
+        assert_eq!(a_review_over(&said("run.started", behaviour, flow, "", 1)), None, "{behaviour} {flow}");
     }
 
     assert_eq!(a_second_review(&said("collection.history", "", "", "", 18)), None);

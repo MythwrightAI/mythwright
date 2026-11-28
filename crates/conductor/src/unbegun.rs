@@ -129,7 +129,7 @@ impl Engine {
             };
             let begun = begun.await;
             let journal = &self.inner.own;
-            let labels = [("blueprint", now.blueprint.as_str()), ("by", by), ("owed", owed)];
+            let labels = [("behaviour", now.behaviour.as_str()), ("by", by), ("owed", owed)];
             journal.measure(BEGUN, &labels, (journal.now_ms() - now.updated).max(0) as f64, begun.is_ok());
             match begun {
                 Ok(run) => Ok(Some(run)),
@@ -169,7 +169,7 @@ impl Engine {
         let previous = live.previous.lock().expect("live lock").clone();
         let Some(previous) = previous else { return false };
         let meta = live.meta();
-        let Ok(shape) = self.compile(&meta.blueprint, &previous.source, meta.project.as_deref()) else {
+        let Ok(shape) = self.compile(&meta.behaviour, &previous.source, meta.project.as_deref()) else {
             return false;
         };
         live.previous.lock().expect("live lock").take();

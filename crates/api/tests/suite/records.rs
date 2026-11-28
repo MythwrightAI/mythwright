@@ -391,7 +391,7 @@ outputs:
 async fn a_watch_says_in_a_channel_what_happens_to_a_record_that_is_not_a_card() {
     let rig = planned("local").await;
     let watch = json!({
-        "blueprint": "std/watch", "project": "shop", "key": "watch-sprints", "wait": true,
+        "behaviour": "std/watch", "project": "shop", "key": "watch-sprints", "wait": true,
         "params": { "collection": "sprints", "channel": "general" },
     });
     assert_eq!(rig.send("/api/apply", watch).await["finished"]["status"], "ok");

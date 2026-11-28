@@ -345,18 +345,18 @@ fn attached(value: Option<&Value>) -> Result<Value, String> {
     let mut read = Vec::new();
     for one in list("uses", value)? {
         let key = name_of("key of what it uses", &one["key"])?;
-        let blueprint = name_of("behaviour it uses", &one["blueprint"])?;
+        let behaviour = name_of("behaviour it uses", &one["behaviour"])?;
         let with = match one.get("with") {
             None | Some(Value::Null) => json!({}),
             Some(Value::Object(with)) => Value::Object(with.clone()),
             Some(other) => {
-                return Err(format!("what it hands `{blueprint}` is {other}, where it is settings"));
+                return Err(format!("what it hands `{behaviour}` is {other}, where it is settings"));
             }
         };
         if !keys.insert(key.clone()) {
             return Err(format!("it uses two things under the key `{key}`"));
         }
-        read.push(json!({ "key": key, "blueprint": blueprint, "with": with }));
+        read.push(json!({ "key": key, "behaviour": behaviour, "with": with }));
     }
     Ok(Value::Array(read))
 }

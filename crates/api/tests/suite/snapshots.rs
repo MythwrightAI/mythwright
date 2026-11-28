@@ -99,7 +99,7 @@ pub(crate) async fn sign_in(rig: &Rig) -> String {
 
 /// Asks a factory for a snapshot of itself, and gives back how that went.
 pub(crate) async fn snapshot(rig: &Rig, to: &Path) -> Value {
-    let body = json!({ "blueprint": "std/snapshot", "params": { "to": to }, "wait": true, "force": true });
+    let body = json!({ "behaviour": "std/snapshot", "params": { "to": to }, "wait": true, "force": true });
     rig.send("/api/apply", body).await["finished"].clone()
 }
 
@@ -688,7 +688,7 @@ async fn a_snapshot_is_the_owners_to_ask_for_and_is_written_to_a_folder_of_its_o
     let member = json!({ "name": "ci", "scopes": kernel::principal::MEMBER_SCOPES });
     let key = prod.send("/api/credentials", member).await["token"].as_str().unwrap().to_string();
     let to = shared.snapshot("by-a-script");
-    let body = json!({ "blueprint": "std/snapshot", "params": { "to": to }, "wait": true });
+    let body = json!({ "behaviour": "std/snapshot", "params": { "to": to }, "wait": true });
     let (status, applied) = prod.call(Method::POST, "/api/apply", Some(&key), Some(body)).await;
     assert_eq!(status, StatusCode::OK, "{applied}");
     assert_eq!(applied["finished"]["status"], "failed");
@@ -748,7 +748,7 @@ async fn a_factory_started_from_a_snapshot_still_holds_a_table_to_whose_records_
     prod.send("/api/projects", json!({ "name": "Shop" })).await;
     prod.board("shop").await;
     let fleet =
-        json!({ "blueprint": "std/fleet", "project": "shop", "params": { "project": "shop" }, "wait": true });
+        json!({ "behaviour": "std/fleet", "project": "shop", "params": { "project": "shop" }, "wait": true });
     let applied = prod.send("/api/apply", fleet).await;
     assert_eq!(applied["finished"]["status"], "ok", "{applied}");
     crate::fleets::change(&prod, "agents", "worker", json!({ "holds": ["board", "admin"] })).await;

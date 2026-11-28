@@ -90,7 +90,7 @@ var meta = {
         } },
         { key: "rows", must: true, do: "rows.start", with: { project: "shop", collection: "entries", rows: [] } },
         { key: "working", must: true, do: "record.update", with: { id: "t1", fields: { state: "working" } } },
-        { key: "each-1", must: true, do: "start", with: { blueprint: "std/entry", as: "entry-otter", with: {
+        { key: "each-1", must: true, do: "start", with: { behaviour: "std/entry", as: "entry-otter", with: {
           project: "shop", item: "shop-1", way: "otter", key: "shop-1--a", name: "n", counted: "ab-t1",
           hidden: [], patch: 9, asking: "otter-r1", channel: "shop", finishing: {},
         } } },
@@ -148,7 +148,7 @@ function next(view) {
   if (!first) return steps.answer();
   var judged = {};
   if (first.came === "judge") {
-    judged = steps.need("judged", "call", { blueprint: test.judging, as: "judged-" + about.item, with: {
+    judged = steps.need("judged", "call", { behaviour: test.judging, as: "judged-" + about.item, with: {
       project: about.project, item: about.item, entries: first.judge, judge_slot: ways.judge_slot,
       judge_role: ways.judge_role, seats: test.seats, needed: test.needed, council: test.council,
       stretches: test.stretches, told: or(test.told, ""), then: test.then, scale: test.scale, blind: blind,
@@ -201,7 +201,7 @@ function counts(steps, about, ways, board) {
   var working = { id: test.id, fields: { state: "working" } };
   if (!steps.need("working", "record.update", working)) return steps.answer();
   var start = function (one) {
-    return { blueprint: "std/entry", as: one.as, with: {
+    return { behaviour: "std/entry", as: one.as, with: {
       project: about.project, item: about.item, way: one.way, key: one.key, name: one.name,
       counted: ways.comparison, hidden: one.hidden, patch: one.patch, asking: one.way + "-" + about.asking,
       channel: about.channel, finishing: ways.finishing,

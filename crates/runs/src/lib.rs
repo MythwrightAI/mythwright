@@ -76,6 +76,6 @@ pub use runs::Asked;
 pub use schema::SMALL;
 pub use store::{
     Below, Definition, InstanceFilter, InstanceInfo, InstanceStatus, LOOKED_UP, RunInfo, RunStatus, Started,
-    StepInfo, StepStatus, Store, Taken, Version, blueprint_kept,
+    StepInfo, StepStatus, Store, Taken, Version, behaviour_kept,
 };
 pub use together::{Becomes, Done, Ending, Say, to_say};

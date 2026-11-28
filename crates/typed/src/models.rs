@@ -381,7 +381,7 @@ pub struct Moved {
     /// The column it was moved from.
     pub from: String,
     /// The kind of actor that moved it: what its name begins with
-    /// (`user`, `key`, `agent`, `bot`, `system`), or `blueprint` where a
+    /// (`user`, `key`, `agent`, `bot`, `system`), or `behaviour` where a
     /// step did.
     pub by: String,
     /// What was said as it was moved; empty where nothing was.

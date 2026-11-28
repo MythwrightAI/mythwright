@@ -17,7 +17,7 @@ use crate::{Rig, soon};
 /// coming up and its stage is there first: nothing hears what asks it.
 async fn no_pool(rig: &Rig, name: &str) {
     let all = rig.read("/api/instances?live=true&project=shop").await;
-    for one in all["instances"].as_array().unwrap().iter().filter(|one| one["blueprint"] == "std/pool@10") {
+    for one in all["instances"].as_array().unwrap().iter().filter(|one| one["behaviour"] == "std/pool@10") {
         let id = one["id"].as_str().unwrap();
         if rig.read(&format!("/api/instances/{id}")).await["instance"]["params"]["name"] == name {
             rig.send(&format!("/api/instances/{id}/stop"), json!({})).await;
@@ -42,8 +42,8 @@ async fn come_up(rig: &Rig, column: &str) {
     for one in all["instances"].as_array().unwrap() {
         let id = one["id"].as_str().unwrap();
         let read = rig.read(&format!("/api/instances/{id}")).await;
-        let blueprint = one["blueprint"].as_str().unwrap_or_default();
-        if blueprint.starts_with("std/working@") && read["instance"]["params"]["row"]["column"] == column {
+        let behaviour = one["behaviour"].as_str().unwrap_or_default();
+        if behaviour.starts_with("std/working@") && read["instance"]["params"]["row"]["column"] == column {
             stage = Some(id.to_string());
         }
     }
@@ -69,7 +69,7 @@ async fn come_up(rig: &Rig, column: &str) {
 /// that it is listening, which is where the journal had got to then.
 async fn a_pool(rig: &Rig, name: &'static str) -> u64 {
     let pool = json!({
-        "blueprint": "std/pool", "project": "shop", "wait": true,
+        "behaviour": "std/pool", "project": "shop", "wait": true,
         "params": { "name": name, "project": "shop", "limit": 1 },
     });
     let before = rig.mark();
@@ -134,7 +134,7 @@ async fn a_review_that_asked_for_its_turn_before_its_pool_was_listening_is_begun
         .as_array()
         .unwrap()
         .iter()
-        .filter(|one| one["blueprint"] == "std/review@13")
+        .filter(|one| one["behaviour"] == "std/review@13")
         .map(|one| one["status"].as_str().unwrap())
         .collect();
     assert_eq!(reviews.len(), 2, "{begun}");

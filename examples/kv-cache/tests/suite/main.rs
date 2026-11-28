@@ -240,7 +240,7 @@ async fn the_first_apply_starts_the_cache_behind_a_stable_address() {
         .unwrap()
         .remove(0);
     assert_eq!(
-        (slot.blueprint.as_str(), slot.key.as_str(), slot.status),
+        (slot.behaviour.as_str(), slot.key.as_str(), slot.status),
         ("std/slot@3", "slot", InstanceStatus::Active)
     );
     assert_eq!(slot.holds, ["router:kv-cache", "service:kv-cache-g1"]);
@@ -472,7 +472,7 @@ async fn a_log_feed_is_a_component_of_its_own_that_changes_without_touching_the_
     // attachment under a handler still at work stops what it was building,
     // which is a different story from the one told here.
     rig.event("run.finished", |event| {
-        event.data["blueprint"].as_str().is_some_and(|named| named.starts_with("std/log-feed@"))
+        event.data["behaviour"].as_str().is_some_and(|named| named.starts_with("std/log-feed@"))
             && event.data["flow"] == "on.started"
     })
     .await;

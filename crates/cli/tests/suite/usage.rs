@@ -104,7 +104,7 @@ async fn the_first_run_story_from_a_terminal() {
     // it was is on the message for whoever asks for all of it.
     let all = rig.run(&["read", "riverside-shop", "--json"]).await.ok();
     assert!(
-        all.contains("\"blueprint\": \"std/fleet@34\"") && all.contains("\"author\": \"bot:conductor\""),
+        all.contains("\"behaviour\": \"std/fleet@34\"") && all.contains("\"author\": \"bot:conductor\""),
         "{all}"
     );
     let speaker = rig.run(&["channel", "speaker"]).await.ok();

@@ -25,7 +25,7 @@ test('a name the project has a table of, or one with nothing to call it by, is r
 test('it is applied as std/table under its key, with the layout and only an environment that was chosen', () => {
   const named = { name: 'reading', title: 'Reading', key: 'table-reading' };
   assert.deepEqual(applied('shop', named, 'list', null), {
-    blueprint: 'std/table',
+    behaviour: 'std/table',
     project: 'shop',
     key: 'table-reading',
     params: { name: 'reading', title: 'Reading', layout: 'list' },

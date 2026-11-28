@@ -49,7 +49,7 @@ pub(crate) async fn run(
             let children = list(&found["children"]).len();
             format!(
                 "`{id}` runs {} as {}: {}{}.",
-                text(one, "blueprint"),
+                text(one, "behaviour"),
                 text(one, "key"),
                 text(one, "status"),
                 match children {
@@ -81,7 +81,7 @@ pub(crate) async fn run(
                 params.insert(key.to_string(), value_of(value));
             }
             let body = json!({
-                "blueprint": name, "project": project(said, within)?, "environment": said.flag("environment"),
+                "behaviour": name, "project": project(said, within)?, "environment": said.flag("environment"),
                 "params": params, "wait": true,
             });
             let applied = ask(routes, who, Verb::Post, "/api/apply".into(), Some(body)).await?;
@@ -288,7 +288,7 @@ pub(crate) async fn run(
             format!(
                 "`{environment}` is being loaded from `{}` by `{}`: its run is `{}`.",
                 text(last, "branch"),
-                text(last, "blueprint"),
+                text(last, "behaviour"),
                 text(last, "run")
             )
         }

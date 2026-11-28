@@ -87,12 +87,12 @@ export function nameOf(words: string): string {
  * name, numbered where a row is called that already, on, needing
  * nothing, offered as the project is added.
  */
-export function ownRow(blueprint: string, taken: string[]): Start {
-  const last = blueprint.split('/').at(-1) ?? blueprint;
+export function ownRow(behaviour: string, taken: string[]): Start {
+  const last = behaviour.split('/').at(-1) ?? behaviour;
   const base = nameOf(last) || 'row';
   let name = base;
   for (let nth = 2; taken.includes(name); nth += 1) name = `${base}-${nth}`;
-  return { name, title: name === base ? last : `${last} ${name.slice(base.length + 1)}`, says: blueprint, blueprint, on: true, needs: [], why: '', offered: 'adding' };
+  return { name, title: name === base ? last : `${last} ${name.slice(base.length + 1)}`, says: behaviour, behaviour, on: true, needs: [], why: '', offered: 'adding' };
 }
 
 /**
@@ -109,13 +109,13 @@ export function askedWith(chosen: string[], rows: Start[], own: string[], settab
     if (!own.includes(name)) return one;
     const row = rows.find((each) => each.name === name)!;
     const handed = typeof one === 'string' ? {} : one.with;
-    return { name, title: row.title, says: row.says, blueprint: row.blueprint, with: handed };
+    return { name, title: row.title, says: row.says, behaviour: row.behaviour, with: handed };
   });
   return { asked };
 }
 
 /** One thing asked for: by its name, with what its blueprint is handed, or a row of one's own. */
-export type AskedOwn = AskedStart | { name: string; title: string; says: string; blueprint: string; with: Fields };
+export type AskedOwn = AskedStart | { name: string; title: string; says: string; behaviour: string; with: Fields };
 
 /**
  * The rows a setup is saved as, from the table as it stands: every row

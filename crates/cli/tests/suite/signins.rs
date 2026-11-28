@@ -143,12 +143,12 @@ agent:
     /// Has an agent do a piece of work, and gives back the environment
     /// its program was started with.
     async fn works(&self, agent: &str) -> Vec<String> {
-        let blueprint = self.dir.join("work.bp");
+        let behaviour = self.dir.join("work.bp");
         let text = format!(
             "blueprint: work-{agent}\npermissions: [agents]\nsteps:\n  it:\n    do: agent.task\n    with: {{ slot: {agent}, prompt: build the cart }}\n"
         );
-        std::fs::write(&blueprint, text).unwrap();
-        self.run(&["apply", blueprint.to_str().unwrap()]).await.ok();
+        std::fs::write(&behaviour, text).unwrap();
+        self.run(&["apply", behaviour.to_str().unwrap()]).await.ok();
         let written = std::fs::read_to_string(self.dir.join("standin/env")).unwrap();
         written.lines().map(str::to_string).collect()
     }

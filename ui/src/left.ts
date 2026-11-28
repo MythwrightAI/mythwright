@@ -46,6 +46,6 @@ export function leftFor(again: unknown, moved?: unknown, taken?: unknown): Left 
   if (!kept || kept[0] !== 'left') return null;
   // Four words where the board keeps how the card was moved; a board that keeps something else under the name says nothing of it.
   const move = words(moved);
-  if (move && move.length === 4 && move[1] !== 'blueprint') return null;
+  if (move && move.length === 4 && move[1] !== 'behaviour') return null;
   return { why: innermost(kept[1] ?? ''), from: typeof taken === 'string' && taken.trim() !== '' ? taken.trim() : null };
 }

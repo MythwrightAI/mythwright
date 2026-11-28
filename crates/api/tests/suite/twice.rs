@@ -103,7 +103,7 @@ async fn played(stop: Option<usize>, saying: bool) -> (Rig, Value, usize, String
     }
     let ended = rig
         .event("run.finished", |event| {
-            crate::bare(event.data["blueprint"].as_str().unwrap_or_default()) == "twice"
+            crate::bare(event.data["behaviour"].as_str().unwrap_or_default()) == "twice"
                 && event.data["flow"] == "main"
         })
         .await;
@@ -193,7 +193,7 @@ async fn a_row_of_a_table_kept_as_files_is_found_where_it_was_said_and_not_added
     rig.restart().await;
     let ended = rig
         .event("run.finished", |event| {
-            crate::bare(event.data["blueprint"].as_str().unwrap_or_default()) == "filed"
+            crate::bare(event.data["behaviour"].as_str().unwrap_or_default()) == "filed"
         })
         .await;
     assert_eq!(ended.data["status"], "ok", "{}", ended.data);
@@ -214,7 +214,7 @@ async fn a_row_of_a_table_kept_as_files_is_found_where_it_was_said_and_not_added
     rig.restart().await;
     let ended = rig
         .event("run.finished", |event| {
-            crate::bare(event.data["blueprint"].as_str().unwrap_or_default()) == "filed"
+            crate::bare(event.data["behaviour"].as_str().unwrap_or_default()) == "filed"
         })
         .await;
     assert_eq!(ended.data["status"], "failed", "{}", ended.data);

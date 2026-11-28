@@ -61,7 +61,7 @@ pub(crate) async fn running(rig: &Rig, project: &str) -> Vec<(String, String)> {
     let all = rig.read(&format!("/api/instances?project={project}&limit=1000")).await;
     let all = all["instances"].as_array().unwrap();
     all.iter()
-        .map(|one| (one["key"].as_str().unwrap().to_string(), one["blueprint"].as_str().unwrap().to_string()))
+        .map(|one| (one["key"].as_str().unwrap().to_string(), one["behaviour"].as_str().unwrap().to_string()))
         .collect()
 }
 
@@ -86,7 +86,7 @@ pub(crate) async fn take(rig: &Rig, project: &str, name: &str) -> Value {
         crate::soon(&format!("{id} to take {now}"), async {
             loop {
                 let shown = rig.read(&format!("/api/instances/{id}")).await;
-                if shown["instance"]["blueprint"] == now.as_str() {
+                if shown["instance"]["behaviour"] == now.as_str() {
                     return;
                 }
                 updated.next().await.unwrap();
@@ -110,7 +110,7 @@ function next(view) {
   if (about.channel) {
     decided.push({ key: "own", do: "channel.post", with: { channel: about.channel, body: "Shop's own round has " + about.item + "." } });
   }
-  decided.push({ key: "shipped", do: "call", with: { blueprint: "std/lane-round@16", with: about } });
+  decided.push({ key: "shipped", do: "call", with: { behaviour: "std/lane-round@16", with: about } });
   var shipped = found(view, "shipped");
   if (!shipped || shipped.status === "in hand") return { do: decided };
   if (shipped.status === "failed") return { do: decided.concat([{ key: "failed", do: "fail", with: { message: shipped.why } }]) };
@@ -125,7 +125,7 @@ function next(view) {
 pub(crate) fn doing_as_it_ships(shipped: &str) -> String {
     format!(
         r#"function next(view) {{
-  var decided = [{{ key: "shipped", do: "call", with: {{ blueprint: "{shipped}", with: view.about }} }}];
+  var decided = [{{ key: "shipped", do: "call", with: {{ behaviour: "{shipped}", with: view.about }} }}];
   var shipped = (view.done || []).filter(function (one) {{ return one.key === "shipped"; }})[0];
   if (!shipped || shipped.status === "in hand") return {{ do: decided }};
   if (shipped.status === "failed") return {{ do: decided.concat([{{ key: "failed", do: "fail", with: {{ message: shipped.why }} }}]) }};

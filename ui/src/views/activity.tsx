@@ -111,7 +111,7 @@ export function Activity() {
                   <tr key={instance.id} class="clickable" onClick={() => openTab({ kind: 'instance', id: instance.id })}>
                     <td style={`padding-left:${10 + depth * 18}px`}>
                       {depth > 0 && <span class="faint">└ </span>}
-                      <strong title={instance.blueprint}>{nameOf(instance.blueprint)}</strong>
+                      <strong title={instance.behaviour}>{nameOf(instance.behaviour)}</strong>
                       {/* On a phone, where there is no room for a column of it, the note is under the name. */}
                       <Noted instance={instance} under />
                     </td>
@@ -160,7 +160,7 @@ export function Activity() {
               {runs.map((run) => (
                 <tr key={run.id} class="clickable" data-run={run.id} title="Open this run as a page of its own" onClick={() => openTab({ kind: 'run', id: run.id })}>
                   <td class="muted">{when(run.started)}</td>
-                  <td>{byId.has(run.instance) ? nameOf(byId.get(run.instance)!.blueprint) : <Running id={run.instance} plain />}</td>
+                  <td>{byId.has(run.instance) ? nameOf(byId.get(run.instance)!.behaviour) : <Running id={run.instance} plain />}</td>
                   <td>{run.flow === 'main' ? 'main' : run.flow.replace('on.', 'on ')}</td>
                   <td>
                     <Badge status={run.status} />

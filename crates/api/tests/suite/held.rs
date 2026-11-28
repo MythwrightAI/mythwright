@@ -187,7 +187,7 @@ async fn an_agent_is_made_and_given_work_by_whoever_holds_what_it_does() {
 async fn what_is_shown_is_what_its_asker_may_read() {
     let rig = Rig::new().await;
     rig.send("/api/projects", json!({ "name": "Shop" })).await;
-    rig.send("/api/apply", json!({ "blueprint": "std/board", "project": "shop", "wait": true })).await;
+    rig.send("/api/apply", json!({ "behaviour": "std/board", "project": "shop", "wait": true })).await;
     rig.send("/api/agents", json!({ "name": "helper" })).await;
 
     // The fleet as it is read, for one who may see the fleet and no more: neither
@@ -798,7 +798,7 @@ async fn a_card_passed_by_hand_is_merged_where_its_stage_says_so_for_one_who_hol
         async move {
             rig.event("run.finished", move |event| {
                 event.seq > after
-                    && event.data["blueprint"] == "std/working@18"
+                    && event.data["behaviour"] == "std/working@18"
                     && event.data["flow"] == "on.tidied"
             })
             .await;

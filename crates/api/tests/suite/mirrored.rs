@@ -280,7 +280,7 @@ async fn ran(rig: &Rig) -> Vec<String> {
     let query =
         journal::EventQuery { topics: "instance.started".into(), limit: 10_000, ..Default::default() };
     let started = rig.said(query).await;
-    let ran = started.iter().filter(|event| event.data["blueprint"] == "std/run@9");
+    let ran = started.iter().filter(|event| event.data["behaviour"] == "std/run@9");
     ran.map(|event| event.data["key"].as_str().unwrap_or_default().to_string()).collect()
 }
 

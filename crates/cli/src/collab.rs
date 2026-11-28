@@ -61,7 +61,7 @@ pub async fn board(client: &Client, args: &Args) -> Result<(), String> {
                         // What a blueprint's step did is the factory's bot's doing,
                         // and the blueprint is said after it, as detail.
                         let via = kernel::worded::through(&line["data"])
-                            .map(|blueprint| format!(" · via {blueprint}"));
+                            .map(|behaviour| format!(" · via {behaviour}"));
                         format!(
                             "{}  {}{}",
                             kernel::clock::rfc3339(line["ts"].as_i64().unwrap_or(0)),
@@ -941,7 +941,7 @@ pub async fn admin(client: &Client, args: &Args) -> Result<(), String> {
                                 .as_str()
                                 .map_or(String::new(), |project| format!(" in {project}"));
                             let why = one["why"].as_str().map_or(String::new(), |why| format!(": {why}"));
-                            format!("  {}  {}{project}{why}", text(one, "id"), text(one, "blueprint"))
+                            format!("  {}  {}{project}{why}", text(one, "id"), text(one, "behaviour"))
                         })
                         .collect()
                 };

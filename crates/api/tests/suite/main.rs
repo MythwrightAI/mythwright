@@ -634,7 +634,7 @@ impl Rig {
             let asked =
                 body.as_mut().and_then(Value::as_object_mut).expect("a body with a text is a mapping");
             asked.remove("source");
-            asked.insert("blueprint".into(), Value::String(named));
+            asked.insert("behaviour".into(), Value::String(named));
         }
         // A text a test writes among a project's own is loaded as a
         // behaviour of its name too, for what then names it.
@@ -721,7 +721,7 @@ impl Rig {
     /// nothing on it: what a person does by applying `std/board`.
     pub async fn board(&self, project: &str) {
         let params = serde_json::json!({ "columns": ["draft", "ready", "doing", "review", "done"] });
-        let body = serde_json::json!({ "blueprint": "std/board", "project": project, "params": params, "wait": true });
+        let body = serde_json::json!({ "behaviour": "std/board", "project": project, "params": params, "wait": true });
         let applied = self.send("/api/apply", body).await;
         assert_eq!(applied["finished"]["status"], "ok", "{applied}");
     }

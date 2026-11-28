@@ -33,7 +33,7 @@ async fn archive(State(app): State<App>, Auth(who): Auth, Path(id): Path<String>
         let posting = super::talk::posts_in(&channel, &live);
         if let Some(first) = posting.first() {
             let named: Vec<String> =
-                posting.iter().map(|one| format!("`{}` ({}, {})", one.key, one.blueprint, one.id)).collect();
+                posting.iter().map(|one| format!("`{}` ({}, {})", one.key, one.behaviour, one.id)).collect();
             return Err(Error::conflict(format!(
                 "{} is where {} {}, and {} running, and nothing is said in an archived channel. Stop it first \
                  (`{cli} stop {}`), then archive the channel",

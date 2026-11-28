@@ -83,7 +83,7 @@ async fn a_stage_given_a_column_of_a_thousand_cards_says_each_is_due_once_and_st
             // is the card's row's to make nothing of (`comings.rs`).
             "stage.due" if event.source.step.as_deref() == Some("look-each") => due.push(card),
             "shop.checked" => checked.push(card),
-            _ if event.data["blueprint"] == "std/planning@7" && event.data["status"] == "failed" => {
+            _ if event.data["behaviour"] == "std/planning@7" && event.data["status"] == "failed" => {
                 panic!(
                     "a run of the stage failed, {} of {CARDS} cards said to be due: {}",
                     due.len(),

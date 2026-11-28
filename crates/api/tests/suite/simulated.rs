@@ -543,7 +543,7 @@ impl Scenario for BroughtUp {
             0 if alive(&play.rig, Some("shop")).await.get("std/fleet@34").is_none() => {
                 let params = fleets::params(json!({ "workers": 1, "reviewers": 0 }));
                 let fleet =
-                    json!({ "blueprint": "std/fleet", "project": "shop", "params": params, "wait": false });
+                    json!({ "behaviour": "std/fleet", "project": "shop", "params": params, "wait": false });
                 play.rig.send("/api/apply", fleet).await;
             }
             0 => {}
@@ -562,7 +562,7 @@ impl Scenario for BroughtUp {
         match nth {
             0 => {
                 event.topic == "run.finished"
-                    && event.data["blueprint"] == "std/fleet@34"
+                    && event.data["behaviour"] == "std/fleet@34"
                     && event.data["flow"] == "main"
                     && event.data["status"] == "ok"
             }

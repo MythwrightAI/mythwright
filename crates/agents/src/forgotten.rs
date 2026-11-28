@@ -81,7 +81,7 @@ impl Agents {
         let running = engine.instances(roots(project)).await?;
         if !running.is_empty() && !by.can("blueprints:run") {
             let what: Vec<String> =
-                running.iter().map(|one| format!("{} as `{}`", one.blueprint, one.key)).collect();
+                running.iter().map(|one| format!("{} as `{}`", one.behaviour, one.key)).collect();
             return Err(Error::denied(format!(
                 "deleting `{project}` for good stops what runs for it ({}), and stopping that is for whoever \
                  may run blueprints (`blueprints:run`), which {} does not hold: somebody who does may delete it, \

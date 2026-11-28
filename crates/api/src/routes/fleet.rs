@@ -120,7 +120,7 @@ async fn stop_at(app: &App, step: String, of: Option<String>) -> ApiResult<()> {
     if of.is_some() {
         let filter = InstanceFilter { live_only: true, limit: 100_000, ..Default::default() };
         for instance in app.engine.instances(filter).await? {
-            runs.insert(instance.id, instance.blueprint);
+            runs.insert(instance.id, instance.behaviour);
         }
     }
     let runs = std::sync::Mutex::new(runs);
@@ -128,8 +128,8 @@ async fn stop_at(app: &App, step: String, of: Option<String>) -> ApiResult<()> {
         let Some(instance) = &event.source.instance else { return false };
         let mut runs = runs.lock().expect("stop lock");
         if event.topic == "instance.started" {
-            let blueprint = event.data["blueprint"].as_str().unwrap_or_default();
-            runs.insert(instance.clone(), blueprint.to_string());
+            let behaviour = event.data["behaviour"].as_str().unwrap_or_default();
+            runs.insert(instance.clone(), behaviour.to_string());
         }
         event.topic == "step.started"
             && event.source.step.as_deref() == Some(step.as_str())
@@ -588,7 +588,7 @@ struct RevokeQuery {
 
 /// An instance a key applied, as a withdrawing says it.
 fn applied_said(one: &conductor::InstanceInfo) -> Value {
-    json!({ "id": one.id, "blueprint": one.blueprint, "key": one.key, "project": one.project })
+    json!({ "id": one.id, "behaviour": one.behaviour, "key": one.key, "project": one.project })
 }
 
 /// What withdrawing the key `id` would come to, asked first so that

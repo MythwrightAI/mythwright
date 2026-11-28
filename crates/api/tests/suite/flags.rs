@@ -200,7 +200,7 @@ async fn a_flag_past_its_day_is_told_to_whose_it_is_once() {
     assert_eq!(status, StatusCode::OK);
     // Looked at again as the row was written, and told nothing.
     rig.event("run.finished", |event| {
-        event.seq > mark && event.data["blueprint"] == "std/flags@3" && event.data["flow"] == "on.written"
+        event.seq > mark && event.data["behaviour"] == "std/flags@3" && event.data["flow"] == "on.written"
     })
     .await;
     let (_, inbox) = rig.call(Method::GET, "/api/inbox", Some(&rig.token), None).await;
@@ -236,7 +236,7 @@ async fn twenty_flags_past_their_day_are_each_told_once() {
     assert_eq!(status, StatusCode::OK);
     let over = rig
         .event("run.finished", |event| {
-            event.seq > mark && event.data["blueprint"] == "std/flags@3" && event.data["flow"] == "on.written"
+            event.seq > mark && event.data["behaviour"] == "std/flags@3" && event.data["flow"] == "on.written"
         })
         .await;
     assert_eq!(over.data["status"], "ok", "{over:?}");
@@ -272,7 +272,7 @@ async fn a_percentage_flag_is_started_as_two_ways_given_its_part_and_the_rest_an
     assert_eq!(status, StatusCode::OK);
 
     let compare = "/api/projects/shop/flags/fast-path/compare";
-    let asked = json!({ "environment": "dev", "blueprint": "checkout", "per": "order", "param": "flag" });
+    let asked = json!({ "environment": "dev", "behaviour": "checkout", "per": "order", "param": "flag" });
     let (status, started) = rig.call(Method::POST, compare, Some(&rig.token), Some(asked.clone())).await;
     assert_eq!(status, StatusCode::OK, "{started}");
     let ways: Vec<(Value, Value)> = started["ways"]

@@ -234,7 +234,7 @@ function next(view) {
       decision.with = render(step.with || {}, scope);
     } else {
       decision.do = step.call ? "call" : "start";
-      decision.with = { blueprint: render(step.call || step.spawn, scope), with: render(step.with || {}, scope) };
+      decision.with = { behaviour: render(step.call || step.spawn, scope), with: render(step.with || {}, scope) };
       if (step.as !== undefined) decision.with.as = render(step.as, scope);
       if (step.environment !== undefined) decision.with.environment = render(step.environment, scope);
     }

@@ -131,7 +131,7 @@ async fn a_packages_actions_are_listed_checked_against_and_done_while_it_is_inst
 
     // Its behaviour does them: the program is run, told where the daemon
     // is, and what is left out is the daemon's own address.
-    let applied = rig.send("/api/apply", json!({ "blueprint": "example/up", "wait": true })).await;
+    let applied = rig.send("/api/apply", json!({ "behaviour": "example/up", "wait": true })).await;
     assert_eq!(applied["finished"]["status"], "ok", "{applied}");
     assert_eq!(
         applied["finished"]["outputs"],

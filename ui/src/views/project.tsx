@@ -96,7 +96,7 @@ export function ProjectHome({ id }: { id: string }) {
   }, [id, about?.path, version]);
 
   if (!project) return <Empty title="This project is gone" />;
-  const blueprint = new Map(applied.map((one) => [one.id, one.blueprint]));
+  const blueprint = new Map(applied.map((one) => [one.id, one.behaviour]));
   const working = agents.value.filter((slot) => slot.project === id && slot.active);
   const cards = board?.items ?? [];
   const byColumn = (board?.columns ?? []).map((column) => `${cards.filter((card) => card.status === column).length} ${column}`);

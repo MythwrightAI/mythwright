@@ -79,7 +79,7 @@ async fn judged_by(source: &str, file: &str, before: impl FnOnce(&PathBuf)) -> (
     ]);
     shop(&rig, json!({ "agents": agents })).await;
     let ab =
-        json!({ "blueprint": "std/ab", "project": "shop", "params": { "project": "shop" }, "wait": true });
+        json!({ "behaviour": "std/ab", "project": "shop", "params": { "project": "shop" }, "wait": true });
     assert_eq!(rig.send("/api/apply", ab).await["finished"]["status"], "ok");
     // mw behaviour load <file>
     let loaded = rig.send("/api/behaviours", json!({ "source": source, "file": file })).await;
@@ -143,7 +143,7 @@ async fn a_judge_that_declares_only_the_setting_it_uses_is_called_as_the_judges_
         .as_array()
         .unwrap()
         .iter()
-        .find(|one| one["blueprint"].as_str().is_some_and(|name| name.starts_with("first-judge@")))
+        .find(|one| one["behaviour"].as_str().is_some_and(|name| name.starts_with("first-judge@")))
         .unwrap_or_else(|| panic!("{judged}"));
     let params: Vec<&String> = judge["params"].as_object().unwrap().keys().collect();
     assert_eq!(params, ["entries"], "{judge}");

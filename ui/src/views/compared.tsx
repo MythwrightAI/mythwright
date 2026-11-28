@@ -520,7 +520,7 @@ export function Compare(props: { of: string; project: string | null; onClose: ()
             </label>
             <label class="comparing-field comparing-way-starts">
               <span class="comparing-label">Starts</span>
-              <select aria-label={`What way ${index + 1} starts`} value={one.blueprint} onChange={(event) => change(index, 'blueprint', event.currentTarget.value)}>
+              <select aria-label={`What way ${index + 1} starts`} value={one.behaviour} onChange={(event) => change(index, 'behaviour', event.currentTarget.value)}>
                 <option value="">{props.of}, as it is</option>
                 {others.map((other) => (
                   <option key={other} value={other}>

@@ -57,7 +57,7 @@ pub const DEFAULT_COLUMNS: &[&str] = &["draft", "ready", "doing", "review", "don
 /// touched.
 #[derive(Clone, Debug)]
 pub struct Through {
-    pub blueprint: String,
+    pub behaviour: String,
     pub source: Source,
     /// The agent whose work it was done from (`agent:<name>`), where the
     /// blueprint was handed that and knew it from what is written: the
@@ -88,7 +88,7 @@ pub struct Through {
 pub(crate) fn told(by: &Principal, through: Option<&Through>, mut data: Value) -> (Source, Value) {
     match through {
         Some(through) => {
-            data["through"] = json!(through.blueprint);
+            data["through"] = json!(through.behaviour);
             if let Some(wrote) = &through.wrote {
                 data["wrote"] = json!(wrote);
             }

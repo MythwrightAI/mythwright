@@ -122,7 +122,7 @@ export function TableActs({ tab, table, rows, what = 'record', share, menu, tool
     }
     if (table.owner && declared !== 'gone') {
       const owner = table.owner;
-      all.push({ label: 'Its behaviour', mark: glyph('◈'), hint: declared ? nameOf(declared.blueprint) : undefined, apart: all.length > 0, act: () => openTab({ kind: 'instance', id: owner }) });
+      all.push({ label: 'Its behaviour', mark: glyph('◈'), hint: declared ? nameOf(declared.behaviour) : undefined, apart: all.length > 0, act: () => openTab({ kind: 'instance', id: owner }) });
     }
     return all;
   };

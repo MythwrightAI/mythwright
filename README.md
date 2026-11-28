@@ -133,7 +133,7 @@ var meta = {
 };
 
 function next(view) {
-  var board = { key: "board", do: "call", with: { blueprint: "std/board", with: {
+  var board = { key: "board", do: "call", with: { behaviour: "std/board", with: {
     columns: ["ideas", "drafting", "editing", "published"],
   } }, must: true };
   var done = (view.done || [])[0];
