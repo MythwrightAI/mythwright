@@ -27,6 +27,14 @@ reviews, segments and its tables) is in `fleet.md`.
 - A record the daemon's own code reads by field is a model
   (`crates/typed/src/models.rs`). A new field of a card is one line there
   and one in `std/board`; a test says when they disagree.
+- A card's own review policy (`seats`, `needed`, `picks`, `seating`,
+  `decides`, `models::POLICY`) is model fields that are set by name, as
+  what its board keeps beyond a card's own is (`Changes::more`, the
+  route's top-level names and `fields`, `mw board set`), with what
+  changing the card takes; unsaid is empty or 0, and read as nothing.
+  What its review is then under, field by field and whose each is, is
+  `GET /api/board/items/{id}/review` (`mw board review`, *Review:* in the
+  card's form, `ui/src/cardreview.ts`); see `fleet.md`.
 - A test that waits for a card to reach `doing` to know work began is
   waiting for its round (see `fleet.md`).
 

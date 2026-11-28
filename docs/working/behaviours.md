@@ -3076,6 +3076,44 @@ one write or none. A `carried` instance across a stop is the runner's
 carry, played at every place for the stages (503c) and for a project's
 own taken (card 533's `simulated::replaced`).
 
+## As built: a card's own review policy
+
+The owner's case: a work item in flight is to have a council added to its
+review, for that card alone, with nothing interrupted. A card carries its
+own review policy over its column's, a field at a time, and either is
+taken from the moment it changes (`docs/fleet.md`, *A card's own review
+policy*).
+
+- **Versions.** `std/board` 17 declares the card's five fields (16 kept);
+  `std/reviewing` 20 reads them and hears their changes (18 and 19 kept);
+  `std/review` 13 takes `decides` and weighs `review.arranged` whole (12
+  kept); `std/seat` 1 is new. Each earlier version is the same behaviour
+  under its old number, so an instance on it goes on with what it keeps.
+- **Where it lives.** What is pure is `deciding::policy` (what is taken
+  from where, the word a review is begun under, what marks come to, what
+  a change between marks does), with cases in the `deciding` suite; what
+  the stage does with it is `behaviours::councils`; a seat is
+  `behaviours::seat`; `agent.task` with `seats` takes `decides: all`
+  (`agents::council`). The card's fields are `typed::models::CARD`, set
+  by name through `studio`'s board.
+- **`seating: each`** has a council with no review instance and no pool
+  place: the agents' own queues are its queue, so it holds no other card
+  back. `together` is `std/review` as it was.
+- **Defaults.** `decides` unsaid is `all` where seats are taken each and
+  `enough` where together, which is what every review was: no row and no
+  running factory changes until somebody says otherwise.
+- **The route by hand** (`mw board route`, card 520) moves a card in work
+  out of `doing` at once, which stops its round (`moved_away: stop`); it is
+  held only for a card riding a train whose gates run. It is not changed
+  here: a card's own policy is the way to give one card a council.
+- **Held by** the API suite's `carded.rs` (the owner's case with another
+  card in the column, a change between marks, a column change that
+  reaches one card and passes by another, a card's change in session
+  under `finish` and `restart`, `each` against `together`), the play
+  `simulated::policied` (a council given in work, the card's and the
+  column's policies changed between marks, stopped at each place of the
+  council), the CLI suite's `board review`, and `ui/src/cardreview.test.ts`.
+
 ## Questions for the owner, answered
 
 Answered on 2026-11-27 (through the coordinator; the owner may overrule
