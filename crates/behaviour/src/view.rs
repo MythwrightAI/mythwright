@@ -36,6 +36,14 @@ pub struct View {
     /// behaviour hears may both be woken by one event.
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub by: String,
+    /// What the factory's profile says of itself (`name`, `vars`), as its
+    /// owner set it: what every run there may read.
+    #[serde(default, skip_serializing_if = "Value::is_null")]
+    pub profile: Value,
+    /// The environment it runs under (`name`, its variables), where it
+    /// runs under one.
+    #[serde(default, skip_serializing_if = "Value::is_null")]
+    pub environment: Value,
 }
 
 /// One decision of the run, as it stands.
