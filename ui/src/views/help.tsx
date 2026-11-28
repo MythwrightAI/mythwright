@@ -1,8 +1,7 @@
 // Help, at the foot of the side panel: a round button beside the
 // workspace, and the menu it opens.
 //
-// The menu holds the way back to the Setup Guide and the way to the
-// Reference (everything a blueprint can say), a way to ask for
+// The menu holds the way back to the Setup Guide, a way to ask for
 // support or report a problem, and what is new. The guide is the start
 // page, a tab that is closed like any other: closed, nothing else in the
 // client led back to it, and whoever pressed Help for help found none.
