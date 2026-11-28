@@ -137,6 +137,27 @@ Each answer names everything decided so far; only what is new is begun,
 and a decision already done is in the view with what it gave. That is
 what lets the factory stop at any moment and take up where it was.
 
+A run decides at most 256 things, and has at most 16 in hand at once.
+What is done for each of a list, however long it is, is one decision:
+
+```js
+{ key: "due", do: "emit", with: { topic: "shop.due" }, each: [{ card: "shop-1" }, { card: "shop-2" }] }
+{ key: "hear", do: "each", each: [
+  [{ key: "said", do: "record.comment", with: { id: "shop-1", body: "…" } }, { key: "kept", do: "record.update", with: { … } }],
+  [{ key: "said", do: "record.comment", with: { id: "shop-1", body: "…" } }],
+] }
+```
+
+The first does `emit` once for each, one after another, with what each
+says said over `with`, and gives the list of what each gave. The second
+does each item's decisions one after another, a key the item leaves out
+passed over for it, and gives for each item what each of its decisions
+gave. Its items are recorded as they are done, so a factory stopped in
+the middle of the list goes on at the item it was at. What is done for
+an item is an action (or `emit`, `set`, `keep`, `drop`, `measure`,
+`log`), never `start`, `call`, `wait`, `stop` or `fail`; one decision
+does at most 100,000 things.
+
 A `cases` list in the meta (views, and the answer each must give) is run
 every time the file is loaded, and a load whose cases do not hold is
 refused, saying which. The council arrangements in `examples/councils/`
