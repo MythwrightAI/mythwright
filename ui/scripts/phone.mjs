@@ -18,6 +18,7 @@ import { promisify } from 'node:util';
 import { chromium } from 'playwright-core';
 import { agentsPage, linesCrowded, themeCrowded } from './apart.mjs';
 import { drawerAtRest, toolsAtRest, sideSettled } from './drawer.mjs';
+import { behaviour } from './behaved.mjs';
 import { endsWithThis } from './ends.mjs';
 import { gearLine, menuOf, openGear } from './gear.mjs';
 import { saysWhere } from './where.ts';
@@ -31,9 +32,21 @@ const home = join(out, 'phone-home');
 // The project's folder is one that was said, so that its Repo is listed under it: a folder of its own, beside the data.
 const shop = join(out, 'phone-shop');
 
+/** The same work done two ways, each measured as it settles under the way it is. */
+const TRIAL = behaviour({
+  name: 'trial',
+  description: 'The same work done two ways, to see which is better.',
+  // It decides only what the runner does itself, which it does not list.
+  does: [],
+  steps: ['a', 'b'].flatMap((variant, at) => [
+    { key: variant, do: 'wait', with: { for: `${100 + 200 * at}ms` } },
+    { key: `${variant}-settled`, do: 'measure', with: { name: 'settle', value: 100 + 200 * at, labels: { variant } } },
+  ]),
+});
+
 /** What is there before anyone looks: made by asking the daemon, as the page that is signed in. */
 async function furnish(page) {
-  await page.evaluate(async () => {
+  await page.evaluate(async (trial) => {
     const mine = { 'x-page-key': localStorage.getItem('page-key') ?? '' };
     const ask = async (method, path, body) => {
       const answer = await fetch(`/api${path}`, { method, headers: { ...mine, 'content-type': 'application/json' }, body: JSON.stringify(body) });
@@ -107,23 +120,11 @@ async function furnish(page) {
     // An agent answers when it is named; its message says what wrote it.
     await say('@reviewer does the checkout look right to you?');
 
-    // The same work done two ways, so that there are measurements to set side by side.
-    const trial = `blueprint: trial
-description: The same work done two ways, to see which is better.
-steps:
-  a:
-    labels: { variant: a }
-    task:
-      settle: { do: wait, measure: settle, with: { for: 100ms } }
-  b:
-    needs: []
-    labels: { variant: b }
-    task:
-      settle: { do: wait, measure: settle, with: { for: 300ms } }
-`;
-    const tried = await ask('POST', '/apply', { source: trial, project, key: 'trial', wait: true });
+    // The same work done two ways, so that there are measurements to set side by side: a behaviour of the project's own.
+    await ask('POST', '/behaviours', { source: trial, file: 'trial.js', project });
+    const tried = await ask('POST', '/apply', { blueprint: 'trial', project, key: 'trial', wait: true });
     if (tried.finished?.status !== 'ok') throw new Error(`the trial did not run: ${JSON.stringify(tried)}`);
-  });
+  }, TRIAL);
 }
 
 /**
