@@ -3,44 +3,44 @@
 //
 //   DAEMON=../target/debug/factory node scripts/pipelines.mjs [out-dir]
 //
-// A project's own pipeline of a stage that is a task of two steps (the
-// first printing three hundred lines), a command that fails and is let
-// fail, two beside it (one writing twenty thousand lines), and a `call` of
-// another pipeline; and beside it something else applied for the project.
-// Each run once from a terminal, its page (opened by its address) lists
-// both pipelines, each with Run and a mark of its run, and under them,
-// folded, everything else that has run there; Run pressed, the run's page
-// opened as a tab called what it is a run of, its stages in the order of
-// the text's layers, each said by what it says it is for with its key,
-// its status and how long it took, the task's two steps under it, every
-// one of the three hundred lines of the first in its box, the last five
-// hundred of the twenty thousand drawn and no more with the window before
-// them drawn by Show earlier, the failure said with what it wrote, the
-// call unfolded into its child's run in place; folded and unfolded, and as
-// it was left when another tab was shown and it again; the pipeline's row
-// then with a mark of that run, which opens its page; the run's address
-// copied and opened in a second page by somebody signing in, the tab
-// opened and the bar saying its address; a line told about the run with a
-// link to its page, as the preview's is, the link opening the run here as
-// a tab and no page of the browser's, and what it is about opening it
-// too; the run's row on Activity opening it; the project's triggers kept
-// (`std/pipeline`), Run asking them as whoever presses, the run they begin
-// under the row's key opened as a tab, and one they refuse (a pipeline
-// that says nothing of what it runs with) said why on the page and in the
-// presser's inbox; Run pressed at one moment on two pages, each opening
-// the run its own press began and not the other's (`asked` of
-// `pipeline.asked`, `/api/pipelines/begun`); nothing of either page over
-// anything else or scrolling sideways at three widths and a phone's,
-// plainly and with `LOOK="size=largest density=compact"`. The environment
-// variables are those of walkthrough.mjs.
+// A project's own pipeline, a behaviour loaded for it: a build that prints
+// three hundred lines, a command that fails and is let fail, two after it
+// (one writing twenty thousand lines), and a `call` of another pipeline;
+// and beside it something else applied for the project. Each run once
+// from a terminal, its page (opened by its address) lists both pipelines,
+// each with Run and a mark of its run, and under them, folded, everything
+// else that has run there; Run pressed, the run's page opened as a tab
+// called what it is a run of, its stages in the order they began, each
+// said by its key, its status and how long it took, every one of the
+// three hundred lines of the build in its box, the last five hundred of
+// the twenty thousand drawn and no more with the window before them drawn
+// by Show earlier, the failure said with what it wrote, the call unfolded
+// into its child's run in place; folded and unfolded, and as it was left
+// when another tab was shown and it again; the pipeline's row then with a
+// mark of that run, which opens its page; the run's address copied and
+// opened in a second page by somebody signing in, the tab opened and the
+// bar saying its address; a line told about the run with a link to its
+// page, as the preview's is, the link opening the run here as a tab and no
+// page of the browser's, and what it is about opening it too; the run's
+// row on Activity opening it; the project's triggers kept (`std/pipeline`),
+// Run asking them as whoever presses, the run they begin under the row's
+// key opened as a tab, and one they refuse (a pipeline that says nothing
+// of what it may use) said why on the page and in the presser's inbox;
+// Run pressed at one moment on two pages, each opening the run its own
+// press began and not the other's (`asked` of `pipeline.asked`,
+// `/api/pipelines/begun`); nothing of either page over anything else or
+// scrolling sideways at three widths and a phone's, plainly and with
+// `LOOK="size=largest density=compact"`. The environment variables are
+// those of walkthrough.mjs.
 import { execFile, spawn } from 'node:child_process';
-import { mkdir, readdir, rm, writeFile } from 'node:fs/promises';
+import { mkdir, readdir, rm } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { promisify } from 'node:util';
 import { chromium } from 'playwright-core';
 import { pageCrowded } from './crowded.mjs';
 import { drawerAtRest } from './drawer.mjs';
+import { behaviour, loaded } from './behaved.mjs';
 import { endsWithThis } from './ends.mjs';
 import { unfoldAll } from './folded.mjs';
 import { saysWhere } from './where.ts';
@@ -52,47 +52,61 @@ const repo = resolve('..');
 const data = join(out, 'pipelines-data');
 const home = join(out, 'pipelines-home');
 
-const CHECK = `blueprint: pipelines/check
-description: Builds the shop and checks it.
-steps:
-  build:
-    description: Build it.
-    task:
-      compile: { do: shell, with: { cmd: [seq, 1, 300] } }
-      link: { do: shell, with: { cmd: [echo, linked] }, needs: [compile] }
-  tests:
-    description: Run the tests.
-    needs: [build]
-    do: shell
-    with: { cmd: [sh, -c, "echo running the tests; echo two of them broke >&2; exit 3"] }
-    allow_failure: true
-  lint: { do: shell, with: { cmd: [echo, lint ok] }, needs: [build] }
-  bulk: { description: Say a great deal., do: shell, with: { cmd: [seq, 1, 20000] }, needs: [build] }
-  deploy: { call: pipelines/deploy, as: deploy, needs: [tests, lint] }
+/**
+ * What a pipeline is called: a behaviour of the project's own, which is
+ * called by a name with no `/`. Everything below names one by this.
+ */
+const pipeline = (short) => `pipelines-${short}`;
+/** What a run of the check is called: its behaviour, at its version, and run. */
+const ranTitle = new RegExp(`${pipeline('check')}@[0-9a-f]+ run`);
+
+/**
+ * Builds the shop and checks it: a build that prints three hundred
+ * lines, tests that fail and are let fail, two beside them, and a
+ * call of the deploy. Written whole here, since its tests are let fail. It
+ * says nothing of what it may use (`holds`), so nobody runs it by hand.
+ */
+const CHECK = `// Builds the shop and checks it.
+var meta = ${JSON.stringify({ name: pipeline('check'), description: 'Builds the shop and checks it.', does: ['shell'], ends: ['done'] }, null, 2)};
+var STEPS = [
+  { key: "build", do: "shell", with: { cmd: ["seq", "1", "300"] }, must: true },
+  { key: "tests", do: "shell", with: { cmd: ["sh", "-c", "echo running the tests; echo two of them broke >&2; exit 3"] } },
+  { key: "lint", do: "shell", with: { cmd: ["echo", "lint ok"] }, must: true },
+  { key: "bulk", do: "shell", with: { cmd: ["seq", "1", "20000"] }, must: true },
+  { key: "deploy", do: "call", with: { blueprint: "${pipeline('deploy')}", as: "deploy" }, must: true },
+];
+function next(view) {
+  var done = {};
+  (view.done || []).forEach(function (one) { done[one.key] = one; });
+  for (var at = 0; at < STEPS.length; at++) {
+    var had = done[STEPS[at].key];
+    if (!had || had.status === "in hand") return { do: STEPS.slice(0, at + 1) };
+  }
+  return { end: "done" };
+}
 `;
 // Tells whoever applies it that a run ran, about the run and with a link to its page, as the preview's line does.
-const TOLD = `blueprint: told
-permissions: [inbox]
-params:
-  run: { type: string }
-  link: { type: string }
-steps:
-  tell:
-    do: inbox.tell
-    with: { to: applier, says: "The check ran.", why: checked, about: "\${params.run}", parts: [{ kind: links, links: ["\${params.link}"] }] }
-`;
+const TOLD = behaviour({
+  name: 'told',
+  holds: ['inbox'],
+  takes: [
+    { name: 'run', kind: 'text', sentence: 'The run it is about.' },
+    { name: 'link', kind: 'text', sentence: "A link to the run's page." },
+  ],
+  steps: [{ key: 'tell', do: 'inbox.tell', with: ({ about }) => ({ to: 'applier', says: 'The check ran.', why: 'checked', about: about.run, parts: [{ kind: 'links', links: [about.link] }] }) }],
+});
 // A pipeline that says what it runs with, which whoever holds that may have the project's triggers run by hand.
-const QUICK = `blueprint: pipelines/quick
-description: A quick look.
-permissions: [shell]
-steps:
-  look: { description: Look., do: shell, with: { cmd: [echo, looked] } }
-`;
-const DEPLOY = `blueprint: pipelines/deploy
-description: Ships what was built.
-steps:
-  ship: { description: Ship it., do: shell, with: { cmd: [echo, shipped] } }
-`;
+const QUICK = behaviour({
+  name: pipeline('quick'),
+  description: 'A quick look.',
+  holds: ['shell'],
+  steps: [{ key: 'look', do: 'shell', with: { cmd: ['echo', 'looked'] } }],
+});
+const DEPLOY = behaviour({
+  name: pipeline('deploy'),
+  description: 'Ships what was built.',
+  steps: [{ key: 'ship', do: 'shell', with: { cmd: ['echo', 'shipped'] } }],
+});
 
 await mkdir(out, { recursive: true });
 for (const dir of [data, home]) await rm(dir, { recursive: true, force: true });
@@ -111,16 +125,12 @@ let page = null;
 try {
   await cli('register', '--email', 'ada@example.com', '--name', 'Ada', '--password', 'correct horse');
   await cli('project', 'create', '--bare', 'Shop');
-  // The project's own blueprints, where the factory keeps them (`@blueprints/` of the project's), under pipelines/.
-  const kept = join(data, 'blueprints', 'projects', 'shop', 'pipelines');
-  await mkdir(kept, { recursive: true });
-  await writeFile(join(kept, 'check.bp'), CHECK);
-  await writeFile(join(kept, 'deploy.bp'), DEPLOY);
-  await cli('project', 'scan', 'shop');
+  // The project's own pipelines, loaded for it.
+  for (const text of [CHECK, DEPLOY]) await loaded(cli, home, text, '--project', 'shop');
   // Something else that runs for the project, which is no pipeline of its own.
   await cli('apply', 'std/board', '--project', 'shop');
   // A pipeline is listed once it has run: each run once from a terminal.
-  for (const name of ['deploy', 'check']) await cli('apply', `pipelines/${name}`, '--project', 'shop');
+  for (const name of ['deploy', 'check']) await cli('apply', pipeline(name), '--project', 'shop');
 
   const cache = `${homedir()}/.cache/ms-playwright`;
   const shells = (await readdir(cache)).filter((entry) => entry.startsWith('chromium_headless_shell')).sort();
@@ -155,7 +165,7 @@ try {
   await page.evaluate(() => (location.hash = '/pipelines/shop'));
   const list = page.locator('.pipelines-page');
   await list.locator('h1', { hasText: 'Shop pipelines' }).waitFor();
-  const row = (name) => list.locator(`.pipeline-row[data-pipeline="pipelines/${name}"]`);
+  const row = (name) => list.locator(`.pipeline-row[data-pipeline="${pipeline(name)}"]`);
   for (const name of ['check', 'deploy']) {
     await row(name).waitFor();
     await row(name).locator('.pipeline-strip .run-mark').first().waitFor();
@@ -172,19 +182,19 @@ try {
   await runPage.waitFor();
   await runPage.locator('.pipeline-facts[data-status="ok"]').waitFor({ timeout: 30_000 });
   const tabTitle = await page.locator('.tabs .tab[aria-selected="true"], .tabs .tab.active').first().innerText().catch(() => '');
-  expect(`the tab called what it is a run of, got "${tabTitle}"`, tabTitle.includes('pipelines/check run'));
+  expect(`the tab called what it is a run of, got "${tabTitle}"`, ranTitle.test(tabTitle));
   const stages = runPage.locator('.pipeline-stages').first();
   const keys = await stages.evaluate((one) => [...one.children].map((stage) => [stage.dataset.stage, stage.dataset.status]));
   expect(`the stages in the order of the graph's layers, got ${JSON.stringify(keys)}`, JSON.stringify(keys.map(([key]) => key)) === JSON.stringify(['build', 'tests', 'lint', 'bulk', 'deploy']));
   expect(`each stage how it came out, got ${JSON.stringify(keys)}`, JSON.stringify(keys.map(([, status]) => status)) === JSON.stringify(['ok', 'failed', 'ok', 'ok', 'ok']));
   const stage = (key) => stages.locator(`:scope > .pipeline-stage[data-stage="${key}"]`);
-  expect('a stage said by what it says it is for, with its key', (await stage('build').locator('.stage-called').innerText()) === 'Build it.' && (await stage('build').locator('.stage-key code').innerText()) === 'build');
+  expect('a stage said by its key', (await stage('build').locator('.stage-called').innerText()) === 'build');
   expect('the failure let fail said so', (await stage('tests').locator('.stage-mark').innerText()).includes('let fail'));
   expect('how long each took', (await stage('build').locator('.stage-took').innerText()).trim() !== '');
-  // The task's two steps under it, and every line the first wrote.
+  // The step under it, and every line it wrote.
   const steps = await stage('build').locator('.step-out').evaluateAll((all) => all.map((one) => one.dataset.step));
-  expect(`the task's steps under it, got ${JSON.stringify(steps)}`, JSON.stringify(steps) === JSON.stringify(['build.compile', 'build.link']));
-  const compiled = stage('build').locator('.step-out[data-step="build.compile"] .step-log');
+  expect(`the step under it, got ${JSON.stringify(steps)}`, JSON.stringify(steps) === JSON.stringify(['build']));
+  const compiled = stage('build').locator('.step-out[data-step="build"] .step-log');
   await compiled.and(page.locator('[data-lines="300"]')).waitFor();
   const lines = await compiled.evaluate((one) => [...one.children].map((line) => line.textContent));
   expect(`all three hundred lines, the first and the last among them, got ${lines.length}`, lines.length === 300 && lines[0] === '1' && lines.at(-1) === '300');
@@ -195,7 +205,7 @@ try {
   // The call, unfolded into its child's run in place.
   const child = stage('deploy').locator('.child-run');
   await child.locator('.pipeline-stage[data-stage="ship"][data-status="ok"]').waitFor();
-  expect('the child run said by what its step says', (await child.locator('.pipeline-stage[data-stage="ship"] .stage-called').innerText()) === 'Ship it.');
+  expect('the child run said by its step', (await child.locator('.pipeline-stage[data-stage="ship"] .stage-called').innerText()) === 'ship');
   await child.locator('.step-log', { hasText: 'shipped' }).waitFor();
   const runId = (await page.evaluate(() => [...document.querySelectorAll('.child-run a.run-page-link')].map((a) => a.getAttribute('href'))))[0];
   expect(`the child's run a link to its own page, got ${runId}`, typeof runId === 'string' && runId.startsWith('/run/run_'));
@@ -217,7 +227,7 @@ try {
   expect('a folded stage saying so', (await stage('build').locator('.stage-band').getAttribute('aria-expanded')) === 'false');
   await page.locator('.tabs .tab', { hasText: 'Shop pipelines' }).first().click();
   await list.waitFor();
-  await page.locator('.tabs .tab', { hasText: 'pipelines/check run' }).first().click();
+  await page.locator('.tabs .tab', { hasText: ranTitle }).first().click();
   await runPage.waitFor();
   expect('no frame on the way back saying it reads the run', (await page.locator('.empty', { hasText: 'Reading the run' }).count()) === 0);
   expect('the stage still folded', (await stage('build').locator('.stage-band').getAttribute('aria-expanded')) === 'false');
@@ -296,8 +306,8 @@ try {
 
   // ---- a run named elsewhere opens its page: a run of Activity, and a told line about it with a link to it, as the preview's is
   const ran = href.slice('/run/'.length);
-  await writeFile(join(home, 'told.bp'), TOLD);
-  await cli('apply', join(home, 'told.bp'), '--param', `run=${ran}`, '--param', `link=${url}${href}`);
+  await loaded(cli, home, TOLD);
+  await cli('apply', 'told', '--param', `run=${ran}`, '--param', `link=${url}${href}`);
   const told = JSON.parse((await cli('inbox', '--json')).stdout).lines[0].id;
   const pages = context.pages().length;
   const showing = page.locator('.tab[aria-selected="true"]');
@@ -309,7 +319,7 @@ try {
   await page.locator('.tab', { hasText: 'The check ran.' }).first().click();
   const about = page.locator('.inbox-page-about .inbox-page-opens');
   await about.waitFor();
-  expect('what it is about said as a run', (await about.innerText()).includes('pipelines/check run'));
+  expect('what it is about said as a run', ranTitle.test(await about.innerText()));
   await page.locator('.tab', { hasText: 'Start' }).first().click();
   await about.waitFor({ state: 'detached' });
   await page.evaluate((to) => (location.hash = to), `/inbox/${told}`);
@@ -325,10 +335,9 @@ try {
   await runPage.waitFor();
 
   // ---- the project's triggers kept: Run asks them, as whoever presses, and opens the run they begin, or says why not
-  await writeFile(join(kept, 'quick.bp'), QUICK);
-  await cli('project', 'scan', 'shop');
+  await loaded(cli, home, QUICK, '--project', 'shop');
   await cli('apply', 'std/pipeline', '--project', 'shop', '--param', 'project=shop');
-  for (const name of ['quick', 'check']) await cli('record', 'add', 'shop', 'triggers', `pipeline=pipelines/${name}`, 'on=hand');
+  for (const name of ['quick', 'check']) await cli('record', 'add', 'shop', 'triggers', `pipeline=${pipeline(name)}`, 'on=hand');
   await page.reload();
   await page.locator('.rail').waitFor();
   await page.locator('.tabs .tab', { hasText: 'Shop pipelines' }).first().click();
@@ -339,14 +348,14 @@ try {
   const asked = page.locator('.pipeline-run .pipeline-stage[data-stage="look"]');
   await asked.waitFor({ timeout: 30_000 });
   expect('a tab of its own for the run the triggers began', (await page.locator('.tabs .tab[data-key^="run:"]').count()) === before + 1);
-  const quick = JSON.parse((await cli('instances', '--all', '--json')).stdout).instances.find((one) => one.blueprint === 'pipelines/quick');
-  expect(`the run under the row's key, the pipeline's name, got ${JSON.stringify(quick)}`, quick?.key === 'pipelines-quick');
+  const quick = JSON.parse((await cli('instances', '--all', '--json')).stdout).instances.find((one) => one.blueprint.split('@')[0] === pipeline('quick'));
+  expect(`the run under the row's key, the pipeline's name, got ${JSON.stringify(quick)}`, quick?.key === pipeline('quick'));
   // The check says nothing of what it runs with, so nobody runs it by hand: whoever pressed is told why, on the page and in their inbox.
   await page.locator('.tabs .tab', { hasText: 'Shop pipelines' }).first().click();
   await row('check').getByRole('button', { name: 'Run', exact: true }).click();
-  await page.locator('.toast.bad', { hasText: 'pipelines/check was not run' }).waitFor();
+  await page.locator('.toast.bad', { hasText: `${pipeline('check')} was not run` }).waitFor();
   const inbox = JSON.parse((await cli('inbox', '--json')).stdout).lines.map((line) => line.says ?? '');
-  expect(`whoever pressed told why in their inbox, got ${JSON.stringify(inbox)}`, inbox.some((says) => says.includes('`pipelines/check` was not run') && says.includes('permissions')));
+  expect(`whoever pressed told why in their inbox, got ${JSON.stringify(inbox)}`, inbox.some((says) => says.includes(`\`${pipeline('check')}\` was not run`) && says.includes('permissions')));
   await page.screenshot({ path: `${out}/pipelines-5-asked${look}.png` });
 
   // ---- two presses of Run at one moment, from two pages: each opens the run its own press began and never the other's
@@ -354,7 +363,7 @@ try {
   other.on('pageerror', (err) => problems.push(err.message));
   await other.goto(url);
   await other.locator('.rail').waitFor();
-  const quickOf = (one) => one.locator('.pipelines-page .pipeline-row[data-pipeline="pipelines/quick"]');
+  const quickOf = (one) => one.locator(`.pipelines-page .pipeline-row[data-pipeline="${pipeline('quick')}"]`);
   const runTabs = async (one) => one.locator('.tabs .tab[data-key^="run:"]').evaluateAll((tabs) => tabs.map((tab) => tab.dataset.key));
   const pressed = [];
   for (const one of [page, other]) {
@@ -380,7 +389,7 @@ try {
     }
     return all;
   }, opened);
-  expect(`both runs to be runs of quick's steps, got ${JSON.stringify(of)}`, of.every(([flow, blueprint]) => flow === 'main' && blueprint === 'pipelines/quick'));
+  expect(`both runs to be runs of quick's steps, got ${JSON.stringify(of)}`, of.every(([flow, blueprint]) => flow === 'main' && blueprint.split('@')[0] === pipeline('quick')));
   await other.close();
 
   await browser.close();
