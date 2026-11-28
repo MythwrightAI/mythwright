@@ -202,7 +202,11 @@ test_run_s = 200
 # new package: a project's settings as TOML files beside its rows
 # (`settings`, card 502), read with `toml`, which was in the lock already
 # for the desktop window's build.
-packages = 480
+#
+# Lowered from 480 on 2026-11-28, at 479: the `sandbox` crate went with the
+# other tools made for the blueprint language. No dependency went with it:
+# everything it was built with is used elsewhere.
+packages = 479
 
 # How much the Rust may grow, in percent, before a build has to be measured
 # again for the history to mean anything.
