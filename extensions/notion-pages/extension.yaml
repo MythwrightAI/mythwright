@@ -2,7 +2,8 @@
 # they are linked with, a ticket at a time.
 #
 # Nothing in the application knows this service or how it is reached.
-# Everything about it is in this file. It is `github/issues` of the
+# Everything about it is in this package: its actions here, and its
+# behaviours in `behaviours/`. It is `github/issues` of the
 # package beside this one, done for a Notion database: the same table of
 # links, the same blocks that say what crosses (`sides.cross`,
 # `sides.owed`), and the same care where the daemon is stopped in the
@@ -346,6 +347,19 @@ actions:
     out:
       id: ${ answer.id }
 
+# What keeps the cards in step with the pages, written as JavaScript in
+# this package's `behaviours/` folder: each `next(view)` decides the
+# actions above and the factory's own, a step at a time, and is what is
+# applied by the name (`notion-pages/pages`). Read one, copy it and load
+# your own under a name of yours (`mw behaviour load`) to have it do
+# otherwise.
+behaviours:
+  pages: behaviours/pages.js
+  pages-timer: behaviours/pages-timer.js
+
+# The blueprints they stand in for, as they were. Each is reached by its
+# version (`notion-pages/pages@1`), for what was applied with it and runs
+# on, until texts go; the name alone finds the behaviour.
 blueprints:
   pages: |
     # Keeps the cards of one project that are linked with a page of a
