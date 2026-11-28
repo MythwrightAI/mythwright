@@ -44,19 +44,11 @@ pub const ALL: &[Gate] = &[
     Gate {
         name: "general",
         slow: false,
-        why: "what a card is, and what a stage, a lane or a fleet does with one, is said by blueprints and rows, so \
-              that it changes without a rebuild; the runner runs steps, and a building block does one thing to \
+        why: "what a card is, and what a stage, a lane or a fleet does with one, is said by behaviours and rows, \
+              so that it changes without changing the runner; the runner runs what a behaviour decides, and a building block does one thing to \
               whatever it is handed. Code of the runner, or an action or what it takes, that is named for one of \
               them has taken some of that process into the program",
         run: crate::general::general,
-    },
-    Gate {
-        name: "portable",
-        slow: false,
-        why: "the blueprints that ship with the product run wherever it does; a shell script is one shell's, \
-              so what they ask of a program is the program and its arguments, and a script is only ever a \
-              command its user handed over",
-        run: crate::portable::portable,
     },
     Gate {
         name: "manifests",
@@ -98,16 +90,6 @@ pub const ALL: &[Gate] = &[
     },
     Gate { name: "fmt", slow: false, why: "formatting is not a matter of opinion here", run: fmt },
     Gate { name: "clippy", slow: true, why: "lints are errors", run: clippy },
-    Gate {
-        name: "plain",
-        slow: true,
-        why: "a blueprint that ships is where a workflow is managed in plain words: what exists, what is heard, \
-              what is done. What is decided is a building block's, written in Rust and tested as a function, \
-              which the blueprint asks. A text that works things out for itself is a program in holes in \
-              strings that nothing tests but playing the whole product, and is where the faults at a restart \
-              were",
-        run: plain,
-    },
     Gate { name: "test", slow: true, why: "the tests are the specification", run: test },
     Gate {
         name: "offline",
@@ -128,11 +110,11 @@ pub const ALL: &[Gate] = &[
 /// Lower layers first. A crate may depend only on crates in layers above its
 /// own line here. Adding a crate means adding it to exactly one line.
 const LAYERS: &[&[&str]] = &[
-    &["brand", "link", "reader"],
-    &["blueprint", "kernel"],
+    &["brand", "link"],
+    &["kernel"],
     &["journal", "behaviour"],
     &["runs", "people", "manual", "windowed"],
-    &["texts", "environments"],
+    &["environments"],
     &["conductor", "projects"],
     &["blocks", "talk", "pages"],
     &["workspaces", "search", "typed"],
@@ -185,10 +167,10 @@ impl Scope {
                 Some(member) => {
                     touched.insert(member.name.clone());
                 }
-                // Blueprints shipped with the product are compiled into the
-                // crate that embeds them.
-                None if file.starts_with("blueprints/") => {
-                    touched.insert("texts".to_string());
+                // The behaviours that ship as JavaScript and their words are
+                // compiled into the crate that embeds them.
+                None if file.starts_with("behaviours/") => {
+                    touched.insert("behaviours".to_string());
                 }
                 None if file.starts_with("ui/") => client.push(file),
                 None => return (Scope::Everything, Some(file)),
@@ -579,54 +561,6 @@ fn clippy(repo: &Repo, scope: &Scope) -> GateResult {
         }
         None => Ok("nothing to lint".into()),
     }
-}
-
-/// What the blueprints that ship work out for themselves, held to what is
-/// still let through (`xtask::plain`). The texts are read by a test of the
-/// runner's suite, which reads an expression as the runner does; the
-/// tooling cannot, and counts what that test says.
-fn plain(repo: &Repo, scope: &Scope) -> GateResult {
-    let (reader, test) = xtask::plain::READER;
-    let covers = |name: &str| match scope {
-        Scope::Everything => true,
-        Scope::Crates(crates) => crates.iter().any(|one| one == name),
-    };
-    // The texts are compiled into the runner, and the language is under
-    // it: a change to either has the runner's tests built. A change to
-    // what is still let through is a change to the tooling, and has them
-    // built for this.
-    let programs = if covers(reader) {
-        suites::built(repo, scope)?
-    } else if covers("xtask") {
-        suites::built_whole(repo)?
-    } else {
-        return Ok(
-            "not looked at: neither the blueprints that ship, the language, nor what is still let through \
-             was changed"
-                .into(),
-        );
-    };
-    let Some(program) = programs.iter().find(|program| program.krate == reader) else {
-        return Err(vec![format!(
-            "the tests of `{reader}`, which read the blueprints that ship, were not built"
-        )]);
-    };
-    let printed = suites::asked_of(program, &["--exact", test, "--nocapture", "--test-threads=1"])
-        .map_err(|said| failures(&said))?;
-    let (read, found) = xtask::plain::heard(&printed).map_err(|why| vec![why])?;
-    // What the program's own blueprints are still let is written in the
-    // tooling; a package's is the package's to keep, beside its manifest.
-    let mut still = xtask::plain::still();
-    for file in repo.files() {
-        let Some(package) = file.strip_suffix(xtask::plain::PACKAGES_OWN) else { continue };
-        if !package.starts_with("extensions/") {
-            continue;
-        }
-        let Some(text) = repo.read(&file) else { continue };
-        let manifest = format!("{package}extension.yaml");
-        still.push(xtask::plain::of_package(&manifest, &file, &text).map_err(|why| vec![why])?);
-    }
-    xtask::plain::held(read, &found, &still)
 }
 
 /// Every crate's tests but those of the two that drive the whole product,

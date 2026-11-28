@@ -20,44 +20,25 @@ use crate::repo::Repo;
 const WORDS: &[&str] =
     &["card", "cards", "board", "boards", "stage", "stages", "lane", "lanes", "fleet", "fleets"];
 
-/// Where the runner and the language are. What the runner keeps on disk
+/// Where the runner is. What the runner keeps on disk
 /// (`runs`) is the runner's code as much as what runs it, and so is what
-/// starts one blueprint several ways (`comparisons`), which came out of
+/// starts one behaviour several ways (`comparisons`), which came out of
 /// it and knows what the work is no more than it does; and the actions
 /// it brought itself (`blocks`), which are building blocks if anything is;
-/// and where its texts are found (`texts`), which names the ones that ship;
-/// and what of the language is read alone (`reader`), which came out of it;
 /// and what a behaviour is (`behaviour`) and the host that runs one loaded
 /// (`modules`), which the runner is handed as it is handed the comparisons.
 const RUNNER: &[&str] = &[
     "crates/conductor/src/",
-    "crates/texts/src/",
     "crates/runs/src/",
     "crates/comparisons/src/",
     "crates/blocks/src/",
-    "crates/blueprint/src/",
-    "crates/reader/src/",
     "crates/behaviour/src/",
     "crates/modules/src/",
 ];
 
-/// What a blueprint can depend on, as a test writes it from the program:
-/// every action, with what it takes and gives.
-const OFFERED: &str = "contract/offered.txt";
-
 /// A line of the runner or the language that may name one: the file, what
 /// the line holds, and why.
 const LET_THROUGH: &[(&str, &str, &str)] = &[
-    (
-        "crates/texts/src/library.rs",
-        "include_str!(",
-        "the one table of the blueprints that ship, each by the name it has",
-    ),
-    (
-        "crates/texts/src/library.rs",
-        "\"std/prompts/",
-        "the same table: a file a blueprint that ships links, by the name it has, where the line is the name's alone",
-    ),
     (
         "crates/conductor/src/step.rs",
         "fleet:write",
@@ -81,48 +62,27 @@ const LET_THROUGH: &[(&str, &str, &str)] = &[
         "the same word, in what is said of a wrong one",
     ),
     (
-        "crates/blueprint/src/unheard.rs",
-        "`scope: fleet`",
-        "the same word, in what is said to whoever applies a handler that will hear nothing without it",
-    ),
-    (
-        "crates/blueprint/src/catalog.rs",
+        "crates/behaviour/src/catalog.rs",
         "or `fleet`, every project's",
         "the same word, where a `wait` is said to take it",
     ),
-    ("crates/blueprint/src/lower/triggered.rs", "TriggerScope::Fleet", "the same word, where it is read"),
-    ("crates/blueprint/src/lower/triggered.rs", "\"fleet\" =>", "the same word, where it is read"),
+    ("crates/runs/src/model.rs", "Fleet,", "the same word, where it is declared"),
     (
-        "crates/blueprint/src/vocabulary/shown.rs",
-        "scope: fleet",
-        "the same word, in the whole blueprint `scope` is shown by",
-    ),
-    (
-        "crates/blueprint/src/lower/triggered.rs",
-        "expected project, fleet, own or target",
-        "the same word, in what is said of a wrong one",
-    ),
-    ("crates/blueprint/src/model.rs", "Fleet,", "the same word, where it is declared"),
-    (
-        "crates/blueprint/src/summary.rs",
-        "TriggerScope::Fleet",
-        "the same word, where a handler that says it is said in words to hear every project",
-    ),
-    (
-        "crates/blueprint/src/vocabulary.rs",
-        "choice(\"fleet\"",
-        "the same word, where the editor is told of it",
-    ),
-    (
-        "crates/blueprint/src/validate.rs",
+        "crates/behaviour/src/topics.rs",
         "\"board\",",
-        "one of the families of event that are the program's own to say and no blueprint's: a list of topics, not \
+        "one of the families of event that are the program's own to say and no behaviour's: a list of topics, not \
          of anything the runner does",
     ),
     (
-        "crates/blueprint/src/validate.rs",
-        "like `board.item.*`",
-        "an example of a topic pattern, in what is said of one that is wrong",
+        "crates/conductor/src/upgraded.rs",
+        "pub const FLEET: &str = \"fleet\";",
+        "what a project's own text from before was called, which a start of this program ends by that name: a \
+         name in a factory's rows, not anything the runner does",
+    ),
+    (
+        "crates/conductor/src/upgraded.rs",
+        "one.blueprint == FLEET",
+        "the same name, where an instance of that text is found",
     ),
 ];
 
@@ -131,7 +91,7 @@ const NAMED_FOR: &[(&str, &str)] = &[(
     "board",
     "a board is a table the program keeps a model of (`studio::board`): a record with a status, moved between \
      columns. These are that table's own actions and were in the contract before this rule; what a card does \
-     beyond being moved is blueprints",
+     beyond being moved is behaviours",
 )];
 
 /// The words of `text` as a reader of code takes them: at anything that is
@@ -191,32 +151,48 @@ pub fn general(repo: &Repo, _: &Scope) -> GateResult {
             ));
         }
     }
-    let mut action = String::new();
-    for line in repo.read(OFFERED).unwrap_or_default().lines() {
-        let said: Vec<&str> = line.split_whitespace().collect();
-        match said.as_slice() {
-            ["action", name] => {
-                actions += 1;
-                action = (*name).to_string();
-                let family = name.split('.').next().unwrap_or_default();
-                if let Some(word) = names(name)
-                    && !NAMED_FOR.iter().any(|(named, _)| *named == family)
-                {
-                    problems.push(format!(
-                        "the action `{name}` is called after a {word}: a block is named for what it does to whatever \
-                         it is handed, so that something else can be handed it"
-                    ));
+    // Every action, as the crate that adds it says it: its name, and the
+    // names of what it takes, read from where it is described.
+    for file in repo.files() {
+        if !file.starts_with("crates/") || !file.contains("/src/") || !file.ends_with(".rs") {
+            continue;
+        }
+        let Some(text) = repo.read(&file) else { continue };
+        for (at, _) in text.match_indices("ActionSpec::new(") {
+            let rest = &text[at + "ActionSpec::new(".len()..];
+            let Some(name) = rest.trim_start().strip_prefix('"').and_then(|rest| rest.split('"').next())
+            else {
+                continue;
+            };
+            actions += 1;
+            let family = name.split('.').next().unwrap_or_default();
+            if let Some(word) = names(name)
+                && !NAMED_FOR.iter().any(|(named, _)| *named == family)
+            {
+                problems.push(format!(
+                    "the action `{name}` is called after a {word}: a block is named for what it does to whatever \
+                     it is handed, so that something else can be handed it"
+                ));
+            }
+            // What it takes, up to where its description ends.
+            let described = &rest[..rest.find(';').unwrap_or(rest.len())];
+            for word in [".arg(", ".required("] {
+                for (at, _) in described.match_indices(word) {
+                    let takes = described[at + word.len()..].trim_start();
+                    let Some(arg) = takes.strip_prefix('"').and_then(|rest| rest.split('"').next()) else {
+                        continue;
+                    };
+                    if let Some(word) = names(arg)
+                        && !NAMED_FOR.iter().any(|(named, _)| *named == family)
+                    {
+                        problems.push(format!(
+                            "`{arg}` of the action `{name}` is called after a {word}: call it for what it is to \
+                             the block (an `item`, a `column`, a `name`), and let the behaviour say that it is a \
+                             {word}"
+                        ));
+                    }
                 }
             }
-            ["takes" | "gives", name, ..] => {
-                if let Some(word) = names(name) {
-                    problems.push(format!(
-                        "`{name}` of the action `{action}` is called after a {word}: call it for what it is to the \
-                         block (an `item`, a `column`, a `name`), and let the blueprint say that it is a {word}"
-                    ));
-                }
-            }
-            _ => {}
         }
     }
     if problems.is_empty() {

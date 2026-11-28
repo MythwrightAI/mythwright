@@ -28,7 +28,6 @@ mod notices;
 // mode, and what stands in for cargo is a file of that system's shell.
 #[cfg(unix)]
 mod package;
-mod plain;
 mod played;
 mod rate;
 mod scope;

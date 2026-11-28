@@ -206,7 +206,12 @@ test_run_s = 200
 # Lowered from 480 on 2026-11-28, at 479: the `sandbox` crate went with the
 # other tools made for the blueprint language. No dependency went with it:
 # everything it was built with is used elsewhere.
-packages = 479
+#
+# Lowered from 479 on 2026-11-28, at 474, by what went with the blueprint
+# language (card 526): its three crates (`reader`, `blueprint`, `texts`),
+# and the reader of YAML that was not ours that one test held every
+# shipped text to (`yaml-rust2`, with `arraydeque`).
+packages = 474
 
 # How much the Rust may grow, in percent, before a build has to be measured
 # again for the history to mean anything.
