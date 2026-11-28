@@ -168,12 +168,13 @@ pub(crate) struct State {
     pub last_exit: Option<i32>,
     pub reason: Option<String>,
     pub since: i64,
-    /// Whether its being healthy has been said (false as its status
-    /// changes). A service is healthy to whoever acts on it
-    /// (`service.wait_healthy`) once `service.healthy` is out,
-    /// so what they do next (a router told to send it connections) comes
-    /// after that event, however busy the machine is; while anybody who
-    /// reads it on hearing the event finds it healthy already.
+    /// Whether its being healthy or unhealthy has been said (false as its
+    /// status changes). A service is healthy or unhealthy to whoever acts
+    /// on it (`service.wait_healthy`, [`Hosting::said_to_be`]) once
+    /// `service.healthy` or `service.unhealthy` is out, so what they do
+    /// next (a router told to send it connections, or none) comes after
+    /// that event, however busy the machine is; while anybody who reads it
+    /// on hearing the event finds it so already.
     pub said: bool,
 }
 
@@ -578,10 +579,11 @@ impl Hosting {
         let _ = self.said_of(&service.project).emit(topic, Source::instance(&service.instance), data).await;
     }
 
-    /// Its being healthy has been said: only now is it healthy to whoever
-    /// waits for it to be ([`State::said`]).
-    fn said_healthy(service: &Service) {
-        service.state.send_modify(|state| state.said = state.status == Status::Healthy);
+    /// Its being `status` has been said: only now is it so to whoever
+    /// waits for it to be ([`State::said`]). Nothing, where it has become
+    /// something else since.
+    fn said_now(service: &Service, status: Status) {
+        service.state.send_modify(|state| state.said = state.said || state.status == status);
     }
 
     fn set(&self, service: &Service, change: impl FnOnce(&mut State)) {
@@ -675,7 +677,7 @@ impl Hosting {
                 self.set(&service, |state| state.status = Status::Healthy);
                 self.save(&service, &proc.saved()).await;
                 self.announce(&service, "service.healthy", json!({})).await;
-                Self::said_healthy(&service);
+                Self::said_now(&service, Status::Healthy);
             }
 
             // Told when the output grows, then one read for whatever was
@@ -719,7 +721,7 @@ impl Hosting {
                                     });
                                     self.save(&service, &proc.saved()).await;
                                     self.announce(&service, "service.healthy", json!({})).await;
-                                    Self::said_healthy(&service);
+                                    Self::said_now(&service, Status::Healthy);
                                 }
                             }
                             Err(reason) => {
@@ -732,6 +734,7 @@ impl Hosting {
                                     });
                                     self.save(&service, &proc.saved()).await;
                                     self.announce(&service, "service.unhealthy", json!({ "reason": reason })).await;
+                                    Self::said_now(&service, Status::Unhealthy);
                                 }
                             }
                         }
