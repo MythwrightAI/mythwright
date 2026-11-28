@@ -24,7 +24,8 @@ pub struct View {
     /// Every decision of this run so far, in the order it was decided.
     #[serde(default)]
     pub done: Vec<Done>,
-    /// What it runs as: its instance's id and key, and its project. Beside
+    /// What it runs as: its instance's id and key, its project, and what it
+    /// is attached to (`target`), where it is. Beside
     /// the design, since an asking word and what a stage hears a review
     /// by are the instance's own, as a text's are (`instance.id`).
     #[serde(default)]

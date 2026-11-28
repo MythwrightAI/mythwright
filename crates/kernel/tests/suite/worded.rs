@@ -3,7 +3,7 @@
 //! from after the sentence; anybody else's as it was written.
 
 use kernel::Event;
-use kernel::worded::{Rule, as_called, from_what, said, through};
+use kernel::worded::{Rule, as_called, bare, from_what, said, through};
 use serde_json::{Value, json};
 
 /// Who a line says did it, what it says, what its event said, what the bot
@@ -80,6 +80,10 @@ fn what_a_blueprints_step_did_is_said_as_the_bot_is_called_now_and_anybody_elses
         );
     }
     assert_eq!((through(&moved), through(&json!({ "through": "" }))), (Some("std/lane-round"), None));
+    // A behaviour that stands in for a text is said by its name alone, as the text was.
+    let named: Vec<&str> =
+        ["std/feature@6", "std/feature", "council@4a1c", "@6", "std/x@"].map(bare).to_vec();
+    assert_eq!(named, ["std/feature", "std/feature", "council", "@6", "std/x@"]);
     assert_eq!(
         from_what(&json!({ "through": "std/plan", "wrote": "user:ada" })),
         "",

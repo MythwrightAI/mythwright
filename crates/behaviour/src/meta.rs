@@ -87,6 +87,13 @@ pub struct Setting {
 /// an event on `on` is said that has each field of `where` as written.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct Hears {
+    /// What its handler is called, as a text's handler is (`waited`): the
+    /// run begun for it is `on.<name>`, and it is the view's `by`. Where
+    /// none is said, `heard-1`, `heard-2`, … in the order they are said.
+    /// Beside the design, so that a behaviour that stands in for a text has
+    /// its handlers called what the text's were.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub name: Option<String>,
     /// The topic (`*` one segment of it, `**` any number); nothing for
     /// what is heard at a time of day (`at`).
     #[serde(default)]

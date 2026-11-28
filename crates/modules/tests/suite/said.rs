@@ -17,7 +17,7 @@ fn a_meta_is_read_with_its_settings_what_it_hears_and_its_cases_and_written_back
             { "name": "into", "kind": "table" },
         ],
         "hears": [
-            { "on": "card.moved", "where": { "to": "review" }, "turn": "card" },
+            { "name": "moved", "on": "card.moved", "where": { "to": "review" }, "turn": "card" },
             { "at": "${params.at}" },
             { "on": "run.asked", "outside": true, "scope": "target" },
         ],
@@ -36,6 +36,8 @@ fn a_meta_is_read_with_its_settings_what_it_hears_and_its_cases_and_written_back
     assert_eq!(meta.takes[4].default, None);
     assert_eq!(meta.hears[0].matches["to"], json!("review"));
     assert_eq!(meta.hears[0].turn.as_deref(), Some("card"));
+    // Its handler is called what it says, and the rest by their places.
+    assert_eq!((meta.hears[0].name.as_deref(), meta.hears[1].name.as_deref()), (Some("moved"), None));
     assert_eq!(meta.cases[0].name, "empty");
     // What is heard at a time of day says no topic; what is heard from outside says so.
     assert_eq!((meta.hears[1].at.as_deref(), meta.hears[1].on.as_str()), (Some("${params.at}"), ""));
@@ -73,6 +75,14 @@ fn a_meta_that_is_not_one_is_refused_with_what_is_wrong_in_it() {
             "where that is fields and values",
         ),
         (json!({ "name": "x", "hears": [{}] }), "its topic heard is null"),
+        (
+            json!({ "name": "x", "hears": [{ "name": "a", "on": "b.c" }, { "name": "a", "on": "d.e" }] }),
+            "it calls two of what it hears `a`",
+        ),
+        (
+            json!({ "name": "x", "hears": [{ "name": "two words", "on": "b.c" }] }),
+            "its handler's name `two words`",
+        ),
         (json!({ "name": "x", "hears": [{ "at": 9 }] }), "where that is a time of day with its zone"),
         (json!({ "name": "x", "holds": "shell" }), "its permissions are \"shell\", where they are a list"),
         (json!({ "name": "x", "does": "agent.task" }), "where they are a list of names"),

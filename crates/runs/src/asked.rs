@@ -212,8 +212,8 @@ fn stop_hook(stop: &Stop) -> Hook {
     }
 }
 
-/// What a handler of something a behaviour hears is called: by its place
-/// among what it hears, from 1.
+/// What a handler of something a behaviour hears is called where it says
+/// no name: by its place among what it hears, from 1.
 pub fn heard_as(at: usize) -> String {
     format!("heard-{}", at + 1)
 }
@@ -230,7 +230,7 @@ fn trigger(hears: &Hears, at: usize, flow: Flow) -> Trigger {
         None => TriggerSource::Event(hears.on.clone()),
     };
     Trigger {
-        name: heard_as(at),
+        name: hears.name.clone().filter(|name| !name.is_empty()).unwrap_or_else(|| heard_as(at)),
         source,
         address: hears.matches.clone(),
         when: None,

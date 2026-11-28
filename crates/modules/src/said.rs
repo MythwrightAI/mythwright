@@ -168,8 +168,15 @@ fn hears(value: &Value) -> Result<Value, String> {
     };
     let scope = value.get("scope").and_then(Value::as_str);
     let outside = value.get("outside").and_then(Value::as_bool).unwrap_or(false);
+    // What its handler is called, where it says (a text's handler's name).
+    let name = match value.get("name") {
+        None | Some(Value::Null) => None,
+        Some(name) => Some(name_of("handler's name", name)?),
+    };
     let on = if at.is_some() { String::new() } else { on };
-    Ok(json!({ "on": on, "at": at, "where": held, "turn": turn, "scope": scope, "outside": outside }))
+    Ok(
+        json!({ "name": name, "on": on, "at": at, "where": held, "turn": turn, "scope": scope, "outside": outside }),
+    )
 }
 
 fn stop(value: &Value) -> Result<Value, String> {
@@ -221,6 +228,12 @@ pub fn meta(value: &Value) -> Result<Meta, String> {
         takes.push(one);
     }
     let heard = list("hears", value.get("hears"))?.iter().map(hears).collect::<Result<Vec<_>, _>>()?;
+    let mut called = std::collections::BTreeSet::new();
+    if let Some(twice) =
+        heard.iter().filter_map(|one| one["name"].as_str()).find(|name| !called.insert(*name))
+    {
+        return Err(format!("it calls two of what it hears `{twice}`: each handler's name is its own"));
+    }
     let cases = list("cases", value.get("cases"))?
         .iter()
         .enumerate()

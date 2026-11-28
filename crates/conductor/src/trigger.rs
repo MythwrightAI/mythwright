@@ -829,12 +829,15 @@ impl Handler {
                 Err(()) => return false,
             },
         };
-        // What it waited behind may have changed what its own `when` reads:
-        // it is asked again now that nothing else of this instance is running.
-        if turn.is_some()
-            && let Some(when) = &self.trigger.when
-            && !when.test(&self.scope(&event)).unwrap_or(false)
-        {
+        // What it waited behind may have changed what its own `when` reads,
+        // or what a behaviour would pass by: it is asked again now that
+        // nothing else of this instance is running.
+        let passed_by = || match (&self.trigger.when, &self.trigger.flow.asked) {
+            (Some(when), _) => !when.test(&self.scope(&event)).unwrap_or(false),
+            (None, Some(asked)) => self.engine.passes_by(&self.live, &self.trigger.name, asked, &event),
+            (None, None) => false,
+        };
+        if turn.is_some() && passed_by() {
             if let Some(read) = read {
                 let _ = self.engine.own().kv_set(runs::beside::POLL, &self.memory(), read).await;
             }
