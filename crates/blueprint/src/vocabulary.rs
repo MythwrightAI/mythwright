@@ -180,11 +180,9 @@ impl Shape {
 }
 
 mod called;
-mod scenarios;
 mod shown;
 
 pub use called::CALLED;
-pub use scenarios::{SCENARIOS, Scenario};
 
 const fn field(name: &'static str, value: Kind, help: &'static str) -> Field {
     Field { name, value, help, example: None }
