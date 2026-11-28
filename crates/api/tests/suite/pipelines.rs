@@ -593,7 +593,7 @@ async fn forty_rows_of_every_each_have_what_waits_for_them_begun_and_each_runs_i
         let next = tokio::time::timeout(crate::PATIENCE, over.next()).await;
         let Ok(Ok(event)) = next else { panic!("{heard} of {ROWS} rows written were gone by") };
         let ours = event.data["blueprint"].as_str().is_some_and(|named| named.starts_with("std/pipeline@"));
-        if ours && event.data["flow"] == "on.heard-3" {
+        if ours && event.data["flow"] == "on.changed" {
             assert_eq!(event.data["status"], "ok", "{:?}", event.data);
             heard += 1;
         }
