@@ -1,10 +1,10 @@
-// The pictures of the README's "Blueprints, by example", made again from
-// the README itself: each blueprint is read out of the README's blocks as
-// it is written there, put among a project's own and applied, what the
-// README says is done is done from a terminal, and what came of it is
-// pictured, at 1280 by 800 in the dark:
+// The pictures of the README's "Behaviours, by example", made again from
+// the README itself: each behaviour is read out of the README's blocks as
+// it is written there, loaded into the factory and started for a project,
+// what the README says is done is done from a terminal, and what came of
+// it is pictured, at 1280 by 800 in the dark:
 //
-//   - a board of one's own, its columns those the blueprint gave it, with
+//   - a board of one's own, its columns those the behaviour gave it, with
 //     cards in them, beside the projects (`board.png`);
 //   - an event of one's own said from outside by a key that may say that
 //     topic and is refused another, a card put on the board for each order
@@ -44,12 +44,12 @@ const expect = (what, ok) => {
   if (!ok) throw new Error(`expected ${what}`);
 };
 
-/** The blueprints the README writes out, by the name each says it is. */
+/** The behaviours the README writes out, by the name each one's meta says. */
 async function written() {
   const text = await readFile(join(repo, 'README.md'), 'utf8');
   const found = new Map();
-  for (const [, block] of text.matchAll(/```yaml\n([\s\S]*?)```/g)) {
-    const name = /^blueprint: (\S+)/.exec(block)?.[1];
+  for (const [, block] of text.matchAll(/```js\n([\s\S]*?)```/g)) {
+    const name = /^var meta = \{\n  name: "([^"]+)"/.exec(block)?.[1];
     if (name) found.set(name, block);
   }
   return found;
@@ -84,16 +84,16 @@ async function until(what, ask, holds) {
 let failed = null;
 let page = null;
 try {
-  const blueprints = await written();
-  for (const name of ['writing', 'orders', 'nudge']) expect(`the README to write out \`${name}\``, blueprints.has(name));
+  const behaviours = await written();
+  for (const name of ['writing', 'orders', 'nudge']) expect(`the README to write out \`${name}\``, behaviours.has(name));
   await cli('register', '--email', 'ada@example.com', '--name', 'Ada', '--password', 'correct horse');
 
   // A board of one's own: a project with nothing, given the README's board.
   await cli('project', 'create', 'blog', '--bare');
   const put = async (project, name) => {
-    const file = join(out, `readme-${name}.bp`);
-    await writeFile(file, blueprints.get(name));
-    await cli('file', 'write', project, `@blueprints/${name}.bp`, '--from', file);
+    const file = join(out, `readme-${name}.js`);
+    await writeFile(file, behaviours.get(name));
+    await cli('behaviour', 'load', file);
     await cli('apply', name, '--project', project);
   };
   await put('blog', 'writing');
@@ -165,7 +165,7 @@ try {
     if ((await button.getAttribute('aria-pressed')) !== 'true') await button.click();
   };
 
-  // The board, in the columns its blueprint gave it, beside the projects.
+  // The board, in the columns its behaviour gave it, beside the projects.
   await page.getByText('Notes from the meetup', { exact: true }).first().waitFor();
   for (const column of ['ideas', 'drafting', 'editing', 'published']) await page.getByText(column, { exact: true }).first().waitFor();
   await side('Resources');

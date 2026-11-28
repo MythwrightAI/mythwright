@@ -430,7 +430,7 @@ function Plan({ channel }: { channel: Channel }) {
     contextCard.value = null;
     contextAt.value = null;
   };
-  if (!project) return <p class="faint">No project of this workspace has a board yet. A board is made by applying the `std/board` blueprint to a project.</p>;
+  if (!project) return <p class="faint">No project of this workspace has a board yet. Open a project and give it one with Give it a board.</p>;
   if (asked) {
     const item = board?.items.find((one) => one.id === asked);
     return (

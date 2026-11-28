@@ -549,30 +549,7 @@ impl Node {
         agents.attach(&engine);
         // The built-in assistant asked to set up a fleet gives the project
         // the one that ships, as `fleet init` does.
-        let (weak, projects) = (engine.downgrade(), studio.projects.clone());
-        agents.sets_up_fleets(Arc::new(move |project: String, who: kernel::Principal| {
-            let (weak, projects) = (weak.clone(), projects.clone());
-            Box::pin(async move {
-                let engine = weak.upgrade().ok_or("the daemon is stopping")?;
-                // What starting it takes, said whole, where one scope at a
-                // time would be found by asking again and again.
-                let lacks: Vec<String> =
-                    setup::given::fleet_lacks(&engine, &who).iter().map(|scope| format!("`{scope}`")).collect();
-                if !lacks.is_empty() {
-                    return Err(format!(
-                        "starting a fleet takes {}, which {name} does not hold, and an agent holds only what \
-                         somebody gives it. Set it up yourself with `{cli} fleet init {project}`, or give {name} \
-                         those and ask again",
-                        lacks.join(", "),
-                        name = who.name,
-                        cli = brand::CLI,
-                    ));
-                }
-                let project = projects.get(&project).await.map_err(|err| err.message)?;
-                let given = setup::given::fleet_for(&engine, &project, &who).await.map_err(|err| err.message)?;
-                Ok(given["there"] == true)
-            })
-        }));
+        agents.sets_up_fleets(setup::given::fleet_up(&engine, &studio));
         gateway.attach(&engine);
         let comparisons = comparisons::Comparisons::attach(&engine);
         // What the program has of its own to ask in place of a text's steps (Rust, then
