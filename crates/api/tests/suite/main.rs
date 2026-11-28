@@ -154,6 +154,7 @@ mod outside;
 mod ownjudge;
 mod ownprompt;
 mod ownround;
+mod ownscript;
 mod passed;
 mod passedwhole;
 mod pieces;

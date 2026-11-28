@@ -18,10 +18,16 @@ pub const MOST_NAME: usize = 80;
 /// The kinds a setting may be.
 pub const SETTING_KINDS: &[&str] = &["text", "number", "flag", "list", "table", "any"];
 
+/// Whose events what it hears may be: its own project's (where nothing
+/// is said), every project's, its own and its children's, or those of
+/// what it is attached to.
+pub const SCOPES: &[&str] = &["project", "fleet", "own", "target"];
+
 /// What a meta may say.
 const FIELDS: &[&str] = &[
     "name",
     "version",
+    "description",
     "takes",
     "hears",
     "does",
@@ -126,6 +132,14 @@ fn fits(kind: &str, value: &Value) -> bool {
     )
 }
 
+/// A kind of setting with its article: `a text`, `an int`.
+fn a(kind: &str) -> String {
+    match kind.starts_with(['a', 'e', 'i', 'o', 'u']) {
+        true => format!("an {kind}"),
+        false => format!("a {kind}"),
+    }
+}
+
 fn setting(value: &Value) -> Result<Value, String> {
     let name = name_of("setting's name", &value["name"])?;
     let kind = value["kind"].as_str().unwrap_or("text");
@@ -139,12 +153,13 @@ fn setting(value: &Value) -> Result<Value, String> {
         ));
     }
     let default = value.get("default").cloned().unwrap_or(Value::Null);
-    let fitting = match typed {
-        Some(typed) => default.is_null() || typed.accepts(&default),
-        None => fits(kind, &default),
+    // What fits it: the kind a script says of its own, or the runner's type.
+    let fitting = |value: &Value| match typed {
+        Some(typed) => value.is_null() || typed.accepts(value),
+        None => fits(kind, value),
     };
-    if !fitting {
-        return Err(format!("its setting `{name}` is a {kind} and its default {default} is not one"));
+    if !fitting(&default) {
+        return Err(format!("its setting `{name}` is {} and its default {default} is not one", a(kind)));
     }
     // The values it may be, where it says it is one of a few.
     let choices = match value.get("choices") {
@@ -158,6 +173,18 @@ fn setting(value: &Value) -> Result<Value, String> {
         value.get("sentence").or_else(|| value.get("says")).and_then(Value::as_str).unwrap_or_default();
     // One with no default must be said, unless it says it need not be.
     let optional = value.get("optional").and_then(Value::as_bool).unwrap_or(false);
+    // Each of the values it may be is one of its kind, and so is its default.
+    if let Some(wrong) = choices.iter().find(|choice| choice.is_null() || !fitting(choice)) {
+        return Err(format!(
+            "its setting `{name}` is {} and one of its choices, {wrong}, is not one",
+            a(kind)
+        ));
+    }
+    if !default.is_null() && !choices.is_empty() && !choices.contains(&default) {
+        return Err(format!(
+            "its setting `{name}` may be one of its choices only, and its default {default} is none"
+        ));
+    }
     let default = if default.is_null() { None } else { Some(default) };
     Ok(json!({
         "name": name, "kind": kind, "default": default, "sentence": sentence, "optional": optional,
@@ -198,7 +225,16 @@ fn hears(value: &Value) -> Result<Value, String> {
         None | Some(Value::Null) => None,
         Some(turn) => Some(name_of("turn", turn)?),
     };
-    let scope = value.get("scope").and_then(Value::as_str);
+    let scope = match value.get("scope") {
+        None | Some(Value::Null) => None,
+        Some(Value::String(scope)) if SCOPES.contains(&scope.as_str()) => Some(scope.as_str()),
+        Some(other) => {
+            return Err(format!(
+                "what it hears of `{on}` is heard in the scope {other}, which is none; one is {}",
+                SCOPES.join(", ")
+            ));
+        }
+    };
     let outside = value.get("outside").and_then(Value::as_bool).unwrap_or(false);
     // What its handler is called, where it says (a text's handler's name).
     let name = match value.get("name") {
@@ -325,6 +361,24 @@ fn attached(value: Option<&Value>) -> Result<Value, String> {
     Ok(Value::Array(read))
 }
 
+/// What a meta says in a sentence, where it says one.
+fn sentence(what: &str, value: Option<&Value>) -> Result<String, String> {
+    match value {
+        None | Some(Value::Null) => Ok(String::new()),
+        Some(Value::String(said)) => Ok(said.trim().to_string()),
+        Some(other) => Err(format!("its `{what}` is {other}, where it is a sentence")),
+    }
+}
+
+/// Whether a meta says something is so, where it says.
+fn flag(what: &str, value: Option<&Value>) -> Result<bool, String> {
+    match value {
+        None | Some(Value::Null) => Ok(false),
+        Some(Value::Bool(said)) => Ok(*said),
+        Some(other) => Err(format!("its `{what}` is {other}, where it is `true` or `false`")),
+    }
+}
+
 /// A meta as a loaded behaviour gives it, or the sentence that refuses it.
 /// A version it does not say is left empty, for whoever loads it to say.
 pub fn meta(value: &Value) -> Result<Meta, String> {
@@ -334,7 +388,8 @@ pub fn meta(value: &Value) -> Result<Meta, String> {
     if let Some(field) = fields.keys().find(|key| !FIELDS.contains(&key.as_str())) {
         return Err(format!(
             "its meta says `{field}`, which a meta does not: it says name, version, takes, hears, does, ends, words, \
-             cases, holds, one_at_a_time, stops, keeps_nothing, env, on_fail, takes_more, uses and carried"
+             cases, holds, one_at_a_time, stops, keeps_nothing, env, on_fail, takes_more, uses, description and \
+             carried"
         ));
     }
     let name = name_of("name", &value["name"])?;
@@ -386,7 +441,8 @@ pub fn meta(value: &Value) -> Result<Meta, String> {
         "on_fail": failing,
         "takes_more": value.get("takes_more").and_then(Value::as_bool).unwrap_or(false),
         "uses": attached(value.get("uses"))?,
-        "carried": value.get("carried").and_then(Value::as_bool).unwrap_or(false),
+        "description": sentence("description", value.get("description"))?,
+        "carried": flag("carried", value.get("carried"))?,
     });
     serde_json::from_value(read).map_err(|error| format!("its meta cannot be read: {error}"))
 }

@@ -11,6 +11,10 @@ pub struct Meta {
     pub name: String,
     /// Which meaning of it this is: one text, or one program's code.
     pub version: String,
+    /// What it is for, in a sentence, as a text's `description`: shown
+    /// where behaviours are listed and shown.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub description: String,
     /// Its settings, each with a kind, a default and a sentence.
     #[serde(default)]
     pub takes: Vec<Setting>,

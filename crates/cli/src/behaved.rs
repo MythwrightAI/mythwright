@@ -315,6 +315,9 @@ pub fn named(name: &str) -> String {
 /// said: they are what it was held to as it was loaded.
 pub fn said_of(meta: &Value) -> Vec<String> {
     let mut lines = Vec::new();
+    if let Some(description) = meta["description"].as_str().filter(|said| !said.is_empty()) {
+        lines.push(format!("  {description}"));
+    }
     let takes = list(&meta["takes"]);
     if !takes.is_empty() {
         lines.push("  takes".to_string());
@@ -327,7 +330,17 @@ pub fn said_of(meta: &Value) -> Vec<String> {
             other => format!(", unless said {other}"),
         };
         let kind = text(one, "kind");
-        lines.push(format!("    {} ({kind}{default}): {}", text(one, "name"), text(one, "sentence")));
+        let choices: Vec<String> = list(&one["choices"])
+            .iter()
+            .map(|choice| choice.as_str().map_or_else(|| choice.to_string(), |word| format!("`{word}`")))
+            .collect();
+        let choices =
+            if choices.is_empty() { String::new() } else { format!(", one of {}", choices.join(", ")) };
+        lines.push(format!(
+            "    {} ({kind}{default}{choices}): {}",
+            text(one, "name"),
+            text(one, "sentence")
+        ));
     }
     let hears = list(&meta["hears"]);
     if !hears.is_empty() {
@@ -367,6 +380,10 @@ pub fn said_of(meta: &Value) -> Vec<String> {
     }
     if meta["one_at_a_time"] == json!(true) {
         lines.push("  its runs take turns, one after another".to_string());
+    }
+    if meta["carried"] == json!(true) {
+        lines
+            .push("  takes its settings changed where it is, keeping what it keeps and its runs".to_string());
     }
     if meta["keeps_nothing"] == json!(true) {
         lines.push("  keeps nothing as it goes: one stopped in the middle is begun again".to_string());
