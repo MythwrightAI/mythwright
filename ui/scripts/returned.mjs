@@ -255,44 +255,6 @@ try {
 
   const CASES = [
     {
-      kind: 'blueprint page',
-      key: 'blueprint:shop:std/board',
-      open: () => at('#/blueprint/std/board?project=shop'),
-      ready: '.view-head h1',
-      make: async () => {
-        await view.locator('.view-head .pills').getByText('Text', { exact: true }).click();
-        await view.locator('.cm-scroller').waitFor();
-        await frames(6);
-      },
-      sub: () => pressed('.view-head .pills'),
-    },
-    {
-      kind: 'blueprint page, a step\'s drawer',
-      key: 'blueprint::std/cards',
-      open: () => at('#/blueprint/std/cards'),
-      ready: '.view-head h1',
-      make: async () => {
-        await view.locator('.view-head .pills').getByText('Node', { exact: true }).click();
-        await view.locator('.gnode').first().waitFor();
-        await view.locator('.gnode').first().click();
-        await page.locator(DRAWER_AT_REST).waitFor();
-      },
-      drawer: true,
-      sub: () => pressed('.view-head .pills'),
-      chosen: () => view.locator('.gnode.selected').getAttribute('data-node').catch(() => '(none)'),
-    },
-    {
-      kind: 'project blueprint, Runs',
-      key: 'file:shop:@blueprints/notes.bp',
-      open: () => at('#/file/shop/@blueprints/notes.bp'),
-      ready: '.view-head h1',
-      make: async () => {
-        await view.locator('.view-head .pills').getByText('Runs', { exact: true }).click();
-        await frames(6);
-      },
-      sub: () => pressed('.view-head .pills'),
-    },
-    {
       kind: 'running instance, details drawer',
       key: `instance:${instance.id}`,
       open: () => at(`#/instance/${instance.id}`),

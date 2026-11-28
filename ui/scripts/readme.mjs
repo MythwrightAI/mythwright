@@ -11,9 +11,7 @@
 //     paid (`event.png`, the side panel put away for the board's columns);
 //   - the project's channel: what the orders said there, and the factory's
 //     bot asked to add a card, move one and show the board, each answered
-//     before the next is asked (`conductor.png`);
-//   - the rule that keeps time on its blueprint's page, its Summary in
-//     plain words with what it does as it hears unfolded (`summary.png`).
+//     before the next is asked (`conductor.png`).
 //
 //   DAEMON=../target/debug/factory node scripts/readme.mjs [out-dir]
 //   WRITE_README=1 DAEMON=../target/debug/factory node scripts/readme.mjs [out-dir]
@@ -192,21 +190,6 @@ try {
   await page.locator('.messages').getByText('review: nothing', { exact: false }).last().waitFor();
   await side('Channels');
   await picture('conductor');
-
-  // A blueprint's page, said in plain words, opened by its name under the project.
-  await page.goto(`${url}/shop/blueprints/nudge`);
-  const summary = page.getByRole('tab', { name: 'Summary' }).last();
-  await summary.waitFor();
-  await summary.click();
-  await page.getByText('What it hears, and what it then does').first().waitFor();
-  // The project's own, as its file, whose address is its name.
-  await page.locator('.crumbs').locator('visible=true').getByRole('heading', { name: 'nudge.bp' }).waitFor();
-  await page.waitForFunction((to) => location.href === to, `${url}/shop/blueprints/nudge`);
-  // What it does as it hears, unfolded.
-  await page.locator('.summary-card .summary-unfolds').first().click();
-  await page.locator('.summary-card .summary-step').first().waitFor();
-  await side('Resources');
-  await picture('summary');
 
   await browser.close();
   if (problems.length) throw new Error(`errors in the page:\n${problems.join('\n')}`);

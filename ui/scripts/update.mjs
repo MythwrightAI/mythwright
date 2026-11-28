@@ -93,6 +93,11 @@ const cli = (...args) => run(binary, [...args, '--url', url], { cwd: repo, env }
 let failed = null;
 try {
   await cli('register', '--email', 'ada@example.com', '--name', 'Ada', '--password', 'correct horse');
+  // A file opened as code, whose editor is a part of the client fetched when it is first shown.
+  await cli('project', 'create', 'Shop', '--bare');
+  const code = join(home, 'quay.rs');
+  await writeFile(code, Array.from({ length: 40 }, (_, nth) => `fn berth_${nth + 1}() -> u32 {\n    ${nth + 1}\n}\n`).join('\n'));
+  await cli('file', 'write', 'shop', 'quay.rs', '--from', code);
   const cache = `${homedir()}/.cache/ms-playwright`;
   const shells = (await readdir(cache)).filter((entry) => entry.startsWith('chromium_headless_shell')).sort();
   const browser = await chromium.launch({
@@ -157,9 +162,8 @@ try {
   await shot('2-offered');
 
   // Still on the old build, it opens something it had not fetched yet.
-  // A blueprint's text, whose editor is a part of the client fetched when it is first shown.
-  await page.evaluate(() => (location.hash = '/blueprint/std/board'));
-  await page.getByRole('tab', { name: 'Text' }).last().click();
+  // A file opened as code, whose editor is a part of the client fetched when it is first shown.
+  await page.evaluate(() => (location.hash = '/file/shop/quay.rs'));
   await page.locator('.cm-content').waitFor({ timeout: 40_000 });
   await shot('3-old-build-still-whole');
 
@@ -197,7 +201,7 @@ try {
   );
   await side(page, 'Resources');
   await page.locator('.nav').getByText('Measurements', { exact: true }).click();
-  // The workspace has no project, and of no project nothing is asked: every workspace is what asks the daemon for what it measured.
+  // Every workspace is what asks the daemon for what it measured, whichever projects are in it.
   await page.getByLabel(/^What is shown of /).selectOption({ label: 'All workspaces' });
   await page.locator('.toast.notice', { hasText: 'newer than the daemon' }).waitFor({ timeout: 15_000 });
   await shot('5-daemon-behind');
@@ -237,8 +241,7 @@ try {
     await notice.waitFor({ timeout: 15_000 });
     expect(`the page to stay on g1 while ${id} is put in place`, (await build()) === 'g1');
   }
-  await page.evaluate(() => (location.hash = '/blueprint/std/fleet'));
-  await page.getByRole('tab', { name: 'Text' }).last().click();
+  await page.evaluate(() => (location.hash = '/file/shop/quay.rs'));
   await page.locator('.cm-content').waitFor({ timeout: 15_000 });
   const fetched = asked.filter((path) => path.startsWith('/assets/'));
   expect(`the editor to have come from g1's own files (${fetched.join(', ')})`, fetched.length > 0 && fetched.every((path) => path.includes('-g1.')));

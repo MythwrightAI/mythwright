@@ -11,8 +11,6 @@ a.run-page-link { color: var(--accent); }
 .pipeline-facts { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; min-width: 0; font-size: calc(13px * var(--size)); }
 .pipeline-facts > * { min-width: 0; overflow-wrap: anywhere; }
 .pipeline-error { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
-.pipeline-graph { height: min(70vh, 640px); min-height: 280px; border: 1px solid var(--line); border-radius: calc(8px * var(--round)); overflow: hidden; display: flex; }
-.pipeline-graph > * { flex: 1 1 auto; min-width: 0; }
 .pipeline-none { margin: 0; }
 
 .pipeline-stages { list-style: none; margin: 0; padding: 0; display: grid; gap: calc(8px * var(--density)); min-width: 0; }
@@ -99,7 +97,3 @@ button.pipelines-fold { display: flex; align-items: center; gap: 6px; width: 100
   .pipeline-row { grid-template-columns: minmax(0, 1fr) auto; row-gap: 6px; }
   .pipeline-strip { grid-column: 1 / -1; grid-row: 2; justify-content: flex-start; }
 }
-/* A step of a run in the drawer beside its graph (`views/rungraph.tsx`): its key, and each time it ran. */
-.step-drawer { min-width: 0; }
-.step-drawer-none { margin: 0; }
-.run-graph { min-width: 0; }
