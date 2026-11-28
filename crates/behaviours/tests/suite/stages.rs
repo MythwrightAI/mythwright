@@ -377,14 +377,15 @@ fn a_going_through_that_fails_after_a_review_fails_the_run_as_its_text_did() {
 }
 
 #[test]
-fn what_a_card_moved_out_of_review_keeps_is_read_as_its_run_begins_and_not_again() {
+fn a_card_moved_out_of_review_is_taken_off_what_is_kept_whatever_was_kept_as_the_move_was_heard() {
     let moved = json!({ "id": "shop-1", "from": "review", "to": "done" });
     let came = || asked("std/reviewing", "came", event("board.item.moved", moved.clone()));
-    // Nothing kept as it began: nothing taken off, however much is kept by now.
-    let kept = json!({ "reviewing": [{ "card": "shop-2" }] });
-    assert_eq!(came().decides(), ["end on"]);
+    // Weighed as the move is heard, with nothing kept yet, it still has a
+    // run: what is kept by its turn is taken off then.
+    assert_eq!(came().decides(), ["left drop"]);
+    let kept = json!({ "reviewing": [{ "card": "shop-1" }] });
     assert_eq!(came().kept(kept.clone()).decides(), ["left drop"]);
-    let after = came().kept(kept).done(vec![ended("pass", "call", json!({}))]);
+    let after = came().kept(kept).done(vec![ended("left", "drop", json!({}))]);
     assert_eq!(after.decides(), ["end on"]);
 }
 

@@ -2150,7 +2150,12 @@ function `deciding::answer` calls, as is `column.paced`).
   and `hands` name and to send a merged card where its merge says
   (`to`), and the Rust stage still called `std/merge`, so on release a
   row's `std/merge-train` or router was never asked; it is now the
-  text's, and `merging.rs` holds.
+  text's, and `merging.rs` holds. And a card moved out of the review
+  column always has its run (`came`): weighed as the move was heard, with
+  nothing yet kept of it, the move had none, and a review the stage began
+  for the card while the move waited its turn was kept after the card had
+  left (one in 24 of `passed.rs`'s card moved back, crowded; none in 24
+  after).
 
 **The race** (`crates/api/tests/suite/fleet_raced.rs`): one factory runs
 the board and the fleet as texts (`std/board@15`, `std/fleet@33`, and a

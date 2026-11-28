@@ -205,11 +205,14 @@ fn came(steps: &mut Steps) -> Option<()> {
         return Some(());
     }
     let id = heard(steps, "/data/id").clone();
-    // Whether anything is kept as under way is read as the run begins, and
-    // not again: it is the first of what it does.
-    let any = list(steps, "reviewing").get(0).is_some();
-    let leaves = steps.view.done("left").is_some() || (steps.view.done.is_empty() && any);
-    if from == column && leaves {
+    // A card that leaves is taken off what is kept as under way, whatever
+    // is kept as the move is heard: a run is weighed as the move is heard,
+    // before it waits its turn, and weighed then, a review begun for the
+    // card while the move waited behind it was kept after the card had
+    // left, and the move had no run. The text's handler always ran, and
+    // weighed its step in its turn. Taking off what is not kept changes
+    // nothing.
+    if from == column {
         steps.must("left", "drop", json!({ "from": "reviewing", "by": "card", "is": id }))?;
     }
     if to == column {
