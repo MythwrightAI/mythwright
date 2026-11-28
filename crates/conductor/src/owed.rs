@@ -35,7 +35,7 @@ pub(crate) const SKIPPED: &str = "step.skipped";
 
 /// What the runner says of its own steps and runs: each kept only where
 /// a text in force could be owed it, and otherwise passed on.
-pub const OWN: [&str; 11] = [
+pub const OWN: [&str; 10] = [
     "run.started",
     "run.resumed",
     "run.failed",
@@ -43,7 +43,6 @@ pub const OWN: [&str; 11] = [
     "step.started",
     "step.finished",
     "step.failed",
-    "step.retrying",
     SKIPPED,
     "step.cancelled",
     "step.waiting",

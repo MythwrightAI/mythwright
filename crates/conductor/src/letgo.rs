@@ -47,7 +47,6 @@ pub const TOPICS: &[&str] = &[
     "step.started",
     "step.finished",
     "step.failed",
-    "step.retrying",
     "step.skipped",
     "step.cancelled",
     "step.waiting",
