@@ -1,5 +1,6 @@
-// A project's Pipelines page (`pipelines.ts`): each of what has run in it
-// under `pipelines/` a row, with its latest runs as a strip of marks (each
+// A project's Pipelines page (`pipelines.ts`): each of its pipelines (a
+// behaviour of its own that has run there, or one its triggers name) a
+// row, with its latest runs as a strip of marks (each
 // opening that run's page) and Run; under them, folded, everything else
 // that has run for the project with its latest runs, so that the fleet's
 // rounds and a deploy are seen as pipeline runs too, each opening its
@@ -23,7 +24,8 @@ import { hrefOf } from '../address.ts';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { api, call } from '../api.ts';
 import type { Fields, Instance } from '../api.ts';
-import { nameOf, paramsOf } from '../behaving.ts';
+import { paramsOf } from '../behaving.ts';
+import type { Listed } from '../behaviourlist.ts';
 import { metaOf } from '../behaviourread.ts';
 import { covers } from '../holds.ts';
 import { namesOf } from '../envsheld.ts';
@@ -67,8 +69,10 @@ export function PipelinesView({ project }: { project: string }) {
   const name = projects.value.find((one) => one.id === project)?.name ?? project;
   // The names of what has run here, read as runs begin: what is listed is what has run.
   const [ran, setRan] = useKept<string[]>('pipelines.ran', []);
-  const pipelines = pipelinesOf(ran);
-  const others = othersOf(ran);
+  // What its triggers name, and its own behaviours: its pipelines whatever they are called.
+  const [own, setOwn] = useKept<string[]>('pipelines.own', []);
+  const pipelines = pipelinesOf(ran, own);
+  const others = othersOf(ran, own);
   const [marks, setMarks] = useKept<Marks>('pipelines.marks', {});
   const [elsewise, setElsewise] = useKept<Marks>('pipelines.others', {});
   const [othersOpen, setOthersOpen] = useKept('pipelines.othersOpen', false);
@@ -86,8 +90,12 @@ export function PipelinesView({ project }: { project: string }) {
       coalesce(() => {
         // What has run there, and what its triggers name, which is listed before it has run.
         const named = api.records(project, TRIGGERS_TABLE).then(triggered, () => [] as string[]);
-        void Promise.all([api.instances({ project, limit: 500 }), named])
-          .then(([all, rows]) => setRan([...rows, ...all.map((one) => nameOf(one.blueprint))]))
+        const listed = call<{ behaviours: Pick<Listed, 'name' | 'from'>[] }>('GET', `/projects/${encodeURIComponent(project)}/behaviours`);
+        void Promise.all([listed, named])
+          .then(([{ behaviours }, rows]) => {
+            setRan([...rows, ...behaviours.map((one) => one.name)]);
+            setOwn([...rows, ...behaviours.filter((one) => one.from === 'project').map((one) => one.name)]);
+          })
           .catch(() => {});
       }, 120),
     [project],
@@ -126,7 +134,7 @@ export function PipelinesView({ project }: { project: string }) {
           {pipelines.length === 0 ? (
             <Empty title="No pipelines yet">
               <p class="muted">
-                A pipeline is what runs in the project under a name in <code>pipelines/</code>. Each of its runs has a page of its own, and the project's triggers say what starts one.
+                A pipeline is a behaviour of the project's own that has run here, or one a row of the project's triggers names. Each of its runs has a page of its own, and the triggers say what starts one.
               </p>
             </Empty>
           ) : (

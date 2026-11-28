@@ -1,13 +1,15 @@
-// A project's pipelines: what runs in it under a name in `pipelines/`
-// (`pipelines/check`), and what a row of its `triggers` names. The folder
-// says only which of what has run there are listed first and offered Run; every run of anything is still shown
-// as a pipeline run (`staged.ts`). These are functions of plain values,
-// with their cases in `pipelines.test.ts`; what is drawn is
-// `views/pipelines.tsx`.
+// A project's pipelines: what a row of its `triggers` names, and the
+// behaviours of the project's own that have run in it (loaded with
+// `--project`, `from: project` of what it runs); and, from before
+// behaviours, what ran under a name in `pipelines/` (`pipelines/check`).
+// Which of what has run there are listed first and offered Run is all
+// this says; every run of anything is still shown as a pipeline run
+// (`staged.ts`). These are functions of plain values, with their cases in
+// `pipelines.test.ts`; what is drawn is `views/pipelines.tsx`.
 
 import type { Uses } from './uses.ts';
 
-/** What every pipeline's name begins with. */
+/** What a pipeline's name began with when pipelines were blueprints: what ran so is listed as one still. */
 export const FOLDER = 'pipelines/';
 
 /** How many of a pipeline's latest runs its row shows. */
@@ -18,15 +20,19 @@ export interface Pipeline {
   name: string;
 }
 
-/** Whether a blueprint is one of a project's pipelines by its name. */
+/** Whether what ran is one of a project's pipelines by its name alone: one under `pipelines/`, from before behaviours. */
 export function isPipeline(name: string): boolean {
   return name.startsWith(FOLDER) && name.length > FOLDER.length;
 }
 
-/** A project's pipelines, by name, from the names of what has run there: those under `pipelines/`, each once. */
-export function pipelinesOf(names: readonly string[]): Pipeline[] {
+/**
+ * A project's pipelines, by name, each once, from the names of what has
+ * run there and what its triggers name (`names`): those `own` names (what
+ * its triggers name, and its own behaviours), and those under `pipelines/`.
+ */
+export function pipelinesOf(names: readonly string[], own: readonly string[] = []): Pipeline[] {
   return [...new Set(names)]
-    .filter(isPipeline)
+    .filter((name) => isPipeline(name) || own.includes(name))
     .sort((a, b) => a.localeCompare(b))
     .map((name) => ({ name }));
 }
@@ -36,12 +42,12 @@ export function triggered(rows: readonly { data: Record<string, unknown> }[]): s
   return rows.map((row) => row.data.pipeline).filter((name): name is string => typeof name === 'string' && name !== '');
 }
 
-/** Everything else that has run for the project, by name: what is no pipeline, the fleet's rounds and a deploy among it. */
-export function othersOf(names: readonly string[]): string[] {
-  return [...new Set(names)].filter((name) => !isPipeline(name)).sort((a, b) => a.localeCompare(b));
+/** Everything else that has run for the project, by name: what is no pipeline (of `pipelinesOf` with the same `own`), the fleet's rounds and a deploy among it. */
+export function othersOf(names: readonly string[], own: readonly string[] = []): string[] {
+  return [...new Set(names)].filter((name) => !isPipeline(name) && !own.includes(name)).sort((a, b) => a.localeCompare(b));
 }
 
-/** A pipeline's name as its row says it: what comes after the folder. */
+/** A pipeline's name as its row says it: its name, or what comes after the folder of one from before behaviours. */
 export function shortName(name: string): string {
   return isPipeline(name) ? name.slice(FOLDER.length) : name;
 }

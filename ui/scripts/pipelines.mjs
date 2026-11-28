@@ -24,8 +24,8 @@
 // page of the browser's, and what it is about opening it too; the run's
 // row on Activity opening it; the project's triggers kept (`std/pipeline`),
 // Run asking them as whoever presses, the run they begin under the row's
-// key opened as a tab, and one they refuse (a pipeline that says nothing
-// of what it may use) said why on the page and in the presser's inbox;
+// key opened as a tab, and one they refuse (a row handing a pipeline what
+// it takes no param for) said why on the page and in the presser's inbox;
 // Run pressed at one moment on two pages, each opening the run its own
 // press began and not the other's (`asked` of `pipeline.asked`,
 // `/api/pipelines/begun`); nothing of either page over anything else or
@@ -54,17 +54,17 @@ const home = join(out, 'pipelines-home');
 
 /**
  * What a pipeline is called: a behaviour of the project's own, which is
- * called by a name with no `/`. Everything below names one by this.
+ * called by a name with no `/`, and is listed as one of its pipelines for
+ * that. Everything below names one by this.
  */
-const pipeline = (short) => `pipelines-${short}`;
-/** What a run of the check is called: its behaviour, at its version, and run. */
-const ranTitle = new RegExp(`${pipeline('check')}@[0-9a-f]+ run`);
+const pipeline = (short) => short;
+/** What a run of the check is called: its behaviour, by its name whatever version runs, and run. */
+const ranTitle = new RegExp(`${pipeline('check')} run`);
 
 /**
  * Builds the shop and checks it: a build that prints three hundred
  * lines, tests that fail and are let fail, two beside them, and a
- * call of the deploy. Written whole here, since its tests are let fail. It
- * says nothing of what it may use (`holds`), so nobody runs it by hand.
+ * call of the deploy. Written whole here, since its tests are let fail.
  */
 const CHECK = `// Builds the shop and checks it.
 var meta = ${JSON.stringify({ name: pipeline('check'), description: 'Builds the shop and checks it.', does: ['shell'], ends: ['done'] }, null, 2)};
@@ -337,7 +337,9 @@ try {
   // ---- the project's triggers kept: Run asks them, as whoever presses, and opens the run they begin, or says why not
   await loaded(cli, home, QUICK, '--project', 'shop');
   await cli('apply', 'std/pipeline', '--project', 'shop', '--param', 'project=shop');
-  for (const name of ['quick', 'check']) await cli('record', 'add', 'shop', 'triggers', `pipeline=${pipeline(name)}`, 'on=hand');
+  // A row that hands the deploy something it does not take, which the triggers refuse when it is asked for.
+  await cli('record', 'add', 'shop', 'triggers', `pipeline=${pipeline('quick')}`, 'on=hand');
+  await cli('record', 'add', 'shop', 'triggers', `pipeline=${pipeline('deploy')}`, 'on=hand', 'with=colour=blue');
   await page.reload();
   await page.locator('.rail').waitFor();
   await page.locator('.tabs .tab', { hasText: 'Shop pipelines' }).first().click();
@@ -350,12 +352,12 @@ try {
   expect('a tab of its own for the run the triggers began', (await page.locator('.tabs .tab[data-key^="run:"]').count()) === before + 1);
   const quick = JSON.parse((await cli('instances', '--all', '--json')).stdout).instances.find((one) => one.blueprint.split('@')[0] === pipeline('quick'));
   expect(`the run under the row's key, the pipeline's name, got ${JSON.stringify(quick)}`, quick?.key === pipeline('quick'));
-  // The check says nothing of what it runs with, so nobody runs it by hand: whoever pressed is told why, on the page and in their inbox.
+  // The deploy's row hands it what it takes no param for, so the triggers refuse it: whoever pressed is told why, on the page and in their inbox.
   await page.locator('.tabs .tab', { hasText: 'Shop pipelines' }).first().click();
-  await row('check').getByRole('button', { name: 'Run', exact: true }).click();
-  await page.locator('.toast.bad', { hasText: `${pipeline('check')} was not run` }).waitFor();
+  await row('deploy').getByRole('button', { name: 'Run', exact: true }).click();
+  await page.locator('.toast.bad', { hasText: `${pipeline('deploy')} was not run: the row of ${pipeline('deploy')} says colour in with` }).waitFor();
   const inbox = JSON.parse((await cli('inbox', '--json')).stdout).lines.map((line) => line.says ?? '');
-  expect(`whoever pressed told why in their inbox, got ${JSON.stringify(inbox)}`, inbox.some((says) => says.includes(`\`${pipeline('check')}\` was not run`) && says.includes('permissions')));
+  expect(`whoever pressed told why in their inbox, got ${JSON.stringify(inbox)}`, inbox.some((says) => says.includes(`\`${pipeline('deploy')}\` was not run`) && says.includes('takes no param called that')));
   await page.screenshot({ path: `${out}/pipelines-5-asked${look}.png` });
 
   // ---- two presses of Run at one moment, from two pages: each opens the run its own press began and never the other's
