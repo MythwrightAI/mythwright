@@ -249,16 +249,14 @@ try {
   // ---- Help's menu: nothing that opens an address while none is written, what to say in a report, and what is new
   const NEW = [...RELEASES.slice(0, 5), 'View all releases'].join(' | ');
   await openHelp(resources);
-  expect(`Help to offer the guide, what to say in a report and the releases, and no way to an address, got "${await lines(helpMenu)}"`, (await lines(helpMenu)) === `Setup Guide | Reference | Copy what to say in a report | ${NEW}`);
+  expect(`Help to offer the guide, what to say in a report and the releases, and no way to an address, got "${await lines(helpMenu)}"`, (await lines(helpMenu)) === `Setup Guide | Copy what to say in a report | ${NEW}`);
   expect(`the releases to be under their heading, got "${await says(helpMenu)}"`, (await says(helpMenu)) === "What's new");
   expect(`the menu to begin at its first line, got ${await focused()}`, (await focused()) === 'menuitem:Setup Guide');
   // Shown the list, what is newest is new no longer: the dot is gone, and nothing has moved for it.
   await page.locator('.foot-new').waitFor({ state: 'detached' });
   expect(`Help to say nothing of anything new once the list was shown, got "${await help(resources).getAttribute('aria-label')}"`, (await help(resources).getAttribute('aria-label')) === 'Help');
   await page.keyboard.press('ArrowDown');
-  expect(`the arrow to go to the next line, got ${await focused()}`, (await focused()) === 'menuitem:Reference');
-  await page.keyboard.press('ArrowDown');
-  expect(`the arrow to go on to the one after, got ${await focused()}`, (await focused()) === 'menuitem:Copy what to say in a report');
+  expect(`the arrow to go to the next line, got ${await focused()}`, (await focused()) === 'menuitem:Copy what to say in a report');
   await page.keyboard.press('ArrowDown');
   expect(`the arrow to go on to the newest release, got ${await focused()}`, (await focused()) === `menuitem:${RELEASES[0]}`);
   await page.keyboard.press('End');
@@ -291,7 +289,6 @@ try {
   await help(resources).focus();
   await page.keyboard.press('Enter');
   await opened(helpMenu);
-  await page.keyboard.press('ArrowDown');
   await page.keyboard.press('ArrowDown');
   await page.keyboard.press('Enter');
   await helpMenu.waitFor({ state: 'detached' });
@@ -347,7 +344,7 @@ try {
   await again();
   await side('Resources');
   await openHelp(resources);
-  expect(`Help to offer the way to support first, got "${await lines(helpMenu)}"`, (await lines(helpMenu)) === `Get support or report a problem | Setup Guide | Reference | Copy what to say in a report | ${NEW}`);
+  expect(`Help to offer the way to support first, got "${await lines(helpMenu)}"`, (await lines(helpMenu)) === `Get support or report a problem | Setup Guide | Copy what to say in a report | ${NEW}`);
   await page.screenshot({ path: `${out}/foot-03-with-support.png` });
   const before = asked.length;
   const [support] = await Promise.all([context.waitForEvent('page'), helpMenu.getByRole('menuitem', { name: 'Get support or report a problem', exact: true }).click()]);
@@ -366,7 +363,7 @@ try {
   await again();
   await side('Resources');
   await openHelp(resources);
-  expect(`no way to an address again once none is said, got "${await lines(helpMenu)}"`, (await lines(helpMenu)) === `Setup Guide | Reference | Copy what to say in a report | ${NEW}`);
+  expect(`no way to an address again once none is said, got "${await lines(helpMenu)}"`, (await lines(helpMenu)) === `Setup Guide | Copy what to say in a report | ${NEW}`);
   await page.keyboard.press('Escape');
   await helpMenu.waitFor({ state: 'detached' });
 
