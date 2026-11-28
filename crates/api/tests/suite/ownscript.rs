@@ -194,7 +194,7 @@ fn asking(words: &str) -> Value {
 
 #[tokio::test]
 async fn a_script_loaded_with_its_words_files_reads_them_in_its_view_and_by_text_put_held_to_its_version() {
-    let rig = Rig::new().await;
+    let mut rig = Rig::new().await;
     let (status, refused) = rig.post("/api/behaviours", json!({ "source": ASKER, "file": "asker.js" })).await;
     assert_eq!(status, StatusCode::BAD_REQUEST, "{refused}");
     assert!(
@@ -223,6 +223,8 @@ async fn a_script_loaded_with_its_words_files_reads_them_in_its_view_and_by_text
         (&json!("Look at ${item} again."), &json!("Look at shop-1 again."))
     );
 
+    // Kept with the version, the words are there after the daemon starts again.
+    rig.restart().await;
     let older = format!("asker@{}", first["version"].as_str().unwrap());
     let applied = rig.send("/api/apply", ask(older, "older")).await;
     assert_eq!(applied["finished"]["status"], "ok", "{applied}");
