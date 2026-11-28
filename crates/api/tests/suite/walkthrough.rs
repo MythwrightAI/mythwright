@@ -643,7 +643,9 @@ async fn a_projects_board_is_what_comes_of_applying_the_blueprint_that_ships_for
     // Pressed, run long, an A/B test, asked for and declined, a number come to a word, and a later card
     // that reverted it or says it fixes it (`pressed.rs`, `slowed.rs`, `contested.rs`, `asked.rs`,
     // `prioritised.rs`, `aftermath.rs`).
-    assert_eq!(kept.len(), 37);
+    // And what its council is under as it is taken in, and each mark of it (`carded.rs`).
+    assert!(kept.contains(&("card.council", true)) && kept.contains(&("card.marked", true)), "{kept:?}");
+    assert_eq!(kept.len(), 39);
     let instance = rig.read(&format!("/api/instances/{}", applied["instance"].as_str().unwrap())).await;
     assert_eq!(instance["instance"]["holds"], json!(["collection:board"]));
 
