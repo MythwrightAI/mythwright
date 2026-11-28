@@ -23,8 +23,10 @@ use crate::fleets::{add, card, given, rig_told};
 use crate::lanes::{git, moved};
 
 /// A worker, a reviewer and an architect whose stand-ins say by the card's
-/// title what it comes to.
+/// title what it comes to. The worker on a card that says HELD waits at
+/// the file [`HELD`] of the rig's folder until it is let go.
 fn decides(config: &mut api::Config) {
+    let held = config.data_dir.parent().unwrap().join(HELD).to_string_lossy().into_owned();
     let works = [
         "read",
         "append",
@@ -45,6 +47,17 @@ fn decides(config: &mut api::Config) {
         "I was refused the network.",
         "say",
         "DECISION: blocked",
+        ")",
+        "where",
+        "HELD",
+        "(",
+        "held",
+        held.as_str(),
+        "worker",
+        "say",
+        "I changed a file.",
+        "say",
+        "DECISION: done",
         ")",
         "say",
         "I changed a file.",
@@ -71,6 +84,10 @@ fn decides(config: &mut api::Config) {
     config.adapters.push(("judge".into(), crate::standin::argv(&looks)));
     config.adapters.push(("planner".into(), crate::standin::argv(&plans)));
 }
+
+/// The file in the rig's folder that a worker on a card that says HELD
+/// waits at.
+const HELD: &str = "held-worker";
 
 /// The names the board and the fleet start, each by the version its text
 /// last shipped at, and what an instance of the behaviour is called.
@@ -141,6 +158,11 @@ async fn shop(rig: &Rig, way: &str) -> PathBuf {
     let request = json!({ "blueprint": named(way, 1), "project": "shop", "params": fleet(), "wait": true });
     let applied = rig.send("/api/apply", request).await;
     assert_eq!(applied["finished"]["status"], "ok", "{applied}");
+    // The fleet's run is over when it has started its stages and pools,
+    // not when they have come up: a stage looks at its column as it does,
+    // and a card added meanwhile was said to be due once more, or not,
+    // as the look came before it or after.
+    crate::observed::heard_out(rig).await;
     dir
 }
 
@@ -405,7 +427,7 @@ async fn now(rig: &Rig) -> u64 {
 /// instances, what the comparisons counted, and the runs, steps and
 /// events it all took.
 async fn played(way: &str) -> Value {
-    let (rig, _) = rig_told(decides).await;
+    let (rig, at) = rig_told(decides).await;
     let dir = shop(&rig, way).await;
     let mut cards = Vec::new();
     for title in ["Add a cart", "ASKS about a till", "BACK a door"] {
@@ -423,15 +445,32 @@ async fn played(way: &str) -> Value {
     rig.event("card.asked", move |event| event.seq > seq && event.data["card"] == again.as_str()).await;
     let key = format!("round-{asks}");
     rig.event("instance.finished", move |event| event.seq > seq && event.data["key"] == key.as_str()).await;
-    // Two cards at once where one is worked at a time, so that one waits
-    // its turn, and a card that waits on one of them until it is done.
-    // Added once every turn of the column is given back, so which of them
-    // waits is the same each way, not whether a round before still held it.
+    // Two cards where one is worked at a time, so that one waits its turn,
+    // and a card that waits on one of them until it is done. The first is
+    // added once every turn of the column is given back, and its worker
+    // holds its place until the second waits for one: so it is the second
+    // that waits each way. Added together, the two were planned
+    // side by side, and which came to the column first was chance.
     free(&rig, "shop/ready").await;
-    let sign = add(&rig, "Add a sign", &[]).await;
-    let shelf = add(&rig, "Add a shelf", &[]).await;
+    let hold = at.join(HELD);
+    crate::hold(&hold);
+    let (signed, shelved) = ("Add a sign, HELD", "Add a shelf");
+    let sign = add(&rig, signed, &[]).await;
+    let first = sign.clone();
+    rig.event("pool.granted", move |event| {
+        event.data["pool"] == "shop/ready" && event.data["as"] == first.as_str()
+    })
+    .await;
+    let shelf = add(&rig, shelved, &[]).await;
     let till = add(&rig, "Add a till", &[shelf.as_str()]).await;
-    for (id, title) in [(sign, "Add a sign"), (shelf, "Add a shelf"), (till, "Add a till")] {
+    // Let go once the second is said to wait, and not before: what says
+    // that a card waits and what says its turn came are two instances,
+    // each hearing its pool, so a place given at once after it was asked
+    // for was now and then said to have come before the wait was said.
+    let second = shelf.clone();
+    rig.event("card.waiting", move |event| event.data["card"] == second.as_str()).await;
+    crate::let_go("the worker on the first card to be held", &hold).await;
+    for (id, title) in [(sign, signed), (shelf, shelved), (till, "Add a till")] {
         settled(&rig, &id, title).await;
         cards.push((id, title.into()));
     }
@@ -470,6 +509,9 @@ async fn played(way: &str) -> Value {
     let mark = now(&rig).await;
     crate::fleets::change(&rig, "agents", "reviewer", json!({ "count": 1 })).await;
     arranged(&rig, mark).await;
+    // What the last change set going is over before anything is read: the
+    // pool going on fills its column, and the reviewer fewer leaves.
+    crate::observed::heard_out(&rig).await;
     let mut written = rig.follow("collection.history");
     while tokio::time::timeout(std::time::Duration::from_millis(500), written.next()).await.is_ok() {}
     // Each name raced ran as its way says.
