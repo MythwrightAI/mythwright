@@ -27,6 +27,7 @@ mod abreast {
     mod goplayed;
     mod landing;
     mod ordering;
+    mod planplayed;
     mod pressing;
     mod rolling;
     mod rounded;
@@ -173,6 +174,7 @@ mod pieces;
 mod pipelined;
 mod pipelines;
 mod planned;
+mod plansraced;
 mod played;
 mod pooled;
 /// A port that is a test's own (`crates/hosting/standin/ports.rs`), for

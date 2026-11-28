@@ -579,7 +579,7 @@ async fn a_plan_being_taken_up_when_the_daemon_stops_comes_to_the_same_cards_onc
         // plan up again where that could not be gone on with.
         rig.event("run.finished", move |event| {
             event.seq > from
-                && event.data["blueprint"] == "std/feature"
+                && event.data["blueprint"] == "std/feature@6"
                 && event.data["flow"] == "on.taken"
                 && event.data["status"] == "ok"
         })

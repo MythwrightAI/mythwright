@@ -8,8 +8,8 @@
 //! Beside them are the behaviours that ship written as JavaScript
 //! ([`SCRIPTS`], the texts of `behaviours/std/`): what a team is likely
 //! to copy and change (hosting, flags, pipelines, A/B tests and their
-//! judges, told lines and chains), run by the WebAssembly host
-//! (`modules::Scripts`), which is above this crate.
+//! judges, told lines and chains, plans, proposals and features), run by
+//! the WebAssembly host (`modules::Scripts`), which is above this crate.
 //!
 //! A behaviour that ships stands in for a shipped blueprint of the same
 //! name, under the version after the text's last, and is named with that
@@ -65,6 +65,12 @@ pub const SCRIPTS: &[(&str, &str)] = &[
     ("std/told", include_str!("../../../behaviours/std/told.js")),
     ("std/chain", include_str!("../../../behaviours/std/chain.js")),
     ("std/chain-wait", include_str!("../../../behaviours/std/chain-wait.js")),
+    ("std/plan", include_str!("../../../behaviours/std/plan.js")),
+    ("std/features", include_str!("../../../behaviours/std/features.js")),
+    ("std/feature", include_str!("../../../behaviours/std/feature.js")),
+    ("std/feature-round", include_str!("../../../behaviours/std/feature-round.js")),
+    ("std/proposal", include_str!("../../../behaviours/std/proposal.js")),
+    ("std/proposal-round", include_str!("../../../behaviours/std/proposal-round.js")),
 ];
 
 /// Adds every behaviour that ships in Rust to `into`.

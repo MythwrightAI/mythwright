@@ -1,4 +1,4 @@
-//! The behaviours of card 503's h, i, l and m groups that ship written as
+//! The behaviours of card 503's f, h, i, l and m groups that ship written as
 //! JavaScript (`behaviours/std/`): each loads as the host loads any
 //! script, says the version it ships as, and holds to every case its
 //! meta carries, which loading runs.
@@ -22,6 +22,12 @@ pub(crate) const OURS: &[(&str, &str)] = &[
     ("std/told", "6"),
     ("std/chain", "3"),
     ("std/chain-wait", "6"),
+    ("std/plan", "5"),
+    ("std/features", "5"),
+    ("std/feature", "6"),
+    ("std/feature-round", "5"),
+    ("std/proposal", "6"),
+    ("std/proposal-round", "8"),
 ];
 
 #[test]
