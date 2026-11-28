@@ -308,10 +308,12 @@ async fn runs(app: &App, project: Option<&str>, text: &str) -> Result<Vec<Named>
         ..Default::default()
     };
     for one in app.engine.instances(filter).await? {
-        let title = if one.key.is_empty() || one.key == one.blueprint {
-            one.blueprint.clone()
-        } else {
-            format!("{} · {}", one.blueprint, one.key)
+        // A behaviour's instance is named with its version, which says
+        // nothing to whoever searches: it is found by its name.
+        let name = kernel::text::unversioned(&one.blueprint);
+        let title = match one.key.is_empty() || one.key == one.blueprint || one.key == name {
+            true => name.to_string(),
+            false => format!("{name} · {}", one.key),
         };
         let link = json!({ "instance": one.id });
         called.insert(one.id.clone(), title.clone());

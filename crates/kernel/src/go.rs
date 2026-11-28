@@ -156,13 +156,15 @@ pub fn line(asker: &str, asking: &Asking) -> String {
     };
     let says = asking.says.trim();
     let says = if says.is_empty() { String::new() } else { format!(": {says}") };
-    format!("{asker}'s run of {} waits for your go-ahead{under}{says}", asking.blueprint)
+    let blueprint = crate::text::unversioned(&asking.blueprint);
+    format!("{asker}'s run of {blueprint} waits for your go-ahead{under}{says}")
 }
 
 /// What a run that waited is told came of it, in a sentence: `by` is
 /// whoever decided, by name, and `why` what they said.
 pub fn decided(status: Status, blueprint: &str, by: &str, why: &str) -> String {
     let because = if why.trim().is_empty() { String::new() } else { format!(": {}", why.trim()) };
+    let blueprint = crate::text::unversioned(blueprint);
     match status {
         Status::Waiting => format!("The run of {blueprint} waits for somebody to let it go on."),
         Status::Approved => format!("{by} let the run of {blueprint} go on."),

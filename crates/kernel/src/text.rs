@@ -53,3 +53,10 @@ pub fn revision(source: &str) -> String {
     }
     format!("{hash:016x}")
 }
+
+/// What a run's instance is named by, without the version a behaviour's
+/// instance is named with (`std/review@12` is `std/review`): what a person
+/// knows it by.
+pub fn unversioned(name: &str) -> &str {
+    name.split_once('@').map_or(name, |(name, _)| name)
+}

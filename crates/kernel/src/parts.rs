@@ -51,7 +51,10 @@
 use serde_json::{Map, Value, json};
 
 mod read;
-pub use read::{Chosen, MOST_SAID, Measured, brief, chosen, columns, in_seconds, measured, run_called, tabs};
+pub use read::{
+    Chosen, MOST_SAID, Measured, brief, chosen, columns, in_seconds, instance_called, measured, run_called,
+    tabs,
+};
 
 /// The kinds a part may be, in the order they are offered.
 pub const KINDS: &[&str] = &["links", "cards", "message", "rows", "runs", "measures"];
