@@ -22,8 +22,8 @@ use serde_json::{Value, json};
 
 use super::Handler;
 use crate::labels;
-use crate::sink::{Sink, log_id};
 use crate::step::{self, Call, Done};
+use runs::sink::{Sink, log_id};
 
 impl Handler {
     /// Where what this handler last read is kept.

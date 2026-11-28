@@ -30,9 +30,9 @@ use crate::action::{ActionCx, ActionError, ActionResult, CxInner, Registry, Remo
 pub use crate::apply::{Applied, Apply};
 use crate::delivery::Deliveries;
 use crate::library::Library;
-use crate::sink::Sink;
+use crate::trigger;
 use crate::update::Asker;
-use crate::{sink, trigger};
+use runs::sink::{self, Sink};
 
 /// Runs an action on another device. Installed by the gateway.
 pub trait Remote: Send + Sync + 'static {

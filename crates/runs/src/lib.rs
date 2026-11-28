@@ -55,6 +55,7 @@ mod places;
 mod read;
 mod runs;
 mod schema;
+pub mod sink;
 pub mod stops;
 mod store;
 mod together;

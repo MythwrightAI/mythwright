@@ -3215,6 +3215,7 @@ dependencies = [
  "blueprint",
  "journal",
  "kernel",
+ "regex-lite",
  "rusqlite",
  "serde",
  "serde_json",

@@ -195,8 +195,9 @@ async fn ran(State(app): State<App>, Auth(who): Auth, Path(project): Path<String
         let version = behaviour::of_source(&instances[0].source).map(|(_, version)| version.to_string());
         let meta = app.engine.behaviour_meta(&instances[0].source);
         let ids: Vec<&str> = instances.iter().map(|one| one.id.as_str()).collect();
-        let runs: Vec<runs::RunInfo> =
+        let mine =
             recent.iter().filter(|run| ids.contains(&run.instance.as_str())).take(RUNS).cloned().collect();
+        let runs = crate::handed::runs(&app, &who, mine);
         let (written, from) = written(&app, &shipped, &name);
         let live = instances.iter().filter(|one| one.status.is_live()).count();
         let each: Vec<Value> = instances
@@ -216,7 +217,7 @@ async fn ran(State(app): State<App>, Auth(who): Auth, Path(project): Path<String
             "meta": meta.as_ref().map(shown),
             "live": live,
             "instances": each,
-            "runs": crate::handed::runs(&app, &who, runs),
+            "runs": runs,
         }));
     }
     Ok(Json(json!({ "project": project, "behaviours": listed, "texts": texts })))

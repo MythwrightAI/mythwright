@@ -24,8 +24,8 @@ use serde_json::{Value, json};
 use tokio::sync::mpsc::UnboundedReceiver;
 
 use crate::run::RunCx;
-use crate::sink::{Sink, log_id};
 use crate::step::{Call, Done, dispatch, view, with_self};
+use runs::sink::{Sink, log_id};
 
 /// What a failure hook decided should happen to its step.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
