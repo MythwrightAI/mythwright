@@ -91,13 +91,15 @@ const word = (value: unknown): string => (typeof value === 'string' ? value : JS
 
 /**
  * Each setting it takes, as its instances in the project have it: those
- * running, or all of them where none is. A setting none of them was given,
+ * running, or the newest where none is. A setting none of them was given,
  * or each was given as its default, is as usual; one they were given
  * differently says how many ways.
  */
 export function settingsOf(one: Listed): SettingNow[] {
   const running = one.instances.filter((ran) => ran.status === 'starting' || ran.status === 'active');
-  const looked = running.length > 0 ? running : one.instances;
+  // Where none runs, the newest that ended is what it was last set to: one applied again since is that one.
+  const newest = [...one.instances].sort((a, b) => b.updated - a.updated).slice(0, 1);
+  const looked = running.length > 0 ? running : newest;
   return (one.meta?.takes ?? []).map((setting: Setting) => {
     const given = looked.filter((ran) => Object.hasOwn(ran.params ?? {}, setting.name)).map((ran) => word(ran.params[setting.name]));
     const ways = [...new Set(given)];

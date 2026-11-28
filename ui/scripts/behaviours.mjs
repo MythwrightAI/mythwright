@@ -9,7 +9,9 @@
 // version, what it is written in, its settings as the project has them and
 // its latest run; pressing a name opens it in the drawer with its settings,
 // what it says of itself, its instances and its runs, and a run opens its
-// own page. A behaviour applied from a terminal while the page is open is
+// own page; an instance's Settings… there changes what it is set to, which
+// the row then says, and Compare… begins a comparison of it with another
+// way, kept by the factory. A behaviour applied from a terminal while the page is open is
 // listed by what the page is told, with nothing pressed. A project that runs
 // nothing says so, and what to do. By the boxes at a desk's width and a
 // phone's: nothing over anything else, nothing scrolling sideways. The
@@ -131,6 +133,38 @@ try {
   const runLink = details.locator('.behaviour-runs a.behaviour-run').first();
   await runLink.waitFor();
   await page.screenshot({ path: `${out}/behaviours-2-drawer.png` });
+
+  // ── Its settings changed from the drawer: applied again by its name, the page following ──────────────
+  await details.getByRole('button', { name: /^Settings of / }).first().click();
+  const form = drawerAtRest(page).locator('form.applying');
+  await form.waitFor();
+  expect(`the form to start at what the instance is set to, got ${await form.getByLabel(/^greeting/).inputValue()}`, (await form.getByLabel(/^greeting/).inputValue()) === 'hi');
+  await form.getByLabel(/^times/).fill('3');
+  await page.screenshot({ path: `${out}/behaviours-5-settings.png` });
+  await form.getByRole('button', { name: 'Apply', exact: true }).click();
+  await page.locator('.toast', { hasText: 'goes by its new settings from now' }).waitFor();
+  await details.waitFor();
+  await page.waitForFunction(() => document.querySelector('.behaviour-details[data-behaviour="greeter"] tr[data-setting="times"]')?.textContent.includes('3') ?? false);
+  expect(`the row to say what it is set to now, got ${(await cell('greeter', 'Settings').textContent()).trim()}`, (await cell('greeter', 'Settings').textContent()).trim() === 'greeting: hi, times: 3');
+
+  // ── Compared with another way, begun from the drawer: the comparison is the factory's from then ──────
+  await details.getByRole('button', { name: 'Compare…', exact: true }).click();
+  const comparing = drawerAtRest(page).locator('form.comparing:not(.applying)');
+  await comparing.waitFor();
+  await comparing.getByLabel('Called', { exact: true }).fill('greetings');
+  await comparing.getByLabel('Way 2', { exact: true }).fill('warm');
+  await comparing.getByLabel('What way 2 hands', { exact: true }).fill('greeting=good morning');
+  // The ways it may start: the behaviour as it is, and its versions by name.
+  const starts = await comparing.getByLabel('What way 2 starts', { exact: true }).locator('option').evaluateAll((all) => all.map((one) => one.textContent.trim()));
+  expect(`the ways a way may start to be it as it is and its versions, got ${JSON.stringify(starts)}`, starts[0] === 'greeter, as it is' && starts.slice(1).every((one) => one.startsWith('greeter@')));
+  await page.screenshot({ path: `${out}/behaviours-6-compare.png` });
+  await comparing.getByRole('button', { name: 'Start comparing', exact: true }).click();
+  await page.locator('.toast', { hasText: 'Comparing ways of greeter as greetings' }).waitFor();
+  const compared = JSON.parse((await cli('compare', 'list', '--json')).stdout);
+  const one = compared.comparisons.find((each) => each.name === 'greetings');
+  expect(`the comparison kept with its two ways, got ${JSON.stringify(one)}`, one && one.of === 'greeter' && one.ways.map((way) => way.name).join() === 'a,warm');
+  await row('greeter').locator('.behaviour-name button').click();
+  await details.waitFor();
 
   // ── By the boxes, at a desk's width and a phone's ──────────────────────────────────────────────────
   // The side panel put away, as a phone shows a page: there it lies over the page while it is open.
