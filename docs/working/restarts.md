@@ -223,7 +223,12 @@ started again*); the runner itself is in [runner.md](runner.md).
   (`Listening::ended`, asked by `Live::next_generation`), and whatever takes
   an instance down ends those no handler took (`trigger::unclaimed`, in
   `Engine::teardown`). Something new kept for handlers until they start is
-  kept the same way and ended with the instance.
+  kept the same way and ended with the instance. A handler that takes one
+  of them up waits for its turn whatever it is told meanwhile: retired by
+  a carry as the start comes to the instance, it still finishes the run on
+  the text it began with, and only then ends, which is what the carry
+  waits for (`Handler::take_up`). Checked by the `carried` play in
+  `plays/asked.rs`.
 - A run taken up with one of its own steps written as cancelled stays
   cancelled (`run_steps`): a step is written so only when its run was being
   cancelled. Steps inside a task are not read this way; they may be cancelled
