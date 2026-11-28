@@ -5,15 +5,16 @@ use std::collections::BTreeSet;
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 
-use crate::{MOST_DECIDED, MOST_IN_HAND, Meta, View};
+use crate::{MOST_DECIDED, MOST_IN_HAND, Meta, View, each};
 
 /// What the runner does of its own that a behaviour may decide beside the
 /// actions its meta names: say an event, set, keep and drop what its
 /// instance keeps, wait for an event or a time, start or call something
 /// by name, stop an instance, and measure, write a line, or fail the run
-/// with a sentence.
+/// with a sentence; and do several decisions one after another for each
+/// of a list (`each`, [`crate::each`]).
 pub const OWN: &[&str] =
-    &["emit", "set", "keep", "drop", "wait", "start", "call", "stop", "measure", "log", "fail"];
+    &["emit", "set", "keep", "drop", "wait", "start", "call", "stop", "measure", "log", "fail", "each"];
 
 /// At most so many characters in a decision's key.
 const LONGEST_KEY: usize = 80;
@@ -64,6 +65,12 @@ pub struct Decision {
     /// text's step's `timeout` (`2m`); nothing for the runner's own.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub timeout: Option<String>,
+    /// What it is done for, one after another, as one step whose items
+    /// are recorded as they go ([`crate::each`]): for an action, each the
+    /// mapping said over `with` for one doing of it; for `each`, each a
+    /// list of decisions done in order. Nothing, for a decision done once.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub each: Option<Vec<Value>>,
 }
 
 /// Reads what `meta`'s behaviour answered for `view`: what is to be done,
@@ -155,16 +162,16 @@ fn ending(meta: &Meta, fields: &Map<String, Value>, said: &dyn Fn() -> String) -
     Ok(Answer::End { outcome: outcome.clone(), said: given })
 }
 
-fn decision(meta: &Meta, item: &Value, said: &dyn Fn() -> String) -> Result<Decision, String> {
+pub(crate) fn decision(meta: &Meta, item: &Value, said: &dyn Fn() -> String) -> Result<Decision, String> {
     let Value::Object(fields) = item else {
         return Err(format!("{}, and each decision is a mapping of `key`, `do` and `with`", said()));
     };
     if let Some(other) = fields.keys().find(|key| {
-        !["key", "do", "with", "device", "env", "watch", "must", "timeout"].contains(&key.as_str())
+        !["key", "do", "with", "device", "env", "watch", "must", "timeout", "each"].contains(&key.as_str())
     }) {
         return Err(format!(
-            "{}, and a decision says `key`, `do`, `with`, `device`, `env`, `watch`, `must` and `timeout`, never \
-             `{other}`",
+            "{}, and a decision says `key`, `do`, `with`, `device`, `env`, `watch`, `must`, `timeout` and `each`, \
+             never `{other}`",
             said()
         ));
     }
@@ -226,7 +233,19 @@ fn decision(meta: &Meta, item: &Value, said: &dyn Fn() -> String) -> Result<Deci
             return Err(format!("{}, and the `timeout` of `{key}` is how long, as `90s` or `2m`", said()));
         }
     };
-    Ok(Decision { key: key.clone(), does: does.clone(), with, device, env, watch, must, timeout })
+    let mut decided = Decision {
+        key: key.clone(),
+        does: does.clone(),
+        with,
+        device,
+        env,
+        watch,
+        must,
+        timeout,
+        each: None,
+    };
+    decided.each = each::listed(meta, &decided, fields.get("each"), said)?;
+    Ok(decided)
 }
 
 /// Whether `took` says how long, as a step's `timeout` does: a whole

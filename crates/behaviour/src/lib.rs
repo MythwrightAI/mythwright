@@ -18,6 +18,7 @@
 //! It names no piece of work: what a behaviour decides is actions by name
 //! and their arguments.
 
+pub mod each;
 mod meta;
 mod read;
 mod shipped;
@@ -32,8 +33,19 @@ pub use view::{Done, DoneStatus, View};
 
 /// At most so many of a run's decisions are in hand at once.
 pub const MOST_IN_HAND: usize = 16;
-/// At most so many decisions are made in one run.
+/// At most so many decisions are made in one run. What is done for each
+/// of a list, however long, is one decision ([`each`]), so a column of
+/// thousands of cards is one; this bounds what a run's view and what one
+/// answer can grow to, so that a behaviour that decides without end fails
+/// where it would otherwise flood the journal.
 pub const MOST_DECIDED: usize = 256;
+/// At most so many things are done by one decision over a list: its items,
+/// or where each item is several decisions, all of those together. The
+/// same guard for a list as [`MOST_DECIDED`] is for a run: far more than a
+/// board, a column or an issue holds (a column of 1,000 cards is a
+/// hundredth of it), and what an answer of a runaway behaviour would come
+/// to long before its memory ran out.
+pub const MOST_EACH: usize = 100_000;
 /// A run taken up this many times with an asking in hand is not asked
 /// again but failed: a behaviour that takes the daemon down with it
 /// cannot loop the factory.

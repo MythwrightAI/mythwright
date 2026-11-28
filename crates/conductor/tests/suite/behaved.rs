@@ -132,6 +132,53 @@ fn gated(view: &View) -> Value {
     }
 }
 
+/// Marks each of `count` keys as one decision over a list, and ends with
+/// how many it marked, and how many decisions that took.
+fn marks(view: &View) -> Value {
+    let count = view.about["count"].as_u64().unwrap_or(0);
+    let each: Vec<Value> = (0..count).map(|at| json!({ "key": format!("m-{at}") })).collect();
+    match gave(view, "marks") {
+        Some(out) => json!({ "end": "done", "said": {
+            "marked": out.as_array().map_or(0, Vec::len),
+            "last": out.as_array().and_then(|all| all.last()).cloned(),
+            "decided": view.done.len(),
+        } }),
+        None => {
+            json!({ "do": [{ "key": "marks", "do": "test.mark", "with": { "key": "unsaid" }, "each": each }] })
+        }
+    }
+}
+
+/// Says `item.said` for each of four, and ends with how many it said.
+fn says(view: &View) -> Value {
+    let each: Vec<Value> = (0..4).map(|n| json!({ "n": n })).collect();
+    match gave(view, "says") {
+        Some(out) => json!({ "end": "done", "said": { "said": out.as_array().map_or(0, Vec::len) } }),
+        None => {
+            json!({ "do": [{ "key": "says", "do": "emit", "with": { "topic": "item.said" }, "each": each }] })
+        }
+    }
+}
+
+/// For each of three items, marks it and then, for all but the second,
+/// marks it again as told; ends with what each item gave.
+fn hears(view: &View) -> Value {
+    let item = |at: u64| {
+        let mut decisions =
+            vec![json!({ "key": "mark", "do": "test.mark", "with": { "key": format!("a-{at}") } })];
+        if at != 1 {
+            decisions.push(json!({ "key": "told", "do": "test.mark", "with": { "key": format!("b-{at}") } }));
+        }
+        Value::Array(decisions)
+    };
+    match gave(view, "hear") {
+        Some(out) => json!({ "end": "done", "said": { "heard": out } }),
+        None => {
+            json!({ "do": [{ "key": "hear", "do": "each", "each": (0..3).map(item).collect::<Vec<_>>(), "must": true }] })
+        }
+    }
+}
+
 /// Answers what cannot be read.
 fn nonsense(_: &View) -> Value {
     json!({ "do": [{ "key": "r2", "do": "agent.tsk" }] })
@@ -164,6 +211,11 @@ pub fn behaviours() -> Shipped {
     said(meta("test/tolerates", &["test.fails"], &["done"]), tolerates);
     said(meta("test/gated", &["test.gate"], &["done"]), gated);
     said(meta("test/nonsense", &[], &["done"]), nonsense);
+    let mut marking = meta("test/marks", &["test.mark"], &["done"]);
+    marking.takes = vec![setting("count", "int", json!(4))];
+    said(marking, marks);
+    said(meta("test/hears", &["test.mark"], &["done"]), hears);
+    said(meta("test/says", &[], &["done"]), says);
     let mut forgets = meta("test/forgets", &["test.mark"], &["done"]);
     forgets.keeps_nothing = true;
     said(forgets, several);
@@ -320,4 +372,37 @@ async fn a_behaviour_that_keeps_nothing_writes_its_decisions_with_its_end_and_is
     assert_eq!(ended.status, RunStatus::Cancelled, "{:?}", ended.error);
     let error = ended.error.unwrap_or_default();
     assert!(error.contains("it keeps nothing across a restart"), "{error}");
+}
+
+#[tokio::test]
+async fn what_is_done_for_each_of_a_thousand_is_one_decision_and_each_is_done_once_in_order() {
+    let rig = Rig::new().await;
+    let run = rig.run(&source("test/marks"), json!({ "count": 1000 })).await;
+    assert_eq!(run.status, RunStatus::Ok, "{:?}", run.error);
+    let said = json!({ "marked": 1000, "last": { "marked": "m-999" }, "decided": 1 });
+    assert_eq!(run.outputs, said);
+    let counted: Vec<u64> = (0..1000).map(|at| rig.shared.count(&format!("m-{at}"))).collect();
+    assert!(counted.iter().all(|count| *count == 1), "{counted:?}");
+    assert_eq!(rig.shared.count("unsaid"), 0, "an item's own `key` is said over the decision's `with`");
+    // One step, and what it was decided as is not kept once it has ended.
+    assert_eq!(run.steps.len(), 1);
+    assert_eq!(crate::step(&run, "marks").decided, Some(json!({ "key": "marks", "do": "test.mark" })));
+}
+
+#[tokio::test]
+async fn the_decisions_of_each_item_of_a_list_are_done_one_after_another_and_one_it_leaves_out_is_passed_over()
+ {
+    let rig = Rig::new().await;
+    let run = rig.run(&source("test/hears"), json!({})).await;
+    assert_eq!(run.status, RunStatus::Ok, "{:?}", run.error);
+    let heard = json!([
+        { "mark": { "marked": "a-0" }, "told": { "marked": "b-0" } },
+        { "mark": { "marked": "a-1" }, "told": null },
+        { "mark": { "marked": "a-2" }, "told": { "marked": "b-2" } },
+    ]);
+    assert_eq!(run.outputs, json!({ "heard": heard }));
+    for key in ["a-0", "b-0", "a-1", "a-2", "b-2"] {
+        assert_eq!(rig.shared.count(key), 1, "{key}");
+    }
+    assert_eq!(rig.shared.count("b-1"), 0);
 }

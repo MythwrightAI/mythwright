@@ -382,7 +382,12 @@ fn begin(
     prior: Option<StepInfo>,
 ) {
     let step = runs::asked::step_of(decision);
-    let (cx, key, scope) = (cx.clone(), decision.key.clone(), cx.scope(&Fields::new()));
+    let mut scope = cx.scope(&Fields::new());
+    // A decision over a list is handed its items beside what a step is.
+    if let Some(items) = behaviour::each::items(decision) {
+        scope.insert(runs::asked::EACH.into(), Value::Array(items));
+    }
+    let (cx, key) = (cx.clone(), decision.key.clone());
     // A step is a task of its own, and what it says is as deep in a chain
     // of events as what its run is handling.
     let chain = kernel::chain::current();

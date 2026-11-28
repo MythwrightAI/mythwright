@@ -245,3 +245,90 @@ fn a_view_is_handed_on_as_the_json_the_design_shows() {
     let back: View = serde_json::from_value(view.to_value()).unwrap();
     assert_eq!(back, view);
 }
+
+#[test]
+fn a_decision_over_a_list_is_read_as_one_decision_whatever_its_length() {
+    let thousand: Vec<Value> = (0..1000).map(|at| json!({ "card": format!("a-{at}") })).collect();
+    let answer = json!({ "do": [
+        { "key": "due", "do": "emit", "with": { "topic": "stage.due" }, "each": thousand },
+        { "key": "hear", "do": "each", "must": true, "each": [
+            [{ "key": "said", "do": "board.get", "with": { "id": "a-1" }, "must": true }],
+            [],
+            [{ "key": "said", "do": "board.get", "with": { "id": "a-2" }, "must": true }, { "key": "told", "do": "emit" }],
+        ] },
+    ] });
+    let Ok(Answer::Do(decided)) = read(&meta(), &View::default(), &answer) else { panic!("{answer}") };
+    assert_eq!(decided.len(), 2);
+    assert_eq!(decided[0].each.as_ref().map(Vec::len), Some(1000));
+    let items = behaviour::each::items(&decided[0]).unwrap();
+    assert_eq!(items[999], json!({ "topic": "stage.due", "card": "a-999" }));
+    let parts: Vec<(String, String, bool)> = behaviour::each::parts(&decided[1])
+        .into_iter()
+        .map(|part| (part.key, part.does, part.must))
+        .collect();
+    assert_eq!(parts, [("said".into(), "board.get".into(), true), ("told".into(), "emit".into(), false)]);
+    let items = behaviour::each::items(&decided[1]).unwrap();
+    assert_eq!(
+        items,
+        [
+            json!({ "said": { "with": { "id": "a-1" } } }),
+            json!({}),
+            json!({ "said": { "with": { "id": "a-2" } }, "told": { "with": {} } }),
+        ]
+    );
+    // A decision done once has no list, and is read back as it was.
+    let once = decided[0].clone();
+    let written = serde_json::to_value(&once).unwrap();
+    assert_eq!(serde_json::from_value::<Decision>(written).unwrap(), once);
+    assert_eq!(behaviour::each::items(&decision_once()), None);
+}
+
+fn decision_once() -> Decision {
+    decided("card", "board.get")
+}
+
+#[test]
+fn a_decision_over_a_list_that_cannot_be_read_is_refused_with_a_sentence_that_says_why() {
+    let nothing = View::default();
+    let over = |each: Value| json!({ "do": [{ "key": "e", "do": "emit", "each": each }] });
+    let steps = |each: Value| json!({ "do": [{ "key": "e", "do": "each", "each": each }] });
+    let too_many: Vec<Value> = (0..=behaviour::MOST_EACH).map(|_| json!({})).collect();
+    let cases: Vec<(Value, &str)> = vec![
+        (over(json!({})), "the `each` of `e` is a list"),
+        (over(json!([1])), "item 0 of the `each` of `e` is not a mapping"),
+        (over(Value::Array(too_many)), "would do 100001 things for each of its list, and at most 100000 are"),
+        (json!({ "do": [{ "key": "e", "do": "each" }] }), "`e` is to do `each` of a list, and says no list"),
+        (
+            json!({ "do": [{ "key": "e", "do": "call", "with": { "blueprint": "x" }, "each": [{}] }] }),
+            "`e` is to `call` for each of a list, which is done once",
+        ),
+        (steps(json!([{}])), "item 0 of the `each` of `e` is not a list of decisions"),
+        (
+            json!({ "do": [{ "key": "e", "do": "each", "with": { "a": 1 }, "each": [] }] }),
+            "it says no `with`, `device`, `env` or `watch` of its own",
+        ),
+        (steps(json!([[{ "key": "a b", "do": "emit" }]])), "a key has no dot and no space in it"),
+        (steps(json!([[{ "key": "a+b", "do": "emit" }]])), "is to be a word of letters, digits"),
+        (steps(json!([[{ "key": "a", "do": "wait" }]])), "and not `wait`"),
+        (
+            steps(json!([[{ "key": "a", "do": "emit", "device": "d" }]])),
+            "no `each`, `device`, `env` or `watch`",
+        ),
+        (
+            steps(json!([[{ "key": "a", "do": "emit" }, { "key": "a", "do": "emit" }]])),
+            "item 0 of `e` decides `a` twice",
+        ),
+        (
+            steps(json!([[{ "key": "a", "do": "emit" }], [{ "key": "a", "do": "board.get" }]])),
+            "`a` is done for each of `e` as `emit` in one item and `board.get` in another",
+        ),
+        (
+            steps(json!([[{ "key": "a", "do": "agent.tsk" }]])),
+            "`agent.tsk` is no action `std/look` may decide",
+        ),
+    ];
+    for (answer, says) in cases {
+        let refused = read(&meta(), &nothing, &answer).expect_err(&answer.to_string());
+        assert!(refused.contains(says), "{says}: {refused}");
+    }
+}
