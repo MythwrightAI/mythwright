@@ -43,6 +43,11 @@ pub fn events() -> Vec<EventSpec> {
             .maybe("timed_out", Bool, "it ran past its `timeout`")
             .maybe("tolerated", Bool, "the run goes on all the same (`allow_failure`)")
             .maybe("duration_ms", Int, "how long, from its first try"),
+        step("step.retrying", "A step that failed is to be tried again. Passed on as it is said, and kept in the journal only while some instance's text hears it or waits for it.")
+            .field("attempt", Int, "the try that failed")
+            .field("error", String, "why it failed")
+            .field("in_ms", Int, "how long until the next try")
+            .field("by", String, "what asked for it: `retry`, or a `hook`"),
         step(
             "step.skipped",
             "A step was not run. Passed on as it is said, and kept in the journal only while some \

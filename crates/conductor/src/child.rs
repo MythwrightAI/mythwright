@@ -1,10 +1,16 @@
-//! A step that starts another behaviour: `call` and `start` (a `spawn`).
+//! A step that starts another blueprint: `call` and `spawn`.
 //!
 //! Both make a child of the instance the step runs in. A child is found
-//! again by its key under that parent: what the decision says with `as`,
-//! or the decision's own key. So the same step run again finds the child
-//! it made and does not make another. Nothing is started for each of a
-//! list: a list's items are actions (`behaviour::each`).
+//! again by its key under that parent: what the step says with `as:`, or
+//! the step's own name. So the same step run again finds the child it made
+//! and does not make another.
+//!
+//! In a `for_each` there is a child for each element. A step that says
+//! nothing has them named for it, `<step>#<position>`. One that says `as:`
+//! has said what each is called, and that is its key, with nothing added:
+//! `as: "card-${ item.id }"` is `card-shop-3` wherever in the list that
+//! card comes. Two elements given one name would be one child applied over
+//! twice, so that is refused.
 //!
 //! The two differ in what they ask ([`crate::update`]). A `spawn` says the
 //! child should be there, and is an apply of it like anyone's: one that is
@@ -13,6 +19,7 @@
 //! run, unless the child is already running that very text with those very
 //! params.
 
+use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
 
 use runs::{Blueprint, Step, StepKind};
@@ -23,17 +30,84 @@ use runs::holes;
 use runs::{InstanceInfo, InstanceStatus, RunStatus};
 use serde_json::{Value, json};
 
-use crate::action::ActionError;
+use crate::action::{ActionError, Element};
 use crate::comparing::Start;
 use crate::engine::{Apply, Engine, Live};
 use crate::labels;
 use crate::run::RunCx;
-use crate::step::{Done, permit};
+use crate::step::{Done, Each, permit};
 use crate::update::Asker;
 use runs::sink::Sink;
 
 /// What is said where a comparison leaves a name as it is written.
 const CALL_KEPT: &str = "instance.call_kept";
+
+/// Children of one instance that an earlier fault misnamed, by the name
+/// each should have had: `(its id, the blueprint it is of)`.
+///
+/// A `for_each` step with `as:` used to have the element's position added
+/// to the name all the same (`card-shop-3#0`). The child a handler started
+/// for the same thing was called what `as:` says, so the two never met and
+/// there were two instances for one card. Looked up once for a step that
+/// names its children, so that each such child can be put right as its
+/// element comes round ([`start`]): it takes its rightful name when
+/// nothing has it, and is stopped when something does.
+pub(crate) type Misnamed = HashMap<String, Vec<(String, String)>>;
+
+/// What the step's children are to be looked through for before its
+/// elements are gone over: nothing, unless it names them.
+pub(crate) async fn misnamed(cx: &RunCx, step: &Step) -> Misnamed {
+    let names = step.key.is_some() && matches!(step.kind, StepKind::Call(_) | StepKind::Spawn(_));
+    if !names {
+        return Misnamed::new();
+    }
+    cx.engine.inner.store.misnamed_children(&cx.live.id).await.unwrap_or_default()
+}
+
+/// Puts right the children an earlier fault called `<key>#<position>`.
+async fn put_right(cx: &RunCx, blueprint: &str, key: &str, each: &Each<'_>, sink: &Sink) {
+    let Some(found) = each.misnamed.get(key) else { return };
+    let store = &cx.engine.inner.store;
+    let project = cx.live.meta().project;
+    let mut taken =
+        matches!(store.live_instance_by_key(Some(&cx.live.id), key, project.as_deref()).await, Ok(Some(_)));
+    for (id, of) in found {
+        if of != blueprint {
+            continue;
+        }
+        if !taken {
+            let now = cx.engine.own().now_ms();
+            if store.rename_instance(id, key, now).await.is_ok() {
+                if let Some(live) = cx.engine.live(id) {
+                    live.meta.lock().expect("live lock").key = key.to_string();
+                }
+                sink.line(
+                    'o',
+                    &format!("`{key}` was running under a name with its position added; it is `{key}` again"),
+                );
+                taken = true;
+            }
+            continue;
+        }
+        if cx.engine.stop(id).await.is_ok() {
+            sink.line(
+                'o',
+                &format!(
+                    "a second instance for `{key}`, started under a name with its position added, was stopped"
+                ),
+            );
+        }
+    }
+}
+
+/// What the child of a `call` or `spawn` step that says `as:` is called
+/// for the element in `scope`; nothing for any other step, or where `as:`
+/// cannot be worked out.
+pub(crate) fn named(step: &Step, scope: &Fields) -> Option<String> {
+    let key = step.key.as_ref().filter(|_| matches!(step.kind, StepKind::Call(_) | StepKind::Spawn(_)))?;
+    let rendered = holes::render(&Value::String(key.clone()), scope).ok()?;
+    rendered.as_str().map(str::to_string)
+}
 
 /// What a step asks to be started, and what it is told as it is.
 pub(crate) struct Asked<'a> {
@@ -41,6 +115,7 @@ pub(crate) struct Asked<'a> {
     pub name: &'a str,
     /// What `with` came to: the child's params.
     pub args: Fields,
+    pub each: Option<Each<'a>>,
     pub sink: &'a Sink,
     /// Where the child is put while a `call` waits for it, so that a call
     /// that is given up on can stop it.
@@ -197,10 +272,13 @@ async fn held_to(cx: &RunCx, name: &str, made: &InstanceInfo) -> Option<String> 
 /// said to have started after the step began; where the journal no longer
 /// says when that was, nothing is known and the step asks, as it always
 /// did. Asked for by name where the child had ended, another was made.
-async fn made_here(cx: &RunCx, step: &Step, key: &str) -> Option<InstanceInfo> {
+async fn made_here(cx: &RunCx, step: &Step, key: &str, element: Option<&Element>) -> Option<InstanceInfo> {
     let store = &cx.engine.inner.store;
     let last = store.last_instance_by_key(&cx.live.id, key).await.ok()??;
-    let began = crate::intrinsic::began(cx, &step.id).await?;
+    let began = match element {
+        Some(element) => store.element_began(&cx.run_id, &step.id, element.at).await.ok()??,
+        None => crate::intrinsic::began(cx, &step.id).await?,
+    };
     // Said after the step began, or it is not this step's: looked for
     // from there.
     let started = EventQuery {
@@ -222,19 +300,37 @@ pub(crate) async fn start(
     scope: &Fields,
     asked: Asked<'_>,
 ) -> std::result::Result<Done, ActionError> {
-    let Asked { name, args, sink, child, saved, again } = asked;
+    let Asked { name, args, each, sink, child, saved, again } = asked;
+    // Where what this step saves is written, when it is one of a loop.
+    let element = each.as_ref().map(|each| Element { items: each.items.clone(), at: each.index });
     let name = holes::render(&Value::String(name.to_string()), scope)
         .map_err(|err| format!("blueprint name: {err}"))?
         .as_str()
         .unwrap_or_default()
         .to_string();
-    let key = match &step.key {
-        Some(key) => holes::render(&Value::String(key.clone()), scope)
-            .map_err(|err| format!("`as`: {err}"))?
-            .as_str()
-            .unwrap_or_default()
-            .to_string(),
-        None => step.id.clone(),
+    let key = match (&step.key, &each) {
+        (Some(key), each) => {
+            let key = holes::render(&Value::String(key.clone()), scope)
+                .map_err(|err| format!("`as`: {err}"))?
+                .as_str()
+                .unwrap_or_default()
+                .to_string();
+            if let Some(each) = each {
+                let mut named = each.named.lock().expect("step lock");
+                if named.contains(&key) {
+                    return Err(ActionError::new(format!(
+                        "`as` came to `{key}` for two elements of `for_each`, which would be one child applied \
+                         over twice. Put what tells the elements apart in it (`${{ item }}`, `${{ index }}`), \
+                         or leave `as` out and each is named `{}#<position>`",
+                        step.id
+                    )));
+                }
+                named.push(key.clone());
+            }
+            key
+        }
+        (None, Some(each)) => format!("{}#{}", step.id, each.index),
+        (None, None) => step.id.clone(),
     };
     let environment = step.environment.as_ref().map(|named| holes::render(&json!(named), scope));
     let environment = environment.transpose().map_err(|err| format!("`environment`: {err}"))?;
@@ -278,6 +374,11 @@ pub(crate) async fn start(
         None => (name, None, args),
     };
     sink.handed(Some((&name, &key)), &args);
+    if step.key.is_some()
+        && let Some(each) = &each
+    {
+        put_right(cx, &name, &key, each, sink).await;
+    }
     let spawned = matches!(step.kind, StepKind::Spawn(_));
     // Known to be waited on before it is asked for: one that fails at once
     // says its failure is this step's too, unless the step lets it fail.
@@ -320,7 +421,11 @@ pub(crate) async fn start(
             }
             None => {
                 let after = json!({ "after": cx.engine.inner.store.newest_instance().await? });
-                cx.engine.save_checkpoint(&cx.run_id, &step.id, after).await?;
+                let noted = match &element {
+                    Some(element) => Element::around(&element.items, Some((element.at, after))),
+                    None => after,
+                };
+                cx.engine.save_checkpoint(&cx.run_id, &step.id, noted).await?;
             }
         }
     }
@@ -329,7 +434,7 @@ pub(crate) async fn start(
     // ended.
     if spawned
         && again
-        && let Some(made) = made_here(cx, step, &key).await
+        && let Some(made) = made_here(cx, step, &key, element.as_ref()).await
         && (never_ran(cx, &made).await?.is_some()
             || cx.engine.inner.store.last_main_run(&made.id).await?.is_some())
     {
