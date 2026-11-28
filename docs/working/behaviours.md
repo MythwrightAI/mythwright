@@ -1574,6 +1574,101 @@ judges that ship are called with, since a call hands them all and a
 setting it does not take is refused; and a script's meta says no
 `on_fail`, so `std/entry` marks its row failed itself before it fails.
 
+## As built: card 503f and 503h, plans, features, told lines and chains
+
+Section 5 had these in Rust; the owner's later rule puts them in
+JavaScript, since how a team plans, tells and chains its work is what it
+changes. No measurement asked for Rust: each is asked a handful of times
+beside an agent's turn or a person's word.
+
+| Behaviour | Stands in for | Lines (with cases) | Texts' lines |
+|---|---|---:|---:|
+| `std/told` 6 | `std/told` | 254 | 468 |
+| `std/chain` 3 | `std/chain` | 192 | 305 |
+| `std/chain-wait` 6 | `std/chain-wait` | 215 | 219 |
+| `std/proposal` 6 | `std/proposal` | 267 | 365 |
+| `std/proposal-round` 8 | `std/proposal-round` | 212 | 186 |
+| `std/plan` 5 | `std/plan` | 182 | 166 |
+| `std/features` 5 | `std/features` | 151 | 169 |
+| `std/feature` 6 | `std/feature` | 431 | 637 |
+| `std/feature-round` 5 | `std/feature-round` | 203 | 187 |
+
+Each is one behaviour a text, as the texts call each other (a proposal
+calls its round, the chain its wait, a feature its round, the features
+start each feature), so a comparison of any one name still speaks for
+it. Each of a text's handlers is one of what its behaviour hears, under
+the same name, and its steps are decided one after another under their
+names, with the same actions, arguments and words files; a step a text
+does not let fail is decided as `must`. They are kept as they go, as the
+texts were. The texts stay, reachable by their versions (`std/told@5`).
+
+**What the door gained**, each defaulted so that a meta or a view that
+says nothing reads as before:
+
+- `Hears.name`: what a handler is called, as a text's handler is
+  (`waited`), so a behaviour's runs are `on.waited` and not `on.heard-4`:
+  every play and test that names a text's handler names its behaviour's.
+  Two of the same name are refused at load.
+- `View.instance.target`: what an instance is attached to (a text's
+  `target.id`), which `std/told` holds what it hears of a fleet's
+  failures to.
+- **What is attached is attached the way a comparison says** (`uses`),
+  as what a step starts is (`child::attach` asks `way_for`), so that what
+  a fleet attaches can be raced.
+- **A run that waited its turn is asked again whether it would end at
+  once** (`Engine::passes_by` after the turn is taken), as a text's
+  `when` is asked again there.
+- **What a behaviour's step did to a record says the behaviour by its
+  name alone** (`through`, `kernel::worded::bare`), as the text was said:
+  a card's history says `via std/feature`, and `std/feature` knows its
+  round's plan by `through` as the text did.
+- What is kept is shown as it is at each asking, and a step before may
+  have changed it: where a text's `when` read what is kept, the behaviour
+  asks it where the run first comes to that step and keeps the answer
+  (`when` in the scripts), and a handler's own `when` only as its run
+  begins.
+
+**One departure:** a feature's round now asks its agent by a word of its
+own (`asking`, `round-<seq>` of what brought the feature to it), as a
+proposal's round always did. Stopped as it asked its agent, the text's
+round failed (`agent.task` with no word is not done twice) and its
+feature was never planned; played at every place, the text lost those 4.
+
+**The races** (`toldraced.rs`, `plansraced.rs`): the same work played in
+two factories, one with a comparison of each name whose one way is the
+text's last version (and `std/features@4` applied by its version), one
+whose way is what is written; every event said by what is raced and all
+below it, but the runner's own, in order with its data (made-up ids,
+places in the journal and times aside), came out the same, and so did
+every line of each person's inbox, every card's and feature's history,
+the board, and every prompt the architect was given. Runs, steps and
+events, text against behaviour (debug build, busy machine):
+
+| Race | Text | Behaviour |
+|---|---:|---:|
+| `std/told`: a card waiting for review, one that asks, one left, one put where nobody works | 4, 17, 37 | 4, 12, 37 |
+| `std/chain` (with `std/chain-wait`, `std/later`), the same cards and a rung's four hours | 16, 108, 161 | 16, 52, 161 |
+| `std/proposal` (with its rounds): asked, answered, planned, moved on | 8, 43, 70 | 8, 28, 70 |
+| `std/plan`: a plan of two tickets, and one that cannot be read | 3, 39, 46 | 3, 14, 43 |
+| `std/features` (with a feature and its rounds): planned, accepted, done | 11, 92, 148 | 11, 50, 149 |
+
+A feature says one event more: a text's step over a list is one step,
+and a behaviour's one decision for each of the list (`added-1`, …).
+
+**Played at every place** (`SIMULATE=everything`, 2026-11-27, with each
+line of a card's history and of each box counted as often as it was
+said; `planplayed.rs` new): a card asked about, answered and planned, 142
+of 142 places as meant; a plan written into the project, 204 of 204; a
+feature planned and accepted, 150 of 150; and, now running the
+behaviours, a card that asks with somebody told 107 of 107, a card its
+round leaves 249 of 249, a command that runs past its time 244 of 244, a
+card that climbs its chain 332 of 332. Nothing said twice or lost. The
+simulation's own scenarios, run in the same go, held as before (a card
+sent back and worked again 290 of 290, waiting for its turn 466 of 466, a
+council of three 192 of 192, a fleet brought up 412 of 414 and over a
+waiting card 401 of 402, the ones never reached going either way by
+design).
+
 ## Questions for the owner, answered
 
 Answered on 2026-11-27 (through the coordinator; the owner may overrule

@@ -163,13 +163,17 @@ impl Scenario for Proposed {
                 play.notes.insert("card", id);
             }
             _ => {
+                // Said once, as a person would who was not sure their last
+                // word took: not again where it is there.
                 let id = play.note("card").to_string();
-                play.rig
-                    .send(
-                        &format!("/api/records/{id}/comments"),
-                        json!({ "body": "The one on the high street." }),
-                    )
-                    .await;
+                let history = play.rig.read(&format!("/api/records/{id}/history")).await;
+                let said = history["history"].as_array().into_iter().flatten().any(|line| {
+                    line["said"].as_str().is_some_and(|said| said.contains("The one on the high street."))
+                });
+                if !said {
+                    let answer = json!({ "body": "The one on the high street." });
+                    play.rig.send(&format!("/api/records/{id}/comments"), answer).await;
+                }
             }
         }
     }
@@ -221,6 +225,10 @@ impl Scenario for Written {
     }
 
     async fn act(&self, _: usize, play: &mut Play) {
+        // Written once: not again where it is there.
+        if PathBuf::from(play.note("dir")).join("docs/plans/shelves.md").exists() {
+            return;
+        }
         let asked = json!({ "path": "docs/plans/shelves.md", "content": SHELVES });
         let (status, answer) = play
             .rig
