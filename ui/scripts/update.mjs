@@ -19,7 +19,7 @@ import { join, resolve } from 'node:path';
 import { promisify } from 'node:util';
 import { chromium } from 'playwright-core';
 import { endsWithThis } from './ends.mjs';
-import { unfold, unfoldAll } from './folded.mjs';
+import { unfoldAll } from './folded.mjs';
 import { generations, leftovers } from './generations.ts';
 import { saysWhere } from './where.ts';
 
@@ -157,9 +157,10 @@ try {
   await shot('2-offered');
 
   // Still on the old build, it opens something it had not fetched yet.
-  await side(page, 'Resources');
-  await page.locator('.nav').getByText('Reference', { exact: true }).click();
-  await page.locator('.reference h1', { hasText: 'Reference' }).waitFor({ timeout: 40_000 });
+  // A blueprint's text, whose editor is a part of the client fetched when it is first shown.
+  await page.evaluate(() => (location.hash = '/blueprint/std/board'));
+  await page.getByRole('tab', { name: 'Text' }).last().click();
+  await page.locator('.cm-content').waitFor({ timeout: 40_000 });
   await shot('3-old-build-still-whole');
 
   await notice.getByRole('button', { name: 'Reload' }).click();
@@ -236,9 +237,7 @@ try {
     await notice.waitFor({ timeout: 15_000 });
     expect(`the page to stay on g1 while ${id} is put in place`, (await build()) === 'g1');
   }
-  await side(page, 'Resources');
-  await unfold(page, page.locator('.nav button.nav-item', { has: page.getByText('std', { exact: true }) }));
-  await page.locator('.nav').getByText('std/fleet', { exact: true }).click();
+  await page.evaluate(() => (location.hash = '/blueprint/std/fleet'));
   await page.getByRole('tab', { name: 'Text' }).last().click();
   await page.locator('.cm-content').waitFor({ timeout: 15_000 });
   const fetched = asked.filter((path) => path.startsWith('/assets/'));

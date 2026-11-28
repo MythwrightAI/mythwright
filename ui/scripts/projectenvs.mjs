@@ -316,11 +316,8 @@ try {
 
   // ---- an apply for the project asks which, and is closed until one is chosen -----------------
   await toResources();
-  if ((await nav.getByText('std/board', { exact: true }).count()) === 0) {
-    await nav.getByText('Blueprints', { exact: true }).last().click();
-    await nav.getByText('std', { exact: true }).click();
-  }
-  await nav.getByText('std/board', { exact: true }).click();
+  // What ships, opened for no project by its address, as a link to it opens it.
+  await page.evaluate(() => (location.hash = '/blueprint/std/board'));
   await page.locator('.view-head').getByText('std/board', { exact: false }).first().waitFor();
   await page.locator('.view-head').getByRole('button', { name: 'Apply', exact: true }).click();
   const asks = drawerAtRest(page);

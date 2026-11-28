@@ -187,7 +187,7 @@ try {
   await crowded(page, 'on History at 1280');
   await page.screenshot({ path: `${out}/tagged-1-history${looked}.png` });
   // Kept by the tab the drawer is beside: another tab shown and the board again, it is back on History.
-  await at(page, '#/reference');
+  await at(page, '#/behaviours/shop');
   await page.locator('.drawer').waitFor({ state: 'detached' });
   await page.locator('.tab[data-key="board:shop"]').click();
   await drawerAtRest(page).waitFor();

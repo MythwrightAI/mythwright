@@ -233,13 +233,8 @@ try {
   };
   await activity();
   await row('reach/keeper').locator('.lag-mark').waitFor();
-  const nav = page.locator('.nav');
-  const list = nav
-    .locator(':scope > .tree > [data-project]', { has: page.locator(':scope > .nav-row', { hasText: 'Shop' }) })
-    .locator(':scope > .tree > div', { has: page.locator(':scope > button.nav-item, :scope > .nav-line > button.nav-item', { hasText: 'Blueprints' }) });
-  const head = list.locator(':scope > button.nav-item, :scope > .nav-line > button.nav-item');
-  if ((await head.getAttribute('aria-expanded')) !== 'true') await head.click();
-  await list.getByText('caller', { exact: true }).click();
+  // The project's own, opened by the address of its file, as a link to it opens it.
+  await page.evaluate(() => (location.hash = '/file/shop/@blueprints/caller.bp'));
   await page.getByRole('button', { name: /^Apply/ }).click();
   const left = page.locator('.reached-left');
   await left.waitFor();
