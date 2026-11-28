@@ -29,13 +29,14 @@
 // only reads projects refused by every route. The environment variables
 // are those of walkthrough.mjs; `LOOK` is worn as every check wears it.
 import { execFile, spawn } from 'node:child_process';
-import { mkdir, readdir, rm, writeFile } from 'node:fs/promises';
+import { mkdir, readdir, rm } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { promisify } from 'node:util';
 import { chromium } from 'playwright-core';
 import { pageCrowded } from './crowded.mjs';
 import { sideSettled } from './drawer.mjs';
+import { behaviour, loaded } from './behaved.mjs';
 import { endsWithThis } from './ends.mjs';
 import { resourcesOf, unfold, unfoldAll } from './folded.mjs';
 import { openGear } from './gear.mjs';
@@ -47,20 +48,15 @@ const binary = resolve(process.env.DAEMON ?? '../target/debug/factory');
 const repo = resolve('..');
 const data = join(out, 'arranged-tree-data');
 const home = join(out, 'arranged-tree-home');
-const tables = join(out, 'arranged-tree-tables.bp');
 
 await mkdir(out, { recursive: true });
 for (const dir of [data, home]) await rm(dir, { recursive: true, force: true });
 await mkdir(home, { recursive: true });
-await writeFile(
-  tables,
-  `blueprint: shop-tables
-permissions: [projects]
-steps:
-${['test-runs', 'deployments', 'notes']
-  .map((name) => `  ${name.replace('-', '_')}:\n    do: collection.ensure\n    with:\n      name: ${name}\n${name === 'test-runs' ? '      title: Test runs\n' : ''}      fields: { title: { type: text, required: true } }\n`)
-  .join('')}`,
-);
+const TABLES = behaviour({
+  name: 'shop-tables',
+  holds: ['projects'],
+  steps: [['test-runs', { title: 'Test runs' }], ['deployments'], ['notes']].map(([name, more]) => ({ key: name, do: 'collection.ensure', with: { name, ...more, fields: { title: { type: 'text', required: true } } } })),
+});
 const as = (dir) => ({ ...process.env, HOME: dir, XDG_CONFIG_HOME: join(dir, 'config'), XDG_DATA_HOME: join(dir, 'share') });
 const daemon = spawn(binary, ['serve', '--data', data, '--listen', '127.0.0.1:0', '--adapter', 'builtin'], {
   cwd: repo,
@@ -77,7 +73,8 @@ try {
   await cli('project', 'create', '--bare', 'Shop');
   await cli('project', 'create', '--bare', 'Depot');
   await cli('apply', 'std/board', '--project', 'shop');
-  await cli('apply', tables, '--project', 'shop');
+  await loaded(cli, home, TABLES);
+  await cli('apply', 'shop-tables', '--project', 'shop');
 
   const cache = `${homedir()}/.cache/ms-playwright`;
   const shells = (await readdir(cache)).filter((entry) => entry.startsWith('chromium_headless_shell')).sort();
@@ -216,7 +213,7 @@ try {
   // ── Nobody arranged it ──────────────────────────────────────────────────
   const page = await signedIn();
   const usual = ['Board', 'Deployments', 'Notes', 'Test runs', 'Behaviours'];
-  await drawn(page, usual, 'Shop as nobody arranged it, the runs by what their blueprint calls them');
+  await drawn(page, usual, 'Shop as nobody arranged it, the runs by what their behaviour calls them');
   const second = await signedIn();
 
   // ── A folder made from Shop's row, unfolded as it is made ─────────────────
@@ -418,7 +415,6 @@ try {
   daemon.kill('SIGTERM');
   await new Promise((gone) => daemon.on('exit', gone));
   for (const dir of [data, home]) await rm(dir, { recursive: true, force: true });
-  await rm(tables, { force: true });
 }
 if (failed) {
   console.error(failed);

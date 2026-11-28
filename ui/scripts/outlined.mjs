@@ -20,13 +20,14 @@
 // the panel lies over anything else or scrolls sideways at three widths
 // and a phone's. The environment variables are those of walkthrough.mjs.
 import { execFile, spawn } from 'node:child_process';
-import { mkdir, readdir, rm, writeFile } from 'node:fs/promises';
+import { mkdir, readdir, rm } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { promisify } from 'node:util';
 import { chromium } from 'playwright-core';
 import { pageCrowded } from './crowded.mjs';
 import { sideSettled } from './drawer.mjs';
+import { behaviour, loaded } from './behaved.mjs';
 import { endsWithThis } from './ends.mjs';
 import { resourcesOf, unfoldAll } from './folded.mjs';
 import { saysWhere } from './where.ts';
@@ -38,20 +39,15 @@ const repo = resolve('..');
 const data = join(out, 'outlined-data');
 const home = join(out, 'outlined-home');
 const hers = join(out, 'outlined-home-nell');
-const tables = join(out, 'outlined-tables.bp');
 
 await mkdir(out, { recursive: true });
 for (const dir of [data, home, hers]) await rm(dir, { recursive: true, force: true });
 for (const dir of [home, hers]) await mkdir(dir, { recursive: true });
-await writeFile(
-  tables,
-  `blueprint: shop-tables
-permissions: [projects]
-steps:
-${['test-runs', 'deployments', 'notes', 'diary']
-  .map((name) => `  ${name.replace('-', '_')}:\n    do: collection.ensure\n    with:\n      name: ${name}\n${name === 'diary' ? '      reads: private:journal\n' : ''}      fields: { title: { type: text, required: true } }\n`)
-  .join('')}`,
-);
+const TABLES = behaviour({
+  name: 'shop-tables',
+  holds: ['projects'],
+  steps: [['test-runs'], ['deployments'], ['notes'], ['diary', { reads: 'private:journal' }]].map(([name, more]) => ({ key: name, do: 'collection.ensure', with: { name, ...more, fields: { title: { type: 'text', required: true } } } })),
+});
 // The daemon and the command line are given homes of their own, so that
 // nothing here reads or writes what a factory already on this machine keeps.
 const as = (dir) => ({ ...process.env, HOME: dir, XDG_CONFIG_HOME: join(dir, 'config'), XDG_DATA_HOME: join(dir, 'share') });
@@ -73,7 +69,8 @@ try {
   await nell('register', '--email', 'nell@example.com', '--name', 'Nell', '--password', 'correct horse', '--invite', code);
   await cli('project', 'create', '--bare', 'Shop');
   await cli('apply', 'std/board', '--project', 'shop');
-  await cli('apply', tables, '--project', 'shop');
+  await loaded(cli, home, TABLES);
+  await cli('apply', 'shop-tables', '--project', 'shop');
   const outline = (...args) => cli('project', 'outline', 'shop', ...args);
 
   const cache = `${homedir()}/.cache/ms-playwright`;
@@ -214,7 +211,6 @@ try {
   daemon.kill('SIGTERM');
   await new Promise((gone) => daemon.on('exit', gone));
   for (const dir of [data, home, hers]) await rm(dir, { recursive: true, force: true });
-  await rm(tables, { force: true });
 }
 if (failed) {
   console.error(failed);
