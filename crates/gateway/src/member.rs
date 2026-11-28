@@ -354,7 +354,7 @@ impl Member {
             // instance it applies: kept, by the instance, so that what the
             // hub started here can be named if the hub ever takes this
             // device out.
-            let applies = command.action == "blueprint.apply";
+            let applies = command.action == "instance.start";
             let work = tokio::spawn(member.clone().perform(command, cancel));
             let result =
                 work.await.unwrap_or_else(|_| Err(ActionError::new("the action stopped unexpectedly")));

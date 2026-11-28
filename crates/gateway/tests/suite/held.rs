@@ -318,7 +318,7 @@ async fn what_a_hub_sends_is_done_as_no_more_than_its_member_allows_all_the_way_
     let inner = plan("inner", &[], vec![step_of("touch", "shell", json!({ "cmd": touches }))], json!({}));
     let there = json!({ "behaviour": inner.named() });
     rig.shared.planned.add(inner);
-    let outer = tolerated("there", "blueprint.apply", there).on("builder-1");
+    let outer = tolerated("there", "instance.start", there).on("builder-1");
     let run = rig.hub.run(plan("outer", &[], vec![outer], json!({}))).await;
     let there = step(&run, "there");
     assert_eq!(there.status, StepStatus::Failed, "{run:?}");

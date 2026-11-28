@@ -312,7 +312,7 @@ compare with what the other side shows. A member can limit what its hub may
 do on it with `--allow`.
 
 A lone decision leaves nothing behind. To host something on another device,
-start a behaviour there: a decision `blueprint.apply` with `device`."
+start a behaviour there: a decision `instance.start` with `device`."
         ),
         "key" | "keys" | "give" => format!(
             "{cli} key <name> [--scope S]... | key revoke <id> [--leave] | key roll <id>

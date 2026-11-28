@@ -1,11 +1,11 @@
-//! Actions for starting and stopping whole blueprints, and for choosing
-//! the device one is started on.
+//! Actions for starting, finding and stopping instances of behaviours of
+//! their own, and for choosing the device one is started on.
 //!
 //! A step sent to another device does one piece of work there and returns.
 //! Something that must stay running on that device (a service, a router)
 //! needs an instance *there* to own it, so the way to host on another
-//! device is to apply a blueprint on it: `do: blueprint.apply` with
-//! `device:`. Used without `device:` it starts an independent instance on
+//! device is to start a behaviour on it: a decision `instance.start` with
+//! `device`. Used without `device` it starts an independent instance on
 //! this one. Which device, when it is to be wherever there is room, is
 //! `device.pick` ([`crate::place`]).
 
@@ -91,7 +91,7 @@ pub(crate) fn register(registry: &mut Registry, gateway: Gateway) {
     );
     registry.add_fn(
         ActionSpec::new(
-            "blueprint.apply",
+            "instance.start",
             "Start a behaviour as an instance of its own, or apply again the one it started before.",
         )
         .making("an instance of its own of the behaviour", "behaviour")
@@ -107,7 +107,9 @@ pub(crate) fn register(registry: &mut Registry, gateway: Gateway) {
         |cx, args| {
             Box::pin(async move {
                 let text = |key: &str| args.get(key).and_then(Value::as_str).filter(|text| !text.is_empty());
-                let name = text("behaviour").ok_or_else(|| ActionError::new("give `blueprint`"))?.to_string();
+                let name = text("behaviour")
+                    .ok_or_else(|| ActionError::new("give `behaviour`, the name of the behaviour to start"))?
+                    .to_string();
                 let engine = cx.engine().clone();
                 // A step asks, and nobody: a text of the project's own is
                 // one the instance this step is of may run.
@@ -155,8 +157,8 @@ pub(crate) fn register(registry: &mut Registry, gateway: Gateway) {
 
     registry.add_fn(
         ActionSpec::new(
-            "blueprint.stop",
-            "Stop an instance started with `blueprint.apply`, and what it holds.",
+            "instance.stop",
+            "Stop an instance started with `instance.start`, and what it holds.",
         )
         .arg("instance", T::String, "its id")
         .arg("key", T::String, "or the key it was applied with")
@@ -194,13 +196,13 @@ pub(crate) fn register(registry: &mut Registry, gateway: Gateway) {
     );
     registry.add_fn(
         ActionSpec::new(
-            "blueprint.live",
+            "instance.live",
             "The instances alive in this instance's project whose key begins as asked, at its top or under \
              anything there: what each runs and what it keeps, read once.",
         )
         .required("key", T::String, "what their keys begin with")
         .capability("blueprints:read")
-        .output("instances", "each with `key`, `blueprint` and `kept`, what it keeps")
+        .output("instances", "each with `key`, `behaviour` and `kept`, what it keeps")
         .output("count", "how many there are")
         .idempotent(),
         |cx, args| {

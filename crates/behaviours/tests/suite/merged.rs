@@ -431,7 +431,7 @@ fn a_cards_own_instance_hands_it_to_the_train_and_ends_as_the_train_says() {
     let train = MergeTrain::default();
     let view = |done| View { about: card_about(), done, ..View::default() };
     let row = ended("row", "record.list", stages(json!({ "wait": "1m" })));
-    let applied = ended("train", "blueprint.apply", json!({ "instance": "i-9" }));
+    let applied = ended("train", "instance.start", json!({ "instance": "i-9" }));
     let answer = asked(&train, &view(vec![row.clone(), applied.clone()]));
     let joined = answer["do"].as_array().unwrap().last().unwrap().clone();
     assert_eq!(joined["do"], "wait");
@@ -473,7 +473,7 @@ fn a_card_moved_out_of_its_column_while_it_waits_is_taken_out_of_the_train_and_t
         about: card_about(),
         done: vec![
             ended("row", "record.list", stages(json!({}))),
-            ended("train", "blueprint.apply", json!({})),
+            ended("train", "instance.start", json!({})),
             ended("joined", "wait", left),
         ],
         ..View::default()
@@ -489,7 +489,7 @@ fn a_card_routed_by_somebody_while_it_rides_goes_on_waiting_and_goes_there_when_
     let landed = json!({ "event": { "topic": "train.landed", "data": { "card": "shop-1", "train": "train-review" } } });
     let base = vec![
         ended("row", "record.list", stages(json!({}))),
-        ended("train", "blueprint.apply", json!({})),
+        ended("train", "instance.start", json!({})),
         ended("joined", "wait", routed),
     ];
     let view = |done: Vec<Done>| View { about: card_about(), done, ..View::default() };
