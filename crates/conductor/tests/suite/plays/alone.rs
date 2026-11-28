@@ -140,8 +140,12 @@ pub(super) fn behaviours(shipped: &mut Shipped) {
     let mut handing = meta("test/hand", &["test.mark", "test.leaves"], &["done"]);
     handing.hears = vec![heard("asked", "a.work")];
     handing.stops = vec![
-        Stop { does: "test.mark".into(), with: object(json!({ "key": "hand-stopping" })) },
-        Stop { does: "test.leaves".into(), with: object(json!({ "what": "gone", "topic": "a.gone" })) },
+        Stop { does: "test.mark".into(), with: object(json!({ "key": "hand-stopping" })), when: None },
+        Stop {
+            does: "test.leaves".into(),
+            with: object(json!({ "what": "gone", "topic": "a.gone" })),
+            when: None,
+        },
     ];
     add(shipped, handing, hand);
     add(shipped, meta("test/watches-hand", &[], &["done"]), watcher);
@@ -154,9 +158,17 @@ pub(super) fn behaviours(shipped: &mut Shipped) {
     let mut ending = meta("test/ends-hand", &["test.leaves", "test.stops"], &["done"]);
     ending.hears = vec![Hears { outside: false, scope: Some("fleet".into()), ..heard("done", "a.done") }];
     ending.stops = vec![
-        Stop { does: "test.leaves".into(), with: object(json!({ "what": "going", "topic": "ender.going" })) },
-        Stop { does: "test.stops".into(), with: object(json!({ "instance": "${state.who}" })) },
-        Stop { does: "test.leaves".into(), with: object(json!({ "what": "gone", "topic": "ender.gone" })) },
+        Stop {
+            does: "test.leaves".into(),
+            with: object(json!({ "what": "going", "topic": "ender.going" })),
+            when: None,
+        },
+        Stop { does: "test.stops".into(), with: object(json!({ "instance": "${state.who}" })), when: None },
+        Stop {
+            does: "test.leaves".into(),
+            with: object(json!({ "what": "gone", "topic": "ender.gone" })),
+            when: None,
+        },
     ];
     add(shipped, ending, ender);
 }

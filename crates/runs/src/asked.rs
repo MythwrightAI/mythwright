@@ -12,7 +12,7 @@ use behaviour::{Answer, Decision, Done, DoneStatus, Hears, Meta, Setting, Stop, 
 
 use crate::holes::Cond;
 use crate::model::{
-    Asked, Attachment, Blueprint, Flow, Hook, Param, Step, StepKind, Timing, Trigger, TriggerScope,
+    Asked, Attachment, Blueprint, Flow, Hook, Param, Retry, Step, StepKind, Timing, Trigger, TriggerScope,
     TriggerSource, Watch, WatchCond,
 };
 use journal::Prepared;
@@ -93,10 +93,14 @@ pub fn step_of(decision: &Decision) -> Step {
     if decision.each.is_some() {
         // Done for each of what the run is handed beside it (`each`, as
         // [`behaviour::each::items`] makes it): an action with the item
-        // as its `with`, or the item's decisions one after another, as a
-        // text's step over a list is, its items recorded as they go.
+        // as its `with`, a child started or called for each, or the item's
+        // decisions one after another, as a text's step over a list is,
+        // its items recorded as they go.
         step.for_each = Some(held(EACH));
         step.with = Value::String("${item}".into());
+        if matches!(step.kind, StepKind::Call(_) | StepKind::Spawn(_)) {
+            listed(&mut step, decision, "item");
+        }
         if decision.does == "each" {
             step.kind = StepKind::Task;
             step.with = Value::Object(Map::new());
@@ -104,8 +108,20 @@ pub fn step_of(decision: &Decision) -> Step {
             for part in behaviour::each::parts(decision) {
                 let mut inner = once(&part);
                 let at = serde_json::to_string(&part.key).unwrap_or_default();
-                inner.with = Value::String(format!("${{item[{at}].with}}"));
-                inner.when = Some(held(&format!("item[{at}]")));
+                let item = format!("item[{at}]");
+                inner.with = Value::String(format!("${{{item}.with}}"));
+                if matches!(inner.kind, StepKind::Call(_) | StepKind::Spawn(_)) {
+                    listed(&mut inner, &part, &format!("{item}.with"));
+                }
+                // Left out of an item, it is passed over for that item; and
+                // where it says a condition of its own, that too is asked.
+                let guard = match &part.when {
+                    Some(when) => {
+                        format!("{item} && ({})", when.trim().trim_start_matches("${").trim_end_matches('}'))
+                    }
+                    None => item.clone(),
+                };
+                inner.when = Some(held(&guard));
                 inner.needs = before.iter().cloned().collect();
                 inner.needs_implicit = true;
                 before = Some(part.key.clone());
@@ -114,6 +130,107 @@ pub fn step_of(decision: &Decision) -> Step {
         }
     }
     step
+}
+
+/// A child started or called for each of a list: what each item (`at`,
+/// said over the decision's `with`) names, is handed and is called
+/// (`as`), or `<key>#<position>` where nothing says what it is called.
+fn listed(step: &mut Step, decision: &Decision, at: &str) {
+    let named = format!("${{{at}.blueprint}}");
+    step.kind = match step.kind {
+        StepKind::Call(_) => StepKind::Call(named),
+        _ => StepKind::Spawn(named),
+    };
+    step.with = Value::String(format!("${{{at}.with ?? {{}}}}"));
+    let says_as = decision.with.contains_key("as")
+        || decision
+            .each
+            .iter()
+            .flatten()
+            .any(|item| item.get("as").is_some() || item.pointer("/with/as").is_some());
+    step.key = says_as.then(|| format!("${{{at}.as}}"));
+}
+
+/// A condition a decision says, as the runner reads one: nothing where it
+/// says none, and why where it cannot be read ([`unreadable`]).
+fn condition(when: Option<&String>) -> Option<Cond> {
+    when.and_then(|when| Cond::parse(when).ok())
+}
+
+/// Why a condition `decision` says cannot be read, where one cannot: its
+/// own, or one of what is done around it or of a rule that watches it.
+/// Asked of each decision as it is read, so that one the runner cannot
+/// read fails its run saying so, and is never passed over by it.
+pub fn unreadable(decision: &Decision) -> Option<String> {
+    let entries = [
+        &decision.on_start,
+        &decision.on_success,
+        &decision.on_fail,
+        &decision.on_timeout,
+        &decision.on_finish,
+    ];
+    let conditions = std::iter::once(decision.when.clone())
+        .chain(
+            entries
+                .into_iter()
+                .flatten()
+                .map(|entry| entry.get("when").and_then(Value::as_str).map(str::to_string)),
+        )
+        .chain(
+            decision.watch.iter().map(|rule| rule.get("when").and_then(Value::as_str).map(str::to_string)),
+        );
+    for when in conditions.flatten() {
+        if let Err(unread) = Cond::parse(&when) {
+            return Some(format!(
+                "the condition `{when}` of `{}` cannot be read: {}",
+                decision.key, unread.message
+            ));
+        }
+    }
+    let pattern = decision.watch.iter().filter_map(|rule| rule.get("log").and_then(Value::as_str));
+    for log in pattern {
+        if regex_lite::Regex::new(log).is_err() {
+            return Some(format!(
+                "the rule `log: {log}` that `{}` is watched by is no pattern",
+                decision.key
+            ));
+        }
+    }
+    None
+}
+
+/// What a decision's lists of entries are done as: each an action, what
+/// it is done with, filled as it is done, and when.
+pub fn hooks(entries: &[Value]) -> Vec<Hook> {
+    entries.iter().filter_map(hook).collect()
+}
+
+/// What is done as a step's or a run's entry, as a text's hook: an action
+/// of its behaviour's, or one of the runner's own, or a word that says
+/// what becomes of a step that failed.
+fn hook(said: &Value) -> Option<Hook> {
+    let action = said.get("do")?.as_str()?.to_string();
+    let with = said.get("with").cloned().unwrap_or(Value::Object(Map::new()));
+    let when = said.get("when").and_then(Value::as_str).and_then(|when| Cond::parse(when).ok());
+    Some(Hook { action, with, when })
+}
+
+/// How a step is tried again, as a decision's `retry` says it: as a
+/// text's, once a second apart and twice as long each time, never more
+/// than five minutes, where it says none of that.
+fn retried(said: &Value) -> Option<Retry> {
+    let millis = |name: &str, unless: u64| {
+        said.get(name)
+            .and_then(Value::as_str)
+            .and_then(|took| kernel::duration::parse(took).ok())
+            .unwrap_or(unless)
+    };
+    Some(Retry {
+        max: said.get("max")?.as_u64()? as u32,
+        backoff_ms: millis("backoff", 1_000),
+        factor: said.get("factor").and_then(Value::as_f64).unwrap_or(2.0),
+        max_backoff_ms: millis("max_backoff", 300_000),
+    })
 }
 
 /// What a run's decision over a list finds its items by, beside the run's
@@ -129,6 +246,10 @@ fn held(source: &str) -> Cond {
 /// The step a decision done once is done as.
 fn once(decision: &Decision) -> Step {
     let text = |name: &str| decision.with.get(name).and_then(Value::as_str).map(str::to_string);
+    // What it is handed is as it was decided, `${` and all, unless it says
+    // its holes are to be filled (`holes`).
+    let kept = |value: Value| if decision.holes { value } else { literal(value) };
+    let kept_text = |text: &str| if decision.holes { text.to_string() } else { literal_text(text) };
     let (kind, with, key) = match decision.does.as_str() {
         "start" | "call" => {
             let named = text("blueprint").unwrap_or_default();
@@ -141,47 +262,66 @@ fn once(decision: &Decision) -> Step {
     Step {
         id: decision.key.clone(),
         kind,
-        with: literal(with),
+        with: kept(with),
         needs: Vec::new(),
         needs_implicit: false,
-        when: None,
+        when: condition(decision.when.as_ref()),
         timeout: decision
             .timeout
             .as_ref()
             .map(|took| Timing { source: took.clone(), fixed: kernel::duration::parse(took).ok() }),
-        retry: None,
+        retry: decision.retry.as_ref().and_then(retried),
         allow_failure: decision.does != "fail" && !decision.must,
-        again: false,
+        again: decision.again,
         watch: decision.watch.iter().filter_map(watched).collect(),
-        on_start: Vec::new(),
-        on_success: Vec::new(),
-        on_fail: Vec::new(),
-        on_timeout: Vec::new(),
-        on_finish: Vec::new(),
-        device: decision.device.as_deref().map(literal_text),
-        measure: None,
-        labels: decision.labels.iter().map(|(name, said)| (name.clone(), literal(said.clone()))).collect(),
-        key: key.map(|key| literal_text(&key)),
-        environment: text("environment").map(|named| literal_text(&named)),
+        on_start: hooks(&decision.on_start),
+        on_success: hooks(&decision.on_success),
+        on_fail: hooks(&decision.on_fail),
+        on_timeout: hooks(&decision.on_timeout),
+        on_finish: hooks(&decision.on_finish),
+        device: decision.device.as_deref().map(kept_text),
+        measure: decision.measure.clone(),
+        labels: decision.labels.iter().map(|(name, said)| (name.clone(), kept(said.clone()))).collect(),
+        key: key.map(|key| kept_text(&key)),
+        environment: text("environment").map(|named| kept_text(&named)),
         for_each: None,
-        description: None,
-        env: match literal(Value::Object(decision.env.clone())) {
+        description: decision.description.clone(),
+        env: match kept(Value::Object(decision.env.clone())) {
             Value::Object(env) => env,
             _ => Map::new(),
         },
         asks: None,
-        fail_code: None,
+        fail_code: decision.code.clone(),
         inner: Flow::default(),
     }
 }
 
 /// A rule a decision's step is watched by, as `behaviour::read` let it
-/// through: after so long, an event said.
+/// through: once after so long, every so often, or on a line the step
+/// prints; saying an event or doing an action; and failing the step
+/// where it says so.
 fn watched(rule: &Value) -> Option<Watch> {
-    let after = rule.get("after")?.as_str()?.to_string();
-    let fixed = kernel::duration::parse(&after).ok();
-    let hook = Hook { action: "emit".into(), with: rule.get("emit")?.clone(), when: None };
-    Some(Watch { cond: WatchCond::After(Timing { source: after, fixed }), hook, fail: false })
+    let timing =
+        |source: &str| Timing { source: source.to_string(), fixed: kernel::duration::parse(source).ok() };
+    let text = |name: &str| rule.get(name).and_then(Value::as_str);
+    let cond = match (text("after"), text("every"), text("log")) {
+        (Some(after), _, _) => WatchCond::After(timing(after)),
+        (_, Some(every), _) => WatchCond::Every(timing(every)),
+        (_, _, Some(log)) => WatchCond::Log(log.to_string()),
+        _ => return None,
+    };
+    let when = text("when").and_then(|when| Cond::parse(when).ok());
+    let hook = match (rule.get("emit"), text("do")) {
+        (Some(emit), _) => Hook { action: "emit".into(), with: emit.clone(), when },
+        (None, Some(does)) => Hook {
+            action: does.to_string(),
+            with: rule.get("with").cloned().unwrap_or(Value::Object(Map::new())),
+            when,
+        },
+        _ => return None,
+    };
+    let fail = rule.get("fail").and_then(Value::as_bool).unwrap_or(false);
+    Some(Watch { cond, hook, fail })
 }
 
 /// `value` with every `${` in its texts written as the language writes
@@ -219,18 +359,19 @@ pub fn blueprint_of(meta: &Meta, permissions: Vec<String>) -> Blueprint {
         version: Some(meta.version.clone()),
         description: None,
         params: meta.takes.iter().map(param).collect(),
-        state: Map::new(),
+        state: meta.keeps.clone(),
         permissions: Some(permissions),
         env: meta.env.clone(),
         uses: meta.uses.iter().map(attached).collect(),
         flow: asked(),
         triggers,
         outputs: Map::new(),
-        on_success: Vec::new(),
-        on_fail: meta.on_fail.iter().filter_map(hook).collect(),
-        on_finish: Vec::new(),
+        on_success: hooks(&meta.on_success),
+        on_fail: hooks(&meta.on_fail),
+        on_finish: hooks(&meta.on_finish),
         on_stop: meta.stops.iter().map(stop_hook).collect(),
-        on_update: meta.carried.then(Vec::new),
+        on_update: (meta.carried || !meta.on_update.is_empty()).then(|| hooks(&meta.on_update)),
+        in_place: meta.in_place,
         max_parallel: Some(behaviour::MOST_IN_HAND as u32),
         one_at_a_time: meta.one_at_a_time,
         durable: !meta.keeps_nothing,
@@ -246,22 +387,19 @@ fn attached(used: &behaviour::Use) -> Attachment {
     }
 }
 
-/// What a behaviour does as its run fails, as a text's `on_fail` hook.
-fn hook(said: &Value) -> Option<Hook> {
-    let action = said.get("do")?.as_str()?.to_string();
-    let with = said.get("with").cloned().unwrap_or(Value::Object(Map::new()));
-    Some(Hook { action, with, when: None })
-}
-
 /// What is done as the instance stops, as a text's `on_stop` is: what it
 /// is done with is filled as the instance stops, from its settings and
 /// what it keeps, since nothing is asked then.
 fn stop_hook(stop: &Stop) -> Hook {
-    Hook { action: stop.does.clone(), with: Value::Object(stop.with.clone()), when: None }
+    let when = stop.when.as_deref().and_then(|when| Cond::parse(when).ok());
+    Hook { action: stop.does.clone(), with: Value::Object(stop.with.clone()), when }
 }
 
 /// How often at most something outside is looked at (`Hears.poll`).
 pub const MIN_POLL_MS: u64 = 5_000;
+
+/// How often at most a handler on a timer is begun (`Hears.every`).
+pub const MIN_EVERY_MS: u64 = 1_000;
 
 /// What a handler of something a behaviour hears is called where it says
 /// no name: by its place among what it hears, from 1.
@@ -276,8 +414,12 @@ fn trigger(hears: &Hears, at: usize, flow: Flow) -> Trigger {
         Some("target") => TriggerScope::Target,
         _ => TriggerScope::Project,
     };
+    let millis = |took: &String| kernel::duration::parse(took).ok();
     let source = match (&hears.at, &hears.poll) {
         (Some(time), _) => TriggerSource::At(time.clone()),
+        (None, None) if hears.every.as_ref().and_then(millis).is_some() => {
+            TriggerSource::Every(hears.every.as_ref().and_then(millis).unwrap_or(0).max(MIN_EVERY_MS))
+        }
         (None, Some(poll)) => TriggerSource::Poll {
             every_ms: kernel::duration::parse(&poll.every).unwrap_or(0).max(MIN_POLL_MS),
             action: poll.does.clone(),
@@ -289,9 +431,9 @@ fn trigger(hears: &Hears, at: usize, flow: Flow) -> Trigger {
         name: hears.name.clone().filter(|name| !name.is_empty()).unwrap_or_else(|| heard_as(at)),
         source,
         address: hears.matches.clone(),
-        when: None,
+        when: hears.when.as_deref().and_then(|when| Cond::parse(when).ok()),
         scope,
-        debounce_ms: None,
+        debounce_ms: hears.debounce.as_ref().and_then(millis),
         outside: hears.outside,
         turn: hears.turn.clone(),
         flow,

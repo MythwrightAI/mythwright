@@ -45,6 +45,10 @@ pub struct Blueprint {
     /// steps are run again. Written with nothing under it, there is
     /// nothing to do and the steps are still not run.
     pub on_update: Option<Vec<Hook>>,
+    /// An instance applied over with another definition takes it where it
+    /// is, its handlers going over to it as each is between runs, with
+    /// nothing run again and nothing done in place of its steps.
+    pub in_place: bool,
     pub max_parallel: Option<u32>,
     /// Its handlers take turns: one run of any of them at a time.
     pub one_at_a_time: bool,

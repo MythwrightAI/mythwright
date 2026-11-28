@@ -196,8 +196,8 @@ pub(super) fn behaviours(shipped: &mut Shipped) {
     slowly.takes = vec![setting("n", "number", json!(1))];
     slowly.hears = vec![heard("poke", "slow.poke")];
     slowly.stops = vec![
-        Stop { does: "test.lingers".into(), with: object(json!({ "name": "stopping" })) },
-        Stop { does: "test.mark".into(), with: object(json!({ "key": "slow-stopped" })) },
+        Stop { does: "test.lingers".into(), with: object(json!({ "name": "stopping" })), when: None },
+        Stop { does: "test.mark".into(), with: object(json!({ "key": "slow-stopped" })), when: None },
     ];
     add(shipped, slowly.clone(), |view| slow(view, "began"));
     // The same at a version whose steps are others: applied over one at

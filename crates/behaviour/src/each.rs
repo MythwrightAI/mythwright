@@ -23,16 +23,18 @@
 //!   item. A key is the same action in every item. What it gave is, for
 //!   each item, what each of its decisions gave, by key.
 //!
-//! What is done for one item cannot start, call, wait, stop or fail: those
-//! are decisions of the run's own, each once.
+//! What is done for each of a list may be any decision but another list
+//! (`each` inside `each`): a `start` or `call` for each, each child under
+//! the name its item says `as` (or `<key>#<position>` where none says),
+//! as a text's step over a list started one for each.
 
 use serde_json::{Map, Value, json};
 
 use crate::read::{Decision, decision};
 use crate::{MOST_EACH, Meta};
 
-/// What may not be decided for each of a list.
-const NOT_IN_A_LIST: &[&str] = &["start", "call", "wait", "stop", "fail", "each"];
+/// What may not be decided for each of a list: another list.
+const NOT_IN_A_LIST: &[&str] = &["each"];
 
 /// The list `decided` is done for, read from what it said (`given`), or
 /// the sentence that refuses it. Nothing where it said none.
@@ -51,14 +53,6 @@ pub(crate) fn listed(
         Some(Value::Array(items)) => items,
         Some(_) => return Err(format!("{}, and the `each` of `{key}` is a list", said())),
     };
-    if NOT_IN_A_LIST.contains(&decided.does.as_str()) && decided.does != "each" {
-        return Err(format!(
-            "{}, and `{key}` is to `{}` for each of a list, which is done once: what is done for each is an \
-             action, `emit`, `set`, `keep`, `drop`, `measure` or `log`",
-            said(),
-            decided.does
-        ));
-    }
     if decided.does != "each" {
         if items.len() > MOST_EACH {
             return Err(too_many(said, key, items.len()));
@@ -108,17 +102,10 @@ pub(crate) fn listed(
                     said()
                 ));
             }
-            if NOT_IN_A_LIST.contains(&part.does.as_str())
-                || part.each.is_some()
-                || part.device.is_some()
-                || !part.env.is_empty()
-                || !part.watch.is_empty()
-            {
+            if NOT_IN_A_LIST.contains(&part.does.as_str()) || part.each.is_some() {
                 return Err(format!(
-                    "{}, and `{named}`, done for each of `{key}`, is an action with its `with`, `must` and \
-                     `timeout`, and no more: no `each`, `device`, `env` or `watch`, and not `{}`",
-                    said(),
-                    part.does
+                    "{}, and `{named}`, done for each of `{key}`, is one decision, and not another list",
+                    said()
                 ));
             }
             if keys.contains(named) {

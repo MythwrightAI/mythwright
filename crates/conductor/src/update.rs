@@ -466,10 +466,10 @@ impl Engine {
         // 3. A text that says how a running instance takes it is taken that
         // way by one whose steps have settled ([`crate::carry`]).
         let carried = gently && blueprint.on_update.is_some() && existing.status == InstanceStatus::Active;
-        // 4. Taking another where it is, with nothing run again, was for a
-        // text that began as its own did; a behaviour's version is one
-        // meaning, so another runs again or is carried over.
-        let in_place = false;
+        // 4. Taking another where it is, with nothing run again, as a text
+        // that began as its own did was taken: for a behaviour that says
+        // so (`Meta.in_place`), of an instance whose steps have settled.
+        let in_place = gently && !carried && blueprint.in_place && existing.status == InstanceStatus::Active;
         // 5. Its steps run again; which the look below a parent asks only
         // of a text that ships, as the tree above it is held to it, of an
         // instance whose steps have settled. One whose steps are under way

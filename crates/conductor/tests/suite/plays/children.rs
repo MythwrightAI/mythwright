@@ -187,6 +187,7 @@ pub(super) fn behaviours(shipped: &mut Shipped) {
     lasting.stops = vec![behaviour::Stop {
         does: "test.mark".into(),
         with: json!({ "key": "lasts-stopped" }).as_object().cloned().unwrap_or_default(),
+        when: None,
     }];
     add(shipped, lasting, lasts);
     add(shipped, meta("test/ends-first", &[], &["done"]), ends_first);

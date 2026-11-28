@@ -164,9 +164,13 @@ pub(super) fn behaviours(shipped: &mut Shipped) {
     let mut saying = meta("test/tree-says", &["test.leaves", "test.lingers", "test.mark"], &["done"]);
     saying.hears = vec![heard("poke", "says.poke")];
     saying.stops = vec![
-        Stop { does: "test.leaves".into(), with: object(json!({ "what": "going", "topic": "tree.going" })) },
-        Stop { does: "test.lingers".into(), with: object(json!({ "name": "going" })) },
-        Stop { does: "test.mark".into(), with: object(json!({ "key": "says-gone" })) },
+        Stop {
+            does: "test.leaves".into(),
+            with: object(json!({ "what": "going", "topic": "tree.going" })),
+            when: None,
+        },
+        Stop { does: "test.lingers".into(), with: object(json!({ "name": "going" })), when: None },
+        Stop { does: "test.mark".into(), with: object(json!({ "key": "says-gone" })), when: None },
     ];
     add(shipped, saying, says);
     let mut listening = meta("test/tree-hears", &["test.mark"], &["done"]);
