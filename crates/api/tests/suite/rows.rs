@@ -104,7 +104,7 @@ async fn said_what_it_waits_for(rig: &Rig, id: &str, after: u64) {
 async fn pool(rig: &Rig) -> (Vec<String>, Vec<String>) {
     let all = rig.read("/api/instances?live=true&project=shop").await;
     let mut found = None;
-    for one in all["instances"].as_array().unwrap().iter().filter(|one| one["blueprint"] == "std/pool@9") {
+    for one in all["instances"].as_array().unwrap().iter().filter(|one| one["blueprint"] == "std/pool@10") {
         let one =
             rig.read(&format!("/api/instances/{}", one["id"].as_str().unwrap())).await["instance"].clone();
         if one["params"]["name"] == "shop/ready" {
@@ -615,7 +615,7 @@ async fn due_twice_and_asked_once(together: bool) {
     // the turn it has, once the pool has taken each asking in.
     let mut taken_in = rig.follow_after(rig.mark(), "run.finished");
     soon("the pool to have taken in each time the card's turn was asked for", async {
-        while runs_over(&rig, "std/pool@9", "on.asked").await < asked {
+        while runs_over(&rig, "std/pool@10", "on.asked").await < asked {
             taken_in.next().await.unwrap();
         }
     })

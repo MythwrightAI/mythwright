@@ -96,7 +96,7 @@ const TEXTS: [(&str, &str, &str); 7] = [
     ("std/fleet", "33", "std/fleet@34"),
     ("std/cards", "7", "std/cards@8"),
     ("std/arrangement", "21", "std/arrangement@22"),
-    ("std/pool", "8", "std/pool@9"),
+    ("std/pool", "8", "std/pool@10"),
     ("std/role", "6", "std/role@7"),
     ("std/agent", "2", "std/agent@3"),
 ];

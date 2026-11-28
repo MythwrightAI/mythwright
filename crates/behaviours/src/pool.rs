@@ -22,7 +22,7 @@ use crate::stage::{Handler, handler, heard, heard_or, its_own, kept};
 use crate::stepped::{Did, Stands, Steps, ended, one_of, shown, takes};
 
 pub const NAME: &str = "std/pool";
-pub const VERSION: &str = "9";
+pub const VERSION: &str = "10";
 
 fn heard_by() -> Vec<Handler> {
     let pool = || json!({ "pool": "${params.name}" });
@@ -67,6 +67,15 @@ pub fn behaviour() -> Stands {
         ..Meta::default()
     };
     Stands { meta, next }
+}
+
+/// The same under the version it shipped at when it told each it gave a
+/// place, or each that waits, in a decision of its own (9): a pool begun
+/// under it goes on, with what it keeps, under what it is now.
+pub fn was() -> Stands {
+    let mut was = behaviour();
+    was.meta.version = "9".into();
+    was
 }
 
 /// What is next for `view`.
@@ -137,35 +146,65 @@ fn keep(steps: &mut Steps, turned: &Did) -> Option<()> {
     Some(())
 }
 
-/// Each that was given a place is told so, one after another.
+/// Each that was given a place is told so, one after another, as one
+/// decision however many there are (`granted`), as the text's step over
+/// them was: a pool that gives three hundred places at once tells each.
 fn granted(steps: &mut Steps, turned: &Did) -> Option<()> {
-    let given = turned.or("/granted", json!([])).as_array().cloned().unwrap_or_default();
-    for (nth, item) in given.iter().enumerate() {
-        let said = json!({
-            "topic": "pool.granted", "pool": name(steps), "to": item["to"], "as": item["as"],
-            "waited": item["waited"],
-        });
-        steps.must(&format!("granted-{nth}"), "emit", said)?;
+    let given = listed(turned, "/granted");
+    let said = |item: &Value| json!({ "to": item["to"], "as": item["as"], "waited": item["waited"] });
+    let with = json!({ "topic": "pool.granted", "pool": name(steps) });
+    told_each(steps, "granted", with, given.iter().map(said).collect())
+}
+
+/// What `pool.turn` gave at `path`, as a list.
+fn listed(turned: &Did, path: &str) -> Vec<Value> {
+    turned.or(path, json!([])).as_array().cloned().unwrap_or_default()
+}
+
+/// `with` said for each of `items`, as one decision `key`. A run begun
+/// where each was said in a decision of its own (`key-0`, `key-1`, …, as
+/// the version before decided them) goes on so, so that taken up across
+/// the upgrade it says none twice.
+fn told_each(steps: &mut Steps, key: &str, with: Value, items: Vec<Value>) -> Option<()> {
+    if steps.view.done(&format!("{key}-0")).is_some() {
+        for (nth, item) in items.into_iter().enumerate() {
+            steps.must(&format!("{key}-{nth}"), "emit", over(&with, item))?;
+        }
+        return Some(());
+    }
+    if !items.is_empty() {
+        steps.must_each(key, "emit", with, items)?;
     }
     Some(())
+}
+
+/// `item` said over `with`.
+fn over(with: &Value, item: Value) -> Value {
+    let mut all = with.as_object().cloned().unwrap_or_default();
+    all.extend(item.as_object().cloned().unwrap_or_default());
+    Value::Object(all)
 }
 
 /// That `to` waits, and why, as the text says it.
 fn waiting(steps: &Steps, to: &Value, about: &Value) -> Value {
+    over(&waits(steps), json!({ "to": to, "about": about }))
+}
+
+/// What is said of each that waits, but who and what about.
+fn waits(steps: &Steps) -> Value {
     json!({
-        "topic": "pool.waiting", "pool": name(steps), "project": steps.about("project"), "to": to,
-        "about": about, "limit": steps.about("limit"), "why": paused(steps),
+        "topic": "pool.waiting", "pool": name(steps), "project": steps.about("project"),
+        "limit": steps.about("limit"), "why": paused(steps),
     })
 }
 
-/// Each that waits and holds no place is told what it waits for now.
+/// Each that waits and holds no place is told what it waits for now, as
+/// one decision however many wait (`key`).
 fn waiters(steps: &mut Steps, turned: &Did, key: &str) -> Option<()> {
-    let all = turned.or("/waiters", json!([])).as_array().cloned().unwrap_or_default();
-    for (nth, item) in all.iter().enumerate() {
-        let said = waiting(steps, &item["to"], &item["about"]);
-        steps.must(&format!("{key}-{nth}"), "emit", said)?;
-    }
-    Some(())
+    let all = listed(turned, "/waiters");
+    let said = |item: &Value| json!({ "to": item["to"], "about": item["about"] });
+    let with = waits(steps);
+    told_each(steps, key, with, all.iter().map(said).collect())
 }
 
 /// It is listening: what asks from now is heard, with who holds a place

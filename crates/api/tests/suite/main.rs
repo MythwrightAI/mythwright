@@ -190,6 +190,7 @@ mod prioritised;
 mod private;
 mod profiles;
 mod prompted;
+mod queued;
 mod quiet;
 mod raced;
 mod racedjs;
