@@ -2865,6 +2865,206 @@ one it took. And a run of the factory's own behaviour (no project) that
 stands is held the same way, so a factory-wide one is taken with `take`
 in each project.
 
+## What a blueprint could do, and how a behaviour does it
+
+The owner made the switch on one condition: everything an author could
+say and do with a blueprint, a behaviour can say and do too. This is the
+inventory of what the language offered at the installed build
+(`67fab12b`: `crates/blueprint/src/vocabulary.rs`, `catalog.rs`,
+`crates/reader`, `docs/blueprints.md` and `contract/offered.txt`), each
+with how a person does it now and whether that is the same. *How* names
+where it is said: a field of a decision (`{ key, do, with, … }`) or a
+decision of the runner's own (`do: wait`), a field of the meta, an
+action, a setting (a row and its file), or `mw` and the client. Each
+line says **same**; **closed by** the commit that made it so, with a
+test that a person's own JavaScript behaviour does it; **card 532** (a
+feature of the runner not yet reachable from a behaviour, which that
+card makes reachable, each with a play stopped everywhere); **card 533**
+(a project's own behaviour, and one under a shipped name taking its
+place); or **cannot**, with why and what comes nearest.
+
+The tools made for blueprints (the checker, `mw explain` of a text, the
+graph, the editor and its completion, the schema, the formatter, the
+sandbox and `mw test`, a text in plain words, side by side) are out of
+scope: the owner accepted losing them. What a behaviour may say and do
+is in scope.
+
+### What it is and what it is given
+
+| A blueprint could | A behaviour now | |
+|---|---|---|
+| Be named, with a version of its own (`blueprint`, `version`) | Meta `name`, `version` (or its text's hash); `mw behaviour load`, `show`, `list` | same |
+| Say what it is for (`description`) | Meta `description`, shown by `mw behaviour show` and `GET /api/behaviours/{name}` | closed by a7c29e2f |
+| Take params, each with a type, a default, `required` and a `description` | Meta `takes`: `{ name, kind, default, optional, sentence }`; `mw apply --param`, the client's Settings…, a definition's file where a row names it | same |
+| A param that is one of a few values (`enum`) | `takes[].choices`, refused as it is applied; a default or a choice that does not fit the kind refused at load | closed by 75c7a644 (card 533) for scripts, the refusals at load by a7c29e2f (Rust had it, 503e) |
+| A param of type `int` or `duration` | `kind: "int"`, `kind: "duration"` (any kind the runner reads), checked as a default at load and as a value when applied | closed by 75c7a644 (card 533) for scripts (Rust had it) |
+| Hand a whole mapping on (`...: ${params}`) | The behaviour writes it (`Object.assign`), with its own keys over it; a callee that takes what others do says `takes_more` | same |
+| Durable `state` with starting values | `kept`; `set`, `keep`, `drop` decided, needing no declaration; a value not yet kept is read with the behaviour's own default (`view.kept.x \|\| 0`), and in `on_fail` and `stops` with `??` | same |
+| Hold permissions (`permissions`) | What its `does` take, and meta `holds` beyond them | same |
+| Set an environment for every action (`env`, a secret by `{ secret: }`) | Meta `env`, a secret named by a setting only | same |
+| Attach others to every instance (`uses`) | Meta `uses` (`{ key, blueprint, with }`) | same (527 for scripts) |
+| Give `outputs` to whoever called it | The `said` of `{ end, said }` | same |
+| Keep nothing as it goes (`durable: false`) | Meta `keeps_nothing` | same |
+| Handlers taking turns (`one_at_a_time`) | Meta `one_at_a_time` | same |
+| Up to `max_parallel` steps side by side, any number | At most 16 decisions in hand in one run (`MOST_IN_HAND`); children started each work on their own beyond that | card 532 |
+
+### Steps
+
+| A blueprint could | A behaviour now | |
+|---|---|---|
+| Do an action (`do`, `with`) | A decision `{ key, do, with }` of any action of the registry: all 162 offered at `67fab12b` are still registered, and `blueprint.live` beside them (`mw actions`) | same |
+| Run steps in an order (`needs`), or side by side | Decide the next only once what it needs has ended in the view; decide several at once to have them in hand together | same |
+| Pass a step over (`when`) | Not decide it | same |
+| Let a step fail (`allow_failure`), or not | A failed decision is in the next view with `why`; one that `must` not fail fails the run | same |
+| A step's `timeout`, and `on_timeout` | Decision `timeout`; it comes back failed, saying it ran out of time, and the behaviour decides what that comes to | same |
+| `retry` with `max`, `backoff`, `factor`, `max_backoff` | Decide it again under a new key after it failed, with `wait` (`for`) between, counting the tries in the view | same |
+| `again`: done once more from its start after a stop | A step of an action that is not safe to repeat comes back failed after a stop ("not safe to repeat"); the behaviour decides it again under a new key, as `again` would have | same |
+| Hooks on a step (`on_start`, `on_success`, `on_fail`, `on_finish`), and a failure hook deciding `retry`, `continue` or `fail` | Decide what the hook did before the step, or after it as the view shows it ended or failed; decide again, go on, or `fail` | same |
+| `if_fail_ask_agent` and `else` | After a failed decision, decide `agent.task` with what failed, then decide the step again or `fail` with the name it fails under | same |
+| A `task` of steps, one failing failing the rest | `each` with one item of decisions done in order, or the decisions one after another, `must` where one failing stops the run | same |
+| `for_each` over a list or a number, in turn | Decision `each` (518): an action for each, or each item's decisions in turn, taken up at the item it was at | same |
+| Start a child for each of a list (`for_each` over `spawn` or `call`), any number | `start` and `call` are never items of `each`, so at most 16 in hand and some 250 a run (`std/features`, `std/pipeline` keep to that) | card 532 |
+| Run a step on another device (`device`) | Decision `device` | same |
+| A step's own environment (`env`) | Decision `env` | same |
+| `labels` on a `call`, `spawn` or `task` | Decision `labels` (527); labels from outside with `mw apply --label` | same |
+| `measure: <name>`: how long a step took and whether it went well, under a name | Not said of a decision, and a decision's `done` shows no time to measure it from | card 532 |
+| Read a step's `duration_ms` and `attempts` | `done` shows `key`, `do`, `status`, `output`, `why` only | card 532 |
+| `description` of a step, shown in a run | Not said of a decision | card 532 |
+| `watch` after so long, saying an event filled from the step (`${self.…}`) | Decision `watch: [{ after, emit }]` | same |
+| `watch` every so often, or on a line the step prints (`log:`), doing an action (`do`), under a `when`, or failing the step (`fail`) | Only `after` and `emit` are read | card 532 |
+| `${ }` holes in a step's `with`, filled by the runner as the step begins | A decision is written as decided, `${` and all (`runs::asked::literal`); the behaviour works the value out in `next` | cannot, because a decision is recorded whole as it is decided and shown again as it was: holes filled later would make the step's arguments other than what the view says was decided, so a restart could not give the same answer. Nearest: every source a hole read is in the view (`about`, `kept`, `heard`, `done`, `instance`, `profile`, `environment`), so the value is worked out there, deciding the step once what it reads has ended; `watch`, `on_fail` and `stops` keep the holes the runner fills (`${self.…}`, `${params.…}`, `${state.…}`, `${run.error}`) |
+
+### Waiting, handlers and time
+
+| A blueprint could | A behaviour now | |
+|---|---|---|
+| `wait` for a duration, an event (`where`, `timeout`, `after`, `scope`, `say`), or for what it started to end (`ended`) | The runner's own `wait`, with the same arguments | same |
+| A handler on an event, with `for:` (plain equalities, `${params}`, `${instance}`, `${target}`) | Meta `hears: [{ name, on, where }]` | same |
+| A handler's `when` | Its run's first answer: one that ends at once having decided nothing begins no run (`Engine::passes_by`) | same |
+| A handler's `scope` (`project`, `fleet`, `own`, `target`) | `hears[].scope`; a scope that is none is refused at load | same (refusal closed by a7c29e2f) |
+| A handler at a time of day (`at`) | `hears[].at`, which may name a setting | same |
+| A handler on a timer (`every`) | `hears` says no `every`; the runner has the timer (`TriggerSource::Every`) | card 532 |
+| A handler on what an action gives when it changes (`poll`) | `hears[].poll: { every, do, with }` | same |
+| A burst of events made one run (`debounce`) | `hears` says no `debounce`; the runner has it | card 532 |
+| Events said from outside only (`outside`) | `hears[].outside` | same |
+| Runs that take turns by a key (`turn`) | `hears[].turn` | same |
+| Several handlers, each named | `hears[].name`, the run's `by` | same |
+
+### Calling, starting and carrying
+
+| A blueprint could | A behaviour now | |
+|---|---|---|
+| `call` another and wait for its outputs | Decision `{ do: "call", with: { blueprint, with, as, environment } }` | same |
+| `spawn` one and go on | Decision `start`, the same arguments | same |
+| Name the child (`as`), start it under an environment (`environment`) | `with.as`, `with.environment` | same |
+| Call itself | `call` of its own name | same |
+| Stop an instance, or a child by its key (`stop`, `missing_ok`) | The runner's own `stop` | same |
+| End the run (`end`), or fail it on purpose (`fail`) | `{ end: outcome, said }` (one of meta `ends`); decision `fail` | same |
+| Say an event (`emit`), of a project (`project`) or to one instance (`to`, with the receiver's `for`) | The runner's own `emit` | same |
+| `log`, and a measurement of its own (`measure` with `name`, `value`, `ok`, `labels`) | The runner's own `log` and `measure` | same |
+| Hooks of the whole blueprint: `on_success`, `on_finish` | Decided before its `end` | same |
+| `on_fail` of the whole blueprint, with `${run.error}` | Meta `on_fail` (`${params}`, `${state}`, `${run.error}`) | same |
+| `on_stop`, filled from params and state | Meta `stops` | same |
+| A `when` on a hook of the blueprint (`on_fail`, `on_stop`) | `on_fail` and `stops` say no `when`: every one is done | card 532 |
+| Take a new text in place with `on_update` (carried, not begun again) | Meta `carried`: an apply over it keeps what it keeps and its runs, and nothing is asked | closed by 75c7a644 (card 533) for scripts (Rust had it, 503c); a7c29e2f refuses one that is not a flag and holds both ways with a script |
+| `on_update` steps that see `was` (`version`, `revision`, `state`, `params`) and set what is kept from it | A carried behaviour is not asked at the update, and no view shows `was`; the stages do it at their next run (`updated`, 503c) | card 532 |
+| A failed update put back to the text and state it had | The runner's own, for an apply over a behaviour as for a text | same |
+| What it reaches checked as it is applied | `reach.rs`: a behaviour named is found and its settings checked as it is applied | same |
+
+### What a run is shown
+
+| A blueprint could read | A behaviour now | |
+|---|---|---|
+| `params` | `view.about` | same |
+| `state` | `view.kept` | same |
+| `steps.<id>.ok`, `.failed`, `.skipped`, `.status`, `.out`, `.count`, `.error`, `.reason` | `view.done[]`: `status`, `output`, `why`; a count is `output.length` | same |
+| `event.topic`, `.data`, `.source`, `.ts`, `.seq` | `view.heard`, whole | same |
+| `item`, `index` | Its own JavaScript, over `each` | same |
+| `instance.id`, `.key`, `.project` | `view.instance` | same |
+| `instance.name`, `.parent`, `.device` | `view.instance` has no `name`, `parent` or `device` | card 532 |
+| `target` | `view.instance.target` | same |
+| `profile.name`, `profile.vars` | `view.profile` (526) | same |
+| `environment.name`, `environment.vars` | `view.environment` (526) | same |
+| `run.id` | Not in the view | card 532 |
+| `was` | Not in any view (above) | card 532 |
+| `self` in a hook or a watch | In `watch`'s `emit` only (`${self.duration_ms}`) | same (the rest are hooks, decided) |
+| The functions and operators (`len`, `matches`, `where`, `sort`, `sum`, `from_json`, `?:`, …) | JavaScript, with its regular expressions and `JSON.parse` | same |
+
+### Words, texts, versions and packages
+
+| A blueprint could | A behaviour now | |
+|---|---|---|
+| Ask an agent in words from a file beside it, linked and held to its version (`text.put` `from:`) | Meta `words`; the `.md` files of `prompts/` beside the file are handed with it by `mw behaviour load` (`words` of `POST /api/behaviours`), kept with that version and in its hash; in `view.words` and read by `text.put` `from:` | closed by 7d3f6f19 |
+| A project's own words (`text.put` `own:`, a role's prompt) | The same | same |
+| A comparison's way reading other words (`--prompt`) | The same | same |
+| A package bringing texts (`blueprints:`) | `behaviours:` in its manifest (`<package>/<name>`), each version kept | same |
+| A package bringing the words its texts link (`prompts:`) | The `.md` files of the package's `behaviours/prompts/`, kept with the version that reads them; one a meta names that the package has not refuses the package | closed by 99514465 |
+| A version of its own, held: other text under a kept version refused | The same, for a script and a package's behaviour, and for other words under a version | same |
+| A running instance on the text it was applied with (pins), moved on with `take` | An instance names its version and keeps it whatever is loaded since; what stands, started or called again by what is above it, is held to its version where a project's own is in play (`Engine::held_to`); `mw apply --instance <id> --take`, and `mw behaviour take <name> --project P` for all that stands of the name | closed by 6cb9dbf6 and 2b7f40f8 (card 533) |
+| Go back to an earlier text | `mw behaviour current` an earlier version (`--project P` for a project's), apply `name@version`, or `mw behaviour remove <name> --project P` to go back to what ships | same (`remove` by 75c7a644, card 533) |
+| The history of what an instance was given | `GET /api/instances/{id}/versions` | same |
+| Trust and vouching: a project's own text written by somebody who may not run it does not run until somebody who may vouches | A behaviour runs only once somebody holding `blueprints:run` loads it, and the loader must hold what it may use (its actions' scopes and `holds`, `Engine::needs_of`), since it runs as whoever starts what it is used in; nothing in a project's folder runs by being written there | closed by 2b7f40f8 (card 533) |
+| A project's own texts (`@blueprints/`, in the project's repository, taking effect live) | `mw behaviour load [<name>] <file> --project P`: kept as the project's own versions, found for that project first, live with no restart; `mw behaviour list --project P` says which runs where. It is loaded by the command, not read as a file is saved in the project's folder | closed by 75c7a644 and 2b7f40f8 (card 533) |
+| Fork a shipped text in a project, the fork running in its place there | A project's own behaviour under any name that ships, found for that project first; work in hand finishes on what it began with; `mw behaviour show <name> --source` hands out a starting file (a Rust one's meta, its `next` to write) | closed by 75c7a644 and 7377a9fa (card 533) |
+| An example put into a project | `mw example add <name>` loads its behaviours (527) | same |
+
+### Settings, comparisons, devices and secrets
+
+| A blueprint could | A behaviour now | |
+|---|---|---|
+| Be what a row names (a stage's `review`, `merges`, `routes`; a segment's `does`; a pipeline's trigger) | The same cells name a behaviour, the program's own or one the factory keeps, and its own settings are cells beside it | same |
+| A project's pipelines (`pipelines/<name>`) | A `triggers` row names a behaviour, called under the row's key and environment | same (a project's own by 75c7a644, card 533) |
+| Be a way of a comparison: a version, another text, other params, other words; `--per item`, shares, rules, `compare show`, `end --goes` | Ways name a behaviour, `name@version`, `--with` settings and `--prompt` words; the rest as it was | same |
+| More than one device, and where there is room (`device.pick`) | Decision `device`, the action `device.pick` | same |
+| Secrets, only by name in an environment | `env` of the meta or a decision, `{ secret: … }` | same |
+| Its own events heard by its own handlers | `emit`, and `hears` of the same topic | same |
+| Started by hand with params, a key, a project, an environment and labels | `mw apply <name> --param … --key … --project … --label …`, `POST /api/apply`; the client's Settings… on an instance | same |
+| Stopped by hand | `mw stop`, `POST /api/instances/{id}/stop` | same |
+| Its runs and steps read | `mw runs`, `mw run <id>`, `mw logs <id>`, the client's run pages (each decision by its key) | same |
+| Stopped at a step to see it taken up (`mw down --at <step> --of <name>`) | The same, a behaviour found by its name whatever its version | same |
+
+### Counted
+
+Of 99 lines: 75 same; 3 closed here (a7c29e2f: what a script is for,
+with a misspelt scope, a choice or default that does not fit, and a
+`carried` that is no flag refused beside it; 7d3f6f19: words beside a
+behaviour of somebody's own; 99514465: words beside a package's
+behaviour); 7 closed by card 533 (a setting's choices, `int` and
+`duration`, `carried`, pins and `take`, vouching, a project's own, a
+fork of what ships); 13 card 532; and 1 cannot (holes filled by the
+runner). Card 533's lines cite its commits on release (`75c7a644` to
+`14a544ce`); this branch was cut before them, so its own tests of
+`carried`, `choices` and `int` hold what 533 also built.
+What each closing holds:
+
+- `crates/api/tests/suite/ownscript.rs`: a script with a description and
+  settings of choices, `int` and `duration` is shown with them, refused
+  a value outside them as it is applied and given one inside; a meta
+  that says any of them wrong (a default not among its choices, a choice
+  of the wrong kind, an `int` that is not whole, a duration that is not
+  one, a scope that is none, `carried` that is not a flag) is refused at
+  load with the sentence; a script that says `carried`, applied again
+  with another step, keeps its count and adds the new step without its
+  main run begun again, and one that does not is begun again; a script
+  loaded with `prompts/ask.md` reads it in its view and fills it by
+  `text.put`, other words are another version, and the older version
+  still reads its own words.
+- `crates/cli/tests/suite/behaved.rs`: `mw behaviour load` hands the
+  `.md` files of `prompts/` beside the file, refuses one whose meta
+  names a words file not there, and loads other words as another
+  version.
+- `crates/api/tests/suite/brought.rs`: a package whose behaviour reads
+  `behaviours/prompts/hello.md` is refused without it, reads it once
+  installed and after the daemon starts again, and other words under
+  the same version are refused.
+
+Of these, only the words reach across a stop, and they are kept with the
+version, so a view made again after a start shows the same words (both
+tests start the daemon again and read them). A load and the refusals are
+one write or none. A `carried` instance across a stop is the runner's
+carry, played at every place for the stages (503c) and for a project's
+own taken (card 533's `simulated::replaced`).
+
 ## Questions for the owner, answered
 
 Answered on 2026-11-27 (through the coordinator; the owner may overrule
