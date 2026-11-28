@@ -42,7 +42,7 @@
 //! (`nth`), and the one that would call more than whoever asks does at
 //! once (`most_done`) leaves the item for a person instead ([`beyond`]).
 
-use blueprint::{ActionSpec, ValueType};
+use behaviour::{ActionSpec, ValueType};
 use conductor::{ActionError, Registry};
 use serde_json::{Map, Value, json};
 
@@ -122,16 +122,14 @@ impl Said {
             .filter(|cell| match &row[**cell] {
                 Value::Null => false,
                 Value::String(text) => !text.trim().is_empty(),
-                Value::Array(all) => all.iter().any(|one| !blueprint::expr::display(one).trim().is_empty()),
+                Value::Array(all) => all.iter().any(|one| !kernel::text::display(one).trim().is_empty()),
                 _ => true,
             })
             .map(|cell| (cell.to_string(), row[*cell].clone()))
             .collect();
         let with = row["with"]
             .as_array()
-            .map(|all| {
-                all.iter().map(blueprint::expr::display).filter(|one| !one.trim().is_empty()).collect()
-            })
+            .map(|all| all.iter().map(kernel::text::display).filter(|one| !one.trim().is_empty()).collect())
             .unwrap_or_default();
         Said {
             id: text("id"),
@@ -524,17 +522,12 @@ pub(crate) fn mapping(args: &kernel::Fields, key: &str) -> Map<String, Value> {
     args.get(key).and_then(Value::as_object).cloned().unwrap_or_default()
 }
 
-/// What a blueprint declares that it takes, or why that cannot be read.
+/// What a behaviour says it takes, or why that cannot be read.
 fn declared(engine: &conductor::Engine, source: &str) -> Result<Vec<(String, ValueType)>, String> {
-    // A behaviour's are what it says it takes.
-    let checked =
-        engine.behaviour_checked(source).unwrap_or_else(|| blueprint::check(source, &blueprint::NoCatalog));
-    match checked.blueprint {
-        Some(read) => Ok(read.params.iter().map(|param| (param.name.clone(), param.ty)).collect()),
-        None => {
-            let wrong: Vec<String> = checked.errors().map(|problem| problem.message.clone()).collect();
-            Err(format!("does not read as a blueprint: {}", wrong.join("; ")))
-        }
+    match engine.behaviour_checked(source) {
+        Some(Ok(read)) => Ok(read.params.iter().map(|param| (param.name.clone(), param.ty)).collect()),
+        Some(Err(why)) => Err(format!("cannot be asked: {why}")),
+        None => Err("is no behaviour".to_string()),
     }
 }
 
@@ -685,7 +678,7 @@ pub fn register(registry: &mut Registry) {
                 rows: rows(&args),
                 usual: usual(&args),
                 item: text(&args, "item"),
-                labels: labels.map(|all| all.iter().map(blueprint::expr::display).collect()).unwrap_or_default(),
+                labels: labels.map(|all| all.iter().map(kernel::text::display).collect()).unwrap_or_default(),
                 part_of: text(&args, "part_of"),
                 found: flag(&args, "found"),
                 status: text(&args, "status"),
@@ -752,15 +745,9 @@ pub fn register(registry: &mut Registry) {
             if let Came::Run(run) = &came
                 && !run.spawned
             {
-                // Read as whoever asks may run it: a project's own file as
-                // it was vouched for, and never one nobody vouched for.
-                let source = cx.engine().text_within(cx.instance(), cx.principal(), &run.name, cx.project()).await;
+                let source = cx.engine().source_named(&run.name, cx.project()).await;
                 let fit = match source {
-                    None => Err(format!(
-                        "there is no blueprint called `{}` that may be run here: one of the project's own is \
-                         run as it was saved through the factory or applied by whoever applied the fleet",
-                        run.name
-                    )),
+                    None => Err(format!("there is no behaviour called `{}` that may be run here", run.name)),
                     // What the item holds is so of this going through too.
                     Some(source) => declared(cx.engine(), &source).map_err(|why| format!("`{}` {why}", run.name)).and_then(
                         |declared| {

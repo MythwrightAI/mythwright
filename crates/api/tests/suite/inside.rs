@@ -4,8 +4,8 @@
 
 use std::path::{Path, PathBuf};
 
-use blueprint::Within;
-use blueprint::inside::Row;
+use behaviour::Within;
+use behaviour::inside::Row;
 use serde_json::Value;
 
 use crate::Rig;

@@ -22,9 +22,11 @@
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
 
-use blueprint::{Blueprint, Step, StepKind, template};
+use runs::{Blueprint, Step, StepKind};
+
 use journal::EventQuery;
 use kernel::{Error, Fields, Result};
+use runs::holes;
 use runs::{InstanceInfo, InstanceStatus, RunStatus};
 use serde_json::{Value, json};
 
@@ -100,7 +102,7 @@ async fn put_right(cx: &RunCx, blueprint: &str, key: &str, each: &Each<'_>, sink
 /// cannot be worked out.
 pub(crate) fn named(step: &Step, scope: &Fields) -> Option<String> {
     let key = step.key.as_ref().filter(|_| matches!(step.kind, StepKind::Call(_) | StepKind::Spawn(_)))?;
-    let rendered = template::render(&Value::String(key.clone()), scope).ok()?;
+    let rendered = holes::render(&Value::String(key.clone()), scope).ok()?;
     rendered.as_str().map(str::to_string)
 }
 
@@ -269,14 +271,14 @@ pub(crate) async fn start(
     let Asked { name, args, each, sink, child, saved, again } = asked;
     // Where what this step saves is written, when it is one of a loop.
     let element = each.as_ref().map(|each| Element { items: each.items.clone(), at: each.index });
-    let name = template::render(&Value::String(name.to_string()), scope)
+    let name = holes::render(&Value::String(name.to_string()), scope)
         .map_err(|err| format!("blueprint name: {err}"))?
         .as_str()
         .unwrap_or_default()
         .to_string();
     let key = match (&step.key, &each) {
         (Some(key), each) => {
-            let key = template::render(&Value::String(key.clone()), scope)
+            let key = holes::render(&Value::String(key.clone()), scope)
                 .map_err(|err| format!("`as`: {err}"))?
                 .as_str()
                 .unwrap_or_default()
@@ -298,7 +300,7 @@ pub(crate) async fn start(
         (None, Some(each)) => format!("{}#{}", step.id, each.index),
         (None, None) => step.id.clone(),
     };
-    let environment = step.environment.as_ref().map(|named| template::render(&json!(named), scope));
+    let environment = step.environment.as_ref().map(|named| holes::render(&json!(named), scope));
     let environment = environment.transpose().map_err(|err| format!("`environment`: {err}"))?;
     let environment =
         environment.as_ref().and_then(Value::as_str).filter(|named| !named.is_empty()).map(str::to_string);
@@ -414,7 +416,6 @@ pub(crate) async fn start(
             // applied the text this step is written in.
             principal: cx.principal.clone(),
             force: false,
-            take: false,
             labels,
             // Under its parent's, or the one the step names where its
             // parent is under none (`environments::held::chosen`).
@@ -484,7 +485,7 @@ impl Engine {
                 continue;
             }
             let scope = self.base_scope(live);
-            let with = template::render(&attachment.with, &scope).map_err(Error::invalid)?;
+            let with = holes::render(&attachment.with, &scope).map_err(Error::invalid)?;
             let params = with.as_object().cloned().unwrap_or_default();
             // Where a comparison says how this name is started, what is
             // attached is attached one of its ways, as what a step starts is.
@@ -513,7 +514,6 @@ impl Engine {
                 project: meta.project.clone(),
                 principal: meta.principal.clone(),
                 force: false,
-                take: false,
                 labels,
                 environment: None,
             };

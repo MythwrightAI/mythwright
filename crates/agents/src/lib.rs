@@ -24,7 +24,6 @@ pub mod allowed;
 pub mod apart;
 mod asked;
 pub mod assigned;
-pub mod brought;
 mod builtin;
 /// What the package that came differs by from an installed copy, which
 /// is `kernel::came`: a function of two manifests, with no agent in it.
@@ -299,10 +298,6 @@ struct Inner {
     config: Config,
     /// The sign-ins the factory holds, and who has which.
     pool: signins::Pool,
-    /// Where the rule for choosing one is read from, once the conductor
-    /// that has the blueprints is known. Not kept alive from here: what
-    /// the installed packages bring is in it, and that is this.
-    library: OnceLock<std::sync::Weak<dyn conductor::Library>>,
     /// The conductor, held weakly, for a rule the factory keeps as a behaviour.
     engine: OnceLock<conductor::Downgraded>,
     adapters: Mutex<HashMap<String, Arc<dyn Adapter>>>,
@@ -451,7 +446,6 @@ impl Agents {
                 hosting: hosting.clone(),
                 config,
                 pool,
-                library: OnceLock::new(),
                 engine: OnceLock::new(),
                 environs: OnceLock::new(),
                 adapters: Mutex::default(),
@@ -575,10 +569,11 @@ impl Agents {
         self.inner.extensions.lock().expect("agents lock").get(name).cloned()
     }
 
-    /// The blueprints the installed packages bring, as a layer of the
-    /// library: there while a package is installed, gone when it is removed.
-    pub fn library(&self) -> Arc<dyn conductor::Library> {
-        Arc::new(brought::Brought::new(self.clone()))
+    /// The words an installed package brings under `name`
+    /// (`<package>/prompts/<file>`): there while it is installed.
+    pub fn words(&self, name: &str) -> Option<String> {
+        let (package, _) = name.split_once('/')?;
+        self.extension(package)?.prompts.get(name).cloned()
     }
 
     /// The actions the installed packages declare, for the conductor to ask
@@ -759,11 +754,10 @@ impl Agents {
     pub fn attach(&self, engine: &Engine) {
         // What this device's own actions are called is settled by now.
         let own = engine.registry().specs().specs().iter().map(|spec| spec.name.clone());
-        let intrinsic = blueprint::intrinsics().into_iter().map(|spec| spec.name);
+        let intrinsic = behaviour::intrinsics().into_iter().map(|spec| spec.name);
         let _ = self.inner.taken.set(
             own.chain(intrinsic).map(|name| name.split('.').next().unwrap_or_default().to_string()).collect(),
         );
-        let _ = self.inner.library.set(Arc::downgrade(engine.library()));
         let _ = self.inner.engine.set(engine.downgrade());
         let _ = self.inner.environs.set(engine.environments().clone());
         own::install(&self.inner.studio, engine.downgrade());

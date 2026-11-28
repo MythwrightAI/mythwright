@@ -133,7 +133,7 @@ impl Agents {
     /// then.
     pub async fn invite(&self, asked: Invite, by: &Principal) -> Result<Invitation> {
         by.require("agents:write")?;
-        let name = blueprint::expr::slug(&asked.name);
+        let name = kernel::text::slug(&asked.name);
         if name.is_empty() {
             return Err(Error::invalid("an agent needs a name with at least one letter or digit"));
         }

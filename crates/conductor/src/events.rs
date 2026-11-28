@@ -3,9 +3,9 @@
 //!
 //! Each is said once, here, with what it carries. A handler is held to
 //! this when its blueprint is checked, and the conductor is held to it as
-//! it runs wherever it is run to be tested (`blueprint::events`).
+//! it runs wherever it is run to be tested (`behaviour::events`).
 
-use blueprint::{EventSpec, ValueType::*};
+use behaviour::{EventSpec, ValueType::*};
 
 pub fn events() -> Vec<EventSpec> {
     let run = |topic: &str, summary: &str| {
@@ -205,7 +205,7 @@ pub fn events() -> Vec<EventSpec> {
     // Who may be told of each: whoever may read blueprints, their instances
     // and their runs, which is what all of these are about. A fork is a
     // file of a project's, and is said to whoever may read the project.
-    blueprint::events::heard(
+    behaviour::events::heard(
         all,
         &[
             ("project.forked", "projects:read"),
@@ -249,7 +249,7 @@ impl crate::Engine {
     /// Whether `who` may be told of an event of this topic at all.
     pub fn may_hear(&self, who: &kernel::Principal, topic: &str) -> bool {
         let described = self.registry().own_events().iter().find(|spec| spec.topic == topic);
-        let scope = blueprint::events::scope_to_hear(described, topic);
-        scope == blueprint::events::ANYONE || who.can(scope)
+        let scope = behaviour::events::scope_to_hear(described, topic);
+        scope == behaviour::events::ANYONE || who.can(scope)
     }
 }

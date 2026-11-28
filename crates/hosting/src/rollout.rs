@@ -9,7 +9,9 @@
 //! many stages it was watched with how many of them showing nothing
 //! ([`watched`]). Neither starts or stops anything.
 
-use blueprint::{ActionSpec, ValueType as T};
+use behaviour::ActionSpec;
+
+use behaviour::ValueType as T;
 use conductor::{ActionError, Registry};
 use kernel::BoxFut;
 use serde_json::{Value, json};
@@ -30,7 +32,7 @@ pub fn next(name: &str, generation: i64) -> Result<(i64, String), String> {
     Ok((next, format!("{name}-g{next}")))
 }
 
-blueprint::came! {
+kernel::came! {
     /// What watching a new version came to.
     pub enum Came {
         /// It was watched through no stage: put in place at once.

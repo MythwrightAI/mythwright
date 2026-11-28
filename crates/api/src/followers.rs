@@ -182,8 +182,8 @@ pub(crate) async fn tell(app: App) {
 /// where that is no zone this machine knows.
 fn daily(at: &str, zone: Option<&str>, ms: i64) -> Option<i64> {
     let read = zone
-        .and_then(|zone| reader::at::read(&format!("{at} {zone}")).ok())
-        .or_else(|| reader::at::read(&format!("{at} UTC")).ok())?;
+        .and_then(|zone| behaviour::at::read(&format!("{at} {zone}")).ok())
+        .or_else(|| behaviour::at::read(&format!("{at} UTC")).ok())?;
     read.next_after(ms)
 }
 

@@ -73,9 +73,7 @@ impl Needs {
             for item in items {
                 match item.as_str().filter(|path| !path.is_empty() && fits(Path::new(path))) {
                     Some(path) => found.push(path.to_string()),
-                    None => {
-                        check.problem(&at, format!("`{}` is not {means}", blueprint::expr::display(item)))
-                    }
+                    None => check.problem(&at, format!("`{}` is not {means}", kernel::text::display(item))),
                 }
             }
             found
@@ -100,7 +98,7 @@ impl Needs {
                         format!(
                             "`{}` is not a file written from the home of whoever runs the program, such as \
                              `.tool/INSTRUCTIONS.md`",
-                            blueprint::expr::display(said)
+                            kernel::text::display(said)
                         ),
                     );
                     None
@@ -208,7 +206,7 @@ pub fn said(wall: Option<&Value>) -> Result<Option<bool>> {
         Some(Value::String(wall)) if wall == "off" => Ok(Some(false)),
         Some(other) => Err(Error::invalid(format!(
             "an agent's `wall` is `on` or `off`, and not `{}`",
-            blueprint::expr::display(other)
+            kernel::text::display(other)
         ))),
     }
 }

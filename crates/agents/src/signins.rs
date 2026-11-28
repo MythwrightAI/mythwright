@@ -305,7 +305,7 @@ impl Agents {
         let cli = brand::CLI;
         let name = new.name.trim().to_string();
         let taken = [SUBSCRIPTION, KEY].into_iter().chain(Kind::ALL.map(Kind::name)).any(|word| word == name);
-        if name.is_empty() || name != blueprint::expr::slug(&name) || taken {
+        if name.is_empty() || name != kernel::text::slug(&name) || taken {
             return Err(Error::invalid(format!(
                 "a sign-in is called by a short name of lowercase letters, digits and dashes, such as `work-1`, \
                  and not by a word a slot draws by (`{SUBSCRIPTION}`, `{KEY}`, `token`, `folder`); `{}` is not one",
@@ -526,7 +526,7 @@ impl Agents {
             let fits = match draw {
                 SUBSCRIPTION => handing.takes(Kind::Token) || handing.takes(Kind::Folder),
                 KEY => handing.takes(Kind::Key),
-                name if name.is_empty() || name != blueprint::expr::slug(name) => {
+                name if name.is_empty() || name != kernel::text::slug(name) => {
                     return Err(Error::invalid(format!(
                         "`{draw}` is not something to draw: say `{SUBSCRIPTION}` (any subscription of the \
                          agent's package), `{KEY}` (any key of it), or the name of one sign-in"

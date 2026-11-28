@@ -112,7 +112,7 @@ async fn an_instance_is_carried_over_to_a_saved_file_that_says_how_and_is_put_ba
     assert_eq!(
         behind,
         json!({
-            "revision": blueprint::revision(TWO),
+            "revision": kernel::text::revision(TWO),
             "version": "2",
             "takes": "carried",
             "changed": [
@@ -135,7 +135,7 @@ async fn an_instance_is_carried_over_to_a_saved_file_that_says_how_and_is_put_ba
     assert_eq!(
         (&is["revision"], &is["version"], &is["behind"], &is["status"], &is["state"]),
         (
-            &json!(blueprint::revision(TWO)),
+            &json!(kernel::text::revision(TWO)),
             &json!("2"),
             &Value::Null,
             &json!("active"),
@@ -174,7 +174,7 @@ async fn an_instance_is_carried_over_to_a_saved_file_that_says_how_and_is_put_ba
     let is = the_worker(&rig).await;
     assert_eq!(
         (&is["revision"], &is["status"], &is["state"]),
-        (&json!(blueprint::revision(TWO)), &json!("active"), &json!({ "heard": 2 })),
+        (&json!(kernel::text::revision(TWO)), &json!("active"), &json!({ "heard": 2 })),
         "{is}"
     );
     let says = is["error"].as_str().unwrap();

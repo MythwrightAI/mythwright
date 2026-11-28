@@ -25,7 +25,7 @@ const MONTH_MS: i64 = 30 * 24 * 3_600_000;
 /// The rows a part of rows lists, with the columns it shows, each column
 /// as its table declares it and whether it holds seconds.
 pub async fn rows(studio: &Studio, who: &Principal, rows: &Rows) -> Result<Value> {
-    let table = blueprint::expr::slug(&rows.table);
+    let table = kernel::text::slug(&rows.table);
     // Read as its records are, which says first whether they may.
     let records = studio.records.list(&rows.project, &table, who).await?;
     let collection = studio.collections.get(&rows.project, &table).await?;
@@ -188,7 +188,7 @@ pub async fn measures(journal: &Journal, who: &Principal, measures: &Measures) -
             })
             .await?;
         if series.is_empty() {
-            listed.push(json!({ "name": name, "unit": blueprint::labels::unit(name), "measured": null }));
+            listed.push(json!({ "name": name, "unit": behaviour::labels::unit(name), "measured": null }));
         }
         for one in series {
             let values: Vec<(i64, f64)> = one.points.iter().map(|(at, stats)| (*at, stats.avg)).collect();
@@ -196,7 +196,7 @@ pub async fn measures(journal: &Journal, who: &Principal, measures: &Measures) -
                 |came| json!({ "latest": came.latest, "at": came.at, "median": came.median, "of": came.of }),
             );
             listed.push(json!({
-                "name": one.name, "unit": blueprint::labels::unit(&one.name), "measured": measured,
+                "name": one.name, "unit": behaviour::labels::unit(&one.name), "measured": measured,
                 "count": one.total.count,
             }));
         }

@@ -279,9 +279,9 @@ async fn a_board_written_down_before_the_model_had_a_field_has_it_with_nothing_a
 
 /// Every `collection.ensure` in these steps that names a model, with the
 /// fields it writes.
-fn modelled(flow: &blueprint::Flow, found: &mut Vec<(String, Value)>) {
+fn modelled(flow: &runs::Flow, found: &mut Vec<(String, Value)>) {
     for step in &flow.steps {
-        if step.kind == blueprint::StepKind::Do("collection.ensure".into())
+        if step.kind == runs::StepKind::Do("collection.ensure".into())
             && let Some(model) = step.with.get("model").and_then(Value::as_str)
         {
             found.push((model.to_string(), step.with.get("fields").cloned().unwrap_or(Value::Null)));
@@ -296,7 +296,7 @@ fn a_blueprint_that_ships_and_names_a_model_writes_every_field_of_it_out_as_the_
     let mut naming = Vec::new();
     for name in shipped.names(None) {
         let source = shipped.load(&name, None).unwrap();
-        let read = blueprint::check(&source, &blueprint::NoCatalog).blueprint;
+        let read = blueprint::check(&source, &behaviour::NoCatalog).blueprint;
         let blueprint = read.unwrap_or_else(|| panic!("`{name}` cannot be read"));
         let mut found = Vec::new();
         for (_, flow) in blueprint.flows() {

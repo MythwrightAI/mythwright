@@ -36,8 +36,8 @@ use std::collections::{HashMap, VecDeque};
 
 use base64::Engine;
 use base64::engine::general_purpose::STANDARD;
-use blueprint::RESERVED_TOPICS;
-use blueprint::validate::is_topic;
+use behaviour::RESERVED_TOPICS;
+use behaviour::is_topic;
 use hmac::{Hmac, KeyInit, Mac};
 use serde::{Deserialize, Serialize};
 use sha2::Sha256;
@@ -155,7 +155,7 @@ impl Caller {
     }
 
     pub fn within_ms(&self) -> Result<i64, String> {
-        blueprint::duration::parse(&self.within).map(|ms| ms as i64).map_err(|err| format!("`within`: {err}"))
+        kernel::duration::parse(&self.within).map(|ms| ms as i64).map_err(|err| format!("`within`: {err}"))
     }
 
     fn parts(&self) -> Result<Vec<Part<'_>>, String> {

@@ -4,8 +4,8 @@
 //! started again, is `folders`'; that the client it serves was replaced,
 //! and the names it answers to, `served`'s.
 
-use blueprint::events::ANYONE;
-use blueprint::{EventSpec, ValueType::*};
+use behaviour::events::ANYONE;
+use behaviour::{EventSpec, ValueType::*};
 
 pub fn events() -> Vec<EventSpec> {
     let all = vec![
@@ -138,7 +138,7 @@ pub fn events() -> Vec<EventSpec> {
     ];
     // Who may be told of each. That the daemon started or stopped is for
     // anyone who is signed in: every page goes by it.
-    blueprint::events::heard(
+    behaviour::events::heard(
         all,
         &[
             ("system.started", ANYONE),

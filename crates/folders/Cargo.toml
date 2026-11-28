@@ -18,8 +18,10 @@ test = false
 doctest = false
 
 [dependencies]
+projects = { workspace = true }
+blocks = { workspace = true }
+behaviour = { workspace = true }
 brand = { workspace = true }
-blueprint = { workspace = true }
 kernel = { workspace = true }
 journal = { workspace = true }
 runs = { workspace = true }

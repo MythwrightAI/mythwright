@@ -274,7 +274,7 @@ impl Board {
     ) -> Result<Vec<String>> {
         by.require("board:write")?;
         let columns: Vec<String> =
-            columns.iter().map(|column| blueprint::expr::slug(column)).filter(|c| !c.is_empty()).collect();
+            columns.iter().map(|column| kernel::text::slug(column)).filter(|c| !c.is_empty()).collect();
         if columns.is_empty() {
             return Err(Error::invalid("a board needs at least one column"));
         }

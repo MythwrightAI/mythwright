@@ -97,7 +97,7 @@ fn named_by_name<'a>(channel: &studio::Channel, live: &'a [InstanceInfo]) -> Vec
             let said = said.trim_start_matches('#');
             match (channel.kept, &channel.title) {
                 _ if said == channel.id => false,
-                (true, Some(title)) => blueprint::expr::slug(title) == blueprint::expr::slug(said),
+                (true, Some(title)) => kernel::text::slug(title) == kernel::text::slug(said),
                 _ => said == channel.name,
             }
         })

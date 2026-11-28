@@ -4,7 +4,9 @@
 //! (`kernel::cards`), offered here under the names it always had; what is
 //! here reads the rows and registers the actions that ask it.
 
-use blueprint::{ActionSpec, ValueType as T};
+use behaviour::ActionSpec;
+
+use behaviour::ValueType as T;
 use conductor::{ActionError, Registry};
 use kernel::ErrorKind;
 use serde_json::{Value, json};

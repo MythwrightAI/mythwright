@@ -6,7 +6,7 @@
 //! and anything else of the project's own is read, written, said to have
 //! changed, scanned and put in the Trash as any file of the project is.
 
-use texts::library::folders::{PLACE, in_place, kept_at};
+use crate::own::{PLACE, in_place, kept_at};
 
 use super::*;
 
@@ -110,7 +110,7 @@ impl Projects {
     pub fn file_of(&self, id: &str, path: &str) -> Option<PathBuf> {
         let roots = Roots { dir: self.dir_of(id)?, place: self.place_of(id) };
         let (root, rest) = roots.of(path);
-        texts::library::is_safe_name(rest).then(|| root.join(rest))
+        crate::own::is_safe_name(rest).then(|| root.join(rest))
     }
 }
 

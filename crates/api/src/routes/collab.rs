@@ -765,7 +765,7 @@ async fn agent_add(
         environment: text(&body, "environment").map(str::to_string),
     };
     let more = crate::byhand::more_of(&body);
-    let before = app.agents.find(&blueprint::expr::slug(&spec.name)).await?;
+    let before = app.agents.find(&kernel::text::slug(&spec.name)).await?;
     let slot = crate::byhand::add(&app.engine, &app.agents, spec, more, &who).await?;
     Ok(Json(seen(&app, crate::byhand::answered(before.as_ref(), &slot), &slot)))
 }
@@ -781,7 +781,7 @@ async fn agent_give(
     Json(body): Json<Value>,
 ) -> ApiResult<Json<Value>> {
     // What it holds, the project it works in, or both, the first first.
-    let before = app.agents.find(&blueprint::expr::slug(&name)).await?;
+    let before = app.agents.find(&kernel::text::slug(&name)).await?;
     let project = match body.get("project") {
         None => None,
         Some(Value::Null) => Some(None),

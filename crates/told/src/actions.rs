@@ -8,7 +8,9 @@
 //! everything done under the step's name it is, and goes on waiting or
 //! answers what came of it.
 
-use blueprint::{ActionSpec, ValueType as T};
+use behaviour::ActionSpec;
+
+use behaviour::ValueType as T;
 use conductor::{ActionCx, ActionError, ActionResult, Registry};
 use journal::Journal;
 use kernel::approvals::Status;
@@ -20,28 +22,6 @@ use studio::Studio;
 use crate::asks::Asks;
 use crate::goes::{DECIDED, Going};
 
-/// An example of a run that waits to be let go on, for the editor.
-const GO_ASKED: &str = "\
-blueprint: deploy-site
-description: Build the site, and put it live once somebody lets it.
-permissions: [shell]
-
-steps:
-  build:
-    do: shell
-    with: { cmd: [make, site] }
-
-  approve:
-    needs: [build]
-    do: approval.ask
-    with: { says: The site is built and waits to go live. }
-
-  live:
-    needs: [approve]
-    do: shell
-    with: { cmd: [make, live] }
-";
-
 /// Adds `approval.ask`, over the factory's journal and its studio.
 pub fn register(registry: &mut Registry, journal: &Journal, studio: &Studio) {
     let (journal, studio) = (journal.clone(), studio.clone());
@@ -50,7 +30,6 @@ pub fn register(registry: &mut Registry, journal: &Journal, studio: &Studio) {
             "approval.ask",
             "Wait for a person to let the run go on, telling whoever may decide in their inbox.",
         )
-        .example(GO_ASKED)
         .required("says", T::String, "what is to go on, in the blueprint's words: whoever may decide is told it")
         .arg(
             "to",

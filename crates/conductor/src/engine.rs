@@ -18,9 +18,13 @@ use std::collections::HashMap;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 
-use blueprint::{Blueprint, Labels, template};
+use runs::Blueprint;
+
+use behaviour::Labels;
+
 use journal::{Journal, LogLine, Logs};
 use kernel::{BoxFut, Cancel, Error, Fields, Principal, Result, Source};
+use runs::holes;
 use runs::{Definition, InstanceFilter, InstanceInfo, InstanceStatus, RunInfo, Store, to_say};
 use serde_json::{Value, json};
 use tokio::sync::oneshot;
@@ -29,7 +33,6 @@ use tokio::task::AbortHandle;
 use crate::action::{ActionCx, ActionError, ActionResult, CxInner, Registry, RemoteCall, check_args};
 pub use crate::apply::{Applied, Apply};
 use crate::delivery::Deliveries;
-use crate::library::Library;
 use crate::trigger;
 use crate::update::Asker;
 use runs::sink::{self, Sink};
@@ -72,7 +75,6 @@ pub(crate) struct Inner {
     pub logs: Logs,
     pub store: Store,
     pub registry: Registry,
-    pub library: Arc<dyn Library>,
     pub delivery: Deliveries,
     pub(crate) live: Mutex<HashMap<String, Arc<Live>>>,
     /// The project of instances no longer in hand ([`crate::whose`]).
@@ -101,16 +103,12 @@ pub(crate) struct Inner {
     /// the turn at changing them ([`crate::environs`]): one for every
     /// conductor of the factory.
     pub environs: Arc<environments::held::Held>,
-    /// Which instances say they went on with an earlier text ([`crate::reach`]).
-    pub kept: crate::reach::Kept,
-    /// What this conductor keeps of texts beside what it runs (`texts`).
-    pub texts: texts::Texts,
     /// What answers for comparisons, once installed ([`crate::comparing`]).
     pub compared: Arc<std::sync::OnceLock<crate::comparing::Compared>>,
     /// What finds a behaviour by name, once installed ([`crate::asked`]).
     pub behaviours: Arc<std::sync::OnceLock<Arc<dyn behaviour::Behaviours>>>,
-    /// Which texts were said not to be taken ([`crate::taking`]).
-    pub taking: Arc<crate::taking::Kept>,
+    /// Where words are found, once installed ([`crate::words`]).
+    pub words: Arc<std::sync::OnceLock<Arc<dyn crate::words::Words>>>,
     /// Every conductor of the factory ([`crate::set`]).
     pub set: Arc<crate::set::Conductors>,
     /// How far this one has come ([`crate::set::standing`]).
@@ -243,14 +241,8 @@ impl Live {
 }
 
 impl Engine {
-    pub async fn new(
-        journal: Journal,
-        logs: Logs,
-        registry: Registry,
-        library: Arc<dyn Library>,
-    ) -> Result<Engine> {
+    pub async fn new(journal: Journal, logs: Logs, registry: Registry) -> Result<Engine> {
         let store = Store::open(&journal).await?;
-        let texts = texts::Texts::open(journal.clone(), store.clone(), library.clone()).await;
         let front = Engine {
             inner: Arc::new(Inner {
                 environment: Arc::new(crate::profile::Held::load(&journal).await?),
@@ -261,7 +253,6 @@ impl Engine {
                 logs,
                 store,
                 registry,
-                library,
                 delivery: Deliveries::default(),
                 live: Mutex::default(),
                 whose: Mutex::default(),
@@ -275,11 +266,9 @@ impl Engine {
                 making: tokio::sync::Mutex::new(()),
                 calls: Default::default(),
                 stops: Default::default(),
-                kept: Default::default(),
-                texts,
                 compared: Default::default(),
                 behaviours: Default::default(),
-                taking: Arc::default(),
+                words: Default::default(),
                 set: Arc::default(),
                 standing: Default::default(),
             }),
@@ -295,14 +284,12 @@ impl Engine {
         let store = Store::open(&own).await?;
         Ok(Engine {
             inner: Arc::new(Inner {
-                texts: inner.texts.beside(project, own.clone(), store.clone()),
                 store,
                 own,
                 factory: inner.factory.clone(),
                 project: Some(project.to_string()),
                 logs: inner.logs.clone(),
                 registry: inner.registry.clone(),
-                library: inner.library.clone(),
                 delivery: Deliveries::default(),
                 live: Mutex::default(),
                 whose: Mutex::default(),
@@ -318,10 +305,9 @@ impl Engine {
                 stops: Default::default(),
                 environment: inner.environment.clone(),
                 environs: inner.environs.clone(),
-                kept: Default::default(),
                 compared: inner.compared.clone(),
                 behaviours: inner.behaviours.clone(),
-                taking: inner.taking.clone(),
+                words: inner.words.clone(),
                 set: inner.set.clone(),
                 standing: Default::default(),
             }),
@@ -346,10 +332,6 @@ impl Engine {
 
     pub fn registry(&self) -> &Registry {
         &self.inner.registry
-    }
-
-    pub fn library(&self) -> &Arc<dyn Library> {
-        &self.inner.library
     }
 
     /// What is told when an instance stops.
@@ -392,10 +374,9 @@ impl Engine {
         {
             return Box::pin(conductor.run_remote(call)).await;
         }
-        if blueprint::intrinsic(&call.action).is_some() {
+        if behaviour::intrinsic(&call.action).is_some() {
             return Err(ActionError::new(format!(
-                "`{}` is part of the blueprint language and happens where the blueprint runs; \
-                 it cannot be sent to another device",
+                "`{}` is the runner's own and happens where the run is; it cannot be sent to another device",
                 call.action
             )));
         }
@@ -576,7 +557,7 @@ impl Engine {
 
     /// The same, asked by something `instance` does that is no `call` or
     /// `spawn` (an action that applies, a text attached): the project's own
-    /// texts are those `instance` may run, and nothing is vouched for.
+    /// what is applied is for `instance`'s project.
     pub fn apply_within(&self, request: Apply, instance: &str) -> BoxFut<'_, Result<Applied>> {
         let instance = instance.to_string();
         Box::pin(async move {
@@ -612,12 +593,7 @@ impl Engine {
                 Some((step, asker)) => (Some(step), asker),
                 None => (None, Asker::Person),
             };
-            // Whoever asks vouches for the project's own texts as they
-            // stand; what an instance does is held to what was vouched for.
-            let asked = (caller.is_none(), within.clone());
-            let request_take = request.take;
-            // Somebody asking, and no instance on its own behalf: what is
-            // reached is pinned for the instance.
+            // Somebody asking, and no instance on its own behalf.
             let person = caller.is_none() && within.is_none();
             // Noted before the text is read: one that is there may be
             // given another before this has its turn ([`crate::update`]).
@@ -649,8 +625,8 @@ impl Engine {
                 let read = (at, again.is_some(), read);
                 return self.apply_over(existing, request, read, (caller, asker), within).await;
             }
-            let crate::reach::Read { source, blueprint, reaches, params } = read;
-            let revision = blueprint::revision(&source);
+            let crate::reach::Read { source, blueprint, params } = read;
+            let revision = kernel::text::revision(&source);
             let parent = request.parent.as_deref().or(within.as_deref());
             let (environment, enters) =
                 self.environment_for(&request, parent, person && request.parent.is_none()).await?;
@@ -741,22 +717,9 @@ impl Engine {
                 return Err(stopped());
             }
 
-            let top = (info.parent.is_none(), (info.blueprint.as_str(), request_take));
-            let vouched = self.answered(&info.id, info.project.as_deref(), top, &info.principal, asked).await;
-            if person {
-                self.pin(&info.id, info.project.as_deref(), &reaches, None).await;
-            }
             let generation = live.generation.load(Ordering::SeqCst);
             let run = self.begin(&live, generation).await?;
-            Ok(Applied {
-                instance: info.id,
-                run: Some(run),
-                created: true,
-                changed: true,
-                took: None,
-                vouched,
-                reached: Default::default(),
-            })
+            Ok(Applied { instance: info.id, run: Some(run), created: true, changed: true, took: None })
         })
     }
 
@@ -947,7 +910,7 @@ pub(crate) fn initial_state(
     for (key, initial) in &blueprint.state {
         let value = match existing.get(key) {
             Some(kept) => kept.clone(),
-            None => template::render(initial, &scope)
+            None => holes::render(initial, &scope)
                 .map_err(|err| Error::invalid(format!("state `{key}`: {err}")))?,
         };
         state.insert(key.clone(), value);

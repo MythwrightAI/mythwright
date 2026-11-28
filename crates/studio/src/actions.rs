@@ -4,7 +4,9 @@
 //! can post, move cards and write files exactly as far as whoever applied it
 //! could, and no further.
 
-use blueprint::{ActionSpec, ValueType as T};
+use behaviour::ActionSpec;
+
+use behaviour::ValueType as T;
 use conductor::{ActionCx, ActionError, ActionResult, Registry};
 use kernel::{BoxFut, ErrorKind, Fields};
 use serde_json::{Value, json};
@@ -28,7 +30,7 @@ pub(crate) fn text(args: &Fields, key: &str) -> Option<String> {
 }
 
 fn strings(args: &Fields, key: &str) -> Option<Vec<String>> {
-    args.get(key).and_then(Value::as_array).map(|items| items.iter().map(blueprint::expr::display).collect())
+    args.get(key).and_then(Value::as_array).map(|items| items.iter().map(kernel::text::display).collect())
 }
 
 /// The project an action is about: the one named, else the instance's own.
@@ -86,7 +88,6 @@ fn kept(registry: &mut Registry, studio: &Studio) {
         registry,
         studio,
         ActionSpec::new("board.add", "Add a card to a project's board.")
-.example(kernel::asked::BOARD_ADD)
             .making("a card", "title")
             .required("title", T::String, "what the work is")
             .arg("project", T::String, "which board (default: this instance's project)")
@@ -128,13 +129,12 @@ fn kept(registry: &mut Registry, studio: &Studio) {
             "collection.ensure",
             "Declare a collection of records for a project: what they are made of, how they are looked at, and where they are kept.",
         )
-.example(kernel::asked::COLLECTION_ENSURE)
         .making("a table", "name")
         // A table that sits beside another says something of it, and is
         // what a summary offers to change the rows of.
         .setting("beside")
         // What it is made of, by the words this action reads, which a summary says each table by.
-        .modelled(blueprint::Modelled {
+        .modelled(behaviour::Modelled {
             parts: "fields",
             kind: ("type", "text"),
             of: "of",
@@ -207,7 +207,6 @@ fn kept(registry: &mut Registry, studio: &Studio) {
         registry,
         studio,
         ActionSpec::new("board.move", "Move a card to another column.")
-.example(kernel::asked::BOARD_MOVE)
             .required("id", T::String, "the card")
             .required("to", T::String, "the column")
             .arg("note", T::String, "what is said as it is moved, such as why it is sent back from review; kept in the card's history")
@@ -256,7 +255,6 @@ fn kept(registry: &mut Registry, studio: &Studio) {
             "board.update",
             "Change a card's title, details, assignee, labels or the day it is wanted by.",
         )
-.example(kernel::asked::BOARD_UPDATE)
         .required("id", T::String, "the card")
         .arg("title", T::String, "a new title")
         .arg("body", T::String, "new details")
@@ -291,7 +289,6 @@ fn kept(registry: &mut Registry, studio: &Studio) {
         registry,
         studio,
         ActionSpec::new("board.list", "The cards on a project's board.")
-.example(kernel::asked::BOARD_LIST)
             .arg("project", T::String, "which project (default: this instance's)")
             .arg("status", T::String, "only the cards in this column")
             .arg("except", T::String, "all but the cards in this column")
@@ -315,7 +312,7 @@ fn kept(registry: &mut Registry, studio: &Studio) {
             let cards = match args.get("ids").and_then(Value::as_array) {
                 Some(ids) => {
                     let mut named = Vec::new();
-                    for id in ids.iter().map(blueprint::expr::display) {
+                    for id in ids.iter().map(kernel::text::display) {
                         match studio.board.get(&id).await {
                             Ok(card) if card.project == project => named.push(card),
                             // What an id names may be gone, or be another project's.
@@ -352,7 +349,6 @@ fn kept(registry: &mut Registry, studio: &Studio) {
         registry,
         studio,
         ActionSpec::new("board.get", "Read a card.")
-.example(kernel::asked::BOARD_GET)
             .deciding()
             .required("id", T::String, "the card")
             .capability("board:read")
@@ -405,7 +401,6 @@ fn kept(registry: &mut Registry, studio: &Studio) {
             "record.add",
             "Add a record to a collection a blueprint declared: a sprint, a release, whatever the project keeps.",
         )
-.example(kernel::asked::RECORD_ADD)
         .making("a row of the table", "collection")
         .required("collection", T::String, "the collection's name, as `collection.ensure` declared it")
         .required("fields", T::Object, "what it holds, each field by its name (`title: November`)")
@@ -422,7 +417,7 @@ fn kept(registry: &mut Registry, studio: &Studio) {
         |studio, cx, args| async move {
             let project = project_of(&cx, &args)?;
             let collection = text(&args, "collection").unwrap_or_default();
-            let table = blueprint::expr::slug(&collection);
+            let table = kernel::text::slug(&collection);
             if let Some(id) = studio.left(&cx, (&project, Some(&table)), "record.created").await? {
                 return Ok(match studio.collections.record(&id).await {
                     Ok((_, record)) => json!(record),
@@ -449,7 +444,6 @@ fn kept(registry: &mut Registry, studio: &Studio) {
             "record.keep",
             "Keep a record under a number of your choosing, another record's own: added where the table has none of it, and changed to these fields where it has, so that one row stands for one thing and is found again by its id alone.",
         )
-        .example(kernel::asked::RECORD_KEEP)
         .required("collection", T::String, "the collection's name, as `collection.ensure` declared it")
         .required("number", T::Int, "the number it is kept under, such as a card's own: the record is `<project>-<collection>-<number>`")
         .required("fields", T::Object, "what it holds, each field by its name")
@@ -476,7 +470,6 @@ fn kept(registry: &mut Registry, studio: &Studio) {
         registry,
         studio,
         ActionSpec::new("record.update", "Change some of a record's fields, leaving the others as they are.")
-            .example(kernel::asked::RECORD_UPDATE)
             .required("id", T::String, "the record")
             .required("fields", T::Object, "the fields to change, each by its name; empty to clear one")
             .capability("records:write")
@@ -500,7 +493,6 @@ fn kept(registry: &mut Registry, studio: &Studio) {
             "record.comment",
             "Say something on a record, a card included; it is kept in the record's history and changes nothing of it. Needs `board:write` for a card, `records:write` for any other.",
         )
-.example(kernel::asked::RECORD_COMMENT)
         .required("id", T::String, "the record")
         .required("body", T::String, "what to say")
         .arg("public", T::Bool, "mark it public: it is private unless this says so, and what is private is told to nobody outside the factory by whatever keeps the record somewhere else as well")
@@ -537,7 +529,6 @@ fn kept(registry: &mut Registry, studio: &Studio) {
             "actor.holds",
             "Whether whoever an event says did it holds a scope now. Whoever asks has to hold that scope themselves.",
         )
-.example(kernel::asked::ACTOR_HOLDS)
         .arg("actor", T::String, "who, as an event's `source.actor` says them: `user:<id>`, `key:<id>` or `agent:<slot>`; nobody, if empty")
         .required("scope", T::String, "the scope, as `area` or `area:verb`")
         .arg("scopes", T::List, "more scopes asked with it, every one of which they are to hold: what something they ask for runs with, as a blueprint's `permissions` say it")
@@ -602,7 +593,6 @@ fn kept(registry: &mut Registry, studio: &Studio) {
         registry,
         studio,
         ActionSpec::new("record.get", "Read a record.")
-            .example(kernel::asked::RECORD_GET)
             .deciding()
             .required("id", T::String, "the record")
             .capability("records:read")
@@ -618,7 +608,6 @@ fn kept(registry: &mut Registry, studio: &Studio) {
         registry,
         studio,
         ActionSpec::new("record.list", "The records of a collection.")
-            .example(kernel::asked::RECORD_LIST)
             .required("collection", T::String, "the collection's name")
             .arg("project", T::String, "which project (default: this instance's)")
             .capability("records:read")
@@ -640,7 +629,6 @@ fn kept(registry: &mut Registry, studio: &Studio) {
             "record.remove",
             "Take a record away. What named it goes on saying what it named, and its history is kept.",
         )
-        .example(kernel::asked::RECORD_REMOVE)
         .required("id", T::String, "the record")
         .capability("records:write"),
         |studio, cx, args| async move {
@@ -665,7 +653,6 @@ fn outside(registry: &mut Registry, studio: &Studio) {
             "library.export",
             "Write a library out as web pages that anything can serve: a page a document, with what the pages use beside them.",
         )
-.example(kernel::asked::LIBRARY_EXPORT)
         .making("the web pages of the library", "collection")
         .required("collection", T::String, "the library's name")
         .arg("project", T::String, "which project (default: this instance's)")
@@ -706,7 +693,6 @@ fn outside(registry: &mut Registry, studio: &Studio) {
         registry,
         studio,
         ActionSpec::new("project.create", "Create a project, or adopt an existing directory as one.")
-            .example(kernel::asked::PROJECT_CREATE)
             .making("a project", "name")
             .required("name", T::String, "the project's name")
             .arg("path", T::String, "an existing directory to adopt (absolute)")
@@ -727,7 +713,6 @@ fn outside(registry: &mut Registry, studio: &Studio) {
         registry,
         studio,
         ActionSpec::new("fs.write", "Write a file in a project.")
-            .example(kernel::asked::FS_WRITE)
             .making("a file of the project", "path")
             .required("path", T::String, "where, relative to the project")
             .required("content", T::String, "what to write")
@@ -750,7 +735,6 @@ fn outside(registry: &mut Registry, studio: &Studio) {
         registry,
         studio,
         ActionSpec::new("fs.read", "Read a file in a project.")
-            .example(kernel::asked::FS_READ)
             .required("path", T::String, "which file, relative to the project")
             .arg("project", T::String, "which project (default: this instance's)")
             .arg(
@@ -783,7 +767,6 @@ fn outside(registry: &mut Registry, studio: &Studio) {
         registry,
         studio,
         ActionSpec::new("project.scan", "Notice files that changed outside the system, e.g. after a build.")
-            .example(kernel::asked::PROJECT_SCAN)
             .arg("project", T::String, "which project (default: this instance's)")
             .capability("projects:read")
             .output("changed", "how many files were added, modified or removed")

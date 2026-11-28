@@ -47,7 +47,7 @@ impl crate::Collections {
     /// so a write of one is answered once what hears it has taken it. A
     /// collection that is not there steers nothing.
     pub async fn steering(&self, project: &str, name: &str) -> Result<bool> {
-        let name = blueprint::expr::slug(name);
+        let name = kernel::text::slug(name);
         let every = self.list(Some(project)).await?;
         let steers = |collection: &Collection| collection.name == name && collection.steers.is_some();
         let steered = |collection: &Collection| collection.steers.as_deref() == Some(name.as_str());

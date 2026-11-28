@@ -17,7 +17,7 @@ use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
-use blueprint::{ActionSpec, ValueType};
+use behaviour::{ActionSpec, ValueType};
 use conductor::{
     ActionCx, ActionError, ActionResult, Applied, Apply, Engine, InstanceInfo, MemoryLibrary, Registry,
     RunInfo, StepInfo,
@@ -210,7 +210,7 @@ impl Rig {
 
     pub fn request(&self, source: &str, params: Value) -> Apply {
         let name =
-            blueprint::check(source, &blueprint::NoCatalog).blueprint.map(|b| b.name).unwrap_or_default();
+            blueprint::check(source, &behaviour::NoCatalog).blueprint.map(|b| b.name).unwrap_or_default();
         Apply { source: Some(source.to_string()), params: kernel::fields(params), ..Apply::new(name, user()) }
     }
 

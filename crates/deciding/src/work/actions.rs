@@ -3,7 +3,9 @@
 //! [`ended_said`]): each is handed what a step would be handed, and gives
 //! what the step would give.
 
-use blueprint::{ActionSpec, ValueType as T};
+use behaviour::ActionSpec;
+
+use behaviour::ValueType as T;
 use conductor::{ActionError, ActionResult, Registry};
 use kernel::Fields;
 use serde_json::{Value, json};

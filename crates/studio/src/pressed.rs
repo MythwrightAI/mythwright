@@ -165,7 +165,8 @@ impl Board {
 
 /// Adds what a blueprint does with what is pressed on a card.
 pub(crate) fn register(registry: &mut conductor::Registry, studio: &crate::Studio) {
-    use blueprint::{ActionSpec, ValueType as T};
+    use behaviour::ActionSpec;
+    use behaviour::ValueType as T;
 
     use crate::actions::{add, text, through};
     add(
@@ -176,7 +177,6 @@ pub(crate) fn register(registry: &mut conductor::Registry, studio: &crate::Studi
             "Press something a card's column offers on it, as a person would press its button, or take a press \
              back. Who may is what its row says, of whoever applied this.",
         )
-        .example(kernel::asked::BOARD_PRESS)
         .required("id", T::String, "the card")
         .required("action", T::String, "what is pressed: its name, or what it is called, as its row says")
         .arg("back", T::Bool, "the press is taken back, while the card is where it was pressed")

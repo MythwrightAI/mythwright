@@ -355,9 +355,9 @@ async fn build(
     // A step that fails its first `times` runs, to give failure hooks something to do.
     let failures = fake.clone();
     registry.add_fn(
-        blueprint::ActionSpec::new("test.flaky", "Fail the first `times` calls.").arg(
+        behaviour::ActionSpec::new("test.flaky", "Fail the first `times` calls.").arg(
             "times",
-            blueprint::ValueType::Int,
+            behaviour::ValueType::Int,
             "failures",
         ),
         move |_, args| -> BoxFut<'static, conductor::ActionResult> {
@@ -549,7 +549,7 @@ impl Rig {
 
     pub async fn apply(&self, source: &str, params: Value) -> Applied {
         let name =
-            blueprint::check(source, &blueprint::NoCatalog).blueprint.map(|b| b.name).unwrap_or_default();
+            blueprint::check(source, &behaviour::NoCatalog).blueprint.map(|b| b.name).unwrap_or_default();
         let request = Apply {
             source: Some(source.to_string()),
             params: kernel::fields(params),

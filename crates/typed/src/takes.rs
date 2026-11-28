@@ -47,7 +47,7 @@ impl Takes {
     /// there.
     pub fn read(name: &str, value: Option<&str>, said: Option<&Value>) -> Result<Takes> {
         let neither = |one: &Value, among: bool| {
-            let one = blueprint::expr::display(one);
+            let one = kernel::text::display(one);
             let (giving, like) = match value {
                 None => (
                     "giving it a value".to_string(),

@@ -24,9 +24,13 @@ use std::sync::atomic::Ordering;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
-use blueprint::{Address, Blueprint, Trigger, TriggerScope, TriggerSource, template};
+use runs::{Blueprint, Trigger, TriggerScope, TriggerSource};
+
+use runs::holes;
+
 use journal::{Journal, Places};
 use kernel::{Cancel, Chain, Event, Fields, Principal};
+use runs::address::Address;
 use runs::{RunInfo, RunStatus};
 use serde_json::{Value, json};
 
@@ -721,7 +725,7 @@ impl Handler {
              (`wait`), or have one run go through the list (`for_each`).",
             topic = event.topic,
             depth = chain.depth,
-            within = blueprint::duration::format(within_ms as u64),
+            within = kernel::duration::format(within_ms as u64),
         );
         let said = json!({
             "handler": name,
@@ -785,7 +789,7 @@ impl Handler {
     /// such events at least take turns with each other.
     fn key(&self, event: &Value) -> Option<String> {
         let turn = self.trigger.turn.as_ref()?;
-        let key = template::render(&Value::String(turn.clone()), &self.scope(event));
+        let key = holes::render(&Value::String(turn.clone()), &self.scope(event));
         Some(match key {
             Ok(Value::String(key)) => key,
             Ok(Value::Null) | Err(_) => String::new(),

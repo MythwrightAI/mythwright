@@ -4,9 +4,9 @@
 //! said again.
 //!
 //! Each is said once, here, with what it carries, which is the comparison
-//! as it then is (`blueprint::events`).
+//! as it then is (`behaviour::events`).
 
-use blueprint::{EventSpec, ValueType::*};
+use behaviour::{EventSpec, ValueType::*};
 
 pub fn events() -> Vec<EventSpec> {
     let compared = |topic: &str, summary: &str| {
@@ -85,5 +85,5 @@ pub fn events() -> Vec<EventSpec> {
     ];
     // Who may be told of each: whoever may read blueprints, whose starting
     // these are about.
-    blueprint::events::heard(all, &[("system.comparison", "blueprints:read")])
+    behaviour::events::heard(all, &[("system.comparison", "blueprints:read")])
 }

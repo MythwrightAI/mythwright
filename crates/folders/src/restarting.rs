@@ -41,7 +41,9 @@ use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 
-use blueprint::{ActionSpec, ValueType as T};
+use behaviour::ActionSpec;
+
+use behaviour::ValueType as T;
 use conductor::{ActionCx, ActionError, ActionResult, Registry};
 use journal::Journal;
 use kernel::{BoxFut, Fields};
@@ -107,7 +109,6 @@ pub fn register(registry: &mut Registry, restarting: Arc<Restarting>, agents: ag
         "factory.restart",
         "Stop this factory and have what keeps it running start it again, once nothing else is under way, so that what was installed meanwhile runs from then on.",
     )
-    .example(ASKED)
     // Every run in the factory is stopped with it: the owner's to ask, as
     // a stop is.
     .capability("admin")
@@ -232,22 +233,3 @@ async fn under_way(
     busy.extend(turns.into_iter().map(|slot| format!("a turn of {slot}")));
     Ok(busy)
 }
-
-/// What `factory.restart` is shown by in the editor.
-const ASKED: &str = "\
-blueprint: take-what-was-installed
-permissions: [admin, shell]
-
-params:
-  install: { type: string, description: The command that installs the new program. }
-
-steps:
-  installed:
-    do: shell
-    with: { run: \"${params.install}\" }
-
-  restarted:
-    needs: [installed]
-    do: factory.restart
-    with: { at_rest: true }
-";

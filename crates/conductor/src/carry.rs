@@ -56,8 +56,8 @@
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
-use blueprint::Blueprint;
 use kernel::{Cancel, Error, Fields, Result, Source};
+use runs::Blueprint;
 use runs::{Definition, Ending, InstanceInfo, InstanceStatus, RunInfo, RunStatus, Say, to_say};
 use serde_json::{Value, json};
 
@@ -96,8 +96,6 @@ impl Engine {
             created: false,
             changed: true,
             took: Some(Took::Carried),
-            vouched: Default::default(),
-            reached: Default::default(),
         };
         // Asked for what it is already waiting to be carried over to, by
         // whoever asked before: the run that will do it is the answer. A
@@ -567,7 +565,7 @@ struct Carrying {
 fn was(live: &Live) -> Value {
     match live.previous.lock().expect("live lock").clone() {
         Some(before) => json!({
-            "version": blueprint::version(&before.source),
+            "version": behaviour::of_source(&before.source).map(|(_, version)| version),
             "revision": before.revision,
             "state": before.state.unwrap_or_default(),
             "params": before.params,

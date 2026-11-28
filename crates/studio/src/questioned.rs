@@ -16,7 +16,9 @@
 //! step's own words, `once`, or else the step that said it), and a step
 //! done again after a stop looks for that before it says anything.
 
-use blueprint::{ActionSpec, ValueType as T};
+use behaviour::ActionSpec;
+
+use behaviour::ValueType as T;
 use conductor::{ActionCx, ActionError, Registry};
 use serde_json::{Value, json};
 
@@ -68,7 +70,6 @@ pub(crate) fn register(registry: &mut Registry, studio: &Studio) {
             "Ask a question on a record: said on it by whoever asked, naming with @ each it is put to, so that \
              being named tells them in their inbox. Needs `board:write` for a card, `records:write` for any other.",
         )
-        .example(kernel::asked::RECORD_ASK)
         .required("id", T::String, "the record it is asked on")
         .required("says", T::String, "the question, in the words it was asked in")
         .arg(
@@ -107,7 +108,7 @@ pub(crate) fn register(registry: &mut Registry, studio: &Studio) {
             }
             let to: Vec<String> = match args.get("to") {
                 None | Some(Value::Null) => Vec::new(),
-                Some(Value::Array(words)) => words.iter().map(blueprint::expr::display).collect(),
+                Some(Value::Array(words)) => words.iter().map(kernel::text::display).collect(),
                 Some(Value::String(one)) if one.trim().is_empty() => Vec::new(),
                 Some(Value::String(one)) => vec![one.clone()],
                 Some(other) => {

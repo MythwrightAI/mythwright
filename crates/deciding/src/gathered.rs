@@ -8,7 +8,9 @@
 //! It was the studio's (`studio::gathered`), and came here with nothing of a
 //! table in it: a fleet's blueprints ask it as they ask the rest here.
 
-use blueprint::{ActionSpec, ValueType as T};
+use behaviour::ActionSpec;
+
+use behaviour::ValueType as T;
 use conductor::{ActionError, Registry};
 use kernel::BoxFut;
 use serde_json::{Map, Value, json};

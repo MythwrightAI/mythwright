@@ -2,7 +2,7 @@
 //! (`kept`): an environment made, changed and taken away. The runner
 //! hands these out with its own (`conductor::events`).
 
-use blueprint::{EventSpec, ValueType::*};
+use behaviour::{EventSpec, ValueType::*};
 
 /// What every event of an environment's life says of it and of the load
 /// it is of.
@@ -156,7 +156,7 @@ pub fn events() -> Vec<EventSpec> {
         .maybe("approved_by", String, "who let it go on, as an actor"),
     ];
     // An environment is a project's, and is said to whoever may read the project.
-    blueprint::events::heard(
+    behaviour::events::heard(
         all,
         &[("project.environment", "projects:read"), ("project.flag", "projects:read")],
     )

@@ -24,7 +24,7 @@
 //! it is in hand and then ended. One asked in a topic always has something
 //! to say there: its answer, or the factory's word that it gave none.
 
-use blueprint::labels::beside;
+use behaviour::labels::beside;
 use journal::{Writing, optional};
 use kernel::{Result, Source};
 use rusqlite::params;

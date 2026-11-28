@@ -367,7 +367,7 @@ impl Play {
         rig.makes_environments(&scenario.acts).await;
         for text in scenario.library {
             let name =
-                blueprint::check(text, &blueprint::NoCatalog).blueprint.expect("a text that reads").name;
+                blueprint::check(text, &behaviour::NoCatalog).blueprint.expect("a text that reads").name;
             rig.library.put(&name, text);
         }
         // What keeps nothing as it goes, and the steps it has.
@@ -382,7 +382,7 @@ impl Play {
         });
         for text in scenario.library.iter().copied().chain(applied) {
             if let Some(read) =
-                blueprint::check(text, &blueprint::NoCatalog).blueprint.filter(|read| !read.durable)
+                blueprint::check(text, &behaviour::NoCatalog).blueprint.filter(|read| !read.durable)
             {
                 plain.insert(read.name.clone(), read.flow.steps.iter().map(|step| step.id.clone()).collect());
             }
@@ -395,7 +395,7 @@ impl Play {
             Way::Shut => rig.journal.shut_after(at),
             Way::Unsaid => rig.journal.shut_after_saying(at),
         }
-        let millis = |text: &str| blueprint::duration::parse(text).unwrap();
+        let millis = |text: &str| kernel::duration::parse(text).unwrap();
         let stepped = Stepped::holding(&rig.journal);
         Play {
             stepped,

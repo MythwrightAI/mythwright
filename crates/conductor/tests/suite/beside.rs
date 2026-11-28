@@ -147,7 +147,7 @@ async fn what_a_tree_reached_and_what_its_handler_last_read_are_kept_in_its_proj
     rig.library.ship();
     let since = rig.clock.sleep_count();
     let parent = applied(&rig).await;
-    assert_eq!(kid(&rig, &shop, 1, 1).await, blueprint::revision(CHILD));
+    assert_eq!(kid(&rig, &shop, 1, 1).await, kernel::text::revision(CHILD));
     // The first reading of what it polls is kept, as what to tell the next from.
     rig.advance_after(since, 1, "33s").await;
     rig.soon("what it read to be kept", async {
@@ -160,7 +160,7 @@ async fn what_a_tree_reached_and_what_its_handler_last_read_are_kept_in_its_proj
     // All of it is in the project's journal, by the instance, and the
     // factory's keeps none of it.
     assert_eq!(keys(&shop, PINNED).await, std::slice::from_ref(&parent));
-    assert_eq!(keys(&shop, TEXTS).await, [blueprint::revision(CHILD)]);
+    assert_eq!(keys(&shop, TEXTS).await, [kernel::text::revision(CHILD)]);
     assert_eq!(keys(&shop, POLL).await, [format!("{parent}/read")]);
     for name in [PINNED, TEXTS, POLL] {
         assert!(keys(&rig.journal, name).await.is_empty(), "the factory's journal keeps `{name}`");
@@ -172,11 +172,11 @@ async fn what_a_tree_reached_and_what_its_handler_last_read_are_kept_in_its_proj
     rig.restart().await;
     rig.library.put("child", LATER);
     active(&rig, &parent).await;
-    assert_eq!(kid(&rig, &shop, 2, 2).await, blueprint::revision(CHILD));
+    assert_eq!(kid(&rig, &shop, 2, 2).await, kernel::text::revision(CHILD));
     assert_eq!((rig.shared.count("old"), rig.shared.count("new")), (2, 0));
     // And nothing was put away by either conductor's start.
     assert_eq!(keys(&shop, PINNED).await, std::slice::from_ref(&parent));
-    assert_eq!(keys(&shop, TEXTS).await, [blueprint::revision(CHILD)]);
+    assert_eq!(keys(&shop, TEXTS).await, [kernel::text::revision(CHILD)]);
     held(&rig).await;
 
     // Stopped, what was kept for it is put away where it was kept when
@@ -249,7 +249,7 @@ async fn what_a_program_from_before_kept_in_the_factorys_journal_is_brought_over
     // Brought over, and taken out of the factory's; the note is gone.
     assert_eq!(keys(&shop, PINNED).await, std::slice::from_ref(&parent));
     assert_eq!(keys(&shop, POLL).await, [format!("{parent}/read")]);
-    assert_eq!(keys(&shop, TEXTS).await, [blueprint::revision(CHILD)]);
+    assert_eq!(keys(&shop, TEXTS).await, [kernel::text::revision(CHILD)]);
     assert_eq!(keys(&rig.journal, PINNED).await, std::slice::from_ref(&nobodys));
     assert!(keys(&rig.journal, POLL).await.iter().all(|key| instance_of(key) == nobodys));
     assert!(keys(&shop, OWED.0).await.is_empty());
@@ -258,7 +258,7 @@ async fn what_a_program_from_before_kept_in_the_factorys_journal_is_brought_over
     // The tree goes on with what it had reached, whatever ships now.
     rig.library.put("child", LATER);
     active(&rig, &parent).await;
-    assert_eq!(kid(&rig, &shop, 2, 2).await, blueprint::revision(CHILD));
+    assert_eq!(kid(&rig, &shop, 2, 2).await, kernel::text::revision(CHILD));
     assert_eq!((rig.shared.count("old"), rig.shared.count("new")), (2, 0));
 }
 

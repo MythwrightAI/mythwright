@@ -90,7 +90,7 @@ use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
-use blueprint::{ActionSpec, ValueType};
+use behaviour::{ActionSpec, ValueType};
 use conductor::{
     ActionCx, ActionError, ActionResult, Applied, Apply, Engine, InstanceInfo, MemoryLibrary, Registry,
     RunInfo, StepInfo,
@@ -312,7 +312,7 @@ fn registry(shared: &Arc<Shared>) -> Registry {
         ActionSpec::new("test.sleep", "Take this long.").required("for", Duration, "how long").idempotent(),
         shared,
         |cx, args, _| async move {
-            let millis = blueprint::duration::parse(args["for"].as_str().unwrap()).unwrap();
+            let millis = kernel::duration::parse(args["for"].as_str().unwrap()).unwrap();
             cx.sleep(std::time::Duration::from_millis(millis)).await?;
             Ok(json!({ "slept_ms": millis }))
         },
@@ -459,7 +459,7 @@ fn registry(shared: &Arc<Shared>) -> Registry {
                 cx.log('o', line.as_str().unwrap_or_default());
             }
             if let Some(long) = args.get("for").and_then(Value::as_str) {
-                let millis = blueprint::duration::parse(long).unwrap();
+                let millis = kernel::duration::parse(long).unwrap();
                 cx.sleep(std::time::Duration::from_millis(millis)).await?;
             }
             Ok(json!({ "spoke": true }))
@@ -747,7 +747,7 @@ impl Rig {
         let name = match behaviour::of_source(source) {
             Some((name, version)) => behaviour::named(name, version),
             None => {
-                blueprint::check(source, &blueprint::NoCatalog).blueprint.map(|b| b.name).unwrap_or_default()
+                blueprint::check(source, &behaviour::NoCatalog).blueprint.map(|b| b.name).unwrap_or_default()
             }
         };
         // The project's, where the rig applies for one.
@@ -923,7 +923,7 @@ impl Rig {
     /// more sleeps than it had at `since`.
     pub async fn advance_after(&self, since: u64, sleeps: u64, by: &str) {
         self.soon("the code under test to sleep", self.clock.sleeps_started(since + sleeps)).await;
-        self.clock.advance(Duration::from_millis(blueprint::duration::parse(by).unwrap()));
+        self.clock.advance(Duration::from_millis(kernel::duration::parse(by).unwrap()));
     }
 }
 

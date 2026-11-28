@@ -94,7 +94,7 @@ pub fn starting(title: &str) -> String {
 
 /// A folder's name from what a mockup is to be called.
 pub fn named_for(title: &str) -> String {
-    blueprint::expr::slug(title)
+    kernel::text::slug(title)
 }
 
 /// Copies the files of one mockup's folder into another's, which is not

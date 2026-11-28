@@ -11,13 +11,15 @@
 //! how often the work was given back already. A blueprint asks it as
 //! `place.unkept`, and then does what the word says.
 
-use blueprint::{ActionSpec, ValueType as T};
+use behaviour::ActionSpec;
+
+use behaviour::ValueType as T;
 use conductor::{ActionError, Registry};
 use serde_json::{Value, json};
 
 use crate::add;
 
-blueprint::came! {
+kernel::came! {
     /// What becomes of work that was not kept.
     pub enum Came {
         /// It is given to whoever did it again, to put right what is in the way.

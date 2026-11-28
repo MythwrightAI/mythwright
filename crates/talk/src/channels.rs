@@ -228,7 +228,7 @@ fn listens(listens: &bool) -> bool {
 
 /// The actor a bot called `name` takes part as.
 pub fn bot_actor(name: &str) -> String {
-    format!("bot:{}", blueprint::expr::slug(name))
+    format!("bot:{}", kernel::text::slug(name))
 }
 
 /// What kind of actor one is: what stands before its `:` (`user`, `agent`,
@@ -503,7 +503,7 @@ impl Channels {
         by: &Principal,
     ) -> Result<Channel> {
         by.require(crate::kept::WRITE)?;
-        let name = blueprint::expr::slug(name);
+        let name = kernel::text::slug(name);
         if name.is_empty() {
             return Err(Error::invalid("a channel needs a name with at least one letter or digit"));
         }

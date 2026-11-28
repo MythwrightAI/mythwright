@@ -76,7 +76,7 @@ async fn what_a_handler_started_is_brought_to_the_text_now_there_when_its_parent
     // With nothing in its way, what the handler started runs the text
     // now there once the parent's steps have settled.
     let under = &found.usual["instances"]["minder[minder] > under[under-a]"];
-    assert_eq!(under["text"], blueprint::revision(UNDER_NEXT), "{}", found.usual);
+    assert_eq!(under["text"], kernel::text::revision(UNDER_NEXT), "{}", found.usual);
     assert_eq!(under["status"], "active", "{}", found.usual);
     found.held();
 }
@@ -189,7 +189,7 @@ async fn carried_mid_way(name: &'static str, next: &'static str) -> Found {
     // now there.
     for id in UNDERS {
         let under = &found.usual["instances"][format!("above[above] > lingers[minded] > under[under-{id}]")];
-        assert_eq!(under["text"], blueprint::revision(UNDER_NEXT), "{}", found.usual);
+        assert_eq!(under["text"], kernel::text::revision(UNDER_NEXT), "{}", found.usual);
     }
     found.held();
     assert!(
@@ -247,6 +247,6 @@ on_update:
 async fn a_look_below_that_is_owed_is_done_where_a_step_carries_the_parent_over_and_it_goes_back() {
     let found = carried_mid_way("above-back", LINGERS_REFUSES).await;
     let minder = &found.usual["instances"]["above[above] > lingers[minded]"];
-    assert_eq!(minder["text"], blueprint::revision(LINGERS_REFUSES), "{}", found.usual);
+    assert_eq!(minder["text"], kernel::text::revision(LINGERS_REFUSES), "{}", found.usual);
     assert_eq!(found.usual["said"]["instance.update_failed"], 1, "{}", found.usual);
 }

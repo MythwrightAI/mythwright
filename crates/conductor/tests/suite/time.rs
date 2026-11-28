@@ -1,6 +1,6 @@
 use std::time::Duration;
 
-use blueprint::ActionSpec;
+use behaviour::ActionSpec;
 use conductor::{ActionError, ActionResult, Engine, RunStatus, StepStatus};
 use kernel::Source;
 use kernel::{BoxFut, Clock};

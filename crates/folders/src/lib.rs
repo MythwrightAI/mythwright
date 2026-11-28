@@ -8,24 +8,17 @@
 //! another from ([`snapshot`]) and a factory started from one
 //! ([`arrival`]), a project of a factory from before moved to a journal
 //! of its own ([`moved`]), its database written out again
-//! ([`repack`]), a project's own blueprints as a layer of the library
-//! ([`library`]), where a text stands among those that ship
-//! ([`forked`]), where the running program is ([`place`]), and the
-//! factory started again by a step of its own ([`restarting`]); and,
-//! until a crate of what a package says is made, what this program and
-//! each package offer a blueprint, held to what each offered before
-//! ([`contract`]). None of it serves anything: the daemon (`api`) asks it as it starts and
+//! ([`repack`]), where the running program is ([`place`]), and the
+//! factory started again by a step of its own ([`restarting`]). None of
+//! it serves anything: the daemon (`api`) asks it as it starts and
 //! stops, and offers each under the name it always had
 //! (`api::snapshot`, `api::folder`, …), and the command line asks it for
 //! what is done to a factory that is stopped.
 
 pub mod across;
 pub mod arrival;
-pub mod contract;
 mod events;
 pub mod folder;
-pub mod forked;
-pub mod library;
 pub mod moved;
 pub mod place;
 pub mod profile;

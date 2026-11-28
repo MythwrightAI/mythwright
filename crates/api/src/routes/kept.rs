@@ -150,7 +150,7 @@ async fn leave(
         }
         Some(_) => {
             who.require("agents:write")?;
-            let actor = format!("agent:{}", blueprint::expr::slug(required(&body, "agent")?));
+            let actor = format!("agent:{}", kernel::text::slug(required(&body, "agent")?));
             let within = app.studio.channels.get(&reader, &channel).await?;
             let Some(agent) = within.members.iter().find(|member| member.actor == actor) else {
                 let called = studio::door::called(&within);

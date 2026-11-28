@@ -371,13 +371,13 @@ async fn metrics(
 }
 
 /// Series as they are handed out: each says what its values are of where
-/// its name does (`unit`: `usd`, `tokens`, ...; [`blueprint::labels::unit`]),
+/// its name does (`unit`: `usd`, `tokens`, ...; [`behaviour::labels::unit`]),
 /// so that whatever shows one adds it up and writes it as that, and
 /// nothing that shows measurements keeps a list of names. One that says
 /// nothing is a length of time, in milliseconds.
 pub(crate) fn with_units(series: Vec<journal::MetricSeries>) -> Value {
     let said = |one: journal::MetricSeries| {
-        let unit = blueprint::labels::unit(&one.name);
+        let unit = behaviour::labels::unit(&one.name);
         let mut one = json!(one);
         if let Some(unit) = unit {
             one["unit"] = json!(unit);
@@ -390,7 +390,7 @@ pub(crate) fn with_units(series: Vec<journal::MetricSeries>) -> Value {
 /// A length of time as it is written in a query, or `default`.
 fn millis(text: &Option<String>, default: u64) -> Result<u64, Error> {
     match text {
-        Some(text) => blueprint::duration::parse(text).map_err(Error::invalid),
+        Some(text) => kernel::duration::parse(text).map_err(Error::invalid),
         None => Ok(default),
     }
 }
@@ -431,7 +431,7 @@ async fn metric_labels(
         labels: pairs(&query.labels),
         ..MetricQuery::default()
     };
-    let found = app.journal.metric_labels(asked, blueprint::labels::TAKEN).await?;
+    let found = app.journal.metric_labels(asked, behaviour::labels::TAKEN).await?;
     Ok(Json(json!({ "labels": found })))
 }
 
@@ -528,7 +528,7 @@ async fn speaker_call(
     Json(body): Json<Value>,
 ) -> ApiResult<Json<Value>> {
     who.require("admin")?;
-    let name = blueprint::expr::slug(required(&body, "name")?);
+    let name = kernel::text::slug(required(&body, "name")?);
     // What is said to a name is said to one thing: an agent is spoken to
     // by its name, and the bot by its own.
     if app.agents.slots().await?.iter().any(|slot| slot.name == name) {
@@ -546,7 +546,7 @@ async fn speaker_call(
 async fn invite(State(app): State<App>, Auth(who): Auth, Json(body): Json<Value>) -> ApiResult<Json<Value>> {
     let lasts = match text(&body, "expires").filter(|said| !said.trim().is_empty()) {
         Some(said) => {
-            Some(std::time::Duration::from_millis(blueprint::duration::parse(said).map_err(|why| {
+            Some(std::time::Duration::from_millis(kernel::duration::parse(said).map_err(|why| {
                 Error::invalid(format!(
                     "`{said}` is not how long an invitation works: {why}. Say it as 2d or 12h"
                 ))

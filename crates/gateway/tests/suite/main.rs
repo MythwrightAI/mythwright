@@ -97,7 +97,8 @@ impl Shared {
 }
 
 fn test_actions(registry: &mut Registry, shared: &Arc<Shared>) {
-    use blueprint::{ActionSpec, ValueType as T};
+    use behaviour::ActionSpec;
+    use behaviour::ValueType as T;
     registry.add_fn(
         ActionSpec::new("test.where", "Say which device this ran on.").arg("say", T::String, "a line to log"),
         |cx, args| -> BoxFut<'static, ActionResult> {
@@ -288,7 +289,7 @@ impl Device {
     /// The same, for `shop` under its environment where one is said.
     pub async fn apply_under(&self, source: &str, environment: Option<&str>) -> Applied {
         let name =
-            blueprint::check(source, &blueprint::NoCatalog).blueprint.expect("the test's blueprint").name;
+            blueprint::check(source, &behaviour::NoCatalog).blueprint.expect("the test's blueprint").name;
         self.engine
             .apply(Apply {
                 blueprint: name,

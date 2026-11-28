@@ -16,7 +16,7 @@ pub(crate) use crate::read::{
 };
 use crate::schema::SCHEMA;
 use crate::together::{Done, Say, said};
-use blueprint::Labels;
+use behaviour::Labels;
 use journal::{Db, Journal, Prepared, optional};
 use kernel::{Cancel, Error, Fields, Principal, Result};
 use rusqlite::{Connection, OptionalExtension, params};

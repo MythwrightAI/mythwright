@@ -217,7 +217,7 @@ pub fn read(written: Vec<(String, Map<String, Value>)>) -> Result<Vec<Field>> {
     // What can be chosen, and what a collection is called, are written as
     // lowercase words joined by dashes, so that each is said the same way
     // everywhere.
-    let word = |value: &Value| blueprint::expr::slug(&blueprint::expr::display(value));
+    let word = |value: &Value| kernel::text::slug(&kernel::text::display(value));
     let mut read = Vec::new();
     for (name, about) in written {
         let kind = about.get("type").and_then(Value::as_str).unwrap_or("text").to_string();
@@ -287,7 +287,7 @@ pub fn read(written: Vec<(String, Map<String, Value>)>) -> Result<Vec<Field>> {
             Some(Value::Array(words)) if kind == "text" => {
                 // Each as it is written, once: a word may name a blueprint, and is not made a slug of.
                 let mut offered: Vec<String> = Vec::new();
-                for word in words.iter().map(blueprint::expr::display) {
+                for word in words.iter().map(kernel::text::display) {
                     let word = word.trim();
                     if !word.is_empty() && !offered.iter().any(|kept| kept == word) {
                         offered.push(word.to_string());
@@ -308,7 +308,7 @@ pub fn read(written: Vec<(String, Map<String, Value>)>) -> Result<Vec<Field>> {
                 )));
             }
         };
-        let writer_of = about.get("writer_of").map(blueprint::expr::display).map(|of| of.trim().to_string());
+        let writer_of = about.get("writer_of").map(kernel::text::display).map(|of| of.trim().to_string());
         if writer_of.is_some() && kind != "text" {
             return Err(Error::invalid(format!(
                 "the field `{name}` is a `{kind}` and says `writer_of`, which is for words that say who wrote a \
@@ -618,7 +618,7 @@ pub fn may_set<'a>(
         // What only one of its values takes is asked of that value, as it
         // is written: any other, and nothing at all, takes no more than
         // changing the record does.
-        let written = blueprint::expr::display(value);
+        let written = kernel::text::display(value);
         if let Some(why) = field.takes_of.get(&written).and_then(|takes| takes.refused(by)) {
             return Err(Error::denied(format!(
                 "giving `{name}` of `{}` the value `{written}` {why}",
@@ -667,7 +667,7 @@ pub fn may_set<'a>(
 
 /// The scopes a value of a list names, each as it is written.
 fn scopes(value: &Value) -> Vec<String> {
-    let words = |word: &Value| blueprint::expr::display(word).trim().to_string();
+    let words = |word: &Value| kernel::text::display(word).trim().to_string();
     let all = match value {
         Value::Null => Vec::new(),
         Value::Array(each) => each.iter().map(words).collect(),
@@ -718,13 +718,13 @@ fn fit(project: &str, name: &str, field: &Field, value: Value) -> Result<Value> 
         ("choice", other) => {
             return Err(Error::invalid(format!(
                 "`{}` is not a `{}` of `{name}`; there are: {}",
-                blueprint::expr::display(&other),
+                kernel::text::display(&other),
                 field.name,
                 field.of.join(", ")
             )));
         }
         ("list", Value::Array(items)) => {
-            Value::Array(items.iter().map(|item| Value::String(blueprint::expr::display(item))).collect())
+            Value::Array(items.iter().map(|item| Value::String(kernel::text::display(item))).collect())
         }
         ("list", _) => return Err(wrong("a list")),
         ("number", Value::Number(number)) => Value::Number(number),

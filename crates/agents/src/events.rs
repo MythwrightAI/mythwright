@@ -1,7 +1,7 @@
 //! The events the agents crate emits: what becomes of a slot, a turn, a
 //! sign-in and a package.
 
-use blueprint::{EventSpec, ValueType::*};
+use behaviour::{EventSpec, ValueType::*};
 
 pub fn events() -> Vec<EventSpec> {
     let slot =
@@ -112,5 +112,5 @@ pub fn events() -> Vec<EventSpec> {
     // Who may be told of each: whoever may see the agents, what they run on
     // and what they sign in with (never the sign-in itself, which no event
     // carries).
-    blueprint::events::heard(all, &[("agent", "agents:read"), ("extension", "agents:read")])
+    behaviour::events::heard(all, &[("agent", "agents:read"), ("extension", "agents:read")])
 }

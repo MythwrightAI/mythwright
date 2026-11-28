@@ -10,7 +10,6 @@ mod args;
 mod asked;
 mod attached;
 mod behaved;
-mod blueprinted;
 mod callers;
 mod channels;
 mod client;
@@ -22,13 +21,10 @@ mod devices;
 mod docs;
 mod drained;
 mod environs;
-mod examples;
-mod explain;
 mod extensions;
 mod external;
 mod files;
 mod flagged;
-mod fmt;
 mod followed;
 mod follows;
 mod gitseen;
@@ -46,14 +42,12 @@ mod records;
 mod removed;
 mod repack;
 mod routed;
-mod schema;
 mod serve;
 mod settled;
 mod signins;
 mod sought;
 mod spent;
 mod store;
-mod texts;
 mod topics;
 mod trash;
 mod work;
@@ -135,7 +129,6 @@ async fn act(args: &Args) -> ExitCode {
         "repack" if !args.has("help") => return repack::repack(args),
         "apart" if !args.has("help") => return moved::apart(args).await,
         // Laying blueprints out is a matter of their text and nobody's daemon.
-        "fmt" if !args.has("help") => return fmt::fmt(args),
         // A program of its own, which a blueprint hosts: it talks to no daemon.
         "store" if !args.has("help") => return store::store(args).await,
         // Asked by git, of a step that sends a branch as a key the factory
@@ -211,10 +204,6 @@ async fn act(args: &Args) -> ExitCode {
         "file" | "files" => files::file(&client, args).await,
         "workspace" | "workspaces" => workspaces::workspace(&client, args).await,
         "fleet" => work::fleet(&client, args).await,
-        "check" => work::check(&client, args).await,
-        "explain" => explain::explain(&client, args).await,
-        "graph" => work::graph(&client, args).await,
-        "schema" => schema::schema(&client).await,
         "apply" => work::apply(&client, args).await,
         "instances" => work::instances(&client, args).await,
         "instance" => work::instance(&client, args).await,
@@ -247,9 +236,6 @@ async fn act(args: &Args) -> ExitCode {
         "metrics" => collab::metrics(&client, args).await,
         "compare" | "comparisons" => compare::compare(&client, args).await,
         "behaviour" | "behaviours" => behaved::behaviour(&client, args).await,
-        "texts" => texts::texts(&client, args).await,
-        "own" => texts::own(&client, args).await,
-        "example" | "examples" => examples::example(&client, args).await,
         "services" => collab::services(&client).await,
         "device" | "devices" => devices::device(&client, args).await,
         "names" | "name" => devices::names(&client, args).await,

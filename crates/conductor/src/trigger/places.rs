@@ -1,8 +1,8 @@
 //! Where a handler begins among the events: a place in each journal it
 //! hears, given when the text that brings it is taken.
 
-use blueprint::{Blueprint, TriggerSource};
 use journal::Places;
+use runs::{Blueprint, TriggerSource};
 
 use super::everywhere;
 use crate::engine::{Engine, Live};

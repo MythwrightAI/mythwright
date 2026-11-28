@@ -41,7 +41,7 @@ fn differing_manifests(installed: &str, came: &str) -> Option<Differs> {
     if installed == came {
         return None;
     }
-    let says = |source: &str| blueprint::syntax::parse(source).ok().map(|parsed| parsed.to_json());
+    let says = |source: &str| extensions::reading::syntax::parse(source).ok().map(|parsed| parsed.to_json());
     let (was, now) = (says(installed), says(came));
     if was == now {
         return None;

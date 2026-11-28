@@ -1,9 +1,9 @@
-//! A text put together from parts (`conductor::words::put`, asked by a
+//! A text put together from parts (`blocks::parts::put`, asked by a
 //! blueprint as `text.put`): a table of what is handed and what it comes
 //! to, what is refused, and once as a blueprint asks it.
 
+use blocks::parts::{Files, Put, put};
 use conductor::RunStatus;
-use conductor::words::{Files, Put, put};
 use serde_json::{Value, json};
 
 use crate::Rig;

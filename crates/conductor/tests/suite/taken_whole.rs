@@ -255,13 +255,13 @@ async fn the_top_applied_again_without_taking_leaves_a_part_on_what_it_was_moved
     let fleet = keyed(&rig, "fleet").await;
     let taken = rig.engine.apply_again_taking(&fleet.id, user(), false, true).await.unwrap();
     rig.finished(&taken).await;
-    assert_eq!(keyed(&rig, "fleet").await.revision, blueprint::revision(&later()[0].1));
+    assert_eq!(keyed(&rig, "fleet").await.revision, kernel::text::revision(&later()[0].1));
 
     // Its steps run again, as somebody asked: what its step calls is
     // what that is on now, and not the text the top was applied with.
     let again = rig.engine.apply(Apply { force: true, ..rig.request(TOP, json!({})) }).await.unwrap();
     rig.finished(&again).await;
-    assert_eq!(keyed(&rig, "fleet").await.revision, blueprint::revision(&later()[0].1), "not moved back");
+    assert_eq!(keyed(&rig, "fleet").await.revision, kernel::text::revision(&later()[0].1), "not moved back");
     comes_to(&rig, "2").await;
     let failed = rig.events("run.failed,instance.failed").await;
     assert!(failed.is_empty(), "{:?}", failed.iter().map(|event| &event.data).collect::<Vec<_>>());

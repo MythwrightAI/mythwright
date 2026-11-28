@@ -27,7 +27,7 @@ const CLOSES: &str = "```";
 pub const IDS: &str = "{ids}";
 
 /// What reading a document for its tickets came to. The kernel stands on
-/// no language, so its words are written out as `blueprint::came!`
+/// no language, so its words are written out as `kernel::came!`
 /// writes them.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Came {

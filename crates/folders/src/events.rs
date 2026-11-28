@@ -4,9 +4,9 @@
 //! that next starts on it; and that a step asked for the factory to be
 //! started again (`restarting`).
 
-use blueprint::EventSpec;
-use blueprint::ValueType::*;
-use blueprint::events::ANYONE;
+use behaviour::EventSpec;
+use behaviour::ValueType::*;
+use behaviour::events::ANYONE;
 
 pub fn events() -> Vec<EventSpec> {
     let all = vec![
@@ -87,7 +87,7 @@ pub fn events() -> Vec<EventSpec> {
     ];
     // Where a copy of the factory was written, and what was done to its
     // files, is its owner's to know.
-    blueprint::events::heard(
+    behaviour::events::heard(
         all,
         &[
             ("system.snapshot", "admin"),

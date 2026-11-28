@@ -297,7 +297,7 @@ async fn setting_up_the_fleet_writes_a_blueprint_once_that_says_where_the_fleet_
     let source = projects.read("riverside-shop", &entry.path).await.unwrap();
 
     // It is a well-formed blueprint about this project.
-    let checked = blueprint::check(&source, &blueprint::NoCatalog);
+    let checked = blueprint::check(&source, &behaviour::NoCatalog);
     assert_eq!(checked.errors().map(|d| d.render("fleet")).collect::<Vec<_>>(), Vec::<String>::new());
     let blueprint = checked.blueprint.unwrap();
     assert_eq!(blueprint.name, "fleet");

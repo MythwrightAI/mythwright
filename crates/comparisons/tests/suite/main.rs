@@ -15,7 +15,7 @@ use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
-use blueprint::ActionSpec;
+use behaviour::ActionSpec;
 use comparisons::Comparisons;
 use conductor::{ActionResult, Applied, Apply, Engine, MemoryLibrary, Registry};
 use journal::{EventQuery, Journal, Logs};
@@ -85,7 +85,7 @@ fn registry(shared: &Arc<Shared>) -> Registry {
     let counts = shared.clone();
     registry.add_fn(
         ActionSpec::new("test.count", "Count calls under a key.")
-            .required("key", blueprint::ValueType::String, "the counter")
+            .required("key", behaviour::ValueType::String, "the counter")
             .idempotent(),
         move |_, args| -> BoxFut<'static, ActionResult> {
             let counts = counts.clone();
@@ -158,7 +158,7 @@ impl Rig {
 
     pub fn request(&self, source: &str, params: Value) -> Apply {
         let name =
-            blueprint::check(source, &blueprint::NoCatalog).blueprint.map(|b| b.name).unwrap_or_default();
+            blueprint::check(source, &behaviour::NoCatalog).blueprint.map(|b| b.name).unwrap_or_default();
         Apply { source: Some(source.to_string()), params: kernel::fields(params), ..Apply::new(name, user()) }
     }
 

@@ -19,11 +19,9 @@ doctest = false
 [dependencies]
 brand = { workspace = true }
 behaviour = { workspace = true }
-blueprint = { workspace = true }
 kernel = { workspace = true }
 journal = { workspace = true }
 runs = { workspace = true }
-texts = { workspace = true }
 environments = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }

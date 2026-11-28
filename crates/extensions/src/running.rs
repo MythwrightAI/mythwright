@@ -119,7 +119,7 @@ fn on_or_off(said: Option<&serde_json::Value>, what: &str) -> kernel::Result<Opt
         Some(Value::String(said)) if said == "off" => Ok(Some(false)),
         Some(other) => Err(kernel::Error::invalid(format!(
             "{what} is `on` or `off`, and not `{}`",
-            blueprint::expr::display(other)
+            kernel::text::display(other)
         ))),
     }
 }

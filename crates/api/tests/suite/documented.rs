@@ -104,7 +104,7 @@ async fn every_action_event_and_blueprint_that_ships_has_a_page_the_index_links(
             assert!(index.contains(&format!("]({page})")), "the index links {page}");
         }
     }
-    let mut actions = blueprint::intrinsics();
+    let mut actions = behaviour::intrinsics();
     actions.extend(registry.specs().specs().iter().cloned());
     for action in &actions {
         let page = &pages[&manual::pages::action_page(&action.name)];
@@ -155,7 +155,7 @@ fn every_param_of_a_blueprint_that_ships_says_what_it_is() {
     assert!(texts.len() > 60, "{} blueprints ship", texts.len());
     let mut unsaid = Vec::new();
     for (name, text) in &texts {
-        let checked = blueprint::check(text, &blueprint::NoCatalog);
+        let checked = blueprint::check(text, &behaviour::NoCatalog);
         let read = checked.blueprint.unwrap_or_else(|| panic!("{name} reads"));
         for param in read.params {
             if param.description.as_deref().is_none_or(|said| said.trim().is_empty()) {

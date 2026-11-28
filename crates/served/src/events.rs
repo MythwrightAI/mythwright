@@ -1,8 +1,8 @@
 //! The events said here: the client replaced, and the names the daemon
 //! answers to.
 
-use blueprint::events::ANYONE;
-use blueprint::{EventSpec, ValueType::*};
+use behaviour::events::ANYONE;
+use behaviour::{EventSpec, ValueType::*};
 
 pub fn events() -> Vec<EventSpec> {
     let all = vec![
@@ -16,7 +16,7 @@ pub fn events() -> Vec<EventSpec> {
     ];
     // That the client was replaced is for anyone who is signed in: every
     // page goes by it.
-    blueprint::events::heard(
+    behaviour::events::heard(
         all,
         &[("client", ANYONE), ("system.named", "fleet:read"), ("system.unnamed", "fleet:read")],
     )

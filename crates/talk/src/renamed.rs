@@ -58,7 +58,7 @@ pub fn renaming(channel: &Channel, to: &str) -> Result<Option<String>> {
         }
         return Ok((channel.title.as_deref() != Some(title)).then(|| title.to_string()));
     }
-    let name = blueprint::expr::slug(to);
+    let name = kernel::text::slug(to);
     if name.is_empty() {
         return Err(Error::invalid("a channel needs a name with at least one letter or digit"));
     }

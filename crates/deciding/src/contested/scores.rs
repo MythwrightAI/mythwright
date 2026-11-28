@@ -10,7 +10,9 @@
 //! out alike. A rule is a case of this function, never an expression in
 //! a text.
 
-use blueprint::{ActionSpec, ValueType as T};
+use behaviour::ActionSpec;
+
+use behaviour::ValueType as T;
 use conductor::{ActionError, Registry};
 use serde_json::{Value, json};
 

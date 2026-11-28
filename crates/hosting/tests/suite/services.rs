@@ -612,7 +612,7 @@ fn what_is_said_of_a_health_check_is_every_word_one_is_read_by_and_no_other() {
         .iter()
         .map(|(path, kind, says)| (path.to_string(), kind.to_string(), says.to_string()))
         .collect();
-    assert_eq!(blueprint::Within::of(table).rows(), owned, "every row is read, in the order it is written");
+    assert_eq!(behaviour::Within::of(table).rows(), owned, "every row is read, in the order it is written");
     assert!(table.iter().all(|(_, _, says)| !says.is_empty()), "each says a sentence");
     // The reading, in the source: each word it asks the mapping for.
     let path = concat!(env!("CARGO_MANIFEST_DIR"), "/src/service.rs");

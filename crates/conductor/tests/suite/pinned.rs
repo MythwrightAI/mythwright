@@ -82,12 +82,12 @@ async fn applied(rig: &Rig) -> String {
 async fn what_a_running_instance_starts_by_name_is_the_text_it_was_applied_with_whatever_ships_now() {
     let rig = Rig::new().await;
     applied(&rig).await;
-    assert_eq!(kid(&rig, 1, 1).await.revision, blueprint::revision(CHILD));
+    assert_eq!(kid(&rig, 1, 1).await.revision, kernel::text::revision(CHILD));
 
     // A new program: under the child's name is a text the parent was never written for.
     rig.library.put("child", LATER);
     let second = kid(&rig, 2, 2).await;
-    assert_eq!(second.revision, blueprint::revision(CHILD), "it was started as the parent reached it");
+    assert_eq!(second.revision, kernel::text::revision(CHILD), "it was started as the parent reached it");
     assert_eq!(rig.shared.count("old"), 2);
     assert_eq!(rig.shared.count("new"), 0);
     // Nothing failed for it. What moved between the two can be said in
@@ -113,7 +113,7 @@ async fn applying_again_leaves_what_it_reaches_and_says_what_changed_until_it_is
     assert!(again.reached.taken.is_empty());
     assert_eq!(versions(&again.reached.left), [("child", "1", "2")]);
     assert!(again.reached.left[0].changed.contains(&"the param `place` is new".to_string()));
-    assert_eq!(kid(&rig, 2, 2).await.revision, blueprint::revision(CHILD));
+    assert_eq!(kid(&rig, 2, 2).await.revision, kernel::text::revision(CHILD));
 
     // Told to take the texts as they now are, it is held to them first:
     // the parent of before does not fit the child of now, so it is refused
@@ -121,14 +121,14 @@ async fn applying_again_leaves_what_it_reaches_and_says_what_changed_until_it_is
     let taking = |source: &str| Apply { take: true, ..rig.request(source, json!({})) };
     let refused = rig.engine.apply(taking(PARENT)).await.unwrap_err();
     assert!(refused.message.contains("needs param `place`"), "{refused}");
-    assert_eq!(kid(&rig, 3, 3).await.revision, blueprint::revision(CHILD));
+    assert_eq!(kid(&rig, 3, 3).await.revision, kernel::text::revision(CHILD));
 
     // A parent written for the child of now, applied taking it, moves, and says what to.
     let fitted = PARENT.replace("id: ${ event.data.id } }", "id: ${ event.data.id }, place: here }");
     assert_ne!(fitted, PARENT);
     let taken = rig.engine.apply(taking(&fitted)).await.unwrap();
     assert_eq!((versions(&taken.reached.taken), taken.reached.left.len()), (vec![("child", "1", "2")], 0));
-    assert_eq!(kid(&rig, 4, 4).await.revision, blueprint::revision(LATER));
+    assert_eq!(kid(&rig, 4, 4).await.revision, kernel::text::revision(LATER));
     assert_eq!((rig.shared.count("old"), rig.shared.count("new")), (3, 1));
     assert!(rig.events("run.failed").await.is_empty());
     // Nothing is said to have changed once it has been taken.
@@ -143,7 +143,7 @@ async fn what_was_reached_is_kept_across_a_restart_and_read_though_the_program_n
     kid(&rig, 1, 1).await;
     rig.library.put("child", LATER);
     rig.restart().await;
-    assert_eq!(kid(&rig, 2, 2).await.revision, blueprint::revision(CHILD));
+    assert_eq!(kid(&rig, 2, 2).await.revision, kernel::text::revision(CHILD));
     assert_eq!(rig.shared.count("new"), 0);
 }
 
@@ -157,7 +157,7 @@ async fn a_tree_applied_before_anything_was_pinned_goes_on_with_what_its_project
     rig.journal.kv_set("pinned", &parent, &serde_json::Value::Null).await.unwrap();
     rig.library.put("child", LATER);
     rig.restart().await;
-    assert_eq!(kid(&rig, 2, 2).await.revision, blueprint::revision(CHILD));
+    assert_eq!(kid(&rig, 2, 2).await.revision, kernel::text::revision(CHILD));
     assert!(rig.events("run.failed").await.is_empty());
 }
 
@@ -251,7 +251,7 @@ async fn a_tree_that_was_moved_is_put_back_on_the_texts_it_had_and_says_what_it_
     rig.library.put("child", LATER);
     let fitted = fitted();
     rig.engine.apply(Apply { take: true, ..rig.request(&fitted, json!({})) }).await.unwrap();
-    assert_eq!(kid(&rig, 2, 2).await.revision, blueprint::revision(LATER));
+    assert_eq!(kid(&rig, 2, 2).await.revision, kernel::text::revision(LATER));
 
     // The parent written for the child of now does not fit the one of
     // before: put back as it is, it is refused with what does not fit.
@@ -260,18 +260,18 @@ async fn a_tree_that_was_moved_is_put_back_on_the_texts_it_had_and_says_what_it_
         unfit.message.contains("does not fit them") && unfit.message.contains("has no param `place`"),
         "{unfit}"
     );
-    assert_eq!(kid(&rig, 3, 3).await.revision, blueprint::revision(LATER), "nothing was changed");
+    assert_eq!(kid(&rig, 3, 3).await.revision, kernel::text::revision(LATER), "nothing was changed");
 
     // What would be put back is said first, and saying it changes nothing.
     let would = rig.engine.put_back(rig.request(PARENT, json!({})), true).await.unwrap();
     assert_eq!(versions(&would.reached.taken), [("child", "2", "1")]);
-    assert_eq!(kid(&rig, 4, 4).await.revision, blueprint::revision(LATER));
+    assert_eq!(kid(&rig, 4, 4).await.revision, kernel::text::revision(LATER));
 
     // Put back with the parent of before: the tree is on the child it had,
     // though the program still ships the later one.
     let back = rig.engine.put_back(rig.request(PARENT, json!({})), false).await.unwrap();
     assert_eq!(versions(&back.reached.taken), [("child", "2", "1")]);
-    assert_eq!(kid(&rig, 5, 5).await.revision, blueprint::revision(CHILD));
+    assert_eq!(kid(&rig, 5, 5).await.revision, kernel::text::revision(CHILD));
     assert!(rig.events("run.failed").await.is_empty());
     // And it says, as before it was moved, that what ships is another.
     let again = rig.engine.apply(rig.request(PARENT, json!({}))).await.unwrap();
@@ -280,7 +280,7 @@ async fn a_tree_that_was_moved_is_put_back_on_the_texts_it_had_and_says_what_it_
     // Put back once more, it is where it was put back from.
     let forth = rig.engine.put_back(rig.request(&fitted, json!({})), false).await.unwrap();
     assert_eq!(versions(&forth.reached.taken), [("child", "1", "2")]);
-    assert_eq!(kid(&rig, 6, 6).await.revision, blueprint::revision(LATER));
+    assert_eq!(kid(&rig, 6, 6).await.revision, kernel::text::revision(LATER));
 }
 
 #[tokio::test]
@@ -303,7 +303,7 @@ async fn an_instance_whose_own_text_ships_goes_back_with_what_it_names() {
     // Put back, it runs the text it had and calls the one that was written for.
     let back = rig.engine.put_back_instance(&first.instance, user(), false).await.unwrap();
     assert_eq!(back.reached.taken.iter().map(|one| one.name.as_str()).collect::<Vec<_>>(), ["inner"]);
-    assert_eq!(rig.instance(&first.instance).await.revision, blueprint::revision(OUTER));
+    assert_eq!(rig.instance(&first.instance).await.revision, kernel::text::revision(OUTER));
     poke(&rig, "two").await;
     handled(&rig, "on.asked", 2).await;
     assert_eq!((rig.shared.count("inner-old"), rig.shared.count("inner-new")), (1, 1));

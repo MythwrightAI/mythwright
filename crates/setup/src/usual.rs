@@ -144,30 +144,23 @@ pub fn listed(rows: &[Row]) -> Value {
 /// for whoever sets it up there: its settings as its behaviour says them
 /// (what each is, what it is unless said, the choices it has), less what
 /// it is told of the project. A row of the project's own fleet text from
-/// before is the fleet that ships. One that is no behaviour (a package's,
-/// somebody's own) is read as its text says them, and one whose text
-/// cannot be read is handed nothing to set.
+/// before is the fleet that ships. One that is no behaviour is handed
+/// nothing to set.
 pub fn settings(engine: &Engine, rows: &[Row]) -> Value {
-    let library = engine.library();
     let one = |row: &Row| {
         let named = match row.blueprint.as_str() {
             setups::FLEET => setups::FLEET_SHIPS,
             blueprint => blueprint,
         };
-        let read = match engine.behaviour_meta(named) {
-            Some(meta) => engine
-                .behaviour_checked(&format!("{}{}", behaviour::SOURCE, meta.named()))
-                .and_then(|checked| checked.blueprint),
-            None => library
-                .load(named, None)
-                .and_then(|text| blueprint::check(&text, &blueprint::NoCatalog).blueprint),
-        };
+        let read = engine.behaviour_meta(named).and_then(|meta| {
+            engine.behaviour_checked(&format!("{}{}", behaviour::SOURCE, meta.named()))?.ok()
+        });
         let params: Vec<Value> = read
-            .map(|read| blueprint::graph(&read).params)
+            .map(|read| read.params)
             .unwrap_or_default()
-            .into_iter()
+            .iter()
             .filter(|param| !row.told.contains(&param.name))
-            .map(|param| json!(param))
+            .map(runs::Param::shown)
             .collect();
         json!({ "name": row.name, "blueprint": row.blueprint, "params": params })
     };
@@ -290,7 +283,6 @@ async fn set_up(engine: &Engine, project: &Project, who: &Principal, rows: &[Row
         principal: who.clone(),
         // Asked again with the same rows, it is asked again: what is there is said to be.
         force: true,
-        take: false,
         labels: Default::default(),
         // Under no environment, as what it applies is (`given::apply`).
         environment: Some(String::new()),

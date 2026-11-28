@@ -801,7 +801,6 @@ repository's settings may name a program git starts to reach a remote."
 {cli} project create <name> [--path DIR] [--workspace W] [--setup NAME] [--bare | --without <name> | --with <name>]...
 {cli} project trust <name> | project distrust <name>
 {cli} project rename <project> <name>
-{cli} project blueprints <project> [<folder> | --none | --usual | --move-in [--from <folder>]]
 {cli} project outline <project> [--folder <path>] [--put <thing>... [--in <path> | --top]] [--before <thing>]
 {cli} project outline <project> --rename <path> --to <name> | --remove <path> | --forget
 {cli} project outline <project> --name <thing> --to <name>
@@ -864,21 +863,6 @@ are kept by the factory, in its own data folder and never in the project's:
 a project is often a repository other people read. Each is named by a path
 of the project's that begins `@blueprints/`, which is read and written as
 any file of the project is (`{cli} file read <project> @blueprints/fleet.{ext}`).
-`project blueprints <project> <folder>` has a folder of the project's
-repository read as well, before the factory's place, for blueprints kept
-with its code: a name with a file in both is refused until one is taken
-away. `--none` has it keep none, with no forks and nothing read in place of
-what ships, and `--usual` goes back to the factory's place alone. With
-nothing after the project it says which. Its fleet's blueprint at its top
-(`fleet.{ext}`), which a project from before was set going by, is read
-whatever it says, where the factory keeps none for it. `--move-in` copies
-the blueprints of the folder it says (or `--from <folder>`, or `blueprints/`
-where it said none) and those at its top into the factory's place, with
-what each fork was forked from, and has it keep them there alone: the
-repository's files are left as they were, for you to take away. It is the
-owner's to change. Where texts are followed (`{cli} help texts`) a change is
-taken as a save of those files would be; otherwise what was applied goes on
-with what was vouched for then, until it is applied again.
 
 `project rename <project> <name>` calls a project something else, for
 everybody who reads it: what it is called, and not its id, which
@@ -904,32 +888,6 @@ placed is drawn after what was, in the usual order, so a folder made from
 here on a project nobody arranged stands first. It takes writing the
 project's files to change.",
             ext = brand::BLUEPRINT_EXT
-        ),
-        "example" | "examples" => format!(
-            "{cli} example list
-{cli} example add <name> --project <project>
-
-Examples are blueprints to read and to try, which came with the program.
-`example list` says which there are, what each is, and the blueprints it
-brings.
-
-`example add <name>` puts one among a project's own blueprints: its files
-are written where the factory keeps them for the project, as
-`@blueprints/<name>/` (`{cli} help project`), by the daemon. From then they are the project's own
-files like any other. Its blueprints are applied by their names
-(`{cli} apply <name>/<blueprint> --project <project>`), and what they link,
-the words an agent is told among it, is beside them to be read and changed,
-in the client from each blueprint's page, or with
-`{cli} file read <project> @blueprints/<name>/<file>`.
-
-Asked again it writes nothing that is there as it came. A file that is there
-and says something else is yours, or somebody's: then nothing at all is
-written, and it says which file. Take that file away to have the example as
-it came.
-
-It takes what writing a project's files takes (`projects:write`), and
-whoever asks has vouched for the blueprints as they are written, as for
-any blueprint they save."
         ),
         "workspace" | "workspaces" => format!(
             "{cli} workspace list | workspace create <name> | workspace rename <workspace> <name>

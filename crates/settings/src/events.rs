@@ -6,8 +6,8 @@
 //! heard by whoever may read records. None carries a row: what a row
 //! says is told by its own `record.*`, in the same write.
 
-use blueprint::EventSpec;
-use blueprint::ValueType::*;
+use behaviour::EventSpec;
+use behaviour::ValueType::*;
 
 pub fn events() -> Vec<EventSpec> {
     let all = vec![
@@ -65,5 +65,5 @@ pub fn events() -> Vec<EventSpec> {
         .field("on", Bool, "whether they are followed now")
         .field("by", String, "who turned it on or off, as an actor"),
     ];
-    blueprint::events::heard(all, &[("definition", "records:read")])
+    behaviour::events::heard(all, &[("definition", "records:read")])
 }

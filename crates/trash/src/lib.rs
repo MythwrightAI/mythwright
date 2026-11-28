@@ -391,10 +391,6 @@ impl Trash {
             trash::take_out(writing, &row, "trash.gone", &actor, why)
         });
         written.await?;
-        // What it said of where it keeps its own blueprints went with it, in that write.
-        if entry.kind == Kind::Project {
-            self.projects.folders().put(&entry.thing, Default::default());
-        }
         if let Some(folder) = folder {
             remove_kept(folder);
         }

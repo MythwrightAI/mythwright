@@ -148,7 +148,7 @@ impl Channels {
                 agent.name
             )));
         }
-        let (title, slug) = (asked.name.trim(), blueprint::expr::slug(asked.name));
+        let (title, slug) = (asked.name.trim(), kernel::text::slug(asked.name));
         if asked.kept && (title.is_empty() || title.chars().count() > MAX_TITLE) {
             return Err(Error::invalid(format!(
                 "a channel is called something, in {MAX_TITLE} letters at most"
@@ -217,7 +217,7 @@ impl Channels {
     /// asked for kept where an open one has the name, it is refused, so
     /// that nothing meant for a kept channel is said in an open one.
     pub async fn ensure_as(&self, asked: Asked<'_>, by: &Principal) -> Result<Channel> {
-        let slug = blueprint::expr::slug(asked.name);
+        let slug = kernel::text::slug(asked.name);
         match self.found(&slug, by).await {
             Ok(open) if asked.kept && !open.kept => {
                 return Err(Error::conflict(format!(
@@ -249,7 +249,7 @@ impl Channels {
             })
             .await?;
         let actor = by.actor();
-        for (id, _) in kept.iter().filter(|(_, title)| blueprint::expr::slug(title) == slug) {
+        for (id, _) in kept.iter().filter(|(_, title)| kernel::text::slug(title) == slug) {
             if let Ok(found) = self.found(id, by).await
                 && found.has(&actor)
             {
@@ -351,7 +351,7 @@ impl Channels {
             )));
         }
         let was = channel.title.take().unwrap_or_default();
-        let slug = blueprint::expr::slug(name.unwrap_or(&was));
+        let slug = kernel::text::slug(name.unwrap_or(&was));
         if slug.is_empty() {
             return Err(Error::invalid(
                 "an open channel needs a name with at least one letter or digit: say what this one is to be \

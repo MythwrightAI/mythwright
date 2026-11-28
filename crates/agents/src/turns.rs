@@ -4,7 +4,7 @@
 use std::path::{Component, Path, PathBuf};
 use std::sync::Arc;
 
-use blueprint::Labels;
+use behaviour::Labels;
 use journal::{Prepared, optional};
 use kernel::{Cancel, Error, Result, Source, whole};
 use serde::Serialize;

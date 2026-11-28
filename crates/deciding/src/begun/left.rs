@@ -19,7 +19,9 @@
 //! moved since is not one that was left, since whatever moved it heard
 //! that move (card 495).
 
-use blueprint::{ActionSpec, ValueType as T};
+use behaviour::ActionSpec;
+
+use behaviour::ValueType as T;
 use conductor::Registry;
 use serde_json::{Value, json};
 
@@ -101,7 +103,7 @@ pub fn register(registry: &mut Registry) {
 /// What `work.left` answers for what it is handed.
 pub fn left_said(args: &kernel::Fields) -> conductor::ActionResult {
     let list = |key: &str| args.get(key).and_then(Value::as_array).cloned().unwrap_or_default();
-    let words = |key: &str| list(key).iter().map(blueprint::expr::display).collect::<Vec<_>>();
+    let words = |key: &str| list(key).iter().map(kernel::text::display).collect::<Vec<_>>();
     let asked = Asked {
         items: list("items"),
         doing: args.get("doing").and_then(Value::as_str).unwrap_or_default().to_string(),

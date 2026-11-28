@@ -92,7 +92,7 @@ fn every_word_of_the_language_is_in_a_blueprint_that_is_played_stopped_and_start
             }
         }
     }
-    for action in blueprint::intrinsics() {
+    for action in behaviour::intrinsics() {
         if !done.contains(&action.name) {
             missing.push(format!("the built-in action `{}`", action.name));
         }

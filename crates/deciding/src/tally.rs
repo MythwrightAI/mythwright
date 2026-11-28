@@ -14,7 +14,9 @@
 //! Nothing here scores anybody: a vote is what its agent chose, and what
 //! a review comes to is a count of those.
 
-use blueprint::{ActionSpec, ValueType as T};
+use behaviour::ActionSpec;
+
+use behaviour::ValueType as T;
 use conductor::{ActionError, Registry};
 use serde_json::{Value, json};
 

@@ -8,7 +8,7 @@
 //! listen there: one that is in it to say what it is asked there takes
 //! no part in what is said naming nobody.
 
-blueprint::came! {
+kernel::came! {
     /// Who is there.
     pub enum Came {
         /// Somebody takes part in the channel, and somebody is counted.

@@ -56,12 +56,12 @@ async fn where_texts_are_followed_what_is_running_takes_a_text_as_it_changes_and
     let second = keeper(2, "claimed", "new");
     rig.library.put("keeper", &second);
     assert!(rig.engine.follow(None, None).await.is_empty());
-    assert_eq!(rig.instance(&id).await.revision, blueprint::revision(&keeper(1, "claimed", "old")));
+    assert_eq!(rig.instance(&id).await.revision, kernel::text::revision(&keeper(1, "claimed", "old")));
 
     // Said to be followed, by somebody who may: everything takes what is there, now.
     let (now, left) = rig.engine.set_taking(take(Some("follow"), None), &user()).await.unwrap();
     assert_eq!((now.come, now.land, left.len()), (Some(Come::Follow), Land::InPlace, 0));
-    assert_eq!(rig.instance(&id).await.revision, blueprint::revision(&second));
+    assert_eq!(rig.instance(&id).await.revision, kernel::text::revision(&second));
     poke(&rig, 1).await;
     // It took the text where it is: what it does later is the new text's, and nothing ran again.
     assert_eq!((rig.shared.count("new"), rig.shared.count("old"), rig.shared.count("claimed")), (1, 0, 1));
@@ -70,7 +70,7 @@ async fn where_texts_are_followed_what_is_running_takes_a_text_as_it_changes_and
     let third = keeper(3, "claimed", "newer");
     rig.library.put("keeper", &third);
     assert!(rig.engine.follow(None, Some("keeper")).await.is_empty());
-    assert_eq!(rig.instance(&id).await.revision, blueprint::revision(&third));
+    assert_eq!(rig.instance(&id).await.revision, kernel::text::revision(&third));
     let said = rig.event("system.texts", |_| true).await;
     assert_eq!((&said.data["come"], &said.data["was"]), (&json!("follow"), &json!("usual")));
     assert!(said.data["gives_up"].as_str().unwrap().contains("with the authority of whoever applied it"));
@@ -85,7 +85,7 @@ async fn a_taken_text_lands_in_place_unless_the_factory_says_its_steps_run_again
     let second = keeper(2, "claimed_again", "old");
     rig.library.put("keeper", &second);
     rig.engine.follow(None, Some("keeper")).await;
-    assert_eq!(rig.instance(&id).await.revision, blueprint::revision(&keeper(1, "claimed", "old")));
+    assert_eq!(rig.instance(&id).await.revision, kernel::text::revision(&keeper(1, "claimed", "old")));
     assert_eq!(rig.shared.count("claimed_again"), 0);
 
     // Said to land by its steps being run again, it is begun again on the text there.
@@ -99,7 +99,7 @@ async fn a_taken_text_lands_in_place_unless_the_factory_says_its_steps_run_again
         }
     })
     .await;
-    assert_eq!(rig.instance(&id).await.revision, blueprint::revision(&second));
+    assert_eq!(rig.instance(&id).await.revision, kernel::text::revision(&second));
     // So does one that could have been taken where it is: that is what was asked for.
     let third = keeper(3, "claimed_again", "new");
     rig.library.put("keeper", &third);
@@ -117,7 +117,7 @@ async fn a_text_that_does_not_check_is_not_taken_and_that_is_said_once() {
     let rig = Rig::new().await;
     let id = kept(&rig).await;
     rig.engine.set_taking(take(Some("follow"), None), &user()).await.unwrap();
-    let first = blueprint::revision(&keeper(1, "claimed", "old"));
+    let first = kernel::text::revision(&keeper(1, "claimed", "old"));
     let broken =
         keeper(2, "claimed", "new").replace("do: test.count, with: { key: new }", "do: test.nothing");
     rig.library.put("keeper", &broken);
@@ -139,7 +139,7 @@ async fn a_text_that_does_not_check_is_not_taken_and_that_is_said_once() {
     rig.library.put("keeper", &mended);
     assert!(rig.engine.follow(None, Some("keeper")).await.is_empty());
     let now = rig.instance(&id).await;
-    assert_eq!((now.revision, now.error), (blueprint::revision(&mended), None));
+    assert_eq!((now.revision, now.error), (kernel::text::revision(&mended), None));
 }
 
 #[tokio::test]
@@ -195,20 +195,20 @@ async fn said_to_be_held_a_tree_goes_on_with_what_it_reaches_wherever_the_texts_
     active(&rig, &applied.instance).await;
     // Nothing said, and texts that did not come with the program: read where they are.
     rig.library.put("child", &child(2));
-    assert_eq!(kid(&rig, 1, 1).await.revision, blueprint::revision(&child(2)));
+    assert_eq!(kid(&rig, 1, 1).await.revision, kernel::text::revision(&child(2)));
 
     // Said to be held: from now the tree goes on with what it reaches now.
     rig.engine.set_taking(take(Some("held"), None), &user()).await.unwrap();
     rig.library.put("child", &child(3));
-    assert_eq!(kid(&rig, 2, 2).await.revision, blueprint::revision(&child(2)));
+    assert_eq!(kid(&rig, 2, 2).await.revision, kernel::text::revision(&child(2)));
     let again = rig.engine.apply(rig.request(PARENT, json!({}))).await.unwrap();
     assert_eq!(again.reached.left.iter().map(|one| one.name.as_str()).collect::<Vec<_>>(), ["child"]);
     // Taken, it moves; and with texts followed there is nothing held to go back to.
     rig.engine.apply(Apply { take: true, ..rig.request(PARENT, json!({})) }).await.unwrap();
-    assert_eq!(kid(&rig, 3, 3).await.revision, blueprint::revision(&child(3)));
+    assert_eq!(kid(&rig, 3, 3).await.revision, kernel::text::revision(&child(3)));
     rig.engine.set_taking(take(Some("follow"), None), &user()).await.unwrap();
     rig.library.put("child", &child(4));
-    assert_eq!(kid(&rig, 4, 4).await.revision, blueprint::revision(&child(4)));
+    assert_eq!(kid(&rig, 4, 4).await.revision, kernel::text::revision(&child(4)));
     let back = rig.engine.put_back(rig.request(PARENT, json!({})), true).await.unwrap_err();
     assert!(back.message.contains("texts are followed here"), "{back}");
     // And an apply is held to the texts as they are, not to any the tree once reached.
@@ -228,11 +228,11 @@ async fn with_nothing_said_a_text_that_did_not_come_with_the_program_is_followed
     let second = keeper(2, "claimed", "new");
     rig.library.put("keeper", &second);
     assert!(rig.engine.follow(None, Some("keeper")).await.is_empty());
-    assert_eq!(rig.instance(&id).await.revision, blueprint::revision(&second), "taken as it changed");
+    assert_eq!(rig.instance(&id).await.revision, kernel::text::revision(&second), "taken as it changed");
     assert_eq!(rig.engine.taking().come, None, "and nobody said anything");
     // Said to be held, the same library's texts are held like any that ship.
     rig.engine.set_taking(take(Some("held"), None), &user()).await.unwrap();
     rig.library.put("keeper", &keeper(3, "claimed", "newer"));
     assert!(rig.engine.follow(None, Some("keeper")).await.is_empty());
-    assert_eq!(rig.instance(&id).await.revision, blueprint::revision(&second));
+    assert_eq!(rig.instance(&id).await.revision, kernel::text::revision(&second));
 }

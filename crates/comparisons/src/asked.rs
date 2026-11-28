@@ -14,8 +14,9 @@
 //! instance's project, holding what they hold, as a comparison started
 //! from outside is held. Nothing here knows what is compared.
 
-use blueprint::inside::Row;
-use blueprint::{ActionSpec, ValueType as T};
+use behaviour::ActionSpec;
+use behaviour::ValueType as T;
+use behaviour::inside::Row;
 use conductor::{ActionError, ActionResult, Registry};
 use kernel::{BoxFut, Error};
 use serde_json::{Value, json};
@@ -67,7 +68,6 @@ pub(crate) fn register(registry: &mut Registry) {
          the ways asked for added: from now, a start of `of` here whose params say `compared` and `way` goes \
          that way and is measured with it.",
     )
-    .example(STARTED)
     .required("name", T::String, "what the comparison is called: a word, such as `models`")
     .required("of", T::String, "the blueprint whose starts name it")
     .required(
@@ -123,7 +123,6 @@ pub(crate) fn register(registry: &mut Registry) {
         "End a comparison whose ways are named by the start, in this project: from then a start that names it \
          goes as it is written.",
     )
-    .example(ENDED)
     .required("name", T::String, "what the comparison is called")
     .capability("blueprints:run")
     .output("name", "what the comparison is called")
@@ -164,7 +163,6 @@ pub(crate) fn register(registry: &mut Registry) {
          by the start in this project: what is said of the thing from then is counted under that way, as the \
          work it goes on with.",
     )
-    .example(WENT)
     .required("name", T::String, "what the comparison is called")
     .required("thing", T::String, "the thing, as the events it counts say which thing they are about")
     .required("way", T::String, "the way it is written down as")
@@ -187,7 +185,6 @@ pub(crate) fn register(registry: &mut Registry) {
         "Say again the shares of a comparison in this project that shares its things out, with why: from then \
          each way is given its part of what comes next by them.",
     )
-    .example(SHARED)
     .required("name", T::String, "what the comparison is called")
     .required(
         "shares",
@@ -226,46 +223,3 @@ pub(crate) fn register(registry: &mut Registry) {
         })
     });
 }
-
-// What the actions here are shown by in the editor: each a whole
-// blueprint that asks it, held to checking with no warning (the API suite's `examples.rs`).
-const STARTED: &str = "\
-blueprint: two-ways
-permissions: [blueprints:run]
-
-steps:
-  compared:
-    do: compare.start
-    with: { name: tones, of: std/run, ways: [loud, quiet] }
-";
-
-const ENDED: &str = "\
-blueprint: done-comparing
-permissions: [blueprints:run]
-
-steps:
-  ended:
-    do: compare.end
-    with: { name: tones }
-";
-
-const SHARED: &str = "\
-blueprint: given-more
-permissions: [blueprints:run]
-
-steps:
-  more:
-    do: compare.share
-    with: { name: tones, shares: { quiet: 1, loud: 3 }, why: Quiet was asked for less often. }
-";
-
-const WENT: &str = "\
-blueprint: kept-the-loud-one
-permissions: [blueprints:run]
-params: { item: '' }
-
-steps:
-  went:
-    do: compare.went
-    with: { name: tones, thing: \"${params.item}\", way: loud }
-";

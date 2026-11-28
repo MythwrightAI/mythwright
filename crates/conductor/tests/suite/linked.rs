@@ -2,7 +2,7 @@
 //! `conductor::words`): a table of what is handed and what it comes to,
 //! what is refused, and which files are to be found and under what name.
 
-use conductor::words::{Files, filled, linked_as, links, own_as, own_key, owned, put};
+use blocks::parts::{Files, filled, linked_as, links, own_as, own_key, owned, put};
 use serde_json::{Value, json};
 
 fn files(entries: &[(&str, &str)]) -> Files {

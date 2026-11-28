@@ -7,12 +7,14 @@
 //! a function of what was said and what became of the command, which the
 //! blueprint asks as `channel.answer`.
 
-use blueprint::{ActionSpec, ValueType as T};
+use behaviour::ActionSpec;
+
+use behaviour::ValueType as T;
 use conductor::{ActionError, Registry};
 use kernel::BoxFut;
 use serde_json::{Value, json};
 
-blueprint::came! {
+kernel::came! {
     /// What a bot's answer is.
     pub enum Came {
         /// It has no command: what was said, said back.

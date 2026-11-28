@@ -222,7 +222,7 @@ const MOST: usize = 200;
 /// is over when the later text comes, and holds each to the child being
 /// left on the later text, with the handler it drops gone.
 async fn every_amount(first: First, by_steps: bool) {
-    let text = blueprint::revision(&later(by_steps));
+    let text = kernel::text::revision(&later(by_steps));
     for turns in 0..=MOST {
         let case = format!("{first:?}, by steps: {by_steps}, {turns} turns");
         let came = soon(&case, between(first, by_steps, turns)).await;

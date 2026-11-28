@@ -41,7 +41,7 @@ async fn the_text_a_fork_was_made_from_is_read_and_compared_after_the_program_br
     rig.engine.fork_made("shop", origin(&rig), Source::actor(user().actor())).await.unwrap();
     let said = rig.event("project.forked", |event| event.data["project"] == "shop").await;
     assert_eq!((&said.data["blueprint"], &said.data["version"]), (&json!("child"), &json!("1")));
-    assert_eq!(said.data["revision"], json!(blueprint::revision(CHILD)));
+    assert_eq!(said.data["revision"], json!(kernel::text::revision(CHILD)));
     assert!(said.data.get("source").is_none(), "the text is kept, and not said: {}", said.data);
 
     // Another program: what ships under the name is another version, and

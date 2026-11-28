@@ -606,7 +606,7 @@ pub fn took(ms: i64) -> String {
     match ms {
         ..1_000 => format!("{ms}ms"),
         1_000..60_000 => format!("{:.1}s", ms as f64 / 1000.0),
-        _ => blueprint::duration::format((ms as u64 / 1000) * 1000),
+        _ => kernel::duration::format((ms as u64 / 1000) * 1000),
     }
 }
 

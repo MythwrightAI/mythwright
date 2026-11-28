@@ -11,7 +11,7 @@
 
 use std::collections::{BTreeSet, HashMap};
 
-use blueprint::{Blueprint, Flow, within};
+use crate::model::{Blueprint, Flow, within};
 use kernel::Source;
 use serde_json::{Value, json};
 

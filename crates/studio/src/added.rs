@@ -286,8 +286,7 @@ fn alike(table: &Collection, label: &str, but: Option<&str>) -> Result<()> {
 /// dashes, once, in the order given.
 fn options(field: &str, written: &[String]) -> Result<Vec<String>> {
     let mut of: Vec<String> = Vec::new();
-    for option in
-        written.iter().map(|option| blueprint::expr::slug(option)).filter(|option| !option.is_empty())
+    for option in written.iter().map(|option| kernel::text::slug(option)).filter(|option| !option.is_empty())
     {
         if !of.contains(&option) {
             of.push(option);
@@ -401,7 +400,7 @@ impl Collections {
             "choice" => options(field, of)?,
             "record" | "records" => {
                 let named: Vec<String> =
-                    of.iter().map(|one| blueprint::expr::slug(one)).filter(|one| !one.is_empty()).collect();
+                    of.iter().map(|one| kernel::text::slug(one)).filter(|one| !one.is_empty()).collect();
                 let [named] = named.as_slice() else {
                     return Err(Error::invalid(format!(
                         "`{field}` names records and needs the one table whose records it can name, as in `of: [sprints]`"
@@ -743,7 +742,7 @@ impl Collections {
             Change::Renamed { from, to } => {
                 Self::shapes(&table, by)?;
                 theirs(&table, field, "What it offers")?;
-                let to = blueprint::expr::slug(&to);
+                let to = kernel::text::slug(&to);
                 if was.kind != "choice" || !was.of.contains(&from) {
                     return Err(Error::invalid(format!(
                         "`{from}` is not something `{field}` of `{name}` offers"

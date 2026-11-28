@@ -25,10 +25,6 @@ use serde_json::Value;
 
 use crate::engine::{Engine, Live};
 
-// What will hear nothing where a text is applied is a function of the text
-// and of what each event says of itself, and is the language's.
-pub use blueprint::unheard::{Unheard, unheard};
-
 /// What a text taken by this program says of how it reads no `scope`.
 pub(crate) const PROJECT: &str = "project";
 

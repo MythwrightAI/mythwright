@@ -523,7 +523,7 @@ pub fn most(said: i64, usual: i64) -> Result<i64, String> {
 /// What something started for an item is called: after what it is, and
 /// the item, in words a name may be made of.
 pub fn called(name: &str, item: &str) -> Result<String, String> {
-    let word = blueprint::expr::slug(name);
+    let word = kernel::text::slug(name);
     if word.is_empty() || item.is_empty() {
         return Err(format!(
             "what is started for an item is called after what it is and the item; they are `{name}` and `{item}`"

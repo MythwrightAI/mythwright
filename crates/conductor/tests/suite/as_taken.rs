@@ -69,7 +69,7 @@ const STILL: usize = 6;
 /// goes on to its end; or, where whoever applied `goes` away, is let go
 /// of in that moment and never looked at again.
 async fn said_as_it_is_taken(rig: &Rig, text: &str, topic: &str, goes: bool) {
-    let revision = blueprint::revision(text);
+    let revision = kernel::text::revision(text);
     let mut follow = rig.follow_after(rig.mark(), "instance.updated");
     let heard = Arc::new(AtomicBool::new(false));
     let saying = {
@@ -171,7 +171,7 @@ async fn a_text_whoever_applied_it_went_away_from_as_it_was_said_to_be_taken_is_
         (0, 1),
         "what was said as whoever applied went away was heard, by the text that was taken"
     );
-    assert_eq!(rig.instance(&applied.instance).await.revision, blueprint::revision(&third()));
+    assert_eq!(rig.instance(&applied.instance).await.revision, kernel::text::revision(&third()));
     // And it goes on hearing, the handler the text brought with the rest.
     rig.journal.emit("test.nudge", Source::default(), json!({})).await.unwrap();
     rig.journal.emit("test.poke", Source::default(), json!({})).await.unwrap();

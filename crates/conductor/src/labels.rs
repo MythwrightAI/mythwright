@@ -17,10 +17,11 @@
 //! The step that says `labels:` is not itself under them: it is measured as
 //! a step of the blueprint it is written in.
 
-pub(crate) use blueprint::labels::beside;
-use blueprint::{Labels, Step};
+use behaviour::Labels;
+pub(crate) use behaviour::labels::beside;
 use kernel::{Fields, Result};
 use runs::InstanceInfo;
+use runs::Step;
 
 use crate::action::ActionError;
 use crate::engine::Engine;
@@ -29,8 +30,18 @@ use crate::run::RunCx;
 /// The labels everything under `step` carries: those the run is under,
 /// and the step's own, worked out in `scope`.
 pub(crate) fn under(cx: &RunCx, step: &Step, scope: &Fields) -> std::result::Result<Labels, ActionError> {
-    blueprint::labels::under(&cx.labels, &step.labels, scope)
-        .map_err(|err| ActionError::new(format!("`labels` could not be filled in: {err}")))
+    let mut carried = cx.labels.clone();
+    for (name, written) in &step.labels {
+        let filled = runs::holes::render(written, scope)
+            .map_err(|err| ActionError::new(format!("`labels` could not be filled in: {err}")))?;
+        let text = behaviour::labels::value(name, &filled)
+            .map_err(|err| ActionError::new(format!("`labels` could not be filled in: {err}")))?;
+        // One that comes out empty says nothing, and leaves what was there.
+        if !text.is_empty() {
+            carried.insert(name.clone(), text);
+        }
+    }
+    Ok(carried)
 }
 
 /// Measures a step that has ended, with the labels it is under.

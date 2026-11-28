@@ -130,7 +130,7 @@ pub fn stamps(meta: &std::fs::Metadata) -> (i64, i64) {
 pub fn path_for(data: &Map<String, Value>) -> Result<String> {
     let said = |name: &str| data.get(name).and_then(Value::as_str).unwrap_or_default().trim();
     let wanted = match said("path") {
-        "" => blueprint::expr::slug(said("title")),
+        "" => kernel::text::slug(said("title")),
         path => path.trim_end_matches('/').to_string(),
     };
     if wanted.is_empty() {

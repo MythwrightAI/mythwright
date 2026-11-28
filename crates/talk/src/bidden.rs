@@ -357,7 +357,7 @@ impl Doing {
                                 project,
                                 &format!(
                                     "an event for `{}` is another project's",
-                                    blueprint::expr::display(said)
+                                    kernel::text::display(said)
                                 ),
                             ));
                         }

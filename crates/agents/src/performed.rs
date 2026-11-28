@@ -16,7 +16,7 @@
 
 use std::sync::Arc;
 
-use blueprint::ActionSpec;
+use behaviour::ActionSpec;
 use conductor::{Action, ActionCx, ActionError, ActionResult, Brought};
 use hosting::Hosting;
 use kernel::{BoxFut, Fields};
