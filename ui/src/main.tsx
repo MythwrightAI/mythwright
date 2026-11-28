@@ -77,6 +77,7 @@ import './cardtabs.css';
 import './recordfiles.css';
 import './runs.css';
 import './pipelines.css';
+import './behaviours.css';
 import './activity.css';
 import './summary.css';
 import './icons.css';
@@ -96,12 +97,7 @@ import './extensions.css';
 import './panelseek.css';
 import './folding.css';
 import './phone.css';
-import './reference.css';
-import './blueprintlist.css';
-import './sandboxed.css';
-import './sidebyside.css';
-import './scenario.css';
-import './preview.css';
+import './navhint.css';
 
 // In the desktop app the client draws the top of the window, and everything
 // else starts below it.

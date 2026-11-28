@@ -1,8 +1,7 @@
-// A new blueprint of a project's own, made from the side panel's list of
-// what it uses and from the gear of its page: a file where the factory
-// keeps the project's own (`@blueprints/`), named as the blueprint is,
-// which opens to be written in. Functions of plain values, with their
-// cases in `ownmade.test.ts`; what is drawn is `views/ownblueprints.tsx`.
+// A new blueprint of a project's own (a pipeline, from the Pipelines
+// page): a file where the factory keeps the project's own
+// (`@blueprints/`), named as the blueprint is, which opens to be written
+// in. Functions of plain values, with their cases in `ownmade.test.ts`.
 
 /** What a name comes to: the blueprint and its file, or why it cannot be one. */
 export type Made = { name: string; path: string } | { wrong: string };

@@ -3,7 +3,6 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { explain, suggest } from './complete.ts';
 import { caret, told as language, real, world } from './fixture.ts';
-import { pathTo, reference } from '../reference.ts';
 import { heldAt, insideAt } from './within.ts';
 import type { Inside } from './within.ts';
 
@@ -381,12 +380,10 @@ const ENTRIES: [string, string, string | undefined][] = [
   ['    call: std/slot', 'std/slot', undefined],
 ];
 
-test('what is said of a word that is pointed at names its entry in the Reference, and each such entry is one there is', () => {
-  const parts = reference(real);
+test('what is said of a word that is pointed at names what it is, by which its example is found', () => {
   for (const [line, word, entry] of ENTRIES) {
     const found = explain(WHOLE, endOf(WHOLE, line, word) - 1, real, world);
     assert.ok(found, `something is said of \`${word}\` in \`${line.trim()}\``);
     assert.equal(found.entry, entry, `\`${word}\` in \`${line.trim()}\``);
-    if (entry) assert.equal(pathTo(parts, entry)?.at(-1)?.id, entry, `the Reference has \`${entry}\``);
   }
 });

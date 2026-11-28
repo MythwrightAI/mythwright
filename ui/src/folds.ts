@@ -19,6 +19,14 @@ const FOLDED_BEFORE = /^project:[^:]+$/;
  * kept of one is that it was unfolded, under another name (`CHANNELS`).
  */
 const BRANCH_FOLDED_BEFORE = /^(group|project-channels):/;
+/**
+ * The folds of the blueprints, which the panel listed until it listed a
+ * project's behaviours instead: the Blueprints part (kept where it was
+ * folded), each family of the factory's, the parts of each and the
+ * blueprints a project used. Nothing folds by them now, so each is dropped
+ * as it is read.
+ */
+const BLUEPRINTS_BEFORE = /^(section:blueprints:folded|blueprints:.*|parts:.*|project:[^:]+:blueprints)$/;
 
 /**
  * What was turned from how it starts, for what a browser kept from
@@ -31,20 +39,20 @@ const BRANCH_FOLDED_BEFORE = /^(group|project-channels):/;
  */
 export function turnedNow(kept: unknown): string[] {
   if (!Array.isArray(kept)) return [];
-  return kept.filter((one): one is string => typeof one === 'string' && !GATHERED.test(one) && !FOLDED_BEFORE.test(one) && !BRANCH_FOLDED_BEFORE.test(one) && !OPENED_BEFORE.has(one) && !NODES_BEFORE.has(one));
+  return kept.filter((one): one is string => typeof one === 'string' && !GATHERED.test(one) && !FOLDED_BEFORE.test(one) && !BRANCH_FOLDED_BEFORE.test(one) && !BLUEPRINTS_BEFORE.test(one) && !OPENED_BEFORE.has(one) && !NODES_BEFORE.has(one));
 }
 
-// The Resources panel folds everything it lists. Three of its parts start
-// unfolded (Projects, Factory, Blueprints, so that a browser that kept nothing shows what there is,
-// one line each), and everything under them starts folded: each project,
-// what a project has that folds (its blueprints, its files and their
-// folders) and the blueprints of each family; and so do the two parts
-// over them (what was pinned, what was lately opened), each drawn only
-// while it has anything. What is kept of a fold is that it was turned
-// from how it starts: of those three parts, that it was folded, under a
-// name of its own (`…:folded`, `STARTS_UNFOLDED`); of everything else,
-// that it was unfolded. So Collapse all is everything else forgotten and
-// those three kept as folded, and Expand all the other way round.
+// The Resources panel folds everything it lists. Two of its parts start
+// unfolded (Projects and Factory, so that a browser that kept nothing shows what there is,
+// one line each), and everything under them starts folded: each project
+// and what a project has that folds (its files and their folders); and
+// so do the two parts over them (what was pinned, what was lately
+// opened), each drawn only while it has anything. What is kept of a fold
+// is that it was turned from how it starts: of those two parts, that it
+// was folded, under a name of its own (`…:folded`, `STARTS_UNFOLDED`); of
+// everything else, that it was unfolded. So Collapse all is everything
+// else forgotten and those two kept as folded, and Expand all the other
+// way round.
 
 /** The parts of the panel, each a heading that folds what is under it, in the order the panel draws them. */
 export const SECTIONS = {
@@ -52,17 +60,16 @@ export const SECTIONS = {
   recents: 'section:recents',
   projects: 'section:projects:folded',
   factory: 'section:factory:folded',
-  blueprints: 'section:blueprints:folded',
 } as const;
 
 /** The parts of the Resources panel that start unfolded, whose being kept says they were folded. */
-export const STARTS_UNFOLDED: readonly string[] = [SECTIONS.projects, SECTIONS.factory, SECTIONS.blueprints];
+export const STARTS_UNFOLDED: readonly string[] = [SECTIONS.projects, SECTIONS.factory];
 
 /** Whether a fold starts unfolded, so that its being kept says it was folded. */
 export const startsUnfolded = (fold: string): boolean => STARTS_UNFOLDED.includes(fold);
 
 /**
- * What a browser kept of those three parts when every part started
+ * What a browser kept of those parts when every part started
  * folded: their names, kept where they were unfolded. Unfolded is how
  * they start now, so each still says what it said, and is dropped as
  * it is read, not left to be taken for folded.
@@ -112,7 +119,7 @@ export function openedByName(kept: ReadonlySet<string>, fold: string, held: bool
 
 /** Whether a fold that is kept is one of the Resources panel's: everything else (a channel's, a group's) is another panel's. */
 export function ofResources(fold: string): boolean {
-  return /^(section|project|blueprints|parts|factory):/.test(fold);
+  return /^(section|project|factory):/.test(fold);
 }
 
 /** Collapse all: what is kept without any fold of a panel (the Resources panel's unless said), the folds of the other panels as they were, and of that panel's those that start unfolded kept as folded. */
@@ -145,8 +152,6 @@ export function outlineFoldsGone(kept: Iterable<string>, project: string, folder
 /** What is read of a project listed in the panel, as much as says what of it folds. */
 export interface Read {
   id: string;
-  /** Whether it uses any blueprints, which are under a fold of their own. */
-  blueprints: boolean;
   /** Its files where its folder was given and was looked at on this page; nothing otherwise, since unfolded they would have it looked at, which Expand all does not ask. */
   files: { path: string; dir: boolean }[] | null;
   /** The folders of its outline, by id, where somebody arranged it. */
@@ -155,22 +160,19 @@ export interface Read {
 
 /**
  * Every fold the panel has, of what was read: its parts, each project
- * listed, the folders it was arranged in, the blueprints each uses, its files and their folders where
- * its folder was looked at, and every fold of the factory's blueprints
- * (`blueprintFolds`). What was not is not unfolded, so that Expand all
- * asks the daemon for nothing.
+ * listed, the folders it was arranged in, and its files and their folders
+ * where its folder was looked at. What was not is not unfolded, so that
+ * Expand all asks the daemon for nothing.
  */
-export function resourcesFolds(projects: Read[], blueprints: string[]): string[] {
+export function resourcesFolds(projects: Read[]): string[] {
   return [
     ...Object.values(SECTIONS),
     ...Object.values(FACTORY_FOLDS),
     ...projects.flatMap((project) => [
       projectFold(project.id),
-      ...(project.blueprints ? [`project:${project.id}:blueprints`] : []),
       ...(project.folders ?? []).map((folder) => outlineFold(project.id, folder)),
       ...(project.files ? [`project:${project.id}:repo`, ...project.files.filter((one) => one.dir).map((one) => `project:${project.id}:folder:${one.path}`)] : []),
     ]),
-    ...blueprints,
   ];
 }
 

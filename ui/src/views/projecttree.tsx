@@ -22,7 +22,6 @@ import { classes, parentOf } from '../util.ts';
 import { names } from '../inplace.ts';
 import { More } from './grouped.tsx';
 import { Fold, NavItem } from './navtree.tsx';
-import { Blueprints } from './ownblueprints.tsx';
 import { drawMore, filesMost, Sought, typedIn } from './panelseek.tsx';
 import { makeLines, mayMake } from './repomade.tsx';
 import { projectMenu } from './spaces.tsx';
@@ -33,7 +32,7 @@ import { useCarried } from './outlinedrag.tsx';
  * A project in the sidebar: its name, which opens its own page, and under
  * it what the project has. Its board, once a blueprint has made it one,
  * and whatever else a blueprint keeps for it (tables, libraries,
- * mockups); its environments; its pipelines; the blueprints it uses, once it uses any;
+ * mockups); its environments; its pipelines; the behaviours it runs;
  * its Git page and its files where its folder is one whoever added it
  * said. Each is directly under the project, or in a folder of its
  * outline where somebody put it there. The arrow beside the name folds
@@ -122,8 +121,8 @@ function Laids({ project, laid }: { project: Project; laid: Laid[] }) {
 /** One thing of a project, by its key, drawn as it always was, with what can be done with it at its line's end for whoever may arrange the project. */
 function Thing({ project, thing }: { project: Project; thing: string }) {
   const line = <Line project={project} thing={thing} />;
-  // Blueprints and the Repo fold, and their menus are their own lines' (`more`).
-  if (thing === 'blueprints' || thing === 'repo' || !mayArrange()) return line;
+  // The Repo folds, and its menu is its own line's (`more`).
+  if (thing === 'repo' || !mayArrange()) return line;
   return <Lined project={project} thing={thing} line={line} />;
 }
 
@@ -156,7 +155,7 @@ function tableOf(project: string, name: string): string {
 
 function Line({ project, thing }: { project: Project; thing: string }) {
   const found = useContext(Sought);
-  const { id, name } = project;
+  const { id } = project;
   const shown = shows(found, ofProject.thing(id, thing));
   const [kind, called] = [thing.slice(0, thing.indexOf(':')), thing.slice(thing.indexOf(':') + 1)];
   if (thing === 'board') return shown ? <NavItem tab={{ kind: 'board', project: id }} glyph="▦" label={said(id, thing)} /> : null;
@@ -170,7 +169,8 @@ function Line({ project, thing }: { project: Project; thing: string }) {
   if (thing === 'environments') return shown ? <NavItem tab={{ kind: 'environments', project: id }} glyph="◇" label={said(id, thing)} /> : null;
   // Its pipelines, where it has any of its own: one with none is offered them from its own page's gear.
   if (thing === 'pipelines') return shown ? <NavItem tab={{ kind: 'pipelines', project: id }} glyph="▶" label={said(id, thing)} /> : null;
-  if (thing === 'blueprints') return <Blueprints project={id} place="blueprints" label={said(id, thing)} more={mayArrange() ? <More label={`${name} blueprints: more`} items={() => thingLines(project, 'blueprints')} /> : undefined} />;
+  // What runs in it: each behaviour, its settings and its runs (`behaviours.tsx`).
+  if (thing === 'behaviours') return shown ? <NavItem tab={{ kind: 'behaviours', project: id }} glyph="◈" label={said(id, thing)} /> : null;
   // Its repository, where its folder is a git repository of its own: what git says of it and what the packages installed show of it.
   if (thing === 'git') return shown ? <NavItem tab={{ kind: 'git', project: id }} glyph={GIT_GLYPH} label={said(id, thing)} /> : null;
   if (thing === 'repo') return shown ? <Repo project={project} /> : null;

@@ -13,7 +13,7 @@ import type { Applied } from './api.ts';
 import { named } from './running.ts';
 
 /** A blueprint's views. */
-export type Mode = 'summary' | 'text' | 'node' | 'runs' | 'history' | 'sandbox' | 'beside';
+export type Mode = 'summary' | 'text' | 'node' | 'runs' | 'history';
 
 /**
  * The view to show when an apply has answered, or `null` to leave what is

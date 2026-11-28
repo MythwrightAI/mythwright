@@ -36,13 +36,13 @@ test('each change comes to what its case says, or is refused in its sentence, as
   }
 });
 
-const shop: Listing = { board: true, tables: ['test-runs', 'deployments', 'notes'], libraries: ['docs'], mockups: [], environments: false, pipelines: false, blueprints: true, git: false, repo: true };
+const shop: Listing = { board: true, tables: ['test-runs', 'deployments', 'notes'], libraries: ['docs'], mockups: [], environments: false, pipelines: false, behaviours: true, git: false, repo: true };
 
 test('a project nobody arranged is drawn as it always was, line for line', () => {
-  assert.deepEqual(keysOf(shop), ['board', 'table:test-runs', 'table:deployments', 'table:notes', 'library:docs', 'blueprints', 'repo']);
+  assert.deepEqual(keysOf(shop), ['board', 'table:test-runs', 'table:deployments', 'table:notes', 'library:docs', 'behaviours', 'repo']);
   assert.deepEqual(laidOut(keysOf(shop), null), keysOf(shop).map((thing) => ({ thing })));
-  // Its environments and its pipelines, where it has them, between what a blueprint keeps for it and the blueprints it uses.
-  assert.deepEqual(keysOf({ ...shop, environments: true, pipelines: true, git: true }), ['board', 'table:test-runs', 'table:deployments', 'table:notes', 'library:docs', 'environments', 'pipelines', 'blueprints', 'git', 'repo']);
+  // Its environments and its pipelines, where it has them, between what a blueprint keeps for it and the behaviours it runs.
+  assert.deepEqual(keysOf({ ...shop, environments: true, pipelines: true, git: true }), ['board', 'table:test-runs', 'table:deployments', 'table:notes', 'library:docs', 'environments', 'pipelines', 'behaviours', 'git', 'repo']);
 });
 
 test('an arranged project is drawn as its outline says, and what nobody placed after it in the usual order', () => {
@@ -61,7 +61,7 @@ test('an arranged project is drawn as its outline says, and what nobody placed a
     { thing: 'repo' },
     { thing: 'table:notes' },
     { thing: 'library:docs' },
-    { thing: 'blueprints' },
+    { thing: 'behaviours' },
   ]);
   // A thing the page does not list (one kept from the reader, one gone) is not drawn wherever it is placed.
   const less = laidOut(['board', 'repo'], outline);
@@ -70,7 +70,7 @@ test('an arranged project is drawn as its outline says, and what nobody placed a
 
 test('a folder of an outline folds as everything of the panel does, is in Expand all, and its fold goes when it does', () => {
   assert.equal(outlineFold('shop', 'f1'), 'project:shop:outline:f1');
-  const folds = resourcesFolds([{ id: 'shop', blueprints: false, files: null, folders: ['f1', 'f2'] }], []);
+  const folds = resourcesFolds([{ id: 'shop', files: null, folders: ['f1', 'f2'] }]);
   assert.ok(folds.includes(projectFold('shop')) && folds.includes('project:shop:outline:f2'));
   const turned = ['project:shop:outline:f1', 'project:shop:outline:f9', 'project:other:outline:f9', 'project:shop:tree'];
   assert.deepEqual(outlineFoldsGone(turned, 'shop', ['f1']), ['project:shop:outline:f9']);
@@ -86,7 +86,6 @@ test('the panel box finds a thing by the name of the folder it is in, and holds 
     tables: [{ name: 'test-runs', label: 'Test runs' }],
     libraries: [],
     mockups: [],
-    blueprints: [],
     files: null,
     outline,
   });
@@ -111,13 +110,13 @@ test('a thing somebody named is drawn, found and told by that name, and one nobo
   assert.equal(shownAs(outline, 'repo'), null);
   assert.equal(shownAs(null, 'board'), null);
   // What each always said, and what it is, said beside a name so that it can still be told.
-  assert.deepEqual(['board', 'library:docs', 'mockups:pages', 'environments', 'pipelines', 'blueprints', 'git', 'repo'].map(usualOf), ['Board', 'Docs', 'Pages', 'Environments', 'Pipelines', 'Blueprints', 'Git', 'Repo']);
+  assert.deepEqual(['board', 'library:docs', 'mockups:pages', 'environments', 'pipelines', 'behaviours', 'git', 'repo'].map(usualOf), ['Board', 'Docs', 'Pages', 'Environments', 'Pipelines', 'Behaviours', 'Git', 'Repo']);
   assert.deepEqual(['board', 'library:docs', 'mockups:pages', 'environments', 'git'].map(whatIs), ['Board · table board', 'Library · table docs', 'Mockups · table pages', 'Environments', 'Git']);
   // What is typed in a rename: trimmed, empty brings back the usual, refused where too long or more than a line.
   assert.deepEqual(shownName('  Roadmap '), { name: 'Roadmap' });
   assert.deepEqual(shownName('   '), { name: null });
   assert.ok('wrong' in shownName('a'.repeat(61)) && 'wrong' in shownName('Road\nmap'));
-  const item = projectItem({ id: 'shop', name: 'Shop', board: true, tables: [], libraries: [], mockups: [], blueprints: [], files: null, outline });
+  const item = projectItem({ id: 'shop', name: 'Shop', board: true, tables: [], libraries: [], mockups: [], files: null, outline });
   for (const typed of ['roadmap', 'board']) {
     const found = narrowed([item], typed);
     assert.ok(found && found.shown.has(ofProject.board('shop')), typed);
@@ -128,7 +127,7 @@ test('a change is sent with what the page draws at the top that the outline does
   const listed = keysOf(shop);
   assert.deepEqual(seenOf(listed, null), listed, 'with none, every line drawn');
   const outline = kept({ items: [{ folder: 'f1', name: 'Insights', items: [{ thing: 'table:test-runs' }] }, { thing: 'repo' }] });
-  assert.deepEqual(seenOf(listed, outline), ['board', 'table:deployments', 'table:notes', 'library:docs', 'blueprints']);
+  assert.deepEqual(seenOf(listed, outline), ['board', 'table:deployments', 'table:notes', 'library:docs', 'behaviours']);
 });
 
 test('Move to… offers the top and each folder at its depth, where something is marked, and a folder not itself or what is in it', () => {

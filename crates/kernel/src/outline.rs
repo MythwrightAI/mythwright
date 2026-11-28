@@ -3,7 +3,7 @@
 //!
 //! An outline is a nested list of nodes. A **thing** is one line the
 //! panel draws for a project, named by a key ([`KEYS`]): its board, a
-//! table, a library, mockups, its environments, its pipelines, the blueprints it uses,
+//! table, a library, mockups, its environments, its pipelines, the behaviours it runs,
 //! its Git page, its Repo, and (reserved for later) one entry of its
 //! folder. A **folder** is the outline's own: an id the factory gives it
 //! (`f1`, `f2`, … never given twice in a project), a name, and the nodes
@@ -55,7 +55,10 @@ pub const MOST_NODES: usize = 2000;
 pub const MOST_FOLDERS: usize = 500;
 
 /// The keys of a thing that are a word alone.
-pub const KEYS: &[&str] = &["board", "environments", "pipelines", "blueprints", "git", "repo"];
+/// `blueprints` is the line a project's blueprints were listed under
+/// before its behaviours were: an outline that places it is still read, and
+/// it names nothing drawn.
+pub const KEYS: &[&str] = &["board", "environments", "pipelines", "behaviours", "blueprints", "git", "repo"];
 /// The keys of a thing that are a word and then a name.
 pub const NAMED: &[&str] = &["table:", "library:", "mockups:", "entry:"];
 
@@ -184,7 +187,7 @@ pub fn unfit_key(key: &Value) -> Option<String> {
     }
     Some(format!(
         "`{text}` is no thing of a project: a thing is `board`, `table:<name>`, `library:<name>`, \
-         `mockups:<name>`, `environments`, `pipelines`, `blueprints`, `git`, `repo` or `entry:<path>`."
+         `mockups:<name>`, `environments`, `pipelines`, `behaviours`, `git`, `repo` or `entry:<path>`."
     ))
 }
 

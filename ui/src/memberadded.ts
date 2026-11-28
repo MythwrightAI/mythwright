@@ -13,7 +13,7 @@
 // (`can_invite`). Here a choice is drawn only where it would not be
 // refused as things stand.
 
-import { wordsOf, says } from './blueprintlist.ts';
+import { says, wordsOf } from './matching.ts';
 import { isExternal, nameOf } from './external.ts';
 import { covers } from './holds.ts';
 import { waysOffered } from './agentadded.ts';

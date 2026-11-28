@@ -40,7 +40,6 @@
 // shows that thing's own page saying so.
 
 import { effect, signal, untracked } from '@preact/signals';
-import { shownEntry, showEntry } from './referenced.ts';
 import { aboutShowing, showAbout } from './aboutshown.ts';
 import { gitShowing, showGit } from './gitshown.ts';
 import { askMembers, membersShowing, membersTabOf } from './membersshown.ts';
@@ -103,8 +102,7 @@ export function topicAsNamed(tab: Extract<Tab, { kind: 'topic' }>): Extract<Tab,
 
 /** The address of a thing from the top of this page, as the bar says it; nothing for what has none. */
 function here(tab: Tab): string | null {
-  // The Reference is one tab: the entry last asked of it is how it is shown.
-  const named = tab.kind === 'reference' && !tab.at && shownEntry.value ? { kind: 'reference' as const, at: shownEntry.value.at } : tab.kind === 'topic' ? topicAsNamed(tab) : tab;
+  const named = tab.kind === 'topic' ? topicAsNamed(tab) : tab;
   return addressOf(named, known, shownNow(named), owns);
 }
 
@@ -132,12 +130,6 @@ export function hrefOf(tab: Tab): string {
 /** Shows what an address asks for, as it asks it to be shown. */
 function show(asked: Extract<Asked, { tab: Tab }>): void {
   const { tab, shown } = asked;
-  // The Reference is one tab: which entry it is opened at is said to the page, and is nothing a tab keeps.
-  if (tab.kind === 'reference') {
-    // Read again at the entry it was showing, it is left where the reader had it.
-    if (active.peek() === 'reference' && (tab.at ?? '') === (shownEntry.peek()?.at ?? '')) return;
-    return showEntry(tab.at);
-  }
   if (tab.kind === 'git' && shown.part) return showGit(tab.project, shown.part);
   if (tab.kind === 'about' && shown.part) return showAbout(shown.part);
   // The Members page is asked for the tab the address says, its people where it says none: Back from the agents is the people.
@@ -247,7 +239,7 @@ if (typeof window !== 'undefined') {
   });
   // The bar follows the tab showing, the view chosen of it and what is read of the tables and the blueprints that say what it is.
   effect(() => {
-    void [entered.value, opening.value, active.value, tabs.value, collections.value, used.value, shownEntry.value, topics.value, topicShowing.value];
+    void [entered.value, opening.value, active.value, tabs.value, collections.value, used.value, topics.value, topicShowing.value];
     // What it reads of a table's view is followed too, by reading it here.
     const tab = tabs.value.find((open) => tabKey(open) === active.value);
     if (tab) void shownNow(tab);

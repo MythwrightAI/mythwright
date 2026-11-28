@@ -11,7 +11,7 @@ const shop: ProjectHas = {
   tables: [{ name: 'open-questions', label: 'Open questions' }],
   libraries: [{ name: 'docs', label: 'Docs' }],
   mockups: [],
-  blueprints: [{ name: 'fleet', description: 'Who works the cards' }],
+  behaviours: true,
   files: [
     { path: 'src', name: 'src', dir: true },
     { path: 'src/main.rs', name: 'main.rs', dir: false },
@@ -44,7 +44,7 @@ test('a thing that says the words itself is shown whole and holds nothing open',
   const items = [projectItem(shop), projectItem({ ...shop, id: 'blog', name: 'Blog' })];
   const found = narrowed(items, 'SHOP')!;
   // Every line under it is shown, as it was left: what is folded stays folded.
-  for (const id of [ofProject.board('shop'), ofProject.entry('shop', 'src/main.rs'), ofProject.blueprint('shop', 'fleet')]) assert.ok(shows(found, id), id);
+  for (const id of [ofProject.board('shop'), ofProject.entry('shop', 'src/main.rs'), ofProject.behaviours('shop')]) assert.ok(shows(found, id), id);
   assert.equal(found.held.size, 0);
   assert.ok(!shows(found, ofProject.project('blog')));
   // A folder found by its name is shown with what is in it as it was left.
@@ -70,11 +70,12 @@ test('every word typed is looked for, each in the thing or in what it is under t
   assert.ok(!anyShown(narrowed(items, 'shop nowhere')));
 });
 
-test('a project\'s table is found by what it is called and by its name, and a blueprint it uses by what it says it is', () => {
+test('a project\'s table is found by what it is called and by its name, and what it runs by its Behaviours line', () => {
   const items = [projectItem(shop)];
   assert.ok(shown(items, 'questions').includes(ofProject.table('shop', 'open-questions')));
   assert.ok(shown(items, 'open-questions').includes(ofProject.table('shop', 'open-questions')));
-  assert.deepEqual(held(items, 'cards'), [ofProject.project('shop'), ofProject.blueprints('shop')].sort());
+  assert.deepEqual(shown(items, 'behaviours'), [ofProject.project('shop'), ofProject.behaviours('shop')].sort());
+  assert.ok(!shown([projectItem({ ...shop, behaviours: false })], 'behaviours').includes(ofProject.behaviours('shop')), 'one whose reader may not read what runs has no such line');
 });
 
 test('a project whose Repo is not listed has no files to be found, and one with none read has none', () => {
@@ -237,7 +238,7 @@ test('the Members line under Factory is found by who is under it and by the word
   assert.deepEqual(shown(items, 'members ada'), [ofMembers.part, ofMembers.member('user:u1')].sort());
   // Nobody listed is no line; and the Resources panel's other things and members are found together without one taking the other's.
   assert.deepEqual(memberItems([]), []);
-  const both = [projectItem({ id: 'nell', name: 'Nell', board: true, tables: [], libraries: [], mockups: [], blueprints: [], files: null }), ...items];
+  const both = [projectItem({ id: 'nell', name: 'Nell', board: true, tables: [], libraries: [], mockups: [], files: null }), ...items];
   assert.deepEqual(shown(both, 'nell'), [ofProject.project('nell'), ofProject.board('nell'), ofMembers.part, ofMembers.member('user:u2')].sort());
 });
 

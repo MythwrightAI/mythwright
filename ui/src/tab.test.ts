@@ -46,9 +46,6 @@ const THINGS: [Tab, Shown, string][] = [
   [{ kind: 'instance', id: 'in_4f2a' }, {}, '/instance/in_4f2a'],
   [{ kind: 'run', id: 'run_1m85442mg8j93j1c' }, {}, '/run/run_1m85442mg8j93j1c'],
   [{ kind: 'inbox', id: 'inb_01h2x' }, {}, '/inbox/inb_01h2x'],
-  [{ kind: 'reference' }, {}, '/reference'],
-  [{ kind: 'reference', at: 'action/collection.ensure/fields/quiet' }, {}, '/reference/action/collection.ensure/fields/quiet'],
-  [{ kind: 'reference', at: 'event/board.item.moved' }, {}, '/reference/event/board.item.moved'],
 ];
 
 test('a thing has an address that names it by its path and how it is shown after the #, and the address opens it so', () => {
@@ -151,7 +148,6 @@ test('an address written before addresses were paths opens what it always did', 
     ['/#/board/shop', { kind: 'board', project: 'shop' }],
     ['/#/file/shop/docs/guides/how%20to.md', { kind: 'file', project: 'shop', path: 'docs/guides/how to.md' }],
     ['/#/blueprint/std/board?project=shop', { kind: 'blueprint', name: 'std/board', project: 'shop' }],
-    ['/#/reference/action/kv%2Fget/key', { kind: 'reference', at: 'action/kv/get/key' }],
     ['/#/run/run_1', { kind: 'run', id: 'run_1' }],
     ['/#/files/shop', { kind: 'repo', project: 'shop' }],
     // Written into the bar under an open page: what is after the # is what it names.
@@ -165,13 +161,6 @@ test('an address that names nothing, or makes no sense, opens nothing', () => {
   for (const address of ['', '/', '#', '/#', '/#/', 'shop/board', '/shop//board', '/shop/board/more', '/shop/git/more', '/shop/tables', '/shop/tables/a/b', '/shop/blueprints', '/run', '/run/a/b', '/inbox/', '/blueprint', '/settings/shop', '/api/meta', '/assets/app.js', '/shop/repo/%E0%A4%A', '/#/table/shop', '/#/settings']) {
     assert.equal(tabAt(address, known), null, address);
   }
-});
-
-test('the Reference is one tab whatever entry it is opened at', () => {
-  assert.equal(tabKey({ kind: 'reference' }), 'reference');
-  assert.equal(tabKey({ kind: 'reference', at: 'event/board.item.moved' }), 'reference');
-  assert.deepEqual(tabAt('/reference/', known), { tab: { kind: 'reference' }, shown: {} });
-  assert.deepEqual(tabAt('/reference/action/kv%2Fget/key', known), { tab: { kind: 'reference', at: 'action/kv/get/key' }, shown: {} });
 });
 
 test('the page about the program is one tab, and its address says the tab it shows and the guide read under Docs', () => {

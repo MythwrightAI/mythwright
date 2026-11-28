@@ -19,7 +19,7 @@ export interface Way {
   blueprint?: string;
   /** The version of it the way is held to, where one was said. */
   version?: string;
-  /** Its text was sent as it was (one played side by side in sandboxes), and it is held to that text. */
+  /** Its text was sent as it was, in place of a blueprint by its name, and it is held to that text. */
   sent?: boolean;
   /** What it is handed, over what the step hands. */
   with?: Fields;
