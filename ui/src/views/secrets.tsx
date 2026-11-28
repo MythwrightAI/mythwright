@@ -6,6 +6,7 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { api } from '../api.ts';
 import type { Secret } from '../api.ts';
+import { nameOf } from '../behaving.ts';
 import { me, meta, openTab, toast } from '../store.ts';
 import { Empty, Modal, useEvents } from '../ui.tsx';
 import { ago } from '../util.ts';
@@ -25,7 +26,7 @@ function namedBy(secret: Secret): string[] {
   return [
     ...agents.map((agent) => `the agent ${agent.name}, as ${agent.variable}`),
     ...services.map((service) => `the service ${service.name}, as ${service.variable}`),
-    ...instances.map((instance) => `${instance.blueprint}${instance.project ? ` in ${instance.project}` : ''}, which is running`),
+    ...instances.map((instance) => `${nameOf(instance.blueprint)}${instance.project ? ` in ${instance.project}` : ''}, which is running`),
   ];
 }
 
@@ -153,7 +154,7 @@ export function Secrets() {
                       <li key={`instance:${instance.id}`}>
                         <span class="faint">running</span>{' '}
                         <button class="link" onClick={() => openTab({ kind: 'instance', id: instance.id })}>
-                          {instance.blueprint}
+                          {nameOf(instance.blueprint)}
                         </button>{' '}
                         <span class="muted">
                           names it in an <code>env</code>
@@ -229,7 +230,7 @@ function SetSecret(props: { name: string; replaces: boolean; onClose: () => void
           />
           {props.name === '' && (
             <span class="faint">
-              Lowercase letters, digits, <code>-</code>, <code>_</code> and <code>.</code>: what a blueprint or an agent's row names it by.
+              Lowercase letters, digits, <code>-</code>, <code>_</code> and <code>.</code>: what a behaviour or an agent's row names it by.
             </span>
           )}
         </label>

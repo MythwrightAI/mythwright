@@ -6,6 +6,7 @@
 // Nothing here keeps or follows anything: the views do.
 
 import { signal } from '@preact/signals';
+import { nameOf } from './behaving.ts';
 import { api, call } from './api.ts';
 import type { Graph, Instance, LogLine, Run } from './api.ts';
 
@@ -63,5 +64,5 @@ export function runIs(run: string, blueprint: string): void {
 /** What a run's tab is called: what it is a run of, where that was read, and its id until then. */
 export function runTitle(run: string): string {
   const of = runsKnown.value[run];
-  return of ? `${of} run` : run;
+  return of ? `${nameOf(of)} run` : run;
 }

@@ -151,7 +151,7 @@ export async function failedRun({ page, out, expect, cli, binary }) {
   await page.setViewportSize({ width: 1280, height: 860 });
   // Back to the channel, as it was: the run's tab closed.
   // The tab is called what the run is of, which may say its version.
-  await page.locator('.tab', { has: page.getByText(/^failing(@\S+)? run$/) }).locator('.close').click();
+  await page.locator('.tab', { has: page.getByText(/^failing run$/) }).locator('.close').click();
   await page.locator('.tab', { has: page.getByText('general', { exact: true }) }).click();
   await page.locator('.channel').waitFor();
 }

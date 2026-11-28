@@ -14,6 +14,7 @@
 
 import { api, shown } from '../api.ts';
 import type { Collection } from '../api.ts';
+import { nameOf } from '../behaving.ts';
 import { covers } from '../holds.ts';
 import { folderOf, pagesOf } from '../library.ts';
 import { attempt, me, openTab, toast } from '../store.ts';
@@ -38,7 +39,7 @@ export function marksPublic(library: Collection): boolean {
 export async function libraryShare(project: string, library: Collection): Promise<Lines> {
   const pages = pagesOf(project, library.name);
   const running = await api.instances({ live: true, project }).catch(() => []);
-  const writes = running.find((one) => one.blueprint === WRITES && String(one.params.library ?? USUAL.library) === library.name);
+  const writes = running.find((one) => nameOf(one.blueprint) === WRITES && String(one.params.library ?? USUAL.library) === library.name);
   const lines: Lines = [
     { label: 'Read as pages', mark: signs.out(), act: () => unfolded(shown(pages)) },
     { label: "Copy the pages' address", mark: signs.link(), act: () => void copy(`${location.origin}${pages}`, `Copied. ${READ_BY}`) },

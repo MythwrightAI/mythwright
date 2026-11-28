@@ -109,7 +109,7 @@ try {
   let page = await opened();
   let instances = page.locator('table.instances');
   // A row is called by what it runs, which may say its version.
-  const row = (name) => instances.locator('tbody tr', { has: page.locator('strong', { hasText: new RegExp(`^${name}(@\\S+)?$`) }) }).first();
+  const row = (name) => instances.locator('tbody tr', { has: page.locator('strong', { hasText: new RegExp(`^${name}$`) }) }).first();
 
   // ---- with nothing to say, there is no column for it
   await row('watcher').locator('.badge.active').waitFor();

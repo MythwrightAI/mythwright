@@ -5,6 +5,8 @@
 // it go on or decline it, which is the daemon's to say. Nothing here asks
 // anything or holds anything of the page, so that its tests can read it.
 
+import { nameOf } from './behaving.ts';
+
 /** A run that waits, as whoever reads is shown it (`Asks::shown_go`). */
 export interface Go {
   ask: string;
@@ -38,7 +40,7 @@ export interface GoPart {
 /** What the part is headed with: whose run of what, and under which environment. */
 export function goHead(go: Go): string {
   const under = go.environment ? `, to go under ${go.environment}` : '';
-  return `${go.asker.name}'s run of ${go.blueprint} waits for a go-ahead${under}`;
+  return `${go.asker.name}'s run of ${nameOf(go.blueprint)} waits for a go-ahead${under}`;
 }
 
 /** How it stands, in words: what waits and until when, or what it came to and by whom. */
@@ -79,9 +81,9 @@ export function goOffered(go: Go): { decide: boolean; why: string | null } {
 export function goDecidedSaid(go: Go): string | null {
   switch (go.status) {
     case 'approved':
-      return `Approved: the run of ${go.blueprint} goes on.`;
+      return `Approved: the run of ${nameOf(go.blueprint)} goes on.`;
     case 'declined':
-      return `Declined: the run of ${go.blueprint} goes no further.`;
+      return `Declined: the run of ${nameOf(go.blueprint)} goes no further.`;
     default:
       return null;
   }

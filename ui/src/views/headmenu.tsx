@@ -33,6 +33,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { kindCalled, placing, shapes, whose } from '../added.ts';
 import { carries, landing, lines, sortedBy, sortKept, stepped, steps } from '../columns.ts';
 import type { Edge, Line } from '../columns.ts';
+import { nameOf } from '../behaving.ts';
 import { called, figuring, meaning, offered } from '../figures.ts';
 import { placed } from '../icons.ts';
 import { groupable, holdableBy, holding } from '../ordered.ts';
@@ -303,7 +304,7 @@ function HeadMenu({ field, known, sort, onSort, choosing, where: of, shaping, he
   // not written by hand (`byhand.ts`) has none of them, its name included: the rest is how somebody looks at it.
   const columns = useColumnsChanged(of);
   const shaped = shapes({ may: may && columns, shapes: shaping && may, added: field.added === true, kind: field.kind, known });
-  const declares = owner && owner !== 'gone' ? owner.blueprint : null;
+  const declares = owner && owner !== 'gone' ? nameOf(owner.blueprint) : null;
   const its = whose(field, declares);
   /** Opens what declares the table: the page of what runs of it. */
   const openIts = () => {
