@@ -2958,7 +2958,7 @@ is in scope.
 | Give `outputs` to whoever called it | The `said` of `{ end, said }` | same |
 | Keep nothing as it goes (`durable: false`) | Meta `keeps_nothing` | same |
 | Handlers taking turns (`one_at_a_time`) | Meta `one_at_a_time` | same |
-| Up to `max_parallel` steps side by side, any number | At most 16 decisions in hand in one run (`MOST_IN_HAND`); children started each work on their own beyond that | card 532 |
+| Up to `max_parallel` steps side by side, any number | At most 16 decisions in hand in one run (`MOST_IN_HAND`); children started each work on their own beyond that | **closed by card 532**: meta `most_in_hand` (16 where not said); played by `plays::meta::more_in_hand_than_the_usual…` |
 
 ### Steps
 
@@ -2975,16 +2975,16 @@ is in scope.
 | `if_fail_ask_agent` and `else` | After a failed decision, decide `agent.task` with what failed, then decide the step again or `fail` with the name it fails under | same |
 | A `task` of steps, one failing failing the rest | `each` with one item of decisions done in order, or the decisions one after another, `must` where one failing stops the run | same |
 | `for_each` over a list or a number, in turn | Decision `each` (518): an action for each, or each item's decisions in turn, taken up at the item it was at | same |
-| Start a child for each of a list (`for_each` over `spawn` or `call`), any number | `start` and `call` are never items of `each`, so at most 16 in hand and some 250 a run (`std/features`, `std/pipeline` keep to that) | card 532 |
+| Start a child for each of a list (`for_each` over `spawn` or `call`), any number | `start` and `call` are never items of `each`, so at most 16 in hand and some 250 a run (`std/features`, `std/pipeline` keep to that) | **closed by card 532**: `each` on a `start` or `call` decision, each child named by its item's `as` (or `<key>#<position>`), and any decision as an item of `do: each`; played by `plays::meta::something_called_and_started_for_each_of_a_list…` |
 | Run a step on another device (`device`) | Decision `device` | same |
 | A step's own environment (`env`) | Decision `env` | same |
 | `labels` on a `call`, `spawn` or `task` | Decision `labels` (527); labels from outside with `mw apply --label` | same |
-| `measure: <name>`: how long a step took and whether it went well, under a name | Not said of a decision, and a decision's `done` shows no time to measure it from | card 532 |
-| Read a step's `duration_ms` and `attempts` | `done` shows `key`, `do`, `status`, `output`, `why` only | card 532 |
-| `description` of a step, shown in a run | Not said of a decision | card 532 |
+| `measure: <name>`: how long a step took and whether it went well, under a name | Not said of a decision, and a decision's `done` shows no time to measure it from | **closed by card 532**: a decision's `measure`; played by `plays::around::decisions_done_as_one_and_a_run_ended_inside_them…` |
+| Read a step's `duration_ms` and `attempts` | `done` shows `key`, `do`, `status`, `output`, `why` only | **closed by card 532**: `done[].duration_ms` and `.attempts`, from the step's record; played by `plays::meta::more_in_hand_than_the_usual_and_what_a_behaviour_is_shown…` |
+| `description` of a step, shown in a run | Not said of a decision | **closed by card 532**: a decision's `description`; played by `plays::steps::a_decision_that_fails_is_shown_so…` |
 | `watch` after so long, saying an event filled from the step (`${self.…}`) | Decision `watch: [{ after, emit }]` | same |
-| `watch` every so often, or on a line the step prints (`log:`), doing an action (`do`), under a `when`, or failing the step (`fail`) | Only `after` and `emit` are read | card 532 |
-| `${ }` holes in a step's `with`, filled by the runner as the step begins | A decision is written as decided, `${` and all (`runs::asked::literal`); the behaviour works the value out in `next` | cannot, because a decision is recorded whole as it is decided and shown again as it was: holes filled later would make the step's arguments other than what the view says was decided, so a restart could not give the same answer. Nearest: every source a hole read is in the view (`about`, `kept`, `heard`, `done`, `instance`, `profile`, `environment`), so the value is worked out there, deciding the step once what it reads has ended; `watch`, `on_fail` and `stops` keep the holes the runner fills (`${self.…}`, `${params.…}`, `${state.…}`, `${run.error}`) |
+| `watch` every so often, or on a line the step prints (`log:`), doing an action (`do`), under a `when`, or failing the step (`fail`) | Only `after` and `emit` are read | **closed by card 532**: `watch` rules with `every`, `log`, `do` and `with`, `when` and `fail`; played by `plays::around::a_step_that_is_watched_ends_the_same…` |
+| `${ }` holes in a step's `with`, filled by the runner as the step begins | A decision is written as decided, `${` and all (`runs::asked::literal`), unless it says `holes` | **closed by card 532**: a decision's `holes: true` has its `with`, `as`, `device`, `env` and `labels` filled as its step begins, in the language a text's holes were written in (`runs::expr`), and a `set` works out what it sets when its turn comes. Restarts stay exact as a text's did: what is recorded and shown is the decision as decided, holes and all, so a restart asked again gives the same answer; a step taken up is filled again from what it reads then, as a text's step was. Played by `plays::meta::what_an_instance_keeps_as_it_begins_and_adds_to…` and `plays::meta::two_handlers_that_each_add_one…` |
 
 ### Waiting, handlers and time
 
@@ -2995,9 +2995,9 @@ is in scope.
 | A handler's `when` | Its run's first answer: one that ends at once having decided nothing begins no run (`Engine::passes_by`) | same |
 | A handler's `scope` (`project`, `fleet`, `own`, `target`) | `hears[].scope`; a scope that is none is refused at load | same (refusal closed by 7d05f011) |
 | A handler at a time of day (`at`) | `hears[].at`, which may name a setting | same |
-| A handler on a timer (`every`) | `hears` says no `every`; the runner has the timer (`TriggerSource::Every`) | card 532 |
+| A handler on a timer (`every`) | `hears` says no `every`; the runner has the timer (`TriggerSource::Every`) | **closed by card 532**: `hears[].every`; played by `plays::meta::handlers_that_go_by_the_clock…` |
 | A handler on what an action gives when it changes (`poll`) | `hears[].poll: { every, do, with }` | same |
-| A burst of events made one run (`debounce`) | `hears` says no `debounce`; the runner has it | card 532 |
+| A burst of events made one run (`debounce`) | `hears` says no `debounce`; the runner has it | **closed by card 532**: `hears[].debounce`; played by `plays::meta::handlers_that_go_by_the_clock…` |
 | Events said from outside only (`outside`) | `hears[].outside` | same |
 | Runs that take turns by a key (`turn`) | `hears[].turn` | same |
 | Several handlers, each named | `hears[].name`, the run's `by` | same |
@@ -3017,9 +3017,9 @@ is in scope.
 | Hooks of the whole blueprint: `on_success`, `on_finish` | Decided before its `end` | same |
 | `on_fail` of the whole blueprint, with `${run.error}` | Meta `on_fail` (`${params}`, `${state}`, `${run.error}`) | same |
 | `on_stop`, filled from params and state | Meta `stops` | same |
-| A `when` on a hook of the blueprint (`on_fail`, `on_stop`) | `on_fail` and `stops` say no `when`: every one is done | card 532 |
+| A `when` on a hook of the blueprint (`on_fail`, `on_stop`) | `on_fail` and `stops` say no `when`: every one is done | **closed by card 532**: `when` on an entry of `on_fail`, `on_success`, `on_finish` and `stops` (and `stops` may do the runner's own `emit`, `set`, …); played by `plays::around::what_is_done_as_steps_start_and_end_and_as_a_run_ends…` and `plays::meta::what_is_said_set_and_done_as_something_stops…` |
 | Take a new text in place with `on_update` (carried, not begun again) | Meta `carried`: an apply over it keeps what it keeps and its runs, and nothing is asked | closed by 75c7a644 (card 533) for scripts (Rust had it, 503c); 7d05f011 refuses one that is not a flag and holds both ways with a script |
-| `on_update` steps that see `was` (`version`, `revision`, `state`, `params`) and set what is kept from it | A carried behaviour is not asked at the update, and no view shows `was`; the stages do it at their next run (`updated`, 503c) | card 532 |
+| `on_update` steps that see `was` (`version`, `revision`, `state`, `params`) and set what is kept from it | A carried behaviour is not asked at the update, and no view shows `was`; the stages do it at their next run (`updated`, 503c) | **closed by card 532**: meta `on_update` entries (`${was.state.n}`), and `asked_as_carried`: a run `on_update` asked of the behaviour, its view's `was`; played by `plays::meta::what_is_said_and_done_as_a_behaviour_is_carried_over…` and `plays::meta::a_behaviour_asked_as_it_is_carried_over…` |
 | A failed update put back to the text and state it had | The runner's own, for an apply over a behaviour as for a text | same |
 | What it reaches checked as it is applied | `reach.rs`: a behaviour named is found and its settings checked as it is applied | same |
 
@@ -3033,12 +3033,12 @@ is in scope.
 | `event.topic`, `.data`, `.source`, `.ts`, `.seq` | `view.heard`, whole | same |
 | `item`, `index` | Its own JavaScript, over `each` | same |
 | `instance.id`, `.key`, `.project` | `view.instance` | same |
-| `instance.name`, `.parent`, `.device` | `view.instance` has no `name`, `parent` or `device` | card 532 |
+| `instance.name`, `.parent`, `.device` | `view.instance` has no `name`, `parent` or `device` | **closed by card 532**: `view.instance.name`, `.parent`, `.device`; played by `plays::meta::more_in_hand_than_the_usual_and_what_a_behaviour_is_shown…` |
 | `target` | `view.instance.target` | same |
 | `profile.name`, `profile.vars` | `view.profile` (526) | same |
 | `environment.name`, `environment.vars` | `view.environment` (526) | same |
-| `run.id` | Not in the view | card 532 |
-| `was` | Not in any view (above) | card 532 |
+| `run.id` | Not in the view | **closed by card 532**: `view.run.id` (and `.flow`); played by the same |
+| `was` | Not in any view (above) | **closed by card 532**: `view.was`, in the run that carries it over (`asked_as_carried`); played by `plays::meta::a_behaviour_asked_as_it_is_carried_over…` |
 | `self` in a hook or a watch | In `watch`'s `emit` only (`${self.duration_ms}`) | same (the rest are hooks, decided) |
 | The functions and operators (`len`, `matches`, `where`, `sort`, `sum`, `from_json`, `?:`, …) | JavaScript, with its regular expressions and `JSON.parse` | same |
 
@@ -3084,8 +3084,8 @@ behaviour of somebody's own; 5e986a75: words beside a package's
 behaviour); 7 closed by card 533 (a setting's choices, `int` and
 `duration`, `carried`, pins and `take`, vouching, a project's own, a
 fork of what ships), of which a project's own saved as a file of its
-folder is closed here too (add01f97); 13 card 532; and 1 cannot (holes
-filled by the runner). Card 533's lines cite its commits (`75c7a644` to
+folder is closed here too (add01f97); 14 closed by card 532 (holes filled by the runner
+among them). Card 533's lines cite its commits (`75c7a644` to
 `14a544ce`); this branch's tests of `carried`, `choices` and `int` hold
 from a script what 533 built.
 What each closing holds:
