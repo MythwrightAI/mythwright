@@ -368,11 +368,11 @@ pub(crate) async fn start(
             None => false,
         }
     };
-    let by = cx.source(Some(&step.id));
-    let (name, source, args) = match cx.engine.way_for(&start, &by, &mut labels, said).await {
-        Some(way) => (way.blueprint, way.source, way.args),
-        None => (name, None, args),
-    };
+    let (name, source, args) =
+        match cx.engine.way_for(&start, &cx.source(Some(&step.id)), &mut labels, said).await {
+            Some(way) => (way.blueprint, way.source, way.args),
+            None => (name, None, args),
+        };
     sink.handed(Some((&name, &key)), &args);
     if step.key.is_some()
         && let Some(each) = &each
