@@ -81,6 +81,10 @@ struct Load {
     /// must call itself so.
     #[serde(default)]
     name: Option<String>,
+    /// The words files it reads (its meta's `words`), each by its name
+    /// with its text: kept with its version.
+    #[serde(default)]
+    words: BTreeMap<String, String>,
 }
 
 /// Loads a text as a behaviour and keeps it as a version, made current:
@@ -129,6 +133,7 @@ async fn load(State(app): State<App>, Auth(who): Auth, Json(asked): Json<Load>) 
         project,
         name: asked.name.as_deref().filter(|name| !name.is_empty()),
         vouch: &vouch,
+        words: &asked.words,
     };
     let loaded = app.behaviours.load_in(loading).await?;
     Ok(Json(json!({

@@ -25,7 +25,7 @@
 //! start (a few milliseconds, once the engine is), and held compiled for
 //! the program after that.
 
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
 use std::sync::{Arc, Mutex, OnceLock};
 
 use behaviour::{Behaviour, Behaviours, Kind, Loads};
@@ -61,6 +61,10 @@ pub struct Version {
     pub nth: u64,
     /// The project it was first loaded for, where it was loaded for one.
     pub project: Option<String>,
+    /// The words files it reads (its meta's `words`), each by its name with
+    /// its text, handed with it as it was loaded and held to this version,
+    /// as a text's linked files were held to it.
+    pub words: BTreeMap<String, String>,
 }
 
 impl Version {
@@ -68,6 +72,7 @@ impl Version {
         json!({
             "name": self.name, "version": self.version, "kind": kind_word(self.kind), "source": self.source,
             "meta": self.meta, "by": self.by, "at": self.at, "nth": self.nth, "project": self.project,
+            "words": self.words,
         })
     }
 
@@ -82,6 +87,7 @@ impl Version {
             at: kept["at"].as_i64().unwrap_or_default(),
             nth: kept["nth"].as_u64().unwrap_or_default(),
             project: kept["project"].as_str().map(str::to_string),
+            words: serde_json::from_value(kept["words"].clone()).unwrap_or_default(),
         })
     }
 
@@ -128,6 +134,12 @@ pub struct Loading<'a> {
     /// What is asked of what it says of itself before it is kept: that
     /// whoever loads it holds what running it takes, say.
     pub vouch: &'a (dyn Fn(&behaviour::Meta) -> Result<()> + Sync),
+    /// The words files handed beside it, each by its name: those its meta
+    /// names (`words`) are kept with the version, and the rest passed over.
+    /// One its meta names that is not handed refuses the load. Where its
+    /// meta says no version, its version is the hash of its text and of
+    /// those words, so that other words are another version.
+    pub words: &'a BTreeMap<String, String>,
 }
 
 /// The rows the keeper holds in memory, as the journal has them.
@@ -188,9 +200,10 @@ impl Kept {
         let warmed = {
             let loads = loads.clone();
             tokio::task::spawn_blocking(move || {
-                let loaded = current_rows
-                    .iter()
-                    .map(|row| (key(&row.name, &row.version), loads.load(row.kind, &row.source)));
+                let loaded = current_rows.iter().map(|row| {
+                    let loaded = loads.load(row.kind, &row.source).map(|one| versioned(one, &row.version));
+                    (key(&row.name, &row.version), loaded)
+                });
                 loaded.filter_map(|(at, loaded)| Some((at, loaded.ok()?))).collect::<HashMap<_, _>>()
             })
             .await
@@ -229,7 +242,17 @@ impl Kept {
     /// sentence, where it cannot be loaded or says a version kept with
     /// another text.
     pub async fn load(&self, kind: Kind, source: &str, by: &Principal) -> Result<Loaded> {
-        self.load_in(Loading { kind, source, by, project: None, name: None, vouch: &|_| Ok(()) }).await
+        let words = BTreeMap::new();
+        self.load_in(Loading {
+            kind,
+            source,
+            by,
+            project: None,
+            name: None,
+            vouch: &|_| Ok(()),
+            words: &words,
+        })
+        .await
     }
 
     /// The same, made current for `project` alone where one is said (what
@@ -237,14 +260,24 @@ impl Kept {
     /// said and the text calls itself otherwise, and refused by `vouch`,
     /// shown what it says of itself, before anything is kept.
     pub async fn load_in(&self, loading: Loading<'_>) -> Result<Loaded> {
-        let Loading { kind, source, by, project, name, vouch } = loading;
+        let Loading { kind, source, by, project, name, vouch, words: handed } = loading;
         let loads = self.loads.clone();
         let text = source.to_string();
         let behaviour = tokio::task::spawn_blocking(move || loads.load(kind, &text))
             .await
             .map_err(|_| Error::internal("loading the behaviour stopped before it was done"))?
             .map_err(|why| Error::invalid(format!("the behaviour was not loaded: {why}")))?;
-        let meta = behaviour.meta().clone();
+        let mut meta = behaviour.meta().clone();
+        let words = read_words(&meta, handed)?;
+        // A version its meta did not say is the hash of what it is: its
+        // text, and the words it reads.
+        if !words.is_empty() && meta.version == crate::hash(source.as_bytes())[..16] {
+            let mut whole = source.to_string();
+            for (name, text) in &words {
+                whole.push_str(&format!("\n\u{0}{name}\u{0}{text}"));
+            }
+            meta.version = crate::hash(whole.as_bytes())[..16].to_string();
+        }
         if let Some(asked) = name.filter(|asked| *asked != meta.name) {
             return Err(Error::invalid(format!(
                 "the text calls itself `{}`, and it was to be loaded as `{asked}`: say `name: \"{asked}\"` in its \
@@ -284,11 +317,11 @@ impl Kept {
             (rows.versions.get(&at).cloned(), was, nth)
         };
         if let Some(had) = &had
-            && (had.source != source || had.kind != kind)
+            && (had.source != source || had.kind != kind || had.words != words)
         {
             return Err(Error::conflict(format!(
-                "`{}` is kept at version {} with another text: a version is one text. Say another version in its \
-                 meta, or none, and its text's hash is its version",
+                "`{}` is kept at version {} with another text, or other words: a version is one text. Say \
+                 another version in its meta, or none, and its text's hash is its version",
                 meta.name, meta.version
             )));
         }
@@ -302,6 +335,7 @@ impl Kept {
             at: self.journal.now_ms(),
             nth,
             project: project.map(str::to_string),
+            words,
         };
         let new = had.is_none();
         let current = was.as_deref() != Some(&meta.version);
@@ -339,6 +373,7 @@ impl Kept {
             Some(project) => rows.own.insert((project.to_string(), meta.name.clone()), meta.version.clone()),
             None => rows.current.insert(meta.name.clone(), meta.version.clone()),
         };
+        let behaviour = versioned(behaviour, &meta.version);
         self.compiled.lock().expect("behaviours lock").insert(at, behaviour);
         Ok(Loaded {
             name: meta.name.clone(),
@@ -543,12 +578,19 @@ impl Kept {
         asked(behaviour, view).await
     }
 
+    /// The words file `file` that `version` of `name` was loaded with,
+    /// where it was.
+    pub fn words(&self, name: &str, version: &str, file: &str) -> Option<String> {
+        let rows = self.rows.lock().expect("behaviours lock");
+        rows.versions.get(&key(name, version))?.words.get(file).cloned()
+    }
+
     fn compiled_of(&self, row: Version) -> std::result::Result<Arc<dyn Behaviour>, String> {
         let at = key(&row.name, &row.version);
         if let Some(found) = self.compiled.lock().expect("behaviours lock").get(&at) {
             return Ok(found.clone());
         }
-        let loaded = self.loads.load(row.kind, &row.source)?;
+        let loaded = versioned(self.loads.load(row.kind, &row.source)?, &row.version);
         self.compiled.lock().expect("behaviours lock").insert(at, loaded.clone());
         Ok(loaded)
     }
@@ -578,6 +620,60 @@ pub async fn asked(behaviour: Arc<dyn Behaviour>, view: &Value) -> Result<Value>
             }
         },
     })
+}
+
+/// `behaviour` as the version it is kept under says it is: one whose
+/// version is the hash of its text and of its words says the version the
+/// words made, which its text alone does not know.
+fn versioned(behaviour: Arc<dyn Behaviour>, version: &str) -> Arc<dyn Behaviour> {
+    if behaviour.meta().version == version {
+        return behaviour;
+    }
+    let mut meta = behaviour.meta().clone();
+    meta.version = version.to_string();
+    Arc::new(Versioned { meta, inner: behaviour })
+}
+
+/// A behaviour under the version its words made ([`versioned`]).
+struct Versioned {
+    meta: behaviour::Meta,
+    inner: Arc<dyn Behaviour>,
+}
+
+impl Behaviour for Versioned {
+    fn meta(&self) -> &behaviour::Meta {
+        &self.meta
+    }
+
+    fn next(&self, view: &Value) -> std::result::Result<Value, behaviour::Failed> {
+        self.inner.next(view)
+    }
+}
+
+/// The most a words file handed with a behaviour may be, in bytes.
+pub const MOST_WORDS: usize = 256 * 1024;
+
+/// Of the words files `handed`, those `meta` says it reads; or the
+/// sentence that refuses one it names that was not handed, or is too long.
+fn read_words(meta: &behaviour::Meta, handed: &BTreeMap<String, String>) -> Result<BTreeMap<String, String>> {
+    let mut words = BTreeMap::new();
+    for name in &meta.words {
+        let Some(text) = handed.get(name) else {
+            return Err(Error::invalid(format!(
+                "`{}` reads the words file `{name}`, which was not handed with it: put it in `prompts/` beside the \
+                 behaviour's file, where `behaviour load` finds it",
+                meta.name
+            )));
+        };
+        if text.len() > MOST_WORDS {
+            return Err(Error::invalid(format!(
+                "the words file `{name}` is {} bytes, and one handed with a behaviour is at most {MOST_WORDS}",
+                text.len()
+            )));
+        }
+        words.insert(name.clone(), text.clone());
+    }
+    Ok(words)
 }
 
 fn unkept(rows: &HashMap<String, Version>, name: &str, version: Option<&str>) -> String {

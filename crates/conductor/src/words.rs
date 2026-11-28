@@ -28,6 +28,13 @@ pub trait Words: Send + Sync {
     /// A file of `project`'s own words, by where it is in the factory's
     /// place for the project's own (`prompts/review.md`).
     fn own(&self, project: &str, name: &str) -> Option<String>;
+
+    /// A words file `file` handed with the behaviour `named` (`name@version`)
+    /// as it was loaded, held to that version: a behaviour of somebody's
+    /// own reads its words as one that ships reads those beside it.
+    fn beside(&self, _named: &str, _file: &str) -> Option<String> {
+        None
+    }
 }
 
 /// What the words file `from` of the behaviour called `named` is called
@@ -50,6 +57,11 @@ impl Engine {
     /// The words that ship under `name`.
     pub fn shipped_words(&self, name: &str) -> Option<String> {
         self.inner.words.get()?.shipped(name)
+    }
+
+    /// A words file handed with the behaviour `named` as it was loaded.
+    pub fn words_beside(&self, named: &str, file: &str) -> Option<String> {
+        self.inner.words.get()?.beside(named, file)
     }
 
     /// A file of `project`'s own words.

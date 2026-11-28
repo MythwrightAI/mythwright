@@ -2,8 +2,9 @@
 //!
 //! What the parts come to is a function of the parts and of the files
 //! they name ([`crate::parts`]). What is asked of the runner is finding
-//! each file among the words that ship, or the project's own
-//! (`conductor::words`), before the parts are put together.
+//! each file among the words that ship, those a behaviour of somebody's
+//! own was loaded with, or the project's own (`conductor::words`), before
+//! the parts are put together.
 
 use crate::parts::{ACTION, FOLDER, Files, links, own_as, own_key, owned, put};
 use behaviour::{ActionSpec, ValueType};
@@ -43,10 +44,14 @@ pub fn register(registry: &mut Registry) {
                     files.insert(from, instead);
                     continue;
                 }
-                let Some(found) = cx.engine().shipped_words(&name) else {
+                // Or one handed with a behaviour of somebody's own as it
+                // was loaded, held to its version.
+                let found =
+                    cx.engine().shipped_words(&name).or_else(|| cx.engine().words_beside(cx.blueprint(), &from));
+                let Some(found) = found else {
                     return Err(ActionError::new(format!(
                         "`{from}` is named and is not there: it is a file of `{FOLDER}/` beside `{}`, and was \
-                         looked for as `{name}` among the words that ship",
+                         looked for as `{name}` among the words that ship and those it was loaded with",
                         cx.blueprint(),
                     )));
                 };

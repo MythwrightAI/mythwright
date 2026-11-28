@@ -283,7 +283,9 @@ WebAssembly module of its own exporting `memory`, `alloc`, `meta` and `next`
             With `--project`, it is that project's own: what begins there
             under its name from then on, and no other project's. Its name
             may be one that ships (`std/lane-round`): it is then used in
-            place of that one there (and, with no project, everywhere)
+            place of that one there (and, with no project, everywhere).
+            The words files its meta reads (`words`) are the `.md` files of
+            `prompts/` beside it, kept with that version (and in its hash)
   list      what the factory keeps; with `--project`, what runs there under
             each name, the project's own or as it ships, and what still runs
             a version it began with
