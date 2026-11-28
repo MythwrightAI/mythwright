@@ -193,6 +193,7 @@ mod prompted;
 mod quiet;
 mod raced;
 mod racedjs;
+mod ran;
 mod reached;
 mod readme;
 mod reapplied;
