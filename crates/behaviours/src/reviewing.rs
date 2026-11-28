@@ -44,6 +44,8 @@ fn heard_by() -> Vec<Handler> {
         handler("first", "instance.active", json!({})).own(),
         handler("staffed", "fleet.arranged", json!({ "project": project })),
         handler("due", "review.due", json!({ "project": project, "stage": column })).by("${event.data.card}"),
+        // A new version of the router the row names: a routing rule changed.
+        handler("rule", "behaviour.current", json!({ "name": "${params.row.routes}" })),
         handler("ended", "instance.finished", json!({})).own(),
         handler("decided", "review.*", json!({ "project": project })).own().by("${event.data.card}"),
     ]
@@ -80,6 +82,7 @@ pub fn next(view: &View) -> Value {
         "first" => first(&mut steps),
         "staffed" => staffed(&mut steps),
         "due" => due(&mut steps),
+        "rule" => rule(&mut steps),
         "ended" => over(&mut steps),
         "decided" => decided(&mut steps),
         _ => Some(()),
@@ -140,6 +143,9 @@ fn taking(steps: &mut Steps) -> Option<bool> {
         });
         steps.must("row-taken", "emit", said.clone())?;
         taken(steps, &said)?;
+        if changed.moved("routes") {
+            reroute(steps, "row-reroute", now)?;
+        }
         if staffed {
             let person = json!({ "from": "reviewing", "by": "person", "is": true });
             steps.must("row-person", "drop", person)?;
@@ -173,6 +179,33 @@ fn taken(steps: &mut Steps, said: &Value) -> Option<()> {
         steps.must("row-told", "channel.post", json!({ "channel": channel, "body": told }))?;
     }
     Some(())
+}
+
+/// The cards this stage routed, asked its routing rule again as its row's
+/// `reroute` says (`std/reroute`), where it says more than `new`: begun
+/// as a child of the stage's own, keyed by what it took in, under `key`.
+fn reroute(steps: &mut Steps, key: &str, row: &Map<String, Value>) -> Option<()> {
+    let mode = row.get("reroute").and_then(Value::as_str).unwrap_or_default();
+    if mode != "waiting" && mode != "unlanded" {
+        return Some(());
+    }
+    let column = shown(row.get("column").unwrap_or(&Value::Null));
+    let with = json!({ "project": steps.text("project"), "here": column });
+    let named = json!({
+        "blueprint": crate::reroute::NAME, "as": format!("reroute-{column}-{}", seq(steps)), "with": with,
+    });
+    steps.must(key, "start", named)?;
+    Some(())
+}
+
+/// A new version of the router the row names is current: the rule
+/// changed, as it does when the row names another.
+fn rule(steps: &mut Steps) -> Option<()> {
+    if heard_text(steps, "/data/was") == heard_text(steps, "/data/version") {
+        return Some(());
+    }
+    let row = steps.about("row").as_object().cloned().unwrap_or_default();
+    reroute(steps, "rerouted", &row)
 }
 
 /// What is usually done with a card here: the review, then the merge where

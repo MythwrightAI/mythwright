@@ -188,6 +188,12 @@ action blueprint.apply
   gives status
   gives outputs
 
+action blueprint.live
+  needs blueprints:read
+  takes key string needed
+  gives instances
+  gives count
+
 action blueprint.stop
   needs blueprints:run
   takes instance string

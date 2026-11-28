@@ -86,7 +86,7 @@
 # work and leaves when it has finished what it has in hand); and what
 # becomes of a review in session is its stage's to say (`in_flight`).
 blueprint: std/fleet
-version: 33
+version: 34
 description: The agents that work a project's board and the way work goes through them, kept as two tables of the project and changed by changing a row.
 permissions: [fleet, channels, board, agents, blueprints, shell, records, projects]
 
@@ -448,6 +448,11 @@ steps:
         # each, which answers a column or a branch (`std/next-column`,
         # which says `pass`, if it is not said), or one of the project's own.
         routes: { type: text, suggests: [std/next-column] }
+        # What a change of that rule does to cards already routed: only
+        # those routed from now follow it (`new`, if it is not said); also
+        # each not yet in a train is asked again (`waiting`); also each in
+        # a train still gathering, taken out of it (`unlanded`).
+        reroute: { type: choice, of: [new, waiting, unlanded] }
         # Each card's merge: a command run in the project's folder after it,
         # and what its failing does: a card is added that fixes it (`card`,
         # if it is not said), or the merge is taken back and the card goes
