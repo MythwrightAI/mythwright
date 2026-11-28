@@ -203,6 +203,21 @@ fn plain(text: &str, id: &str) -> String {
     out
 }
 
+/// Waits until every turn `pool` gave has been given back.
+async fn free(rig: &Rig, pool: &str) {
+    let of = |topic: &'static str| async move {
+        let query = journal::EventQuery { topics: topic.into(), limit: 100_000, ..Default::default() };
+        rig.said(query).await.iter().filter(|event| event.data["pool"] == pool).count()
+    };
+    let mut released = rig.follow("pool.released");
+    crate::soon(&format!("every turn of {pool} given back"), async {
+        while of("pool.granted").await > of("pool.released").await {
+            released.next().await.unwrap();
+        }
+    })
+    .await;
+}
+
 /// What came of `id`.
 async fn came_of(rig: &Rig, id: &str, title: &str, dir: &Path, asked: &BTreeMap<&str, Vec<String>>) -> Value {
     let channel = rig.read("/api/channels/shop").await["id"].as_str().unwrap_or("shop").to_string();
@@ -410,6 +425,9 @@ async fn played(way: &str) -> Value {
     rig.event("instance.finished", move |event| event.seq > seq && event.data["key"] == key.as_str()).await;
     // Two cards at once where one is worked at a time, so that one waits
     // its turn, and a card that waits on one of them until it is done.
+    // Added once every turn of the column is given back, so which of them
+    // waits is the same each way, not whether a round before still held it.
+    free(&rig, "shop/ready").await;
     let sign = add(&rig, "Add a sign", &[]).await;
     let shelf = add(&rig, "Add a shelf", &[]).await;
     let till = add(&rig, "Add a till", &[shelf.as_str()]).await;
