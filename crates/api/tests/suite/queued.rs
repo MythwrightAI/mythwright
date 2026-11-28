@@ -147,10 +147,15 @@ async fn held(rig: &Rig) -> Value {
     Value::Null
 }
 
-/// Whether what asks has been applied.
+/// Whether what asks has been applied. An instance is listed with the
+/// version of what it runs (`askers@…`): where the daemon was stopped
+/// before the apply was answered, the person applies it again only where
+/// it is not there, or the four would ask twice.
 async fn asked(rig: &Rig) -> bool {
     let all = rig.read("/api/instances?project=shop").await;
-    all["instances"].as_array().unwrap().iter().any(|one| one["blueprint"] == "askers")
+    let named =
+        |one: &Value| one["blueprint"].as_str().and_then(|named| named.split('@').next()) == Some("askers");
+    all["instances"].as_array().unwrap().iter().any(named)
 }
 
 impl Scenario for Told {
