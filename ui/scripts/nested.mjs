@@ -11,11 +11,12 @@
 // that there are no days. The environment variables are those of
 // walkthrough.mjs.
 import { execFile, spawn } from 'node:child_process';
-import { mkdir, readdir, rm, writeFile } from 'node:fs/promises';
+import { mkdir, readdir, rm } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { promisify } from 'node:util';
 import { chromium } from 'playwright-core';
+import { behaviour, loaded } from './behaved.mjs';
 import { endsWithThis } from './ends.mjs';
 import { unfoldAll } from './folded.mjs';
 import { saysWhere } from './where.ts';
@@ -140,9 +141,13 @@ try {
   expect(`the new quarter to name its year, got ${written}`, JSON.parse(written).data.year === 'life-years:2025');
 
   // A table whose records name several: a goal that spans two years is under each of them.
-  const goals = join(home, 'goals.bp');
-  await writeFile(goals, 'blueprint: goals\npermissions: [projects]\nsteps:\n  goals:\n    do: collection.ensure\n    with:\n      name: goals\n      fields:\n        title: { type: text, required: true }\n        spans: { type: records, of: years }\n');
-  await cli('apply', goals, '--project', 'life');
+  const goals = behaviour({
+    name: 'goals',
+    holds: ['projects'],
+    steps: [{ key: 'goals', do: 'collection.ensure', with: { name: 'goals', fields: { title: { type: 'text', required: true }, spans: { type: 'records', of: 'years' } } } }],
+  });
+  await loaded(cli, home, goals);
+  await cli('apply', 'goals', '--project', 'life');
   await add('goals', 'title=Learn to sail', 'spans=life-years:2025,life-years:2026');
   await within.locator('.within-name', { hasText: 'Learn to sail' }).waitFor();
   expect(`what names the year to be said a table at a time, got ${await within.locator('.within-head').allInnerTexts()}`, (await within.locator('.within-head').allInnerTexts()).map((one) => one.trim().toLowerCase()).join() === 'goals,quarters');

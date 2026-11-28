@@ -3,7 +3,7 @@
 //
 //   DAEMON=../target/debug/factory node scripts/records.mjs [out-dir]
 //
-// A blueprint gives a board two such fields. In the board's table each is
+// A behaviour gives a board two such fields. In the board's table each is
 // a column: a cell says what the record it names is known by, is changed
 // by choosing among the records there are, and goes on saying what it
 // named, as gone, when that record is taken away.
@@ -21,6 +21,7 @@ import { join, resolve } from 'node:path';
 import { promisify } from 'node:util';
 import { chromium } from 'playwright-core';
 import { drawerAtRest } from './drawer.mjs';
+import { behaviour, loaded } from './behaved.mjs';
 import { endsWithThis } from './ends.mjs';
 import { unfoldAll } from './folded.mjs';
 import { saysWhere } from './where.ts';
@@ -39,41 +40,35 @@ const repo = resolve('..');
 const data = join(out, 'records-data');
 const home = join(out, 'records-home');
 
-const PLAN = `blueprint: plan
-description: Sprints, releases, and a board whose cards may each be in one of each and come after another.
-permissions: [projects, board]
-steps:
-  sprints:
-    do: collection.ensure
-    with:
-      name: sprints
-      store: files
-      fields:
-        title: { type: text, required: true }
-  releases:
-    do: collection.ensure
-    with:
-      name: releases
-      fields:
-        title: { type: text, required: true }
-  board:
-    do: collection.ensure
-    with:
-      name: board
-      fields:
-        title: { type: text, required: true }
-        body: { type: text }
-        status: { type: choice, of: [todo, doing, done], required: true }
-        assignee: { type: actor }
-        labels: { type: list }
-        sprint: { type: record, of: sprints }
-        release: { type: record, of: releases }
-        after: { type: record, of: board }
-        points: { type: number }
-        blocked: { type: flag }
-      views:
-        board: { kind: board, by: status }
-`;
+const PLAN = behaviour({
+  name: 'plan',
+  description: 'Sprints, releases, and a board whose cards may each be in one of each and come after another.',
+  holds: ['projects', 'board'],
+  steps: [
+    { key: 'sprints', do: 'collection.ensure', with: { name: 'sprints', store: 'files', fields: { title: { type: 'text', required: true } } } },
+    { key: 'releases', do: 'collection.ensure', with: { name: 'releases', fields: { title: { type: 'text', required: true } } } },
+    {
+      key: 'board',
+      do: 'collection.ensure',
+      with: {
+        name: 'board',
+        fields: {
+          title: { type: 'text', required: true },
+          body: { type: 'text' },
+          status: { type: 'choice', of: ['todo', 'doing', 'done'], required: true },
+          assignee: { type: 'actor' },
+          labels: { type: 'list' },
+          sprint: { type: 'record', of: 'sprints' },
+          release: { type: 'record', of: 'releases' },
+          after: { type: 'record', of: 'board' },
+          points: { type: 'number' },
+          blocked: { type: 'flag' },
+        },
+        views: { board: { kind: 'board', by: 'status' } },
+      },
+    },
+  ],
+});
 
 await mkdir(out, { recursive: true });
 for (const dir of [data, home]) await rm(dir, { recursive: true, force: true });
@@ -95,10 +90,8 @@ try {
   await cli('register', '--email', 'ada@example.com', '--name', 'Ada', '--password', 'correct horse');
   await cli('project', 'create', '--bare', 'Shop');
   const shop = join(data, 'projects/shop');
-  const plan = join(shop, 'blueprints/plan.bp');
-  await mkdir(join(shop, 'blueprints'), { recursive: true });
-  await writeFile(plan, PLAN);
-  await cli('apply', plan, '--project', 'shop');
+  await loaded(cli, home, PLAN);
+  await cli('apply', 'plan', '--project', 'shop');
   await mkdir(join(shop, 'sprints'), { recursive: true });
   await writeFile(join(shop, 'sprints/1.md'), '# November\n');
   await writeFile(join(shop, 'sprints/2.md'), '# December\n');
@@ -133,8 +126,9 @@ try {
   await page.locator('.card', { hasText: 'Checkout' }).waitFor();
 
   // The board's table has a column for each: what a card names comes with who has it.
-  // The blueprint above declares no `due`; a board's cards have one all the same, because
-  // a card is a model and what the blueprint leaves out of it is given.
+  // The behaviour above declares no `due`, nor a card's own review policy (`needed`, `seats`,
+  // `decides`, `picks`, `seating`); a board's cards have them all the same, because a card is a
+  // model and what the behaviour leaves out of it is given.
   const views = page.getByRole('tablist', { name: 'Views' });
   const addView = async (name) => {
     await page.getByRole('button', { name: 'Add a view' }).click();
@@ -144,8 +138,8 @@ try {
   await addView('Table');
   const heads = (await page.locator('.grid thead th[data-column]').allInnerTexts()).map((one) => one.trim());
   expect(
-    `the columns to be Title,Status,Assignee,After,Release,Sprint,Labels,Due,Points,Blocked,Body, got ${heads.join()}`,
-    heads.join() === 'Title,Status,Assignee,After,Release,Sprint,Labels,Due,Points,Blocked,Body',
+    `the columns to be Title,Status,Assignee,After,Release,Sprint,Labels,Due,Needed,Points,Seats,Blocked,Body,Decides,Picks,Seating, got ${heads.join()}`,
+    heads.join() === 'Title,Status,Assignee,After,Release,Sprint,Labels,Due,Needed,Points,Seats,Blocked,Body,Decides,Picks,Seating',
   );
   const line = page.locator('.grid tbody tr', { hasText: 'Checkout' });
   const cell = (name) => line.getByRole('button', { name: new RegExp(`^${name} of`) });
