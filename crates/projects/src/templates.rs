@@ -58,11 +58,11 @@ pub fn project(name: &str, documents: bool) -> Vec<(String, String)> {
     files
 }
 
-/// The fleet blueprint written when a project's fleet is first set up:
-/// `std/fleet` called for the project, with where the fleet is said (its
-/// channel, and what may be asked of the repository's remote). Who is in
-/// it is not here: that is the project's tables, which the fleet makes. The text is a blueprint as it stands
-/// (`fleet.bp`, beside this), with the project's name and id put in.
+/// The fleet blueprint a program from before wrote when a project's fleet
+/// was first set up (`fleet.bp`, beside this, with the project's name and
+/// id put in). Nothing writes it now: it is kept so that one a factory
+/// wrote is told from somebody's own text of that name
+/// (`Projects::fleet_as_written`).
 pub fn fleet(name: &str, project: &str) -> String {
     include_str!("fleet.bp").replace("__name__", name).replace("__project__", project)
 }
