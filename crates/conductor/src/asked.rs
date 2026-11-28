@@ -38,7 +38,7 @@ use tokio::task::JoinSet;
 
 use crate::engine::Engine;
 use crate::run::{Halt, RunCx, Steps};
-use crate::step::{self, StepResult};
+use crate::step::{self, End, StepResult};
 
 /// What a behaviour decided each step of a run as, by the step's name,
 /// and what it ended the run with: kept with the run's context, so that
@@ -309,7 +309,7 @@ impl Engine {
 /// the run's steps were recorded as before a restart.
 pub(crate) async fn steps(cx: &Arc<RunCx>, prior: Vec<StepInfo>, resumed: bool) -> Steps {
     let mut settled: BTreeMap<String, StepResult> = BTreeMap::new();
-    let none = |halt| Steps { settled: BTreeMap::new(), halt: Some(halt) };
+    let none = |halt| Steps { settled: BTreeMap::new(), views: Fields::new(), halt: Some(halt) };
     let Some(asked) = cx.flow().asked.clone() else { return none(Halt::Failed("it asks nothing".into())) };
     let behaviour = match cx.engine.behaviour(&asked.name, Some(&asked.version)) {
         Ok(behaviour) => behaviour,
@@ -367,7 +367,7 @@ pub(crate) async fn steps(cx: &Arc<RunCx>, prior: Vec<StepInfo>, resumed: bool) 
             let view = view(cx, behaviour.meta(), &rows).await;
             if let Ok(Answer::End { outcome, said }) = ask(cx, behaviour.as_ref(), &view) {
                 cx.decided.end(outcome, said);
-                halt = Some(Halt::Ended);
+                halt = Some(Halt::Ended(End { failed: false, reason: None }));
             }
         }
         cx.cancel.cancel();
@@ -399,7 +399,7 @@ pub(crate) async fn steps(cx: &Arc<RunCx>, prior: Vec<StepInfo>, resumed: bool) 
                 }
                 Ok(Answer::End { outcome, said }) => {
                     cx.decided.end(outcome, said);
-                    halt = Some(Halt::Ended);
+                    halt = Some(Halt::Ended(End { failed: false, reason: None }));
                     cx.cancel.cancel();
                 }
                 Ok(answer) => {
@@ -438,7 +438,7 @@ pub(crate) async fn steps(cx: &Arc<RunCx>, prior: Vec<StepInfo>, resumed: bool) 
         settled.insert(key, result);
         asking = true;
     }
-    Steps { settled, halt }
+    Steps { settled, views: Fields::new(), halt }
 }
 
 /// Begins `decision` as a step of the run: anew, or taken up from `prior`.

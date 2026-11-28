@@ -1,6 +1,7 @@
 //! What a running instance comes to that is worked out from its
 //! definition and plain values alone, with no engine: how a step looks to the
-//! expressions after it, when the rules that watch it are timed, whether its action may be used, whether
+//! expressions after it, when the rules that watch it are timed, how long
+//! a try waits before the next, whether its action may be used, whether
 //! somebody may apply a text over one that runs, which of a text could be
 //! owed what is said on a topic, and which records of a step are held
 //! until its run next writes. The runner asks each where it runs a text
@@ -17,7 +18,7 @@ use kernel::event::topic_matches_any;
 use kernel::{Error, Fields, Principal, Result};
 
 use crate::holes as template;
-use crate::model::{Blueprint, Flow, Hook, Step, StepKind, TriggerSource};
+use crate::model::{Blueprint, Flow, Hook, Retry, Step, StepKind, TriggerSource};
 use crate::{InstanceInfo, StepStatus};
 use serde_json::{Value, json};
 
@@ -58,6 +59,12 @@ pub fn with_self(scope: &Fields, step: &str, view: Value) -> Fields {
     scope
 }
 
+/// How long a step waits before its try after `tries`.
+pub fn backoff(retry: &Retry, tries: u32) -> u64 {
+    let scaled = retry.backoff_ms as f64 * retry.factor.powi(tries.saturating_sub(1) as i32);
+    (scaled as u64).min(retry.max_backoff_ms)
+}
+
 /// A length of time as written, its holes filled from `scope`.
 pub fn duration_in(source: &str, scope: &Fields) -> std::result::Result<u64, String> {
     let rendered = template::render(&Value::String(source.to_string()), scope)?;
@@ -65,11 +72,12 @@ pub fn duration_in(source: &str, scope: &Fields) -> std::result::Result<u64, Str
 }
 
 /// When each rule that watches `step` is timed, in milliseconds: as its
-/// `after` is written, or worked out as the step begins where it has
-/// holes. None for one whose time comes to nothing, which is never timed.
+/// `after` or `every` is written, or worked out as the step begins where
+/// it has holes. None for a rule of what the step prints, and for one
+/// whose time comes to nothing, which is never timed.
 pub fn timed(step: &Step, scope: &Fields) -> std::result::Result<Vec<Option<u64>>, String> {
     let time = |rule: &crate::model::Watch| {
-        let timing = &rule.after;
+        let Some(timing) = rule.timing() else { return Ok(None) };
         if let Some(fixed) = timing.fixed {
             return Ok(Some(fixed));
         }
@@ -171,19 +179,22 @@ pub fn heard_by(blueprint: &Blueprint, topic: &str) -> (bool, bool) {
     let hook = |hook: &Hook| waits(&hook.action, &hook.with);
     fn within(flow: &Flow, waits: &dyn Fn(&str, &Value) -> bool) -> bool {
         flow.steps.iter().any(|step| {
+            let hooks = [&step.on_start, &step.on_success, &step.on_fail, &step.on_timeout, &step.on_finish];
             matches!(&step.kind, StepKind::Do(action) if waits(action, &step.with))
+                || hooks.into_iter().flatten().any(|hook| waits(&hook.action, &hook.with))
                 || step.watch.iter().any(|watch| waits(&watch.hook.action, &watch.hook.with))
                 || within(&step.inner, waits)
         })
     }
-    let own = [&blueprint.on_fail, &blueprint.on_stop];
+    let own = [&blueprint.on_success, &blueprint.on_fail, &blueprint.on_finish, &blueprint.on_stop];
     let handlers = blueprint
         .triggers
         .iter()
         .any(|trigger| matches!(&trigger.source, TriggerSource::Event(pattern) if named(pattern)));
     let waited = blueprint.triggers.iter().any(|trigger| within(&trigger.flow, &waits))
         || within(&blueprint.flow, &waits)
-        || own.into_iter().flatten().any(hook);
+        || own.into_iter().flatten().any(hook)
+        || blueprint.on_update.iter().flatten().any(hook);
     (handlers, waited)
 }
 

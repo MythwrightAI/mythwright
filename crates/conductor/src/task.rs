@@ -71,11 +71,12 @@ pub(crate) fn run<'a>(
             }
         }
         match steps.halt {
+            Some(Halt::Ended(end)) => Ok(Done::End(end)),
             // What the steps before the failure gave out is still worth
             // reading, by a hook or by what follows a tolerated failure.
             Some(Halt::Failed(error)) => Err(ActionError::new(error).with_data(Value::Object(given))),
-            None | Some(Halt::Ended) if inside.cancel.is_cancelled() => Err(ActionError::cancelled()),
-            None | Some(Halt::Ended) => Ok(Done::Out(Value::Object(given))),
+            None if inside.cancel.is_cancelled() => Err(ActionError::cancelled()),
+            None => Ok(Done::Out(Value::Object(given))),
         }
     })
 }

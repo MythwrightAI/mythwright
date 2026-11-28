@@ -28,7 +28,8 @@ pub(super) enum Behind {
 impl Handler {
     /// Waits for the others of its text that take turns with it to have
     /// taken what they owe of `heard_in` before `event`, and those written
-    /// before it `event` too.
+    /// before it `event` too. One that waits for quiet (`debounce`) gives
+    /// nothing back, and nobody waits for it.
     pub(super) async fn behind_those_before(
         &self,
         inbox: &Inboxes,
@@ -40,15 +41,22 @@ impl Handler {
         if self.trigger.turn.is_none() && !self.blueprint.one_at_a_time {
             return Behind::Taken;
         }
+        let gives_back = self.trigger.debounce_ms.is_none();
         for (nth, trigger) in self.blueprint.triggers.iter().enumerate() {
             if nth == self.nth || !self.takes_turns_with(trigger) {
                 continue;
             }
             let seq = if nth < self.nth { event.seq + 1 } else { event.seq };
             let hears = self.hears(trigger, heard_in);
+            let elsewhere = async {
+                match gives_back {
+                    true => inbox.elsewhere().await,
+                    false => std::future::pending().await,
+                }
+            };
             tokio::select! {
                 () = self.written.none_before(nth, heard_in.name(), seq, hears) => {}
-                () = inbox.elsewhere() => return Behind::Elsewhere,
+                () = elsewhere => return Behind::Elsewhere,
                 () = self.cancel.cancelled() => return Behind::Ended,
                 () = self.heard.retire.cancelled() => return Behind::Ended,
             }
@@ -58,9 +66,12 @@ impl Handler {
 
     /// Whether `trigger`, another handler of this one's text, takes turns
     /// with it and is waited for: one that hears events, by a key where
-    /// this one has one and by none where it has none.
+    /// this one has one and by none where it has none, and that does not
+    /// wait for quiet, since what it takes is the last of a burst, when it
+    /// comes to be quiet.
     fn takes_turns_with(&self, trigger: &Trigger) -> bool {
         matches!(trigger.source, TriggerSource::Event(_))
+            && trigger.debounce_ms.is_none()
             && trigger.turn.is_some() == self.trigger.turn.is_some()
     }
 
