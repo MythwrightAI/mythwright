@@ -12,7 +12,7 @@
 //! the version the package installed now brings; a version that is kept is
 //! one text, and a package that brings another text under it is refused.
 
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
 use std::sync::{Arc, Mutex};
 
 use behaviour::{Behaviour, Behaviours, Kind, Loads};
@@ -35,6 +35,9 @@ pub struct Brought {
     texts: Texts,
     /// Every version kept, its text by `name@version`.
     kept: Mutex<HashMap<String, String>>,
+    /// The words files each version reads (its meta's `words`), by
+    /// `name@version`, from the package's `behaviours/prompts/`.
+    words: Mutex<HashMap<String, BTreeMap<String, String>>>,
     /// Those compiled since the start, by `name@version`.
     compiled: Mutex<HashMap<String, Arc<dyn Behaviour>>>,
     /// Held from reading the rows to writing them.
@@ -50,6 +53,10 @@ impl Brought {
     /// installed bring now; loaded by `loads` as each is asked.
     pub async fn open(journal: Journal, loads: Arc<dyn Loads>, texts: Texts) -> Result<Brought> {
         let rows = journal.kv_list(BROUGHT).await?;
+        let words = rows
+            .iter()
+            .map(|(at, row)| (at.clone(), serde_json::from_value(row["words"].clone()).unwrap_or_default()))
+            .collect();
         let kept = rows
             .into_iter()
             .filter_map(|(at, row)| Some((at, row["source"].as_str()?.to_string())))
@@ -59,24 +66,39 @@ impl Brought {
             loads,
             texts,
             kept: Mutex::new(kept),
+            words: Mutex::new(words),
             compiled: Mutex::new(HashMap::new()),
             changing: tokio::sync::Mutex::default(),
         })
     }
 
     /// Loads each of `behaviours` (a name a package finds it by, and its
-    /// text) and keeps each version not kept before, saying so, in one
-    /// write: refused, in a sentence and with nothing kept, where one does
-    /// not load, calls itself by another name, or says a version kept with
-    /// another text. Texts kept already are not loaded again.
-    pub async fn keep(&self, behaviours: &[(String, String)], by: Option<&Principal>) -> Result<()> {
+    /// text) and keeps each version not kept before, with the words files
+    /// of `words` it reads, saying so, in one write: refused, in a sentence
+    /// and with nothing kept, where one does not load, calls itself by
+    /// another name, reads a words file the package has not, or says a
+    /// version kept with another text or other words. Texts kept already
+    /// with the same words are not loaded again.
+    pub async fn keep(
+        &self,
+        behaviours: &[(String, String)],
+        words: &BTreeMap<String, String>,
+        by: Option<&Principal>,
+    ) -> Result<()> {
         let _turn = self.changing.lock().await;
         let fresh: Vec<(String, String)> = {
             let kept = self.kept.lock().expect("brought lock");
+            let read = self.words.lock().expect("brought lock");
             behaviours
                 .iter()
                 .filter(|(name, text)| {
-                    !kept.iter().any(|(at, had)| had == text && at.starts_with(&format!("{name}@")))
+                    !kept.iter().any(|(at, had)| {
+                        had == text
+                            && at.starts_with(&format!("{name}@"))
+                            && read.get(at).is_none_or(|had| {
+                                had.iter().all(|(file, text)| words.get(file) == Some(text))
+                            })
+                    })
                 })
                 .cloned()
                 .collect()
@@ -109,17 +131,28 @@ impl Brought {
                     meta.name
                 )));
             }
+            let mut read = BTreeMap::new();
+            for file in &meta.words {
+                let Some(said) = words.get(file) else {
+                    return Err(Error::invalid(format!(
+                        "the package's behaviour `{name}` reads the words file `{file}`, which the package has \
+                         not: it is a file of its `behaviours/prompts/`"
+                    )));
+                };
+                read.insert(file.clone(), said.clone());
+            }
             let at = key(&name, &meta.version);
+            let had_words = self.words.lock().expect("brought lock").get(&at).cloned().unwrap_or_default();
             if let Some(had) = self.kept.lock().expect("brought lock").get(&at)
-                && had != &text
+                && (had != &text || had_words != read)
             {
                 return Err(Error::conflict(format!(
-                    "`{name}` was brought at version {} with another text: a version is one text. Give the new \
-                     text the next version in its meta",
+                    "`{name}` was brought at version {} with another text, or other words: a version is one text. \
+                     Give the new text the next version in its meta",
                     meta.version
                 )));
             }
-            rows.push((at, name, meta.version.clone(), text, behaviour.clone()));
+            rows.push((at, name, meta.version.clone(), text, read, behaviour.clone()));
         }
         let by = by.map(Principal::actor);
         let source = match &by {
@@ -130,8 +163,10 @@ impl Brought {
         let by_said = by.clone();
         self.journal
             .write(move |writing| {
-                for (at, name, version, text, _) in &written {
-                    let row = json!({ "name": name, "version": version, "source": text, "by": by_said, "at": at_ms });
+                for (at, name, version, text, words, _) in &written {
+                    let row = json!({
+                        "name": name, "version": version, "source": text, "by": by_said, "at": at_ms, "words": words,
+                    });
                     writing.keep(BROUGHT, at, &row)?;
                     let said = json!({ "name": name, "version": version, "kind": kind_word(Kind::Script), "by": by_said });
                     writing.say("behaviour.loaded", source.clone(), said)?;
@@ -141,11 +176,19 @@ impl Brought {
             .await?;
         let mut kept = self.kept.lock().expect("brought lock");
         let mut compiled = self.compiled.lock().expect("brought lock");
-        for (at, _, _, text, behaviour) in rows {
+        let mut read = self.words.lock().expect("brought lock");
+        for (at, _, _, text, words, behaviour) in rows {
             kept.insert(at.clone(), text);
+            read.insert(at.clone(), words);
             compiled.insert(at, behaviour);
         }
         Ok(())
+    }
+
+    /// The words file `file` that `version` of `name` was brought with,
+    /// where it was.
+    pub fn words(&self, name: &str, version: &str, file: &str) -> Option<String> {
+        self.words.lock().expect("brought lock").get(&key(name, version))?.get(file).cloned()
     }
 
     /// `text` loaded as the behaviour `name`, compiled once a version.

@@ -34,6 +34,35 @@ pub fn retired(package: &str, blueprints: Option<&Value>, prompts: Option<&Value
 /// The folder of a package that its behaviours are in.
 pub const BEHAVIOURS: &str = "behaviours";
 
+/// The folder of a package that the words files its behaviours read are in
+/// (a behaviour's meta's `words`): `prompts/` beside them, as the words of
+/// those that ship are beside them.
+pub const WORDS: &str = "behaviours/prompts";
+
+/// Adds to `found` the words files of the package's folder `folder` (each
+/// `.md` of `behaviours/prompts/`), by where each is in the folder.
+pub fn words_in(folder: &std::path::Path, found: &mut BTreeMap<String, String>) {
+    for entry in std::fs::read_dir(folder.join(WORDS)).into_iter().flatten().flatten() {
+        let name = entry.file_name().to_string_lossy().into_owned();
+        if !name.ends_with(".md") || name.starts_with('.') {
+            continue;
+        }
+        if let Ok(text) = std::fs::read_to_string(entry.path()) {
+            found.insert(format!("{WORDS}/{name}"), text);
+        }
+    }
+}
+
+/// Of a package's files, its words files by their names (`ask.md`).
+pub fn words_of(files: &BTreeMap<String, String>) -> BTreeMap<String, String> {
+    let within = format!("{WORDS}/");
+    files
+        .iter()
+        .filter_map(|(at, text)| Some((at.strip_prefix(&within)?.to_string(), text.clone())))
+        .filter(|(name, _)| !name.contains(['/', '\\']) && name.ends_with(".md"))
+        .collect()
+}
+
 /// Whether a file's name is that of a behaviour's text.
 pub fn is_script(name: &str) -> bool {
     name.ends_with(".js") && name.len() > 3 && !name.starts_with('.')
@@ -94,6 +123,11 @@ pub fn scripts(
         };
         brought.insert(format!("{package}/{key}"), text.clone());
         files.insert(file.to_string(), text.clone());
+    }
+    // The words its behaviours read go with them, kept beside the manifest.
+    for name in words_of(beside).into_keys() {
+        let at = format!("{WORDS}/{name}");
+        files.insert(at.clone(), beside[&at].clone());
     }
     (brought, files)
 }

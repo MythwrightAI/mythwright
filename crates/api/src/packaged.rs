@@ -47,13 +47,18 @@ async fn brought(
     let brought = Arc::new(modules::Brought::open(journal.clone(), loads, texts).await?);
     for extension in agents.extensions() {
         // One that does not load says so where it is asked for.
-        let _ = brought.keep(&behaviours_of(&extension), None).await;
+        let _ = brought.keep(&behaviours_of(&extension), &words_of(&extension), None).await;
     }
     Ok(brought)
 }
 
 fn behaviours_of(extension: &Extension) -> Vec<(String, String)> {
     extension.behaviours.iter().map(|(name, text)| (name.clone(), text.clone())).collect()
+}
+
+/// The words files a package's behaviours read, by their names.
+fn words_of(extension: &Extension) -> BTreeMap<String, String> {
+    agents::brought::words_of(&extension.files)
 }
 
 /// Installs a package from its manifest and the files beside it: its
@@ -68,7 +73,7 @@ pub(crate) async fn install(
 ) -> Result<Arc<Extension>> {
     by.require("admin")?;
     let read = Agents::read_package(source, beside)?;
-    brought.keep(&behaviours_of(&read), Some(by)).await?;
+    brought.keep(&behaviours_of(&read), &words_of(&read), Some(by)).await?;
     agents.add_package(source, beside, by).await
 }
 
@@ -79,6 +84,6 @@ pub(crate) async fn kept(
     extension: Arc<Extension>,
     by: &Principal,
 ) -> Result<Arc<Extension>> {
-    brought.keep(&behaviours_of(&extension), Some(by)).await?;
+    brought.keep(&behaviours_of(&extension), &words_of(&extension), Some(by)).await?;
     Ok(extension)
 }

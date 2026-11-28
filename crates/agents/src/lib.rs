@@ -104,8 +104,8 @@ pub use turns::{TurnInfo, TurnRequest};
 // needs the agents (`walled`, `shown`, `performed`) is here
 // beside what it offers.
 pub use extensions::{
-    Adapter, EXTERNAL, Extension, Failure, MANIFEST, Model, PERMISSIONS, Reply, Turn, adapter, declared,
-    extension, handed, program, running,
+    Adapter, EXTERNAL, Extension, Failure, MANIFEST, Model, PERMISSIONS, Reply, Turn, adapter, brought,
+    declared, extension, handed, program, running,
 };
 
 /// Where the daemon keeps what each package's program said it offers.
