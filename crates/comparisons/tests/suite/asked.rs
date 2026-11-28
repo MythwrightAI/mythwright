@@ -1,9 +1,10 @@
 //! A comparison whose ways are named by the start: it speaks only for a
 //! start that names it and one of its ways, gives it that way whatever
-//! the shares, and stands beside any number of others of one blueprint;
-//! and a blueprint starts and ends one, the same done twice.
+//! the shares, and stands beside any number of others of one behaviour;
+//! and a behaviour starts and ends one, the same done twice.
 
 use std::collections::BTreeMap;
+use std::sync::Arc;
 use std::time::Duration;
 
 use comparisons::{Compare, Way};
@@ -11,38 +12,37 @@ use kernel::{ErrorKind, Principal, PrincipalKind};
 use serde_json::json;
 
 use crate::compared::{came, child, count, say};
+use crate::plan::{Plan, hearing, plan, plan_taking, step, tolerated};
 use crate::{Rig, active, handled, user};
 
 /// What somebody applies: for each thing asked for it starts the work,
 /// handing on which comparison and which way the asking names, if any.
-const ASKS: &str = "\
-blueprint: asks
-on:
-  asked:
-    event: test.named
-    steps:
-      done:
-        call: work
-        as: \"${ event.data.key }\"
-        with:
-          id: \"${ event.data.key }\"
-          compared: \"${ event.data.compared ?? '' }\"
-          way: \"${ event.data.way ?? '' }\"
-";
+fn asking() -> Arc<Plan> {
+    let with = json!({
+        "id": "${ event.data.key }",
+        "compared": "${ event.data.compared ?? '' }",
+        "way": "${ event.data.way ?? '' }",
+    });
+    let done =
+        step("done", "call", json!({ "blueprint": "test/work", "as": "${ event.data.key }", "with": with }));
+    hearing("asks", &[], ("asked", "test.named"), vec![done])
+}
 
-/// The work, which takes the two params a start names a comparison by:
+/// The work, which takes the two settings a start names a comparison by:
 /// it counts under the tone it is handed.
-const WORK: &str = "\
-blueprint: work
-params: { id: '', tone: plain, compared: '', way: '' }
-steps:
-  claim: { do: test.count, with: { key: \"${ params.tone }\" } }
-";
+fn work() -> Arc<Plan> {
+    let takes = [("id", json!("")), ("tone", json!("plain")), ("compared", json!("")), ("way", json!(""))];
+    plan_taking(
+        "work",
+        &takes,
+        vec![step("claim", "test.count", json!({ "key": "${ params.tone }" }))],
+        json!({}),
+    )
+}
 
 pub(crate) async fn asks(rig: &Rig) {
-    rig.library.put("asks", ASKS);
-    rig.library.put("work", WORK);
-    let applied = rig.apply(ASKS, json!({})).await;
+    rig.plan(work());
+    let applied = rig.apply(asking(), json!({})).await;
     active(rig, &applied.instance).await;
 }
 
@@ -74,7 +74,7 @@ pub(crate) fn tone(name: &str, share: u32) -> Way {
 }
 
 pub(crate) fn asked(name: &str, ways: Vec<Way>) -> Compare {
-    Compare { name: name.into(), of: "work".into(), ways, asked: true, ..Default::default() }
+    Compare { name: name.into(), of: "test/work".into(), ways, asked: true, ..Default::default() }
 }
 
 /// The way each child was started under, by its key.
@@ -133,7 +133,7 @@ async fn a_start_that_names_nothing_is_no_asked_comparisons_and_one_that_shares_
     // beside it: it takes what names nothing, and nothing that names `ab`.
     let shared = Compare {
         name: "shares".into(),
-        of: "work".into(),
+        of: "test/work".into(),
         ways: vec![tone("kind", 1)],
         ..Default::default()
     };
@@ -176,7 +176,7 @@ async fn a_start_that_names_what_cannot_be_given_is_started_as_written_and_says_
     rig.compared.compare(asked("ab", vec![tone("loud", 1), tone("quiet", 1)]), &user()).await.unwrap();
     let shared = Compare {
         name: "shares".into(),
-        of: "work".into(),
+        of: "test/work".into(),
         ways: vec![tone("kind", 1)],
         ..Default::default()
     };
@@ -256,8 +256,8 @@ async fn asked_for_again_it_is_answered_as_it_is_with_the_ways_that_are_new_adde
     let other = Way { with: json!({ "tone": "shrill" }).as_object().unwrap().clone(), ..tone("loud", 1) };
     let wrong = refused(asked("ab", vec![other])).await;
     assert!(wrong.message.contains("has a way `loud` already"), "{wrong}");
-    let wrong = refused(Compare { of: "asks".into(), ..asked("ab", vec![tone("loud", 1)]) }).await;
-    assert!(wrong.message.contains("is of `work`"), "{wrong}");
+    let wrong = refused(Compare { of: "test/asks".into(), ..asked("ab", vec![tone("loud", 1)]) }).await;
+    assert!(wrong.message.contains("is of `test/work`"), "{wrong}");
     let wrong = refused(Compare { asked: false, ..asked("ab", vec![tone("loud", 1)]) }).await;
     assert!(wrong.message.contains("there has already been a comparison called `ab`"), "{wrong}");
     // Ended, it is answered as it is where nothing new is asked, and has
@@ -286,43 +286,31 @@ async fn ran(rig: &Rig, blueprint: &str, count: usize) {
     .await;
 }
 
-/// What a blueprint that compares asks: the comparison, a start under
-/// each of the ways it names, and the comparison ended.
-const COMPARES: &str = "\
-blueprint: compares
-permissions: [blueprints:run]
-params: { key: one }
-steps:
-  start:
-    do: compare.start
-    with:
-      name: tones
-      of: work
-      ways: [{ name: loud, with: { tone: loud } }, quiet]
-  loud:
-    call: work
-    needs: [start]
-    as: \"loud-${ params.key }\"
-    with: { id: \"loud-${ params.key }\", compared: tones, way: loud }
-  quiet:
-    call: work
-    needs: [start]
-    as: \"quiet-${ params.key }\"
-    with: { id: \"quiet-${ params.key }\", compared: tones, way: quiet }
-  end:
-    do: compare.end
-    needs: [loud, quiet]
-    with: { name: tones }
-";
+/// What a behaviour that compares decides: the comparison, a start
+/// under each of the ways it names, and the comparison ended.
+fn compares() -> Arc<Plan> {
+    let ways = json!([{ "name": "loud", "with": { "tone": "loud" } }, "quiet"]);
+    let under = |way: &str| {
+        let key = format!("{way}-${{ params.key }}");
+        let with = json!({ "id": key, "compared": "tones", "way": way });
+        json!({ "blueprint": "test/work", "as": key, "with": with })
+    };
+    let steps = vec![
+        step("start", "compare.start", json!({ "name": "tones", "of": "test/work", "ways": ways })),
+        step("loud", "call", under("loud")),
+        step("quiet", "call", under("quiet")),
+        step("end", "compare.end", json!({ "name": "tones" })),
+    ];
+    plan_taking("compares", &[("key", json!("one"))], steps, json!({}))
+}
 
 #[tokio::test]
-async fn a_blueprint_starts_and_ends_one_as_whoever_applied_it_and_the_same_done_twice_is_answered_as_it_is()
+async fn a_behaviour_starts_and_ends_one_as_whoever_applied_it_and_the_same_done_twice_is_answered_as_it_is()
 {
     let rig = Rig::new().await;
     asks(&rig).await;
-    rig.library.put("compares", COMPARES);
-    rig.apply(COMPARES, json!({ "key": "one" })).await;
-    ran(&rig, "compares", 1).await;
+    rig.apply(compares(), json!({ "key": "one" })).await;
+    ran(&rig, "test/compares@1", 1).await;
     assert!(rig.events("run.failed").await.is_empty());
     assert_eq!(under(&rig, "loud-one").await, pair("tones", "loud"));
     assert_eq!(under(&rig, "quiet-one").await, pair("tones", "quiet"));
@@ -334,8 +322,8 @@ async fn a_blueprint_starts_and_ends_one_as_whoever_applied_it_and_the_same_done
     // Its steps done again, as after a stop: its start is answered as it
     // is, ended, and so is its end; what it starts under the ended one is
     // started as written, saying why.
-    rig.apply(COMPARES, json!({ "key": "two" })).await;
-    ran(&rig, "compares", 2).await;
+    rig.apply(compares(), json!({ "key": "two" })).await;
+    ran(&rig, "test/compares@1", 2).await;
     let failed = rig.events("run.failed").await;
     assert!(failed.is_empty(), "{:?}", failed.last().map(|event| &event.data));
     assert!(child(&rig, "loud-two").await.labels.is_empty());
@@ -344,24 +332,20 @@ async fn a_blueprint_starts_and_ends_one_as_whoever_applied_it_and_the_same_done
 }
 
 #[tokio::test]
-async fn a_blueprint_ends_only_an_asked_comparison_of_its_own_project() {
+async fn a_behaviour_ends_only_an_asked_comparison_of_its_own_project() {
     let rig = Rig::new().await;
     asks(&rig).await;
     let shared = Compare {
         name: "shares".into(),
-        of: "work".into(),
+        of: "test/work".into(),
         ways: vec![tone("kind", 1)],
         ..Default::default()
     };
     rig.compared.compare(shared, &user()).await.unwrap();
-    const ENDS: &str = "\
-blueprint: ends
-permissions: [blueprints:run]
-steps:
-  end: { do: compare.end, with: { name: shares } }
-";
-    rig.apply(ENDS, json!({})).await;
-    ran(&rig, "ends", 1).await;
+    let ends =
+        plan("ends", &[], vec![tolerated("end", "compare.end", json!({ "name": "shares" }))], json!({}));
+    rig.apply(ends, json!({})).await;
+    ran(&rig, "test/ends@1", 1).await;
     let failed = rig.events("step.failed").await;
     let said = failed.last().map(|event| event.data.to_string()).unwrap_or_default();
     assert!(said.contains("is not a comparison whose ways are named by the start in this project"), "{said}");

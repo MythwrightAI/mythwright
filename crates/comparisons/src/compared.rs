@@ -429,7 +429,9 @@ impl Comparisons {
         for _ in 0..64 {
             let Some(id) = at else { return false };
             let Ok(above) = self.engine.instance(&id).await else { return false };
-            if above.blueprint == own {
+            // An instance of a behaviour is called by its name and version.
+            let named = behaviour::split(&above.blueprint).map_or(above.blueprint.as_str(), |(name, _)| name);
+            if named == own {
                 return true;
             }
             at = above.parent;

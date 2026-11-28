@@ -181,4 +181,27 @@ impl Comparisons {
         }
         None
     }
+
+    /// As the factory's conductor starts: what was kept for things started
+    /// by instances that are no longer alive is put away.
+    pub(crate) async fn reads_tidied(&self) {
+        self.reads_kept().await;
+        let places: Vec<String> = {
+            let kept = self.kept.reads.lock().expect("reads lock");
+            kept.as_ref().map(|all| all.keys().cloned().collect()).unwrap_or_default()
+        };
+        if places.is_empty() {
+            return;
+        }
+        let live = conductor::InstanceFilter { live_only: true, limit: 100_000, ..Default::default() };
+        let Ok(alive) = self.engine.instances_written(live).await else { return };
+        let alive: std::collections::HashSet<&str> = alive.iter().map(|one| one.id.as_str()).collect();
+        for place in places {
+            if let Some((parent, key)) = place.split_once('\n')
+                && !alive.contains(parent)
+            {
+                self.keep_reads(parent, key, Kept::new()).await;
+            }
+        }
+    }
 }

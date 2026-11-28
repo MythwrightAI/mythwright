@@ -13,27 +13,25 @@ use conductor::Apply;
 use journal::MetricQuery;
 use kernel::Source;
 use serde_json::{Value, json};
+use std::sync::Arc;
 
 use crate::asked::{ask, asked, asks, tone};
 use crate::compared::child;
+use crate::plan::{Plan, hearing, plan, step};
 use crate::{Rig, active, handled, user};
 
-/// Writes a thing down as one of a way's, as a blueprint does.
-const WENT: &str = "\
-blueprint: went
-permissions: [blueprints:run]
-params: { thing: '', way: '' }
-steps:
-  went: { do: compare.went, with: { name: ab, thing: \"${ params.thing }\", way: \"${ params.way }\" } }
-outputs:
-  written: ${ steps.went.out.written }
-";
+/// Writes a thing down as one of a way's, as a behaviour does.
+fn wrote() -> Arc<Plan> {
+    let with = json!({ "name": "ab", "thing": "${ params.thing }", "way": "${ params.way }" });
+    let steps = vec![step("went", "compare.went", with)];
+    plan("went", &["thing", "way"], steps, json!({ "written": "${ steps.went.out.written }" }))
+}
 
 /// What it came to, written down as `key` asks: whether it was written
 /// now, or why it was refused.
 async fn went(rig: &Rig, key: &str, thing: &str, way: &str) -> Result<bool, String> {
     let apply =
-        Apply { key: Some(key.to_string()), ..rig.request(WENT, json!({ "thing": thing, "way": way })) };
+        Apply { key: Some(key.to_string()), ..rig.request(wrote(), json!({ "thing": thing, "way": way })) };
     let applied = rig.engine.apply(apply).await.map_err(|why| why.message)?;
     let run = applied.run.expect("its steps are run");
     let ran = crate::soon("it to be written down", rig.engine.wait_run(&run)).await.unwrap();
@@ -141,7 +139,12 @@ async fn a_thing_written_down_as_a_ways_is_counted_under_it_and_accepted_once_ho
     let laid = beside(&rig).await;
     let rows = laid["rows"].as_array().unwrap();
     let kinds: Vec<&str> = rows.iter().map(|row| row["kind"].as_str().unwrap()).collect();
-    assert_eq!(kinds, ["came", "came", "spent", "accepted", "per_accepted", "took", "took"], "{laid}");
+    // How long the work took, and each asking of a behaviour under the way.
+    assert_eq!(
+        kinds,
+        ["came", "came", "spent", "accepted", "per_accepted", "took", "took", "took"],
+        "{laid}"
+    );
     let row = |kind: &str| rows.iter().find(|row| row["kind"] == kind).unwrap();
     // How many of each way's things were accepted, over how many it was given.
     assert_eq!(row("accepted")["what"], "accepted");
@@ -193,7 +196,7 @@ async fn a_comparison_that_says_nothing_is_accepted_lays_out_no_such_rows() {
                 .map(|row| row["kind"].as_str().unwrap().to_string())
                 .collect();
             if kinds.contains(&"came".to_string()) {
-                assert_eq!(kinds, ["came", "spent", "took", "took"], "{laid}");
+                assert_eq!(kinds, ["came", "spent", "took", "took", "took"], "{laid}");
                 return;
             }
             tokio::task::yield_now().await;
@@ -232,39 +235,28 @@ async fn what_was_said_before_a_comparison_ended_is_counted_under_it_though_nobo
     assert_eq!(accepted(&rig).await, [("loud".to_string(), 1)]);
 }
 
-/// The work done on a thing again, by the param `item`: as a card sent
+/// The work done on a thing again, by the setting `item`: as a card sent
 /// back is worked again, named by no comparison.
-const REWORK: &str = "\
-blueprint: rework
-params: { item: '' }
-steps:
-  claim: { do: test.count, with: { key: rework } }
-";
+fn rework() -> Arc<Plan> {
+    plan("rework", &["item"], vec![step("claim", "test.count", json!({ "key": "rework" }))], json!({}))
+}
 
 /// What starts it for each thing it is asked for.
-const REDO: &str = "\
-blueprint: redo
-on:
-  redo:
-    event: test.redo
-    steps:
-      done:
-        call: rework
-        as: \"${ event.data.key }\"
-        with: { item: \"${ event.data.item }\" }
-";
+fn redo() -> Arc<Plan> {
+    let call = json!({ "blueprint": "test/rework", "as": "${ event.data.key }", "with": { "item": "${ event.data.item }" } });
+    hearing("redo", &[], ("redo", "test.redo"), vec![step("done", "call", call)])
+}
 
 #[tokio::test]
 async fn work_on_a_thing_written_down_as_a_ways_is_counted_under_that_way_and_not_as_given() {
     let rig = Rig::new().await;
     asks(&rig).await;
-    rig.library.put("rework", REWORK);
-    rig.library.put("redo", REDO);
-    let redo = rig.apply(REDO, json!({})).await;
+    rig.plan(rework());
+    let redo = rig.apply(redo(), json!({})).await;
     active(&rig, &redo.instance).await;
     let ab = Compare {
         per: Some("id".into()),
-        also: vec!["rework".into()],
+        also: vec!["test/rework".into()],
         also_per: Some("item".into()),
         counts: vec![reviewed()],
         ..asked("ab", vec![tone("loud", 1), tone("quiet", 1)])
@@ -294,7 +286,7 @@ async fn work_on_a_thing_written_down_as_a_ways_is_counted_under_that_way_and_no
     // one would be counted apart from what was counted by the other.
     let again = Compare {
         per: Some("id".into()),
-        also: vec!["rework".into()],
+        also: vec!["test/rework".into()],
         also_per: Some("card".into()),
         ..asked("ab", vec![tone("loud", 1), tone("quiet", 1)])
     };

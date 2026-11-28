@@ -76,7 +76,10 @@ impl Comparisons {
             }),
             resumed: Box::new(move |engine| {
                 let this = with(&resumed, engine);
-                Box::pin(async move { this.count_from_here().await })
+                Box::pin(async move {
+                    this.count_from_here().await;
+                    this.reads_tidied().await;
+                })
             }),
             kept: kept.clone(),
         });
