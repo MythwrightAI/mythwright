@@ -501,7 +501,45 @@ the simulation, stopped at each point and restarted.
   could be given a second review. Filling it would need an action that
   gives an instance its live children with their keys and params.
 - `in_flight` (a row of `stages`, read by `std/reviewing`) decides what
-  becomes of a review in session, and nothing else.
+  becomes of a review in session, and nothing else: of a row changed, and
+  of a card's own policy changed (below).
+- **A card's review policy is the row's with the card's own over it**, a
+  field at a time (`seats`, `needed`, `picks`, `seating`, `decides`: model
+  fields of a card, set by name by whoever may change it; what is taken,
+  what it comes to and what is shown are `deciding::policy`, with cases).
+  `due` hands `review.owed` the layered row as `own`, so a card's council
+  is checked against the role as a row's is. The word a shipped review is
+  begun under (`arranged`) is the row's as it always was unless the card
+  says something of its own or the row says `seating` or `decides`; then
+  that, `|`, and those cells (`policy::word`). `std/review` 13 weighs a
+  `review.arranged` whole (`policy::same`): one said of a card (`card`) is
+  that card's and no other's, and one said of the row alone is weighed
+  with what the review's card says beside it. 12 is kept registered.
+- A card's policy changed is heard by `retold` (`board.item.updated` of a
+  card in the column whose `changed` names a policy cell), a column's by
+  `taking`, which says `review.policy` for each card with a review under
+  way, heard by `policy` in the card's turn. Both are
+  `councils::retake`: a review seated together is told
+  (`review.arranged` with `card`), a council of seats taken each takes the
+  change in, a card waiting for a person is looked at again. A change
+  that does not reach the card says nothing.
+- **Seats taken each** (`councils.rs`): the card's entry in `reviewing`
+  keeps its `council` (the policy as last taken, the seats `live` by
+  their instance's key, the `marks`). Each seat is `std/seat`
+  (`seat.rs`), an instance of its own under the stage keyed
+  `seat-<card>-<seq>-<seat>`, which asks one agent of the role apart
+  from the other seats' (`review:<card>:<seat>`, `apart`), in that
+  agent's queue, and says its mark (`card.marked`, a line of the card's
+  history), which `marked` keeps and weighs (`policy::weigh`). A verdict
+  is said as a review's (`review.passed` …, naming `council-<card>-<seq>`)
+  and `decided` takes it as any. Under `enough` the seats still looking
+  are stopped with it. A card that leaves the column has its seats
+  stopped (`came`).
+- **A run that changes what the stage keeps and then reads it changes it
+  last.** A view's `kept` has what the run set so far, so a run asked
+  again after its own `keep` reads the new entry: `retake` keeps the
+  council, and drops an entry, as its last decision, and finds nothing to
+  take in when it is asked after.
 - **An approved branch that no longer merges is brought up to date for
   its worker**, which behind its wall reads the repository's own files
   and cannot write them (so it can neither begin a merge nor end one).

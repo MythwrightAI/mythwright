@@ -162,6 +162,8 @@ row:
 | `fail` | for a review, the column a card goes to when it is sent back: `doing` by default, where whoever worked it takes it up again at once. Sent to the column it is worked from, it waits its turn again; sent anywhere else, it waits there for a person |
 | `seats` | for a review, how many of the role look at each card; all of them, with 0 or nothing |
 | `needed` | how many of those must approve; more than half, with 0 or nothing |
+| `seating` | for a review, how its seats are taken: `together` (default), the council is seated as one review; `each`, each seat is asked by itself, in the queue of the agent who takes it, when that agent is ready, and marks the card as it is done (*A card's own review policy*, below) |
+| `decides` | for a review, when the verdict is given: `enough`, as soon as enough have approved or enough no longer can, the rest called off; `all`, once every seat has marked it. Unsaid, `all` where seats are taken `each` and `enough` where they are taken `together` |
 | `next` | which waiting card in the column is taken next when there is room: `first` (default), the first to arrive; `last`, the last; `priority`, the one whose `priority` stands highest, and among equals the first to arrive. See *Priority*, below this table |
 | `at_once` | how many cards are taken at once: as many as the role's agents can take (the default, or with 0), and never more. So `1` with two agents is one at a time |
 | `next_after` | where cards are worked, when the next card is taken: `handed` (default), as soon as the last is handed on; `merged`, only once no card worked from here waits unmerged, in `doing` or in the column it was handed on to (`pass`, or `review` where that says none). A card's branch is cut from the project's as it is when the card is taken, so with `handed` a card taken while the one before it is in review has nothing of that one's work. `merged` is one card at a time whatever `at_once` says; a card that waits says so (`waiting`: *no work is being started here for now: shop-1, worked from here, is not merged yet*) and is taken once that card is done, sent back to the column, put aside or taken off the board. A card left for a person in review or in `doing` holds the next back until somebody moves it |
@@ -1093,6 +1095,75 @@ fleet up again changes neither. What a stage *is* (`std/working`,
 `std/reviewing`, `std/planning`) is the program's own; what it starts for
 each card is what its row names (`review`, `proposal`, `merges`, a
 `segments` row), where a behaviour of your own goes.
+
+## A card's own review policy
+
+How a card is reviewed is its column's row (`seats`, `needed`, `picks`,
+`seating`, `decides`), and a card may say any of those for itself. What
+the card says is taken over the row a field at a time; every field it
+leaves out is the row's, and what neither says is the default. So one
+person may give a column its policy and another one card its own:
+
+```sh
+mw board set shop-12 seats=3 needed=2 seating=each
+mw board review shop-12
+```
+
+```
+shop-12 is reviewed in review:
+  seats    3          this card's
+  needed   2          this card's
+  picks    first      the default
+  seating  each       this card's
+  decides  all        the default
+```
+
+`board review` (and the line *Review:* in the card's form, where the
+card's review is anything but the usual) says what the review is under
+and where each field came from. Setting a card's policy takes what
+changing the card takes (`board:write`); a column's, what changing the
+stage row takes (`agents:write`). A field is taken away by setting it to
+nothing (`seating=`), and the column's is the card's again.
+
+Either may be changed at any moment, and is taken from then; nothing is
+applied again and no other card is touched:
+
+- **Before review** (the card in work, or waiting): its work goes on
+  untouched, and it is reviewed by the policy it has when it comes.
+- **Seats taken `each`.** The card stays in the column and says it waits
+  for its council (*it waits its turn: the council: 0 of 3 marked, 2 to
+  approve*). Each seat is asked by itself, of an agent apart from the
+  other seats', in that agent's own queue; nothing waits for the council
+  to be seated, and the other cards of the column are reviewed meanwhile
+  as their policy says. Each mark is said as it is made (*shop-reviewer-2
+  marked it: approve*) and the verdict is weighed on the marks so far.
+  Changed between marks: a seat added is asked; a seat taken away that
+  has not marked is called off, and one that has keeps its mark, no
+  longer counted; `needed` or `decides` changed weighs the marks again.
+  Across a stop a seat that marked stays marked, and only those still
+  owed are asked.
+- **Seats taken `together`, a review in session**: the row's `in_flight`
+  says, as for a row changed. `finish`: the review under way ends as it
+  began, and the next review of the card (sent back and come again)
+  follows the new policy; a review still waiting for its place in the
+  pool is begun again the new way. `restart`: the review is stopped where
+  it is and begun again under the new policy.
+- **Taken from `each` to `together`** (the card's policy taken away, its
+  column reviewing together): `finish`, its council goes on as it began;
+  `restart`, its seats are called off and the card is reviewed again as
+  now arranged.
+- A column's change reaches every card in it that does not say that
+  field itself, by the same rules, and passes by one that does.
+
+Each change taken in is a line of the card's history saying the policy
+and whose each field is (*it is reviewed by 3 seats (this card's), 2 of
+them to approve (this card's), each taken when its agent is ready (its
+column's); …*). A project whose `stages` table was made before there were
+`seating` and `decides` has the two cells once its fleet is applied again.
+
+Routing a card to another review stage by hand (`mw board route`) is no
+way to give it a council: a card in work is moved there at once, out of
+`doing`, which stops its round where it is.
 
 ## When the daemon is stopped in the middle
 
