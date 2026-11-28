@@ -34,11 +34,12 @@ with the address it already has:
   {cli} up --profile prod --data <its data folder> --listen 127.0.0.1:7700
 After that, `{cli} up` alone starts it as `prod`, where it listened.
 
-A blueprint reads `profile.name` in an expression, and what it runs has
-FACTORY_PROFILE; both are empty in a factory with no profile.
+What runs there has FACTORY_PROFILE in its environment, empty in a
+factory with no profile.
 
 What differs between two factories is said once, of each, by its owner, and
-read by any blueprint there as `profile.vars.<name>`:
+kept for the factory (a behaviour is not shown them yet: what one needs of
+them is handed to it as a setting):
   {cli} --profile prod apply std/profile --param 'vars={{\"api\":\"https://api.example\",\"replicas\":3}}'
                                 the variables of prod, in place of whatever was set
   {cli} --profile prod apply std/profile

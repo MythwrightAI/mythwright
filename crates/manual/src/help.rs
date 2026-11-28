@@ -33,13 +33,13 @@ projects
 
 what runs
   behaviour list | load <file> | show <name> | current <name> <version> | try <name> --view <file>   what decides what happens next: those that ship, and your own loaded as JavaScript (help behaviour)
-  apply <name> [--project P [--environment E]] [--param k=v]... [--label k=v]... [--key K] [--force] [--no-wait]   start a behaviour, or tell the one under that key otherwise
+  apply <file|name> [--project P [--environment E]] [--param k=v]... [--label k=v]... [--key K] [--force] [--no-wait]   start a behaviour by its name, or tell the one under that key otherwise
   instances [--all] [--limit N] | instance <id> | stop <id>   what is alive, and the behaviour each runs | one instance, its runs and children | stop it and what it holds
   runs [--instance ID] | run <id> | logs <run> [step] | logs [--keep DAYS|always] [--folder DIR|usual]     a run decision by decision: what each was handed and gave (help play) | how long what was printed is kept, and where (help logs)
   actions [name] | example list | example add <name>     what a behaviour can `do` on this device | behaviours to read and try that came with the program, and one loaded into the factory (help example)
 
 the blueprint language, retired (help blueprints)
-  check <file>... | explain <file|name> | graph <file> | schema | fmt [--check] [file|folder]...   a text's problems | in plain words (help explain) | as a graph | for an editor (help schema) | laid out (help fmt)
+  check <file>... | explain <file|name> | graph <file> | schema | fmt [--check] [file|folder]...   a text's problems | it in plain words (help explain) | as a graph | for an editor (help schema) | laid out (help fmt)
   texts [held|follow|usual] [--lands in-place|again] | own <blueprint> --project P [--say|--back] | apply --instance <id> [--take]   how what still runs a text comes by a new one (help texts, help own)
 
 working together
@@ -244,7 +244,7 @@ record as the daemon keeps it."
 
 Starts an instance of a behaviour by its name, or tells the one that already
 exists under the same key what it is told now. A name is looked up among what
-ships (`std/...`), what the packages installed bring (`github/...`), and the
+ships (`std/...`), what the packages installed bring (`<package>/...`), and the
 factory's own (`{cli} behaviour load`). A file is a text of the blueprint
 language, which is retired (`{cli} help blueprints`).
 
@@ -536,8 +536,7 @@ Lists what a behaviour can decide (`do`) on this device, each with what it
 does. With a name, that one: what it takes, and under that what an argument
 says is written inside it, what it gives back and what it needs of whoever
 starts it. `{cli} events --kinds [topic]` says the same of the events a
-behaviour can hear, and `{cli} behaviour types` writes a declaration of them
-for an editor."
+behaviour can hear, and `{cli} behaviour show <name>` what one may decide."
         ),
         "events" => format!(
             "{cli} events [--topics PATTERNS] [--limit N] [--follow]

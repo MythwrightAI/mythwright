@@ -1,4 +1,4 @@
-//! The store program, and the blueprint that makes a database and hosts it.
+//! The store program, and the behaviour that makes a database and hosts it.
 //!
 //! Both are run for real: the program as a process of its own, and the
 //! blueprint by a daemon that is the real binary, since what the blueprint
@@ -299,7 +299,7 @@ async fn the_store_blueprint_makes_a_database_hosts_it_and_gives_out_where_it_an
     assert_eq!(silent.code, 1);
     assert!(
         silent.err.contains(&format!("is kept by a store service at {url}"))
-            && silent.err.contains("Start the blueprint that hosts the store"),
+            && silent.err.contains("Start what hosts the store"),
         "{}",
         silent.err
     );
@@ -307,31 +307,33 @@ async fn the_store_blueprint_makes_a_database_hosts_it_and_gives_out_where_it_an
     finish(daemon, hosted).await;
 }
 
-/// The blueprints written out in full on the page about stores, as they
+/// The behaviours written out in full on the page about stores, as they
 /// are written there.
-fn the_documented_blueprints() -> Vec<String> {
+fn the_documented_behaviours() -> Vec<String> {
     let page = include_str!("../../../../docs/stores.md");
-    page.split("```yaml\n")
+    page.split("```js\n")
         .skip(1)
         .map(|after| after.split_once("```").expect("a block ends").0.to_string())
-        .filter(|block| block.starts_with("blueprint: "))
+        .filter(|block| block.contains("var meta = {"))
         .collect()
 }
 
 #[tokio::test(flavor = "multi_thread")]
-async fn a_projects_blueprint_makes_a_store_and_a_board_kept_in_it_as_the_documentation_says() {
+async fn a_behaviour_of_ones_own_makes_a_store_and_a_board_kept_in_it_as_the_documentation_says() {
     let daemon = daemon_with_a_project().await;
     let mut hosted = Hosted::default();
-    let documented = the_documented_blueprints();
+    let documented = the_documented_behaviours();
     let source = &documented[0];
-    assert!(source.starts_with("blueprint: tracker\n") && source.contains("call: std/store"), "{source}");
-    let blueprint = daemon.file("tracker.bp", source);
+    assert!(source.starts_with("// tracker.js") && source.contains("blueprint: \"std/store\""), "{source}");
+    let tracker = daemon.file("tracker.js", source);
     // The one for another database is not run, there being no such
-    // database here, but it is a blueprint this daemon would take.
-    let other = daemon.file("pg-store.bp", &documented[1]);
-    assert_eq!(daemon.run(&["check", &blueprint, &other]).await.ok().matches(": ok").count(), 2);
+    // database here, but it is a behaviour this daemon would take.
+    let other = daemon.file("pg-store.js", &documented[1]);
+    for file in [&tracker, &other] {
+        daemon.run(&["behaviour", "load", file]).await.ok();
+    }
 
-    let applied = answer(&daemon, &["apply", &blueprint, "--project", "shop"]).await;
+    let applied = answer(&daemon, &["apply", "tracker", "--project", "shop"]).await;
     let running = services(&daemon, &mut hosted).await;
     assert_eq!(applied["finished"]["status"], "ok", "{}", applied["finished"]);
     assert_eq!(running, [("shop-cards-g1".to_string(), "healthy".to_string())]);
@@ -345,7 +347,7 @@ async fn a_projects_blueprint_makes_a_store_and_a_board_kept_in_it_as_the_docume
     assert_eq!(kept[0]["data"]["status"], "doing");
 
     // Applied again as it is, nothing is done and nothing is lost.
-    let same = answer(&daemon, &["apply", &blueprint, "--project", "shop"]).await;
+    let same = answer(&daemon, &["apply", "tracker", "--project", "shop"]).await;
     assert_eq!(same["changed"], false, "{same}");
     let board = daemon.run(&["board", "shop"]).await.ok();
     assert!(board.contains("Sell mugs"), "{board}");

@@ -80,7 +80,7 @@ async fn a_table_is_not_declared_in_a_store_service_that_is_not_answering() {
     assert_eq!(
         silent.message,
         format!(
-            "`notes` of `shop` is kept by a store service at {at}, and nothing is answering there. Start the blueprint that hosts the store, or look at why it stopped: `{cli} services` and `{cli} instances` show what is running",
+            "`notes` of `shop` is kept by a store service at {at}, and nothing is answering there. Start what hosts the store, or look at why it stopped: `{cli} services` and `{cli} instances` show what is running",
             cli = brand::CLI
         )
     );

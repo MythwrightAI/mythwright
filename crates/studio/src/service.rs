@@ -230,7 +230,7 @@ fn silent(collection: &Collection, err: &reqwest::Error) -> Error {
     };
     let cli = brand::CLI;
     Error::unavailable(format!(
-        "`{}` of `{}` is kept by a store service at {}, and {why}. Start the blueprint that hosts the store, or look at why it stopped: `{cli} services` and `{cli} instances` show what is running",
+        "`{}` of `{}` is kept by a store service at {}, and {why}. Start what hosts the store, or look at why it stopped: `{cli} services` and `{cli} instances` show what is running",
         collection.name,
         collection.project,
         collection.at.as_deref().unwrap_or_default()
