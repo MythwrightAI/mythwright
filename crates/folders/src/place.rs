@@ -105,7 +105,7 @@ pub fn version_in<'a>(note: &'a str, built: &str) -> Option<&'a str> {
 pub fn said() -> String {
     match (checkout(), program_dir()) {
         (Some(root), _) => format!(
-            "run from its checkout at {}: its blueprints, packages and client are read from there as they are",
+            "run from its checkout at {}: its packages and client are read from there as they are",
             root.display()
         ),
         (None, Some(dir)) => {
