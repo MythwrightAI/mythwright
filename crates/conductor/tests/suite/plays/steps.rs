@@ -25,7 +25,10 @@ fn lenient(view: &View) -> Value {
     let lint = view.done("lint");
     let why = lint.and_then(|done| done.why.clone());
     let next = one("next", "test.echo", json!({ "failed": why.is_some(), "why": why }));
-    let stages = [vec![one("lint", "test.fails", json!({ "message": "three warnings" }))], vec![next]];
+    let mut lint = one("lint", "test.fails", json!({ "message": "three warnings" }));
+    lint["code"] = json!("lint-warned");
+    lint["description"] = json!("What the lint says, which may fail and is let.");
+    let stages = [vec![lint], vec![next]];
     staged(view, &stages, json!({ "end": "done", "said": { "next": gave(view, "next") } }))
 }
 
@@ -133,6 +136,7 @@ fn keeps(view: &View) -> Value {
         )],
         vec![one("noted", "log", json!({ "message": "all kept" }))],
         vec![none],
+        vec![one("idle", "noop", json!({}))],
     ];
     staged(view, &stages, json!({ "end": "done", "said": { "n": view.kept.get("n") } }))
 }
@@ -179,6 +183,11 @@ async fn a_decision_that_fails_is_shown_so_and_one_that_may_not_fails_its_run_on
     let run = &found.usual["runs"]["test/lenient@1[test/lenient]"]["main"][0];
     let next = json!({ "failed": true, "why": "three warnings" });
     assert_eq!(run["outputs"], json!({ "next": next }), "{}", found.usual);
+    assert_eq!(
+        run["steps"]["lint"]["gave"]["code"], "lint-warned",
+        "it failed under its code: {}",
+        found.usual
+    );
     assert_eq!(status(&found, "test/strict@1[test/strict]"), "failed");
     assert_eq!(status(&found, "test/tolerates@1[test/tolerates]"), "failed");
     assert_eq!(asked(&found, "never:test.mark"), 0);

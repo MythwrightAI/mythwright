@@ -17,9 +17,15 @@ instance is given. A source that names no behaviour is refused
 (`reach::retired`); what a factory from before left running on a text is
 carried to its behaviour, or ended, as a conductor starts
 (`crates/conductor/src/upgraded.rs`, *As built: card 526* in
-`behaviours.md`). Holes (`${params.x}`, `${event.data.card}`) and the
-conditions a `wait` is given are filled by `runs::holes`: paths, words,
-`==`, `!=`, `<`, `>`, `<=`, `>=`, `in`, `??`, `!`, `&&`, `||`. The overall model (instances,
+`behaviours.md`). Holes (`${params.x}`, `${event.data.card}`,
+`${state.n + 1}`) and conditions (a `wait`'s `where`, a decision's or a
+handler's `when`) are filled by `runs::holes` in the expression language
+a text's holes were written in (`runs::expr`: paths, words, arithmetic,
+comparisons, `a ? b : c`, `??`, lists and pure functions). What a
+behaviour decides is handed on as decided unless it says `holes`; what
+is done around a step, as a run ends or an instance stops, and what a
+rule that watches a step does, is filled where it is done (card 532,
+`behaviours.md` section 1). The overall model (instances,
 runs, generations, the three ways a text is taken) is in
 `docs/architecture.md`, *Instances and runs*; it is not repeated here. What
 happens when the daemon stops in the middle of any of this is in
@@ -197,10 +203,17 @@ happens when the daemon stops in the middle of any of this is in
   handler's read removes what another just kept. Each is written with the
   record that its step has acted. Entries are matched `by` a named field; an
   entry that is not a mapping is compared whole.
-- A handler's guard that reads what its instance keeps is evaluated again
-  when the handler's turn comes (`one_at_a_time`). A handler that only
-  removes something from a list says in its guard that the list is not
-  empty: a run that finds nothing to do still costs a run.
+- A handler whose runs take the instance's turn (`one_at_a_time`, no
+  `turn:` of its own) is judged when its turn comes, never as the event
+  comes: its `when`, and whether its behaviour would end a run at once
+  having decided nothing (`Engine::passes_by`), are asked once the run
+  before it has let the turn go (`Handler::wants` leaves it to
+  `Handler::begin`). Judged as the event came, it passed by what the run
+  ahead was about to change (card 530; `std/merge_train`'s keeper saw a
+  card still riding). Played by `plays::turns`. Any other handler is
+  judged as the event comes. A handler that only removes something from
+  a list says in its guard that the list is not empty: a run that finds
+  nothing to do still costs a run.
 - A handler does not hear what its own runs emit. A text whose handler
   emits its own topic gets an `own-event` warning, which a shipped text may
   not have.
