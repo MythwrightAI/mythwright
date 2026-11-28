@@ -5,7 +5,8 @@
 //
 //   DAEMON=../target/debug/factory node scripts/nested.mjs [out-dir]
 //
-// The project is made by `examples/blueprints/period-notes.bp`, which keeps
+// The project is made by the example behaviour `period-notes`
+// (`examples/period-notes/period-notes.js`, loaded into the factory), which keeps
 // the days private; a key that holds what an agent holds is then shown
 // that there are no days. The environment variables are those of
 // walkthrough.mjs.
@@ -52,7 +53,8 @@ let failed = null;
 try {
   await cli('register', '--email', 'ada@example.com', '--name', 'Ada', '--password', 'correct horse');
   await cli('project', 'create', '--bare', 'Life');
-  await cli('apply', join(repo, 'examples/blueprints/period-notes.bp'), '--project', 'life');
+  await cli('behaviour', 'load', join(repo, 'examples/period-notes/period-notes.js'));
+  await cli('apply', 'period-notes', '--project', 'life');
   const add = (table, ...fields) => cli('record', 'add', 'life', table, ...fields);
   await add('years', 'title=2025', 'path=2025');
   await add('years', 'title=2026', 'path=2026');
