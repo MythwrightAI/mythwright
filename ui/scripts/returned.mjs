@@ -23,6 +23,7 @@ import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { promisify } from 'node:util';
 import { chromium } from 'playwright-core';
+import { behaviour, loaded } from './behaved.mjs';
 import { DRAWER_AT_REST } from './drawer.mjs';
 import { endsWithThis } from './ends.mjs';
 import { unfoldChannels } from './folded.mjs';
@@ -37,36 +38,28 @@ const data = join(out, `${name}-data`);
 const home = join(out, `${name}-home`);
 const trial = process.env.TRIAL === '1';
 
-const PLAN = `blueprint: notes
-description: A table of notes, for a page that is longer than the window.
-permissions: [projects]
-steps:
-  notes:
-    do: collection.ensure
-    with:
-      name: notes
-      fields:
-        title: { type: text, required: true }
-        said: { type: text }
-`;
+const PLAN = behaviour({
+  name: 'notes',
+  description: 'A table of notes, for a page that is longer than the window.',
+  holds: ['projects'],
+  steps: [{ key: 'notes', do: 'collection.ensure', with: { name: 'notes', fields: { title: { type: 'text', required: true }, said: { type: 'text' } } } }],
+});
 
-// A pipeline of the project's own whose run is longer than the window: stages each of a step that writes many lines.
-const LONG = `blueprint: pipelines/long
-description: A run longer than the window.
-steps:
-${['first', 'second', 'third', 'fourth'].map((stage) => `  ${stage}: { do: shell, with: { cmd: [seq, 1, 80] } }`).join('\n')}
-`;
+// Something of the project's own whose run is longer than the window: stages each of a step that writes many lines.
+const LONG = behaviour({
+  name: 'long',
+  description: 'A run longer than the window.',
+  holds: ['shell'],
+  steps: ['first', 'second', 'third', 'fourth'].map((key) => ({ key, do: 'shell', with: { cmd: ['seq', '1', '80'] } })),
+});
 
 // Tells whoever applies it what it is handed: a line of the inbox, which has a page of its own.
-const TOLD = `blueprint: told
-permissions: [inbox]
-params:
-  says: { type: string }
-steps:
-  tell:
-    do: inbox.tell
-    with: { to: applier, says: "\${params.says}", why: built }
-`;
+const TOLD = behaviour({
+  name: 'told',
+  holds: ['inbox'],
+  takes: [{ name: 'says', kind: 'text', sentence: 'What whoever applied it is told.' }],
+  steps: [{ key: 'tell', do: 'inbox.tell', with: ({ about }) => ({ to: 'applier', says: about.says, why: 'built' }) }],
+});
 
 await mkdir(out, { recursive: true });
 for (const dir of [data, home]) await rm(dir, { recursive: true, force: true });
@@ -83,16 +76,10 @@ try {
   await cli('register', '--email', 'ada@example.com', '--name', 'Ada', '--password', 'correct horse');
   await cli('project', 'create', 'Shop', '--without', 'fleet');
   const shop = join(data, 'projects/shop');
-  // A project's own blueprint, where the factory keeps it (`@blueprints/` of the project's).
-  const kept = join(data, 'blueprints', 'projects', 'shop');
-  await mkdir(kept, { recursive: true });
-  await writeFile(join(kept, 'notes.bp'), PLAN);
-  await mkdir(join(kept, 'pipelines'), { recursive: true });
-  await writeFile(join(kept, 'pipelines', 'long.bp'), LONG);
-  await cli('project', 'scan', 'shop');
-  await cli('apply', join(kept, 'notes.bp'), '--project', 'shop');
-  // A run of the pipeline, whose page is a tab like any other.
-  const ran = JSON.parse((await cli('apply', 'pipelines/long', '--project', 'shop', '--json')).stdout).run;
+  for (const text of [PLAN, LONG, TOLD]) await loaded(cli, home, text, '--project', 'shop');
+  await cli('apply', 'notes', '--project', 'shop');
+  // A run of it, whose page is a tab like any other.
+  const ran = JSON.parse((await cli('apply', 'long', '--project', 'shop', '--json')).stdout).run;
   // Each page longer than the window, so that where it was scrolled to says something.
   await Promise.all(Array.from({ length: 6 }, (_, part) => (async () => {
     for (let at = part; at < 36; at += 6) {
@@ -106,9 +93,8 @@ try {
   await cli('channel', 'create', 'talk');
   for (let at = 0; at < 40; at += 1) await cli('post', 'talk', `Message ${at + 1}, which is one of many.`);
   // A line of the inbox longer than the window, whose page is a tab like any other.
-  await writeFile(join(home, 'told.bp'), TOLD);
   const words = Array.from({ length: 60 }, (_, at) => `Line ${at + 1} of what was told, longer than the window.`).join('\n');
-  await cli('apply', join(home, 'told.bp'), '--param', `says=${words}`);
+  await cli('apply', 'told', '--project', 'shop', '--param', `says=${words}`);
   const told = JSON.parse((await cli('inbox', '--json')).stdout).lines[0].id;
   // A page of a wiki with a page above it and one under it, and a chain of replies longer than the window.
   const topicMade = async (...args) => JSON.parse((await cli('topic', 'make', ...args, '--json')).stdout).id;
@@ -121,8 +107,8 @@ try {
     saidUnder = (await cli('topic', 'reply', deploying, words, ...(saidUnder ? ['--to', saidUnder] : []))).stdout.trim().replace('said at ', '');
   }
   const instances = JSON.parse((await cli('instances', '--json')).stdout);
-  const instance = (instances.instances ?? instances).find((one) => one.blueprint === 'notes' || one.key === 'notes');
-  if (!instance) throw new Error(`expected the notes blueprint to be running, got ${JSON.stringify(instances).slice(0, 300)}`);
+  const instance = (instances.instances ?? instances).find((one) => one.key === 'notes');
+  if (!instance) throw new Error(`expected the notes behaviour to be running, got ${JSON.stringify(instances).slice(0, 300)}`);
 
   const cache = `${homedir()}/.cache/ms-playwright`;
   const shells = (await readdir(cache)).filter((entry) => entry.startsWith('chromium_headless_shell')).sort();
@@ -333,10 +319,11 @@ try {
       kind: 'pipelines, what else runs unfolded',
       key: 'pipelines:shop',
       open: () => at('#/pipelines/shop'),
-      ready: '.pipeline-row[data-pipeline="pipelines/long"] a.run-mark',
+      // What runs here that is no pipeline, the long run among it.
+      ready: '.pipelines-others .pipelines-fold',
       make: async () => {
         await view.getByRole('button', { name: /Everything else that runs here/ }).click();
-        await view.locator('.pipelines-others .pipeline-row').first().waitFor();
+        await view.locator('.pipelines-others .pipeline-row[data-blueprint^="long"] a.run-mark').first().waitFor();
       },
       folds: () => view.locator('.pipelines-fold[aria-expanded="true"]').count(),
     },

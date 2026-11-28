@@ -24,11 +24,12 @@
 //
 // The environment variables are those of walkthrough.mjs.
 import { execFile, spawn } from 'node:child_process';
-import { mkdir, readdir, readFile, rm, stat, writeFile } from 'node:fs/promises';
+import { mkdir, readdir, readFile, rm, stat } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { promisify } from 'node:util';
 import { chromium } from 'playwright-core';
+import { behaviour, loaded } from './behaved.mjs';
 import { drawerAtRest } from './drawer.mjs';
 import { endsWithThis } from './ends.mjs';
 import { fillsPage } from './filled.mjs';
@@ -52,7 +53,7 @@ const daemon = spawn(binary, ['serve', '--data', data, '--listen', '127.0.0.1:0'
 endsWithThis(daemon);
 const url = await saysWhere(daemon);
 const cli = (...args) => run(binary, [...args, '--url', url], { cwd: repo, env });
-const NOTES = ['blueprint: notes', 'steps:', '  notes:', '    do: collection.ensure', '    with: { name: notes, fields: { title: { type: text, required: true } } }', ''].join('\n');
+const NOTES = behaviour({ name: 'notes', steps: [{ key: 'notes', do: 'collection.ensure', with: { name: 'notes', fields: { title: { type: 'text', required: true } } } }] });
 
 let failed = null;
 try {
@@ -60,9 +61,8 @@ try {
   await cli('project', 'create', 'Shop', '--without', 'fleet');
   await cli('project', 'create', 'Yard', '--bare');
   for (const title of ['Add a cart', 'Add a till', 'Add a shelf']) await cli('board', 'add', 'shop', title, '--status', 'ready');
-  const notes = join(home, 'notes.bp');
-  await writeFile(notes, NOTES);
-  await cli('apply', notes, '--project', 'shop');
+  await loaded(cli, home, NOTES);
+  await cli('apply', 'notes', '--project', 'shop');
   await cli('record', 'add', 'shop', 'notes', 'title=Opening hours');
   await cli('channel', 'create', 'pantry');
   await cli('post', 'pantry', 'the quince jelly has set');

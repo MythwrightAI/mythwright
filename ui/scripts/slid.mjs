@@ -18,11 +18,12 @@
 // for. A row of a table laid out in columns slides the same way. Plainly,
 // and with `LOOK="size=largest density=compact"`.
 import { execFile, spawn } from 'node:child_process';
-import { mkdir, readdir, rm, writeFile } from 'node:fs/promises';
+import { mkdir, readdir, rm } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { promisify } from 'node:util';
 import { chromium } from 'playwright-core';
+import { behaviour, loaded } from './behaved.mjs';
 import { endsWithThis } from './ends.mjs';
 import { unfoldAll } from './folded.mjs';
 import { sized } from './looked.ts';
@@ -230,26 +231,27 @@ try {
   next += 1;
 
   // ---- a table of the project's laid out in columns: a row moved slides the same way --------
-  await writeFile(
-    join(out, 'tasks.bp'),
-    [
-      'blueprint: tasks',
-      'description: A table of tasks laid out by where each stands.',
-      'permissions: [projects, records]',
-      'steps:',
-      '  table:',
-      '    do: collection.ensure',
-      '    with:',
-      '      name: tasks',
-      '      fields:',
-      '        title: { type: text, required: true }',
-      '        state: { type: choice, of: [todo, doing, done] }',
-      '      views:',
-      '        columns: { kind: board, by: state }',
-      '',
-    ].join('\n'),
+  await loaded(
+    cli,
+    home,
+    behaviour({
+      name: 'tasks',
+      description: 'A table of tasks laid out by where each stands.',
+      holds: ['projects', 'records'],
+      steps: [
+        {
+          key: 'table',
+          do: 'collection.ensure',
+          with: {
+            name: 'tasks',
+            fields: { title: { type: 'text', required: true }, state: { type: 'choice', of: ['todo', 'doing', 'done'] } },
+            views: { columns: { kind: 'board', by: 'state' } },
+          },
+        },
+      ],
+    }),
   );
-  await cli('apply', join(out, 'tasks.bp'), '--project', 'shop');
+  await cli('apply', 'tasks', '--project', 'shop');
   for (const n of [1, 2, 3]) await cli('record', 'add', 'shop', 'tasks', `title=Task number ${n}`, 'state=todo');
   await page.setViewportSize({ width: sized(1280), height: 900 });
   await page.mouse.move(2, 2);
