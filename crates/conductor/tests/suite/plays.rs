@@ -14,6 +14,8 @@ pub(crate) mod alone;
 mod asked;
 // What is written down and not yet begun as the conductor stops.
 mod begun;
+// What is called by a name a decision was told, and what keeps nothing.
+mod chained;
 // What a behaviour starts and calls.
 mod children;
 // What a behaviour that stands hears.
@@ -41,6 +43,7 @@ use crate::anywhere::Found;
 pub(crate) fn behaviours(shipped: &mut Shipped) {
     alone::behaviours(shipped);
     begun::behaviours(shipped);
+    chained::behaviours(shipped);
     children::behaviours(shipped);
     handlers::behaviours(shipped);
     left::behaviours(shipped);
