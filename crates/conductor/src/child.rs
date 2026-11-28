@@ -485,11 +485,28 @@ impl Engine {
             }
             let scope = self.base_scope(live);
             let with = template::render(&attachment.with, &scope).map_err(Error::invalid)?;
+            let params = with.as_object().cloned().unwrap_or_default();
+            // Where a comparison says how this name is started, what is
+            // attached is attached one of its ways, as what a step starts is.
+            let mut labels = meta.labels.clone();
+            let start = Start {
+                project: meta.project.as_deref(),
+                name: &attachment.blueprint,
+                args: &params,
+                parent: &live.id,
+                key: &attachment.key,
+                whom: &meta.principal,
+            };
+            let by = kernel::Source::instance(&live.id);
+            let (blueprint, source, params) = match self.way_for(&start, &by, &mut labels).await {
+                Some(way) => (way.blueprint, way.source, way.args),
+                None => (attachment.blueprint.clone(), None, params),
+            };
             // Asked by nobody: the text attached is one this instance may run.
             let attached = Apply {
-                blueprint: attachment.blueprint.clone(),
-                source: None,
-                params: with.as_object().cloned().unwrap_or_default(),
+                blueprint,
+                source,
+                params,
                 key: Some(attachment.key.clone()),
                 parent: Some(live.id.clone()),
                 target: Some(live.id.clone()),
@@ -497,7 +514,7 @@ impl Engine {
                 principal: meta.principal.clone(),
                 force: false,
                 take: false,
-                labels: meta.labels.clone(),
+                labels,
                 environment: None,
             };
             self.apply_within(attached, &live.id)

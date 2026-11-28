@@ -45,7 +45,7 @@ const WROTE: &str = "the agent whose work it is added from, as an actor (`agent:
 /// then says the blueprint did it, and not whoever applied the blueprint.
 pub(crate) fn through(cx: &ActionCx) -> crate::board::Through {
     crate::board::Through {
-        blueprint: cx.blueprint().to_string(),
+        blueprint: kernel::worded::bare(cx.blueprint()).to_string(),
         source: cx.source(),
         wrote: None,
         decided: None,

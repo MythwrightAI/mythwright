@@ -228,7 +228,7 @@ async fn a_cards_history_says_its_lane_moved_it_and_which_agent_worked_on_it_and
     );
     // The event still says whose authority it was done with, and where.
     let moved = rig.event("board.item.moved", |event| event.data["to"] == "review").await;
-    assert_eq!(moved.data["through"], "std/lane-round@16");
+    assert_eq!(moved.data["through"], "std/lane-round");
     assert!(
         moved.source.actor.as_deref().is_some_and(|actor| actor.starts_with("user:")),
         "{:?}",
@@ -272,7 +272,7 @@ async fn every_line_a_blueprint_wrote_in_a_cards_history_is_said_by_the_bot_and_
     }
     let worked = lines.iter().find(|line| topic(line) == "card.worked").unwrap();
     assert_eq!(worked["said"], "shop-worker-1 worked on it");
-    assert_eq!(worked["data"]["through"], "std/work@12");
+    assert_eq!(worked["data"]["through"], "std/work");
 }
 
 #[tokio::test]

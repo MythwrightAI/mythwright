@@ -215,7 +215,8 @@ impl Engine {
     ) -> bool {
         let Ok(behaviour) = self.behaviour(&asked.name, Some(&asked.version)) else { return false };
         let meta = live.meta();
-        let instance = json!({ "id": live.id, "key": meta.key, "project": meta.project });
+        let instance =
+            json!({ "id": live.id, "key": meta.key, "project": meta.project, "target": meta.target });
         let instance = instance.as_object().cloned().unwrap_or_default();
         let mut view = runs::asked::view(&meta.params, Map::new(), event, &meta.state, &[], instance);
         view.by = handler.to_string();
@@ -400,7 +401,9 @@ async fn view(cx: &RunCx, meta: &Meta, rows: &[StepInfo]) -> behaviour::View {
             words.insert(word.clone(), Value::String(linked.text));
         }
     }
-    let instance = json!({ "id": cx.live.id, "key": live.key, "project": live.project });
+    // What it is attached to, where it is: a text's `target.id`.
+    let instance =
+        json!({ "id": cx.live.id, "key": live.key, "project": live.project, "target": live.target });
     let instance = instance.as_object().cloned().unwrap_or_default();
     let mut view = runs::asked::view(&live.params, words, &cx.event, &live.state, rows, instance);
     view.by = cx.flow_id.strip_prefix("on.").unwrap_or_default().to_string();

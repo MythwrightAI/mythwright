@@ -83,6 +83,9 @@ impl SaidBy {
         if known.len() >= REMEMBERED {
             known.clear();
         }
+        // Said by its name, a behaviour's without its version, as an
+        // action says it (`crate::actions::through`).
+        let blueprint = kernel::worded::bare(&blueprint).to_string();
         known.insert(instance.to_string(), blueprint.clone());
         Some(blueprint)
     }
