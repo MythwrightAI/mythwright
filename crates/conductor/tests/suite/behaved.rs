@@ -301,6 +301,8 @@ pub fn behaviours() -> Shipped {
 
 /// Adds the behaviour `meta` says, whose `next` is `next`, to `shipped`.
 pub(crate) fn add(shipped: &mut Shipped, meta: Meta, next: fn(&View) -> Value) {
+    let named = meta.named();
+    assert!(!shipped.all().any(|one| one.meta().named() == named), "two behaviours of the suite are {named}");
     shipped.add(Arc::new(Rule { meta, next }));
 }
 
