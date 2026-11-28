@@ -112,6 +112,7 @@ pub fn register(into: &mut Shipped) {
     into.add(Arc::new(run::behaviour()));
     into.add(Arc::new(working::behaviour()));
     into.add(Arc::new(reviewing::behaviour()));
+    into.add(Arc::new(reviewing::was()));
     into.add(Arc::new(planning::behaviour()));
     into.add(Arc::new(merge_each::MergeEach::default()));
     into.add(Arc::new(merge_train::MergeTrain::default()));

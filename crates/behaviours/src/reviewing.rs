@@ -55,6 +55,15 @@ pub fn behaviour() -> Stands {
     Stands { meta: stage::meta(NAME, VERSION, ROW, &heard_by(), &does), next }
 }
 
+/// The same under the version it shipped at before it merged with what
+/// the row's `merges` names, which the text then took (18): a stage begun
+/// under it goes on, with what it keeps, under what it is now.
+pub fn was() -> Stands {
+    let mut was = behaviour();
+    was.meta.version = "18".into();
+    was
+}
+
 /// What is next for `view`.
 pub fn next(view: &View) -> Value {
     let mut steps = Steps::new(view);
