@@ -31,11 +31,12 @@
 //
 // The environment variables are those of walkthrough.mjs.
 import { execFile, spawn } from 'node:child_process';
-import { mkdir, readdir, rm, writeFile } from 'node:fs/promises';
+import { mkdir, readdir, rm } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { promisify } from 'node:util';
 import { chromium } from 'playwright-core';
+import { behaviour, loaded } from './behaved.mjs';
 import { endsWithThis } from './ends.mjs';
 import { saysWhere } from './where.ts';
 import { unfoldAll } from './folded.mjs';
@@ -50,34 +51,15 @@ const home = join(out, 'widths-home');
 const NARROWEST = 60;
 const STEP = 16;
 
-const TABLES = `blueprint: stock
-description: A table wide enough to be scrolled sideways, two of its columns under a heading.
-permissions: [projects, board]
-steps:
-  stock:
-    do: collection.ensure
-    with:
-      name: stock
-      fields:
-        title: { type: text, required: true }
-        status: { type: choice, of: [todo, doing, done] }
-        points: { type: number }
-        aisle: { type: text }
-        shelf: { type: text }
-        maker: { type: text }
-        note: { type: text }
-        zone: { type: text }
-        bin: { type: text }
-      groups: [{ Where: [aisle, shelf] }]
-  ledger:
-    do: collection.ensure
-    with:
-      name: ledger
-      takes: admin
-      fields:
-        title: { type: text, required: true }
-        sum: { type: number }
-`;
+const TABLES = behaviour({
+  name: 'stock',
+  description: 'A table wide enough to be scrolled sideways, two of its columns under a heading.',
+  holds: ['projects', 'board'],
+  steps: [
+    { key: 'stock', do: 'collection.ensure', with: { name: 'stock', fields: { title: { type: 'text', required: true }, status: { type: 'choice', of: ['todo', 'doing', 'done'] }, points: { type: 'number' }, aisle: { type: 'text' }, shelf: { type: 'text' }, maker: { type: 'text' }, note: { type: 'text' }, zone: { type: 'text' }, bin: { type: 'text' } }, groups: [{ Where: ['aisle', 'shelf'] }] } },
+    { key: 'ledger', do: 'collection.ensure', with: { name: 'ledger', takes: 'admin', fields: { title: { type: 'text', required: true }, sum: { type: 'number' } } } },
+  ],
+});
 
 await mkdir(out, { recursive: true });
 for (const dir of [data, home]) await rm(dir, { recursive: true, force: true });
@@ -92,11 +74,8 @@ let failed = null;
 try {
   await cli('register', '--email', 'ada@example.com', '--name', 'Ada', '--password', 'correct horse');
   await cli('project', 'create', '--bare', 'Shop');
-  const shop = join(data, 'projects/shop');
-  const plan = join(shop, 'blueprints/stock.bp');
-  await mkdir(join(shop, 'blueprints'), { recursive: true });
-  await writeFile(plan, TABLES);
-  await cli('apply', plan, '--project', 'shop');
+  await loaded(cli, home, TABLES);
+  await cli('apply', 'stock', '--project', 'shop');
   await cli('record', 'add', 'shop', 'ledger', 'title=Shelving', 'sum=4');
 
   const cache = `${homedir()}/.cache/ms-playwright`;

@@ -23,12 +23,13 @@
 // a phone's width, where the drawer has the screen. The environment
 // variables are those of walkthrough.mjs.
 import { execFile, spawn } from 'node:child_process';
-import { mkdir, readdir, rm, writeFile } from 'node:fs/promises';
+import { mkdir, readdir, rm } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { promisify } from 'node:util';
 import { chromium } from 'playwright-core';
 import { drawerAtRest, watchLeaving, toolsAtRest, sideSettled } from './drawer.mjs';
+import { behaviour, loaded } from './behaved.mjs';
 import { endsWithThis } from './ends.mjs';
 import { pageCrowded } from './crowded.mjs';
 import { unfoldAll, unfoldChannels } from './folded.mjs';
@@ -51,59 +52,33 @@ const data = join(out, 'beside-data');
 const home = join(out, 'beside-home');
 
 /** Tables as a program from before declared a fleet's: neither says it sits beside anything. */
-const BEFORE = `blueprint: before
-permissions: [projects, records, agents]
-steps:
-  agents:
-    do: collection.ensure
-    with:
-      name: agents
-      fields:
-        title: { type: text, required: true }
-        role: { type: text }
-        count: { type: number }
-  stages:
-    do: collection.ensure
-    with:
-      name: stages
-      fields:
-        title: { type: text, required: true }
-        column: { type: text }
-        fail: { type: text }
-  work:
-    needs: [stages]
-    do: rows.start
-    with: { collection: stages, rows: [{ title: review, column: review, fail: ready }] }
-`;
+const BEFORE = behaviour({
+  name: 'before',
+  holds: ['projects', 'records', 'agents'],
+  steps: [
+    { key: 'agents', do: 'collection.ensure', with: { name: 'agents', fields: { title: { type: 'text', required: true }, role: { type: 'text' }, count: { type: 'number' } } } },
+    { key: 'stages', do: 'collection.ensure', with: { name: 'stages', fields: { title: { type: 'text', required: true }, column: { type: 'text' }, fail: { type: 'text' } } } },
+    { key: 'work', do: 'rows.start', with: { collection: 'stages', rows: [{ title: 'review', column: 'review', fail: 'ready' }] } },
+  ],
+});
 
 /** A table of the project's own that sits beside its board, each row about a column. */
-const LIMITS = `blueprint: limits
-permissions: [projects, records]
-steps:
-  limits:
-    do: collection.ensure
-    with:
-      name: limits
-      beside: board
-      about: column
-      fields:
-        title: { type: text, required: true }
-        column: { type: text }
-        most: { type: number }
-`;
+const LIMITS = behaviour({
+  name: 'limits',
+  holds: ['projects', 'records'],
+  steps: [
+    { key: 'limits', do: 'collection.ensure', with: { name: 'limits', beside: 'board', about: 'column', fields: { title: { type: 'text', required: true }, column: { type: 'text' }, most: { type: 'number' } } } },
+  ],
+});
 
 /** A table of the project's own that sits beside one of the fleet's, which is no board. */
-const STEPS = `blueprint: steps
-permissions: [projects, records]
-steps:
-  steps:
-    do: collection.ensure
-    with:
-      name: steps
-      beside: stages
-      fields:
-        title: { type: text, required: true }
-`;
+const STEPS = behaviour({
+  name: 'steps',
+  holds: ['projects', 'records'],
+  steps: [
+    { key: 'steps', do: 'collection.ensure', with: { name: 'steps', beside: 'stages', fields: { title: { type: 'text', required: true } } } },
+  ],
+});
 
 await mkdir(out, { recursive: true });
 for (const dir of [data, home]) await rm(dir, { recursive: true, force: true });
@@ -133,9 +108,8 @@ try {
   await cli('apply', 'std/board', '--project', 'plain');
   await cli('project', 'create', '--bare', 'Old');
   await cli('apply', 'std/board', '--project', 'old');
-  const before = join(out, 'beside-before.bp');
-  await writeFile(before, BEFORE);
-  await cli('apply', before, '--project', 'old');
+  await loaded(cli, home, BEFORE);
+  await cli('apply', 'before', '--project', 'old');
   await cli('board', 'add', 'old', 'A card');
   await cli('board', 'move', 'old-1', 'review');
 
@@ -461,9 +435,8 @@ try {
 
   // A table of the project's own says the same, and is listed and said with the fleet's from the moment it is
   // declared: a row about a column is added from a terminal and the head says it, two rows of two tables in one.
-  const limits = join(out, 'beside-limits.bp');
-  await writeFile(limits, LIMITS);
-  await cli('apply', limits, '--project', 'shop');
+  await loaded(cli, home, LIMITS);
+  await cli('apply', 'limits', '--project', 'shop');
   await cli('record', 'add', 'shop', 'limits', 'title=three waiting', 'column=ready', 'most=3');
   await cli('record', 'add', 'shop', 'limits', 'title=two in hand', 'column=doing', 'most=2');
   // A row that says no column is about the one it is called after.
@@ -600,9 +573,8 @@ try {
   expect(`the gear of a table with nothing beside it to say nothing of tables, got ${(await gearLines(page)).join(' | ')}`, !(await gearLines(page)).includes('Its tables') && (await tablesOf(page)).length === 0);
   await page.keyboard.press('Escape');
   await menu.waitFor({ state: 'detached' });
-  const steps = join(out, 'beside-steps.bp');
-  await writeFile(steps, STEPS);
-  await cli('apply', steps, '--project', 'shop');
+  await loaded(cli, home, STEPS);
+  await cli('apply', 'steps', '--project', 'shop');
   await cli('record', 'add', 'shop', 'steps', 'title=Lint');
   const theirSteps = async () => {
     // The table is heard of and its row read a moment after it is declared: the gear is asked until it says so.
