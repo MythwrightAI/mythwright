@@ -1,13 +1,12 @@
-//! What the README writes out of blueprints is what the program takes, and
+//! What the README writes out of behaviours is what the program takes, and
 //! does what the README says it does.
 //!
-//! The README is what most people read first, and its blueprints are what
-//! they copy. So every block of it that is a blueprint (written as a
-//! block of YAML that begins `blueprint:`) is read out of it as it stands
-//! and checked as a project's own would be, with nothing said of it, and
-//! held to being laid out as `mw fmt` lays it out; and each of "Blueprints,
-//! by example" is applied and played as the README says it is, so that one
-//! that comes to do something else fails here, saying which.
+//! The README is what most people read first, and its behaviours are what
+//! they copy. So every block of it that is a behaviour (a block of
+//! JavaScript that says its meta) is read out of it as it stands and
+//! loaded as one of the factory's own would be; and each of "Behaviours,
+//! by example" is loaded, started and played as the README says it is, so
+//! that one that comes to do something else fails here, saying which.
 
 use reqwest::{Method, StatusCode};
 use serde_json::json;
@@ -19,14 +18,14 @@ fn readme() -> String {
     std::fs::read_to_string(std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../README.md")).unwrap()
 }
 
-/// Every blueprint the README writes out, by the name it says it is, as written.
+/// Every behaviour the README writes out, by the name its meta says, as written.
 fn written() -> Vec<(String, String)> {
     let text = readme();
     let mut found = Vec::new();
-    for block in text.split("```yaml\n").skip(1) {
+    for block in text.split("```js\n").skip(1) {
         let block = block.split("```").next().unwrap();
-        if let Some(name) = block.strip_prefix("blueprint: ") {
-            found.push((name.lines().next().unwrap().trim().to_string(), block.to_string()));
+        if let Some(named) = block.strip_prefix("var meta = {\n  name: \"") {
+            found.push((named.split('"').next().unwrap().to_string(), block.to_string()));
         }
     }
     found
@@ -38,9 +37,12 @@ fn text_of(name: &str) -> String {
     found.unwrap_or_else(|| panic!("the README no longer writes out `{name}`")).1
 }
 
-/// Applies `source` for `project`, waiting for its steps.
+/// Loads `source` as one of the factory's own and starts it for
+/// `project`, waiting for what it decides as it starts.
 async fn applied(rig: &Rig, source: &str, project: &str) {
-    let body = json!({ "source": source, "project": project, "wait": true });
+    let loaded = rig.send("/api/behaviours", json!({ "source": source, "file": "readme.js" })).await;
+    let name = loaded["name"].as_str().unwrap();
+    let body = json!({ "blueprint": name, "project": project, "wait": true });
     let applied = rig.send("/api/apply", body).await;
     assert_eq!(applied["finished"]["status"], "ok", "{applied}");
 }
@@ -58,31 +60,22 @@ async fn said_in(rig: &Rig, id: &str) -> Vec<String> {
     messages.iter().map(|message| message["body"].as_str().unwrap_or_default().to_string()).collect()
 }
 
-#[tokio::test]
-async fn every_blueprint_the_readme_writes_out_checks_with_nothing_said_and_is_laid_out_the_one_way() {
-    let rig = Rig::new().await;
-    rig.send("/api/projects", json!({ "name": "shop" })).await;
+#[test]
+fn every_behaviour_the_readme_writes_out_loads_as_it_is_written() {
     let all = written();
     let names: Vec<&str> = all.iter().map(|(name, _)| name.as_str()).collect();
     for wanted in ["greeter", "writing", "orders", "nudge"] {
         assert!(names.contains(&wanted), "the README no longer writes out `{wanted}`: it writes {names:?}");
     }
     for (name, source) in &all {
-        let checked = rig.send("/api/blueprints/check", json!({ "source": source, "project": "shop" })).await;
-        assert_eq!(checked["ok"], true, "the README's `{name}` does not check: {}", checked["diagnostics"]);
-        assert_eq!(
-            checked["diagnostics"],
-            json!([]),
-            "what is said of the README's `{name}`, which is to say nothing"
-        );
-        let laid =
-            blueprint::format(source, &Default::default()).unwrap_or_else(|_| panic!("`{name}` is laid out"));
-        assert_eq!(&laid, source, "the README's `{name}` is not laid out as `mw fmt` lays it out");
+        let loaded = modules::script(source, modules::script::FUEL)
+            .unwrap_or_else(|why| panic!("the README's `{name}` does not load: {why}"));
+        assert_eq!(&loaded.meta().name, name);
     }
 }
 
 #[tokio::test]
-async fn a_board_of_ones_own_has_the_columns_its_blueprint_gives_it_and_a_card_moves_through_them() {
+async fn a_board_of_ones_own_has_the_columns_its_behaviour_gives_it_and_a_card_moves_through_them() {
     let rig = Rig::new().await;
     rig.send("/api/projects", json!({ "name": "blog" })).await;
 
