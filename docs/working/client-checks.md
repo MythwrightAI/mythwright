@@ -74,7 +74,8 @@ part of itself; that one is not run alone.
   press and set on its Behaviours page (the board's Settings…, its columns as tags), the
   assistant asked for the fleet (refused until it holds what a fleet takes, then set up as `fleet
   init` does), the fleet up in its channel and on the Behaviours page with its settings and runs,
-  and the research example loaded from the guide.
+  the research example loaded from the guide, and Measurements comparing two ways of a trial (a
+  behaviour of the project's own calling each way labelled).
 - `firstrun.mjs`: a fresh daemon with no registration, `mw open` and its link, a password set on
   the Profile.
 - `canary.mjs`: what is running during a rollout under Activity, and the measurements after.
@@ -159,9 +160,9 @@ part of itself; that one is not run alone.
 - `find.mjs`: Ctrl+F in the code editor over a file read and one being changed: the bar, matches,
   keys, replacing, Escape order.
 - `scrolled.mjs`: a long file scrolled fast is numbered and coloured on every frame.
-- `pipelines.mjs`: a run's own page as a pipeline run, and a project's Pipelines page (what has
-  run under `pipelines/` and what its triggers name) with Run, asked of the triggers where they
-  are kept.
+- `pipelines.mjs`: a run's own page as a pipeline run, and a project's Pipelines page (its own
+  behaviours that ran there and what its triggers name) with Run, asked of the triggers where
+  they are kept, and a refusal of theirs said.
 - `testruns.mjs`: a segment's command runs recorded into a table named by `record_to`.
 
 ### Tables, board and records
