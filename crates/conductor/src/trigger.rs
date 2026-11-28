@@ -22,7 +22,6 @@
 use std::collections::{HashMap, VecDeque};
 use std::sync::atomic::Ordering;
 use std::sync::{Arc, Mutex};
-use std::time::Duration;
 
 use runs::{Blueprint, Trigger, TriggerScope, TriggerSource};
 
@@ -308,7 +307,6 @@ impl Handler {
         if self.took_over().await && self.take_up(unfinished).await {
             match self.trigger.source.clone() {
                 TriggerSource::Event(pattern) => self.follow(&pattern).await,
-                TriggerSource::Every(every_ms) => self.tick(every_ms).await,
                 TriggerSource::At(at) => self.at(&at).await,
                 TriggerSource::Poll { every_ms, action, with } => self.poll(every_ms, &action, &with).await,
             }
@@ -459,14 +457,11 @@ impl Handler {
         if self.takes_the_turn() {
             return Some(value);
         }
-        match (&self.trigger.when, &self.trigger.flow.asked) {
-            (Some(when), _) => when.test(&self.scope(&value)).unwrap_or(false).then_some(value),
-            // What a behaviour hears that it would pass by at once begins
-            // no run, as a text's handler whose `when` does not hold.
-            (None, Some(asked)) if self.engine.passes_by(&self.live, &self.trigger.name, asked, &value) => {
-                None
-            }
-            (None, _) => Some(value),
+        // What a behaviour hears that it would pass by at once begins no
+        // run.
+        match &self.trigger.flow.asked {
+            Some(asked) if self.engine.passes_by(&self.live, &self.trigger.name, asked, &value) => None,
+            _ => Some(value),
         }
     }
 
@@ -589,7 +584,7 @@ impl Handler {
             };
             let Ok(event) = event else { return };
             // A journal was made: it may be one this handler hears.
-            let Some(mut event) = event else {
+            let Some(event) = event else {
                 self.join(&mut inbox, &mut saved, None, &wanted).await;
                 continue;
             };
@@ -604,52 +599,10 @@ impl Handler {
                 return;
             }
             woken(&event);
-            let Some(mut value) = self.wants(heard_in.name(), &event).await else {
+            let Some(value) = self.wants(heard_in.name(), &event).await else {
                 keep(&inbox, &mut saved, CURSOR_SAVE_EVERY, "").await;
                 continue;
             };
-            let mut heard_in = heard_in;
-            // Debounce: keep taking matching events until it has been quiet
-            // for the window, then run once with the latest.
-            if let Some(quiet) = self.trigger.debounce_ms {
-                let clock = journal.clock().clone();
-                'burst: loop {
-                    // The quiet starts again with each event that is wanted
-                    // and with no other: what is not this handler's must not
-                    // hold it back, whether it was passed over here or
-                    // never handed to it at all.
-                    let mut quiet = clock.sleep(Duration::from_millis(quiet));
-                    loop {
-                        tokio::select! {
-                            () = &mut quiet => break 'burst,
-                            next = inbox.next() => {
-                                let Ok(next) = next else { return };
-                                let Some(next) = next else {
-                                    self.join(&mut inbox, &mut saved, None, &wanted).await;
-                                    continue;
-                                };
-                                woken(&next);
-                                let next_in = inbox.last().journal().clone();
-                                if let Some(newer) = self.wants(next_in.name(), &next).await {
-                                    (event, value) = (next, newer);
-                                    heard_in = next_in;
-                                    continue 'burst;
-                                }
-                            }
-                            () = self.cancel.cancelled() => return,
-                            // The event in hand has no run yet and its
-                            // place has not moved: it is the next one's.
-                            () = self.heard.retire.cancelled() => return,
-                        }
-                    }
-                }
-            }
-            // What a burst took from another journal and let go for a
-            // later event is not to be handed over again after a restart:
-            // its place there is written before the run is.
-            if self.trigger.debounce_ms.is_some() {
-                keep(&inbox, &mut saved, 1, heard_in.name()).await;
-            }
             // Those that take turns with it take what they owe before this
             // first, and those written before it this too.
             match self.behind_those_before(&inbox, &event, &heard_in).await {
@@ -762,20 +715,6 @@ impl Handler {
         self.engine.emit("handler.runaway", kernel::Source::instance(id), said).await;
     }
 
-    async fn tick(&mut self, every_ms: u64) {
-        let clock = self.engine.own().clock().clone();
-        loop {
-            tokio::select! {
-                () = clock.sleep(Duration::from_millis(every_ms)) => {}
-                () = self.cancel.cancelled() => return,
-                () = self.heard.retire.cancelled() => return,
-            }
-            let event =
-                json!({ "topic": "timer", "ts": clock.now_ms(), "data": { "handler": self.trigger.name } });
-            self.start(event, &self.engine.own().clone(), 0).await;
-        }
-    }
-
     /// What a run of this handler runs in: this handler's text and
     /// authority, or the ones the run `began` with.
     fn run_cx(&self, run_id: String, event: Value, began: Option<(Arc<Blueprint>, Principal)>) -> RunCx {
@@ -872,10 +811,9 @@ impl Handler {
         // What it waited behind may have changed what its own `when` reads,
         // or what a behaviour would pass by: it is asked again now that
         // nothing else of this instance is running.
-        let passed_by = || match (&self.trigger.when, &self.trigger.flow.asked) {
-            (Some(when), _) => !when.test(&self.scope(&event)).unwrap_or(false),
-            (None, Some(asked)) => self.engine.passes_by(&self.live, &self.trigger.name, asked, &event),
-            (None, None) => false,
+        let passed_by = || match &self.trigger.flow.asked {
+            Some(asked) => self.engine.passes_by(&self.live, &self.trigger.name, asked, &event),
+            None => false,
         };
         if turn.is_some() && passed_by() {
             if let Some(read) = read {

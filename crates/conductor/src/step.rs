@@ -1,36 +1,29 @@
 //! Running one step, with everything a step gets for free.
 //!
 //! This is where the reusable lifecycle lives. Whatever a step does, it gets
-//! a guard, a timeout, retries with backoff, watch rules that fire while it
-//! runs, hooks when it starts, finishes or fails, a log, a measurement, and a
-//! record that survives a restart. None of that is written per component; it
-//! is here once.
+//! a guard (a step of a task), a timeout, rules that fire once it has run a
+//! while, a log, a measurement, and a record that survives a restart. None
+//! of that is written per component; it is here once.
 
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
-use runs::{Blueprint, Step, StepKind, WatchCond};
+use runs::{Blueprint, Step, StepKind};
 
 use kernel::duration;
 
 use kernel::{Cancel, Fields, Principal};
-use regex_lite::Regex;
 use runs::holes;
 use runs::{StepInfo, StepStatus};
 use serde_json::{Value, json};
 
 use crate::action::{ActionCx, ActionError, CxInner, Element, FailureKind, Left, check_args};
-pub(crate) use crate::hooks::Decision;
-use crate::hooks::{Around, watch};
+use crate::hooks::watch;
 use crate::intrinsic;
 use crate::labels;
 use crate::run::{RunCx, record};
 use crate::task;
 use runs::sink::{Sink, log_id};
-
-/// How many times `on_fail` hooks may send a step back for another go.
-/// Bounded so an agent that keeps answering "retry" cannot loop forever.
-pub(crate) const MAX_RECOVERIES: u32 = 2;
 
 #[derive(Clone, Debug)]
 pub(crate) struct StepResult {
@@ -41,33 +34,6 @@ pub(crate) struct StepResult {
     pub attempts: u32,
     pub started: i64,
     pub finished: i64,
-    /// Set by the `end` action: stop the run here.
-    pub end: Option<End>,
-}
-
-#[derive(Clone, Debug)]
-pub(crate) struct End {
-    pub failed: bool,
-    pub reason: Option<String>,
-}
-
-impl End {
-    /// What is written with the step that ended its run: that it did, and
-    /// how. A run taken up after a restart knows nothing of its ending but
-    /// what its steps' records say; without this it went on as one whose
-    /// steps had all gone well, whatever it had ended as.
-    fn kept(&self) -> Value {
-        json!({ "ended": { "failed": self.failed, "reason": self.reason } })
-    }
-
-    /// The ending a step's record keeps, where it ended its run.
-    fn of(saved: &Value) -> Option<End> {
-        let ended = saved.get("ended")?;
-        Some(End {
-            failed: ended["failed"].as_bool().unwrap_or(false),
-            reason: ended["reason"].as_str().map(str::to_string),
-        })
-    }
 }
 
 impl StepResult {
@@ -80,7 +46,6 @@ impl StepResult {
             attempts: info.attempt,
             started: info.started,
             finished: info.finished.unwrap_or(info.started),
-            end: End::of(&info.saved),
         }
     }
 
@@ -90,12 +55,11 @@ impl StepResult {
     }
 }
 
-pub(crate) use runs::ran::{backoff, duration_in as resolve_duration, view, with_self};
+pub(crate) use runs::ran::{duration_in as resolve_duration, view, with_self};
 
 /// What an action call produced.
 pub(crate) enum Done {
     Out(Value),
-    End(End),
 }
 
 /// Everything needed to invoke one action.
@@ -175,7 +139,6 @@ pub(crate) async fn exec_step(
                 attempts: 1,
                 started: first_started,
                 finished: now,
-                end: None,
             }
         }
     };
@@ -211,7 +174,6 @@ pub(crate) async fn exec_step(
                     attempts: 0,
                     started: now,
                     finished: now,
-                    end: None,
                 };
             }
             Err(err) => return fail_early(format!("`when` could not be evaluated: {err}")).await,
@@ -231,31 +193,10 @@ pub(crate) async fn exec_step(
         Ok(timed) => timed,
         Err(err) => return fail_early(err).await,
     };
-    let mut rules = Vec::new();
-    for (index, watch) in step.watch.iter().enumerate() {
-        if let WatchCond::Log(pattern) = &watch.cond {
-            match Regex::new(pattern) {
-                Ok(regex) => rules.push((index, regex)),
-                Err(err) => {
-                    return fail_early(format!("watch rule `log: {pattern}` is not a valid pattern: {err}"))
-                        .await;
-                }
-            }
-        }
-    }
 
-    let mut resuming = prior.is_some();
-    let mut attempt = prior.as_ref().map_or(0, |info| info.attempt.saturating_sub(1));
+    let resuming = prior.is_some();
+    let attempt = prior.as_ref().map_or(1, |info| info.attempt.max(1));
     let mut saved = prior.and_then(|info| (!info.saved.is_null()).then_some(info.saved));
-    let mut tries = 0u32;
-    let mut recoveries = 0u32;
-    // What was kept of what is done around it, and of its having acted,
-    // read before its record is written anew; nothing is read for a step
-    // that begins.
-    let mut around = match resuming && cx.kept() {
-        true => Around::kept(&cx, &step.id).await,
-        false => Around::default(),
-    };
     let source = cx.about(Some(&step.id));
     let labels = |name: &str| {
         [
@@ -268,353 +209,225 @@ pub(crate) async fn exec_step(
     if !resuming {
         cx.hush(&step);
     }
-    loop {
-        attempt += 1;
-        tries += 1;
-        let checkpoint = saved.clone().unwrap_or(Value::Null);
-        // A try that begins has nothing done around it yet.
-        if !resuming {
-            around = Around::default();
-        }
-        around.of_try(attempt);
-        let started = json!({
-            "attempt": attempt, "verb": step.kind.verb(), "target": step.kind.target(), "resumed": resuming,
-        });
-        let started = cx.engine.own_say("step.started", source.clone(), started);
-        // Where a try began is written on the step's row, read back where
-        // it is done again after a stop; not where it was taken up again.
-        let says = vec![if resuming { started } else { started.begins_step() }];
-        record(
+    let checkpoint = saved.clone().unwrap_or(Value::Null);
+    let started = json!({
+        "attempt": attempt, "verb": step.kind.verb(), "target": step.kind.target(), "resumed": resuming,
+    });
+    let started = cx.engine.own_say("step.started", source.clone(), started);
+    // Where it began is written on the step's row, read back where it is
+    // done again after a stop; not where it was taken up again.
+    let says = vec![if resuming { started } else { started.begins_step() }];
+    record(
+        &cx,
+        &step.id,
+        StepStatus::Running,
+        attempt,
+        false,
+        Value::Null,
+        None,
+        checkpoint,
+        first_started,
+        None,
+        says,
+    )
+    .await;
+
+    let step_cancel = cx.cancel.child();
+    let sink = Arc::new(Sink::new(
+        journal.clone(),
+        cx.engine.logs().clone(),
+        log_id(&cx.run_id, &step.id),
+        source.clone(),
+    ));
+    if resuming {
+        sink.line('s', &format!("attempt {attempt} (resumed after a restart)"));
+    }
+
+    let child: Arc<Mutex<Option<String>>> = Arc::default();
+    // One whose action had acted before the conductor stopped, as its
+    // record says, is not acted again.
+    let acted = match resuming && cx.kept() {
+        true => crate::hooks::acted(&cx, &step.id).await,
+        false => None,
+    };
+    let outcome = if let Some(gave) = acted {
+        Ok(Done::Out(gave))
+    } else if cx.cancel.is_cancelled() {
+        // Cut before its action began: what is ended begins nothing.
+        Err(ActionError::cancelled())
+    } else {
+        let body = run_body(
             &cx,
-            &step.id,
-            StepStatus::Running,
+            &step,
+            &scope,
             attempt,
-            false,
-            Value::Null,
-            None,
-            checkpoint,
-            first_started,
-            None,
-            says,
-        )
-        .await;
-
-        let step_cancel = cx.cancel.child();
-        let (sink, hits) = Sink::new(
-            journal.clone(),
-            cx.engine.logs().clone(),
-            log_id(&cx.run_id, &step.id),
-            source.clone(),
-            rules.clone(),
+            sink.clone(),
+            step_cancel.clone(),
+            saved.take(),
+            resuming,
+            &child,
         );
-        let sink = Arc::new(sink);
-        if attempt > 1 || resuming {
-            sink.line(
-                's',
-                &format!("attempt {attempt}{}", if resuming { " (resumed after a restart)" } else { "" }),
-            );
-        }
-        // What is done around a step sees the step as `self`: worked out
-        // only where something is, since it is the run's whole scope again.
-        let around_sees = |hooks: bool, view: Value| match hooks {
-            true => with_self(&scope, &step.id, view),
-            false => Fields::new(),
-        };
-        let running_view =
-            view(StepStatus::Running, &Value::Null, None, attempt, journal.now_ms() - first_started);
-        // Taken up among what is done as it starts, its action never began.
-        let starting = around_sees(!step.on_start.is_empty(), running_view);
-        let acting = around.acted().is_some()
-            || around.starting(&cx, &step.id, &step.on_start, &starting, step_cancel.clone()).await;
-
-        let child: Arc<Mutex<Option<String>>> = Arc::default();
-        // One whose action had ended before the conductor stopped is not
-        // acted again: it goes on with what is done at its ending.
-        let acted = around.acted().is_some();
-        let outcome = if let Some(kept) = around.acted() {
-            outcome_of(kept)
-        } else if cx.cancel.is_cancelled() {
-            // Cut before its action began: what is ended begins nothing.
-            Err(ActionError::cancelled())
-        } else {
-            let body = run_body(
-                &cx,
-                &step,
-                &scope,
-                attempt,
-                sink.clone(),
-                step_cancel.clone(),
-                saved.take(),
-                resuming && acting,
-                &child,
-            );
-            tokio::pin!(body);
-            // Timed from before its action begins, the rules and the limit:
-            // a program it starts may be at work, and the clock have moved,
-            // before either is first looked at.
-            let (clock, begun) = (journal.clock().clone(), journal.now_ms());
-            let watching = watch(&cx, &step, (&timed, begun), &scope, hits, step_cancel.clone());
-            let limit = async move {
-                match timeout {
-                    Some(millis) => {
-                        let gone = (clock.now_ms() - begun).max(0) as u64;
-                        clock.sleep(Duration::from_millis(millis.saturating_sub(gone))).await
-                    }
-                    None => std::future::pending().await,
+        tokio::pin!(body);
+        // Timed from before its action begins, the rules and the limit: a
+        // program it starts may be at work, and the clock have moved,
+        // before either is first looked at.
+        let (clock, begun) = (journal.clock().clone(), journal.now_ms());
+        let watching = watch(&cx, &step, (&timed, begun), &scope, step_cancel.clone());
+        let limit = async move {
+            match timeout {
+                Some(millis) => {
+                    let gone = (clock.now_ms() - begun).max(0) as u64;
+                    clock.sleep(Duration::from_millis(millis.saturating_sub(gone))).await
                 }
-            };
-            // In this order, where more than one is there: an action
-            // that has ended ended as it did, whatever came as it ended,
-            // and one that is cut is cut, whatever else ran out with it.
-            // Left to chance, such a step was cancelled three in four.
-            let cut = tokio::select! {
-                biased;
-                result = &mut body => Ok(result),
-                () = cx.cancel.cancelled() => Err(ActionError::cancelled()),
-                reason = watching => Err(ActionError::new(reason)),
-                () = limit => Err(ActionError::timed_out(&duration::format(timeout.unwrap_or(0)))),
-            };
-            match cut {
-                Ok(result) => result,
-                Err(error) => {
-                    // A task cut short has steps of its own under way. They
-                    // are told to stop and waited for, so that each is on
-                    // record as it ended before the task says how it did.
-                    if step.kind == StepKind::Task {
-                        step_cancel.cancel();
-                        let _ = body.await;
-                    }
-                    Err(error)
-                }
+                None => std::future::pending().await,
             }
         };
-        step_cancel.cancel();
-        resuming = false;
-        // A `call` that did not finish takes the callee it made down with
-        // it; one that was there before the call is not kept here, and is
-        // left as it is (`child::start`).
-        let orphan = child.lock().expect("step lock").take();
-        if let (Err(_), Some(orphan), StepKind::Call(_)) = (&outcome, orphan, &step.kind) {
-            let _ = cx.engine.stop(&orphan).await;
-        }
-
-        let now = journal.now_ms();
-        let elapsed = now - first_started;
-        match outcome {
-            Ok(done) => {
-                let (output, end) = match done {
-                    Done::Out(output) => (output, None),
-                    Done::End(end) => (Value::Null, Some(end)),
-                };
-                // What is done when it went well, and then what is done when
-                // it has ended however it went.
-                let (well, after) = (&step.on_success, &step.on_finish);
-                let done_view = around_sees(
-                    !(well.is_empty() && after.is_empty()),
-                    view(StepStatus::Ok, &output, None, attempt, elapsed),
-                );
-                if !(well.is_empty() && after.is_empty()) {
-                    let how = json!({ "ok": true, "output": output, "ended": end.as_ref().map(End::kept) });
-                    around.act(&cx, &step.id, how).await;
-                }
-                around
-                    .ending(&cx, &step.id, 0, "on_success", well, &done_view, false, after.is_empty())
-                    .await;
-                around.ending(&cx, &step.id, well.len(), "on_finish", after, &done_view, false, true).await;
-                let finished = journal.now_ms();
-                labels::measure(&cx, &step, &labels(&cx.blueprint.name), finished - first_started, true);
-                let said =
-                    json!({ "attempt": attempt, "duration_ms": finished - first_started, "status": "ok" });
-                let says = vec![cx.engine.own_say("step.finished", source, said)];
-                record(
-                    &cx,
-                    &step.id,
-                    StepStatus::Ok,
-                    attempt,
-                    false,
-                    output.clone(),
-                    None,
-                    end.as_ref().map_or(Value::Null, End::kept),
-                    first_started,
-                    Some(finished),
-                    says,
-                )
-                .await;
-                return StepResult {
-                    status: StepStatus::Ok,
-                    tolerated: false,
-                    output,
-                    error: None,
-                    attempts: attempt,
-                    started: first_started,
-                    finished,
-                    end,
-                };
-            }
-            Err(error) if error.kind == FailureKind::Cancelled && cx.cancel.is_cancelled() => {
-                let said = json!({ "attempt": attempt, "duration_ms": elapsed, "status": "cancelled" });
-                let says = vec![
-                    cx.engine.own_say("step.cancelled", source.clone(), json!({ "attempt": attempt })),
-                    cx.engine.own_say("step.finished", source, said),
-                ];
-                record(
-                    &cx,
-                    &step.id,
-                    StepStatus::Cancelled,
-                    attempt,
-                    false,
-                    Value::Null,
-                    None,
-                    Value::Null,
-                    first_started,
-                    Some(now),
-                    says,
-                )
-                .await;
-                return StepResult {
-                    status: StepStatus::Cancelled,
-                    tolerated: false,
-                    output: Value::Null,
-                    error: Some("cancelled".into()),
-                    attempts: attempt,
-                    started: first_started,
-                    finished: now,
-                    end: None,
-                };
-            }
+        // In this order, where more than one is there: an action that has
+        // ended ended as it did, whatever came as it ended, and one that is
+        // cut is cut, whatever else ran out with it. Left to chance, such a
+        // step was cancelled three in four.
+        let cut = tokio::select! {
+            biased;
+            result = &mut body => Ok(result),
+            () = cx.cancel.cancelled() => Err(ActionError::cancelled()),
+            never = watching => match never {},
+            () = limit => Err(ActionError::timed_out(&duration::format(timeout.unwrap_or(0)))),
+        };
+        match cut {
+            Ok(result) => result,
             Err(error) => {
-                // What its database refused as the daemon went is no
-                // failure of the step's: nothing more is written of it.
-                if error.gone() && (journal.is_shut() || cx.engine.is_halting()) {
-                    return std::future::pending().await;
+                // A task cut short has steps of its own under way. They are
+                // told to stop and waited for, so that each is on record as
+                // it ended before the task says how it did.
+                if step.kind == StepKind::Task {
+                    step_cancel.cancel();
+                    let _ = body.await;
                 }
-                sink.line('s', &format!("failed: {}", error.message));
-                if let Some(retry) = step.retry.as_ref().filter(|retry| !acted && tries <= retry.max) {
-                    let delay = backoff(retry, tries);
-                    cx.say(
-                        "step.retrying",
-                        source.clone(),
-                        json!({ "attempt": attempt, "error": error.message, "in_ms": delay, "by": "retry" }),
-                    )
-                    .await;
-                    tokio::select! {
-                        () = journal.clock().sleep(Duration::from_millis(delay)) => continue,
-                        () = cx.cancel.cancelled() => {}
-                    }
-                    // Cancelled while waiting to retry: fall through and
-                    // record the failure that got us here.
-                }
-                let timed_out = error.kind == FailureKind::TimedOut;
-                let hooks =
-                    if timed_out && !step.on_timeout.is_empty() { &step.on_timeout } else { &step.on_fail };
-                let failed_view =
-                    view(StepStatus::Failed, &error.data, Some(&error.message), attempt, elapsed);
-                let after = &step.on_finish;
-                let decision = if cx.cancel.is_cancelled() {
-                    None
-                } else {
-                    if !(hooks.is_empty() && after.is_empty()) {
-                        let how = json!({
-                            "ok": false, "message": error.message, "data": error.data, "timed_out": timed_out,
-                        });
-                        around.act(&cx, &step.id, how).await;
-                    }
-                    let failed = around_sees(!hooks.is_empty(), failed_view);
-                    let list =
-                        if timed_out && !step.on_timeout.is_empty() { "on_timeout" } else { "on_fail" };
-                    around.ending(&cx, &step.id, 0, list, hooks, &failed, true, after.is_empty()).await
-                };
-                if decision == Some(Decision::Retry) && recoveries < MAX_RECOVERIES {
-                    recoveries += 1;
-                    tries = 0;
-                    cx.say(
-                        "step.retrying",
-                        source.clone(),
-                        json!({ "attempt": attempt, "error": error.message, "in_ms": 0, "by": "hook" }),
-                    )
-                    .await;
-                    continue;
-                }
-                let tolerated = step.allow_failure || decision == Some(Decision::Continue);
-                // It has ended, and is not to be tried again: what is done
-                // after any ending is done after what was done about this one.
-                if !cx.cancel.is_cancelled() {
-                    let ended = view(StepStatus::Failed, &error.data, Some(&error.message), attempt, elapsed);
-                    let ended = around_sees(!after.is_empty(), ended);
-                    around.ending(&cx, &step.id, hooks.len(), "on_finish", after, &ended, false, true).await;
-                }
-                // A step that names its failure fails under that name, so
-                // that what comes after can tell this failure from another.
-                let mut error = error;
-                if let Some(code) = &step.fail_code {
-                    match &mut error.data {
-                        Value::Object(data) => {
-                            data.insert("code".into(), json!(code));
-                        }
-                        other => *other = json!({ "code": code }),
-                    }
-                }
-                let finished = journal.now_ms();
-                labels::measure(&cx, &step, &labels(&cx.blueprint.name), finished - first_started, false);
-                let said = json!({ "attempt": attempt, "duration_ms": finished - first_started, "status": "failed" });
-                let says = vec![
-                    cx.engine.own_say(
-                        "step.failed",
-                        source.clone(),
-                        json!({
-                            "attempt": attempt,
-                            "error": error.message,
-                            "code": step.fail_code,
-                            "timed_out": timed_out,
-                            "tolerated": tolerated,
-                            "duration_ms": finished - first_started,
-                        }),
-                    ),
-                    cx.engine.own_say("step.finished", source, said),
-                ];
-                record(
-                    &cx,
-                    &step.id,
-                    StepStatus::Failed,
-                    attempt,
-                    tolerated,
-                    error.data.clone(),
-                    Some(error.message.clone()),
-                    Value::Null,
-                    first_started,
-                    Some(finished),
-                    says,
-                )
-                .await;
-                return StepResult {
-                    status: StepStatus::Failed,
-                    tolerated,
-                    output: error.data,
-                    error: Some(error.message),
-                    attempts: attempt,
-                    started: first_started,
-                    finished,
-                    end: None,
-                };
+                Err(error)
+            }
+        }
+    };
+    step_cancel.cancel();
+    // A `call` that did not finish takes the callee it made down with it;
+    // one that was there before the call is not kept here, and is left as
+    // it is (`child::start`).
+    let orphan = child.lock().expect("step lock").take();
+    if let (Err(_), Some(orphan), StepKind::Call(_)) = (&outcome, orphan, &step.kind) {
+        let _ = cx.engine.stop(&orphan).await;
+    }
+
+    let now = journal.now_ms();
+    let elapsed = now - first_started;
+    match outcome {
+        Ok(done) => {
+            let Done::Out(output) = done;
+            let finished = journal.now_ms();
+            labels::measure(&cx, &labels(&cx.blueprint.name), finished - first_started, true);
+            let said = json!({ "attempt": attempt, "duration_ms": finished - first_started, "status": "ok" });
+            let says = vec![cx.engine.own_say("step.finished", source, said)];
+            record(
+                &cx,
+                &step.id,
+                StepStatus::Ok,
+                attempt,
+                false,
+                output.clone(),
+                None,
+                Value::Null,
+                first_started,
+                Some(finished),
+                says,
+            )
+            .await;
+            StepResult {
+                status: StepStatus::Ok,
+                tolerated: false,
+                output,
+                error: None,
+                attempts: attempt,
+                started: first_started,
+                finished,
+            }
+        }
+        Err(error) if error.kind == FailureKind::Cancelled && cx.cancel.is_cancelled() => {
+            let said = json!({ "attempt": attempt, "duration_ms": elapsed, "status": "cancelled" });
+            let says = vec![
+                cx.engine.own_say("step.cancelled", source.clone(), json!({ "attempt": attempt })),
+                cx.engine.own_say("step.finished", source, said),
+            ];
+            record(
+                &cx,
+                &step.id,
+                StepStatus::Cancelled,
+                attempt,
+                false,
+                Value::Null,
+                None,
+                Value::Null,
+                first_started,
+                Some(now),
+                says,
+            )
+            .await;
+            StepResult {
+                status: StepStatus::Cancelled,
+                tolerated: false,
+                output: Value::Null,
+                error: Some("cancelled".into()),
+                attempts: attempt,
+                started: first_started,
+                finished: now,
+            }
+        }
+        Err(error) => {
+            // What its database refused as the daemon went is no failure of
+            // the step's: nothing more is written of it.
+            if error.gone() && (journal.is_shut() || cx.engine.is_halting()) {
+                return std::future::pending().await;
+            }
+            sink.line('s', &format!("failed: {}", error.message));
+            let timed_out = error.kind == FailureKind::TimedOut;
+            let tolerated = step.allow_failure;
+            let finished = journal.now_ms();
+            labels::measure(&cx, &labels(&cx.blueprint.name), finished - first_started, false);
+            let said =
+                json!({ "attempt": attempt, "duration_ms": finished - first_started, "status": "failed" });
+            let failed = json!({
+                "attempt": attempt,
+                "error": error.message,
+                "timed_out": timed_out,
+                "tolerated": tolerated,
+                "duration_ms": finished - first_started,
+            });
+            let says = vec![
+                cx.engine.own_say("step.failed", source.clone(), failed),
+                cx.engine.own_say("step.finished", source, said),
+            ];
+            record(
+                &cx,
+                &step.id,
+                StepStatus::Failed,
+                attempt,
+                tolerated,
+                error.data.clone(),
+                Some(error.message.clone()),
+                Value::Null,
+                first_started,
+                Some(finished),
+                says,
+            )
+            .await;
+            StepResult {
+                status: StepStatus::Failed,
+                tolerated,
+                output: error.data,
+                error: Some(error.message),
+                attempts: attempt,
+                started: first_started,
+                finished,
             }
         }
     }
-}
-
-/// How a step's action ended, as it was kept before what is done at its
-/// ending began ([`Around::act`]).
-fn outcome_of(kept: &Value) -> Result<Done, ActionError> {
-    if kept["ok"] == true {
-        return Ok(match End::of(&kept["ended"]) {
-            Some(end) => Done::End(end),
-            None => Done::Out(kept["output"].clone()),
-        });
-    }
-    Err(ActionError {
-        message: kept["message"].as_str().unwrap_or_default().to_string(),
-        data: kept["data"].clone(),
-        kind: if kept["timed_out"] == true { FailureKind::TimedOut } else { FailureKind::Failed },
-    })
 }
 
 /// Which element of a `for_each` a step is being run for, and what the
@@ -733,7 +546,6 @@ async fn run_body(
                 }
                 outputs.push(output);
             }
-            end @ Done::End(_) => return Ok(end),
         }
     }
     Ok(Done::Out(Value::Array(outputs)))
@@ -775,8 +587,8 @@ async fn run_once(
         }
         StepKind::Do(action) => {
             // Interrupted by a restart with nothing saved: only repeat what
-            // is safe to repeat, by its action's word or its step's (`again`).
-            if resuming && saved.is_none() && !step.again {
+            // is safe to repeat, by its action's word.
+            if resuming && saved.is_none() {
                 let idempotent = behaviour::intrinsic(action)
                     .map(|spec| spec.idempotent)
                     .or_else(|| cx.engine.registry().get(action).map(|handler| handler.spec().idempotent))

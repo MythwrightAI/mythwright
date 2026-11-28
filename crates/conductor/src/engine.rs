@@ -24,7 +24,6 @@ use behaviour::Labels;
 
 use journal::{Journal, LogLine, Logs};
 use kernel::{BoxFut, Cancel, Error, Fields, Principal, Result, Source};
-use runs::holes;
 use runs::{Definition, InstanceFilter, InstanceInfo, InstanceStatus, RunInfo, Store, to_say};
 use serde_json::{Value, json};
 use tokio::sync::oneshot;
@@ -403,13 +402,7 @@ impl Engine {
         let run = call.origin.run.clone().unwrap_or_default();
         // Kept under a name of its own: this device has no such run.
         let log_id = sink::log_id(&format!("remote.{run}"), &step);
-        let (sink, _matched) = Sink::new(
-            self.inner.own.clone(),
-            self.inner.logs.clone(),
-            log_id,
-            call.origin.clone(),
-            Vec::new(),
-        );
+        let sink = Sink::new(self.inner.own.clone(), self.inner.logs.clone(), log_id, call.origin.clone());
         let cx = ActionCx {
             inner: Arc::new(CxInner {
                 engine: self.clone(),
@@ -635,7 +628,6 @@ impl Engine {
             let parent = request.parent.as_deref().or(within.as_deref());
             let (environment, enters) =
                 self.environment_for(&request, parent, person && request.parent.is_none()).await?;
-            let seen = self.environment_view(project, &environment, &request.principal);
 
             let now = self.inner.own.now_ms();
             let info = InstanceInfo {
@@ -643,7 +635,7 @@ impl Engine {
                 blueprint: blueprint.name.clone(),
                 revision,
                 source,
-                state: initial_state(self, &blueprint, (&params, seen), &Fields::new())?,
+                state: Fields::new(),
                 params,
                 status: InstanceStatus::Starting,
                 parent: request.parent,
@@ -890,35 +882,4 @@ impl Engine {
         }
         false
     }
-}
-
-/// The state an instance starts with: declared initial values, overridden by
-/// whatever it already had.
-pub(crate) fn initial_state(
-    engine: &Engine,
-    blueprint: &Blueprint,
-    (params, environment): (&Fields, Value),
-    existing: &Fields,
-) -> Result<Fields> {
-    let scope = kernel::fields(json!({
-        "params": params,
-        "profile": crate::profile::view(engine),
-        "environment": environment,
-    }));
-    // A behaviour declares nothing it keeps (`set`, `keep` and `drop`
-    // need no declaring), so what it keeps is kept whole across an apply
-    // over it, as what a text declares is.
-    let mut state = match blueprint.flow.asked.is_some() {
-        true => existing.clone(),
-        false => Fields::new(),
-    };
-    for (key, initial) in &blueprint.state {
-        let value = match existing.get(key) {
-            Some(kept) => kept.clone(),
-            None => holes::render(initial, &scope)
-                .map_err(|err| Error::invalid(format!("state `{key}`: {err}")))?,
-        };
-        state.insert(key.clone(), value);
-    }
-    Ok(state)
 }

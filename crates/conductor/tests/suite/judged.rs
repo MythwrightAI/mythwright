@@ -95,46 +95,6 @@ pub fn left_behind(_: &Place, usual: &Value, came: &Value, again: &BTreeMap<Stri
     found
 }
 
-pub fn by_the_clock(_: &Place, usual: &Value, came: &Value, again: &BTreeMap<String, usize>) -> Vec<String> {
-    let mut found = Vec::new();
-    // Once more or once fewer for each time the conductor was started:
-    // the timer, and the action a handler asks every so often to see
-    // whether what it answers has changed (asked of no step).
-    let starts = came["stops"].as_i64().unwrap_or(1).max(1);
-    let by_clock = ["beat:test.mark", ":test.echo"];
-    for key in by_clock {
-        let (was, is) = (usual["asked"][key].as_i64().unwrap_or(0), came["asked"][key].as_i64().unwrap_or(0));
-        if (was - is).abs() > starts || is == 0 {
-            found.push(format!("`{key}` was asked {is} times, and {was} with nothing in its way"));
-        }
-    }
-    // What goes by the clock is taken out of both, and the rest is held
-    // as anything is: the burst that settled once, what was said, what
-    // became of the instance and how every other run ended.
-    let rest = |of: &Value| {
-        let mut of = of.clone();
-        for key in by_clock {
-            if let Some(asked) = of["asked"].as_object_mut() {
-                asked.remove(key);
-            }
-        }
-        // Each firing of the timer is a run, and ends: as many of both
-        // as there were, and every one of them well.
-        let beats = of["runs"]["test/timed@1[test/timed]"]["on.beat"].as_array().cloned().unwrap_or_default();
-        let ended = of["said"]["run.finished"].as_i64().unwrap_or(0);
-        of["said"]["run.finished"] = json!(ended - beats.len() as i64);
-        let well = beats.iter().all(|run| run["status"] == "ok");
-        of["runs"]["test/timed@1[test/timed]"]["on.beat"] =
-            json!(if well { "each ended well" } else { "not each ended well" });
-        if let Some(of) = of.as_object_mut() {
-            of.remove("stops");
-        }
-        of
-    };
-    found.extend(differs(&rest(usual), &rest(came), again));
-    found
-}
-
 /// Stopped while the step that cannot be done twice was under way, that
 /// step fails saying so and the run with it; what was done before it is
 /// as it was. Stopped anywhere else, nothing differs.

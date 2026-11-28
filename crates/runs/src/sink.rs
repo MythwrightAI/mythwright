@@ -1,17 +1,13 @@
 //! Where a step's output goes.
 //!
-//! Each line is appended to the step's log file, broadcast (but not stored as
-//! an event) for anyone watching live, and checked against the step's `log:`
-//! watch rules. A rule fires at most once per attempt, so a build that prints
-//! a thousand errors raises one event, not a thousand.
+//! Each line is appended to the step's log file, and broadcast (but not
+//! stored as an event) for anyone watching live.
 
-use std::sync::{Arc, Mutex};
+use std::sync::Arc;
 
 use journal::{Journal, Logs};
 use kernel::{Fields, Source};
-use regex_lite::Regex;
 use serde_json::{Value, json};
-use tokio::sync::mpsc;
 
 /// Somewhere else a step's output is also sent: across a link, to the device
 /// that asked for the work.
@@ -22,25 +18,12 @@ pub struct Sink {
     logs: Logs,
     log_id: String,
     source: Source,
-    rules: Vec<(usize, Regex)>,
-    fired: Mutex<Vec<bool>>,
-    hits: mpsc::UnboundedSender<usize>,
     forward: Option<Forward>,
 }
 
 impl Sink {
-    /// `rules` are `(index of the watch rule, pattern)`. Returns the sink and
-    /// the stream of rule indexes that matched.
-    pub fn new(
-        journal: Journal,
-        logs: Logs,
-        log_id: String,
-        source: Source,
-        rules: Vec<(usize, Regex)>,
-    ) -> (Sink, mpsc::UnboundedReceiver<usize>) {
-        let (hits, matched) = mpsc::unbounded_channel();
-        let fired = Mutex::new(vec![false; rules.len()]);
-        (Sink { journal, logs, log_id, source, rules, fired, hits, forward: None }, matched)
+    pub fn new(journal: Journal, logs: Logs, log_id: String, source: Source) -> Sink {
+        Sink { journal, logs, log_id, source, forward: None }
     }
 
     /// Where its lines are said from.
@@ -80,17 +63,6 @@ impl Sink {
         );
         if let Some(forward) = &self.forward {
             forward(stream, text);
-        }
-        if stream == 's' {
-            return;
-        }
-        for (slot, (rule, pattern)) in self.rules.iter().enumerate() {
-            if pattern.is_match(text) {
-                let mut fired = self.fired.lock().expect("sink lock");
-                if !std::mem::replace(&mut fired[slot], true) {
-                    let _ = self.hits.send(*rule);
-                }
-            }
         }
     }
 }

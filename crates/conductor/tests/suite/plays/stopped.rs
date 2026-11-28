@@ -283,11 +283,17 @@ async fn a_run_under_way_of_something_stopped_by_a_handler_or_from_outside_is_en
             Does::Say("wards.end", json!({ "act": 2 })),
         ))
         .over("1m", "1m");
-    let found = anywhere(warding).await;
+    let found = anywhere(warding.there(ended_by_what_stopped_it)).await;
     let under_way = &found.usual["runs"]["test/wards@1[test/wards] > test/ward@1[the-kid]"]["on.go"][0];
     assert_eq!(under_way["status"], "cancelled", "{}", found.usual);
     assert_eq!(asked(&found, "after:test.mark"), 1, "the handler that stopped it went on: {}", found.usual);
     found.held();
+    assert!(
+        found.noted > 0,
+        "wards: in no play was what a handler stops stopped again between a start keeping its run and \
+         starting its handlers: the order this play is there for was not come to, and it has held nothing \
+         of it. Give `ward` more handlers, or what stops it less to ask before it does"
+    );
     let halting = Scenario::of("ward", "behaviour:test/ward@1")
         .and(then(Does::Say("ward.go", json!({ "act": 1 }))))
         .and(once(|seen: &Seen| seen.of_step("step.started", "long") > 0, Does::Stop("test/ward@1")))
@@ -354,4 +360,21 @@ async fn a_child_started_again_at_its_next_version_is_carried_over_once_wherever
     assert_eq!(asked(&found, "claim:test.mark"), 1, "its steps were not run again: {}", found.usual);
     assert_eq!(asked(&found, "after:test.mark"), 1, "{}", found.usual);
     found.held();
+}
+
+/// Whether, in what a play kept, the run that was under way in what a
+/// handler stops was ended by the stopping and by no handler: a
+/// conductor was started while it was under way (some other run says it
+/// was taken up before this one ended), and it never says so itself.
+fn ended_by_what_stopped_it(kept: &[kernel::Event]) -> bool {
+    let of_go = |event: &&kernel::Event, topic: &str| event.topic == topic && event.data["flow"] == "on.go";
+    let Some(began) = kept.iter().find(|event| of_go(event, "run.started")) else { return false };
+    let run = &began.source.run;
+    let ended = kept.iter().find(|event| of_go(event, "run.finished") && &event.source.run == run);
+    let Some(ended) = ended else { return false };
+    let taken_up: Vec<&kernel::Event> = kept
+        .iter()
+        .filter(|event| event.topic == "run.resumed" && event.seq > began.seq && event.seq < ended.seq)
+        .collect();
+    !taken_up.is_empty() && taken_up.iter().all(|event| &event.source.run != run)
 }

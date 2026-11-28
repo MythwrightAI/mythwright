@@ -1,91 +1,27 @@
-//! What is done around a step: its hooks and its watch rules.
+//! What is done around a run and an instance, and what watches a step.
 //!
-//! A hook is something done when a step starts, finishes or fails, or when
-//! a run or an instance ends: an action like any other, or one of the words
-//! by which a failure hook says what becomes of its step. A hook that fails
-//! is said and changes nothing. A watch rule is a hook with a condition on
-//! a step that is still running: so long after it started, every so often,
-//! or when its output says something.
-//!
-//! Two lists are done by themselves and around no step: what a text says
-//! is done as one that is running takes it (`on_update`), and as an
-//! instance stops (`on_stop`). They are kept as the others are
-//! ([`Around::alone`]): how far each has come is written as each entry is
-//! done, in the run that carries the instance over or, for a stop, which
-//! has no run, in the instance's own row.
+//! A behaviour says what is done as a run of it fails, however it fails
+//! (`Meta.on_fail`), and as its instance is stopped (`Meta.stops`): each a
+//! list of actions done one after another, an entry that fails said and
+//! the rest done. How far each list has come is written as each entry is
+//! done ([`Around`]), in the run's record or, for a stop, which has no run,
+//! in the instance's own row, so that taken up after a restart none is
+//! done twice. And what a decision says is watched while it runs: what a
+//! rule does once the step has run so long ([`watch`]).
 
 use std::sync::Arc;
 use std::time::Duration;
 
-use runs::{Hook, Step, WatchCond};
-
-use kernel::duration;
+use runs::{Hook, Step};
 
 use kernel::{Cancel, Fields};
 use runs::holes;
 use runs::{Say, StepStatus, to_say};
 use serde_json::{Value, json};
-use tokio::sync::mpsc::UnboundedReceiver;
 
 use crate::run::RunCx;
-use crate::step::{Call, Done, dispatch, view, with_self};
+use crate::step::{Call, dispatch, view, with_self};
 use runs::sink::{Sink, log_id};
-
-/// What a failure hook decided should happen to its step.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) enum Decision {
-    Retry,
-    Continue,
-    Fail,
-}
-
-impl Decision {
-    fn parse(word: &str) -> Option<Decision> {
-        match word {
-            "retry" => Some(Decision::Retry),
-            "continue" => Some(Decision::Continue),
-            "fail" => Some(Decision::Fail),
-            _ => None,
-        }
-    }
-}
-
-/// Does one hook. `since` says it may have been under way when the
-/// conductor stopped, and is the journal's last number before it began,
-/// where that is known: an event it said after that is not said again,
-/// and an action is told it is being done again. Where it is not known
-/// where it began, nothing it said is looked for and an event is said. `entry` is which of those around its step it
-/// is, counted through them; `list` which list it is an entry of and which
-/// of that list; `attempt` which try of the step it is done around.
-///
-/// Gives what it decided, and, where it could not be done, what is to be
-/// said of that: said by whoever keeps that the entry is done, in the
-/// same write ([`Around`]).
-#[allow(clippy::too_many_arguments)]
-async fn run_hook(
-    cx: &RunCx,
-    step: &str,
-    hook: &Hook,
-    scope: &Fields,
-    cancel: Option<Cancel>,
-    may_decide: bool,
-    since: Option<Option<u64>>,
-    entry: Option<usize>,
-    list: Option<(&'static str, usize)>,
-    attempt: u32,
-) -> (Option<Decision>, Option<Say>) {
-    match enter(cx, step, hook, scope, cancel, since, entry, list, attempt, None).await {
-        Ok(Entered::Decided(decided)) => (may_decide.then_some(decided), None),
-        Ok(Entered::Gave(output)) => {
-            let decided = output.get("decision").and_then(Value::as_str).and_then(Decision::parse);
-            (decided.filter(|_| may_decide), None)
-        }
-        Ok(Entered::Passed) => (None, None),
-        Err(Unentered::Written(error) | Unentered::Failed(error)) => {
-            (None, Some(could_not(cx, step, hook, error)))
-        }
-    }
-}
 
 /// What is said of a hook that could not be done.
 fn could_not(cx: &RunCx, step: &str, hook: &Hook, error: String) -> Say {
@@ -93,29 +29,20 @@ fn could_not(cx: &RunCx, step: &str, hook: &Hook, error: String) -> Say {
     to_say("hook.failed", source, json!({ "action": hook.action, "error": error }))
 }
 
-/// What became of an entry that could be done.
-enum Entered {
-    /// Its `when` did not hold; or it was under way when the conductor
-    /// stopped, and what it says was said then.
-    Passed,
-    /// It is one of the words by which a failure hook says what becomes
-    /// of its step.
-    Decided(Decision),
-    /// Its action was done, and gave this.
-    Gave(Value),
-}
-
 /// Why an entry could not be done.
 enum Unentered {
-    /// As it is written: its `when` or its `with` could not be read.
+    /// As it is written: its `with` could not be read.
     Written(String),
     /// Its action failed.
     Failed(String),
 }
 
-/// Does one entry of a list, whichever list it is: around a step, as a
-/// run ends, or one that is done by itself; or what a rule that watches
-/// a step does as it fires (`rule`, [`fire`]).
+/// Does one entry of a list, whichever list it is, as a run ends or one
+/// that is done by itself; or what a rule that watches a step does as it
+/// fires (`rule`). `since` says it may have been under way when the
+/// conductor stopped, and is the journal's last number before it began,
+/// where that is known: an event it said after that is not said again,
+/// and an action is told it is being done again.
 #[allow(clippy::too_many_arguments)]
 async fn enter(
     cx: &RunCx,
@@ -128,17 +55,7 @@ async fn enter(
     list: Option<(&'static str, usize)>,
     attempt: u32,
     rule: Option<(usize, usize)>,
-) -> Result<Entered, Unentered> {
-    if let Some(when) = &hook.when {
-        match when.test(scope) {
-            Ok(true) => {}
-            Ok(false) => return Ok(Entered::Passed),
-            Err(err) => return Err(Unentered::Written(format!("`when`: {err}"))),
-        }
-    }
-    if let Some(decided) = Decision::parse(&hook.action) {
-        return Ok(Entered::Decided(decided));
-    }
+) -> Result<(), Unentered> {
     let args = match holes::render(&hook.with, scope) {
         Ok(Value::Object(args)) => args,
         Ok(Value::Null) => Fields::new(),
@@ -150,17 +67,16 @@ async fn enter(
     if let (Some(after), "emit") = (since, hook.action.as_str())
         && crate::intrinsic::entry_said(cx, step, &args, after, list).await
     {
-        return Ok(Entered::Passed);
+        return Ok(());
     }
     if let (Some(rule), "emit") = (rule, hook.action.as_str())
         && crate::intrinsic::rule_said(cx, step, &args, rule).await
     {
-        return Ok(Entered::Passed);
+        return Ok(());
     }
     let journal = cx.engine.own().clone();
     let source = cx.about((!step.is_empty()).then_some(step));
-    let (sink, _) =
-        Sink::new(journal, cx.engine.logs().clone(), log_id(&cx.run_id, step), source, Vec::new());
+    let sink = Sink::new(journal, cx.engine.logs().clone(), log_id(&cx.run_id, step), source);
     let call = Call {
         cx,
         step,
@@ -181,41 +97,29 @@ async fn enter(
         limit: None,
     };
     match dispatch(call, &hook.action, args).await {
-        Ok(Done::Out(output)) => Ok(Entered::Gave(output)),
-        Ok(Done::End(_)) => Ok(Entered::Gave(Value::Null)),
+        Ok(_) => Ok(()),
         Err(error) => Err(Unentered::Failed(error.message)),
     }
 }
 
-/// How far what is done around a step has come, or what is done as a run
-/// ends: which entries were done, and how the step's action ended.
+/// How far what is done as a run fails, or as an instance stops, has
+/// come: which entries were done.
 ///
-/// It is kept in the step's own record (the run's, for a run), written as
-/// each entry is done, so that a step or a run taken up among them after a
+/// It is kept in the run's own record (the instance's, for a stop),
+/// written as each entry is done, so that one taken up among them after a
 /// restart goes on from the next entry and does none twice; the one it was
 /// in the middle of is done again, looking first for an event it had said.
-/// A step whose action had ended is not acted again: how it ended is kept
-/// before what is done at its ending begins. Nothing is written for a step
-/// or a run with nothing done around it, nor for a run that keeps nothing
-/// as it goes; and nothing is read but when one is taken up.
+/// Nothing is written for a run with nothing done as it ends, nor for one
+/// that keeps nothing as it goes; and nothing is read but when one is
+/// taken up.
 #[derive(Clone, Debug, Default)]
 pub(crate) struct Around {
-    /// Entries of `on_start` done.
-    start: usize,
-    /// How the step's action ended, once it has.
-    acted: Option<Value>,
-    /// Entries done at the ending, counted through its lists in the order
-    /// they are done.
+    /// Entries done, in the order they are done.
     end: usize,
-    /// What those that may decide have decided so far.
-    decision: Option<Decision>,
-    /// The journal's last number when this was last kept; nothing, for a
-    /// step with nothing kept whose beginning is no longer in the journal.
+    /// The journal's last number when this was last kept.
     at: Option<u64>,
     /// The entry it has come to may have been under way at the stop.
     taken_up: bool,
-    /// Which try of the step this is around.
-    attempt: u32,
     /// Why its instance is being stopped, for what is done as it stops:
     /// kept with the first of what is kept, for whoever finishes it.
     why: Option<String>,
@@ -228,7 +132,8 @@ pub(crate) struct Around {
     elsewhere: Option<Value>,
 }
 
-/// Entries at an ending are numbered after any there could be at a start.
+/// Entries are numbered after any there could be as a step started, which
+/// a step's records from before kept below this.
 const AT_THE_END: usize = 1 << 16;
 
 /// The record that says entry `entry` of what is done around `step` (the
@@ -244,19 +149,6 @@ pub(crate) fn done_entry(cx: &RunCx, step: String, entry: usize) -> runs::Done {
     runs::Done::Entry { run: cx.run_id.clone(), step: (!step.is_empty()).then_some(step), start, done }
 }
 
-/// Where in the journal what is done as `step` starts was all done, for
-/// a step that has `entries` of it and whose action was under way when
-/// the conductor stopped: what the step's own action said, it said after
-/// that. An entry may say what the step says, from the same step, and
-/// where the step began is before both. Nothing, where that was not kept
-/// (a run that keeps nothing; a step some entry of which was still to do,
-/// whose action is not being done again at all).
-pub(crate) async fn started(cx: &RunCx, step: &str, entries: usize) -> Option<u64> {
-    let kept = cx.engine.inner.store.kept_hooks(&cx.run_id, Some(step)).await.ok()?;
-    let all = kept["start"].as_u64() == Some(entries as u64) && kept["acted"].is_null();
-    kept["at"].as_u64().filter(|_| all)
-}
-
 /// What is kept of what is done around `step` (of the run, with no
 /// step; of the instance as it stops, with no run), as it is written.
 async fn kept_around(cx: &RunCx, step: &str) -> kernel::Result<Value> {
@@ -266,6 +158,15 @@ async fn kept_around(cx: &RunCx, step: &str) -> kernel::Result<Value> {
         true => store.kept_stop(&cx.live.id).await,
         false => store.kept_hooks(&cx.run_id, (!step.is_empty()).then_some(step)).await,
     }
+}
+
+/// What `step`'s action gave, where its record says it acted: a `set`,
+/// `keep` or `drop` writes that with what it sets, in one write, so that
+/// taken up after a stop it is not done again (`runs::Done::Step`).
+pub(crate) async fn acted(cx: &RunCx, step: &str) -> Option<Value> {
+    let kept = kept_around(cx, step).await.ok()?;
+    let acted = kept.get("acted").filter(|acted| acted["ok"] == true)?;
+    Some(acted["output"].clone())
 }
 
 /// Keeps `place` with how far what is done around `step` has come:
@@ -316,56 +217,27 @@ pub(crate) async fn kept_elsewhere(cx: &RunCx, step: &str) -> Option<Value> {
 impl Around {
     /// What was kept of a step that is being taken up; of the run, with
     /// no step.
-    pub(crate) async fn kept(cx: &RunCx, step: &str) -> Around {
-        let of = (!step.is_empty()).then_some(step);
-        let kept = kept_around(cx, step).await.unwrap_or(Value::Null);
+    pub(crate) async fn kept(cx: &RunCx) -> Around {
+        let kept = kept_around(cx, "").await.unwrap_or(Value::Null);
         // A run with nothing kept had not come to its ending when the
         // conductor stopped, however long ago it was taken up: nothing of
         // what is done there had begun, and none of it is done again.
         // And so with a stop of which only its having begun is kept.
-        if (kept.is_null() || kept.get("end").is_none()) && of.is_none() {
+        if kept.is_null() || kept.get("end").is_none() {
             return Around::default();
         }
-        // With nothing kept yet, what a step said it said after it began.
-        let at = match (kept["at"].as_u64(), of) {
-            (Some(at), _) => Some(at),
-            (None, Some(step)) => crate::intrinsic::began(cx, step).await,
-            (None, None) => Some(0),
-        };
         Around {
-            start: kept["start"].as_u64().unwrap_or(0) as usize,
-            acted: kept.get("acted").filter(|acted| !acted.is_null()).cloned(),
             end: kept["end"].as_u64().unwrap_or(0) as usize,
-            decision: kept["decision"].as_str().and_then(Decision::parse),
-            at,
+            at: Some(kept["at"].as_u64().unwrap_or(0)),
             taken_up: true,
-            attempt: 0,
             why: None,
             failed: kept["failed"].as_str().map(str::to_string),
             elsewhere: kept.get("elsewhere").filter(|place| !place.is_null()).cloned(),
         }
     }
 
-    /// Says which try of its step this is done around: what is done as
-    /// the second try starts is not what was done as the first did.
-    pub(crate) fn of_try(&mut self, attempt: u32) {
-        self.attempt = attempt;
-    }
-
-    /// How the step's action ended, where that was kept.
-    pub(crate) fn acted(&self) -> Option<&Value> {
-        self.acted.as_ref()
-    }
-
     async fn write(&self, cx: &RunCx, step: &str, says: Vec<Say>) {
-        let decision = self.decision.map(|decision| match decision {
-            Decision::Retry => "retry",
-            Decision::Continue => "continue",
-            Decision::Fail => "fail",
-        });
-        let mut kept = json!({
-            "start": self.start, "acted": self.acted, "end": self.end, "decision": decision, "at": self.at,
-        });
+        let mut kept = json!({ "end": self.end, "at": self.at });
         if let Some(why) = &self.why {
             kept["why"] = json!(why);
         }
@@ -413,101 +285,32 @@ impl Around {
     /// Keeps that what a run does as it ends has begun, before the first
     /// of it is: a run taken up after that goes on from the entry it had
     /// come to, which may have been under way; one taken up before it has
-    /// nothing kept, and does all of it for the first time. A step needs no
-    /// such mark: its own record says it began, and how its action ended
-    /// is kept before anything is done about that.
+    /// nothing kept, and does all of it for the first time.
     pub(crate) async fn begin(&mut self, cx: &RunCx) {
         if !self.taken_up {
             self.keep(cx, "").await;
         }
     }
 
-    /// What is done as the step starts, from the entry it had come to.
-    ///
-    /// Gives whether the step's own action may have begun before now: it
-    /// begins when the last of these is done, so a step taken up with one
-    /// of them still to do never came to its action, and is not being done
-    /// again. One taken up with all of them done may have, in the moment
-    /// after the last was kept or long after, and nothing tells the two
-    /// apart: its action is told it is being done again, and one that
-    /// cannot be done twice is refused. A step that begins, or of which
-    /// nothing was read, is answered as it always was.
-    pub(crate) async fn starting(
-        &mut self,
-        cx: &RunCx,
-        step: &str,
-        hooks: &[Hook],
-        scope: &Fields,
-        cancel: Cancel,
-    ) -> bool {
-        let acting = !self.taken_up || self.start >= hooks.len();
-        for (index, hook) in hooks.iter().enumerate().skip(self.start) {
+    /// What is done as a run ends: `hooks` are the whole of the list
+    /// called `list`, each done from the entry it had come to. The last is
+    /// kept only where it could not be done: otherwise the record of the
+    /// ending says as much as keeping it would.
+    pub(crate) async fn ending(&mut self, cx: &RunCx, list: &'static str, hooks: &[Hook], scope: &Fields) {
+        for (index, hook) in hooks.iter().enumerate().skip(self.end) {
             let since = std::mem::take(&mut self.taken_up).then_some(self.at);
-            let list = Some(("on_start", index));
-            let (_, unsaid) = run_hook(
-                cx,
-                step,
-                hook,
-                scope,
-                Some(cancel.clone()),
-                false,
-                since,
-                Some(index),
-                list,
-                self.attempt,
-            )
-            .await;
-            self.start = index + 1;
-            self.keep_saying(cx, step, unsaid).await;
-        }
-        // From here its action is under way, and what is done at its
-        // ending is begun when that has ended.
-        self.taken_up = false;
-        acting
-    }
-
-    /// Keeps how the step's action ended, before anything is done about it.
-    pub(crate) async fn act(&mut self, cx: &RunCx, step: &str, how: Value) {
-        if self.acted.is_none() {
-            (self.acted, self.end, self.decision) = (Some(how), 0, None);
-            self.keep(cx, step).await;
-        }
-    }
-
-    /// What is done at an ending: `hooks` are its entries from `first` on,
-    /// and the whole of the list called `list`. `last` says nothing comes
-    /// after them but the record of the ending itself, which says as much
-    /// as keeping the last of them would.
-    #[allow(clippy::too_many_arguments)]
-    pub(crate) async fn ending(
-        &mut self,
-        cx: &RunCx,
-        step: &str,
-        first: usize,
-        list: &'static str,
-        hooks: &[Hook],
-        scope: &Fields,
-        may_decide: bool,
-        last: bool,
-    ) -> Option<Decision> {
-        for (index, hook) in hooks.iter().enumerate() {
-            let entry = first + index;
-            if entry < self.end {
-                continue;
-            }
-            let since = std::mem::take(&mut self.taken_up).then_some(self.at);
-            let (counted, of) = (Some(AT_THE_END + entry), Some((list, index)));
-            let (decided, unsaid) =
-                run_hook(cx, step, hook, scope, None, may_decide, since, counted, of, self.attempt).await;
-            self.decision = decided.or(self.decision);
-            self.end = entry + 1;
+            let (counted, of) = (Some(AT_THE_END + index), Some((list, index)));
+            let unsaid = enter(cx, "", hook, scope, None, since, counted, of, 0, None)
+                .await
+                .err()
+                .map(|(Unentered::Written(error) | Unentered::Failed(error))| could_not(cx, "", hook, error));
+            self.end = index + 1;
             // The last is kept too where it could not be done: that is
             // said with it, and the record of the ending says nothing of it.
-            if unsaid.is_some() || !(last && index + 1 == hooks.len()) {
-                self.keep_saying(cx, step, unsaid).await;
+            if unsaid.is_some() || index + 1 < hooks.len() {
+                self.keep_saying(cx, "", unsaid).await;
             }
         }
-        self.decision.filter(|_| may_decide)
     }
 }
 
@@ -521,10 +324,8 @@ impl Around {
         }
     }
 
-    /// Does a list that is done by itself and around no step: what a text
-    /// says is done as it is taken (`list` is `on_update`), in the run
-    /// that carries its instance over, or as an instance stops
-    /// (`on_stop`), in no run. From the entry it had come to, each kept
+    /// Does a list that is done by itself and in no run: what is done as an
+    /// instance stops (`on_stop`). From the entry it had come to, each kept
     /// as it is done: taken up after a restart, none is done twice, and
     /// the one it was in the middle of is done again looking first for an
     /// event it had said. That it has begun is kept before the first of
@@ -553,15 +354,6 @@ impl Around {
         let mut begun = self.taken_up;
         for (index, hook) in hooks.iter().enumerate().skip(self.end) {
             let scope = scope();
-            // One whose `when` does not hold is not done, and nothing is
-            // kept for it: looked at again when the list is taken up, it
-            // still does not hold, since nothing after it was done.
-            if let Some(when) = &hook.when
-                && matches!(when.test(&scope), Ok(false))
-            {
-                self.end = index + 1;
-                continue;
-            }
             if !begun {
                 self.keep(cx, "").await;
                 begun = true;
@@ -601,76 +393,43 @@ impl Around {
 pub(crate) use runs::ran::timed;
 
 /// Watches a running step, timed as [`timed`] says from when it began
-/// (`started`, on the conductor's clock). Returns only if a rule with
-/// `fail: true` fires, with the reason; otherwise it runs until the step
-/// is done and is dropped.
+/// (`started`, on the conductor's clock): what each rule does is done once
+/// its time has come, once. It never ends of itself; it is dropped as the
+/// step ends.
 pub(crate) async fn watch(
     cx: &RunCx,
     step: &Step,
     (timed, started): (&[Option<u64>], i64),
     scope: &Fields,
-    mut hits: UnboundedReceiver<usize>,
     cancel: Cancel,
-) -> String {
-    if step.watch.is_empty() {
-        return std::future::pending().await;
-    }
+) -> std::convert::Infallible {
     let clock = cx.engine.own().clock().clone();
-    // How often each rule has fired in this try of the step.
-    let mut fired = vec![0; step.watch.len()];
-    // When each timed rule is next due, in milliseconds since the step started.
+    // When each rule is due, in milliseconds since the step started, until
+    // it has fired.
     let mut due: Vec<Option<u64>> = timed.to_vec();
     loop {
         let elapsed = (clock.now_ms() - started).max(0) as u64;
         let next = due.iter().enumerate().filter_map(|(index, at)| at.map(|at| (at, index))).min();
         let firing = match next {
             Some((at, index)) if at <= elapsed => {
-                due[index] = match (&step.watch[index].cond, timed[index]) {
-                    (WatchCond::Every(_), Some(millis)) => Some(at + millis),
-                    _ => None,
-                };
+                due[index] = None;
                 index
             }
-            Some((at, _)) => tokio::select! {
-                () = clock.sleep(Duration::from_millis(at - elapsed)) => continue,
-                hit = hits.recv() => match hit {
-                    Some(index) => index,
-                    None => continue,
-                },
-            },
-            None => match hits.recv().await {
-                Some(index) => index,
-                None => return std::future::pending().await,
-            },
+            Some((at, _)) => {
+                clock.sleep(Duration::from_millis(at - elapsed)).await;
+                continue;
+            }
+            None => return std::future::pending().await,
         };
         let rule = &step.watch[firing];
-        fired[firing] += 1;
         let running = view(StepStatus::Running, &Value::Null, None, 0, clock.now_ms() - started);
         let hook_scope = with_self(scope, &step.id, running);
-        let entered = enter(
-            cx,
-            &step.id,
-            &rule.hook,
-            &hook_scope,
-            Some(cancel.clone()),
-            None,
-            None,
-            None,
-            0,
-            Some((firing, fired[firing])),
-        );
+        let rule_of = Some((firing, 1));
+        let entered =
+            enter(cx, &step.id, &rule.hook, &hook_scope, Some(cancel.clone()), None, None, None, 0, rule_of);
         // Nothing is kept of a rule that this could be said with.
         if let Err(Unentered::Written(error) | Unentered::Failed(error)) = entered.await {
             could_not(cx, &step.id, &rule.hook, error).tell(cx.engine.own()).await;
-        }
-        if rule.fail {
-            let when = duration::format(timed[firing].unwrap_or_default());
-            let why = match &rule.cond {
-                WatchCond::After(_) => format!("still running after {when}"),
-                WatchCond::Every(_) => format!("its {when} check"),
-                WatchCond::Log(pattern) => format!("its output matched `{pattern}`"),
-            };
-            return format!("stopped by a watch rule: {why}");
         }
     }
 }

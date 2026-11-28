@@ -22,10 +22,7 @@ use crate::holes::Cond;
 pub struct Blueprint {
     pub name: String,
     pub version: Option<String>,
-    pub description: Option<String>,
     pub params: Vec<Param>,
-    /// Durable properties of an instance, with their initial values.
-    pub state: Map<String, Value>,
     /// Capabilities the blueprint may use. `None` means it did not say.
     pub permissions: Option<Vec<String>>,
     pub env: Map<String, Value>,
@@ -33,19 +30,13 @@ pub struct Blueprint {
     pub uses: Vec<Attachment>,
     pub flow: Flow,
     pub triggers: Vec<Trigger>,
-    pub outputs: Map<String, Value>,
-    /// Done when the steps went well.
-    pub on_success: Vec<Hook>,
+    /// Done as a run of its steps fails, however it fails.
     pub on_fail: Vec<Hook>,
-    /// Done after either, when the steps have ended.
-    pub on_finish: Vec<Hook>,
     pub on_stop: Vec<Hook>,
-    /// What a running instance does when it takes this text, in place of
-    /// running the steps again. `None` for a text that does not say: its
-    /// steps are run again. Written with nothing under it, there is
-    /// nothing to do and the steps are still not run.
-    pub on_update: Option<Vec<Hook>>,
-    pub max_parallel: Option<u32>,
+    /// A running instance applied over with another definition takes it
+    /// where it is, carried over with what it keeps and its runs under
+    /// way, in place of running its steps again (`Meta.carried`).
+    pub carried: bool,
     /// Its handlers take turns: one run of any of them at a time.
     pub one_at_a_time: bool,
     /// What an instance of it is doing is written down as it goes, so that
@@ -86,26 +77,14 @@ pub struct Step {
     /// file did not say, so a plain list of steps runs top to bottom.
     pub needs: Vec<String>,
     pub needs_implicit: bool,
+    /// Whether it is done at all: written only for a step of a task, an
+    /// item's decision, which an item that leaves it out passes over.
     pub when: Option<Cond>,
     pub timeout: Option<Timing>,
-    pub retry: Option<Retry>,
     pub allow_failure: bool,
-    /// Done again from its start where a restart came in the middle of it
-    /// (`again: true`), as the step's own word for what its action does
-    /// not say of itself: that it is the same done twice.
-    pub again: bool,
     pub watch: Vec<Watch>,
-    pub on_start: Vec<Hook>,
-    /// Done when the step went well.
-    pub on_success: Vec<Hook>,
-    pub on_fail: Vec<Hook>,
-    pub on_timeout: Vec<Hook>,
-    /// Done after any of those, when the step has ended.
-    pub on_finish: Vec<Hook>,
     /// Run on another device, through the gateway.
     pub device: Option<String>,
-    /// Name under which this step's duration and outcome are reported.
-    pub measure: Option<String>,
     /// For `call`, `spawn` and a task: what everything measured under the
     /// step also carries, by name. The values may have `${ }` holes, filled
     /// when the step starts (see [`crate::labels`]).
@@ -118,14 +97,7 @@ pub struct Step {
     /// (`environment:`). Its name may have `${ }` holes.
     pub environment: Option<String>,
     pub for_each: Option<Cond>,
-    pub description: Option<String>,
     pub env: Map<String, Value>,
-    /// The agent that is asked to put the step right when it fails
-    /// (`if_fail_ask_agent`). The asking itself is the last of `on_fail`.
-    pub asks: Option<String>,
-    /// What the step fails with when nobody put it right (`else`): a name
-    /// for the failure that whatever comes after can tell it by.
-    pub fail_code: Option<String>,
     /// For a task: the steps it groups. Empty for every other step.
     pub inner: Flow,
 }
@@ -199,51 +171,19 @@ pub struct Timing {
     pub fixed: Option<u64>,
 }
 
-#[derive(Clone, Debug, PartialEq)]
-pub struct Retry {
-    /// Attempts after the first.
-    pub max: u32,
-    pub backoff_ms: u64,
-    pub factor: f64,
-    pub max_backoff_ms: u64,
-}
-
 /// Something to do at a lifecycle point.
 #[derive(Clone, Debug)]
 pub struct Hook {
     pub action: String,
     pub with: Value,
-    pub when: Option<Cond>,
 }
 
-/// A rule checked while a step is running.
+/// A rule checked while a step is running: once it has run so long, what
+/// the rule does is done, once.
 #[derive(Clone, Debug)]
 pub struct Watch {
-    pub cond: WatchCond,
+    pub after: Timing,
     pub hook: Hook,
-    /// Abort the step when the rule fires.
-    pub fail: bool,
-}
-
-impl Watch {
-    /// When it is timed, where it is: as written, worked out as the step
-    /// begins where it has holes. None for a rule of what the step prints.
-    pub fn timing(&self) -> Option<&Timing> {
-        match &self.cond {
-            WatchCond::After(timing) | WatchCond::Every(timing) => Some(timing),
-            WatchCond::Log(_) => None,
-        }
-    }
-}
-
-#[derive(Clone, Debug, PartialEq)]
-pub enum WatchCond {
-    /// Fires once, when the step has been running this long.
-    After(Timing),
-    /// Fires repeatedly at this interval.
-    Every(Timing),
-    /// Fires when a line of the step's output matches this pattern.
-    Log(String),
 }
 
 #[derive(Clone, Debug)]
@@ -255,14 +195,7 @@ pub struct Trigger {
     /// filled once when the handler starts to listen (see
     /// [`crate::address`]). Empty when everything on the topic is its.
     pub address: Map<String, Value>,
-    pub when: Option<Cond>,
     pub scope: TriggerScope,
-    /// Collapse a burst of events into one run after this quiet period.
-    pub debounce_ms: Option<u64>,
-    /// `outside: true`: its event is said from outside (a person, a key, a
-    /// caller), so no blueprint need say it and what it carries is not
-    /// known here.
-    pub outside: bool,
     /// `turn:`: what an event that comes to this handler takes its turn by,
     /// as text with `${ }` holes filled from the event. Events that come
     /// to the same key, at any handler of the instance that says `turn`,
@@ -278,8 +211,6 @@ pub enum TriggerSource {
     /// An event whose topic matches this pattern (`*` is one segment, `**`
     /// is any number).
     Event(String),
-    /// A timer.
-    Every(u64),
     /// A time of day with its zone (`at:`, [`crate::at`]), as written: it
     /// may say `${ }` holes, filled from `params` when the handler starts.
     At(String),
