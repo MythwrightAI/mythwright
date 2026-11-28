@@ -12,6 +12,7 @@ import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { promisify } from 'node:util';
 import { chromium } from 'playwright-core';
+import { behaviour, loaded } from './behaved.mjs';
 import { endsWithThis, stopsAll } from './ends.mjs';
 import { unfoldAll } from './folded.mjs';
 import { saysWhere } from './where.ts';
@@ -83,15 +84,19 @@ try {
   if (!invitation) throw new Error(`no invitation in what the hub printed:\n${invited}`);
   await member.cli('device', 'join', invitation);
   // The member hosts something of its own.
-  const meta = await (await fetch(`${hub.url}/api/meta`)).json();
   // The example behaviour that builds and hosts the cache, loaded into the member's factory and applied by its name.
   await member.cli('behaviour', 'load', `${repo}/examples/kv-cache/kv-cache.js`);
   await member.cli('apply', 'kv-cache', '--param', 'build=false', '--param', `binary=${cacheProgram}`);
   // And the hub sends it a step.
-  const afar = `${out}/afar.${meta.blueprint_ext}`;
-  const { writeFile } = await import('node:fs/promises');
-  await writeFile(afar, 'blueprint: afar\npermissions: [shell, fleet]\nsteps:\n  look: { do: system.check, device: builder-1 }\n  say: { do: shell, device: builder-1, with: { run: "uname -sm" } }\n');
-  console.log((await hub.cli('apply', afar)).stdout.trim());
+  await loaded(hub.cli, join(out, 'devices-hub-own'), behaviour({
+    name: 'afar',
+    holds: ['shell', 'fleet'],
+    steps: [
+      { key: 'look', do: 'system.check', device: 'builder-1' },
+      { key: 'say', do: 'shell', device: 'builder-1', with: { run: 'uname -sm' } },
+    ],
+  }));
+  console.log((await hub.cli('apply', 'afar')).stdout.trim());
   console.log((await hub.cli('device', 'list')).stdout.trim());
 
   const cache = `${homedir()}/.cache/ms-playwright`;
