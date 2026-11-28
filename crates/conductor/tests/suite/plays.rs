@@ -12,6 +12,8 @@ use serde_json::Value;
 pub(crate) mod alone;
 // Runs a behaviour decides.
 mod asked;
+// What a decision says beside its action, and what a run does as it ends.
+mod around;
 // What is written down and not yet begun as the conductor stops.
 mod begun;
 // What is called by a name a decision was told, and what keeps nothing.
@@ -26,6 +28,8 @@ mod handlers;
 mod stopped;
 // What a decision leaves behind, and what takes nothing in once called off.
 pub(crate) mod left;
+// What a behaviour's meta says, and what its decisions fill from the run.
+mod meta;
 // What asks for something while it is being stopped.
 pub(crate) mod meets;
 // What a run's own decisions do.
@@ -44,12 +48,14 @@ use crate::anywhere::Found;
 /// The behaviours the plays play, beside those of [`crate::behaved`].
 pub(crate) fn behaviours(shipped: &mut Shipped) {
     alone::behaviours(shipped);
+    around::behaviours(shipped);
     begun::behaviours(shipped);
     chained::behaviours(shipped);
     children::behaviours(shipped);
     compared::behaviours(shipped);
     handlers::behaviours(shipped);
     left::behaviours(shipped);
+    meta::behaviours(shipped);
     meets::behaviours(shipped);
     steps::behaviours(shipped);
     stopped::behaviours(shipped);

@@ -46,6 +46,7 @@ pub mod asked;
 pub mod beside;
 pub mod copy;
 pub mod delivery;
+pub mod expr;
 mod hands;
 pub mod held;
 mod holders;
