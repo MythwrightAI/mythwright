@@ -16,6 +16,7 @@ mod decided;
 mod finished;
 mod gathered;
 mod passed;
+mod policy;
 mod pressed;
 mod reviews;
 mod rounds;

@@ -775,6 +775,7 @@ pub(crate) fn register(registry: &mut Registry, agents: &Agents) {
             .arg("looker", T::String, "with `seats` 1: the one agent who looks, by its name, in place of one chosen of the role")
             .arg("yes", T::String, "with `seats`: the choice counted for the work (default `approve`)")
             .arg("no", T::String, "with `seats`: the choice counted against it (default `send_back`)")
+            .arg("decides", T::String, "with `seats`: `enough` (the usual), decided as soon as it can be; `all`, decided once every seat has chosen, none called off")
             // The same done twice where it says which asking it is, and
             // refused by itself where it does not (`task`).
             .idempotent()
