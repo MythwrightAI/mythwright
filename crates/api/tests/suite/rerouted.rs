@@ -280,6 +280,10 @@ async fn with_reroute_unlanded_a_card_whose_train_is_cancelled_while_its_gates_r
         ["ready", "doing", "c", "b", "done"]
     );
     assert!(crate::merging::holds(&dir, "train/b").is_empty(), "it never landed in b's train");
+    // Moved out of b as it gathered again, its train gives it up.
+    let left = first.clone();
+    rig.event("train.left", move |event| event.data["card"] == left.as_str() && event.data["why"] == "moved")
+        .await;
     let said = said_of(&rig).await;
     assert_eq!(said[&first], ["train.back train-b", "train.left train-b"], "{said:?}");
 }

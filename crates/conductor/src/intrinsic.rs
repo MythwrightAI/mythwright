@@ -306,7 +306,23 @@ async fn wait(call: Call<'_>, args: Fields) -> Result<Done, ActionError> {
             // A place in each journal, and what is said in any of them,
             // are asked of the factory's own, which keeps the others.
             let every = &cx.engine.inner.factory;
-            let cursor = journal::Places::from_kept(&saved["cursor"]).unwrap_or_else(|| every.now());
+            // Begun just after an event an earlier wait of the run heard in
+            // the journal its project keeps (`after`, that event's number),
+            // it misses nothing said there between the two, however late
+            // the first was handed it (taken up after a stop, it is handed
+            // what was said while the daemon was down, and what came after
+            // that was said already). Every other journal is from now.
+            let begun = || {
+                let mut now = every.now();
+                if let Some(after) = args.get("after").and_then(Value::as_u64) {
+                    let project = json!({ "project": cx.live.meta().project });
+                    let kept_in = cx.engine.kept_in(&project);
+                    let name = kept_in.name().to_string();
+                    now.put(&name, after.min(now.of(&name)));
+                }
+                now
+            };
+            let cursor = journal::Places::from_kept(&saved["cursor"]).unwrap_or_else(begun);
             let deadline = saved["deadline"].as_i64().or(timeout.map(|timeout| now + timeout as i64));
             // What it is to say once it is listening: something asked, whose
             // answer is what is waited for. Said after the wait has its

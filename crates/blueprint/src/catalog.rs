@@ -395,6 +395,12 @@ pub fn intrinsics() -> Vec<ActionSpec> {
             .arg("where", String, "an expression over `event` that must hold")
             .arg("timeout", Duration, "give up waiting for the event after this long")
             .arg(
+                "after",
+                Int,
+                "the number of an event an earlier wait of the run heard, in the journal its project keeps: heard \
+                 from just after it there, so that nothing said between the two waits is missed, a stop included",
+            )
+            .arg(
                 "scope",
                 String,
                 "whose events it hears: `project`, its own project's and the factory's own, which are no project's (the usual); or `fleet`, every project's",
