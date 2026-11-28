@@ -433,7 +433,9 @@ The layers, with them (the new crates in bold):
   in it: a project's own (`behaviours/<name>.js` or `.ts` in the
   project's folder, vouched for as a project's blueprint is today, so
   `follow` and `held` mean what they mean now), then the factory's shared
-  ones, then the program's own (`std/…`, Rust).
+  ones, then the program's own (`std/…`, Rust). As built, a project's own
+  is loaded for it rather than read from its folder (*As built: card
+  533*).
 
 ### Versions and pinning
 
@@ -2674,6 +2676,194 @@ conductor's 21 (its plays of the language's words went with it; the plays
 of decisions stay), `kernel` 196, `behaviour` 26, `runs` 40,
 `behaviours` 66, `modules` 33, `hosting` 114, `agents` 207, `studio` 183,
 `gateway` 64, `comparisons` 39.
+
+## As built: card 533, a project's own under a name that ships
+
+With texts, a project could fork any shipped text, the round and the
+stages among them, under the same name in its own folder, change it and
+have it run with no restart: work in flight finished on the text it began
+with, a standing tree stayed on what it reached until applied again with
+`take`, and new work took the fork. Card 522 stopped running a project's
+own text under a shipped name, and card 526 took the pins and `take` out
+with the language: an instance kept the version it was applied with, and
+applying one again by hand re-applied that same version, so nothing but a
+parent starting it again moved it. This card gives every name that ships
+the same parity as a behaviour.
+
+**Naming.** What the runner finds among is now `Among([kept,
+Among([shipped, scripts, brought])])` (`api::packaged::found_by`): what the
+factory keeps first, then what ships. `Behaviours::find_for(project,
+name, version)` is the door with a project: with no version, the
+project's own current for the name (`behaviours.own`, keyed `<project>
+<name>`), else the factory's current (`behaviours.current`), else the
+latest that ships. A version is one text wherever it is kept, and a
+project's own or the factory's under a name that ships is refused at a
+version that ships, so `name@version` finds one behaviour whoever asks,
+and nothing below the runner needs the project for it. `Among` tries each
+in turn and says, where none has it, the sentence of the last that knows
+the name (whose versions it lists). The conductor's `source_named(name,
+project)`, which every `call`, `start`, apply by name and comparison
+already went through, asks `find_for` with the project: so a stage's
+round, a review, a stage started by the arrangement, a stage row's cell
+and a comparison's way all find the project's own first.
+
+**Loading.** `mw behaviour load [<name>] <file> --project <p>` (`POST
+/api/behaviours` with `project`, and `name`, which the text must call
+itself) keeps the version and makes it the project's current, said as
+`behaviour.loaded` and `behaviour.current` with `project` (and
+`replaces`, the version that ships, where one does). With no project it is
+the factory's, for every project with none of its own. A name with a `/`
+is kept only where something ships under it (`Kept::ships`, told what
+ships as the node starts); the 19 texts that are no behaviour now are
+refused by name. The loader holds what the behaviour may use
+(`Engine::needs_of`: its actions' scopes and its `holds`, an area held by
+holding what there is of it), since it runs as whoever started what it is
+used in, as a project's own text ran only as somebody vouched for it.
+`mw behaviour current <name> <version> --project <p>` makes another kept
+version the project's.
+
+**What is in hand keeps its version.** A run asks the version its flow was
+made with, so a run under way is untouched by a load. Across a stop there
+were two holes, both closed: a `call` taken up after a stop asks for its
+child again where the child kept nothing (a round, a turn), and the child
+was begun on what its name found then; and a run begun again under a
+kept step (the round begun again by its stage) calls what it calls
+afresh. Now the first is begun on what the child made before the stop
+ran (`child::began_with`, from `child_since`), and the second on what the
+run before it began each child on (`Anew::made_before`, a level at a time
+from the kept step's run), wherever that or what the name finds now is
+somebody's own. The work play below lost 6 of 10 of its gate's places
+without the second.
+
+**What stands keeps its version until taken.** A child that is running,
+started or called again by what is above it (a stage the arrangement
+starts again as a row changes, an arrangement its fleet calls again, a
+round its stage asks for again as it takes up what it had), is held to the version it runs
+(`Engine::held_to`, asked in `apply_over` for a `start`, a `call` and the
+look below; never for a person's apply) where that or what its
+name finds is somebody's own: the pin of a tree, for behaviours. Between
+versions of what ships it follows the program, whose code it is, as
+before. What became of `take`: `mw apply --instance <id> --take`
+(`POST /api/instances/{id}/apply` with `take`) applies the instance by
+its bare name, so it takes what the name finds for its project; and `mw
+behaviour take <name> --project <p>` (`POST
+/api/projects/{id}/behaviours/{name}/take`) does that for every instance
+of the name there that stands (its meta hears something) and runs
+another version. Something started for one piece of work is left with
+what it began with. An instance given another behaviour as its definition
+is called by that behaviour and its version from then (`runs::called_after`
+in each write of a definition, and `Live::redefine`), so `mw instances`,
+a run's `blueprint` and the plays say which runs.
+
+**Removing.** `mw behaviour remove <name> --project <p>` (`DELETE
+/api/behaviours/{name}?project=p`) takes the project's pointer away in one
+write with `behaviour.removed` (`now`: what is found from then): new work
+finds the factory's or what ships; the versions stay kept for what runs
+them; what stands keeps the project's own until it is taken, the same way.
+
+**Saying which runs.** `mw behaviour list --project <p>` lists each name
+the project runs or has its own of: what begins there now (its own, the
+factory's, or as it ships, with the version) and what still runs another
+version, by key. `GET /api/projects/{id}/behaviours` gives each behaviour
+`from` (`program`, `package`, `factory` or `project`) and `finds`, and
+each instance its version and `from`; the client's Behaviours page says
+"This project's own" beside the version and, where new work runs another
+than what runs now, which. `GET /api/behaviours/{name}?project=p` says
+`finds` too, and each kept version the projects that run it.
+
+**Forking a behaviour that ships in Rust: no JavaScript copy** (the
+owner's decision, 2026-11-28: core behaviour can be changed in
+JavaScript without one). A copy of
+each Rust core behaviour in JavaScript (the round with its work, turn,
+keep, send and run, the three stages, the review, the merges, the pool,
+the fleet, the board, the cards, the arrangement, role and agent: 8,490
+lines of Rust in `crates/behaviours`, held by 2,358 of cases) would be a
+second program held
+equal to the first, every change made twice and raced, and a copy that
+drifted would be a fork that did not do what it seemed to. So a Rust
+behaviour is replaced by writing one from its interface and cases, and
+the program hands out exactly what that needs, read from the code that
+runs (it cannot drift): `mw behaviour show <name> --source` (`GET
+/api/behaviours/{name}/source`) gives a JavaScript file whose `var meta`
+is what the behaviour says of itself (`modules::forked::start`: takes,
+hears with their names, does, holds, ends, `on_fail`, `stops`, `uses`,
+`carried`, `keeps_nothing`, `one_at_a_time`) and whose `next` is to be
+written, with a header that says so and how to load it; `mw behaviour try
+<name> --view v.json` now asks one that ships too (it asked only the
+factory's before), so a person's answer can be set beside the shipped
+one's on the same view; and `mw behaviour cases <name>` gives a script's
+cases and says for a Rust one that its cases are the program's suite.
+`mw behaviour show <name>` of one in Rust says it is replaced by writing
+a JavaScript behaviour from its interface and cases, and names two that
+ship as JavaScript to read as models: `std/told`, which stands and hears
+as a stage does, and `std/proposal-round`, started for a piece of work
+and asking an agent as a round or a review does (`models` in `GET
+/api/behaviours/{name}`).
+For a JavaScript one, `--source` is its text, which loads as a project's
+own once its `version` line is taken out. So that such a file can say
+everything a Rust meta says, a script's meta may now say `carried`, a
+setting's `choices`, and a setting of any kind the runner reads (`int`,
+`duration`). A fork that does what ships and something more is a few
+lines: the tests' round posts in the channel and calls `std/lane-round@16`
+with what it was given, and their work does the same of `std/work@12`.
+
+**What holds it.**
+
+- `modules`' suite (`kept.rs`): a project's own under a name that ships is
+  found for that project alone, by version for anyone, again after a
+  restart, and taken away; refused at a version that ships, under another
+  name than asked, by whoever vouches; the factory's under the name, for
+  the rest.
+- The API suite's `replacing.rs`, a row for each of the 75 texts that
+  shipped at the installed build (`67fab12b`): of the 56 that are
+  behaviours (21 Rust, 35 JavaScript), each is begun from what `--source`
+  hands out and loads as a project's own; then, with a project's own of
+  that name loaded with no restart, (1) it is what the shop finds and
+  `till` finds what ships; (2) one of it begun before another version is
+  loaded and waiting finishes as the version it began with; (3) what
+  begins after runs the current one; (4) one that stands answers as its
+  version until `take`, and as the new one after; (5) removed, the shop
+  finds what ships, what stands keeps the shop's own, and the project's
+  list says both. The 19 that are no behaviour now are refused by name.
+- `replaced.rs`, with real work and stand-in agents: the round replaced
+  while a card's worker is held (the card in hand is worked by
+  `std/lane-round@16`, the next by the shop's own, `till` finds 16, and
+  removed, the third by 16); the review replaced while a review is in
+  session (the one in session is the shipped review's, the next card's
+  reviewer is asked in the shop's own words, and removed, the third in
+  the shipped words); a stage that stands (`std/reviewing`) loaded while a
+  card is in review (the card ends under 19, a change of the stage's row
+  starts it again and it stays 19, `take` brings it to the shop's own,
+  which passes the next card with nobody asked, `remove` leaves it so
+  until `take` again, and the third card is reviewed).
+- Plays (`simulated::replaced`), two cards with the own loaded while the
+  first is under way, stopped at every place (`SIMULATE=everything`,
+  2026-11-28): the round replaced while a card is worked, 362 of 362 as
+  meant; the round's work (`std/work`) replaced so, 361 of 361; the review
+  replaced while a review is in session, 410 of 410; a stage replaced
+  while a card is in review and then taken, 345 of 345. Each card's
+  history and every line of the channel counted as often as said, and
+  which version worked or reviewed each card. The gate plays the places
+  of the own behaviour's runs, of the load and the take, and every
+  agent's turn. What the plays found, each fixed and played again: a
+  round its stage asks for again as it takes up what it had (a `call` of
+  a child that is running) was begun on what its name found by then, so
+  `held_to` holds a running child called again, as it does one started
+  again; a call taken up after a stop read what its name found once to
+  decide and again to apply, and a load between the two had the card in
+  hand run the project's own (1 of 362, twice in three runs), so what it
+  begins the child on is read once; and two cards passed by a person in
+  one act merged in either order, which the scenario now does one after
+  the other.
+
+**Left as it is:** the reviewing stage's `rule` handler hears
+`behaviour.current` of the router its row names whatever project it was
+said for, so a project's own router loaded for another project asks the
+stage's rule again, which finds the same and moves nothing. A carry says
+`instance.updated` with the name the instance had (`blueprint`), not the
+one it took. And a run of the factory's own behaviour (no project) that
+stands is held the same way, so a factory-wide one is taken with `take`
+in each project.
 
 ## Questions for the owner, answered
 
