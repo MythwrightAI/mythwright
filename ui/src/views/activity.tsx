@@ -5,6 +5,7 @@ import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { api } from '../api.ts';
 import type { FleetEvent, Instance, Run } from '../api.ts';
 import { namesOf } from '../envsheld.ts';
+import { nameOf } from '../behaving.ts';
 import { coalesce } from '../events.ts';
 import { anyNoted, noteOf } from '../noted.ts';
 import { line } from '../log.ts';
@@ -96,7 +97,7 @@ export function Activity() {
             <table class="instances">
               <thead>
                 <tr>
-                  <th>Blueprint</th>
+                  <th>Behaviour</th>
                   <th>Status</th>
                   {noted && <th class="activity-note">Note</th>}
                   <th>Key</th>
@@ -110,7 +111,7 @@ export function Activity() {
                   <tr key={instance.id} class="clickable" onClick={() => openTab({ kind: 'instance', id: instance.id })}>
                     <td style={`padding-left:${10 + depth * 18}px`}>
                       {depth > 0 && <span class="faint">└ </span>}
-                      <strong>{instance.blueprint}</strong>
+                      <strong title={instance.blueprint}>{nameOf(instance.blueprint)}</strong>
                       {/* On a phone, where there is no room for a column of it, the note is under the name. */}
                       <Noted instance={instance} under />
                     </td>
@@ -148,7 +149,7 @@ export function Activity() {
             <thead>
               <tr>
                 <th>Started</th>
-                <th>Blueprint</th>
+                <th>Behaviour</th>
                 <th>Flow</th>
                 <th>Status</th>
                 <th class="num">Took</th>
@@ -159,7 +160,7 @@ export function Activity() {
               {runs.map((run) => (
                 <tr key={run.id} class="clickable" data-run={run.id} title="Open this run as a page of its own" onClick={() => openTab({ kind: 'run', id: run.id })}>
                   <td class="muted">{when(run.started)}</td>
-                  <td>{byId.get(run.instance)?.blueprint ?? <Running id={run.instance} plain />}</td>
+                  <td>{byId.has(run.instance) ? nameOf(byId.get(run.instance)!.blueprint) : <Running id={run.instance} plain />}</td>
                   <td>{run.flow === 'main' ? 'main' : run.flow.replace('on.', 'on ')}</td>
                   <td>
                     <Badge status={run.status} />

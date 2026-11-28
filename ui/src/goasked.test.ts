@@ -39,6 +39,11 @@ test('the part is headed with whose run of what, and the environment it is to go
   assert.equal(goHead(go({ environment: 'prod' })), "Ada's run of pipelines/deploy waits for a go-ahead, to go under prod");
 });
 
+test('what runs is said by its name whatever version of it runs, as the daemon says it', () => {
+  assert.equal(goHead(go({ blueprint: 'ship@4f90e60b43e08fd5' })), "Ada's run of ship waits for a go-ahead");
+  assert.equal(goDecidedSaid(go({ blueprint: 'std/deploy@3', status: 'approved' })), 'Approved: the run of std/deploy goes on.');
+});
+
 test('how long is left is said in the largest whole unit', () => {
   for (const [ms, said] of [
     [0, 'under a minute'],

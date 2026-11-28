@@ -356,8 +356,8 @@ try {
     );
   const offered = await lines();
   expect(
-    `the gear to offer a table's address, what it is called for people (\`views/outline.tsx\`), the table as a file and one read in, its blueprint, what its project runs and measures, and say when it was changed; got ${offered.join(' | ')}`,
-    offered.length === 8 && offered.slice(0, 7).join(' | ') === 'Copy link | Rename… | Export as CSV 3 tickets | Import or merge a CSV… | Its blueprint tables | Activity of Shop | Measurements of Shop' && /^Last edited by Ada · /.test(offered[7]),
+    `the gear to offer a table's address, what it is called for people (\`views/outline.tsx\`), the table as a file and one read in, its behaviour, what its project runs and measures, and say when it was changed; got ${offered.join(' | ')}`,
+    offered.length === 8 && offered.slice(0, 7).join(' | ') === 'Copy link | Rename… | Export as CSV 3 tickets | Import or merge a CSV… | Its behaviour tables | Activity of Shop | Measurements of Shop' && /^Last edited by Ada · /.test(offered[7]),
   );
   expect('nothing of the head to move as the menu opens', (await boxes()) === headBefore && (await tableAt()) === tableBefore);
   expect('the gear to say its menu is open', (await gear.getAttribute('aria-expanded')) === 'true');
@@ -429,9 +429,9 @@ try {
   await page.keyboard.press('Escape');
   await menu.waitFor({ state: 'detached' });
   expect('Escape to give the keyboard back to the gear', await gear.evaluate((one) => one === document.activeElement));
-  // Its blueprint opens what declared the table: the page of what runs the behaviour.
+  // Its behaviour opens what declared the table: the page of what runs the behaviour.
   await gear.click();
-  await menu.getByRole('menuitem', { name: /^Its blueprint/ }).click();
+  await menu.getByRole('menuitem', { name: /^Its behaviour/ }).click();
   await page.locator('.behaviour-page[data-behaviour^="tables"]').waitFor();
   // What a project runs, held to the project as its own page holds it.
   await open('/table/shop/tickets', 'Shop tickets');

@@ -134,7 +134,7 @@ try {
   await kept('stripe').locator('.secret-named li', { hasText: 'service' }).waitFor();
   await kept('stripe').locator('.secret-named li', { hasText: 'running' }).waitFor();
   const named = (await kept('stripe').locator('.secret-named li').allInnerTexts()).map((line) => line.replace(/\s+/g, ' ').trim());
-  expect(`the agent, the service and the instance that name it, got ${JSON.stringify(named)}`, named.length === 3 && named[0].includes('builder is handed it as PAY_KEY') && named[1].includes('checkout was started with it as STRIPE_KEY') && /checkout(@\S+)? names it in an env, in shop/.test(named[2]));
+  expect(`the agent, the service and the instance that name it, got ${JSON.stringify(named)}`, named.length === 3 && named[0].includes('builder is handed it as PAY_KEY') && named[1].includes('checkout was started with it as STRIPE_KEY') && /checkout names it in an env, in shop/.test(named[2]));
   // What is named and was never set is there too, said as that.
   await kept('mail-password').getByText('not set').waitFor();
   expect('the one never set to say who names it', (await kept('mail-password').innerText()).includes('builder'));
@@ -163,7 +163,7 @@ try {
   await kept('stripe').getByRole('button', { name: 'Remove', exact: true }).click();
   await dialog.getByRole('heading', { name: 'Remove stripe?' }).waitFor();
   const asked = (await dialog.locator('.secret-named li').allInnerTexts()).join(' | ');
-  expect(`the question to say what names it, got ${asked}`, asked.includes('the agent builder, as PAY_KEY') && asked.includes('the service checkout, as STRIPE_KEY') && /checkout(@\S+)? in shop, which is running/.test(asked));
+  expect(`the question to say what names it, got ${asked}`, asked.includes('the agent builder, as PAY_KEY') && asked.includes('the service checkout, as STRIPE_KEY') && /checkout in shop, which is running/.test(asked));
   await page.screenshot({ path: `${out}/secrets-5-asked.png` });
   // A dialog listens for Escape a moment after it is drawn; left that way, nothing is taken.
   await page.waitForTimeout(200);
