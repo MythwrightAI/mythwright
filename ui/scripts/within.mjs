@@ -20,7 +20,7 @@ import { join, resolve } from 'node:path';
 import { promisify } from 'node:util';
 import { chromium } from 'playwright-core';
 import { endsWithThis } from './ends.mjs';
-import { unfold, unfoldAll } from './folded.mjs';
+import { unfoldAll } from './folded.mjs';
 import { saysWhere } from './where.ts';
 
 /** Turns the side panel to a view on the rail, unless it is showing already: Resources with what it has read unfolded, as everything there starts folded (`folded.mjs`). */
@@ -127,8 +127,8 @@ try {
   // ---- the board that ships, as text -------------------------------------------
   // The factory's blueprints are listed under a heading, by family, with nothing to unfold above `std`.
   await side(page, 'Resources');
-  await unfold(page, page.locator('.nav button.nav-item', { has: page.getByText('std', { exact: true }) }));
-  await page.locator('.nav').getByText('std/board', { exact: true }).click();
+  // What ships, opened by its address, as a link to it opens it.
+  await page.evaluate(() => (location.hash = '/blueprint/std/board'));
   await page.locator('.view-head').getByText('std/board', { exact: false }).first().waitFor();
   // A blueprint that ships opens on what it says in plain words: its text is one press from there.
   await page.getByRole('tab', { name: 'Text' }).last().click();

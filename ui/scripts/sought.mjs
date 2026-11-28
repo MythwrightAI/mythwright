@@ -13,8 +13,8 @@
 // file a few folders down shown with its project, its Repo and its
 // folders held open though Shop was folded, `shop board` finding Shop's
 // board and not Depot's, `measurements` finding the Factory's line, `nell`
-// Nell under its Members line held open, `fleet` the
-// blueprint that ships, what was lately opened found by what it is
+// Nell under its Members line held open, `behaviours` the line of what
+// runs in Shop, what was lately opened found by what it is
 // called, what nothing says said in one line, and a word two hundred and
 // fifty files say drawing the first two hundred with a line saying how
 // many more, which draws them when it is pressed; in Channels a channel
@@ -214,8 +214,7 @@ try {
   await unfoldAll(page);
   const resources = navOf('Resources');
   await resources.locator('[data-project="depot"]').waitFor();
-  await resources.getByText('std', { exact: true }).waitFor();
-  expect('no box of its own over the blueprints', (await resources.locator('.nav input').count()) === 0);
+  expect('no box of its own over anything it lists', (await resources.locator('.nav input').count()) === 0);
   expect('the box to say what it narrows', (await boxOf('Resources').getAttribute('placeholder')) === 'Search this panel');
   expect('the keys that search everything said at the right of the empty box of Resources', (await resources.locator(':scope > .panel-seek .panel-seek-keys').innerText()).trim() === 'Ctrl K');
   // Something lately opened, and Shop folded away, as somebody leaves them.
@@ -238,16 +237,15 @@ try {
   await laid('Resources', 'with a file looked for');
   await page.screenshot({ path: `${out}/sought-1-resources.png` });
   await type('Resources', 'shop board');
-  // Its board, and the blueprints it uses that are the board or say they are of one.
-  await until(() => linesOf('Resources'), 'Projects | Shop | Board | Blueprints | std/board | std/cards', "`shop board` to find Shop's board and nothing of Depot");
+  // Its board, and nothing of Depot's.
+  await until(() => linesOf('Resources'), 'Projects | Shop | Board', "`shop board` to find Shop's board and nothing of Depot");
   await type('Resources', 'measurements');
   await until(async () => (await linesOf('Resources')).split(' | ').slice(0, 2).join(' | '), 'Factory | Measurements', 'the Factory\'s Measurements');
   // Everybody here is under the Members line of the Factory, found by name with the line held open.
   await type('Resources', 'nell');
   await until(() => linesOf('Resources'), 'Factory | Members | Nell', 'a person found under the Members line of the Factory, held open though it was folded');
-  await type('Resources', 'fleet');
-  await until(async () => (await linesOf('Resources')).split(' | ').slice(0, 2).join(' | '), 'Blueprints | std', 'the blueprints that ship, and no line of the Factory\'s');
-  await resources.getByText('std/fleet', { exact: true }).waitFor();
+  await type('Resources', 'behaviours');
+  await until(() => linesOf('Resources'), 'Projects | Shop | Behaviours', 'the line of what runs in Shop, and none of Depot, in which nothing runs');
   await type('Resources', 'depot');
   // The project says it itself, so it is shown as it was left: unfolded, with its Repo folded.
   await until(() => linesOf('Resources'), 'Recents | Depot | Projects | Depot | Repo', 'what was lately opened found by what it is called, beside the project as it was left');
