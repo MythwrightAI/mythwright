@@ -11,8 +11,10 @@
 //! (`texts`), and what becomes of a journal an earlier program made
 //! (`before`).
 
+mod addressed;
 mod apart;
 mod before;
+mod holes;
 mod moved;
 mod ordered;
 mod places;
