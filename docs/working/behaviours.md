@@ -742,7 +742,8 @@ JavaScript, loaded with `mw behaviour load` and named in the same cell.
   takes the run up where it was. The row's rule is read as it is when the
   card is asked: a card's own instance reads the stages again
   (`rows-landed`, `rows-back-<n>`). The board's file writes and applies
-  the cell, a `choice` the fleet declares (`std/fleet` 34). Held by the
+  the cell, a `choice` the Rust fleet declares among its stages' cells
+  (`tables.rs`; the text, which is retiring, does not). Held by the
   API suite's `rerouted.rs` (each mode, a card whose gates run, a
   cancelled train, a new version of the router, the board's file), the
   behaviours suite's `rerouting.rs` (which cards are the stage's, and
