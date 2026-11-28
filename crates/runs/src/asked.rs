@@ -84,6 +84,45 @@ pub fn fresh(answer: &Answer, view: &View) -> Vec<Decision> {
 /// it as decided, and what it watches is said as decided, filled only
 /// from the step as it runs (`self`).
 pub fn step_of(decision: &Decision) -> Step {
+    let mut step = once(decision);
+    if decision.each.is_some() {
+        // Done for each of what the run is handed beside it (`each`, as
+        // [`behaviour::each::items`] makes it): an action with the item
+        // as its `with`, or the item's decisions one after another, as a
+        // text's step over a list is, its items recorded as they go.
+        step.for_each = Some(held(EACH));
+        step.with = Value::String("${item}".into());
+        if decision.does == "each" {
+            step.kind = StepKind::Task;
+            step.with = Value::Object(Map::new());
+            let mut before: Option<String> = None;
+            for part in behaviour::each::parts(decision) {
+                let mut inner = once(&part);
+                let at = serde_json::to_string(&part.key).unwrap_or_default();
+                inner.with = Value::String(format!("${{item[{at}].with}}"));
+                inner.when = Some(held(&format!("item[{at}]")));
+                inner.needs = before.iter().cloned().collect();
+                inner.needs_implicit = true;
+                before = Some(part.key.clone());
+                step.inner.steps.push(inner);
+            }
+        }
+    }
+    step
+}
+
+/// What a run's decision over a list finds its items by, beside the run's
+/// own (`params`, `steps`, …): `behaviour::each::items` of the decision.
+pub const EACH: &str = "each";
+
+/// A condition the runner writes itself, so known to read.
+fn held(source: &str) -> blueprint::template::Cond {
+    let parse = blueprint::template::Cond::parse;
+    parse(source).unwrap_or_else(|_| parse("false").expect("a plain word"))
+}
+
+/// The step a decision done once is done as.
+fn once(decision: &Decision) -> Step {
     let text = |name: &str| decision.with.get(name).and_then(Value::as_str).map(str::to_string);
     let (kind, with, key) = match decision.does.as_str() {
         "start" | "call" => {

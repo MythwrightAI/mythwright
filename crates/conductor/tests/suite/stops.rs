@@ -56,8 +56,11 @@ pub struct Passed {
     /// journal shut; and every step of a run that keeps nothing and had
     /// not ended, which is begun again whole.
     pub under_way: BTreeMap<String, usize>,
+    /// Each step of each run that said it began and has not said it
+    /// ended since, as often as it said so. A step of a task done for
+    /// each of a list has the same name for each item, so one that ended
+    /// for an item and began for the next is under way again.
     started: Vec<(String, String)>,
-    ended: BTreeSet<(String, String)>,
     /// Runs that began and have not ended, each with its instance.
     going: BTreeMap<String, String>,
     /// The steps of each blueprint that keeps nothing as it goes.
@@ -134,7 +137,7 @@ impl Passed {
             match event.topic.as_str() {
                 "step.started" if stopped => self.started.push((run.clone(), step.clone())),
                 "step.finished" | "step.cancelled" => {
-                    self.ended.insert((run.clone(), step.clone()));
+                    self.started.retain(|begun| *begun != (run.clone(), step.clone()));
                 }
                 _ => {}
             }
@@ -215,15 +218,14 @@ impl Passed {
         let mut under_way: BTreeMap<String, usize> = BTreeMap::new();
         match stop {
             Stop::First => {
-                for (_, step) in self.started.iter().filter(|begun| !self.ended.contains(*begun)) {
+                for (_, step) in &self.started {
                     *under_way.entry(step.clone()).or_default() += 1;
                 }
             }
             // A step that was taken up says it started a second time:
             // it is one step under way, however often it said so.
             Stop::Second => {
-                let begun: BTreeSet<&(String, String)> =
-                    self.started.iter().filter(|begun| !self.ended.contains(*begun)).collect();
+                let begun: BTreeSet<&(String, String)> = self.started.iter().collect();
                 for (_, step) in begun {
                     *under_way.entry(step.clone()).or_default() += 1;
                 }

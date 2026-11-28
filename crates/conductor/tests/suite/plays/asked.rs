@@ -1,6 +1,8 @@
 //! Runs a behaviour decides, stopped anywhere and started again: one
 //! decision, several in hand at once, a wait, something called, a
-//! behaviour that stands and hears, and one whose answer cannot be read.
+//! behaviour that stands and hears, one whose answer cannot be read, and
+//! what is done for each of a list, an action or several decisions an
+//! item.
 //! Each comes to what it comes to with nothing in its way: a behaviour
 //! asked again after a stop is shown the view the run's rows make, and
 //! answers what it answered, so nothing done is done again. A stop
@@ -18,6 +20,9 @@ const WAITS: &str = "behaviour:test/waits@1";
 const CALLS: &str = "behaviour:test/calls@1";
 const STANDS: &str = "behaviour:test/stands@1";
 const NONSENSE: &str = "behaviour:test/nonsense@1";
+const MARKS: &str = "behaviour:test/marks@1";
+const HEARS: &str = "behaviour:test/hears@1";
+const SAYS: &str = "behaviour:test/says@1";
 
 const INSTANT: &str = r#"blueprint: instant
 steps:
@@ -88,5 +93,39 @@ async fn a_behaviour_whose_answer_cannot_be_read_fails_its_run_once_wherever_the
     let found = anywhere(Scenario::of("nonsense", NONSENSE)).await;
     assert_eq!(status(&found, "test/nonsense@1[test/nonsense]"), "failed", "{}", found.usual);
     assert_eq!(said(&found, "run.failed"), 1);
+    found.held();
+}
+
+#[tokio::test]
+async fn what_is_done_for_each_of_a_list_is_done_once_an_item_wherever_the_conductor_is_stopped() {
+    let found = anywhere(Scenario::of("marks", MARKS)).await;
+    let run = &found.usual["runs"]["test/marks@1[test/marks]"]["main"][0];
+    let said = json!({ "marked": 4, "last": { "marked": "m-3" }, "decided": 1 });
+    assert_eq!(run["outputs"], said, "{}", found.usual);
+    assert_eq!(asked(&found, "marks:test.mark"), 4);
+    found.held();
+}
+
+#[tokio::test]
+async fn what_is_said_for_each_of_a_list_is_said_once_an_item_wherever_the_conductor_is_stopped() {
+    let found = anywhere(Scenario::of("says", SAYS)).await;
+    let run = &found.usual["runs"]["test/says@1[test/says]"]["main"][0];
+    assert_eq!(run["outputs"], json!({ "said": 4 }), "{}", found.usual);
+    assert_eq!(said(&found, "item.said"), 4);
+    found.held();
+}
+
+#[tokio::test]
+async fn the_decisions_of_each_item_of_a_list_are_each_done_once_wherever_the_conductor_is_stopped() {
+    let found = anywhere(Scenario::of("hears", HEARS)).await;
+    let run = &found.usual["runs"]["test/hears@1[test/hears]"]["main"][0];
+    assert_eq!(
+        run["outputs"]["heard"][1],
+        json!({ "mark": { "marked": "a-1" }, "told": null }),
+        "{}",
+        found.usual
+    );
+    assert_eq!(asked(&found, "hear.mark:test.mark"), 3);
+    assert_eq!(asked(&found, "hear.told:test.mark"), 2);
     found.held();
 }
