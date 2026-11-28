@@ -13,6 +13,12 @@ test('a project’s pipelines are what has run there under pipelines/, by name, 
   assert.equal(isPipeline('pipelines/'), false);
 });
 
+test('a project’s own behaviours and what its triggers name are its pipelines too, whatever they are called', () => {
+  const ran = [...names, 'check', 'greeter', 'deploy', 'check'];
+  assert.deepEqual(pipelinesOf(ran, ['check', 'deploy', 'nightly']), [{ name: 'check' }, { name: 'deploy' }, { name: 'pipelines/check' }, { name: 'pipelines/deploy' }]);
+  assert.deepEqual(othersOf(ran, ['check', 'deploy']), ['greeter', 'std/fleet', 'std/run']);
+});
+
 test('everything else that has run for a project is what is no pipeline, each once', () => {
   assert.deepEqual(othersOf(names), ['std/fleet', 'std/run']);
   assert.deepEqual(othersOf([]), []);
@@ -22,6 +28,7 @@ test('a pipeline’s row says what comes after the folder', () => {
   assert.equal(shortName('pipelines/check'), 'check');
   assert.equal(shortName('pipelines/ci/nightly'), 'ci/nightly');
   assert.equal(shortName('std/run'), 'std/run');
+  assert.equal(shortName('check'), 'check');
 });
 
 test('Run asks first where the pipeline is handed something or the project runs under an environment, and only then', () => {
@@ -63,7 +70,7 @@ test('a project has its Pipelines line where its triggers are kept or a pipeline
 });
 
 test('the pipelines a project’s triggers name are listed before they have run, each by the name its row says', () => {
-  const rows = [{ data: { pipeline: 'pipelines/quick', on: 'hand' } }, { data: { pipeline: '' } }, { data: { on: 'hand' } }, { data: { pipeline: 'pipelines/check' } }];
-  assert.deepEqual(triggered(rows), ['pipelines/quick', 'pipelines/check']);
-  assert.deepEqual(pipelinesOf([...triggered(rows), 'pipelines/check', 'std/board']), [{ name: 'pipelines/check' }, { name: 'pipelines/quick' }]);
+  const rows = [{ data: { pipeline: 'quick', on: 'hand' } }, { data: { pipeline: '' } }, { data: { on: 'hand' } }, { data: { pipeline: 'pipelines/check' } }];
+  assert.deepEqual(triggered(rows), ['quick', 'pipelines/check']);
+  assert.deepEqual(pipelinesOf([...triggered(rows), 'pipelines/check', 'std/board'], triggered(rows)), [{ name: 'pipelines/check' }, { name: 'quick' }]);
 });
