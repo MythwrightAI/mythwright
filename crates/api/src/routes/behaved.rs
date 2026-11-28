@@ -166,6 +166,16 @@ async fn show(
         }));
     }
     let mut answer = json!({ "name": name, "shipped": shipped.is_some(), "versions": versions });
+    // One that ships in Rust is made somebody's own by writing one in
+    // JavaScript from its interface and cases; what ships as JavaScript is
+    // a model to read.
+    if shipped.is_some() {
+        let rust = behaviour::Behaviours::find(&behaviours::shipped(), &name, None).is_ok();
+        answer["written"] = json!(if rust { "rust" } else { "javascript" });
+        if rust {
+            answer["models"] = json!(MODELS);
+        }
+    }
     if let Some(project) = asked.of() {
         app.studio.projects.get(project).await?;
         answer["project"] = json!(project);
@@ -173,6 +183,12 @@ async fn show(
     }
     Ok(Json(answer))
 }
+
+/// Behaviours that ship as JavaScript to read as a model for one of your
+/// own written in place of one in Rust: one that stands and hears, as a
+/// stage does, and one started for a piece of work that asks an agent, as
+/// a round or a review does.
+const MODELS: [&str; 2] = ["std/told", "std/proposal-round"];
 
 /// What ships under `name`, where something does: its latest version.
 fn shipped_meta(app: &App, name: &str) -> Option<behaviour::Meta> {
@@ -239,8 +255,11 @@ async fn source_of(app: &App, name: &str, project: Option<&str>) -> Result<Value
             "name": name, "version": meta.version, "written": "rust", "source": modules::forked::start(meta, brand::CLI),
             "says": format!(
                 "`{name}` ships written in Rust, so there is no JavaScript of it to copy: this is what it says of \
-                 itself, exactly, as the start of one of your own, whose `next` is yours to write"
+                 itself, exactly, as the start of one of your own, whose `next` is yours to write from its \
+                 interface and its cases; `{}` and `{}` ship as JavaScript, to read as a model",
+                MODELS[0], MODELS[1]
             ),
+            "models": MODELS,
         }));
     }
     let text = app.behaviours.source(name, None)?;
