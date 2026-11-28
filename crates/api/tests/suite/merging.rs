@@ -657,3 +657,81 @@ async fn a_chain_fans_out_by_a_router_and_gathers_two_stages_into_one_train_that
     let went = places(&dir, "main-line");
     assert_eq!(went, [vec![hotfix.clone(), plain.clone()]], "{went:?}");
 }
+
+#[tokio::test]
+async fn a_card_merged_onto_a_branch_of_its_own_says_which_card_it_is_and_what_its_merge_follows_up_is_read_there()
+ {
+    let (rig, _) = rig().await;
+    let stages = json!([
+        work("c"),
+        stage("c", "b", json!({ "merges": "std/merge-each", "into": "train/c" })),
+        stage("b", "done", json!({ "merges": "std/merge-train", "size": 1, "into": "train/b" })),
+    ]);
+    let dir = chain(&rig, &["draft", "ready", "doing", "c", "b", "done"], stages).await;
+    let id = cards(&rig, &["Add a cart"]).await.remove(0);
+    moved(&rig, &id, "done", 0).await;
+    for (branch, prefix) in [("train/c", format!("merge-{id}-")), ("train/b", format!("merge-{id}-"))] {
+        let said = git(&dir, &["log", "--merges", "--format=%H %(trailers:key=Item,valueonly)", branch]);
+        let merge = said
+            .lines()
+            .find(|line| line.trim_end().ends_with(&id))
+            .unwrap_or_else(|| panic!("{branch} has no merge that says {id}: {said}"));
+        let commit = merge.split_whitespace().next().unwrap().to_string();
+        // Each stage's merge of it found its own merge on its own branch.
+        let instances = rig.read("/api/instances?limit=500").await;
+        let mut found = Vec::new();
+        for one in instances["instances"].as_array().unwrap() {
+            if one["key"].as_str().unwrap_or_default().starts_with(&prefix) {
+                let runs = rig.read(&format!("/api/runs?instance={}", one["id"].as_str().unwrap())).await;
+                for run in runs["runs"].as_array().unwrap() {
+                    let whole = rig.read(&format!("/api/runs/{}", run["id"].as_str().unwrap())).await;
+                    for step in whole["steps"].as_array().unwrap() {
+                        if step["step"] == "follows" {
+                            found.push(step["output"]["merged"].as_str().unwrap_or_default().to_string());
+                        }
+                    }
+                }
+            }
+        }
+        assert!(found.contains(&commit), "{branch}: {commit} is not among what follows found: {found:?}");
+    }
+}
+
+#[tokio::test]
+async fn a_train_whose_gates_fail_with_on_fail_fix_adds_a_card_for_the_fixer_and_its_cards_wait_for_the_next_train()
+ {
+    let (rig, _) = rig().await;
+    let cells = json!({
+        "merges": "std/merge-train", "size": 2, "wait": "1h", "gates": "test ! -e shop-1.md", "on_fail": "fix",
+        "fixer": "worker",
+    });
+    let stages = json!([work("review"), stage("review", "done", cells)]);
+    let dir = chain(&rig, &["draft", "ready", "doing", "review", "done"], stages).await;
+    let ids = cards(&rig, &["One", "Two"]).await;
+    let added = rig
+        .event("board.item.created", |event| {
+            event.data["title"].as_str().unwrap_or_default().starts_with("Put right what the train of")
+        })
+        .await;
+    let fix = card(&rig, added.data["id"].as_str().unwrap()).await;
+    assert_eq!(fix["title"], "Put right what the train of shop-1, shop-2 breaks", "{fix}");
+    assert_eq!(added.data["status"], "ready", "in the column the fixer works: {:?}", added.data);
+    assert_eq!(fix["more"]["fixes"], json!(ids), "{fix}");
+    assert!(fix["body"].as_str().unwrap_or_default().contains("test ! -e shop-1.md"), "{fix}");
+    // The train's cards wait for the next train, with the fix: neither
+    // landed nor sent back, and nothing of them on the project's branch.
+    let keeper = rig
+        .event("instance.state", |event| {
+            event.data["riding"] == json!([])
+                && event.data["waiting"].as_array().is_some_and(|all| all.len() == 2)
+        })
+        .await;
+    assert_eq!(keeper.data["waiting"].as_array().unwrap().len(), 2, "{:?}", keeper.data);
+    let said = said_of(&rig).await;
+    assert!(said.values().all(|said| said.is_empty()), "{said:?}");
+    for id in &ids {
+        assert_eq!(card(&rig, id).await["status"], "review");
+    }
+    let branch = git(&dir, &["rev-parse", "--abbrev-ref", "HEAD"]).trim().to_string();
+    assert!(holds(&dir, &branch).is_empty());
+}

@@ -209,7 +209,7 @@ pub(crate) fn merge(plan: &mut Plan<'_>, by: Option<&str>) -> Option<Came> {
         behind: then.get("behind").and_then(Value::as_bool).unwrap_or(false),
         to: None,
     };
-    if came == "merged" && !follows(plan, &item)? {
+    if came == "merged" && !follows(plan, &item, merging.into.as_deref())? {
         return None;
     }
     if word == "on" && !fixed(plan, &item)? {
@@ -225,11 +225,16 @@ pub(crate) fn merge(plan: &mut Plan<'_>, by: Option<&str>) -> Option<Came> {
 }
 
 /// What its merge follows up, as git has it, said of each earlier card:
-/// whether all of it is said.
-pub(crate) fn follows(plan: &mut Plan<'_>, item: &str) -> Option<bool> {
+/// whether all of it is said. Of a merge onto a branch the row names
+/// (`into`), what that branch has.
+pub(crate) fn follows(plan: &mut Plan<'_>, item: &str, onto: Option<&str>) -> Option<bool> {
     let project = plan.text("project").to_string();
     let within = plan.about("within").as_i64().unwrap_or(14);
-    let follows = match plan.tried("follows", "place.follows", json!({ "item": item, "within": within }))? {
+    let mut asked = json!({ "item": item, "within": within });
+    if let Some(onto) = onto {
+        asked["onto"] = json!(onto);
+    }
+    let follows = match plan.tried("follows", "place.follows", asked)? {
         Ok(out) => out.clone(),
         Err(_) => Value::Null,
     };
