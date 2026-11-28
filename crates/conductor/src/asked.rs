@@ -302,8 +302,19 @@ pub(crate) async fn steps(cx: &Arc<RunCx>, prior: Vec<StepInfo>, resumed: bool) 
         halt = Some(Halt::Failed(crate::why::within(key, result.error.as_deref().unwrap_or_default())));
         cx.cancel.cancel();
     }
-    // Being cancelled when the conductor stopped, it is cancelled still.
+    // Being cancelled when the conductor stopped, it is cancelled still;
+    // but for a run whose behaviour ended it with a step in hand, which its
+    // end called off: stopped in that moment, the step is written as called
+    // off and the end is not yet, and asked again it ends as it decided
+    // (an answer is what the rows make, the same every time).
     if settled.values().any(|result| result.status == StepStatus::Cancelled) {
+        if halt.is_none() {
+            let view = view(cx, behaviour.meta(), &rows).await;
+            if let Ok(Answer::End { outcome, said }) = ask(cx, behaviour.as_ref(), &view) {
+                cx.decided.end(outcome, said);
+                halt = Some(Halt::Ended(End { failed: false, reason: None }));
+            }
+        }
         cx.cancel.cancel();
     }
     // Taken up with nothing in hand, it was being asked, or was about to

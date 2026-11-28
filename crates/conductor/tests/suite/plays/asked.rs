@@ -23,6 +23,7 @@ const NONSENSE: &str = "behaviour:test/nonsense@1";
 const MARKS: &str = "behaviour:test/marks@1";
 const HEARS: &str = "behaviour:test/hears@1";
 const SAYS: &str = "behaviour:test/says@1";
+const EITHER: &str = "behaviour:test/either@1";
 
 const INSTANT: &str = r#"blueprint: instant
 steps:
@@ -127,5 +128,16 @@ async fn the_decisions_of_each_item_of_a_list_are_each_done_once_wherever_the_co
     );
     assert_eq!(asked(&found, "hear.mark:test.mark"), 3);
     assert_eq!(asked(&found, "hear.told:test.mark"), 2);
+    found.held();
+}
+
+#[tokio::test]
+async fn a_behaviour_that_ends_with_a_step_in_hand_ends_as_it_decided_wherever_the_conductor_is_stopped() {
+    let either = Scenario::of("either", EITHER)
+        .and(then(Does::Say("go.now", json!({ "act": 1, "word": "now" }))))
+        .over("2m", "1m");
+    let found = anywhere(either).await;
+    let run = &found.usual["runs"]["test/either@1[test/either]"]["main"][0];
+    assert_eq!(run["outputs"], json!({ "heard": "now" }), "{}", found.usual);
     found.held();
 }

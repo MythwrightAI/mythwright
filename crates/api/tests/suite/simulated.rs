@@ -52,6 +52,7 @@ mod applied;
 pub(crate) mod argued;
 mod flagged;
 mod made;
+mod rerouted;
 mod rolled;
 mod trained;
 
