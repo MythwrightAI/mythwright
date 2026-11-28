@@ -173,9 +173,9 @@ try {
   const loaded = opened.locator('.envs-loaded');
   await loaded.waitFor();
   const runButton = loaded.getByRole('button', { name: 'Run', exact: true });
-  await loaded.getByText('Say the blueprint it is loaded by first.').waitFor();
+  await loaded.getByText('Say the behaviour it is loaded by first.').waitFor();
   expect('Run closed until it says a blueprint', await runButton.isDisabled());
-  const field = loaded.getByLabel('The blueprint it is loaded by');
+  const field = loaded.getByLabel('The behaviour it is loaded by');
   await field.fill('nowhere');
   await field.press('Enter');
   await page.getByText('there is no behaviour `nowhere` for `shop`', { exact: false }).first().waitFor();
@@ -312,8 +312,8 @@ try {
   await page.locator('.envs-page tr[data-environment="dev"]').click();
   const bare = drawerAtRest(page).locator('[data-opened="dev"] .envs-loaded');
   await bare.waitFor();
-  await bare.getByLabel('The blueprint it is loaded by').fill('std/board');
-  await bare.getByLabel('The blueprint it is loaded by').press('Enter');
+  await bare.getByLabel('The behaviour it is loaded by').fill('std/board');
+  await bare.getByLabel('The behaviour it is loaded by').press('Enter');
   await bare.getByText('`plain` is no repository', { exact: false }).waitFor();
   expect('no Run for a project that is no repository', await bare.getByRole('button', { name: 'Run', exact: true }).isDisabled());
   expect('no Fetch for a project that is no repository', (await bare.getByRole('button', { name: 'Fetch', exact: true }).count()) === 0);

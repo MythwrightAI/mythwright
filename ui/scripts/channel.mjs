@@ -315,7 +315,7 @@ try {
   await away();
   await page.locator('.channel > .split .message .avatar.bot').first().hover();
   await card.waitFor();
-  expect('a bot\'s card to say what a bot is', (await card.innerText()).includes('A blueprint taking part in this channel') && (await card.innerText()).includes('Parrot') && (await inside()));
+  expect('a bot\'s card to say what a bot is', (await card.innerText()).includes('A bot taking part in this channel') && (await card.innerText()).includes('Parrot') && (await inside()));
   // A person's card is on what they said too.
   await away();
   await page.locator('.message .who', { hasText: 'Ada' }).first().hover();

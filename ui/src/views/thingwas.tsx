@@ -15,7 +15,7 @@ export function ThingWas({ project, thing }: { project: string; thing: string })
   if (!thingShown(project, thing)) return null;
   const was = whatIs(thing);
   return (
-    <span class="faint thing-was" title={`${was}: renamed for everybody reading the project; blueprints and commands call it as before`}>
+    <span class="faint thing-was" title={`${was}: renamed for everybody reading the project; behaviours and commands call it as before`}>
       {was}
     </span>
   );

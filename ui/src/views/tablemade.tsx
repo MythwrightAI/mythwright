@@ -71,7 +71,7 @@ export function NewTable({ drawn, into, where, onClose }: { drawn: Drawn; into: 
       ? 'Its rows begin with a title; more columns are added from its head.'
       : 'wrong' in named
         ? named.wrong
-        : `Blueprints, scripts and its address know it as ${named.name}; more columns are added from its head.`;
+        : `Behaviours, scripts and its address know it as ${named.name}; more columns are added from its head.`;
   return (
     <Modal onClose={onClose}>
       <h2>New table in {where}</h2>

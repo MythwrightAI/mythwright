@@ -211,7 +211,7 @@ export function BotSeen({ member, messages, onSay, project }: { member: Member; 
       </div>
       {own ? (
         <>
-          <p class="muted">The factory's own voice in a channel: what its blueprints have to say is said by it. It has no model and guesses nothing. It takes the commands below, and does each as whoever asks, with what they hold.</p>
+          <p class="muted">The factory's own voice in a channel: what its behaviours have to say is said by it. It has no model and guesses nothing. It takes the commands below, and does each as whoever asks, with what they hold.</p>
           {/* A project's channel is where that project is asked about: the daemon holds it to that, and this says so. */}
           {project && (
             <p class="muted">
@@ -230,7 +230,7 @@ export function BotSeen({ member, messages, onSay, project }: { member: Member; 
         </>
       ) : (
         <>
-          <p class="muted">A blueprint taking part in this channel under this name. It answers by itself, the same way every time, with no model behind it.</p>
+          <p class="muted">A bot taking part in this channel under this name. It answers by itself, the same way every time, with no model behind it.</p>
           <p class="faint">Write @{handle} to ask it. Stopping its instance, under Activity, takes it out.</p>
         </>
       )}

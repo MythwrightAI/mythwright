@@ -114,7 +114,7 @@ export function NameBox({ of, field, fields, onDone }: { of: Choosing; field: Fi
         class="headmenu-name grow"
         aria-label={`Name of ${was}`}
         aria-invalid={refused !== null}
-        title={`What this column is called, for everybody. Blueprints and files go on calling it ${field.name}`}
+        title={`What this column is called, for everybody. Behaviours and files go on calling it ${field.name}`}
         value={typed}
         maxLength={64}
         spellcheck={false}

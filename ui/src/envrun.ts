@@ -80,8 +80,8 @@ export function chosen(branches: Branch[], picked: string, ran: Ran | null | und
 
 /** Why Run is closed, where it is; nothing where it is open. */
 export function runClosed(said: { deploy: string | null | undefined; branches: Branches | null; branch: string; may: boolean }): string | null {
-  if (!said.may) return 'Running it takes what applying a blueprint takes, which you do not hold.';
-  if (!said.deploy) return 'Say the blueprint it is loaded by first.';
+  if (!said.may) return 'Running it takes what applying a behaviour takes, which you do not hold.';
+  if (!said.deploy) return 'Say the behaviour it is loaded by first.';
   if (!said.branches) return 'Reading the branches…';
   if (!said.branches.repository) return said.branches.said ?? 'The project is no repository, so it has no branch to run.';
   if (said.branches.branches.length === 0) return 'The repository has no branch yet: nothing is committed.';

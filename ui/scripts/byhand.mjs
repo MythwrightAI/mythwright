@@ -221,7 +221,7 @@ try {
   await show(page, 'runs');
   await kept(page).waitFor();
   expect(`the runs' head saying ${WORDS}`, (await kept(page).innerText()).trim() === WORDS);
-  expect('why, where those words are pointed at', /commands and blueprints that keep it/.test((await kept(page).getAttribute('title')) ?? ''));
+  expect('why, where those words are pointed at', /commands and behaviours that keep it/.test((await kept(page).getAttribute('title')) ?? ''));
   expect('no button that adds a run', (await page.locator('.view-head').getByRole('button', { name: 'Add a run', exact: true }).count()) === 0);
   expect('no + New at the foot', (await page.locator('.grid-new').count()) === 0);
   expect('the count still at the foot', /^3 runs$/.test((await grid(page).locator('.grid-count').innerText()).trim()));
@@ -273,7 +273,7 @@ try {
   const drawer = drawerAtRest(page);
   await drawer.waitFor();
   expect('every field of the form closed', (await drawer.locator('fieldset.field-closed[disabled]').count()) === 5);
-  expect('why, under the form', /commands and blueprints that keep it/.test(await drawer.locator('.row-closed').innerText()));
+  expect('why, under the form', /commands and behaviours that keep it/.test(await drawer.locator('.row-closed').innerText()));
   expect('no Save', (await drawer.getByRole('button', { name: 'Save', exact: true }).count()) === 0);
   await crowdedAt(page, 'of the drawer', '.drawer');
   await spaced(page, 'in the drawer');

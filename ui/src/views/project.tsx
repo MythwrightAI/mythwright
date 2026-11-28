@@ -135,7 +135,7 @@ export function ProjectHome({ id }: { id: string }) {
             label={headWord(id, 'board', 'Board')}
             value={board ? String(cards.length) : board === null ? 'none' : '…'}
             unit={board ? (cards.length === 1 ? 'card' : 'cards') : ''}
-            note={board === null ? 'a blueprint makes one' : byColumn.join(' · ')}
+            note={board === null ? 'none given yet' : byColumn.join(' · ')}
             onOpen={() => openTab({ kind: 'board', project: id })}
           />
           <Tile
@@ -207,7 +207,7 @@ export function ProjectHome({ id }: { id: string }) {
               ))}
               {runs.length === 0 && (
                 <tr>
-                  <td class="faint">Nothing has run for it yet. Apply one of its blueprints, or ask an agent to set up its fleet.</td>
+                  <td class="faint">Nothing has run for it yet. Apply a behaviour for it, or ask an agent to set up its fleet.</td>
                 </tr>
               )}
             </tbody>

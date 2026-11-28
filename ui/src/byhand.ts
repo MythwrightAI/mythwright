@@ -50,7 +50,7 @@ export function offered(table: Written | null | undefined): Offered {
 export const KEPT_WORDS = 'written by what keeps it';
 
 /** What is said of such a table where somebody points at those words, and under a row's form: why nothing here writes. */
-export const KEPT_SAID = 'Its rows are written by the commands and blueprints that keep it, and are read here: nothing here adds a row, changes one or changes its columns. Its blueprint says so.';
+export const KEPT_SAID = 'Its rows are written by the commands and behaviours that keep it, and are read here: nothing here adds a row, changes one or changes its columns. What keeps it says so.';
 
 /** The words at a table's head that say so, and what they say where they are pointed at; nothing, for a table written by hand. */
 export function keptSaid(table: Written | null | undefined): { words: string; more: string } | null {
