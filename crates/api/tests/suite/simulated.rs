@@ -51,6 +51,7 @@ use rolled::RolledOut;
 mod applied;
 pub(crate) mod argued;
 mod flagged;
+mod made;
 mod rolled;
 mod trained;
 
@@ -155,7 +156,7 @@ pub(crate) async fn ready(play: &Play, title: &str) -> String {
 }
 
 /// Moves a card from one column to another, if it is still in the first.
-async fn put(play: &Play, id: &str, from: &str, to: &str, note: Option<&str>) {
+pub(crate) async fn put(play: &Play, id: &str, from: &str, to: &str, note: Option<&str>) {
     if fleets::card(&play.rig, id).await["status"] == from {
         move_card(&play.rig, id, to, note).await;
     }
@@ -537,7 +538,7 @@ impl Scenario for BroughtUp {
             // As somebody does who is not sure their asking took: only if
             // no fleet is there. One that is there and still coming up is
             // left to come up.
-            0 if alive(&play.rig, Some("shop")).await.get("std/fleet").is_none() => {
+            0 if alive(&play.rig, Some("shop")).await.get("std/fleet@34").is_none() => {
                 let params = fleets::params(json!({ "workers": 1, "reviewers": 0 }));
                 let fleet =
                     json!({ "blueprint": "std/fleet", "project": "shop", "params": params, "wait": false });
@@ -559,7 +560,7 @@ impl Scenario for BroughtUp {
         match nth {
             0 => {
                 event.topic == "run.finished"
-                    && event.data["blueprint"] == "std/fleet"
+                    && event.data["blueprint"] == "std/fleet@34"
                     && event.data["flow"] == "main"
                     && event.data["status"] == "ok"
             }

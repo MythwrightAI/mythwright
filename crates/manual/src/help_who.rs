@@ -836,7 +836,7 @@ project alone, as it always was, and writes nothing into a directory that
 was already there. A directory that came with a fleet blueprint of its own
 is given the rest, and its blueprint is left for you to read and apply.
 
-Setting a project up is a blueprint, `std/project`, whose rows are what it
+Setting a project up is a behaviour, `std/project`, whose rows are what it
 starts with: what is listed above is what ships, and a factory may keep
 setups of its own, saved from the dialog that adds a project, one of them
 its default. `--setup NAME` sets it up as the setup the factory keeps

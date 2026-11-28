@@ -306,7 +306,7 @@ async fn projects_channels_people_agents_and_runs_are_found_by_what_they_are_cal
     // And the blueprint that brings it up, applied under its name.
     assert_eq!(
         called(&found(&rig, None, "flint").await),
-        [pair("agent", "flintknapper"), pair("run", "std/agent · flintknapper")]
+        [pair("agent", "flintknapper"), pair("run", "std/agent@3 · flintknapper")]
     );
     let channels = key(&rig, &["search", "channels:read"]).await;
     assert_eq!(called(&found(&rig, Some(&channels), "flint").await), []);

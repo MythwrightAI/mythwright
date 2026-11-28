@@ -457,7 +457,7 @@ async fn a_turn_that_comes_for_a_card_sent_back_before_the_move_is_heard_tells_i
 /// The flow of `std/cards` that ends, after `mark`, as `flow`.
 async fn cards_ran(rig: &Rig, mark: u64, flow: &'static str) -> u64 {
     let ran = rig.event("run.finished", move |event| {
-        event.seq > mark && event.data["blueprint"] == "std/cards" && event.data["flow"] == flow
+        event.seq > mark && event.data["blueprint"] == "std/cards@8" && event.data["flow"] == flow
     });
     ran.await.seq
 }
@@ -505,8 +505,10 @@ async fn coming_up(name: &str, store: &str) {
     // with a board just made, and no stage works the board.
     let live = rig.read("/api/instances?live=true&project=shop").await;
     let live = live["instances"].as_array().cloned().unwrap_or_default();
-    let cards =
-        live.iter().find(|one| one["blueprint"] == "std/cards").expect("the board's cards are looked after");
+    let cards = live
+        .iter()
+        .find(|one| one["blueprint"] == "std/cards@8")
+        .expect("the board's cards are looked after");
     rig.send(&format!("/api/instances/{}/stop", cards["id"].as_str().unwrap()), json!({})).await;
 
     // A person makes the card ready and nobody is told: written where it
@@ -528,7 +530,7 @@ async fn coming_up(name: &str, store: &str) {
         assert!(said_moved_to(&rig, "ready").await.is_empty());
     }
     let journal = rig.node().app.journal.clone();
-    journal.shut_after(|event| event.topic == "instance.started" && event.data["blueprint"] == "std/cards");
+    journal.shut_after(|event| event.topic == "instance.started" && event.data["blueprint"] == "std/cards@8");
     let apply = json!({ "blueprint": "std/cards", "project": "shop", "params": { "project": "shop" } });
     // Whoever asks anything of a journal that has shut may never be answered.
     tokio::select! {

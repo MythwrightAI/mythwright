@@ -16,10 +16,24 @@
 //! version (`std/review@12`) until it has been raced against the text
 //! and taken its place (`docs/working/behaviours.md`, section 5).
 //!
+//! What a project is and who works it are the rest: its board
+//! (`std/board`, `std/cards`), its fleet (`std/fleet`, `std/arrangement`,
+//! `std/pool`), its agents (`std/role`, `std/agent`) and what it is set up
+//! with (`std/project`), each deciding little beside settings declared
+//! as plain values ([`tables`], [`project::rows`]).
+//!
 //! The card's round is six of them (`round`, `work`, `turn`, `keep`,
 //! `send`, `run`), each deciding its text's steps one after another under
 //! the steps' names ([`stepped`]).
 
+// The tables the fleet declares are long plain values.
+#![recursion_limit = "256"]
+
+pub mod agent;
+pub mod arrangement;
+pub mod board;
+pub mod cards;
+pub mod fleet;
 pub mod going;
 pub mod keep;
 pub mod merge_each;
@@ -27,14 +41,18 @@ pub mod merge_train;
 mod merging;
 mod plan;
 pub mod planning;
+pub mod pool;
+pub mod project;
 pub mod review;
 pub mod reviewing;
+pub mod role;
 pub mod round;
 pub mod routes;
 pub mod run;
 pub mod send;
 pub mod stage;
 pub mod stepped;
+pub mod tables;
 pub mod turn;
 pub mod work;
 pub mod working;
@@ -99,6 +117,14 @@ pub fn register(into: &mut Shipped) {
     into.add(Arc::new(merge_train::MergeTrain::default()));
     into.add(Arc::new(merge_train::Keeper::default()));
     into.add(Arc::new(routes::NextColumn::default()));
+    into.add(Arc::new(pool::behaviour()));
+    into.add(Arc::new(cards::behaviour()));
+    into.add(Arc::new(agent::behaviour()));
+    into.add(Arc::new(role::behaviour()));
+    into.add(Arc::new(arrangement::behaviour()));
+    into.add(Arc::new(fleet::behaviour()));
+    into.add(Arc::new(board::behaviour()));
+    into.add(Arc::new(project::behaviour()));
 }
 
 /// Every behaviour that ships.

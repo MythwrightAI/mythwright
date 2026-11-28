@@ -110,6 +110,7 @@ mod fetched;
 mod fieldsaid;
 mod finishing;
 mod flags;
+mod fleet_raced;
 mod fleets;
 mod folders;
 mod followed;

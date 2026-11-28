@@ -77,7 +77,11 @@ async fn an_agent_added_by_hand_is_an_instance_of_its_text_applied_with_its_sett
     assert_eq!(listed["held_by"], Value::Null, "nothing counts one added by hand: {listed}");
     let text = text_of(&rig, "helper").await;
     let instance = if text["instance"].is_object() { &text["instance"] } else { &text };
-    assert_eq!((&instance["blueprint"], &instance["key"]), (&json!("std/agent"), &json!("helper")), "{text}");
+    assert_eq!(
+        (&instance["blueprint"], &instance["key"]),
+        (&json!("std/agent@3"), &json!("helper")),
+        "{text}"
+    );
     assert_eq!(instance["project"], "shop", "{text}");
     let params = &instance["params"];
     assert_eq!(params["name"], "helper", "{params}");
@@ -308,7 +312,11 @@ async fn an_agent_from_before_is_given_its_text_once_over_its_slot_as_it_stands(
     let older = agent(&rig, "older").await;
     let text = text_of(&rig, "older").await;
     let instance = if text["instance"].is_object() { &text["instance"] } else { &text };
-    assert_eq!((&instance["blueprint"], &instance["key"]), (&json!("std/agent"), &json!("older")), "{text}");
+    assert_eq!(
+        (&instance["blueprint"], &instance["key"]),
+        (&json!("std/agent@3"), &json!("older")),
+        "{text}"
+    );
     let mut was = helper.clone();
     was.insert("name".into(), json!("older"));
     let mut now = settings(&older);

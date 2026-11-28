@@ -588,9 +588,9 @@ async fn running(rig: &Rig, blueprint: &str) -> Vec<String> {
 
 /// `token` applies the shop's fleet, saying `more` beside what a fleet
 /// is always started with: what the daemon answered.
-async fn fleet_as(rig: &Rig, token: &str, more: &[&str]) -> Value {
+async fn fleet_as(rig: &Rig, token: &str, fleet: &str, more: &[&str]) -> Value {
     let mut request = json!({
-        "blueprint": "std/fleet", "project": "shop", "params": crate::fleets::params(json!({})), "wait": true,
+        "blueprint": fleet, "project": "shop", "params": crate::fleets::params(json!({})), "wait": true,
     });
     for word in more {
         request[*word] = json!(true);
@@ -609,7 +609,7 @@ async fn asking(rig: &Rig, what: &str) -> String {
     crate::lanes::move_card(rig, &id, "ready", None).await;
     let asked = asks(rig, &id, 0).await;
     rig.event("run.finished", move |event| {
-        event.seq > asked && event.data["blueprint"] == "std/cards" && event.data["flow"] == "on.asked"
+        event.seq > asked && event.data["blueprint"] == "std/cards@8" && event.data["flow"] == "on.asked"
     })
     .await;
     id
@@ -646,7 +646,7 @@ async fn a_fleet_from_before_tells_nobody_until_it_is_applied_again_taking_what_
     // 1: applied by that key, the fleet from before runs its own text:
     // it attaches nothing, keeps no table of who is told, and a card
     // that asks tells nobody.
-    fleet_as(&rig, &old, &[]).await;
+    fleet_as(&rig, &old, "std/fleet@13", &[]).await;
     assert_eq!(running(&rig, "std/fleet").await, ["13"]);
     assert!(running(&rig, "std/told@6").await.is_empty());
     asking(&rig, "the cart").await;
@@ -662,13 +662,21 @@ async fn a_fleet_from_before_tells_nobody_until_it_is_applied_again_taking_what_
     std::fs::remove_dir_all(at.unwrap().join("before").join("std")).unwrap();
     assert_eq!(running(&rig, "std/fleet").await, ["13"]);
     let before = rig.mark();
-    fleet_as(&rig, &old, &["take"]).await;
-    // What ships now, whatever its number is.
-    let ships = include_str!("../../../../blueprints/std/fleet.bp")
-        .lines()
-        .find_map(|line| line.strip_prefix("version: "))
-        .expect("its version");
-    assert_eq!(running(&rig, "std/fleet").await, [ships]);
+    let taken = fleet_as(&rig, &old, "std/fleet", &["take"]).await;
+    // What ships now: the behaviour, whatever its number is, which the
+    // instance of the text from before is carried to: its run is of it.
+    let ships =
+        behaviour::Behaviours::find(&behaviours::shipped(), "std/fleet", None).unwrap().meta().named();
+    let carried = taken["instance"].as_str().unwrap().to_string();
+    let query = journal::EventQuery { topics: "run.finished".into(), limit: 100_000, ..Default::default() };
+    let ran = rig
+        .said(query)
+        .await
+        .into_iter()
+        .rev()
+        .find(|event| event.source.instance.as_deref() == Some(carried.as_str()));
+    assert_eq!(ran.map(|event| event.data["blueprint"].clone()), Some(json!(ships)), "{taken}");
+    assert_eq!(running(&rig, "std/fleet").await.len(), 1);
     let untold = |project: &'static str| {
         move |event: &kernel::Event| {
             let body = event.data["body"].as_str().unwrap_or_default();
@@ -696,7 +704,7 @@ async fn a_fleet_from_before_tells_nobody_until_it_is_applied_again_taking_what_
 
     // 3: applied again by the owner, who may, it tells: the table starts
     // with whoever applied it, and the next card that asks is in their box.
-    fleet_as(&rig, &rig.token, &["force"]).await;
+    fleet_as(&rig, &rig.token, "std/fleet", &["force"]).await;
     // What tells is the behaviour that ships in the text's place.
     assert_eq!(running(&rig, "std/told@6").await.len(), 1);
     rig.event("record.created", |event| event.data["collection"] == "tells").await;

@@ -77,7 +77,7 @@ async fn withdrawing_the_key_that_applied_a_fleet_stops_it_and_calls_its_turn_of
     // called off, which is no failure of the agent's.
     let left = alive_in_shop(&rig).await;
     assert!(left.iter().all(|(_, key)| key.as_deref() != Some(id)), "{left:?}");
-    assert!(left.iter().any(|(blueprint, _)| blueprint == "std/board"), "{left:?}");
+    assert!(left.iter().any(|(blueprint, _)| blueprint == "std/board@16"), "{left:?}");
     let ended =
         rig.event("agent.turn.finished", |event| event.seq > from && event.data["slot"] == WORKER).await;
     assert_eq!(ended.data["called_off"], true, "{:?}", ended.data);

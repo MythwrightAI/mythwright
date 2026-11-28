@@ -36,7 +36,7 @@ use kernel::Source;
 use reqwest::{Method, StatusCode};
 use serde_json::{Value, json};
 
-use crate::fleets::{add, params, row, shop};
+use crate::fleets::{add, params, row};
 use crate::lanes::{move_card, moved};
 use crate::observed::{alive, asked, cards, repository, said};
 use crate::{Listening, Rig};
@@ -59,10 +59,19 @@ fn held() -> String {
     ROLE.replacen(steps, &format!("{steps}{waits}"), 1)
 }
 
-/// A node that reads the role that can be held in place of the one it
-/// ships, with the stand-ins of [`stand_ins`].
+/// A node with the stand-ins of [`stand_ins`]. The role that can be held
+/// is the project's own (`shop`), which is found before the behaviour
+/// that ships under its name.
 async fn rig() -> (Rig, PathBuf) {
-    stand_ins("api-reapplied", Some(held())).await
+    stand_ins("api-reapplied", None).await
+}
+
+/// The shop, with the role that can be held as its own, its board and its
+/// fleet: the project's folder.
+async fn held_shop(rig: &Rig) -> PathBuf {
+    let dir = crate::simulated::shop_with_a_board(rig, &[("std/role", held())]).await;
+    crate::fleets::fleet(rig, json!({})).await;
+    dir
 }
 
 /// A node whose stand-ins say where the play listens (`began`) that
@@ -174,7 +183,7 @@ async fn play(applies: bool) -> Came {
     for who in [WORKER, REVIEWER] {
         crate::hold(&at.join(format!("hold-{who}")));
     }
-    let dir = shop(&rig, json!({})).await;
+    let dir = held_shop(&rig).await;
 
     // A card in review, its reviewer's program there and held.
     let first = add(&rig, "Add a cart", &[]).await;

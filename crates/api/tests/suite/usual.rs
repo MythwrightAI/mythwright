@@ -82,21 +82,22 @@ async fn a_project_added_with_the_usual_has_a_board_a_fleet_and_a_library_and_on
     // The board is there to be written on, and the fleet's own file is the project's.
     let board = rig.read("/api/board/shop").await;
     assert!(board["columns"].as_array().is_some_and(|columns| !columns.is_empty()), "{board}");
-    // Its fleet's blueprint is kept by the factory, and is nothing of its folder.
+    // Its fleet is the behaviour that ships and its rows: no fleet text
+    // is written for it, in its folder or where the factory keeps one.
     let tree = rig.read("/api/projects/shop/tree").await;
     let fleet = brand::blueprint_file("fleet");
     assert!(
         !tree["entries"].as_array().unwrap().iter().any(|entry| entry["path"] == fleet.as_str()),
         "{tree}"
     );
-    assert!(rig.placed("shop").join(&fleet).is_file());
+    assert!(!rig.placed("shop").join(&fleet).exists());
     // The fleet is as its tables say by the time the answer comes: both tables are there to be changed.
     let has = tables(&rig, "shop").await;
     for table in ["agents", "board", "docs", "stages"] {
         assert!(has.iter().any(|name| name == table), "`{table}` among {has:?}");
     }
     let live = running(&rig, "shop").await;
-    for blueprint in ["fleet", "std/board", "std/docs", "std/fleet"] {
+    for blueprint in ["std/board", "std/docs", "std/fleet"] {
         assert!(live.iter().any(|name| name == blueprint), "`{blueprint}` among {live:?}");
     }
 
@@ -349,7 +350,7 @@ async fn a_fleet_asked_for_with_no_board_is_left_out_and_said_to_be_with_why() {
     assert_eq!(left.len(), 1, "{made}");
     let said = left[0].as_str().unwrap();
     assert!(said.contains("was not given a fleet") && said.contains("a fleet works a board"), "{said}");
-    assert!(said.contains("fleet init shop"), "it says how, once there is a board: {said}");
+    assert!(said.contains("apply std/fleet --project shop"), "it says how, once there is a board: {said}");
     // Nothing of a fleet was written or begun.
     assert_eq!(running(&rig, "shop").await, ["std/docs"]);
     assert!(!files(&rig, "shop").await.contains(&brand::blueprint_file("fleet")));
@@ -453,7 +454,7 @@ async fn a_project_that_is_there_is_given_what_it_may_start_with_and_asked_again
     assert_eq!(again["there"], json!(["board", "features"]), "in the list's order: {again}");
     assert!(again["left"].is_null(), "{again}");
     assert_eq!(ever(&rig, "shop", "std/features@5").await, [instance.as_str()]);
-    assert_eq!(ever(&rig, "shop", "std/board").await.len(), 1);
+    assert_eq!(ever(&rig, "shop", "std/board@16").await.len(), 1);
     assert_eq!(steps_run(&rig, &instance).await, 1, "its steps were not run again for being asked again");
 
     // What looks after the features is stopped where what runs is: the table and what is in it stay,
@@ -638,7 +639,10 @@ async fn whoever_may_add_a_project_and_may_not_apply_a_blueprint_is_given_the_pr
 
     let left = made["set_up"]["left"][0].as_str().unwrap_or_default();
     assert!(left.contains("`blueprints:run`") && left.contains("narrow"), "{made}");
-    assert!(left.contains("apply std/board --project shop") && left.contains("fleet init shop"), "{made}");
+    assert!(
+        left.contains("apply std/board --project shop") && left.contains("apply std/fleet --project shop"),
+        "{made}"
+    );
     assert!(
         left.contains("a board, a fleet and docs") && left.contains("apply std/docs --project shop"),
         "{made}"
@@ -686,7 +690,8 @@ async fn a_folder_that_came_with_a_fleet_blueprint_of_its_own_is_given_a_board_a
 }
 
 #[tokio::test]
-async fn a_folder_taken_up_with_no_fleet_blueprint_is_given_one_and_it_is_applied() {
+async fn a_folder_taken_up_with_no_fleet_blueprint_is_given_the_fleet_that_ships_and_nothing_is_written_for_it()
+ {
     let rig = Rig::new().await;
     let theirs = rig.dir.join("theirs");
     std::fs::create_dir_all(&theirs).unwrap();
@@ -696,15 +701,15 @@ async fn a_folder_taken_up_with_no_fleet_blueprint_is_given_one_and_it_is_applie
     assert_eq!(made["brownfield"], true, "{made}");
     assert!(made["set_up"]["board"].is_string() && made["set_up"]["fleet"].is_string(), "{made}");
     assert!(made["set_up"]["left"].is_null(), "{made}");
-    // The one file it was given is its fleet's, kept by the factory, and nothing was written in its folder.
-    assert!(rig.placed("theirs").join(brand::blueprint_file("fleet")).is_file());
+    // Nothing was written for its fleet, in its folder or where the factory keeps a project's own.
+    assert!(!rig.placed("theirs").join(brand::blueprint_file("fleet")).exists());
     assert!(!theirs.join(brand::blueprint_file("fleet")).exists());
     let live = running(&rig, "theirs").await;
     assert!(live.iter().any(|name| name == "std/fleet"), "{live:?}");
 }
 
 #[tokio::test]
-async fn a_project_let_go_of_and_taken_up_again_has_its_fleet_back_since_its_blueprint_is_the_factorys_own() {
+async fn a_project_let_go_of_and_taken_up_again_has_its_fleet_back() {
     let rig = Rig::new().await;
     // A folder with something in it, taken up and given the usual.
     let theirs = rig.dir.join("theirs");
@@ -714,7 +719,6 @@ async fn a_project_let_go_of_and_taken_up_again_has_its_fleet_back_since_its_blu
     let first = rig.send("/api/projects", asked.clone()).await;
     assert!(first["set_up"]["fleet"].is_string(), "{first}");
     let kept = rig.placed("theirs").join(brand::blueprint_file("fleet"));
-    let written = std::fs::read_to_string(&kept).unwrap();
 
     // Let go of: what ran for it is stopped, and the project forgotten. Its folder is as it was.
     for instance in [first["set_up"]["fleet"].as_str().unwrap(), first["set_up"]["board"].as_str().unwrap()] {
@@ -722,7 +726,7 @@ async fn a_project_let_go_of_and_taken_up_again_has_its_fleet_back_since_its_blu
     }
     let (status, gone) = rig.call(Method::DELETE, "/api/projects/theirs", Some(&rig.token), None).await;
     assert_eq!(status, StatusCode::OK, "{gone}");
-    // Its folder is as it was, and its own blueprints went into the Trash with it.
+    // Its folder is as it was.
     assert!(!kept.exists() && !theirs.join(brand::blueprint_file("fleet")).exists());
 
     // Taken up again, it is given its fleet again, where the factory keeps it, and it is applied.
@@ -730,7 +734,7 @@ async fn a_project_let_go_of_and_taken_up_again_has_its_fleet_back_since_its_blu
     assert_eq!(again["brownfield"], true, "{again}");
     assert!(again["set_up"]["board"].is_string() && again["set_up"]["fleet"].is_string(), "{again}");
     assert!(again["set_up"]["left"].is_null(), "{again}");
-    assert_eq!(std::fs::read_to_string(&kept).unwrap(), written);
+    assert!(!kept.exists());
     let live = running(&rig, "theirs").await;
     assert!(live.iter().any(|name| name == "std/fleet"), "{live:?}");
 }
@@ -781,7 +785,7 @@ async fn a_project_forgotten_with_its_fleet_up_says_what_still_runs_for_it_to_wh
     let mut blueprints: Vec<String> =
         applied.iter().map(|one| unversioned(one["blueprint"].as_str().unwrap())).collect();
     blueprints.sort_unstable();
-    assert_eq!(blueprints, ["fleet", "std/board", "std/docs"], "{running}");
+    assert_eq!(blueprints, ["std/board", "std/docs", "std/fleet"], "{running}");
     for start in ["board", "fleet", "docs"] {
         let id = &made[0]["set_up"][start];
         assert!(applied.iter().any(|one| &one["id"] == id), "{start} of {running}");
@@ -855,7 +859,7 @@ async fn a_project_given_its_environments_has_each_empty_and_what_else_it_starts
         assert_eq!(one["environment"].as_str().unwrap_or_default(), "", "{one}");
     }
     let live = running(&rig, "shop").await;
-    for blueprint in ["fleet", "std/board", "std/fleet"] {
+    for blueprint in ["std/board", "std/fleet"] {
         assert!(live.iter().any(|name| name == blueprint), "`{blueprint}` among {live:?}");
     }
     // What made them holds nothing and is over: the environments are what the project has of it.

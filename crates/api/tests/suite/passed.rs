@@ -67,7 +67,7 @@ async fn heard_leaving(rig: &Rig, id: &str, after: u64) {
     let moves = rig.said(query).await.iter().filter(here).count();
     let finished = AtomicUsize::new(0);
     rig.event("run.finished", move |event| {
-        event.data["blueprint"] == "std/reviewing@18"
+        event.data["blueprint"] == "std/reviewing@19"
             && event.data["flow"] == "on.came"
             && finished.fetch_add(1, Ordering::SeqCst) + 1 >= moves
     })

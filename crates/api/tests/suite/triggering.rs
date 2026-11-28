@@ -59,7 +59,7 @@ impl Scenario for ByHand {
 /// Who holds a place in the project's pool for pipelines, and who waits.
 async fn pool(play: &Play) -> Value {
     let pools = play.rig.read("/api/instances?project=shop&live=true").await;
-    let pool = pools.as_array().into_iter().flatten().find(|one| one["blueprint"] == "std/pool");
+    let pool = pools.as_array().into_iter().flatten().find(|one| one["blueprint"] == "std/pool@9");
     pool.map(|pool| json!([pool["state"]["held"], pool["state"]["waiting"]])).unwrap_or(Value::Null)
 }
 
