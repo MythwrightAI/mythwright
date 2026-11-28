@@ -9,9 +9,13 @@ use agents::{Agents, Extension};
 use journal::Journal;
 use kernel::{Principal, Result};
 
-/// What the runner of `engine` finds a behaviour among: what ships in Rust,
-/// then in JavaScript, then what the packages installed bring, then what
-/// the factory keeps. What the packages bring is given back.
+/// What the runner of `engine` finds a behaviour among: what the factory
+/// keeps (a project's own first, for what begins in that project, then
+/// the factory's), then what ships in Rust, then in JavaScript, then what
+/// the packages installed bring. So a project's own, or the factory's,
+/// under the name of one that ships is what begins under that name; the
+/// keeper is told what ships, so that one is never kept at a version of
+/// it. What the packages bring is given back.
 pub(crate) async fn found_by(
     engine: &conductor::Engine,
     journal: &Journal,
@@ -22,7 +26,9 @@ pub(crate) async fn found_by(
     let shipped: Arc<dyn behaviour::Behaviours> = Arc::new(behaviours::shipped());
     let scripts = Arc::new(modules::Scripts::new(behaviours::SCRIPTS, loads.clone()).was(behaviours::WAS));
     let brought = brought(journal, loads, agents).await?;
-    engine.set_behaviours(Arc::new(behaviour::Among(vec![shipped, scripts, brought.clone(), kept.clone()])));
+    let ships = Arc::new(behaviour::Among(vec![shipped, scripts, brought.clone()]));
+    kept.ships(ships.clone());
+    engine.set_behaviours(Arc::new(behaviour::Among(vec![kept.clone(), ships])));
     Ok(brought)
 }
 
