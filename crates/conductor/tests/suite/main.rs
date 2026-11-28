@@ -185,7 +185,7 @@ impl Drop for Rig {
     }
 }
 
-fn action<F, Fut>(registry: &mut Registry, spec: ActionSpec, shared: &Arc<Shared>, run: F)
+pub(crate) fn action<F, Fut>(registry: &mut Registry, spec: ActionSpec, shared: &Arc<Shared>, run: F)
 where
     F: Fn(ActionCx, Fields, Arc<Shared>) -> Fut + Send + Sync + 'static,
     Fut: Future<Output = ActionResult> + Send + 'static,
@@ -403,6 +403,7 @@ fn registry(shared: &Arc<Shared>) -> Registry {
             "which gate",
         ),
     });
+    plays::meets::stand_ins(&mut registry, shared);
     registry.also(Arc::new(lent::Lent(shared.clone())));
     registry
 }
