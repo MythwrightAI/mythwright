@@ -197,7 +197,8 @@ agent:
 }
 
 #[test]
-fn a_package_brings_an_agent_or_blueprints_or_both_and_names_its_program_once() {
+fn a_package_brings_an_agent_or_blueprints_or_both_and_names_its_program_once_and_its_blueprints_are_not_kept()
+ {
     let agent = "extension: both\nagent:\n  program: thing\n  output:\n    - reply: ${ event.text }\n";
     let blueprints =
         "blueprints:\n  setup: |\n    blueprint: both/setup\n    steps:\n      go: { do: noop }\n";
@@ -207,10 +208,11 @@ fn a_package_brings_an_agent_or_blueprints_or_both_and_names_its_program_once() 
     let only_agent = load(agent.to_string());
     assert!(only_agent.agent && only_agent.blueprints.is_empty());
 
+    // What a package from before brought as texts still reads, and is not
+    // kept: texts are no longer run.
     let both = load(format!("{agent}{blueprints}"));
     assert!(both.agent);
-    assert_eq!(brought(&both), ["both/setup"], "under the names they are looked up by");
-    assert_eq!(both.blueprints["both/setup"], "blueprint: both/setup\nsteps:\n  go: { do: noop }\n");
+    assert_eq!(brought(&both), [] as [String; 0], "nothing of the texts is kept");
     assert_eq!(both.program, "thing", "the agent's program is the package's");
 
     // Blueprints alone: the program they run is named at the top, for
