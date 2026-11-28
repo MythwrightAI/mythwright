@@ -26,7 +26,7 @@ async fn alive_in_shop(rig: &crate::Rig) -> Vec<(String, Option<String>)> {
 #[tokio::test]
 async fn withdrawing_the_key_that_applied_a_fleet_stops_it_and_calls_its_turn_off_and_leaves_the_card_where_it_is()
  {
-    let (rig, at) = stand_ins("api-keyed", None).await;
+    let (rig, at) = stand_ins("api-keyed", false).await;
     let mut there = Listening::at(&at.join("began"));
     crate::hold(&at.join(format!("hold-{WORKER}")));
     // The board is the owner's; the fleet is applied with a key of theirs.

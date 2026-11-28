@@ -59,34 +59,45 @@ fn held() -> String {
     ROLE.replacen(steps, &format!("{steps}{waits}"), 1)
 }
 
-/// A node with the stand-ins of [`stand_ins`]. The role that can be held
-/// is the project's own (`shop`), which is found before the behaviour
-/// that ships under its name.
+/// A node with the stand-ins of [`stand_ins`], which runs every blueprint
+/// as its text: the role that can be held is the project's own (`shop`),
+/// which a text that calls `std/role` finds before the one that ships,
+/// and a behaviour never does. What is played is the runner's own: a
+/// handler cancelled in a call it had in hand, whatever it calls.
 async fn rig() -> (Rig, PathBuf) {
-    stand_ins("api-reapplied", None).await
+    stand_ins("api-reapplied", true).await
+}
+
+/// What the fleet's rows say, merged by the text that merges (`rounds` a
+/// card may go round).
+fn rows(rounds: u64) -> Value {
+    let stages = json!([
+        { "title": "work", "column": "ready", "does": "work", "role": "worker", "pass": "review" },
+        {
+            "title": "review", "column": "review", "does": "review", "role": "reviewer", "pass": "done",
+            "fail": "doing", "rounds": rounds, "merge": true, "merges": "std/merge",
+        },
+    ]);
+    json!({ "rounds": rounds, "stages": stages })
 }
 
 /// The shop, with the role that can be held as its own, its board and its
 /// fleet: the project's folder.
 async fn held_shop(rig: &Rig) -> PathBuf {
     let dir = crate::simulated::shop_with_a_board(rig, &[("std/role", held())]).await;
-    crate::fleets::fleet(rig, json!({})).await;
+    crate::fleets::fleet(rig, rows(2)).await;
     dir
 }
 
 /// A node whose stand-ins say where the play listens (`began`) that
 /// their program is there, by the name of their agent, and then wait at
 /// the hold called after it; reading `role` in place of the role it
-/// ships, where one is given.
-pub(crate) async fn stand_ins(label: &str, role: Option<String>) -> (Rig, PathBuf) {
+/// ships, where one is given; every blueprint run as its text where
+/// `texts_only` (`Config::texts_only`).
+pub(crate) async fn stand_ins(label: &str, texts_only: bool) -> (Rig, PathBuf) {
     let mut at = None;
     let rig = Rig::with(label, |config, dir| {
-        if let Some(role) = role {
-            let std = dir.join("held").join("std");
-            std::fs::create_dir_all(&std).unwrap();
-            std::fs::write(std.join(brand::blueprint_file("role")), role).unwrap();
-            config.blueprints_dir = Some(dir.join("held"));
-        }
+        config.texts_only = texts_only;
         let file = |name: &str| dir.join(name).to_string_lossy().into_owned();
         let name = format!("%{}%", brand::env_var("SLOT"));
         let (began, hold) = (file("began"), file(&format!("hold-{name}")));
@@ -212,7 +223,7 @@ async fn play(applies: bool) -> Came {
         // run again, and the handler is cancelled in its call. Only then
         // is the role told to go on, and the apply is answered when the
         // fleet's steps have called the arrangement themselves.
-        let other = params(json!({ "rounds": 3 }));
+        let other = params(rows(3));
         let request = json!({ "blueprint": "std/fleet", "project": "shop", "params": other, "wait": true });
         let apply = rig.send("/api/apply", request);
         let cut = async {

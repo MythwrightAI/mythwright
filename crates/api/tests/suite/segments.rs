@@ -433,6 +433,17 @@ async fn a_row_that_takes_the_reviews_place_has_the_card_merged_and_done_by_the_
 }
 
 /// The text that ships under `name`, with a step put first that waits at `pipe` until it is let go.
+/// The hand merge that ships as a blueprint of the project's own, under
+/// a name no behaviour has (a fork of a shipped name is no longer run),
+/// that waits at `pipe` before it merges: what a stage's row names as
+/// its `merges` to have a hand merge held under way (what a person's
+/// pass is merged by, `hands`, is what merges unless a row says).
+pub(crate) fn held_hand(rig: &Rig, pipe: &std::path::Path) -> String {
+    let held = held_first(rig, "std/pass-by-hand", pipe);
+    assert!(held.contains("blueprint: std/pass-by-hand\n"), "{held}");
+    held.replacen("blueprint: std/pass-by-hand\n", "blueprint: held-hand\n", 1)
+}
+
 pub(crate) fn held_first(rig: &Rig, name: &str, pipe: &std::path::Path) -> String {
     let ships = rig.node().app.engine.library().shipped(name, None).unwrap();
     let wait = crate::standin::cmd(&["held", &pipe.to_string_lossy(), "gate"]);
@@ -450,13 +461,13 @@ async fn a_card_reviewed_while_another_cards_hand_merge_is_under_way_is_pressed_
     // merged after a review, so that the two cards' work, each the one file changed, is not merged over
     // the other's.
     // Merged by the text, whose hand merge the project has a copy of.
-    change(&rig, "stages", "review", json!({ "by_hand": "merge", "merge": false, "merges": "std/merge" }))
-        .await;
+    let row = json!({ "by_hand": "merge", "merge": false, "merges": "held-hand" });
+    change(&rig, "stages", "review", row).await;
     add_row(&rig, "actions", json!({ "title": "Signed", "column": "review", "holds": true })).await;
     // The project's own hand merge, which waits at the gate until it is let go before it merges.
     let pipe = at.join("hold-gate");
     crate::hold(&pipe);
-    let fork = json!({ "path": "@blueprints/std/pass-by-hand.bp", "content": held_first(&rig, "std/pass-by-hand", &pipe) });
+    let fork = json!({ "path": "@blueprints/held-hand.bp", "content": held_hand(&rig, &pipe) });
     let (status, answer) =
         rig.call(Method::PUT, "/api/projects/shop/file", Some(&rig.token), Some(fork)).await;
     assert_eq!(status, StatusCode::OK, "{answer}");
@@ -470,7 +481,7 @@ async fn a_card_reviewed_while_another_cards_hand_merge_is_under_way_is_pressed_
     })
     .await;
     move_card(&rig, &first, "done", None).await;
-    rig.event("instance.started", |event| event.data["blueprint"] == "std/pass-by-hand").await;
+    rig.event("instance.started", |event| event.data["blueprint"] == "held-hand").await;
 
     // While the first card's merge waits, the second comes to review, is held there, and is pressed:
     // what is pressed is taken up, and the card reviewed and done, beside the hand merge and not behind

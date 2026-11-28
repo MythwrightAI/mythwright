@@ -5,12 +5,21 @@
 //! the project's files can write them, and what a running fleet calls is
 //! read by name when it is called: so a file is run for a fleet only as
 //! somebody who holds what the fleet runs with applied or saved it.
+//!
+//! A project's own file under the name of a behaviour that ships is not
+//! run at all (`upgraded.rs`); what is played here is a fleet of texts
+//! (`Config::texts_only`), whose calls find such a file, until texts go.
 
 use reqwest::{Method, StatusCode};
 use serde_json::{Value, json};
 
 use crate::Rig;
-use crate::fleets::{change, params, rig, shop};
+use crate::fleets::{change, params, shop};
+
+/// A node whose fleet runs as its texts.
+async fn rig() -> (Rig, std::path::PathBuf) {
+    crate::fleets::rig_told(|config| config.texts_only = true).await
+}
 
 /// A key of the rig's owner that holds `scopes` and nothing else.
 async fn key(rig: &Rig, scopes: &[&str]) -> String {

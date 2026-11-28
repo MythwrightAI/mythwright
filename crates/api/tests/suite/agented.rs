@@ -169,7 +169,7 @@ fn fork() -> String {
 }
 
 #[tokio::test]
-async fn a_projects_own_fork_of_what_an_agent_is_set_up_by_is_used_with_its_own_params() {
+async fn a_projects_own_fork_of_what_an_agent_is_set_up_by_is_passed_over_for_the_behaviour_that_ships() {
     let rig = shop().await;
     let body =
         json!({ "path": format!("@blueprints/std/{}", brand::blueprint_file("agent")), "content": fork() });
@@ -177,31 +177,16 @@ async fn a_projects_own_fork_of_what_an_agent_is_set_up_by_is_used_with_its_own_
         rig.call(Method::PUT, "/api/projects/shop/file", Some(&rig.token), Some(body)).await;
     assert_eq!(status, StatusCode::OK, "{answer}");
 
-    // What the page that adds an agent asks is the text's params, read as
-    // the drawer that applies a blueprint reads them: its own among them.
-    let source = rig.read("/api/blueprints/source?name=std/agent&project=shop").await["source"].clone();
-    let checked = rig.send("/api/blueprints/check", json!({ "source": source, "project": "shop" })).await;
-    let params = checked["graph"]["params"].as_array().unwrap().clone();
-    let param = |name: &str| params.iter().find(|one| one["name"] == name).cloned().unwrap_or_default();
-    assert_eq!(param("motto")["description"], "What it goes by.", "{checked}");
-    assert_eq!((&param("holds")["type"], &param("name")["required"]), (&json!("list"), &json!(true)));
-    assert!(param("holds")["description"].as_str().unwrap().contains("as scopes"), "{params:?}");
-    assert_eq!(param("permission")["choices"], json!(["read", "edit", "full"]));
-
-    let mark = rig.mark();
+    // An agent is set up by the behaviour that ships, whose settings are
+    // its own: what only the fork takes is refused, saying what it takes.
     let said = json!({ "name": "helper", "project": "shop", "params": { "motto": "steady" } });
-    let added = rig.send("/api/agents", said).await;
+    let (status, refused) = rig.call(Method::POST, "/api/agents", Some(&rig.token), Some(said)).await;
+    assert_eq!(status, StatusCode::BAD_REQUEST, "{refused}");
+    assert!(why(&refused).contains("`std/agent@3` has no param `motto`"), "{refused}");
+    // Asked with what the behaviour takes, it is added, and nothing of the fork ran.
+    let added = rig.send("/api/agents", json!({ "name": "helper", "project": "shop" })).await;
     assert_eq!(added["name"], "helper", "{added}");
-    let heard = rig.event("motto.said", move |event| event.seq > mark).await;
-    assert_eq!((&heard.data["agent"], &heard.data["motto"]), (&json!("helper"), &json!("steady")));
-
-    // Changed, its fork is applied again with what it was given before.
-    let mark = rig.mark();
-    let less = json!({ "scopes": ["board:read"] });
-    let (status, told) = rig.call(Method::PATCH, "/api/agents/helper", Some(&rig.token), Some(less)).await;
-    assert_eq!(status, StatusCode::OK, "{told}");
-    let heard = rig.event("motto.said", move |event| event.seq > mark).await;
-    assert_eq!(heard.data["motto"], "steady", "its own param kept");
+    assert_eq!(rig.count_of("motto.said").await, 0);
 }
 
 #[tokio::test]
