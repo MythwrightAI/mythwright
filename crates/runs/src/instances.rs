@@ -70,6 +70,7 @@ impl Store {
             .write(move |writing| {
                 let transaction = writing.transaction();
                 crate::runs::carried(transaction, &id)?;
+                crate::store::called_after(transaction, &id, &definition.source)?;
                 let text = record_version(transaction, &id, None, &definition, now)?;
                 for (handler, journal, from) in places {
                     crate::places::make(transaction, &id, &handler, &journal, from)?;
