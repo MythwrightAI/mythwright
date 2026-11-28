@@ -85,7 +85,7 @@ pub fn topic(name: &str) -> Option<String> {
         // channel, and keeping a table in a database of a project's own: the
         // guides of those names, as they are written out.
         "blueprints" | "blueprint" => format!(
-            "The blueprint language is retired: it was removed from the program, and nothing runs a text. What \
+            "The blueprint language is retired. It was removed from the program, and nothing runs a text. What \
              runs is behaviours, which decide what happens next, and settings, the rows that say what exists and \
              who does what: `{cli} help behaviour` says how one of your own is written as JavaScript and \
              loaded, and `{cli} help settings` how a project's settings are changed, as rows or as files."

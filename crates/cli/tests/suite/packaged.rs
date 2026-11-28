@@ -34,7 +34,7 @@ blueprints:
     assert_eq!(listed, "reach  Reach  ready\n", "it brings nothing to run");
     let gone = rig.run(&["apply", "reach/open"]).await;
     assert_eq!(gone.code, 1, "{}", gone.out);
-    assert!(gone.err.contains("there is no blueprint called `reach/open`"), "{}", gone.err);
+    assert!(gone.err.contains("there is no behaviour called `reach/open`"), "{}", gone.err);
 }
 
 #[tokio::test(flavor = "multi_thread")]
