@@ -6,7 +6,7 @@ Say you run an inventory service for a shop, and you have a change to how
 restocking works. You want to try it on part of the traffic, see how it
 does against what runs now, and then roll it out or roll it back. This is
 how Mythwright carries that from the change itself to the decision. Each
-part is a blueprint you can read and change.
+part is a behaviour or a setting you can read and change.
 
 ## 1. Build the change, or two versions of it
 

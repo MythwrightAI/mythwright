@@ -11,7 +11,7 @@ finds becomes a card, agents work the cards and a council of agents reviews
 them, what passes is merged, and in the morning the project's channel says
 what happened and your inbox holds only what needs you.
 
-Each part is a blueprint or a row of a table, and you can read and change
+Each part is a behaviour or a row of a table, and you can read and change
 every one of them.
 
 ## What is yours, and what is the factory's
@@ -49,77 +49,68 @@ example as `scripts/nightly-check`.
 
 ## 2. The pipeline
 
-A project's pipelines are its own blueprints under `pipelines/`. This one
-runs your check, has a card added for each line, and says in the project's
-channel what it found:
+A pipeline is a behaviour that a row of `triggers` names. This one runs
+your check, adds a card for each line where the board has none of that
+title yet (so that a thing found again tomorrow is not a second card),
+and says in the project's channel what it found:
 
-```yaml
-blueprint: pipelines/nightly
-description: Run the project's own nightly check and add a card for each thing it found.
-permissions: [shell, channels:write, board:write, records:read, blueprints:run]
+```js
+// nightly.js
+var meta = {
+  name: "nightly",
+  does: ["shell", "rows.read", "board.add", "channel.ensure", "channel.post"],
+  holds: ["shell", "channels:write", "board:write", "records:read"],
+  ends: ["done"],
+};
 
-steps:
-  check:
-    description: Run the check, which prints one thing it found on each line.
-    do: shell
-    with: { cmd: [scripts/nightly-check] }
+function found(view, key) {
+  return (view.done || []).filter(function (one) { return one.key === key; })[0];
+}
 
-  found:
-    description: Add a card for each line, where the board has none of that title yet.
-    when: ${ trim(steps.check.out.stdout) != "" }
-    for_each: ${ split(trim(steps.check.out.stdout), "\n") }
-    call: nightly-found
-    as: "found-${index}"
-    with: { title: "${item}" }
-
-  channel:
-    do: channel.ensure
-    with: { name: "${instance.project}", project: "${instance.project}" }
-
-  said:
-    description: Say in the project's channel what the check found.
-    do: channel.post
-    with:
-      channel: "${steps.channel.out.id}"
-      body: "Nightly check: ${ steps.found.count ?? 0 } found. Cards labelled nightly are on the board."
+function next(view) {
+  var project = view.instance.project;
+  // Run the check, which prints one thing it found on each line.
+  var decided = [{ key: "check", do: "shell", with: { cmd: ["scripts/nightly-check"] }, must: true }];
+  var check = found(view, "check");
+  if (!check || check.status === "in hand") return { do: decided };
+  var lines = String(check.output.stdout || "").split("\n")
+    .map(function (line) { return line.trim(); })
+    .filter(function (line) { return line !== ""; });
+  // Look for a card of each title, then add those there is none of, ready to be worked.
+  if (lines.length > 0) {
+    decided.push({ key: "board", do: "rows.read", each: lines.map(function (title) {
+      return { collection: "board", saying: { title: title } };
+    }), must: true });
+    var board = found(view, "board");
+    if (!board || board.status === "in hand") return { do: decided };
+    var fresh = lines.filter(function (_, at) { return !(board.output[at].those || [])[0]; });
+    if (fresh.length > 0) {
+      decided.push({ key: "add", do: "board.add", each: fresh.map(function (title) {
+        return { title: title, status: "ready", labels: ["nightly"] };
+      }), must: true });
+      var add = found(view, "add");
+      if (!add || add.status === "in hand") return { do: decided };
+    }
+  }
+  decided.push({ key: "channel", do: "channel.ensure", with: { name: project, project: project }, must: true });
+  var channel = found(view, "channel");
+  if (!channel || channel.status === "in hand") return { do: decided };
+  decided.push({ key: "said", do: "channel.post", with: {
+    channel: channel.output.id,
+    body: "Nightly check: " + lines.length + " found. Cards labelled nightly are on the board.",
+  } });
+  var said = found(view, "said");
+  return said && said.status !== "in hand" ? { end: "done" } : { do: decided };
+}
 ```
 
-And the small blueprint it calls for each line, which looks for a card of
-that title first, so that a thing found again tomorrow is not a second
-card:
-
-```yaml
-blueprint: nightly-found
-description: Add one thing the nightly check found to the board, unless a card is called that already.
-permissions: [board:write, records:read]
-
-params:
-  title: { type: string, description: "What was found, one line." }
-
-steps:
-  board:
-    description: Look for a card called that.
-    do: rows.read
-    with: { collection: board, saying: { title: "${params.title}" } }
-
-  add:
-    description: Add it, ready to be worked.
-    when: ${ steps.board.out.those[0] == null }
-    do: board.add
-    with: { title: "${params.title}", status: ready, labels: [nightly] }
-```
-
-Save each as a project's own blueprint from a terminal (each then opens
-in the client at `/shop/blueprints/<name>`):
+Load it into the factory from a terminal, and ask it what it would do
+with nothing done (a view of your own, `mw behaviour try`):
 
 ```sh
-mw check nightly.bp
-mw file write shop @blueprints/pipelines/nightly.bp --from nightly.bp
-mw file write shop @blueprints/nightly-found.bp --from nightly-found.bp
+mw behaviour load nightly.js
+mw behaviour show nightly
 ```
-
-`mw explain pipelines/nightly --project shop` says in plain words what it
-does, so you can see what it would add before it touches the board.
 
 ## 3. Run it at two in the morning
 
@@ -127,18 +118,18 @@ A row of `triggers` says when. A time of day is written with its zone, so
 it means the same through summer time:
 
 ```sh
-mw record add shop triggers title=nightly pipeline=pipelines/nightly on=at at="02:00 Europe/Berlin"
+mw record add shop triggers title=nightly pipeline=nightly on=at at="02:00 Europe/Berlin"
 ```
 
 To try it now, add a row that runs it by hand, and ask for it:
 
 ```sh
-mw record add shop triggers title=nightly-now pipeline=pipelines/nightly on=hand
-mw emit pipeline.asked project=shop pipeline=pipelines/nightly
+mw record add shop triggers title=nightly-now pipeline=nightly on=hand
+mw emit pipeline.asked project=shop pipeline=nightly
 ```
 
 The run is listed with the others under the project's **Pipelines**, with
-what each step printed.
+what each decision printed.
 
 ## 4. Agents work the cards, and a council reviews them
 
@@ -192,7 +183,7 @@ history says the rest: who worked it, each round, and the merge.
   button out and they are worked overnight.
 
 Who is told what is a table too, `tells`: it starts by telling whoever
-applied the fleet, and a row names somebody else and which things they are
+started the fleet, and a row names somebody else and which things they are
 told (`mw record add shop tells title=lead whom=@grace of=left,failed`).
 
 ## What it does not do

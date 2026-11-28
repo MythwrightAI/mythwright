@@ -328,7 +328,9 @@ impl Board {
     pub(crate) async fn of(&self, project: &str) -> Result<Collection> {
         self.collections.get(project, BOARD).await.map_err(|_| {
             Error::not_found(format!(
-                "`{project}` has no board yet. A board is made by a blueprint: apply `std/board` to the project"
+                "`{project}` has no board yet: apply `std/board` to it, the board that ships (`{} apply \
+                 std/board --project {project}`)",
+                brand::CLI
             ))
         })
     }

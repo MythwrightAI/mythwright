@@ -23,26 +23,26 @@ that adds a project). Any other project has no library until you apply
 it. Stopping the instance does not touch any file.
 
 `std/docs` is a few lines around the action `collection.ensure`, which
-any blueprint can use directly:
+a behaviour of your own decides as it is:
 
-```yaml
-steps:
-  handbook:
-    do: collection.ensure
-    with:
-      name: handbook
-      store: documents          # the Markdown files of a folder, as they are
-      at: handbook              # the folder; unless said, the one named like the table
-      fields:
-        title: { type: text, required: true }
-        body: { type: text }
-        path: { type: text }
-        owner: { type: actor }
-      history:
-        record.created: "{actor} wrote it"
-        record.updated: "{actor} changed its {changed}"
-        record.commented: "{actor} said: {body}"
-        record.removed: "{actor} took it away"
+```js
+{ key: "handbook", do: "collection.ensure", with: {
+  name: "handbook",
+  store: "documents",          // the Markdown files of a folder, as they are
+  at: "handbook",              // the folder; unless said, the one named like the table
+  fields: {
+    title: { type: "text", required: true },
+    body: { type: "text" },
+    path: { type: "text" },
+    owner: { type: "actor" },
+  },
+  history: {
+    "record.created": "{actor} wrote it",
+    "record.updated": "{actor} changed its {changed}",
+    "record.commented": "{actor} said: {body}",
+    "record.removed": "{actor} took it away",
+  },
+} }
 ```
 
 ## What a document is
@@ -99,7 +99,7 @@ how many; the mark opens the document with its comments showing (see
 document is how it reads for you (its text's size, Standard or Wide, and
 light or dark), kept with your account, as on a topic's page.
 
-From a blueprint or the terminal, a document is a record like any other:
+From a behaviour or the terminal, a document is a record like any other:
 
 ```sh
 mw record add shop docs title="Release notes" path=guides/releases
@@ -120,7 +120,7 @@ board: a table (a row per document, its fields edited in their cells), a
 gallery, or a calendar (by the day each was made, or by a date field the
 library declares). A saved view belongs to the library, so the next
 person to open the page has it too; which view you are looking at is
-kept in your browser. The same holds for any table a blueprint declares,
+kept in your browser. The same holds for any table a behaviour declares,
 and for a project's mockups.
 
 ### Opening a row into what names it
@@ -140,13 +140,15 @@ settings); such a record is listed under each of them.
 Under an opened row, **+ New** writes a record that names it: a quarter
 of that year, which is a file placed where its title says.
 
-`examples/blueprints/period-notes.bp` lays out a person's notes this way:
-years, quarters, months, weeks and days, a library each.
+`examples/period-notes/period-notes.js` lays out a person's notes this
+way: years, quarters, months, weeks and days, a library each
+(`mw behaviour load examples/period-notes/period-notes.js`, then `mw
+apply period-notes --project life`).
 
 ## Kept private
 
 A library may say who reads it, with `reads: private:journal` on its
-`collection.ensure` ([blueprints.md](blueprints.md), *Permissions*). Its
+`collection.ensure`. Its
 documents are then read only by whoever holds that scope: the factory's
 owner, who holds every scope, and anyone given it. Someone who may only
 read the project cannot read them in any way: not in the library, not as
@@ -155,14 +157,14 @@ the wall of an agent working in the project. To let an agent read them, give it
 the scope in its row (`holds`), or with `scopes` when it is added.
 
 This does not hide them from anything that reads the disk as the user
-who runs the daemon: a program started with no wall, or a blueprint's own
-command.
+who runs the daemon: a program started with no wall, or a command a behaviour
+runs.
 
 ## Comments and history
 
 Writing, changing and removing a document through the factory, and
-anything said on it, each add a line to its history, worded by the
-blueprint as a card's is. That includes saving in the client's editor:
+anything said on it, each add a line to its history, worded by
+what declared the library (its `history`), as a card's is. That includes saving in the client's editor:
 the change is the document's, and whoever saved it is named.
 
 **Changes made by another program are not history lines**, because
@@ -181,7 +183,7 @@ three tabs:
   newest last. Under them is **Add a comment** (Enter sends; Shift+Enter
   starts a new line). A comment marked public says so here, as its
   history line does. The page cannot mark a comment public; to post a
-  public one, use the terminal or a blueprint
+  public one, use the terminal or a behaviour
   (`mw record comment <document> --public <words...>`). The comments are
   the history lines that are something said.
 - **Details**: what the document is: where it is, its library, its size,
@@ -340,12 +342,12 @@ mw apply std/site --project shop --param to=public      # into `public`, not `si
 
 `std/site` writes the library out once, into a folder of the project
 (`site`, unless `to` says another), and again whenever a library file is
-added, changed or removed, for as long as it stays applied. Your own
-blueprint can do the same with one step, `library.export`.
+added, changed or removed, for as long as it runs. A behaviour of your
+own can do the same with one decision, `library.export`.
 
 In the client, **Share** on the library's page has **Write it out as
 pages**, which applies `std/site` with nothing said. It is offered to
-whoever may apply a blueprint. From then on **Share** says where the
+whoever may start a behaviour. From then on **Share** says where the
 library is written and opens the instance that writes it.
 
 ### What gets written

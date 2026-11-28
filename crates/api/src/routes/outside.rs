@@ -159,7 +159,7 @@ async fn say(app: &App, sayer: &Sayer, topic: &str, body: &[u8]) -> ApiResult<Js
     }
     if RESERVED_TOPICS.contains(&topic.split('.').next().unwrap_or_default()) {
         return Err(Error::invalid(format!(
-            "`{topic}` is in a namespace only the system may publish under; say a topic of your blueprint's own"
+            "`{topic}` is in a namespace only the system may publish under; say a topic of your own"
         ))
         .into());
     }

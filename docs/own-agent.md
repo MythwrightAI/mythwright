@@ -74,8 +74,8 @@ device as you do.
 
 ## 2. A package of your own
 
-A package is a folder with one file, `extension.yaml`, written in the
-language blueprints are written in. [extensions.md](extensions.md) says
+A package is a folder with one file, `extension.yaml`, written in
+YAML. [extensions.md](extensions.md) says
 every field; here is the least one that is worth having, for a made-up
 program called `answerer`. Every flag in it is made up: put your
 program's own in their place, from its documentation.
