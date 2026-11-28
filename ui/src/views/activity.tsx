@@ -80,16 +80,16 @@ export function Activity() {
             <h2>Instances</h2>
             <span class="muted">
               {!projects
-                ? 'blueprints that have been applied, and the children they started'
+                ? 'what has been applied, and the children it started'
                 : of.kind === 'projects' && of.project
-                  ? 'blueprints that have been applied for this project, and the children they started'
-                  : 'blueprints that have been applied for the projects of this workspace, and the children they started'}
+                  ? 'what has been applied for this project, and the children it started'
+                  : 'what has been applied for the projects of this workspace, and the children it started'}
             </span>
           </div>
           {instances && rows.length === 0 ? (
             <Empty title={scope === 'live' ? 'Nothing is running' : 'Nothing has been applied yet'}>
               <span>
-                Open a blueprint and apply it, or ask an agent to set up a fleet.
+                Add a project with what it starts with, or ask an agent to set up a fleet.
                 {/* Said, so that an empty list is not taken for an empty factory. */}
                 {projects && ' What was applied for no project of this workspace, and the factory\'s own log, are under All workspaces.'}
               </span>

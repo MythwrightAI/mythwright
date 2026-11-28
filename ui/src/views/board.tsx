@@ -22,6 +22,7 @@ import { InTurn } from '../inturn.ts';
 import type { Item as Option } from '../pills.ts';
 import { Select } from '../select.tsx';
 import { agents, attempt, drawer, hints, openTab, projectName, takeHint } from '../store.ts';
+import { GiveBoard } from './giveboard.tsx';
 import { groupable, holdable, shown } from '../ordered.ts';
 import { changed, columns as columnsOf, goesBy, keptIn, layouts as layoutsOf, offered, leavingOut, leftOut, leftOutAtFirst, nameFor } from '../table.ts';
 import type { Change, Layout, Row, View } from '../table.ts';
@@ -159,13 +160,8 @@ export function BoardView({ project }: { project: string }) {
   if (none) {
     return (
       <Empty title={`${projectName(project)} has no board yet`}>
-        <span>
-          A board is made by a blueprint, which says what its columns are and where its cards are kept. Open it, read it, and
-          apply it.
-        </span>
-        <button class="primary" onClick={() => openTab({ kind: 'blueprint', name: 'std/board', project })}>
-          Make one with a blueprint
-        </button>
+        <span>Its columns, and the cards in them, kept where they usually are. What else it may say is its settings, once it runs.</span>
+        <GiveBoard project={project} />
       </Empty>
     );
   }
@@ -459,7 +455,7 @@ function Columns({ project, board, adding, onClose }: { project: string; board: 
   const [columns, setColumns] = useState<Option[]>(board.columns);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
-  // The instance that holds the board, once it is known; `null` for a board from before boards were made by blueprints.
+  // The instance that holds the board, once it is known; `null` for a board from before boards were made by what runs.
   const [holder, setHolder] = useState<string | null | undefined>(undefined);
   useEffect(() => {
     void api.collections(project).then(
@@ -488,7 +484,7 @@ function Columns({ project, board, adding, onClose }: { project: string; board: 
       <div class="field-of-pills">
         <span>Left to right. Type to add one; drag one by its grip to move it.</span>
         <Select label="columns" chosen={board.columns} many makes ordered focused={adding} onChange={setColumns} />
-        <span class="faint">They are the board's: applying its blueprint again keeps them where they are. A column with cards still in it cannot be taken away.</span>
+        <span class="faint">They are the board's: applying it again keeps them where they are. A column with cards still in it cannot be removed.</span>
       </div>
       {error && <p class="error-text">{error}</p>}
       <div class="row">
@@ -501,7 +497,7 @@ function Columns({ project, board, adding, onClose }: { project: string; board: 
               openTab({ kind: 'instance', id: holder });
             }}
           >
-            Its blueprint and history
+            What runs it, and its runs
           </button>
         )}
         <span class="grow" />

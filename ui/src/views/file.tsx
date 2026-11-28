@@ -1,6 +1,6 @@
-// A file in a project. A blueprint opens as a blueprint document, a
-// document to be written in, a picture as the picture it is, and anything
-// else to be read: coloured, numbered, and not changed until Edit is chosen.
+// A file in a project. A document opens to be written in, a picture as
+// the picture it is, and anything else (a blueprint from before among it)
+// to be read: coloured, numbered, and not changed until Edit is chosen.
 //
 // A file that is a document of one of its project's libraries has a panel
 // beside its text, opened from the speech bubble at the end of its head's
@@ -12,12 +12,11 @@ import { api, shown } from '../api.ts';
 import { CodeEditor, languageOf } from '../editor/editor.tsx';
 import { isPicture } from '../editor/language.ts';
 import { documentAt } from '../library.ts';
-import { attempt, closeTab, collections, draftOf, fileVersions, hints, isBlueprint, keepDraft, openFolder, openTab, projectName, tabKey, takeHint, toast, trees } from '../store.ts';
+import { attempt, collections, draftOf, fileVersions, hints, keepDraft, openFolder, projectName, takeHint, toast, trees } from '../store.ts';
 import { Empty, Pills } from '../ui.tsx';
 import { fileSize } from '../util.ts';
 import { cannotKeep } from '../write/blocks.ts';
 import { Writer } from '../write/writer.tsx';
-import { BlueprintDoc } from './blueprint.tsx';
 import { useThreads } from './anchored.tsx';
 import type { Thread } from '../anchored.ts';
 import { commentBegun } from './comments.tsx';
@@ -28,7 +27,6 @@ import { besideStyle, DOC_SLIDES, DocTools } from './doctools.tsx';
 import { FileActs } from './filehead.tsx';
 import { signs } from './signs.tsx';
 import { useSlid } from './toolsslide.ts';
-import { PLACE } from '../blueprinted.ts';
 import { Titled } from './pagehead.tsx';
 import { useKept } from './returned.tsx';
 import { Appearance } from './appearance.tsx';
@@ -38,12 +36,14 @@ export function FileView({ project, path }: { project: string; path: string }) {
   return isPicture(path) ? <Picture project={project} path={path} /> : <TextFile project={project} path={path} />;
 }
 
+/** Where the factory kept a project's own blueprints from before, as a path of the project's. */
+const PLACE = '@blueprints';
+
 /**
  * Where a file is: its project and each folder down to it, each of which
- * opens the project's page there. One of those the factory keeps for the
- * project (`@blueprints/`) is in no folder of the project's: its way back
- * is the project's blueprints in the side panel, and the folders under it
- * are only said.
+ * opens the project's page there. One of those the factory kept for the
+ * project (`@blueprints/`, its blueprints from before) is in no folder of
+ * the project's, and the folders under it are only said.
  */
 export function Crumbs({ project, path }: { project: string; path: string }) {
   const parts = path.split('/');
@@ -57,7 +57,7 @@ export function Crumbs({ project, path }: { project: string; path: string }) {
       {kept && (
         <span>
           {' / '}
-          <span title="Where the factory keeps the project's own blueprints">Blueprints</span>
+          <span title="Where the factory kept the project's own blueprints">Blueprints</span>
           {parts.slice(1).map((part, index) => (
             <span key={index}>{` / ${part}`}</span>
           ))}
@@ -200,17 +200,7 @@ function TextFile({ project, path }: { project: string; path: string }) {
     latest.current = { ...latest.current, text: next };
     setText(next);
   };
-  // A blueprint is laid out the one way, as its project says, by the
-  // daemon. What comes back is only taken when nothing was typed while it
-  // was asked for; a text that does not read is left as it is, and what
-  // is wrong with it is what the check already shows.
-  const layOut = async (): Promise<void> => {
-    const before = latest.current.text;
-    const after = await attempt(() => api.layOut(before, project, path));
-    if (typeof after === 'string' && after !== before && latest.current.text === before) typed(after);
-  };
   const save = async (): Promise<boolean> => {
-    if (isBlueprint(path)) await layOut();
     const content = latest.current.text;
     // Nothing to write: asked for by something that saves first, as applying does.
     if (content === latest.current.saved) return true;
@@ -269,26 +259,6 @@ function TextFile({ project, path }: { project: string; path: string }) {
   if (saved === null) return <div class="empty">Opening {path}</div>;
 
   const crumb = <Crumbs project={project} path={path} />;
-  if (isBlueprint(path)) {
-    return (
-      <BlueprintDoc
-        title={path.split('/').pop()!}
-        source={text}
-        project={project}
-        path={path}
-        dirty={dirty}
-        line={line}
-        onChange={typed}
-        onSave={save}
-        onFormat={() => void layOut()}
-      >
-        {crumb}
-        <button disabled={!dirty} onClick={() => void save()}>
-          Save
-        </button>
-      </BlueprintDoc>
-    );
-  }
   // Anything else is read first. It is changed only once Edit is chosen, or
   // when it was left with changes in it that have not been saved.
   const reading = !document && !editing && !dirty;
@@ -372,7 +342,7 @@ function TextFile({ project, path }: { project: string; path: string }) {
           <Writer
             key={`${project}:${path}:${loaded}`}
             markdown={text}
-            onChange={setText}
+            onChange={typed}
             onSave={() => void save()}
             elsewhere={of !== null && asked > 0}
             onComment={of ? (begun) => commentBegun(of.record, begun, askComments) : undefined}
@@ -388,10 +358,10 @@ function TextFile({ project, path }: { project: string; path: string }) {
         ) : (
           <CodeEditor
             value={text}
-            language={languageOf(path, false)}
+            language={languageOf(path)}
             readOnly={reading}
             line={line}
-            onChange={setText}
+            onChange={typed}
             onSave={() => void save()}
             marked={of ? threads.marked : undefined}
             opened={threads.opened}
@@ -544,65 +514,4 @@ export function WholePage({ html, name, onLink, shows }: { html: string; name: s
   // page is. It must never be joined by `allow-scripts`, which together
   // would make whatever a document holds a script of the client's own.
   return <iframe ref={frame} class="page-frame whole" title={`${name} as a page`} sandbox="allow-same-origin" scrolling="no" style={{ height: `${height}px` }} srcdoc={inert} />;
-}
-
-/**
- * A blueprint that ships with the product: read it as text or as a graph,
- * and apply it. Opened under a project it applies to that project; opened
- * from the factory's list it is nobody's yet, and applying it asks which
- * project it is for. It is not a file, so it is not edited here.
- */
-export function ShippedBlueprint({ name, project }: { name: string; project?: string }) {
-  const [source, setSource] = useKept<string | null>('shipped.source', null);
-  const [missing, setMissing] = useState('');
-  // A line it was asked to be opened at, by whatever opened it, and again while it is showing.
-  const tab = tabKey(project === undefined ? { kind: 'blueprint', name } : { kind: 'blueprint', name, project });
-  const [at, setAt] = useState<{ line?: number; asked: number }>({ asked: 0 });
-  const hinted = hints.value[tab];
-  useEffect(() => {
-    const line = takeHint(tab)?.line;
-    if (line) setAt((now) => ({ line, asked: now.asked + 1 }));
-  }, [tab, hinted]);
-  useEffect(() => {
-    let stale = false;
-    api
-      .blueprintSource(name)
-      .then((text) => !stale && setSource(text))
-      .catch((err) => !stale && setMissing(err instanceof Error ? err.message : String(err)));
-    return () => {
-      stale = true;
-    };
-  }, [name]);
-  if (missing) return <Empty title="This blueprint cannot be opened">{missing}</Empty>;
-  if (source === null) return <div class="empty">Opening {name}</div>;
-  return (
-    <BlueprintDoc
-      title={name}
-      source={source}
-      project={project ?? null}
-      readOnly
-      ships
-      line={at.line}
-      lineAsked={at.asked}
-      // Applied to a project it is that project's, and is shown as that
-      // in place of this: two tabs called the same would be one too many.
-      asksProject={
-        project === undefined
-          ? (chosen) => {
-              openTab({ kind: 'blueprint', name, project: chosen });
-              closeTab(tabKey({ kind: 'blueprint', name }), true);
-            }
-          : undefined
-      }
-    >
-      {(() => {
-        const said = project === undefined ? 'ships with the product; applying it asks which project it is for' : `ships with the product; applies to ${projectName(project)}`;
-        return (
-          <span class="faint truncate head-note" title={said}>
-            {said}
-          </span>
-        );
-      })()}
-    </BlueprintDoc>
-  );
 }

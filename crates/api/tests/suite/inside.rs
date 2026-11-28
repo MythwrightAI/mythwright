@@ -154,31 +154,3 @@ async fn the_notes_list_what_is_written_inside_each_argument_as_its_action_says_
         stale.join("\n")
     );
 }
-
-/// The client's tests of what it explains and offers inside an argument
-/// are run against a copy of the actions that say something there, kept
-/// beside them. This holds the copy to what a node hands out, so those
-/// tests cannot pass against words no action says any more.
-#[tokio::test]
-async fn the_copy_of_what_actions_say_is_written_inside_their_arguments_is_what_they_say() {
-    let rig = Rig::new().await;
-    let language = rig.read("/api/blueprints/language").await;
-    let telling: Vec<&Value> = language["actions"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .filter(|action| action["args"].as_array().unwrap().iter().any(|arg| arg.get("within").is_some()))
-        .collect();
-    let described = format!("{}\n", serde_json::to_string_pretty(&telling).unwrap());
-    let path = repo().join("ui/src/blueprint/inside.json");
-    if std::env::var_os("WRITE_INSIDE").is_some() {
-        std::fs::write(&path, &described).unwrap();
-    }
-    let kept = std::fs::read_to_string(&path).unwrap_or_default();
-    assert!(
-        kept == described,
-        "ui/src/blueprint/inside.json is not what the actions here say is written inside their arguments. \
-         Write it again with `WRITE_INSIDE=1 cargo test -p api the_copy_of_what_actions_say`, then run the \
-         client's tests"
-    );
-}

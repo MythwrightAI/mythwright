@@ -28,7 +28,7 @@ import { covers } from '../holds.ts';
 import { folderNamed, foldersLaid, keysOf, laidOut, namesIn, placesFor, shownName, usualOf, whatIs } from '../outline.ts';
 import type { Laid, Listing, Op } from '../outline.ts';
 import { changeOutline, outlineOf, thingShown } from '../outlined.ts';
-import { pipelinesOf } from '../pipelines.ts';
+import { hasPipelines } from '../pipelines.ts';
 import { collections, hasBoard, librariesOf, me, mockupsOf, projects, tablesOf, toast, turned, turnedTo, used } from '../store.ts';
 import { Modal, useFocus } from '../ui.tsx';
 import { listsRuns } from '../behaviourlist.ts';
@@ -50,7 +50,7 @@ export function listingOf(project: Project): Listing {
     libraries: librariesOf(id),
     mockups: mockupsOf(id),
     environments: namesOf(id).length > 0,
-    pipelines: pipelinesOf(used.value[id]).length > 0,
+    pipelines: hasPipelines(used.value[id]),
     behaviours: listsRuns(me.value?.principal.scopes ?? [], used.value[id]),
     git: gitListed(project),
     // Where its folder is one whoever added it said; a daemon from before says nothing, and its files are listed.

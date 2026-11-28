@@ -18,13 +18,13 @@ import { coalesce } from '../events.ts';
 import { byName } from '../find.ts';
 import { Assignee } from './assignee.tsx';
 import { agents, channels, fileVersions, lookAt, narrowTo, openTab, projects, trees, used } from '../store.ts';
+import { GiveBoard } from './giveboard.tsx';
 import { pipelinesOf } from '../pipelines.ts';
 import { projectRename } from './outline.tsx';
 import type { Tab } from '../store.ts';
 import { Badge, Empty, NotTrusted, useEvents } from '../ui.tsx';
 import { duration, parentOf, when } from '../util.ts';
 import { PagePreview } from './file.tsx';
-import { KeepFolder, keptMenu, useKeptIn } from './blueprinted.tsx';
 import { glyph, Titled } from './pagehead.tsx';
 import { README } from './repo.tsx';
 import { hashed } from '../kept.ts';
@@ -44,7 +44,6 @@ export function ProjectHome({ id }: { id: string }) {
   const [board, setBoard] = useKept<Board | null | undefined>('project.board', undefined);
   const [applied, setApplied] = useKept<Instance[]>('project.applied', []);
   const [runs, setRuns] = useKept<Run[]>('project.runs', []);
-  const kept = useKeptIn(id);
   const [said, setSaid] = useKept<{ channel: Channel; message: Message }[]>('project.said', []);
   // `undefined` while it is being read; `null` when there is none.
   const [readme, setReadme] = useKept<string | null | undefined>('project.readme', undefined);
@@ -121,14 +120,12 @@ export function ProjectHome({ id }: { id: string }) {
           id={id}
           more={() => [
             { label: headWord(id, 'environments', 'Environments'), hint: environmentsHint(id), mark: glyph('◇'), act: () => openTab({ kind: 'environments', project: id }) },
-            // Its pipelines are a line of the side panel once it has any: here they are reached, and the first made, before then.
+            // Its pipelines are a line of the side panel once one runs: here they are reached before then.
             { label: headWord(id, 'pipelines', 'Pipelines'), hint: pipelinesHint(id), mark: glyph('▶'), act: () => openTab({ kind: 'pipelines', project: id }) },
-            ...keptMenu(project, kept),
             // Called something else, for whoever may arrange it (`outline.tsx`): its id stays as it is.
             ...projectRename(project),
           ]}
         />
-        <KeepFolder />
       </div>
       <div class="view-body stack" style="gap:20px">
         <Find project={id} name={project.name} />
@@ -380,10 +377,8 @@ function Glance({ project, name, board }: { project: string; name: string; board
         <div class="empty">Reading the board</div>
       ) : board === null ? (
         <Empty title={`${name} has no board yet`}>
-          <span>A board is made by a blueprint, which says what its columns are and where its cards are kept.</span>
-          <button class="primary" onClick={() => openTab({ kind: 'blueprint', name: 'std/board', project })}>
-            Make one with a blueprint
-          </button>
+          <span>Its columns, and the cards in them, kept where they usually are. What else it may say is its settings, once it runs.</span>
+          <GiveBoard project={project} />
         </Empty>
       ) : (
         <div class="glance">
@@ -435,14 +430,14 @@ function Tile(props: { label: string; value: string; unit: string; note: string;
   );
 }
 
-/** What the gear's line of a project's pipelines says beside its name: how many it has. */
+/** What the gear's line of a project's pipelines says beside its name: how many of them run now. */
 function pipelinesHint(project: string): string {
-  const many = pipelinesOf(used.value[project]).length;
-  return many === 0 ? 'none yet' : `${many}`;
+  const many = pipelinesOf(used.value[project]?.applied ?? []).length;
+  return many === 0 ? 'none running' : `${many} running`;
 }
 
 /** What the gear's line of a project's environments says beside its name: how many it has. */
 function environmentsHint(project: string): string {
   const many = namesOf(project).length;
-  return many === 0 ? 'none yet' : `${many}`;
+  return many === 0 ? 'none running' : `${many} running`;
 }

@@ -485,28 +485,6 @@ async fn an_editor_is_told_the_whole_language_in_one_read() {
 /// daemon really describes, so those tests cannot pass against a language
 /// that no longer exists.
 #[tokio::test]
-async fn the_copy_of_the_language_the_client_is_tested_against_is_the_language() {
-    let rig = Rig::new().await;
-    let mut language = rig.read("/api/blueprints/language").await;
-    // Which actions and events there are depends on the device; the client's tests bring their own.
-    language.as_object_mut().unwrap().remove("actions");
-    language.as_object_mut().unwrap().remove("events");
-    let described = format!("{}\n", serde_json::to_string_pretty(&language).unwrap());
-
-    let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../../ui/src/blueprint/language.json");
-    if std::env::var_os("WRITE_LANGUAGE").is_some() {
-        std::fs::write(path, &described).unwrap();
-    }
-    let kept = std::fs::read_to_string(path).unwrap_or_default();
-    assert!(
-        kept == described,
-        "ui/src/blueprint/language.json is not the language as the daemon describes it. \
-         Write it again with `WRITE_LANGUAGE=1 cargo test -p api the_copy_of_the_language`, \
-         then run the client's tests"
-    );
-}
-
-#[tokio::test]
 async fn the_blueprints_there_are_are_listed_with_what_each_is_started_with() {
     let rig = Rig::new().await;
     rig.send("/api/projects", json!({ "name": "Shop" })).await;

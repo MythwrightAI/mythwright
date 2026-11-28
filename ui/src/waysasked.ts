@@ -24,7 +24,7 @@ export interface Asking {
 }
 
 /** A way with nothing said of it but what it is called. */
-export const way = (name: string): Written => ({ name, blueprint: '', share: '1', hands: '', reads: '' });
+export const way = (name: string): Written => ({ name, blueprint: '', share: '1', hands: '' });
 
 /** What is asked where nothing has been written: two ways, each as the blueprint is written. */
 export const unasked = (): Asking => ({ name: '', per: '', also: '', counts: '', events: '', ways: [way('a'), way('b')], rule: null });

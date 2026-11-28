@@ -40,9 +40,7 @@
 import { effect, untracked } from '@preact/signals';
 import { beginAt, held, hold } from './chosen.ts';
 import { keepSought } from './editor/sought.ts';
-import { forgetOpened } from './summaryfolds.ts';
 import { forgetReturned } from './returned.ts';
-import { forgetOpen } from './handedopen.ts';
 import { spacesAsked, spacesRead, workspaces } from './spaces.ts';
 import { channels, drawer, entered, focused, forgetBehind, keepDraft, layout, me, onChannelRemoved, projects, showTabs, tabKey, tabs, tabsKeeper } from './store.ts';
 import { inPlace } from './inplace.ts';
@@ -82,8 +80,6 @@ function lose(keys: string[]): void {
   for (const key of keys) {
     keepDraft(key, null);
     keepSought(key, null);
-    forgetOpened(key);
-    forgetOpen(key);
     forgetReturned(key);
   }
 }

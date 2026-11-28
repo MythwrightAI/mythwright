@@ -1,8 +1,9 @@
-// The page of an instance that runs a behaviour. A behaviour has no text,
-// so there is no graph to draw and no summary to say: the page says what
-// the behaviour says of itself (`behaving.ts`), lists its runs, each of
-// which opens as a page of its own, and says what its newest run decided,
-// a step a decision, with the action each was decided as.
+// The page of an instance. A behaviour has no text, so there is no graph
+// to draw and no summary to say: the page says what the behaviour says of
+// itself (`behaving.ts`), lists its runs, each of which opens as a page of
+// its own, and says what its newest run decided, a step a decision, with
+// the action each was decided as. One that runs a blueprint from before
+// says so, its text shown nowhere, and lists its runs the same way.
 
 import type { ComponentChildren } from 'preact';
 import { useEffect, useState } from 'preact/hooks';
@@ -15,7 +16,7 @@ import { openTab } from '../store.ts';
 import { Badge, Field } from '../ui.tsx';
 import { duration, when } from '../util.ts';
 
-export function BehaviourInstance({ instance, meta, runs, children }: { instance: Instance; meta: Meta; runs: Run[]; children: ComponentChildren }) {
+export function BehaviourInstance({ instance, meta, runs, children }: { instance: Instance; meta: Meta | null; runs: Run[]; children: ComponentChildren }) {
   const newest = runs.reduce<Run | null>((last, run) => (!last || run.started > last.started ? run : last), null);
   const [steps, setSteps] = useState<Step[] | null>(null);
   // Read again as the newest run changes or ends, which is when what it decided does.
@@ -31,26 +32,32 @@ export function BehaviourInstance({ instance, meta, runs, children }: { instance
     };
   }, [newest?.id, newest?.status]);
   return (
-    <div class="behaviour-page" data-behaviour={meta.name}>
+    <div class="behaviour-page" data-behaviour={meta?.name ?? instance.blueprint}>
       <div class="view-head">
         <h1 class="grow truncate">{instance.blueprint}</h1>
         {children}
       </div>
       <div class="view-body stack">
-        <p class="muted behaviour-says">
-          A behaviour, at version <code>{meta.version}</code>. It has no text: what it does is what it says of itself, below, and what each of its runs decided.
-        </p>
-        <div class="panel behaviour-meta">
-          {saidOf(meta).map((part) => (
-            <Field key={part.label} label={part.label}>
-              <div class="stack" style="gap:2px">
-                {part.lines.map((line) => (
-                  <span key={line}>{line}</span>
-                ))}
-              </div>
-            </Field>
-          ))}
-        </div>
+        {meta ? (
+          <p class="muted behaviour-says">
+            A behaviour, at version <code>{meta.version}</code>. It has no text: what it does is what it says of itself, below, and what each of its runs decided.
+          </p>
+        ) : (
+          <p class="muted behaviour-says">It runs a blueprint from before, whose text is no longer shown. What each of its runs did is below.</p>
+        )}
+        {meta && (
+          <div class="panel behaviour-meta">
+            {saidOf(meta).map((part) => (
+              <Field key={part.label} label={part.label}>
+                <div class="stack" style="gap:2px">
+                  {part.lines.map((line) => (
+                    <span key={line}>{line}</span>
+                  ))}
+                </div>
+              </Field>
+            ))}
+          </div>
+        )}
         {newest && steps && (
           <div class="panel behaviour-decided">
             <div class="panel-head">

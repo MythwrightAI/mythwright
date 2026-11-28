@@ -12,8 +12,8 @@ const page = (id: string): Tab => ({ kind: 'project', id });
 const file = (project: string, path: string): Tab => ({ kind: 'file', project, path });
 const table = (project: string, name: string): Tab => ({ kind: 'table', project, name });
 const running = (id: string): Tab => ({ kind: 'instance', id });
-// Something of the factory's own, which is of no project: a blueprint that ships.
-const pool: Tab = { kind: 'blueprint', name: 'std/pool' };
+// Something of the factory's own, which is of no project: what runs for none.
+const pool: Tab = { kind: 'instance', id: 'in_4' };
 const keys = (things: Tab[]) => things.map(tabKey);
 const all = (things: Tab[]) => things.reduce(opened, NOTHING);
 
@@ -24,7 +24,7 @@ const back: Held = { kind: 'space', id: 'back' };
 const known: Known = {
   projects: ['shop', 'depot', 'shed'],
   declared: { shop: ['board', 'stages'], depot: ['board'] },
-  running: { in_1: { project: 'shop' }, in_2: { project: null }, in_3: 'gone' },
+  running: { in_1: { project: 'shop' }, in_2: { project: null }, in_3: 'gone', in_4: { project: null } },
 };
 
 test('what was lately opened is listed the latest first, and no more than eight', () => {
@@ -38,7 +38,7 @@ test('what was lately opened is listed the latest first, and no more than eight'
 
 test('one opened again moves up, and is listed once', () => {
   const kept = opened(all([board('shop'), pool, page('shop')]), board('shop'));
-  assert.deepEqual(keys(kept.recent), ['board:shop', 'project:shop', 'blueprint::std/pool']);
+  assert.deepEqual(keys(kept.recent), ['board:shop', 'project:shop', 'instance:in_4']);
   // The one that is the latest already changes nothing.
   assert.equal(opened(kept, board('shop')), kept);
 });
@@ -58,7 +58,7 @@ test('a channel, the start page, settings, a package, the factory\'s pages that 
     assert.equal(opened(NOTHING, tab), NOTHING);
     assert.equal(pin(NOTHING, tab, true), NOTHING);
   }
-  const things: Tab[] = [page('shop'), board('shop'), table('shop', 'stages'), { kind: 'library', project: 'shop', name: 'docs' }, { kind: 'mockups', project: 'shop', name: 'mockups' }, { kind: 'repo', project: 'shop' }, { kind: 'git', project: 'shop' }, file('shop', 'a.md'), { kind: 'blueprint', name: 'std/board' }, { kind: 'blueprint', name: 'blueprint::std/pool', project: 'shop' }, running('in_1'), pool, { kind: 'pipelines', project: 'shop' }];
+  const things: Tab[] = [page('shop'), board('shop'), table('shop', 'stages'), { kind: 'library', project: 'shop', name: 'docs' }, { kind: 'mockups', project: 'shop', name: 'mockups' }, { kind: 'repo', project: 'shop' }, { kind: 'git', project: 'shop' }, file('shop', 'a.md'), running('in_1'), pool, { kind: 'pipelines', project: 'shop' }];
   for (const tab of things) assert.equal(isThing(tab), true, tab.kind);
   assert.equal(projectOf({ kind: 'pipelines', project: 'shop' }, known), 'shop');
   assert.equal(all(things).recent.length, things.length);
@@ -68,7 +68,7 @@ test('one that is pinned is listed where it was pinned and not among what was la
   let kept = all([board('shop'), pool, page('shop')]);
   kept = pin(kept, pool, true);
   kept = pin(kept, board('shop'), true);
-  assert.deepEqual(keys(pinnedNow(kept, known, ALL, [])), ['blueprint::std/pool', 'board:shop']);
+  assert.deepEqual(keys(pinnedNow(kept, known, ALL, [])), ['instance:in_4', 'board:shop']);
   assert.deepEqual(keys(recentNow(kept, known, ALL, [])), ['project:shop']);
   assert.ok(isPinned(kept, pool) && !isPinned(kept, page('shop')));
   // Pinned again it is where it was; opened again it is still not among what was lately opened.
@@ -80,18 +80,18 @@ test('one that is unpinned is back among what was lately opened, where it belong
   let kept = pin(all([board('shop'), pool, page('shop')]), pool, true);
   kept = pin(kept, pool, false);
   assert.deepEqual(keys(pinnedNow(kept, known, ALL, [])), []);
-  assert.deepEqual(keys(recentNow(kept, known, ALL, [])), ['project:shop', 'blueprint::std/pool', 'board:shop']);
+  assert.deepEqual(keys(recentNow(kept, known, ALL, [])), ['project:shop', 'instance:in_4', 'board:shop']);
   // One pinned that was never opened was looked at as it was pinned.
   const never = pin(pin(all([pool]), board('depot'), true), board('depot'), false);
-  assert.deepEqual(keys(recentNow(never, known, ALL, [])), ['board:depot', 'blueprint::std/pool']);
+  assert.deepEqual(keys(recentNow(never, known, ALL, [])), ['board:depot', 'instance:in_4']);
 });
 
 test('one that is gone is not listed, and is taken out of what was kept', () => {
   const kept = pin(all([board('gone'), page('gone'), file('gone', 'a.md'), table('shop', 'old'), table('shop', 'stages'), board('shop'), running('in_3'), running('in_1'), pool]), page('gone'), true);
-  assert.deepEqual(keys(recentNow(kept, known, ALL, [])), ['blueprint::std/pool', 'instance:in_1', 'board:shop', 'table:shop:stages']);
+  assert.deepEqual(keys(recentNow(kept, known, ALL, [])), ['instance:in_4', 'instance:in_1', 'board:shop', 'table:shop:stages']);
   assert.deepEqual(keys(pinnedNow(kept, known, ALL, [])), []);
   const left = cleaned(kept, known);
-  assert.deepEqual(keys(left.recent), ['blueprint::std/pool', 'instance:in_1', 'board:shop', 'table:shop:stages']);
+  assert.deepEqual(keys(left.recent), ['instance:in_4', 'instance:in_1', 'board:shop', 'table:shop:stages']);
   assert.deepEqual(left.pinned, []);
   // Where nothing is gone, what is kept is the very thing it was.
   assert.equal(cleaned(left, known), left);
@@ -114,8 +114,6 @@ test('what was not read says nothing of what is gone', () => {
 test('whose a thing is: its project, nobody for the factory\'s own, and not known for something running that was not read', () => {
   assert.equal(projectOf(board('shop'), known), 'shop');
   assert.equal(projectOf(page('shop'), known), 'shop');
-  assert.equal(projectOf({ kind: 'blueprint', name: 'blueprint::std/pool', project: 'shop' }, known), 'shop');
-  assert.equal(projectOf({ kind: 'blueprint', name: 'std/board' }, known), null);
   assert.equal(projectOf(pool, known), null);
   assert.equal(projectOf(running('in_1'), known), 'shop');
   assert.equal(projectOf(running('in_2'), known), null);
@@ -124,10 +122,10 @@ test('whose a thing is: its project, nobody for the factory\'s own, and not know
 
 test('with a workspace showing, only what is of its projects is listed, and what is the factory\'s own', () => {
   const kept = pin(pin(all([board('shop'), board('depot'), page('shed'), pool, running('in_1'), running('in_2')]), board('depot'), true), page('shop'), true);
-  assert.deepEqual(keys(recentNow(kept, known, front, spaces)), ['instance:in_2', 'instance:in_1', 'blueprint::std/pool', 'board:shop']);
+  assert.deepEqual(keys(recentNow(kept, known, front, spaces)), ['instance:in_2', 'instance:in_1', 'instance:in_4', 'board:shop']);
   assert.deepEqual(keys(pinnedNow(kept, known, front, spaces)), ['project:shop']);
   // What is of a project whose place was not read is with the usual workspace's, which is where the daemon puts it.
-  assert.deepEqual(keys(recentNow(kept, known, back, spaces)), ['instance:in_2', 'blueprint::std/pool', 'project:shed']);
+  assert.deepEqual(keys(recentNow(kept, known, back, spaces)), ['instance:in_2', 'instance:in_4', 'project:shed']);
   assert.deepEqual(keys(pinnedNow(kept, known, back, spaces)), ['board:depot']);
   // Until the workspaces are read everything is listed: the two that are pinned, and the five that are not.
   assert.equal(pinnedNow(kept, known, ALL, []).length, 2);
@@ -140,10 +138,10 @@ test('with a workspace showing, only what is of its projects is listed, and what
 test('the list holds still while the panel is pointed at: one pressed stays where it was, and nothing comes into it', () => {
   const first = all([board('shop'), pool, page('shop')]);
   const was = keys(recentNow(first, known, ALL, []));
-  assert.deepEqual(was, ['project:shop', 'blueprint::std/pool', 'board:shop']);
+  assert.deepEqual(was, ['project:shop', 'instance:in_4', 'board:shop']);
   // One of them pressed: it is the latest, and is drawn where it was.
   const pressed = opened(first, board('shop'));
-  assert.deepEqual(keys(recentNow(pressed, known, ALL, [])), ['board:shop', 'project:shop', 'blueprint::std/pool']);
+  assert.deepEqual(keys(recentNow(pressed, known, ALL, [])), ['board:shop', 'project:shop', 'instance:in_4']);
   assert.deepEqual(keys(heldStill(was, recentAll(pressed, known, ALL, []))), was);
   // Something else opened meanwhile is not in it until the pointer has left: it would push the rest down.
   const came = opened(pressed, page('depot'));
@@ -151,7 +149,7 @@ test('the list holds still while the panel is pointed at: one pressed stays wher
   // What can no longer be listed at all is gone from it: one that was pinned, one whose project was forgotten.
   const went = pin(came, pool, true);
   assert.deepEqual(keys(heldStill(was, recentAll(went, known, ALL, []))), ['project:shop', 'board:shop']);
-  assert.deepEqual(keys(heldStill(was, recentAll(came, { ...known, projects: ['depot'] }, ALL, []))), ['blueprint::std/pool']);
+  assert.deepEqual(keys(heldStill(was, recentAll(came, { ...known, projects: ['depot'] }, ALL, []))), ['instance:in_4']);
 });
 
 test('a full list held still keeps its eight, though a ninth thing is the latest', () => {
@@ -160,7 +158,7 @@ test('a full list held still keeps its eight, though a ninth thing is the latest
   const was = keys(recentNow(first, known, ALL, []));
   const next = opened(first, pool);
   // Let go of, the oldest has given way to the latest; held, it is still there, and the latest is not.
-  assert.deepEqual(keys(recentNow(next, known, ALL, [])), ['blueprint::std/pool', ...was.slice(0, 7)]);
+  assert.deepEqual(keys(recentNow(next, known, ALL, [])), ['instance:in_4', ...was.slice(0, 7)]);
   assert.deepEqual(keys(heldStill(was, recentAll(next, known, ALL, []))), was);
 });
 
@@ -171,15 +169,15 @@ test('what a browser from before kept, which has neither, reads as none; and wha
   const kept: Kept = pin(all([board('shop'), pool, file('shop', 'a.md')]), pool, true);
   assert.deepEqual(keptOf(JSON.stringify(kept)), kept);
   const odd = JSON.stringify({
-    recent: [{ kind: 'board' }, { kind: 'board', project: 'shop' }, { kind: 'board', project: 'shop' }, { kind: 'channel', id: 'c1' }, { kind: 'home' }, { kind: 'fleet' }, 'std/pool', null, { kind: 'file', project: 'shop' }, { kind: 'blueprint', name: 'x', project: 7 }],
-    pinned: [{ kind: 'blueprint', name: 'std/pool', extra: true }, { kind: 'nothing' }, { kind: 'metrics' }],
+    recent: [{ kind: 'board' }, { kind: 'board', project: 'shop' }, { kind: 'board', project: 'shop' }, { kind: 'channel', id: 'c1' }, { kind: 'home' }, { kind: 'fleet' }, 'std/pool', null, { kind: 'file', project: 'shop' }, { kind: 'instance', id: 'in_5', project: 7 }],
+    pinned: [{ kind: 'instance', id: 'in_4', extra: true }, { kind: 'nothing' }, { kind: 'metrics' }],
   });
-  assert.deepEqual(keptOf(odd), { recent: [board('shop'), { kind: 'blueprint', name: 'x' }], pinned: [pool] });
+  assert.deepEqual(keptOf(odd), { recent: [board('shop'), running('in_5')], pinned: [pool] });
 });
 
 test('where two lines read alike each says whose it is, and one that reads like no other says nothing more', () => {
-  const things = [file('shop', 'README.md'), file('depot', 'docs/README.md'), file('shop', 'notes.md'), { kind: 'blueprint', name: 'std/board' } as Tab, { kind: 'blueprint', name: 'std/board', project: 'shop' } as Tab];
-  const title = (thing: Tab) => (thing.kind === 'file' ? thing.path.split('/').pop()! : thing.kind === 'blueprint' ? thing.name : thing.kind);
+  const things = [file('shop', 'README.md'), file('depot', 'docs/README.md'), file('shop', 'notes.md'), running('in_2'), running('in_1')];
+  const title = (thing: Tab) => (thing.kind === 'file' ? thing.path.split('/').pop()! : thing.kind);
   const whose = (thing: Tab) => projectOf(thing, known) ?? null;
   assert.deepEqual(
     said(things, title, whose).map((line) => [line.title, line.whose]),
@@ -187,8 +185,8 @@ test('where two lines read alike each says whose it is, and one that reads like 
       ['README.md', 'shop'],
       ['README.md', 'depot'],
       ['notes.md', null],
-      ['std/board', null],
-      ['std/board', 'shop'],
+      ['instance', null],
+      ['instance', 'shop'],
     ],
   );
 });

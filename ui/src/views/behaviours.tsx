@@ -2,8 +2,11 @@
 // its version, what it is written in, its settings and its latest run,
 // as a list in Notion is a row a page with its properties. Pressing a
 // row's name opens it in the drawer: what it says of itself, each of its
-// settings as the project has it, its instances (each opening its page)
-// and its latest runs (each opening the run's page). What is said is
+// settings as the project has it, its instances (each opening its page,
+// and one that nothing else started with Settings… to change what it is
+// set to: applied again by its name with what the form says), its latest
+// runs (each opening the run's page), and Compare…, which starts a
+// comparison of it with other ways on the project's work. What is said is
 // `behaviourlist.ts`; the list is the daemon's
 // (`GET /api/projects/{id}/behaviours`).
 //
@@ -16,15 +19,21 @@
 import { signal } from '@preact/signals';
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import { hrefOf } from '../address.ts';
-import { call } from '../api.ts';
-import { saidOf } from '../behaving.ts';
+import { api, call } from '../api.ts';
+import type { Fields } from '../api.ts';
+import { paramsOf, saidOf } from '../behaving.ts';
 import { fromSaid, latestRun, ordered, runSaid, settingsLine, settingsOf, stateOf, writtenIn } from '../behaviourlist.ts';
-import type { Listed } from '../behaviourlist.ts';
+import type { Listed, Ran } from '../behaviourlist.ts';
+import { covers } from '../holds.ts';
+import { againOf } from '../runsin.ts';
 import { coalesce } from '../events.ts';
 import type { Run } from '../gave.ts';
-import { drawer, openTab, projects } from '../store.ts';
+import { attempt, drawer, me, meta as about, openTab, projectName, projects, toast } from '../store.ts';
+import type { Drawer } from '../store.ts';
 import { Badge, Empty, Field, useEvents } from '../ui.tsx';
 import { ago, duration } from '../util.ts';
+import { Applying } from './applying.tsx';
+import { compareWays } from './compared.tsx';
 import { PageActs } from './pagehead.tsx';
 import { headWord, ThingWas } from './thingwas.tsx';
 
@@ -169,11 +178,20 @@ function Details({ project, name }: { project: string; name: string }) {
   const one = (read.value[project] ?? []).find((listed) => listed.name === name);
   if (!one) return <Empty title={`${name} runs here no longer`}>It is not among what the project runs now.</Empty>;
   const settings = settingsOf(one);
+  const runs = covers(me.value?.principal.scopes ?? [], 'blueprints:run');
+  const cli = about.value?.cli ?? '';
   return (
     <div class="stack behaviour-details" data-behaviour={one.name}>
       <p class="muted">
         Version <code>{one.version ?? '—'}</code>, written in {writtenIn(one)}. {fromSaid(one)}. {stateOf(one).says}.
       </p>
+      {runs && (
+        <div class="row behaviour-acts">
+          <button type="button" onClick={() => compareWays(one.name, project)} title={`Give each piece of ${projectName(project)}'s work one of several ways of ${one.name}, and count what comes of each`}>
+            Compare…
+          </button>
+        </div>
+      )}
       <section class="stack">
         <h3>Settings</h3>
         {settings.length === 0 ? (
@@ -200,6 +218,12 @@ function Details({ project, name }: { project: string; name: string }) {
             </tbody>
           </table>
         )}
+        {settings.length > 0 && (
+          <p class="faint behaviour-settings-how">
+            Each instance below is set on its own: Settings… beside one changes what it is set to from now. Who is on the team, what is done in each column, the pipelines' triggers and the flags are
+            rows of {projectName(project)}'s tables, changed there or in its settings files (<code>{cli} settings export {project}</code>).
+          </p>
+        )}
       </section>
       {one.meta && saidOf(one.meta).length > 0 && (
         <section class="stack">
@@ -222,6 +246,11 @@ function Details({ project, name }: { project: string; name: string }) {
             <li key={ran.id}>
               <a href={hrefOf({ kind: 'instance', id: ran.id })}>{ran.key}</a> <Badge status={RUNNING.has(ran.status) ? 'running' : ran.status}>{ran.status}</Badge>{' '}
               <span class="faint">{ago(ran.updated)}</span>
+              {runs && RUNNING.has(ran.status) && one.meta && (one.meta.takes ?? []).length > 0 && (
+                <button type="button" class="ghost behaviour-change" aria-label={`Settings of ${ran.key}`} onClick={() => void changeSettings(one, ran)}>
+                  Settings…
+                </button>
+              )}
             </li>
           ))}
         </ul>
@@ -244,6 +273,45 @@ function Details({ project, name }: { project: string; name: string }) {
       </section>
     </div>
   );
+}
+
+/**
+ * Opens the form of what one instance of a behaviour is set to, in the
+ * drawer: each setting it takes, starting at what the instance has, and
+ * applied again by the behaviour's name with what the form says, under
+ * its key, project, environment and labels. One that something else
+ * started is changed where that is.
+ */
+async function changeSettings(one: Listed, ran: Ran): Promise<void> {
+  const read = await attempt(() => api.instance(ran.id));
+  if (!read) return;
+  const instance = read.instance;
+  if (instance.parent !== null) {
+    toast(`${ran.key} was started by what runs above it, which says what it is set to: change that one's settings.`, true);
+    return;
+  }
+  const back = drawer.value;
+  const kept = `behaviour:${ran.id}`;
+  const mine: Drawer = {
+    title: `Settings of ${one.name} (${ran.key})`,
+    body: () => (
+      <Applying
+        key={kept}
+        kept={kept}
+        params={paramsOf(one.meta?.takes ?? [])}
+        known={instance.params}
+        onClose={() => drawer.value === mine && (drawer.value = back)}
+        onApply={async (values: Fields) => {
+          const applied = await attempt(() => api.apply({ ...againOf(instance, values, {}), blueprint: one.name }));
+          if (!applied) return false;
+          toast(applied.changed ? `${ran.key} goes by its new settings from now.` : `${ran.key} was set so already; nothing changed.`);
+          if (drawer.value === mine) drawer.value = back;
+          return true;
+        }}
+      />
+    ),
+  };
+  drawer.value = mine;
 }
 
 /** What is said of the blueprints that run in a project as texts, which are no behaviours: nothing where none does. */

@@ -44,9 +44,9 @@ import { aboutShowing, showAbout } from './aboutshown.ts';
 import { gitShowing, showGit } from './gitshown.ts';
 import { askMembers, membersShowing, membersTabOf } from './membersshown.ts';
 import { inPlace, named, opensApart } from './inplace.ts';
-import { active, arriving, collections, edited, entered, learnUsed, leaving, openTab, placeKeeper, refreshCollections, showCard, tabs, used } from './store.ts';
+import { active, arriving, collections, edited, entered, leaving, openTab, placeKeeper, refreshCollections, showCard, tabs } from './store.ts';
 import { addressOf, tabAt, tabKey, thingOfLink } from './tab.ts';
-import type { Asked, Known, Owns, Shown, Tab } from './tab.ts';
+import type { Asked, Known, Shown, Tab } from './tab.ts';
 import { showView, viewShown } from './viewshown.ts';
 import { isTopicId } from './topicpage.ts';
 import { askTopic, topicShowing } from './topicshown.ts';
@@ -58,7 +58,6 @@ import { showRow } from './views/records.tsx';
 const known: Known = (project) => collections.value[project];
 
 /** What the page has read of each project's own blueprints: what its Blueprints line lists. */
-const owns: Owns = (project) => used.value[project]?.own;
 
 /** The view of a table this reader looks at, where it is not the one the table is shown by first, which an address need not say. */
 function viewNow(project: string, name: string): string | undefined {
@@ -103,7 +102,7 @@ export function topicAsNamed(tab: Extract<Tab, { kind: 'topic' }>): Extract<Tab,
 /** The address of a thing from the top of this page, as the bar says it; nothing for what has none. */
 function here(tab: Tab): string | null {
   const named = tab.kind === 'topic' ? topicAsNamed(tab) : tab;
-  return addressOf(named, known, shownNow(named), owns);
+  return addressOf(named, known, shownNow(named));
 }
 
 /** The whole address that opens a thing here, as it is shown now, or nothing for what has none. */
@@ -114,17 +113,17 @@ export function linkTo(tab: Tab): string | null {
 
 /** The whole address that opens a topic's article at one of its headings, by its slug. */
 export function sectionLink(topic: string, section: string): string {
-  return `${location.origin}${addressOf(topicAsNamed({ kind: 'topic', id: topic }), known, { section }, owns) ?? '/'}`;
+  return `${location.origin}${addressOf(topicAsNamed({ kind: 'topic', id: topic }), known, { section }) ?? '/'}`;
 }
 
 /** The whole address that opens a row of a table in its form, over its table. */
 export function rowLink(project: string, name: string, row: string): string {
-  return `${location.origin}${addressOf({ kind: 'table', project, name }, known, { row }, owns) ?? '/'}`;
+  return `${location.origin}${addressOf({ kind: 'table', project, name }, known, { row }) ?? '/'}`;
 }
 
 /** The address of a thing for a link on the page: opened beside what is open when it is pressed (`opens`). */
 export function hrefOf(tab: Tab): string {
-  return addressOf(tab.kind === 'topic' ? topicAsNamed(tab) : tab, known, {}, owns) ?? '/';
+  return addressOf(tab.kind === 'topic' ? topicAsNamed(tab) : tab, known, {}) ?? '/';
 }
 
 /** Shows what an address asks for, as it asks it to be shown. */
@@ -148,14 +147,8 @@ function show(asked: Extract<Asked, { tab: Tab }>): void {
 }
 
 /** What an address asks for, with a project's tables read first where the page has not read them and the path needs them. */
-async function asked(address: string, read: (address: string, known: Known, owns: Owns) => Asked | null): Promise<Extract<Asked, { tab: Tab }> | null> {
-  let first = read(address, known, owns);
-  // A blueprint opened for a project whose own the page has not read (one added since) is read for first: it may be
-  // the project's own, which is the file it is.
-  if (first && 'tab' in first && first.tab.kind === 'blueprint' && first.tab.project && !used.peek()[first.tab.project]) {
-    await learnUsed();
-    first = read(address, known, owns);
-  }
+async function asked(address: string, read: (address: string, known: Known) => Asked | null): Promise<Extract<Asked, { tab: Tab }> | null> {
+  let first = read(address, known);
   // A page named by its title, and its wiki's, is the one the page reads to be called so, reading the topics first
   // where it has not: its tab is known by its id. One no page is called, and one several are, is left to its page,
   // which says so, and which they are.
@@ -167,7 +160,7 @@ async function asked(address: string, read: (address: string, known: Known, owns
   await refreshCollections(first.reads);
   // A project whose tables cannot be read is taken to have none: what is named is then shown saying so.
   const reads = first.reads;
-  const second = read(address, (project) => known(project) ?? (project === reads ? [] : undefined), owns);
+  const second = read(address, (project) => known(project) ?? (project === reads ? [] : undefined));
   return second && 'tab' in second ? second : null;
 }
 
@@ -218,9 +211,9 @@ export function opens(href: string): boolean {
   } catch {
     return false;
   }
-  const found = thingOfLink(whole, location, known, owns);
+  const found = thingOfLink(whole, location, known);
   if (!found) return false;
-  void asked(whole, (address, known, owns) => thingOfLink(address, location, known, owns)).then((thing) => thing && show(thing));
+  void asked(whole, (address, known) => thingOfLink(address, location, known)).then((thing) => thing && show(thing));
   return true;
 }
 
@@ -237,9 +230,9 @@ if (typeof window !== 'undefined') {
     }
     had = entered.value;
   });
-  // The bar follows the tab showing, the view chosen of it and what is read of the tables and the blueprints that say what it is.
+  // The bar follows the tab showing, the view chosen of it and what is read of the tables that say what it is.
   effect(() => {
-    void [entered.value, opening.value, active.value, tabs.value, collections.value, used.value, topics.value, topicShowing.value];
+    void [entered.value, opening.value, active.value, tabs.value, collections.value, topics.value, topicShowing.value];
     // What it reads of a table's view is followed too, by reading it here.
     const tab = tabs.value.find((open) => tabKey(open) === active.value);
     if (tab) void shownNow(tab);

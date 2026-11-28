@@ -84,7 +84,6 @@ button.step-log-earlier { display: block; height: auto; min-height: calc(24px * 
 .pipeline-row:first-child { border-top: 0; }
 .pipeline-what { display: grid; min-width: 0; }
 button.link.pipeline-name { height: auto; font-weight: 600; text-align: left; overflow-wrap: anywhere; }
-.pipeline-said { font-size: calc(12.5px * var(--size)); overflow-wrap: anywhere; }
 .pipeline-strip { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px; justify-content: flex-end; font-size: calc(12px * var(--size)); }
 a.run-mark { text-decoration: none; display: inline-flex; }
 a.run-mark .badge { font-variant-numeric: tabular-nums; }

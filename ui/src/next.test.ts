@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { agentsTable, examplePath, hasRealAgent, whatNext } from './next.ts';
+import { agentsTable, hasRealAgent, whatNext } from './next.ts';
 import type { Next } from './next.ts';
 
 /** The line known by `key`. */
@@ -34,11 +34,6 @@ test('a project has a real agent once one of its own that is up runs on anything
   assert.equal(hasRealAgent([], 'shop', ['builtin']), false);
 });
 
-test('the example is looked for where the daemon writes it', () => {
-  assert.equal(examplePath('research', 'ask', 'bp', '@blueprints'), '@blueprints/research/ask.bp');
-  assert.equal(examplePath('research', 'ask', 'bp', 'tools/bp'), 'tools/bp/research/ask.bp');
-});
-
 test('what is next is four lines, each with something to press, and says what was done', () => {
   const stands = { cli: 'fx', project: { id: 'shop', name: 'Shop' }, agents: 'agents', real: false, example: false };
   const lines = whatNext(stands);
@@ -50,8 +45,8 @@ test('what is next is four lines, each with something to press, and says what wa
   assert.match(agent.detail, /`fx record list shop agents`/);
   assert.match(agent.detail, /`fx record set <row> adapter=<package>`/);
   assert.equal(agent.action, 'Open its agents');
-  assert.match(experiment.detail, /`fx example add research --project shop`/);
-  assert.equal(experiment.action, 'Add it to Shop');
+  assert.match(experiment.detail, /`fx example add research`/);
+  assert.equal(experiment.action, 'Read how');
   assert.match(device.detail, /`fx device invite <name>`/);
 
   // A project whose fleet made no such table yet is sent to where packages are installed.
@@ -59,6 +54,7 @@ test('what is next is four lines, each with something to press, and says what wa
   // Done, each says so and offers what is still worth pressing.
   const done = whatNext({ ...stands, real: true, example: true });
   assert.deepEqual(done.map((one) => one.done), [false, true, true, false]);
-  assert.equal(line(done, 'experiment').action, 'Open it');
+  assert.equal(line(done, 'experiment').action, 'Read how');
+  assert.match(line(done, 'experiment').detail, /runs in Shop/);
   assert.doesNotMatch(line(done, 'agent').detail, /cannot work it/);
 });
