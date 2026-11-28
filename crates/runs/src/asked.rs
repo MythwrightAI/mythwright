@@ -141,7 +141,7 @@ fn listed(step: &mut Step, decision: &Decision, at: &str) {
         StepKind::Call(_) => StepKind::Call(named),
         _ => StepKind::Spawn(named),
     };
-    step.with = Value::String(format!("${{{at}.with ?? {{}}}}"));
+    step.with = Value::String(format!("${{{at}.with}}"));
     let says_as = decision.with.contains_key("as")
         || decision
             .each

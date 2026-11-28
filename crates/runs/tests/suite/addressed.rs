@@ -62,7 +62,7 @@ fn an_address_is_found_by_one_field_and_holds_only_if_every_field_does() {
     assert!(nothing.carried_by(&json!({ "anything": 1 })), "with no `where`, everything on the topic");
 
     let broken = json!({ "id": "${ params.item == }" }).as_object().cloned().unwrap();
-    assert!(Address::of(&broken, &scope).unwrap_err().contains("is to be here"));
+    assert!(Address::of(&broken, &scope).unwrap_err().contains("ends too soon"));
 }
 
 #[test]

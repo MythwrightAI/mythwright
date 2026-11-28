@@ -545,9 +545,13 @@ async fn said_before(call: &Call<'_>, said: &Fields) -> Option<u64> {
     }
     let starting = match step_of(cx.flow(), "", call.step) {
         Some(step) => step.on_start.len(),
-        // A behaviour's decision, done as a step of no text: nothing is
-        // done as it starts ([`crate::asked`]).
-        None if cx.flow().asked.is_some() => 0,
+        // A behaviour's decision, done as a step of no text: what is done
+        // as it starts is what it was decided with ([`crate::asked`]).
+        None if cx.flow().asked.is_some() => cx
+            .decided
+            .of(call.step)
+            .and_then(|decided| decided.get("on_start").and_then(Value::as_array).map(Vec::len))
+            .unwrap_or(0),
         None => return None,
     };
     let began = match &call.element {

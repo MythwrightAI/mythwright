@@ -56,7 +56,7 @@ fn what_cannot_be_read_is_refused_with_a_sentence() {
         assert!(refused.message.contains(written.trim()), "{written}: {refused}");
     }
     let ordered = Cond::parse("params.project > 2").unwrap();
-    assert!(ordered.test(&scope()).unwrap_err().contains("not both numbers"));
+    assert!(ordered.test(&scope()).unwrap_err().contains("cannot apply this operator"));
 }
 
 #[test]

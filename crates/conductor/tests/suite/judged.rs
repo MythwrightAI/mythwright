@@ -209,3 +209,166 @@ pub fn rested(_: &Place, usual: &Value, came: &Value, again: &BTreeMap<String, u
     }
     differs(usual, &came, again)
 }
+
+/// What goes by the clock begins counting again when the conductor does:
+/// how often it fired may be one more or one fewer, and nothing else.
+pub fn by_the_clock(_: &Place, usual: &Value, came: &Value, again: &BTreeMap<String, usize>) -> Vec<String> {
+    let mut found = Vec::new();
+    // Once more or once fewer for each time the conductor was started:
+    // the timer, and the action a handler asks every so often to see
+    // whether what it answers has changed (asked of no step).
+    let starts = came["stops"].as_i64().unwrap_or(1).max(1);
+    let by_clock = ["beat:test.mark", ":test.echo"];
+    for key in by_clock {
+        let (was, is) = (usual["asked"][key].as_i64().unwrap_or(0), came["asked"][key].as_i64().unwrap_or(0));
+        if (was - is).abs() > starts || is == 0 {
+            found.push(format!("`{key}` was asked {is} times, and {was} with nothing in its way"));
+        }
+    }
+    // What goes by the clock is taken out of both, and the rest is held
+    // as anything is: the burst that settled once, what was said, what
+    // became of the instance and how every other run ended.
+    let rest = |of: &Value| {
+        let mut of = of.clone();
+        for key in by_clock {
+            if let Some(asked) = of["asked"].as_object_mut() {
+                asked.remove(key);
+            }
+        }
+        // Each firing of the timer is a run, and ends: as many of both
+        // as there were, and every one of them well.
+        let beats =
+            of["runs"]["test/timed-by@1[test/timed-by]"]["on.beat"].as_array().cloned().unwrap_or_default();
+        let ended = of["said"]["run.finished"].as_i64().unwrap_or(0);
+        of["said"]["run.finished"] = json!(ended - beats.len() as i64);
+        let well = beats.iter().all(|run| run["status"] == "ok");
+        of["runs"]["test/timed-by@1[test/timed-by]"]["on.beat"] =
+            json!(if well { "each ended well" } else { "not each ended well" });
+        if let Some(of) = of.as_object_mut() {
+            of.remove("stops");
+        }
+        of
+    };
+    found.extend(differs(&rest(usual), &rest(came), again));
+    found
+}
+
+/// A step's rules count from when the step began again, and a step that
+/// is done again takes its whole time again: the rule that fires every so
+/// often fires as often again for each time the step was under way when
+/// the conductor stopped. What a rule says it says once all the same: a
+/// rule that fires after a while, or on a line the step prints, fires
+/// again, finds the event it said the same time before and says nothing.
+/// Everything else is held: how the step and its run ended, what became
+/// of the instance, what else was said, and that the line it printed was
+/// seen.
+pub fn watched(_: &Place, usual: &Value, came: &Value, again: &BTreeMap<String, usize>) -> Vec<String> {
+    let mut found = Vec::new();
+    let begun_again = again.get("work").copied().unwrap_or(0) as u64;
+    let fired = |of: &Value| of["asked"]["work:test.mark (a rule)"].as_u64().unwrap_or(0);
+    let (was, is) = (fired(usual), fired(came));
+    if is < was || is > was * (1 + begun_again) + begun_again {
+        found.push(format!(
+            "the rule that fires every minute fired {is} times, and {was} with nothing in its way, the step having been under way at {begun_again} stops"
+        ));
+    }
+    let seen = |of: &Value, topic: &str| of["said"][topic].as_u64().unwrap_or(0);
+    for topic in ["watched.error", "watched.slow"] {
+        let (was, is) = (seen(usual, topic), seen(came, topic));
+        if is != was {
+            found.push(format!("`{topic}` was said {is} times, and {was} with nothing in its way"));
+        }
+    }
+    // The step's own action is safe to do twice: asked once more for each
+    // time it was under way at a stop, as anything is.
+    let spoke = |of: &Value| of["asked"]["work:test.speak"].as_u64().unwrap_or(0);
+    if spoke(came) < spoke(usual) || spoke(came) > spoke(usual) + begun_again {
+        found.push(format!(
+            "the step was begun {} times, and {} with nothing in its way",
+            spoke(came),
+            spoke(usual)
+        ));
+    }
+    let rest = |of: &Value| {
+        let mut of = of.clone();
+        for part in ["said", "asked"] {
+            if let Some(counted) = of[part].as_object_mut() {
+                for key in ["watched.error", "watched.slow", "work:test.mark (a rule)", "work:test.speak"] {
+                    counted.remove(key);
+                }
+            }
+        }
+        if let Some(of) = of.as_object_mut() {
+            of.remove("stops");
+        }
+        of
+    };
+    found.extend(differs(&rest(usual), &rest(came), again));
+    found
+}
+
+/// The same of a step that cannot be done twice and has a `wait` done as
+/// it starts, after one that waits before it is tried again. Wherever the
+/// conductor stopped, the action that cannot be done twice is asked once
+/// at most: what the waits kept is no place of its own for it to go on
+/// from. Stopped with that step under way, it fails saying so as any such
+/// step does, where its action had been asked; where it had not (the
+/// conductor stopped in what is done as the step starts), nothing was
+/// done that cannot be done twice, and the play comes to what it comes to
+/// with nothing in its way.
+pub fn waited_once(_: &Place, usual: &Value, came: &Value, again: &BTreeMap<String, usize>) -> Vec<String> {
+    once_at_most("test/waited@1[test/waited]", usual, came, again)
+}
+
+/// The same of one with several things done as it starts, some of which
+/// say something.
+pub fn opened_once(_: &Place, usual: &Value, came: &Value, again: &BTreeMap<String, usize>) -> Vec<String> {
+    once_at_most("test/opens@1[test/opens]", usual, came, again)
+}
+
+/// What is held of `instance`, whose step `door` cannot be done twice
+/// and has things done as it starts: its action is asked once at most,
+/// and it is refused as done again only where it had been asked.
+fn once_at_most(instance: &str, usual: &Value, came: &Value, again: &BTreeMap<String, usize>) -> Vec<String> {
+    let mut found = Vec::new();
+    let asked = came["asked"]["door:test.gate"].as_u64().unwrap_or(0);
+    if asked > 1 {
+        found.push(format!("the action that cannot be done twice was asked {asked} times"));
+    }
+    let as_usual = differs(usual, came, again);
+    if !again.contains_key("door") {
+        found.extend(as_usual);
+    } else if !as_usual.is_empty() {
+        found.extend(cannot_twice(instance, usual, came));
+        if asked == 0 {
+            found.push(
+                "the step was refused as done again, and its action had never been asked: the conductor \
+                 stopped in what is done as the step starts, and nothing was done that cannot be done twice"
+                    .to_string(),
+            );
+        }
+    }
+    found
+}
+
+/// Two handlers side by side set in whichever order they come to it.
+/// Which of them was given which number is not held; that every number
+/// was given, and given once, is, with what the instance keeps.
+pub fn in_any_order(_: &Place, usual: &Value, came: &Value, again: &BTreeMap<String, usize>) -> Vec<String> {
+    let given = |of: &Value| {
+        let (mut of, mut all) = (of.clone(), Vec::new());
+        for flow in ["on.one", "on.two"] {
+            for run in of["runs"]["test/adds-up@1[test/adds-up]"][flow].as_array_mut().into_iter().flatten() {
+                all.push(run["steps"]["add"]["gave"]["n"].take().as_u64());
+            }
+        }
+        all.sort();
+        (of, all)
+    };
+    let ((usual, was), (came, is)) = (given(usual), given(came));
+    let mut found = differs(&usual, &came, again);
+    if was != is {
+        found.push(format!("the numbers given were {is:?}, and {was:?} with nothing in its way"));
+    }
+    found
+}
