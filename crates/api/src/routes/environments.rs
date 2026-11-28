@@ -276,7 +276,10 @@ async fn secrets_named(
         .map(|(secret, listed)| {
             let instances: Vec<Value> = under
                 .iter()
-                .filter(|instance| super::secrets::names_in(&instance.source, &instance.params).contains(secret))
+                .filter(|instance| {
+                    let said = super::secrets::said_by(&app, &instance.source);
+                    super::secrets::names_in(&said, &instance.params).contains(secret)
+                })
                 .map(|instance| json!({ "id": instance.id, "blueprint": instance.blueprint, "key": instance.key }))
                 .collect();
             let sought = conductor::environs::sought(&id, &name, secret);

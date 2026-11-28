@@ -106,7 +106,7 @@ async fn named(app: &App) -> kernel::Result<BTreeMap<String, Places>> {
             (Some(project), under) if !under.is_empty() => app.engine.environment_of(project, under).await?,
             _ => None,
         };
-        let names = names_in(&instance.source, &instance.params).into_iter();
+        let names = names_in(&said_by(app, &instance.source), &instance.params).into_iter();
         for name in
             names.filter(|name| theirs.as_ref().is_none_or(|theirs| !theirs.secrets.contains_key(name)))
         {
@@ -128,6 +128,17 @@ async fn named(app: &App) -> kernel::Result<BTreeMap<String, Places>> {
         }
     }
     Ok(all)
+}
+
+/// What an instance runs, as it is written: a behaviour the factory keeps
+/// is its script, where each `"secret": <name>` is read as a text's
+/// `secret: <name>` is. One that ships says no secret by name.
+pub(crate) fn said_by(app: &App, source: &str) -> String {
+    let Some((name, version)) = behaviour::of_source(source) else { return source.to_string() };
+    app.behaviours
+        .source(name, Some(version))
+        .map(|script| script.replace("\"secret\":", "secret: "))
+        .unwrap_or_default()
 }
 
 /// The secrets a blueprint's text names, as far as its text says: each
