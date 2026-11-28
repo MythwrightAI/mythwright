@@ -762,9 +762,14 @@ JavaScript, loaded with `mw behaviour load` and named in the same cell.
   gates are a child of the train's own (`std/merge-train-gates`,
   `gating.rs`, keyed `gates-<seq>-<tag>`) that runs them and, beside them,
   waits for that cancel: heard first, it ends saying so and the gates are
-  cut off with it. The train then tells each card still in it
-  (`train.back`, `why = cancelled`) and puts them back among those
-  waiting, before any that waited, as a train that waits for a fix does;
+  cut off with it. The train then puts each card still in it back among
+  those waiting, before any that waited, as a train that waits for a fix
+  does, and only then tells each (`train.back`, `why = cancelled`): a
+  card's own instance, told, may move it at once, and the train takes
+  out a card moved away only where it finds it waiting (it judges the
+  move as it hears it, before the run ahead of it has ended). Told
+  first, a card moved in that moment was passed by as riding, kept
+  waiting, and its merge waited for ever;
   halving cut off by a cancel finds nothing. A card's own instance hears
   `train.back` and goes on waiting, but one routed while it rode goes
   where it was routed now (by hand, there; by a rule changed, the rule
