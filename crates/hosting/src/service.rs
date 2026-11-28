@@ -168,6 +168,13 @@ pub(crate) struct State {
     pub last_exit: Option<i32>,
     pub reason: Option<String>,
     pub since: i64,
+    /// Whether its being healthy has been said (false as its status
+    /// changes). A service is healthy to whoever acts on it
+    /// (`service.wait_healthy`) once `service.healthy` is out,
+    /// so what they do next (a router told to send it connections) comes
+    /// after that event, however busy the machine is; while anybody who
+    /// reads it on hearing the event finds it healthy already.
+    pub said: bool,
 }
 
 pub(crate) struct Service {
@@ -466,6 +473,7 @@ impl Hosting {
             last_exit: None,
             reason: None,
             since: self.inner.journal.now_ms(),
+            said: false,
         };
         let service = Arc::new(Service {
             name: name.to_string(),
@@ -570,6 +578,12 @@ impl Hosting {
         let _ = self.said_of(&service.project).emit(topic, Source::instance(&service.instance), data).await;
     }
 
+    /// Its being healthy has been said: only now is it healthy to whoever
+    /// waits for it to be ([`State::said`]).
+    fn said_healthy(service: &Service) {
+        service.state.send_modify(|state| state.said = state.status == Status::Healthy);
+    }
+
     fn set(&self, service: &Service, change: impl FnOnce(&mut State)) {
         let now = self.inner.journal.now_ms();
         service.state.send_modify(|state| {
@@ -577,6 +591,7 @@ impl Hosting {
             change(state);
             if state.status != before {
                 state.since = now;
+                state.said = false;
             }
         });
     }
@@ -660,6 +675,7 @@ impl Hosting {
                 self.set(&service, |state| state.status = Status::Healthy);
                 self.save(&service, &proc.saved()).await;
                 self.announce(&service, "service.healthy", json!({})).await;
+                Self::said_healthy(&service);
             }
 
             // Told when the output grows, then one read for whatever was
@@ -703,6 +719,7 @@ impl Hosting {
                                     });
                                     self.save(&service, &proc.saved()).await;
                                     self.announce(&service, "service.healthy", json!({})).await;
+                                    Self::said_healthy(&service);
                                 }
                             }
                             Err(reason) => {
@@ -859,6 +876,8 @@ impl Hosting {
                 reason: (alive.is_none() && status.is_up())
                     .then(|| "its process was gone when the conductor came back".into()),
                 since: self.inner.journal.now_ms(),
+                // What it was had been said by the conductor before.
+                said: true,
             };
             let service = Arc::new(Service {
                 name: name.clone(),
