@@ -179,6 +179,10 @@ pub async fn behaviour(client: &Client, args: &Args) -> Result<(), String> {
                     lines.push(String::new());
                     lines.extend(said_of(&current["meta"]));
                 }
+                if found["written"] == "rust" {
+                    lines.push(String::new());
+                    lines.push(rust_said(name, &found["models"]));
+                }
                 format!("{name}\n{}", lines.join("\n"))
             });
             Ok(())
@@ -191,8 +195,8 @@ pub async fn behaviour(client: &Client, args: &Args) -> Result<(), String> {
                 Some("rust") => format!(
                     "`{name}` ships written in Rust, and its cases are the program's own suite. To hold one of your \
                      own to it, ask both with the same view: `{cli} behaviour try {name} --view view.json`, and the \
-                     same with `--project <project>` once yours is loaded there. `{cli} behaviour show {name} \
-                     --source` gives what it says of itself as the start of yours"
+                     same with `--project <project>` once yours is loaded there.\n\n{}",
+                    rust_said(name, &found["models"])
                 ),
                 _ => serde_json::to_string_pretty(&found["cases"]).unwrap_or_default(),
             });
@@ -280,6 +284,23 @@ pub async fn behaviour(client: &Client, args: &Args) -> Result<(), String> {
              (`{cli} help behaviour`)"
         )),
     }
+}
+
+/// How one that ships in Rust is made a project's own: written in
+/// JavaScript from its interface and cases, with one that ships as
+/// JavaScript to read as a model.
+fn rust_said(name: &str, models: &Value) -> String {
+    let cli = brand::CLI;
+    let models: Vec<String> =
+        list(models).iter().filter_map(Value::as_str).map(|one| format!("`{one}`")).collect();
+    format!(
+        "It is written in Rust, and there is no JavaScript of it to copy. To make it a project's own, write a \
+         behaviour in JavaScript from its interface and its cases: `{cli} behaviour show {name} --source` gives \
+         what it says of itself as the start of the file, and `{cli} behaviour cases {name}` how to hold yours to \
+         it. {} ship as JavaScript, to read as a model (`{cli} behaviour show <name> --source`). Then `{cli} \
+         behaviour load {name} <file> --project <project>`",
+        models.join(" and ")
+    )
 }
 
 /// A behaviour's name as one part of a route's path: one that ships has a

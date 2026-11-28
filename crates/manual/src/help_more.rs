@@ -293,7 +293,10 @@ WebAssembly module of its own exporting `memory`, `alloc`, `meta` and `next`
             JavaScript of one that ships as JavaScript (take its `version`
             line out, or say another), or, for one that ships in Rust, what
             it says of itself as the start of a file whose `next` is yours to
-            write, since there is no JavaScript of it to copy
+            write, since there is no JavaScript of it to copy: one in Rust
+            is replaced by writing one in JavaScript from its interface and
+            cases, with one that ships as JavaScript (`std/told`,
+            `std/proposal-round`) to read as a model
   cases     the cases a script is held to as it is loaded; one in Rust is
             held to the program's own suite, and `try` asks it with any view
   current   makes a kept version the one what begins from now on asks; a

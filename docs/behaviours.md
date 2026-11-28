@@ -282,12 +282,19 @@ mw behaviour remove std/lane-round --project shop       # what ships, again
 
 - **What to begin from.** For one that ships as JavaScript, `--source` is
   its text: copy it, change it, and take its `version` line out (or say
-  another), since a version is one text. One that ships in Rust has no
-  JavaScript to copy: `--source` gives what it says of itself, exactly as
-  the program says it (what it takes, hears, may decide and hold, and what
-  it ends with), as the start of a file whose `next` is yours to write.
-  Written from it, yours is started, heard and called as the one that
-  ships is. Keep each decision's key and each agent's asking word as the
+  another), since a version is one text. One that ships in Rust (the round
+  and what it calls, the review, the stages, the merges, the pool, the
+  fleet and the board) has no JavaScript to copy, and none ships: it is
+  replaced by writing a behaviour in JavaScript from its interface and its
+  cases, as `mw behaviour show <name>` says of it. `--source` gives its
+  interface, exactly as the program says it (what it takes, hears, may
+  decide and hold, and what it ends with), as the start of a file whose
+  `next` is yours to write; `mw behaviour cases <name>` says how to hold
+  yours to it. Written from it, yours is started, heard and called as the
+  one that ships is. For a model, read one that ships as JavaScript:
+  `std/told` stands and hears, as a stage does, and `std/proposal-round`
+  is started for a piece of work and asks an agent, as a round or a
+  review does (`mw behaviour show std/told --source`). Keep each decision's key and each agent's asking word as the
   one that ships has them where work in hand must be found again after a
   stop. `mw behaviour try std/lane-round --view view.json` asks the one
   that ships with any view, and `--project shop` asks yours, so the two
