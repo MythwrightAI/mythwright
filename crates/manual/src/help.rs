@@ -60,8 +60,8 @@ finding and measuring
   search <words...> [--kind KIND] [--project P]     everything you may read: topic, document, record, file, message, card, blueprint, project, channel, person, agent, run
   events [--topics PATTERNS] [--limit N] [--follow] | events --kinds [topic] | emit <topic> [k=v]...   what happened | what can | say one
   metrics <name> [--since 1h] [--by label,label] [--label k=v]... [--project <id>] | metrics --labels   measurements | the labels blueprints gave, to split and narrow by
-  compare [list] | start <name> --of <blueprint> --way <way>... | show | share | rule | end <name>   one blueprint started several ways, counted side by side (help compare)
-  behaviour list | load <file> | show <name> | current <name> <version> | try <name> --view <file>   behaviours loaded as JavaScript or WebAssembly (help behaviour)
+  compare [list] | start <name> --of <name> --way <way>... | show | share | rule | end <name>   one behaviour or blueprint started several ways, counted side by side (help compare)
+  behaviour list | load <file> | show <name> | current <name> <version> | try <name> --view <file>   what decides what happens next: those that ship, and your own loaded as JavaScript (help behaviour)
   services | secret list | set <name> | remove <name> | agents <name> VAR|--not [--project P --environment E] | caller list | set <name> ... | remove <name>   hosted | handed to programs (help secret) | let in by signature (help caller)
 
 more than one device
@@ -69,7 +69,8 @@ more than one device
   device invite <name>                on the hub: an invitation for a device, with its join command
   device join <invitation> | device leave | device remove <name>     on the device: join that hub's fleet | leave it | take one out
 
-  help blueprints                     how blueprints are written
+  help behaviours                     what decides what happens next, and loading and racing your own
+  help blueprints                     the blueprint language, for what is written in it until it is retired
   help views                          how to show a chart or a page in a channel
   help stores                         keeping a table in a database that a blueprint hosts
   help extensions                     how agents other than the built-in one, and other products, are added
@@ -842,11 +843,15 @@ How a text that is taken lands on what is running (`--lands`):
 {cli} compare rule <name> --grows <way> --against <way> --holds <count>=<what it came to> [--at-least] --over <n> --step <n> --most <n> [--least <n>] | --none
 {cli} compare end <name> [--goes <way>]
 
-Has one blueprint started several ways, to see which does better. Nothing is
-written in any blueprint: from when it is started, wherever a step in the
-project calls or spawns `--of`, the daemon starts it one of the ways.
+Has one behaviour or blueprint started several ways, to see which does
+better. Nothing is written in any of them: from when it is started, wherever
+the project starts `--of`, the daemon starts it one of the ways.
 
   --way a             a way. Alone, it is the work as it is written
+  --way js=council    a way that starts a behaviour the factory keeps in its
+                      place, or one that ships by its version
+                      (`std/review@12`); it takes what `--of` takes and ends
+                      as it ends (`{cli} behaviour show`)
   --way b=my-round    a way that starts another blueprint in its place: yours,
                       as its text is now (edit it later and this goes on with
                       the text it was started with; start another to try that)

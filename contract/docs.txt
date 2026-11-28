@@ -556,6 +556,7 @@ page events/workspace.removed.md
 page events/workspace.renamed.md
 page guides/about.md
 page guides/api.md
+page guides/behaviours.md
 page guides/blueprint-pages.md
 page guides/blueprints.md
 page guides/environments.md
