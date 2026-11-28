@@ -44,6 +44,7 @@ import { promisify } from 'node:util';
 import { chromium } from 'playwright-core';
 import { pageCrowded } from './crowded.mjs';
 import { drawerAtRest } from './drawer.mjs';
+import { behaviour, loaded } from './behaved.mjs';
 import { endsWithThis } from './ends.mjs';
 import { fillsPage } from './filled.mjs';
 import { unfoldAll } from './folded.mjs';
@@ -391,9 +392,7 @@ try {
   expect(`the branches written back by spaces, got ${await branches.inputValue()}`, (await branches.inputValue()) === 'main release/*');
   await page.screenshot({ path: `${out}/projectenvs-10-rules.png` });
   // Held by the daemon: Ada, whom it does not name, is refused; Grace of a branch it does not run is refused, and of one it runs is not.
-  const { writeFile } = await import('node:fs/promises');
-  const loads = join(out, 'projectenvs-loads.bp');
-  await writeFile(loads, 'blueprint: loads\nparams:\n  branch: { type: string }\nsteps:\n  one: { do: noop }\n');
+  const loads = await loaded(cli, home, behaviour({ name: 'loads', takes: [{ name: 'branch', kind: 'text', sentence: 'The branch it is run from.' }] }));
   const refused = async (who, ...args) => who(...args).then(() => '', (err) => `${err.stdout ?? ''}${err.stderr ?? ''}`);
   const adas = await refused(cli, 'apply', loads, '--project', 'shop', '--environment', 'staging', '--param', 'branch=main');
   expect(`Ada refused, as somebody it does not name, got ${adas}`, adas.includes('and you are not one of them'));
