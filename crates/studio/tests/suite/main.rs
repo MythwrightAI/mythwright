@@ -16,6 +16,8 @@ mod models;
 mod moved;
 mod ordered;
 mod pages;
+#[path = "../../../runs/tests/plan.rs"]
+pub mod plan;
 mod projects;
 mod records;
 mod redeclared;

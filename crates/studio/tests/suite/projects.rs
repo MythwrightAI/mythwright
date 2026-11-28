@@ -296,33 +296,9 @@ async fn setting_up_the_fleet_writes_a_blueprint_once_that_says_where_the_fleet_
     );
     let source = projects.read("riverside-shop", &entry.path).await.unwrap();
 
-    // It is a well-formed blueprint about this project.
-    let checked = blueprint::check(&source, &behaviour::NoCatalog);
-    assert_eq!(checked.errors().map(|d| d.render("fleet")).collect::<Vec<_>>(), Vec::<String>::new());
-    let blueprint = checked.blueprint.unwrap();
-    assert_eq!(blueprint.name, "fleet");
-    let default = |name: &str| blueprint.params.iter().find(|p| p.name == name).unwrap().default.clone();
-    assert_eq!(default("project"), Some(json!("riverside-shop")));
-    assert!(blueprint.description.unwrap().contains("Riverside Shop"));
-    // Who is in the fleet and what they do with a card are tables of the
-    // project, changed there: the file says nothing of either.
-    for table in ["architects", "workers", "reviewers", "seats", "agents", "stages"] {
-        assert!(blueprint.params.iter().all(|param| param.name != table), "`{table}` is said in the file");
-    }
-    // What it does say is a param of its own, and is handed on as it is to
-    // the fleet that ships, which is the one thing this does.
-    assert_eq!(blueprint.flow.steps.iter().map(|step| step.id.as_str()).collect::<Vec<_>>(), ["fleet"]);
-    assert!(blueprint.triggers.is_empty());
-    for param in blueprint.params.iter().map(|param| param.name.as_str()) {
-        assert!(
-            source.contains(&format!("      {param}: ${{params.{param}}}"))
-                || source.contains(&format!("      {param}: \"${{params.{param}}}\"")),
-            "`{param}` is asked for and not handed on"
-        );
-    }
-    for choice in ["channel", "planned", "fetch", "push"] {
-        assert!(default(choice).is_some(), "`{choice}` is not a choice of the project's");
-    }
+    // It is the fleet's text a project from before was given, about this project.
+    assert!(source.contains("blueprint: fleet") && source.contains("default: riverside-shop"), "{source}");
+    assert!(source.contains("Riverside Shop"), "{source}");
 
     // Someone edits it; setting the fleet up again must not undo that.
     projects
@@ -482,13 +458,11 @@ fn of_two_looks_the_one_that_walked_first_and_decides_last_goes_by_the_files_as_
 }
 
 #[tokio::test]
-async fn a_project_made_anew_begins_with_nothing_said_of_where_it_keeps_its_own_blueprints() {
-    use conductor::library::folders::{Folder, NAMESPACE};
+async fn a_project_made_anew_begins_with_nothing_said_of_where_it_kept_its_own_blueprints() {
+    use projects::own::NAMESPACE;
     let rig = Rig::new().await;
-    // What a project of its name said before it was deleted, as nothing this program writes leaves behind.
+    // What a project of its name said before it was deleted, as a program from before left it.
     rig.journal.kv_set(NAMESPACE, "shop", &json!({ "folder": null })).await.unwrap();
-    rig.studio.projects.folders().put("shop", Folder::Nowhere);
     rig.studio.projects.create("Shop", None, &ada()).await.unwrap();
     assert_eq!(rig.journal.kv_get(NAMESPACE, "shop").await.unwrap(), None);
-    assert_eq!(rig.studio.projects.folders().of("shop"), Folder::Usual);
 }

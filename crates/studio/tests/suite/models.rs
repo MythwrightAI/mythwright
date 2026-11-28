@@ -2,7 +2,6 @@
 //! struct it reads through agrees with that, and a collection that is a
 //! model's is held to it when it is declared.
 
-use conductor::Library;
 use kernel::ErrorKind;
 use serde_json::{Map, Value, json};
 use studio::collections::Spec;
@@ -275,66 +274,6 @@ async fn a_board_written_down_before_the_model_had_a_field_has_it_with_nothing_a
     let again = rig.studio.collections.get("shop", "board").await.unwrap();
     assert_eq!(again.model.as_deref(), Some("card"));
     assert_eq!(board.get(&card.id).await.unwrap().due.as_deref(), Some("2026-12-01"));
-}
-
-/// Every `collection.ensure` in these steps that names a model, with the
-/// fields it writes.
-fn modelled(flow: &runs::Flow, found: &mut Vec<(String, Value)>) {
-    for step in &flow.steps {
-        if step.kind == runs::StepKind::Do("collection.ensure".into())
-            && let Some(model) = step.with.get("model").and_then(Value::as_str)
-        {
-            found.push((model.to_string(), step.with.get("fields").cloned().unwrap_or(Value::Null)));
-        }
-        modelled(&step.inner, found);
-    }
-}
-
-#[test]
-fn a_blueprint_that_ships_and_names_a_model_writes_every_field_of_it_out_as_the_model_has_it() {
-    let shipped = conductor::standard();
-    let mut naming = Vec::new();
-    for name in shipped.names(None) {
-        let source = shipped.load(&name, None).unwrap();
-        let read = blueprint::check(&source, &behaviour::NoCatalog).blueprint;
-        let blueprint = read.unwrap_or_else(|| panic!("`{name}` cannot be read"));
-        let mut found = Vec::new();
-        for (_, flow) in blueprint.flows() {
-            modelled(flow, &mut found);
-        }
-        for (model, fields) in found {
-            let known = studio::models::of("", Some(&model)).unwrap_or_else(|err| {
-                panic!("`{name}` declares a collection as a model there is not: {}", err.message)
-            });
-            // Fix this in the blueprint: write the field out under `fields`
-            // as the sentence says the model has it. A standard blueprint
-            // says the whole of what it makes, so that it can be read alone.
-            if let Err(err) = known.unwrap().written(&fields) {
-                panic!("`{name}` does not say what it makes in full: {}", err.message);
-            }
-            naming.push(name.clone());
-        }
-    }
-    assert!(
-        naming.contains(&"std/board".to_string()),
-        "the board's blueprint says its cards are the model's"
-    );
-    assert!(naming.contains(&"std/fleet".to_string()), "the fleet's says its `actions` are the model's");
-
-    // What that says of a blueprint that leaves a field out, or says it otherwise.
-    let short = fields_but(|fields| {
-        fields.remove("due");
-    });
-    assert_eq!(
-        CARD.written(&short).unwrap_err().message,
-        "the model `card` has `due` (a `date` that may be left empty), and it is not written among the fields"
-    );
-    let other = fields_but(|fields| fields["labels"] = json!({ "type": "text" }));
-    assert_eq!(
-        CARD.written(&other).unwrap_err().message,
-        "the model `card` has `labels` as a `list` that may be left empty, and it is written as a `text` that may be left empty"
-    );
-    assert!(CARD.written(&card_fields()).is_ok());
 }
 
 #[test]

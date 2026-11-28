@@ -37,6 +37,9 @@ tokio = { workspace = true }
 rusqlite = { workspace = true }
 reqwest = { workspace = true }
 
+[dev-dependencies]
+runs = { workspace = true }
+
 [[test]]
 name = "suite"
 path = "tests/suite/main.rs"
