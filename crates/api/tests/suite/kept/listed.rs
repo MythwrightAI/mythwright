@@ -108,6 +108,13 @@ pub(super) const READS_AS_THE_DAEMON: &[(&str, &str, usize, &str)] = &[
 /// said of a kept channel is handed to anybody by it unasked.
 pub(super) const READS_WHAT_WAS_SAID: &[(&str, &str, usize, &str)] = &[
     (
+        "crates/api/src/filed.rs",
+        "let mut heard = app.journal.follow_every(app.journal.now(), \"project.file.changed,definition.followed\");",
+        1,
+        "what loads a project's own behaviour saved in its folder (`api::filed`): it reads only which project \
+         and which file, to look at that project's files, and hands no event on",
+    ),
+    (
         "crates/api/src/taken.rs",
         "let written = journal.read(query).await.ok()?;",
         1,
