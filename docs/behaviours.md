@@ -158,6 +158,12 @@ an item is an action (or `emit`, `set`, `keep`, `drop`, `measure`,
 `log`), never `start`, `call`, `wait`, `stop` or `fail`; one decision
 does at most 100,000 things.
 
+A `start` or a `call` is the run's own, and never one of a list. To start
+more than sixteen things, decide a new one only while fewer than sixteen
+of the run's decisions are in hand, and leave the rest undecided: the run
+is asked again as each in hand ends, and the next is decided then.
+`std/pipeline` begins what goes by the clock for each of its rows so.
+
 A `cases` list in the meta (views, and the answer each must give) is run
 every time the file is loaded, and a load whose cases do not hold is
 refused, saying which. The council arrangements in `examples/councils/`

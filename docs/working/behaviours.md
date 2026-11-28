@@ -2120,6 +2120,74 @@ decisions.
   the 99th, 0.73 s of processor, 232 events and 232 database writes a
   card, the daemon at 1.13 to 1.15 GB.
 
+## As built: card 524, pools, pipelines and plans over a list
+
+Three behaviours that ship still decided one thing for each of a list
+after card 518, and each was found to fail past a size, by a test that
+failed before and holds now.
+
+| Behaviour | What it decided | Where it failed | Test |
+|---|---|---|---|
+| `std/pool` 9 | each given a place (`granted-<n>`), each that waits, paused (`say-<n>`) or still (`still-<n>`), one after another | past about 250 at once: a pool of 300 waiting, paused, failed at the 257th decision and told nobody why | `queued.rs`: 301 ask a pool of one place, it is paused, goes on and is given as many places as ask; each told once each time |
+| `std/pipeline` 5 | each row that fires (`fire-<n>`), is refused (`refused-<n>`) or cannot be read (`<at>-wrong-<n>`), all side by side | past 16 rows at once (`MOST_IN_HAND`): forty rows a card coming to a column fires were never said, nothing ran | `pipelines.rs`: forty rows fired by a column, each runs once |
+| `std/pipeline` 5 | what goes by the clock: a `start` of `std/later` or `std/pipeline-at` for each row of `every` or `at`, side by side | past 16 such rows: every row written from then and every start of the daemon failed ("would have 18 decisions in hand"), and the rows after the sixteenth never had their wait | `pipelines.rs`: forty rows of `every`, each begins its wait and runs when the hour comes |
+| `std/plan` 5, `std/feature` 6 | each ticket's card (`added-<n>`), what it waits on (`linked-<n>`) and its being made ready (`readied-<n>`), one after another | past about 80 tickets (three decisions a ticket); forty held before, both ways (tried) | `featured.rs`: a plan of 150 tickets, each waiting on the one before, written into the project and accepted as a feature's plan, a card for each in order |
+
+**What changed.** `std/pool` 10 says `granted`, `say` and `still` each as
+one decision over what `pool.turn` hands it (`Steps::must_each`).
+`std/pipeline` 6 says `fire`, `refused` and `<at>-wrong` each as one.
+`std/plan` 6 and `std/feature` 7 decide `added`, `linked` and `readied`
+each as one, their `Steps.each` handing the list as the decision's
+`each`, an item's arguments whole over an empty `with`.
+
+**What a `start` for each row is.** A `start` is the run's own, never one
+of a list (518's guards), so `std/pipeline` keeps a decision for each row
+of the clock and waits its turn with them: its `Steps.decide` decides
+nothing new while sixteen of the run's decisions are in hand (`IN_HAND`,
+`MOST_IN_HAND`), and leaves the rest undecided. The run is asked again as
+each in hand ends, so they are begun sixteen at a time, as one ends the
+next, in the order of the rows; what comes after them (a `stop`, the
+list of what cannot be read) waits behind them the same way. The
+people's guide says so, for a script of anyone's own. What is left is
+`MOST_DECIDED`: a project with more than about 250 rows of the clock
+still fails, a start a row. `std/features` starts each feature that is
+not done as it is applied (`each-<n>`), one after another, never more
+than one in hand; it would fail with more than about 250 features not
+done at once, and is left as it is.
+
+**Versions.** Each is a new version, and the version before stays found,
+answered by what ships now, so an instance begun under it goes on with
+what it keeps: `pool::was` (9), as `reviewing::was` keeps 18, and, for
+the scripts, `behaviours::WAS` (`std/pipeline` 5, `std/plan` 5,
+`std/feature` 6), which `modules::Scripts::was` finds under the version
+named (`hostscripts.rs`). A run begun under the version before and taken
+up across the upgrade had begun deciding item by item: one whose view has
+the first item's decision (`granted-0`, `fire-1`, `added-1`, …) goes on
+so, and says, starts or adds none twice (the cases of each).
+
+**Played at every place** (`SIMULATE=everything`, 2026-11-28): a
+pipeline run by hand 53 of 53 as meant; two cards where one is worked at
+a time, the pool telling each it gives a place, 465 of 465; three rows a
+card coming to a column fires, said as one decision (`triggering.rs`,
+new) 147 of 147; a pool of one place that four ask, paused, going on and
+given as many places as ask (`queued.rs`, new) 122 of 122; a plan
+written into the project 200 of 200; a feature planned and accepted 146
+of 146, each stopped inside its lists too. The gate plays the two new
+ones inside the telling and the firing over the list.
+
+**Found, and not of the lists.** An apply that reaches a standing
+instance while one of its handler's runs is in hand (here the pool, given
+another limit while it tells those waiting), with the daemon stopped
+before the run ends, has neither the run nor the carrying over go on
+after the start: nothing more is said of either. So it is on release
+before this card (a probe of the pool at version 9 stopped so came to
+nothing in 7 of 12 crowded). The pool's play gives its places only once
+going on is over, and the fault is left for the runner's carries.
+
+`plansraced.rs` fails now and then, as it does on release: crowded three
+at once on two processors, 15 of 24 there and 17 of 24 here (the
+proposal's history in another order, or the features' one run more).
+
 ## As built: cards 503d and 503e, the board, the fleet and a project's setting up
 
 The last shipped texts a project runs as it is made are Rust behaviours in
@@ -2269,10 +2337,9 @@ come again in six plays of that place alone: what the play allows of a
 council's seats under load, left for the council's owner to crowd.
 
 **Left as it is:** the dialog reads the fleet row's settings from the
-text a project's own fleet was written from; a pool told to pause with
-more than two hundred waiting would decide past what one run may
-(`MOST_DECIDED`), each told in a decision of its own, where the text
-told them in one step.
+text a project's own fleet was written from. (A pool told to pause with
+more than two hundred waiting decided past what one run may, each told
+in a decision of its own; it tells them as one since card 524.)
 
 ## As built: card 522, nothing runs a text by default, and an upgrade carries what runs
 
