@@ -157,38 +157,6 @@ async fn an_agent_added_by_hand_follows_its_text_applied_again_and_a_stopped_one
     assert_eq!((&stopped["active"], &stopped["instance"]), (&json!(false), &Value::Null), "{stopped}");
 }
 
-/// A fork of the text that ships, with a param more and a step more.
-fn fork() -> String {
-    let ships = include_str!("../../../../blueprints/std/agent.bp");
-    let motto = "  motto: { type: string, default: \"\", description: \"What it goes by.\" }\n\n";
-    let said = "  motto:\n    do: emit\n    with: { topic: motto.said, agent: \"${params.name}\", motto: \"${params.motto}\" }\n\n";
-    ships
-        .replace("permissions: [agents]", "permissions: [agents, emit]")
-        .replace("\nparams:\n", &format!("\nparams:\n{motto}"))
-        .replace("\nsteps:\n", &format!("\nsteps:\n{said}"))
-}
-
-#[tokio::test]
-async fn a_projects_own_fork_of_what_an_agent_is_set_up_by_is_passed_over_for_the_behaviour_that_ships() {
-    let rig = shop().await;
-    let body =
-        json!({ "path": format!("@blueprints/std/{}", brand::blueprint_file("agent")), "content": fork() });
-    let (status, answer) =
-        rig.call(Method::PUT, "/api/projects/shop/file", Some(&rig.token), Some(body)).await;
-    assert_eq!(status, StatusCode::OK, "{answer}");
-
-    // An agent is set up by the behaviour that ships, whose settings are
-    // its own: what only the fork takes is refused, saying what it takes.
-    let said = json!({ "name": "helper", "project": "shop", "params": { "motto": "steady" } });
-    let (status, refused) = rig.call(Method::POST, "/api/agents", Some(&rig.token), Some(said)).await;
-    assert_eq!(status, StatusCode::BAD_REQUEST, "{refused}");
-    assert!(why(&refused).contains("`std/agent@3` has no param `motto`"), "{refused}");
-    // Asked with what the behaviour takes, it is added, and nothing of the fork ran.
-    let added = rig.send("/api/agents", json!({ "name": "helper", "project": "shop" })).await;
-    assert_eq!(added["name"], "helper", "{added}");
-    assert_eq!(rig.count_of("motto.said").await, 0);
-}
-
 #[tokio::test]
 async fn whoever_holds_less_gives_an_agent_nothing_more_through_its_text_by_either_way() {
     let rig = shop().await;

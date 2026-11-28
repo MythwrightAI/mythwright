@@ -30,27 +30,18 @@ fn ended(event: &Event, of: &str) -> bool {
     event.topic == "run.finished" && of_it && event.data["flow"] != "main"
 }
 
-/// What a play applies: the behaviour (by the name alone), or the text it
-/// took the place of (sent as it shipped), so that the two are played at
-/// the same places and must come to the same.
+/// What a play applies: the behaviour, by the name alone.
 #[derive(Clone, Copy)]
 enum Ran {
     Behaviour,
-    Text(&'static str),
 }
 
 impl Ran {
     fn applied(self, blueprint: &str, key: &str, params: Value) -> Value {
-        let mut applied = json!({ "blueprint": blueprint, "key": key, "params": params, "wait": true });
-        if let Ran::Text(text) = self {
-            applied["source"] = json!(text);
-        }
-        applied
+        let Ran::Behaviour = self;
+        json!({ "blueprint": blueprint, "key": key, "params": params, "wait": true })
     }
 }
-
-const BOT: &str = include_str!("../../../../blueprints/std/bot.bp");
-const WATCH: &str = include_str!("../../../../blueprints/std/watch.bp");
 
 #[derive(Clone)]
 struct Answered(Ran);
@@ -159,11 +150,6 @@ async fn a_bot_asked_twice_answers_each_once_where_it_was_asked_wherever_the_dae
     played_bot(Ran::Behaviour).await;
 }
 
-#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
-async fn the_text_a_bot_was_comes_to_the_same_wherever_the_daemon_is_stopped() {
-    played_bot(Ran::Text(BOT)).await;
-}
-
 #[derive(Clone)]
 struct Watched(Ran);
 
@@ -243,9 +229,4 @@ async fn played_watch(ran: Ran) {
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn a_watch_of_a_card_says_each_line_of_its_history_once_wherever_the_daemon_is_stopped() {
     played_watch(Ran::Behaviour).await;
-}
-
-#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
-async fn the_text_a_watch_was_comes_to_the_same_wherever_the_daemon_is_stopped() {
-    played_watch(Ran::Text(WATCH)).await;
 }

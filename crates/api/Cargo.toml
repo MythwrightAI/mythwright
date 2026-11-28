@@ -53,6 +53,7 @@ futures-util = { workspace = true }
 rusqlite = { workspace = true }
 
 [dev-dependencies]
+extensions = { workspace = true }
 reqwest = { workspace = true }
 # A caller's signature, worked out as the service would (`outside.rs`).
 hmac = { workspace = true }

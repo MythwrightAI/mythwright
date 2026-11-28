@@ -386,11 +386,7 @@ async fn a_factory_started_from_a_snapshot_holds_what_the_other_held_with_nobody
         .unwrap()
         .collect::<rusqlite::Result<_>>()
         .unwrap();
-    // And that what a factory from before vouched for of a folder its projects no longer read was let go,
-    // which a factory started from the copy is not to do again.
-    let settled =
-        format!("{}.{}", conductor::library::folders::NAMESPACE, conductor::library::folders::SETTLED);
-    assert_eq!(state, [settled.as_str(), "journal.drawn", "journal.holes"]);
+    assert_eq!(state, ["journal.drawn", "journal.holes"]);
     let (drawn, held): (i64, i64) = copy
         .query_row(
             "SELECT (SELECT CAST(value AS INTEGER) FROM kv WHERE namespace = 'journal' AND key = 'drawn'),

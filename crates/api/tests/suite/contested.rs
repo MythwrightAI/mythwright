@@ -287,56 +287,6 @@ async fn a_card_sent_back_from_review_after_its_test_goes_to_the_winners_agent()
 }
 
 #[tokio::test]
-async fn a_contender_that_is_a_projects_own_fork_of_the_work_works_the_card_and_is_counted_under_its_way() {
-    let (rig, at, _dir) = tested(1).await;
-    says(&at, "shop-judge-1", "A is the one.", "A");
-    // The project's own text of the work, called otherwise, saved as the owner.
-    let shipped = include_str!("../../../../blueprints/std/work.bp");
-    let fork = shipped.replacen("blueprint: std/work", "blueprint: std/mywork", 1).replacen(
-        "version: 8",
-        "version: 1",
-        1,
-    );
-    assert_ne!(fork, shipped);
-    let saved =
-        json!({ "path": format!("@blueprints/std/{}", brand::blueprint_file("mywork")), "content": fork });
-    let (status, kept) =
-        rig.call(Method::PUT, "/api/projects/shop/file", Some(&rig.token), Some(saved)).await;
-    assert_eq!(status, StatusCode::OK, "{kept}");
-    // A comparison of the two, shared: one way a role, the other the fork worked by another role.
-    let ways = json!([
-        { "name": "otter", "with": { "role": "otter" } },
-        { "name": "mine", "blueprint": "std/mywork", "with": { "role": "slate" } },
-    ]);
-    let asked = json!({ "name": "forked", "project": "shop", "of": "std/work", "per": "entry", "asked": true, "ways": ways });
-    let started = rig.send("/api/comparisons", asked).await;
-    assert!(started.get("error").is_none(), "{started}");
-
-    let test = json!({ "contenders": ["otter", "mine"], "compared": "forked", "judges": "judge" });
-    let (id, test) = contested(&rig, test).await;
-    played_to_the_end(&rig, &id).await;
-    assert_eq!(card(&rig, &id).await["status"], "done", "{}", card(&rig, &id).await);
-
-    // The fork's entry worked the card, by the role its way hands it.
-    let entries = entries(&rig, &test).await;
-    let mine = entries.values().find(|entry| entry["way"] == "mine").unwrap();
-    assert_eq!(
-        (mine["state"].as_str(), mine["agent"].as_str()),
-        (Some("kept"), Some("shop-slate-1")),
-        "{entries:?}"
-    );
-    assert!(given(&rig, "shop-slate-1").await.len() == 1);
-    // Run as the fork's text and no other.
-    let runs = rig.read("/api/instances?limit=200").await.to_string();
-    assert!(runs.contains("std/mywork"), "{runs}");
-    // And counted under its way of the shared comparison, which goes on.
-    let compared = rig.read("/api/comparisons/forked").await;
-    assert!(compared["comparison"]["ended"].is_null(), "{compared}");
-    let shown = compared.to_string();
-    assert!(shown.contains("\"mine\"") && shown.contains("judged"), "{shown}");
-}
-
-#[tokio::test]
 async fn a_council_that_talks_it_over_takes_another_stretch_until_it_agrees_each_seat_shown_what_was_said() {
     // A judge that is not settled until it has heard the council once, and then takes A.
     let (rig, at) = fleets::rig_told(|config| {

@@ -80,7 +80,7 @@ struct Held {
 /// so agents that came later are stopped before the stages that ask
 /// them.
 async fn held(later: bool) -> Held {
-    let (rig, at) = stand_ins("api-stopped", false).await;
+    let (rig, at) = stand_ins("api-stopped").await;
     let mut there = Listening::at(&at.join("began"));
     for who in [WORKER, REVIEWER] {
         crate::hold(&at.join(format!("hold-{who}")));
