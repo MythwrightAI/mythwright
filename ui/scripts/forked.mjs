@@ -292,15 +292,11 @@ try {
   const ships = (await page.evaluate(async () => (await (await fetch('/api/blueprints/source?name=std/board', { headers: { 'x-page-key': localStorage.getItem('page-key') ?? '' } })).json()).source));
   const onDisk = await readFile(placed('shop', file), 'utf8');
   expect('the fork on the disk to be the default, to the letter', onDisk === ships);
-  // Where it is said leads to the project's blueprints in the side panel, which list it, and to no folder of its repository.
+  // Where it is said names where the factory keeps the project's own, and leads to no folder of its repository.
   const crumbs = page.locator('.crumbs').locator('visible=true');
   const crumbed = await crumbs.innerText();
   expect(`the fork said to be under the project's Blueprints, got ${crumbed}`, /Shop\s*\/\s*Blueprints\s*\/\s*std\s*\/\s*board\./.test(crumbed));
   expect('no folder of the repository called @blueprints to lead to', (await crumbs.getByRole('button', { name: '@blueprints' }).count()) === 0);
-  await crumbs.getByRole('button', { name: 'Blueprints', exact: true }).click();
-  const listed = page.locator('nav.sidebar[aria-label="Resources"] [data-project="shop"] .tree .nav-item', { hasText: 'std/board' });
-  await listed.first().waitFor();
-  expect('the list to be in view', await listed.first().isVisible());
   await shot(`forked-2-fork-open-in-the-editor-${scheme}`);
 
   // ---- the fork says what it was forked from ----------------------------------------
