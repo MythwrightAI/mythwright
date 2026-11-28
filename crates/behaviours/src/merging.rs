@@ -62,12 +62,12 @@ pub(crate) struct Merging {
     pub remote: String,
 }
 
-fn cell<'v>(row: &'v Value, name: &str) -> &'v str {
+pub(crate) fn cell<'v>(row: &'v Value, name: &str) -> &'v str {
     row.get(name).and_then(Value::as_str).map(str::trim).unwrap_or_default()
 }
 
 /// A column as the fleet names one after its title, where the row says none.
-fn column_of(row: &Value) -> String {
+pub(crate) fn column_of(row: &Value) -> String {
     match cell(row, "column") {
         "" => cell(row, "title").to_lowercase().split_whitespace().collect::<Vec<_>>().join("-"),
         column => column.to_string(),
@@ -251,8 +251,9 @@ pub(crate) struct Asking<'a> {
     pub pass: &'a str,
     /// The card as `board.get` read it.
     pub card: &'a Value,
-    /// What tells this asking's steps from another's of the same run:
-    /// nothing for the one asking of a card that went on.
+    /// What tells this asking's steps, and the router's instance, from
+    /// another's of the same run: nothing for the one asking of a card that
+    /// went on (`route-<card>`).
     pub tag: &'a str,
     /// Whether what the tests after its merge said is shown (`after`).
     pub tests: bool,
@@ -285,7 +286,7 @@ pub(crate) fn route_with(
     });
     let named = match asking.tag {
         "" => format!("route-{item}"),
-        tag => format!("route-{item}-{tag}"),
+        tag => format!("route-{tag}"),
     };
     let asked = json!({ "blueprint": merging.routes, "as": named, "with": view });
     let routed = match plan.tried(&keyed("route"), "call", asked)? {
@@ -295,16 +296,13 @@ pub(crate) fn route_with(
     Some(routes::answered(&routed, &merging.rows))
 }
 
-/// Where the stage of `column` (among `rows`) sends `item` as its rule now
-/// says, asked again: the column its router answers, or its `pass`.
-pub(crate) fn asked_again(
-    plan: &mut Plan<'_>,
-    item: &str,
-    rows: &[Value],
-    column: &str,
-    tag: &str,
-) -> Option<String> {
-    let stage = of_rows(rows, column);
+/// Where the stage of `column` sends `item` as its rule now says, asked
+/// again: the column its router answers, or its `pass`. Its row is read
+/// anew (`rows-<tag>`), so that what is asked is the rule as it is now.
+pub(crate) fn asked_again(plan: &mut Plan<'_>, item: &str, column: &str, tag: &str) -> Option<String> {
+    let read = plan.needed(&format!("rows-{tag}"), "record.list", json!({ "collection": "stages" }))?;
+    let rows = read.get("items").and_then(Value::as_array).cloned().unwrap_or_default();
+    let stage = of_rows(&rows, column);
     let pass = cell(&stage.row, "pass").to_string();
     let card = match plan.tried(&format!("card-{tag}"), "board.get", json!({ "id": item }))? {
         Ok(card) => card.clone(),

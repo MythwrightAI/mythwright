@@ -606,6 +606,10 @@
           "description": "Stop an instance started with `blueprint.apply`, and what it holds."
         },
         {
+          "const": "blueprint.live",
+          "description": "The instances alive in this instance's project whose key begins as asked, at its top or under anything there: what each runs and what it keeps, read once."
+        },
+        {
           "const": "compare.start",
           "description": "Start a comparison whose ways are named by the start, or answer the one there is of that name with the ways asked for added: from now, a start of `of` here whose params say `compared` and `way` goes that way and is measured with it."
         },
@@ -1263,6 +1267,10 @@
         {
           "const": "blueprint.stop",
           "description": "Stop an instance started with `blueprint.apply`, and what it holds."
+        },
+        {
+          "const": "blueprint.live",
+          "description": "The instances alive in this instance's project whose key begins as asked, at its top or under anything there: what each runs and what it keeps, read once."
         },
         {
           "const": "compare.start",
@@ -12818,6 +12826,38 @@
                   },
                   "key": {
                     "description": "or the key it was applied with",
+                    "type": [
+                      "string",
+                      "number",
+                      "boolean"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "do": {
+                "const": "blueprint.live"
+              }
+            },
+            "required": [
+              "do"
+            ]
+          },
+          "then": {
+            "properties": {
+              "with": {
+                "additionalProperties": false,
+                "patternProperties": {
+                  "^\\.\\.\\.$": {}
+                },
+                "properties": {
+                  "key": {
+                    "description": "what their keys begin with Needed.",
                     "type": [
                       "string",
                       "number",

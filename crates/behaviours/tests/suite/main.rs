@@ -6,6 +6,7 @@
 
 mod fleeted;
 mod merged;
+mod rerouting;
 mod review;
 mod round;
 mod stages;

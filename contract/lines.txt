@@ -23,7 +23,7 @@ std/feature-round 187
 std/features 169
 std/flags 165
 std/flags-due 36
-std/fleet 828
+std/fleet 833
 std/judge 161
 std/judge-scores 126
 std/judge-seat 61

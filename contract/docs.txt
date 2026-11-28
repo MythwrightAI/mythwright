@@ -20,6 +20,7 @@ page actions/agent.stop.md
 page actions/agent.task.md
 page actions/approval.ask.md
 page actions/blueprint.apply.md
+page actions/blueprint.live.md
 page actions/blueprint.stop.md
 page actions/board.add.md
 page actions/board.after.md

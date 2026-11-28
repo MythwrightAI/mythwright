@@ -148,17 +148,20 @@ fn card(plan: &mut Plan<'_>) -> Option<Came> {
             // again: where it is to go elsewhere, it goes now, as a card
             // routed while it waits does, and its train gives it up.
             "train.back" => {
-                let (to, why) = match std::mem::replace(&mut routed, Routed::None) {
-                    Routed::None => (None, ""),
-                    Routed::To(to) => (Some(to), "as it was routed while its train's gates ran"),
+                let (to, note) = match std::mem::replace(&mut routed, Routed::None) {
+                    Routed::None => (None, String::new()),
+                    Routed::To(to) => {
+                        let note = format!("routed to {to} as it was asked while its train's gates ran");
+                        (Some(to), note)
+                    }
                     Routed::Rule(rule) => {
                         let tag = format!("back-{nth}");
-                        (Some(merging::asked_again(plan, &item, &merging.rows, &rule, &tag)?), RULE_CHANGED)
+                        let to = merging::asked_again(plan, &item, &rule, &tag)?;
+                        let note = crate::reroute::note(&to, &rule);
+                        (Some(to), note)
                     }
                 };
                 if let Some(to) = to.filter(|to| *to != here) {
-                    let note =
-                        format!("routed to {to}: {why}, once its train was cancelled ({})", said_of(&data));
                     let moved = json!({ "id": item, "to": to, "note": note });
                     plan.needed(&format!("moved-{nth}"), "board.move", moved)?;
                 }
@@ -193,7 +196,7 @@ fn card(plan: &mut Plan<'_>) -> Option<Came> {
     let again = match (&came.came[..], routed) {
         ("on", Routed::To(to)) => Some(to),
         ("on", Routed::Rule(rule)) => {
-            Some(merging::asked_again(plan, &item, &merging.rows, &rule, "landed")?).filter(|to| *to != here)
+            Some(merging::asked_again(plan, &item, &rule, "landed")?).filter(|to| *to != here)
         }
         _ => None,
     };
@@ -228,14 +231,6 @@ impl Routed {
 /// Why a card is routed again where the rule of the stage that routed it
 /// changed, as `card.routed` says it.
 pub const RULE_CHANGED: &str = "rule changed";
-
-/// Why a train was cancelled, as its cards are told it.
-fn said_of(data: &Value) -> String {
-    match text_at(data, "/said") {
-        "" => "nothing was said of why".into(),
-        said => said.to_string(),
-    }
-}
 
 /// What a merge that came to `merged` comes to, as the verdict says it.
 fn verdict(plan: &mut Plan<'_>, item: &str, merged: &str, said: &str, why: &str) -> Option<Came> {

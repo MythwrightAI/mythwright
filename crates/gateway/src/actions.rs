@@ -204,6 +204,43 @@ pub(crate) fn register(registry: &mut Registry, gateway: Gateway) {
             })
         },
     );
+    registry.add_fn(
+        ActionSpec::new(
+            "blueprint.live",
+            "The instances alive in this instance's project whose key begins as asked, at its top or under \
+             anything there: what each runs and what it keeps, read once.",
+        )
+        .example(LIVE_ASKED)
+        .required("key", T::String, "what their keys begin with")
+        .capability("blueprints:read")
+        .output("instances", "each with `key`, `blueprint` and `kept`, what it keeps")
+        .output("count", "how many there are")
+        .idempotent(),
+        |cx, args| {
+            Box::pin(async move {
+                let key = args.get("key").and_then(Value::as_str).unwrap_or_default().to_string();
+                if key.is_empty() {
+                    return Err(ActionError::new("give `key`, what the keys of the instances begin with"));
+                }
+                let Some(project) = cx.project().map(str::to_string) else {
+                    return Ok(json!({ "instances": [], "count": 0 }));
+                };
+                let filter =
+                    InstanceFilter { live_only: true, project: Some(project), limit: 10_000, ..Default::default() };
+                let mut found: Vec<Value> = cx
+                    .engine()
+                    .instances(filter)
+                    .await?
+                    .into_iter()
+                    .filter(|instance| instance.key.starts_with(&key))
+                    .map(|instance| json!({ "key": instance.key, "blueprint": instance.blueprint, "kept": instance.state }))
+                    .collect();
+                // In one order however they were read: what is decided by it is the same asked again.
+                found.sort_by(|one, other| one["key"].as_str().cmp(&other["key"].as_str()));
+                Ok(json!({ "count": found.len(), "instances": found }))
+            })
+        },
+    );
 }
 
 // What the actions here are shown by in the Reference and the editor: each a whole
@@ -242,6 +279,15 @@ steps:
   applied:
     do: blueprint.apply
     with: { blueprint: std/watch, key: board-news, params: { channel: general, collection: board } }
+";
+const LIVE_ASKED: &str = "\
+blueprint: news-there-still
+permissions: [blueprints:read]
+
+steps:
+  live:
+    do: blueprint.live
+    with: { key: board-news }
 ";
 const UNAPPLY_ASKED: &str = "\
 blueprint: news-gone
