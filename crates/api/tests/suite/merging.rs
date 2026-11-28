@@ -58,11 +58,11 @@ async fn cards(rig: &Rig, titles: &[&str]) -> Vec<String> {
 
 /// The files of the cards a branch holds, each `<card>.md`.
 fn holds(dir: &Path, branch: &str) -> Vec<String> {
-    let there = std::process::Command::new("git")
-        .args(["rev-parse", "--verify", "--quiet", branch])
-        .current_dir(dir)
-        .output();
-    if !there.is_ok_and(|said| said.status.success()) {
+    // One that is not there holds nothing (a branch never made is not a ref).
+    let named = branch.strip_prefix("refs/heads/").unwrap_or(branch);
+    if !named.chars().all(|c| c.is_ascii_hexdigit())
+        && git(dir, &["branch", "--list", named]).trim().is_empty()
+    {
         return Vec::new();
     }
     let listed = git(dir, &["ls-tree", "--name-only", branch]);
@@ -124,7 +124,7 @@ async fn a_train_of_four_lands_on_the_projects_branch_at_once_and_each_card_is_d
     // The project's branch went from none of them to all four, in one move.
     let branch = git(&dir, &["rev-parse", "--abbrev-ref", "HEAD"]).trim().to_string();
     let went: Vec<Vec<String>> = places(&dir, &branch).into_iter().filter(|held| !held.is_empty()).collect();
-    assert_eq!(went, [ids.clone()], "{went:?}");
+    assert_eq!(went, std::slice::from_ref(&ids), "{went:?}");
     for (card, said) in said_of(&rig).await {
         assert_eq!(said, ["train.landed train-review"], "{card}");
     }
@@ -164,7 +164,7 @@ async fn trains_chained_onto_one_branch_after_another_land_every_card_once_a_sta
     assert_eq!(holds(&dir, &main), ids[..2]);
     // No branch was ever at part of a train: each went from none of a
     // train's cards to all of them.
-    assert_eq!(places(&dir, "train/c"), [ids.clone()]);
+    assert_eq!(places(&dir, "train/c"), std::slice::from_ref(&ids));
     assert_eq!(places(&dir, "train/b"), [ids[..2].to_vec()]);
     let went: Vec<Vec<String>> = places(&dir, &main).into_iter().filter(|held| !held.is_empty()).collect();
     assert_eq!(went, [ids[..2].to_vec()]);
@@ -237,7 +237,7 @@ async fn a_router_the_team_wrote_in_javascript_sends_each_card_where_it_says_and
     assert_eq!(rig_moves(&rig, query(), &hotfix).await, ["ready", "doing", "c", "a", "done"]);
     assert_eq!(rig_moves(&rig, query(), &plain).await, ["ready", "doing", "c", "b", "a", "done"]);
     assert_eq!(holds(&dir, "main-line"), [hotfix.clone(), plain.clone()]);
-    assert_eq!(holds(&dir, "train/b"), [plain.clone()]);
+    assert_eq!(holds(&dir, "train/b"), std::slice::from_ref(&plain));
     // Asked once for each card, and only where the row names it.
     let routes: Vec<Value> = rig.read("/api/instances?limit=500").await["instances"]
         .as_array()
@@ -320,7 +320,7 @@ async fn a_card_under_way_in_a_train_ends_in_it_when_the_stage_is_switched_to_ea
     let branch = git(&dir, &["rev-parse", "--abbrev-ref", "HEAD"]).trim().to_string();
     assert_eq!(
         holds(&dir, &branch),
-        [second.clone()],
+        std::slice::from_ref(&second),
         "the second merged by itself, the first still waiting"
     );
     go(&rig, "review").await;
@@ -575,7 +575,7 @@ async fn a_card_routed_by_hand_while_it_waits_for_a_train_is_moved_at_once_out_o
     assert_eq!(said[&id], ["train.left train-c"]);
     assert!(holds(&dir, "train/c").is_empty(), "{:?}", holds(&dir, "train/c"));
     let branch = git(&dir, &["rev-parse", "--abbrev-ref", "HEAD"]).trim().to_string();
-    assert_eq!(holds(&dir, &branch), [id.clone()]);
+    assert_eq!(holds(&dir, &branch), std::slice::from_ref(&id));
     let history = rig.read(&format!("/api/records/{id}/history")).await;
     let lines: Vec<&str> =
         history["history"].as_array().unwrap().iter().filter_map(|line| line["said"].as_str()).collect();
@@ -610,7 +610,7 @@ async fn a_card_routed_by_hand_while_its_train_is_gated_is_not_moved_until_the_t
     crate::let_go("the train's gates to be running", &gate).await;
     moved(&rig, &id, "done", 0).await;
     assert_eq!(rig_moves(&rig, moves(), &id).await, ["ready", "doing", "c", "a", "done"]);
-    assert_eq!(holds(&dir, "train/c"), [id.clone()], "it landed with its train first");
+    assert_eq!(holds(&dir, "train/c"), std::slice::from_ref(&id), "it landed with its train first");
     assert!(holds(&dir, "train/b").is_empty());
     // No router was asked for it: it went where it was sent.
     let instances = rig.read("/api/instances?limit=500").await;
@@ -652,7 +652,7 @@ async fn a_chain_fans_out_by_a_router_and_gathers_two_stages_into_one_train_that
     }
     assert_eq!(rig_moves(&rig, moves(), &hotfix).await, ["ready", "doing", "c", "a", "done"]);
     assert_eq!(rig_moves(&rig, moves(), &plain).await, ["ready", "doing", "c", "b", "a", "done"]);
-    assert_eq!(holds(&dir, "train/b"), [plain.clone()]);
+    assert_eq!(holds(&dir, "train/b"), std::slice::from_ref(&plain));
     // The two came to `a` by two ways and landed together, in one move.
     let went = places(&dir, "main-line");
     assert_eq!(went, [vec![hotfix.clone(), plain.clone()]], "{went:?}");

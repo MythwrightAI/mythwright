@@ -247,6 +247,7 @@ pub fn register(registry: &mut Registry, places: &Places) {
             "place.revert",
             "Take an item's merge back, as a commit of its own on the branch the project's folder has checked out, where nothing put there since changes the same files.",
         )
+        .example(REVERT_ASKED)
         .output("came", "`reverted`, taken back now or found taken back already; `nothing`, the branch holding no merge that says the item; `refused`, something put on it since changing the same files (`by`, `why`), and nothing changed; or `stuck`, something else in the way (`why`)")
         .output("merge", "the item's merge that was taken back, or would have been")
         .output("commit", "the commit that takes it back, where it is `reverted`")
@@ -282,4 +283,17 @@ steps:
   forwarded:
     do: place.forward
     with: { item: release, onto: main, remote: origin }
+";
+
+const REVERT_ASKED: &str = "\
+blueprint: take-back-a-merge
+permissions: [shell]
+
+params:
+  item: { type: string, description: The item whose merge is taken back. }
+
+steps:
+  undone:
+    do: place.revert
+    with: { item: \"${params.item}\" }
 ";

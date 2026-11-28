@@ -20,7 +20,6 @@
 //! `send`, `run`), each deciding its text's steps one after another under
 //! the steps' names ([`stepped`]).
 
-pub mod events;
 pub mod going;
 pub mod keep;
 pub mod merge_each;

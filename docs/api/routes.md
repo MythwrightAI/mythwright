@@ -119,6 +119,7 @@ How to read the tables:
 | `PATCH /api/board/items/{id}` | `board:write`, and what its fields take | Changes a card, or moves it with `status` (`before`, `note`, `give`); a move that would be refused is refused before anything is changed. |
 | `DELETE /api/board/items/{id}` | `board:write` | Puts a card in the Trash. |
 | `POST /api/board/items/{id}/press` | `board:write`, and whoever the column's row says may press | Presses what a card's column offers (`action`), or takes it back (`back`). |
+| `POST /api/board/items/{id}/route` | `board:write` | Sends a card to another stage than where its merge sends it (`to`, by its title or column; `why`): moved there at once, or, riding a train whose gates run, once the train lands (`card.routed`). |
 | `GET /api/board/items/{id}/cost` | `board:read` | What a card cost, round by round: turns, what agents said they used. |
 | `POST /api/board/{project}/columns` | `board:write` | Sets a board's `columns`; a column that still has cards stays. |
 

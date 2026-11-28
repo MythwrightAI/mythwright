@@ -478,7 +478,6 @@ impl Node {
         outline::register(&mut registry, outline::Outlines::new(journal.clone(), studio.clone()));
         topics::register(&mut registry);
         registry.emits(modules::events::events());
-        registry.emits(behaviours::events::events());
         let names = Arc::new(served::Names::open(journal.clone()).await);
         served::register(&mut registry, names.clone());
         let restarting = restarting::Restarting::new(data.clone(), config.kept);

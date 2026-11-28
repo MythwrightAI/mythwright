@@ -286,11 +286,19 @@ fn by_hand(plan: &mut Plan<'_>) -> Option<Value> {
     let may = plan.tried("may", "actor.holds", json!({ "actor": actor, "scope": "projects:write" }))?;
     let holds = may.as_ref().ok().and_then(|out| out.get("holds")).and_then(Value::as_bool);
     let nothing = || Some(json!({ "came": "nothing", "merged": "", "says": "", "behind": false }));
+    // Finished, its place is tidied by the stage that worked it, merged or not.
+    let tidied = |plan: &mut Plan<'_>| match to == "done" {
+        true => plan
+            .decide("tidy", "emit", json!({ "topic": "stage.tidy", "card": item, "project": project }))
+            .map(|_| ()),
+        false => Some(()),
+    };
     if holds != Some(true) {
         let unmerged =
             json!({ "topic": "card.unmerged", "card": item, "project": project, "branch": branch });
         plan.decide("unmerged", "emit", unmerged)?;
         if channel.is_empty() {
+            tidied(plan)?;
             return nothing();
         }
         let again = format!(
@@ -322,6 +330,7 @@ fn by_hand(plan: &mut Plan<'_>) -> Option<Value> {
             ),
         };
         plan.decide(key, "channel.post", json!({ "channel": channel, "body": body }))?;
+        tidied(plan)?;
         return nothing();
     }
     let name = may.as_ref().ok().map(|out| text_at(out, "/name")).unwrap_or_default().to_string();

@@ -6582,6 +6582,7 @@ descriptions.)
 | `caller.removed` | A caller was taken away, and its address answers nobody. | `name`, `topic`, `by_name` |
 | `caller.set` | A caller was described, or described again: a service outside that signs what it sends. | `name`, `topic`, `by_name` |
 | `card.approved` | Somebody approved a card: a review that passed it, or a person who passed it where a told line lists it, said then in the write of the move or the press the line says follows. | `card`, `project`, `by`, `words`, `fields`? |
+| `card.routed` | Somebody sent a card that rides a train whose gates are running to another stage than its router would (`board route`): the train keeps it, and sends the card there once it lands. | `card`, `project`, `train`, `to`, `stage`, `why`? |
 | `channel.created` | A channel was made, or given back from the Trash. | `channel`, `name`, `project`?, `restored`? |
 | `channel.speaker_held` | What the factory's bot may ask was narrowed, or given back to everything its commands reach. | `name`, `holds`? |
 | `channel.removed` | A channel was taken away, with what was said in it. | `channel`, `name`, `project`?, `messages`, `attachments`, `trash`? |
