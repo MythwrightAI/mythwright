@@ -6,7 +6,7 @@
 //! ([`Words`]). Nothing waits on real time: the clock is the test's, and
 //! what is waited for is an event.
 
-#[path = "../../../runs/tests/plan.rs"]
+#[path = "../../../runs/tests/suite/plan.rs"]
 pub mod plan;
 
 mod accepted;

@@ -21,7 +21,7 @@ mod keys;
 mod leaving;
 mod moved;
 mod outlives;
-#[path = "../../../runs/tests/plan.rs"]
+#[path = "../../../runs/tests/suite/plan.rs"]
 pub mod plan;
 mod present;
 mod real;

@@ -3,7 +3,7 @@
 
 use runs::address::{self, Address};
 use runs::holes;
-use serde_json::{Value, json};
+use serde_json::json;
 
 #[test]
 fn being_addressed_is_the_test_that_equality_in_when_would_be() {

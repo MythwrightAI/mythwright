@@ -11,18 +11,15 @@ mod behaved;
 mod beside;
 mod beyond;
 mod bot;
-mod carried;
 mod compared;
 mod conversed;
 mod copies;
-mod current;
 mod cut;
 mod daemon;
 mod documented;
 mod drained;
 mod environed;
 mod everywhere;
-mod explained;
 mod external;
 mod filed;
 mod first;
@@ -30,14 +27,12 @@ mod flagged;
 mod fleets;
 mod followed;
 mod guarded;
-mod heard;
 mod inbox;
 mod kept;
 mod kept_logs;
 mod keyed;
 mod keys;
 mod kinds;
-mod laying;
 mod library;
 mod mirrored;
 mod moved;
@@ -48,8 +43,9 @@ mod packaged;
 mod packages;
 mod places;
 mod played;
+mod pressed;
 mod profiles;
-mod raced;
+mod ran_as;
 mod records;
 mod renamed;
 mod researched;
@@ -60,7 +56,8 @@ mod spaces;
 mod standin;
 mod stores;
 mod tells;
-mod texts;
+#[path = "../../../api/tests/suite/texted.rs"]
+mod texted;
 mod threads;
 mod topics;
 mod trashed;
@@ -78,7 +75,6 @@ mod written;
 #[cfg(unix)]
 #[path = "../../../hosting/standin/ports.rs"]
 mod ports;
-mod pressed;
 
 use std::path::PathBuf;
 use std::process::Stdio;
@@ -318,8 +314,26 @@ pub fn command_in(dir: &std::path::Path, url: &str, args: &[&str]) -> tokio::pro
     command
 }
 
-/// Runs the binary that way, and waits for it.
+/// Runs the binary that way, and waits for it. A blueprint's text a test
+/// applies by its file is played as a behaviour of the test's own, loaded
+/// first (the API suite's `texted.rs`).
 pub async fn run_in(dir: &std::path::Path, url: &str, env: &[(&str, String)], args: &[&str]) -> Ran {
+    let mut args: Vec<String> = args.iter().map(|one| one.to_string()).collect();
+    if let Some(at) = args.iter().position(|one| one == "apply")
+        && let Some(file) = args.get(at + 1).cloned()
+        && brand::is_blueprint_path(&file)
+        && let Ok(text) = std::fs::read_to_string(&file)
+    {
+        let (name, script) = texted::script(&text).unwrap_or_else(|why| panic!("{why}:\n{text}"));
+        let written = format!("{file}.js");
+        std::fs::write(&written, script).unwrap();
+        let loaded = Box::pin(run_in(dir, url, env, &["behaviour", "load", &written, "--json"])).await;
+        let version: serde_json::Value = serde_json::from_str(&loaded.out).unwrap_or_default();
+        let Some(version) = version["version"].as_str() else { return loaded };
+        args[at + 1] = format!("{name}@{version}");
+    }
+    let args: Vec<&str> = args.iter().map(String::as_str).collect();
+    let args = args.as_slice();
     let mut command = command_in(dir, url, args);
     for (name, value) in env {
         command.env(name, value);

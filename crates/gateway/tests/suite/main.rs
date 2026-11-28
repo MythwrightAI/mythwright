@@ -9,7 +9,7 @@ mod invited;
 mod link;
 mod outage;
 mod placing;
-#[path = "../../../runs/tests/plan.rs"]
+#[path = "../../../runs/tests/suite/plan.rs"]
 pub mod plan;
 mod sealed;
 

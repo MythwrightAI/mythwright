@@ -455,6 +455,7 @@ dependencies = [
  "behaviour",
  "blocks",
  "brand",
+ "extensions",
  "hmac",
  "hosting",
  "journal",

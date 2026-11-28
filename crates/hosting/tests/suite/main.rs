@@ -9,7 +9,7 @@ mod cleared;
 mod group;
 mod kept;
 mod named;
-#[path = "../../../runs/tests/plan.rs"]
+#[path = "../../../runs/tests/suite/plan.rs"]
 pub mod plan;
 mod ports;
 mod rigs;
