@@ -9,9 +9,9 @@
 
 use serde_json::json;
 
-use crate::Rig;
 use crate::fleets::{add, given, rig, shop};
 use crate::lanes::{move_card, moved};
+use crate::{Rig, soon};
 
 /// Takes away the pool that answers to `name`, as it is while a fleet is
 /// coming up and its stage is there first: nothing hears what asks it.
@@ -25,6 +25,44 @@ async fn no_pool(rig: &Rig, name: &str) {
         }
     }
     panic!("no pool answers to {name}");
+}
+
+/// Waits until the stage that works `column` is listening and has looked
+/// at its column for each thing that has it look as it comes up: its own
+/// `instance.active`, `fleet.arranged` and its pool's `pool.listening`,
+/// each heard or not as the stage's places fell. A look still to come
+/// when a card arrives says that card is due once more, and it asks for
+/// its place again as late as the look is. Where that is after a pool of
+/// that name is there, the pool rightly hears it, and what it holds as it
+/// says it is listening would go by how fast the stage came up and not
+/// by what the test shows: that the ask made before is not heard.
+async fn come_up(rig: &Rig, column: &str) {
+    let all = rig.read("/api/instances?live=true&project=shop").await;
+    let mut stage = None;
+    for one in all["instances"].as_array().unwrap() {
+        let id = one["id"].as_str().unwrap();
+        let read = rig.read(&format!("/api/instances/{id}")).await;
+        let blueprint = one["blueprint"].as_str().unwrap_or_default();
+        if blueprint.starts_with("std/working@") && read["instance"]["params"]["row"]["column"] == column {
+            stage = Some(id.to_string());
+        }
+    }
+    let stage = stage.unwrap_or_else(|| panic!("no stage works {column}"));
+    let active = stage.clone();
+    rig.event("instance.active", move |event| event.source.instance.as_deref() == Some(active.as_str()))
+        .await;
+    let engine = &rig.node().app.engine;
+    let journal = engine.journal().of(Some("shop"));
+    let query = journal::EventQuery {
+        topics: "instance.active,fleet.arranged,pool.listening".into(),
+        limit: 10_000,
+        ..Default::default()
+    };
+    for event in journal.read(query).await.unwrap() {
+        let what =
+            format!("what hears {} {} to have done with it, {stage} among them", event.topic, event.seq);
+        soon(&what, engine.handled(&journal, &event)).await;
+    }
 }
 
 /// A pool that answers to `name` and gives one place: once it has said
@@ -48,6 +86,7 @@ async fn a_card_whose_place_was_asked_for_before_its_pool_was_listening_is_worke
     let (rig, _) = rig().await;
     shop(&rig, json!({ "reviewers": 0 })).await;
     no_pool(&rig, "shop/ready").await;
+    come_up(&rig, "ready").await;
 
     // Made ready, the card asks for its turn, and nobody hears it.
     let id = add(&rig, "Add a cart", &[]).await;
