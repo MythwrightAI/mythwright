@@ -6,7 +6,7 @@ use serde_json::{Map, Value, json};
 
 use super::{Board, COLUMN, Item, Through, item, own_among, told_as};
 use crate::collections::{Record, Say};
-use crate::models::CARD;
+use crate::models::{CARD, Card, POLICY};
 
 /// Fields of a card that can be changed without moving it.
 #[derive(Clone, Debug, Default)]
@@ -139,14 +139,17 @@ impl Board {
         }
         // What each cell of the board's own held before it was changed.
         let mut held = Map::new();
+        let had = card.data();
         for (name, value) in changes.more {
-            if CARD.has(&name) {
+            // Its own review policy is set by name, as what its board keeps beyond a card's own is.
+            let policy = POLICY.contains(&name.as_str());
+            if CARD.has(&name) && !policy {
                 let how = if name == COLUMN { "move the card to change it" } else { "change it by its name" };
                 return Err(Error::invalid(own_among(&name, "changed", how)));
             }
             // Nothing written and nothing kept are the same nothing.
             let nothing = |value: &Value| value.is_null() || value.as_str().is_some_and(str::is_empty);
-            let kept = card.more.get(&name).unwrap_or(&Value::Null);
+            let kept = if policy { had.get(&name) } else { card.more.get(&name) }.unwrap_or(&Value::Null);
             if *kept != value && !(nothing(kept) && nothing(&value)) {
                 held.insert(name.clone(), kept.clone());
                 card.more.insert(name.clone(), value);
@@ -156,7 +159,7 @@ impl Board {
         if changed.is_empty() {
             return Ok(Some(was));
         }
-        let mut data = card.data();
+        let mut data = Card::read(card.data()).data();
         crate::fields::stamp(&board, &mut data, &changed, by, false)?;
         let given = changed
             .iter()

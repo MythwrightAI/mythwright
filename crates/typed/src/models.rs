@@ -119,6 +119,14 @@ pub const CARD: Model = Model {
         // written with a move by the board alone.
         Has { name: SENT, kind: "text", required: false, own: true },
         Has { name: GIVEN, kind: "number", required: false, own: true },
+        // How it is reviewed where that is not as its column says: its
+        // own review policy, a field at a time, over the stage's row
+        // (`deciding::policy`). Unsaid (empty, or 0) is the column's.
+        Has { name: "seats", kind: "number", required: false, own: false },
+        Has { name: "needed", kind: "number", required: false, own: false },
+        Has { name: "picks", kind: "text", required: false, own: false },
+        Has { name: "seating", kind: "text", required: false, own: false },
+        Has { name: "decides", kind: "text", required: false, own: false },
     ],
     home: Some("board"),
     doors: "the board, as a card is moved and pressed",
@@ -134,6 +142,10 @@ pub const PRESSED: &str = "pressed";
 /// how many more rounds than its stage allows it was given.
 pub const SENT: &str = "sent";
 pub const GIVEN: &str = "given";
+
+/// The fields of a card that are its own review policy, which whoever may
+/// change the card sets by name, as any field its board keeps.
+pub const POLICY: [&str; 5] = ["seats", "needed", "picks", "seating", "decides"];
 
 /// What can be pressed on a card in a column (`kernel::pressed::Action`
 /// reads a row of one): a table that says it is one of these, and sits
@@ -329,6 +341,21 @@ pub struct Card {
     pub sent: String,
     #[serde(default, deserialize_with = "count")]
     pub given: u64,
+    /// Its own review policy, each where it says one and nothing where
+    /// the column's is to be taken (`POLICY`): how many look, how many of
+    /// them have to approve, which of the role sit, whether the seats are
+    /// taken together or each when its agent is ready, and whether the
+    /// verdict waits for every seat or only for enough.
+    #[serde(default, deserialize_with = "some_count")]
+    pub seats: Option<u64>,
+    #[serde(default, deserialize_with = "some_count")]
+    pub needed: Option<u64>,
+    #[serde(default, deserialize_with = "some_text")]
+    pub picks: Option<String>,
+    #[serde(default, deserialize_with = "some_text")]
+    pub seating: Option<String>,
+    #[serde(default, deserialize_with = "some_text")]
+    pub decides: Option<String>,
     /// What else its board keeps of it: the fields the board's blueprint
     /// declared beyond a card's own, each by its name, where it has one.
     /// Nothing here reads them; they are carried.
@@ -382,6 +409,17 @@ impl Moved {
 /// anything else as none.
 fn count<'de, D: Deserializer<'de>>(from: D) -> std::result::Result<u64, D::Error> {
     Ok(Value::deserialize(from)?.as_f64().filter(|count| *count > 0.0).map_or(0, |count| count as u64))
+}
+
+/// Reads a count that may be left unsaid: none, or 0, is nothing said.
+fn some_count<'de, D: Deserializer<'de>>(from: D) -> std::result::Result<Option<u64>, D::Error> {
+    Ok(Value::deserialize(from)?.as_f64().filter(|count| *count >= 1.0).map(|count| count as u64))
+}
+
+/// Reads words that may be left unsaid: none, or no words, is nothing said.
+fn some_text<'de, D: Deserializer<'de>>(from: D) -> std::result::Result<Option<String>, D::Error> {
+    let said = Value::deserialize(from)?;
+    Ok(said.as_str().map(str::trim).filter(|said| !said.is_empty()).map(str::to_string))
 }
 
 /// Reads one field of a record, taking what does not fit as nothing.

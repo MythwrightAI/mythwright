@@ -491,7 +491,10 @@ async fn item_change(
             .as_object()
             .into_iter()
             .flatten()
-            .filter(|(name, _)| !studio::models::CARD.has(name) && !MOVING.contains(&name.as_str()))
+            .filter(|(name, _)| {
+                let policy = studio::models::POLICY.contains(&name.as_str());
+                (policy || !studio::models::CARD.has(name)) && !MOVING.contains(&name.as_str())
+            })
             .chain(body.get("fields").and_then(Value::as_object).into_iter().flatten())
             .map(|(name, value)| (name.clone(), value.clone()))
             .collect(),

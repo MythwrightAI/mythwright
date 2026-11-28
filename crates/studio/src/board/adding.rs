@@ -6,7 +6,7 @@ use serde_json::{Map, Value, json};
 
 use super::{Board, Item, Through, check_status, columns_of, item, lowest, own_among, told_as};
 use crate::collections::{Record, Say};
-use crate::models::{CARD, Card};
+use crate::models::{CARD, Card, POLICY};
 
 /// A card as it is added.
 #[derive(Clone, Debug, Default)]
@@ -97,10 +97,13 @@ impl Board {
         };
         // The bottom of its column, asked of the column alone.
         let position = lowest(self.collections.highest_in(&board, &status, None, None).await?);
-        if let Some(own) = more.keys().find(|name| CARD.has(name)) {
+        if let Some(own) = more.keys().find(|name| CARD.has(name) && !POLICY.contains(&name.as_str())) {
             return Err(Error::invalid(own_among(own, "written", "give it by its name")));
         }
+        // Its own review policy is given by name as the rest is, and read
+        // into the card's own fields.
         let card = Card { title: title.to_string(), body, status, labels, more, ..Card::default() };
+        let card = Card::read(card.data());
         let created = |record: &Record| {
             let item = item(record.clone());
             let mut data =
