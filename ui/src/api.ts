@@ -423,6 +423,8 @@ export interface InstanceDetail {
   runs: Run[];
   children: Instance[];
   graph: Graph | null;
+  /** What the behaviour it runs says of itself, for one that runs a behaviour; none for a text's. */
+  behaviour?: import('./behaving.ts').Meta | null;
 }
 export interface Applied {
   instance: string;

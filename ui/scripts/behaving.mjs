@@ -1,0 +1,127 @@
+// The page of an instance that runs a behaviour.
+//
+//   DAEMON=../target/debug/factory node scripts/behaving.mjs [out-dir]
+//
+// The bot that ships is a behaviour (`std/bot`), applied from a terminal
+// for a channel and asked once there, so that it has a run. Its instance's
+// page has no text, graph or summary: it says what the behaviour says of
+// itself (what it takes, what it is begun for, what it may do, what it
+// ends with), what its newest run decided, a step a decision with the
+// action each was decided as, and its runs, each opening as a page of its
+// own. By the boxes at a desk's width and a phone's: nothing over anything
+// else, nothing scrolling sideways. The environment variables are those
+// of walkthrough.mjs, and `LOOK` (`looked.ts`).
+import { execFile, spawn } from 'node:child_process';
+import { mkdir, readdir, rm } from 'node:fs/promises';
+import { homedir } from 'node:os';
+import { join, resolve } from 'node:path';
+import { promisify } from 'node:util';
+import { chromium } from 'playwright-core';
+import { pageCrowded } from './crowded.mjs';
+import { endsWithThis } from './ends.mjs';
+import { saysWhere } from './where.ts';
+
+const run = promisify(execFile);
+const out = resolve(process.argv[2] ?? 'shots');
+const binary = resolve(process.env.DAEMON ?? '../target/debug/factory');
+const repo = resolve('..');
+const data = join(out, 'behaving-data');
+const home = join(out, 'behaving-home');
+
+await mkdir(out, { recursive: true });
+for (const dir of [data, home]) await rm(dir, { recursive: true, force: true });
+await mkdir(home, { recursive: true });
+
+const daemon = spawn(binary, ['serve', '--data', data, '--listen', '127.0.0.1:0', '--adapter', 'builtin'], { cwd: repo, stdio: ['ignore', 'pipe', 'inherit'] });
+endsWithThis(daemon);
+const url = await saysWhere(daemon);
+const env = { ...process.env, HOME: home, XDG_CONFIG_HOME: join(home, 'config') };
+const cli = (...args) => run(binary, [...args, '--url', url], { cwd: repo, env });
+
+let failed = null;
+let page = null;
+try {
+  await cli('register', '--email', 'ada@example.com', '--name', 'Ada', '--password', 'correct horse');
+  await cli('channel', 'create', 'updates');
+  await cli('apply', 'std/bot', '--key', 'bot-echo', '--param', 'channel=updates', '--param', 'name=echo');
+  await cli('post', 'updates', '@echo are we there yet?');
+  const listed = JSON.parse((await cli('instances', '--json')).stdout).instances;
+  const bot = listed.find((one) => one.key === 'bot-echo');
+  if (!bot) throw new Error(`expected the bot among what runs, got ${JSON.stringify(listed)}`);
+
+  const cache = `${homedir()}/.cache/ms-playwright`;
+  const shells = (await readdir(cache)).filter((entry) => entry.startsWith('chromium_headless_shell')).sort();
+  const browser = await chromium.launch({
+    executablePath: process.env.BROWSER ?? `${cache}/${shells.at(-1)}/chrome-headless-shell-linux64/chrome-headless-shell`,
+    args: (process.env.BROWSER_FLAGS ?? '').split(' ').filter(Boolean),
+    env: process.env.BROWSER_LIBS ? { ...process.env, LD_LIBRARY_PATH: process.env.BROWSER_LIBS } : process.env,
+  });
+  const problems = [];
+  const expect = (what, ok) => {
+    if (!ok) throw new Error(`expected ${what}`);
+  };
+  const context = await browser.newContext({ viewport: { width: 1280, height: 860 }, colorScheme: process.env.SCHEME ?? 'dark' });
+  page = await context.newPage();
+  page.setDefaultTimeout(20_000);
+  page.on('pageerror', (err) => problems.push(err.message));
+  await page.goto(url);
+  await page.getByLabel('Email').fill('ada@example.com');
+  await page.getByLabel('Password').fill('correct horse');
+  await page.getByRole('button', { name: 'Sign in', exact: true }).last().click();
+  await page.locator('.rail').waitFor();
+  await page.goto(`${url}/#/instance/${bot.id}`);
+
+  // ── What it says of itself, in place of a text ─────────────────────────────────────────────────────
+  const shown = page.locator('.behaviour-page[data-behaviour="std/bot"]');
+  await shown.waitFor();
+  expect('no text, graph or summary of a blueprint', (await page.locator('.cm-editor, .graph, .summary').count()) === 0);
+  const meta = shown.locator('.behaviour-meta');
+  for (const label of ['Takes', 'Begun for', 'May do', 'Ends with']) {
+    expect(`the part ${label}`, (await meta.locator('.field > span', { hasText: new RegExp(`^${label}$`) }).count()) === 1);
+  }
+  const takes = await meta.locator('.field', { has: page.locator('> span', { hasText: /^Takes$/ }) }).textContent();
+  expect(`what it takes, each with its sentence, got ${takes}`, takes.includes('channel (text): The channel it takes part in.') && takes.includes('name (text, unless said bot)'));
+  expect('what it may do', (await meta.textContent()).includes('channel.answer'));
+
+  // ── What its newest run decided, and its runs ──────────────────────────────────────────────────────
+  const decided = shown.locator('.behaviour-decided tbody tr');
+  await decided.first().waitFor();
+  const actions = await shown.locator('.behaviour-decided tbody td:nth-child(2) code').allTextContents();
+  expect(`each decision with the action it was decided as, got ${actions.join(', ')}`, actions.length > 0 && actions.every((one) => /^[a-z]+\.[a-z_]+$/.test(one)));
+  const runs = shown.locator('.behaviour-runs tbody tr[data-run]');
+  await runs.first().waitFor();
+  await page.screenshot({ path: `${out}/behaving-1-page.png` });
+
+  // ── By the boxes, at a desk's width and a phone's ──────────────────────────────────────────────────
+  for (const width of [1280, 390]) {
+    await page.setViewportSize({ width, height: 860 });
+    const crowded = await pageCrowded(page, '.behaviour-page');
+    expect(`at ${width} wide, nothing of the page over anything else, got ${crowded.join('; ')}`, crowded.length === 0);
+    const sideways = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    expect(`at ${width} wide, nothing scrolling sideways, got ${sideways}px`, sideways <= 0);
+  }
+  await page.screenshot({ path: `${out}/behaving-2-phone.png` });
+  await page.setViewportSize({ width: 1280, height: 860 });
+
+  // ── A run opens as a page of its own ───────────────────────────────────────────────────────────────
+  const first = await runs.first().getAttribute('data-run');
+  await runs.first().click();
+  await page.locator('.pipeline-run').waitFor();
+  expect(`the run's own page, at its address, got ${page.url()}`, page.url().includes(first));
+
+  console.log('behaving: an instance of a behaviour shown by what it says of itself, what its newest run decided and its runs');
+  await browser.close();
+  if (problems.length) throw new Error(`errors in the page:\n${problems.join('\n')}`);
+} catch (err) {
+  failed = err;
+  await page?.screenshot({ path: `${out}/behaving-0-failed.png` }).catch(() => {});
+} finally {
+  daemon.kill('SIGTERM');
+  await new Promise((gone) => daemon.on('exit', gone));
+  for (const dir of [data, home]) await rm(dir, { recursive: true, force: true });
+}
+if (failed) {
+  console.error(failed);
+  process.exit(1);
+}
+console.log(`pictures are in ${out}`);

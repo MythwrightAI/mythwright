@@ -9,6 +9,9 @@
 //! would find it. Nothing is run and nothing is written, and the blueprint
 //! need not be applied anywhere.
 //!
+//! A name that a behaviour has is said by what the behaviour says of
+//! itself (`behaved::said_of`), since that is what runs by it.
+//!
 //! One thing is added: where the summary says something a page does by
 //! a press (fork it, go back to the default), the command that does it
 //! from here is said after it ([`hints`]).
@@ -28,19 +31,28 @@ pub async fn explain(client: &Client, args: &Args) -> Result<(), String> {
             brand::CLI
         ));
     };
+    // Every flag is read before anything is asked.
+    let project = project_of(args);
     let file = std::path::Path::new(named).is_file();
     let source = match file {
         true => Some(std::fs::read_to_string(named).map_err(|err| format!("cannot read {named}: {err}"))?),
         false => None,
     };
+    // A name a behaviour has is what runs by that name now: it is said by
+    // what it says of itself, and not by a text that ships beside it.
+    if source.is_none()
+        && let Ok(found) = client.get(&format!("/api/behaviours/{}", crate::behaved::named(named))).await
+    {
+        return behaviour(client, named, &found);
+    }
     let body = match &source {
         // A file of the project it is asked for is said to be that file,
         // so that a fork says what it was forked from.
         Some(source) => {
-            let path = within(client, named, project_of(args).as_deref()).await;
-            json!({ "source": source, "project": project_of(args), "path": path })
+            let path = within(client, named, project.as_deref()).await;
+            json!({ "source": source, "project": project, "path": path })
         }
-        None => json!({ "name": named, "project": project_of(args) }),
+        None => json!({ "name": named, "project": project }),
     };
     let answer = match (client.post("/api/blueprints/summary", body).await, &source) {
         (Ok(answer), _) => answer,
@@ -71,9 +83,34 @@ pub async fn explain(client: &Client, args: &Args) -> Result<(), String> {
     let said: Summary = serde_json::from_value(answer["summary"].clone())
         .map_err(|err| format!("the daemon's answer was not a summary: {err}"))?;
     println!("{}", plain(&said).trim_end());
-    for hint in hints(&said.parts, &said.name, project_of(args).as_deref()) {
+    for hint in hints(&said.parts, &said.name, project.as_deref()) {
         println!("\n{hint}");
     }
+    Ok(())
+}
+
+/// A behaviour, said by what its current version says of itself.
+fn behaviour(client: &Client, named: &str, found: &serde_json::Value) -> Result<(), String> {
+    if client.json {
+        println!("{}", serde_json::to_string_pretty(found).unwrap_or_default());
+        return Ok(());
+    }
+    let versions = found["versions"].as_array().map_or(&[][..], Vec::as_slice);
+    let Some(current) = versions.iter().find(|one| one["current"] == true) else {
+        return Err(format!("`{named}` is a behaviour with no version current, so nothing runs by it"));
+    };
+    let version = current["version"].as_str().unwrap_or_default();
+    let mut lines =
+        vec![format!("{named} is a behaviour, at version {version}: it is what runs by this name.")];
+    lines.extend(crate::behaved::said_of(&current["meta"]));
+    if found["shipped"] == true {
+        lines.push(String::new());
+        lines.push(
+            "A text of this name that ships beside it is kept only for what was begun with it, until the texts go."
+                .to_string(),
+        );
+    }
+    println!("{}", lines.join("\n"));
     Ok(())
 }
 

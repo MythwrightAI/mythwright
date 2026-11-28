@@ -1,0 +1,87 @@
+// What a behaviour says of itself, in plain lines, for the page of an
+// instance that runs one. A behaviour has no text to draw as a graph or
+// to say in a summary: what it is given, what it is begun for, what it may
+// do and what it may end with are what it says of itself (its meta, which
+// the daemon hands with the instance), and what it did is the decisions
+// each of its runs recorded, a step each. Nothing here asks the daemon.
+
+/** One of a behaviour's settings. */
+export interface Setting {
+  name: string;
+  kind: string;
+  default?: unknown;
+  sentence?: string;
+}
+
+/** Something a behaviour that stands is begun for. */
+export interface Hears {
+  on?: string;
+  at?: string | null;
+  where?: Record<string, unknown>;
+  scope?: string | null;
+}
+
+/** What a behaviour says of itself, as the daemon shows it (without its cases). */
+export interface Meta {
+  name: string;
+  version: string;
+  takes?: Setting[];
+  hears?: Hears[];
+  does?: string[];
+  ends?: string[];
+  holds?: string[];
+  one_at_a_time?: boolean;
+  keeps_nothing?: boolean;
+}
+
+/** A part of what is said: a label, and its lines. */
+export interface Said {
+  label: string;
+  lines: string[];
+}
+
+const word = (value: unknown): string => (typeof value === 'string' ? value : JSON.stringify(value));
+
+const WHOSE: Record<string, string> = { own: ' (its own)', fleet: " (the factory's)", target: ' (what it is attached to)' };
+
+/** What a behaviour says of itself, a part a label, leaving out a part it says nothing in. */
+export function saidOf(meta: Meta): Said[] {
+  const parts: Said[] = [];
+  const add = (label: string, lines: string[]) => lines.length > 0 && parts.push({ label, lines });
+  add(
+    'Takes',
+    (meta.takes ?? []).map((one) => {
+      const unless = one.default === undefined || one.default === null ? '' : one.default === '' ? ', empty unless said' : `, unless said ${word(one.default)}`;
+      return `${one.name} (${one.kind}${unless})${one.sentence ? `: ${one.sentence}` : ''}`;
+    }),
+  );
+  add(
+    'Begun for',
+    (meta.hears ?? []).map((one) => {
+      const what = one.at ? `each day at ${one.at}` : (one.on ?? '');
+      const where = Object.entries(one.where ?? {}).map(([field, value]) => `${field} ${word(value)}`);
+      return `${what}${where.length ? ` where ${where.join(', ')}` : ''}${WHOSE[one.scope ?? ''] ?? ''}`;
+    }),
+  );
+  add('May do', meta.does?.length ? [meta.does.join(', ')] : []);
+  add('Holds', meta.holds?.length ? [meta.holds.join(', ')] : []);
+  add('Ends with', meta.ends?.length ? [meta.ends.join(', ')] : []);
+  const how = [
+    ...(meta.one_at_a_time ? ['Its runs take turns, one after another.'] : []),
+    ...(meta.keeps_nothing ? ['It keeps nothing as it goes: one stopped in the middle is begun again.'] : []),
+  ];
+  add('How it runs', how);
+  return parts;
+}
+
+/** A step of a run, as far as what a behaviour decided it as. */
+export interface Decided {
+  step: string;
+  status: string;
+  decided?: { do?: string } | null;
+}
+
+/** The action a step was decided as, where a behaviour decided it; nothing for a text's step. */
+export function decidedAs(step: Pick<Decided, 'decided'>): string {
+  return typeof step.decided?.do === 'string' ? step.decided.do : '';
+}

@@ -142,6 +142,19 @@ impl Engine {
         Some(format!("{}{}", behaviour::SOURCE, found.meta().named()))
     }
 
+    /// What a behaviour says of itself, for whatever shows one by what it
+    /// is rather than by a text: `name@version`, the name alone for its
+    /// latest or current one, or an instance's source that names one.
+    /// Nothing, where no behaviour is found so.
+    pub fn behaviour_meta(&self, name: &str) -> Option<Meta> {
+        let name = name.strip_prefix(behaviour::SOURCE).unwrap_or(name);
+        let (named, version) = match behaviour::split(name) {
+            Some((named, version)) => (named, Some(version)),
+            None => (name, None),
+        };
+        Some(self.behaviour(named, version).ok()?.meta().clone())
+    }
+
     /// Whether an instance of `source` keeps nothing as it goes, where
     /// `source` names a behaviour (what it says of itself); nothing, for a
     /// text, whose own words say it.
