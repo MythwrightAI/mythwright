@@ -1,5 +1,7 @@
 // One instance: the blueprint it is running, drawn with how its steps
-// went, and what it currently holds.
+// went, and what it currently holds; or, for one that runs a behaviour,
+// what the behaviour says of itself and what its runs decided
+// (`behaving.tsx`), there being no text to draw.
 
 import { namesOf } from '../envsheld.ts';
 import { underSaid } from '../projectenvs.ts';
@@ -13,6 +15,7 @@ import { attempt, drawer, isBlueprint, openTab, toast } from '../store.ts';
 import { Badge, Empty, Field, useEvents } from '../ui.tsx';
 import { ago, hasContent, show } from '../util.ts';
 import { applied as appliedAs, lag, running } from '../versions.ts';
+import { BehaviourInstance } from './behaving.tsx';
 import { BlueprintDoc } from './blueprint.tsx';
 import { Running, WithRunning } from './running.tsx';
 import { useKept } from './returned.tsx';
@@ -44,6 +47,8 @@ export function InstanceView({ id }: { id: string }) {
   useEvents('instance.*', (event) => (event.source?.instance === id || event.data?.parent === id) && reload(), [id]);
   // Whether it is behind is worked out when it is read, so it is read again when a blueprint's file is said to have changed.
   useEvents(['project.file.changed', 'project.rescanned'], (event) => (!event.data?.path || isBlueprint(event.data.path)) && reload(), [id]);
+  // A behaviour's runs are said on its page, which has no graph to follow them: read again as one begins or ends.
+  useEvents(['run.started', 'run.finished'], (event) => !!detail?.behaviour && event.source?.instance === id && reload(), [id, !!detail?.behaviour]);
 
   if (missing) return <Empty title="This instance cannot be shown">{missing}</Empty>;
   if (!detail) return <div class="empty">Reading the instance</div>;
@@ -55,8 +60,8 @@ export function InstanceView({ id }: { id: string }) {
 
   // Which environment it runs under, said in its head where its project has any or it runs under one.
   const under = underSaid(instance.environment, namesOf(instance.project).length > 0);
-  return (
-    <BlueprintDoc title={instance.blueprint} source={detail.source} project={instance.project} instanceId={id} readOnly>
+  const head = (
+    <>
       <span class="faint truncate">
         {instance.key}
         {children.length ? ` · ${children.length} ${children.length === 1 ? 'child' : 'children'}` : ''}
@@ -68,6 +73,18 @@ export function InstanceView({ id }: { id: string }) {
         </button>
       )}
       <button onClick={about}>Details</button>
+    </>
+  );
+  if (detail.behaviour) {
+    return (
+      <BehaviourInstance instance={instance} meta={detail.behaviour} runs={detail.runs}>
+        {head}
+      </BehaviourInstance>
+    );
+  }
+  return (
+    <BlueprintDoc title={instance.blueprint} source={detail.source} project={instance.project} instanceId={id} readOnly>
+      {head}
     </BlueprintDoc>
   );
 }

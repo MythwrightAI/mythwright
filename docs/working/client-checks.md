@@ -140,8 +140,10 @@ part of itself; that one is not run alone.
 - `blueprinted.mjs`: where a project keeps its own blueprints, chosen from its page's gear; one
   of its own and its fork opened by their name under the project (`/shop/blueprints/<name>`).
 
-### Blueprints and runs
+### Behaviours, blueprints and runs
 
+- `behaving.mjs`: an instance of a behaviour, shown by what it says of itself, what its newest
+  run decided (each decision with its action) and its runs.
 - `blueprint.mjs`: writing a blueprint, applying in the drawer, a run's steps and outputs, graph
   tiles; uses `legended.mjs`, `besidedrawer.mjs`.
 - `summary.mjs`: a blueprint's Summary in plain words, folds, data model; runs `madeof.mjs` and

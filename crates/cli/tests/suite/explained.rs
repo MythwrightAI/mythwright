@@ -57,11 +57,13 @@ async fn a_blueprint_is_said_in_plain_words_from_a_terminal_by_its_file_and_by_i
     let cards = rig.run(&["explain", "std/cards"]).await.ok();
     assert!(cards.contains("\n  A part of `std/board`.\n"), "{cards}");
     assert!(!board.contains("A part of"), "{board}");
+    // A name a behaviour has is said by what the behaviour says of itself, which is what runs by it.
     let slot = rig.run(&["explain", "std/slot"]).await.ok();
-    assert!(
-        slot.contains("\n  A part of 2 blueprints:\n    - `std/log-feed`\n    - `std/store`\n"),
-        "{slot}"
-    );
+    assert!(slot.starts_with("std/slot is a behaviour, at version "), "{slot}");
+    for line in ["\n  takes\n", "\n  may do ", "\n  ends with ", "kept only for what was begun with it"] {
+        assert!(slot.contains(line), "`{line}` in:\n{slot}");
+    }
+    assert!(!slot.contains("A part of"), "{slot}");
     assert!(rig.run(&["instances"]).await.ok().trim().lines().count() <= 1, "nothing was applied for it");
 
     // A file, read where it is: what it hears, and what somebody deciding

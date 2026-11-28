@@ -803,7 +803,12 @@ async fn instance(State(app): State<App>, Auth(who): Auth, Path(id): Path<String
         .await?;
     let graph =
         blueprint::check(&info.source, &blueprint::NoCatalog).blueprint.as_ref().map(blueprint::graph);
+    // An instance of a behaviour is shown by what the behaviour says of
+    // itself, there being no text to draw.
+    let behaviour =
+        info.source.starts_with(behaviour::SOURCE).then(|| app.engine.behaviour_meta(&info.source));
     Ok(Json(json!({
+        "behaviour": behaviour.flatten().as_ref().map(super::behaved::shown),
         "source": info.source,
         "instance": app.engine.shown_one(info),
         "runs": handed::runs(&app, &who, app.engine.runs(&id, 20).await?),

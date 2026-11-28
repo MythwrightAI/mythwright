@@ -670,6 +670,7 @@ pub async fn graph(client: &Client, args: &Args) -> Result<(), String> {
 }
 
 pub fn step_rows(run: &Value) -> String {
+    let decided = list(&run["steps"]).iter().any(|step| step["decided"]["do"].is_string());
     let rows: Vec<Vec<String>> = list(&run["steps"])
         .iter()
         .map(|step| {
@@ -677,12 +678,13 @@ pub fn step_rows(run: &Value) -> String {
                 (Some(started), Some(finished)) if step["status"] != "skipped" => took(finished - started),
                 _ => String::new(),
             };
-            vec![
-                format!("  {}", text(step, "step")),
-                text(step, "status").into(),
-                duration,
-                text(step, "error").into(),
-            ]
+            let mut row = vec![format!("  {}", text(step, "step"))];
+            // A behaviour's decision says the action it was decided as.
+            if decided {
+                row.push(step["decided"]["do"].as_str().map_or(String::new(), |does| format!("({does})")));
+            }
+            row.extend([text(step, "status").into(), duration, text(step, "error").into()]);
+            row
         })
         .collect();
     table(&rows)
@@ -832,7 +834,12 @@ pub async fn instance(client: &Client, args: &Args) -> Result<(), String> {
             text(i, "key"),
             text(i, "status")
         )];
-        lines.push(format!("  text {}", text_of(i)));
+        // An instance of a behaviour says what the behaviour does, where a
+        // text's says which text it runs.
+        match found["behaviour"].is_object() {
+            true => lines.extend(crate::behaved::said_of(&found["behaviour"])),
+            false => lines.push(format!("  text {}", text_of(i))),
+        }
         lines.extend(said_under(i));
         if crate::applied::hears_every_project(i) {
             lines.push(format!("  hears {}", crate::applied::HEARS_EVERY_PROJECT));

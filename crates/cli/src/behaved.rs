@@ -59,15 +59,21 @@ pub async fn behaviour(client: &Client, args: &Args) -> Result<(), String> {
         }
         Some("show") | Some("versions") => {
             let name = args.need(2, "the behaviour's name")?;
-            let found = client.get(&format!("/api/behaviours/{}", encode(name))).await?;
+            let found = client.get(&format!("/api/behaviours/{}", named(name))).await?;
             show(client, &found, || {
-                let lines: Vec<String> = list(&found["versions"])
+                let versions = list(&found["versions"]);
+                let mut lines: Vec<String> = versions
                     .iter()
                     .map(|one| {
                         let mark = if one["current"] == json!(true) { "  (current)" } else { "" };
                         format!("{}  {}  {}{mark}", text(one, "version"), text(one, "kind"), text(one, "by"))
                     })
                     .collect();
+                // What the current one does, said plainly under its versions.
+                if let Some(current) = versions.iter().find(|one| one["current"] == json!(true)) {
+                    lines.push(String::new());
+                    lines.extend(said_of(&current["meta"]));
+                }
                 format!("{name}\n{}", lines.join("\n"))
             });
             Ok(())
@@ -100,4 +106,75 @@ pub async fn behaviour(client: &Client, args: &Args) -> Result<(), String> {
             "`{other}` is not something `{cli} behaviour` does: list, load, show, current or try (`{cli} help behaviour`)"
         )),
     }
+}
+
+/// A behaviour's name as one part of a route's path: one that ships has a
+/// `/` in it (`std/review`).
+pub fn named(name: &str) -> String {
+    encode(name).replace('/', "%2F")
+}
+
+/// What a behaviour says of itself, a plain line each, as it is shown
+/// wherever one is shown by what it is: what it is given, what it is begun
+/// for, what it may do and hold, and what it may end with. Its cases are not
+/// said: they are what it was held to as it was loaded.
+pub fn said_of(meta: &Value) -> Vec<String> {
+    let mut lines = Vec::new();
+    let takes = list(&meta["takes"]);
+    if !takes.is_empty() {
+        lines.push("  takes".to_string());
+    }
+    for one in takes {
+        let default = match &one["default"] {
+            Value::Null => String::new(),
+            Value::String(word) if word.is_empty() => ", empty unless said".to_string(),
+            Value::String(word) => format!(", unless said `{word}`"),
+            other => format!(", unless said {other}"),
+        };
+        let kind = text(one, "kind");
+        lines.push(format!("    {} ({kind}{default}): {}", text(one, "name"), text(one, "sentence")));
+    }
+    let hears = list(&meta["hears"]);
+    if !hears.is_empty() {
+        lines.push("  hears".to_string());
+    }
+    for one in hears {
+        let what = match one["at"].as_str() {
+            Some(at) => format!("each day at {at}"),
+            None => text(one, "on").to_string(),
+        };
+        let matches: Vec<String> = one["where"]
+            .as_object()
+            .map(|all| {
+                all.iter()
+                    .map(|(field, value)| match value.as_str() {
+                        Some(word) => format!("{field} {word}"),
+                        None => format!("{field} {value}"),
+                    })
+                    .collect()
+            })
+            .unwrap_or_default();
+        let matches =
+            if matches.is_empty() { String::new() } else { format!(" where {}", matches.join(", ")) };
+        let whose = match one["scope"].as_str() {
+            Some("own") => " (its own)",
+            Some("fleet") => " (the factory's)",
+            Some("target") => " (what it is attached to)",
+            _ => "",
+        };
+        lines.push(format!("    {what}{matches}{whose}"));
+    }
+    for (key, said) in [("does", "may do"), ("holds", "holds"), ("ends", "ends with")] {
+        let words: Vec<&str> = list(&meta[key]).iter().filter_map(Value::as_str).collect();
+        if !words.is_empty() {
+            lines.push(format!("  {said} {}", words.join(", ")));
+        }
+    }
+    if meta["one_at_a_time"] == json!(true) {
+        lines.push("  its runs take turns, one after another".to_string());
+    }
+    if meta["keeps_nothing"] == json!(true) {
+        lines.push("  keeps nothing as it goes: one stopped in the middle is begun again".to_string());
+    }
+    lines
 }

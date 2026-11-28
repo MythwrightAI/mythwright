@@ -78,8 +78,9 @@ pub struct Setting {
     /// What it is where nothing is said; none where it must be said.
     #[serde(default)]
     pub default: Option<Value>,
-    /// What it is for, in a sentence.
-    #[serde(default)]
+    /// What it is for, in a sentence. Several scripts that ship write it
+    /// `says`, which was read as nothing until a page showed it.
+    #[serde(default, alias = "says")]
     pub sentence: String,
 }
 

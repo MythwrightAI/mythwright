@@ -61,10 +61,32 @@ async fn load(State(app): State<App>, Auth(who): Auth, Json(asked): Json<Load>) 
     })))
 }
 
+/// A behaviour's versions, with what each says of itself: those the
+/// factory keeps, or, for one of the program's own (`std/…`), the one it
+/// ships, which is the only one there is.
 async fn show(State(app): State<App>, Auth(who): Auth, Path(name): Path<String>) -> ApiResult<Json<Value>> {
     who.require("blueprints:read")?;
-    let versions = app.behaviours.versions(&name)?;
-    Ok(Json(json!({ "name": name, "versions": versions })))
+    let kept = match app.behaviours.versions(&name) {
+        Err(error) if name.contains('/') => error,
+        versions => return Ok(Json(json!({ "name": name, "versions": versions? }))),
+    };
+    let meta = app.engine.behaviour_meta(&name).ok_or(kept)?;
+    let version = json!({
+        "name": meta.name, "version": meta.version, "kind": "shipped", "meta": shown(&meta), "by": "the program",
+        "current": true,
+    });
+    Ok(Json(json!({ "name": name, "shipped": true, "versions": [version] })))
+}
+
+/// What a behaviour says of itself, as it is shown: all of it but its
+/// cases, which hold it to its answers as it is loaded and are no part of
+/// what it does.
+pub(super) fn shown(meta: &behaviour::Meta) -> Value {
+    let mut shown = serde_json::to_value(meta).unwrap_or_default();
+    if let Some(fields) = shown.as_object_mut() {
+        fields.remove("cases");
+    }
+    shown
 }
 
 #[derive(Deserialize)]
