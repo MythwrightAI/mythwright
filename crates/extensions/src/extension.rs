@@ -1,4 +1,4 @@
-//! Extension packages: what is not part of the product.
+//! Packages: what is not part of the product.
 //!
 //! The product knows how to run *an* agent that is a command-line program
 //! printing one JSON value a line. It does not know any particular one. A

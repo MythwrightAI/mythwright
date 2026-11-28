@@ -140,7 +140,7 @@ impl Agents {
         let Some(installed) = installed else {
             return Err(Error::not_found(format!(
                 "`{name}` came with this installation and is not installed, so there is nothing to update; \
-                 `{} extension add {name}` installs it",
+                 `{} package add {name}` installs it",
                 brand::CLI
             )));
         };
@@ -229,10 +229,10 @@ impl Agents {
         let behaviours: Vec<&String> = extension.behaviours.keys().collect();
         let actions: Vec<&String> = extension.actions.values().map(|action| &action.spec.name).collect();
         let data = json!({
-            "extension": name, "program": extension.program, "actions": actions, "blueprints": [],
+            "package": name, "program": extension.program, "actions": actions,
             "behaviours": behaviours,
         });
-        let _ = self.inner.journal.emit("extension.added", Source::actor(by.actor()), data).await;
+        let _ = self.inner.journal.emit("package.added", Source::actor(by.actor()), data).await;
         self.say_retired(&extension, Source::actor(by.actor())).await;
         // One that says less of its program's sign-in than the one it
         // replaces: its agents may be in no kept channel any more.
@@ -257,8 +257,8 @@ impl Agents {
         if said.as_ref() == Some(&now) {
             return;
         }
-        let data = json!({ "extension": extension.name, "retired": now });
-        let _ = journal.emit("extension.retired", source, data).await;
+        let data = json!({ "package": extension.name, "retired": now });
+        let _ = journal.emit("package.retired", source, data).await;
         let _ = journal.kv_set(crate::RETIRED_SAID, &extension.name, &now).await;
     }
 
@@ -274,8 +274,8 @@ impl Agents {
         self.inner.adapters.lock().expect("agents lock").remove(name);
         self.inner.models.lock().expect("agents lock").remove(name);
         let _ = std::fs::remove_dir_all(self.inner.config.extensions.join(name));
-        let data = json!({ "extension": name });
-        let _ = self.inner.journal.emit("extension.removed", Source::actor(by.actor()), data).await;
+        let data = json!({ "package": name });
+        let _ = self.inner.journal.emit("package.removed", Source::actor(by.actor()), data).await;
         Ok(())
     }
 }

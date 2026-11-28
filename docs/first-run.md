@@ -44,7 +44,7 @@ given a card, it says it cannot do that work, and what would.
 
 A real agent comes as an extension package. **Extensions**, on the rail
 at the left, has an Install button for each package that came with the
-program (Claude Code, Codex and Kimi among them); `mw extension add
+program (Claude Code, Codex and Kimi among them); `mw package add
 claude` does the same. The agent is then one of the choices when an
 agent is added, with its models listed as that tool lists them (see
 [extensions.md](extensions.md), and [own-agent.md](own-agent.md) for a
@@ -201,7 +201,7 @@ opens a lane for it and hands it to a worker.
   branch when the work is on the remote or in the project's own branch.
 - **Pull requests.** To have one opened for each branch that is sent,
   install the package for the service that hosts the repository and start
-  its behaviour for the project once (`mw extension add github`, then `mw
+  its behaviour for the project once (`mw package add github`, then `mw
   apply github/pull-requests --project <project>`;
   [extensions.md](extensions.md)).
 

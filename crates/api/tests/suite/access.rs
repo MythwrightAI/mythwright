@@ -672,7 +672,7 @@ async fn a_request_that_comes_through_a_proxy_is_answered_under_a_name_the_daemo
         (Method::GET, "/api/me"),
         (Method::GET, "/api/events"),
         (Method::GET, "/api/behaviours"),
-        (Method::GET, "/api/extensions"),
+        (Method::GET, "/api/packages"),
         (Method::POST, "/api/apply"),
         (Method::POST, "/api/system/stop"),
     ] {

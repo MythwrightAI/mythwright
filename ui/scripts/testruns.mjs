@@ -79,7 +79,7 @@ try {
   await cli('register', '--email', 'ada@example.com', '--name', 'Ada', '--password', 'correct horse');
   await mkdir(join(home, 'maker'), { recursive: true });
   await writeFile(join(home, 'maker', 'extension.yaml'), PACKAGE);
-  await cli('extension', 'add', join(home, 'maker'));
+  await cli('package', 'add', join(home, 'maker'));
   await cli('project', 'create', '--bare', 'Shop', '--path', shop);
   await cli('project', 'trust', 'shop');
   await cli('apply', 'std/board', '--project', 'shop');

@@ -436,7 +436,7 @@ changes its own settings, and the go-ahead a run waits for
 **Bring your own agent.** If the agent you use has no package yet, have
 your agent write one: point it at [docs/own-agent.md](docs/own-agent.md).
 Your package can live anywhere (a `local/` folder of the checkout is
-ignored by git), and `mw extension add <folder>` checks it and copies it
+ignored by git), and `mw package add <folder>` checks it and copies it
 into the factory.
 
 **Extensions and connectors** will come from us and from other people. A
@@ -561,7 +561,7 @@ it. Here are the same steps as commands, with the daemon running:
 
 ```sh
 mw open                                      # the client, signed in: the first start made you its owner, so nobody registers
-mw extension add claude                      # an agent that can do work: Claude Code, installed and signed in (or codex, kimi)
+mw package add claude                      # an agent that can do work: Claude Code, installed and signed in (or codex, kimi)
 mw project create shop                       # with a board, a fleet (the project's channel, an architect to talk to in it, and a worker) and a library of its docs
 mw board add shop "Write a README for the shop"
 mw board move shop-1 ready                   # the fleet takes the card when its turn comes, and gives it to the worker
@@ -572,7 +572,7 @@ mw post shop "@conductor board"              # the board, asked for in the chann
 
 The command line's tests (`cli`: `usage.rs`, `fleets.rs`; `api`:
 `commanded.rs`) run each of those commands except
-`mw extension add claude`, which needs that program installed and signed
+`mw package add claude`, which needs that program installed and signed
 in. The experiment further down is also run exactly as written here.
 
 **What a project starts with.** A board, a fleet and a library of its

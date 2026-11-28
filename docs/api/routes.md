@@ -257,10 +257,10 @@ the rows of its tables. `{kind}` is `team`, `board`, `pipelines` or
 | `POST /api/agent/invite` | `agents:write`, giving only what one holds | Invites an agent that runs elsewhere: `name`, `project`, `scopes`, `expires`. |
 | `POST /api/agent/join` | none (the `invitation` is the credential) | Trades an invitation for the outside agent's credential, once. |
 | `POST /api/agent/leave` | the outside agent's credential | The outside agent gives its credential up. |
-| `GET /api/extensions` | `agents:read` | Packages installed, and those that come with the program (`offered`). |
-| `POST /api/extensions` | `admin` | Installs a package: one that comes with the program by `name`, or a `source`. |
-| `DELETE /api/extensions/{name}` | `admin` | Removes a package. |
-| `POST /api/extensions/{name}/update` | `admin` | Replaces an installed package with the copy that comes with the program. |
+| `GET /api/packages` | `agents:read` | Packages installed, and those that come with the program (`offered`). |
+| `POST /api/packages` | `admin` | Installs a package: one that comes with the program by `name`, or a `source`. |
+| `DELETE /api/packages/{name}` | `admin` | Removes a package. |
+| `POST /api/packages/{name}/update` | `admin` | Replaces an installed package with the copy that comes with the program. |
 | `GET /api/providers/{name}/models` | `agents:read`; `agents:write` where they were never asked | The models a package's program offers. |
 | `POST /api/providers/{name}/models` | `agents:write` | Asks the program which models it offers again. |
 | `GET /api/signins` | `admin` | What agents' programs can sign in with, never a value. |

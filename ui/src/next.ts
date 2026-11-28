@@ -79,8 +79,8 @@ export function whatNext(stands: Stands): Next[] {
       title: 'Give the fleet a real agent',
       detail: stands.real
         ? `An agent of ${project.name} runs on more than the built-in assistant. What each row's agents run on is the row's ${CELL} cell.`
-        : `Its agents run on the built-in assistant, which takes a card and cannot work it. Install an agent package under Extensions, then say it in the ${CELL} cell of the row of those who work (\`${cli} record list ${project.id} ${rows}\` lists the rows, \`${cli} record set <row> ${CELL}=<package>\` tells one), and move the card to Ready again.`,
-      action: stands.agents ? 'Open its agents' : 'Open Extensions',
+        : `Its agents run on the built-in assistant, which takes a card and cannot work it. Install an agent package under Packages, then say it in the ${CELL} cell of the row of those who work (\`${cli} record list ${project.id} ${rows}\` lists the rows, \`${cli} record set <row> ${CELL}=<package>\` tells one), and move the card to Ready again.`,
+      action: stands.agents ? 'Open its agents' : 'Open Packages',
       done: stands.real,
     },
     {

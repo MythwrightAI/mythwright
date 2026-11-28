@@ -50,7 +50,7 @@ test('what is next is four lines, each with something to press, and says what wa
   assert.match(device.detail, /`fx device invite <name>`/);
 
   // A project whose fleet made no such table yet is sent to where packages are installed.
-  assert.equal(line(whatNext({ ...stands, agents: null }), 'agent').action, 'Open Extensions');
+  assert.equal(line(whatNext({ ...stands, agents: null }), 'agent').action, 'Open Packages');
   // Done, each says so and offers what is still worth pressing.
   const done = whatNext({ ...stands, real: true, example: true });
   assert.deepEqual(done.map((one) => one.done), [false, true, true, false]);

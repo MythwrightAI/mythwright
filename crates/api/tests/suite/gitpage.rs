@@ -211,7 +211,7 @@ async fn a_package_that_serves_a_repositorys_remote_shows_its_parts_as_whoever_a
     let rig = Rig::new().await;
     let dir = shop(&rig).await;
     git(&dir, &["init", "--quiet", "-b", "main", "."]);
-    rig.send("/api/extensions", json!({ "source": package() })).await;
+    rig.send("/api/packages", json!({ "source": package() })).await;
 
     // A remote it does not serve: nothing of it offered.
     git(&dir, &["remote", "add", "origin", "https://elsewhere.net/acme/shop.git"]);
@@ -274,7 +274,7 @@ async fn a_package_that_says_it_shows_a_repository_wrongly_is_refused_saying_whe
          title: One\n      action: needs\n      columns: []\n    - name: two\n      title: Two\n      action: missing\n      \
          columns: [{{ field: x }}]\n"
     );
-    let (status, refused) = rig.post("/api/extensions", json!({ "source": source })).await;
+    let (status, refused) = rig.post("/api/packages", json!({ "source": source })).await;
     assert_eq!(status, StatusCode::BAD_REQUEST, "{refused}");
     let said = said(&refused);
     for wrong in [

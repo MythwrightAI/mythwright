@@ -15,7 +15,7 @@
 //! Only a person turns it on, with their own session (never a key, an agent
 //! or a device), and what they hold is asked again at every apply, so a
 //! scope taken from them is not used. A heard file that is refused stays
-//! as it was written: what is wrong is said once (`definition.refused`), in
+//! as it was written: what is wrong is said once (`settings.refused`), in
 //! the journal and in the project's channel.
 
 use kernel::{Error, Principal, PrincipalKind, Result};
@@ -50,7 +50,7 @@ impl Settings {
     }
 
     /// Has `project`'s files followed as they change, applied as `by`, or
-    /// no longer (`on`): one write, with `definition.followed`.
+    /// no longer (`on`): one write, with `settings.followed`.
     pub async fn follow_files(&self, project: &str, on: bool, by: &Principal) -> Result<Option<Following>> {
         by.require("records:write")?;
         by.require("projects:write")?;
@@ -73,7 +73,7 @@ impl Settings {
                     Some(kept) => writing.keep(NAMESPACE, &key, kept)?,
                     None => writing.forget(NAMESPACE, &key)?,
                 }
-                writing.say("definition.followed", source, data)?;
+                writing.say("settings.followed", source, data)?;
                 Ok(())
             })
             .await?;

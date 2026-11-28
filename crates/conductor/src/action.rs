@@ -453,7 +453,7 @@ where
 /// Actions that are not fixed when the conductor starts.
 ///
 /// What a device can do is mostly settled by the crates built into it, and
-/// is registered once. Some of it is not: an extension package is installed
+/// is registered once. Some of it is not: a package is installed
 /// and removed while the conductor runs, and what it brings has to be there
 /// from that moment and gone from the other. So such actions are not copied
 /// into the registry; whoever has them is asked each time.

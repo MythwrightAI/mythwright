@@ -102,7 +102,7 @@ mw settings apply shop team --from shop.toml
   program do more, such as `permission = "full"` or `wall = "off"`,
   takes what changing that cell in the client takes).
 - **All of it, or none.** Every row it changes, adds and takes away is
-  written in one write, said in the journal as `definition.applied` beside
+  written in one write, said in the journal as `settings.applied` beside
   each row's own `record.*`. If anything is wrong nothing is written, and
   you are told each thing, with its line:
 
@@ -121,7 +121,7 @@ mw settings apply shop team --from shop.toml
   change there.
 - **A file changed and not applied** is never written over: if the rows
   change meanwhile, the factory says the two differ
-  (`definition.differs`) and leaves both as they are.
+  (`settings.differs`) and leaves both as they are.
 
 ## Following the files as they change
 

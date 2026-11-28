@@ -12,7 +12,7 @@ use behaviour::ValueType::*;
 pub fn events() -> Vec<EventSpec> {
     let all = vec![
         EventSpec::new(
-            "definition.applied",
+            "settings.applied",
             "A settings file of a project was applied: every row it adds, changes and takes away was written, with \
              its own `record.*`, in the one write this is said in, and the rows are at a new version.",
         )
@@ -26,7 +26,7 @@ pub fn events() -> Vec<EventSpec> {
         .field("over", Bool, "whether it was applied over what changed in the rows since the version it was written from")
         .field("by", String, "who applied it, as an actor"),
         EventSpec::new(
-            "definition.written",
+            "settings.written",
             "A settings file of a project was written from its rows, which had changed since it was last written, \
              or which it was first asked for.",
         )
@@ -35,7 +35,7 @@ pub fn events() -> Vec<EventSpec> {
         .field("path", String, "where the file is, from the top of the project's folder")
         .field("version", Int, "the version of the rows it says"),
         EventSpec::new(
-            "definition.differs",
+            "settings.differs",
             "A settings file of a project and its rows were both changed since the file was last written, or the \
              file was changed and not applied: neither was written over the other. Said once for each way the \
              file differs.",
@@ -46,7 +46,7 @@ pub fn events() -> Vec<EventSpec> {
         .field("version", Int, "the version the rows are at")
         .field("rows", Bool, "whether the rows changed too, since the file was last written"),
         EventSpec::new(
-            "definition.refused",
+            "settings.refused",
             "A settings file of a project whose files are followed was heard changed and refused: nothing of it was \
              written, and the file stays as it was written. Said once for each text so refused, and in the \
              project's channel.",
@@ -57,7 +57,7 @@ pub fn events() -> Vec<EventSpec> {
         .field("version", Int, "the version the rows are at")
         .field("why", String, "what is wrong, each sentence naming its line"),
         EventSpec::new(
-            "definition.followed",
+            "settings.followed",
             "A project's settings files are followed as they change, applied as whoever turned that on with less \
              than they hold, or are no longer.",
         )
@@ -65,5 +65,5 @@ pub fn events() -> Vec<EventSpec> {
         .field("on", Bool, "whether they are followed now")
         .field("by", String, "who turned it on or off, as an actor"),
     ];
-    behaviour::events::heard(all, &[("definition", "records:read")])
+    behaviour::events::heard(all, &[("settings", "records:read")])
 }

@@ -250,7 +250,7 @@ fn brand(repo: &Repo, _: &Scope) -> GateResult {
     if problems.is_empty() { Ok(format!("{scanned} files")) } else { Err(problems) }
 }
 
-/// Where extension packages are kept, each a folder with a manifest.
+/// Where packages are kept, each a folder with a manifest.
 const PACKAGES: &str = "extensions/";
 
 /// A top-level `key: value` or indented `key: value` from a manifest, as
@@ -345,7 +345,7 @@ fn providers(repo: &Repo, _: &Scope) -> GateResult {
                 names.iter().filter(|name| !its_own.contains(name)).find(|name| names_it(&lower, name))
             {
                 problems.push(format!(
-                    "{file}:{}: names `{name}`, which is an extension package's business; say it in {PACKAGES}{name}/ or not at all",
+                    "{file}:{}: names `{name}`, which is a package's business; say it in {PACKAGES}{name}/ or not at all",
                     index + 1
                 ));
             }

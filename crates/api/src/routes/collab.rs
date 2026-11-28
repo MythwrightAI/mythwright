@@ -39,9 +39,9 @@ pub fn routes() -> Router<App> {
         .route("/agents/{name}/turns", get(agent_turns))
         .route("/agents/{name}/try", post(agent_try))
         .route("/providers/{name}/models", get(provider_models).post(provider_models_again))
-        .route("/extensions", get(extensions).post(extension_add))
-        .route("/extensions/{name}", delete(extension_remove))
-        .route("/extensions/{name}/update", post(extension_update))
+        .route("/packages", get(extensions).post(extension_add))
+        .route("/packages/{name}", delete(extension_remove))
+        .route("/packages/{name}/update", post(extension_update))
 }
 
 pub(super) fn strings(body: &Value, key: &str) -> Option<Vec<String>> {
@@ -657,9 +657,6 @@ fn extension_info(extension: &agents::Extension) -> Value {
         "agent": extension.agent,
         "actions": extension.actions.values().map(|action| &action.spec).collect::<Vec<_>>(),
         "behaviours": extension.behaviours.keys().collect::<Vec<_>>(),
-        // A package brings no blueprint; the list is there, empty, for a
-        // client from before that reads it.
-        "blueprints": [],
         // What its manifest still says of blueprints, passed over.
         "retired": extension.retired,
     })
@@ -689,7 +686,7 @@ async fn extensions(State(app): State<App>, Auth(who): Auth) -> ApiResult<Json<V
     // What came with the product and could be installed with one request.
     let offered: Vec<Value> =
         app.agents.offered().iter().map(|extension| extension_info(extension)).collect();
-    Ok(Json(json!({ "extensions": installed, "offered": offered })))
+    Ok(Json(json!({ "packages": installed, "offered": offered })))
 }
 
 /// Installs a package: one that came with the product, by `{ "name": ... }`,

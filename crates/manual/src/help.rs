@@ -50,8 +50,8 @@ working together
   agent list | agent adapters | agent try <name> [--channel C] | agent stop <name> [--idle] | agent remove <name> [--look] | agent move <name> <project>|--none | agent invite <name> | agent join --url U     try: start its program where it will work, and ask it nothing; --idle: when it has finished what it has in hand; remove: take it away for good (help agent); invite, join: an agent this factory does not start, asked as with --as <name> (help invite)
   agent add <name> [--adapter A] [--project P [--environment E]] [--channel C] [--model M] [--permission read|edit|full] [--scope S]... [--signin S]... [--secret VAR=NAME]... [--role R] [--no-wall] [--outlives] [--web] (help agent, wall, outlives, web)
   signin list | add <name> ... | remove <name> | restore <name>     what agents' programs sign in with (help signin)
-  extension list | add <folder> | update <name>|--all | remove <name>     what agents can run on, and behaviours for other products
-  extension models <name> [--fresh]                 the models it offers
+  package list | add <folder> | update <name>|--all | remove <name>     what agents can run on, and behaviours for other products
+  package models <name> [--fresh]                   the models it offers
 
 finding and measuring
   search <words...> [--kind KIND] [--project P]     everything you may read: topic, document, record, file, message, card, project, channel, person, agent, run
@@ -68,7 +68,7 @@ more than one device
 
   help views                          how to show a chart or a page in a channel
   help stores                         keeping a table in a database of a project's own
-  help extensions                     how agents other than the built-in one, and other products, are added
+  help packages                       how agents other than the built-in one, and other products, are added
   help <command> | help --json | version | docs export <folder>     this, for one command | every command, its flags and topics | this program | all of this written out as pages (help docs)
 
 Add --json to any command for exactly what the daemon answered.
@@ -91,26 +91,26 @@ pub fn topic(name: &str) -> Option<String> {
         "topic" | "topics" => crate::help_more::topics(),
         "behaviour" | "behaviours" => crate::help_more::behaviours(),
         "follow" | "unfollow" | "following" => crate::help_more::following(),
-        "extensions" | "extension" => format!(
-            "{cli} extension list | add <folder> | update <name>|--all | remove <name> | models <name> [--fresh]
+        "packages" | "package" => format!(
+            "{cli} package list | add <folder> | update <name>|--all | remove <name> | models <name> [--fresh]
 
 Out of the box an agent runs on the built-in assistant, which needs no model
 and understands only a few requests. A real agent is somebody's command-line
-program, and this product does not know any of them: each comes as an
-extension package, a folder with an `extension.yaml` that says which program
+program, and this product does not know any of them: each comes as a
+package, a folder with an `extension.yaml` that says which program
 it is, how a turn is put to it, how what it prints is read, and how to ask it
 which models it offers.
 
-  {cli} extension add <folder>    install a package (it is checked first)
-  {cli} extension add <name>      install one that came with this installation; over one of
+  {cli} package add <folder>    install a package (it is checked first)
+  {cli} package add <name>      install one that came with this installation; over one of
                                 that name, it replaces it and keeps the old copy beside it
-  {cli} extension list            what is installed, whether its program is here, and which are
+  {cli} package list            what is installed, whether its program is here, and which are
                                 not the ones that came with this installation
-  {cli} extension update <name>   take the one that came with this installation in place of the
+  {cli} package update <name>   take the one that came with this installation in place of the
                                 installed copy of that name, and say where the two differed
-  {cli} extension update --all    the same for every installed package that is not the one that came
-  {cli} extension models <name>   the models it offers, as the program itself lists them
-  {cli} extension remove <name>
+  {cli} package update --all    the same for every installed package that is not the one that came
+  {cli} package models <name>   the models it offers, as the program itself lists them
+  {cli} package remove <name>
 
 A package is installed as a copy, and an installation that is upgraded goes on
 with the copy: what a newer program's package says is not said here until the
@@ -119,7 +119,7 @@ its owner changed, and nothing tells such a copy from an earlier one: `list`
 says only that the two differ. `update` replaces the copy whatever was changed
 in it, and keeps it beside the new one (`extension.was.yaml`).
 
-Then `{cli} agent add <name> --adapter <extension> [--model <id>]`, or pick
+Then `{cli} agent add <name> --adapter <package> [--model <id>]`, or pick
 both when bringing an agent into a channel. The program must be installed and
 signed in on the daemon's device, as whoever runs the daemon.
 
@@ -127,7 +127,7 @@ An agent of a fleet runs on what its row of the project's `agents` says, in
 the cell `adapter`, and is changed there:
 
   {cli} record list <project> agents                       the rows, each by its id
-  {cli} record set <project>-agents-2 adapter=<extension>  the agents of that row, from their next piece of work
+  {cli} record set <project>-agents-2 adapter=<package>  the agents of that row, from their next piece of work
 
 A row that says none has its agents run on what could run an agent when
 they were first brought up: a package that was installed with its program
@@ -136,13 +136,13 @@ move a fleet that is up, so its rows are told.
 
 A package may bring behaviours as well as, or instead of, an agent: how
 somebody's product is kept in step. While it is installed they are started by
-name, `{cli} apply <extension>/<name>`, and `{cli} extension list` says which
+name, `{cli} apply <package>/<name>`, and `{cli} package list` says which
 there are. One of them has no more authority than whoever starts it.
 
 It may bring actions too: each a way its program is run, which a behaviour
-decides as `<extension>.<name>`. The program is run directly, with no shell, and
-doing one takes `extensions:<extension>` rather than `shell`. `{cli} extension
-list` says which there are, and `{cli} actions <extension>.<name>` shows one.
+decides as `<package>.<name>`. The program is run directly, with no shell, and
+doing one takes `extensions:<package>` rather than `shell`. `{cli} package
+list` says which there are, and `{cli} actions <package>.<name>` shows one.
 
 Some packages are kept with the source, in `extensions/`. Writing one is
 described in docs/extensions.md."

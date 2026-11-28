@@ -86,7 +86,7 @@ try {
   await cli('tier', 'premium');
   const code = (await cli('invite', 'nell@example.com')).stdout.split('\n')[0].replace('invitation code: ', '').trim();
   await nell('register', '--email', 'nell@example.com', '--name', 'Nell', '--password', 'correct horse', '--invite', code);
-  for (const name of ['sample', 'steady']) await cli('extension', 'add', name);
+  for (const name of ['sample', 'steady']) await cli('package', 'add', name);
   // A newer program comes with a package that says more than the copy that is installed.
   await comes('sample', CAME);
 
@@ -117,8 +117,8 @@ try {
   };
   // The side panel turned to Extensions, with what is installed read.
   const listing = async (on) => {
-    const panel = on.getByRole('navigation', { name: 'Extensions' });
-    if ((await panel.count()) === 0) await on.locator('.rail').getByRole('button', { name: 'Extensions', exact: true }).click();
+    const panel = on.getByRole('navigation', { name: 'Packages' });
+    if ((await panel.count()) === 0) await on.locator('.rail').getByRole('button', { name: 'Packages', exact: true }).click();
     await panel.locator('.ext-row[data-extension="steady"]').waitFor();
     return panel;
   };
@@ -167,7 +167,7 @@ try {
   }
   await page.setViewportSize({ width: 1280, height: 860 });
   await page.screenshot({ path: `${out}/updated-0-listed.png` });
-  const listed = (await cli('extension', 'list')).stdout;
+  const listed = (await cli('package', 'list')).stdout;
   expect(`the command line to say the same, got ${listed}`, listed.includes('not the one that came with this') && listed.includes('sample: the one that came says `agent.wall.signin` besides'));
 
   // ── And on its own page ─────────────────────────────────────────────────
@@ -201,7 +201,7 @@ try {
   expect('nor on the page, which says the same words', (await theirs.locator('.ext-came').getByRole('button').count()) === 0 && (await theirs.locator('.ext-came').innerText()).includes('The installed copy is not the one that came'));
   const refused = await theirs.evaluate(async () => {
     const mine = { 'x-page-key': localStorage.getItem('page-key') ?? '', 'content-type': 'application/json' };
-    return (await fetch('/api/extensions/sample/update', { method: 'POST', headers: mine, body: '{}' })).status;
+    return (await fetch('/api/packages/sample/update', { method: 'POST', headers: mine, body: '{}' })).status;
   });
   expect(`the route to refuse a member, got ${refused}`, refused === 403);
   await theirs.screenshot({ path: `${out}/updated-2-member.png` });
@@ -211,8 +211,8 @@ try {
   // The side panel starts put away there, and lies over the page once it is brought.
   await phone.getByRole('button', { name: 'Expand the side panel' }).tap();
   await sideSettled(phone);
-  await phone.locator('.rail').getByRole('button', { name: 'Extensions', exact: true }).tap();
-  const small = phone.getByRole('navigation', { name: 'Extensions' });
+  await phone.locator('.rail').getByRole('button', { name: 'Packages', exact: true }).tap();
+  const small = phone.getByRole('navigation', { name: 'Packages' });
   await line(small, 'sample').locator('.ext-behind').waitFor();
   await apart(line(small, 'sample'), LINE, 'the line of a package that differs on a phone');
   await phone.screenshot({ path: `${out}/updated-3-phone-listed.png` });
@@ -267,9 +267,9 @@ try {
   // What is installed is the one that came, and the copy it replaced is kept beside it.
   expect('the installed package to be the one that came', (await readFile(join(installed, 'extension.yaml'), 'utf8')) === CAME);
   expect('the copy it replaced to be kept beside it', (await readFile(join(installed, 'extension.was.yaml'), 'utf8')) === EARLIER);
-  const after = (await cli('extension', 'list')).stdout;
+  const after = (await cli('package', 'list')).stdout;
   expect(`the command line to say nothing differs, got ${after}`, !after.includes('not the one'));
-  const again = (await cli('extension', 'update', 'sample')).stdout.trim();
+  const again = (await cli('package', 'update', 'sample')).stdout.trim();
   expect(`asked again from a terminal, to be told there is nothing to take, got ${again}`, again === '`sample` is already the one that came with this installation');
 
   await browser.close();

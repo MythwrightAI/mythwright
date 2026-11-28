@@ -3,7 +3,7 @@
 Runs agents on the Claude Code command line (`claude`), in its headless mode.
 
 ```sh
-mw extension add extensions/claude
+mw package add extensions/claude
 mw agent add builder --adapter claude --model <one of its models>
 ```
 
@@ -153,6 +153,6 @@ by whoever first uses it:
   and the rule under the command's name is the one that counts.
 
 A factory that had this package before goes on with its own copy of it:
-`mw extension update claude` takes the one that came with the program.
+`mw package update claude` takes the one that came with the program.
 
 Checked against version 2.1.321. `examples/` holds what it printed then.

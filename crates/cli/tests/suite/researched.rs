@@ -150,7 +150,7 @@ async fn on_the_assistant_that_is_built_in_the_experiment_runs_and_says_that_not
     assert!(
         said.contains("Nothing was answered to \"Which shelf sells most?\": ")
             && said.contains("the built-in assistant cannot do this work")
-            && said.contains("help extensions"),
+            && said.contains("help packages"),
         "{said}"
     );
     let kept = rig.run(&["record", "list", "shop", "docs"]).await.ok();

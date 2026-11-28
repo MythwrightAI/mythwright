@@ -92,26 +92,25 @@ pub fn events() -> Vec<EventSpec> {
             Int,
             "when one is next expected, in milliseconds since 1970",
         ),
-        EventSpec::new("extension.added", "A package was installed.")
-            .field("extension", String, "the package's name")
+        EventSpec::new("package.added", "A package was installed.")
+            .field("package", String, "the package's name")
             .maybe("program", String, "the program it runs")
             .field("actions", List, "the actions it brings")
-            .field("blueprints", List, "nothing: a package brings no blueprint; kept for whatever reads it")
             .maybe("behaviours", List, "the behaviours it brings, written as JavaScript"),
         EventSpec::new(
-            "extension.retired",
+            "package.retired",
             "A package's manifest still says blueprints, which are no longer run: they are passed over, and its \
              behaviours and actions are what it brings. Said once, as the daemon starts with it or as it is \
              installed.",
         )
-        .field("extension", String, "the package's name")
+        .field("package", String, "the package's name")
         .field("retired", List, "what is passed over: each text by its name, and each file they linked"),
-        EventSpec::new("extension.removed", "A package was taken away.").field(
-            "extension",
+        EventSpec::new("package.removed", "A package was taken away.").field(
+            "package",
             String,
             "the package's name",
         ),
-        EventSpec::new("extension.broken", "A package that is installed could not be read.").field(
+        EventSpec::new("package.broken", "A package that is installed could not be read.").field(
             "problem",
             String,
             "what is wrong with it",
@@ -120,5 +119,5 @@ pub fn events() -> Vec<EventSpec> {
     // Who may be told of each: whoever may see the agents, what they run on
     // and what they sign in with (never the sign-in itself, which no event
     // carries).
-    behaviour::events::heard(all, &[("agent", "agents:read"), ("extension", "agents:read")])
+    behaviour::events::heard(all, &[("agent", "agents:read"), ("package", "agents:read")])
 }

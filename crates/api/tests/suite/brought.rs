@@ -36,14 +36,14 @@ fn after() -> String {
 }
 
 async fn refused(rig: &Rig, source: &str) -> String {
-    let (status, error) = rig.post("/api/extensions", json!({ "source": source })).await;
+    let (status, error) = rig.post("/api/packages", json!({ "source": source })).await;
     assert_eq!(status, StatusCode::BAD_REQUEST, "{error}");
     error["error"]["message"].as_str().unwrap().to_string()
 }
 
 /// What each saying that a package's blueprints are passed over said.
 async fn retired(rig: &Rig) -> Vec<serde_json::Value> {
-    let query = journal::EventQuery { topics: "extension.retired".into(), limit: 100, ..Default::default() };
+    let query = journal::EventQuery { topics: "package.retired".into(), limit: 100, ..Default::default() };
     let said = rig.order().read_every(&rig.node().app.journal, query).await.unwrap();
     said.iter().map(|event| event.data.clone()).collect()
 }
@@ -52,7 +52,7 @@ async fn retired(rig: &Rig) -> Vec<serde_json::Value> {
 async fn a_package_from_before_that_still_says_blueprints_is_installed_and_says_once_that_they_are_passed_over()
  {
     let mut rig = Rig::new().await;
-    let added = rig.send("/api/extensions", json!({ "source": BEFORE })).await;
+    let added = rig.send("/api/packages", json!({ "source": BEFORE })).await;
     assert_eq!(
         (&added["agent"], &added["blueprints"], &added["retired"]),
         (&json!(false), &json!([]), &json!(["reach/open", "reach/prompts/ask.md"]))
@@ -66,17 +66,17 @@ async fn a_package_from_before_that_still_says_blueprints_is_installed_and_says_
 
     // Said once: not again as the daemon starts with it, nor as the same is installed again.
     rig.restart().await;
-    rig.send("/api/extensions", json!({ "source": BEFORE })).await;
+    rig.send("/api/packages", json!({ "source": BEFORE })).await;
     assert_eq!(retired(&rig).await, std::slice::from_ref(&once));
 
     // One that says none says nothing, and is forgotten: what says them
     // again is said again.
-    rig.send("/api/extensions", json!({ "source": after() })).await;
+    rig.send("/api/packages", json!({ "source": after() })).await;
     assert_eq!(retired(&rig).await, std::slice::from_ref(&once));
-    rig.send("/api/extensions", json!({ "source": BEFORE })).await;
+    rig.send("/api/packages", json!({ "source": BEFORE })).await;
     assert_eq!(retired(&rig).await, [once.clone(), once]);
 
-    let (status, _) = rig.call(Method::DELETE, "/api/extensions/reach", Some(&rig.token), None).await;
+    let (status, _) = rig.call(Method::DELETE, "/api/packages/reach", Some(&rig.token), None).await;
     assert_eq!(status, StatusCode::OK);
 }
 
@@ -92,7 +92,7 @@ async fn a_package_that_brings_nothing_or_is_called_what_is_kept_for_the_factory
     // Nor be called what an agent no program here runs is said to run on.
     let outside = after().replace("extension: reach", "extension: external");
     assert!(refused(&rig, &outside).await.contains("not `builtin`, `std` or `external`"));
-    assert!(rig.read("/api/extensions").await["extensions"].as_array().unwrap().is_empty());
+    assert!(rig.read("/api/packages").await["packages"].as_array().unwrap().is_empty());
 }
 
 /// A package that brings one behaviour, which reads a words file of the
@@ -115,12 +115,12 @@ fn greets(words: Option<&str>) -> serde_json::Value {
 #[tokio::test]
 async fn a_packages_behaviour_reads_the_words_files_beside_it_held_to_its_version() {
     let mut rig = Rig::new().await;
-    let (status, refused) = rig.post("/api/extensions", greets(None)).await;
+    let (status, refused) = rig.post("/api/packages", greets(None)).await;
     assert_eq!(status, StatusCode::BAD_REQUEST, "{refused}");
     let said = refused["error"]["message"].as_str().unwrap_or_default();
     assert!(said.contains("reads the words file `hello.md`, which the package has not"), "{refused}");
 
-    rig.send("/api/extensions", greets(Some("Hello, shop."))).await;
+    rig.send("/api/packages", greets(Some("Hello, shop."))).await;
     let greet = json!({ "behaviour": "reach/greet", "key": "greet", "wait": true });
     let applied = rig.send("/api/apply", greet.clone()).await;
     assert_eq!(applied["finished"]["status"], "ok", "{applied}");
@@ -131,7 +131,7 @@ async fn a_packages_behaviour_reads_the_words_files_beside_it_held_to_its_versio
     let applied = rig.send("/api/apply", greet).await;
     assert!(applied.to_string().contains("Hello, shop."), "{applied}");
 
-    let (status, refused) = rig.post("/api/extensions", greets(Some("Goodbye."))).await;
+    let (status, refused) = rig.post("/api/packages", greets(Some("Goodbye."))).await;
     assert_eq!(status, StatusCode::CONFLICT, "{refused}");
     let said = refused["error"]["message"].as_str().unwrap_or_default();
     assert!(said.contains("was brought at version 1 with another text, or other words"), "{refused}");

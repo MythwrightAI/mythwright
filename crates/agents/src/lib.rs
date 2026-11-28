@@ -111,7 +111,8 @@ pub use extensions::{
 /// Where the daemon keeps what each package's program said it offers.
 const MODELS_KEPT: &str = "agent.models";
 /// Where it keeps, for each package, what of its manifest it has said is
-/// no longer run (`extension.retired`), so that it is said once.
+/// no longer run (`package.retired`), so that it is said once: a name
+/// in each factory's small durable state, which it keeps.
 const RETIRED_SAID: &str = "extension.retired";
 /// Where it keeps the model each agent's program last said it was using.
 const MODEL_REPORTED: &str = "agent.model";
@@ -133,7 +134,7 @@ pub struct Config {
     /// the first installed package whose program is here, else the built-in
     /// assistant.
     pub default_adapter: Option<String>,
-    /// Where extension packages are installed, a folder each.
+    /// Where packages are installed, a folder each.
     pub extensions: PathBuf,
     /// A folder of packages that came with the product and can be installed
     /// from it by name. None of them is in use until someone installs it.
@@ -444,7 +445,7 @@ impl Agents {
         let (extensions, problems) = extension::load_all(&config.extensions);
         for problem in problems {
             let data = json!({ "problem": problem });
-            let _ = journal.emit("extension.broken", Source::actor("system"), data).await;
+            let _ = journal.emit("package.broken", Source::actor("system"), data).await;
         }
         let agents = Agents {
             inner: Arc::new(Inner {

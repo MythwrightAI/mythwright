@@ -11,7 +11,7 @@ says where it is: `~/.local/share/mythwright` on Linux, and the same with
 package anywhere and start it (`./mw up`). The package's folder holds no
 data, so the new program takes up the factory where it was, as an
 install does (`cargo xtask install` from source is the same move). Then
-`mw extension list` says whether the packages you had installed differ
+`mw package list` says whether the packages you had installed differ
 from the ones that came with it. To try a nightly without touching the
 factory you use, give it a profile of its own (`./mw up --profile
 nightly`): its data is apart, and the two run side by side.
@@ -48,12 +48,12 @@ cannot be gone back on either.
 installed as: what a newer program's package says (what its program
 needs behind a wall, which of what it keeps is its sign-in) is not said
 here until you take the one that came. After an upgrade
-`mw extension list` says which installed packages are not the ones that
+`mw package list` says which installed packages are not the ones that
 came with this program and where each differs, and so does each
 package's line under **Extensions** in the client;
-`mw extension update <name>` (or `--all`, or **Update** there) takes the
+`mw package update <name>` (or `--all`, or **Update** there) takes the
 one that came in place of the copy, whatever was changed in the copy,
-and keeps the copy beside it (`mw help extensions`). Nothing takes it
+and keeps the copy beside it (`mw help packages`). Nothing takes it
 unasked, since the copy may be one you changed, and nothing tells such a
 copy from an earlier one (`agents`: `came.rs`; `api`: `updated.rs`;
 `cli`: `updated.rs`).

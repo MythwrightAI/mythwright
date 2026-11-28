@@ -29,12 +29,12 @@ function reload(): void {
   void api
     .extensions()
     .then((answer) => {
-      installed.value = answer.extensions.map(whole);
+      installed.value = answer.packages.map(whole);
       offered.value = answer.offered.map(whole);
     })
     .catch(() => {});
 }
-stream.on(['extension.added', 'extension.removed'], reload);
+stream.on(['package.added', 'package.removed'], reload);
 
 /** Reads the lists the first time anything shows them; after that the event stream keeps them current. */
 function useExtensions(): void {
@@ -112,9 +112,9 @@ export function ExtensionsSide() {
     if (chosen) await install({ source: await chosen.text() });
   };
   return (
-    <nav class="sidebar" aria-label="Extensions">
+    <nav class="sidebar" aria-label="Packages">
       <div class="brand" onMouseDown={grab}>
-        <span>Extensions</span>
+        <span>Packages</span>
         <span class="brand-acts">
           {admin && (
             <>

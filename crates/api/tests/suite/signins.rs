@@ -76,7 +76,7 @@ async fn work(rig: &Rig, slot: &str) -> Value {
 #[tokio::test]
 async fn sign_ins_are_the_owners_to_manage_over_http_and_a_value_is_never_given_out() {
     let rig = Rig::new().await;
-    rig.send("/api/extensions", json!({ "source": package(&rig.dir) })).await;
+    rig.send("/api/packages", json!({ "source": package(&rig.dir) })).await;
     let key = "sk-secret-value-of-the-first-key";
     let added = rig
         .send("/api/signins", json!({ "name": "paid", "for": "standin", "kind": "key", "value": key }))
@@ -148,7 +148,7 @@ async fn sign_ins_are_the_owners_to_manage_over_http_and_a_value_is_never_given_
 #[tokio::test]
 async fn the_value_of_a_sign_in_is_in_no_event_measurement_log_row_or_copy_of_the_factory() {
     let mut rig = Rig::new().await;
-    rig.send("/api/extensions", json!({ "source": package(&rig.dir) })).await;
+    rig.send("/api/packages", json!({ "source": package(&rig.dir) })).await;
     let (first, second) = ("sk-secret-value-of-the-first-key", "sk-secret-value-of-the-second-key");
     for (name, value) in [("first", first), ("second", second)] {
         rig.send("/api/signins", json!({ "name": name, "for": "standin", "kind": "key", "value": value }))
@@ -206,7 +206,7 @@ async fn the_value_of_a_sign_in_is_in_no_event_measurement_log_row_or_copy_of_th
 async fn a_factory_shares_sign_ins_out_by_a_rule_of_its_own_in_javascript_which_a_project_s_own_text_comes_before()
  {
     let rig = Rig::new().await;
-    rig.send("/api/extensions", json!({ "source": package(&rig.dir) })).await;
+    rig.send("/api/packages", json!({ "source": package(&rig.dir) })).await;
     for name in ["first", "second"] {
         let value = format!("value-of-{name}");
         rig.send("/api/signins", json!({ "name": name, "for": "standin", "kind": "key", "value": value }))

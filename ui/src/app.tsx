@@ -321,7 +321,7 @@ function Rail() {
       {view('resources', 'Resources', icon('M2.5 4.5h4.5l1.5 1.5h7v8.5h-13z'))}
       {/* Directly below Resources: the reader's box, with how many lines wait on it. */}
       <InboxRail icon={icon(INBOX)} />
-      {view('extensions', 'Extensions', icon('M2.5 2.5h5v5h-5zM2.5 10.5h5v5h-5zM10.5 10.5h5v5h-5zM13 1.6l3.4 3.4-3.4 3.4L9.6 5z'))}
+      {view('extensions', 'Packages', icon('M2.5 2.5h5v5h-5zM2.5 10.5h5v5h-5zM10.5 10.5h5v5h-5zM13 1.6l3.4 3.4-3.4 3.4L9.6 5z'))}
       <span class="grow" />
       {/* The program itself, by its mark: the page about it, opened as a tab as the settings are. At the
           foot with what opens a page, and not among the places over it, which each show the side panel something. */}

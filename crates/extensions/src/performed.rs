@@ -89,17 +89,16 @@ pub async fn once(
         // Looked for along a path, a program that is nowhere on it is not
         // always reported as not found: a folder on the path that may not
         // be looked into is reported instead. So it is looked for again.
-        Trouble::NotStarted(why)
-            if why.kind() == std::io::ErrorKind::NotFound || !extension.available() =>
-        {
-            let more = if extension.install.is_empty() { String::new() } else { format!(" {}", extension.install) };
+        Trouble::NotStarted(why) if why.kind() == std::io::ErrorKind::NotFound || !extension.available() => {
+            let more =
+                if extension.install.is_empty() { String::new() } else { format!(" {}", extension.install) };
             ActionError::new(format!(
                 "The program `{program}` is not installed on this device, or not where the daemon looks for \
-                 programs. Install it and do this again: it is what the extension package `{package}` runs.{more}"
+                 programs. Install it and do this again: it is what the package `{package}` runs.{more}"
             ))
         }
         Trouble::NotStarted(why) => ActionError::new(format!(
-            "The program `{program}`, which the extension package `{package}` runs, could not be started: {}",
+            "The program `{program}`, which the package `{package}` runs, could not be started: {}",
             hosting::named::why_not(&file, &why)
         )),
         Trouble::Cancelled => ActionError::cancelled(),

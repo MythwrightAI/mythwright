@@ -831,11 +831,11 @@ export const api = {
   setSecret: (name: string, value: string) => call<{ name: string }>('PUT', `/secrets/${encodeURIComponent(name)}`, { value }),
   removeSecret: (name: string) => call<{ ok: boolean }>('DELETE', `/secrets/${encodeURIComponent(name)}`),
   /** Installed packages, and those that came with the product and are not installed. */
-  extensions: () => call<{ extensions: Extension[]; offered: Extension[] }>('GET', '/extensions'),
+  extensions: () => call<{ packages: Extension[]; offered: Extension[] }>('GET', '/packages'),
   /** Installs one that came with the product, by name, or any other from its manifest's text. */
-  installExtension: (what: { name: string } | { source: string }) => call<Extension>('POST', '/extensions', what),
-  removeExtension: (name: string) => call<{ ok: boolean }>('DELETE', `/extensions/${encodeURIComponent(name)}`),
-  updateExtension: (name: string) => call<Extension & { updated: boolean }>('POST', `/extensions/${encodeURIComponent(name)}/update`, {}),
+  installExtension: (what: { name: string } | { source: string }) => call<Extension>('POST', '/packages', what),
+  removeExtension: (name: string) => call<{ ok: boolean }>('DELETE', `/packages/${encodeURIComponent(name)}`),
+  updateExtension: (name: string) => call<Extension & { updated: boolean }>('POST', `/packages/${encodeURIComponent(name)}/update`, {}),
   /** The models a provider offers. Asking its program can take a few seconds the first time. */
   models: (provider: string, fresh = false) =>
     // Asking the program again changes what the daemon remembers, so it is not a read.

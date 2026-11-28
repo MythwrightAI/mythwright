@@ -112,7 +112,7 @@ try {
   await writeFile(join(home, 'sample', 'extension.yaml'), PACKAGE);
   await mkdir(join(home, 'sample', 'behaviours'), { recursive: true });
   await writeFile(join(home, 'sample', 'behaviours', 'work.js'), WORK);
-  await cli('extension', 'add', join(home, 'sample'));
+  await cli('package', 'add', join(home, 'sample'));
   await cli('apply', 'sample/work', '--project', 'shop', '--param', 'card=shop-1', '--param', 'branch=lane/shop-1', '--param', `pull=${PULL}`, '--param', `issue=${ISSUE}`);
 
   const cache = `${homedir()}/.cache/ms-playwright`;

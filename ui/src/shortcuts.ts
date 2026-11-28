@@ -24,7 +24,7 @@ export const SHORTCUTS: Section[] = [
       { does: 'Search everything', keys: ['Mod', 'K'] },
       { does: 'Search everything, as an editor searches its files', keys: ['Mod', 'Shift', 'F'] },
       { does: 'Collapse or expand the side panel', keys: ['Mod', '\\'] },
-      { does: `${CHANNELS_CALLED}, Resources, the inbox, Extensions or Topics in the side panel`, keys: ['Alt', '1 2 3 4 5'] },
+      { does: `${CHANNELS_CALLED}, Resources, the inbox, Packages or Topics in the side panel`, keys: ['Alt', '1 2 3 4 5'] },
       { does: 'The next tab', keys: ['Ctrl', '.'], desktop: true },
       { does: 'The tab before', keys: ['Ctrl', ','], desktop: true },
       { does: 'The next tab, as a browser turns its own', keys: ['Ctrl', 'Tab'], desktop: true },

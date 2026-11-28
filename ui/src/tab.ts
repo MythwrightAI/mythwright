@@ -225,11 +225,11 @@ export const RESERVED = {
   /** The grammar's own, for what is no project's (`addressOf`). */
   grammar: ['run', 'instance', 'inbox', 'reference', 'topic'],
   /**
-   * The factory's own pages (`settings`, `activity`, ...), a channel (`channels/<id>`) and a package's page (`extensions/<name>`),
+   * The factory's own pages (`settings`, `activity`, ...), a channel (`channels/<id>`) and a package's page (`packages/<name>`),
    * one taken out (`fleet`), and the agents' (`agents`), which opens the Members page at its Agents tab: kept so that no project
    * takes their word first.
    */
-  pages: ['settings', 'activity', 'measurements', 'agents', 'fleet', 'trash', 'secrets', 'releases', 'about', 'profile', 'extensions', 'channels'],
+  pages: ['settings', 'activity', 'measurements', 'agents', 'fleet', 'trash', 'secrets', 'releases', 'about', 'profile', 'packages', 'channels'],
 } as const;
 
 const RESERVED_WORDS: ReadonlySet<string> = new Set(Object.values(RESERVED).flat());
@@ -331,7 +331,7 @@ function pathOf(tab: Tab, known: Known): string | null {
     case 'channel':
       return `/channels/${part(tab.id)}`;
     case 'extension':
-      return `/extensions/${part(tab.name)}`;
+      return `/packages/${part(tab.name)}`;
     default: {
       const page = PAGES.find(([, kind]) => kind === tab.kind);
       return page ? `/${page[0]}` : null;
@@ -487,7 +487,7 @@ export function tabAt(address: string, known: Known = NOTHING_KNOWN): Asked | nu
     }
     case 'channels':
       return second && !more ? named({ kind: 'channel', id: second }) : null;
-    case 'extensions':
+    case 'packages':
       return second && !more ? named({ kind: 'extension', name: second }) : null;
   }
   // The Agents page's word, which a bookmark or a link from before may say: the Members page at its Agents tab.

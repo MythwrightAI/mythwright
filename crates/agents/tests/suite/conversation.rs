@@ -492,7 +492,7 @@ async fn the_builtin_assistant_sets_up_a_project_and_then_its_fleet() {
     assert_eq!(transcript[6], "helper: there is already a project called `riverside-shop`");
     assert!(
         transcript[7].contains("I am the built-in assistant")
-            && transcript[7].contains("help extensions")
+            && transcript[7].contains("help packages")
             && transcript[7].contains(&format!("`{} agent add helper --adapter <package>`", brand::CLI)),
         "{}",
         transcript[7]

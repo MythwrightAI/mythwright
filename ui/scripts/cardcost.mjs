@@ -99,7 +99,7 @@ try {
   ]) {
     await mkdir(join(home, name), { recursive: true });
     await writeFile(join(home, name, 'extension.yaml'), PACKAGE(name, program));
-    await cli('extension', 'add', join(home, name));
+    await cli('package', 'add', join(home, name));
   }
   await cli('project', 'create', '--bare', 'Shop');
   await cli('apply', 'std/board', '--project', 'shop');

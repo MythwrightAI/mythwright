@@ -164,11 +164,11 @@ Field by field (each is under *The manifest* in
 Install it from its folder, add an agent on it, and try it:
 
 ```sh
-mw extension add path/to/answerer
-mw extension list
+mw package add path/to/answerer
+mw package list
 mw agent add helper --adapter answerer --permission full --channel lab
 mw agent try helper
-mw extension models answerer
+mw package models answerer
 mw post lab "@helper what is in this project?"
 ```
 

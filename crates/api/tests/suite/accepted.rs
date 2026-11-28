@@ -58,7 +58,7 @@ async fn factory() -> Rig {
         package("picker", &["swallow", "say", &picks]),
         package("looker", &once),
     ] {
-        rig.send("/api/extensions", json!({ "source": source })).await;
+        rig.send("/api/packages", json!({ "source": source })).await;
     }
     let rows = json!([
         { "title": "worker", "role": "worker", "count": 1, "adapter": "cheap" },

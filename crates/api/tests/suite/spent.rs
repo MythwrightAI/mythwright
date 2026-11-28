@@ -56,7 +56,7 @@ async fn factory() -> (Rig, std::path::PathBuf) {
     let approves = turn("It does what the card asks.\nDECISION: approve", 0.01, 300, 30);
     let looker = package("looker", &["swallow", "says", &says, "say", &approves]);
     for source in [maker, looker] {
-        rig.send("/api/extensions", json!({ "source": source })).await;
+        rig.send("/api/packages", json!({ "source": source })).await;
     }
     let rows = json!([
         { "title": "worker", "role": "worker", "count": 1, "adapter": "maker" },

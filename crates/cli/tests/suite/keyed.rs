@@ -356,7 +356,7 @@ impl Factory {
             manifest.replace("PROGRAM", &program.to_string_lossy()),
         )
         .unwrap();
-        self.run(&["extension", "add", package.to_str().unwrap()]).await.ok();
+        self.run(&["package", "add", package.to_str().unwrap()]).await.ok();
     }
 
     async fn run(&self, args: &[&str]) -> Ran {

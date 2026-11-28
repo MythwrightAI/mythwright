@@ -220,7 +220,7 @@ async fn with_nobody_who_can_answer_nothing_is_kept_and_why_is_said() {
     assert!(
         last.starts_with("Nothing was answered to \"Who counts the till?\": ")
             && last.contains("the built-in assistant cannot do this work")
-            && last.contains("help extensions"),
+            && last.contains("help packages"),
         "{said:?}"
     );
     let came = rig.event("research.answered", |event| event.data["question"] == "Who counts the till?").await;

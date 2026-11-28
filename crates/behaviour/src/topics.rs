@@ -29,7 +29,7 @@ pub const RESERVED_TOPICS: &[&str] = &[
     "handler",
     "collection",
     "topic",
-    "extension",
+    "package",
     "client",
     "secret",
     "caller",
