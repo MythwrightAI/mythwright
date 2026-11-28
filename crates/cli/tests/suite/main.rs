@@ -35,7 +35,6 @@ mod keys;
 mod kinds;
 mod library;
 mod mirrored;
-mod moved;
 mod opened;
 mod outlined;
 mod outliving;
@@ -324,6 +323,22 @@ pub async fn run_in(dir: &std::path::Path, url: &str, env: &[(&str, String)], ar
         && brand::is_blueprint_path(&file)
         && let Ok(text) = std::fs::read_to_string(&file)
     {
+        // What it calls by name beside it is loaded first, the same way.
+        let beside = std::path::Path::new(&file).parent().map(std::fs::read_dir);
+        for other in beside.into_iter().flatten().flatten().flatten() {
+            let path = other.path().to_string_lossy().into_owned();
+            if path == file || !brand::is_blueprint_path(&path) {
+                continue;
+            }
+            let Ok(other) = std::fs::read_to_string(&path) else { continue };
+            let Ok((name, script)) = texted::script(&other) else { continue };
+            if name.contains('/') {
+                continue;
+            }
+            let written = format!("{path}.js");
+            std::fs::write(&written, script).unwrap();
+            Box::pin(run_in(dir, url, env, &["behaviour", "load", &written, "--json"])).await;
+        }
         let (name, script) = texted::script(&text).unwrap_or_else(|why| panic!("{why}:\n{text}"));
         let written = format!("{file}.js");
         std::fs::write(&written, script).unwrap();

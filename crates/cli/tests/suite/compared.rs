@@ -22,7 +22,7 @@ blueprint: work
 params:
   item: { type: int }
 steps:
-  words: { do: text.put, with: { parts: [{ from: work.md, with: { item: \"${ params.item }\" } }] } }
+  words: { do: text.put, with: { parts: [{ own: work.md, with: { item: \"${ params.item }\" } }] } }
   spent: { do: measure, with: { name: shop.spent_usd, value: 0.25 } }
   made: { do: emit, with: { topic: shop.made, id: ${ params.item }, how: well } }
 ";
@@ -133,18 +133,11 @@ async fn the_terminal_says_what_a_comparison_counts_of_each_thing_and_shows_it_u
     assert!(line(&spent, "way=a").ends_with(&["$0.25"]), "{spent}");
 
     rig.run(&["compare", "end", "ways"]).await.ok();
-    // A way may be held to a version: the text that calls itself that, of those the factory has. The
-    // project's own work says none, and nothing of a project's own file is kept.
+    // A way may be held to a version of the behaviour: one the factory has not got is refused.
     let held = ["compare", "start", "held", "--project", "shop", "--of", "work", "--way", "before=work@1"];
     let refused = rig.run(&held).await;
     assert_ne!(refused.code, 0, "{}", refused.out);
-    for said in [
-        "the way `before`: is `work` at version 1, and the factory has not kept that version",
-        "What is there now says no version",
-        "It is the project's own file here",
-    ] {
-        assert!(refused.err.contains(said), "{}", refused.err);
-    }
+    assert!(refused.err.contains("the way `before` starts `work@1`, and there is none"), "{}", refused.err);
     // Where a thing is a card and nothing is said, a board's cards are counted the usual way; or nothing, said so.
     let start =
         ["compare", "start", "cards", "--project", "shop", "--of", "work", "--per", "item", "--way", "a"];

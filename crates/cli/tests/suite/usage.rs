@@ -5,7 +5,7 @@ fn fleet_file() -> String {
 }
 
 #[tokio::test(flavor = "multi_thread")]
-async fn help_is_short_names_the_product_and_carries_the_blueprint_reference() {
+async fn help_is_short_and_names_the_product() {
     let dir = scratch("help");
     let overview = run_in(&dir, "http://127.0.0.1:1", &[], &["help"]).await.ok();
     assert!(overview.starts_with(&format!("{}: a software factory", brand::DISPLAY)), "{overview}");
@@ -18,13 +18,6 @@ async fn help_is_short_names_the_product_and_carries_the_blueprint_reference() {
         run_in(&dir, "http://127.0.0.1:1", &[], &[]).await.ok(),
         overview,
         "no command at all is help"
-    );
-
-    let reference = run_in(&dir, "http://127.0.0.1:1", &[], &["help", "blueprints"]).await.ok();
-    assert!(
-        reference.starts_with("# Blueprints")
-            && reference.contains("## Hooks")
-            && reference.contains("## Expressions")
     );
 
     let unknown = run_in(&dir, "http://127.0.0.1:1", &[], &["frobnicate"]).await;
@@ -240,12 +233,20 @@ async fn measurements_are_split_by_a_label_a_blueprint_gave_and_narrowed_to_anot
     let none = rig.run(&["metrics", "--labels"]).await.ok();
     assert!(none.contains("nothing measured in that window carries a label"), "{none}");
 
-    let file = rig.dir.join("trial.bp");
+    // What each step starts is measured under the labels the step gives it.
+    let place = rig.dir.join("trial");
+    std::fs::create_dir_all(&place).unwrap();
+    std::fs::write(
+        place.join("work.bp"),
+        "blueprint: work\nsteps:\n  one: { do: emit, with: { topic: trial.done } }\n",
+    )
+    .unwrap();
+    let file = place.join("trial.bp");
     std::fs::write(
         &file,
-        "blueprint: trial\npermissions: []\nsteps:\n  quick:\n    labels: { variant: a }\n    task:\n      \
-         work: { do: noop }\n  slow:\n    labels: { variant: b }\n    task:\n      work: { do: noop }\n      \
-         more: { do: noop }\n",
+        "blueprint: trial\nsteps:\n  quick: { labels: { variant: a }, call: work, as: quick }\n  \
+         slow: { labels: { variant: b }, call: work, as: slow }\n  \
+         slower: { labels: { variant: b }, call: work, as: slower }\n",
     )
     .unwrap();
     let file = file.to_str().unwrap();
@@ -258,8 +259,8 @@ async fn measurements_are_split_by_a_label_a_blueprint_gave_and_narrowed_to_anot
     let cart = rig.run(&["metrics", "step", "--by", "variant", "--label", "experiment=cart"]).await.ok();
     let rows: Vec<Vec<&str>> = cart.lines().map(|line| line.split_whitespace().collect()).collect();
     assert_eq!(rows[0][..2], ["what", "count"], "{cart}");
-    // The two tasks themselves are steps of the blueprint, under no variant.
-    assert_eq!(rows[1][..2], ["step", "2"], "{cart}");
+    // The three steps that start them are the trial's own, under no variant.
+    assert_eq!(rows[1][..2], ["step", "3"], "{cart}");
     assert_eq!(rows[2][..2], ["variant=a", "1"], "{cart}");
     assert_eq!(rows[3][..2], ["variant=b", "2"], "{cart}");
     let both = rig.run(&["metrics", "step", "--by", "variant"]).await.ok();
@@ -273,52 +274,6 @@ async fn measurements_are_split_by_a_label_a_blueprint_gave_and_narrowed_to_anot
 }
 
 #[tokio::test(flavor = "multi_thread")]
-async fn check_reports_like_a_compiler_and_fails_the_command() {
-    let rig = Rig::signed_in().await;
-    let file = rig.dir.join("broken.bp");
-    std::fs::write(&file, "blueprint: broken\nsteps:\n  build: { do: shel, with: { run: make } }\n  tell: { do: channel.post }\n").unwrap();
-    let file = file.to_str().unwrap();
-
-    let ran = rig.run(&["check", file]).await;
-    assert_eq!(ran.code, 1);
-    // Problems come in the order they appear in the file.
-    let lines: Vec<&str> = ran.out.lines().collect();
-    assert!(
-        lines[0].starts_with(&format!("{file}:1:1: warning: this blueprint declares no `permissions`")),
-        "{}",
-        lines[0]
-    );
-    assert_eq!(
-        lines[1],
-        format!("{file}:3:3: error: there is no action called `shel`; did you mean `shell`?")
-    );
-    assert!(
-        lines[2].starts_with(&format!("{file}:4:3: error: `channel.post` needs `channel`")),
-        "{}",
-        lines[2]
-    );
-
-    // Applying it is refused, and says the same.
-    let applied = rig.run(&["apply", file]).await;
-    assert_eq!(applied.code, 1);
-    assert!(applied.err.contains("there is no action called `shel`"), "{}", applied.err);
-
-    // With no daemon, what can be known from the file alone is still checked.
-    let offline = run_in(&rig.dir, "http://127.0.0.1:1", &[], &["check", file]).await;
-    assert_eq!(
-        offline.code, 0,
-        "the file is well formed; the daemon is needed to know `shel` does not exist"
-    );
-    assert!(offline.err.contains("actions and permissions were not checked"), "{}", offline.err);
-    std::fs::write(rig.dir.join("worse.bp"), "blueprint: worse\nsteps: [\n").unwrap();
-    let offline =
-        run_in(&rig.dir, "http://127.0.0.1:1", &[], &["check", rig.dir.join("worse.bp").to_str().unwrap()])
-            .await;
-    assert_eq!(offline.code, 1);
-    assert!(offline.out.contains("worse.bp:3:1: error: this `[` or `{` is never closed"), "{}", offline.out);
-}
-
-#[tokio::test(flavor = "multi_thread")]
 async fn a_failed_run_is_shown_step_by_step_and_fails_the_command() {
     let rig = Rig::signed_in().await;
     let file = rig.dir.join("fails.bp");
@@ -329,8 +284,8 @@ async fn a_failed_run_is_shown_step_by_step_and_fails_the_command() {
     let ran = rig.run(&["apply", file.to_str().unwrap(), "--param", "code=7"]).await;
     assert_eq!(ran.code, 1);
     assert!(ran.out.contains(" failed in "), "{}", ran.out);
-    for expected in
-        ["  first  ok", "  bad    failed", "exited with code 7: no such table", "  never  cancelled"]
+    // Each step says the action it was decided as; what was never decided has no step.
+    for expected in ["  first  (shell)  ok", "  bad    (shell)  failed", "exited with code 7: no such table"]
     {
         assert!(ran.out.contains(expected), "missing {expected:?} in:\n{}", ran.out);
     }
@@ -534,7 +489,7 @@ async fn a_second_device_is_invited_on_the_hub_and_joins_with_the_invitation() {
     )
     .unwrap();
     let applied = hub.run(&["apply", file.to_str().unwrap()]).await.ok();
-    assert!(applied.contains("  there  ok"), "{applied}");
+    assert!(applied.contains("  there  (shell)  ok"), "{applied}");
     assert!(marker.exists());
 
     hub.run(&["device", "remove", "builder-1"]).await.ok();
@@ -560,17 +515,14 @@ async fn a_blueprint_that_ships_with_the_product_is_applied_by_its_name() {
     let unknown = rig.run(&["apply", "std/no-such-thing"]).await;
     assert_eq!(unknown.code, 1);
     assert!(unknown.err.contains("std/no-such-thing"), "{}", unknown.err);
+    // A file is no name: a blueprint's text is no longer applied.
     let missing = rig.run(&["apply", "./nowhere/thing.bp"]).await;
-    assert_eq!(missing.err.trim(), "error: cannot read ./nowhere/thing.bp");
-    // The same of a file under the name an editor takes for YAML; and one
-    // that is there is applied whichever of its names it has.
-    let missing = rig.run(&["apply", "./nowhere/thing.bp.yml"]).await;
-    assert_eq!(missing.err.trim(), "error: cannot read ./nowhere/thing.bp.yml");
-    let file = rig.dir.join("hello.bp.yml");
-    std::fs::write(&file, "blueprint: hello\nsteps:\n  said: { do: emit, with: { topic: shop.hello } }\n")
-        .unwrap();
-    let applied = rig.run(&["apply", file.to_str().unwrap()]).await.ok();
-    assert!(applied.contains(" ok in ") && applied.contains("  said  ok"), "{applied}");
+    assert_eq!(missing.code, 1);
+    assert!(
+        missing.err.contains("is a file, and a blueprint's text is no longer applied"),
+        "{}",
+        missing.err
+    );
 }
 
 #[tokio::test(flavor = "multi_thread")]
@@ -924,39 +876,4 @@ async fn how_many_threads_do_the_work_is_a_number_from_one_up() {
     rig.run(&["status", "--workers", "2"]).await.ok();
     let told = rig.run_with(&[(&brand::env_var("WORKERS"), "3".to_string())], &["status"]).await;
     assert_eq!(told.code, 0, "{}", told.err);
-}
-
-#[tokio::test(flavor = "multi_thread")]
-async fn the_language_is_printed_as_a_schema_for_an_editor_and_with_no_daemon_as_far_as_can_be_known() {
-    let offered = |printed: &str| -> Vec<String> {
-        let schema: serde_json::Value =
-            serde_json::from_str(printed).expect("a schema is printed and nothing else");
-        assert_eq!(schema["required"], serde_json::json!(["blueprint"]), "{schema}");
-        let named = schema["definitions"]["an-action"]["anyOf"].as_array().unwrap().clone();
-        named.iter().filter_map(|one| one["const"].as_str().map(str::to_string)).collect()
-    };
-    // Asked of the daemon, it has the actions there are on this device.
-    let rig = Rig::signed_in().await;
-    let here = offered(&rig.run(&["schema"]).await.ok());
-    assert!(here.iter().any(|name| name == "shell") && here.iter().any(|name| name == "emit"), "{here:?}");
-
-    // With no daemon to ask it is the language alone, and it says so
-    // apart from what it prints, which is still a schema and nothing else.
-    let dir = scratch("schema");
-    let alone = run_in(&dir, "http://127.0.0.1:1", &[], &["schema"]).await;
-    assert_eq!(alone.code, 0, "{}", alone.err);
-    let known = offered(&alone.out);
-    assert!(
-        known.iter().any(|name| name == "emit") && !known.iter().any(|name| name == "shell"),
-        "{known:?}"
-    );
-    assert!(alone.err.contains("no action but those that are part of the language"), "{}", alone.err);
-
-    // What to tell an editor is in the help: the name a file may have
-    // here, and the lines themselves where the language is written up.
-    let help = run_in(&dir, "http://127.0.0.1:1", &[], &["help", "schema"]).await.ok();
-    assert!(help.contains(".bp.yml") && help.contains("help blueprints"), "{help}");
-    let written_up = run_in(&dir, "http://127.0.0.1:1", &[], &["help", "blueprints"]).await.ok();
-    assert!(written_up.contains("$schema=./blueprint.schema.json"), "the line an editor reads is there");
-    let _ = std::fs::remove_dir_all(dir);
 }

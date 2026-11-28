@@ -115,7 +115,7 @@ async fn an_environment_says_from_the_terminal_the_blueprint_it_is_loaded_by_and
 
     let unknown = rig.run(&["project", "environment", "shop", "dev", "deploy", "nowhere"]).await;
     assert_ne!(unknown.code, 0);
-    assert!(unknown.err.contains("there is no blueprint `nowhere` for `shop`"), "{}", unknown.err);
+    assert!(unknown.err.contains("there is no behaviour `nowhere` for `shop`"), "{}", unknown.err);
     let said = rig.run(&["project", "environment", "shop", "dev", "deploy", "std/board"]).await.ok();
     assert!(said.contains("loaded by std/board"), "{said}");
 

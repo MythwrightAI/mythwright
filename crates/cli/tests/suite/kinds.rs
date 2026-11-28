@@ -52,19 +52,3 @@ async fn the_kinds_of_event_there_are_and_what_one_carries_are_listed_from_the_t
         theirs.err
     );
 }
-
-#[tokio::test]
-async fn the_terminals_check_says_what_a_handler_names_that_its_event_does_not_carry() {
-    let rig = Rig::signed_in().await;
-    let file = rig.dir.join("watch.bp");
-    let source = "blueprint: watch\non:\n  moved:\n    event: board.item.moved\n    for: { card: c-1 }\n    when: ${ event.data.too == \"done\" }\n    do: noop\n";
-    std::fs::write(&file, source).unwrap();
-    let ran = rig.run(&["check", file.to_str().unwrap()]).await;
-    assert_ne!(ran.code, 0);
-    let said = format!("{}{}", ran.out, ran.err);
-    assert!(said.contains("`for:` names `card`, which `board.item.moved` does not carry"), "{said}");
-    assert!(
-        said.contains("`event.data.too` is not something `board.item.moved` carries; did you mean `to`?"),
-        "{said}"
-    );
-}

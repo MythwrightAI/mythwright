@@ -139,7 +139,7 @@ pub(crate) fn copied(name: &str) -> (Folder, PathBuf) {
 async fn a_copy_of_the_program_in_a_folder_of_its_own_reads_nothing_from_the_checkout_it_was_built_in() {
     // What there is to read, or this would say nothing.
     let checkout = checkout();
-    assert!(checkout.join("blueprints/std").is_dir() && checkout.join("extensions/reserved").is_file());
+    assert!(checkout.join("extensions/reserved").is_file());
 
     let (_made, app) = copied("alone");
     let copy = Started::from(&app.join(PROGRAM)).await;
@@ -162,7 +162,7 @@ async fn a_copy_of_the_program_in_a_folder_of_its_own_reads_nothing_from_the_che
     assert!(!packages.contains("came with this installation"), "{packages}");
     assert!(copy.run(&["status"]).await.contains("A copy on its own: it changes only when it is replaced."));
 
-    // The standard blueprints are the ones built into it.
+    // The behaviours that ship are the ones built into it.
     copy.run(&["project", "create", "--bare", "Shop"]).await;
     let made = copy.run(&["apply", "std/board", "--project", "shop"]).await;
     assert!(made.contains(" ok in "), "{made}");
@@ -207,8 +207,7 @@ async fn a_copy_serves_the_client_and_offers_the_packages_that_are_beside_it() {
 async fn run_from_where_it_was_built_the_program_reads_its_checkout() {
     let checkout = checkout();
     let built = Started::from(Path::new(BINARY)).await;
-    let blueprints = built.line("  blueprints  ").expect("it says where the blueprints are read from");
-    assert!(blueprints.contains(checkout.join("blueprints").to_str().unwrap()), "{blueprints}");
+    assert_eq!(built.line("  blueprints  "), None, "{:?}", built.said);
     let which = built.line("  program  ").unwrap();
     assert!(which.contains(&format!("run from its checkout at {}", checkout.display())), "{which}");
     assert_eq!(built.runs_from().await, "checkout");

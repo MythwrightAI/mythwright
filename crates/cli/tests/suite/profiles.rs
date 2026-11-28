@@ -79,7 +79,26 @@ impl Home {
                 || ["profiles", "env"].contains(&args[0]),
             "a command here must say which factory it means: {args:?}"
         );
-        let mut command = self.command(args);
+        // A blueprint's text applied by its file is played as a behaviour
+        // of the test's own, loaded first into the factory it names.
+        let mut args: Vec<String> = args.iter().map(|one| one.to_string()).collect();
+        if let Some(at) = args.iter().position(|one| one == "apply")
+            && let Some(file) = args.get(at + 1).cloned()
+            && brand::is_blueprint_path(&file)
+            && let Ok(text) = std::fs::read_to_string(&file)
+        {
+            let (name, script) = crate::texted::script(&text).unwrap_or_else(|why| panic!("{why}:\n{text}"));
+            let written = format!("{file}.js");
+            std::fs::write(&written, script).unwrap();
+            let mut load: Vec<&str> = args[..at].iter().map(String::as_str).collect();
+            load.extend(["behaviour", "load", &written, "--json"]);
+            let loaded = Box::pin(self.run_with(env, &load)).await;
+            let version: serde_json::Value = serde_json::from_str(&loaded.out).unwrap_or_default();
+            let Some(version) = version["version"].as_str() else { return loaded };
+            args[at + 1] = format!("{name}@{version}");
+        }
+        let args: Vec<&str> = args.iter().map(String::as_str).collect();
+        let mut command = self.command(&args);
         for (name, value) in env {
             command.env(name, value);
         }

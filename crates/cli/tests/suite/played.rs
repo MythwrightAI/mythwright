@@ -49,8 +49,10 @@ async fn runs_of(daemon: &Daemon, instance: &str) -> Vec<String> {
 async fn instance_of(daemon: &Daemon, blueprint: &str) -> String {
     let all = daemon.run(&["instances", "--all", "--json"]).await.ok();
     let all: serde_json::Value = serde_json::from_str(&all).unwrap();
-    let found =
-        all["instances"].as_array().unwrap().iter().find(|instance| instance["blueprint"] == blueprint);
+    let found = all["instances"].as_array().unwrap().iter().find(|instance| {
+        // A behaviour of the test's own is named with its version.
+        instance["blueprint"].as_str().is_some_and(|named| named.split('@').next() == Some(blueprint))
+    });
     found.unwrap_or_else(|| panic!("no instance of {blueprint}: {all}"))["id"].as_str().unwrap().to_string()
 }
 
@@ -83,9 +85,7 @@ async fn a_blueprint_played_in_a_factory_that_says_what_is_handed_is_read_step_b
         .ok();
     // Bare: what is played here is a blueprint of its own, and not the fleet.
     daemon.run(&["project", "create", "Shop", "--bare"]).await.ok();
-    let own = daemon.dir.join("data/blueprints/projects/shop");
-    std::fs::create_dir_all(&own).unwrap();
-    std::fs::write(own.join(brand::blueprint_file("hello")), HELLO).unwrap();
+    daemon.file(&brand::blueprint_file("hello"), HELLO);
     let greeter = daemon.file(&brand::blueprint_file("greeter"), GREETER);
 
     // The daemon is told where to stop before anything is played.
