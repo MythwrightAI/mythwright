@@ -2130,7 +2130,7 @@ function `deciding::answer` calls, as is `column.paced`).
 - **`std/project` is kept as it goes.** Setting a project up is one step
   (`project.set_up`) of a behaviour, not a request: a daemon stopped half
   way sets it up the rest of the way when it is back.
-- **A `for_each` is one element after another** (`Steps::each`), as the
+- **A `for_each` is one element after another** (`Steps::in_turn`), as the
   runner runs a text's: done side by side, a role's agents came up in
   either order and a council's seats were given in another, which the
   seat plays found.

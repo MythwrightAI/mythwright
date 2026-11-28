@@ -177,7 +177,7 @@ impl<'a> Steps<'a> {
     /// before it has ended, so what they come to, and the order it is said
     /// in, is the text's. Gives what each came to, in order, once every
     /// one has ended.
-    pub fn each(
+    pub fn in_turn(
         &mut self,
         count: usize,
         mut one: impl FnMut(&mut Steps, usize) -> Option<Did>,
