@@ -451,6 +451,14 @@ started again*); the runner itself is in [runner.md](runner.md).
 - A `wait` takes its place among the journals as its action begins and
   emits `step.waiting` after `step.started`. A test emits what a wait is to
   hear only after the wait says it waits (`Rig::started`; `several.rs`).
+- A wait taken up after a stop is handed the first thing said since its
+  place, which may be long before what was said while the daemon was
+  down; a wait begun after it from now would miss the rest. So a wait may
+  begin just after what an earlier one heard (`after`, that event's
+  number in the journal the run's project keeps): a card's own instance
+  in a train waits so, from what it heard last (`card.routed`,
+  `train.back`), for what becomes of it. Played by `simulated::rerouted`,
+  stopped after each of its waits.
 - A behaviour may end its run with a step still in hand (a train's gates
   that end as a cancel is heard, the shell still running): the end calls
   that step off. Stopped in that moment, the step is written as called off

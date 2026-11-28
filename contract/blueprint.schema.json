@@ -2227,6 +2227,13 @@
                   "^\\.\\.\\.$": {}
                 },
                 "properties": {
+                  "after": {
+                    "description": "the number of an event an earlier wait of the run heard, in the journal its project keeps: heard from just after it there, so that nothing said between the two waits is missed, a stop included",
+                    "type": [
+                      "integer",
+                      "string"
+                    ]
+                  },
                   "ended": {
                     "description": "what this instance started, each by the name it was started under (`as`): waited for until none of them is alive, however many there are and in whatever order they end. For things spawned side by side, waited for together",
                     "type": [

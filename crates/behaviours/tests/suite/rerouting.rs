@@ -198,3 +198,31 @@ fn a_card_told_the_rule_changed_while_it_rides_asks_that_rule_once_its_train_lan
         "{answer}"
     );
 }
+
+#[test]
+fn a_card_whose_train_was_cancelled_waits_as_long_again_before_it_asks_for_the_train_to_go() {
+    let train = MergeTrain::default();
+    let about: Map<String, Value> = json!({
+        "project": "shop", "item": "shop-1", "title": "Add a cart", "here": "b", "pass": "a", "fail": "draft",
+        "by": "a", "words": "fine", "person": false, "within": 14, "approved": 1, "against": 0, "looked": 1,
+        "from": "", "to": "", "channel": "", "actor": "",
+    })
+    .as_object()
+    .cloned()
+    .unwrap();
+    let mut row = rows("new");
+    row["items"][1]["data"]["wait"] = json!("5m");
+    let back = json!({ "event": { "topic": "train.back", "data": { "card": "shop-1", "train": "train-b", "why": "cancelled" } } });
+    let done = vec![
+        ended("row", "record.list", row),
+        ended("train", "blueprint.apply", json!({})),
+        ended("joined", "wait", json!({ "timed_out": true })),
+        ended("heard-2", "wait", back),
+    ];
+    let view = View { about, done, ..View::default() };
+    let answer = asked(&train, &view);
+    let last = answer["do"].as_array().unwrap().last().unwrap().clone();
+    assert_eq!((last["key"].clone(), last["do"].clone()), (json!("heard-3"), json!("wait")), "{answer}");
+    assert_eq!(last["with"]["timeout"], "5m", "{answer}");
+    assert!(last["with"].get("say").is_none(), "{answer}");
+}

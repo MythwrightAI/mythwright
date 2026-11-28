@@ -123,7 +123,7 @@ fn card(plan: &mut Plan<'_>) -> Option<Came> {
     let joined = json!({ "topic": "train.joined", "project": project, "train": train, "card": item, "title": plan.text("title") });
     let go = json!({ "topic": "train.go", "project": project, "train": train, "card": item });
     let (mut say, mut timeout) = (Some(joined), Some(merging.wait.clone()));
-    let (mut heard, mut routed) = (Value::Null, Routed::None);
+    let (mut heard, mut routed, mut after) = (Value::Null, Routed::None, None);
     for nth in 1..=HEARD {
         let key = if nth == 1 { "joined".to_string() } else { format!("heard-{nth}") };
         let mut waited = json!({ "event": "**", "where": about });
@@ -133,7 +133,13 @@ fn card(plan: &mut Plan<'_>) -> Option<Came> {
         if let Some(timeout) = &timeout {
             waited["timeout"] = json!(timeout);
         }
+        // Heard from just after what the wait before it heard: what was
+        // said of the card meanwhile, a stop between the two included.
+        if let Some(after) = after {
+            waited["after"] = json!(after);
+        }
         heard = plan.needed(&key, "wait", waited)?.clone();
+        after = heard.pointer("/event/seq").and_then(Value::as_u64).or(after);
         // The first to wait so long asks for the train to go with what it has.
         if heard.get("timed_out").and_then(Value::as_bool) == Some(true) {
             (say, timeout) = (Some(go.clone()), None);
@@ -148,6 +154,9 @@ fn card(plan: &mut Plan<'_>) -> Option<Came> {
             // again: where it is to go elsewhere, it goes now, as a card
             // routed while it waits does, and its train gives it up.
             "train.back" => {
+                // Gathering again, it waits as long again before it asks
+                // for the train to go with what it has.
+                timeout = Some(merging.wait.clone());
                 let (to, note) = match std::mem::replace(&mut routed, Routed::None) {
                     Routed::None => (None, String::new()),
                     Routed::To(to) => {
