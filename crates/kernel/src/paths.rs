@@ -39,7 +39,7 @@ pub const RESERVED: &[&str] = &[
     "releases",
     "about",
     "profile",
-    "extensions",
+    "packages",
     "channels",
 ];
 

@@ -66,25 +66,22 @@ impl Brought for Offered {
         if let Some(installed) = self.agents.extension(package) {
             let has: Vec<&str> = installed.actions.keys().map(String::as_str).collect();
             return Some(if has.is_empty() {
-                format!("the extension package `{package}` brings no actions, so there is no `{name}`")
+                format!("the package `{package}` brings no actions, so there is no `{name}`")
             } else {
-                format!(
-                    "the extension package `{package}` has no action called `{action}`; it has: {}",
-                    has.join(", ")
-                )
+                format!("the package `{package}` has no action called `{action}`; it has: {}", has.join(", "))
             });
         }
         if once_here {
             return Some(format!(
-                "`{name}` came with the extension package `{package}`, which is not installed on this device \
-                 any more. Install it again (`{cli} extension add {package}`), or stop this instance"
+                "`{name}` came with the package `{package}`, which is not installed on this device \
+                 any more. Install it again (`{cli} package add {package}`), or stop this instance"
             ));
         }
         let on_offer = self.agents.offered().iter().any(|offered| offered.name == package);
         on_offer.then(|| {
             format!(
-                "`{name}` comes with the extension package `{package}`, which is not installed on this \
-                 device; install it with `{cli} extension add {package}`"
+                "`{name}` comes with the package `{package}`, which is not installed on this \
+                 device; install it with `{cli} package add {package}`"
             )
         })
     }

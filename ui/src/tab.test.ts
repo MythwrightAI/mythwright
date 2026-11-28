@@ -140,7 +140,7 @@ test('a channel, a package’s page and the factory’s own pages each have an a
   const pages: [Tab, string][] = [
     [{ kind: 'channel', id: 'c1' }, '/channels/c1'],
     [{ kind: 'channel', id: 'shop general' }, '/channels/shop%20general'],
-    [{ kind: 'extension', name: 'weather' }, '/extensions/weather'],
+    [{ kind: 'extension', name: 'weather' }, '/packages/weather'],
     [{ kind: 'settings' }, '/settings'],
     [{ kind: 'activity' }, '/activity'],
     [{ kind: 'metrics' }, '/measurements'],
@@ -156,7 +156,7 @@ test('a channel, a package’s page and the factory’s own pages each have an a
     // Each word is one kept from projects, so that no project's page is ever one of these.
     assert.ok(isReserved(address.split('/')[1]!), address);
   }
-  for (const address of ['/settings/more', '/channels', '/channels/a/b', '/extensions', '/fleet', '/activity/shop']) assert.equal(tabAt(address, known), null, address);
+  for (const address of ['/settings/more', '/channels', '/channels/a/b', '/packages', '/fleet', '/activity/shop']) assert.equal(tabAt(address, known), null, address);
 });
 
 test('the Members page is at its People tab by the old way of saying a thing, and at its Agents tab where the Agents page was', () => {

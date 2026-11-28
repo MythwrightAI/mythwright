@@ -241,7 +241,7 @@ async fn act(args: &Args) -> ExitCode {
         "services" => collab::services(&client).await,
         "device" | "devices" => devices::device(&client, args).await,
         "names" | "name" => devices::names(&client, args).await,
-        "extension" | "extensions" => extensions::extension(&client, args).await,
+        "package" | "packages" => extensions::extension(&client, args).await,
         "signin" | "signins" => signins::signin(&client, args).await,
         "secret" | "secrets" => signins::secret(&client, args).await,
         "caller" | "callers" => callers::caller(&client, args).await,

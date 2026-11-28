@@ -228,7 +228,7 @@ pub async fn status(client: &Client) -> Result<(), String> {
             list(&fleet["device"]["packages_behind"]).iter().filter_map(Value::as_str).collect();
         if !behind.is_empty() {
             lines.push(format!(
-                "Installed packages that are not the ones that came with this installation: {} (`{} extension list`).",
+                "Installed packages that are not the ones that came with this installation: {} (`{} package list`).",
                 behind.join(", "),
                 brand::CLI
             ));

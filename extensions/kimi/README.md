@@ -3,7 +3,7 @@
 Runs agents on the Kimi Code command line (`kimi --prompt … --output-format stream-json`).
 
 ```sh
-mw extension add extensions/kimi
+mw package add extensions/kimi
 mw agent add builder --adapter kimi --permission full
 ```
 

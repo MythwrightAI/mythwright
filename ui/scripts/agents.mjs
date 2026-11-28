@@ -157,7 +157,7 @@ try {
   await cli('agent', 'add', 'maker', '--channel', 'workshop');
   await mkdir(join(home, 'tallies'), { recursive: true });
   await writeFile(join(home, 'tallies', 'extension.yaml'), TALLIES);
-  await cli('extension', 'add', join(home, 'tallies'));
+  await cli('package', 'add', join(home, 'tallies'));
   await cli('channel', 'create', 'counting');
   await cli('agent', 'add', 'teller', '--adapter', 'tallies', '--channel', 'counting', '--scope', 'channels', '--scope', 'board:read');
   await cli('board', 'add', 'shop', 'Paint', 'the', 'door');

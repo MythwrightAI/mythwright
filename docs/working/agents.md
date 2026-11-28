@@ -294,14 +294,14 @@ the stand-in program (`crates/hosting/standin`).
   takes the one that came with the program. Never replace an installed package
   unasked (`came.rs`, `updated.rs` check a start leaves it byte for byte).
 - What is reported is that the two differ and where (`Agents::behind_by`, over
-  `agents::came::differs`): `mw extension list`, `mw status`, the package's
+  `agents::came::differs`): `mw package list`, `mw status`, the package's
   line and page in the client (`ui/src/came.ts`, `views/came.tsx`), and refusal
   messages (`package_note`, `unparted`). Nothing can tell a changed copy from
   an older shipped one, so nothing says newer or older.
 - Taking the one that came is explicit (`Agents::take_what_came`,
-  `POST /api/extensions/<name>/update`, `mw extension update <name>|--all`,
+  `POST /api/extensions/<name>/update`, `mw package update <name>|--all`,
   Update in the client): installed through `add_extension` (`admin`, the old
-  copy kept once as `extension.was.yaml`, `extension.added`, `settle_kept`);
+  copy kept once as `extension.was.yaml`, `package.added`, `settle_kept`);
   an identical one writes nothing; one not installed is refused.
 
 ## Agents in kept (private) channels

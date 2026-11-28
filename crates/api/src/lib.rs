@@ -108,7 +108,7 @@ pub struct Config {
     pub device: Option<String>,
     /// The client's files, when they are not beside the binary.
     pub ui_dir: Option<PathBuf>,
-    /// A folder of extension packages that can be installed from here by
+    /// A folder of packages that can be installed from here by
     /// name; in a development checkout, the repository's own.
     pub packages_dir: Option<PathBuf>,
     /// The adapter new agents get. Left unset, that is the first installed

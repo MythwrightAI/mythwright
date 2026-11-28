@@ -111,8 +111,7 @@ pub async fn signin(client: &Client, args: &Args) -> Result<(), String> {
         }
         Some("add") => {
             let name = args.need(2, "the sign-in's name")?;
-            let package =
-                args.value("for").ok_or("say which extension package's program it signs in, with `--for`")?;
+            let package = args.value("for").ok_or("say which package's program it signs in, with `--for`")?;
             let kind = args.value("kind").ok_or("say what it is with `--kind`: key, token or folder")?;
             let at_once = match args.value("at-once") {
                 Some(most) => Some(most.parse::<u32>().map_err(|_| {

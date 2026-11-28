@@ -115,7 +115,7 @@ agent:
             manifest.replace("PROGRAM", &program.to_string_lossy()),
         )
         .unwrap();
-        factory.run(&["extension", "add", package.to_str().unwrap()]).await.ok();
+        factory.run(&["package", "add", package.to_str().unwrap()]).await.ok();
         factory
     }
 
@@ -299,7 +299,7 @@ async fn an_agents_program_is_started_without_the_daemons_own_credentials_whatev
 
     // Asked which models it offers, no agent is asking: it is started the
     // same way, as whoever runs the daemon.
-    assert!(factory.run(&["extension", "models", "standin"]).await.ok().contains("quick"));
+    assert!(factory.run(&["package", "models", "standin"]).await.ok().contains("quick"));
     let written = std::fs::read_to_string(factory.dir.join("standin/env-models")).unwrap();
     let env: Vec<String> = written.lines().map(str::to_string).collect();
     assert_eq!(has(&env, &brand::env_var("TOKEN")), None);

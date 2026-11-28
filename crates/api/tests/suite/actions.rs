@@ -97,13 +97,13 @@ async fn a_packages_actions_are_listed_checked_against_and_done_while_it_is_inst
     let rig = Rig::owned(rig).await;
 
     // On offer, it says what it would bring, and brings nothing yet.
-    let offered = rig.read("/api/extensions").await;
+    let offered = rig.read("/api/packages").await;
     assert_eq!(theirs(&offered["offered"][0]["actions"]), ["example.serve", "example.status"]);
     assert!(theirs(&rig.read("/api/actions").await["actions"]).is_empty());
 
     // Installed, its actions are among the device's, described as every
     // action is, wherever actions are listed.
-    let added = rig.send("/api/extensions", json!({ "name": "example" })).await;
+    let added = rig.send("/api/packages", json!({ "name": "example" })).await;
     assert_eq!(theirs(&added["actions"]), ["example.serve", "example.status"]);
     for path in ["/api/actions"] {
         let listed = rig.read(path).await;
@@ -126,7 +126,7 @@ async fn a_packages_actions_are_listed_checked_against_and_done_while_it_is_inst
             })
         );
     }
-    let added = rig.event("extension.added", |_| true).await;
+    let added = rig.event("package.added", |_| true).await;
     assert_eq!(added.data["actions"], json!(["example.serve", "example.status"]));
 
     // Its behaviour does them: the program is run, told where the daemon
@@ -159,7 +159,7 @@ async fn a_packages_actions_are_listed_checked_against_and_done_while_it_is_inst
 
     // Removed, they are gone from every list, and a blueprint that does
     // one is told again what to install.
-    let (status, _) = rig.call(Method::DELETE, "/api/extensions/example", Some(&rig.token), None).await;
+    let (status, _) = rig.call(Method::DELETE, "/api/packages/example", Some(&rig.token), None).await;
     assert_eq!(status, StatusCode::OK);
     assert!(theirs(&rig.read("/api/actions").await["actions"]).is_empty());
     let (status, refused) = rig.post("/api/apply", json!({ "source": ASKING, "key": "late" })).await;
@@ -174,7 +174,7 @@ async fn a_packages_actions_are_listed_checked_against_and_done_while_it_is_inst
 async fn a_package_whose_actions_do_not_check_is_not_installed_and_says_what_is_wrong_with_them() {
     let rig = Rig::new().await;
     let refused = async |source: String| {
-        let (status, error) = rig.post("/api/extensions", json!({ "source": source })).await;
+        let (status, error) = rig.post("/api/packages", json!({ "source": source })).await;
         assert_eq!(status, StatusCode::BAD_REQUEST, "{error}");
         error["error"]["message"].as_str().unwrap().to_string()
     };
@@ -186,10 +186,10 @@ async fn a_package_whose_actions_do_not_check_is_not_installed_and_says_what_is_
     // A name the device's own actions are under is not a package's to take.
     let said = {
         let taken = package.replace("example", "board");
-        let (status, error) = rig.post("/api/extensions", json!({ "source": taken })).await;
+        let (status, error) = rig.post("/api/packages", json!({ "source": taken })).await;
         assert_eq!(status, StatusCode::CONFLICT, "{error}");
         error["error"]["message"].as_str().unwrap().to_string()
     };
     assert!(said.contains("`board` is already what actions of this device's own are called under"), "{said}");
-    assert!(rig.read("/api/extensions").await["extensions"].as_array().unwrap().is_empty());
+    assert!(rig.read("/api/packages").await["packages"].as_array().unwrap().is_empty());
 }

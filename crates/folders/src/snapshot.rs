@@ -15,7 +15,7 @@
 //! database.db      the factory's own database
 //! journals/        the journal of each project that has one of its own, a file each
 //! attachments/     what was attached to messages, a file each
-//! extensions/      the installed extension packages
+//! extensions/      the installed packages
 //! projects/        the files of the projects kept in the factory's own projects folder
 //! ```
 //!

@@ -345,7 +345,7 @@ async fn a_program_that_is_not_on_the_device_is_said_so_with_what_to_do() {
     assert_eq!(
         failure(&run),
         "The program `no-such-program-anywhere` is not installed on this device, or not where the daemon \
-         looks for programs. Install it and do this again: it is what the extension package `example` \
+         looks for programs. Install it and do this again: it is what the package `example` \
          runs. It is to be had from nobody."
     );
 }

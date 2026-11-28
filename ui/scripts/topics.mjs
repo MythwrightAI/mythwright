@@ -182,7 +182,7 @@ try {
     const strip = document.querySelector('.rail').getBoundingClientRect();
     return { strip: { left: strip.left, right: strip.right }, places: [...document.querySelectorAll('.rail > .rail-button')].map((one) => ({ name: one.getAttribute('aria-label').replace(/, \d+ unread$/, ''), box: one.getBoundingClientRect().toJSON() })) };
   });
-  const order = ['Channels', 'Topics', 'Resources', 'Inbox', 'Extensions'];
+  const order = ['Channels', 'Topics', 'Resources', 'Inbox', 'Packages'];
   expect(`the rail's places to be ${order.join(', ')}, got ${rail.places.map((one) => one.name).join(', ')}`, rail.places.slice(0, 5).map((one) => one.name).join() === order.join());
   rail.places.slice(1, 5).forEach((one, nth) => {
     const up = rail.places[nth].box;

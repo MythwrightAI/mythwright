@@ -399,10 +399,7 @@ async fn a_card_the_assistant_cannot_work_names_the_row_to_tell_and_is_worked_th
         "{said}"
     );
     assert!(said.contains(&format!("`{cli} record set shop-agents-2 adapter=<package>`")), "{said}");
-    assert!(
-        said.contains(&format!("(`{cli} help extensions`)")) && said.contains("`adapter` cell"),
-        "{said}"
-    );
+    assert!(said.contains(&format!("(`{cli} help packages`)")) && said.contains("`adapter` cell"), "{said}");
     assert!(!said.contains("agent add"), "an agent of a fleet is not said again by hand: {said}");
     assert!(rig.run(&["board", "shop"]).await.ok().contains("doing (1)"));
 

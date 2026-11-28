@@ -1,4 +1,4 @@
-//! Extension packages: agents the product does not know, run from what a
+//! Packages: agents the product does not know, run from what a
 //! package says about them.
 //!
 //! The machinery that runs any package, tested against a stand-in

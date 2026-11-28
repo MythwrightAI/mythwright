@@ -56,7 +56,7 @@ If the repository has more than one remote, `gh` decides which it means;
 ## Turning it on
 
 ```sh
-mw extension add github
+mw package add github
 mw apply fleet --project shop --param push=true
 mw apply github/pull-requests --project shop
 ```
@@ -117,7 +117,7 @@ others. Nothing is copied wholesale: a card is here only, and an issue is
 on GitHub only, until somebody links the two.
 
 ```sh
-mw extension add github
+mw package add github
 mw apply github/issues --project shop
 mw record add shop links card=shop-12      # an issue is made for the card
 mw record add shop links issue=48          # a card is made for the issue

@@ -724,7 +724,7 @@ pub(crate) async fn play_case(package: &Path, case: Value, said: String) -> Play
         .run(&["register", "--email", "ada@example.com", "--name", "Ada", "--password", "correct horse"])
         .await
         .ok();
-    let added = daemon.run(&["extension", "add", package.to_str().unwrap(), "--json"]).await.ok();
+    let added = daemon.run(&["package", "add", package.to_str().unwrap(), "--json"]).await.ok();
     let added: Value = serde_json::from_str(&added).unwrap();
     let program = added["program"].as_str().unwrap();
     assert!(!program.is_empty(), "{said}: the package names the program its behaviours run");

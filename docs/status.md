@@ -1380,7 +1380,7 @@ form (*Stopped anywhere, and started again*, and at the end of *Identity*).
     ([docs/extensions.md](extensions.md), *`wall`*, has what to
     try and in what order). A copy of a package installed before it
     said so does not say it until its owner takes the one that came
-    (`mw extension update <name>`, or Update on the package's page):
+    (`mw package update <name>`, or Update on the package's page):
     until then its agents are refused a kept channel, and told that.
   - A sign-in that is one file is shown, in a kept channel's home, as
     that file: its program writes it where it is, and cannot put
@@ -1429,7 +1429,7 @@ form (*Stopped anywhere, and started again*, and at the end of *Identity*).
   is said to differ, and where; it is not said which of the two is the
   earlier. A package says no version and nothing is kept of what was
   installed but the copy, so a copy you changed and a copy of what an
-  earlier program shipped read the same, and `mw extension update`
+  earlier program shipped read the same, and `mw package update`
   replaces either. The copy it replaces is kept beside the new one
   once: a second update writes over what the first kept.
 - A library's pages, and a mockup's, are answered for the browser's cookie

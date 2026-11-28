@@ -38,8 +38,8 @@ is changed there. In the client, what any agent holds is under its name in
 the tools panel beside a channel, a line for each area, and is changed there.
 What a fleet's agents run on is their row's too, the cell `adapter`: said of
 one agent with `--adapter`, the row's others and any it brings up later
-would not have it. `{cli} record set <project>-agents-2 adapter=<extension>`
-(`{cli} record list <project> agents` lists the rows; `{cli} help extensions`).
+would not have it. `{cli} record set <project>-agents-2 adapter=<package>`
+(`{cli} record list <project> agents` lists the rows; `{cli} help packages`).
 
 Its program signs in to its model's provider as whoever runs the daemon,
 unless it is told what to draw its sign-in from, in order, of what the
@@ -114,7 +114,7 @@ behind a wall, and of this device it is shown:
   a home of its own                                where the home of whoever runs the daemon is
   its credential and this command                  to read: it acts on the factory by asking it
   what its program signs in with                   the sign-in it draws, or what its package
-      says is its sign-in in the home, where it is (`{cli} help extensions`)
+      says is its sign-in in the home, where it is (`{cli} help packages`)
 
 It inherits nothing else of the daemon's environment. The network is the
 device's: it reaches the daemon, and whatever else this device reaches.
@@ -136,7 +136,7 @@ in that person's home whole, keeps what it is asked beside its sign-in,
 where every agent signed in that way finds it, and is told what it is
 ahead of what it is asked: it is in no kept channel, and neither is an
 agent with no wall. A package installed before it said so says it once
-the one that came with this installation is taken (`{cli} extension update
+the one that came with this installation is taken (`{cli} package update
 <name>`). `{cli} agent try <name> --channel <kept channel>` starts its
 program as a piece of work asked there would, in the home it has for that
 channel, and asks it nothing: whether it starts and is signed in there.
@@ -242,15 +242,15 @@ middle of the same work before it is left for a person whatever was said;
         ),
         "signin" | "signins" => format!(
             "{cli} signin list
-{cli} signin add <name> --for <extension> --kind key   [--file FILE] [--at-once N]     the key, on standard input or in FILE
-{cli} signin add <name> --for <extension> --kind token [--file FILE] [--at-once N]     a subscription's long-lived token
-{cli} signin add <name> --for <extension> --kind folder --folder DIR [--at-once N]     where its program keeps its own sign-in
+{cli} signin add <name> --for <package> --kind key   [--file FILE] [--at-once N]     the key, on standard input or in FILE
+{cli} signin add <name> --for <package> --kind token [--file FILE] [--at-once N]     a subscription's long-lived token
+{cli} signin add <name> --for <package> --kind folder --folder DIR [--at-once N]     where its program keeps its own sign-in
 {cli} signin remove <name>
 {cli} signin restore <name>            one that was set aside is good again, now
 
 An agent's program signs in to its model's provider as whoever runs the
 daemon, unless its agent is told what to draw its sign-in from. The factory
-holds sign-ins for that, each for the program of one extension package:
+holds sign-ins for that, each for the program of one package:
 
   key      a key for the provider's API
   token    the long-lived token of a subscription; nothing renews it
@@ -264,7 +264,7 @@ is in no event, log, measurement or copy of the factory, and is never shown.
 
 An agent draws when told to, in order:
 
-  {cli} agent add builder --adapter <extension> --signin subscription --signin key
+  {cli} agent add builder --adapter <package> --signin subscription --signin key
 
 `subscription` is any token or folder held for its extension, `key` any key,
 and a sign-in's own name is that one. Before each piece of work the agent is
@@ -275,8 +275,8 @@ again, and the work begins again on the next. `--no-signin` goes back to the
 daemon's own. Managing sign-ins takes `admin`; telling an agent to draw one
 takes `secrets:use`.
 
-Only an extension whose package says how its program is handed a sign-in
-can be given one (`agent.signin` in its manifest; `{cli} help extensions`).
+Only a package that says how its program is handed a sign-in
+can be given one (`agent.signin` in its manifest; `{cli} help packages`).
 
 In a channel kept to its members an agent's program has a home of its own
 for that channel (`{cli} help wall`). A key or a token is a value it is

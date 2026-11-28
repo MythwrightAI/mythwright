@@ -172,7 +172,7 @@ impl Agents {
             .unwrap_or_else(|| self.default_adapter());
         if !self.inner.adapters.lock().expect("agents lock").contains_key(&adapter) {
             return Err(Error::invalid(format!(
-                "there is no adapter called `{adapter}`; this device has: {}. Others come as extension packages (`{} help extensions`)",
+                "there is no adapter called `{adapter}`; this device has: {}. Others come as packages (`{} help packages`)",
                 self.adapters().join(", "),
                 brand::CLI
             )));

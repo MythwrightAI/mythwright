@@ -103,7 +103,7 @@ try {
   const names = rail.places.map((one) => one.name.replace(/, \d+ unread$/, ''));
   const at = names.indexOf(`About ${NAME}`);
   expect(`the mark's place just over who is signed in and Settings at the rail's foot, got ${names.join(', ')}`, at === names.length - 3 && names[at + 1].startsWith('You:') && names[at + 2] === 'Settings');
-  expect(`the side panel's places first, as they were, got ${names.join(', ')}`, names.slice(0, 5).join() === ['Channels', 'Topics', 'Resources', 'Inbox', 'Extensions'].join());
+  expect(`the side panel's places first, as they were, got ${names.join(', ')}`, names.slice(0, 5).join() === ['Channels', 'Topics', 'Resources', 'Inbox', 'Packages'].join());
   const [extensions, about, settings] = [rail.places[4].box, rail.places[at].box, rail.places.at(-1).box];
   const told = JSON.stringify({ extensions, about, settings, strip: rail.strip });
   expect(`the mark's place as big as the others, in line with them and inside the rail: ${told}`, Math.abs(about.width - settings.width) < 0.5 && Math.abs(about.height - settings.height) < 0.5 && Math.abs(about.left - settings.left) < 0.5 && about.left >= rail.strip.left - 0.5 && about.right <= rail.strip.right + 0.5);

@@ -91,7 +91,7 @@ pub fn place(args: &Args) -> Result<(Option<String>, PathBuf), String> {
     Ok((profile, data))
 }
 
-/// Extension packages that came with this program: a folder beside it, or,
+/// Packages that came with this program: a folder beside it, or,
 /// for one run from the checkout it was built in, the checkout's. They are
 /// only offered; nothing is installed from here unasked.
 fn packages() -> Option<PathBuf> {

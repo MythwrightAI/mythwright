@@ -117,8 +117,8 @@ agent with a package here. The person installs that program and signs it
 in themselves; you do not sign in for them.
 
 ```sh
-mw extension list
-mw extension add claude
+mw package list
+mw package add claude
 mw agent list
 ```
 

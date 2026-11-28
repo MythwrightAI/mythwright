@@ -237,7 +237,7 @@ record, or anything that deletes.
 - A file applied (`Settings::apply`) is read strictly, a sentence a line
   (`file::read`), and comes to rows added, changed and taken away
   (`file::changes`), checked each as a write of it would be and written as
-  one write with `definition.applied` and what is kept of the file
+  one write with `settings.applied` and what is kept of the file
   (`studio::laid`, `Records::lay`: the turn of every row and of every
   table added to, held from the first read to the write; a row taken
   away goes to the Trash in that write). Something new that writes many
@@ -249,7 +249,7 @@ record, or anything that deletes.
   version, what the file said, and the last versions with what changed at
   each. A row written anywhere has the file looked at (`Settings::look`,
   following `record.*`): written again where only the rows moved, said to
-  differ (`definition.differs`) where the file changed too, and applied
+  differ (`settings.differs`) where the file changed too, and applied
   where the project's files are followed (`settings::followed`: as the
   person who turned it on, never with `settings::NEVER`'s scopes). A start
   looks at every file before it says it is up, so a stop between a write

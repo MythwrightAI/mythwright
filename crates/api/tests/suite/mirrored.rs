@@ -79,7 +79,7 @@ async fn a_file_asked_for_says_the_rows_and_is_written_again_whenever_a_row_chan
     let before = rig.mark();
     change(&rig, "agents", "worker", json!({ "count": 3 })).await;
     let written =
-        rig.event("definition.written", |event| event.seq > before && event.data["kind"] == "team").await;
+        rig.event("settings.written", |event| event.seq > before && event.data["kind"] == "team").await;
     assert_eq!(written.data["version"], 2);
     let text = read(&dir, "team");
     assert!(
@@ -120,13 +120,13 @@ async fn a_file_applied_writes_every_row_it_changes_adds_and_takes_away_as_one_w
     let said = rig
         .said(journal::EventQuery {
             after: before,
-            topics: "record.created,record.updated,definition.applied".into(),
+            topics: "record.created,record.updated,settings.applied".into(),
             ..Default::default()
         })
         .await;
     let ours: Vec<&kernel::Event> = said.iter().take(3).collect();
     let topics: Vec<&str> = ours.iter().map(|event| event.topic.as_str()).collect();
-    assert_eq!(topics, ["record.updated", "record.created", "definition.applied"], "{said:?}");
+    assert_eq!(topics, ["record.updated", "record.created", "settings.applied"], "{said:?}");
     let numbers: Vec<u64> = ours.iter().map(|event| rig.number(event.seq)).collect();
     assert_eq!(numbers[2] - numbers[0], 2, "said together: {numbers:?}");
     assert_eq!(ours[2].data["version"], 2);
@@ -181,7 +181,7 @@ async fn a_file_that_says_what_cannot_be_is_refused_naming_each_line_and_nothing
     let after = rig
         .said(journal::EventQuery {
             after: before,
-            topics: "record.updated,definition.applied".into(),
+            topics: "record.updated,settings.applied".into(),
             ..Default::default()
         })
         .await;
@@ -229,7 +229,7 @@ async fn a_file_written_from_an_earlier_version_is_not_applied_over_what_changed
     let first = export(&rig, "team").await["text"].as_str().unwrap().to_string();
     let before = rig.mark();
     change(&rig, "agents", "worker", json!({ "count": 3 })).await;
-    rig.event("definition.written", |event| event.seq > before).await;
+    rig.event("settings.written", |event| event.seq > before).await;
     let older = edited(&first, "permission = \"read\"\n", "permission = \"read\"\nmodel = \"sharp-1\"\n");
     let (status, refused) = apply(&rig, &rig.token, "team", &older, false).await;
     assert_eq!(status, StatusCode::CONFLICT, "{refused}");
@@ -259,7 +259,7 @@ async fn a_file_changed_by_hand_and_not_applied_is_not_written_over_by_a_row_cha
     change(&rig, "agents", "worker", json!({ "count": 3 })).await;
     // Said once the rows changed too (and perhaps before, while only the
     // file differed).
-    rig.event("definition.differs", |event| event.seq > before && event.data["rows"] == true).await;
+    rig.event("settings.differs", |event| event.seq > before && event.data["rows"] == true).await;
     assert_eq!(read(&dir, "team"), theirs, "what they wrote is theirs until applied");
     // Applied as it is, it is refused for what changed meanwhile.
     let (status, refused) = rig
@@ -367,12 +367,12 @@ async fn a_followed_file_changed_on_the_disk_is_applied_as_whoever_follows_it_an
         )
         .await;
     assert_eq!(following.0, StatusCode::OK, "{}", following.1);
-    rig.event("definition.followed", |event| event.seq > before).await;
+    rig.event("settings.followed", |event| event.seq > before).await;
 
     // Saved as an editor saves it, with nobody asking for it to be applied.
     let more = edited(&text, "adapter = \"writer\"\ncount = 1\n", "adapter = \"writer\"\ncount = 2\n");
     std::fs::write(file_at(&dir, "team"), &more).unwrap();
-    let applied = rig.event("definition.applied", |event| event.seq > before).await;
+    let applied = rig.event("settings.applied", |event| event.seq > before).await;
     assert_eq!(applied.data["changed"], 1, "{}", applied.data);
     assert_eq!(cell(&rig, "agents", "worker", "count").await, 2);
     let now = read(&dir, "team");
@@ -388,7 +388,7 @@ async fn a_followed_file_changed_on_the_disk_is_applied_as_whoever_follows_it_an
     );
     let before = rig.mark();
     std::fs::write(file_at(&dir, "team"), &walled).unwrap();
-    let refused = rig.event("definition.refused", |event| event.seq > before).await;
+    let refused = rig.event("settings.refused", |event| event.seq > before).await;
     let why = refused.data["why"].as_str().unwrap();
     assert!(why.contains("shell") && why.contains("line "), "{why}");
     assert_eq!(cell(&rig, "agents", "worker", "count").await, 2);
@@ -423,7 +423,7 @@ async fn the_boards_file_says_its_columns_and_a_column_added_there_is_on_the_boa
     let before = rig.mark();
     rig.send("/api/board/shop/columns", json!({ "columns": ["draft", "ready", "doing", "review", "done"] }))
         .await;
-    rig.event("definition.written", |event| event.seq > before && event.data["kind"] == "board").await;
+    rig.event("settings.written", |event| event.seq > before && event.data["kind"] == "board").await;
     let now = read(&dir, "board");
     assert!(now.contains(columns) && now.contains("version = 3\n"), "{now}");
     let shown = rig.read("/api/projects/shop/settings/board").await;

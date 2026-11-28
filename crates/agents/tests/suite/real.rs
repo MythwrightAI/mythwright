@@ -49,7 +49,7 @@ fn what_gives_an_agent_a_program_is_said_by_the_one_command_for_whose_the_agent_
     for (whose, says, never) in cases {
         let said = how("helper", &whose);
         assert!(
-            said.contains(&format!("(`{cli} help extensions`)")),
+            said.contains(&format!("(`{cli} help packages`)")),
             "where a package comes from, of {whose:?}: {said}"
         );
         for part in says {

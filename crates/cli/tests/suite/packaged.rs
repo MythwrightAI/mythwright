@@ -24,13 +24,13 @@ blueprints:
 ";
     std::fs::write(folder.join("extension.yaml"), manifest).unwrap();
 
-    let added = rig.run(&["extension", "add", folder.to_str().unwrap()]).await.ok();
+    let added = rig.run(&["package", "add", folder.to_str().unwrap()]).await.ok();
     assert_eq!(
         added,
         "`reach` is installed\nnote: its manifest still says blueprints, which are no longer run and are \
          passed over: reach/open\n"
     );
-    let listed = rig.run(&["extension", "list"]).await.ok();
+    let listed = rig.run(&["package", "list"]).await.ok();
     assert_eq!(listed, "reach  Reach  ready\n", "it brings nothing to run");
     let gone = rig.run(&["apply", "reach/open"]).await;
     assert_eq!(gone.code, 1, "{}", gone.out);
@@ -57,7 +57,7 @@ function next(view) { return { end: \"done\", said: { came: \"behaviour\", door:
     std::fs::write(folder.join("behaviours/open.js"), script).unwrap();
     let cli = brand::CLI;
 
-    let added = rig.run(&["extension", "add", folder.to_str().unwrap()]).await.ok();
+    let added = rig.run(&["package", "add", folder.to_str().unwrap()]).await.ok();
     assert_eq!(added, format!("`reach` is installed\nit brings `reach/open`: `{cli} apply reach/open`\n"));
     let applied = rig.run(&["apply", "reach/open", "--param", "door=3"]).await.ok();
     assert!(applied.ends_with("outputs: {\"came\":\"behaviour\",\"door\":3}\n"), "{applied}");
@@ -68,7 +68,7 @@ function next(view) { return { end: \"done\", said: { came: \"behaviour\", door:
         script.replace("\"2\"", "\"3\"").replace("function", "func"),
     )
     .unwrap();
-    let refused = rig.run(&["extension", "add", folder.to_str().unwrap()]).await;
+    let refused = rig.run(&["package", "add", folder.to_str().unwrap()]).await;
     assert_eq!(refused.code, 1, "{}", refused.out);
     assert!(refused.err.contains("the package's behaviour `reach/open` does not load"), "{}", refused.err);
     let again = rig.run(&["apply", "reach/open", "--key", "again"]).await.ok();
@@ -115,7 +115,7 @@ function next(view) {
     std::fs::write(folder.join("behaviours/open.js"), script).unwrap();
     let cli = brand::CLI;
 
-    let added = rig.run(&["extension", "add", folder.to_str().unwrap()]).await.ok();
+    let added = rig.run(&["package", "add", folder.to_str().unwrap()]).await.ok();
     assert_eq!(
         added,
         format!(
@@ -123,7 +123,7 @@ function next(view) {
              reach.knock`)\nit brings `reach/open`: `{cli} apply reach/open`\n"
         )
     );
-    let listed = rig.run(&["extension", "list"]).await.ok();
+    let listed = rig.run(&["package", "list"]).await.ok();
     assert_eq!(
         listed,
         format!(
@@ -148,7 +148,7 @@ function next(view) {
     assert!(applied.ends_with("outputs: {\"heard\":\"knocked 3 times on door 9\"}\n"), "{applied}");
 
     // Removed, its actions are gone with it.
-    rig.run(&["extension", "remove", "reach"]).await.ok();
+    rig.run(&["package", "remove", "reach"]).await.ok();
     let all = rig.run(&["actions"]).await.ok();
     assert!(!all.lines().any(|line| line.starts_with("reach.knock")), "{all}");
 }

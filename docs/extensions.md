@@ -33,16 +33,16 @@ came with this version says so in its line and on its page, with an
 From a terminal:
 
 ```sh
-mw extension list                     # what is installed, and what came with the product and is not
-mw extension add codex                # install one that came with the product, by name
-mw extension add path/to/package      # or any package, from its folder or file (it is checked first)
-mw extension update codex             # take the one that came with this program in place of the installed copy
-mw extension update --all             # the same for every installed package that is not the one that came
-mw extension models codex             # the models it offers, as the program itself lists them
-mw extension remove codex
+mw package list                     # what is installed, and what came with the product and is not
+mw package add codex                # install one that came with the product, by name
+mw package add path/to/package      # or any package, from its folder or file (it is checked first)
+mw package update codex             # take the one that came with this program in place of the installed copy
+mw package update --all             # the same for every installed package that is not the one that came
+mw package models codex             # the models it offers, as the program itself lists them
+mw package remove codex
 ```
 
-`mw extension list` says what each package brings (`agents`, the names of
+`mw package list` says what each package brings (`agents`, the names of
 its behaviours, or both), and under that, the actions the installed
 packages bring, each with what it takes and gives. `mw actions` lists
 those among all other actions, and `mw actions <name>` shows one.
@@ -73,7 +73,7 @@ opening a page. The copy may be one you changed.
 
 What you are told is that the two differ, and where:
 
-- `mw extension list` marks each installed package that is not the one of
+- `mw package list` marks each installed package that is not the one of
   its name that came with this installation, and says where the one that
   came differs from the copy (`says agent.wall.signin besides`: a place
   in the manifest, by its keys). `mw status` names them in one line.
@@ -83,7 +83,7 @@ What you are told is that the two differ, and where:
   example, an agent whose installed package does not say which of the
   things its program keeps is its sign-in is refused a private channel;
   where the one that came does say it, the error says
-  `mw extension update <name>`.
+  `mw package update <name>`.
 
 That is all that is known. A manifest has no version, and nothing is kept
 of what was installed but the copy itself. So a copy you changed and a
@@ -91,10 +91,10 @@ copy of what an earlier program shipped look the same, and nothing here
 says which is older. Updating a package means taking the one that came,
 whichever that is.
 
-`mw extension update <name>`, and **Update** in the client, replace the
+`mw package update <name>`, and **Update** in the client, replace the
 installed copy with the one that came, whatever was changed in the copy.
 
-- It is installing the one that came over the copy (`mw extension add
+- It is installing the one that came over the copy (`mw package add
   <name>` does the same and says less), so it needs what installing
   needs: `admin`.
 - It keeps the replaced copy beside the new one, once
@@ -496,7 +496,7 @@ signs in as the user who runs the daemon and has a wall, and go in this
 order:
 
 1. Install the package version that has `signin`, if an older copy was
-   installed (`mw extension update <name>`). Ask the agent something in
+   installed (`mw package update <name>`). Ask the agent something in
    an open channel: it answers as before.
 2. Bring the agent into a private channel
    (`mw channel create <name> --kept`, then
@@ -691,7 +691,7 @@ stopped as one begins is taken up there, and what may not be done twice
   decides is run with it, and which secret is handed is named by a
   setting and never decided from what a run heard. A decision may say
   `timeout` (`"2m"`).
-- **It goes with the package.** `mw extension add <folder>` hands the
+- **It goes with the package.** `mw package add <folder>` hands the
   daemon the manifest and the files of `behaviours/`, and the daemon
   keeps what the manifest names beside the manifest it installs. Each is
   loaded then: one that does not load, or calls itself by another name,
@@ -714,8 +714,8 @@ stopped as one begins is taken up there, and what may not be done twice
   brought them may still say `blueprints:` (and `prompts:`, the files
   they linked): it loads all the same, what it says there is passed over,
   and nothing of it runs. That is said once, as it is installed or as the
-  daemon first starts with it (`extension.retired`, and a line of `mw
-  extension add`); its actions and behaviours are what it brings.
+  daemon first starts with it (`package.retired`, and a line of `mw
+  package add`); its actions and behaviours are what it brings.
 
 To change what one does for your factory, copy its file, give it a name
 of your own (`name: "our-issues"`) and load it (`mw behaviour load
@@ -749,7 +749,7 @@ keeps it. A pull request that could not be opened is reported in the
 channel, with why.
 
 ```sh
-mw extension add github
+mw package add github
 mw apply fleet --project shop --param push=true        # the lanes send their branches
 mw apply github/pull-requests --project shop           # and each branch sent is given a pull request
 ```
@@ -1027,7 +1027,7 @@ beside a stand-in for the command, which the application's tests play.
 Then, with the command on the daemon's device:
 
 ```sh
-mw extension add examples/tracker
+mw package add examples/tracker
 mw apply tracker/tickets --project shop
 mw record add shop links card=shop-12
 ```

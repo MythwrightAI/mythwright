@@ -283,7 +283,7 @@ impl Settings {
         let kept =
             Kept { version, body, by: actor_of(by), at: now, differs: None, versions: versions.clone() };
         let data = json!({ "project": project, "kind": kind.name, "path": path, "version": version });
-        self.keep(project, kind, &kept, Some(("definition.written", data))).await?;
+        self.keep(project, kind, &kept, Some(("settings.written", data))).await?;
         Ok(Shown { kind: kind.name.into(), path, version, text, kept: true, same: true, versions })
     }
 
@@ -376,7 +376,7 @@ impl Settings {
         let (key, kept_value, by_actor) = (Self::key(project, kind), json!(kept_now), actor_of(by));
         let also: studio::whole::Also = Box::new(move |writing| {
             writing.keep(NAMESPACE, &key, &kept_value)?;
-            writing.say("definition.applied", Source::actor(by_actor), data)?;
+            writing.say("settings.applied", Source::actor(by_actor), data)?;
             Ok(())
         });
         let laid = self.studio.records.lay(project, wanted, by, Some(also)).await;
@@ -439,7 +439,7 @@ impl Settings {
             if kept.body != body || kept.version != version {
                 let kept = Kept { version, body, differs: None, ..kept };
                 let data = json!({ "project": project, "kind": kind.name, "path": path, "version": version });
-                self.keep(project, kind, &kept, Some(("definition.written", data))).await?;
+                self.keep(project, kind, &kept, Some(("settings.written", data))).await?;
             }
             return Ok(Looked::Same);
         }
@@ -459,7 +459,7 @@ impl Settings {
             }
             let kept = Kept { version, body, differs: None, versions, ..kept };
             let data = json!({ "project": project, "kind": kind.name, "path": path, "version": version });
-            self.keep(project, kind, &kept, Some(("definition.written", data))).await?;
+            self.keep(project, kind, &kept, Some(("settings.written", data))).await?;
             return Ok(Looked::Written(version));
         }
         // The file was changed and not applied: applied as it is heard,
@@ -482,7 +482,7 @@ impl Settings {
             let version = kept.version;
             let kept = Kept { differs: Some(differs), ..kept };
             let data = json!({ "project": project, "kind": kind.name, "path": path, "version": version, "rows": rows });
-            self.keep(project, kind, &kept, Some(("definition.differs", data))).await?;
+            self.keep(project, kind, &kept, Some(("settings.differs", data))).await?;
         }
         Ok(Looked::Differs { rows })
     }
@@ -497,7 +497,7 @@ impl Settings {
         let path = file::path_of(kind, project);
         let data = json!({ "project": project, "kind": kind.name, "path": path, "version": kept.version, "why": why });
         let kept = Kept { differs: Some(differs), ..kept };
-        self.keep(project, kind, &kept, Some(("definition.refused", data))).await?;
+        self.keep(project, kind, &kept, Some(("settings.refused", data))).await?;
         // Said where the project talks, as the factory's bot, where it has
         // a channel of its name; a channel kept to its members is not one
         // the factory speaks in for nobody.
@@ -526,7 +526,7 @@ impl Settings {
     /// [`Settings::look_everywhere`] at a start, so that nothing written
     /// between is missed.
     pub fn hear(journal: &journal::Journal) -> journal::FollowEvery {
-        const HEARD: &str = "record.created,record.updated,record.removed,collection.ensured,project.file.changed,definition.followed,definition.written";
+        const HEARD: &str = "record.created,record.updated,record.removed,collection.ensured,project.file.changed,settings.followed,settings.written";
         journal.follow_every(journal.now(), HEARD)
     }
 
@@ -557,7 +557,7 @@ impl Settings {
                 }
                 event = heard.next() => {
                     let Ok(event) = event else { return };
-                    if event.topic.starts_with("definition.") {
+                    if event.topic.starts_with("settings.") {
                         folders = self.folders().await;
                         continue;
                     }

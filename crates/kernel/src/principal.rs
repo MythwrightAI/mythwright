@@ -103,7 +103,7 @@ pub const SCOPES: &[(&str, &str)] = &[
     ),
     (
         "extensions",
-        "run the programs of installed extension packages, as each package says they are run; \
+        "run the programs of installed packages, as each package says they are run; \
          `extensions:<package>` is one package's",
     ),
 ];

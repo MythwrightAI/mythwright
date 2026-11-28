@@ -1,4 +1,4 @@
-//! Extension packages: what a package says, and how a turn of its
+//! Packages: what a package says, and how a turn of its
 //! program is run.
 //!
 //! A package is what the application is not, read from its manifest

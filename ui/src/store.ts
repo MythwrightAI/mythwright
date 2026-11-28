@@ -803,7 +803,7 @@ stream.on('channel.message', (event) => {
 stream.on('channel.attachment.placed', (event) => placedFile(event.data));
 
 // Which model an agent's program said it used is known at once, ahead of the reading: its answer comes next (`reportedNow`).
-stream.on(['agent.slot.*', 'extension.*'], (event) => {
+stream.on(['agent.slot.*', 'package.*'], (event) => {
   if (event.topic === 'agent.slot.updated') agents.value = reportedNow(agents.value, event.data.slot, event.data.model);
   agentsChanged();
 });

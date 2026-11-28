@@ -193,7 +193,6 @@ page commands/down.md
 page commands/emit.md
 page commands/events.md
 page commands/example.md
-page commands/extension.md
 page commands/file.md
 page commands/flag.md
 page commands/fleet.md
@@ -214,6 +213,7 @@ page commands/logs.md
 page commands/metrics.md
 page commands/names.md
 page commands/open.md
+page commands/package.md
 page commands/post.md
 page commands/profiles.md
 page commands/project.md
@@ -309,11 +309,6 @@ page events/collection.icon.md
 page events/collection.indexed.md
 page events/collection.titled.md
 page events/collection.views.md
-page events/definition.applied.md
-page events/definition.differs.md
-page events/definition.followed.md
-page events/definition.refused.md
-page events/definition.written.md
 page events/device.added.md
 page events/device.changed.md
 page events/device.connected.md
@@ -326,10 +321,6 @@ page events/device.removed.md
 page events/device.sample.md
 page events/device.unjoined.md
 page events/device.unproven.md
-page events/extension.added.md
-page events/extension.broken.md
-page events/extension.removed.md
-page events/extension.retired.md
 page events/handler.failed.md
 page events/handler.runaway.md
 page events/hook.failed.md
@@ -365,6 +356,10 @@ page events/instance.text_left.md
 page events/instance.update_failed.md
 page events/instance.updated.md
 page events/log.line.md
+page events/package.added.md
+page events/package.broken.md
+page events/package.removed.md
+page events/package.retired.md
 page events/poll.failed.md
 page events/project.approval.asked.md
 page events/project.approval.decided.md
@@ -424,6 +419,11 @@ page events/service.restarting.md
 page events/service.started.md
 page events/service.stopped.md
 page events/service.unhealthy.md
+page events/settings.applied.md
+page events/settings.differs.md
+page events/settings.followed.md
+page events/settings.refused.md
+page events/settings.written.md
 page events/step.cancelled.md
 page events/step.failed.md
 page events/step.finished.md
@@ -517,7 +517,6 @@ page help/emit.md
 page help/environment.md
 page help/events.md
 page help/example.md
-page help/extensions.md
 page help/file.md
 page help/flag.md
 page help/follow.md
@@ -531,6 +530,7 @@ page help/metrics.md
 page help/names.md
 page help/open.md
 page help/outlives.md
+page help/packages.md
 page help/play.md
 page help/profile.md
 page help/project.md
