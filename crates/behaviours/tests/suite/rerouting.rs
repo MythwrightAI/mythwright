@@ -8,7 +8,15 @@ use behaviours::reroute::{Reroute, marked, note};
 use serde_json::{Map, Value, json};
 
 fn ended(key: &str, does: &str, output: Value) -> Done {
-    Done { key: key.into(), does: does.into(), status: DoneStatus::Ended, output, why: None }
+    Done {
+        key: key.into(),
+        does: does.into(),
+        status: DoneStatus::Ended,
+        output,
+        why: None,
+        attempts: 0,
+        duration_ms: None,
+    }
 }
 
 fn asked(behaviour: &dyn Behaviour, view: &View) -> Value {
@@ -249,6 +257,8 @@ fn a_train_asked_again_while_its_taking_of_the_cards_is_in_hand_decides_nothing_
         status: DoneStatus::InHand,
         output: Value::Null,
         why: None,
+        attempts: 0,
+        duration_ms: None,
     };
     let heard = json!({ "topic": "train.joined", "data": { "train": "train-b", "card": "shop-1", "title": "Add a cart" } });
     let kept: Map<String, Value> = json!({ "riding": riding, "waiting": [] }).as_object().cloned().unwrap();

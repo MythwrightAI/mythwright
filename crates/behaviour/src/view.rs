@@ -44,6 +44,15 @@ pub struct View {
     /// runs under one.
     #[serde(default, skip_serializing_if = "Value::is_null")]
     pub environment: Value,
+    /// The run it is asked for: its `id` and which of its runs it is
+    /// (`flow`: `main`, `on.<handler>`, `on_update`), as a text's `run.id`.
+    #[serde(default, skip_serializing_if = "Map::is_empty")]
+    pub run: Map<String, Value>,
+    /// What its instance was before it was carried over, in the run that
+    /// carries it (`version`, `revision`, `state`, `params`), as a text's
+    /// `was` in `on_update`; nothing in any other run.
+    #[serde(default, skip_serializing_if = "Value::is_null")]
+    pub was: Value,
 }
 
 /// One decision of the run, as it stands.
@@ -58,6 +67,17 @@ pub struct Done {
     /// Why it failed, as a sentence.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub why: Option<String>,
+    /// Which try of its step it is, or was, at (a text's `attempts`).
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub attempts: u32,
+    /// How long its step took, where it has ended (a text's `duration_ms`):
+    /// what its record says, the same however often it is asked.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub duration_ms: Option<i64>,
+}
+
+fn is_zero(count: &u32) -> bool {
+    *count == 0
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]

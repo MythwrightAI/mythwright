@@ -270,9 +270,7 @@ impl Engine {
     ) -> bool {
         let Ok(behaviour) = self.behaviour(&asked.name, Some(&asked.version)) else { return false };
         let meta = live.meta();
-        let instance =
-            json!({ "id": live.id, "key": meta.key, "project": meta.project, "target": meta.target });
-        let instance = instance.as_object().cloned().unwrap_or_default();
+        let instance = self.shown_to_its_behaviour(live);
         let mut view = runs::asked::view(&meta.params, Map::new(), event, &meta.state, &[], instance);
         view.by = handler.to_string();
         let answered = catch_unwind(AssertUnwindSafe(|| behaviour.next(&view.to_value())));
@@ -282,6 +280,18 @@ impl Engine {
 }
 
 impl Engine {
+    /// What a behaviour is shown of the instance it runs as: its id, key,
+    /// name and parent, its project, what it is attached to (a text's
+    /// `target.id`), and the device it runs on.
+    pub(crate) fn shown_to_its_behaviour(&self, live: &crate::engine::Live) -> Map<String, Value> {
+        let meta = live.meta();
+        let shown = json!({
+            "id": live.id, "key": meta.key, "name": meta.blueprint, "parent": meta.parent,
+            "project": meta.project, "target": meta.target, "device": self.own().device(),
+        });
+        shown.as_object().cloned().unwrap_or_default()
+    }
+
     /// Asks the behaviour called `name` once, shown `about` and nothing
     /// done, as a rule is asked (who work goes to, which sign-in a turn is
     /// handed): what its ending says, or why it could not say. Nothing
@@ -442,6 +452,8 @@ pub(crate) async fn steps(cx: &Arc<RunCx>, prior: Vec<StepInfo>, resumed: bool) 
             }
         };
         if let Some(row) = rows.iter_mut().find(|row| row.step == key) {
+            (row.attempt, row.started, row.finished) =
+                (result.attempts, result.started, Some(result.finished));
             row.status = result.status;
             row.output = result.output.clone();
             row.error = result.error.clone();
@@ -520,12 +532,15 @@ async fn view(cx: &RunCx, meta: &Meta, rows: &[StepInfo]) -> behaviour::View {
             words.insert(word.clone(), Value::String(text));
         }
     }
-    // What it is attached to, where it is: a text's `target.id`.
-    let instance =
-        json!({ "id": cx.live.id, "key": live.key, "project": live.project, "target": live.target });
-    let instance = instance.as_object().cloned().unwrap_or_default();
+    let instance = cx.engine.shown_to_its_behaviour(&cx.live);
     let mut view = runs::asked::view(&live.params, words, &cx.event, &live.state, rows, instance);
     view.by = cx.flow_id.strip_prefix("on.").unwrap_or_default().to_string();
+    view.run = json!({ "id": cx.run_id, "flow": cx.flow_id }).as_object().cloned().unwrap_or_default();
+    // Asked as it is carried over: what it was, as a text's `was`.
+    if cx.flow_id == crate::carry::FLOW {
+        view.by = crate::carry::FLOW.to_string();
+        view.was = crate::carry::was(&cx.live);
+    }
     let mut scope = cx.engine.base_scope(&cx.live);
     view.profile = scope.remove("profile").unwrap_or_default();
     view.environment = scope.remove("environment").unwrap_or_default();

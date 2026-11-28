@@ -131,7 +131,52 @@ fn many(view: &View) -> Value {
     staged(view, &[vec![calls], vec![named]], json!({ "end": "done", "said": { "many": gave_all } }))
 }
 
+/// Has twenty in hand at once, and says what it is shown of each and of
+/// itself: which try, how long it took, its instance's name, parent and
+/// device, and its run.
+fn sees(view: &View) -> Value {
+    let twenty: Vec<Value> =
+        (0..20).map(|at| one(&format!("m-{at}"), "test.mark", json!({ "key": format!("m-{at}") }))).collect();
+    let first = view.done("m-0");
+    let said = json!({
+        "attempts": first.map(|done| done.attempts),
+        "timed": first.is_some_and(|done| done.duration_ms.is_some()),
+        "name": view.instance.get("name"),
+        "parent": view.instance.get("parent"),
+        "device": view.instance.get("device"),
+        "run": view.run.get("id"),
+        "flow": view.run.get("flow"),
+    });
+    staged(view, &[twenty], json!({ "end": "done", "said": said }))
+}
+
+/// Stays, keeping one; at its next version, carried over and asked as it
+/// is, from what it was.
+fn asked_carried(view: &View, next: bool) -> Value {
+    match (next, view.by.as_str()) {
+        (true, "on_update") => {
+            let came = format!("from {}", kernel::text::display(&view.was["version"]));
+            let stages = [
+                vec![one("came", "set", json!({ "came": came }))],
+                vec![one("told", "emit", json!({ "topic": "carried.asked", "was": view.was["state"]["n"] }))],
+            ];
+            staged(view, &stages, json!({ "end": "done" }))
+        }
+        (_, "") => standing(view, &[vec![one("claim", "set", json!({ "n": 1 }))]], &[]),
+        _ => json!({ "end": "done" }),
+    }
+}
+
 pub(super) fn behaviours(shipped: &mut Shipped) {
+    let mut seeing = meta("test/sees", &["test.mark"], &["done"]);
+    seeing.most_in_hand = Some(20);
+    add(shipped, seeing, sees);
+    let mut carrying = meta("test/asked-carried", &[], &["done"]);
+    carrying.hears = vec![heard("poke", "asked.poke")];
+    add(shipped, carrying.clone(), |view| asked_carried(view, false));
+    carrying.version = "2".into();
+    (carrying.carried, carrying.asked_as_carried) = (true, true);
+    add(shipped, carrying, |view| asked_carried(view, true));
     let mut taking = meta("test/taken", &["test.mark", "test.told"], &["done"]);
     taking.hears = vec![heard("poke", "taken.poke")];
     taking.keeps = object(json!({ "n": 0 }));
@@ -338,5 +383,30 @@ async fn something_called_and_started_for_each_of_a_list_is_called_once_each_whe
         let path = format!("test/many@1[test/many] > test/instant@1[{kid}]");
         assert!(found.usual["instances"].get(&path).is_some(), "{kid}: {}", found.usual);
     }
+    found.held();
+}
+
+#[tokio::test]
+async fn more_in_hand_than_the_usual_and_what_a_behaviour_is_shown_of_its_run_hold_wherever_the_conductor_is_stopped()
+ {
+    let found = anywhere(Scenario::of("sees", "behaviour:test/sees@1")).await;
+    let run = &found.usual["runs"]["test/sees@1[test/sees]"]["main"][0];
+    let shown = json!({
+        "attempts": 1, "timed": true, "name": "test/sees@1", "parent": null, "device": "test-device",
+        "run": "<a run>", "flow": "main",
+    });
+    assert_eq!(run["outputs"], shown, "{}", found.usual);
+    found.held();
+}
+
+#[tokio::test]
+async fn a_behaviour_asked_as_it_is_carried_over_is_shown_what_it_was_once_wherever_the_conductor_is_stopped()
+{
+    let carrying = Scenario::of("asked-carried", "behaviour:test/asked-carried@1")
+        .and(then(Does::Apply("behaviour:test/asked-carried@2", json!({}))));
+    let found = anywhere(carrying).await;
+    let state = &found.usual["instances"]["test/asked-carried@2[test/asked-carried]"]["state"];
+    assert_eq!(state, &json!({ "n": 1, "came": "from 1" }), "{}", found.usual);
+    assert_eq!(said(&found, "carried.asked"), 1, "{}", found.usual);
     found.held();
 }

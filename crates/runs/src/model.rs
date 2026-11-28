@@ -49,6 +49,9 @@ pub struct Blueprint {
     /// is, its handlers going over to it as each is between runs, with
     /// nothing run again and nothing done in place of its steps.
     pub in_place: bool,
+    /// Carried over, its behaviour is asked what is done in place of its
+    /// steps, after the entries of `on_update` (`Meta.asked_as_carried`).
+    pub asked_on_update: bool,
     pub max_parallel: Option<u32>,
     /// Its handlers take turns: one run of any of them at a time.
     pub one_at_a_time: bool,

@@ -14,7 +14,15 @@ fn meta() -> Meta {
 }
 
 fn done(key: &str, does: &str, status: DoneStatus) -> Done {
-    Done { key: key.into(), does: does.into(), status, output: Value::Null, why: None }
+    Done {
+        key: key.into(),
+        does: does.into(),
+        status,
+        output: Value::Null,
+        why: None,
+        attempts: 0,
+        duration_ms: None,
+    }
 }
 
 fn view(done: Vec<Done>) -> View {
@@ -243,6 +251,8 @@ fn a_view_is_handed_on_as_the_json_the_design_shows() {
             status: DoneStatus::Ended,
             output: json!({ "title": "t" }),
             why: None,
+            attempts: 0,
+            duration_ms: None,
         },
         done("round-1", "agent.task", DoneStatus::InHand),
         Done {
@@ -251,6 +261,8 @@ fn a_view_is_handed_on_as_the_json_the_design_shows() {
             status: DoneStatus::Failed,
             output: Value::Null,
             why: Some("no".into()),
+            attempts: 0,
+            duration_ms: None,
         },
     ]);
     view.about.insert("seats".into(), json!(3));

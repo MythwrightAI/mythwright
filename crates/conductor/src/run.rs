@@ -639,7 +639,7 @@ pub(crate) async fn run_flow(cx: Arc<RunCx>, prior: Vec<StepInfo>, resumed: bool
     // One whose steps a behaviour decides asks it ([`crate::asked`]).
     let asked = !carried && flow.asked.is_some();
     let Steps { settled, views, halt } = match (carried, asked) {
-        (true, _) => carry::steps(&cx, resumed).await,
+        (true, _) => carry::steps(&cx, prior, resumed).await,
         (false, true) => crate::asked::steps(&cx, prior, resumed).await,
         (false, false) => run_steps(&cx, &flow, &Place::default(), prior).await,
     };
