@@ -29,10 +29,12 @@ started again*); the runner itself is in [runner.md](runner.md).
   (`kept_nothing`, `left_behind`), never by a looser comparison.
 - A change to the runner is tried against the plays first; a new way a run
   can go is a new play.
-- The plays are of behaviours (`plays/asked.rs`): each decision a
-  behaviour can answer with is played, stopped and started. The plays of
-  each word of the blueprint language went with the language (card 526);
-  a new decision is a new play.
+- The plays are of behaviours of the suite's own (`crates/conductor/tests/suite/plays/`,
+  each module with the behaviours it plays): every feature of the runner,
+  each reached from a behaviour as the table below says, is played
+  stopped and started at every place. A feature of the runner is reached
+  from a decision, a decision's field or a meta field, never only from
+  inside the runner; a new one is a line of the table and a play.
 - Every run in every play is checked by `amiss.rs`: a run that ended emitted
   that it finished, once, and none of its steps reads as under way; a run
   that went on emitted that it started, never twice.
@@ -40,6 +42,79 @@ started again*); the runner itself is in [runner.md](runner.md).
   wrongly does. A play whose fault shows only in the order of two things
   says from what each play kept whether that order came about
   (`Scenario::there`, `Found::noted`), and fails if no play reached it.
+
+## Every feature of the runner, how a behaviour reaches it, and its play
+
+Each play is in `crates/conductor/tests/suite/plays/`, by module and test
+(card 532). Every word a blueprint could use at `67fab12b` is here; what
+was only the text machinery's own is at the end.
+
+| Feature | How a behaviour reaches it | Play |
+|---|---|---|
+| A decision done as a step | a decision `{ key, do, with }` | `asked::one_decision_of_a_behaviour_is_done_once…` |
+| Several in hand at once, one after another | several decisions in one answer; the next decided once the one before is in the view | `asked::decisions_in_hand_together_are_each_done_once…` |
+| A failed decision shown, or failing the run | a decision; `must` | `steps::a_decision_that_fails_is_shown_so_and_one_that_may_not_fails_its_run_once…` |
+| `fail` | the decision `fail` | the same |
+| A timeout | `timeout` | `steps::a_decision_out_of_time_fails…`, `around::a_step_tried_again_and_one_out_of_time…` |
+| Retries | `retry` | `around::a_step_tried_again_and_one_out_of_time…` |
+| What is done as a step starts, goes well, fails, runs out of time, ends; `retry`/`continue`/`fail` from it | `on_start`, `on_success`, `on_fail`, `on_timeout`, `on_finish` | `around::what_is_done_as_steps_start_and_end…`, `around::a_wait_done_around_a_step…`, `around::a_step_stopped_in_what_is_done_as_it_starts…`, `around::an_event_a_step_says_beside_one_said_as_it_starts…` |
+| Rules after a while, every so often, on a line, failing the step; `when` of a rule | `watch` | `around::a_step_that_is_watched_ends_the_same…`, `steps::a_decision_that_is_watched…`, `whose::what_a_rule_says_of_another_project…` |
+| A step done again from its start | `again` | `around::a_step_said_to_be_done_again_is_done_from_its_start…` |
+| A step's own condition | `when` | `around::steps_passed_over_by_their_own_conditions…` |
+| Holes filled as a step begins, `set` worked out at its turn | `holes` | `meta::what_an_instance_keeps_as_it_begins_and_adds_to…`, `meta::two_handlers_that_each_add_one…`, `meta::what_is_said_and_done_as_a_behaviour_is_carried_over…` |
+| Measured under a name; labels | `measure`; `labels` | `around::decisions_done_as_one_and_a_run_ended_inside_them…`, `children::others_called_and_started…` |
+| A failure's code; a description | `code`; `description` | `steps::a_decision_that_fails_is_shown_so…` |
+| A step that cannot be done twice | an action not idempotent | `steps::a_decision_that_cannot_be_done_twice…` |
+| A step taken up where its action kept its place | an action that checkpoints | `steps::a_decision_whose_action_keeps_its_place…` |
+| What only decides, held | an action marked deciding | `steps::decisions_that_only_decide…` |
+| What an action leaves, looked for when done again | an idempotent action | `left::what_a_decision_that_is_the_same_done_twice_leaves_behind…`, `left::a_decision_that_leaves_something_beside_one_that_acts…`, `left::a_handler_that_leaves_something…` |
+| `emit`, `set`, `keep`, `drop`, `measure`, `log`, `noop` | those decisions | `steps::what_an_instance_keeps_says_measures_and_prints…` |
+| `end`, ending the run, inside a list too | the decision `end` | `around::a_run_a_decision_ended_stays_ended…`, `around::decisions_done_as_one_and_a_run_ended_inside_them…` |
+| The run's end, a step still in hand | the answer `end` | `asked::a_behaviour_that_ends_with_a_step_in_hand…` |
+| An answer that cannot be read | any answer | `asked::a_behaviour_whose_answer_cannot_be_read…` |
+| A list: an action for each | `each` on an action | `asked::what_is_done_for_each_of_a_list…`, `asked::what_is_said_for_each_of_a_list…` |
+| A list: decisions for each item (a task), passed over where an item leaves one out, a wait in an item, one that may not fail | `do: each` | `asked::the_decisions_of_each_item_of_a_list…`, `steps::an_item_that_fails_at_what_may_not_fail…`, `around::decisions_done_as_one…` |
+| A child for each of a list | `each` on `call` or `start` | `meta::something_called_and_started_for_each_of_a_list…` |
+| A device; a step's env, the behaviour's env | `device`; `env`; meta `env` | `steps::what_an_instance_keeps_says_measures_and_prints…` |
+| `wait` for an event, with `where`, `say`, `timeout`, `scope`, `after`; for a while; for what was started | `wait` | `asked::a_wait_a_behaviour_decided…`, `waits::*`, `whose::a_wait_hears_as_a_handler_does…` |
+| `call`, `start` (spawn), by a name told | `call`, `start` | `asked::what_a_behaviour_calls…`, `children::*`, `chained::a_chain_of_things_called_by_a_name…` |
+| A child written down and not begun at a stop | `call`, `start` | `begun::*` |
+| What a comparison starts in a name's place | `call`, `start` under a comparison | `compared::what_a_comparison_starts_in_place_of_a_name…` |
+| Under an environment, and a child under one a step names | apply under one; `with.environment` | `children::what_runs_under_an_environment…`, `children::what_runs_under_none…` |
+| A parent at rest for its children | `start` | `children::a_parent_whose_child_ended_before…`, `children::a_parent_whose_child_ends_after…`, `children::what_a_behaviour_starts_is_started_once…`, `waits::what_was_started_side_by_side…` |
+| What keeps nothing, begun again by a kept step | meta `keeps_nothing` | `chained::what_keeps_nothing_and_is_begun_again…`, `children::others_called_and_started…` |
+| `stop`, by name, missing; from outside | the decision `stop` | `stopped::something_stopped_by_a_decision_and_from_outside…`, `stopped::a_run_under_way_of_something_stopped…` |
+| What a failed instance started, stopped | `start`, then failing | `children::what_a_failed_instance_started_is_stopped…` |
+| What is called off first, taking nothing in | a tree stopped | `left::what_is_stopped_later…`, `left::what_is_stopped_sooner…`, `left::what_was_called_off…`, `left::nor_does_what_is_stopped_sooner…` |
+| An apply that comes to what is being stopped | `call`, `start`, an action that applies, or somebody | `meets::*` |
+| What is done as an instance stops, `when`, the runner's own there | meta `stops` | `stopped::what_is_done_as_something_stops…`, `meta::what_is_said_set_and_done_as_something_stops…`, `alone::what_a_start_itself_asks…` |
+| What is done as a run goes well, fails, ends | meta `on_success`, `on_fail`, `on_finish` | `around::what_is_done_as_steps_start_and_end_and_as_a_run_ends…`, `stopped::what_a_run_does_as_it_fails…`, `around::a_run_a_decision_ended…` |
+| What could not be done around a step, heard; a step passed over, heard | any of those | `stopped::a_step_passed_over_and_something_around_a_step…` |
+| Carried over, a run in hand finishing on the version it began | meta `carried` | `asked::a_run_in_hand_of_one_that_takes_turns…`, `stopped::a_child_started_again_at_its_next_version…` |
+| What is done as it is carried over (`was`) | meta `on_update` | `meta::what_is_said_and_done_as_a_behaviour_is_carried_over…` |
+| A run of a handler the next version has not | carried to a version with fewer `hears` | `stopped::a_run_of_a_handler_the_next_version_has_no_longer…` |
+| Taken where it is | meta `in_place` | `meta::a_version_taken_where_an_instance_is…` |
+| What it keeps as it begins | meta `keeps` | `meta::what_an_instance_keeps_as_it_begins…` |
+| Handlers: from outside, addressed, of its own, turns of the instance | meta `hears` (`where`, `scope: own`), `one_at_a_time` | `handlers::handlers_hear_what_is_theirs…`, `asked::a_behaviour_that_stands…` |
+| A handler judged when its turn comes | `one_at_a_time`; a run that would end at once | `turns::an_event_heard_while_the_run_before_it_has_the_turn…` |
+| A handler's condition | `hears[].when` | `meta::a_handler_begins_nothing_for_what_its_condition…` |
+| Turns by a key, in the order said and written | `hears[].turn` | `handlers::what_takes_turns_by_a_key…`, `handlers::handlers_under_one_key_take_two_events…`, `handlers::handlers_that_hear_one_event_under_one_key…` |
+| Two handlers side by side | two `hears` | `handlers::two_handlers_that_each_keep_one…`, `meta::two_handlers_that_each_add_one…` |
+| On a timer, at a time of day, on what an action answers, after a quiet | `hears[].every`, `.at`, `.poll`, `.debounce` | `meta::handlers_that_go_by_the_clock…`, `handlers::handlers_that_go_by_the_clock…` |
+| Whose events: project, fleet, none, another project's | `hears[].scope`, an event's `project` | `whose::*` |
+| What is attached, hearing its host | meta `uses`, `scope: target` | `handlers::what_is_attached_hears_its_host…` |
+| One that cannot be begun | `uses` handed what does not fit | `handlers::an_instance_that_cannot_be_begun…` |
+| One conductor stopped alone; what one asks of another | a project with a journal of its own | `alone::*` |
+
+What was only the text machinery's own, and gave a behaviour nothing:
+the look below a parent (what brought a shipped text's child to the text
+its tree was held to: a behaviour's child runs the version it was started
+with, so it brings nothing, and only its note is taken off), `asks` (what
+the reader wrote `if_fail_ask_agent` into, as the last entry of
+`on_fail`, which a behaviour says as an entry), and `outside` on a
+handler (a word the checker read; nothing in the runner does). What a
+text's `outputs` gave a behaviour gives with `said`; what its `needs`
+ordered and `max_parallel` held, it orders and holds by what it decides.
 
 ## Making order deterministic in plays
 

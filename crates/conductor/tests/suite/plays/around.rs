@@ -68,7 +68,11 @@ fn ends(view: &View, how: &str) -> Value {
 fn tasked(view: &View) -> Value {
     let build = json!({
         "key": "build", "do": "each", "labels": { "sort": "plain" }, "measure": "tasked.build",
-        "each": [[one("compile", "test.echo", json!({ "artifact": "app" })), one("test", "test.echo", json!({ "tested": "app" }))]],
+        "each": [[
+            one("compile", "test.echo", json!({ "artifact": "app" })),
+            one("nap", "wait", json!({ "for": "30s" })),
+            one("test", "test.echo", json!({ "tested": "app" })),
+        ]],
     });
     let early = json!({
         "key": "early", "do": "each",

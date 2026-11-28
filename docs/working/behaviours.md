@@ -79,6 +79,24 @@ version:
 A behaviour of the program's own (Rust) gives the same meta, so the
 client (a project's Behaviours page, an instance's page) and `mw behaviour show` read every behaviour alike.
 
+**Beside these, what a text could say of itself** (card 532), each done
+as a text's was:
+
+| Field | What it does | A text's word |
+|---|---|---|
+| `on_success`, `on_fail`, `on_finish` | What is done as a run of it goes well, fails, and ends however it went: entries `{ "do", "with", "when" }`, filled from the run (`${run.status}`, `${params.x}`, `${state.n}`) | the same |
+| `stops` | What is done as its instance stops: actions of `does` or the runner's own (`emit`, `set`, …), each with `with` and `when` | `on_stop` |
+| `carried`, `on_update` | Applied over, it is carried over where it is, and the entries of `on_update` are done in place of its steps (`${was.state.n}`) | `on_update` |
+| `in_place` | Applied over, it takes the other version where it is, nothing run again or done in place of its steps | a text that began as its own did |
+| `keeps` | What its instance keeps as it begins (`{ "n": "${params.start}" }`) | `state` |
+| `keeps_nothing`, `one_at_a_time`, `env`, `uses`, `holds` | As before | `durable: false`, `one_at_a_time`, `env`, `uses`, `permissions` |
+| `hears[].every`, `.when`, `.debounce`, `.at`, `.poll` | A handler on a timer; one that begins nothing where its condition (`event.data.n > 0`) does not hold, asked as the event comes and again when its turn comes; one that takes a burst as one run after a quiet | `every`, `when`, `debounce`, `at`, `poll` |
+
+What a text's steps gave as its `outputs` a behaviour says with `said` as
+it ends; what a text's `needs` ordered a behaviour orders by deciding the
+next once the one before is in its view; what `max_parallel` held, by how
+much it decides at once.
+
 Beside these, a meta may say what the runner does as a run of it fails,
 however it fails (`on_fail`: each `{ "do": action, "with": { … } }`, an
 action of `does` or one of the runner's own, whose texts may name its
@@ -154,6 +172,31 @@ below), which refuses anything else with a sentence:
   `call` of it returns and what its instance's `outputs` were. What a
   stage hears of a review (`review.passed`, …) is decided as an `emit`
   before the end, as the shipped review emits it today.
+
+**What a decision may say beside its action** (card 532: all a text's
+step could say, read by `behaviour::read` and `behaviour::around`, and
+done as a text's step was):
+
+| Field | What it does | A text's word |
+|---|---|---|
+| `with` | What the action is done with. Handed on as decided, `${` and all, unless `holes` | `with` |
+| `holes` | `with`, `as`, `device`, `env` and `labels` are filled as the step begins from the run's `params`, `state`, `event` (`${state.n + 1}`, in the expression language of `runs::expr`), and a `set` works out what it sets again when its turn comes | every `${ }` |
+| `must` | The run fails where this does; otherwise a failed decision is shown in the next view | not `allow_failure` |
+| `timeout` | How long its step may take (`2m`) | `timeout` |
+| `retry` | `{ "max", "backoff", "factor", "max_backoff" }`: tried again where it fails | `retry` |
+| `on_start`, `on_success`, `on_fail`, `on_timeout`, `on_finish` | What is done as its step starts, goes well, fails, runs out of time, ends: each `{ "do", "with", "when" }`, filled from the step (`${self.error}`); as it fails or runs out of time an entry may be `retry`, `continue` or `fail` | the step's hooks |
+| `watch` | Rules while it runs: once `after` so long, `every` so often, or on a line it prints (`log`); each `emit`s an event or does an action (`do`, `with`), `when` a condition holds, and may `fail` the step | `watch` |
+| `again` | Done again from its start where a restart came in its middle, though its action does not say it is safe to | `again: true` |
+| `when` | A condition asked as the step begins (`state.n > 2`); where it does not hold the step is passed over | `when` |
+| `each` | Done for each of a list: an action, a `start` or `call` for each (each child as its item says `as`, or `<key>#<position>`), or (`do: each`) a list of decisions for each item, any but another list | `for_each`, a task |
+| `device`, `env`, `labels` | Where it is done, what its program's environment holds beside the run's, what it is measured under | the same |
+| `measure` | A name its step's time and outcome are measured under too | `measure` |
+| `code` | What its failure is called, beside why (`error.data.code`) | `else` |
+| `description` | What it is for, shown with its step | `description` |
+
+And two more of the runner's own: `end` (`{ "status": "ok" | "failed",
+"reason" }`), which ends the run where it is done, inside a list too;
+and `noop`.
 
 At most 16 decisions are in hand at once and 256 are made in one run;
 past either the run fails, saying which (the Elixir copy's 16 and 64, with
@@ -2657,7 +2700,8 @@ the stand-ins were let go all five cards were reviewed and merged.
 
 **What is left of the language:** `extensions::reading`, for manifests;
 the runner's model keeps hooks, retries, `for_each` and watchers, which no
-behaviour decides now; and the word *blueprint* in names that are the
+behaviour decided then (card 532 offers each to behaviours: *As built:
+card 532*); and the word *blueprint* in names that are the
 API's and the events' (`blueprint` in `/api/apply`, `instance.blueprint`,
 the `blueprints:*` scopes), kept so that nothing that talks to the daemon
 breaks.
@@ -3113,6 +3157,40 @@ policy*).
   `simulated::policied` (a council given in work, the card's and the
   column's policies changed between marks, stopped at each place of the
   council), the CLI suite's `board review`, and `ui/src/cardreview.test.ts`.
+
+## As built: card 532, every feature of the runner reached and played
+
+Card 526 took the runner's plays with the language: what they played
+was written in its words. Each is played again, stopped at every place,
+on behaviours of the conductor's suite (`crates/conductor/tests/suite/plays/`,
+from 23 tests to 112), and every feature a blueprint could use at
+`67fab12b` is reached from a behaviour: a decision's fields and the
+runner's own `end` and `noop` (section 1, *What a decision may say
+beside its action*), the meta's (*Meta*), and the expression language a
+text's holes were written in, which fills holes again (`runs::expr`).
+The table of every feature, how a behaviour reaches it and its play is
+in `restarts.md`.
+
+Played so, the runner was found wrong in five places, each put right:
+
+- A handler whose runs take the instance's turn was judged as its event
+  came, on what the run ahead was about to change (card 530): now when
+  its turn comes (`Handler::wants`, `plays::turns`).
+- An instance that rests once what it started has ended said its last
+  run gave nothing where the run ended in the moment it was read: what it
+  gave is read in the write that rests it (`Store::rest_instance`).
+- A run taken up a second time with an item of a decision over a list
+  over read that item's steps as steps a text had left, and failed in
+  the decision's place (`conductor::asked::steps`).
+- A `call` taken up after a stop said again that a comparison left the
+  name it starts as written (`Engine::way_for`, `plays::compared`).
+- A decision's own `emit`, done again, found what its `on_start` said
+  and took it for its own (`said_before`).
+
+And one in a shipped behaviour, met by the API suite once card 530's
+fix was in: a stage taken up with its row's keeping in hand ended its
+run and called the keeping off, so the next change it heard routed the
+cards again (`stage::take` waits for it now).
 
 ## Questions for the owner, answered
 
