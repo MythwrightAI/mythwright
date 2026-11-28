@@ -71,7 +71,6 @@ mw instance <id>                       # what the behaviour says of itself: what
 mw runs --instance <id>                # each of its runs
 mw run <run>                           # what that run decided, a step a decision, with the action each was
 mw logs <run>                          # what each decision printed and gave
-mw explain std/review                  # what runs by a name, said by what it says of itself
 mw behaviour show std/review           # its versions, and what the current one says of itself
 ```
 

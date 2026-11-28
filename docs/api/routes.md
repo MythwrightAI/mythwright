@@ -102,8 +102,6 @@ How to read the tables:
 | `GET /api/projects/{id}/git/{package}/{part}` | `projects:read`, `extensions:{package}` | What an installed package shows of the repository's hosting service. |
 | `GET /api/projects/{id}/branches` | `projects:read` | The repository's branches and remotes. |
 | `POST /api/projects/{id}/branches/fetch` | `projects:write`, `shell` | Fetches from the remotes, and lists the branches again. |
-| `POST /api/projects/{id}/examples` | `projects:write` | Puts an `example` among the project's own blueprints. |
-| `GET /api/examples` | signed in | The examples that come with the program. |
 | `GET /api/workspaces` | `projects:read` | Lists workspaces and what is in each, and which is `usual`. |
 | `POST /api/workspaces` | `projects:write` | Makes a workspace: `name`. |
 | `GET /api/workspaces/{id}` | `projects:read` | One workspace and what is in it. |
@@ -181,38 +179,24 @@ the rows of its tables. `{kind}` is `team`, `board`, `pipelines` or
 
 | Route | Scope | What it does |
 |---|---|---|
-| `POST /api/apply` | `blueprints:run`; `projects:read` with `path` | Starts or updates an instance: `blueprint`, `source` or `path`, `params`, `key`, `project`. |
-| `GET /api/blueprints` | `blueprints:read` | The blueprints there are, with what each takes and gives; `project` adds its own. |
-| `GET /api/blueprints/source` | `blueprints:read` | A blueprint's text by `name`, `project` for one of its own. |
-| `POST /api/blueprints/check` | `blueprints:read` | What is wrong with a blueprint's `source`, its graph and summary; nothing runs. |
-| `POST /api/blueprints/format` | `blueprints:read` | `source` laid out as the formatter lays it out. |
-| `POST /api/blueprints/summary` | `blueprints:read` | What a blueprint does in plain words: `source`, or `name` and `project`. |
-| `GET /api/blueprints/used` | `blueprints:read` | By project, the blueprints applied there and its own blueprint files. |
-| `GET /api/blueprints/stands` | `projects:read` | Each project's own copies of shipped texts, and where each stands. |
-| `GET /api/blueprints/language` | `blueprints:read` | The whole language, for an editor: shapes, actions, events, functions. |
-| `GET /api/blueprints/schema` | `blueprints:read` | The language as a JSON schema, for an ordinary editor. |
+| `POST /api/apply` | `blueprints:run` | Starts or updates an instance of a behaviour: `blueprint` (its name, or `name@version`), `params`, `key`, `project`. A text (`source`, `path`) is refused. |
 | `GET /api/actions` | `blueprints:read` | Every action, event, function and name a blueprint can use. |
 | `GET /api/instances` | `blueprints:read` | Instances, by `project`, `live`, `roots`, `parent`, `blueprint`, `environment`, `limit`. |
-| `GET /api/instances/{id}` | `blueprints:read` | One instance: its text, recent runs, children and graph. |
-| `POST /api/instances/{id}/apply` | `blueprints:run` | Applies a running instance again with its text as it is now; `back`, `wait`. |
+| `GET /api/instances/{id}` | `blueprints:read` | One instance: what it runs, recent runs, children and graph. |
+| `POST /api/instances/{id}/apply` | `blueprints:run` | Applies a running instance again as it is now; `wait`. |
 | `POST /api/instances/{id}/stop` | `blueprints:run` | Stops an instance and what it started. |
-| `GET /api/instances/{id}/versions` | `blueprints:read` | Every text the instance was applied with, latest first. |
+| `GET /api/instances/{id}/versions` | `blueprints:read` | Every definition the instance was applied with, latest first. |
 | `GET /api/runs` | `blueprints:read` | Recent runs, by `instance` or `project`, up to `limit`. |
 | `GET /api/runs/{id}` | `blueprints:read` | One run, with its steps. |
 | `GET /api/runs/{id}/steps/{step}/log` | `blueprints:read`, and being told of the run's event | What a step printed: `after`, `limit`, `tail`. |
 | `GET /api/pipelines/begun` | `blueprints:read`, as a run | The run a pipeline's press began: `project`, `asked`. |
 | `POST /api/projects/{id}/fleet` | `projects:write` | Writes the project's fleet blueprint, where it has none. |
-| `GET /api/projects/{id}/blueprints` | `projects:read` | Where the project keeps its own blueprints. |
-| `POST /api/projects/{id}/blueprints` | `projects:write`, `admin` | Sets where it keeps them: `folder`, `none`, `usual`, or `move_in`. |
-| `POST /api/projects/{id}/own` | `projects:write`; `projects:read` with `say` | Copies a shipped `blueprint` into the project as its own; `say` compares, `back` removes. |
 | `POST /api/projects/{id}/starts` | `blueprints:run` | Sets a project up with more of a setup's rows (`names`), skipping what it has. |
 | `GET /api/starts` | `blueprints:read` | What each row of a setup takes, of the usual one or `setup`. |
 | `GET /api/setups` | `projects:read` | The setups saved for new projects, the shipped one, and which is usual. |
 | `GET /api/setups/{name}` | `projects:read` | One setup's rows; `default` is the factory's. |
 | `PUT /api/setups/{name}` | `projects:write`, `blueprints:run`; `admin` for `default` | Saves `rows` as a setup. |
 | `DELETE /api/setups/{name}` | as saving one | Removes a setup; removing `default` brings back the shipped one. |
-| `GET /api/system/texts` | `blueprints:read` | How running instances take new texts of blueprints. |
-| `POST /api/system/texts` | `admin`; `shell` to have them followed | Changes that: `come`, `land`. |
 | `POST /api/pages/preview` | `projects:read` | Markdown `source` as the page a library would make of it. |
 | `GET /api/comparisons` | `blueprints:read` | Comparisons, of a `project` or all. |
 | `POST /api/comparisons` | `blueprints:run` | Starts one blueprint several ways and counts each: `counts`. |
