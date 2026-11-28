@@ -19,7 +19,7 @@ use crate::lanes::{git, move_card};
 
 /// A pipeline of the project's own: it says that it ran, with what it was
 /// handed, and where it is told to it waits to be let go first.
-pub(crate) const GATES: &str = r#"blueprint: pipelines/gates
+pub(crate) const GATES: &str = r#"blueprint: pipelines-gates
 description: Say that it ran, with what it was handed.
 permissions: [projects:read]
 
@@ -44,7 +44,7 @@ steps:
 
 /// A pipeline of the project's own that cannot be run without being told
 /// where to: it says that it ran, and where.
-pub(crate) const DEPLOY: &str = r#"blueprint: pipelines/deploy
+pub(crate) const DEPLOY: &str = r#"blueprint: pipelines-deploy
 description: Say that it ran, and where to.
 permissions: [projects:read]
 
@@ -58,7 +58,7 @@ steps:
     with: { topic: deploy.ran, target: "${params.target}", times: ${params.times} }
 "#;
 
-/// A shop with a board, its own pipeline `pipelines/gates`, and what runs
+/// A shop with a board, its own pipeline `pipelines-gates`, and what runs
 /// its pipelines applied for it.
 pub(crate) async fn shop(rig: &Rig, path: Option<&PathBuf>) {
     let mut asked = json!({ "name": "Shop" });
@@ -101,10 +101,10 @@ async fn a_pipeline_runs_by_hand_for_somebody_who_holds_what_it_runs_with_and_no
 {
     let rig = Rig::new().await;
     shop(&rig, None).await;
-    row(&rig, json!({ "pipeline": "pipelines/gates", "on": "hand" })).await;
+    row(&rig, json!({ "pipeline": "pipelines-gates", "on": "hand" })).await;
 
     let mark = rig.mark();
-    let asked = json!({ "project": "shop", "pipeline": "pipelines/gates", "with": { "note": "by Ada" } });
+    let asked = json!({ "project": "shop", "pipeline": "pipelines-gates", "with": { "note": "by Ada" } });
     rig.send("/api/emit/pipeline.asked", asked.clone()).await;
     assert_eq!(ran(&rig, mark).await["note"], "by Ada");
 
@@ -122,11 +122,11 @@ async fn a_pipeline_runs_by_hand_for_somebody_who_holds_what_it_runs_with_and_no
 
     // Asked for a pipeline no row runs by hand, it says what to add.
     let mark = rig.mark();
-    let other = json!({ "project": "shop", "pipeline": "pipelines/other" });
+    let other = json!({ "project": "shop", "pipeline": "pipelines-other" });
     rig.send("/api/emit/pipeline.asked", other).await;
     let refused = rig.event("pipeline.refused", |event| event.seq > mark).await;
     let says = refused.data["says"].as_str().unwrap();
-    assert!(says.starts_with("`pipelines/other` was not run: ") && says.contains("on: hand"), "{says}");
+    assert!(says.starts_with("`pipelines-other` was not run: ") && says.contains("on: hand"), "{says}");
     // And whoever asked is told so in their inbox.
     rig.event("inbox.told", |event| event.seq > mark).await;
     let inbox = rig.read("/api/inbox").await;
@@ -135,7 +135,7 @@ async fn a_pipeline_runs_by_hand_for_somebody_who_holds_what_it_runs_with_and_no
     assert_eq!(told, [says], "{inbox}");
     // And handed what it does not take, it says which.
     let mark = rig.mark();
-    let odd = json!({ "project": "shop", "pipeline": "pipelines/gates", "with": { "colour": "red" } });
+    let odd = json!({ "project": "shop", "pipeline": "pipelines-gates", "with": { "colour": "red" } });
     rig.send("/api/emit/pipeline.asked", odd).await;
     let refused = rig.event("pipeline.refused", |event| event.seq > mark).await;
     assert!(refused.data["says"].as_str().unwrap().contains("`colour`"), "{}", refused.data);
@@ -145,13 +145,13 @@ async fn a_pipeline_runs_by_hand_for_somebody_who_holds_what_it_runs_with_and_no
 async fn a_card_coming_to_a_column_runs_the_pipeline_its_row_says_and_one_under_the_same_key_waits_for_it() {
     let rig = Rig::new().await;
     shop(&rig, None).await;
-    let fields = json!({ "pipeline": "pipelines/gates", "on": "column", "column": "review", "key": "gates" });
+    let fields = json!({ "pipeline": "pipelines-gates", "on": "column", "column": "review", "key": "gates" });
     row(&rig, fields).await;
     // The first run waits to be let go; the second is asked for meanwhile.
-    let hold = json!({ "pipeline": "pipelines/gates", "on": "hand", "key": "gates" });
+    let hold = json!({ "pipeline": "pipelines-gates", "on": "hand", "key": "gates" });
     row(&rig, hold).await;
     let mark = rig.mark();
-    let asked = json!({ "project": "shop", "pipeline": "pipelines/gates", "with": { "hold": true, "note": "first" } });
+    let asked = json!({ "project": "shop", "pipeline": "pipelines-gates", "with": { "hold": true, "note": "first" } });
     rig.send("/api/emit/pipeline.asked", asked).await;
     rig.event("step.waiting", |event| event.seq > mark).await;
 
@@ -182,13 +182,13 @@ async fn begun(rig: &Rig, asked: &str) -> Option<String> {
 async fn each_asking_by_hand_finds_the_run_it_began_and_never_another_asked_for_at_the_same_moment() {
     let rig = Rig::new().await;
     shop(&rig, None).await;
-    row(&rig, json!({ "pipeline": "pipelines/gates", "on": "hand", "key": "gates" })).await;
+    row(&rig, json!({ "pipeline": "pipelines-gates", "on": "hand", "key": "gates" })).await;
     // Two askings at once under one key: the first waits to be let go, the
     // second waits for the first, and neither has begun anything of the
     // other's.
     let mark = rig.mark();
-    let first = json!({ "project": "shop", "pipeline": "pipelines/gates", "with": { "hold": true, "note": "first" }, "asked": "one" });
-    let second = json!({ "project": "shop", "pipeline": "pipelines/gates", "with": { "note": "second" }, "asked": "two" });
+    let first = json!({ "project": "shop", "pipeline": "pipelines-gates", "with": { "hold": true, "note": "first" }, "asked": "one" });
+    let second = json!({ "project": "shop", "pipeline": "pipelines-gates", "with": { "note": "second" }, "asked": "two" });
     rig.send("/api/emit/pipeline.asked", first).await;
     rig.send("/api/emit/pipeline.asked", second).await;
     rig.event("step.waiting", |event| event.seq > mark && event.data["event"] == "gates.go").await;
@@ -205,17 +205,14 @@ async fn each_asking_by_hand_finds_the_run_it_began_and_never_another_asked_for_
     for (run, held) in [(&one, true), (&two, false)] {
         let read = rig.read(&format!("/api/runs/{run}")).await;
         assert_eq!((read["flow"].as_str(), read["status"].as_str()), (Some("main"), Some("ok")), "{read}");
-        let passed_over = read["steps"]
-            .as_array()
-            .unwrap()
-            .iter()
-            .any(|step| step["step"] == "held" && step["status"] == "skipped");
+        // A step passed over is not decided, and has no row.
+        let passed_over = !read["steps"].as_array().unwrap().iter().any(|step| step["step"] == "held");
         assert_eq!(passed_over, !held, "{read}");
     }
 
     // And a refusal says which asking it refused.
     let mark = rig.mark();
-    let odd = json!({ "project": "shop", "pipeline": "pipelines/gates", "with": { "colour": "red" }, "asked": "four" });
+    let odd = json!({ "project": "shop", "pipeline": "pipelines-gates", "with": { "colour": "red" }, "asked": "four" });
     rig.send("/api/emit/pipeline.asked", odd).await;
     let refused = rig.event("pipeline.refused", |event| event.seq > mark).await;
     assert_eq!(refused.data["asked"], "four", "{}", refused.data);
@@ -225,15 +222,16 @@ async fn each_asking_by_hand_finds_the_run_it_began_and_never_another_asked_for_
 async fn the_run_an_asking_began_is_found_where_the_daemon_stopped_between_the_asking_and_the_run() {
     let mut rig = Rig::new().await;
     shop(&rig, None).await;
-    row(&rig, json!({ "pipeline": "pipelines/gates", "on": "hand", "key": "gates" })).await;
+    row(&rig, json!({ "pipeline": "pipelines-gates", "on": "hand", "key": "gates" })).await;
     // The daemon goes once the pipeline is written down to be run, before
     // its run is: the run is begun by whichever comes to it first as the
     // daemon is back, the conductor's start or the step that asked.
     let journal = rig.node().app.journal.clone();
     journal.shut_after(|event| {
-        event.topic == "instance.started" && event.data["blueprint"] == "pipelines/gates"
+        event.topic == "instance.started"
+            && crate::bare(event.data["blueprint"].as_str().unwrap_or_default()) == "pipelines-gates"
     });
-    let asked = json!({ "project": "shop", "pipeline": "pipelines/gates", "with": { "note": "stopped" }, "asked": "one" });
+    let asked = json!({ "project": "shop", "pipeline": "pipelines-gates", "with": { "note": "stopped" }, "asked": "one" });
     rig.send("/api/emit/pipeline.asked", asked).await;
     journal.shut().await;
     rig.stop().await;
@@ -248,8 +246,8 @@ async fn the_run_an_asking_began_is_found_where_the_daemon_stopped_between_the_a
     let read = rig.read(&format!("/api/runs/{one}")).await;
     let of = rig.read(&format!("/api/instances/{}", read["instance"].as_str().unwrap())).await;
     assert_eq!(
-        (read["flow"].as_str(), of["instance"]["blueprint"].as_str()),
-        (Some("main"), Some("pipelines/gates")),
+        (read["flow"].as_str(), of["instance"]["blueprint"].as_str().map(crate::bare).as_deref()),
+        (Some("main"), Some("pipelines-gates")),
         "{read}"
     );
     assert_eq!(rig.count_of("gates.ran").await, 1);
@@ -259,8 +257,8 @@ async fn the_run_an_asking_began_is_found_where_the_daemon_stopped_between_the_a
 async fn the_run_an_asking_began_is_found_by_its_name_however_many_runs_there_are_since() {
     let rig = Rig::new().await;
     shop(&rig, None).await;
-    row(&rig, json!({ "pipeline": "pipelines/gates", "on": "hand", "key": "gates" })).await;
-    let asking = |name: String| json!({ "project": "shop", "pipeline": "pipelines/gates", "with": { "note": name.clone() }, "asked": name });
+    row(&rig, json!({ "pipeline": "pipelines-gates", "on": "hand", "key": "gates" })).await;
+    let asking = |name: String| json!({ "project": "shop", "pipeline": "pipelines-gates", "with": { "note": name.clone() }, "asked": name });
     rig.send("/api/emit/pipeline.asked", asking("first".into())).await;
     rig.event("gates.ran", |event| event.data["note"] == "first").await;
     let first = begun(&rig, "first").await.expect("the first asking's run");
@@ -286,7 +284,7 @@ async fn a_pipeline_that_must_be_told_something_is_run_with_what_its_row_says_in
     let (status, answer) =
         rig.call(Method::PUT, "/api/projects/shop/file", Some(&rig.token), Some(saved)).await;
     assert_eq!(status, StatusCode::OK, "{answer}");
-    let fields = json!({ "pipeline": "pipelines/deploy", "on": "column", "column": "done", "with": ["target=prod", "times=3"] });
+    let fields = json!({ "pipeline": "pipelines-deploy", "on": "column", "column": "done", "with": ["target=prod", "times=3"] });
     row(&rig, fields).await;
     let mark = rig.mark();
     let card = crate::fleets::add(&rig, "Ship it", &[]).await;
@@ -298,14 +296,14 @@ async fn a_pipeline_that_must_be_told_something_is_run_with_what_its_row_says_in
     // write the table and holds no `shell` is refused the cell.
     let narrow = crate::held::key(&rig, &["records", "blueprints:run"]).await;
     let asked =
-        json!({ "fields": { "pipeline": "pipelines/deploy", "on": "hand", "with": ["target=prod"] } });
+        json!({ "fields": { "pipeline": "pipelines-deploy", "on": "hand", "with": ["target=prod"] } });
     let (status, answer) =
         rig.call(Method::POST, "/api/collections/shop/triggers/records", Some(&narrow), Some(asked)).await;
     assert_eq!(status, StatusCode::FORBIDDEN, "{answer}");
 }
 
 /// A pipeline of the project's own that says which environment it ran under.
-const WHERE: &str = r#"blueprint: pipelines/where
+const WHERE: &str = r#"blueprint: pipelines-where
 description: Say which environment it ran under.
 permissions: [projects:read]
 
@@ -336,12 +334,12 @@ async fn a_row_runs_its_pipeline_under_the_environment_it_says_held_there_to_tha
     assert_eq!(status, StatusCode::OK, "{set}");
 
     // A row by hand under staging: the pipeline runs there, under a key of the pipeline's and the environment's.
-    row(&rig, json!({ "pipeline": "pipelines/where", "on": "hand", "environment": "staging" })).await;
+    row(&rig, json!({ "pipeline": "pipelines-where", "on": "hand", "environment": "staging" })).await;
     let mark = rig.mark();
-    rig.send("/api/emit/pipeline.asked", json!({ "project": "shop", "pipeline": "pipelines/where" })).await;
+    rig.send("/api/emit/pipeline.asked", json!({ "project": "shop", "pipeline": "pipelines-where" })).await;
     let ran = rig.event("where.ran", |event| event.seq > mark).await;
     assert_eq!(ran.data["under"], "staging", "{:?}", ran.data);
-    let listed = rig.read("/api/instances?project=shop&blueprint=pipelines/where").await;
+    let listed = rig.read("/api/instances?project=shop&blueprint=pipelines-where").await;
     let under: Vec<(Value, Value)> = listed["instances"]
         .as_array()
         .unwrap()
@@ -355,7 +353,7 @@ async fn a_row_runs_its_pipeline_under_the_environment_it_says_held_there_to_tha
     // and runs there once she gives it.
     row(
         &rig,
-        json!({ "pipeline": "pipelines/where", "on": "column", "column": "review", "environment": "prod" }),
+        json!({ "pipeline": "pipelines-where", "on": "column", "column": "review", "environment": "prod" }),
     )
     .await;
     let mark = rig.mark();
@@ -376,7 +374,7 @@ async fn a_row_runs_its_pipeline_under_the_environment_it_says_held_there_to_tha
     // Saying a row's environment takes what saying its rules takes: a key
     // that may write the table and run blueprints is refused the cell.
     let narrow = crate::held::key(&rig, &["records", "blueprints:run"]).await;
-    let asked = json!({ "fields": { "pipeline": "pipelines/where", "on": "hand", "environment": "prod" } });
+    let asked = json!({ "fields": { "pipeline": "pipelines-where", "on": "hand", "environment": "prod" } });
     let (status, answer) =
         rig.call(Method::POST, "/api/collections/shop/triggers/records", Some(&narrow), Some(asked)).await;
     assert_eq!(status, StatusCode::FORBIDDEN, "{answer}");
@@ -404,7 +402,7 @@ async fn a_row_somebody_the_environments_rule_does_not_name_wrote_waits_for_a_go
     // A key that holds less, and holds what writing a row that names prod takes, writes one.
     let narrow = crate::held::key(&rig, &["records", "blueprints:run", "environments:secrets"]).await;
     let fields =
-        json!({ "pipeline": "pipelines/where", "on": "column", "column": "review", "environment": "prod" });
+        json!({ "pipeline": "pipelines-where", "on": "column", "column": "review", "environment": "prod" });
     let (status, written) = rig
         .call(
             Method::POST,
@@ -468,7 +466,7 @@ async fn a_branch_that_moves_is_said_for_a_project_whose_branches_are_followed_a
     // The branches are followed once the row is gone by (`changed`, which
     // calls what follows them), which is where they are kept from.
     let before = rig.mark();
-    row(&rig, json!({ "pipeline": "pipelines/gates", "on": "branch", "branch": "main" })).await;
+    row(&rig, json!({ "pipeline": "pipelines-gates", "on": "branch", "branch": "main" })).await;
     let gone_by = |event: &kernel::Event| {
         event.seq > before
             && event.data["blueprint"] == "std/pipeline@5"
@@ -503,7 +501,7 @@ async fn a_row_of_every_runs_its_pipeline_each_time_so_long_has_gone_and_one_of_
             .await;
     shop(&rig, None).await;
     let mark = rig.mark();
-    row(&rig, json!({ "pipeline": "pipelines/gates", "on": "every", "every": "1h", "key": "hourly" })).await;
+    row(&rig, json!({ "pipeline": "pipelines-gates", "on": "every", "every": "1h", "key": "hourly" })).await;
     waiting(&rig, mark).await;
     let mark = rig.mark();
     clock.advance(Duration::from_secs(3600));
@@ -519,7 +517,7 @@ async fn a_row_of_every_runs_its_pipeline_each_time_so_long_has_gone_and_one_of_
     // two hours on.
     let mark = rig.mark();
     // Made before the time comes, it fires for it whenever it comes to listen.
-    let nightly = json!({ "pipeline": "pipelines/gates", "on": "at", "at": "03:30 UTC", "key": "nightly" });
+    let nightly = json!({ "pipeline": "pipelines-gates", "on": "at", "at": "03:30 UTC", "key": "nightly" });
     let nightly = row(&rig, nightly).await;
     rig.event("instance.started", |event| event.seq > mark && event.data["blueprint"] == "std/pipeline-at@3")
         .await;

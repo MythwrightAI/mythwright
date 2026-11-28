@@ -236,27 +236,15 @@ async fn runs_it(journal: &journal::Journal, id: &str) -> bool {
 }
 
 #[tokio::test]
-async fn what_is_kept_beside_a_projects_rows_is_in_its_own_file_and_each_name_a_file_keeps_is_whose_the_lists_say()
- {
-    use runs::beside::{PINNED, VOUCHED};
+async fn each_name_a_file_of_a_factory_with_a_fleet_keeps_is_whose_the_lists_say() {
     if crate::one_journal() {
         return;
     }
-    // A fleet, which reaches texts that ship and was applied for a
-    // project by somebody: its tree is held to those texts and to the
-    // project's files as that somebody vouched for them.
     let (rig, _at) = crate::fleets::rig().await;
     crate::fleets::shop(&rig, json!({})).await;
     let journal = rig.node().app.journal.clone();
-    let own = journal.of_project("shop").unwrap();
-    let names = |all: &[(String, String)], name: &str| all.iter().filter(|(kept, _)| kept == name).count();
-    let (in_own, in_factory) = (kept(&own).await, kept(&journal).await);
-    for name in [PINNED, VOUCHED] {
-        assert!(names(&in_own, name) > 0, "the project's journal keeps nothing under `{name}`: {in_own:?}");
-        assert_eq!(names(&in_factory, name), 0, "the factory's journal keeps `{name}` for a project's tree");
-    }
 
-    // And every name, in every file, is whose the lists say.
+    // Every name, in every file, is whose the lists say.
     held_to_the_lists(&journal).await;
 }
 

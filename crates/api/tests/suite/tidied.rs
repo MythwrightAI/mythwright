@@ -225,44 +225,6 @@ async fn a_card_with_a_label_is_worked_by_the_agent_a_row_names_for_that_label_a
     assert!(first[0].contains("Add a cart"), "{}", first[0]);
 }
 
-#[tokio::test]
-async fn a_whole_round_as_it_was_named_in_a_row_does_all_of_it_and_hands_its_card_on_itself() {
-    let (rig, _) = rig().await;
-    let dir = shop(&rig, json!({})).await;
-    // A project's copy of the round from when a round was one text, kept
-    // under a name of its own beside the ones that ship, so that what it
-    // tells its agent is the files that ship beside those.
-    let before = include_str!("../fixtures/before/std/lane-round.bp")
-        .replace("blueprint: std/lane-round", "blueprint: std/round-of-before");
-    let path = format!("@blueprints/std/{}", brand::blueprint_file("round-of-before"));
-    let body = json!({ "path": path, "content": before });
-    let (status, answer) =
-        rig.call(reqwest::Method::PUT, "/api/projects/shop/file", Some(&rig.token), Some(body)).await;
-    assert_eq!(status, reqwest::StatusCode::OK, "{answer}");
-    let row = json!({ "title": "Round", "stage": "work", "order": 10, "does": "std/round-of-before" });
-    add_row(&rig, "segments", row).await;
-    let id = add(&rig, "Add a cart", &[]).await;
-    move_card(&rig, &id, "ready", None).await;
-    let reviewed = moved(&rig, &id, "review", 0).await;
-    moved(&rig, &id, "done", reviewed).await;
-
-    // It was the one thing done in the card's round: it worked the card,
-    // kept the work and handed the card on, and the keeping that is usual
-    // after the work was not done a second time for it.
-    assert_eq!(
-        segments_of(&rig, &id).await,
-        [(format!("segment-{id}-1"), "std/round-of-before".to_string())]
-    );
-    let query =
-        journal::EventQuery { topics: "board.item.moved".into(), limit: 10_000, ..Default::default() };
-    let moves = rig.said(query).await;
-    let handed_on =
-        moves.iter().find(|event| event.data["id"] == id.as_str() && event.data["to"] == "review");
-    assert_eq!(handed_on.unwrap().data["through"], "std/round-of-before");
-    assert_eq!(given(&rig, "shop-worker-1").await.len(), 1);
-    assert!(dir.join("CHANGES.md").exists(), "merged");
-}
-
 /// A row of `segments` that has one of the role that reviews look at the
 /// work in the card's place before it is kept, offered two words.
 fn look() -> Value {

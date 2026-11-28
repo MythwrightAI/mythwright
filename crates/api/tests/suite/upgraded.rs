@@ -43,7 +43,7 @@ fn laid(data: &Path, dir: &Path) {
     std::fs::create_dir_all(&own).unwrap();
     std::fs::copy(fixture("fleet.bp"), own.join("fleet.bp")).unwrap();
     let shop = dir.join("shop");
-    let cloned = std::process::Command::new("git")
+    let cloned = crate::lanes::asking(dir)
         .args(["clone", "-q"])
         .arg(fixture("shop.bundle"))
         .arg(&shop)
@@ -53,7 +53,7 @@ fn laid(data: &Path, dir: &Path) {
     // And each card's place where its work was, on its branch, as the
     // program from before left it; nothing of where it came from.
     let git = |args: &[&str]| {
-        let done = std::process::Command::new("git").arg("-C").arg(&shop).args(args).status().unwrap();
+        let done = crate::lanes::asking(&shop).args(args).status().unwrap();
         assert!(done.success(), "git {args:?}");
     };
     for card in ["shop-2", "shop-3", "shop-4"] {

@@ -102,7 +102,10 @@ async fn played(stop: Option<usize>, saying: bool) -> (Rig, Value, usize, String
         }
     }
     let ended = rig
-        .event("run.finished", |event| event.data["blueprint"] == "twice" && event.data["flow"] == "main")
+        .event("run.finished", |event| {
+            crate::bare(event.data["blueprint"].as_str().unwrap_or_default()) == "twice"
+                && event.data["flow"] == "main"
+        })
         .await;
     let came = ended.data.clone();
     let count = said.load(Ordering::SeqCst);
@@ -188,7 +191,11 @@ async fn a_row_of_a_table_kept_as_files_is_found_where_it_was_said_and_not_added
     }
     crate::soon("the daemon to come to where it is stopped", journal.shut()).await;
     rig.restart().await;
-    let ended = rig.event("run.finished", |event| event.data["blueprint"] == "filed").await;
+    let ended = rig
+        .event("run.finished", |event| {
+            crate::bare(event.data["blueprint"].as_str().unwrap_or_default()) == "filed"
+        })
+        .await;
     assert_eq!(ended.data["status"], "ok", "{}", ended.data);
     assert_eq!(rows(&rig).await, 1);
 
@@ -205,7 +212,11 @@ async fn a_row_of_a_table_kept_as_files_is_found_where_it_was_said_and_not_added
     }
     crate::soon("the daemon to come to where it is stopped", journal.shut()).await;
     rig.restart().await;
-    let ended = rig.event("run.finished", |event| event.data["blueprint"] == "filed").await;
+    let ended = rig
+        .event("run.finished", |event| {
+            crate::bare(event.data["blueprint"].as_str().unwrap_or_default()) == "filed"
+        })
+        .await;
     assert_eq!(ended.data["status"], "failed", "{}", ended.data);
     let why = ended.data["error"].as_str().unwrap_or_default();
     assert!(why.contains("keeps its records outside the factory's database"), "{why}");

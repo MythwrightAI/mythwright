@@ -82,13 +82,13 @@ async fn an_environment_is_loaded_from_a_branch_by_the_blueprint_it_says_and_say
     assert_eq!((&none["repository"], &none["branches"]), (&json!(false), &json!([])), "{none}");
     assert!(none["said"].as_str().unwrap().contains("is no repository"), "{none}");
 
-    // The blueprint it is loaded by is one there is for the project: a name
+    // The behaviour it is loaded by is one there is: a name
     // misspelt is said now, and one that cannot be a name refused.
     let deploy = format!("{base}/dev/deploy");
     let (status, refused) =
         rig.call(Method::PUT, &deploy, Some(&rig.token), Some(json!({ "blueprint": "deploy" }))).await;
     assert_eq!(status, StatusCode::NOT_FOUND, "{refused}");
-    assert!(said(&refused).contains("there is no blueprint `deploy` for `shop`"), "{refused}");
+    assert!(said(&refused).contains("there is no behaviour `deploy` for `shop`"), "{refused}");
     let (status, refused) =
         rig.call(Method::PUT, &deploy, Some(&rig.token), Some(json!({ "blueprint": "../up" }))).await;
     assert_eq!(status, StatusCode::BAD_REQUEST, "{refused}");
@@ -224,11 +224,11 @@ async fn an_environment_is_loaded_from_a_branch_by_the_blueprint_it_says_and_say
     let dev = rig.read(&format!("{base}/dev")).await;
     assert_eq!((&dev["ran"]["branch"], &dev["ran"]["status"]), (&json!("broken"), &json!("failed")), "{dev}");
 
-    // A blueprint that does not take a branch is not handed one.
+    // A behaviour that does not take a branch is not handed one.
     rig.call(Method::PUT, &deploy, Some(&rig.token), Some(json!({ "blueprint": "plain" }))).await;
     let (status, refused) = rig.post(&run, json!({ "branch": "main" })).await;
     assert_eq!(status, StatusCode::BAD_REQUEST, "{refused}");
-    assert!(said(&refused).contains("`plain` does not declare a param `branch`"), "{refused}");
+    assert!(said(&refused).contains("`plain` does not take a setting `branch`"), "{refused}");
     // And one that says none has nothing to run.
     let (_, unset) =
         rig.call(Method::PUT, &deploy, Some(&rig.token), Some(json!({ "blueprint": null }))).await;

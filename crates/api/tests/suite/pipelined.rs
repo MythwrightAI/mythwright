@@ -1,5 +1,5 @@
 //! What a project's pipelines are looked for by: the instances of one
-//! blueprint (`blueprint`, what `pipelines/<name>` ran as) and those under
+//! blueprint (`blueprint`, what `pipelines-<name>` ran as) and those under
 //! one environment of their project's (`environment`), beside `project`.
 //! They narrow a list and widen nothing: whoever may read what runs is
 //! answered as anybody is, and whoever may not is refused as without them.
@@ -39,10 +39,10 @@ async fn a_projects_pipeline_runs_are_found_by_blueprint_and_environment_and_for
                 applied["instance"].as_str().unwrap().to_string()
             }
         };
-    let check_dev = apply("shop", "pipelines/check", Some("dev"), "check-dev").await;
-    let check_prod = apply("shop", "pipelines/check", Some("prod"), "check-prod").await;
-    let deploy_prod = apply("shop", "pipelines/deploy", Some("prod"), "deploy-prod").await;
-    let yards = apply("yard", "pipelines/check", None, "check").await;
+    let check_dev = apply("shop", "pipelines-check", Some("dev"), "check-dev").await;
+    let check_prod = apply("shop", "pipelines-check", Some("prod"), "check-prod").await;
+    let deploy_prod = apply("shop", "pipelines-deploy", Some("prod"), "deploy-prod").await;
+    let yards = apply("yard", "pipelines-check", None, "check").await;
 
     let of = |token: String, query: &'static str| {
         let rig = &rig;
@@ -64,11 +64,11 @@ async fn a_projects_pipeline_runs_are_found_by_blueprint_and_environment_and_for
     let member = crate::told::key(&rig, &["blueprints:read"]).await;
     for token in [owner, member] {
         assert_eq!(
-            of(token.clone(), "project=shop&blueprint=pipelines/check").await,
+            of(token.clone(), "project=shop&blueprint=pipelines-check").await,
             sorted(vec![check_dev.clone(), check_prod.clone()])
         );
         assert_eq!(
-            of(token.clone(), "blueprint=pipelines/check").await,
+            of(token.clone(), "blueprint=pipelines-check").await,
             sorted(vec![check_dev.clone(), check_prod.clone(), yards.clone()])
         );
         assert_eq!(
@@ -76,24 +76,24 @@ async fn a_projects_pipeline_runs_are_found_by_blueprint_and_environment_and_for
             sorted(vec![check_prod.clone(), deploy_prod.clone()])
         );
         assert_eq!(
-            of(token.clone(), "project=shop&blueprint=pipelines/deploy&environment=prod").await,
+            of(token.clone(), "project=shop&blueprint=pipelines-deploy&environment=prod").await,
             vec![deploy_prod.clone()]
         );
         assert_eq!(
-            of(token.clone(), "project=shop&blueprint=pipelines/deploy&environment=dev").await,
+            of(token.clone(), "project=shop&blueprint=pipelines-deploy&environment=dev").await,
             Vec::<String>::new()
         );
         assert_eq!(
-            of(token.clone(), "project=shop&project=yard&blueprint=pipelines/check&environment=dev").await,
+            of(token.clone(), "project=shop&project=yard&blueprint=pipelines-check&environment=dev").await,
             vec![check_dev.clone()]
         );
         // What is under none is said as the empty name, which no environment is called.
         assert_eq!(of(token.clone(), "project=yard&environment=").await, vec![yards.clone()]);
-        assert_eq!(of(token.clone(), "blueprint=pipelines/nowhere").await, Vec::<String>::new());
+        assert_eq!(of(token.clone(), "blueprint=pipelines-nowhere").await, Vec::<String>::new());
     }
     // Whoever may not read what runs is refused, whatever is asked for.
     let reader = crate::told::key(&rig, &["channels:read"]).await;
-    for path in ["/api/instances?project=shop&blueprint=pipelines/check", "/api/instances?environment=prod"] {
+    for path in ["/api/instances?project=shop&blueprint=pipelines-check", "/api/instances?environment=prod"] {
         let (status, answer) = rig.call(Method::GET, path, Some(&reader), None).await;
         assert_eq!(status, StatusCode::FORBIDDEN, "{path}: {answer}");
     }
@@ -103,7 +103,7 @@ async fn a_projects_pipeline_runs_are_found_by_blueprint_and_environment_and_for
 fn saying(lines: usize) -> String {
     let words: Vec<String> = (1..=lines).flat_map(|at| ["say".to_string(), at.to_string()]).collect();
     let cmd = crate::standin::cmd(&words.iter().map(String::as_str).collect::<Vec<_>>());
-    format!("blueprint: pipelines/long\nsteps:\n  say: {{ do: shell, with: {{ cmd: {cmd} }} }}\n")
+    format!("blueprint: pipelines-long\nsteps:\n  say: {{ do: shell, with: {{ cmd: {cmd} }} }}\n")
 }
 
 #[tokio::test]

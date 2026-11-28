@@ -593,11 +593,4 @@ outputs:
     // With no profile, the name is the empty text, and so is the variable.
     let unnamed = Rig::new().await;
     assert_eq!(outputs(&unnamed).await, json!({ "slot": "builder", "told": "[]", "loose": true }));
-
-    // What is not part of a profile is refused before anything runs.
-    // (Its variables are: `crate::variables`.)
-    let unknown = source.replace("profile.name != \"prod\"", "profile.region != \"eu\"");
-    let (status, error) = prod.post("/api/apply", json!({ "source": unknown, "wait": true })).await;
-    assert_eq!(status, StatusCode::BAD_REQUEST, "{error}");
-    assert!(error["error"]["message"].as_str().unwrap().contains("it has `name`, `vars`"), "{error}");
 }

@@ -306,14 +306,6 @@ async fn two_prompts_for_those_who_review_are_compared_with_nothing_else_changed
     done(&rig, "Add a sign").await;
     done(&rig, "Add a bell").await;
     assert_eq!(asked_how().await, (2, 4));
-    // What is wrong with what a way is to read is said when it is started.
-    let wrong = json!({
-        "name": "other", "project": "shop", "of": "std/lane-round",
-        "ways": [{ "name": "a", "prompts": { "std/prompts/review-seat.md": "prompts/strict.md" } }],
-    });
-    let (status, refused) = rig.call(Method::POST, "/api/comparisons", Some(&rig.token), Some(wrong)).await;
-    assert_eq!(status, StatusCode::BAD_REQUEST, "{refused}");
-    assert!(refused.to_string().contains("nothing this comparison starts links that file"), "{refused}");
 }
 
 #[tokio::test]

@@ -258,7 +258,7 @@ async fn a_table_whose_rows_are_not_written_by_hand_says_so_and_every_door_write
     assert!(wrote.iter().all(|(_, status, _)| *status == StatusCode::OK), "{wrote:?}");
     // Declared again saying nothing, by whoever may declare a table, it
     // is any table again; and saying something that is no `true` or
-    // `false` is refused before the blueprint is applied.
+    // `false` is refused as the step is done, and changes nothing.
     let narrow = key(&rig, &["projects", "records", "blueprints"]).await;
     assert_eq!(applied(&rig, &narrow, &table("runs", "")).await.0, "ok");
     assert!(declared(&rig, "runs").await.get("by_hand").is_none());
@@ -267,7 +267,11 @@ async fn a_table_whose_rows_are_not_written_by_hand_says_so_and_every_door_write
     let asked =
         json!({ "source": table("runs", "      by_hand: sometimes\n"), "project": "shop", "wait": true });
     let (status, refused) = rig.call(Method::POST, "/api/apply", Some(&rig.token), Some(asked)).await;
-    assert_eq!(status, StatusCode::BAD_REQUEST, "{refused}");
-    assert!(said(&refused).contains("`by_hand` must be bool"), "{refused}");
+    assert_eq!(status, StatusCode::OK, "{refused}");
+    assert_eq!(refused["finished"]["status"], "failed", "{refused}");
+    assert!(
+        refused["finished"]["error"].as_str().unwrap_or_default().contains("`by_hand` must be bool"),
+        "{refused}"
+    );
     assert_eq!(declared(&rig, "runs").await["by_hand"], json!(false), "as it was");
 }

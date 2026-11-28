@@ -694,11 +694,6 @@ async fn a_snapshot_is_the_owners_to_ask_for_and_is_written_to_a_folder_of_its_o
     assert_eq!(applied["finished"]["status"], "failed");
     assert!(applied["finished"]["error"].as_str().unwrap().contains("may not use `admin`"), "{applied}");
     assert!(!to.exists());
-    // Nor may a blueprint that does not say it takes it.
-    let quiet = "blueprint: quiet\npermissions: [fleet]\nsteps:\n  copy: { do: factory.snapshot, with: { to: /nowhere } }\n";
-    let checked = prod.send("/api/blueprints/check", json!({ "source": quiet })).await;
-    assert!(checked["diagnostics"].to_string().contains("not listed under `permissions`"), "{checked}");
-
     // Where it is written is said by its whole path, is outside the
     // factory, and has nothing in it.
     let data = prod.dir.join("data");

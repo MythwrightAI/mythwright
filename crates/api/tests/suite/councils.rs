@@ -201,8 +201,11 @@ async fn a_persons_sign_off_is_a_row_that_names_a_blueprint_of_the_projects_own_
     move_card(&rig, &id, "ready", None).await;
     let reviewed = moved(&rig, &id, "review", 0).await;
     // Approved, it waits where it is for a person, and nothing is merged.
-    rig.event("instance.started", move |event| event.seq > reviewed && event.data["blueprint"] == "sign-off")
-        .await;
+    rig.event("instance.started", move |event| {
+        event.seq > reviewed
+            && crate::bare(event.data["blueprint"].as_str().unwrap_or_default()) == "sign-off"
+    })
+    .await;
     assert_eq!(given(&rig, "shop-reviewer-1").await.len(), 1);
     assert_eq!(card(&rig, &id).await["status"], "review");
     assert!(!dir.join("CHANGES.md").exists(), "not merged before it is signed off");
@@ -252,7 +255,11 @@ async fn a_stage_that_names_its_own_review_has_its_cards_reviewed_by_that_while_
         if one["key"].as_str().is_some_and(|key| key.starts_with(&format!("review-{id}-"))) {
             let one = rig.read(&format!("/api/instances/{}", one["id"].as_str().unwrap())).await["instance"]
                 .clone();
-            reviews.push(format!("{} in {}", one["blueprint"].as_str().unwrap(), one["params"]["stage"]));
+            reviews.push(format!(
+                "{} in {}",
+                crate::bare(one["blueprint"].as_str().unwrap()),
+                one["params"]["stage"]
+            ));
         }
     }
     reviews.sort();

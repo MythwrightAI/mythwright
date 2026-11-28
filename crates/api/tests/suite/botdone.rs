@@ -74,7 +74,10 @@ async fn what_the_bot_did_lately_is_said_as_the_histories_say_it_and_holds_nothi
     let (_, answer) = rig.call(Method::GET, "/api/system/speaker/history", Some(&rig.token), None).await;
     assert_eq!(answer["name"], "conductor");
     let first = answer["done"].as_array().unwrap();
-    assert!(first.iter().all(|one| one["via"] == "does"), "{answer:#}");
+    assert!(
+        first.iter().all(|one| crate::bare(one["via"].as_str().unwrap_or_default()) == "does"),
+        "{answer:#}"
+    );
     assert!(
         first.windows(2).all(|two| two[0]["ts"].as_i64() >= two[1]["ts"].as_i64()),
         "newest first: {answer:#}"

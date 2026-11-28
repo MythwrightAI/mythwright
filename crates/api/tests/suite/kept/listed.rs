@@ -175,12 +175,6 @@ pub(super) const READS_WHAT_WAS_SAID: &[(&str, &str, usize, &str)] = &[
         "when a secret was set and by whom: one topic, `secret.set`",
     ),
     (
-        "crates/api/src/following.rs",
-        "app.journal.follow_every(app.journal.now(), HEARD);",
-        1,
-        "which texts changed and which folder of a project holds its own: four topics, none a channel's, and nothing handed on",
-    ),
-    (
         "crates/folders/src/restarting.rs",
         "\"run.finished,instance",
         1,

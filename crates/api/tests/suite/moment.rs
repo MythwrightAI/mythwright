@@ -209,7 +209,7 @@ fn held(file: &Path, called: &str, journal: &str) -> Held {
         kept: number(
             &connection,
             "SELECT coalesce(max(CAST(json_extract(state, '$.heard') AS INTEGER)), 0) FROM instances
-             WHERE blueprint = 'tally'",
+             WHERE blueprint = 'tally' OR blueprint LIKE 'tally@%'",
         ),
     }
 }

@@ -267,6 +267,14 @@ async fn said_moved_to(rig: &Rig, to: &str) -> Vec<serde_json::Value> {
     said.into_iter().filter(|event| event.data["to"] == to).map(|event| event.data.clone()).collect()
 }
 
+/// What a stage does as it starts, done alone: each card of the board moved
+/// with nobody told has its move said now.
+pub(crate) const SETTLE: &str = "blueprint: settled
+durable: false
+steps:
+  said: { do: board.settle, allow_failure: true, with: { project: shop } }
+";
+
 #[tokio::test]
 async fn a_move_nobody_was_told_of_is_said_however_long_the_daemon_was_away_and_a_board_is_looked_at_once_a_start()
  {
@@ -288,8 +296,8 @@ async fn a_move_nobody_was_told_of_is_said_however_long_the_daemon_was_away_and_
     clock.advance(std::time::Duration::from_secs(86_400));
     rig.start().await;
 
-    let look =
-        json!({ "blueprint": "std/owed", "project": "shop", "params": { "project": "shop" }, "wait": true });
+    // What a stage does as it starts: each card moved with nobody told has its move said.
+    let look = json!({ "source": crate::late::SETTLE, "project": "shop", "wait": true });
     let looked = rig.send("/api/apply", look.clone()).await;
     assert_eq!(looked["finished"]["status"], "ok", "{looked}");
     let said = said_moved_to(&rig, "ready").await;

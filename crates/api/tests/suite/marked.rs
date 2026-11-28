@@ -206,18 +206,19 @@ steps:
             ("conductor said: The season says so. (public)".to_string(), json!(true)),
         ]
     );
-    // A mark that is no flag is refused where the blueprint is read.
+    // A mark that is no flag is refused where the step is done.
     let wrong = steps.replace("public: true", "public: sometimes");
     let (status, refused) = rig
         .call(
             Method::POST,
             "/api/apply",
             Some(&rig.token),
-            Some(json!({ "source": wrong, "project": "shop" })),
+            Some(json!({ "source": wrong, "project": "shop", "key": "wrong", "wait": true })),
         )
         .await;
-    assert_ne!(status, StatusCode::OK, "{refused}");
-    assert!(message(&refused).contains("public"), "{refused}");
+    assert_eq!(status, StatusCode::OK, "{refused}");
+    assert_eq!(refused["finished"]["status"], "failed", "{refused}");
+    assert!(refused["finished"]["error"].as_str().unwrap_or_default().contains("public"), "{refused}");
 }
 
 #[tokio::test]

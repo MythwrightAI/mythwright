@@ -216,13 +216,12 @@ outputs:
 ";
 
 #[tokio::test]
-async fn what_a_row_says_wrongly_and_a_blueprint_nobody_vouched_for_leave_the_card_for_a_person_and_run_nothing()
+async fn what_a_row_says_wrongly_and_a_behaviour_that_is_not_there_leave_the_card_for_a_person_and_run_nothing()
  {
     let (rig, _) = rig().await;
     let dir = shop(&rig, json!({})).await;
-    // A file put among the project's blueprints by something that is not
-    // the factory: nobody who holds what the fleet runs with said it is
-    // theirs.
+    // A text put among the project's files: nothing runs a text, and
+    // nothing of that name is loaded.
     std::fs::create_dir_all(dir.join("blueprints")).unwrap();
     std::fs::write(dir.join("blueprints/check.bp"), OWN).unwrap();
     add_row(&rig, "segments", json!({ "title": "Ours", "stage": "review", "order": 5, "does": "check" }))
@@ -231,14 +230,14 @@ async fn what_a_row_says_wrongly_and_a_blueprint_nobody_vouched_for_leave_the_ca
     move_card(&rig, &id, "ready", None).await;
     let reviewed = moved(&rig, &id, "review", 0).await;
     taken_up(&rig, reviewed).await;
-    let line = format!("{id}: Ours was not run: there is no blueprint called `check` that may be run here");
+    let line = format!("{id}: Ours was not run: there is no behaviour called `check` that may be run here");
     assert!(said(&rig).await.contains(&line), "{}", said(&rig).await);
     assert_eq!(card(&rig, &id).await["status"], "review");
     assert!(kept(&rig, "shop.checked").await.is_empty(), "it was not run");
     assert!(given(&rig, "shop-reviewer-1").await.is_empty());
 
-    // Saved through the factory by its owner, it is theirs, and is run
-    // for the card when it is put there again.
+    // Loaded as the factory's own behaviour, it is run for the card when
+    // it is put there again.
     let saved = json!({ "path": "@blueprints/check.bp", "content": OWN });
     let (status, answer) =
         rig.call(Method::PUT, "/api/projects/shop/file", Some(&rig.token), Some(saved)).await;
