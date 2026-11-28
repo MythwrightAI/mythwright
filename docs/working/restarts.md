@@ -12,10 +12,10 @@ started again*); the runner itself is in [runner.md](runner.md).
 
 ## The guarantee and how it is tested
 
-- A blueprint stopped anywhere ends as one that was never stopped. This is
+- A behaviour's run stopped anywhere ends as one that was never stopped. This is
   checked in the conductor's own suite, with no fleet in it
   (`crates/conductor/tests/suite/anywhere.rs`, scenarios in `plays.rs`).
-- A *play* is a scripted run: a small blueprint and what is done to it,
+- A *play* is a scripted run: a small behaviour and what is done to it,
   played once, then once more for every place it passed, with the conductor
   stopped at that place and started again. There are two ways to stop
   (`Way`): the journal and its database shut at the place; or nothing
@@ -29,13 +29,10 @@ started again*); the runner itself is in [runner.md](runner.md).
   (`kept_nothing`, `left_behind`), never by a looser comparison.
 - A change to the runner is tried against the plays first; a new way a run
   can go is a new play.
-- Every word of the blueprint language is checked four ways: a case that
-  reads, is formatted and is refused when written wrongly
-  (`crates/blueprint/tests/fixtures/words`, the blueprint suite's `held.rs`),
-  and a blueprint that is played, stopped and started (the conductor suite's
-  `held.rs` over `plays.rs`). Which words a text uses is read from the text
-  (`vocabulary::written`). A new word fails both until its case and play
-  exist.
+- The plays are of behaviours (`plays/asked.rs`): each decision a
+  behaviour can answer with is played, stopped and started. The plays of
+  each word of the blueprint language went with the language (card 526);
+  a new decision is a new play.
 - Every run in every play is checked by `amiss.rs`: a run that ended emitted
   that it finished, once, and none of its steps reads as under way; a run
   that went on emitted that it started, never twice.
@@ -184,15 +181,12 @@ started again*); the runner itself is in [runner.md](runner.md).
   and events has failed and is written owing its taking down
   (`unreadable_at_start` in `taken_up.rs`), so what it started is stopped by
   `take_down_owed` before anything is taken up (checked by `heard.rs`).
-- A start compiles each text once (`texts::compiled`, used as
-  `crate::compiled`). A compile is keyed by whether it is to be given, its
-  name and revision, plus what it asked the library for its project
-  (`compiled::Asked`); a result is reused for another project only where the
-  library answers the same. Anything a compile comes to ask the library is a
-  question of `Known` that records itself (`compiled::asked`). The cache
-  lives only for the start's own task. Measured as `system.resumed`,
-  `system.resumed_count`, `system.resumed_texts_count`; checked by
-  `compiled.rs`. A wrapper over a whole start is boxed, as `for_a_start`
+- A start makes each instance's definition from the behaviour its source
+  names (`Engine::compile`); an instance whose source names none is over
+  before anything is compiled (`Engine::folded`), and one a factory from
+  before left on a text is carried to its behaviour first
+  (`crates/conductor/src/upgraded.rs`). Measured as `system.resumed` and
+  `system.resumed_count`. A wrapper over a whole start is boxed, as `for_a_start`
   boxes what it is handed, to keep stack frames small.
 - An instance written but not yet begun is begun one way only
   (`Engine::begin_owed` in `unbegun.rs`), under the instance's turn

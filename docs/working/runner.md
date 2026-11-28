@@ -1,25 +1,38 @@
 # The runner
 
 This file covers the runner (the `conductor` crate and the crates it stands
-on: `runs`, `texts`, `comparisons`): how an instance is given a blueprint
-text, how its handlers hear events, what the runner records and emits of its
-own steps and runs, how texts are pinned and followed, and how comparisons
-plug in. Read it before changing anything in `crates/conductor`,
-`crates/runs` or `crates/texts`, or before writing a blueprint whose
-handlers must behave in a particular order. The overall model (instances,
+on: `runs`, `comparisons`): how an instance is given what it runs, how its
+handlers hear events, what the runner records and emits of its own steps
+and runs, where words are found, and how comparisons plug in. Read it
+before changing anything in `crates/conductor` or `crates/runs`, or before
+writing a behaviour whose handlers must behave in a particular order.
+
+**What an instance runs is a behaviour's definition.** Since card 526 the
+runner runs no blueprint text: an instance keeps a source that names a
+behaviour and its version (`behaviour:std/review@12`), and is given the
+definition `runs::asked::blueprint_of` makes of what the behaviour says
+of itself (`runs::model`, which keeps the shape texts had: flows, steps,
+handlers, hooks). Where this file says *text*, read the definition an
+instance is given. A source that names no behaviour is refused
+(`reach::retired`); what a factory from before left running on a text is
+carried to its behaviour, or ended, as a conductor starts
+(`crates/conductor/src/upgraded.rs`, *As built: card 526* in
+`behaviours.md`). Holes (`${params.x}`, `${event.data.card}`) and the
+conditions a `wait` is given are filled by `runs::holes`: paths, words,
+`==`, `!=`, `<`, `>`, `<=`, `>=`, `in`, `??`, `!`, `&&`, `||`. The overall model (instances,
 runs, generations, the three ways a text is taken) is in
 `docs/architecture.md`, *Instances and runs*; it is not repeated here. What
 happens when the daemon stops in the middle of any of this is in
 [restarts.md](restarts.md).
 
-## Applying and giving an instance a text
+## Applying and giving an instance a definition
 
 - `Engine::apply` is someone asking: it checks everything the text reaches
   and refuses what is wrong. A step of a running instance goes through
   `apply_from` with the calling step and its kind (`Asker::Spawn`,
   `Asker::Call`), and goes on with the last text that checked
-  (`crates/conductor/src/reach.rs`, which calls `texts::reach`). Code that
-  starts a blueprint for a person uses `apply`; nothing but a step uses
+  (`crates/conductor/src/reach.rs`). Code that
+  starts a behaviour for a person uses `apply`; nothing but a step uses
   `apply_from`.
 - How an instance comes to a text is one rule, held by `Engine::reapply`
   (`update.rs`) for every kind of asker (`Asker`): its steps run again, it
@@ -37,10 +50,7 @@ happens when the daemon stops in the middle of any of this is in
   before its first read (`update::mark`), and once it has the turn checks
   `Turn::given_since`; if the instance was given anything since (came into
   hand, a text or params put in force, a carry asked for) it reads again and
-  works out the blueprint, params and reach again. What moves with a text
-  (what is vouched for, what is pinned and was pinned before) moves inside
-  the turn and is put back there if the apply is refused
-  (`Engine::apply_over`). `reapply` is handed the turn and takes none.
+  works out the definition, params and reach again. `reapply` is handed the turn and takes none.
   Checked by `crates/conductor/tests/suite/in_turn.rs`, which plays every
   number of turns between the read and the turn.
 - Something new that reads anything for an instance and then applies it
@@ -54,11 +64,6 @@ happens when the daemon stops in the middle of any of this is in
   reads params the same way but hands on no mark.
 - A turn is let go of before a stop is waited for (`Engine::met`): a stop
   takes no turn.
-- A tree is put back on what it reached before it moved by
-  `Engine::put_back`, which is an apply and refuses what does not fit.
-  Anything new kept for an instance by revision (`pinned.texts`) is named
-  where unused texts are put away (`pin_resumed`), or it is gone at the next
-  start.
 - The definition an instance would go back to carries the state to go back
   to (`Definition.state`), whether its steps run again or it is carried
   over. `was` in `on_update` is read from it, so it is set before the run
@@ -453,82 +458,50 @@ happens when the daemon stops in the middle of any of this is in
   Something new that gives an instance a text does one or the other, never
   both.
 
-## Texts, pins and versions
+## Behaviours, versions and words
 
-- A running tree goes on with the shipped blueprints as it reached them when
-  applied (`crates/texts/src/pinned.rs`), whatever version runs it later,
-  and moves only when someone applies with `take`. Anything that gives an
-  instance a text by name goes through `text_for`, which calls `pinned_for`.
-  Only what ships with the program or a package is pinned
-  (`Library::ships`): a program run from the cargo build folder reads the
-  checkout's blueprints live and pins none of the standard ones; an API test
-  node pins the built-in ones. An upgrade test declares its library ships
-  (`MemoryLibrary::ship`), runs an installed program, or uses a package's
-  blueprint (`crates/cli/tests/suite/moved.rs`).
-- What a blueprint links (`text.put`'s `from:`, a prompt) is pinned with the
-  tree under its library name (`std/prompts/review-seat.md`) and read via
-  `Engine::linked_for`, never `text_within` alone. A kept text is a
-  blueprint or words, told apart by name (`library::is_linked`); words are
-  never compiled, compared with `means_the_same` (`pinned::same` is exact
-  equality) or diffed as a blueprint (`words::differences`). They are
-  checked against their blanks where linked (`Walk::linked`, and `text.put`
-  at run time). A package brings linked files under `prompts:` in its
-  manifest (`crates/api/tests/suite/prompted.rs`).
-- How a running tree comes by new texts is a factory setting
-  (`crates/texts/src/taking.rs`: `held`, `follow`, or unset; and `in_place`
-  or `again`). Whether a text is held is asked of `Engine::holds`, never of
-  `Library::ships`. Anything that reads a pin goes through `pinned_for`,
-  which returns none when texts are followed.
-- `follow` reads no file past the vouching. A project's own file is taken by
-  being vouched for as the principal who turned `follow` on, with what they
-  held then (`Engine::follow`, over `vouch_saved`). Turning it on needs
-  `shell` and `admin` (`set_taking`). Something new that takes a text
-  because it changed goes through `Engine::follow`. The node says when a
-  text changed (`crates/api/src/following.rs`): the journal for project
-  files, `hosting::Watch` for a checkout's blueprints unless texts are held.
-  A test of following writes the file through the daemon
-  (`PUT /api/projects/{id}/file`); a file written with `std::fs` is noticed
-  only at the next scan.
-- Every shipped blueprint states its `version:`, and a version is one
-  meaning (`crates/api/tests/suite/versions.rs`, `contract/versions.txt`,
-  `extensions/<name>/contract/versions.txt`). Whoever changes what one means
-  runs `WRITE_VERSIONS=1 cargo test -p api the_versions`, which bumps the
-  number in the text and writes its line; commit both together. Layout and
-  comments are not changes. A line is removed by hand only for a version
-  that never left the repository. Linked files (`blueprints/std/prompts/`, a
-  package's `prompts:`) have lines too, written by the same command; their
-  version is their last line, every word counts, and a changed prompt is
-  never a new version of the blueprint that links it.
-- What moved between two texts is reported by version first, then in words
-  (`conductor::Moved`; `moved` in `crates/cli/src/applied.rs` and
-  `ui/src/versions.ts`). The words omit the version; a new place reporting it
-  passes on both.
-- "Version" belongs to the blueprint text. How many definitions an instance
-  has had is shown in the client as which time it was applied (`called` in
-  `ui/src/versions.ts`), never as a version. What a time was applied with is
-  shown in words, folded, not as JSON (`AppliedWith` in
-  `ui/src/views/history.tsx`, `ui/src/handed.ts`; folds kept per tab in
-  `ui/src/handedopen.ts`). No secret is ever there.
+- A name finds a behaviour (`Engine::source_named`): of the program's own,
+  then what packages bring, then what the factory keeps (`behaviour::Among`).
+  `name@version` finds that version; the name alone, the latest or current
+  one. An instance keeps the version it was started with until it is
+  applied again by name; nothing moves it by itself.
+- A behaviour's version is one meaning. A change to what it decides is a
+  new version beside the old, registered for as long as instances may be
+  on the old (the Rust behaviours keep their earlier versions in
+  `behaviours::register`, as `std/reviewing` 18 and 19 are).
+- Words a behaviour asks in are found through `conductor::words`: those
+  that ship are built into the program with the behaviours
+  (`behaviours/std/prompts/`, `behaviours::words`) and a package's beside
+  its manifest; a project's own (`text.put`'s `own:`, a role's prompt)
+  are files of the factory's place for the project
+  (`projects::own::kept_at`). The node installs where (`Engine::set_words`).
+  A behaviour and its words are released together, so nothing holds an
+  instance to the words it began with.
+- What moved between two definitions is said by version (`conductor::Moved`
+  went with texts); how many definitions an instance has had is shown in
+  the client as which time it was applied (`called` in `ui/src/versions.ts`).
 
 ## Comparisons
 
-- One blueprint started several ways lives in its own crate
+- One behaviour started several ways lives in its own crate
   (`crates/comparisons/src/compared.rs`) and is chosen in the one place a
   step starts a child (`child::start`). No blueprint is written for it, and
   it knows nothing of the work. It counts and never scores: `compare show`
-  prints measurements labelled `compared`, `way` and `text`; a way that
-  follows its file is counted per text, and nothing adds counts across
-  texts. A way's own text may call what it stands in for: started from
-  inside that text, the name is started as written and counted with the way
-  (`within_its_way`). Something new a comparison could go by is a field of
-  `Comparison`, not a language word. Pure shapes and functions are in
+  prints measurements labelled `compared`, `way` and `text` (the version a
+  way ran); nothing adds counts across versions. A way's own behaviour may
+  start what it stands in for: started from inside that way, the name is
+  started as written and counted with the way (`within_its_way`). Something new a comparison could go by is a field of
+  `Comparison`. Pure shapes and functions are in
   `kernel::compared`.
-- A way pinned to a version (`<blueprint>@<version>`) is found only among
-  texts trees are pinned to or can be put back on (`Engine::text_at`); an
-  unknown version is refused, listing what exists.
-- A way may read another linked file (`--prompt <way>.<file>=<other file>`,
-  `Way.prompts`, `crates/comparisons/src/instead.rs`). `text.put` calls
-  `read_instead` before reading through the pin; what an instance reads is
+- A way names a behaviour, or a version of the one compared
+  (`<behaviour>@<version>`); a way's own is held to the version found as
+  the comparison began. A way that sends a text of its own is refused.
+- A way may read other words where a behaviour names a file
+  (`--prompt <way>.<file>=<other file>`, `Way.prompts`,
+  `crates/comparisons/src/instead.rs`): the file stood in for is words that
+  ship, the other is words that ship or a project's own, kept by its
+  revision as the comparison begins. `text.put` calls `read_instead` before
+  it reads the words that ship; what an instance reads is
   recorded when it is started under a way (`keep_reads`), never looked up
   from labels at run time. Something new that starts things under a way
   (`way_for`) records what they read where it gives them their labels.
@@ -548,10 +521,9 @@ happens when the daemon stops in the middle of any of this is in
   Something new that tells a daemon task that something changed keeps the
   notification for it the same way.
 - The runner knows only that something may answer for comparisons and asks
-  it four things (`crates/conductor/src/comparing.rs`,
+  it three things (`crates/conductor/src/comparing.rs`,
   `conductor::Compared`): what a step starts instead (`way_for`), what an
-  instance reads instead (`read_instead`), which kept texts are still wanted
-  at a start (`pin_resumed`), and that a conductor is starting
+  instance reads instead (`read_instead`), and that a conductor is starting
   (`Engine::resume`). `Comparisons::attach` installs the answers, and must
   be called before `resume`. With nothing installed the runner behaves as if
   no comparison ever ran; comparison tests live in the `comparisons` suite,

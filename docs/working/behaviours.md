@@ -782,6 +782,10 @@ JavaScript, loaded with `mw behaviour load` and named in the same cell.
 
 ## 5. The order of replacement
 
+*Complete.* Every step below landed, and the language was removed after
+them (*As built: card 526*). The table is kept as the record of what each
+text became.
+
 Every shipped blueprint (`blueprints/std/`, 76 texts, 14,061 lines) with
 what it becomes: a **setting** (section 4), a **Rust** behaviour that
 ships, a **JS** behaviour, or **removed** (what it did is the runner's own
@@ -2391,6 +2395,100 @@ owner's kinds that keep nothing (`std/owed`, `std/through`,
 `std/cleared`, `std/looked`, `std/due`, `std/merge` 3 and 5), which no
 play had alive at its stop (each ends in a moment) and which a start ends
 as it always has.
+
+## As built: card 526, the language removed
+
+What was removed, by where it was (lines at the base, `322afa8e`):
+
+- The crates `reader` (3,386), `blueprint` (20,987) and `texts` (4,520),
+  and the shipped texts `blueprints/std/` (14,251 with their prompts,
+  which moved). With them `yaml-rust2` and `arraydeque`: five packages
+  fewer in the build (`build-budget.toml`, `packages`).
+- The conductor's arm for texts (about 23,000 lines with its suite): pins,
+  vouching, following (`taking`), forks, putting a tree back, what moved
+  between two texts (`conductor::Moved`), reach through texts, and the
+  plays of each word of the language (`held.rs`, `fixtures/words`).
+- The routes `/api/blueprints/*` (list, source, check, format, summary,
+  used, stands, language, schema), `/api/projects/{id}/blueprints`,
+  `/api/projects/{id}/own`, `/api/system/texts`, `/api/examples` and
+  `/api/projects/{id}/examples`; a text's `source` or `path` given to
+  `/api/apply` is refused, with what to do instead. `mw fmt` and applying
+  a file went with them.
+- The gates and contract only for texts: `plain`, `portable`, the lines
+  rule (`contract/lines.txt`, `grown.txt`), `contract/offered.txt`,
+  `contract/blueprint.schema.json`, `contract/versions.txt`, the
+  vocabulary, and the pages `mw docs export` wrote of the language and
+  of each shipped text (`contract/docs.txt` written again).
+- The races of a behaviour against the text it replaced (`*_raced.rs`,
+  the packages' races) and the tests that held `Config::texts_only`.
+
+What moved, and where:
+
+- `kernel`: durations (`duration.rs`), what a value reads as in a sentence,
+  a slug, truth and a text's revision (`text.rs`), and `kernel::came!`.
+- `behaviour`: what the catalog of actions and events is (`catalog.rs`,
+  without examples), events, labels, types, what is inside an argument,
+  `at`, and the names of topics (`topics.rs`).
+- `runs`: the definition an instance is given (`runs::model`: flows,
+  steps, hooks, handlers, params, without spans), the filler of holes and
+  conditions (`runs::holes`: paths, words, numbers, `==`, `!=`, `<`, `>`,
+  `<=`, `>=`, `in`, `??`, `!`, `&&`, `||`; `$${` for a literal), and
+  addresses and what a run was handed (`address.rs`, `ran.rs`).
+- `blocks`: what parts of words come to (`parts.rs`), and `text.put`
+  reading the words that ship and a project's own.
+- `conductor`: where words are found (`conductor::words`, the trait the
+  node installs: `api::words::Found`), reach as one check of a behaviour
+  (`reach.rs`), and the carry of an upgrade (`upgraded.rs`).
+- `projects::own`: where a project's own words are kept (`@blueprints/`,
+  `kept_at`), which `text.put`'s `own:` and a role's prompt read.
+- `behaviours::words`: the prompts that ship, built in from
+  `behaviours/std/prompts/`.
+- `extensions::reading`: the reader of a package's manifest (syntax,
+  expressions, templates, diagnostics), the one piece of the language
+  left, since a manifest is written in its syntax. A package's
+  `blueprints:` section is read and not kept.
+
+A behaviour's view now shows it the factory's profile and the
+environment it runs under (`View.profile`, `View.environment`), which
+every text could read (`profile.vars`, `environment.name`).
+
+**The upgrade.** As a conductor starts, an instance a factory from before
+left running on a text is carried to the behaviour of its name
+(`upgraded.rs`: any live instance whose name has a `/` and a behaviour of
+that name), a project's own top-level `fleet` text hands its fleet up and
+ends, and any other source that names no behaviour is over before
+anything is compiled (`Engine::folded`). Nothing parses a text to do it:
+it works from the rows and the names that ship. Old runs are read from
+their rows. Held by the API suite's `upgraded.rs`, now over a fixture of
+the data a texts-only program (`67fab12b`) left
+(`crates/api/tests/fixtures/upgraded/`: its two databases, the project's
+`fleet.bp`, its repository as a bundle with three lanes, and the runs'
+files): every instance carried by name (`std/agent@3` ×5, `std/role@7`
+×3, `std/lane-round@16`, `std/pool@9`, `std/turn@9`, `std/work@12` ×2
+each, and one each of `std/arrangement@22`, `std/board@16`, `std/cards@8`,
+`std/chain@3`, `std/docs@2`, `std/fleet@34`, `std/review@12`,
+`std/reviewing@19`, `std/told@6`, `std/working@18`), the project's
+`fleet` retired, all five cards done, nothing failed.
+
+The real thing, played on scratch data as for card 522
+(`compare/work526-tools/play.sh`, data under
+`compare/target/landing2/upgrade526/`): the `67fab12b` program made a
+factory and a project with two workers and two reviewers on stand-ins and
+five cards in every state; stopped with `down` and started as this
+branch's program: 26 instances carried as above, the project's `fleet`
+retired, nothing failed; let go, all five cards were reviewed and merged.
+The owner's kinds that keep nothing (`std/owed`, `std/through`,
+`std/cleared`, `std/looked`, `std/due`, `std/merge` 3) were not alive at
+the stop, as in card 522, and end at a start as they always have.
+
+**What is left of the language:** `extensions::reading`, for manifests;
+the runner's model keeps hooks, retries, `for_each` and watchers, which no
+behaviour decides now; and the word *blueprint* in names that are the
+API's and the events' (`blueprint` in `/api/apply`, `instance.blueprint`,
+the `blueprints:*` scopes), kept so that nothing that talks to the daemon
+breaks.
+
+**Tests:** RESULTS_HERE
 
 ## Questions for the owner, answered
 
