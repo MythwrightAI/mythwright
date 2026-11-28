@@ -14,8 +14,12 @@ the simulation, stopped at each point and restarted.
 
 ## One fleet, driven by tables
 
-- There is one fleet, `std/fleet`; a project's `fleet.bp` says where it
-  is and calls it (`crates/projects/src/fleet.bp`). Who is in it and what
+- There is one fleet, `std/fleet`, a Rust behaviour since card 503e
+  (`crates/behaviours/src/fleet.rs`, with its arrangement, pools, roles,
+  agents, board and cards beside it; `behaviours.md`, *As built: cards 503d
+  and 503e*). A new project is given it directly; a project from before
+  has its own `fleet.bp`, which says where it is and calls it
+  (`crates/projects/src/fleet.bp`, still written by `mw fleet init`). Who is in it and what
   they do with a card are two project tables, `agents` and `stages`,
   which it declares and fills once; after that the tables decide and no
   param is read for either. A single worker with a person reviewing, and

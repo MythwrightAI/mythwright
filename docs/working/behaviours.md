@@ -2060,6 +2060,155 @@ decisions.
   the 99th, 0.73 s of processor, 232 events and 232 database writes a
   card, the daemon at 1.13 to 1.15 GB.
 
+## As built: cards 503d and 503e, the board, the fleet and a project's setting up
+
+The last shipped texts a project runs as it is made are Rust behaviours in
+`crates/behaviours`, each under the name of the text it stands in for at
+the version after the text's last, deciding the text's steps one after
+another under their names (`stepped.rs`) with the same actions and
+arguments, so the events, channel lines, history lines and agents' slots
+are the text's. The texts stay shipped, reached by their versions
+(`std/fleet@33`), for the race, for instances that run them and for the
+language's later removal; a running tree that reached the text that ships
+goes on with the behaviour, as `Engine::text_for` already does.
+
+| Behaviour | Stands in for | Lines | Texts' lines |
+|---|---|---:|---:|
+| `std/pool` 9 | `std/pool` 8 | 283 | 404 |
+| `std/cards` 8 | `std/cards` 7 | 266 | 359 |
+| `std/fleet` 34, with `tables.rs` | `std/fleet` 33 | 313 + 215 | 828 |
+| `std/arrangement` 22 | `std/arrangement` 21 | 381 | 455 |
+| `std/board` 16 | `std/board` 15 | 139 | 231 |
+| `std/project` 3 | `std/project` 2 | 115 | 143 |
+| `std/role` 7 | `std/role` 6 | 134 | 210 |
+| `std/agent` 3 | `std/agent` 2 | 105 | 156 |
+
+The table of cases is `crates/behaviours/tests/suite/fleeted.rs`.
+
+**What became settings.** What is only declared is plain values, with
+nothing worked out: the fleet's four tables, the team (`agents`) and the
+board's rows (`stages`, `segments`, `actions`), declared word for word as
+the text declared them, with the merge cells of 503b (`tables.rs`), which
+the settings files mirror (`teams/`, `boards/`); the rows a fleet starts
+with (`tables::first_agents`, `first_stages`); the board's table and its
+columns (`board.rs`, its `columns` the board file's); the defaults a row
+is filled with, which are `rows.read`'s `fill`, `giving`, `counting` and
+`gathering` as plain values in `arrangement.rs`; and what a project
+starts with, the shipped setup's rows (`project::rows`, which
+`setup::usual::shipped` reads in place of the text's param). The fleet's
+own settings (`planned`, `review`, `proposal`, `push`, `fetch`, `base`,
+`remote`, `key`) are the instance's, as the bot's are (503i); no
+definition file was made for them.
+
+**What decides** is little, and is the behaviours: the pool's turns (by
+`pool.turn`, a step, since it asks whether each holder is still there),
+what a card's move, answer, wait or turn means for its row (the board's
+`board.came`, `board.said`, `board.waits`, `board.after`, steps), the
+greeting said once a fleet is up, which row the fleet could not take,
+how many of a role there are and which leave (`agent.counted`, now a
+function `deciding::answer` calls, as is `column.paced`).
+
+**Where it departs from the design, and why:**
+
+- **Named as the texts are, not `std/arrange`.** Section 5 calls what
+  brings a project to its definitions `std/arrange`; it is
+  `std/arrangement` 22, and `std/role` stays a behaviour of its own, so
+  that a fleet the owner's factory runs (`std/role` 6 twice and
+  `std/agent` 2 once, section 6) is carried in place: the same instances,
+  keys, kept rows and slots, and `mw apply fleet --take` brings the text's
+  instance to the behaviour (`tells.rs` plays a fleet of version 13 taken
+  so).
+- **A new project's fleet is `std/fleet` itself.** The project's own
+  `fleet.bp` is no longer written as a project is made (`setup::given`):
+  the setup's fleet row is `std/fleet`, told the project and its channel.
+  A setup a factory kept with a row of `fleet` gives the same. A folder
+  that came with a fleet text of its own is still given none. `mw fleet
+  init` still writes the text for whoever wants one, and a project from
+  before keeps its own text, which calls the behaviour. The dialog's
+  settings for the fleet row are still read from that text
+  (`usual::settings`), the four it always offered.
+- **`std/project` is kept as it goes.** Setting a project up is one step
+  (`project.set_up`) of a behaviour, not a request: a daemon stopped half
+  way sets it up the rest of the way when it is back.
+- **A `for_each` is one element after another** (`Steps::each`), as the
+  runner runs a text's: done side by side, a role's agents came up in
+  either order and a council's seats were given in another, which the
+  seat plays found.
+- **What the door gained**, each defaulted: `Meta.uses` (what is attached,
+  as a text's `uses`: the fleet's `std/told` and `std/chain`);
+  `Setting.choices` (a text's `enum`, refused as it is applied: a board's
+  `store`, an agent's `permission`, a pool's `order`); and
+  `Engine::passed_over` says the project's own text a behaviour that ships
+  passes over, as applying the text did.
+- **A guard on what is kept is read as the run begins.** The pool's
+  `ended` (whoever held a place has ended) asked whether the instance was
+  held at each asking; once what came of it was kept, it was not, and the
+  place went to nobody. It is weighed at the first asking only, as the
+  text's `when` was (the suite's `waited.rs` found it).
+- **The reviewing stage merges by its row** (`std/reviewing` 19): the
+  landing of 503b changed the text (18) to call what the row's `merges`
+  and `hands` name and to send a merged card where its merge says
+  (`to`), and the Rust stage still called `std/merge`, so on release a
+  row's `std/merge-train` or router was never asked; it is now the
+  text's, and `merging.rs` holds.
+
+**The race** (`crates/api/tests/suite/fleet_raced.rs`): one factory runs
+the board and the fleet as texts (`std/board@15`, `std/fleet@33`, and a
+comparison of each name they start, `std/cards`, `std/arrangement`,
+`std/pool`, `std/role`, `std/agent`, whose one way is the text's last
+version), one as what ships; the same work each way, on stand-ins that
+read each card's outcome from its title: six cards planned, worked and
+reviewed (done, asking and answered by a person, sent back until left,
+two at once where one is worked at a time, one waiting on another), then
+the fleet's rows changed (a reviewer more, a row called what another is,
+a stage for a role nobody has and that stage taken away, a reviewer
+fewer) and a pool paused and resumed. Each card's status, kept cells,
+history, every agent's prompts and how often each thing was said of it;
+every line of the channel; every agent's slot (role, rank, adapter,
+model, permission, instructions, wall, git, reads, changes, secrets,
+scopes, channels); every instance's key, what it is under, what it runs
+and whether it is there; the comparisons' counts and the agents' turns
+came out the same. Runs, steps and events, text against behaviour (debug
+build, busy machine): 281, 1,051 and 2,909 as texts, 281, 1,030 and 2,871
+as behaviours. The stages' race (503c) now runs beside a fleet that is a
+behaviour both ways, and holds: 193, 667, 1,784 against 181, 626, 1,712
+(with rows laid, 177, 608, 1,528 against 145, 537, 1,455).
+
+**A new project runs no text.** `setups.rs` holds that a project made
+with what ships has every instance a behaviour's (named by its version)
+and no fleet text in its folder; and a new factory (`up` on a home and
+data of its own, `project create shop`) runs fifteen instances, every one
+a behaviour (`std/board@16`, `std/cards@8`, `std/fleet@34`, `std/told@6`,
+`std/chain@3`, `std/arrangement@22`, two `std/role@7` and two
+`std/agent@3`, two `std/pool@9`, `std/working@18`, `std/reviewing@19`,
+`std/docs@2`) and no text, `std/project@3` having ended.
+
+**Played at every place** (`SIMULATE=everything` on `simulated::`,
+`segmented::`, `ordering::`, `takenout::` and `pressing::`, 2026-11-27,
+29 scenarios, 52 minutes on a busy machine), the board, the cards, the
+fleet, its pools, roles and agents now the behaviours wherever they come
+in: a fleet brought up 371 of 372 places as meant (the one it never reached goes either way by design, as before), and over a card made ready 362 of 362; a
+project made while the daemon stops anywhere (`simulated::made`, new)
+396 of 396, set up the rest of the way when it is back, and running no
+text; two cards where one is worked at a time 460 of 460, a card reviewed by an agent and merged 216 of 216; and every other
+scenario held as before. Three faults were found, none of them of these
+behaviours: the train's keeper (503b) taken up with its taking of a
+train in hand read what it kept as though nothing were taken and never
+began the train (1 of 944 places of a train of four, 3 of 1,482 of a
+chain of three, found now that the reviewing stage starts trains), fixed
+here and played again at every place of the keeper (64, 176 and 21
+places, all as meant); and the council written as JavaScript asked its
+critic's program six times where three and two more are allowed, at one
+of 196 places once (the first critic's program begun), which did not
+come again in six plays of that place alone: what the play allows of a
+council's seats under load, left for the council's owner to crowd.
+
+**Left as it is:** the dialog reads the fleet row's settings from the
+text a project's own fleet was written from; a pool told to pause with
+more than two hundred waiting would decide past what one run may
+(`MOST_DECIDED`), each told in a decision of its own, where the text
+told them in one step.
+
 ## Questions for the owner, answered
 
 Answered on 2026-11-27 (through the coordinator; the owner may overrule
