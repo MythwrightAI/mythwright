@@ -214,7 +214,7 @@ async fn what_is_said_and_done_as_a_behaviour_is_carried_over_is_said_and_done_o
     let taking = Scenario::of("taken", "behaviour:test/taken@1")
         .and(then(Does::Apply("behaviour:test/taken@2", json!({}))));
     let found = anywhere(taking).await;
-    let state = &found.usual["instances"]["test/taken@1[test/taken]"]["state"];
+    let state = &found.usual["instances"]["test/taken@2[test/taken]"]["state"];
     assert_eq!(state, &json!({ "n": 1, "came": "from 0 to 1", "heard": 1 }), "{}", found.usual);
     let counts = (said(&found, "taken.first"), said(&found, "taken.last"), said(&found, "taken.never"));
     assert_eq!(counts, (1, 1, 0), "{}", found.usual);
@@ -236,7 +236,7 @@ async fn a_version_taken_where_an_instance_is_runs_nothing_again_wherever_the_co
         ))
         .over("3m", "1m");
     let found = anywhere(placing).await;
-    let instance = &found.usual["instances"]["test/placed@1[test/placed]"];
+    let instance = &found.usual["instances"]["test/placed@2[test/placed]"];
     assert_eq!(
         instance["state"],
         json!({ "rounds": 1 }),

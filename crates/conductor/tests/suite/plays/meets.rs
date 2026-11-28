@@ -345,9 +345,9 @@ async fn a_stop_whose_asker_is_cut_short_goes_on_to_its_end_and_what_asks_for_th
         "it was stopped where the stop went on by itself: {}",
         found.tried.len()
     );
-    stopped_and_made_anew(&found, "test/turns@1[test/turns] > test/slow-up@1[the-kid]", None, 1);
-    let halt = &found.usual["runs"]["test/turns@1[test/turns]"]["on.halt"][0];
+    stopped_and_made_anew(&found, "test/turns@2[test/turns] > test/slow-up@1[the-kid]", None, 1);
+    let halt = &found.usual["runs"]["test/turns@2[test/turns]"]["on.halt"][0];
     assert_eq!(halt["status"], "cancelled", "the step that asked for the stop was cut short: {halt}");
-    assert_eq!(found.usual["instances"]["test/turns@1[test/turns]"]["status"], "active", "{}", found.usual);
+    assert_eq!(found.usual["instances"]["test/turns@2[test/turns]"]["status"], "active", "{}", found.usual);
     found.held();
 }
