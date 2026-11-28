@@ -220,7 +220,7 @@ function next(view) {
     if (step.do && step.for_each !== undefined) {
       // A step over a list is one decision, done for each of what it lists.
       var listed = render(step.for_each, scope);
-      if (typeof listed === "number") { var n = listed; listed = []; for (var i = 0; i < n; i++) listed.push(i); }
+      if (typeof listed === "number") { var n = listed; listed = []; for (var i = 1; i <= n; i++) listed.push(i); }
       decision.do = step.do;
       decision.with = {};
       decision.each = (listed || []).map(function (item, index) {

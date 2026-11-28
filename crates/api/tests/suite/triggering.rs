@@ -95,7 +95,7 @@ impl Scenario for ByColumn {
         for key in ["a", "b", "c"] {
             row(
                 &rig,
-                json!({ "pipeline": "pipelines/gates", "on": "column", "column": "review", "key": key }),
+                json!({ "pipeline": "pipelines-gates", "on": "column", "column": "review", "key": key }),
             )
             .await;
         }
