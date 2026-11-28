@@ -355,9 +355,16 @@ async fn merged_by(merges: &str) -> Value {
     for id in &ids {
         let history = rig.read(&format!("/api/records/{id}/history")).await;
         // Each line counted as often as it was said: in what order the
-        // work stage's own lines fall beside the review's is chance.
-        let mut lines: Vec<String> =
-            history["history"].as_array().unwrap().iter().map(|line| line["said"].to_string()).collect();
+        // work stage's own lines fall beside the review's is chance, and so
+        // is whether a card waited for the one who works, in two factories.
+        let turns = ["card.waiting", "card.taken"];
+        let mut lines: Vec<String> = history["history"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter(|line| !turns.iter().any(|topic| line["topic"] == *topic))
+            .map(|line| line["said"].to_string())
+            .collect();
         lines.sort();
         came.insert(id.clone(), json!({ "status": card(&rig, id).await["status"], "history": lines }));
     }
