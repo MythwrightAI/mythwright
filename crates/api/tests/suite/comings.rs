@@ -80,7 +80,7 @@ async fn looked_at(rig: &Rig, id: &str, after: u64) {
         rig.event("stage.due", move |event| event.seq > after && event.data["card"] == card.as_str()).await;
     let due = due.seq;
     rig.event("run.finished", move |event| {
-        event.seq > due && event.data["blueprint"] == "std/planning" && event.data["flow"] == "on.begun"
+        event.seq > due && event.data["blueprint"] == "std/planning@7" && event.data["flow"] == "on.begun"
     })
     .await;
 }
@@ -88,7 +88,7 @@ async fn looked_at(rig: &Rig, id: &str, after: u64) {
 /// The cards the stage keeps as begun for, each with which coming.
 async fn kept(rig: &Rig) -> serde_json::Value {
     let all = rig.read("/api/instances?live=true&project=shop").await;
-    let stage = all["instances"].as_array().unwrap().iter().find(|one| one["blueprint"] == "std/planning");
+    let stage = all["instances"].as_array().unwrap().iter().find(|one| one["blueprint"] == "std/planning@7");
     let id = stage.unwrap_or_else(|| panic!("no stage is alive: {all}"))["id"].as_str().unwrap();
     rig.read(&format!("/api/instances/{id}")).await["instance"]["state"]["had"].clone()
 }
@@ -163,7 +163,7 @@ async fn a_card_is_given_what_a_stage_does_once_for_each_time_it_comes_however_o
     // Taken out of the column, nothing is kept of its having come.
     let left = put(&rig, &id, "review").await;
     rig.event("run.finished", move |event| {
-        event.seq > left && event.data["blueprint"] == "std/planning" && event.data["flow"] == "on.went"
+        event.seq > left && event.data["blueprint"] == "std/planning@7" && event.data["flow"] == "on.went"
     })
     .await;
     assert_eq!(kept(&rig).await, json!([]));

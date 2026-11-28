@@ -150,6 +150,62 @@ fn card(status: &str, more: Value) -> Value {
 }
 
 #[test]
+fn each_stage_is_found_by_its_name_and_the_version_after_its_texts_last_and_hears_as_its_text_did() {
+    let shipped = behaviours::shipped();
+    for (name, version, first, last) in [
+        ("std/working", "18", "updated", "tidied"),
+        ("std/reviewing", "18", "updated", "decided"),
+        ("std/planning", "7", "updated", "taken_off"),
+    ] {
+        let found = shipped.find(name, None).unwrap();
+        let meta = found.meta();
+        assert_eq!(meta.named(), format!("{name}@{version}"));
+        assert!(meta.one_at_a_time && meta.carried && !meta.keeps_nothing, "{name}");
+        let named: Vec<&str> = meta.hears.iter().filter_map(|one| one.name.as_deref()).collect();
+        assert_eq!((named.first(), named.last()), (Some(&first), Some(&last)), "{name}: {named:?}");
+        assert_eq!(named.len(), meta.hears.len(), "{name}: every one is named");
+    }
+}
+
+#[test]
+fn a_stage_begins_keeping_its_row_and_whether_its_column_is_to_be_looked_at() {
+    let begun = asked("std/working", "", Value::Null).answer().1;
+    assert_eq!(begun["do"][0]["with"]["catch_up"], true);
+    assert_eq!(begun["do"][0]["with"]["anew"], true);
+    assert_eq!(begun["do"][0]["with"]["row"]["column"], "ready");
+    let nobody = asked("std/planning", "", Value::Null).with(json!({ "row": { "agents": 0 } })).answer().1;
+    assert_eq!(nobody["do"][0]["with"]["catch_up"], false);
+    let reviews = asked("std/reviewing", "", Value::Null).answer().1;
+    assert_eq!(reviews["do"][0]["with"]["catch_up"], true);
+}
+
+#[test]
+fn what_only_its_text_would_have_begun_a_run_for_ends_at_once_having_decided_nothing() {
+    let elsewhere = event("instance.active", json!({}));
+    for (name, by, heard) in [
+        ("std/working", "first", elsewhere.clone()),
+        ("std/working", "looked", elsewhere.clone()),
+        ("std/working", "took", its_own("instance.active")),
+        ("std/working", "go", event("pool.granted", json!({ "as": "" }))),
+        ("std/working", "pressed", event("board.item.pressed", json!({ "id": "shop-1", "released": false }))),
+        ("std/working", "away", event("board.item.moved", json!({ "id": "shop-1", "through": "std/x" }))),
+        (
+            "std/reviewing",
+            "came",
+            event("board.item.moved", json!({ "id": "shop-1", "from": "a", "to": "b" })),
+        ),
+        ("std/reviewing", "decided", event("review.asked", json!({ "card": "shop-1" }))),
+        ("std/reviewing", "ended", event("instance.finished", json!({ "key": "look" }))),
+        ("std/planning", "after", event("stage.came", json!({ "card": "shop-1", "hands": false }))),
+        ("std/planning", "updated", its_own("instance.active")),
+    ] {
+        let kept = json!({ "row": row(if name == "std/working" { "work" } else { "plan" }) });
+        let kept = if name == "std/reviewing" { json!({ "row": row("review") }) } else { kept };
+        assert_eq!(asked(name, by, heard).kept(kept).decides(), ["end on"], "{name} {by}");
+    }
+}
+
+#[test]
 fn a_card_due_where_cards_are_worked_asks_for_its_turn_waits_on_others_or_is_held() {
     let due =
         || asked("std/working", "begun", event("stage.due", json!({ "card": "shop-1", "stage": "ready" })));
@@ -330,4 +386,30 @@ fn what_a_card_moved_out_of_review_keeps_is_read_as_its_run_begins_and_not_again
     assert_eq!(came().kept(kept.clone()).decides(), ["left drop"]);
     let after = came().kept(kept).done(vec![ended("pass", "call", json!({}))]);
     assert_eq!(after.decides(), ["end on"]);
+}
+
+#[test]
+fn a_card_due_where_it_is_planned_is_put_to_an_agent_and_handed_on_after() {
+    let due =
+        || asked("std/planning", "begun", event("stage.due", json!({ "card": "shop-1", "stage": "ready" })));
+    let owed = json!({ "came": "begin", "at": "2", "begins": true, "with": { "role": "worker", "picks": "first" }, "most": 8 });
+    let done = vec![
+        ended("card", "board.get", card("ready", json!({}))),
+        ended("owed", "work.owed", owed),
+        ended("taken_up", "keep", json!({})),
+    ];
+    let (decided, answer) = due().done(done).answer();
+    assert_eq!(decided.last().unwrap(), "proposal start");
+    let started = &answer["do"][3]["with"];
+    assert_eq!((&started["blueprint"], &started["as"]), (&json!("std/proposal"), &json!("proposal-shop-1")));
+    assert_eq!((&started["with"]["role"], &started["with"]["rounds"]), (&json!("worker"), &json!(8)));
+    // What was started hands the card back: it goes on, as `std/onward` did.
+    let hands = json!({ "card": "shop-1", "stage": "ready", "hands": true, "segment": "", "came": "on", "says": "Planned." });
+    let after = asked("std/planning", "after", event("stage.came", hands)).done(vec![
+        ended("card", "board.get", card("ready", json!({}))),
+        ended("on-card", "board.get", card("ready", json!({}))),
+    ]);
+    let (decided, answer) = after.answer();
+    assert_eq!(decided.last().unwrap(), "on board.move");
+    assert_eq!(answer["do"][2]["with"]["note"], "Planned.");
 }

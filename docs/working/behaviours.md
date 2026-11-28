@@ -1264,6 +1264,82 @@ later removal. What it departs from above, and why:
   agent's turns come out the same, with fewer steps. And a command laid
   into the round with the branch sent comes to the same.
 
+## As built: card 503c, the three stages in Rust
+
+The stages are three Rust behaviours that stand, in `crates/behaviours`,
+each under the name of the text it stands in for at the version after the
+text's last: `std/working` 18 (`working.rs`), `std/reviewing` 18
+(`reviewing.rs`) and `std/planning` 7 (`planning.rs`), with what they
+share in `stage.rs` and the going through a list in `going.rs`. With card
+501's naming they have the bare names, so the arrangement's `spawn` of
+`std/working` starts the behaviour; the texts stay shipped, reached by
+their versions (`std/working@17`, `std/reviewing@17`, `std/planning@6`),
+for the race, for instances that run them and for the language's later
+removal. A tree that reached a text goes on with the behaviour, as 503a
+made it (`Engine::text_for`), and an instance of a text applied over by
+the behaviour is carried, keeping what it kept. What it departs from
+above, and why:
+
+- **Each run is the text's handler of the same name.** `Hears.name` (beside
+  the design) names a handler as the text did (`came`, `go`, `decided`), so
+  a run's flow is `on.came` as before, what takes turns with what is the
+  text's (each `turn` and `scope` as written, in the text's order, and
+  `Meta.one_at_a_time`), and the plays' places and what they let go either
+  way are the same. Within a run the text's steps are decided one after
+  another under their names (`stepped.rs`), and a handler's `when` is the
+  run's first answer, so a run it would not have begun is passed by.
+- **What only decides is called as a function** (`deciding::answer`, which
+  each such action calls too): `work.due`, `work.ahead`, `work.turn`,
+  `work.ended`, `work.left`, `work.away`, `work.came`, `column.changed`,
+  `column.wrong`, `place.tidied`. What reads what the stage keeps
+  (`review.owed`, `review.over`, `review.decided`, `work.owed`) is still a
+  step, so that its answer stands when the run is asked again after
+  another card's run has changed what is kept; so is `segments.next`,
+  which asks the runner what a named thing takes. A condition on what is
+  kept that a text's step read (`left` of `came`, the guard of `ended`) is
+  read at the run's first asking only.
+- **The row changed where it is.** A behaviour has no `on_update`: one
+  that says `carried` (beside the design) is carried over as a text that
+  has one, with nothing done then, and keeps the row it last took
+  (`row`). What the text's `on_update` did is done by the first run after
+  that hears the row changed (`updated`, before anything else heard of the
+  stage being active, or `staffed`): `stage.taken` and what it comes to,
+  the reviews waiting for a person dropped, `catch_up`, each a step
+  `row-…`, with the row kept last. A stage the text was, carried to the
+  behaviour, kept no row: it keeps the one it has, and nothing is changed.
+- **The small texts are steps of the stage's own.** `std/due` (the look at
+  a column, each card said one after another as `look-<n>`), `std/looked`
+  (the row checked, `said-<n>`), `std/resumed` (`again-…` of `took`),
+  `std/owed` (`board.settle` as the stage hears the daemon start),
+  `std/cleared` (`cleared`, `let_go`, `unsaid` of `tidied`) and
+  `std/onward` (the move of `after`, handed how often the card had moved
+  when it was looked at, so that a move taken up again after a stop moves
+  the card once, as `std/onward`, which kept nothing, did). `std/segments`
+  and `std/through` are `going.rs`: a reviewing or planning stage goes
+  through its list itself, each thing called as
+  `segment-<card>-<seq>-<nth>` under the stage, and a step of it that
+  fails fails the going through with what the text's run said
+  (`step `first` failed: …`), not the stage's run, where the text let it.
+- **The texts stay shipped** while the stage texts do, since those call
+  them by name: `std/due`, `std/resumed`, `std/segments`, `std/onward`,
+  `std/cleared`, `std/owed`, `std/looked` and `std/through` are reached
+  by nothing that runs by default, and go with the stage texts. `std/later`
+  is not the stages' at all (`std/chain` and `std/pipeline` wait with it).
+- **The race** is `crates/api/tests/suite/stages_raced.rs`: a comparison of
+  each stage's name made before the fleet is brought up, whose one way is
+  the text's last version or what is written, on five cards each planned,
+  worked and reviewed (done, asks, refused, sent back until left, done),
+  and again on two with rows laid before and after the review and after
+  the plan. Each card's status, history, channel lines, every agent's
+  prompts and how often each thing was said of it, the comparisons'
+  counts and the agents' turns come out the same; the five cards took the
+  texts 193 runs, 688 steps and 1,797 events and the behaviours 183, 647
+  and 1,729 (with the rows, 177, 617, 1,531 against 147, 546, 1,462).
+- **The card 495 play** (`ownround.rs`) said what a late look says by
+  holding a fork of `std/resumed` at a gate; the look is the stage's own
+  now, so what it says of the card it finds is said by the test while the
+  stage's own round has the card, and the card is not taken up as left.
+
 ## As built: cards 503j and 503k, hosting, flags and pipelines
 
 The owner's rule after section 5 was written: Rust for the core everyone

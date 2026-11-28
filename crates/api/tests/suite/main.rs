@@ -248,6 +248,7 @@ mod spaces;
 mod spent;
 mod spoken;
 mod staged;
+mod stages_raced;
 mod standin;
 mod stands;
 mod steering;
