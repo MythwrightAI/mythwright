@@ -452,7 +452,7 @@ async fn a_project_that_is_there_is_given_what_it_may_start_with_and_asked_again
     assert_eq!(again["features"], instance.as_str(), "{again}");
     assert_eq!(again["there"], json!(["board", "features"]), "in the list's order: {again}");
     assert!(again["left"].is_null(), "{again}");
-    assert_eq!(ever(&rig, "shop", "std/features").await, [instance.as_str()]);
+    assert_eq!(ever(&rig, "shop", "std/features@5").await, [instance.as_str()]);
     assert_eq!(ever(&rig, "shop", "std/board").await.len(), 1);
     assert_eq!(steps_run(&rig, &instance).await, 1, "its steps were not run again for being asked again");
 
@@ -493,7 +493,7 @@ async fn what_a_project_is_given_later_is_left_out_for_the_lack_of_what_it_needs
     );
     assert_eq!(given["left"].as_array().map(Vec::len), Some(1), "{given}");
     assert!(!tables(&rig, "ledger").await.contains(&"features".to_string()));
-    assert_eq!(ever(&rig, "ledger", "std/features").await, Vec::<String>::new());
+    assert_eq!(ever(&rig, "ledger", "std/features@5").await, Vec::<String>::new());
 
     // Named with what it needs, in any order, each is given in the list's order: the board is
     // there, the fleet is given now, and the features after it.
@@ -551,7 +551,7 @@ async fn giving_a_project_something_later_is_applying_and_is_refused_whoever_may
     }
     // Nothing was applied for them.
     assert_eq!((running(&rig, "shop").await, tables(&rig, "shop").await), before);
-    assert_eq!(ever(&rig, "shop", "std/features").await, Vec::<String>::new());
+    assert_eq!(ever(&rig, "shop", "std/features@5").await, Vec::<String>::new());
     // What a member holds does give it.
     let member = crate::held::key(&rig, kernel::principal::MEMBER_SCOPES).await;
     let asked = Some(json!({ "names": ["features"] }));

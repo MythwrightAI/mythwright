@@ -1,0 +1,182 @@
+// std/plan: the tickets of a plan, added to the board as cards.
+//
+// A plan is a document in the project. Whoever writes it, an agent or a
+// person, ends it with its tickets, as a block of this form:
+//
+//   ```tickets
+//   [
+//     { "title": "Lay the floor", "body": "What is wanted, and how one would know it is done." },
+//     { "title": "Put the shelves up", "after": [1] }
+//   ]
+//   ```
+//
+// Asked for such a document, this adds a card for each ticket, each saying
+// which cards it waits on (`after` lists tickets by their place in the
+// block, counted from 1, and becomes the ids of their cards), and then the
+// block is replaced in the document by the list of the cards it came to,
+// so that asked for it again it adds nothing. The cards are added to the
+// board's first column, and with `ready` are made ready once each says
+// what it waits on, and not before. What a block says and what it comes to
+// are `tickets.read`'s and `tickets.filed`'s: nothing is worked out here.
+//
+// What the blueprint of the same name did (`blueprints/std/plan.bp`,
+// version 4), as a behaviour: its steps decided one after another under
+// their names, a step of its lists once for each of what it went over.
+
+var meta = {
+  name: "std/plan",
+  version: 5,
+  takes: [
+    { name: "project", kind: "text", sentence: "The project it works in." },
+    { name: "path", kind: "text", sentence: "The plan, from the top of the project: `docs/plans/cart.md`." },
+    {
+      name: "ready", kind: "flag", default: false,
+      sentence: "Make the cards ready once they are added: each is begun as soon as the cards it waits on are done. Otherwise they stay in the board's first column until someone moves them.",
+    },
+    { name: "channel", kind: "text", default: "", sentence: "Where it is said that they were added; nowhere if empty." },
+    { name: "wrote", kind: "text", default: "", sentence: "Who wrote the plan, where known: an agent (`agent:<name>`) is said in each card's history." },
+  ],
+  does: ["fs.read", "tickets.read", "channel.post", "board.add", "tickets.filed", "board.update", "board.move", "fs.write"],
+  holds: ["board", "channels", "projects"],
+  ends: ["on"],
+  cases: [
+    {
+      name: "a document that lists no tickets adds nothing",
+      view: {
+        about: { project: "shop", path: "docs/plans/a.md", ready: false, channel: "", wrote: "" },
+        done: [
+          { key: "doc", do: "fs.read", status: "ended", output: { content: "Nothing." } },
+          { key: "tickets", do: "tickets.read", status: "ended", output: { came: "none" } },
+        ],
+      },
+      answer: { end: "on", said: { cards: [] } },
+    },
+    {
+      name: "a card for each ticket, one after another",
+      view: {
+        about: { project: "shop", path: "docs/plans/a.md", ready: false, channel: "", wrote: "" },
+        done: [
+          { key: "doc", do: "fs.read", status: "ended", output: { content: "…" } },
+          { key: "tickets", do: "tickets.read", status: "ended", output: { came: "read", tickets: [{ title: "A" }, { title: "B", body: "b" }] } },
+          { key: "added-1", do: "board.add", status: "ended", output: { id: "shop-1" } },
+        ],
+      },
+      answer: { do: [
+        { key: "doc", do: "fs.read", with: { path: "docs/plans/a.md", missing_ok: true }, must: true },
+        { key: "tickets", do: "tickets.read", with: { content: "…" }, must: true },
+        { key: "added-1", do: "board.add", with: { project: "shop", title: "A", body: "\n\nFrom the plan docs/plans/a.md.", fields: { after: [] }, wrote: "" } },
+        { key: "added-2", do: "board.add", with: { project: "shop", title: "B", body: "b\n\nFrom the plan docs/plans/a.md.", fields: { after: [] }, wrote: "" } },
+      ] },
+    },
+  ],
+};
+
+var WAIT = {};
+
+// What has been decided so far, a step at a time: each decided again in
+// every answer, and the next only once the one before it has settled.
+function Steps(view) {
+  var done = (this.done = {});
+  (view.done || []).forEach(function (one) { done[one.key] = one; });
+  this.decided = [];
+}
+// A step the text does not let fail: what it gave, once it has ended. Where
+// it fails, so does the run, as the text's did.
+Steps.prototype.need = function (key, does, given) {
+  this.decided.push({ key: key, do: does, with: given, must: true });
+  var one = this.done[key];
+  if (!one || one.status !== "ended") throw WAIT;
+  return one.output || {};
+};
+// A step that has something to do as it fails: what became of it.
+Steps.prototype.may = function (key, does, given) {
+  this.decided.push({ key: key, do: does, with: given });
+  var one = this.done[key];
+  if (!one || one.status === "in hand") throw WAIT;
+  return one;
+};
+// The same step for each of `items`, one after another, each under the
+// step's name and its place (`linked-2`): what each gave, in order.
+Steps.prototype.each = function (key, items, does, given) {
+  var self = this;
+  return items.map(function (item, at) { return self.need(key + "-" + (at + 1), does, given(item)); });
+};
+
+function or(value, otherwise) {
+  return value === undefined || value === null ? otherwise : value;
+}
+
+function next(view) {
+  var s = new Steps(view);
+  var about = view.about || {};
+  var none = { end: "on", said: { cards: [] } };
+  try {
+    var doc = s.need("doc", "fs.read", { path: about.path, missing_ok: true });
+    var tickets = s.need("tickets", "tickets.read", { content: or(doc.content, "") });
+    // A document that lists no tickets has none to add; one whose tickets
+    // were added already is such a document.
+    if (tickets.came === "none") return none;
+    if (tickets.came === "unread") {
+      // Said, with why; nothing is added.
+      if (about.channel !== "") {
+        s.need("unread", "channel.post", {
+          channel: about.channel,
+          body: about.path + ": its tickets could not be read, and no card was added (" + or(tickets.why, "") +
+            "). They are a list written as JSON between a line that says ```tickets and one that says ```: each a mapping with a `title`, and where wanted a `body` and `after`, the places in the list of the tickets it waits on.",
+        });
+      }
+      return none;
+    }
+    var listed = tickets.tickets || [];
+    // A card for each ticket, where cards begin; none made ready yet, since
+    // a card is not to be begun before it says what it waits on.
+    var added = [];
+    for (var at = 0; at < listed.length; at++) {
+      var item = listed[at];
+      var one = s.may("added-" + (at + 1), "board.add", {
+        project: about.project, title: or(item.title, null),
+        body: or(item.body, "") + "\n\nFrom the plan " + about.path + ".", fields: { after: [] }, wrote: about.wrote,
+      });
+      if (one.status !== "ended") {
+        // Said where the work is reported, with what usually is the matter.
+        if (about.channel !== "") {
+          s.need("unadded", "channel.post", {
+            channel: about.channel,
+            body: about.path + ": its tickets could not be added as cards: " + or(one.why, "") +
+              ". A board that keeps no `after` of its cards was made before a card could wait on others: apply `std/board` to the project again, and then save the plan again.",
+          });
+        }
+        s.need("added", "fail", { message: or(one.why, "") });
+      }
+      added.push(one.output || {});
+    }
+    var filing = s.need("filing", "tickets.filed", {
+      content: or(doc.content, null), tickets: listed, made: added,
+      in_place: "The tickets of this plan are on the board: {ids}.",
+    });
+    s.each("linked", filing.links || [], "board.update", function (link) {
+      return { id: link.id, fields: { after: link.after } };
+    });
+    if (about.ready) {
+      s.each("readied", added, "board.move", function (card) { return { id: card.id, to: "ready" } });
+    }
+    // The plan says which cards came of it: asked for again, this adds nothing.
+    s.need("filed", "fs.write", { path: about.path, content: or(filing.content, null) });
+    var said = about.path + ": " + added.length + " cards were added from its tickets: " + or(filing.listed, "") + ".";
+    if (about.channel !== "" && about.ready) {
+      s.need("said", "channel.post", {
+        channel: about.channel, body: said + " They are ready: each is begun when the cards it waits on are done.",
+      });
+    }
+    if (about.channel !== "" && !about.ready) {
+      s.need("said_waiting", "channel.post", {
+        channel: about.channel,
+        body: said + " They are in " + or((added[0] || {}).status, "") + ", where nothing is done with them. Move them to ready to have them worked.",
+      });
+    }
+    return { end: "on", said: { cards: or(filing.ids, []) } };
+  } catch (e) {
+    if (e === WAIT) return { do: s.decided };
+    throw e;
+  }
+}
