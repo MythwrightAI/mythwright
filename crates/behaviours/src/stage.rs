@@ -233,7 +233,10 @@ pub fn take(
     steps: &mut Steps,
     more: impl FnOnce(&mut Steps, &Changed) -> Option<Map<String, Value>>,
 ) -> Option<bool> {
-    if steps.view.done("row").is_some() {
+    // Taken in once the row is kept: not while that is still in hand, as
+    // after a stop, when a run that went on to its end would call it off
+    // and the row was never kept.
+    if steps.view.done("row").is_some_and(|row| row.status != behaviour::DoneStatus::InHand) {
         return Some(true);
     }
     let Some(changed) = changed(steps) else {
