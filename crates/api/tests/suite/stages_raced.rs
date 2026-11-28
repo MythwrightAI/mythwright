@@ -128,6 +128,9 @@ async fn shop(rig: &Rig, way: &str) -> PathBuf {
     let request = json!({ "blueprint": "std/fleet", "project": "shop", "params": fleet(), "wait": true });
     let applied = rig.send("/api/apply", request).await;
     assert_eq!(applied["finished"]["status"], "ok", "{applied}");
+    // Its stages are started, not yet up: a card added while one looks
+    // at its column as it comes up is said to be due once more, or not.
+    crate::observed::heard_out(rig).await;
     dir
 }
 
@@ -300,6 +303,10 @@ async fn played(way: &str, titles: &[&str], rows: &[Value]) -> Value {
         let meant = if way == "text" { name } else { behaviour };
         assert_eq!(ran.get(stage).map(String::as_str), Some(meant), "{ran:?} going {way}");
     }
+    // The last card is settled as it is moved to done, and its stage goes
+    // on after that (its place tidied, what it kept taken off the card):
+    // read before that was over, a card was updated fewer times one way.
+    crate::observed::heard_out(&rig).await;
     let mut written = rig.follow("collection.history");
     while tokio::time::timeout(QUIET, written.next()).await.is_ok() {}
     let mut asked = BTreeMap::new();

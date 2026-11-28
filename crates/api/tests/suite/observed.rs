@@ -176,6 +176,54 @@ pub async fn at_work(rig: &Rig) -> (usize, usize, Vec<String>) {
     (running, turns.len(), said)
 }
 
+/// Waits until everything a factory said has been heard: each handler
+/// listening has done with every event of every journal (its run for it
+/// has ended, or it passed it over), no run is under way and no turn in
+/// hand, and nothing more was said meanwhile. A factory just set up is
+/// then done setting itself up: what it started has looked at what it
+/// looks at as it comes up, and what is done to it from here on is not
+/// also found by that look. Waited for by what is said and by those
+/// hearing it, never by a while of quiet, which a loaded machine
+/// outlasts.
+pub async fn heard_out(rig: &Rig) {
+    let app = &rig.node().app;
+    let mut read: BTreeMap<String, u64> = BTreeMap::new();
+    let mut still = Vec::new();
+    let heard = tokio::time::timeout(crate::PATIENCE, async {
+        loop {
+            let mut follow = rig.follow_after(rig.mark(), "");
+            let mut said = false;
+            for journal in app.journal.every() {
+                let after = read.entry(journal.name().to_string()).or_default();
+                loop {
+                    let query = journal::EventQuery { after: *after, limit: 500, ..Default::default() };
+                    let events = journal.read(query).await.unwrap_or_default();
+                    let Some(last) = events.last() else { break };
+                    (*after, said) = (last.seq, true);
+                    for event in &events {
+                        app.engine.handled(&journal, event).await;
+                    }
+                }
+            }
+            if said {
+                continue;
+            }
+            let (runs, turns, under_way) = at_work(rig).await;
+            if runs + turns == 0 {
+                return;
+            }
+            still = under_way;
+            follow.next().await.unwrap();
+        }
+    })
+    .await;
+    assert!(
+        heard.is_ok(),
+        "timed out waiting for all that was said to be heard; still: {}",
+        still.join(", ")
+    );
+}
+
 /// The runs under way, from what the runner keeps of them in every file
 /// that keeps runs, and not from the newest runs there were: read so,
 /// looking cost more the more runs a factory had made, up to the five
