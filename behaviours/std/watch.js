@@ -29,8 +29,8 @@ var meta = {
   // thing is woken for its project's news too, and passes none of it on;
   // one of a kind hears nothing by an id, having none.
   hears: [
-    { on: "collection.history", scope: "fleet", where: { record: "${params.record}" } },
-    { on: "collection.history", scope: "fleet", where: { project: "${ instance.project ?? '' }" } },
+    { name: "one", on: "collection.history", scope: "fleet", where: { record: "${params.record}" } },
+    { name: "kind", on: "collection.history", scope: "fleet", where: { project: "${ instance.project ?? '' }" } },
   ],
   does: ["channel.ensure", "channel.join", "channel.post", "channel.leave"],
   ends: ["on"],
@@ -38,17 +38,17 @@ var meta = {
   cases: [
     {
       name: "says a line of the one thing it watches",
-      view: { about: { channel: "general", record: "shop-1", collection: "", name: "watch", quiet: [] }, by: "heard-1", heard: { data: { record: "shop-1", said: "moved", topic: "board.item.moved" } }, done: [] },
+      view: { about: { channel: "general", record: "shop-1", collection: "", name: "watch", quiet: [] }, by: "one", heard: { data: { record: "shop-1", said: "moved", topic: "board.item.moved" } }, done: [] },
       answer: { do: [{ key: "say", do: "channel.post", with: { channel: "general", as: "watch", body: "shop-1: moved" } }] },
     },
     {
       name: "a watch of one thing passes its project's news by, its own thing's too",
-      view: { about: { channel: "general", record: "shop-1", collection: "", name: "watch", quiet: [] }, by: "heard-2", heard: { data: { record: "shop-1", said: "moved", topic: "board.item.moved" } }, done: [] },
+      view: { about: { channel: "general", record: "shop-1", collection: "", name: "watch", quiet: [] }, by: "kind", heard: { data: { record: "shop-1", said: "moved", topic: "board.item.moved" } }, done: [] },
       answer: { end: "on" },
     },
     {
       name: "keeps quiet about what it was told to",
-      view: { about: { channel: "general", record: "", collection: "", name: "watch", quiet: ["card.opened"] }, by: "heard-2", heard: { data: { record: "shop-2", said: "opened", topic: "card.opened", name: "board" } }, done: [] },
+      view: { about: { channel: "general", record: "", collection: "", name: "watch", quiet: ["card.opened"] }, by: "kind", heard: { data: { record: "shop-2", said: "opened", topic: "card.opened", name: "board" } }, done: [] },
       answer: { end: "on" },
     },
   ],
@@ -76,7 +76,7 @@ function need(view, decided, key, does, given) {
 // never what it was told to keep quiet about.
 function says(view, about, data) {
   if ((about.quiet || []).indexOf(data.topic) >= 0) return false;
-  if (view.by === "heard-1") return true;
+  if (view.by === "one") return true;
   return about.record === "" && (about.collection === "" || about.collection === data.name);
 }
 

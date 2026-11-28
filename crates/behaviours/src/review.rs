@@ -49,8 +49,11 @@ fn setting(name: &str, kind: &str, default: Option<Value>, sentence: &str) -> Se
     Setting { name: name.into(), kind: kind.into(), default, sentence: sentence.into(), choices: Vec::new() }
 }
 
-fn hears(on: &str, matches: Value, scope: Option<&str>) -> Hears {
+/// What the text's handler `name` heard: named as it was, so that a
+/// review the text had in session goes on with this (`conductor`'s carry).
+fn hears(name: &str, on: &str, matches: Value, scope: Option<&str>) -> Hears {
     Hears {
+        name: Some(name.into()),
         on: on.into(),
         matches: matches.as_object().cloned().unwrap_or_default(),
         turn: None,
@@ -100,12 +103,27 @@ fn meta() -> Meta {
             text("arranged", "", "What its stage calls the arrangement this review was begun under."),
         ],
         hears: vec![
-            hears("instance.active", json!({}), Some("own")),
-            hears("review.arranged", json!({ "project": "${params.project}", "in_flight": "finish" }), None),
-            hears("review.arranged", json!({ "project": "${params.project}", "in_flight": "restart" }), None),
-            hears("pool.listening", json!({ "pool": "${params.pool}" }), None),
-            hears("board.item.moved", json!({ "id": "${params.item}", "from": "${params.stage}" }), None),
-            hears("board.item.removed", json!({ "id": "${params.item}" }), None),
+            hears("begin", "instance.active", json!({}), Some("own")),
+            hears(
+                "arranged",
+                "review.arranged",
+                json!({ "project": "${params.project}", "in_flight": "finish" }),
+                None,
+            ),
+            hears(
+                "restarted",
+                "review.arranged",
+                json!({ "project": "${params.project}", "in_flight": "restart" }),
+                None,
+            ),
+            hears("unheard", "pool.listening", json!({ "pool": "${params.pool}" }), None),
+            hears(
+                "moved",
+                "board.item.moved",
+                json!({ "id": "${params.item}", "from": "${params.stage}" }),
+                None,
+            ),
+            hears("removed", "board.item.removed", json!({ "id": "${params.item}" }), None),
         ],
         does: ["board.get", "place.changed", "text.put", "agent.task"].map(str::to_string).to_vec(),
         ends: ["on", "passed", "failed", "undecided"].map(str::to_string).to_vec(),

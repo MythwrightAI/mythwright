@@ -30,8 +30,8 @@ var meta = {
   // Every way a document comes to change is a file of the project
   // changing; and so many changed at once that they were not each said.
   hears: [
-    { on: "project.file.changed", where: { project: "${instance.project}" } },
-    { on: "project.rescanned", where: { project: "${instance.project}" } },
+    { name: "changed", on: "project.file.changed", where: { project: "${instance.project}" } },
+    { name: "many", on: "project.rescanned", where: { project: "${instance.project}" } },
   ],
   does: ["library.export"],
   holds: ["projects", "records"],

@@ -260,9 +260,7 @@ async fn steps_for_one_done(done: usize) -> u64 {
         let id = card["id"].as_str().unwrap().to_string();
         rig.event("run.finished", move |event| {
             event.seq > before
-                && event.data["flow"]
-                    .as_str()
-                    .is_some_and(|flow| flow == "on.came" || flow.starts_with("on.heard-"))
+                && event.data["flow"].as_str().is_some_and(|flow| flow == "on.came" || flow == "on.created")
         })
         .await;
         row(&rig, &id, |_| true).await;

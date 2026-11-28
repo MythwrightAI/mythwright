@@ -375,7 +375,7 @@ async fn merged_by(merges: &str) -> Value {
 
 #[tokio::test]
 async fn each_card_merged_by_the_behaviour_comes_to_what_the_text_came_to_on_the_same_cards() {
-    let text = merged_by("std/merge").await;
+    let text = merged_by("std/merge@5").await;
     let behaviour = merged_by("std/merge-each").await;
     assert_eq!(behaviour, text);
 }

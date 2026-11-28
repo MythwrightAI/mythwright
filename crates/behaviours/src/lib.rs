@@ -37,6 +37,7 @@ pub mod fleet;
 pub mod gating;
 pub mod going;
 pub mod keep;
+pub mod later;
 pub mod merge_each;
 pub mod merge_train;
 mod merging;
@@ -117,6 +118,9 @@ pub fn register(into: &mut Shipped) {
     into.add(Arc::new(reviewing::was()));
     into.add(Arc::new(planning::behaviour()));
     into.add(Arc::new(merge_each::MergeEach::default()));
+    for (name, version) in merge_each::STANDS_IN {
+        into.add(Arc::new(merge_each::MergeEach::standing_in(name, version)));
+    }
     into.add(Arc::new(merge_train::MergeTrain::default()));
     into.add(Arc::new(merge_train::Keeper::default()));
     into.add(Arc::new(gating::Gates::default()));
@@ -130,6 +134,7 @@ pub fn register(into: &mut Shipped) {
     into.add(Arc::new(fleet::behaviour()));
     into.add(Arc::new(board::behaviour()));
     into.add(Arc::new(project::behaviour()));
+    into.add(Arc::new(later::behaviour()));
 }
 
 /// Every behaviour that ships.

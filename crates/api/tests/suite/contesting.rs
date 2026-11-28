@@ -213,7 +213,7 @@ async fn a_card_worked_two_ways_at_once_and_judged_is_merged_all_the_same_wherev
 fn handing_over(place: &Place) -> bool {
     let test = within(place, "std/contended") && stepped(place, &["went", "row", "handed", "said"]);
     // What `std/ab` hears of a card accepted and of its work handed over.
-    let ab = ["on.heard-2", "on.heard-3"];
+    let ab = ["on.accepted", "on.handed"];
     test || within(place, "std/ab") && ab.contains(&place.flow.as_str())
         || within(place, "std/contest") && stepped(place, &["next", "handed", "again"])
 }

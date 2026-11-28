@@ -26,7 +26,7 @@ var meta = {
   // A channel may be a project's or nobody's, and a bot is put in one
   // whatever project it was itself applied for: so it hears the whole
   // factory, and holds itself to its own channel.
-  hears: [{ on: "channel.message", scope: "fleet" }],
+  hears: [{ name: "mentioned", on: "channel.message", scope: "fleet" }],
   does: ["channel.ensure", "channel.join", "shell", "channel.answer", "channel.post", "channel.leave"],
   ends: ["on"],
   stops: [{ do: "channel.leave", with: { channel: "${params.channel}", name: "${params.name}" } }],

@@ -37,21 +37,21 @@ var meta = {
     // The rows are gone by as it is first there, as the daemon starts
     // (what follows branches is asked again then), and as one of them is
     // added, changed or taken away.
-    { on: "instance.active", scope: "own" },
-    { on: "system.started" },
-    { on: "record.*", where: { project: "${params.project}", collection: "triggers" } },
+    { name: "first", on: "instance.active", scope: "own" },
+    { name: "started", on: "system.started" },
+    { name: "changed", on: "record.*", where: { project: "${params.project}", collection: "triggers" } },
     // Somebody asked for a pipeline to run, from outside.
-    { on: "pipeline.asked", where: { project: "${params.project}" }, outside: true },
+    { name: "asked", on: "pipeline.asked", where: { project: "${params.project}" }, outside: true },
     // A branch of the project's repository moved to a commit.
-    { on: "project.branch.moved", where: { project: "${params.project}" } },
+    { name: "moved", on: "project.branch.moved", where: { project: "${params.project}" } },
     // A card came to a column.
-    { on: "board.item.moved", where: { project: "${params.project}" } },
+    { name: "came", on: "board.item.moved", where: { project: "${params.project}" } },
     // The time of day a row says came (`std/pipeline-at`).
-    { on: "pipeline.due", scope: "own" },
+    { name: "due", on: "pipeline.due", scope: "own" },
     // So long after it last ran: what waited for a row of `every` is over.
-    { on: "instance.finished", scope: "own", where: { status: "done" } },
+    { name: "waited", on: "instance.finished", scope: "own", where: { status: "done" } },
     // A run's turn has come, by its key.
-    { on: "pipeline.fired", scope: "own", turn: "${event.data.key}" },
+    { name: "go", on: "pipeline.fired", scope: "own", turn: "${event.data.key}" },
   ],
   does: [
     "collection.ensure", "rows.read", "triggers.fired", "triggers.timed", "triggers.refused", "actor.holds",

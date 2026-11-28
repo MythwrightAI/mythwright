@@ -183,13 +183,13 @@ async fn a_watch_is_woken_for_what_it_watches_and_for_nothing_else() {
 
     // Four lines were written in that time, one of them another project's.
     // The watch of one card was handed the two that were that card's, by
-    // what it hears addressed by a record (`heard-1`); the watch of the
+    // what it hears addressed by a record (`one`); the watch of the
     // board the three that were the shop's, by what it hears addressed by
-    // a project (`heard-2`); and the other of each, which waits for
+    // a project (`kind`); and the other of each, which waits for
     // nothing, was handed nothing. Nobody was woken for the card in the depot.
     assert_eq!(
         handed(&rig).await,
-        [("heard-1".to_string(), String::new(), 2), ("heard-2".to_string(), "shop".to_string(), 3)]
+        [("kind".to_string(), "shop".to_string(), 3), ("one".to_string(), String::new(), 2)]
     );
 }
 

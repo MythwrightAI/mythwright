@@ -12,7 +12,7 @@ var meta = {
     { name: "row", kind: "text", sentence: "The row, by its id." },
     { name: "at", kind: "text", sentence: "The time of day with its zone, as `02:00 Europe/Zagreb`." },
   ],
-  hears: [{ at: "${params.at}" }],
+  hears: [{ name: "came", at: "${params.at}" }],
   ends: ["done"],
   cases: [
     {
