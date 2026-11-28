@@ -91,6 +91,29 @@ pub trait Behaviour: Send + Sync {
 /// where it is named with one, its version (`Engine::set_behaviours`).
 pub trait Behaviours: Send + Sync {
     fn find(&self, name: &str, version: Option<&str>) -> Result<Arc<dyn Behaviour>, String>;
+
+    /// The behaviour `name` for what begins in `project` (none: anywhere):
+    /// where no version is said, the project's own of that name first,
+    /// then the factory's, then what ships. Where these are not told apart,
+    /// as [`Behaviours::find`].
+    fn find_for(
+        &self,
+        project: Option<&str>,
+        name: &str,
+        version: Option<&str>,
+    ) -> Result<Arc<dyn Behaviour>, String> {
+        let _ = project;
+        self.find(name, version)
+    }
+
+    /// Whether `version` of `name` is one somebody loaded (the factory's
+    /// own, or a project's), and not what ships with the program or a
+    /// package: what a running tree is not moved onto or off by anything
+    /// but being applied again by hand.
+    fn loaded(&self, name: &str, version: &str) -> bool {
+        let _ = (name, version);
+        false
+    }
 }
 
 /// What a kept text is loaded as.

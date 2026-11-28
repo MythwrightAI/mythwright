@@ -36,6 +36,7 @@ const FIELDS: &[&str] = &[
     "on_fail",
     "takes_more",
     "uses",
+    "carried",
 ];
 
 /// What a run begun by asking on a timer hears: the answer, as it changed.
@@ -128,22 +129,40 @@ fn fits(kind: &str, value: &Value) -> bool {
 fn setting(value: &Value) -> Result<Value, String> {
     let name = name_of("setting's name", &value["name"])?;
     let kind = value["kind"].as_str().unwrap_or("text");
-    if !SETTING_KINDS.contains(&kind) {
+    // A kind a behaviour that ships says of a setting (`int`, `duration`)
+    // is one too, so that one written from what it says of itself says the same.
+    let typed = behaviour::ValueType::parse(kind).filter(|_| !SETTING_KINDS.contains(&kind));
+    if !SETTING_KINDS.contains(&kind) && typed.is_none() {
         return Err(format!(
             "its setting `{name}` is of the kind `{kind}`, which is none; one is {}",
             SETTING_KINDS.join(", ")
         ));
     }
     let default = value.get("default").cloned().unwrap_or(Value::Null);
-    if !fits(kind, &default) {
+    let fitting = match typed {
+        Some(typed) => default.is_null() || typed.accepts(&default),
+        None => fits(kind, &default),
+    };
+    if !fitting {
         return Err(format!("its setting `{name}` is a {kind} and its default {default} is not one"));
     }
+    // The values it may be, where it says it is one of a few.
+    let choices = match value.get("choices") {
+        None | Some(Value::Null) => Vec::new(),
+        Some(Value::Array(choices)) => choices.clone(),
+        Some(other) => {
+            return Err(format!("its setting `{name}` may be {other}, where that is a list of values"));
+        }
+    };
     let sentence =
         value.get("sentence").or_else(|| value.get("says")).and_then(Value::as_str).unwrap_or_default();
     // One with no default must be said, unless it says it need not be.
     let optional = value.get("optional").and_then(Value::as_bool).unwrap_or(false);
     let default = if default.is_null() { None } else { Some(default) };
-    Ok(json!({ "name": name, "kind": kind, "default": default, "sentence": sentence, "optional": optional }))
+    Ok(json!({
+        "name": name, "kind": kind, "default": default, "sentence": sentence, "optional": optional,
+        "choices": choices,
+    }))
 }
 
 fn hears(value: &Value) -> Result<Value, String> {
@@ -315,7 +334,7 @@ pub fn meta(value: &Value) -> Result<Meta, String> {
     if let Some(field) = fields.keys().find(|key| !FIELDS.contains(&key.as_str())) {
         return Err(format!(
             "its meta says `{field}`, which a meta does not: it says name, version, takes, hears, does, ends, words, \
-             cases, holds, one_at_a_time, stops, keeps_nothing, env, on_fail, takes_more and uses"
+             cases, holds, one_at_a_time, stops, keeps_nothing, env, on_fail, takes_more, uses and carried"
         ));
     }
     let name = name_of("name", &value["name"])?;
@@ -367,6 +386,7 @@ pub fn meta(value: &Value) -> Result<Meta, String> {
         "on_fail": failing,
         "takes_more": value.get("takes_more").and_then(Value::as_bool).unwrap_or(false),
         "uses": attached(value.get("uses"))?,
+        "carried": value.get("carried").and_then(Value::as_bool).unwrap_or(false),
     });
     serde_json::from_value(read).map_err(|error| format!("its meta cannot be read: {error}"))
 }

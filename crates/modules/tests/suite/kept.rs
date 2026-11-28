@@ -4,10 +4,10 @@
 
 use std::sync::Arc;
 
-use behaviour::{Behaviours, Kind};
+use behaviour::{Behaviours, Kind, Loads};
 use journal::{EventQuery, Journal};
 use kernel::{ManualClock, Principal};
-use modules::{Kept, Loader};
+use modules::{Kept, Loader, Loading};
 use serde_json::json;
 
 use crate::REVIEW_JS;
@@ -74,7 +74,7 @@ async fn what_cannot_be_kept_is_refused_with_a_sentence_and_nothing_is_written()
     assert!(refused.contains("the behaviour was not loaded: it is not JavaScript"), "{refused}");
     let mine = REVIEW_JS.replace("name: \"review\",", "name: \"std/review\",");
     let refused = kept.load(Kind::Script, &mine, &who).await.unwrap_err().to_string();
-    assert!(refused.contains("a name with one is the program's own (`std/…`)"), "{refused}");
+    assert!(refused.contains("`std/review` is no behaviour that ships here"), "{refused}");
     assert_eq!(said(&journal, "behaviour.loaded").await.len(), 1);
 
     let refused = kept.make_current("review", "8", &who).await.unwrap_err().to_string();
@@ -90,4 +90,93 @@ async fn what_cannot_be_kept_is_refused_with_a_sentence_and_nothing_is_written()
         .await
         .unwrap();
     assert!(asked["refused"].as_str().unwrap().contains("it would wait for ever"), "{asked}");
+}
+
+/// What ships, as the keeper is told it: one behaviour, `std/review` at
+/// version 12, the review that is the suite's own under that name.
+fn ships() -> Arc<dyn Behaviours> {
+    let shipped = REVIEW_JS.replace("name: \"review\",", "name: \"std/review\", version: \"12\",");
+    let mut all = behaviour::Shipped::new();
+    all.add(modules::Loader::new().load(Kind::Script, &shipped).unwrap());
+    Arc::new(all)
+}
+
+fn loading<'a>(source: &'a str, who: &'a Principal, project: Option<&'a str>) -> Loading<'a> {
+    Loading { kind: Kind::Script, source, by: who, project, name: None, vouch: &|_| Ok(()) }
+}
+
+#[tokio::test]
+async fn a_projects_own_under_a_name_that_ships_is_found_for_that_project_alone_until_it_is_taken_away() {
+    let journal = journal().await;
+    let kept = Arc::new(Kept::open(journal.clone(), Arc::new(Loader::new())).await.unwrap());
+    kept.ships(ships());
+    let among = behaviour::Among(vec![kept.clone() as Arc<dyn Behaviours>, ships()]);
+    let who = Principal::system();
+    let mine = REVIEW_JS.replace("name: \"review\",", "name: \"std/review\",");
+    let loaded = kept.load_in(loading(&mine, &who, Some("shop"))).await.unwrap();
+    assert_eq!((loaded.project.as_deref(), loaded.replaces.as_deref()), (Some("shop"), Some("12")));
+    let version = loaded.version.clone();
+
+    // The project's own for what begins there; what ships everywhere else.
+    let found =
+        |project: Option<&str>| among.find_for(project, "std/review", None).unwrap().meta().version.clone();
+    assert_eq!(found(Some("shop")), version);
+    assert_eq!(found(Some("till")), "12");
+    assert_eq!(found(None), "12");
+    // A version is found by whoever asks, whichever project it is of.
+    assert_eq!(among.find("std/review", Some(&version)).unwrap().meta().version, version);
+    assert_eq!(among.find("std/review", Some("12")).unwrap().meta().version, "12");
+    assert!(among.loaded("std/review", &version) && !among.loaded("std/review", "12"));
+    let missing = among.find("std/review", Some("99")).err().unwrap();
+    assert!(
+        missing.contains("there is no version 99 of the behaviour `std/review`; there is 12"),
+        "{missing}"
+    );
+    assert_eq!(kept.list_own("shop")[0]["current"], json!(version));
+    assert!(kept.list_own("till").is_empty() && kept.list().is_empty(), "nothing is the factory's");
+
+    // Found again after a restart.
+    let restarted = Kept::open(journal.clone(), Arc::new(Loader::new())).await.unwrap();
+    assert_eq!(restarted.find_for(Some("shop"), "std/review", None).unwrap().meta().version, version);
+
+    // Taken away: what begins in the project finds what ships, and the version is kept for what runs it.
+    let was = kept.remove(Some("shop"), "std/review", &who).await.unwrap();
+    assert_eq!(was, version);
+    assert_eq!(found(Some("shop")), "12");
+    assert_eq!(among.find("std/review", Some(&version)).unwrap().meta().version, version);
+    let removed = said(&journal, "behaviour.removed").await;
+    assert_eq!(removed[0]["project"], json!("shop"));
+    assert_eq!(removed[0]["now"], json!("12"));
+    let restarted = Kept::open(journal.clone(), Arc::new(Loader::new())).await.unwrap();
+    assert!(restarted.list_own("shop").is_empty());
+    let refused = kept.remove(Some("shop"), "std/review", &who).await.unwrap_err().to_string();
+    assert!(refused.contains("`shop` has no behaviour of its own called `std/review`"), "{refused}");
+    let loaded = said(&journal, "behaviour.loaded").await;
+    assert_eq!((loaded[0]["project"].clone(), loaded[0]["replaces"].clone()), (json!("shop"), json!("12")));
+}
+
+#[tokio::test]
+async fn a_behaviour_under_a_name_that_ships_is_refused_at_a_version_that_ships_or_by_whoever_vouches() {
+    let journal = journal().await;
+    let kept = Kept::open(journal.clone(), Arc::new(Loader::new())).await.unwrap();
+    kept.ships(ships());
+    let who = Principal::system();
+    let twelve = REVIEW_JS.replace("name: \"review\",", "name: \"std/review\", version: \"12\",");
+    let refused = kept.load_in(loading(&twelve, &who, Some("shop"))).await.unwrap_err().to_string();
+    assert!(refused.contains("`std/review` ships at version 12, and a version is one text"), "{refused}");
+    let mine = REVIEW_JS.replace("name: \"review\",", "name: \"std/review\",");
+    let called = Loading { name: Some("std/work"), ..loading(&mine, &who, Some("shop")) };
+    let refused = kept.load_in(called).await.unwrap_err().to_string();
+    assert!(
+        refused.contains("the text calls itself `std/review`, and it was to be loaded as `std/work`"),
+        "{refused}"
+    );
+    let vouch = |_: &behaviour::Meta| Err(kernel::Error::denied("not you"));
+    let refused =
+        kept.load_in(Loading { vouch: &vouch, ..loading(&mine, &who, None) }).await.unwrap_err().to_string();
+    assert!(refused.contains("not you"), "{refused}");
+    // The factory's own under the name, for every project that has none of its own.
+    let factory = kept.load_in(loading(&mine, &who, None)).await.unwrap();
+    assert_eq!(kept.find_for(Some("till"), "std/review", None).unwrap().meta().version, factory.version);
+    assert!(said(&journal, "behaviour.loaded").await.len() == 1, "nothing refused was kept");
 }

@@ -37,6 +37,7 @@
 pub mod abi;
 pub mod brought;
 pub mod events;
+pub mod forked;
 pub mod held;
 pub mod kept;
 pub mod said;
@@ -56,7 +57,7 @@ use wasmtime::{Config, Engine, Module, Trap};
 pub use abi::module;
 pub use brought::Brought;
 pub use held::Limits;
-pub use kept::Kept;
+pub use kept::{Kept, Loading};
 pub use said::{kind_of, kind_of_file, kind_word};
 pub use script::script;
 pub use shipped::Scripts;
