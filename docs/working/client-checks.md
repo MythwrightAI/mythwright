@@ -151,7 +151,8 @@ part of itself; that one is not run alone.
   beginning a comparison of it with another way, kept by the factory; a project that runs nothing
   saying so and what to do; by the boxes at 1280 and 390 (each row a card of its fields there).
   Run it with `LOOK` too.
-- `noted.mjs`: an instance's note column on Activity, warnings and failures, and the drawer.
+- `noted.mjs`: an instance's note column on Activity, warnings and failures, and the drawer; the
+  warning is an instance that keeps nothing, stopped by the daemon being started again.
 - `compared.mjs`: comparing ways of starting something, begun from a terminal, the columns of
   measurements, ending a comparison, a gradual rollout's shares (the drawer that begins one is
   `behaviours.mjs`'s).
