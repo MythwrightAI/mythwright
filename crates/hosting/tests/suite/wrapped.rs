@@ -11,6 +11,7 @@ use conductor::RunStatus;
 use hosting::kept::Files;
 use serde_json::json;
 
+use crate::plan::{plan, step as decided};
 use crate::{Rig, step};
 
 const SAYS: &str = "`Hosting::stands_between()`, or `stands_between: true` in a node's `Config`";
@@ -18,12 +19,8 @@ const SAYS: &str = "`Hosting::stands_between()`, or `stands_between: true` in a 
 #[tokio::test]
 async fn a_factory_inside_another_program_that_did_not_say_so_starts_no_command_and_is_told_what_to_say() {
     let rig = Rig::that_said_nothing().await;
-    let run = rig
-        .run(
-            "blueprint: said\npermissions: [shell]\nsteps:\n  hello: { do: shell, with: { cmd: [echo, hello] } }\n",
-            json!({}),
-        )
-        .await;
+    let steps = vec![decided("hello", "shell", json!({ "cmd": ["echo", "hello"] }))];
+    let run = rig.run(plan("said", &[], steps, json!({})), json!({})).await;
     assert_eq!(run.status, RunStatus::Failed);
     let why = step(&run, "hello").error.clone().unwrap_or_default();
     assert!(why.contains("is inside a program that is not its own") && why.contains(SAYS), "{why}");
@@ -33,12 +30,8 @@ async fn a_factory_inside_another_program_that_did_not_say_so_starts_no_command_
 #[tokio::test]
 async fn it_starts_no_service_either_and_the_step_that_asked_fails_at_once_saying_the_same() {
     let rig = Rig::that_said_nothing().await;
-    let run = rig
-        .run(
-            "blueprint: served\npermissions: [fleet]\nsteps:\n  start: { do: service.start, with: { name: web, cmd: [sleep, 300] } }\n",
-            json!({}),
-        )
-        .await;
+    let steps = vec![decided("start", "service.start", json!({ "name": "web", "cmd": ["sleep", "300"] }))];
+    let run = rig.run(plan("served", &[], steps, json!({})), json!({})).await;
     assert_eq!(run.status, RunStatus::Failed);
     let why = step(&run, "start").error.clone().unwrap_or_default();
     assert!(why.contains(SAYS), "{why}");

@@ -42,19 +42,18 @@ async fn ask(port: u64, count: usize) -> String {
     answers
 }
 
-const ROUTE: &str = "\
-blueprint: front
-permissions: [fleet]
-params: { backends: { type: list } }
-steps:
-  listen: { do: router.ensure, with: { name: front } }
-  route: { do: router.route, with: { name: front, backends: ${params.backends} } }
-outputs:
-  port: ${ steps.listen.out.port }
-";
+/// A router made, and told where to send what comes to it.
+fn front() -> std::sync::Arc<crate::plan::Plan> {
+    use crate::plan::{plan, step};
+    let steps = vec![
+        step("listen", "router.ensure", json!({ "name": "front" })),
+        step("route", "router.route", json!({ "name": "front", "backends": "${params.backends}" })),
+    ];
+    plan("front", &["backends"], steps, json!({ "port": "${ steps.listen.out.port }" }))
+}
 
 async fn route(rig: &Rig, backends: Value) -> u64 {
-    let applied = rig.apply(ROUTE, json!({ "backends": backends })).await;
+    let applied = rig.apply(front(), json!({ "backends": backends })).await;
     let run = rig.finished(&applied).await;
     assert_eq!(run.status, RunStatus::Ok, "{:?}", run.error);
     run.outputs["port"].as_u64().unwrap()
@@ -113,20 +112,20 @@ async fn a_backend_that_will_not_answer_costs_the_client_nothing_and_is_counted(
     assert_eq!(failed, 3, "failed connections are measurements too");
 }
 
-const OBSERVE: &str = "\
-blueprint: watch
-permissions: [fleet]
-params: { backend: { type: string }, max: 0 }
-steps:
-  look:
-    do: router.observe
-    with: { router: front, backend: ${params.backend}, for: 20s, max_fail_ratio: ${params.max}, min_connections: 1 }
-";
+/// A backend of the router `front` watched for a while.
+fn watch() -> std::sync::Arc<crate::plan::Plan> {
+    use crate::plan::{plan, step};
+    let with = json!({
+        "router": "front", "backend": "${params.backend}", "for": "20s", "max_fail_ratio": "${ params.max ?? 0 }",
+        "min_connections": 1,
+    });
+    plan("watch", &["backend", "max"], vec![step("look", "router.observe", with)], json!({}))
+}
 
 /// Watches `backend` for the 20s window while four connections go through.
 async fn observe(rig: &Rig, port: u64, backend: String) -> conductor::RunInfo {
     let since = rig.clock.sleep_count();
-    let applied = rig.apply(OBSERVE, json!({ "backend": backend })).await;
+    let applied = rig.apply(watch(), json!({ "backend": backend })).await;
     soon("the observation to begin", rig.clock.sleeps_started(since + 1)).await;
     ask(port, 4).await;
     rig.clock.advance(Duration::from_secs(20));
@@ -159,7 +158,7 @@ async fn observing_a_backend_that_saw_no_traffic_can_be_made_to_fail() {
     let good = backend("a").await;
     route(&rig, json!([{ "address": good, "weight": 1 }])).await;
     let since = rig.clock.sleep_count();
-    let applied = rig.apply(OBSERVE, json!({ "backend": good })).await;
+    let applied = rig.apply(watch(), json!({ "backend": good })).await;
     soon("the observation to begin", rig.clock.sleeps_started(since + 1)).await;
     rig.clock.advance(Duration::from_secs(20));
     let run = rig.finished(&applied).await;
@@ -205,7 +204,7 @@ async fn a_router_comes_back_after_a_restart_and_goes_away_with_its_instance() {
 #[tokio::test]
 async fn routing_to_a_service_that_does_not_exist_is_refused() {
     let rig = Rig::new().await;
-    let applied = rig.apply(ROUTE, json!({ "backends": [{ "service": "ghost", "weight": 1 }] })).await;
+    let applied = rig.apply(front(), json!({ "backends": [{ "service": "ghost", "weight": 1 }] })).await;
     let run = rig.finished(&applied).await;
     assert_eq!(step(&run, "route").error.as_deref(), Some("there is no service called `ghost` to route to"));
 }

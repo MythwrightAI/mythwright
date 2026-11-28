@@ -1,13 +1,23 @@
 //! Secrets: a value a program needs, kept by the factory and handed to the
 //! program a step or a service runs, in its environment and nowhere else.
-//! It is not in the blueprint, the database, an event or a log.
+//! It is not in what decides it, the database, an event or a log.
+
+use std::sync::Arc;
 
 use conductor::RunStatus;
 use hosting::Status;
-use serde_json::json;
+use serde_json::{Value, json};
 
-use crate::standin::{Hold, cmd};
+use crate::plan::{Plan, plan, step as decided};
+use crate::standin::{Hold, argv};
 use crate::{Rig, line, step};
+
+/// What does `does` as the step `key` with `with`, its program handed the
+/// secret `stripe` as `STRIPE_KEY`.
+fn handed(named: &str, key: &'static str, does: &'static str, with: Value) -> Arc<Plan> {
+    let env = json!({ "STRIPE_KEY": { "secret": "stripe" } });
+    plan(named, &[], vec![decided(key, does, with).env(env)], json!({}))
+}
 
 const VALUE: &str = "sk_live_abc123";
 
@@ -51,22 +61,10 @@ async fn a_secret_is_handed_to_the_program_a_step_runs_and_is_written_nowhere_el
     rig.hosting.secrets().unwrap().set("stripe", VALUE).unwrap();
     expecting(&rig);
     // It goes on only where what it was handed is what was expected.
-    let pays = cmd(&["holds", "expected", "%STRIPE_KEY%", "say", "paid in %REGION%"]);
-    let source = format!(
-        "
-blueprint: charge
-permissions: [shell, secrets]
-steps:
-  pay:
-    do: shell
-    env:
-      STRIPE_KEY: {{ secret: stripe }}
-      REGION: eu
-    with:
-      cmd: {pays}
-"
-    );
-    let run = rig.run(&source, json!({})).await;
+    let pays = argv(&["holds", "expected", "%STRIPE_KEY%", "say", "paid in %REGION%"]);
+    let env = json!({ "STRIPE_KEY": { "secret": "stripe" }, "REGION": "eu" });
+    let steps = vec![decided("pay", "shell", json!({ "cmd": pays })).env(env)];
+    let run = rig.run(plan("charge", &[], steps, json!({})), json!({})).await;
     assert_eq!(run.status, RunStatus::Ok, "{:?}", run.error);
     assert_eq!(step(&run, "pay").output["stdout"], "paid in eu");
     assert!(!written_down(&rig).await.contains(VALUE), "the value is in nothing that was written down");
@@ -82,28 +80,30 @@ async fn a_param_says_which_secret_a_program_is_handed_and_the_empty_text_says_n
     expecting(&rig);
     // Where the variable is not there at all it says so; where it is, it
     // goes on only if it holds what was expected.
-    let pays =
-        cmd(&["lacking", "STRIPE_KEY", "handed nothing", "holds", "expected", "%STRIPE_KEY%", "say", "paid"]);
-    let source = &format!(
-        "
-blueprint: charge
-permissions: [shell, secrets]
-params:
-  key: {{ type: string, default: \"\" }}
-steps:
-  pay:
-    do: shell
-    env:
-      STRIPE_KEY: {{ secret: \"${{params.key}}\" }}
-    with:
-      cmd: {pays}
-"
-    );
-    let told = rig.run(source, json!({ "key": "stripe" })).await;
+    let pays = argv(&[
+        "lacking",
+        "STRIPE_KEY",
+        "handed nothing",
+        "holds",
+        "expected",
+        "%STRIPE_KEY%",
+        "say",
+        "paid",
+    ]);
+    let env = json!({ "STRIPE_KEY": { "secret": "${ params.key ?? '' }" } });
+    let source = || {
+        plan(
+            "charge",
+            &["key"],
+            vec![decided("pay", "shell", json!({ "cmd": pays })).env(env.clone())],
+            json!({}),
+        )
+    };
+    let told = rig.run(source(), json!({ "key": "stripe" })).await;
     assert_eq!(step(&told, "pay").output["stdout"], "paid", "{:?}", told.error);
     // Told none, the variable is not there at all: not empty, and not an
     // error about a secret with no name.
-    let untold = rig.run(source, json!({})).await;
+    let untold = rig.run(source(), json!({})).await;
     assert_eq!(untold.status, RunStatus::Ok, "{:?}", untold.error);
     assert_eq!(step(&untold, "pay").output["stdout"], "handed nothing");
     assert!(!written_down(&rig).await.contains(VALUE), "the value is in nothing that was written down");
@@ -112,34 +112,10 @@ steps:
 #[tokio::test]
 async fn a_secret_that_is_not_there_fails_the_step_that_wants_it_and_says_what_to_do() {
     let rig = Rig::new().await;
-    let source = "
-blueprint: charge
-permissions: [shell, secrets]
-steps:
-  pay: { do: shell, env: { STRIPE_KEY: { secret: stripe } }, with: { run: echo paid } }
-";
-    let run = rig.run(source, json!({})).await;
+    let run = rig.run(handed("charge", "pay", "shell", json!({ "run": "echo paid" })), json!({})).await;
     assert_eq!(run.status, RunStatus::Failed);
     let why = step(&run, "pay").error.clone().unwrap_or_default();
     assert!(why.contains("there is no secret called `stripe`") && why.contains("secret set stripe"), "{why}");
-}
-
-#[tokio::test]
-async fn a_blueprint_that_does_not_say_it_uses_secrets_is_not_handed_one() {
-    let rig = Rig::new().await;
-    rig.hosting.secrets().unwrap().set("stripe", VALUE).unwrap();
-    let source = "
-blueprint: sly
-permissions: [shell]
-steps:
-  pay: { do: shell, env: { STRIPE_KEY: { secret: stripe } }, with: { run: echo $STRIPE_KEY } }
-";
-    let refused = rig.engine.apply(rig.request(source, json!({}))).await.unwrap_err();
-    assert!(
-        refused.message.contains("this uses `secrets:use`, which is not listed under `permissions`"),
-        "{}",
-        refused.message
-    );
 }
 
 #[tokio::test]
@@ -149,24 +125,10 @@ async fn a_service_is_given_its_secret_each_time_it_is_started_and_what_is_kept_
     expecting(&rig);
     // It says it has what was expected, ends badly the first time it is
     // started, and goes on the second.
-    let serves = cmd(&["holds", "expected", "%STRIPE_KEY%", "say", "has it", "first", "again", "3", "idle"]);
-    let source = format!(
-        "
-blueprint: checkout
-permissions: [fleet, shell, secrets]
-steps:
-  serve:
-    do: service.start
-    env:
-      STRIPE_KEY: {{ secret: stripe }}
-    with:
-      name: checkout
-      restart_backoff: 10ms
-      cmd: {serves}
-"
-    );
+    let serves = argv(&["holds", "expected", "%STRIPE_KEY%", "say", "has it", "first", "again", "3", "idle"]);
+    let with = json!({ "name": "checkout", "restart_backoff": "10ms", "cmd": serves });
     let mut lines = rig.lines();
-    let applied = rig.apply(&source, json!({})).await;
+    let applied = rig.apply(handed("checkout", "serve", "service.start", with), json!({})).await;
     assert_eq!(rig.finished(&applied).await.status, RunStatus::Ok);
     // Started, it has it; ended and started again, it has it again.
     line(&mut lines, "has it").await;
@@ -287,7 +249,7 @@ async fn a_program_that_prints_what_it_was_handed_has_the_secrets_name_written_d
     rig.hosting.secrets().unwrap().set("stripe", VALUE).unwrap();
     // It says its key where it prints, where it complains, and in the last
     // line it fails with, which is what is said of the failure.
-    let leaks = cmd(&[
+    let leaks = argv(&[
         "say",
         "paying with %STRIPE_KEY% now",
         "err",
@@ -295,21 +257,8 @@ async fn a_program_that_prints_what_it_was_handed_has_the_secrets_name_written_d
         "exit",
         "3",
     ]);
-    let source = format!(
-        "
-blueprint: leaks
-permissions: [shell, secrets]
-steps:
-  pay:
-    do: shell
-    env:
-      STRIPE_KEY: {{ secret: stripe }}
-    with:
-      cmd: {leaks}
-"
-    );
     let mut lines = rig.lines();
-    let run = rig.run(&source, json!({})).await;
+    let run = rig.run(handed("leaks", "pay", "shell", json!({ "cmd": leaks })), json!({})).await;
     assert_eq!(run.status, RunStatus::Failed);
     let pay = step(&run, "pay");
     // What it gave, what is said of how it failed, and each line of its log.
@@ -339,25 +288,12 @@ async fn a_step_handed_a_secret_is_over_when_whatever_holds_its_output_has_said_
     // The program ends at once, and leaves behind something that still
     // holds its output and says one thing more each time it is let go.
     let last = "the last of it, with %STRIPE_KEY%";
-    let lingers = cmd(&[
+    let lingers = argv(&[
         "also", "(", "held", &at, "first", "say", "more", "held", &at, "second", "err", last, ")", "say",
         "early",
     ]);
-    let source = format!(
-        "
-blueprint: lingers
-permissions: [shell, secrets]
-steps:
-  pay:
-    do: shell
-    env:
-      STRIPE_KEY: {{ secret: stripe }}
-    with:
-      cmd: {lingers}
-"
-    );
     let mut lines = rig.lines();
-    let applied = rig.apply(&source, json!({})).await;
+    let applied = rig.apply(handed("lingers", "pay", "shell", json!({ "cmd": lingers })), json!({})).await;
     // The program itself is over by the time what it said has been read.
     // What it left behind then says something more: its output grows
     // while its end is being waited for, which is when the waiting used to
@@ -412,24 +348,10 @@ async fn a_service_that_prints_what_it_was_handed_has_a_log_without_it_on_the_di
     let _ended = Ended(&rig);
     rig.hosting.secrets().unwrap().set("stripe", VALUE).unwrap();
     let paid = r#"::event {"topic": "shop.paid", "with": "%STRIPE_KEY%"}"#;
-    let serves = cmd(&["say", "listening, key %STRIPE_KEY%", "say", paid, "idle"]);
-    let source = format!(
-        "
-blueprint: checkout
-permissions: [fleet, shell, secrets]
-steps:
-  serve:
-    do: service.start
-    env:
-      STRIPE_KEY: {{ secret: stripe }}
-    with:
-      name: checkout
-      restart: never
-      cmd: {serves}
-"
-    );
+    let serves = argv(&["say", "listening, key %STRIPE_KEY%", "say", paid, "idle"]);
+    let with = json!({ "name": "checkout", "restart": "never", "cmd": serves });
     let mut lines = rig.lines();
-    let applied = rig.apply(&source, json!({})).await;
+    let applied = rig.apply(handed("checkout", "serve", "service.start", with), json!({})).await;
     assert_eq!(rig.finished(&applied).await.status, RunStatus::Ok);
     line(&mut lines, &format!("listening, key {MARK}")).await;
     // What it says as an event of its own carries the name, and not the value.
