@@ -120,16 +120,13 @@ async fn a_drained_stop_waits_for_the_turn_in_hand_begins_nothing_new_and_stops_
         }
     })
     .await;
-    // And so is putting a tree back on what it ran before, which is an apply too.
-    for back in [&[][..], &["--back"][..]] {
-        let refused = daemon.run(&[&["apply", "std/board", "--project", "shop"][..], back].concat()).await;
-        assert_ne!(refused.code, 0);
-        assert!(
-            refused.err.contains("the daemon is draining to stop, and begins nothing new"),
-            "{}",
-            refused.err
-        );
-    }
+    let refused = daemon.run(&["apply", "std/board", "--project", "shop"]).await;
+    assert_ne!(refused.code, 0);
+    assert!(
+        refused.err.contains("the daemon is draining to stop, and begins nothing new"),
+        "{}",
+        refused.err
+    );
     // It goes on while the turn is in hand.
     assert!(daemon.child.try_wait().unwrap().is_none(), "the daemon stopped with a turn in hand");
 

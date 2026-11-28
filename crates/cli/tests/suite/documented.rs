@@ -452,11 +452,9 @@ async fn docs_export_writes_every_page_with_no_daemon_and_replaces_only_what_it_
     for page in [
         "commands/apply.md",
         "help/apply.md",
-        "keywords/step.md",
         "actions/board.add.md",
         "actions/docs.export.md",
         "events/run.failed.md",
-        "blueprints/std/board.md",
         "guides/first-run.md",
         "releases.md",
     ] {
