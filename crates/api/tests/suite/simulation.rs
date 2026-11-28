@@ -706,7 +706,20 @@ async fn listen<S: Scenario>(
                                     // Bounded as any play is: given up on, it
                                     // is judged by what it was read to be.
                                     Since::Writing if play.began.elapsed() < PATIENCE => {}
-                                    Since::Writing | Since::Nothing => return Ended::Fault(differs),
+                                    Since::Writing | Since::Nothing => {
+                                        // And what a person was still waiting
+                                        // for, where it came to rest first: a
+                                        // play that waits on the wrong thing
+                                        // is read so, not as the daemon's.
+                                        let mut why = differs;
+                                        if let Some(nth) = nth {
+                                            why.insert(0, format!(
+                                                "it came to rest while a person still waited for what follows the {}th thing they do",
+                                                nth + 1
+                                            ));
+                                        }
+                                        return Ended::Fault(why);
+                                    }
                                 }
                                 continue;
                             }
