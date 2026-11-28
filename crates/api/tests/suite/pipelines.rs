@@ -541,7 +541,7 @@ async fn forty_rows_that_a_card_coming_to_a_column_fires_each_run_their_pipeline
     shop(&rig, None).await;
     let mut rows = std::collections::BTreeSet::new();
     for n in 0..ROWS {
-        let fields = json!({ "pipeline": "pipelines/gates", "on": "column", "column": "review", "key": format!("k-{n}") });
+        let fields = json!({ "pipeline": "pipelines-gates", "on": "column", "column": "review", "key": format!("k-{n}") });
         rows.insert(row(&rig, fields).await);
     }
     let mark = rig.mark();
@@ -579,7 +579,7 @@ async fn forty_rows_of_every_each_have_what_waits_for_them_begun_and_each_runs_i
     for n in 0..ROWS {
         row(
             &rig,
-            json!({ "pipeline": "pipelines/gates", "on": "every", "every": "1h", "key": format!("e-{n}") }),
+            json!({ "pipeline": "pipelines-gates", "on": "every", "every": "1h", "key": format!("e-{n}") }),
         )
         .await;
     }

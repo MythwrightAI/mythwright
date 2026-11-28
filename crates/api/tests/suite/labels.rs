@@ -84,15 +84,24 @@ async fn the_turns_two_agents_take_for_the_same_work_are_measured_side_by_side()
         [(json!({ "slot": "ada", "variant": "a" }), 1), (json!({ "slot": "grace", "variant": "b" }), 1)]
     );
     // So do the steps and the runs of each lane, and nothing of the blueprint that called them.
+    // Each measured by what it ran, a behaviour of its own named with its version.
     let steps = rig.read("/api/metrics?name=step&by=blueprint,variant&labels=experiment:cart-7").await;
+    let steps: Vec<(Value, u64)> = counted(&steps)
+        .into_iter()
+        .map(|(mut labels, count)| {
+            labels["blueprint"] = json!(crate::bare(labels["blueprint"].as_str().unwrap_or_default()));
+            (labels, count)
+        })
+        .collect();
     assert_eq!(
-        counted(&steps),
+        steps,
         [
             (json!({ "blueprint": "lane", "variant": "a" }), 1),
             (json!({ "blueprint": "lane", "variant": "b" }), 1)
         ]
     );
-    let runs = rig.read("/api/metrics?name=run&by=variant&labels=blueprint:trial").await;
+    let trial = applied["blueprint"].as_str().unwrap();
+    let runs = rig.read(&format!("/api/metrics?name=run&by=variant&labels=blueprint:{trial}")).await;
     assert_eq!(counted(&runs), [(json!({}), 1)]);
 
     // What was asked before there were labels is answered as it was.
