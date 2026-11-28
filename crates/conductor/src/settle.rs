@@ -487,9 +487,8 @@ impl Engine {
             // No apply part of the way through it; one after is looked for.
             let turn = live.apply_lock.clone().lock_owned().await;
             let generation = live.generation.load(Ordering::SeqCst);
-            let ran = self.inner.store.last_main(&id).await.ok().flatten();
-            let said =
-                json!({ "status": "done", "outputs": ran.map(|run| run.outputs), "key": live.meta().key });
+            // What its last run gave is filled in the write that rests it.
+            let said = json!({ "status": "done", "outputs": null, "key": live.meta().key });
             let says = vec![to_say("instance.finished", self.instance_source(&live), said)];
             let (engine, here, now) = (self.clone(), live.clone(), self.inner.own.now_ms());
             let still = Box::new(move || {
