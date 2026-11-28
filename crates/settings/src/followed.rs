@@ -82,7 +82,7 @@ impl Settings {
 
     /// Whom a file of `project` heard changed is applied as: whoever
     /// follows its files, with what they hold now and less than that.
-    pub(crate) async fn follower(&self, project: &str) -> Option<Principal> {
+    pub async fn follower(&self, project: &str) -> Option<Principal> {
         let following = self.following(project).await.ok()??;
         let account = self.studio().identity.account(&following.account).await.ok()?;
         let holds = self.studio().identity.principal_of(&account);

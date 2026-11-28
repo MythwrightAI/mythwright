@@ -198,6 +198,7 @@ refused, saying which.
 | `uses` | What is attached to its instance and started beside it, each `{ key, blueprint, with }`, as a log feed is attached to a service (`examples/kv-cache/logged-service.js`). |
 | `env` | What every program it runs is handed, a secret named by a setting (`{ secret: "${params.key}" }`). |
 | `stops` | What is done as its instance is stopped, each an action of `does`. |
+| `carried` | `true`: applied again with other settings, it takes them where it stands, keeping what it keeps and its runs, and is not begun again. |
 | `cases` | Views and the answer each must give, run as it is loaded. |
 | `words` | Words files it reads, by name (`["ask.md"]`): the `.md` files of `prompts/` beside its file, handed with it by `mw behaviour load` and kept with its version (a package's are in its `behaviours/prompts/`). Each is `view.words["ask.md"]`, and `text.put` fills one: `{ from: "ask.md", with: { item: … } }`. |
 
@@ -249,6 +250,22 @@ Its version is what its meta says, or the hash of its text. Loading
 other text under a version that is kept is refused. What is already
 running keeps the version it began with; what begins after a load uses
 the new one. Nothing is restarted.
+
+**Saved in a project's folder.** Where a project's files are followed
+(`mw settings follow <project>`, as for its settings files), a behaviour
+saved as `mythwright/behaviours/<name>.js` in the project's folder is
+loaded as `mw behaviour load <name> <file> --project <project>` loads it,
+with no command: as whoever follows the files, and never with what a file
+heard changed is not applied with (`shell`, secrets, managing the
+factory). One under a name with a `/` is in a folder of that name
+(`mythwright/behaviours/std/lane-round.js`), and the words it reads are
+in `prompts/` beside it. Saved so that it does not load, nothing changes:
+what ran there runs still, and why is said in the project's channel, or
+in the inbox of whoever follows the files where the project has none
+(`behaviour.refused`). A file is loaded once for each text it is saved
+with, so a version made current by hand stays current until the file is
+saved again; a file taken away takes nothing away (`mw behaviour remove`
+does).
 
 ### Naming it where it is used
 

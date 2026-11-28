@@ -155,7 +155,7 @@ struct Rows {
 
 /// The factory's keeper of behaviours.
 pub struct Kept {
-    journal: Journal,
+    pub(crate) journal: Journal,
     loads: Arc<dyn Loads>,
     /// What ships, by name: a name with a `/` is kept only as one of them
     /// is called, and never at a version one of them has.
