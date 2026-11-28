@@ -7,28 +7,36 @@
 use serde_json::json;
 use studio::docs::Doc;
 
+use std::sync::Arc;
+
+use crate::plan::{Plan, plan, step};
 use crate::{Rig, ada, own};
 
 /// Two libraries of the project: guides anybody who reads records reads,
 /// and days kept to whoever holds `private:journal`.
-const LIBRARIES: &str = r#"
-blueprint: libraries
-permissions: [projects]
-steps:
-  guides:
-    do: collection.ensure
-    with: { name: guides, store: documents, at: guides, fields: { title: { type: text, required: true }, body: { type: text }, path: { type: text } } }
-  days:
-    do: collection.ensure
-    with: { name: days, store: documents, at: days, reads: "private:journal", fields: { title: { type: text, required: true }, body: { type: text }, path: { type: text } } }
-"#;
+fn libraries() -> Arc<Plan> {
+    let fields = json!({ "title": { "type": "text", "required": true }, "body": { "type": "text" }, "path": { "type": "text" } });
+    let steps = vec![
+        step(
+            "guides",
+            "collection.ensure",
+            json!({ "name": "guides", "store": "documents", "at": "guides", "fields": fields }),
+        ),
+        step(
+            "days",
+            "collection.ensure",
+            json!({ "name": "days", "store": "documents", "at": "days", "reads": "private:journal", "fields": fields }),
+        ),
+    ];
+    plan("libraries", &[], steps, json!({}))
+}
 
 #[tokio::test]
 async fn an_agent_asked_in_a_channel_is_told_the_documents_it_keeps_that_the_agent_may_read_and_nothing_of_the_rest()
  {
     let rig = Rig::new().await;
     rig.agent("builder", "fake").await;
-    let ran = rig.run(LIBRARIES, json!({})).await;
+    let ran = rig.run(libraries(), json!({})).await;
     assert_eq!(ran.status, conductor::RunStatus::Ok, "{:?}", ran.error);
     let dir = rig.studio.projects.dir_of("shop").unwrap();
     for (path, text) in [
@@ -116,15 +124,9 @@ async fn an_agent_working_a_card_is_told_what_is_attached_to_it_by_name_and_size
     let card = rig.studio.board.add("shop", "Fix the till", "", None, vec![], &ada()).await.unwrap();
     let shot = (&card.id as &str, ("till.png", Some("image/png")));
     let kept = rig.studio.records.attach(shot.0, shot.1, b"the quince".to_vec(), &ada(), None).await.unwrap();
-    let run = rig
-        .run(
-            &format!(
-                "blueprint: round\npermissions: [agents]\nsteps:\n  work: {{ do: agent.task, with: {{ slot: builder, thread: \"lane:{}\", prompt: Take the card. }} }}\n",
-                card.id
-            ),
-            json!({}),
-        )
-        .await;
+    let work =
+        json!({ "slot": "builder", "thread": format!("lane:{}", card.id), "prompt": "Take the card." });
+    let run = rig.run(plan("round", &[], vec![step("work", "agent.task", work)], json!({})), json!({})).await;
     assert_eq!(run.status, conductor::RunStatus::Ok, "{:?}", run.error);
     let seen = rig.fake.seen.lock().unwrap()[0].clone();
     let told = format!(

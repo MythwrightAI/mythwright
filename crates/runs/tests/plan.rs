@@ -25,33 +25,26 @@ pub struct Step {
     /// Its failing does not fail the run: what became of it is in what
     /// comes after, as `steps.<key>.status`.
     pub may_fail: bool,
-    /// What the program it runs has in its environment beside what its
-    /// action is handed, a secret by name (`{ "secret": "<name>" }`).
-    pub env: Value,
-    /// How long it may take.
+    /// How long it may take (`1m`), where that is said.
     pub timeout: Option<&'static str>,
+}
+
+impl Step {
+    /// The same, given so long and no longer.
+    pub fn within(mut self, timeout: &'static str) -> Step {
+        self.timeout = Some(timeout);
+        self
+    }
 }
 
 /// A step that fails the run where it fails.
 pub fn step(key: &'static str, does: &'static str, with: Value) -> Step {
-    Step { key, does, with, may_fail: false, env: json!({}), timeout: None }
+    Step { key, does, with, may_fail: false, timeout: None }
 }
 
 /// A step whose failing does not fail the run.
 pub fn tolerated(key: &'static str, does: &'static str, with: Value) -> Step {
-    Step { may_fail: true, ..step(key, does, with) }
-}
-
-impl Step {
-    /// The same, with `env` in its program's environment.
-    pub fn env(self, env: Value) -> Step {
-        Step { env, ..self }
-    }
-
-    /// The same, given `timeout` to take.
-    pub fn timeout(self, timeout: &'static str) -> Step {
-        Step { timeout: Some(timeout), ..self }
-    }
+    Step { key, does, with, may_fail: true, timeout: None }
 }
 
 /// The behaviour.
@@ -65,6 +58,25 @@ pub struct Plan {
 /// settings `takes` (each anything, nothing unless said) and decides
 /// `steps` one after another, ending with `outputs`.
 pub fn plan(name: &str, takes: &[&str], steps: Vec<Step>, outputs: Value) -> Arc<Plan> {
+    planned_in(name, takes, Value::Null, steps, outputs)
+}
+
+/// The same, each of its steps run with the environment `env` (a
+/// variable's value, or `{ secret: <name> }`), as a behaviour's meta says
+/// one (`Meta.env`); one that names a secret holds `secrets` for it.
+pub fn planned_in(name: &str, takes: &[&str], env: Value, steps: Vec<Step>, outputs: Value) -> Arc<Plan> {
+    Arc::new(made(name, takes, env, steps, outputs))
+}
+
+/// The same as [`plan`], keeping nothing as it goes (`Meta.keeps_nothing`):
+/// stopped, it is over, and whatever wants it applies it again.
+pub fn forgetting(name: &str, takes: &[&str], steps: Vec<Step>, outputs: Value) -> Arc<Plan> {
+    let mut made = made(name, takes, Value::Null, steps, outputs);
+    made.meta.keeps_nothing = true;
+    Arc::new(made)
+}
+
+fn made(name: &str, takes: &[&str], env: Value, steps: Vec<Step>, outputs: Value) -> Plan {
     let mut does: Vec<String> = steps.iter().map(|one| one.does.to_string()).collect();
     does.retain(|one| !behaviour::OWN.contains(&one.as_str()));
     does.sort();
@@ -79,23 +91,19 @@ pub fn plan(name: &str, takes: &[&str], steps: Vec<Step>, outputs: Value) -> Arc
             choices: Vec::new(),
         })
         .collect();
-    // A step that hands its program a secret holds what that takes.
-    let secret =
-        |env: &Value| env.as_object().is_some_and(|env| env.values().any(|one| one.get("secret").is_some()));
-    let holds = match steps.iter().any(|one| secret(&one.env)) {
-        true => vec!["secrets:use".to_string()],
-        false => Vec::new(),
-    };
+    let env = env.as_object().cloned().unwrap_or_default();
+    let secret = env.values().any(|value| value.get("secret").is_some());
     let meta = Meta {
         name: format!("test/{name}"),
         version: "1".into(),
         takes,
         does,
-        holds,
         ends: vec!["ok".into()],
+        env,
+        holds: if secret { vec!["secrets".into()] } else { Vec::new() },
         ..Meta::default()
     };
-    Arc::new(Plan { meta, steps, outputs })
+    Plan { meta, steps, outputs }
 }
 
 impl Plan {
@@ -141,8 +149,8 @@ impl Behaviour for Plan {
                 }
                 None => {
                     let with = runs::holes::render(&one.with, &scope(&steps)).map_err(Failed)?;
-                    let env = runs::holes::render(&one.env, &scope(&steps)).map_err(Failed)?;
-                    let mut decision = json!({ "key": one.key, "do": one.does, "with": with, "must": !one.may_fail, "env": env });
+                    let mut decision =
+                        json!({ "key": one.key, "do": one.does, "with": with, "must": !one.may_fail });
                     if let Some(timeout) = one.timeout {
                         decision["timeout"] = json!(timeout);
                     }
