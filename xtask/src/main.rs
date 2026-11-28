@@ -39,7 +39,7 @@
 //!                              for trying there; with --nightly YYYYMMDD,
 //!                              a nightly of the commit checked out
 //! cargo xtask rate [--steps 0.35x100,3x1000] [--span 10m] [--files N]
-//!                  [--history N] [--profile NAME] [--most-gb N] [--out FILE] [--keep]
+//!                  [--history N] [--profile NAME] [--most-gb N] [--out FILE] [--keep] [--laid N]
 //!                              the built program carrying cards through
 //!                              work, review, merge and a command after it
 //!                              at a sustained rate with so many in flight,
@@ -148,7 +148,7 @@ fn main() -> ExitCode {
         },
         _ => {
             eprintln!(
-                "usage: cargo xtask <check [--fast] [--changed] | build-times [--clean] | rename --display NAME [--id ID] [--cli CLI] | timings | crowd CRATE TEST [--times N] [--at-once M] [--cpus K] [--limit SECONDS] | left [--none] | ways [one] [own] [gathered] [ungathered] | changes [--since <ref-or-date>] | install [--desktop] [--to DIR] [--bin DIR] [--link] [--no-build] [--profile NAME] | package [--no-build] [--profile NAME] [--out DIR] [--target TRIPLE] [--cargo-build WORD] [--no-window] [--nightly YYYYMMDD] | notices [--check] | rate [--steps RATExIN_FLIGHT,...] [--span 10m] [--files N] [--history N] [--profile NAME] [--most-gb N] [--out FILE] [--keep]>"
+                "usage: cargo xtask <check [--fast] [--changed] | build-times [--clean] | rename --display NAME [--id ID] [--cli CLI] | timings | crowd CRATE TEST [--times N] [--at-once M] [--cpus K] [--limit SECONDS] | left [--none] | ways [one] [own] [gathered] [ungathered] | changes [--since <ref-or-date>] | install [--desktop] [--to DIR] [--bin DIR] [--link] [--no-build] [--profile NAME] | package [--no-build] [--profile NAME] [--out DIR] [--target TRIPLE] [--cargo-build WORD] [--no-window] [--nightly YYYYMMDD] | notices [--check] | rate [--steps RATExIN_FLIGHT,...] [--span 10m] [--files N] [--history N] [--profile NAME] [--most-gb N] [--out FILE] [--keep] [--laid N]>"
             );
             ExitCode::from(2)
         }
