@@ -15,7 +15,15 @@ fn map(value: Value) -> Map<String, Value> {
 }
 
 fn ended(key: &str, does: &str, output: Value) -> Done {
-    Done { key: key.into(), does: does.into(), status: DoneStatus::Ended, output, why: None }
+    Done {
+        key: key.into(),
+        does: does.into(),
+        status: DoneStatus::Ended,
+        output,
+        why: None,
+        attempts: 0,
+        duration_ms: None,
+    }
 }
 
 fn stages(row: Value) -> Value {

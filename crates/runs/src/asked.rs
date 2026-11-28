@@ -44,6 +44,8 @@ pub fn view(
         by: String::new(),
         profile: Value::Null,
         environment: Value::Null,
+        run: Map::new(),
+        was: Value::Null,
     }
 }
 
@@ -59,7 +61,8 @@ fn done(step: &StepInfo) -> Option<Done> {
         StepStatus::Cancelled => (DoneStatus::Failed, Value::Null, Some("it was called off".to_string())),
         StepStatus::Skipped => (DoneStatus::Failed, Value::Null, Some("it was passed over".to_string())),
     };
-    Some(Done { key: step.step.clone(), does, status, output, why })
+    let duration_ms = step.finished.map(|finished| finished - step.started);
+    Some(Done { key: step.step.clone(), does, status, output, why, attempts: step.attempt, duration_ms })
 }
 
 /// What a step's row says it was decided as, where a behaviour decided it.
@@ -372,7 +375,8 @@ pub fn blueprint_of(meta: &Meta, permissions: Vec<String>) -> Blueprint {
         on_stop: meta.stops.iter().map(stop_hook).collect(),
         on_update: (meta.carried || !meta.on_update.is_empty()).then(|| hooks(&meta.on_update)),
         in_place: meta.in_place,
-        max_parallel: Some(behaviour::MOST_IN_HAND as u32),
+        asked_on_update: meta.asked_as_carried,
+        max_parallel: Some(meta.most_in_hand.unwrap_or(behaviour::MOST_IN_HAND) as u32),
         one_at_a_time: meta.one_at_a_time,
         durable: !meta.keeps_nothing,
     }

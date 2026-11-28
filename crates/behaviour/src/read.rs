@@ -187,9 +187,10 @@ pub fn read(meta: &Meta, view: &View, answer: &Value) -> Result<Answer, String> 
     if fresh == 0 && view.in_hand() == 0 {
         return Err(format!("{}: it waits, and nothing it asked is in hand: it would wait for ever", said()));
     }
-    if view.in_hand() + fresh > MOST_IN_HAND {
+    let most = meta.most_in_hand.unwrap_or(MOST_IN_HAND);
+    if view.in_hand() + fresh > most {
         return Err(format!(
-            "{}, which would have {} decisions in hand at once, and at most {MOST_IN_HAND} are",
+            "{}, which would have {} decisions in hand at once, and at most {most} are",
             said(),
             view.in_hand() + fresh
         ));

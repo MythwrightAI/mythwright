@@ -452,7 +452,15 @@ impl Engine {
         // Where nothing was kept it had not begun, or was begun by a
         // program from before this, which kept nothing: it is begun from
         // what the instance was, so that nothing it set is counted twice.
-        let begun = self.inner.store.kept_hooks(&run.id, None).await.is_ok_and(|kept| !kept.is_null());
+        // What a behaviour asked as it is carried over had decided is taken
+        // up from the run's rows, as any run's steps are; and a run with
+        // any of them has begun.
+        let prior = match live.blueprint().asked_on_update {
+            true => self.run(&run.id).await.map(|kept| kept.steps).unwrap_or_default(),
+            false => Vec::new(),
+        };
+        let begun = !prior.is_empty()
+            || self.inner.store.kept_hooks(&run.id, None).await.is_ok_and(|kept| !kept.is_null());
         let (blueprint, meta) = (live.blueprint(), live.meta());
         if !begun
             && let Ok(state) = initial_state(
@@ -475,7 +483,7 @@ impl Engine {
         let gone_on = run::said_started(self, &run.id).await;
         let cx = Arc::new(self.carry_cx(live, run.id, generation));
         self.spawn(async move {
-            run::run_flow(cx, Vec::new(), gone_on).await;
+            run::run_flow(cx, prior, gone_on).await;
         });
         true
     }
@@ -562,7 +570,7 @@ struct Carrying {
 
 /// What `was` is in `on_update`: the instance as it was before it took
 /// the text, read from what it would go back to.
-fn was(live: &Live) -> Value {
+pub(crate) fn was(live: &Live) -> Value {
     match live.previous.lock().expect("live lock").clone() {
         Some(before) => json!({
             "version": behaviour::of_source(&before.source).map(|(_, version)| version),
@@ -576,13 +584,18 @@ fn was(live: &Live) -> Value {
 
 /// What the run does in place of a graph of steps: brings up what the
 /// text attaches, then `on_update`, entry by entry.
-pub(crate) async fn steps(cx: &RunCx, resumed: bool) -> Steps {
+pub(crate) async fn steps(cx: &Arc<RunCx>, prior: Vec<runs::StepInfo>, resumed: bool) -> Steps {
     let halt = match entries(cx, resumed).await {
         Ok(()) => None,
         // Applied over or stopped as it ran: that is not its failure.
         Err(_) if cx.cancel.is_cancelled() => None,
         Err(error) => Some(Halt::Failed(error)),
     };
+    // And then, for one that says so, its behaviour is asked what is done
+    // in place of its steps, shown what it was ([`crate::asked`]).
+    if halt.is_none() && cx.blueprint.asked_on_update && cx.flow().asked.is_some() {
+        return crate::asked::steps(cx, prior, resumed).await;
+    }
     Steps { settled: BTreeMap::new(), views: Fields::new(), halt }
 }
 

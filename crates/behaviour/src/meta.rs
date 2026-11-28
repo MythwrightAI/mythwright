@@ -97,6 +97,16 @@ pub struct Meta {
     /// taken. Where not said, its steps run again, or it is carried over.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub in_place: bool,
+    /// Where it is carried over, it is asked as a text's `on_update` was
+    /// done: a run of it called `on_update` is shown what it was (`was`)
+    /// and decides what is done in place of its steps, after the entries
+    /// of `on_update`. Where not said, nothing is asked then.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub asked_as_carried: bool,
+    /// How many of its decisions may be in hand at once in a run, as a
+    /// text's `max_parallel`; [`crate::MOST_IN_HAND`] where it says none.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub most_in_hand: Option<usize>,
     /// What its instance keeps as it begins, each with its value, as a
     /// text's `state`: a value may name a setting (`${params.start}`).
     /// What it keeps from then on is what it sets, as it always is.

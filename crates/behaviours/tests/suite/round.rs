@@ -20,11 +20,27 @@ fn view(name: &str, over: Value, done: Vec<Done>) -> (std::sync::Arc<dyn Behavio
 }
 
 fn ended(key: &str, does: &str, output: Value) -> Done {
-    Done { key: key.into(), does: does.into(), status: DoneStatus::Ended, output, why: None }
+    Done {
+        key: key.into(),
+        does: does.into(),
+        status: DoneStatus::Ended,
+        output,
+        why: None,
+        attempts: 0,
+        duration_ms: None,
+    }
 }
 
 fn failed(key: &str, does: &str, why: &str, output: Value) -> Done {
-    Done { key: key.into(), does: does.into(), status: DoneStatus::Failed, output, why: Some(why.into()) }
+    Done {
+        key: key.into(),
+        does: does.into(),
+        status: DoneStatus::Failed,
+        output,
+        why: Some(why.into()),
+        attempts: 0,
+        duration_ms: None,
+    }
 }
 
 /// What `name` answers, read as the runner reads it: the keys and actions
