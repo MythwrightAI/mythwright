@@ -295,7 +295,7 @@ impl Engine {
         // takes up what it had, an arrangement its fleet calls again) is
         // work in hand: it goes on as it began.
         if request.source.is_some()
-            || behaviour::split(&request.blueprint).is_some()
+            || behaviour::split(&request.behaviour).is_some()
             || asker == Asker::Person
         {
             return None;
@@ -541,7 +541,7 @@ impl Engine {
         let fallback = self.fallback(&live, &existing, settled_ok, stood);
         let falls_back = fallback.is_some();
         // The text is written as taken and said to be, as one write.
-        let said = json!({ "blueprint": existing.blueprint, "revision": definition.revision, "from": existing.revision });
+        let said = json!({ "behaviour": existing.behaviour, "revision": definition.revision, "from": existing.revision });
         let says = vec![runs::to_say("instance.updated", self.source_taking(&live, &definition), said)];
         // And with it, where somebody asked, that what is under it is to
         // be looked at once its steps have settled; which a look owed and

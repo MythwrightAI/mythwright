@@ -592,7 +592,7 @@ if ((await page.locator('.card', { hasText: 'Add a shopping cart' }).count()) !=
     const holder = (tables.collections ?? tables).find((one) => one.name === 'board').owner;
     const held = await read(`/api/instances/${encodeURIComponent(holder)}`);
     const params = { ...held.instance.params, columns: ['backlog', 'ready', 'doing', 'review', 'done', 'blocked'] };
-    const body = { project: 'riverside-shop', blueprint: 'std/board', key: held.instance.key, params, wait: true };
+    const body = { project: 'riverside-shop', behaviour: 'std/board', key: held.instance.key, params, wait: true };
     return (await fetch('/api/apply', { method: 'POST', headers, body: JSON.stringify(body) })).json();
   });
   if (again.finished?.status !== 'ok') problems.push(`the board could not be applied again: ${JSON.stringify(again)}`);
@@ -671,8 +671,8 @@ await page.locator('.tile', { hasText: 'Requests' }).first().waitFor();
     takes: [{ name: 'experiment', kind: 'text', default: 'cart', sentence: 'What is being tried.' }],
     holds: ['agents'],
     steps: [
-      { key: 'a', do: 'call', labels: ({ about }) => ({ experiment: about.experiment, variant: 'a' }), with: ({ about, instance }) => ({ blueprint: 'trial-way', as: `${instance.key}-a`, with: { experiment: about.experiment, prompt: `add a card Try the ${about.experiment} one way`, settle: 300 } }) },
-      { key: 'b', do: 'call', labels: ({ about }) => ({ experiment: about.experiment, variant: 'b' }), with: ({ about, instance }) => ({ blueprint: 'trial-way', as: `${instance.key}-b`, with: { experiment: about.experiment, prompt: `add a card Try the ${about.experiment} another way`, settle: 900, checked: true } }) },
+      { key: 'a', do: 'call', labels: ({ about }) => ({ experiment: about.experiment, variant: 'a' }), with: ({ about, instance }) => ({ behaviour: 'trial-way', as: `${instance.key}-a`, with: { experiment: about.experiment, prompt: `add a card Try the ${about.experiment} one way`, settle: 300 } }) },
+      { key: 'b', do: 'call', labels: ({ about }) => ({ experiment: about.experiment, variant: 'b' }), with: ({ about, instance }) => ({ behaviour: 'trial-way', as: `${instance.key}-b`, with: { experiment: about.experiment, prompt: `add a card Try the ${about.experiment} another way`, settle: 900, checked: true } }) },
     ],
   });
   for (const source of [way, trial]) {
@@ -685,7 +685,7 @@ await page.locator('.tile', { hasText: 'Requests' }).first().waitFor();
   for (const experiment of ['cart', 'search']) {
     const applied = await page.evaluate(
       async (body) => (await fetch('/api/apply', { method: 'POST', headers: { ...{ 'x-page-key': localStorage.getItem('page-key') ?? '' }, 'content-type': 'application/json' }, body: JSON.stringify(body) })).json(),
-      { blueprint: 'trial', project: 'riverside-shop', key: `trial-${experiment}`, params: { experiment }, wait: true },
+      { behaviour: 'trial', project: 'riverside-shop', key: `trial-${experiment}`, params: { experiment }, wait: true },
     );
     if (applied.finished?.status !== 'ok') problems.push(`the trial of ${experiment} did not run: ${JSON.stringify(applied)}`);
   }

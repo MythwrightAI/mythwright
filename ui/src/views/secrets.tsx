@@ -26,7 +26,7 @@ function namedBy(secret: Secret): string[] {
   return [
     ...agents.map((agent) => `the agent ${agent.name}, as ${agent.variable}`),
     ...services.map((service) => `the service ${service.name}, as ${service.variable}`),
-    ...instances.map((instance) => `${nameOf(instance.blueprint)}${instance.project ? ` in ${instance.project}` : ''}, which is running`),
+    ...instances.map((instance) => `${nameOf(instance.behaviour)}${instance.project ? ` in ${instance.project}` : ''}, which is running`),
   ];
 }
 
@@ -154,7 +154,7 @@ export function Secrets() {
                       <li key={`instance:${instance.id}`}>
                         <span class="faint">running</span>{' '}
                         <button class="link" onClick={() => openTab({ kind: 'instance', id: instance.id })}>
-                          {nameOf(instance.blueprint)}
+                          {nameOf(instance.behaviour)}
                         </button>{' '}
                         <span class="muted">
                           names it in an <code>env</code>

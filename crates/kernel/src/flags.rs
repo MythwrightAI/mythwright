@@ -308,7 +308,7 @@ pub struct Compared<'a> {
     /// What the flag says there: a whole number from 0 to 100.
     pub percentage: &'a Value,
     pub project: &'a str,
-    pub blueprint: &'a str,
+    pub behaviour: &'a str,
     pub per: &'a str,
     pub param: &'a str,
     pub counts: Vec<Counted>,
@@ -331,7 +331,7 @@ pub fn compared(asked: Compared<'_>) -> Result<Compare, String> {
             asked.flag, asked.environment
         ));
     }
-    for (what, said) in [("blueprint", asked.blueprint), ("per", asked.per), ("param", asked.param)] {
+    for (what, said) in [("behaviour", asked.behaviour), ("per", asked.per), ("param", asked.param)] {
         if said.trim().is_empty() {
             return Err(format!(
                 "a flag started as a comparison says `{what}`: the blueprint started for each thing (`blueprint`), \
@@ -348,7 +348,7 @@ pub fn compared(asked: Compared<'_>) -> Result<Compare, String> {
     Ok(Compare {
         name: format!("flag-{}-{}", key(asked.flag), asked.environment),
         project: Some(asked.project.to_string()),
-        of: asked.blueprint.to_string(),
+        of: asked.behaviour.to_string(),
         per: Some(asked.per.to_string()),
         also: Vec::new(),
         also_per: None,

@@ -152,7 +152,7 @@ fn a_percentage_flag_is_started_as_two_ways_given_its_part_and_the_rest_and_noth
         environment: "prod",
         percentage: Box::leak(Box::new(percentage)),
         project: "shop",
-        blueprint: "std/work",
+        behaviour: "std/work",
         per: "item",
         param,
         counts: Vec::new(),

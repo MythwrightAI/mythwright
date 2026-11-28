@@ -107,7 +107,7 @@ function next(view) {
   };
   var finishing = about.finishing || {};
   for (var name in finishing) given[name] = finishing[name];
-  var work = steps.need("work", "call", { blueprint: "std/work", as: "work-" + about.way, with: given });
+  var work = steps.need("work", "call", { behaviour: "std/work", as: "work-" + about.way, with: given });
   if (!work) return failed(steps);
   var kept = steps.need("kept", "place.keep", {
     item: about.key, dir: made.dir, by: or(work.by, ""), message: about.item + ": " + about.way, unkept_ok: true,

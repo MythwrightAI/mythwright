@@ -367,7 +367,7 @@ impl Stage {
                 let frame: String = buffer.drain(..end + 2).collect();
                 let Some(data) = frame.lines().find_map(|line| line.strip_prefix("data:")) else { continue };
                 let Ok(event) = serde_json::from_str::<Value>(data.trim()) else { continue };
-                let of = step["in"].as_str().is_none_or(|of| runs_as(&event["data"]["blueprint"], of));
+                let of = step["in"].as_str().is_none_or(|of| runs_as(&event["data"]["behaviour"], of));
                 if event["data"]["flow"] == handler.as_str() && of {
                     let run = event["source"]["run"].as_str().unwrap_or_default();
                     if self.set_off_after(run, place).await {
@@ -404,7 +404,7 @@ impl Stage {
             if let Some(of) = step["in"].as_str() {
                 let instance = run["instance"].as_str().unwrap_or_default();
                 let shown = self.read(&format!("/api/instances/{instance}"), &[]).await;
-                if !runs_as(&shown["instance"]["blueprint"], of) {
+                if !runs_as(&shown["instance"]["behaviour"], of) {
                     continue;
                 }
             }

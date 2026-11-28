@@ -37,7 +37,7 @@ pub fn register(registry: &mut Registry) {
             // path put together here.
             let mut files = Files::new();
             for from in links(parts).map_err(ActionError::new)? {
-                let name = conductor::words::linked_as(cx.blueprint(), &from);
+                let name = conductor::words::linked_as(cx.behaviour(), &from);
                 // A way of a comparison may have given what started this
                 // other words for the file (`conductor::comparing`).
                 if let Some(instead) = cx.engine().read_instead(cx.instance(), &name).await {
@@ -47,12 +47,12 @@ pub fn register(registry: &mut Registry) {
                 // Or one handed with a behaviour of somebody's own as it
                 // was loaded, held to its version.
                 let found =
-                    cx.engine().shipped_words(&name).or_else(|| cx.engine().words_beside(cx.blueprint(), &from));
+                    cx.engine().shipped_words(&name).or_else(|| cx.engine().words_beside(cx.behaviour(), &from));
                 let Some(found) = found else {
                     return Err(ActionError::new(format!(
                         "`{from}` is named and is not there: it is a file of `{FOLDER}/` beside `{}`, and was \
                          looked for as `{name}` among the words that ship and those it was loaded with",
-                        cx.blueprint(),
+                        cx.behaviour(),
                     )));
                 };
                 files.insert(from, found);

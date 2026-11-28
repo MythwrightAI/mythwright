@@ -57,7 +57,7 @@ export async function failedRun({ page, out, expect, cli, binary }) {
               with: ({ about, heard }) => ({
                 channel: 'general',
                 body: `${about.name} failed: ${heard.data.reason ?? heard.data.error}`,
-                detail: `${heard.data.flow} of ${heard.data.blueprint}: ${heard.data.error}`,
+                detail: `${heard.data.flow} of ${heard.data.behaviour}: ${heard.data.error}`,
                 about_run: about.gone || (heard.source && heard.source.run) || '',
               }),
             },

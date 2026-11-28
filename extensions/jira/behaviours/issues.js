@@ -319,7 +319,7 @@ function applied(run, view, p) {
   });
   // Asked on a timer, for a factory Jira cannot reach.
   run.step("asks", "start", {
-    blueprint: "jira/issues-timer", as: "timer", with: { site: p.site, jira_project: p.jira_project, key: p.key },
+    behaviour: "jira/issues-timer", as: "timer", with: { site: p.site, jira_project: p.jira_project, key: p.key },
   }, { when: p.timer === true });
   run.step("asks_not", "stop", { instance: "timer", missing_ok: true }, { when: p.timer !== true });
 }

@@ -44,7 +44,7 @@ async fn history(
         .chain(said.into_iter().map(|message| {
             json!({ "kind": "said", "ts": message.created, "channel": message.channel, "message": message.id,
                     "thread": message.thread, "said": message.body,
-                    "via": message.said_by.map(|by| by.blueprint) })
+                    "via": message.said_by.map(|by| by.behaviour) })
         }))
         .collect();
     lines.sort_by_key(|line| std::cmp::Reverse(line["ts"].as_i64().unwrap_or(0)));

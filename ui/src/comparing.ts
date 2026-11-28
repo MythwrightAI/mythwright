@@ -16,7 +16,7 @@ export interface Way {
   name: string;
   share: number;
   /** The blueprint started in place of the one compared, where it says one. */
-  blueprint?: string;
+  behaviour?: string;
   /** The version of it the way is held to, where one was said. */
   version?: string;
   /** Its text was sent as it was, in place of a blueprint by its name, and it is held to that text. */

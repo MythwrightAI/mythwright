@@ -186,7 +186,7 @@ impl Engine {
         let now = self.inner.own.now_ms();
         // The text is written as taken and said to be, as one write.
         let said = json!({
-            "blueprint": instance.blueprint,
+            "behaviour": instance.behaviour,
             "revision": definition.revision,
             "from": instance.revision,
             "in_place": true,
@@ -251,7 +251,7 @@ impl Engine {
         if !Arc::ptr_eq(&conductor.inner, &self.inner) {
             return Box::pin(conductor.apply_again_taking(id, by, force, take)).await;
         }
-        let (mut name, key) = (instance.blueprint.clone(), instance.key.clone());
+        let (mut name, key) = (instance.behaviour.clone(), instance.key.clone());
         if take && let Some((bare, _)) = behaviour::of_source(&instance.source) {
             name = bare.to_string();
         }
@@ -277,7 +277,7 @@ impl Engine {
             )));
         }
         let request = Apply {
-            blueprint: name,
+            behaviour: name,
             source: None,
             params: instance.params,
             key: Some(instance.key),

@@ -166,7 +166,7 @@ async fn channel_remove(
         let posting = posts_in(&channel, &live);
         if let Some(first) = posting.first() {
             let named: Vec<String> =
-                posting.iter().map(|one| format!("`{}` ({}, {})", one.key, one.blueprint, one.id)).collect();
+                posting.iter().map(|one| format!("`{}` ({}, {})", one.key, one.behaviour, one.id)).collect();
             return Err(Error::conflict(format!(
                 "#{} is where {} {}, and {} running. Stop it first (`{cli} stop {}`), or remove the channel all the \
                  same with `--force`: what it says there next will fail",
@@ -310,7 +310,7 @@ async fn discussion_end(
     for held_by in ["std/discussion", "std/discussion@2"] {
         let filter = InstanceFilter {
             live_only: true,
-            blueprint: Some(held_by.into()),
+            behaviour: Some(held_by.into()),
             limit: 100_000,
             ..Default::default()
         };

@@ -256,7 +256,7 @@ async fn a_told_line_keeps_the_cards_its_column_held_and_lists_each_where_it_is_
     let rig = &Rig::new().await;
     rig.send("/api/projects", json!({ "name": "Shop" })).await;
     let columns = json!({ "columns": ["ready", "staging", "done"] });
-    let board = json!({ "blueprint": "std/board", "project": "shop", "params": columns, "wait": true });
+    let board = json!({ "behaviour": "std/board", "project": "shop", "params": columns, "wait": true });
     assert_eq!(rig.send("/api/apply", board).await["finished"]["status"], "ok");
     let mut cards = Vec::new();
     for title in ["Fix the cart", "Add a shelf", "Label it", "Paint it"] {

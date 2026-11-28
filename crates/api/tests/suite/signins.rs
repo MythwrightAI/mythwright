@@ -61,7 +61,7 @@ fn handed(rig: &Rig) -> Vec<String> {
 }
 
 /// A blueprint that has an agent do a piece of work.
-fn blueprint(slot: &str) -> String {
+fn behaviour(slot: &str) -> String {
     format!(
         "blueprint: work\npermissions: [agents]\nsteps:\n  it:\n    do: agent.task\n    with: {{ slot: {slot}, prompt: build the cart }}\n"
     )
@@ -69,7 +69,7 @@ fn blueprint(slot: &str) -> String {
 
 /// Has an agent do a piece of work, and waits for it.
 async fn work(rig: &Rig, slot: &str) -> Value {
-    let body = json!({ "source": blueprint(slot), "wait": true, "force": true });
+    let body = json!({ "source": behaviour(slot), "wait": true, "force": true });
     rig.send("/api/apply", body).await["finished"].clone()
 }
 
@@ -126,7 +126,7 @@ async fn sign_ins_are_the_owners_to_manage_over_http_and_a_value_is_never_given_
     // At a limit it is set aside, and with no other to draw the work
     // waits for it. Made good again by hand, the work goes on.
     std::fs::write(rig.dir.join("standin/limited"), key).unwrap();
-    rig.send("/api/apply", json!({ "source": blueprint("minion"), "force": true })).await;
+    rig.send("/api/apply", json!({ "source": behaviour("minion"), "force": true })).await;
     let aside = rig.event("agent.signin.set_aside", |_| true).await;
     assert_eq!(aside.data["signin"], "paid");
     rig.event("agent.signin.waiting", |_| true).await;

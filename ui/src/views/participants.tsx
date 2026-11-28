@@ -398,7 +398,7 @@ function AddBot({ channel, onClose, focus }: { channel: Channel; onClose: () => 
     setWrong('');
     try {
       await api.apply({
-        blueprint: BOT,
+        behaviour: BOT,
         // One instance for each bot in each channel; adding it again changes that one.
         key: `bot-${handle}-${channel.name}`,
         project: channel.project ?? undefined,

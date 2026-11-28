@@ -122,7 +122,7 @@ async fn a_script_whose_run_fails_does_what_its_on_fail_says_and_one_that_ends_w
     rig.send("/api/projects", json!({ "name": "Shop" })).await;
     let loaded = rig.send("/api/behaviours", json!({ "source": KEEPER, "file": "keeper.js" })).await;
     assert_eq!(loaded["name"], "keeper", "{loaded}");
-    let apply = |item: &str| json!({ "blueprint": "keeper", "key": item, "project": "shop", "params": { "item": item }, "wait": true });
+    let apply = |item: &str| json!({ "behaviour": "keeper", "key": item, "project": "shop", "params": { "item": item }, "wait": true });
     let applied = rig.send("/api/apply", apply("shop-1")).await;
     assert_eq!(applied["finished"]["status"], "failed", "{applied}");
     let failed = rig.event("keeper.failed", |_| true).await;

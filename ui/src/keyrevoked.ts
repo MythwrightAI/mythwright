@@ -12,7 +12,7 @@ import { call } from './api.ts';
 /** An instance a key applied, as the daemon says it. */
 export interface Applied {
   id: string;
-  blueprint: string;
+  behaviour: string;
   key: string;
   project: string | null;
   /** Why it could not be stopped, where it could not. */
@@ -42,7 +42,7 @@ export const roll = (id: string) =>
 /** One instance as a line: its blueprint, where, and its id. */
 export function appliedLine(one: Applied): string {
   const where = one.project ? ` in ${one.project}` : '';
-  return `${one.blueprint}${where} (${one.id})`;
+  return `${one.behaviour}${where} (${one.id})`;
 }
 
 /** What goes with the key, a line for each thing, as they would read before saying yes. */

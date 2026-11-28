@@ -322,7 +322,7 @@ pub struct Param {
 #[derive(Clone, Debug)]
 pub struct Attachment {
     pub key: String,
-    pub blueprint: String,
+    pub behaviour: String,
     pub with: Value,
 }
 
@@ -344,7 +344,7 @@ impl Shape {
         if let Some(unknown) = given.keys().find(|key| !self.params.iter().any(|p| &p.name == *key)) {
             let known: Vec<&str> = self.params.iter().map(|p| p.name.as_str()).collect();
             let hint = if known.is_empty() {
-                "this blueprint takes no params".to_string()
+                "this behaviour takes no params".to_string()
             } else {
                 format!("it takes: {}", known.join(", "))
             };

@@ -46,7 +46,7 @@ pub struct Thing {
     pub parent: Option<String>,
     /// The environment it runs under, the empty text for none.
     pub environment: String,
-    pub blueprint: String,
+    pub behaviour: String,
     pub key: String,
     /// Who applied it, by name.
     pub by_name: String,
@@ -197,7 +197,7 @@ pub fn runs(name: &str, read: &Read) -> Vec<Acted> {
         while let Some(parent) = top.parent.as_deref().and_then(under) {
             top = parent;
         }
-        let what = kernel::parts::instance_called(&top.blueprint, &top.key);
+        let what = kernel::parts::instance_called(&top.behaviour, &top.key);
         listed.push(Acted {
             run: once.id.clone(),
             status: once.status.clone(),

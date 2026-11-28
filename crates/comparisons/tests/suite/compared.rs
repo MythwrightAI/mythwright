@@ -18,7 +18,7 @@ use crate::{Rig, active, handled, user};
 /// and then has it looked at.
 fn shop_of(work: &str) -> Arc<Plan> {
     let calls = |key: &'static str, of: &str, called: &str| {
-        let with = json!({ "blueprint": of, "as": format!("{called}-${{ event.data.id }}"), "with": { "id": "${ event.data.id }" } });
+        let with = json!({ "behaviour": of, "as": format!("{called}-${{ event.data.id }}"), "with": { "id": "${ event.data.id }" } });
         step(key, "call", with)
     };
     let steps = vec![calls("done", work, "work"), calls("seen", "test/look", "look")];
@@ -168,11 +168,11 @@ async fn what_is_done_under_a_way_is_measured_with_it_and_so_is_what_else_is_nam
 async fn a_way_starts_a_behaviour_of_ones_own_at_the_version_it_found_as_the_comparison_began() {
     let rig = Rig::new().await;
     shop(&rig).await;
-    let mine = Way { blueprint: Some("test/my-work".into()), ..handing("mine", "kind") };
+    let mine = Way { behaviour: Some("test/my-work".into()), ..handing("mine", "kind") };
     rig.compared.compare(tones(vec![way("theirs"), mine]), &user()).await.unwrap();
     ask(&rig, &[1, 2], 0).await;
     assert_eq!((rig.shared.count("plain"), rig.shared.count("mine-kind")), (1, 1));
-    assert_eq!(child(&rig, "work-2").await.blueprint, "test/my-work@1");
+    assert_eq!(child(&rig, "work-2").await.behaviour, "test/my-work@1");
     // Their own has two steps where the one that ships has one: counted, not judged.
     let steps = counted(&rig, "tones", "step").await;
     assert_eq!(steps, BTreeMap::from([("theirs".to_string(), 1), ("mine".to_string(), 2)]));
@@ -197,7 +197,7 @@ async fn a_way_that_sends_a_text_of_its_own_is_refused_and_says_what_to_do_inste
 /// done as it ships, by calling what it stands in for.
 fn around() -> Arc<Plan> {
     let then = json!({
-        "blueprint": "test/work", "as": "inner-${ params.id }",
+        "behaviour": "test/work", "as": "inner-${ params.id }",
         "with": { "id": "${ params.id }", "tone": "${ params.tone }" },
     });
     let steps = vec![
@@ -213,7 +213,7 @@ async fn a_ways_own_behaviour_that_calls_what_it_stands_in_for_has_the_thing_its
     let rig = Rig::new().await;
     shop(&rig).await;
     rig.plan(around());
-    let around = Way { blueprint: Some("test/around-work".into()), ..handing("around", "kind") };
+    let around = Way { behaviour: Some("test/around-work".into()), ..handing("around", "kind") };
     rig.compared.compare(tones(vec![way("theirs"), around]), &user()).await.unwrap();
     // Given its way again where it calls the work, the text was started
     // under itself without end, and asking never came back from here.
@@ -222,14 +222,14 @@ async fn a_ways_own_behaviour_that_calls_what_it_stands_in_for_has_the_thing_its
         (rig.shared.count("plain"), rig.shared.count("around-kind"), rig.shared.count("kind")),
         (1, 1, 1)
     );
-    assert_eq!(child(&rig, "work-2").await.blueprint, "test/around-work@1");
+    assert_eq!(child(&rig, "work-2").await.behaviour, "test/around-work@1");
     let inner = child(&rig, "inner-2").await;
-    assert_eq!(inner.blueprint, "test/work@1", "what the way's behaviour calls is the work as it ships");
+    assert_eq!(inner.behaviour, "test/work@1", "what the way's behaviour calls is the work as it ships");
     assert_eq!(inner.labels.get("way").map(String::as_str), Some("around"), "and it is counted with its way");
     // One thing went each way, and nothing was started beside what was asked.
     assert_eq!(went(&rig, "tones").await, [("theirs".to_string(), 1), ("around".to_string(), 1)]);
     let all = rig.engine.instances(InstanceFilter::default()).await.unwrap();
-    assert_eq!(all.iter().filter(|one| one.blueprint == "test/around-work@1").count(), 1);
+    assert_eq!(all.iter().filter(|one| one.behaviour == "test/around-work@1").count(), 1);
     // The way's two steps and the work's one, beside the one of the work as it ships.
     let steps = counted(&rig, "tones", "step").await;
     assert_eq!(steps, BTreeMap::from([("theirs".to_string(), 1), ("around".to_string(), 3)]));
@@ -239,7 +239,7 @@ async fn a_ways_own_behaviour_that_calls_what_it_stands_in_for_has_the_thing_its
 async fn ending_says_which_way_everything_goes_from_then_on_and_that_can_be_said_again() {
     let rig = Rig::new().await;
     shop(&rig).await;
-    let mine = Way { blueprint: Some("test/my-work".into()), ..way("mine") };
+    let mine = Way { behaviour: Some("test/my-work".into()), ..way("mine") };
     rig.compared.compare(tones(vec![way("theirs"), mine]), &user()).await.unwrap();
     ask(&rig, &[1, 2], 0).await;
 
@@ -257,7 +257,7 @@ async fn ending_says_which_way_everything_goes_from_then_on_and_that_can_be_said
     assert!(!back.in_force());
     ask(&rig, &[5], 5).await;
     assert_eq!(rig.shared.count("plain"), 2);
-    assert_eq!(child(&rig, "work-5").await.blueprint, "test/work@1");
+    assert_eq!(child(&rig, "work-5").await.behaviour, "test/work@1");
     let said: Vec<_> = rig.events("system.comparison.ended").await;
     assert_eq!(said.len(), 2);
     assert_eq!((&said[0].data["goes"], &said[1].data["goes"]), (&json!("mine"), &json!(null)));
@@ -273,7 +273,7 @@ async fn a_comparison_is_refused_where_it_could_not_be_done_and_says_why() {
     };
     let nothing = refused(Compare { of: "nowhere".into(), ..tones(vec![way("a")]) }).await;
     assert_eq!(nothing.kind, ErrorKind::NotFound, "{nothing}");
-    let unknown = refused(tones(vec![Way { blueprint: Some("test/gone".into()), ..way("a") }])).await;
+    let unknown = refused(tones(vec![Way { behaviour: Some("test/gone".into()), ..way("a") }])).await;
     assert!(unknown.message.contains("the way `a` starts `test/gone`, and there is none"), "{unknown}");
     let mut hands = handing("a", "loud");
     hands.with.insert("volume".into(), json!(11));
@@ -310,7 +310,7 @@ async fn a_comparison_started_by_somebody_who_holds_less_than_an_instance_runs_w
     ask(&rig, &[1], 0).await;
     assert_eq!((rig.shared.count("plain"), rig.shared.count("loud")), (1, 0));
     assert!(child(&rig, "work-1").await.labels.is_empty());
-    let said = rig.event("instance.call_kept", |event| event.data["blueprint"] == "test/work").await;
+    let said = rig.event("instance.call_kept", |event| event.data["behaviour"] == "test/work").await;
     assert!(
         said.data["error"].as_str().unwrap().contains("does not hold everything this instance runs with")
     );
@@ -583,14 +583,14 @@ async fn a_way_named_by_a_version_starts_that_version_and_is_refused_where_there
     let before = Way { version: Some("1".into()), ..way("before") };
     let started = rig.compared.compare(tones(vec![before, way("now")]), &user()).await.unwrap();
     assert_eq!(
-        (started.ways[0].blueprint.as_deref(), started.ways[0].version.as_deref()),
+        (started.ways[0].behaviour.as_deref(), started.ways[0].version.as_deref()),
         (Some("test/work"), Some("1")),
         "it is held to that version of what is compared"
     );
     assert_eq!(started.ways[0].revision.as_deref(), Some(kernel::text::revision(&work().source()).as_str()));
     ask(&rig, &[1, 2], 0).await;
     assert_eq!(rig.shared.count("plain"), 2);
-    assert_eq!(child(&rig, "work-1").await.blueprint, "test/work@1");
+    assert_eq!(child(&rig, "work-1").await.behaviour, "test/work@1");
     rig.compared.end_comparison("tones", None).await.unwrap();
 
     // A version there is none of is refused, saying which.
@@ -695,7 +695,7 @@ async fn a_way_reads_other_words_where_the_work_names_words_that_ship_as_they_we
 async fn what_a_thing_reads_under_its_way_is_read_by_what_it_starts_and_after_a_restart() {
     let mut rig = Rig::new().await;
     // The work is a step further down: what is started for the thing starts what names the words.
-    let go = json!({ "blueprint": "test/work", "as": "inner", "with": { "id": "${ params.id }" } });
+    let go = json!({ "behaviour": "test/work", "as": "inner", "with": { "id": "${ params.id }" } });
     let outer = plan_taking("outer", &[("id", json!(0))], vec![step("go", "call", go)], json!({}));
     for one in [outer, told_work(), look()] {
         rig.plan(one);

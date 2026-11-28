@@ -4,12 +4,12 @@
 use environments::last::{Last, Once, RUNS, Read, Thing, last};
 use environments::project::Ran;
 
-fn thing(id: &str, parent: Option<&str>, environment: &str, blueprint: &str, key: &str, live: bool) -> Thing {
+fn thing(id: &str, parent: Option<&str>, environment: &str, behaviour: &str, key: &str, live: bool) -> Thing {
     Thing {
         id: id.into(),
         parent: parent.map(Into::into),
         environment: environment.into(),
-        blueprint: blueprint.into(),
+        behaviour: behaviour.into(),
         key: key.into(),
         by_name: "Ada".into(),
         live,
@@ -24,7 +24,7 @@ fn ran() -> Ran {
     Ran {
         branch: "origin/dev".into(),
         commit: "abcdef0123456789".into(),
-        blueprint: "deploy".into(),
+        behaviour: "deploy".into(),
         at: 5,
         by: "user:ada".into(),
         by_name: "Ada".into(),

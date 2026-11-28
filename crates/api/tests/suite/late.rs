@@ -124,7 +124,7 @@ async fn looked_again(rig: &mut Rig) -> u64 {
     rig.restart().await;
     rig.event("run.finished", move |event| {
         event.seq > before
-            && event.data["blueprint"] == "std/working@18"
+            && event.data["behaviour"] == "std/working@18"
             && event.data["flow"] == "on.started"
     })
     .await;
@@ -453,7 +453,7 @@ async fn a_turn_that_comes_for_a_card_sent_back_before_the_move_is_heard_tells_i
     let turns = std::sync::atomic::AtomicUsize::new(0);
     rig.event("run.finished", move |event| {
         let go =
-            event.seq > again && event.data["blueprint"] == "std/working@18" && event.data["flow"] == "on.go";
+            event.seq > again && event.data["behaviour"] == "std/working@18" && event.data["flow"] == "on.go";
         go && turns.fetch_add(1, std::sync::atomic::Ordering::SeqCst) >= 1
     })
     .await;
@@ -465,7 +465,7 @@ async fn a_turn_that_comes_for_a_card_sent_back_before_the_move_is_heard_tells_i
 /// The flow of `std/cards` that ends, after `mark`, as `flow`.
 async fn cards_ran(rig: &Rig, mark: u64, flow: &'static str) -> u64 {
     let ran = rig.event("run.finished", move |event| {
-        event.seq > mark && event.data["blueprint"] == "std/cards@8" && event.data["flow"] == flow
+        event.seq > mark && event.data["behaviour"] == "std/cards@8" && event.data["flow"] == flow
     });
     ran.await.seq
 }
@@ -505,7 +505,7 @@ async fn coming_up(name: &str, store: &str) {
     let mut rig = Rig::owned(rig.await).await;
     rig.send("/api/projects", json!({ "name": "Shop" })).await;
     let params = json!({ "columns": ["draft", "ready", "doing", "review", "done"], "store": store });
-    let board = json!({ "blueprint": "std/board", "project": "shop", "params": params, "wait": true });
+    let board = json!({ "behaviour": "std/board", "project": "shop", "params": params, "wait": true });
     let applied = rig.send("/api/apply", board).await;
     assert_eq!(applied["finished"]["status"], "ok", "{applied}");
     let id = add(&rig, "Add a cart", &[]).await;
@@ -515,7 +515,7 @@ async fn coming_up(name: &str, store: &str) {
     let live = live["instances"].as_array().cloned().unwrap_or_default();
     let cards = live
         .iter()
-        .find(|one| one["blueprint"] == "std/cards@8")
+        .find(|one| one["behaviour"] == "std/cards@8")
         .expect("the board's cards are looked after");
     rig.send(&format!("/api/instances/{}/stop", cards["id"].as_str().unwrap()), json!({})).await;
 
@@ -538,8 +538,8 @@ async fn coming_up(name: &str, store: &str) {
         assert!(said_moved_to(&rig, "ready").await.is_empty());
     }
     let journal = rig.node().app.journal.clone();
-    journal.shut_after(|event| event.topic == "instance.started" && event.data["blueprint"] == "std/cards@8");
-    let apply = json!({ "blueprint": "std/cards", "project": "shop", "params": { "project": "shop" } });
+    journal.shut_after(|event| event.topic == "instance.started" && event.data["behaviour"] == "std/cards@8");
+    let apply = json!({ "behaviour": "std/cards", "project": "shop", "params": { "project": "shop" } });
     // Whoever asks anything of a journal that has shut may never be answered.
     tokio::select! {
         _ = rig.send("/api/apply", apply) => {}

@@ -151,7 +151,7 @@ async fn a_fleet_whose_stages_were_declared_when_a_stage_did_one_of_three_things
     ] {
         crate::lanes::git(&dir, args);
     }
-    let board = json!({ "blueprint": "std/board", "project": "shop", "wait": true });
+    let board = json!({ "behaviour": "std/board", "project": "shop", "wait": true });
     assert_eq!(rig.send("/api/apply", board).await["finished"]["status"], "ok");
     let before =
         rig.send("/api/apply", json!({ "source": AS_IT_WAS, "project": "shop", "wait": true })).await;

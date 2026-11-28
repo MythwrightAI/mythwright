@@ -148,7 +148,7 @@ async fn a_daemon_asked_to_stop_at_a_step_keeps_that_steps_beginning_and_nothing
     // The greeter, which was waiting on what it called, ends its own steps.
     let greeter = rig
         .event("run.finished", |event| {
-            crate::bare(event.data["blueprint"].as_str().unwrap_or_default()) == "greeter"
+            crate::bare(event.data["behaviour"].as_str().unwrap_or_default()) == "greeter"
                 && event.seq > told.seq
         })
         .await;
@@ -172,7 +172,7 @@ async fn a_daemon_is_stopped_at_a_step_of_an_instance_that_keeps_nothing_and_wha
     assert!(told.seq > ended.seq && told.source.instance != ended.source.instance);
     let caller = rig
         .event("run.finished", |event| {
-            crate::bare(event.data["blueprint"].as_str().unwrap_or_default()) == "caller"
+            crate::bare(event.data["behaviour"].as_str().unwrap_or_default()) == "caller"
                 && event.seq > told.seq
         })
         .await;

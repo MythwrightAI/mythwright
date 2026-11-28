@@ -316,7 +316,7 @@ function applied(run, view, p) {
     },
   });
   // Asked on a timer, for a factory GitHub cannot reach.
-  run.step("asks", "start", { blueprint: "github/issues-timer", as: "timer", with: { key: p.key } }, { when: p.timer === true });
+  run.step("asks", "start", { behaviour: "github/issues-timer", as: "timer", with: { key: p.key } }, { when: p.timer === true });
   run.step("asks_not", "stop", { instance: "timer", missing_ok: true }, { when: p.timer !== true });
 }
 

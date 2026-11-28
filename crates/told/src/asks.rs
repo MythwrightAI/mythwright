@@ -683,7 +683,7 @@ impl Asks {
         let sentence = approvals::decided(ask.status(), &ask.record, by, why);
         let asker = ask.asker();
         let said_by = SaidBy {
-            blueprint: "approvals".into(),
+            behaviour: "approvals".into(),
             instance: ask.id.clone(),
             run: ask.id.clone(),
             step: ask.status.clone(),

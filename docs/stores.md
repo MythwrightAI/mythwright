@@ -30,11 +30,11 @@ function found(view, key) {
   return (view.done || []).filter(function (one) { return one.key === key; })[0];
 }
 function next(view) {
-  var decided = [{ key: "database", do: "call", with: { blueprint: "std/store", with: { name: "cards" } }, must: true }];
+  var decided = [{ key: "database", do: "call", with: { behaviour: "std/store", with: { name: "cards" } }, must: true }];
   var database = found(view, "database");
   if (!database || database.status === "in hand") return { do: decided };
   var url = database.output.url;
-  decided.push({ key: "board", do: "call", with: { blueprint: "std/board", with: {
+  decided.push({ key: "board", do: "call", with: { behaviour: "std/board", with: {
     store: "service", database: url, columns: ["backlog", "doing", "done"],
   } }, must: true });
   var board = found(view, "board");
@@ -233,14 +233,14 @@ function next(view) {
   var order = [
     // The server's data directory, made once.
     { key: "init", do: "shell", with: { run: '[ -d "$DATA/base" ] || initdb -D "$DATA"', env: { DATA: about.data } } },
-    { key: "server", do: "call", with: { blueprint: "std/slot", as: "server", with: {
+    { key: "server", do: "call", with: { behaviour: "std/slot", as: "server", with: {
       name: about.name + "-server", expose: false,
       service: { run: 'exec postgres -D "$DATA" -p "$PORT"', port: about.port, env: { DATA: about.data }, health: { cmd: 'pg_isready -p "$PORT"' } },
     } } },
     // The database and the table the records go in.
     { key: "schema", do: "shell", with: { run: 'psql -p "$PGPORT" -d postgres -f records.sql', env: { PGPORT: String(about.port) } } },
     // The program that speaks the store protocol and keeps the records in the server.
-    { key: "adapter", do: "call", with: { blueprint: "std/slot", as: "adapter", with: {
+    { key: "adapter", do: "call", with: { behaviour: "std/slot", as: "adapter", with: {
       name: about.name,
       service: { run: 'exec ./bin/records-adapter --listen "127.0.0.1:$PORT"', env: { DATABASE_URL: "postgres://127.0.0.1:" + about.port + "/records" }, health: { http: "/health" } },
     } } },

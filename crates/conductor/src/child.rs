@@ -65,14 +65,14 @@ pub(crate) async fn misnamed(cx: &RunCx, step: &Step) -> Misnamed {
 }
 
 /// Puts right the children an earlier fault called `<key>#<position>`.
-async fn put_right(cx: &RunCx, blueprint: &str, key: &str, each: &Each<'_>, sink: &Sink) {
+async fn put_right(cx: &RunCx, behaviour: &str, key: &str, each: &Each<'_>, sink: &Sink) {
     let Some(found) = each.misnamed.get(key) else { return };
     let store = &cx.engine.inner.store;
     let project = cx.live.meta().project;
     let mut taken =
         matches!(store.live_instance_by_key(Some(&cx.live.id), key, project.as_deref()).await, Ok(Some(_)));
     for (id, of) in found {
-        if of != blueprint {
+        if of != behaviour {
             continue;
         }
         if !taken {
@@ -136,7 +136,7 @@ fn given(run: runs::RunInfo, instance: &str) -> std::result::Result<Done, Action
             output.insert("instance".into(), instance.into());
             Ok(Done::Out(Value::Object(output)))
         }
-        _ => Err(ActionError::new(run.error.unwrap_or_else(|| "the called blueprint did not finish".into()))),
+        _ => Err(ActionError::new(run.error.unwrap_or_else(|| "the called behaviour did not finish".into()))),
     }
 }
 
@@ -304,7 +304,7 @@ pub(crate) async fn start(
     // Where what this step saves is written, when it is one of a loop.
     let element = each.as_ref().map(|each| Element { items: each.items.clone(), at: each.index });
     let name = holes::render(&Value::String(name.to_string()), scope)
-        .map_err(|err| format!("blueprint name: {err}"))?
+        .map_err(|err| format!("behaviour name: {err}"))?
         .as_str()
         .unwrap_or_default()
         .to_string();
@@ -370,7 +370,7 @@ pub(crate) async fn start(
     };
     let (name, source, args) =
         match cx.engine.way_for(&start, &cx.source(Some(&step.id)), &mut labels, said).await {
-            Some(way) => (way.blueprint, way.source, way.args),
+            Some(way) => (way.behaviour, way.source, way.args),
             None => (name, None, args),
         };
     sink.handed(Some((&name, &key)), &args);
@@ -466,7 +466,7 @@ pub(crate) async fn start(
     let anew = crate::anew::of_call(cx, &step.id, &key, again, spawned).await;
     let applied = cx.engine.apply_from(
         Apply {
-            blueprint: name,
+            behaviour: name,
             source,
             params: args,
             key: Some(key),
@@ -553,21 +553,21 @@ impl Engine {
             let mut labels = meta.labels.clone();
             let start = Start {
                 project: meta.project.as_deref(),
-                name: &attachment.blueprint,
+                name: &attachment.behaviour,
                 args: &params,
                 parent: &live.id,
                 key: &attachment.key,
                 whom: &meta.principal,
             };
             let by = kernel::Source::instance(&live.id);
-            let (blueprint, source, params) =
+            let (behaviour, source, params) =
                 match self.way_for(&start, &by, &mut labels, async { false }).await {
-                    Some(way) => (way.blueprint, way.source, way.args),
-                    None => (attachment.blueprint.clone(), None, params),
+                    Some(way) => (way.behaviour, way.source, way.args),
+                    None => (attachment.behaviour.clone(), None, params),
                 };
             // Asked by nobody: the text attached is one this instance may run.
             let attached = Apply {
-                blueprint,
+                behaviour,
                 source,
                 params,
                 key: Some(attachment.key.clone()),

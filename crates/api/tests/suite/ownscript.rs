@@ -40,7 +40,7 @@ fn message(refused: &Value) -> String {
 }
 
 fn paced(params: Value) -> Value {
-    json!({ "blueprint": "paced", "key": "paced", "params": params, "wait": true })
+    json!({ "behaviour": "paced", "key": "paced", "params": params, "wait": true })
 }
 
 #[tokio::test]
@@ -147,7 +147,7 @@ async fn a_script_that_says_carried_takes_its_settings_changed_where_it_stands_a
         rig.send("/api/behaviours", json!({ "source": tally(name, carried), "file": format!("{name}.js") }))
             .await;
         let apply =
-            |step: i64| json!({ "blueprint": name, "key": name, "params": { "step": step }, "wait": true });
+            |step: i64| json!({ "behaviour": name, "key": name, "params": { "step": step }, "wait": true });
         let first = rig.send("/api/apply", apply(1)).await;
         assert_eq!(first["finished"]["status"], "ok", "{first}");
         rig.send(&format!("/api/emit/{name}.add"), json!({})).await;
@@ -214,7 +214,7 @@ async fn a_script_loaded_with_its_words_files_reads_them_in_its_view_and_by_text
         "only what it reads is kept: {shown}"
     );
 
-    let ask = |named: String, key: &str| json!({ "blueprint": named, "key": key, "wait": true });
+    let ask = |named: String, key: &str| json!({ "behaviour": named, "key": key, "wait": true });
     let applied = rig.send("/api/apply", ask("asker".to_string(), "asker")).await;
     assert_eq!(applied["finished"]["status"], "ok", "{applied}");
     let said = rig.event("asker.said", |_| true).await;
@@ -246,7 +246,7 @@ function next(view) { return { end: "said", said: { words: view.words["hello.md"
 /// Applies `greet` in the shop, and gives back what it said.
 async fn greeted(rig: &Rig) -> Value {
     let applied =
-        rig.send("/api/apply", json!({ "blueprint": "greet", "project": "shop", "wait": true })).await;
+        rig.send("/api/apply", json!({ "behaviour": "greet", "project": "shop", "wait": true })).await;
     assert_eq!(applied["finished"]["status"], "ok", "{applied}");
     applied["finished"]["outputs"]["words"].clone()
 }

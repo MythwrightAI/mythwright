@@ -51,7 +51,7 @@ fn naps(view: &View) -> Value {
 /// Starts three side by side, one of them over at once, and waits for
 /// them together, with a name nothing was started under.
 fn gathers(view: &View) -> Value {
-    let start = |key: &str, named: &str| one(key, "start", json!({ "blueprint": named, "as": key }));
+    let start = |key: &str, named: &str| one(key, "start", json!({ "behaviour": named, "as": key }));
     let all = one("all", "wait", json!({ "ended": ["one", "two", "three", "never"] }));
     let stages = [
         vec![start("one", "test/slow"), start("two", "test/slower"), start("three", "test/instant")],

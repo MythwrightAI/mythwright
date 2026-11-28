@@ -14,14 +14,14 @@ var meta = {
     { name: "binary", kind: "text", default: "target/debug/kv-cache", sentence: "The program that is started." },
     { name: "to", kind: "text", default: "", sentence: "Where the log goes; a file in the project if empty." },
   ],
-  uses: [{ key: "logs", blueprint: "std/log-feed", with: { to: "${params.to}" } }],
+  uses: [{ key: "logs", behaviour: "std/log-feed", with: { to: "${params.to}" } }],
   holds: ["fleet", "blueprints"],
   ends: ["done"],
   cases: [
     {
       name: "the service is hosted by the slot that ships",
       view: { about: { binary: "kv-cache", to: "" }, done: [] },
-      answer: { do: [{ key: "host", do: "call", with: { blueprint: "std/slot", as: "slot", with: {
+      answer: { do: [{ key: "host", do: "call", with: { behaviour: "std/slot", as: "slot", with: {
         name: "cache", service: { cmd: ["kv-cache"], health: { tcp: true, interval: "200ms" } },
       } } }] },
     },
@@ -29,7 +29,7 @@ var meta = {
 };
 
 function next(view) {
-  var decided = [{ key: "host", do: "call", with: { blueprint: "std/slot", as: "slot", with: {
+  var decided = [{ key: "host", do: "call", with: { behaviour: "std/slot", as: "slot", with: {
     name: "cache",
     service: { cmd: [view.about.binary], health: { tcp: true, interval: "200ms" } },
   } } }];

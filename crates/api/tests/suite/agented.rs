@@ -51,7 +51,7 @@ async fn key(rig: &Rig, scopes: &[&str]) -> String {
 /// Applies `std/agent` as `token` and waits: the run it came to.
 async fn applied(rig: &Rig, token: &str, params: Value) -> (StatusCode, Value) {
     let body = json!({
-        "blueprint": "std/agent",
+        "behaviour": "std/agent",
         "key": params["name"],
         "project": "shop",
         "params": params,
@@ -78,7 +78,7 @@ async fn an_agent_added_by_hand_is_an_instance_of_its_text_applied_with_its_sett
     let text = text_of(&rig, "helper").await;
     let instance = if text["instance"].is_object() { &text["instance"] } else { &text };
     assert_eq!(
-        (&instance["blueprint"], &instance["key"]),
+        (&instance["behaviour"], &instance["key"]),
         (&json!("std/agent@3"), &json!("helper")),
         "{text}"
     );
@@ -256,7 +256,7 @@ async fn an_agent_from_before_is_given_its_text_once_over_its_slot_as_it_stands(
     rig.start().await;
     // Applied as the daemon came up; its step, which holds the agent, is
     // waited for.
-    let texts = rig.read("/api/instances?blueprint=std/agent").await;
+    let texts = rig.read("/api/instances?behaviour=std/agent").await;
     let listed = texts["instances"].as_array().unwrap_or_else(|| panic!("{texts}"));
     let of_older = listed.iter().find(|one| one["key"] == "older").unwrap_or_else(|| panic!("{texts}"));
     let id = of_older["id"].as_str().unwrap().to_string();
@@ -266,7 +266,7 @@ async fn an_agent_from_before_is_given_its_text_once_over_its_slot_as_it_stands(
     let text = text_of(&rig, "older").await;
     let instance = if text["instance"].is_object() { &text["instance"] } else { &text };
     assert_eq!(
-        (&instance["blueprint"], &instance["key"]),
+        (&instance["behaviour"], &instance["key"]),
         (&json!("std/agent@3"), &json!("older")),
         "{text}"
     );
@@ -279,7 +279,7 @@ async fn an_agent_from_before_is_given_its_text_once_over_its_slot_as_it_stands(
     assert_eq!(now, was, "nothing of it changed");
     assert_eq!(agent(&rig, "resting").await["instance"], Value::Null, "a stopped one is left without");
     assert_eq!(settings(&agent(&rig, "helper").await), helper);
-    let texts = rig.read("/api/instances?blueprint=std/agent").await;
+    let texts = rig.read("/api/instances?behaviour=std/agent").await;
     let of_helper = texts.to_string().matches("\"key\":\"helper\"").count();
     assert_eq!(of_helper, 1, "the one with a text is given no second: {texts}");
 

@@ -121,7 +121,7 @@ impl Scenario for Went {
             .as_array()
             .into_iter()
             .flatten()
-            .map(|one| json!([one["blueprint"], one["status"]]))
+            .map(|one| json!([one["behaviour"], one["status"]]))
             .collect();
         Came::default()
             .with("asks", json!(asks))

@@ -45,7 +45,7 @@ pub const DEFAULT: &str = "conductor";
 /// Which step of which blueprint said a message, for one a blueprint said.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct SaidBy {
-    pub blueprint: String,
+    pub behaviour: String,
     pub instance: String,
     pub run: String,
     pub step: String,

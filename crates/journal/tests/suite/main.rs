@@ -461,11 +461,11 @@ async fn a_newer_schema_is_refused() {
 #[tokio::test]
 async fn measurements_roll_up_and_answer_over_a_window() {
     let (journal, clock) = journal().await;
-    let labels = [("action", "shell"), ("blueprint", "kv-cache")];
+    let labels = [("action", "shell"), ("behaviour", "kv-cache")];
     for (ms, ok) in [(100.0, true), (200.0, true), (400.0, false), (90_000.0, true)] {
         journal.measure("step", &labels, ms, ok);
     }
-    journal.measure("step", &[("action", "wait"), ("blueprint", "kv-cache")], 5.0, true);
+    journal.measure("step", &[("action", "wait"), ("behaviour", "kv-cache")], 5.0, true);
     journal.flush_metrics().await.unwrap();
     clock.advance(Duration::from_secs(120));
     // Not flushed yet: a query must still see it.
@@ -631,7 +631,7 @@ async fn what_is_measured_quietly_is_read_at_once_and_written_with_the_next_thin
     assert_eq!(counted(&journal, "device.load_per_cpu").await, 1);
 
     // Something that is worth one takes what was waiting with it.
-    journal.measure("step", &[("blueprint", "shop")], 12.0, true);
+    journal.measure("step", &[("behaviour", "shop")], 12.0, true);
     journal.flush_metrics_when_due().await.unwrap();
     let names = written(&db).await;
     assert!(
@@ -649,7 +649,7 @@ async fn a_journal_at_rest_is_not_written_to_for_its_own_measurements() {
     // seconds for ever.
     let (journal, clock, db) = kept().await;
     journal.emit("build.started", Source::default(), json!({})).await.unwrap();
-    journal.measure("step", &[("blueprint", "shop")], 12.0, true);
+    journal.measure("step", &[("behaviour", "shop")], 12.0, true);
     journal.flush_metrics_when_due().await.unwrap();
     let rows = |db: &Db| {
         db.call(|connection| {

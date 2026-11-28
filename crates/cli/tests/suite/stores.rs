@@ -324,7 +324,7 @@ async fn a_behaviour_of_ones_own_makes_a_store_and_a_board_kept_in_it_as_the_doc
     let mut hosted = Hosted::default();
     let documented = the_documented_behaviours();
     let source = &documented[0];
-    assert!(source.starts_with("// tracker.js") && source.contains("blueprint: \"std/store\""), "{source}");
+    assert!(source.starts_with("// tracker.js") && source.contains("behaviour: \"std/store\""), "{source}");
     let tracker = daemon.file("tracker.js", source);
     // The one for another database is not run, there being no such
     // database here, but it is a behaviour this daemon would take.

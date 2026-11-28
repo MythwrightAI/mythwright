@@ -134,7 +134,7 @@ fn start(steps: &mut Steps, id: &str, council: &Value, seat: i64) -> Option<()> 
     steps.must(
         &format!("seat-{seat}"),
         "start",
-        json!({ "blueprint": crate::seat::NAME, "as": key, "with": with }),
+        json!({ "behaviour": crate::seat::NAME, "as": key, "with": with }),
     )?;
     Some(())
 }

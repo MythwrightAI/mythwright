@@ -198,11 +198,11 @@ async fn the_hold_goes_by_the_rules_and_a_go_ahead_of_the_run_that_asks_given_by
 
 #[test]
 fn the_runs_that_acted_under_an_environment_are_the_newest_first_each_said_as_what_was_applied_under_it() {
-    let thing = |id: &str, parent: Option<&str>, environment: &str, blueprint: &str, key: &str| Thing {
+    let thing = |id: &str, parent: Option<&str>, environment: &str, behaviour: &str, key: &str| Thing {
         id: id.into(),
         parent: parent.map(Into::into),
         environment: environment.into(),
-        blueprint: blueprint.into(),
+        behaviour: behaviour.into(),
         key: key.into(),
         by_name: "Ada".into(),
         live: false,

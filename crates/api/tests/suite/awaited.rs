@@ -14,7 +14,7 @@ use crate::lanes::move_card;
 /// A `shop` project with a board, and so with what looks after its cards.
 async fn board(rig: &Rig) {
     rig.send("/api/projects", json!({ "name": "Shop" })).await;
-    let board = json!({ "blueprint": "std/board", "project": "shop", "wait": true });
+    let board = json!({ "behaviour": "std/board", "project": "shop", "wait": true });
     assert_eq!(rig.send("/api/apply", board).await["finished"]["status"], "ok");
 }
 
@@ -120,9 +120,9 @@ async fn a_card_waiting_on_one_that_is_taken_away_or_whose_plan_is_changed_or_wh
     let before = rig.mark();
     let all = rig.read("/api/instances").await;
     let was =
-        all["instances"].as_array().unwrap().iter().find(|one| one["blueprint"] == "std/board@17").unwrap();
+        all["instances"].as_array().unwrap().iter().find(|one| one["behaviour"] == "std/board@17").unwrap();
     rig.send(&format!("/api/instances/{}/stop", was["id"].as_str().unwrap()), json!({})).await;
-    let again = json!({ "blueprint": "std/board", "project": "shop", "wait": true });
+    let again = json!({ "behaviour": "std/board", "project": "shop", "wait": true });
     assert_eq!(rig.send("/api/apply", again).await["finished"]["status"], "ok");
     let id = shelves.clone();
     let looked =

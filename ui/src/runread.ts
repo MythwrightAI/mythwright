@@ -29,8 +29,8 @@ export function logBetween(run: string, step: string, after: number, limit: numb
 }
 
 /** The instances a blueprint of a project ran as, the newest first: each Run of a pipeline is one. */
-export function ranAs(project: string, blueprint: string, limit: number): Promise<Instance[]> {
-  return call<{ instances: Instance[] }>('GET', `/instances?project=${id(project)}&blueprint=${id(blueprint)}&limit=${limit}`).then((answer) => answer.instances);
+export function ranAs(project: string, behaviour: string, limit: number): Promise<Instance[]> {
+  return call<{ instances: Instance[] }>('GET', `/instances?project=${id(project)}&behaviour=${id(behaviour)}&limit=${limit}`).then((answer) => answer.instances);
 }
 
 /** An instance's runs, the latest first. */
@@ -57,8 +57,8 @@ export async function appliedBy(instance: string, began: number): Promise<string
 export const runsKnown = signal<Record<string, string>>({});
 
 /** Says what a run is of, for its tab. */
-export function runIs(run: string, blueprint: string): void {
-  if (runsKnown.value[run] !== blueprint) runsKnown.value = { ...runsKnown.value, [run]: blueprint };
+export function runIs(run: string, behaviour: string): void {
+  if (runsKnown.value[run] !== behaviour) runsKnown.value = { ...runsKnown.value, [run]: behaviour };
 }
 
 /** What a run's tab is called: what it is a run of, where that was read, and its id until then. */

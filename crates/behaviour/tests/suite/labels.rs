@@ -18,7 +18,7 @@ fn a_name_a_measurement_uses_for_itself_is_refused_with_what_is_taken() {
         assert!(message.contains("such as `variant` or `experiment`"), "{message}");
     }
     // What the product measures by today, each of which would be taken for a label.
-    for name in ["action", "step", "blueprint", "project", "flow", "handler", "slot", "kind", "route"] {
+    for name in ["action", "step", "behaviour", "project", "flow", "handler", "slot", "kind", "route"] {
         assert!(TAKEN.contains(&name), "`{name}` is what a measurement says of itself");
     }
 }

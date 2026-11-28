@@ -137,7 +137,7 @@ pub async fn runs(engine: &Engine, who: &Principal, runs: &Runs) -> Result<Value
                         id: one.id,
                         parent: one.parent,
                         environment: one.environment,
-                        blueprint: one.blueprint,
+                        behaviour: one.behaviour,
                         key: one.key,
                     })
                     .collect(),
@@ -162,7 +162,7 @@ fn shown(info: &conductor::InstanceInfo, ran: Vec<conductor::RunInfo>) -> Vec<Va
     ran.into_iter()
         .map(|run| {
             json!({
-                "id": run.id, "called": kernel::parts::run_called(&info.blueprint, &info.key, &run.flow),
+                "id": run.id, "called": kernel::parts::run_called(&info.behaviour, &info.key, &run.flow),
                 "status": run.status.as_str(), "started": run.started, "finished": run.finished,
             })
         })

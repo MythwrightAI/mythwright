@@ -116,7 +116,7 @@ async fn the_fleet(rig: &Rig) -> String {
     let filter = conductor::InstanceFilter {
         live_only: true,
         project: Some("shop".into()),
-        blueprint: Some("std/fleet".into()),
+        behaviour: Some("std/fleet".into()),
         limit: 10,
         ..Default::default()
     };
@@ -138,7 +138,7 @@ async fn failed(rig: &Rig, from: u64) -> Vec<String> {
     let text =
         |event: &kernel::Event, field: &str| event.data[field].as_str().unwrap_or_default().to_string();
     said.iter()
-        .map(|event| format!("{} of {}: {}", event.topic, text(event, "blueprint"), text(event, "reason")))
+        .map(|event| format!("{} of {}: {}", event.topic, text(event, "behaviour"), text(event, "reason")))
         .collect()
 }
 
@@ -256,7 +256,7 @@ async fn an_agent_stopped_under_a_card_in_hand_leaves_the_card_for_a_person_and_
     // The stage's run for the card takes that in, and the fleet says it.
     for (of, flow) in [("std/working@18", "on.go"), ("std/fleet@34", "on.let_be")] {
         rig.event("run.finished", move |event| {
-            event.seq > from && event.data["blueprint"] == of && event.data["flow"] == flow
+            event.seq > from && event.data["behaviour"] == of && event.data["flow"] == flow
         })
         .await;
     }

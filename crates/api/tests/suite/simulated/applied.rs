@@ -33,8 +33,8 @@ const STEP: &str =
 pub(crate) fn applying(place: &Place) -> bool {
     let of_a_row = ["record.created", "record.updated", "record.removed"].contains(&place.topic.as_str());
     place.topic.starts_with("settings.")
-        || (place.topic == "project.file.changed" && place.blueprint.is_empty())
-        || (of_a_row && place.blueprint.is_empty())
+        || (place.topic == "project.file.changed" && place.behaviour.is_empty())
+        || (of_a_row && place.behaviour.is_empty())
 }
 
 fn file(play: &Play) -> PathBuf {

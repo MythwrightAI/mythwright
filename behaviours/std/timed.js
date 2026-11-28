@@ -131,7 +131,7 @@ function next(view) {
       var ids = done.ids || [];
       for (var at = 0; at < ids.length; at += AT_ONCE) {
         s.need("each-" + (at / AT_ONCE + 1), "call", {
-          blueprint: "std/timed-cards",
+          behaviour: "std/timed-cards",
           as: "timed-" + ids[at],
           with: { project: about.project, ids: ids.slice(at, at + AT_ONCE), columns: table.columns, working: about.working },
         });

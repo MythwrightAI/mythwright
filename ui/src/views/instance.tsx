@@ -29,7 +29,7 @@ export function InstanceView({ id }: { id: string }) {
             .instance(id)
             .then((read) => {
               // What was read says what this id and its children's are, wherever else they are written.
-              for (const one of [read.instance, ...read.children]) tell(one.id, { blueprint: one.blueprint, key: one.key, project: one.project });
+              for (const one of [read.instance, ...read.children]) tell(one.id, { behaviour: one.behaviour, key: one.key, project: one.project });
               setDetail(read);
             })
             .catch((err) => {
@@ -71,7 +71,7 @@ export function InstanceView({ id }: { id: string }) {
   );
 }
 
-const titleOf = (instance: Instance) => `${instance.blueprint} (${instance.id})`;
+const titleOf = (instance: Instance) => `${instance.behaviour} (${instance.id})`;
 
 /** What is said of an instance in the drawer: how it stands, the whole of what its row says, and what it was given and holds. */
 function Details({ instance, children }: { instance: Instance; children: Instance[] }) {
@@ -134,7 +134,7 @@ function Details({ instance, children }: { instance: Instance; children: Instanc
               <button key={child.id} style="justify-content:flex-start" onClick={() => openTab({ kind: 'instance', id: child.id })}>
                 <Badge status={child.status} />
                 <span class="truncate">
-                  {child.blueprint} · {child.key}
+                  {child.behaviour} · {child.key}
                 </span>
               </button>
             ))}

@@ -115,8 +115,8 @@ impl Spec {
     }
 
     /// The same, declared by a step of the blueprint `blueprint`.
-    pub fn declared_by(mut self, blueprint: &str) -> Spec {
-        self.through = Some(blueprint.to_string()).filter(|blueprint| !blueprint.is_empty());
+    pub fn declared_by(mut self, behaviour: &str) -> Spec {
+        self.through = Some(behaviour.to_string()).filter(|behaviour| !behaviour.is_empty());
         self
     }
 

@@ -13,12 +13,12 @@ test('an instance coming or going may change what a project uses, and nothing el
 
 test('what runs in a project is each name alive there once, whatever version, and nothing of no project', () => {
   const uses = usesOf([
-    { blueprint: 'std/board@16', project: 'shop' },
-    { blueprint: 'std/role@7', project: 'shop' },
-    { blueprint: 'std/role@7', project: 'shop' },
-    { blueprint: 'std/board', project: 'shop' },
-    { blueprint: 'research', project: 'blog' },
-    { blueprint: 'std/bot@4', project: null },
+    { behaviour: 'std/board@16', project: 'shop' },
+    { behaviour: 'std/role@7', project: 'shop' },
+    { behaviour: 'std/role@7', project: 'shop' },
+    { behaviour: 'std/board', project: 'shop' },
+    { behaviour: 'research', project: 'blog' },
+    { behaviour: 'std/bot@4', project: null },
   ]);
   assert.deepEqual(uses, { shop: { applied: ['std/board', 'std/role'] }, blog: { applied: ['research'] } });
 });

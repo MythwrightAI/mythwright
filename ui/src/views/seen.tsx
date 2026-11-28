@@ -182,7 +182,7 @@ function SaidLately({ actor, messages }: { actor: string; messages: Message[] })
               {/* The channel names no blueprint for what a bot says; here, where the bot is read about, is where it is. */}
               {said && (
                 <button class="ghost link context-from" title={`Its step ${said.step}, in run ${said.run}`} onClick={() => openTab({ kind: 'run', id: said.run })}>
-                  from {said.blueprint}
+                  from {said.behaviour}
                 </button>
               )}
             </div>

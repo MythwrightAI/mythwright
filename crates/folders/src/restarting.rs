@@ -222,7 +222,7 @@ async fn under_way(
             if run.status != runs::RunStatus::Running || mine.contains(&run.instance) {
                 continue;
             }
-            let of = engine.instance(&run.instance).await.map(|one| one.blueprint);
+            let of = engine.instance(&run.instance).await.map(|one| one.behaviour);
             busy.push(format!("a run of {}", of.unwrap_or_else(|_| run.instance.clone())));
         }
     }

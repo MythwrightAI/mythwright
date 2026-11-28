@@ -129,7 +129,7 @@ async fn a_round_handed_a_place_by_a_lane_that_made_it_itself_uses_that_place_an
     let id = card["id"].as_str().unwrap();
     git(&dir, &["worktree", "add", "--quiet", "-b", "old", "its-own"]);
     let round = json!({
-        "blueprint": "std/lane-round", "project": "shop", "wait": true,
+        "behaviour": "std/lane-round", "project": "shop", "wait": true,
         "params": { "project": "shop", "item": id, "agent": crate::lanes::WORKER, "dir": "its-own" },
     });
     let applied = rig.send("/api/apply", round).await;

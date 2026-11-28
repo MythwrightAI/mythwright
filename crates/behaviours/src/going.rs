@@ -162,7 +162,7 @@ fn called(steps: &mut Steps, going: &Going, key: &str, answer: &Value) -> Option
     }
     let nth = number(&answer["nth"]);
     let named = format!("segment-{}-{}-{nth}", going.item, going.seq);
-    steps.step(key, "call", json!({ "blueprint": shown(&answer["name"]), "as": named, "with": with }))
+    steps.step(key, "call", json!({ "behaviour": shown(&answer["name"]), "as": named, "with": with }))
 }
 
 fn failed(step: &str, did: &Did) -> Gone {

@@ -54,9 +54,9 @@ impl Scenario for Asked {
 
     fn heard(&self, _: usize, play: &Play, _: &Event) -> bool {
         // The question is on the card, and what tells has done with it.
-        let over = |blueprint: &'static str| {
+        let over = |behaviour: &'static str| {
             play.times(|place| {
-                place.topic == "run.finished" && place.within(blueprint) && place.flow == "on.asked"
+                place.topic == "run.finished" && place.within(behaviour) && place.flow == "on.asked"
             }) > 0
         };
         over("std/cards") && over("std/told")

@@ -6,7 +6,7 @@ test('what is asked where nothing was written is two ways, each as the blueprint
   const asking = askingOf(askingKey('work', 'shop'));
   assert.deepEqual(asking, unasked());
   assert.deepEqual(
-    asking.ways.map((one) => [one.name, one.blueprint, one.share]),
+    asking.ways.map((one) => [one.name, one.behaviour, one.share]),
     [
       ['a', '', '1'],
       ['b', '', '1'],

@@ -19,17 +19,17 @@ impl Engine {
             if chain.len() > DEEPEST {
                 break;
             }
-            let (blueprint, parent) = match self.live(&id) {
+            let (behaviour, parent) = match self.live(&id) {
                 Some(live) => {
                     let meta = live.meta();
-                    (meta.blueprint, meta.parent)
+                    (meta.behaviour, meta.parent)
                 }
                 None => match self.inner.store.instance(&id).await.ok().flatten() {
-                    Some(info) => (info.blueprint, info.parent),
+                    Some(info) => (info.behaviour, info.parent),
                     None => break,
                 },
             };
-            chain.push(blueprint);
+            chain.push(behaviour);
             at = parent;
         }
         chain

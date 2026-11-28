@@ -435,7 +435,7 @@ And the board as it is now:
 
 ```
 $ curl -s -H "Authorization: Bearer $KEY" $URL/api/board/shop
-{"columns":["backlog","ready","doing","review","done"],"items":[{"assignee":null,"body":"","created":1795787823686,"created_by":"user:acct_1m8empvy93wak6rv","due":null,"given":0,"id":"shop-1","labels":[],"more":{"again":["heard","1"],"taken":"ready"},"moved":["doing","blueprint","","3"],"number":1,"position":1.0,"pressed":[],"project":"shop","sent":"","status":"review","title":"Write a README for the shop","updated":1795787823816}],"project":"shop"}
+{"columns":["backlog","ready","doing","review","done"],"items":[{"assignee":null,"body":"","created":1795787823686,"created_by":"user:acct_1m8empvy93wak6rv","due":null,"given":0,"id":"shop-1","labels":[],"more":{"again":["heard","1"],"taken":"ready"},"moved":["doing","behaviour","","3"],"number":1,"position":1.0,"pressed":[],"project":"shop","sent":"","status":"review","title":"Write a README for the shop","updated":1795787823816}],"project":"shop"}
 ```
 
 A service that waits for a card follows `board.item.moved` and goes by
@@ -528,8 +528,8 @@ for each `shop.paid`:
 $ curl -s -X POST -H "Authorization: Bearer $KEY" -H 'Content-Type: application/json' -d "$(jq -n --rawfile source orders.js '{source: $source, file: "orders.js"}')" $URL/api/behaviours
 {"kind":"script","name":"orders","new":true,"version":"e2810eea11929fa4"}
 
-$ curl -s -X POST -H "Authorization: Bearer $KEY" -H 'Content-Type: application/json' -d '{"blueprint": "orders", "project": "shop"}' $URL/api/apply
-{"blueprint":"orders@e2810eea11929fa4","changed":true,"created":true,"instance":"in_1m8emrndy3wak6vk","key":"orders","run":"run_1m8emrne03wak6vm"}
+$ curl -s -X POST -H "Authorization: Bearer $KEY" -H 'Content-Type: application/json' -d '{"behaviour": "orders", "project": "shop"}' $URL/api/apply
+{"behaviour":"orders@e2810eea11929fa4","changed":true,"created":true,"instance":"in_1m8emrndy3wak6vk","key":"orders","run":"run_1m8emrne03wak6vm"}
 ```
 
 After the three events said in *Saying events from outside*, its last run
@@ -546,7 +546,7 @@ $ curl -s -X POST -H "Authorization: Bearer $KEY" $URL/api/instances/in_1m8emrnd
 {"ok":true}
 
 $ curl -s -H "Authorization: Bearer $KEY" "$URL/api/events/recent?topics=instance.*&limit=2"
-{"cursor":"at-0~factory~33~project:shop~1488~project:stock~2049","events":[{"data":{"key":"orders","status":"stopped"},"seq":1488,"source":{"device":"laptop","instance":"in_1m8emrndy3wak6vk"},"topic":"instance.finished","ts":1795787891066},{"data":{"blueprint":"orders@e2810eea11929fa4","why":"asked"},"seq":1487,"source":{"device":"laptop","instance":"in_1m8emrndy3wak6vk"},"topic":"instance.stopped","ts":1795787891066}],"last_seq":2049,"more":true,"most":2}
+{"cursor":"at-0~factory~33~project:shop~1488~project:stock~2049","events":[{"data":{"key":"orders","status":"stopped"},"seq":1488,"source":{"device":"laptop","instance":"in_1m8emrndy3wak6vk"},"topic":"instance.finished","ts":1795787891066},{"data":{"behaviour":"orders@e2810eea11929fa4","why":"asked"},"seq":1487,"source":{"device":"laptop","instance":"in_1m8emrndy3wak6vk"},"topic":"instance.stopped","ts":1795787891066}],"last_seq":2049,"more":true,"most":2}
 ```
 
 What an instance applied with a key runs with that key's authority, and

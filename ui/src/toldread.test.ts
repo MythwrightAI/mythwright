@@ -64,6 +64,6 @@ test('a measurement is its latest value beside the median of its last few, writt
   const cost = { name: 'agent.cost_usd', unit: 'usd', measured: { latest: 0.5, at: 0, median: 0.25, of: 1 } };
   assert.deepEqual(measureSaid(cost), { latest: '$0.50', median: '$0.25, the median of its last one' });
   assert.equal(measureSaid({ name: 'run', unit: null, measured: null }), null, 'nothing measured, nothing said');
-  assert.equal(labelsSaid({ blueprint: 'deploy', project: 'shop' }), 'Measured with blueprint deploy, project shop');
+  assert.equal(labelsSaid({ behaviour: 'deploy', project: 'shop' }), 'Measured with behaviour deploy, project shop');
   assert.equal(labelsSaid({}), null);
 });

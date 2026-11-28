@@ -87,7 +87,7 @@ async fn ask(asks: Asks, journal: Journal, cx: ActionCx, args: Fields) -> Action
     let at = journal.now_ms();
     let asking = Asking {
         says,
-        blueprint: cx.blueprint().to_string(),
+        behaviour: cx.behaviour().to_string(),
         instance: cx.instance().to_string(),
         environment,
         links,
@@ -124,7 +124,7 @@ async fn ask(asks: Asks, journal: Journal, cx: ActionCx, args: Fields) -> Action
                     asks.expire_go(&ask).await?;
                 }
                 let why = decided["why"].as_str().unwrap_or_default();
-                let said = go::decided(status, &asking.blueprint, name, why);
+                let said = go::decided(status, &asking.behaviour, name, why);
                 return Err(ActionError::new(said).with_data(json!({ "ask": id, "status": status.as_str() })));
             }
         }

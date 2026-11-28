@@ -17,7 +17,7 @@ import { signal } from '@preact/signals';
 
 /** What an id is of. */
 export interface Known {
-  blueprint: string;
+  behaviour: string;
   key: string;
   /** The project it was applied for, or none; not said by what told of it before that was asked. */
   project?: string | null;
@@ -29,7 +29,7 @@ export const known = signal<Record<string, Known | 'gone'>>({});
 /** Something read says what an id is. */
 export function tell(id: string, what: Known | 'gone'): void {
   const now = known.value[id];
-  if (now === what || (now && now !== 'gone' && what !== 'gone' && now.blueprint === what.blueprint && now.key === what.key && now.project === what.project)) return;
+  if (now === what || (now && now !== 'gone' && what !== 'gone' && now.behaviour === what.behaviour && now.key === what.key && now.project === what.project)) return;
   known.value = { ...known.value, [id]: what };
 }
 
@@ -44,7 +44,7 @@ export function forgetRunning(): void {
 
 /** What an id is of, in words: the blueprint and the key, as the list of what is running says them. */
 export function named(what: Known): string {
-  return `${what.blueprint} · ${what.key}`;
+  return `${what.behaviour} · ${what.key}`;
 }
 
 /** What stands for an id where there is room for one line of words and nothing to press: a tab's name. */

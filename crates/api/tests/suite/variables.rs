@@ -20,7 +20,7 @@ outputs:
 ";
 
 fn asking(vars: Value) -> Value {
-    json!({ "blueprint": "std/profile", "params": { "vars": vars }, "wait": true })
+    json!({ "behaviour": "std/profile", "params": { "vars": vars }, "wait": true })
 }
 
 /// Sets the variables as the owner, and gives back how that went.
@@ -126,7 +126,7 @@ outputs:
     // No instance is left alive holding them: they are the factory's, and
     // are there until they are set again. Applied with none, there are none.
     assert_eq!(rig.read("/api/instances?live=true").await["instances"], json!([]));
-    let finished = rig.send("/api/apply", json!({ "blueprint": "std/profile", "wait": true })).await;
+    let finished = rig.send("/api/apply", json!({ "behaviour": "std/profile", "wait": true })).await;
     assert_eq!(finished["finished"]["outputs"]["removed"], json!(["api", "region"]));
     assert_eq!(read(&rig).await["all"], json!({}));
     assert_eq!(said(&rig).await.len(), 3);

@@ -64,7 +64,7 @@ pub struct Way {
     pub share: u32,
     /// The blueprint started in place of the one the step names.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub blueprint: Option<String>,
+    pub behaviour: Option<String>,
     /// The revision of that blueprint's text when the comparison began.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub revision: Option<String>,
@@ -340,12 +340,12 @@ pub fn again(kept: &Comparison, asked: &Compare) -> Option<String> {
     }
     for way in &asked.ways {
         let Some(there) = kept.way(&way.name) else { continue };
-        let blueprint = way.blueprint.as_ref().filter(|blueprint| **blueprint != kept.of);
-        let theirs = there.blueprint.as_ref().filter(|blueprint| **blueprint != kept.of);
+        let behaviour = way.behaviour.as_ref().filter(|behaviour| **behaviour != kept.of);
+        let theirs = there.behaviour.as_ref().filter(|behaviour| **behaviour != kept.of);
         let prompts = |reads: &BTreeMap<String, Reads>| -> Vec<(String, String)> {
             reads.iter().map(|(linked, reads)| (linked.clone(), reads.name.clone())).collect()
         };
-        let same = (blueprint == theirs || way.source.is_some() && there.sent)
+        let same = (behaviour == theirs || way.source.is_some() && there.sent)
             && way.version == there.version
             && way.with == there.with
             && prompts(&way.prompts) == prompts(&there.prompts);

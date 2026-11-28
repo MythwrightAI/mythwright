@@ -163,7 +163,7 @@ pub(crate) struct Live {
 
 #[derive(Clone)]
 pub(crate) struct Meta {
-    pub blueprint: String,
+    pub behaviour: String,
     pub revision: String,
     pub params: Fields,
     pub state: Fields,
@@ -210,7 +210,7 @@ impl Live {
         // An instance of a behaviour is called by it and its version: given
         // another (somebody's own, or what ships again), it is called so.
         if behaviour::of_source(&definition.source).is_some() {
-            meta.blueprint = shape.name.clone();
+            meta.behaviour = shape.name.clone();
         }
         *self.shape.lock().expect("live lock") = shape;
         meta.revision = definition.revision;
@@ -414,7 +414,7 @@ impl Engine {
             inner: Arc::new(CxInner {
                 engine: self.clone(),
                 instance: String::new(),
-                blueprint: String::new(),
+                behaviour: String::new(),
                 project: call.project,
                 run: format!("remote.{run}"),
                 step,
@@ -466,7 +466,7 @@ impl Engine {
             owed: crate::owed::Hearing::of(&self.inner.owed, &shape),
             shape: Mutex::new(shape),
             meta: Mutex::new(Meta {
-                blueprint: info.blueprint.clone(),
+                behaviour: info.behaviour.clone(),
                 revision: info.revision.clone(),
                 params: info.params.clone(),
                 state: info.state.clone(),
@@ -548,7 +548,7 @@ impl Engine {
     /// is, which says when what is asked was read from it.
     pub(crate) fn apply_read(&self, request: Apply, again: Option<u64>) -> BoxFut<'_, Result<Applied>> {
         Box::pin(async move {
-            self.not_while_held(&request.blueprint)?;
+            self.not_while_held(&request.behaviour)?;
             // By the conductor that runs what is applied for the project.
             let conductor = self.of(request.project.as_deref()).await?;
             let applied = conductor.apply_from(request, None, None, again).await?;
@@ -573,7 +573,7 @@ impl Engine {
                 return Err(Error::invalid(format!(
                     "`{}` was not applied: the instance `{instance}` that asked is not of the project it was \
                      asked for, and an instance applies only for its own",
-                    request.blueprint
+                    request.behaviour
                 )));
             }
             conductor.apply_from(request, None, Some(instance), None).await
@@ -639,7 +639,7 @@ impl Engine {
             let now = self.inner.own.now_ms();
             let info = InstanceInfo {
                 id: self.inner.own.new_id("in"),
-                blueprint: shape.name.clone(),
+                behaviour: shape.name.clone(),
                 revision,
                 source,
                 state: initial_state(self, &shape, (&params, seen), &Fields::new())?,
@@ -664,7 +664,7 @@ impl Engine {
             let stopped = || {
                 Error::conflict(format!(
                     "`{}` was not started: what it was to be started under was stopped as it was asked for",
-                    info.blueprint
+                    info.behaviour
                 ))
             };
             let under = match info.parent.as_deref() {
@@ -689,7 +689,7 @@ impl Engine {
                 "instance.started",
                 source,
                 json!({
-                    "blueprint": info.blueprint,
+                    "behaviour": info.behaviour,
                     "key": info.key,
                     "parent": info.parent,
                     "project": info.project,
@@ -855,7 +855,7 @@ impl Engine {
             "state": meta.state,
             "instance": {
                 "id": live.id,
-                "name": meta.blueprint,
+                "name": meta.behaviour,
                 "key": meta.key,
                 "parent": meta.parent,
                 "project": meta.project,

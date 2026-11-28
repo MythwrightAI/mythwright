@@ -259,7 +259,7 @@ pub(crate) async fn exec_step(
     let source = cx.about(Some(&step.id));
     let labels = |name: &str| {
         [
-            ("blueprint", name.to_string()),
+            ("behaviour", name.to_string()),
             ("step", step.id.clone()),
             ("action", step.kind.target().to_string()),
         ]
@@ -900,7 +900,7 @@ pub(crate) async fn dispatch(call: Call<'_>, action: &str, args: Fields) -> Resu
         inner: Arc::new(CxInner {
             engine: cx.engine.clone(),
             instance: cx.live.id.clone(),
-            blueprint: cx.shape.name.clone(),
+            behaviour: cx.shape.name.clone(),
             project: cx.live.meta().project,
             run: cx.run_id.clone(),
             step: call.step.to_string(),

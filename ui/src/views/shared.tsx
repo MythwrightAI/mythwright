@@ -39,7 +39,7 @@ export function marksPublic(library: Collection): boolean {
 export async function libraryShare(project: string, library: Collection): Promise<Lines> {
   const pages = pagesOf(project, library.name);
   const running = await api.instances({ live: true, project }).catch(() => []);
-  const writes = running.find((one) => nameOf(one.blueprint) === WRITES && String(one.params.library ?? USUAL.library) === library.name);
+  const writes = running.find((one) => nameOf(one.behaviour) === WRITES && String(one.params.library ?? USUAL.library) === library.name);
   const lines: Lines = [
     { label: 'Read as pages', mark: signs.out(), act: () => unfolded(shown(pages)) },
     { label: "Copy the pages' address", mark: signs.link(), act: () => void copy(`${location.origin}${pages}`, `Copied. ${READ_BY}`) },
@@ -53,7 +53,7 @@ export async function libraryShare(project: string, library: Collection): Promis
     return lines;
   }
   const out = async () => {
-    const applied = await attempt(() => api.apply({ project, blueprint: WRITES, params: { library: library.name }, wait: true }));
+    const applied = await attempt(() => api.apply({ project, behaviour: WRITES, params: { library: library.name }, wait: true }));
     if (!applied) return;
     if (applied.finished && applied.finished.status !== 'ok') toast(applied.finished.error ?? 'It could not be written out.', true);
     else toast(`Written out to ${USUAL.to}/ in the project, and again whenever a document changes.`);

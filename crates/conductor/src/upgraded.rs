@@ -35,7 +35,7 @@ impl Engine {
         let retired = instances.iter().filter(|one| {
             one.parent.is_none()
                 && one.project.is_some()
-                && one.blueprint == FLEET
+                && one.behaviour == FLEET
                 && behaviour::of_source(&one.source).is_none()
         });
         let retired: Vec<InstanceInfo> = retired.cloned().collect();
@@ -48,14 +48,14 @@ impl Engine {
             let children = self.inner.store.instances(below).await?;
             let up = children.iter().map(|child| {
                 let key =
-                    behaviour::split(&child.blueprint).map_or(child.blueprint.as_str(), |(name, _)| name);
+                    behaviour::split(&child.behaviour).map_or(child.behaviour.as_str(), |(name, _)| name);
                 (child.id.clone(), key.to_string())
             });
             let note = format!(
                 "`{}` is no longer run: what it started goes on as the project's own",
-                wrapper.blueprint
+                wrapper.behaviour
             );
-            let said = json!({ "blueprint": wrapper.blueprint, "why": "retired" });
+            let said = json!({ "behaviour": wrapper.behaviour, "why": "retired" });
             let over = json!({ "status": "stopped", "key": wrapper.key });
             let says = vec![
                 to_say("instance.stopped", Source::instance(&wrapper.id), said),
@@ -75,7 +75,7 @@ impl Engine {
     }
 
     async fn carry_one(&self, info: &InstanceInfo) -> Result<()> {
-        let name = info.blueprint.as_str();
+        let name = info.behaviour.as_str();
         // What ships with the program or a package is named in its place
         // (`std/review`, `<package>/<name>`); a project's own text has a name
         // of its own, which no behaviour is taken to stand in for.
@@ -95,7 +95,7 @@ impl Engine {
             heard: info.heard.clone(),
         };
         let said = json!({
-            "blueprint": named, "revision": definition.revision, "from": info.revision,
+            "behaviour": named, "revision": definition.revision, "from": info.revision,
             "in_place": true, "upgraded": true,
         });
         let says = vec![to_say("instance.updated", Source::instance(&info.id), said)];

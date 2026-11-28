@@ -27,8 +27,8 @@ async fn running(rig: &Rig, project: &str) -> Vec<String> {
         .unwrap()
         .iter()
         // A behaviour by its name, as the text it took the place of was.
-        .map(|instance| unversioned(instance["blueprint"].as_str().unwrap()))
-        .filter(|blueprint| !crate::PASSING.contains(&blueprint.as_str()))
+        .map(|instance| unversioned(instance["behaviour"].as_str().unwrap()))
+        .filter(|behaviour| !crate::PASSING.contains(&behaviour.as_str()))
         .collect();
     names.sort();
     names.dedup();
@@ -97,8 +97,8 @@ async fn a_project_added_with_the_usual_has_a_board_a_fleet_and_a_library_and_on
         assert!(has.iter().any(|name| name == table), "`{table}` among {has:?}");
     }
     let live = running(&rig, "shop").await;
-    for blueprint in ["std/board", "std/docs", "std/fleet"] {
-        assert!(live.iter().any(|name| name == blueprint), "`{blueprint}` among {live:?}");
+    for behaviour in ["std/board", "std/docs", "std/fleet"] {
+        assert!(live.iter().any(|name| name == behaviour), "`{behaviour}` among {live:?}");
     }
 
     // Said nothing of it, a project is added alone, as it always was.
@@ -180,7 +180,7 @@ async fn what_a_new_project_may_start_with_is_one_list_that_the_daemon_hands_out
         // Each says what it is called, what it is and which blueprint it is; and all but
         // features, card times, A/B testing, pipelines, environments and flags, which are given where they are asked for,
         // are on unless said.
-        for word in ["title", "said", "says", "blueprint"] {
+        for word in ["title", "said", "says", "behaviour"] {
             assert!(start[word].as_str().is_some_and(|said| !said.is_empty()), "{word} of {start}");
         }
         let asked_for = ["features", "timed", "ab", "pipelines", "environments", "flags"]
@@ -215,13 +215,13 @@ async fn what_a_new_project_may_start_with_is_one_list_that_the_daemon_hands_out
         running
             .into_iter()
             // What card times run (its table declared again as the board is) is theirs too.
-            .filter(|blueprint| {
-                blueprint != "std/features"
-                    && !blueprint.starts_with("std/ab")
-                    && !blueprint.starts_with("std/timed")
-                    && !blueprint.starts_with("std/pipeline")
-                    && blueprint != "std/environments"
-                    && !blueprint.starts_with("std/flags")
+            .filter(|behaviour| {
+                behaviour != "std/features"
+                    && !behaviour.starts_with("std/ab")
+                    && !behaviour.starts_with("std/timed")
+                    && !behaviour.starts_with("std/pipeline")
+                    && behaviour != "std/environments"
+                    && !behaviour.starts_with("std/flags")
             })
             .collect()
     };
@@ -361,7 +361,7 @@ async fn a_fleet_applied_by_hand_where_there_is_no_board_says_so_with_the_comman
  {
     let rig = Rig::new().await;
     rig.send("/api/projects", json!({ "name": "Shop" })).await;
-    let apply = json!({ "blueprint": "fleet", "project": "shop", "wait": true });
+    let apply = json!({ "behaviour": "fleet", "project": "shop", "wait": true });
     // It is not refused: it comes up, and whoever applied it is told what it has nothing to work without.
     let applied = rig.send("/api/apply", apply.clone()).await;
     assert_eq!(applied["finished"]["status"], "ok", "{applied}");
@@ -380,7 +380,7 @@ async fn a_fleet_applied_by_hand_where_there_is_no_board_says_so_with_the_comman
         )]
     );
     // Given its board afterwards, in that order, the fleet works it: a card made ready is taken.
-    rig.send("/api/apply", json!({ "blueprint": "std/board", "project": "shop", "wait": true })).await;
+    rig.send("/api/apply", json!({ "behaviour": "std/board", "project": "shop", "wait": true })).await;
     let card = rig.send("/api/board/shop/items", json!({ "title": "Add a cart", "status": "ready" })).await;
     let taken = rig
         .event("board.item.moved", |event| event.data["id"] == card["id"] && event.data["to"] == "doing")
@@ -392,7 +392,7 @@ async fn a_fleet_applied_by_hand_where_there_is_no_board_says_so_with_the_comman
     // And what works no board says nothing of one: a library, applied for a project with none.
     rig.send("/api/projects", json!({ "name": "Ledger" })).await;
     let library =
-        rig.send("/api/apply", json!({ "blueprint": "std/docs", "project": "ledger", "wait": true })).await;
+        rig.send("/api/apply", json!({ "behaviour": "std/docs", "project": "ledger", "wait": true })).await;
     assert!(library["said"].is_null(), "{library}");
 }
 
@@ -411,13 +411,13 @@ async fn a_request_that_names_something_no_project_starts_with_adds_nothing() {
 }
 
 /// The instances there ever were of a blueprint for a project, alive or not.
-async fn ever(rig: &Rig, project: &str, blueprint: &str) -> Vec<String> {
+async fn ever(rig: &Rig, project: &str, behaviour: &str) -> Vec<String> {
     let all = rig.read(&format!("/api/instances?project={project}&limit=500")).await;
     all["instances"]
         .as_array()
         .unwrap()
         .iter()
-        .filter(|instance| instance["blueprint"] == blueprint)
+        .filter(|instance| instance["behaviour"] == behaviour)
         .map(|instance| instance["id"].as_str().unwrap().to_string())
         .collect()
 }
@@ -782,7 +782,7 @@ async fn a_project_forgotten_with_its_fleet_up_says_what_still_runs_for_it_to_wh
     let running = forget("shop", rig.token.clone()).await;
     let applied = running["instances"].as_array().expect("what was applied for it");
     let mut blueprints: Vec<String> =
-        applied.iter().map(|one| unversioned(one["blueprint"].as_str().unwrap())).collect();
+        applied.iter().map(|one| unversioned(one["behaviour"].as_str().unwrap())).collect();
     blueprints.sort_unstable();
     assert_eq!(blueprints, ["std/board", "std/docs", "std/fleet"], "{running}");
     for start in ["board", "fleet", "docs"] {
@@ -858,13 +858,13 @@ async fn a_project_given_its_environments_has_each_empty_and_what_else_it_starts
         assert_eq!(one["environment"].as_str().unwrap_or_default(), "", "{one}");
     }
     let live = running(&rig, "shop").await;
-    for blueprint in ["std/board", "std/fleet"] {
-        assert!(live.iter().any(|name| name == blueprint), "`{blueprint}` among {live:?}");
+    for behaviour in ["std/board", "std/fleet"] {
+        assert!(live.iter().any(|name| name == behaviour), "`{behaviour}` among {live:?}");
     }
     // What made them holds nothing and is over: the environments are what the project has of it.
     assert!(!live.iter().any(|name| name == "std/environments"), "{live:?}");
     // Anything applied for it from now on says which it runs under.
-    let body = json!({ "blueprint": "std/docs", "project": "shop" });
+    let body = json!({ "behaviour": "std/docs", "project": "shop" });
     let (status, refused) = rig.call(Method::POST, "/api/apply", Some(&rig.token), Some(body)).await;
     assert_eq!(status, StatusCode::BAD_REQUEST, "{refused}");
     assert!(refused.to_string().contains("say one of dev, prod"), "{refused}");
@@ -872,7 +872,7 @@ async fn a_project_given_its_environments_has_each_empty_and_what_else_it_starts
     let later = rig.send("/api/projects/shop/starts", json!({ "names": ["environments"] })).await;
     assert!(later["environments"].is_string() && later["left"].is_null(), "{later}");
     let again = json!({
-        "blueprint": "std/environments", "project": "shop", "environment": "dev", "key": "again",
+        "behaviour": "std/environments", "project": "shop", "environment": "dev", "key": "again",
         "params": { "names": ["dev", "prod", "dev"] }, "wait": true,
     });
     let (status, applied) = rig.call(Method::POST, "/api/apply", Some(&rig.token), Some(again)).await;

@@ -16,7 +16,7 @@ function learn(id: string): void {
   if (asked.has(id)) return;
   asked.add(id);
   api.instance(id).then(
-    ({ instance }) => tell(id, { blueprint: instance.blueprint, key: instance.key, project: instance.project }),
+    ({ instance }) => tell(id, { behaviour: instance.behaviour, key: instance.key, project: instance.project }),
     (err) => {
       if (err instanceof ApiError && err.status === 404) tell(id, 'gone');
     },

@@ -32,7 +32,7 @@ pub(crate) struct Read {
 /// Why a source that names no behaviour is not run.
 pub(crate) fn retired(name: &str) -> String {
     format!(
-        "`{name}` is a blueprint text, and this program runs behaviours only: start the behaviour that took its \
+        "`{name}` is a behaviour text, and this program runs behaviours only: start the behaviour that took its \
          place, or load one of your own (`behaviour load`)"
     )
 }
@@ -47,7 +47,7 @@ impl Engine {
         within: Option<&str>,
     ) -> Result<Read> {
         let _ = (caller, within);
-        let (name, project) = (request.blueprint.as_str(), request.project.as_deref());
+        let (name, project) = (request.behaviour.as_str(), request.project.as_deref());
         let source = match &request.source {
             Some(source) => source.clone(),
             None => self

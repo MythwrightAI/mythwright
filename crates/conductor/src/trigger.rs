@@ -151,7 +151,7 @@ fn listen(
         if let Some(since) = listening.late.take() {
             let text = live.shape();
             let waited = (now - since).max(0) as f64;
-            engine.own().measure(LATE, &[("blueprint", text.name.as_str())], waited, true);
+            engine.own().measure(LATE, &[("behaviour", text.name.as_str())], waited, true);
         }
     }
     // What was kept for them from the conductor's start is theirs now.
@@ -394,7 +394,7 @@ impl Handler {
         if asked && behaviour::of_source(&version.source).is_none() {
             return None;
         }
-        let shape = self.engine.compile(&meta.blueprint, &version.source, meta.project.as_deref()).ok()?;
+        let shape = self.engine.compile(&meta.behaviour, &version.source, meta.project.as_deref()).ok()?;
         // Only if that text still has this handler; otherwise it is the
         // text in force that finishes it.
         shape.triggers.iter().any(|trigger| trigger.name == self.trigger.name).then(|| {
@@ -479,7 +479,7 @@ impl Handler {
     fn labels(&self) -> Vec<(String, String)> {
         let meta = self.live.meta();
         vec![
-            ("blueprint".to_string(), meta.blueprint),
+            ("behaviour".to_string(), meta.behaviour),
             ("handler".to_string(), self.trigger.name.clone()),
             ("project".to_string(), meta.project.unwrap_or_default()),
         ]

@@ -193,10 +193,10 @@ async fn poked(rig: &Rig, tag: &str) -> String {
 /// Starts `name` by its name in the shop, tagged `tag`: what it runs.
 async fn begun(rig: &Rig, name: &str, tag: &str) -> String {
     let asked =
-        json!({ "blueprint": name, "project": "shop", "key": tag, "params": { "tag": tag }, "wait": false });
+        json!({ "behaviour": name, "project": "shop", "key": tag, "params": { "tag": tag }, "wait": false });
     let applied = rig.send("/api/apply", asked).await;
     let id = applied["instance"].as_str().unwrap_or_else(|| panic!("{applied}"));
-    rig.read(&format!("/api/instances/{id}")).await["instance"]["blueprint"].as_str().unwrap().to_string()
+    rig.read(&format!("/api/instances/{id}")).await["instance"]["behaviour"].as_str().unwrap().to_string()
 }
 
 /// A factory with a project `shop` and another, `till`.

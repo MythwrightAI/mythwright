@@ -106,13 +106,13 @@ pub fn lacking(rows: &[Row], project: &str, table: &str, refused: Error) -> Erro
 /// the board once that is there, and applying is the one way either comes
 /// to be, in whichever order somebody takes them: so it is said, as the
 /// project's own file passed over is said, and the apply stands.
-pub async fn lacks(engine: &Engine, studio: &Studio, blueprint: &str, project: Option<&str>) -> Vec<String> {
+pub async fn lacks(engine: &Engine, studio: &Studio, behaviour: &str, project: Option<&str>) -> Vec<String> {
     let rows = the_usual(engine).await.unwrap_or_default();
     // What was applied, by its bare name; the project's own fleet text is
     // the fleet's row as much as the fleet that ships is.
-    let bare = blueprint.split('@').next().unwrap_or(blueprint);
+    let bare = behaviour.split('@').next().unwrap_or(behaviour);
     let gives =
-        |row: &&Row| row.blueprint == bare || (bare == setups::FLEET && row.blueprint == setups::FLEET_SHIPS);
+        |row: &&Row| row.behaviour == bare || (bare == setups::FLEET && row.behaviour == setups::FLEET_SHIPS);
     let (Some(id), Some(applied)) = (project, rows.iter().find(gives)) else {
         return Vec::new();
     };
@@ -148,9 +148,9 @@ pub fn listed(rows: &[Row]) -> Value {
 /// nothing to set.
 pub fn settings(engine: &Engine, rows: &[Row]) -> Value {
     let one = |row: &Row| {
-        let named = match row.blueprint.as_str() {
+        let named = match row.behaviour.as_str() {
             setups::FLEET => setups::FLEET_SHIPS,
-            blueprint => blueprint,
+            behaviour => behaviour,
         };
         let read = engine.behaviour_meta(named).and_then(|meta| {
             engine.behaviour_checked(&format!("{}{}", behaviour::SOURCE, meta.named()))?.ok()
@@ -162,7 +162,7 @@ pub fn settings(engine: &Engine, rows: &[Row]) -> Value {
             .filter(|param| !row.told.contains(&param.name))
             .map(runs::Param::shown)
             .collect();
-        json!({ "name": row.name, "blueprint": row.blueprint, "params": params })
+        json!({ "name": row.name, "behaviour": row.behaviour, "params": params })
     };
     json!({ "starts": rows.iter().map(one).collect::<Vec<_>>() })
 }
@@ -202,7 +202,7 @@ pub async fn asked(engine: &Engine, body: &Value) -> Result<Option<Vec<Row>>> {
             Err(Error::invalid(format!(
                 "`set_up` is `true`, a list of what the project is to start with ({}): each by its name, as its \
                  name with what its blueprint is handed (`{{ \"name\": \"board\", \"with\": {{ \"columns\": [...] }} }}`) \
-                 or a row of its own (`{{ \"name\": \"notes\", \"blueprint\": \"std/docs\" }}`); or a setup the \
+                 or a row of its own (`{{ \"name\": \"notes\", \"behaviour\": \"std/docs\" }}`); or a setup the \
                  factory keeps, by its name (`{{ \"setup\": \"research\" }}`)",
                 known.join(", ")
             )))
@@ -231,7 +231,7 @@ pub async fn asked_later(engine: &Engine, body: &Value) -> Result<Vec<Row>> {
 /// documents: where a library was asked for, and where nothing was said,
 /// which is a project as it always was.
 pub fn documents(asked: Option<&[Row]>) -> bool {
-    asked.is_none_or(|asked| asked.iter().any(|row| row.on && row.blueprint == "std/docs"))
+    asked.is_none_or(|asked| asked.iter().any(|row| row.on && row.behaviour == "std/docs"))
 }
 
 /// Gives `project` what was `asked` as `who`, and says what it was given
@@ -273,7 +273,7 @@ async fn set_up(engine: &Engine, project: &Project, who: &Principal, rows: &[Row
     let rows: Vec<Value> = rows.iter().map(Row::value).collect();
     let params = json!({ "rows": rows, "later": later });
     let request = Apply {
-        blueprint: PROJECT.to_string(),
+        behaviour: PROJECT.to_string(),
         source: None,
         params: params.as_object().cloned().unwrap_or_default(),
         key: None,

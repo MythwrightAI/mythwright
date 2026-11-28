@@ -107,7 +107,7 @@ async fn staged(plans: bool) -> Play {
         fleets::add_row(&rig, "stages", plan).await;
     } else {
         let params = json!({ "project": "shop", "channel": "shop", "ready": false });
-        let asked = json!({ "blueprint": "std/features", "project": "shop", "params": params, "wait": true });
+        let asked = json!({ "behaviour": "std/features", "project": "shop", "params": params, "wait": true });
         assert_eq!(rig.send("/api/apply", asked).await["finished"]["status"], "ok");
     }
     rig.event("record.created", |event| event.data["collection"] == "tells").await;

@@ -596,9 +596,9 @@ export async function learnUsed(): Promise<void> {
 }
 
 /** Something this page asked to have applied for a project was answered as alive there: the project runs it from now, before the reading that follows what its instance said is in. */
-export function nowUses(project: string, blueprint: string): void {
+export function nowUses(project: string, behaviour: string): void {
   const uses = used.value[project] ?? { applied: [] };
-  if (!uses.applied.includes(blueprint)) used.value = { ...used.value, [project]: { applied: [...uses.applied, blueprint] } };
+  if (!uses.applied.includes(behaviour)) used.value = { ...used.value, [project]: { applied: [...uses.applied, behaviour] } };
 }
 
 /** Reads which devices there are, for an editor that offers them by name. */

@@ -64,11 +64,11 @@ async fn a_projects_pipeline_runs_are_found_by_blueprint_and_environment_and_for
     let member = crate::told::key(&rig, &["blueprints:read"]).await;
     for token in [owner, member] {
         assert_eq!(
-            of(token.clone(), "project=shop&blueprint=pipelines-check").await,
+            of(token.clone(), "project=shop&behaviour=pipelines-check").await,
             sorted(vec![check_dev.clone(), check_prod.clone()])
         );
         assert_eq!(
-            of(token.clone(), "blueprint=pipelines-check").await,
+            of(token.clone(), "behaviour=pipelines-check").await,
             sorted(vec![check_dev.clone(), check_prod.clone(), yards.clone()])
         );
         assert_eq!(
@@ -76,24 +76,24 @@ async fn a_projects_pipeline_runs_are_found_by_blueprint_and_environment_and_for
             sorted(vec![check_prod.clone(), deploy_prod.clone()])
         );
         assert_eq!(
-            of(token.clone(), "project=shop&blueprint=pipelines-deploy&environment=prod").await,
+            of(token.clone(), "project=shop&behaviour=pipelines-deploy&environment=prod").await,
             vec![deploy_prod.clone()]
         );
         assert_eq!(
-            of(token.clone(), "project=shop&blueprint=pipelines-deploy&environment=dev").await,
+            of(token.clone(), "project=shop&behaviour=pipelines-deploy&environment=dev").await,
             Vec::<String>::new()
         );
         assert_eq!(
-            of(token.clone(), "project=shop&project=yard&blueprint=pipelines-check&environment=dev").await,
+            of(token.clone(), "project=shop&project=yard&behaviour=pipelines-check&environment=dev").await,
             vec![check_dev.clone()]
         );
         // What is under none is said as the empty name, which no environment is called.
         assert_eq!(of(token.clone(), "project=yard&environment=").await, vec![yards.clone()]);
-        assert_eq!(of(token.clone(), "blueprint=pipelines-nowhere").await, Vec::<String>::new());
+        assert_eq!(of(token.clone(), "behaviour=pipelines-nowhere").await, Vec::<String>::new());
     }
     // Whoever may not read what runs is refused, whatever is asked for.
     let reader = crate::told::key(&rig, &["channels:read"]).await;
-    for path in ["/api/instances?project=shop&blueprint=pipelines-check", "/api/instances?environment=prod"] {
+    for path in ["/api/instances?project=shop&behaviour=pipelines-check", "/api/instances?environment=prod"] {
         let (status, answer) = rig.call(Method::GET, path, Some(&reader), None).await;
         assert_eq!(status, StatusCode::FORBIDDEN, "{path}: {answer}");
     }

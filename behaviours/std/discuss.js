@@ -110,7 +110,7 @@ function next(view) {
     // The discussion is held in its thread, a stretch at a time; or a
     // person answered it, and it goes on in another stretch.
     s.need("stretch", "start", {
-      blueprint: "std/discussion",
+      behaviour: "std/discussion",
       as: "discussion-" + data.root + "-" + data.stretch,
       with: stretch(view.heard, kept),
     });

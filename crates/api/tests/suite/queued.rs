@@ -42,7 +42,7 @@ steps:
 
 async fn the_pool(rig: &Rig, limit: u64) {
     let pool = json!({
-        "blueprint": "std/pool", "project": "shop", "wait": true,
+        "behaviour": "std/pool", "project": "shop", "wait": true,
         "params": { "name": POOL, "project": "shop", "limit": limit },
     });
     let applied = rig.send("/api/apply", pool).await;
@@ -55,7 +55,7 @@ async fn over(rig: &Rig, flow: &'static str, mark: u64) {
         .event("run.finished", move |event| {
             event.seq > mark
                 && event.data["flow"] == flow
-                && event.data["blueprint"].as_str().is_some_and(|named| named.starts_with("std/pool"))
+                && event.data["behaviour"].as_str().is_some_and(|named| named.starts_with("std/pool"))
         })
         .await;
     assert_eq!(finished.data["status"], "ok", "{:?}", finished.data);
@@ -122,7 +122,7 @@ async fn a_pool_with_three_hundred_waiting_tells_each_once_when_it_is_paused_and
         .as_array()
         .unwrap()
         .iter()
-        .find(|one| one["blueprint"].as_str().is_some_and(|named| named.starts_with("std/pool")))
+        .find(|one| one["behaviour"].as_str().is_some_and(|named| named.starts_with("std/pool")))
         .cloned()
         .unwrap_or(Value::Null);
     let state = rig.read(&format!("/api/instances/{}", pool["id"].as_str().unwrap())).await;
@@ -138,7 +138,7 @@ struct Told;
 async fn held(rig: &Rig) -> Value {
     let all = rig.read("/api/instances?live=true&project=shop").await;
     for one in all["instances"].as_array().unwrap() {
-        if one["blueprint"].as_str().is_some_and(|named| named.starts_with("std/pool")) {
+        if one["behaviour"].as_str().is_some_and(|named| named.starts_with("std/pool")) {
             let one = rig.read(&format!("/api/instances/{}", one["id"].as_str().unwrap())).await;
             let state = &one["instance"]["state"];
             return json!([state["held"], state["waiting"], one["instance"]["params"]["limit"]]);
@@ -154,7 +154,7 @@ async fn held(rig: &Rig) -> Value {
 async fn asked(rig: &Rig) -> bool {
     let all = rig.read("/api/instances?project=shop").await;
     let named =
-        |one: &Value| one["blueprint"].as_str().and_then(|named| named.split('@').next()) == Some("askers");
+        |one: &Value| one["behaviour"].as_str().and_then(|named| named.split('@').next()) == Some("askers");
     all["instances"].as_array().unwrap().iter().any(named)
 }
 

@@ -332,7 +332,7 @@ impl Tried {
 fn somewhere(step: &str) -> Place {
     Place {
         topic: "step.started".to_string(),
-        blueprint: "std/working".to_string(),
+        behaviour: "std/working".to_string(),
         flow: "on.first".to_string(),
         step: step.to_string(),
         who: String::new(),

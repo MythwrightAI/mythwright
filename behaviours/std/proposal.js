@@ -154,7 +154,7 @@ function round(s, about, state, heard, given, counts) {
     hands: about.hands, told: about.told, asking: "round-" + heard.seq, why: given.why,
   };
   if (given.note !== undefined) asked.note = given.note;
-  var came = s.may("round", "call", { blueprint: "std/proposal-round", with: asked });
+  var came = s.may("round", "call", { behaviour: "std/proposal-round", with: asked });
   if (!counts && came.status !== "ended") return;
   var counted = s.need("counted", "agent.round", {
     had: state.rounds, most: about.rounds, took: or((came.output || {}).agent, null), has: state.agent, named: about.agent,

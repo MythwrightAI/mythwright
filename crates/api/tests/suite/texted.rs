@@ -103,12 +103,12 @@ fn uses(node: Option<&Node>) -> Value {
     let mut all = Vec::new();
     for (key, one) in node.map(entries).unwrap_or_default() {
         let used = one.to_json();
-        let (blueprint, with) = match &used {
+        let (behaviour, with) = match &used {
             Value::String(name) => (name.clone(), json!({})),
             other => (other["blueprint"].as_str().unwrap_or_default().to_string(), other["with"].clone()),
         };
         let with = if with.is_object() { with } else { json!({}) };
-        all.push(json!({ "key": key, "blueprint": blueprint, "with": with }));
+        all.push(json!({ "key": key, "behaviour": behaviour, "with": with }));
     }
     Value::Array(all)
 }

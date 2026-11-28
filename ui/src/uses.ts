@@ -14,12 +14,12 @@ export interface Uses {
 }
 
 /** What runs in each project, by its id, from the instances alive: an instance of no project runs in none. */
-export function usesOf(instances: Pick<Instance, 'blueprint' | 'project'>[]): Record<string, Uses> {
+export function usesOf(instances: Pick<Instance, 'behaviour' | 'project'>[]): Record<string, Uses> {
   const by: Record<string, Uses> = {};
   for (const one of instances) {
     if (!one.project) continue;
     const uses = (by[one.project] ??= { applied: [] });
-    const name = nameOf(one.blueprint);
+    const name = nameOf(one.behaviour);
     if (!uses.applied.includes(name)) uses.applied.push(name);
   }
   return by;

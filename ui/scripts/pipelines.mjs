@@ -73,7 +73,7 @@ var STEPS = [
   { key: "tests", do: "shell", with: { cmd: ["sh", "-c", "echo running the tests; echo two of them broke >&2; exit 3"] } },
   { key: "lint", do: "shell", with: { cmd: ["echo", "lint ok"] }, must: true },
   { key: "bulk", do: "shell", with: { cmd: ["seq", "1", "20000"] }, must: true },
-  { key: "deploy", do: "call", with: { blueprint: "${pipeline('deploy')}", as: "deploy" }, must: true },
+  { key: "deploy", do: "call", with: { behaviour: "${pipeline('deploy')}", as: "deploy" }, must: true },
 ];
 function next(view) {
   var done = {};
@@ -350,7 +350,7 @@ try {
   const asked = page.locator('.pipeline-run .pipeline-stage[data-stage="look"]');
   await asked.waitFor({ timeout: 30_000 });
   expect('a tab of its own for the run the triggers began', (await page.locator('.tabs .tab[data-key^="run:"]').count()) === before + 1);
-  const quick = JSON.parse((await cli('instances', '--all', '--json')).stdout).instances.find((one) => one.blueprint.split('@')[0] === pipeline('quick'));
+  const quick = JSON.parse((await cli('instances', '--all', '--json')).stdout).instances.find((one) => one.behaviour.split('@')[0] === pipeline('quick'));
   expect(`the run under the row's key, the pipeline's name, got ${JSON.stringify(quick)}`, quick?.key === pipeline('quick'));
   // The deploy's row hands it what it takes no param for, so the triggers refuse it: whoever pressed is told why, on the page and in their inbox.
   await page.locator('.tabs .tab', { hasText: 'Shop pipelines' }).first().click();
@@ -387,7 +387,7 @@ try {
     const all = [];
     for (const key of keys) {
       const ran = await read(`/runs/${key.slice('run:'.length)}`);
-      all.push([ran.flow, (await read(`/instances/${ran.instance}`)).instance.blueprint]);
+      all.push([ran.flow, (await read(`/instances/${ran.instance}`)).instance.behaviour]);
     }
     return all;
   }, opened);

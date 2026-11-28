@@ -61,7 +61,7 @@ fn a_meta_may_name_its_handlers_hear_by_asking_on_a_timer_say_what_its_steps_are
         ],
         "does": ["reach.changed"],
         "env": { "REACH_KEY": { "secret": "${params.key}" }, "REACH_SITE": "${params.site}" },
-        "uses": [{ "key": "logs", "blueprint": "std/log-feed", "with": { "to": "${params.to}" } }],
+        "uses": [{ "key": "logs", "behaviour": "std/log-feed", "with": { "to": "${params.to}" } }],
     });
     let meta = modules::said::meta(&said).unwrap();
     assert_eq!(meta.hears[0].name.as_deref(), Some("look"));
@@ -72,7 +72,7 @@ fn a_meta_may_name_its_handlers_hear_by_asking_on_a_timer_say_what_its_steps_are
     );
     assert_eq!(poll.with["site"], json!("${params.site}"));
     assert_eq!(meta.env["REACH_KEY"], json!({ "secret": "${params.key}" }));
-    assert_eq!((meta.uses[0].key.as_str(), meta.uses[0].blueprint.as_str()), ("logs", "std/log-feed"));
+    assert_eq!((meta.uses[0].key.as_str(), meta.uses[0].behaviour.as_str()), ("logs", "std/log-feed"));
     assert_eq!(modules::said::meta(&modules::said::meta_json(&meta)).unwrap(), meta);
 }
 
@@ -158,11 +158,11 @@ fn a_meta_that_is_not_one_is_refused_with_what_is_wrong_in_it() {
             "as a run of it fails is done with 3, where that is fields and values",
         ),
         (
-            json!({ "name": "x", "uses": [{ "key": "a", "blueprint": "b" }, { "key": "a", "blueprint": "c" }] }),
+            json!({ "name": "x", "uses": [{ "key": "a", "behaviour": "b" }, { "key": "a", "behaviour": "c" }] }),
             "two things under the key `a`",
         ),
         (
-            json!({ "name": "x", "uses": [{ "key": "a", "blueprint": "b", "with": 3 }] }),
+            json!({ "name": "x", "uses": [{ "key": "a", "behaviour": "b", "with": 3 }] }),
             "where it is settings",
         ),
     ];

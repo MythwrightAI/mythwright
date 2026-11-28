@@ -87,7 +87,7 @@ impl Scenario for Timed {
         let cards = board["items"].as_array().cloned().unwrap_or_default();
         match nth {
             0 => {
-                let asked = json!({ "blueprint": "std/timed", "project": "shop", "params": { "project": "shop" }, "wait": true });
+                let asked = json!({ "behaviour": "std/timed", "project": "shop", "params": { "project": "shop" }, "wait": true });
                 applied(play, asked).await;
                 play.notes.insert("applied", "yes".into());
             }
@@ -149,20 +149,20 @@ impl Scenario for Declared {
     }
 
     async fn act(&self, nth: usize, play: &mut Play) {
-        let (blueprint, key) = DECLARED[nth];
-        let params = match blueprint {
+        let (behaviour, key) = DECLARED[nth];
+        let params = match behaviour {
             "std/table" => json!({ "name": "reading", "layout": "list" }),
             _ => json!({}),
         };
         let asked =
-            json!({ "blueprint": blueprint, "key": key, "project": "shop", "params": params, "wait": true });
+            json!({ "behaviour": behaviour, "key": key, "project": "shop", "params": params, "wait": true });
         applied(play, asked).await;
         play.notes.insert(key, "applied".into());
     }
 
     fn heard(&self, nth: usize, play: &Play, _: &Event) -> bool {
-        let (blueprint, key) = DECLARED[nth];
-        play.notes.contains_key(key) && over(play, blueprint, "main") > 0
+        let (behaviour, key) = DECLARED[nth];
+        play.notes.contains_key(key) && over(play, behaviour, "main") > 0
     }
 
     async fn came_to(&self, play: &Play) -> Came {

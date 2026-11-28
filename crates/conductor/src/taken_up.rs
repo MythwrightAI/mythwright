@@ -149,7 +149,7 @@ impl Engine {
                 over = true;
                 continue;
             }
-            let compiled = self.compile(&info.blueprint, &info.source, info.project.as_deref());
+            let compiled = self.compile(&info.behaviour, &info.source, info.project.as_deref());
             // One whose text no longer checks against this device's
             // actions and events has failed, and says why: it is not
             // guessed at. What it had started is taken down with it, as
@@ -190,7 +190,7 @@ impl Engine {
         // beside the one this loop was about to bring back.
         let mut known = Vec::with_capacity(instances.len());
         for info in instances {
-            let shape = match self.compile(&info.blueprint, &info.source, info.project.as_deref()) {
+            let shape = match self.compile(&info.behaviour, &info.source, info.project.as_deref()) {
                 Ok(shape) => shape,
                 // Looked at above: one that does not check was failed there.
                 Err(_) => continue,

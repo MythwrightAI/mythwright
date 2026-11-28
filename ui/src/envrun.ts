@@ -17,7 +17,7 @@ export interface Ran {
   branch: string;
   /** The commit the branch was at, whole. */
   commit: string;
-  blueprint: string;
+  behaviour: string;
   at: number;
   by_name: string;
   instance: string;

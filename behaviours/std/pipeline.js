@@ -34,7 +34,7 @@ var EVERY = [];
 for (var row = 1; row <= 20; row++) EVERY.push({ id: "r" + row, after: "1h" });
 function later(one, n) {
   return { key: "t-every-" + (n + 1), do: "start", with: {
-    blueprint: "std/later", as: "every-" + one.id, with: { after: one.after, about: one.id },
+    behaviour: "std/later", as: "every-" + one.id, with: { after: one.after, about: one.id },
   } };
 }
 
@@ -283,7 +283,7 @@ function set_up(steps, about) {
   };
   if (!steps.need("table", "collection.ensure", table)) return steps.answer();
   var pool = { name: about.project + "/pipelines", project: about.project, limit: about.at_once };
-  if (!steps.need("pool", "call", { blueprint: "std/pool", as: "pool", with: pool })) return steps.answer();
+  if (!steps.need("pool", "call", { behaviour: "std/pool", as: "pool", with: pool })) return steps.answer();
   return ended();
 }
 
@@ -303,12 +303,12 @@ function timed(steps, project, row, at) {
   if (timed.follows) each(at + "-followed", "branches.follow", {});
   (timed.every || []).forEach(function (one, n) {
     each(at + "-every-" + (n + 1), "start", {
-      blueprint: "std/later", as: "every-" + one.id, with: { after: one.after, about: one.id },
+      behaviour: "std/later", as: "every-" + one.id, with: { after: one.after, about: one.id },
     });
   });
   (timed.at || []).forEach(function (one, n) {
     each(at + "-at-" + (n + 1), "start", {
-      blueprint: "std/pipeline-at", as: "at-" + one.id, with: { project: project, row: one.id, at: one.at },
+      behaviour: "std/pipeline-at", as: "at-" + one.id, with: { project: project, row: one.id, at: one.at },
     });
   });
   if (row && !timed.row_every) each(at + "-unwaited", "stop", { instance: "every-" + row, missing_ok: true });
@@ -429,7 +429,7 @@ function go(steps, project, data) {
     if (!approved) return steps.answer();
   }
   if (approved === null || approved.status === "ended") {
-    var call = { blueprint: data.pipeline, as: data.key, with: data.with || {} };
+    var call = { behaviour: data.pipeline, as: data.key, with: data.with || {} };
     if (data.environment) call.environment = data.environment;
     if (!steps.decide("ran", "call", call)) return steps.answer();
   }

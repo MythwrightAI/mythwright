@@ -59,7 +59,7 @@ async fn a_package_from_before_that_still_says_blueprints_is_installed_and_says_
     );
     assert_eq!(added["actions"][0]["name"], "reach.knock", "what it brings besides is installed as before");
     // Nothing of what it says of them is run, or found by its name.
-    let (status, _) = rig.post("/api/apply", json!({ "blueprint": "reach/open", "wait": true })).await;
+    let (status, _) = rig.post("/api/apply", json!({ "behaviour": "reach/open", "wait": true })).await;
     assert_eq!(status, StatusCode::NOT_FOUND);
     let once = json!({ "extension": "reach", "retired": ["reach/open", "reach/prompts/ask.md"] });
     assert_eq!(retired(&rig).await, std::slice::from_ref(&once));
@@ -121,7 +121,7 @@ async fn a_packages_behaviour_reads_the_words_files_beside_it_held_to_its_versio
     assert!(said.contains("reads the words file `hello.md`, which the package has not"), "{refused}");
 
     rig.send("/api/extensions", greets(Some("Hello, shop."))).await;
-    let greet = json!({ "blueprint": "reach/greet", "key": "greet", "wait": true });
+    let greet = json!({ "behaviour": "reach/greet", "key": "greet", "wait": true });
     let applied = rig.send("/api/apply", greet.clone()).await;
     assert_eq!(applied["finished"]["status"], "ok", "{applied}");
     assert!(applied.to_string().contains("Hello, shop."), "{applied}");

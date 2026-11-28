@@ -125,7 +125,7 @@ async fn place_channel(
                  Stop it first (`{cli} stop {}`), and then say what the channel belongs to",
                 channel.name,
                 first.key,
-                first.blueprint,
+                first.behaviour,
                 first.id,
                 first.id,
                 cli = brand::CLI,

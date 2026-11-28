@@ -58,7 +58,7 @@ async function furnish(page) {
     // More agents than fit across a phone, so that their row has to cope.
     for (const name of ['builder', 'reviewer', 'planner', 'tester', 'writer']) await ask('POST', `/channels/${channel.id}/agents`, { name, adapter: 'builtin', model: name === 'reviewer' ? 'careful-1' : undefined });
 
-    const applied = await ask('POST', '/apply', { project, blueprint: 'std/board', wait: true });
+    const applied = await ask('POST', '/apply', { project, behaviour: 'std/board', wait: true });
     if (applied.finished?.status !== 'ok') throw new Error(`the board was not made: ${JSON.stringify(applied)}`);
     const today = new Date();
     const day = (after) => {
@@ -122,7 +122,7 @@ async function furnish(page) {
 
     // The same work done two ways, so that there are measurements to set side by side: a behaviour of the project's own.
     await ask('POST', '/behaviours', { source: trial, file: 'trial.js', project });
-    const tried = await ask('POST', '/apply', { blueprint: 'trial', project, key: 'trial', wait: true });
+    const tried = await ask('POST', '/apply', { behaviour: 'trial', project, key: 'trial', wait: true });
     if (tried.finished?.status !== 'ok') throw new Error(`the trial did not run: ${JSON.stringify(tried)}`);
   }, TRIAL);
 }

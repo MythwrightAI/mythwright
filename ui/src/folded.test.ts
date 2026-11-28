@@ -4,7 +4,7 @@ import { earlierSaid, folded, foldsBy, namesSomebody, toggled } from './folded.t
 import type { Said } from './folded.ts';
 
 const BOT = 'bot:conductor';
-const status = (id: string, more: Partial<Said> = {}): Said => ({ id, author: BOT, body: `Status ${id}: ✅ build, ❌ deploy`, said_by: { instance: 'in_status', step: 'say', blueprint: 'status' }, ...more });
+const status = (id: string, more: Partial<Said> = {}): Said => ({ id, author: BOT, body: `Status ${id}: ✅ build, ❌ deploy`, said_by: { instance: 'in_status', step: 'say', behaviour: 'status' }, ...more });
 const person = (id: string): Said => ({ id, author: 'user:acc_1', body: `Something said, ${id}` });
 const shown = (list: Said[], opened: string[] = [], asked?: string) =>
   folded(list, opened, asked).map((one) => `${one.message.id}${one.earlier ? `(${one.earlier.count}${one.earlier.open ? ' open' : ''})` : ''}<${one.follows?.id ?? '-'}`);

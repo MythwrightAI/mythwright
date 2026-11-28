@@ -286,7 +286,7 @@ impl Engine {
     pub(crate) fn shown_to_its_behaviour(&self, live: &crate::engine::Live) -> Map<String, Value> {
         let meta = live.meta();
         let shown = json!({
-            "id": live.id, "key": meta.key, "name": meta.blueprint, "parent": meta.parent,
+            "id": live.id, "key": meta.key, "name": meta.behaviour, "parent": meta.parent,
             "project": meta.project, "target": meta.target, "device": self.own().device(),
         });
         shown.as_object().cloned().unwrap_or_default()
@@ -562,7 +562,7 @@ fn ask(cx: &RunCx, behaviour: &dyn Behaviour, view: &behaviour::View) -> Result<
     // Said by what it is said of everywhere else (`blueprint`), with its
     // version, so that what is measured has no label a blueprint could give.
     let named = behaviour.meta().named();
-    let of = [("blueprint", named.as_str())];
+    let of = [("behaviour", named.as_str())];
     cx.engine.own().measure("behaviour.asked", &crate::labels::beside(&of, &cx.labels), took, read.is_ok());
     read
 }

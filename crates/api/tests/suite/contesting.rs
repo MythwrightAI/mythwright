@@ -89,7 +89,7 @@ impl Scenario for Contested {
             { "title": "judge", "role": "judge", "count": 1, "adapter": "judge", "permission": "read" },
         ]);
         fleets::fleet(&rig, json!({ "agents": agents })).await;
-        let ab = json!({ "blueprint": "std/ab", "project": "shop", "params": { "project": "shop" }, "wait": true });
+        let ab = json!({ "behaviour": "std/ab", "project": "shop", "params": { "project": "shop" }, "wait": true });
         let given = rig.send("/api/apply", ab).await;
         assert_eq!(given["finished"]["status"], "ok", "{given}");
         let mut play = Play::on(rig, &at).await;
@@ -189,8 +189,8 @@ fn in_the_test(place: &Place) -> bool {
     let ours = AGENTS[..3].contains(&place.who.as_str());
     (turn.contains(&place.topic.as_str()) && ours)
         || (place.topic == BEGAN && ["writer", "judge"].contains(&place.who.as_str()))
-        || (place.topic == "step.waiting" && place.blueprint.starts_with("std/conten"))
-        || (place.topic == "step.waiting" && place.blueprint.starts_with("std/judge"))
+        || (place.topic == "step.waiting" && place.behaviour.starts_with("std/conten"))
+        || (place.topic == "step.waiting" && place.behaviour.starts_with("std/judge"))
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
@@ -220,7 +220,7 @@ fn handing_over(place: &Place) -> bool {
 
 /// Whether `place` is in an instance of the behaviour `name`, whichever version.
 fn within(place: &Place, name: &str) -> bool {
-    place.blueprint.split('@').next() == Some(name)
+    place.behaviour.split('@').next() == Some(name)
 }
 
 /// Whether `place` is one of `steps`, or one of the decisions made for each of a list there (`kept-2`).

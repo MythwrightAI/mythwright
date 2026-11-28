@@ -155,7 +155,7 @@ async fn an_agent_with_work_in_hand_or_that_a_fleet_counts_is_not_moved_and_one_
 
     // One a role counts has its project from that, and says so in the list.
     let role = json!({
-        "blueprint": "std/role", "project": "shop", "key": "workers", "wait": true,
+        "behaviour": "std/role", "project": "shop", "key": "workers", "wait": true,
         "params": { "role": "worker", "name": "shop-worker", "count": 1, "adapter": "echo" },
     });
     let applied = rig.send("/api/apply", role).await;

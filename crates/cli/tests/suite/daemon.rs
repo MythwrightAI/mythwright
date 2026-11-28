@@ -373,11 +373,11 @@ async fn a_daemon_that_dies_is_started_again_and_finds_its_fleet_as_it_left_it()
         .run(&["register", "--email", "ada@example.com", "--name", "Ada", "--password", "correct horse"])
         .await
         .ok();
-    let blueprint = daemon.file(
+    let behaviour = daemon.file(
         "idle.bp",
         "blueprint: idle\npermissions: [fleet]\nsteps:\n  start: { do: service.start, with: { name: idle, run: \"i=0; while [ $i -lt 3000 ]; do i=$((i+1)); sleep 0.2; done\" } }\n",
     );
-    daemon.run(&["apply", &blueprint]).await.ok();
+    daemon.run(&["apply", &behaviour]).await.ok();
     let before = daemon.run(&["services"]).await.ok();
     assert!(before.starts_with("idle  healthy  port "), "{before}");
     let service_pid: u32 =

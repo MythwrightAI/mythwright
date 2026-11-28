@@ -76,21 +76,21 @@ async function load(window: Window, projects: string[] | null, choice: Choice): 
   const labelled = none ? Promise.resolve({} as Labels) : api.metricLabels({ since, labels: narrowedTo(projects, '') }).catch(() => ({}) as Labels);
   const split = choice.by && !none ? Promise.all(asks(choice.by).map((ask) => api.metrics({ ...ask, since, labels: narrowedTo(projects, choice.only) }))) : Promise.resolve([]);
   const [runs, runTrend, steps, http, httpTrend, turns, cost, health, router, polls, stepTotal, turnTotal, load, memory, all] = await Promise.all([
-    metrics({ name: 'run', since, by: 'blueprint,flow' }),
+    metrics({ name: 'run', since, by: 'behaviour,flow' }),
     metrics({ name: 'run', since, step }),
-    metrics({ name: 'step', since, by: 'blueprint,step,action' }),
+    metrics({ name: 'step', since, by: 'behaviour,step,action' }),
     metrics({ name: 'http', since, by: 'method,route' }),
     metrics({ name: 'http', since, step }),
     metrics({ name: 'agent.turn', since, by: 'slot,kind' }),
     metrics({ name: 'agent.cost_usd', since }),
     metrics({ name: 'service.health', since, by: 'service' }),
     metrics({ name: 'router.connection', since, by: 'router,backend' }),
-    metrics({ name: 'poll', since, by: 'blueprint,handler' }),
+    metrics({ name: 'poll', since, by: 'behaviour,handler' }),
     metrics({ name: 'step', since }),
     metrics({ name: 'agent.turn', since }),
     metrics({ name: 'device.load_per_cpu', since, step }),
     metrics({ name: 'device.free_mem_mb', since, step }),
-    metrics({ name: '*', since, by: 'blueprint,step' }),
+    metrics({ name: '*', since, by: 'behaviour,step' }),
   ]);
   // Whatever blueprints measure under names of their own (`measure: build`).
   const builtin = /^(run|step|http|poll)$|^(agent|service|router|device)\./;
@@ -183,14 +183,14 @@ export function Metrics() {
           )}
         </div>
 
-        <Table title="Steps" note="what each step did, by what it was of" series={data?.steps} keys={['blueprint', 'step', 'action']} />
-        {data && data.custom.length > 0 && <Table title="Named measurements" note="steps that carry `measure:`" series={data.custom} keys={['blueprint', 'step']} named />}
-        <Table title="Runs" note="by what ran and its flow" series={data?.runs} keys={['blueprint', 'flow']} />
+        <Table title="Steps" note="what each step did, by what it was of" series={data?.steps} keys={['behaviour', 'step', 'action']} />
+        {data && data.custom.length > 0 && <Table title="Named measurements" note="steps that carry `measure:`" series={data.custom} keys={['behaviour', 'step']} named />}
+        <Table title="Runs" note="by what ran and its flow" series={data?.runs} keys={['behaviour', 'flow']} />
         {!project && <Table title="Requests" note="to the daemon, by route" series={data?.http} keys={['method', 'route']} />}
         {data && data.turns.length > 0 && <Table title="Agent turns" series={data.turns} keys={['slot', 'kind']} />}
         {data && data.health.length > 0 && <Table title="Health checks" series={data.health} keys={['service']} />}
         {data && data.router.length > 0 && <Table title="Routed connections" note="how long each was held open" series={data.router} keys={['router', 'backend']} />}
-        {data && data.polls.length > 0 && <Table title="Polls" note="each one asking the outside world a question" series={data.polls} keys={['blueprint', 'handler']} />}
+        {data && data.polls.length > 0 && <Table title="Polls" note="each one asking the outside world a question" series={data.polls} keys={['behaviour', 'handler']} />}
       </div>
     </div>
   );

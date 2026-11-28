@@ -32,9 +32,9 @@ export function BehaviourInstance({ instance, meta, runs, children }: { instance
     };
   }, [newest?.id, newest?.status]);
   return (
-    <div class="behaviour-page" data-behaviour={meta?.name ?? instance.blueprint}>
+    <div class="behaviour-page" data-behaviour={meta?.name ?? instance.behaviour}>
       <div class="view-head">
-        <h1 class="grow truncate">{instance.blueprint}</h1>
+        <h1 class="grow truncate">{instance.behaviour}</h1>
         {children}
       </div>
       <div class="view-body stack">

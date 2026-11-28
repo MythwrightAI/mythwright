@@ -204,27 +204,27 @@ async fn say_deploy(
 ) -> ApiResult<Json<Value>> {
     super::environments::may_change(&who)?;
     app.studio.projects.get(&id).await?;
-    let blueprint = match body.get("blueprint") {
+    let behaviour = match body.get("behaviour") {
         None => return Err(Error::invalid("`blueprint` is needed: its name, or null for none").into()),
         Some(Value::Null) => None,
         Some(Value::String(said)) if said.trim().is_empty() => None,
         Some(Value::String(said)) => Some(said.trim().to_string()),
         Some(_) => return Err(Error::invalid("`blueprint` is a blueprint's name, or null for none").into()),
     };
-    if let Some(blueprint) = &blueprint {
-        if let Some(why) = conductor::environs::deploy_refused(blueprint) {
+    if let Some(behaviour) = &behaviour {
+        if let Some(why) = conductor::environs::deploy_refused(behaviour) {
             return Err(Error::invalid(why).into());
         }
-        if app.engine.behaviour_params(blueprint).is_none() {
+        if app.engine.behaviour_params(behaviour).is_none() {
             return Err(Error::not_found(format!(
-                "there is no behaviour `{blueprint}` for `{id}`: load one of your own (`{} behaviour load`), \
+                "there is no behaviour `{behaviour}` for `{id}`: load one of your own (`{} behaviour load`), \
                  or name one that ships",
                 brand::CLI
             ))
             .into());
         }
     }
-    let change = |environment: &mut Environment| environment.say_deploy(blueprint.as_deref());
+    let change = |environment: &mut Environment| environment.say_deploy(behaviour.as_deref());
     let source = Source::actor(who.actor());
     let (environment, changed) = app.engine.change_environment(&id, &name, change, &who, source).await?;
     let under = under(&app, &who, &id).await;
@@ -246,7 +246,7 @@ async fn run(
     who.require("projects:read")?;
     app.studio.projects.get(&id).await?;
     let environment = app.engine.environment_of(&id, &name).await?.ok_or_else(|| missing(&id, &name))?;
-    let Some(blueprint) = environment.deploy.clone() else {
+    let Some(behaviour) = environment.deploy.clone() else {
         return Err(Error::invalid(format!(
             "`{name}` says no blueprint it is loaded by, so there is nothing to run: `{} project environment {id} \
              {name} deploy <blueprint>` says one",
@@ -269,10 +269,10 @@ async fn run(
     // say nothing of why it was handed one.
     let declared: Vec<String> = app
         .engine
-        .behaviour_params(&blueprint)
+        .behaviour_params(&behaviour)
         .ok_or_else(|| {
             Error::not_found(format!(
-                "there is no behaviour `{blueprint}` for `{id}` any more, which `{name}` says it is loaded by: \
+                "there is no behaviour `{behaviour}` for `{id}` any more, which `{name}` says it is loaded by: \
                  load it again, or say another (`{} project environment {id} {name} deploy <behaviour>`)",
                 brand::CLI
             ))
@@ -282,7 +282,7 @@ async fn run(
         .collect();
     if !declared.iter().any(|param| param == "branch") {
         return Err(Error::invalid(format!(
-            "`{blueprint}` does not take a setting `branch`, which running an environment hands it: say \
+            "`{behaviour}` does not take a setting `branch`, which running an environment hands it: say \
              `{{ name: \"branch\", kind: \"text\" }}` among what its meta `takes`"
         ))
         .into());
@@ -299,13 +299,13 @@ async fn run(
         project: Some(id.clone()),
         force: true,
         environment: Some(name.clone()),
-        ..Apply::new(blueprint.clone(), who.clone())
+        ..Apply::new(behaviour.clone(), who.clone())
     };
     let applied = app.engine.apply(request).await?;
     let ran = Ran {
         branch: chosen.name.clone(),
         commit: chosen.commit.clone(),
-        blueprint,
+        behaviour,
         at: app.journal.now_ms(),
         by: who.actor(),
         by_name: who.name.clone(),
@@ -320,7 +320,7 @@ async fn run(
     let shown = with_ran(&app, &who, &id, under.as_ref(), shown).await;
     // Which instance that is, as everything that names one says it.
     let mut applied = json!(applied);
-    (applied["blueprint"], applied["key"]) = (json!(environment.deploy), json!(key));
+    (applied["behaviour"], applied["key"]) = (json!(environment.deploy), json!(key));
     Ok(Json(json!({ "applied": applied, "environment": shown })))
 }
 
@@ -393,7 +393,7 @@ pub async fn under(app: &App, who: &kernel::Principal, project: &str) -> Option<
         id: one.id,
         parent: one.parent,
         environment: one.environment,
-        blueprint: one.blueprint,
+        behaviour: one.behaviour,
         key: one.key,
     });
     let runs = runs.into_iter().map(|run| last::Once {
@@ -416,13 +416,13 @@ async fn newer_than_kept(app: &App, project: &str, shown: &Value) -> Option<Valu
     let key = key_of(shown["name"].as_str()?);
     let kept = &shown["ran"];
     let mut blueprints: Vec<&str> =
-        [shown["deploy"].as_str(), kept["blueprint"].as_str()].into_iter().flatten().collect();
+        [shown["deploy"].as_str(), kept["behaviour"].as_str()].into_iter().flatten().collect();
     blueprints.dedup();
     let mut newest: Option<conductor::InstanceInfo> = None;
-    for blueprint in blueprints {
+    for behaviour in blueprints {
         let filter = conductor::InstanceFilter {
             project: Some(project.to_string()),
-            blueprint: Some(blueprint.to_string()),
+            behaviour: Some(behaviour.to_string()),
             roots_only: true,
             limit: 50,
             ..conductor::InstanceFilter::default()
@@ -446,7 +446,7 @@ async fn newer_than_kept(app: &App, project: &str, shown: &Value) -> Option<Valu
     Some(json!({
         "branch": param("branch"),
         "commit": param("commit"),
-        "blueprint": instance.blueprint,
+        "behaviour": instance.behaviour,
         "at": run.started,
         "by": instance.principal.actor(),
         "by_name": instance.principal.name,

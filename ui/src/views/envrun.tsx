@@ -66,7 +66,7 @@ export function Loaded({ project, environment }: { project: string; environment:
     const said = now.trim();
     if (said === (environment.deploy ?? '')) return setDraft(null);
     try {
-      await call('PUT', `${base}/deploy`, { blueprint: said === '' ? null : said });
+      await call('PUT', `${base}/deploy`, { behaviour: said === '' ? null : said });
       setDraft(null);
       again();
     } catch (err) {
@@ -148,7 +148,7 @@ export function Loaded({ project, environment }: { project: string; environment:
       {ran ? (
         <div class="envs-ran" data-run={ran.run ?? ''}>
           <p class="muted">
-            Last run of {ran.blueprint}: <strong>{ran.branch}</strong>
+            Last run of {ran.behaviour}: <strong>{ran.branch}</strong>
             {ran.commit && (
               <>
                 {' '}

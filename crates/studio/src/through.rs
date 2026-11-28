@@ -60,8 +60,8 @@ impl SaidBy {
             .get()
             .and_then(Downgraded::upgrade)
             .and_then(|engine| engine.running_in_hand(instance));
-        let blueprint = match in_hand {
-            Some(blueprint) => blueprint,
+        let behaviour = match in_hand {
+            Some(behaviour) => behaviour,
             None => {
                 let mut found = None;
                 for journal in journals {
@@ -69,9 +69,9 @@ impl SaidBy {
                     // how the instance's ending fell: measured as such a
                     // reading is ([`conductor::LOOKED_UP`]).
                     let began = std::time::Instant::now();
-                    found = conductor::blueprint_kept(journal.db(), instance).await;
+                    found = conductor::behaviour_kept(journal.db(), instance).await;
                     let took = began.elapsed().as_secs_f64() * 1000.0;
-                    journal.measure(conductor::LOOKED_UP, &[("kind", "blueprint")], took, true);
+                    journal.measure(conductor::LOOKED_UP, &[("kind", "behaviour")], took, true);
                     if found.is_some() {
                         break;
                     }
@@ -85,8 +85,8 @@ impl SaidBy {
         }
         // Said by its name, a behaviour's without its version, as an
         // action says it (`crate::actions::through`).
-        let blueprint = kernel::worded::bare(&blueprint).to_string();
-        known.insert(instance.to_string(), blueprint.clone());
-        Some(blueprint)
+        let behaviour = kernel::worded::bare(&behaviour).to_string();
+        known.insert(instance.to_string(), behaviour.clone());
+        Some(behaviour)
     }
 }

@@ -192,7 +192,7 @@ fn turned(steps: &mut Steps) -> Option<Value> {
             &steps.view.about,
             json!({ "agent": turn.at("/slot"), "note": comes.at("/why"), "given": 1 }),
         );
-        let called = json!({ "blueprint": NAME, "as": format!("again-{item}"), "with": with });
+        let called = json!({ "behaviour": NAME, "as": format!("again-{item}"), "with": with });
         again = steps.must("again", "call", called)?;
     }
     if !steps.text("lasts").is_empty() || truthy(&steps.about("finish")) {

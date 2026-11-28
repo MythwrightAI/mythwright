@@ -114,7 +114,7 @@ fn brought(steps: &mut Steps) -> Option<usize> {
             "web": a("web"), "adapter": a("adapter"), "model": a("model"), "joins": a("channel"),
             "reports": a("reports"), "signins": a("signins"),
         });
-        let called = json!({ "blueprint": crate::agent::NAME, "as": names[nth], "with": with });
+        let called = json!({ "behaviour": crate::agent::NAME, "as": names[nth], "with": with });
         steps.must(&format!("each-{nth}"), "call", called)
     })?;
     // Those no longer counted leave, as `leave` says, and are no longer
@@ -122,7 +122,7 @@ fn brought(steps: &mut Steps) -> Option<usize> {
     let leave = steps.about("leave");
     steps.in_turn(past.len(), |steps, nth| {
         let with = json!({ "name": past[nth], "leave": leave });
-        let called = json!({ "blueprint": crate::agent::NAME, "as": past[nth], "with": with });
+        let called = json!({ "behaviour": crate::agent::NAME, "as": past[nth], "with": with });
         steps.must(&format!("past-{nth}"), "call", called)
     })?;
     let idle = steps.text("leave") == "finish";

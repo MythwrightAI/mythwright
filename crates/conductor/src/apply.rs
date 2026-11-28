@@ -11,7 +11,7 @@ use crate::update::Took;
 pub struct Apply {
     /// The behaviour's name (`std/review`, `std/review@12`), looked up
     /// unless `source` is given.
-    pub blueprint: String,
+    pub behaviour: String,
     /// The source it is given instead, as an instance keeps it
     /// (`behaviour:std/review@12`).
     pub source: Option<String>,
@@ -35,9 +35,9 @@ pub struct Apply {
 }
 
 impl Apply {
-    pub fn new(blueprint: impl Into<String>, principal: Principal) -> Self {
+    pub fn new(behaviour: impl Into<String>, principal: Principal) -> Self {
         Self {
-            blueprint: blueprint.into(),
+            behaviour: behaviour.into(),
             source: None,
             params: Fields::new(),
             key: None,

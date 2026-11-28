@@ -546,7 +546,7 @@ impl Taken {
             ("db_work_by_kind", "db.work", "kind"),
             ("db_work_by_caller", "db.work", "caller"),
             ("steps_by_action", "step", "action"),
-            ("runs_by_blueprint", "run", "blueprint,flow"),
+            ("runs_by_behaviour", "run", "behaviour,flow"),
         ]
         .map(|(key, name, by)| {
             let said = taken.cli(&["metrics", name, "--since", &since, "--by", by]);
@@ -593,7 +593,7 @@ impl Taken {
             minutes,
             found("db_work_by_kind"),
             found("steps_by_action"),
-            found("runs_by_blueprint"),
+            found("runs_by_behaviour"),
         );
         let why = stopped_why.lock().map(|why| why.clone()).unwrap_or_default();
         let mut timeline = String::from("[");

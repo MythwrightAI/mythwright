@@ -83,7 +83,7 @@ var meta = {
           } },
           "\n",
         ] }, must: true },
-        { key: "put", do: "call", with: { blueprint: "std/turn", as: "turn-shop-1", with: {
+        { key: "put", do: "call", with: { behaviour: "std/turn", as: "turn-shop-1", with: {
           project: "shop", item: "shop-1", channel: "", agent: "", role: "architect", picks: "first", after_restart: "again",
           restarts: 3, asking: "", thread: "plan", ends: ["propose=on", "ask=asks", "leave=left"], prompt: "Plan it.",
           stays: "in backlog",
@@ -159,7 +159,7 @@ function next(view) {
     if (card.status != about.from) return said;
     var asks = s.need("asks", "text.put", asking(about, card));
     var put = s.need("put", "call", {
-      blueprint: "std/turn", as: "turn-" + about.item,
+      behaviour: "std/turn", as: "turn-" + about.item,
       with: {
         project: about.project, item: about.item, channel: about.channel,
         // Whoever this was told, or else whoever the card is given to,

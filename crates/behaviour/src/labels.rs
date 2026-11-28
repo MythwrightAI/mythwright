@@ -22,7 +22,7 @@ pub const TAKEN: &[&str] = &[
     "action",
     "adapter",
     "backend",
-    "blueprint",
+    "behaviour",
     "caller",
     "collection",
     "db",
@@ -49,7 +49,7 @@ pub const TAKEN: &[&str] = &[
 /// families of its events (`run`, `step`, `service`, ...). A measurement a
 /// program or a blueprint says of its own may not begin with one of these,
 /// or it would be counted with the system's.
-pub const MEASURED: &[&str] = &["db", "http", "store", "snapshot", "blueprint", "library", "link", "build"];
+pub const MEASURED: &[&str] = &["db", "http", "store", "snapshot", "behaviour", "library", "link", "build"];
 
 /// Why a program or a blueprint may not say a measurement called `name`,
 /// if it may not: it is not a name, or it is one the system measures

@@ -192,15 +192,15 @@ fn stopped_by_another() -> Scenario {
 /// The places of the stop itself: where the step that asked for it is
 /// under way, and what the instance says as it is stopped.
 fn of_the_stop(place: &Place) -> bool {
-    (place.blueprint == "test/boss@1" && place.step == "stop")
-        || (place.blueprint == "test/hand@1" && place.topic.starts_with("instance."))
+    (place.behaviour == "test/boss@1" && place.step == "stop")
+        || (place.behaviour == "test/hand@1" && place.topic.starts_with("instance."))
         || place.topic == "a.gone"
 }
 
 /// Where the step that asks for the stop has begun, and nothing has
 /// been asked yet.
 fn as_the_stop_is_asked(place: &Place) -> bool {
-    place.blueprint == "test/boss@1" && place.step == "stop" && place.topic == "step.started"
+    place.behaviour == "test/boss@1" && place.step == "stop" && place.topic == "step.started"
 }
 
 fn said(usual: &Value, topic: &str) -> u64 {
@@ -404,7 +404,7 @@ async fn a_conductor_stopped_alone_anywhere_and_started_again_comes_to_the_same_
     }
     // Stopped just after each thing its own journal kept, and each
     // place of the stop another conductor asked it for.
-    let at = |place: &Place| place.blueprint == "test/hand@1" || of_the_stop(place);
+    let at = |place: &Place| place.behaviour == "test/hand@1" || of_the_stop(place);
     let (usual, places) = stopped_alone(&stopped_by_another(), LAST, at).await;
     assert_eq!(
         (said(&usual, "a.done"), said(&usual, "a.gone"), said(&usual, "a.seen")),

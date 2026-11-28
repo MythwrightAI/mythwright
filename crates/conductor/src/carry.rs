@@ -247,7 +247,7 @@ impl Engine {
         };
         // The text is written as taken and said to be, as one write.
         let said = json!({
-            "blueprint": existing.blueprint,
+            "behaviour": existing.behaviour,
             "revision": definition.revision,
             "from": existing.revision,
             "carried": true,
@@ -311,12 +311,12 @@ impl Engine {
             Source { instance: Some(live.id.clone()), run: Some(run.to_string()), ..Source::default() };
         let mut says: Vec<Say> = first.into_iter().collect();
         if status == RunStatus::Failed {
-            let failed = json!({ "flow": FLOW, "blueprint": live.meta().blueprint, "error": why, "reason": crate::why::reason(&why) });
+            let failed = json!({ "flow": FLOW, "behaviour": live.meta().behaviour, "error": why, "reason": crate::why::reason(&why) });
             says.push(self.own_say("run.failed", source.clone(), failed));
         }
         let said = json!({
             "flow": FLOW,
-            "blueprint": live.meta().blueprint,
+            "behaviour": live.meta().behaviour,
             "status": status.as_str(),
             "error": why,
         });
@@ -363,7 +363,7 @@ impl Engine {
             };
             // A text this program can no longer read is not taken: its
             // run ends as one nothing was kept for, saying to apply it.
-            let Ok(shape) = self.compile(&info.blueprint, &definition.source, info.project.as_deref()) else {
+            let Ok(shape) = self.compile(&info.behaviour, &definition.source, info.project.as_deref()) else {
                 continue;
             };
             let carrying = Carrying {
@@ -408,8 +408,8 @@ impl Engine {
     /// which, and each is a way it has to hold ([`crate::unbegun::BEGUN`]).
     fn came_to(&self, live: &Live, by: &'static str, since: i64) {
         let journal = &self.inner.own;
-        let blueprint = live.meta().blueprint;
-        let labels = [("blueprint", blueprint.as_str()), ("by", by), ("owed", "text")];
+        let behaviour = live.meta().behaviour;
+        let labels = [("behaviour", behaviour.as_str()), ("by", by), ("owed", "text")];
         journal.measure(crate::unbegun::BEGUN, &labels, (journal.now_ms() - since).max(0) as f64, true);
     }
 

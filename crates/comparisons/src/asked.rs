@@ -32,7 +32,7 @@ const WAYS: &[Row] = &[
         "int",
         "its part of the things where they are shared out; a start that names its way is given it whatever the shares (default 1)",
     ),
-    ("blueprint", "string", "a blueprint started in place of the one compared"),
+    ("behaviour", "string", "a behaviour started in place of the one compared"),
     ("version", "string", "the version of what it starts that it is held to"),
     ("with", "object", "what it hands, over what the start hands"),
     ("prompts", "object", "for a file a step links, by its name in the library, the file it reads instead"),

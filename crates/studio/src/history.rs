@@ -223,10 +223,10 @@ impl Collections {
         // What a step said for itself says no `through`: it is found from
         // the run that said it (`crate::through`), and kept with the line.
         let mut data = event.data.clone();
-        if let (Some(blueprint), Value::Object(said)) =
+        if let (Some(behaviour), Value::Object(said)) =
             (self.said_by.of(event, &self.factory().every()).await, &mut data)
         {
-            said.insert("through".into(), json!(blueprint));
+            said.insert("through".into(), json!(behaviour));
         }
         let who = match (kernel::worded::through(&data), kernel::worded::decided(&data)) {
             (Some(_), Some(agent)) => agent.to_string(),

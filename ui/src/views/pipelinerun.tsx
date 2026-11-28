@@ -49,8 +49,8 @@ interface Read {
 async function readRun(id: string): Promise<Read> {
   const run = await api.run(id);
   const detail = await api.instance(run.instance);
-  tell(detail.instance.id, { blueprint: detail.instance.blueprint, key: detail.instance.key, project: detail.instance.project });
-  runIs(id, detail.instance.blueprint);
+  tell(detail.instance.id, { behaviour: detail.instance.behaviour, key: detail.instance.key, project: detail.instance.project });
+  runIs(id, detail.instance.behaviour);
   const graph = graphOf(run, detail);
   // The version it was running as this run began: who applied that.
   const by = await appliedBy(run.instance, run.started);
@@ -93,7 +93,7 @@ export function PipelineRun({ id }: { id: string }) {
   return (
     <div class="pipeline-run">
       <div class="view-head">
-        <h1 class="grow truncate">{instance.blueprint}</h1>
+        <h1 class="grow truncate">{instance.behaviour}</h1>
         {link && (
           <button type="button" class="ghost icon" aria-label="Copy link" title="Copy an address that opens this run" onClick={() => void copy(link, 'Copied. It opens this run for whoever is signed in to this factory here.')}>
             {signs.link()}
@@ -279,7 +279,7 @@ function ChildRun({ parent, child, since, depth, now, folds }: { parent: string;
       <p class="child-head faint">
         {found ? (
           <a class="run-page-link" href={hrefOf({ kind: 'run', id: found.run.id })}>
-            {found.instance.blueprint}
+            {found.instance.behaviour}
           </a>
         ) : null}{' '}
         <Running id={which} />

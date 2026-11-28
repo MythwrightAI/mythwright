@@ -335,8 +335,8 @@ fn named_by(named: &Value) -> Option<String> {
     let mut by = of("agents", &|one| format!("agent {} ({})", text(one, "name"), text(one, "variable")));
     by.extend(of("services", &|one| format!("service {} ({})", text(one, "name"), text(one, "variable"))));
     by.extend(of("instances", &|one| match text(one, "key") {
-        "" => format!("instance {}", text(one, "blueprint")),
-        key => format!("instance {} ({key})", text(one, "blueprint")),
+        "" => format!("instance {}", text(one, "behaviour")),
+        key => format!("instance {} ({key})", text(one, "behaviour")),
     }));
     (!by.is_empty()).then(|| by.join(", "))
 }

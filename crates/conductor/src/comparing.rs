@@ -37,7 +37,7 @@ pub struct Start<'a> {
 
 /// What is started in its place.
 pub struct Chosen {
-    pub blueprint: String,
+    pub behaviour: String,
     pub source: Option<String>,
     pub args: Fields,
 }
@@ -108,7 +108,7 @@ impl Engine {
             Starts::Written => None,
             Starts::Left(_) if said.await => None,
             Starts::Left(why) => {
-                let said = json!({ "blueprint": start.name, "key": start.key, "error": why, "kept": "" });
+                let said = json!({ "behaviour": start.name, "key": start.key, "error": why, "kept": "" });
                 self.emit("instance.call_kept", by.clone(), said).await;
                 None
             }

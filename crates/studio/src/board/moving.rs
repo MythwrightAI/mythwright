@@ -136,7 +136,7 @@ impl Board {
         // something else under that name is left what it keeps.
         if from != status && board.field(MOVED).is_some_and(|field| field.kind == "list") {
             let kind =
-                if through.is_some() { "blueprint" } else { actor.split(':').next().unwrap_or_default() };
+                if through.is_some() { "behaviour" } else { actor.split(':').next().unwrap_or_default() };
             let words = note.map(str::trim).unwrap_or_default().to_string();
             card.moved =
                 Moved { from: from.clone(), by: kind.to_string(), said: words, count: moves + 1 }.kept();

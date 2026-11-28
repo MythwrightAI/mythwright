@@ -65,7 +65,7 @@ impl Sink {
         }
         let args = Value::Object(args.clone());
         match to {
-            Some((blueprint, key)) => self.line('s', &format!("handed to {blueprint} as {key}: {args}")),
+            Some((behaviour, key)) => self.line('s', &format!("handed to {behaviour} as {key}: {args}")),
             None => self.line('s', &format!("handed: {args}")),
         }
     }

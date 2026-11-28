@@ -99,7 +99,7 @@ impl Engine {
             // instance goes back to its previous definition and stays up.
             let meta = live.meta();
             if let Some(previous) = previous
-                && let Ok(shape) = self.compile(&meta.blueprint, &previous.source, meta.project.as_deref())
+                && let Ok(shape) = self.compile(&meta.behaviour, &previous.source, meta.project.as_deref())
             {
                 let message = format!("update failed, still running the previous version: {error}");
                 // Before it is written as gone back: stopped in between,
@@ -366,7 +366,7 @@ impl Engine {
                 _ => "asked",
             };
             if self.live(&info.id).is_none()
-                && let Ok(text) = self.compile(&info.blueprint, &info.source, info.project.as_deref())
+                && let Ok(text) = self.compile(&info.behaviour, &info.source, info.project.as_deref())
             {
                 self.register(&info, text);
             }
@@ -387,7 +387,7 @@ impl Engine {
                 InstanceFilter { parent: Some(id.to_string()), live_only: true, ..Default::default() };
             for child in self.inner.store.instances(filter).await.unwrap_or_default() {
                 if self.live(&child.id).is_none()
-                    && let Ok(text) = self.compile(&child.blueprint, &child.source, child.project.as_deref())
+                    && let Ok(text) = self.compile(&child.behaviour, &child.source, child.project.as_deref())
                 {
                     self.register(&child, text);
                 }
@@ -451,7 +451,7 @@ impl Engine {
             self.teardown(&id).await;
             let now = self.inner.own.now_ms();
             // Written as stopped and said to be, and to be over: one write.
-            let stopped = json!({ "blueprint": info.blueprint, "why": why });
+            let stopped = json!({ "behaviour": info.behaviour, "why": why });
             let over = json!({ "status": "stopped", "key": info.key });
             let says = vec![
                 to_say("instance.stopped", Source::instance(&id), stopped),

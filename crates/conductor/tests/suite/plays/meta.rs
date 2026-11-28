@@ -96,7 +96,7 @@ fn leaves(view: &View) -> Value {
 /// Starts what leaves, sleeps, stops it and marks; and stays.
 fn ender(view: &View) -> Value {
     let begun = [
-        vec![one("kid", "start", json!({ "blueprint": "test/leaves-saying", "as": "the-kid" }))],
+        vec![one("kid", "start", json!({ "behaviour": "test/leaves-saying", "as": "the-kid" }))],
         vec![one("nap", "test.sleep", json!({ "for": "1m" }))],
         vec![one("enough", "stop", json!({ "instance": "the-kid" }))],
         vec![one("after", "test.mark", json!({ "key": "after-stop" }))],
@@ -120,11 +120,11 @@ fn heeds(view: &View) -> Value {
 /// Calls something for each of a list, and says what they gave.
 fn many(view: &View) -> Value {
     let calls = json!({
-        "key": "many", "do": "call", "with": { "blueprint": "test/quick" },
+        "key": "many", "do": "call", "with": { "behaviour": "test/quick" },
         "each": [{ "with": { "n": 1 } }, { "with": { "n": 2 } }],
     });
     let named = json!({
-        "key": "named", "do": "start", "with": { "blueprint": "test/instant" },
+        "key": "named", "do": "start", "with": { "behaviour": "test/instant" },
         "each": [{ "as": "kid-a" }, { "as": "kid-b" }],
     });
     let gave_all = gave(view, "many").cloned().unwrap_or(Value::Null);
