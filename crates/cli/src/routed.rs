@@ -3,7 +3,7 @@
 //! goes there once its train lands. And `board train cancel`: a stage's
 //! train whose gates run, cancelled, its cards back to gathering.
 
-use serde_json::json;
+use serde_json::{Value, json};
 
 use crate::args::Args;
 use crate::client::{Client, encode};
@@ -28,5 +28,30 @@ pub async fn train(client: &Client, args: &Args) -> Result<(), String> {
     let path = format!("/api/board/{}/trains/{}/cancel", encode(project), encode(stage));
     let cancelled = client.post(&path, json!({ "why": args.value("why") })).await?;
     show(client, &cancelled, || text(&cancelled, "says").to_string());
+    Ok(())
+}
+
+/// `board review`: what a card's review is under, a field at a line, each
+/// with where it comes from: the card's own, its column's, or the default.
+pub async fn review(client: &Client, args: &Args) -> Result<(), String> {
+    let id = args.need(2, "the card")?;
+    let laid = client.get(&format!("/api/board/items/{}/review", encode(id))).await?;
+    show(client, &laid, || {
+        let stage = laid["stage"].as_str().map(|stage| format!(" in {stage}")).unwrap_or_default();
+        let mut lines = vec![format!("{id} is reviewed{stage}:")];
+        for cell in laid["cells"].as_array().into_iter().flatten() {
+            let from = match cell["from"].as_str() {
+                Some("card") => "this card's",
+                Some("column") => "its column's",
+                _ => "the default",
+            };
+            let value = match &cell["value"] {
+                Value::String(said) => said.clone(),
+                other => other.to_string(),
+            };
+            lines.push(format!("  {:<8} {value:<10} {from}", text(cell, "name")));
+        }
+        lines.join("\n")
+    });
     Ok(())
 }

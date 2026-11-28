@@ -44,7 +44,7 @@ working together
   post <channel> <message...> [--thread <message> | --top] [--attach FILE]... [--copy] | attachment <id> [--out FILE]     say it, under a message or in the channel itself; a project's file attached is posted as that file (help channel) | what is attached to a message or a record, as you may read it
   board <project> | board columns <project> [<column>...] | board add <project> <title...> [--body TEXT] [--status COLUMN] [--label L]... [--field name=value]...
   board move <card> <column> [--note TEXT] [--give N]   with what is said as it is moved; from review to doing sends it back; --give: N more rounds than its stage allows (help record)
-  board give <card> <agent>|<person>|nobody | board route <card> <stage> [--why W] | board train cancel <project> <stage> [--why W] | board set <card> <field=value>... | board history <card> | board press <card> <action> [--back] | board cost <card>     who works a card; what it holds; what has happened to it; what its column offers, pressed (help record); what each round of it cost (help cost)
+  board give <card> <agent>|<person>|nobody | board route <card> <stage> [--why W] | board train cancel <project> <stage> [--why W] | board set <card> <field=value>... | board history <card> | board press <card> <action> [--back] | board cost <card> | board review <card>     who works a card; what it holds; what has happened to it; what its column offers, pressed (help record); what each round of it cost (help cost); what its review is under
   record list <project> <collection> | add ... | show <record> | set ... | remove <record> | title <project> <collection> <words>|--usual | trash [restore <id> [--beside] | forget <id>] [--keep DAYS|always]     what else a project keeps, and what a table is called for people (help record) | what was deleted, given back or deleted for good, and how long it is kept (help trash)
   record comment <record> <words...> | attach <record> <file>... | attachments <record> | detach <record> <id> | ask <record> <field=value>... [--to WHO] [--why W] | asked [<ask>] | approve <ask> | decline <ask> [--why W]     say something on a record or a card; on a card that asks something, the answer | what is attached to it (help record) | a change you may not make, asked of whoever could (help ask)
   agent list | agent adapters | agent try <name> [--channel C] | agent stop <name> [--idle] | agent remove <name> [--look] | agent move <name> <project>|--none | agent invite <name> | agent join --url U     try: start its program where it will work, and ask it nothing; --idle: when it has finished what it has in hand; remove: take it away for good (help agent); invite, join: an agent this factory does not start, asked as with --as <name> (help invite)
@@ -174,6 +174,15 @@ holds is set with `{cli} board set <card> <field=value>...`, in the words
 `set` takes here; where it is and whose it is are `board move` and
 `board give`, which takes an agent by its name, a person by their handle
 or email, or `nobody`.
+
+A card may carry its own review policy, over its column's, a field at a
+time: `{cli} board set <card> seats=3 needed=2 seating=each` has three look
+at it, two of whom have to approve, each taking it when ready, whatever
+its column's row says; any field it leaves out is the column's (`seats`,
+`needed`, `picks`, `seating`: `together` or `each`, `decides`: `enough` or
+`all`). It may be set at any time, in work or in review, and is taken from
+then. `{cli} board review <card>` says what its review is under and where
+each field comes from.
 
 A card sent back as often as its stage's `rounds` allows is left for a
 person. `{cli} board move <card> doing --give 1` gives that card alone one

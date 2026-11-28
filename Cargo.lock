@@ -73,6 +73,7 @@ dependencies = [
  "brand",
  "comparisons",
  "conductor",
+ "deciding",
  "extensions",
  "folders",
  "futures-util",

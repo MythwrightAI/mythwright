@@ -14,7 +14,7 @@
 //! train sends its cards back to gathering, telling each (`train.back`).
 
 use axum::extract::{Path, State};
-use axum::routing::post;
+use axum::routing::{get, post};
 use axum::{Json, Router};
 use conductor::InstanceFilter;
 use kernel::{Error, Source};
@@ -27,6 +27,7 @@ use crate::state::{App, Auth};
 pub fn routes() -> Router<App> {
     Router::new()
         .route("/board/items/{id}/route", post(route))
+        .route("/board/items/{id}/review", get(review))
         .route("/board/{project}/trains/{stage}/cancel", post(cancel))
 }
 
@@ -164,4 +165,110 @@ async fn cancel(
     Ok(Json(json!({ "train": train, "cards": cards, "came": "asked", "says": format!(
         "the train of {title} is cancelled: its gates are cut off, and {} go back to gathering", cards.join(", ")
     ) })))
+}
+
+/// The stage row of `project`'s stages whose column is `column`, as it is
+/// written, with its column said: none where no stage has the column.
+async fn row_of(
+    app: &App,
+    project: &str,
+    column: &str,
+    who: &kernel::Principal,
+) -> Result<Option<serde_json::Map<String, Value>>, Error> {
+    let rows = match app.studio.records.list(project, "stages", who).await {
+        Ok(rows) => rows,
+        Err(err) if err.kind == kernel::ErrorKind::NotFound => return Ok(None),
+        Err(err) => return Err(err),
+    };
+    Ok(rows.into_iter().map(|row| row.data).find_map(|mut data| {
+        let title = data.get("title").and_then(Value::as_str).unwrap_or_default().to_string();
+        let said = data.get("column").and_then(Value::as_str).filter(|column| !column.is_empty());
+        let own = said.map(str::to_string).unwrap_or_else(|| kernel::rows::slug(&title));
+        data.insert("column".into(), json!(own));
+        (own == column).then_some(data)
+    }))
+}
+
+/// The first of `project`'s stages that reviews, with its column said.
+async fn first_reviewing(
+    app: &App,
+    project: &str,
+    who: &kernel::Principal,
+) -> Result<Option<serde_json::Map<String, Value>>, Error> {
+    let rows = match app.studio.records.list(project, "stages", who).await {
+        Ok(rows) => rows,
+        Err(err) if err.kind == kernel::ErrorKind::NotFound => return Ok(None),
+        Err(err) => return Err(err),
+    };
+    let first = rows
+        .into_iter()
+        .map(|row| row.data)
+        .find(|data| matches!(data.get("does").and_then(Value::as_str), None | Some("") | Some("review")));
+    Ok(match first {
+        Some(data) => {
+            let title = data.get("title").and_then(Value::as_str).unwrap_or_default().to_string();
+            let said = data.get("column").and_then(Value::as_str).filter(|column| !column.is_empty());
+            let column = said.map(str::to_string).unwrap_or_else(|| kernel::rows::slug(&title));
+            row_of(app, project, &column, who).await?
+        }
+        None => None,
+    })
+}
+
+/// What a card's review is under, and where each field of it comes from:
+/// the card's own, its column's (the stage row that reviews where the
+/// card is, or where the stage it is in hands it on to), or the program's
+/// default (`deciding::policy::effective`). For whoever may read the board.
+async fn review(State(app): State<App>, Auth(who): Auth, Path(id): Path<String>) -> ApiResult<Json<Value>> {
+    who.require("board:read")?;
+    let card = app.studio.board.get(&id).await?;
+    let mut row = row_of(&app, &card.project, &card.status, &who).await?;
+    let reviews = |row: &serde_json::Map<String, Value>| {
+        matches!(row.get("does").and_then(Value::as_str), None | Some("") | Some("review"))
+    };
+    if let Some(working) = row.clone().filter(|row| !reviews(row)) {
+        let pass = working.get("pass").and_then(Value::as_str).unwrap_or_default().to_string();
+        row = match pass.is_empty() {
+            true => None,
+            false => row_of(&app, &card.project, &pass, &who).await?.filter(reviews),
+        };
+    }
+    // A card in a column no stage reviews from, nor hands on to one that
+    // does (one not yet made ready), is shown the review it would come to:
+    // the project's first stage that reviews.
+    if row.is_none() {
+        row = first_reviewing(&app, &card.project, &who).await?;
+    }
+    let row = row.unwrap_or_default();
+    let role = row.get("role").and_then(Value::as_str).map(str::to_string).unwrap_or_else(|| {
+        kernel::rows::slug(row.get("title").and_then(Value::as_str).unwrap_or("reviewer"))
+    });
+    // How many the role has, as the fleet's `agents` counts them.
+    let agents = match app.studio.records.list(&card.project, "agents", &who).await {
+        Ok(rows) => rows
+            .iter()
+            .filter(|one| {
+                let title = one.data.get("title").and_then(Value::as_str).unwrap_or_default();
+                let of = one.data.get("role").and_then(Value::as_str).map(str::to_string);
+                of.unwrap_or_else(|| kernel::rows::slug(title)) == role
+            })
+            .map(|one| one.data.get("count").and_then(Value::as_f64).unwrap_or(1.0) as i64)
+            .sum(),
+        Err(_) => 0,
+    };
+    let fields = card.card.data();
+    let cells = deciding::policy::effective(&row, &fields, agents);
+    let said = deciding::policy::says(&cells);
+    let cells: Vec<Value> = cells
+        .iter()
+        .map(|cell| json!({ "name": cell.name, "value": cell.value, "from": cell.from }))
+        .collect();
+    Ok(Json(json!({
+        "card": id,
+        "column": row.get("column").cloned().unwrap_or(Value::Null),
+        "stage": row.get("title").cloned().unwrap_or(Value::Null),
+        "role": role,
+        "cells": cells,
+        "says": said,
+    })))
 }
