@@ -18,7 +18,7 @@ use kernel::event::topic_matches_any;
 use kernel::{Error, Fields, Principal, Result};
 
 use crate::holes as template;
-use crate::model::{Blueprint, Flow, Hook, Retry, Step, StepKind, TriggerSource};
+use crate::model::{Flow, Hook, Retry, Shape, Step, StepKind, TriggerSource};
 use crate::{InstanceInfo, StepStatus};
 use serde_json::{Value, json};
 
@@ -97,15 +97,11 @@ pub fn timed(step: &Step, scope: &Fields) -> std::result::Result<Vec<Option<u64>
 
 /// Why `blueprint`, run by `principal`, may not use `capability`, if it
 /// may not: the blueprint does not list it, or whoever runs it lacks it.
-pub fn permit(
-    blueprint: &Blueprint,
-    principal: &Principal,
-    capability: &str,
-) -> std::result::Result<(), String> {
-    if let Some(declared) = &blueprint.permissions
+pub fn permit(shape: &Shape, principal: &Principal, capability: &str) -> std::result::Result<(), String> {
+    if let Some(declared) = &shape.permissions
         && !declared.iter().any(|granted| behaviour::grants(granted, capability))
     {
-        return Err(format!("`{}` does not list `{capability}` under `permissions`", blueprint.name));
+        return Err(format!("`{}` does not list `{capability}` under `permissions`", shape.name));
     }
     if !principal.can(capability) {
         return Err(format!("{} may not use `{capability}`", principal.name));
@@ -134,11 +130,11 @@ fn same_authority(one: &Principal, other: &Principal) -> bool {
 /// instance would stop what it is doing, start on text that cannot do what
 /// it lists, and have to be put back. Someone applying again what already
 /// runs as them is not asked: nothing about its authority would change.
-pub fn may_apply_over(existing: &InstanceInfo, blueprint: &Blueprint, by: &Principal) -> Result<()> {
+pub fn may_apply_over(existing: &InstanceInfo, shape: &Shape, by: &Principal) -> Result<()> {
     if same_authority(&existing.principal, by) {
         return Ok(());
     }
-    let lacking: Vec<String> = blueprint
+    let lacking: Vec<String> = shape
         .permissions
         .iter()
         .flatten()
@@ -150,11 +146,11 @@ pub fn may_apply_over(existing: &InstanceInfo, blueprint: &Blueprint, by: &Princ
     }
     let lacking = lacking.join(", ");
     Err(Error::denied(format!(
-        "{name} may not use {lacking}, which `{blueprint}` lists under `permissions`, so {name} cannot \
+        "{name} may not use {lacking}, which `{shape}` lists under `permissions`, so {name} cannot \
          apply it over `{key}`, which is running, and nothing was changed. \
          Someone who holds {lacking} can apply it.",
         name = by.name,
-        blueprint = blueprint.name,
+        shape = shape.name,
         key = existing.key,
     )))
 }
@@ -162,8 +158,8 @@ pub fn may_apply_over(existing: &InstanceInfo, blueprint: &Blueprint, by: &Princ
 /// Whether an instance running `blueprint` could come to be owed what is
 /// said on `topic`: one of its handlers hears it, or a `wait` anywhere in
 /// it (a step, a step of a task, a hook) is for it.
-pub fn hears(blueprint: &Blueprint, topic: &str) -> bool {
-    let (handlers, waits) = heard_by(blueprint, topic);
+pub fn hears(shape: &Shape, topic: &str) -> bool {
+    let (handlers, waits) = heard_by(shape, topic);
     handlers || waits
 }
 
@@ -171,7 +167,7 @@ pub fn hears(blueprint: &Blueprint, topic: &str) -> bool {
 /// owed what is said on `topic`: one of its handlers, which keeps its
 /// place among the events where it is said, and a `wait` anywhere in it,
 /// which keeps its own with its step.
-pub fn heard_by(blueprint: &Blueprint, topic: &str) -> (bool, bool) {
+pub fn heard_by(shape: &Shape, topic: &str) -> (bool, bool) {
     let named = |pattern: &str| pattern.contains("${") || topic_matches_any(pattern, topic);
     let waits = |action: &str, with: &Value| {
         action == "wait" && with.get("event").and_then(Value::as_str).is_some_and(named)
@@ -186,15 +182,15 @@ pub fn heard_by(blueprint: &Blueprint, topic: &str) -> (bool, bool) {
                 || within(&step.inner, waits)
         })
     }
-    let own = [&blueprint.on_success, &blueprint.on_fail, &blueprint.on_finish, &blueprint.on_stop];
-    let handlers = blueprint
+    let own = [&shape.on_success, &shape.on_fail, &shape.on_finish, &shape.on_stop];
+    let handlers = shape
         .triggers
         .iter()
         .any(|trigger| matches!(&trigger.source, TriggerSource::Event(pattern) if named(pattern)));
-    let waited = blueprint.triggers.iter().any(|trigger| within(&trigger.flow, &waits))
-        || within(&blueprint.flow, &waits)
+    let waited = shape.triggers.iter().any(|trigger| within(&trigger.flow, &waits))
+        || within(&shape.flow, &waits)
         || own.into_iter().flatten().any(hook)
-        || blueprint.on_update.iter().flatten().any(hook);
+        || shape.on_update.iter().flatten().any(hook);
     (handlers, waited)
 }
 
@@ -318,19 +314,19 @@ pub struct Hearing {
 }
 
 impl Hearing {
-    pub fn of(owed: &Arc<Owed>, blueprint: &Blueprint) -> Hearing {
+    pub fn of(owed: &Arc<Owed>, shape: &Shape) -> Hearing {
         let hearing = Hearing { of: owed.clone(), hears: AtomicU16::new(0) };
-        hearing.hear(blueprint);
+        hearing.hear(shape);
         hearing
     }
 
     /// The instance runs `blueprint` from now.
-    pub fn hear(&self, blueprint: &Blueprint) {
+    pub fn hear(&self, shape: &Shape) {
         let own = self.of.own;
         let now = own
             .iter()
             .enumerate()
-            .filter(|(_, topic)| hears(blueprint, topic))
+            .filter(|(_, topic)| hears(shape, topic))
             .fold(0u16, |bits, (at, _)| bits | 1 << at);
         let was = self.hears.swap(now, Ordering::SeqCst);
         for at in 0..own.len() {

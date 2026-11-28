@@ -27,7 +27,7 @@ use serde_json::json;
 use tokio::sync::OwnedMutexGuard;
 
 use kernel::BoxFut;
-use runs::Blueprint;
+use runs::Shape;
 use runs::{Below, Definition, InstanceFilter, InstanceInfo, InstanceStatus, Say, Taken, to_say};
 
 use crate::engine::{Applied, Apply, Engine, Live};
@@ -164,14 +164,14 @@ impl Engine {
         &self,
         live: &Arc<Live>,
         instance: InstanceInfo,
-        blueprint: Arc<Blueprint>,
+        shape: Arc<Shape>,
         definition: Definition,
         during: Option<u64>,
         turn: OwnedMutexGuard<()>,
     ) -> Whole<(Result<()>, OwnedMutexGuard<()>), Engine> {
         let (engine, live) = (self.clone(), live.clone());
         Whole::of(self, async move {
-            (engine.take_where_it_is(&live, instance, blueprint, definition, during).await, turn)
+            (engine.take_where_it_is(&live, instance, shape, definition, during).await, turn)
         })
     }
 
@@ -179,7 +179,7 @@ impl Engine {
         &self,
         live: &Arc<Live>,
         instance: InstanceInfo,
-        blueprint: Arc<Blueprint>,
+        shape: Arc<Shape>,
         definition: Definition,
         during: Option<u64>,
     ) -> Result<()> {
@@ -201,7 +201,7 @@ impl Engine {
         // went on to handle in the text from before what whoever heard
         // `instance.updated` said next.
         let from = trigger::begins(self, during).await;
-        let places = trigger::places_from(self, live, &blueprint, &from).await;
+        let places = trigger::places_from(self, live, &shape, &from).await;
         trigger::retire(live);
         let taken = self.inner.store.take_text(&instance.id, definition.clone(), places, now, says).await;
         if let Err(refused) = taken {
@@ -218,7 +218,7 @@ impl Engine {
         if let Some(waiting) = live.carrying.lock().expect("live lock").waiting.take() {
             waiting.cancel.cancel();
         }
-        live.redefine(blueprint, definition, None);
+        live.redefine(shape, definition, None);
         trigger::rearm(self, live, Some(from)).await;
         Ok(())
     }
@@ -268,8 +268,8 @@ impl Engine {
         // Said here, where it can be said what to do about it: it was
         // started with params that only what started it knows how to give.
         if let Some(there) = self.source_named(&name, instance.project.as_deref()).await
-            && let Ok(blueprint) = self.check_own(&there)
-            && let Err(wrong) = blueprint.resolve_params(&instance.params)
+            && let Ok(shape) = self.check_own(&there)
+            && let Err(wrong) = shape.resolve_params(&instance.params)
         {
             return Err(Error::invalid(format!(
                 "`{key}` cannot be applied again with the params it was started with: {wrong}. Nothing \

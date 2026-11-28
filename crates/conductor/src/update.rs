@@ -75,7 +75,7 @@
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU64, Ordering};
 
-use runs::Blueprint;
+use runs::Shape;
 
 use behaviour::Labels;
 use kernel::{BoxFut, Error, Principal, Result, Source};
@@ -199,19 +199,14 @@ impl Turn {
 impl Engine {
     /// Takes the turn of `existing` at being applied over, for `by`, who
     /// asks for `blueprint`: waited for where somebody else has it.
-    pub(crate) async fn turn_of(
-        &self,
-        existing: &InstanceInfo,
-        blueprint: &Arc<Blueprint>,
-        by: &Principal,
-    ) -> Turn {
+    pub(crate) async fn turn_of(&self, existing: &InstanceInfo, shape: &Arc<Shape>, by: &Principal) -> Turn {
         let (live, loaded) = match self.live(&existing.id) {
             Some(live) => (live, false),
             // Loaded as what is being asked for, text and authority both: a
             // text is never held with the authority of the one before it.
             None => {
                 let asked = InstanceInfo { principal: by.clone(), ..existing.clone() };
-                (self.register(&asked, blueprint.clone()), true)
+                (self.register(&asked, shape.clone()), true)
             }
         };
         let applying = Some(live.apply_lock.clone().lock_owned().await);
@@ -243,7 +238,7 @@ impl Engine {
             request.source = Some(held);
             read = self.read(&request, caller.clone(), within.as_deref()).await?;
         }
-        let mut turn = self.turn_of(&existing, &read.blueprint, &request.principal).await;
+        let mut turn = self.turn_of(&existing, &read.shape, &request.principal).await;
         if turn.given_since(at) {
             if let Some(now) = self.inner.store.instance(&id).await? {
                 existing = now;
@@ -260,17 +255,17 @@ impl Engine {
             }
             // Named by what it runs, which is now another: it is not
             // what is asked for any more.
-            if request.key.is_none() && crate::asked::keyed(&read.blueprint, &read.source) != key {
+            if request.key.is_none() && crate::asked::keyed(&read.shape, &read.source) != key {
                 return Err(ended_meanwhile(&key));
             }
         }
-        let Read { source, blueprint, params } = read;
+        let Read { source, shape, params } = read;
         let revision = kernel::text::revision(&source);
         let (by, heard) = (Some(request.principal.clone()), crate::whose::taken());
         let definition =
             Definition { revision, source, params, principal: by, state: None, before: None, heard };
         let how = How { force: request.force, asker, step, held: false };
-        match self.reapply(&mut turn, existing, blueprint, definition, request.labels.clone(), how).await {
+        match self.reapply(&mut turn, existing, shape, definition, request.labels.clone(), how).await {
             Ok(applied) => Ok(applied),
             Err(refused) => {
                 drop(turn);
@@ -352,7 +347,7 @@ impl Engine {
         &self,
         turn: &mut Turn,
         existing: InstanceInfo,
-        blueprint: Arc<Blueprint>,
+        shape: Arc<Shape>,
         mut definition: Definition,
         labels: Labels,
         How { force, asker, step, held }: How,
@@ -381,7 +376,7 @@ impl Engine {
         // are those it has now: whoever looked read them before it had
         // the turn, and may have read them long before.
         if asker == Asker::Below {
-            match blueprint.resolve_params(&existing.params) {
+            match shape.resolve_params(&existing.params) {
                 Ok(params) => definition.params = params,
                 Err(_) => {
                     if loaded {
@@ -465,11 +460,11 @@ impl Engine {
         let gently = !force && asker != Asker::Call;
         // 3. A text that says how a running instance takes it is taken that
         // way by one whose steps have settled ([`crate::carry`]).
-        let carried = gently && blueprint.on_update.is_some() && existing.status == InstanceStatus::Active;
+        let carried = gently && shape.on_update.is_some() && existing.status == InstanceStatus::Active;
         // 4. Taking another where it is, with nothing run again, as a text
         // that began as its own did was taken: for a behaviour that says
         // so (`Meta.in_place`), of an instance whose steps have settled.
-        let in_place = gently && !carried && blueprint.in_place && existing.status == InstanceStatus::Active;
+        let in_place = gently && !carried && shape.in_place && existing.status == InstanceStatus::Active;
         // 5. Its steps run again; which the look below a parent asks only
         // of a text that ships, as the tree above it is held to it, of an
         // instance whose steps have settled. One whose steps are under way
@@ -493,8 +488,8 @@ impl Engine {
 
         // Everything that can refuse the update comes before anything is
         // changed, so that a refusal leaves the instance exactly as it was.
-        let state = may_apply_over(&existing, &blueprint, &by).and_then(|()| {
-            initial_state(self, &blueprint, (&definition.params, self.seen_by(&live)), &live.meta().state)
+        let state = may_apply_over(&existing, &shape, &by).and_then(|()| {
+            initial_state(self, &shape, (&definition.params, self.seen_by(&live)), &live.meta().state)
         });
         let state = match state {
             Ok(state) => state,
@@ -513,13 +508,13 @@ impl Engine {
         if carried {
             // Asked of it from here, whenever it is carried over.
             live.given();
-            return self.carry(&live, existing.id, blueprint, definition, (asked, during), step).await;
+            return self.carry(&live, existing.id, shape, definition, (asked, during), step).await;
         }
         if in_place {
             let id = existing.id.clone();
             let applying = turn.applying.take().expect("the turn is held by whoever applies");
             let (taken, applying) =
-                self.take_in_place(&live, existing, blueprint, definition, during, applying).await;
+                self.take_in_place(&live, existing, shape, definition, during, applying).await;
             turn.applying = Some(applying);
             taken?;
             if asked {
@@ -568,13 +563,13 @@ impl Engine {
         if falls_back && let Some(previous) = live.previous.lock().expect("live lock").as_mut() {
             *previous = keeping(previous.clone(), below);
         }
-        live.redefine(blueprint.clone(), definition, Some(state));
+        live.redefine(shape.clone(), definition, Some(state));
         // Where it cannot be begun on the text it was given, it goes back
         // to the one it had and stays up, and whoever applied this is told:
         // left as it was written, it was taking a text for ever, and the
         // next conductor to start took it down for that.
         let begun = async {
-            self.start_attachments(&live, &blueprint).await?;
+            self.start_attachments(&live, &shape).await?;
             if below.owed() {
                 live.owes_look(generation);
             }

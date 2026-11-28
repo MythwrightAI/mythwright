@@ -24,7 +24,7 @@ use std::sync::atomic::Ordering;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
-use runs::{Blueprint, Trigger, TriggerScope, TriggerSource};
+use runs::{Shape, Trigger, TriggerScope, TriggerSource};
 
 use runs::holes;
 
@@ -149,7 +149,7 @@ fn listen(
             return;
         }
         if let Some(since) = listening.late.take() {
-            let text = live.blueprint();
+            let text = live.shape();
             let waited = (now - since).max(0) as f64;
             engine.own().measure(LATE, &[("blueprint", text.name.as_str())], waited, true);
         }
@@ -158,7 +158,7 @@ fn listen(
     if fresh.is_none() {
         unfinished.append(&mut listening.left);
     }
-    let (blueprint, principal) = live.acting();
+    let (shape, principal) = live.acting();
     let cancel = live.work().child();
     let before = std::mem::take(&mut listening.heard);
     for heard in before.values() {
@@ -166,14 +166,14 @@ fn listen(
     }
     listening.armed = true;
     let by_key = |run: &&RunInfo| {
-        blueprint.triggers.iter().any(|one| one.turn.is_some() && run.flow == format!("on.{}", one.name))
+        shape.triggers.iter().any(|one| one.turn.is_some() && run.flow == format!("on.{}", one.name))
     };
     // Each handler takes up its own in this order too, so that none waits
     // here for one that is further down its own list.
     unfinished.sort_by_key(Again::first);
     let again = Again::of(unfinished.iter().filter(by_key));
-    let written = Arc::new(Written::new(blueprint.triggers.len()));
-    for (nth, trigger) in blueprint.triggers.clone().into_iter().enumerate() {
+    let written = Arc::new(Written::new(shape.triggers.len()));
+    for (nth, trigger) in shape.triggers.clone().into_iter().enumerate() {
         let flow_id = format!("on.{}", trigger.name);
         let (mine, rest): (Vec<RunInfo>, Vec<RunInfo>) =
             unfinished.into_iter().partition(|run| run.flow == flow_id);
@@ -199,7 +199,7 @@ fn listen(
         let handler = Handler {
             engine: engine.clone(),
             live: live.clone(),
-            blueprint: blueprint.clone(),
+            shape: shape.clone(),
             principal: principal.clone(),
             after,
             fresh,
@@ -220,7 +220,7 @@ fn listen(
     // handed everything since.
     let gone: Vec<(String, Heard)> = before
         .into_iter()
-        .filter(|(name, _)| !blueprint.triggers.iter().any(|trigger| &trigger.name == name))
+        .filter(|(name, _)| !shape.triggers.iter().any(|trigger| &trigger.name == name))
         .collect();
     //
     // A later text may bring the name back before that: the handler it
@@ -275,7 +275,7 @@ struct Handler {
     /// with, as they were when it began to listen. Applying over the
     /// instance ends this handler and starts the new text's; until it has
     /// ended, what it does is still this text's, as whoever applied it.
-    blueprint: Arc<Blueprint>,
+    shape: Arc<Shape>,
     principal: Principal,
     trigger: Trigger,
     flow_id: String,
@@ -381,7 +381,7 @@ impl Handler {
     /// text had, when it is not the one in force: the instance took
     /// another text where it was while the run was under way, and the
     /// conductor was then stopped. The run is finished as it began.
-    async fn began_with(&self, revision: &str) -> Option<(Arc<Blueprint>, Principal)> {
+    async fn began_with(&self, revision: &str) -> Option<(Arc<Shape>, Principal)> {
         let meta = self.live.meta();
         if revision == meta.revision {
             return None;
@@ -390,17 +390,16 @@ impl Handler {
         let version = versions.into_iter().find(|version| version.revision == revision)?;
         // But a behaviour that took the place of the text goes on with
         // what the text's run had done, under its steps' names.
-        let asked = self.live.blueprint().flow.asked.is_some();
+        let asked = self.live.shape().flow.asked.is_some();
         if asked && behaviour::of_source(&version.source).is_none() {
             return None;
         }
-        let blueprint =
-            self.engine.compile(&meta.blueprint, &version.source, meta.project.as_deref()).ok()?;
+        let shape = self.engine.compile(&meta.blueprint, &version.source, meta.project.as_deref()).ok()?;
         // Only if that text still has this handler; otherwise it is the
         // text in force that finishes it.
-        blueprint.triggers.iter().any(|trigger| trigger.name == self.trigger.name).then(|| {
+        shape.triggers.iter().any(|trigger| trigger.name == self.trigger.name).then(|| {
             let principal = version.principal.unwrap_or_else(|| self.principal.clone());
-            (blueprint, principal)
+            (shape, principal)
         })
     }
 
@@ -473,7 +472,7 @@ impl Handler {
     /// Whether a run of it waits for the instance's turn: its text says
     /// its handlers take turns, and it takes its turn by no key of its own.
     fn takes_the_turn(&self) -> bool {
-        self.blueprint.one_at_a_time && self.trigger.turn.is_none()
+        self.shape.one_at_a_time && self.trigger.turn.is_none()
     }
 
     /// What this handler's measurements are labelled with.
@@ -778,13 +777,12 @@ impl Handler {
 
     /// What a run of this handler runs in: this handler's text and
     /// authority, or the ones the run `began` with.
-    fn run_cx(&self, run_id: String, event: Value, began: Option<(Arc<Blueprint>, Principal)>) -> RunCx {
-        let (blueprint, principal) =
-            began.unwrap_or_else(|| (self.blueprint.clone(), self.principal.clone()));
+    fn run_cx(&self, run_id: String, event: Value, began: Option<(Arc<Shape>, Principal)>) -> RunCx {
+        let (shape, principal) = began.unwrap_or_else(|| (self.shape.clone(), self.principal.clone()));
         RunCx {
             engine: self.engine.clone(),
             live: self.live.clone(),
-            blueprint,
+            shape,
             principal,
             run_id,
             flow_id: self.flow_id.clone(),
@@ -827,7 +825,7 @@ impl Handler {
     /// An error when the handler is ended, or told to take no more where
     /// it `heeds` that, while it waits: then there is no turn to take.
     async fn turn(&self, heeds: bool) -> Result<Option<tokio::sync::OwnedMutexGuard<()>>, ()> {
-        if !self.blueprint.one_at_a_time {
+        if !self.shape.one_at_a_time {
             return Ok(None);
         }
         let retired = async {
@@ -967,7 +965,7 @@ impl Handler {
         run_id: String,
         event: Value,
         prior: Vec<runs::StepInfo>,
-        began: Option<(Arc<Blueprint>, Principal)>,
+        began: Option<(Arc<Shape>, Principal)>,
     ) {
         let gone_on = run::gone_on(&self.engine, &run_id, &prior).await;
         let cx = Arc::new(self.run_cx(run_id, event, began));

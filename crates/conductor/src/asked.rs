@@ -199,14 +199,14 @@ impl Engine {
     /// What a source that names a behaviour is checked as: what the
     /// behaviour says of itself, made a definition; or why it cannot be.
     /// Nothing, for a text.
-    pub fn behaviour_checked(&self, source: &str) -> Option<Result<runs::Blueprint, String>> {
+    pub fn behaviour_checked(&self, source: &str) -> Option<Result<runs::Shape, String>> {
         let (name, version) = behaviour::of_source(source)?;
         let found = match self.behaviour(name, Some(version)) {
             Ok(found) => found,
             Err(why) => return Some(Err(why)),
         };
         let meta = found.meta();
-        Some(self.needs_of(meta).map(|needs| runs::asked::blueprint_of(meta, needs)))
+        Some(self.needs_of(meta).map(|needs| runs::asked::shape_of(meta, needs)))
     }
 
     /// What whoever runs a behaviour that says `meta` of itself must hold:
@@ -247,10 +247,10 @@ impl Engine {
 /// alone, without its version, so that it is the instance the text it
 /// stands in for was keyed as, and applying it over that one brings that
 /// one to it.
-pub(crate) fn keyed(blueprint: &runs::Blueprint, source: &str) -> String {
+pub(crate) fn keyed(shape: &runs::Shape, source: &str) -> String {
     match behaviour::of_source(source) {
         Some((name, _)) => name.to_string(),
-        None => blueprint.name.clone(),
+        None => shape.name.clone(),
     }
 }
 

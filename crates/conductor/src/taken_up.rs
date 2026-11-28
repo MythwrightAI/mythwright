@@ -163,7 +163,7 @@ impl Engine {
                 unread = true;
                 continue;
             }
-            let plain = compiled.is_ok_and(|blueprint| !blueprint.durable);
+            let plain = compiled.is_ok_and(|shape| !shape.durable);
             // Stopped, with why and with its runs, as one thing: before
             // anything that is kept goes on, since what called it looks
             // at its run (`Engine::over_at_start`).
@@ -190,12 +190,12 @@ impl Engine {
         // beside the one this loop was about to bring back.
         let mut known = Vec::with_capacity(instances.len());
         for info in instances {
-            let blueprint = match self.compile(&info.blueprint, &info.source, info.project.as_deref()) {
-                Ok(blueprint) => blueprint,
+            let shape = match self.compile(&info.blueprint, &info.source, info.project.as_deref()) {
+                Ok(shape) => shape,
                 // Looked at above: one that does not check was failed there.
                 Err(_) => continue,
             };
-            let live = self.register(&info, blueprint);
+            let live = self.register(&info, shape);
             known.push((info, live));
         }
         // A comparison that counts events goes on counting from where it was.

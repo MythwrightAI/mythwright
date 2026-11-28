@@ -89,7 +89,7 @@ impl crate::Engine {
     /// a run taken up with nothing else written from one that never began
     /// (`run::said_started`); kept, the journal says so.
     pub(crate) async fn begin_run(&self, cx: &crate::run::RunCx, topic: &'static str) {
-        let data = json!({ "flow": cx.flow_id, "blueprint": cx.blueprint.name });
+        let data = json!({ "flow": cx.flow_id, "blueprint": cx.shape.name });
         let say = self.own_say(topic, cx.about(None), data);
         match !say.is_kept() && topic == "run.started" && cx.kept() {
             true => {
