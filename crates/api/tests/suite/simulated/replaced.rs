@@ -19,7 +19,7 @@ use serde_json::{Value, json};
 
 use kernel::Event;
 
-use super::{put, ready, shop_came_to, shop_with_a_board, tidied, waits};
+use super::{put, ready, shop_came_to, shop_with_a_board, tidied};
 use crate::fleets;
 use crate::observed::node_with_stand_ins;
 use crate::replaced::{REVIEW, ROUND, STAGE, doing_as_it_ships, written_from};
@@ -73,9 +73,31 @@ pub(crate) struct Replaced(pub Which);
 async fn asked(play: &Play, method: Method, path: &str, body: Value) -> Value {
     let (status, answer) = play.rig.call(method, path, Some(&play.rig.token), Some(body)).await;
     if status != StatusCode::OK {
-        std::future::pending::<()>().await;
+        // The play cuts the act short as the daemon goes; one answered so
+        // while it stays is a fault of its own, said as such.
+        let going = format!("the daemon to go, as {path} was answered {status}: {answer}");
+        crate::soon(&going, std::future::pending::<()>()).await;
     }
     answer
+}
+
+/// Passes a card that waits in review, as a person does who was told it
+/// waits for them: one they passed before the daemon went is not passed
+/// again. One not in review is the play's fault, having waited for the
+/// wrong thing, and is said so rather than passed over.
+async fn passes(play: &Play, card: &str) {
+    let id = play.note(card);
+    let status = fleets::card(&play.rig, id).await["status"].clone();
+    assert!(
+        status == "review" || status == "done",
+        "the {card} card, {id}, was to be passed in review and is in {status}: the play waited for the wrong thing"
+    );
+    put(play, id, "review", "done", None).await;
+}
+
+/// How many times a card has been said to wait for a person, in the play.
+fn waited(play: &Play) -> usize {
+    play.times(|place| place.topic == "card.waits")
 }
 
 /// Whether a place is within what the project's own runs, or of loading
@@ -133,8 +155,8 @@ impl Scenario for Replaced {
             // With nobody to review, each card waits in review for a person,
             // who passes one and then the other, once the first is merged:
             // passed together, the two merged in either order.
-            3 if !self.reviewed() => put(play, play.note("first"), "review", "done", None).await,
-            4 if !self.reviewed() => put(play, play.note("second"), "review", "done", None).await,
+            3 if !self.reviewed() => passes(play, "first").await,
+            4 if !self.reviewed() => passes(play, "second").await,
             _ => {}
         }
     }
@@ -146,7 +168,13 @@ impl Scenario for Replaced {
             1 if self.0 == Which::Stage => play.notes.contains_key("loaded") && tidied(play) >= 1,
             1 => play.notes.contains_key("loaded"),
             2 if reviewed => tidied(play) >= 2,
-            2 => waits(event, play.note("second")),
+            // Both cards are said to wait before the first is passed. Which
+            // comes to review first is the daemon's pace: after a stop, the
+            // first's round is begun again (it keeps nothing) and the second,
+            // given the worker meanwhile, may come there first.
+            // Counted among the places, as `tidied` is, so it is asked again
+            // of whatever was said last when nothing more is.
+            2 => waited(play) >= 2,
             3 if !reviewed => tidied(play) >= 1,
             _ => tidied(play) >= 2,
         }
