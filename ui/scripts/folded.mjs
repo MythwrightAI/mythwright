@@ -1,5 +1,5 @@
-// Of what the Resources panel lists, three parts start unfolded
-// (Projects, Factory, Blueprints) and everything else starts folded
+// Of what the Resources panel lists, two parts start unfolded
+// (Projects, Factory) and everything else starts folded
 // (`src/folds.ts`): Pinned and Recents, each project, and everything
 // under those. A check that goes through the panel
 // unfolds what it needs as a person would: by pressing Expand all at the
@@ -38,8 +38,8 @@ export async function unfoldAll(page) {
 
 /**
  * Unfolds one fold of the panel by its arrow, called `name` as its arrow
- * says (`Unfold Shop`, `Unfold Shop repo`), or a line that folds (a project's
- * Blueprints) handed as a locator; one that is open already is left so.
+ * says (`Unfold Shop`, `Unfold Shop repo`), or a line that folds handed as
+ * a locator; one that is open already is left so.
  */
 export async function unfold(page, what) {
   if (typeof what !== 'string') {

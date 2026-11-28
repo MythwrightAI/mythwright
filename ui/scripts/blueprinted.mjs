@@ -223,7 +223,7 @@ try {
   // Its address is its name under the project, which the bar says while its tab shows, on this page never read again.
   await page.waitForFunction((to) => location.href === to, `${url}/shop/blueprints/tools/release`);
   // The fork of the board that ships, opened by its name under the project, by an address under this open page: the
-  // project's file, as its Blueprints line opens it, and no page of what ships.
+  // project's file, and no page of what ships.
   await page.evaluate(() => {
     history.replaceState(history.state, '', '/shop/blueprints/std/board');
     location.hash = 'L2';
