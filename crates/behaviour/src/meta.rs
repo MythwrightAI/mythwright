@@ -63,6 +63,13 @@ pub struct Meta {
     /// else. A script's meta says it as a Rust behaviour's does.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub on_fail: Vec<Value>,
+    /// The same as a run of it goes well, and then as it has ended however
+    /// it went, as a text's `on_success` and `on_finish`; an entry may
+    /// say `when` it is done.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub on_success: Vec<Value>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub on_finish: Vec<Value>,
     /// What is done as its instance is stopped, in order, as a text's
     /// `on_stop` is: each an action of `does` with what it is done with,
     /// which may name a setting or what is kept (`${params.channel}`,
@@ -77,6 +84,24 @@ pub struct Meta {
     /// not said, its main run is asked again, as a text's steps are run.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub carried: bool,
+    /// What is done as it is carried over, in place of its steps, each
+    /// entry seeing what the one before it set and what it was before as
+    /// `was` (`${was.state.n}`), as a text's `on_update`: the first that
+    /// cannot be done ends it, and it goes back to what it was. Said, it
+    /// is carried over as `carried` says.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub on_update: Vec<Value>,
+    /// It is given another version where it is, with nothing run again
+    /// and nothing done in place of its steps: its handlers go over to it
+    /// once each is between runs, as a text that began as its own did was
+    /// taken. Where not said, its steps run again, or it is carried over.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub in_place: bool,
+    /// What its instance keeps as it begins, each with its value, as a
+    /// text's `state`: a value may name a setting (`${params.start}`).
+    /// What it keeps from then on is what it sets, as it always is.
+    #[serde(default, skip_serializing_if = "serde_json::Map::is_empty")]
+    pub keeps: serde_json::Map<String, Value>,
     /// What every step it decides is run with in its environment, as a
     /// text's `env`: each name with a value, or a secret the factory keeps
     /// (`{ "secret": "${params.key}" }`), which may name a setting and
@@ -108,6 +133,10 @@ pub struct Stop {
     pub does: String,
     #[serde(default)]
     pub with: serde_json::Map<String, Value>,
+    /// A condition asked as it is to be done, of the settings and what is
+    /// kept (`state.n > 0`): where it does not hold it is not done.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub when: Option<String>,
 }
 
 /// One of a behaviour's settings.
@@ -180,6 +209,20 @@ pub struct Hears {
     /// `poll:`. Its `with` may name settings (`${params.site}`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub poll: Option<Poll>,
+    /// Begun so often, as a text's handler on a timer (`every: 1m`): what
+    /// it hears is the timer's own.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub every: Option<String>,
+    /// A condition asked of what it hears as it comes, and again when its
+    /// turn comes where its runs take turns, as a text's handler's `when`
+    /// (`event.data.n > 0`): where it does not hold, no run is begun.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub when: Option<String>,
+    /// How long it waits for quiet, as a text's `debounce`: a burst of what
+    /// it hears is one run, begun for the last of it once nothing more has
+    /// come for so long.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub debounce: Option<String>,
 }
 
 /// An action asked on a timer, for what a behaviour hears by asking.

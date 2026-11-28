@@ -18,6 +18,7 @@
 //! It names no piece of work: what a behaviour decides is actions by name
 //! and their arguments.
 
+pub mod around;
 pub mod at;
 pub mod catalog;
 pub mod each;

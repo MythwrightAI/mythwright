@@ -138,7 +138,23 @@ fn an_answer_that_cannot_be_read_is_refused_with_a_sentence_that_says_why() {
         ),
         (&nothing, json!({ "do": [{ "key": long, "do": "emit" }] }), "a key is 1 to 80 characters"),
         (&nothing, json!({ "do": [{ "key": "a.b", "do": "emit" }] }), "a key has no dot and no space in it"),
-        (&nothing, json!({ "do": [{ "key": "a", "do": "emit", "when": 1 }] }), "never `when`"),
+        (&nothing, json!({ "do": [{ "key": "a", "do": "emit", "after": 1 }] }), "never `after`"),
+        (&nothing, json!({ "do": [{ "key": "a", "do": "emit", "when": 1 }] }), "the `when` of `a` is text"),
+        (
+            &nothing,
+            json!({ "do": [{ "key": "a", "do": "emit", "on_fail": [{ "do": "retry" }], "on_start": [{ "do": "retry" }] }] }),
+            "each entry of the `on_start` of `a` is one of what `std/look` may decide",
+        ),
+        (
+            &nothing,
+            json!({ "do": [{ "key": "a", "do": "emit", "retry": { "max": 3, "backoff": "soon" } }] }),
+            "the `retry` of `a` is",
+        ),
+        (
+            &nothing,
+            json!({ "do": [{ "key": "a", "do": "emit", "watch": [{ "after": "1m", "every": "1m", "emit": { "topic": "t" } }] }] }),
+            "fires one way",
+        ),
         (
             &nothing,
             json!({ "do": [{ "key": "a", "do": "emit", "device": 7 }] }),
@@ -162,12 +178,12 @@ fn an_answer_that_cannot_be_read_is_refused_with_a_sentence_that_says_why() {
         (
             &nothing,
             json!({ "do": [{ "key": "a", "do": "emit", "watch": [{ "after": "", "emit": { "topic": "t" } }] }] }),
-            "each rule `a` watches is",
+            "each rule `a` watches fires one way",
         ),
         (
             &nothing,
-            json!({ "do": [{ "key": "a", "do": "emit", "watch": [{ "every": "1m", "emit": { "topic": "t" } }] }] }),
-            "each rule `a` watches is",
+            json!({ "do": [{ "key": "a", "do": "emit", "watch": [{ "every": "1m" }] }] }),
+            "does one thing: `emit` an event with its `topic`, or `do` one of its actions",
         ),
         (&nothing, json!({ "do": [{ "key": "a" }] }), "the decision `a` says no action to `do`"),
         (
@@ -306,8 +322,8 @@ fn a_decision_over_a_list_that_cannot_be_read_is_refused_with_a_sentence_that_sa
         (over(Value::Array(too_many)), "would do 100001 things for each of its list, and at most 100000 are"),
         (json!({ "do": [{ "key": "e", "do": "each" }] }), "`e` is to do `each` of a list, and says no list"),
         (
-            json!({ "do": [{ "key": "e", "do": "call", "with": { "blueprint": "x" }, "each": [{}] }] }),
-            "`e` is to `call` for each of a list, which is done once",
+            steps(json!([[{ "key": "a", "do": "each", "each": [] }]])),
+            "`a`, done for each of `e`, is one decision, and not another list",
         ),
         (steps(json!([{}])), "item 0 of the `each` of `e` is not a list of decisions"),
         (
@@ -316,11 +332,6 @@ fn a_decision_over_a_list_that_cannot_be_read_is_refused_with_a_sentence_that_sa
         ),
         (steps(json!([[{ "key": "a b", "do": "emit" }]])), "a key has no dot and no space in it"),
         (steps(json!([[{ "key": "a+b", "do": "emit" }]])), "is to be a word of letters, digits"),
-        (steps(json!([[{ "key": "a", "do": "wait" }]])), "and not `wait`"),
-        (
-            steps(json!([[{ "key": "a", "do": "emit", "device": "d" }]])),
-            "no `each`, `device`, `env` or `watch`",
-        ),
         (
             steps(json!([[{ "key": "a", "do": "emit" }, { "key": "a", "do": "emit" }]])),
             "item 0 of `e` decides `a` twice",

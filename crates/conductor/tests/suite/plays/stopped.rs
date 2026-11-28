@@ -27,7 +27,7 @@ fn heard(name: &str, on: &str) -> Hears {
 }
 
 fn stop(does: &str, with: Value) -> Stop {
-    Stop { does: does.into(), with: object(with) }
+    Stop { does: does.into(), with: object(with), when: None }
 }
 
 /// Where it began, `begun`; and what each run of a handler does.

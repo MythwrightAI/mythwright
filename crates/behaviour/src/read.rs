@@ -5,16 +5,19 @@ use std::collections::BTreeSet;
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 
-use crate::{MOST_DECIDED, MOST_IN_HAND, Meta, View, each};
+use crate::{MOST_DECIDED, MOST_IN_HAND, Meta, View, around, each};
 
 /// What the runner does of its own that a behaviour may decide beside the
 /// actions its meta names: say an event, set, keep and drop what its
 /// instance keeps, wait for an event or a time, start or call something
 /// by name, stop an instance, and measure, write a line, or fail the run
-/// with a sentence; and do several decisions one after another for each
-/// of a list (`each`, [`crate::each`]).
-pub const OWN: &[&str] =
-    &["emit", "set", "keep", "drop", "wait", "start", "call", "stop", "measure", "log", "fail", "each"];
+/// with a sentence; do several decisions one after another for each of a
+/// list (`each`, [`crate::each`]); end the run from inside a list (`end`,
+/// as `ok` or `failed`); and nothing at all (`noop`).
+pub const OWN: &[&str] = &[
+    "emit", "set", "keep", "drop", "wait", "start", "call", "stop", "measure", "log", "fail", "each", "end",
+    "noop",
+];
 
 /// At most so many characters in a decision's key.
 const LONGEST_KEY: usize = 80;
@@ -77,6 +80,55 @@ pub struct Decision {
     /// they are measured.
     #[serde(default, skip_serializing_if = "Map::is_empty")]
     pub labels: Map<String, Value>,
+    /// What is done as its step starts, goes well, fails, runs out of
+    /// time and ends, as a text's step's hooks were: each a list of
+    /// `{ "do", "with", "when" }` ([`crate::around`]), whose `with` and
+    /// `when` are filled from the step as it is done (`${self.error}`). An
+    /// entry as it fails or runs out of time may be `retry`, `continue` or
+    /// `fail`: what becomes of the step.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub on_start: Vec<Value>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub on_success: Vec<Value>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub on_fail: Vec<Value>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub on_timeout: Vec<Value>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub on_finish: Vec<Value>,
+    /// How its step is tried again where it fails: `{ "max", "backoff",
+    /// "factor", "max_backoff" }`, as a text's `retry`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub retry: Option<Value>,
+    /// Done again from its start where a restart came in the middle of
+    /// it, as the step's own word that its action is the same done twice
+    /// (a text's `again: true`).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub again: bool,
+    /// A condition asked as its step begins, as a text's `when`: where it
+    /// does not hold, the step is passed over. Written as the runner reads
+    /// a condition (`state.n > 2`), of the run's params, what its instance
+    /// keeps and what set it off.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub when: Option<String>,
+    /// Under which name its step's time and outcome are measured beside
+    /// the step's own (a text's `measure`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub measure: Option<String>,
+    /// What its step fails with where it fails, beside why: a name
+    /// whatever comes after can tell this failure by (a text's `else`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub code: Option<String>,
+    /// What it is for, in a sentence, shown with its step.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub description: Option<String>,
+    /// Its `with`, `as`, `device` and `env` are filled as its step begins,
+    /// from the run's params, what its instance keeps and what set it off
+    /// (`${state.n + 1}`), as a text's were, and a `set` works out what it
+    /// sets again when its turn comes. Where not said, what was decided is
+    /// handed on as it is, `${` and all.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub holes: bool,
 }
 
 /// Reads what `meta`'s behaviour answered for `view`: what is to be done,
@@ -174,15 +226,32 @@ pub(crate) fn decision(meta: &Meta, item: &Value, said: &dyn Fn() -> String) -> 
     let Value::Object(fields) = item else {
         return Err(format!("{}, and each decision is a mapping of `key`, `do` and `with`", said()));
     };
-    if let Some(other) = fields.keys().find(|key| {
-        !["key", "do", "with", "device", "env", "watch", "must", "timeout", "each", "labels"]
-            .contains(&key.as_str())
-    }) {
-        return Err(format!(
-            "{}, and a decision says `key`, `do`, `with`, `device`, `env`, `watch`, `must`, `timeout`, `each` and \
-             `labels`, never `{other}`",
-            said()
-        ));
+    const SAYS: &[&str] = &[
+        "key",
+        "do",
+        "with",
+        "device",
+        "env",
+        "watch",
+        "must",
+        "timeout",
+        "each",
+        "labels",
+        "on_start",
+        "on_success",
+        "on_fail",
+        "on_timeout",
+        "on_finish",
+        "retry",
+        "again",
+        "when",
+        "measure",
+        "code",
+        "description",
+        "holes",
+    ];
+    if let Some(other) = fields.keys().find(|key| !SAYS.contains(&key.as_str())) {
+        return Err(format!("{}, and a decision says {}, never `{other}`", said(), SAYS.join(", ")));
     }
     let Some(Value::String(key)) = fields.get("key") else {
         return Err(format!("{}, and each decision has a `key`, a word unique in its run", said()));
@@ -226,7 +295,7 @@ pub(crate) fn decision(meta: &Meta, item: &Value, said: &dyn Fn() -> String) -> 
     let watch = match fields.get("watch") {
         None | Some(Value::Null) => Vec::new(),
         Some(Value::Array(rules)) => {
-            rules.iter().map(|rule| watched(rule, key, said)).collect::<Result<_, _>>()?
+            rules.iter().map(|rule| around::rule(meta, key, rule, said)).collect::<Result<_, _>>()?
         }
         Some(_) => return Err(format!("{}, and the `watch` of `{key}` is a list of rules", said())),
     };
@@ -254,6 +323,16 @@ pub(crate) fn decision(meta: &Meta, item: &Value, said: &dyn Fn() -> String) -> 
             ));
         }
     };
+    let hooks = |list: &str| {
+        around::entries(
+            meta,
+            list,
+            key,
+            fields.get(list),
+            list.ends_with("fail") || list == "on_timeout",
+            said,
+        )
+    };
     let mut decided = Decision {
         key: key.clone(),
         does: does.clone(),
@@ -265,6 +344,18 @@ pub(crate) fn decision(meta: &Meta, item: &Value, said: &dyn Fn() -> String) -> 
         timeout,
         each: None,
         labels,
+        on_start: hooks("on_start")?,
+        on_success: hooks("on_success")?,
+        on_fail: hooks("on_fail")?,
+        on_timeout: hooks("on_timeout")?,
+        on_finish: hooks("on_finish")?,
+        retry: around::retry(key, fields.get("retry"), said)?,
+        again: around::flag(fields, "again", key, said)?,
+        when: around::word(fields, "when", key, said)?,
+        measure: around::word(fields, "measure", key, said)?,
+        code: around::word(fields, "code", key, said)?,
+        description: around::word(fields, "description", key, said)?,
+        holes: around::flag(fields, "holes", key, said)?,
     };
     decided.each = each::listed(meta, &decided, fields.get("each"), said)?;
     Ok(decided)
@@ -272,27 +363,9 @@ pub(crate) fn decision(meta: &Meta, item: &Value, said: &dyn Fn() -> String) -> 
 
 /// Whether `took` says how long, as a step's `timeout` does: a whole
 /// number and its unit (`500ms`, `90s`, `2m`, `1h`).
-fn is_duration(took: &str) -> bool {
+pub(crate) fn is_duration(took: &str) -> bool {
     let digits = took.chars().take_while(char::is_ascii_digit).count();
     digits > 0 && ["ms", "s", "m", "h"].contains(&&took[digits..])
-}
-
-/// A rule watched while a decision's step runs: a time after which it
-/// says an event.
-fn watched(rule: &Value, key: &str, said: &dyn Fn() -> String) -> Result<Value, String> {
-    let wrong = || {
-        format!("{}, and each rule `{key}` watches is `{{ \"after\": \"20m\", \"emit\": {{ … }} }}`", said())
-    };
-    let Value::Object(fields) = rule else { return Err(wrong()) };
-    let after = fields.get("after").and_then(Value::as_str).filter(|after| !after.trim().is_empty());
-    let emit = fields
-        .get("emit")
-        .and_then(Value::as_object)
-        .filter(|emit| emit.get("topic").is_some_and(Value::is_string));
-    if after.is_none() || emit.is_none() || fields.len() != 2 {
-        return Err(wrong());
-    }
-    Ok(rule.clone())
 }
 
 /// An answer as a sentence shows it: whole where it is short.

@@ -229,7 +229,8 @@ impl Engine {
         }
         // What it holds beyond its actions, for what it calls or starts.
         needs.extend(meta.holds.iter().cloned());
-        if let Some(stop) = meta.stops.iter().find(|stop| !meta.does.contains(&stop.does)) {
+        let own = |does: &String| behaviour::OWN.contains(&does.as_str()) || meta.does.contains(does);
+        if let Some(stop) = meta.stops.iter().find(|stop| !own(&stop.does)) {
             let does = &stop.does;
             return Err(format!(
                 "`{name}` is to `{does}` as it stops, which is not among what it may decide"
@@ -350,10 +351,19 @@ pub(crate) async fn steps(cx: &Arc<RunCx>, prior: Vec<StepInfo>, resumed: bool) 
             false => begin(cx, &mut running, &decision, Some(row.clone())),
         }
     }
+    // Ended by a decision before the stop (`end`), it is ended still, as
+    // it said, and is not asked again.
+    if let Some(end) = settled.values().find_map(|result| result.end.clone()) {
+        halt = Some(match end.failed {
+            false => Halt::Ended(end),
+            true => Halt::Failed(end.reason.unwrap_or_else(|| "ended as failed".into())),
+        });
+        cx.cancel.cancel();
+    }
     // Failed by what may not fail before the stop, it is failed still, and
     // is not asked again.
     let failed = settled.iter().find(|(_, result)| result.status == StepStatus::Failed && !result.tolerated);
-    if let Some((key, result)) = failed {
+    if let Some((key, result)) = failed.filter(|_| halt.is_none()) {
         halt = Some(Halt::Failed(crate::why::within(key, result.error.as_deref().unwrap_or_default())));
         cx.cancel.cancel();
     }
@@ -403,7 +413,14 @@ pub(crate) async fn steps(cx: &Arc<RunCx>, prior: Vec<StepInfo>, resumed: bool) 
                     cx.cancel.cancel();
                 }
                 Ok(answer) => {
-                    for decision in runs::asked::fresh(&answer, &view) {
+                    let fresh = runs::asked::fresh(&answer, &view);
+                    // A condition the runner cannot read fails the run,
+                    // and is never passed over by it.
+                    if let Some(why) = fresh.iter().find_map(runs::asked::unreadable) {
+                        halt = Some(Halt::Failed(why));
+                        cx.cancel.cancel();
+                    }
+                    for decision in fresh.into_iter().filter(|_| halt.is_none()) {
                         cx.decided.note(&decision);
                         rows.push(in_hand(cx, &decision));
                         let text = texts.remove(&decision.key);
@@ -428,6 +445,15 @@ pub(crate) async fn steps(cx: &Arc<RunCx>, prior: Vec<StepInfo>, resumed: bool) 
             row.status = result.status;
             row.output = result.output.clone();
             row.error = result.error.clone();
+        }
+        // One that ended the run (`end`) ends it, as it said: well, or as
+        // failed, with why.
+        if let Some(end) = result.end.clone() {
+            halt.get_or_insert(match end.failed {
+                false => Halt::Ended(end),
+                true => Halt::Failed(end.reason.unwrap_or_else(|| "ended as failed".into())),
+            });
+            cx.cancel.cancel();
         }
         // What may not fail (`fail`) fails the run, as a text's step does.
         if result.status == StepStatus::Failed && !result.tolerated {
