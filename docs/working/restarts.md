@@ -531,11 +531,17 @@ ordered and `max_parallel` held, it orders and holds by what it decides.
 - A wait taken up after a stop is handed the first thing said since its
   place, which may be long before what was said while the daemon was
   down; a wait begun after it from now would miss the rest. So a wait may
-  begin just after what an earlier one heard (`after`, that event's
-  number in the journal the run's project keeps): a card's own instance
-  in a train waits so, from what it heard last (`card.routed`,
-  `train.back`), for what becomes of it. Played by `simulated::rerouted`,
-  stopped after each of its waits.
+  begin just after what an earlier one heard: `after` is the `place` that
+  wait gave back (`{ in, seq }`, the journal it heard the event in and its
+  number there), or a number alone, read in the journal the run's project
+  keeps. A number alone of an event that is nobody's (kept in the
+  factory's journal) was read in the project's where a project keeps a
+  journal of its own, and the wait missed what came between (card 541).
+  A card's own instance in a train waits so, from what it heard last
+  (`card.routed`, `train.back`), for what becomes of it. Played by
+  `simulated::rerouted`, stopped after each of its waits, and by the
+  conductor's `plays::waits::a_wait_begun_just_after_what_an_earlier_one_heard…`,
+  under each way the journal is kept.
 - A behaviour may end its run with a step still in hand (a train's gates
   that end as a cancel is heard, the shell still running): the end calls
   that step off. Stopped in that moment, the step is written as called off
