@@ -6630,7 +6630,7 @@ descriptions.)
 | `device.sample` | How loaded this device is. Passed on, not kept. | `host`, `os`, `arch`, `cpus`, `total_mem_mb`, `free_mem_mb`, `free_disk_mb`?, `load1`? |
 | `device.unjoined` | This device is no longer joined to the hub it was, and was not asked. | `hub`, `why` |
 | `device.unproven` | What answers where this device's hub was is not its hub. | `why` |
-| `extension.added` | A package was installed. | `extension`, `program`?, `actions`, `blueprints` |
+| `extension.added` | A package was installed. | `extension`, `program`?, `actions`, `blueprints`, `behaviours`? |
 | `extension.broken` | A package that is installed could not be read. | `problem` |
 | `extension.removed` | A package was taken away. | `extension` |
 | `handler.failed` | A handler could not start listening. | `handler`, `error` |

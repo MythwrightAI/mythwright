@@ -2824,6 +2824,7 @@ event extension.added
   carries program string
   carries actions list always
   carries blueprints list always
+  carries behaviours list
 
 event extension.broken
   heard agents:read
