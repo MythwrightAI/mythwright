@@ -30,7 +30,7 @@
 
 use journal::{Prepared, Writing};
 use kernel::{Result, Source};
-use rusqlite::params;
+use rusqlite::{OptionalExtension, params};
 use serde_json::Value;
 
 use crate::store::{
@@ -482,6 +482,28 @@ impl Store {
                 params![id, now],
             )?;
             if written == 1 {
+                // What its steps gave is read here, in the write: read
+                // before, its last run may not yet have ended, and it was
+                // said to give nothing.
+                let gave: Option<String> = writing
+                    .transaction()
+                    .query_row(
+                        "SELECT outputs FROM runs WHERE instance = ?1 AND flow = 'main' ORDER BY rowid DESC LIMIT 1",
+                        params![id],
+                        |row| row.get(0),
+                    )
+                    .optional()?
+                    .flatten();
+                let gave = gave.and_then(|gave| serde_json::from_str::<Value>(&gave).ok()).unwrap_or(Value::Null);
+                let says = says
+                    .into_iter()
+                    .map(|mut one| {
+                        if one.topic == "instance.finished" {
+                            one.data["outputs"] = gave.clone();
+                        }
+                        one
+                    })
+                    .collect();
                 said(writing, says)?;
             }
             Ok(written == 1)

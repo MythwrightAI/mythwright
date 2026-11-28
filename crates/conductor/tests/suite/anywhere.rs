@@ -65,6 +65,9 @@ use crate::stops::{Again, Passed};
 mod abreast;
 mod acts;
 
+/// What a step that cannot be done twice fails with when it was under way.
+pub const NOT_TWICE: &str = "is not safe to repeat automatically";
+
 /// How many turns in a row have to change nothing for a play to be at rest.
 pub(crate) const STILL: usize = 12;
 /// How many things a play may do from outside before it is taken to be
@@ -237,6 +240,11 @@ pub struct Scenario {
     /// Whether a play that held was where the scenario is there to be,
     /// by what it kept: for an order of two things nothing measures.
     pub there: fn(&[Event]) -> bool,
+    /// The behaviours it plays that keep nothing as they go, each with
+    /// the steps it decides: begun again whole after a stop, each of
+    /// those may be asked once more. Said here, since a behaviour decides
+    /// its steps as it goes and says nothing of them as each is made.
+    pub plain: &'static [(&'static str, &'static [&'static str])],
 }
 
 /// Says where a play stopped at a place did not come to what is meant
@@ -254,7 +262,28 @@ impl Scenario {
             only: None,
             apart: false,
             there: |_| false,
+            plain: &[],
         }
+    }
+
+    pub fn there(mut self, there: fn(&[Event]) -> bool) -> Scenario {
+        self.there = there;
+        self
+    }
+
+    pub fn apart(mut self) -> Scenario {
+        self.apart = true;
+        self
+    }
+
+    pub fn plain(mut self, plain: &'static [(&'static str, &'static [&'static str])]) -> Scenario {
+        self.plain = plain;
+        self
+    }
+
+    pub fn judged(mut self, judge: Judge) -> Scenario {
+        self.judge = judge;
+        self
     }
 
     pub fn and(mut self, act: Act) -> Scenario {
@@ -323,12 +352,16 @@ impl Play {
         if crate::own_journals() {
             rig.applies_for(crate::PROJECT).await;
         }
+        rig.makes_environments(&scenario.acts).await;
         if crate::own_journals() || scenario.apart {
             rig.owns_each(&scenario.acts).await;
         }
-        // What keeps nothing as it goes, and the steps it has: a behaviour
-        // decides its steps as it goes, so none is known before.
-        let plain = HashMap::new();
+        // What keeps nothing as it goes, and the steps it decides.
+        let plain: HashMap<String, Vec<String>> = scenario
+            .plain
+            .iter()
+            .map(|(named, steps)| (named.to_string(), steps.iter().map(|step| step.to_string()).collect()))
+            .collect();
         let (again_at, second) = second.map_or((None, Way::Shut), |(at, way)| (Some(at), way));
         let passed = Arc::new(Mutex::new(Passed::stopped_at(stop.cloned(), again_at, plain)));
         let watching = passed.clone();

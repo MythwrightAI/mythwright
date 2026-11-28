@@ -61,6 +61,25 @@ pub(crate) fn gave<'a>(view: &'a View, key: &str) -> Option<&'a Value> {
     view.done(key).and_then(|done| done.ended())
 }
 
+/// Whether the decision `key` is over, well or badly.
+pub(crate) fn over(view: &View, key: &str) -> bool {
+    view.done(key).is_some_and(|done| done.status != behaviour::DoneStatus::InHand)
+}
+
+/// What a behaviour that does `stages` one after another answers: every
+/// decision of the stages up to the first that is not all over, or `end`
+/// where every one is.
+pub(crate) fn staged(view: &View, stages: &[Vec<Value>], end: Value) -> Value {
+    let mut all = Vec::new();
+    for stage in stages {
+        all.extend(stage.iter().cloned());
+        if !stage.iter().all(|decision| over(view, decision["key"].as_str().unwrap_or_default())) {
+            return json!({ "do": all });
+        }
+    }
+    end
+}
+
 /// Marks once, and ends with what it was given back.
 fn one(view: &View) -> Value {
     match gave(view, "mark") {
@@ -148,6 +167,7 @@ fn carried(view: &View) -> Value {
 fn tolerates(view: &View) -> Value {
     match view.done("odd") {
         None => json!({ "do": [{ "key": "odd", "do": "test.fails", "with": {} }] }),
+        Some(done) if done.status == behaviour::DoneStatus::InHand => json!({ "do": [] }),
         Some(done) if done.why.is_some() => json!({ "do": [
             { "key": "odd", "do": "test.fails", "with": {} },
             { "key": "say", "do": "fail", "with": { "message": format!("it said: {}", done.why.clone().unwrap_or_default()) } },
