@@ -79,7 +79,7 @@ use studio::Studio;
 use tokio::sync::{mpsc, oneshot};
 use tokio::task::AbortHandle;
 
-// What a fleet's blueprints ask that uses no agent (a function of plain
+// What a fleet's behaviours ask that uses no agent (a function of plain
 // values with its table of cases, and the action that asks it) is in
 // `deciding`, the crate under this one, each in a file called what it is
 // called here (`agents::work` is `deciding::work`), with its cases in that
@@ -190,7 +190,7 @@ pub struct Slot {
     /// by which slots that do the same kind of work are told from the rest
     /// and work is given to whichever of them is free. Nothing here knows
     /// what any role is for; what a slot does is its instructions and the
-    /// blueprints that give it work.
+    /// behaviours that give it work.
     pub role: String,
     /// How it is ranked among those of its role: a number of its fleet's
     /// own, read only where whoever gives work says to choose by it.
@@ -482,7 +482,7 @@ impl Agents {
         for extension in extensions.values() {
             agents.say_retired(extension, Source::actor("system")).await;
         }
-        // A package that brings only blueprints runs no agent.
+        // A package that brings only behaviours runs no agent.
         for (name, extension) in extensions.into_iter().filter(|(_, extension)| extension.agent) {
             // What its program said it offers the last time it was asked is
             // still the best there is to go on, until it is asked again.

@@ -57,7 +57,7 @@ fn every_package_here_checks_and_reads_its_own_examples_as_it_says_it_should() {
         // What its behaviours do is said in cases, which need a daemon to
         // play them: the command line's tests do that. Here, only that
         // there are some, and the stand-in for its program they are played
-        // against; and that it says no blueprint, which nothing runs.
+        // against; and that it says no behaviour, which nothing runs.
         assert!(
             extension.retired.is_empty(),
             "{name} still says {:?}, which nothing runs",
@@ -243,7 +243,7 @@ fn a_package_brings_an_agent_or_behaviours_or_both_and_names_its_program_once() 
 
 #[test]
 fn a_manifest_from_before_that_still_says_blueprints_loads_and_they_are_passed_over_by_name() {
-    // What a package somebody has had for a while may still say: blueprints
+    // What a package somebody has had for a while may still say: behaviours
     // and the files they linked, one of which no longer even checks.
     let before = "extension: old\nprogram: old-tool\nactions:\n  look:\n    description: Look.\n    args: [\"look\"]\n\
                   blueprints:\n  sync: |\n    blueprint: old/sync\n    steps:\n      go: { do: old.look }\n  \
@@ -257,7 +257,7 @@ fn a_manifest_from_before_that_still_says_blueprints_loads_and_they_are_passed_o
     assert!(read.behaviours.is_empty());
     assert_eq!(read.actions.len(), 1, "what it brings besides is read as before");
 
-    // One that brought nothing but blueprints loads, and brings nothing to run.
+    // One that brought nothing but behaviours loads, and brings nothing to run.
     let only = Extension::load("extension: old\nblueprints:\n  sync: |\n    blueprint: old/sync\n")
         .unwrap_or_else(|problems| panic!("{problems:#?}"));
     assert!(!only.agent && only.actions.is_empty() && only.behaviours.is_empty());

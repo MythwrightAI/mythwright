@@ -106,7 +106,7 @@ pub const TABLES: &[&str] = &[
 /// removed, the whole journal would be read again to no effect. And what
 /// the factory's bot is called ([`crate::speaker`]): the channels go into a
 /// copy with what was said in them, and go on under the name they had.
-/// And what each fork of a blueprint that ships was forked from
+/// And what each fork of a text that shipped was forked from
 /// (`conductor::forked`): a fork is a file of its project's, which the
 /// copy's project still has, and what it was made from is said of that
 /// file for as long as it is there. And a project's environments

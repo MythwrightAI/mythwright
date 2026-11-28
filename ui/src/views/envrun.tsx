@@ -1,5 +1,5 @@
 // An environment loaded from a branch, in its drawer (`envdrawer.tsx`):
-// the blueprint it says it is loaded by, a branch of the project's
+// the behaviour it says it is loaded by, a branch of the project's
 // repository chosen (what it last ran chosen first), Fetch, which asks
 // the remotes what they have now, Run, and the run Run started as it goes,
 // drawn as a run's steps are drawn everywhere (`RunDetail`), each by what

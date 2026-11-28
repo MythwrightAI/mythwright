@@ -129,8 +129,8 @@ async fn act(args: &Args) -> ExitCode {
         // Asked of a factory that is stopped, and done to its files.
         "repack" if !args.has("help") => return repack::repack(args),
         "apart" if !args.has("help") => return moved::apart(args).await,
-        // Laying blueprints out is a matter of their text and nobody's daemon.
-        // A program of its own, which a blueprint hosts: it talks to no daemon.
+        // Laying behaviours out is a matter of their text and nobody's daemon.
+        // A program of its own, which a behaviour hosts: it talks to no daemon.
         "store" if !args.has("help") => return store::store(args).await,
         // Asked by git, of a step that sends a branch as a key the factory
         // keeps: it talks to no daemon either.

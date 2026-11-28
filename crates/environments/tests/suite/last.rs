@@ -81,7 +81,7 @@ fn otherwise_the_latest_run_under_it_is_said_as_what_was_applied() {
     let applied = last("shop", "dev", None, None, Some(&read()));
     assert_eq!(said(&applied), ("applied", "preview as dev-preview, running, by Ada", Some(30)));
     assert_eq!((applied.run.as_deref(), applied.instance.as_deref()), (Some("run_c"), Some("in_p")));
-    // A key that is its blueprint's name is said once.
+    // A key that is its behaviour's name is said once.
     let staging = last("shop", "staging", Some("deploy"), None, Some(&read()));
     assert_eq!(said(&staging), ("applied", "smoke, went well, by Ada", Some(40)));
     // What is under no environment is nobody's last run.

@@ -1,5 +1,5 @@
 //! The one door something a card's column offers is pressed by (a
-//! route, a command, the bot, a blueprint's step), as whoever presses,
+//! route, a command, the bot, a behaviour's step), as whoever presses,
 //! and a card said to be held for it. What a column offers is the rows of
 //! a table that is an action's (`models::ACTION`) and sits beside the
 //! board; what pressing comes to is the kernel's (`kernel::pressed`). A
@@ -52,7 +52,7 @@ impl Board {
     }
 
     /// Presses `action` on a card, or takes a press of it back (`back`),
-    /// as `by` and through `through` where a blueprint's step does it;
+    /// as `by` and through `through` where a behaviour's step does it;
     /// `said`, the key it was done with, where somebody used one. Who may
     /// is what the action's row says, of whoever presses: never of
     /// whoever applied what asks. Where the press follows the card's
@@ -163,7 +163,7 @@ impl Board {
     }
 }
 
-/// Adds what a blueprint does with what is pressed on a card.
+/// Adds what a behaviour does with what is pressed on a card.
 pub(crate) fn register(registry: &mut conductor::Registry, studio: &crate::Studio) {
     use behaviour::ActionSpec;
     use behaviour::ValueType as T;

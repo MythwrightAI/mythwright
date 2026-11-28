@@ -1,6 +1,6 @@
 //! Records kept by a store service.
 //!
-//! A store service is a process that some blueprint made and hosts, and
+//! A store service is a process that some behaviour made and hosts, and
 //! that keeps a collection's records in a database of its own. The
 //! application names no database. It speaks one small protocol, HTTP with
 //! JSON, to whatever answers at the address the collection was declared
@@ -90,7 +90,7 @@ pub(crate) fn place(
 impl StoreService {
     pub fn new(journal: Journal) -> StoreService {
         // Straight to the address, whatever proxy this device is set up
-        // with: the store is where its blueprint put it, usually here, and
+        // with: the store is where its behaviour put it, usually here, and
         // a request for it must not be handed to anything else. And on a
         // connection of its own each time: a store is restarted and
         // replaced behind its address, and a request must not be sent down

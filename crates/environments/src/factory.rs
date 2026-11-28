@@ -1,4 +1,4 @@
-//! The variables of the profile, the copy of the factory a blueprint runs
+//! The variables of the profile, the copy of the factory a behaviour runs
 //! in: what its owner has said is true of where it runs, each a name and a
 //! plain value (text, a number, true or false), which every expression
 //! reads as `profile.vars.<name>`. (They were `environment.vars` before
@@ -18,7 +18,7 @@
 //! the order of what is said of them agree.
 //!
 //! They are not for secrets. They are shown to whoever may read
-//! blueprints and instances, kept in the database as they are, and may
+//! behaviours and instances, kept in the database as they are, and may
 //! appear in events and in the history of what was applied.
 
 use std::sync::{Mutex, OnceLock};

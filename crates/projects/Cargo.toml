@@ -1,6 +1,6 @@
 [package]
 name = "projects"
-description = "Projects and their files: a project's row, its folder and the factory's place for its own blueprints, what a table keeps private there, and the Trash's rows and files of what is deleted."
+description = "Projects and their files: a project's row, its folder and the factory's place for its own files, what a table keeps private there, and the Trash's rows and files of what is deleted."
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

@@ -84,7 +84,7 @@ pub struct Columns {
 }
 
 impl Columns {
-    /// Reads the four as a blueprint writes them in a view and as a page
+    /// Reads the four as a behaviour writes them in a view and as a page
     /// sends them: `columns: [title, due]`, `freezes: title`, `figures:
     /// { points: sum }`, `widths: { title: 320 }`. Nothing, an empty list
     /// and an empty map are each nothing said; anything written another

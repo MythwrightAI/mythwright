@@ -210,7 +210,7 @@ async fn an_agent_a_rung_names_looks_at_a_card_that_waits_and_sends_it_back_as_i
         (&json!("agent:shop-lead-1"), &json!("It cannot be checked here without leave.")),
         "{back:?}"
     );
-    // The card's history says the agent moved it, and the blueprint
+    // The card's history says the agent moved it, and the behaviour
     // through which it did as detail: the bot said nothing of its own.
     let said = "shop-lead-1 moved it from review to ready, saying: It cannot be checked here without leave.";
     crate::lanes::history(&rig, &id, said).await;

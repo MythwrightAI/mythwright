@@ -89,7 +89,7 @@ pub fn fitted(
                 takes()
             ));
         };
-        // What `with` says is anything more the blueprint is handed. A
+        // What `with` says is anything more the behaviour is handed. A
         // cell of the row is said in its cell, where what writing it takes
         // is asked; and what whoever asks says of itself is said where it
         // is (the stage's row, what the fleet was told: the secret its

@@ -62,7 +62,7 @@ async fn let_go(at: &Path, id: &str) {
     crate::let_go("an agent to be waiting at the card's gate", &pipe).await;
 }
 
-/// What is alive in the project: each instance's blueprint and key, in
+/// What is alive in the project: each instance's behaviour and key, in
 /// order. But for the small things a stage calls as it comes up (what is
 /// wrong with its row, the look at its column, what was left in hand):
 /// each is over in a moment, and may still be there as the fleet's apply
@@ -659,7 +659,7 @@ pub(crate) async fn said_of(rig: &Rig, topic: &str, field: &str, value: &str) ->
     said.iter().filter(|event| event.data[field] == value).count()
 }
 
-/// How many runs of a handler of a blueprint are over.
+/// How many runs of a handler of a behaviour are over.
 async fn runs_over(rig: &Rig, behaviour: &str, flow: &str) -> usize {
     let query =
         journal::EventQuery { topics: "run.finished".to_string(), limit: 10_000, ..Default::default() };
@@ -802,7 +802,7 @@ steps:
 #[tokio::test]
 async fn a_review_that_could_not_be_begun_is_not_kept_as_under_way_and_the_card_is_reviewed_when_it_can_be() {
     let (rig, _at) = crate::fleets::rig().await;
-    // Cards are reviewed by a blueprint of the project's own, which is
+    // Cards are reviewed by a behaviour of the project's own, which is
     // not there yet.
     shop(&rig, json!({})).await;
     let mut params = crate::fleets::params(json!({}));
@@ -822,7 +822,7 @@ async fn a_review_that_could_not_be_begun_is_not_kept_as_under_way_and_the_card_
     // Written, and the card put in review again, it is reviewed: the
     // review that never began was not kept as one under way.
     let saved = json!({
-        "path": format!("@blueprints/{}", brand::blueprint_file("looked-over")), "content": LOOKED_OVER,
+        "path": format!("@blueprints/{}", brand::text_file("looked-over")), "content": LOOKED_OVER,
     });
     let (status, answer) =
         rig.call(reqwest::Method::PUT, "/api/projects/shop/file", Some(&rig.token), Some(saved)).await;

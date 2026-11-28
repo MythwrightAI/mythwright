@@ -315,7 +315,7 @@ pub fn ways(setup: &Setup) -> Result<Ways, String> {
     Ok(Ways { came: "ready", why: String::new(), comparison, entries, not, incumbent })
 }
 
-/// Adds `contest.ways` to what a blueprint can do.
+/// Adds `contest.ways` to what a behaviour can do.
 pub fn register(registry: &mut Registry) {
     add(
         registry,

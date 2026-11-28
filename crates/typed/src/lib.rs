@@ -1,7 +1,7 @@
 //! A table as plain values: what a collection is and where its records
 //! are kept (`Collection`, `Store`), what its records are made of and
 //! whether what is written fits (`fields`), what giving a field a value
-//! takes (`takes`, `stood`), what a blueprint says a collection is and
+//! takes (`takes`, `stood`), what a behaviour says a collection is and
 //! what reading or changing one takes (`declared`), its views (`views`),
 //! how it is shown (`shown`), the icon a field declares (`icons`), how a
 //! record kept as a file is known (`documents`, `mockups`), and the

@@ -2,10 +2,10 @@
 //! file.
 //!
 //! A table's records may be kept by a store service, a process that speaks
-//! a small protocol (`docs/stores.md`) and that a blueprint makes and
+//! a small protocol (`docs/stores.md`) and that a behaviour makes and
 //! hosts. This is the one that ships, and the reference for writing
 //! another. It is not part of the daemon: it is run as a program of its
-//! own (the `store serve` command), by a blueprint (`std/store`), like
+//! own (the `store serve` command), by a behaviour (`std/store`), like
 //! anything else that is hosted. The daemon does not start it and cannot
 //! tell that this is what answers at the address it was given.
 //!

@@ -1,9 +1,9 @@
-//! What a blueprint says a collection is, and what changing one takes.
+//! What a behaviour says a collection is, and what changing one takes.
 //!
 //! A collection's records are changed by whoever may change records
 //! (`records:write`; a board's cards, `board:write`). Some tables are more
 //! than what they hold: a fleet's `agents` and `stages` are read by a
-//! blueprint that brings agents up, tells them what they are for and says
+//! behaviour that brings agents up, tells them what they are for and says
 //! how much each may do, with the authority of whoever applied it. Whoever
 //! could change a row of those could do all of that. So a collection may
 //! say what changing its records takes besides (`takes`), and it is held to
@@ -71,7 +71,7 @@ pub fn held_by_somebody(scope: &str) -> Result<()> {
     )))
 }
 
-/// What a blueprint says a collection is.
+/// What a behaviour says a collection is.
 #[derive(Clone, Debug)]
 pub struct Spec {
     pub fields: Vec<Field>,
@@ -82,25 +82,25 @@ pub struct Spec {
     /// For a store service: its address. One declared again without it
     /// stays where it was.
     pub at: Option<String>,
-    /// The model it says it is (`model`, as a blueprint writes it).
+    /// The model it says it is (`model`, as a behaviour writes it).
     pub model: Option<String>,
     /// The scope changing its records takes beside what changing any
-    /// record does (`takes`, as a blueprint writes it).
+    /// record does (`takes`, as a behaviour writes it).
     pub takes: Option<String>,
     /// The scope reading its records takes beside what reading any record
-    /// does (`reads`, as a blueprint writes it).
+    /// does (`reads`, as a behaviour writes it).
     pub reads: Option<String>,
     /// The collection whose records its own steer (`steers`, as a
-    /// blueprint writes it).
+    /// behaviour writes it).
     pub steers: Option<String>,
     /// How it is shown: the table it sits beside, and its columns in
-    /// groups (`beside`, `about` and `groups`, as a blueprint writes them).
+    /// groups (`beside`, `about` and `groups`, as a behaviour writes them).
     pub shown: crate::shown::Shown,
-    /// The blueprint whose step declares it, where one does: what it
+    /// The behaviour whose step declares it, where one does: what it
     /// does to the records as it is declared is said to be done through
     /// that (`studio::reworded`).
     pub through: Option<String>,
-    /// Whether it is only to be made anew (`anew`, as a blueprint writes
+    /// Whether it is only to be made anew (`anew`, as a behaviour writes
     /// it): a table the project has that something else declared is not
     /// declared over.
     pub anew: bool,
@@ -108,26 +108,26 @@ pub struct Spec {
 
 impl Spec {
     /// The same, made only where the project has no table of its name
-    /// that something else declared: `anew`, as a blueprint writes it.
+    /// that something else declared: `anew`, as a behaviour writes it.
     pub fn anew(mut self, anew: bool) -> Spec {
         self.anew = anew;
         self
     }
 
-    /// The same, declared by a step of the blueprint `blueprint`.
+    /// The same, declared by a step of the behaviour `behaviour`.
     pub fn declared_by(mut self, behaviour: &str) -> Spec {
         self.through = Some(behaviour.to_string()).filter(|behaviour| !behaviour.is_empty());
         self
     }
 
     /// The same, kept by the store service at this address: `at`, as a
-    /// blueprint writes it. Nothing written is no address.
+    /// behaviour writes it. Nothing written is no address.
     pub fn kept_at(mut self, at: Option<&str>) -> Spec {
         self.at = at.map(str::trim).filter(|at| !at.is_empty()).map(str::to_string);
         self
     }
 
-    /// The same, said to be a model's: `model`, as a blueprint writes it.
+    /// The same, said to be a model's: `model`, as a behaviour writes it.
     /// Nothing written says nothing.
     pub fn modelled(mut self, model: Option<&str>) -> Spec {
         self.model = model.map(str::trim).filter(|model| !model.is_empty()).map(str::to_string);
@@ -135,7 +135,7 @@ impl Spec {
     }
 
     /// The same, with what changing its records takes: `takes`, as a
-    /// blueprint writes it, which is a scope there is. A fleet's tables
+    /// behaviour writes it, which is a scope there is. A fleet's tables
     /// say `agents:write`: whoever changes a row changes the agents.
     pub fn taking(mut self, takes: Option<&str>) -> Result<Spec> {
         self.takes = takes.map(str::trim).filter(|scope| !scope.is_empty()).map(str::to_string);
@@ -146,7 +146,7 @@ impl Spec {
     }
 
     /// The same, said to steer the records of another collection of its
-    /// project: `steers`, as a blueprint writes it, which is that
+    /// project: `steers`, as a behaviour writes it, which is that
     /// collection's name. What those records do, and for whom, then goes
     /// by what a record of this one says, so one of this is added or
     /// changed by whoever could write each of those as it stands
@@ -157,7 +157,7 @@ impl Spec {
         self
     }
 
-    /// The same, kept private: `reads`, as a blueprint writes it, the
+    /// The same, kept private: `reads`, as a behaviour writes it, the
     /// scope its records take to be read, and with that to be changed,
     /// spoken on or heard of. A person's notes say `private:notes`, and
     /// whoever is to read them is given that.
@@ -169,14 +169,14 @@ impl Spec {
         }
     }
 
-    /// The same, with what its blueprint says is the history of its
-    /// records: `history`, as a blueprint writes it.
+    /// The same, with what its behaviour says is the history of its
+    /// records: `history`, as a behaviour writes it.
     pub fn with_history(mut self, written: &Value) -> Result<Spec> {
         self.history = kernel::worded::rules(written)?;
         Ok(self)
     }
 
-    /// Reads `fields` and `views` as a blueprint writes them: each a map
+    /// Reads `fields` and `views` as a behaviour writes them: each a map
     /// from a name to what it is.
     pub fn read(fields: &Value, views: &Value, store: Option<&str>) -> Result<Spec> {
         let store = match store {

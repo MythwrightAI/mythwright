@@ -1,7 +1,7 @@
 use crate::{Rig, run_in, scratch};
 
 fn fleet_file() -> String {
-    brand::blueprint_file("fleet")
+    brand::text_file("fleet")
 }
 
 #[tokio::test(flavor = "multi_thread")]
@@ -99,7 +99,7 @@ async fn the_first_run_story_from_a_terminal() {
             && said.contains("[Ada] Morning all"),
         "{said}"
     );
-    // What the fleet says is said by the factory's bot, and which blueprint
+    // What the fleet says is said by the factory's bot, and which behaviour
     // it was is on the message for whoever asks for all of it.
     let all = rig.run(&["read", "riverside-shop", "--json"]).await.ok();
     assert!(
@@ -136,7 +136,7 @@ async fn the_first_run_story_from_a_terminal() {
     let missing = rig.run(&["post", "riverside-shop", "nothing", "--attach", "/no/such/file"]).await;
     assert!(missing.err.contains("cannot read /no/such/file to attach it"), "{}", missing.err);
 
-    // A project has no board until a blueprint makes one, and is told how.
+    // A project has no board until a behaviour makes one, and is told how.
     let none = rig.run(&["board", "riverside-shop"]).await;
     assert!(none.err.contains("has no board yet") && none.err.contains("apply `std/board`"), "{}", none.err);
     let made = rig.run(&["apply", "std/board", "--project", "riverside-shop"]).await.ok();
@@ -193,8 +193,8 @@ async fn the_first_run_story_from_a_terminal() {
     rig.run(&["board", "move", "riverside-shop-1", "backlog"]).await.ok();
     // A card that waits its turn, or on an answer, says so where the board is read.
     // (What looks after the board's cards puts those there; here a
-    // blueprint of the test's does, as it does.)
-    let marks = rig.dir.join(brand::blueprint_file("marks"));
+    // behaviour of the test's does, as it does.)
+    let marks = rig.dir.join(brand::text_file("marks"));
     let text = "blueprint: marks\npermissions: [board]\nsteps:\n  mark:\n    do: board.update\n    with:\n      id: riverside-shop-1\n      fields: { waiting: one card is worked at a time here, question: \"Which total?\" }\n";
     std::fs::write(&marks, text).unwrap();
     rig.run(&["apply", marks.to_str().unwrap(), "--project", "riverside-shop"]).await.ok();

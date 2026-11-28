@@ -12,7 +12,7 @@ export const LAYOUTS: { kind: string; called: string }[] = [
   { kind: 'gallery', called: 'Gallery' },
 ];
 
-/** What a name comes to as everything knows a table by it: lowercase letters and digits, words joined by one dash (`blueprint::expr::slug`). */
+/** What a name comes to as everything knows a table by it: lowercase letters and digits, words joined by one dash (`kernel::text::slug`). */
 export function slugOf(text: string): string {
   let out = '';
   for (const ch of text) {

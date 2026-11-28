@@ -260,7 +260,7 @@ async fn what_is_said_on_a_record_is_kept_in_its_history_whatever_it_is_a_record
         rig.studio.board.add("shop", "Ship it", "", None, vec!["urgent".into()], &ada()).await.unwrap();
     let sprint =
         records.add("shop", "sprints", data(json!({ "title": "November" })), &ada(), None).await.unwrap();
-    // A step of a blueprint, acting with Ada's authority.
+    // A step of a behaviour, acting with Ada's authority.
     let round = Through {
         behaviour: "std/lane-round".into(),
         source: Source { instance: Some("in_1".into()), ..Source::actor("user:ada") },
@@ -286,7 +286,7 @@ async fn what_is_said_on_a_record_is_kept_in_its_history_whatever_it_is_a_record
         [
             "ada added it to draft",
             "ada said: Customers keep asking for this.",
-            // What a blueprint's step said is the factory's bot's saying.
+            // What a behaviour's step said is the factory's bot's saying.
             "conductor said: Waiting on an answer.",
         ]
     );
@@ -342,7 +342,7 @@ async fn what_is_said_is_private_unless_it_is_marked_public_and_said_with_a_key_
         .unwrap();
     rig.studio.collections.ensure("shop", "plans", spec, None, &ada()).await.unwrap();
     let plan = records.add("shop", "plans", data(json!({ "title": "Spring" })), &ada(), None).await.unwrap();
-    // A key of Ada's, and a step of a blueprint applied with it.
+    // A key of Ada's, and a step of a behaviour applied with it.
     let key = Principal { key: Some("key_1".into()), ..ada() };
     let step = Through {
         behaviour: "season".into(),
@@ -363,7 +363,7 @@ async fn what_is_said_is_private_unless_it_is_marked_public_and_said_with_a_key_
 
     // The event says the mark where there is one and nothing where there
     // is none; and who said it is the key, where it was said with one and
-    // by no step of a blueprint.
+    // by no step of a behaviour.
     let query = journal::EventQuery { topics: "record.commented".into(), limit: 100, ..Default::default() };
     let mut said = rig.journal.read(query).await.unwrap();
     said.sort_by_key(|event| event.seq);
@@ -443,7 +443,7 @@ async fn saying_something_on_a_record_needs_what_changing_that_kind_of_record_ne
 
 #[tokio::test]
 async fn a_collection_that_would_keep_nothing_of_what_is_said_refuses_it_and_says_what_to_do() {
-    // Sprints whose blueprint counts nothing as their history.
+    // Sprints whose behaviour counts nothing as their history.
     let rig = planned("local").await;
     let records = &rig.studio.records;
     let sprint =

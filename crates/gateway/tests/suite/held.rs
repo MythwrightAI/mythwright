@@ -309,11 +309,11 @@ async fn a_device_let_in_under_a_new_name_has_left_the_old_one() {
 #[tokio::test]
 async fn what_a_hub_sends_is_done_as_no_more_than_its_member_allows_all_the_way_down() {
     let rig = Rig::apart().await;
-    // The member lets its hub apply blueprints on it, and run no commands.
+    // The member lets its hub apply behaviours on it, and run no commands.
     rig.link(vec!["blueprints:run".into()]).await;
     let marker = rig.member.dir.join("was-here");
     // The hub applies one there as someone who may do anything, and the
-    // blueprint's own step is a command.
+    // behaviour's own step is a command.
     let touches = crate::argv(&["write", &marker.to_string_lossy(), "here"]);
     let inner = plan("inner", &[], vec![step_of("touch", "shell", json!({ "cmd": touches }))], json!({}));
     let there = json!({ "behaviour": inner.named() });

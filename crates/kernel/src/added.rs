@@ -13,7 +13,7 @@
 //! what a *view* says of the columns there are.)
 //!
 //! A column's name is what everything else knows it by: the key in every
-//! record, in a file, in a view, in a blueprint that reads it. So a name
+//! record, in a file, in a view, in a behaviour that reads it. So a name
 //! is made once, from what the column was first called, and is never
 //! changed; what somebody calls a column afterwards is a label that
 //! stands over the name.
@@ -68,7 +68,7 @@ pub fn label(written: &str) -> Result<String> {
 
 /// The name a column first called `label` is given: its letters and
 /// digits in lowercase, with `_` where anything else was, beginning with
-/// a letter. It is what a record's file, a view and a blueprint call the
+/// a letter. It is what a record's file, a view and a behaviour call the
 /// column, so it is written one way and reads in an expression as a
 /// word. A label with no such letter in it (one in another alphabet)
 /// comes to `column`: the label is still what the column is called.
@@ -148,7 +148,7 @@ pub fn ordered(declared: &[String], chosen: &[String]) -> Vec<String> {
 /// and what they added to it beyond any declaration (`added`: a board's
 /// column, arranged in) stands too, where they put it. That is theirs
 /// and no declaration's, and a declaration said again, or a new text of
-/// the blueprint, takes away only what a declaration offered. Where what
+/// the behaviour, takes away only what a declaration offered. Where what
 /// they added is not known (nothing said: a table kept before it was),
 /// everything chosen stands.
 pub fn offered(declared: &[String], added: Option<&[String]>, chosen: &[String]) -> Vec<String> {

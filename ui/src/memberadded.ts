@@ -6,7 +6,7 @@
 //
 // The daemon holds every rule: whoever may write in a channel adds to it
 // (of one kept to its members, one of them: `may_write`), an agent is
-// made or brought in by whoever may change agents, a bot is a blueprint
+// made or brought in by whoever may change agents, a bot is a behaviour
 // applied (`blueprints:run`, and what `std/bot` lists under
 // `permissions`), and an invitation to register is made by whoever
 // manages the installation on a plan that has more than one person

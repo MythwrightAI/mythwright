@@ -8,7 +8,7 @@
 //! that, or where it is not the agent's to put right, it is left for a
 //! person. Which of those, and the sentence that says so where the work
 //! is reported, is [`next`]: a function of what keeping answered and of
-//! how often the work was given back already. A blueprint asks it as
+//! how often the work was given back already. A behaviour asks it as
 //! `place.unkept`, and then does what the word says.
 
 use behaviour::ActionSpec;
@@ -76,7 +76,7 @@ pub fn next(unkept: &str, named: bool, tries: i64, most: i64, by: &str) -> Resul
     Ok(Next { came, says })
 }
 
-/// Adds what is asked here to what a blueprint can do.
+/// Adds what is asked here to what a behaviour can do.
 pub fn register(registry: &mut Registry) {
     add(
         registry,

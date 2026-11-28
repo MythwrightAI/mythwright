@@ -29,7 +29,7 @@ const STEP: &str =
 
 /// Whether a place is one of the file being applied: what its write says,
 /// what is said of the file written again, and what says the rows were
-/// written from outside any blueprint.
+/// written from outside any behaviour.
 pub(crate) fn applying(place: &Place) -> bool {
     let of_a_row = ["record.created", "record.updated", "record.removed"].contains(&place.topic.as_str());
     place.topic.starts_with("settings.")

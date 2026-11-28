@@ -352,7 +352,6 @@ page events/instance.finished.md
 page events/instance.started.md
 page events/instance.state.md
 page events/instance.stopped.md
-page events/instance.text_left.md
 page events/instance.update_failed.md
 page events/instance.updated.md
 page events/log.line.md
@@ -378,7 +377,6 @@ page events/project.flag.asked.md
 page events/project.flag.changed.md
 page events/project.flag.unchanged.md
 page events/project.folder.made.md
-page events/project.forked.md
 page events/project.git.changed.md
 page events/project.placed.md
 page events/project.removed.md
@@ -388,7 +386,6 @@ page events/project.setup.removed.md
 page events/project.setup.saved.md
 page events/project.text_retired.md
 page events/project.trusted.md
-page events/project.unforked.md
 page events/project.untrusted.md
 page events/record.ask.approved.md
 page events/record.ask.decided.md
@@ -455,7 +452,6 @@ page events/system.snapshot.md
 page events/system.started.md
 page events/system.stopped.md
 page events/system.stopping.md
-page events/system.texts.md
 page events/system.unnamed.md
 page events/theme.chosen.md
 page events/theme.gone.md

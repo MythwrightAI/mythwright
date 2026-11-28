@@ -1,7 +1,7 @@
 //! What of a project is kept private, and from whom.
 //!
 //! A table may say what reading its records takes (`reads`, as its
-//! blueprint writes it): a scope, beside what reading any record does. It
+//! behaviour writes it): a scope, beside what reading any record does. It
 //! is for what is in a project and is not everybody's who works there: a
 //! person's notes, in a project whose agents help with the rest of it.
 //!

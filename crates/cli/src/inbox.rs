@@ -50,8 +50,8 @@ pub(crate) fn printed(line: &Value) -> String {
         let digest = if line["why"] == "digest" { "digest: " } else { "" };
         format!("{digest}{}", text(line, "says"))
     } else {
-        // What a blueprint told: from the factory's bot, by its name, in
-        // the blueprint's own words, with what it is about where the
+        // What a behaviour told: from the factory's bot, by its name, in
+        // the behaviour's own words, with what it is about where the
         // words do not say.
         let (from, says, about) = (text(line, "from"), text(line, "says"), text(line, "about"));
         let by = from.split_once(':').map_or(from, |(_, name)| name);

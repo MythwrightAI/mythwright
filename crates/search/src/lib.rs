@@ -1,4 +1,4 @@
-//! Search across everything the factory knows: files, blueprints,
+//! Search across everything the factory knows: files, behaviours,
 //! messages, cards, every table's rows, the topics and what was said on
 //! them, and the documents of every library, in an index; and projects,
 //! channels, people, agents and runs by what they are called ([`named`]).
@@ -87,7 +87,7 @@ pub struct Hit {
     /// `row:<id>/r<seq>` for something said on a topic), or what a thing
     /// found by its name is known by.
     pub reference: String,
-    /// `file`, `blueprint`, `message`, `card`, `document`, `record`,
+    /// `file`, `message`, `card`, `document`, `record`,
     /// `topic`, or of what is found by its name ([`Named`]): `project`,
     /// `channel`, `person`, `agent` or `run`.
     pub kind: String,
@@ -137,7 +137,7 @@ pub struct Card {
 pub trait Indexed: Send + Sync {
     /// Every project there is, by its id.
     fn projects(&self) -> Asked<'_, Vec<String>>;
-    /// The files of a project, its folder's and its own blueprints where
+    /// The files of a project, its folder's and its own behaviours where
     /// the factory keeps them, each by its path with when it was last
     /// changed and how large it is.
     fn files<'a>(&'a self, project: &'a str) -> Asked<'a, BTreeMap<String, (i64, u64)>>;
@@ -204,7 +204,7 @@ fn file_ref(project: &str, path: &str) -> String {
 
 fn is_text(path: &str) -> bool {
     let name = path.rsplit('/').next().unwrap_or(path);
-    if brand::is_blueprint_path(name) {
+    if brand::is_text_path(name) {
         return true;
     }
     match name.rsplit_once('.') {
@@ -525,7 +525,7 @@ impl Search {
     }
 
     async fn project_files(&self, project: &str) -> Vec<Pending> {
-        // Its folder's, and its own blueprints where the factory keeps them.
+        // Its folder's, and its own behaviours where the factory keeps them.
         let Ok(stamps) = self.kept.files(project).await else { return Vec::new() };
         let to_index = |(path, (modified, size)): (String, (i64, u64))| {
             let project = project.to_string();

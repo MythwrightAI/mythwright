@@ -102,7 +102,7 @@ pub fn tally(entries: &[Known], picks: &[Pick], needed: i64) -> Result<Tallied, 
     })
 }
 
-/// Adds `contest.tally` to what a blueprint can do.
+/// Adds `contest.tally` to what a behaviour can do.
 pub fn register(registry: &mut Registry) {
     add(
         registry,

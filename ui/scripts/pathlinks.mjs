@@ -61,7 +61,7 @@ let lastPage = null;
 try {
   await cli('register', '--email', 'ada@example.com', '--name', 'Ada', '--password', 'correct horse');
   await cli('project', 'create', '--bare', 'Shop', '--path', shop);
-  // A blueprint of the project's own, which the factory keeps in its data folder and lists in no list of the project's files.
+  // A behaviour of the project's own, which the factory keeps in its data folder and lists in no list of the project's files.
   await mkdir(join(data, 'blueprints', 'projects', 'shop'), { recursive: true });
   await writeFile(join(data, 'blueprints', 'projects', 'shop', 'watch.bp'), 'blueprint: watch\nsteps:\n  noted: { do: noop }\n');
   await cli('channel', 'create', 'shop-talk', '--project', 'shop');
@@ -150,7 +150,7 @@ try {
   expect('a path that names nothing to be no link', (await said.locator('a.path-link', { hasText: 'missing' }).count()) === 0 && (await said.innerText()).includes('docs/plans/missing.md'));
   expect(`its address to be the file's, got ${await said.locator('a.path-link').first().getAttribute('href')}`, (await said.locator('a.path-link').first().getAttribute('href')) === '/shop/repo/docs/plans/x.md');
   // What the files the page read of a project say is not asked again; what is in no list of them (what the factory
-  // keeps of the project's own blueprints) is asked, a few at most for one message, each path once.
+  // keeps of the project's own behaviours) is asked, a few at most for one message, each path once.
   const many = asked.filter((one) => /^shop:@blueprints\/[a-e]\.bp$/.test(one));
   expect(`at most three of five paths asked for one message, got ${asked.join(', ')}`, many.length === 3);
   expect(`each path asked once, and none of the project's listed files asked, got ${asked.join(', ')}`, new Set(asked).size === asked.length && asked.includes('shop:@blueprints/watch.bp') && !asked.some((one) => /docs|README/.test(one)));

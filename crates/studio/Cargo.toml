@@ -1,6 +1,6 @@
 [package]
 name = "studio"
-description = "What people and agents work in: the board and the records of whatever else a blueprint declared; and, under the names they had here, projects and their files, accounts, channels, workspaces and search."
+description = "What people and agents work in: the board and the records of whatever else a behaviour declared; and, under the names they had here, projects and their files, accounts, channels, workspaces and search."
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

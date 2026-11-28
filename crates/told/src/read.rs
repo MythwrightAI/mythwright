@@ -33,7 +33,7 @@ pub async fn rows(studio: &Studio, who: &Principal, rows: &Rows) -> Result<Value
     let those: Vec<String> = match &rows.saying {
         None => Vec::new(),
         Some(saying) => {
-            // Chosen as `rows.read` chooses them: of what its blueprint declares.
+            // Chosen as `rows.read` chooses them: of what its behaviour declares.
             let cells: Vec<Cell<'_>> = collection
                 .fields
                 .iter()

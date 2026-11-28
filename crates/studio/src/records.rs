@@ -1,8 +1,8 @@
 //! Records of any collection, made and changed by name.
 //!
-//! A blueprint that declares a collection says what its records are made
+//! A behaviour that declares a collection says what its records are made
 //! of; this is how one of them comes to be, is changed and is taken away,
-//! by a blueprint's step, over the API or from the terminal, wherever the
+//! by a behaviour's step, over the API or from the terminal, wherever the
 //! collection is kept. Each of those is an event (`record.created`,
 //! `record.updated`, `record.removed`) that says which record, of which
 //! collection, of which project; so a collection may count them as the
@@ -12,14 +12,14 @@
 //! it changes nothing, and is kept as a line of the record's history. What
 //! follows from something being said is not decided here. That a card has
 //! a question open, and that what someone says on it then is the answer,
-//! is what the card's own blueprint makes of this event.
+//! is what the card's own behaviour makes of this event.
 //!
 //! What is said may be marked public by whoever says it, and is not unless
 //! they do. The mark is kept, said with the event and shown in the
 //! history, and that is all that is done with it here: it lets nobody
 //! read anything they could not, and what is told to anybody else because
 //! of it (a record that is also kept somewhere outside the factory) is a
-//! blueprint's to do, hearing the event.
+//! behaviour's to do, hearing the event.
 //!
 //! A board's cards are records too. They are read here like any others
 //! and spoken on like any others, and they are not written here: moving a
@@ -45,7 +45,7 @@ pub const PUBLIC: &str = "public";
 /// it is about a few of them and not the whole record.
 pub const ANCHOR: &str = "anchor";
 
-/// What a blueprint's step that says which saying it is keeps with it.
+/// What a behaviour's step that says which saying it is keeps with it.
 pub const ONCE: &str = "once";
 
 /// How many of what was said lately in a project a step done again looks
@@ -137,7 +137,7 @@ impl Records {
     }
 
     /// Adds a record to a project's collection, after the ones it has.
-    /// `through` is the blueprint whose step this is, when it is one.
+    /// `through` is the behaviour whose step this is, when it is one.
     pub async fn add(
         &self,
         project: &str,
@@ -203,7 +203,7 @@ impl Records {
     /// own, and whether its rows are written by hand (`by_hand`) with it.
     /// Either way it is a plain table: one that says what writing or
     /// reading it takes, what its rows steer, or that is a model's, is
-    /// written only by whoever writes it, and never by a blueprint that
+    /// written only by whoever writes it, and never by a behaviour that
     /// was told its name.
     pub async fn add_declaring(
         &self,
@@ -316,10 +316,10 @@ impl Records {
             let (source, data) = said_of(&collection, by, through, data);
             // Changed from outside with a key somebody made, it is the key
             // that changed it (`key:<id>`), and not the account the key is
-            // of, which may hold more: a blueprint that does something for
+            // of, which may hold more: a behaviour that does something for
             // whoever changed a record (a feature's plan accepted by its
             // being moved on) asks what they hold (`actor.holds`), and is
-            // answered for the key. What a blueprint's step changes is said
+            // answered for the key. What a behaviour's step changes is said
             // as it always was.
             let source = match (through, &by.key) {
                 (None, Some(key)) => kernel::Source { actor: Some(format!("key:{key}")), ..source },
@@ -401,7 +401,7 @@ impl Records {
     }
 
     /// What every way of saying something on a record comes to, of what
-    /// [`Saying`] says: what a blueprint's step that says which saying it is
+    /// [`Saying`] says: what a behaviour's step that says which saying it is
     /// (`once`) says is kept with that, so that the step done again finds it
     /// ([`Records::said_once`]). What is said, and the number it was said at.
     pub(crate) async fn say_on(
@@ -435,7 +435,7 @@ impl Records {
         // (`key:<id>`), and not the account the key is of, which may hold
         // more than the key does: whatever then asks what the speaker
         // holds (`actor.holds`, before something marked public is told
-        // anywhere) is answered for the key. What a blueprint's step says
+        // anywhere) is answered for the key. What a behaviour's step says
         // is said as it always was, by whoever applied it and through it.
         let said = match (through, &by.key) {
             (None, Some(key)) => Some(format!("key:{key}")),
@@ -443,7 +443,7 @@ impl Records {
         };
         // Who said it, as the journal names them, for whatever has to tell
         // one speaker from another: an answer from the one who asked.
-        // A question a blueprint's step says for an agent (`decided`) is the
+        // A question a behaviour's step says for an agent (`decided`) is the
         // agent's, as its line of the history is: what tells whose words an
         // answer is from the asker's own goes by that.
         let speaker = through.and_then(|through| through.decided.clone());

@@ -361,7 +361,7 @@ function PersonRow({ member }: { member: Member }) {
   );
 }
 
-/** A bot where everybody is listed: the factory's own, or a blueprint's taking part under a name of its own. */
+/** A bot where everybody is listed: the factory's own, or a behaviour's taking part under a name of its own. */
 function BotRow({ member }: { member: Member }) {
   const own = speaker.value?.name === member.actor.slice('bot:'.length);
   return (

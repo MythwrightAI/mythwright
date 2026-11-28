@@ -468,7 +468,7 @@ async fn the_builtin_assistant_sets_up_a_project_and_then_its_fleet() {
     rig.turns_finished(2).await;
     assert_eq!(*asked.lock().unwrap(), [("riverside-shop".to_string(), "helper".to_string())]);
     // Nothing is written for it.
-    let fleet = format!("@blueprints/{}", brand::blueprint_file("fleet"));
+    let fleet = format!("@blueprints/{}", brand::text_file("fleet"));
     assert!(rig.studio.projects.read("riverside-shop", &fleet).await.is_err());
     let said = rig.transcript().await[3].clone();
     assert!(

@@ -1,6 +1,6 @@
 //! The routes.
 //!
-//! Grouped by what they are about: `work` (projects, blueprints, instances,
+//! Grouped by what they are about: `work` (projects, behaviours, instances,
 //! runs), `collab` (the board, records, agents), `talk` (channels),
 //! `inbox` (what was addressed to whoever asks), `themes` (the client's
 //! themes whoever asks made, and those offered to everybody), `arranged`
@@ -10,7 +10,7 @@
 //! `signins` (what agents' programs sign in with), `fleet` (this device,
 //! its services, search, measurements, accounts), `devices` (the other
 //! devices of the fleet, and the links to them) and `profiles` (the
-//! other factories on this device), `compared` (one blueprint started
+//! other factories on this device), `compared` (one behaviour started
 //! several ways, side by side). This file holds what is common
 //! to all of them: signing in, and the event stream.
 

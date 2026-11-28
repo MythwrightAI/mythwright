@@ -3,7 +3,7 @@
 // whoever manages the factory, giving only what they hold. It is a
 // ceiling: the bot holds nothing of its own, and what it is asked is done
 // as whoever asked, held to no more than this; nothing said is everything
-// its commands reach. What a blueprint says as the bot is whoever applied
+// its commands reach. What a behaviour says as the bot is whoever applied
 // it, and this narrows none of it.
 
 import { call } from '../api.ts';

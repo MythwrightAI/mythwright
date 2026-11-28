@@ -1,6 +1,6 @@
 //! Long-lived services.
 //!
-//! A service is a process the fleet keeps running: started from a blueprint,
+//! A service is a process the fleet keeps running: started from a behaviour,
 //! watched for health, restarted when it dies (within a budget, so a crash
 //! loop stops itself), and stopped when the instance that owns it stops.
 //! Services survive the conductor: on the way back up they are found again
@@ -8,7 +8,7 @@
 //!
 //! Everything a service does is an event (`service.started`, `.healthy`,
 //! `.unhealthy`, `.exited`, `.restarting`, `.stopped`, `.failed`), so a
-//! blueprint can react to a service's life with an ordinary `on` handler,
+//! behaviour can react to a service's life with an ordinary `on` handler,
 //! and every health check is a measurement.
 
 use std::collections::BTreeMap;
@@ -270,7 +270,7 @@ pub(crate) const SCHEMA: &[&str] = &[
 ];
 
 impl ServiceSpec {
-    /// Reads a spec as a blueprint writes it, with durations like `2s`.
+    /// Reads a spec as a behaviour writes it, with durations like `2s`.
     pub fn from_args(args: &Fields) -> Result<ServiceSpec, String> {
         let text = |key: &str| args.get(key).and_then(Value::as_str).map(str::to_string);
         let millis = |source: &Fields, key: &str, default: u64| -> Result<u64, String> {

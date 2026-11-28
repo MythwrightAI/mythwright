@@ -6,7 +6,7 @@
 //!
 //! Holes are only ever found inside string values of the parsed tree. A
 //! param can therefore change a value but never add a key, re-type a node or
-//! alter the shape of the blueprint.
+//! alter the shape of the manifest.
 
 use serde_json::{Map, Value};
 

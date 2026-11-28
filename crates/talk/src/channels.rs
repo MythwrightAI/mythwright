@@ -1,11 +1,11 @@
 //! Channels: where people and agents talk.
 //!
 //! A message posted here is an event like any other, so an agent in a channel
-//! is told about it rather than having to look, and a blueprint can react to
+//! is told about it rather than having to look, and a behaviour can react to
 //! a message with an ordinary handler. Members are of three kinds: people,
-//! agents, and bots. A bot is a blueprint taking part under a name of its
+//! agents, and bots. A bot is a behaviour taking part under a name of its
 //! own: it is told of messages by a handler and answers with `channel.post`,
-//! with no model behind it. What a blueprint says without naming a bot is
+//! with no model behind it. What a behaviour says without naming a bot is
 //! said by one bot, the factory's own ([`crate::speaker`]).
 //!
 //! The tables here (`channels`, `channel_members`, `messages`, and the
@@ -257,7 +257,7 @@ pub struct Message {
     pub replies: u32,
     /// What is attached to it: pictures, documents, anything.
     pub attachments: Vec<Attachment>,
-    /// For one a blueprint's step said: which, and in which run. The name
+    /// For one a behaviour's step said: which, and in which run. The name
     /// on it is the bot's it was said as; this is what was speaking.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub said_by: Option<SaidBy>,
@@ -281,7 +281,7 @@ pub struct Place<'a> {
     pub model: Option<&'a str>,
     /// What its author put here to go with it, by id.
     pub attachments: &'a [String],
-    /// For one a blueprint's step says: which step it is.
+    /// For one a behaviour's step says: which step it is.
     pub said_by: Option<&'a SaidBy>,
     /// What its author marks it as (`kernel::discussed::MARKS`).
     pub mark: Option<&'a str>,
@@ -751,7 +751,7 @@ impl Channels {
     }
 
     /// Posts as the factory's bot, which is in the channel from the first
-    /// thing it says there: what a blueprint's step says that names no bot
+    /// thing it says there: what a behaviour's step says that names no bot
     /// (`place.said_by` says which step), and what the bot answers.
     pub async fn post_speaker(
         &self,
@@ -811,7 +811,7 @@ impl Channels {
         self.insert(reader, channel, "system", name, body, Place::default()).await
     }
 
-    /// Posts as a bot: a blueprint taking part in the channel under `name`.
+    /// Posts as a bot: a behaviour taking part in the channel under `name`.
     pub async fn post_bot(
         &self,
         reader: &Reader,

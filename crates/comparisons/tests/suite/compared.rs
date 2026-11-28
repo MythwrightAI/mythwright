@@ -298,7 +298,7 @@ async fn a_comparison_started_by_somebody_who_holds_less_than_an_instance_runs_w
     let rig = Rig::new().await;
     shop(&rig).await;
     // The shop was applied by somebody who holds everything; this one may
-    // run blueprints and no more, and so may not say what the shop runs.
+    // run behaviours and no more, and so may not say what the shop runs.
     let less = Principal {
         kind: PrincipalKind::User,
         id: "bo".into(),

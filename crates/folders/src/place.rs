@@ -1,6 +1,6 @@
 //! Where the running program is, and whether that is where it was built.
 //!
-//! A program built in a checkout can read that checkout's blueprints,
+//! A program built in a checkout can read that checkout's behaviours,
 //! packages and client as they are, which is what makes working on them
 //! quick: edit, apply again, nothing to build. It may do so only while it
 //! is run from where it was built. A copy of it anywhere else is somebody's

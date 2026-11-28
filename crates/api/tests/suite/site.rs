@@ -36,7 +36,7 @@ async fn shop(rig: &Rig, documents: &[(&str, &str)]) -> PathBuf {
     dir
 }
 
-/// Asks for the library to be written out, as a blueprint of one step
+/// Asks for the library to be written out, as a behaviour of one step
 /// does, and gives what came of the run.
 async fn export(rig: &Rig, token: &str, with: Value) -> Value {
     let source = format!(

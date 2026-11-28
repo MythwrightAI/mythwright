@@ -2,10 +2,9 @@
 // log feed, a small component of its own that follows the service's log
 // and ships it somewhere.
 //
-//   uses:
-//     logs: std/log-feed
-//     # or, to send it somewhere:
-//     logs: { blueprint: std/log-feed, with: { to: "nc logs.internal 5140" } }
+//   uses: [{ key: "logs", behaviour: "std/log-feed" }]
+//   // or, to send it somewhere:
+//   uses: [{ key: "logs", behaviour: "std/log-feed", with: { to: "nc logs.internal 5140" } }]
 //
 // The feed is a service in a slot of its own, so changing how logs are
 // shipped (applying again with another `to`) replaces the feed and

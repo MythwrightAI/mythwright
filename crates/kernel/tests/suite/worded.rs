@@ -1,4 +1,4 @@
-//! A line of a record's history as it is read: what a blueprint's step did
+//! A line of a record's history as it is read: what a behaviour's step did
 //! is said as the factory's bot is called now, with whose work it was done
 //! from after the sentence; anybody else's as it was written.
 

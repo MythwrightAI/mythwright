@@ -216,7 +216,7 @@ async fn from_signing_up_to_a_running_fleet() {
     let turns = rig.read("/api/metrics?name=agent.turn&by=slot").await;
     assert_eq!(turns["series"].as_array().unwrap().len(), 2, "both agents' turns: {turns}");
     // All of that is told apart by what each measurement says of itself.
-    // None of it is a label, which only a blueprint gives: a name that
+    // None of it is a label, which only a behaviour gives: a name that
     // turns up here is missing from the names labels may not have.
     assert_eq!(rig.read("/api/metrics/labels").await, json!({ "labels": {} }));
 
@@ -289,7 +289,7 @@ async fn a_channel_takes_people_agents_and_bots_and_a_bot_answers_when_it_is_nam
         .await;
     assert_eq!(stranger.0, 404, "{}", stranger.1);
 
-    // A bot is a blueprint applied to the channel. It joins under its name.
+    // A bot is a behaviour applied to the channel. It joins under its name.
     // Its command names a program that reads what was said from where it is handed: two variables.
     let says = crate::standin::line(&["put", "heard ", "var", "MESSAGE", "put", " from ", "var", "AUTHOR"]);
     let params = json!({ "channel": "general", "name": "Parrot", "run": says });
@@ -365,7 +365,7 @@ async fn a_bot_given_no_command_says_back_what_was_said_and_runs_nothing() {
         .await;
     let answer = rig.event("channel.message", |event| event.data["author"] == "bot:echo").await;
     assert_eq!(answer.data["body"], "You said: @echo is $HOME anywhere; `id`?", "as it was written");
-    // The answer is the blueprint's own: no command was started for it.
+    // The answer is the behaviour's own: no command was started for it.
     // (What the runner says of steps is passed on and not kept, and is
     // read here as what was said.)
     let started = journal::EventQuery { topics: "step.started".into(), limit: 1000, ..Default::default() };
@@ -495,7 +495,7 @@ async fn a_projects_board_is_what_comes_of_applying_the_blueprint_that_ships_for
     let rig = Rig::new().await;
     rig.send("/api/projects", json!({ "name": "Shop" })).await;
 
-    // A project has no board until a blueprint makes one, and says so.
+    // A project has no board until a behaviour makes one, and says so.
     let (status, none) = rig.get("/api/board/shop").await;
     assert_eq!(status, StatusCode::NOT_FOUND);
     assert!(none["error"]["message"].as_str().unwrap().contains("apply `std/board`"), "{none}");
@@ -524,7 +524,7 @@ async fn a_projects_board_is_what_comes_of_applying_the_blueprint_that_ships_for
 
     // A card that is added is a row of the board's table, and nothing is
     // started for it. What the cards of a board can do beyond being moved
-    // is one blueprint for all of them, which the board started; what it
+    // is one behaviour for all of them, which the board started; what it
     // says of a card is in the card's history with the rest.
     let id = card["id"].as_str().unwrap().to_string();
     rig.event("collection.history", |event| event.data["record"] == id.as_str()).await;
@@ -566,8 +566,8 @@ async fn a_projects_board_is_what_comes_of_applying_the_blueprint_that_ships_for
     assert!(lines.contains(&"it reached done".to_string()), "{lines:?}");
     rig.call(reqwest::Method::PATCH, &path, Some(&rig.token), Some(json!({ "status": "backlog" }))).await;
 
-    // It is a collection the blueprint declared, held by the instance that
-    // came of applying it, and kept where the blueprint said.
+    // It is a collection the behaviour declared, held by the instance that
+    // came of applying it, and kept where the behaviour said.
     let declared = rig.read("/api/collections?project=shop").await;
     let made = &declared["collections"][0];
     assert_eq!(
@@ -594,7 +594,7 @@ async fn a_projects_board_is_what_comes_of_applying_the_blueprint_that_ships_for
         ]),
         "a board starts as a board, and as its cards by what comes first; the other ways of laying it out are saved by whoever looks at it"
     );
-    // The blueprint also says what is kept of a card's journey: some events
+    // The behaviour also says what is kept of a card's journey: some events
     // in their own words, and the rest of what is said of a card as a group.
     let kept: Vec<(&str, bool)> = made["history"]
         .as_array()
@@ -653,7 +653,7 @@ async fn a_projects_board_is_what_comes_of_applying_the_blueprint_that_ships_for
     apply(json!({})).await;
     assert_eq!(rig.read("/api/board/shop").await["items"].as_array().unwrap().len(), 1);
 
-    // Other columns, and the board follows the blueprint; but a column
+    // Other columns, and the board follows the behaviour; but a column
     // with a card still in it is not taken away from under the card.
     let other = json!({ "columns": ["to do", "doing", "done"] });
     let refused = apply(other.clone()).await;
@@ -680,7 +680,7 @@ async fn a_projects_board_is_what_comes_of_applying_the_blueprint_that_ships_for
     assert_eq!(board["columns"], json!(["to-do", "doing", "done"]));
     assert_eq!(board["items"][0]["status"], "doing", "the card is where it was put");
 
-    // Where the cards are kept is one of the places the blueprint names.
+    // Where the cards are kept is one of the places the behaviour names.
     let nowhere =
         json!({ "behaviour": "std/board", "project": "shop", "params": { "store": "moon" }, "wait": true });
     let (status, refused) = rig.post("/api/apply", nowhere).await;

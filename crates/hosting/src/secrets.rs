@@ -1,10 +1,10 @@
 //! Secrets: values a program needs and nothing else should see.
 //!
 //! A program that takes payments needs the payment service's key; one that
-//! sends mail, a password. Written in a blueprint, either would be in the
+//! sends mail, a password. Written in a behaviour, either would be in the
 //! text, in every instance's params, in the database and in whatever
 //! copies of those there are. So the factory keeps them apart, each under
-//! a name, and a blueprint says the name:
+//! a name, and a behaviour says the name:
 //!
 //! ```yaml
 //! env:
@@ -171,7 +171,7 @@ impl Secrets {
     }
 
     /// The value of the factory's secret `name`. Only ever one of the
-    /// factory's: a name is what a blueprint says, and may be worked out,
+    /// factory's: a name is what a behaviour says, and may be worked out,
     /// so one that reads as a project's environment's is refused here, and
     /// whoever hands one of those on asks [`Secrets::get_of`] for it by its
     /// three parts, having said which project it is for.

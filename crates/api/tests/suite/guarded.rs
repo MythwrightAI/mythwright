@@ -1,7 +1,7 @@
 //! What a credential may do is what its bearer can do, and being able to
 //! reach the daemon is nothing: who a request is addressed to, where one
 //! that changes something comes from, who makes the first account, what a
-//! key can make, what folder a project may be made over, whose blueprints
+//! key can make, what folder a project may be made over, whose behaviours
 //! run under a name that ships, and who is told what happened.
 
 use std::collections::BTreeSet;

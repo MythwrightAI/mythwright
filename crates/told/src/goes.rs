@@ -227,7 +227,7 @@ impl Asks {
                 // the run and not what runs, whose latest run may be another.
                 about: ask.record.clone(),
                 place: ask.record.clone(),
-                // From the factory's bot, as what a blueprint tells is: the
+                // From the factory's bot, as what a behaviour tells is: the
                 // words say whose run it is.
                 from: talk::channels::bot_actor(&self.studio.channels.speaker.name()),
                 why: format!("asked {}", ask.id),

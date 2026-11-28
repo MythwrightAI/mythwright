@@ -6,7 +6,7 @@ use serde_json::Value;
 
 use crate::Rig;
 
-/// A blueprint called `name` that stays, listening, once it is applied.
+/// A behaviour called `name` that stays, listening, once it is applied.
 fn stays(name: &str) -> String {
     format!(
         "blueprint: {name}\non:\n  heard:\n    event: channel.message\n    steps:\n      again: {{ do: emit, with: {{ topic: {name}.heard }} }}\n"
@@ -33,7 +33,7 @@ async fn alive(rig: &Rig) -> Vec<String> {
     all.iter().map(|one| one["id"].as_str().unwrap().to_string()).collect()
 }
 
-/// Applies a blueprint called `name` that stays, as `token`: the instance.
+/// Applies a behaviour called `name` that stays, as `token`: the instance.
 async fn applied(rig: &Rig, token: &str, name: &str) -> String {
     let file = rig.dir.join(format!("{name}.bp"));
     std::fs::write(&file, stays(name)).unwrap();

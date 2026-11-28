@@ -4,12 +4,12 @@
 // starts one gives the id out: `instance: in_1m7qfzbgtp98vz92`. Written
 // bare it says nothing: not what runs, and not that it can be opened. So
 // wherever the client writes one it says beside it what it is (the
-// blueprint it runs and its key, as the list of what is running does)
+// behaviour it runs and its key, as the list of what is running does)
 // and opens it on a press; and one that names nothing any more is said
 // to be gone, and is not a way to nowhere.
 //
 // This is what of that has no page in it: what is known of each id, and
-// where the ids are in a text. What a blueprint's name and key are never
+// where the ids are in a text. What an instance's behaviour and key are never
 // changes for an instance, so each is read once (`views/running.tsx`) and
 // kept here.
 
@@ -42,7 +42,7 @@ export function forgetRunning(): void {
   asked.clear();
 }
 
-/** What an id is of, in words: the blueprint and the key, as the list of what is running says them. */
+/** What an id is of, in words: the behaviour and the key, as the list of what is running says them. */
 export function named(what: Known): string {
   return `${what.behaviour} · ${what.key}`;
 }

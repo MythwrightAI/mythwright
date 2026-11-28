@@ -1,6 +1,6 @@
 //! A strict subset of YAML, parsed with source positions.
 //!
-//! Blueprint files look like YAML and any YAML-aware editor will colour them,
+//! Manifests look like YAML and any YAML-aware editor will colour them,
 //! but the grammar accepted here is deliberately smaller:
 //!
 //! * block mappings and sequences, flow `[..]` and `{..}`, plain and quoted
@@ -136,7 +136,7 @@ pub fn parse(source: &str) -> Result<Node, SyntaxError> {
         return Err(parser.error_line("the first line must not be indented"));
     }
     if is_seq_item(first.text) {
-        return Err(parser.error_line("a blueprint is a mapping, not a list"));
+        return Err(parser.error_line("a manifest is a mapping, not a list"));
     }
     let node = parser.block_map(0)?;
     parser.skip_blank();

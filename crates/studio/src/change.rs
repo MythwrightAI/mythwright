@@ -5,8 +5,8 @@
 //! the row or its being taken away, which row, of which table, and which
 //! of its cells. That is one sentence's worth of deciding, and is
 //! [`said`]: a function of the event that said the change and what the
-//! row is called, which a blueprint asks as `record.change`. Why the
-//! change was not taken, and what follows, is the blueprint's to say
+//! row is called, which a behaviour asks as `record.change`. Why the
+//! change was not taken, and what follows, is the behaviour's to say
 //! around it.
 
 use behaviour::ActionSpec;

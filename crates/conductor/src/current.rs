@@ -224,7 +224,7 @@ impl Engine {
     }
 
     /// Applies the live instance `id` again as it is: the text now there
-    /// for its blueprint, with the params, the key and the place it has,
+    /// for its behaviour, with the params, the key and the place it has,
     /// for `by`. An apply like any other, by the one rule
     /// ([`crate::update`]): it is carried over, takes the text where it
     /// is, or has its steps run again.
@@ -294,8 +294,8 @@ impl Engine {
 }
 
 impl Engine {
-    /// Which blueprints are in use where: each project, with the name of
-    /// each blueprint that has an instance alive there, at any depth. Asked
+    /// Which behaviours are in use where: each project, with the name of
+    /// each behaviour that has an instance alive there, at any depth. Asked
     /// of the instances as they are, so it is as true with ten thousand of
     /// them as with ten.
     pub async fn in_use(&self) -> Result<Vec<(String, String)>> {

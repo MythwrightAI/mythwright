@@ -107,7 +107,7 @@ fn last_of(asked: &Recorded) -> String {
     }
 }
 
-/// Adds what is asked here to what a blueprint can do.
+/// Adds what is asked here to what a behaviour can do.
 pub(super) fn register(registry: &mut Registry) {
     use ValueType as T;
     add(

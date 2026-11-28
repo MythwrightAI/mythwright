@@ -42,7 +42,7 @@ async fn a_step_has_up_start_the_daemon_again_and_its_run_goes_on_in_the_one_tha
         .ok();
     let keeper = daemon.child.id().unwrap();
     let first = kept_by(keeper);
-    let file = daemon.file(&brand::blueprint_file("taken-up"), TAKEN_UP);
+    let file = daemon.file(&brand::text_file("taken-up"), TAKEN_UP);
     let applied = daemon.run(&["apply", &file, "--no-wait", "--json"]).await.ok();
     let applied: Value = serde_json::from_str(&applied).unwrap();
     let run = applied["run"].as_str().unwrap_or_else(|| panic!("{applied}")).to_string();

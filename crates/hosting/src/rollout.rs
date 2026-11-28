@@ -87,7 +87,7 @@ pub fn watched(stages: &Value) -> Result<Watched, String> {
 }
 
 /// Adds `rollout.next` and `rollout.watched`, which are [`next`] and
-/// [`watched`] for a blueprint.
+/// [`watched`] for a behaviour.
 pub(crate) fn register(registry: &mut Registry) {
     let spec = ActionSpec::new(
         "rollout.next",

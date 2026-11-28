@@ -1,8 +1,8 @@
 //! What people and agents work in.
 //!
 //! Accounts and credentials, projects and their files, channels, the board,
-//! the records of whatever else a blueprint declared, and search. Each is a small service over the journal: what it stores is
-//! its own, what it does is an event, and what a blueprint may do with it is
+//! the records of whatever else a behaviour declared, and search. Each is a small service over the journal: what it stores is
+//! its own, what it does is an event, and what a behaviour may do with it is
 //! an action registered here.
 
 mod actions;

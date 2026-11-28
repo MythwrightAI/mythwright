@@ -1,15 +1,15 @@
-//! A comparison started and ended by a blueprint: `compare.start` and
+//! A comparison started and ended by a behaviour: `compare.start` and
 //! `compare.end`; a thing written down as one of its ways' with nothing
 //! started for it, `compare.went`; and the shares of one that shares its
 //! things out said again, `compare.share`.
 //!
-//! What a blueprint starts is a comparison whose ways are named by the
+//! What a behaviour starts is a comparison whose ways are named by the
 //! start (`kernel::compared::named`): it speaks only for a start whose
 //! params say `compared` (its name) and `way` (one of its ways), and so
-//! takes nothing from any other start of its blueprint, and any number of
-//! them may be in force for one blueprint. Each is the same done twice:
+//! takes nothing from any other start of its behaviour, and any number of
+//! them may be in force for one behaviour. Each is the same done twice:
 //! asked again it is answered as it is, with the ways asked for that are
-//! new added, so a blueprint that keeps nothing asks for it each time it
+//! new added, so a behaviour that keeps nothing asks for it each time it
 //! is done. It is started as whoever applied the instance and in the
 //! instance's project, holding what they hold, as a comparison started
 //! from outside is held. Nothing here knows what is compared.
@@ -60,7 +60,7 @@ const COUNTS: &[Row] = &[
 ];
 
 /// Adds `compare.start`, `compare.end`, `compare.went` and
-/// `compare.share` to what a blueprint can do.
+/// `compare.share` to what a behaviour can do.
 pub(crate) fn register(registry: &mut Registry) {
     let start = ActionSpec::new(
         "compare.start",
@@ -77,7 +77,7 @@ pub(crate) fn register(registry: &mut Registry) {
     )
     .within("ways", WAYS)
     .arg("per", T::String, "the param that says which thing a start is for; else its place in the tree")
-    .arg("also", T::List, "blueprints started for the same things that are measured with each thing's way")
+    .arg("also", T::List, "behaviours started for the same things that are measured with each thing's way")
     .arg(
         "also_per",
         T::String,

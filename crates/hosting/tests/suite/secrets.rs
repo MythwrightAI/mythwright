@@ -192,7 +192,7 @@ async fn a_projects_environment_keeps_its_secrets_apart_from_the_factorys_and_ea
     assert!(kept.has_of("shop", "prod", "stripe") && !kept.has_of("shop", "dev", "stripe"));
 
     // Never one of the factory's: not listed with them, and not found by
-    // a name a blueprint could say, worked out or not.
+    // a name a behaviour could say, worked out or not.
     assert!(kept.list().is_empty(), "{:?}", kept.list().iter().map(|one| &one.name).collect::<Vec<_>>());
     for said in ["shop/prod/stripe", "@projects", "stripe"] {
         let refused = kept.get(said).unwrap_err();

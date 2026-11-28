@@ -1,5 +1,5 @@
 //! What a project's `segments` lays about the one thing a stage begins
-//! for a card where it plans, or starts a blueprint of its row's naming.
+//! for a card where it plans, or starts a behaviour of its row's naming.
 //!
 //! Such a stage begins what is usual there for each card that comes, and
 //! that has the card for as long as it is in the column. A row ordered
@@ -113,7 +113,7 @@ async fn a_card_that_what_is_laid_before_its_plan_does_not_pass_is_left_for_a_pe
     assert_eq!(came(&rig, &id).await, ["back"], "what the thing done said, which here leaves the card");
 }
 
-/// A blueprint of the project's own that a stage starts for each card:
+/// A behaviour of the project's own that a stage starts for each card:
 /// it says what it came to and leaves the handing on to its stage.
 const SORTS: &str = "\
 blueprint: sorts
@@ -144,7 +144,7 @@ steps:
 async fn a_blueprint_of_the_rows_naming_that_leaves_the_handing_on_to_its_stage_has_what_is_laid_about_it_done()
  {
     let (rig, at) = rig().await;
-    let path = format!("@blueprints/{}", brand::blueprint_file("sorts"));
+    let path = format!("@blueprints/{}", brand::text_file("sorts"));
     shop(&rig, "sorts").await;
     let body = json!({ "path": path, "content": SORTS });
     let (status, answer) =

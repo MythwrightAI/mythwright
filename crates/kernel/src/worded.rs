@@ -1,12 +1,12 @@
 //! A line of a record's history in words: which events a table counts
 //! as the history of its records, how each is worded, and who it says did
-//! what a blueprint's step did. Functions of plain values; what keeps the
+//! what a behaviour's step did. Functions of plain values; what keeps the
 //! lines and reads them is `studio::history`, which offers these under the
 //! names it always had.
 //!
-//! What a blueprint's step does to a record is the factory's doing, and is
+//! What a behaviour's step does to a record is the factory's doing, and is
 //! said as the factory's bot, by the name it has where the line is read
-//! ([`as_called`]): the blueprint that did it is kept with the line
+//! ([`as_called`]): the behaviour that did it is kept with the line
 //! (`through`), as detail and never as who did it, and so is whose work
 //! the step was told it did it from (`wrote`), said after the sentence.
 
@@ -33,7 +33,7 @@ pub struct Rule {
     pub says: Option<String>,
 }
 
-/// Reads `history` as a blueprint writes it: a group by itself, a list of
+/// Reads `history` as a behaviour writes it: a group by itself, a list of
 /// groups, a map from an event to its sentence, or a list of either.
 pub fn rules(written: &Value) -> Result<Vec<Rule>> {
     let mut read = Vec::new();
@@ -96,7 +96,7 @@ fn shown(value: &Value) -> String {
 pub fn said(rule: &Rule, event: &Event, who: &str) -> String {
     let Some(sentence) = &rule.says else {
         // The usual words: who, what happened, and what the event says of it;
-        // which blueprint did it, and from whose work, are said after the line.
+        // which behaviour did it, and from whose work, are said after the line.
         let what = event.topic.rsplit('.').next().unwrap_or(&event.topic).replace('_', " ");
         let more: Vec<String> = event
             .data
@@ -164,7 +164,7 @@ fn filled(piece: &str, event: &Event, who: &str) -> (String, bool) {
     (out, all_there)
 }
 
-/// The blueprint a line says did what it is about, where a step of one
+/// The behaviour a line says did what it is about, where a step of one
 /// did: nothing for anybody else's doing.
 pub fn through(data: &Value) -> Option<&str> {
     data.get("through").and_then(Value::as_str).filter(|behaviour| !behaviour.is_empty())
@@ -180,9 +180,9 @@ pub fn bare(behaviour: &str) -> &str {
     }
 }
 
-/// The agent whose decision what a blueprint's step did was (a rung of a
+/// The agent whose decision what a behaviour's step did was (a rung of a
 /// project's chain that looked at a card), by its name: such a line is
-/// the agent's, with the blueprint said after it as detail. Nothing where
+/// the agent's, with the behaviour said after it as detail. Nothing where
 /// the step was told nobody's, or somebody's who is no agent.
 pub fn decided(data: &Value) -> Option<&str> {
     let agent =
@@ -190,7 +190,7 @@ pub fn decided(data: &Value) -> Option<&str> {
     agent.filter(|name| !name.is_empty())
 }
 
-/// What is said after a line's sentence of whose work a blueprint's step
+/// What is said after a line's sentence of whose work a behaviour's step
 /// was told it did it from: ` from what shop-architect-1 wrote`, and
 /// nothing where it was told nobody's, or somebody's who is no agent.
 pub fn from_what(data: &Value) -> String {
@@ -202,9 +202,9 @@ pub fn from_what(data: &Value) -> String {
 }
 
 /// Who a line says did what it is about, and what it says, as they are
-/// read now: of what a blueprint's step did, the factory's bot by the name
+/// read now: of what a behaviour's step did, the factory's bot by the name
 /// `bot` it has now, in place of the name the line was written with (the
-/// bot as it was called then, or the blueprint, as a line from before this
+/// bot as it was called then, or the behaviour, as a line from before this
 /// said), with whose work it was done from after the sentence; and where
 /// the step did what an agent decided, that agent. Anybody else's line is
 /// as it was written.

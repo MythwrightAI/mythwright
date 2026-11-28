@@ -1,6 +1,6 @@
 //! A project's tables taken away with it, once it is deleted for good.
 //!
-//! A table is declared by a blueprint and has no way of its own to go:
+//! A table is declared by a behaviour and has no way of its own to go:
 //! nothing deletes one. So a project deleted for good left every table it
 //! had, with its records and their histories, and a project made again
 //! under its name found them there, declared again over rows that were

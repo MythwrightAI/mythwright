@@ -1,4 +1,4 @@
-//! A step that starts another blueprint: `call` and `spawn`.
+//! A step that starts another behaviour: `call` and `spawn`.
 //!
 //! Both make a child of the instance the step runs in. A child is found
 //! again by its key under that parent: what the step says with `as:`, or
@@ -43,7 +43,7 @@ use runs::sink::Sink;
 const CALL_KEPT: &str = "instance.call_kept";
 
 /// Children of one instance that an earlier fault misnamed, by the name
-/// each should have had: `(its id, the blueprint it is of)`.
+/// each should have had: `(its id, the behaviour it is of)`.
 ///
 /// A `for_each` step with `as:` used to have the element's position added
 /// to the name all the same (`card-shop-3#0`). The child a handler started
@@ -111,7 +111,7 @@ pub(crate) fn named(step: &Step, scope: &Fields) -> Option<String> {
 
 /// What a step asks to be started, and what it is told as it is.
 pub(crate) struct Asked<'a> {
-    /// The blueprint, as the step names it.
+    /// The behaviour, as the step names it.
     pub name: &'a str,
     /// What `with` came to: the child's params.
     pub args: Fields,
@@ -292,7 +292,7 @@ async fn made_here(cx: &RunCx, step: &Step, key: &str, element: Option<&Element>
     (said.seq > began).then_some(last)
 }
 
-/// Starts the blueprint a `call` or `spawn` step names, as a child of the
+/// Starts the behaviour a `call` or `spawn` step names, as a child of the
 /// instance the step runs in, or applies over the child that is there.
 pub(crate) async fn start(
     cx: &RunCx,
@@ -524,7 +524,7 @@ impl Engine {
         self.keeper(parent).await.inner.store.begun_for(parent, asked).await
     }
 
-    /// Brings up the blueprints attached with `uses`, as children that watch
+    /// Brings up the behaviours attached with `uses`, as children that watch
     /// this instance.
     pub(crate) async fn start_attachments(&self, live: &Arc<Live>, shape: &Shape) -> Result<()> {
         self.attach(live, shape, false).await

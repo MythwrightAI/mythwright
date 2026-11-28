@@ -138,7 +138,7 @@ async fn a_packages_actions_are_listed_checked_against_and_done_while_it_is_inst
         json!({ "to": rig.url, "said": format!("serving {} on --port=8443", rig.url), "told": rig.url })
     );
 
-    // Whoever applies a blueprint lends it their authority and no more. An
+    // Whoever applies a behaviour lends it their authority and no more. An
     // agent may not use a package unless it is given leave for it, and
     // leave for the package is all it needs: it has no shell.
     rig.send("/api/channels", json!({ "name": "general" })).await;
@@ -157,7 +157,7 @@ async fn a_packages_actions_are_listed_checked_against_and_done_while_it_is_inst
     let done = apply_as("trusted").await;
     assert_eq!((&done["status"], &done["output"]["state"]), (&json!("ok"), &json!("up")), "{done}");
 
-    // Removed, they are gone from every list, and a blueprint that does
+    // Removed, they are gone from every list, and a behaviour that does
     // one is told again what to install.
     let (status, _) = rig.call(Method::DELETE, "/api/packages/example", Some(&rig.token), None).await;
     assert_eq!(status, StatusCode::OK);

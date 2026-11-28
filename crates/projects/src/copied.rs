@@ -172,7 +172,7 @@ pub fn plant(connection: &Connection, root: &Path) -> rusqlite::Result<Vec<Place
 /// project's own journal for a project that has one in `beside` (the
 /// journals of the copy that keep their projects' tables, each by its
 /// project), and otherwise in the factory's. The files of the factory's
-/// place for each project's own blueprints, in the copy's data folder
+/// place for each project's own behaviours, in the copy's data folder
 /// `data`, are among them, as a scan stamps them. Returns how many files
 /// that was.
 pub fn look(

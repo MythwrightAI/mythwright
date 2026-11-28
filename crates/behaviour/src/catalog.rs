@@ -16,7 +16,7 @@ pub struct ActionSpec {
     pub args: Vec<ArgSpec>,
     /// Accept arguments beyond those listed.
     pub open: bool,
-    /// The capability a blueprint must hold to use this action.
+    /// The capability a behaviour must hold to use this action.
     pub capability: Option<String>,
     /// What the action returns, as `(field, meaning)` pairs.
     pub outputs: Vec<(String, String)>,
@@ -45,9 +45,9 @@ pub struct ActionSpec {
     /// its name: a program and its arguments, or a line a shell reads.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub runs: Vec<String>,
-    /// The blueprints it reaches by a name of its own, which no text
+    /// The behaviours it reaches by a name of its own, which no text
     /// that asks it writes: a rule it asks, something it starts. Whoever
-    /// says which blueprints run which ([`crate::names`]) reads it from
+    /// says which behaviours run which ([`crate::names`]) reads it from
     /// here, and so keeps no list of names.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub reaches: Vec<String>,
@@ -56,7 +56,7 @@ pub struct ActionSpec {
 /// What an action makes, as it says so itself: the thing in a few words
 /// with their article, written so that "called <a name>" reads after
 /// them (`a table`, `the first rows of the table`), and the argument
-/// that names it. Whoever says what a blueprint does in words
+/// that names it. Whoever says what a behaviour does in words
 /// ([`crate::summary`]) reads it from here, and so lists no action.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct Makes {
@@ -79,7 +79,7 @@ pub struct Makes {
 }
 
 /// How what an action makes is read as a model ([`ActionSpec::modelled`]):
-/// the words the action itself reads, so that whoever says a blueprint in
+/// the words the action itself reads, so that whoever says a behaviour in
 /// words reads them from here and knows no action. Each is a key the
 /// action takes: of a step's arguments, the one that lists the parts of
 /// what is made, each by its name, and those that say how it stands
@@ -163,7 +163,7 @@ impl ActionSpec {
     /// Says what is written inside `argument`, which is one already
     /// said: a table of rows, each where something is written, what kind
     /// of thing it is and a sentence ([`crate::inside`]). Whoever shows a
-    /// blueprint explains and offers by it; nothing is checked by it.
+    /// behaviour explains and offers by it; nothing is checked by it.
     pub fn within(mut self, argument: &str, rows: &[Row]) -> Self {
         if let Some(arg) = self.args.iter_mut().find(|arg| arg.name == argument) {
             arg.within = Some(Within::of(rows));
@@ -233,8 +233,8 @@ impl ActionSpec {
         self
     }
 
-    /// Says that it reaches the blueprint called `name` by itself: a
-    /// text that asks this action runs that blueprint, though it writes
+    /// Says that it reaches the behaviour called `name` by itself: a
+    /// text that asks this action runs that behaviour, though it writes
     /// its name nowhere.
     pub fn reaching(mut self, name: &str) -> Self {
         self.reaches.push(name.to_string());

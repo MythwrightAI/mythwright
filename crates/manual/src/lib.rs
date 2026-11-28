@@ -5,7 +5,7 @@
 //! pages, the command (`docs export`, which asks no daemon) and the action
 //! a daemon runs (`docs.export`), are one function of plain values
 //! ([`pages::pages`]). It stands on the language and on nothing that runs:
-//! what a device has of actions and events, and the blueprints that ship,
+//! what a device has of actions and events, and the behaviours that ship,
 //! are handed to it.
 
 mod help;

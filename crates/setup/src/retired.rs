@@ -57,7 +57,7 @@ fn own_texts(place: &std::path::Path) -> Vec<(String, String)> {
             }
             let Ok(within) = path.strip_prefix(place) else { continue };
             let within = within.to_string_lossy().replace('\\', "/");
-            if let Some(name) = brand::blueprint_stem(&within) {
+            if let Some(name) = brand::text_stem(&within) {
                 found.push((name.to_string(), format!("{}/{within}", projects::own::PLACE)));
             }
         }

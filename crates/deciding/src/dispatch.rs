@@ -42,7 +42,7 @@ pub struct Offered {
     pub apart: bool,
 }
 
-/// What the rule is asked: the `params` of the blueprint.
+/// What the rule is asked: the `params` of the behaviour.
 #[derive(Clone, Debug, Serialize)]
 pub struct Asked {
     pub project: String,

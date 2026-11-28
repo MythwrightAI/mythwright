@@ -48,7 +48,7 @@ test('each measure is a row, and each value of the label a group of columns of i
       ['Steps', '', [6, 6]],
       ['Steps', 'std/working · work', [3, 3]],
       ['Steps', 'std/working · claim', [3, 3]],
-      // What a blueprint named itself comes after what everything has.
+      // What a behaviour named itself comes after what everything has.
       ['build', '', [3, 3]],
     ],
   );

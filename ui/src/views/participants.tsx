@@ -6,7 +6,7 @@
 // There are three kinds of member, chosen at the dialog's head. An agent
 // works from a slot, on a model, or is a program from outside that is
 // invited (`addagent.tsx`). A person has an account on this installation,
-// or is invited to make one. A bot is a blueprint taking part under a
+// or is invited to make one. A bot is a behaviour taking part under a
 // name of its own: it answers by itself, with no model behind it. Who is
 // offered which, and what is said, is `memberadded.ts`; the daemon holds
 // each, and what it refuses is said in its sentence with the dialog
@@ -375,12 +375,12 @@ function AddPerson({ channel, onClose, focus }: { channel: Channel; onClose: () 
   );
 }
 
-/** The blueprint that ships for a bot of the simplest kind. */
+/** The behaviour that ships for a bot of the simplest kind. */
 const BOT = 'std/bot';
 
 /**
- * Adds a bot: applies the bot blueprint to this channel. A bot of another
- * kind is any blueprint that joins a channel and answers messages in it,
+ * Adds a bot: applies the bot behaviour to this channel. A bot of another
+ * kind is any behaviour that joins a channel and answers messages in it,
  * applied like any other.
  */
 function AddBot({ channel, onClose, focus }: { channel: Channel; onClose: () => void; focus: boolean }) {

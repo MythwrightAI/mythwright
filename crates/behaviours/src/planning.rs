@@ -3,7 +3,7 @@
 //! (`blueprints/std/planning.bp`, version 6), decided in Rust.
 //!
 //! To be planned, a card is put to an agent of the row's role
-//! (`std/proposal`); any other word is the name of a blueprint, which is
+//! (`std/proposal`); any other word is the name of a behaviour, which is
 //! started for the card. What the project's `segments` lays before it is
 //! gone through first, and what it lays after it once what was begun says
 //! what it came to and leaves the handing on to its stage (`stage.came`

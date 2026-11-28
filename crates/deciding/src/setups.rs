@@ -1,4 +1,4 @@
-//! What a project is set up with, as rows: each a blueprint applied for
+//! What a project is set up with, as rows: each a behaviour applied for
 //! it as whoever sets it up, with what it is called where a person
 //! chooses, what it is, whether it is on unless said, what it cannot be
 //! had without and why, which of its params are told the project, and
@@ -39,7 +39,7 @@ pub struct Row {
     pub said: String,
     /// What it is, in a line.
     pub says: String,
-    /// The blueprint that is applied for it.
+    /// The behaviour that is applied for it.
     pub behaviour: String,
     /// Whether it is given unless whoever sets the project up says not.
     pub on: bool,
@@ -49,7 +49,7 @@ pub struct Row {
     pub why: String,
     /// The table it gives the project, where it gives one.
     pub table: String,
-    /// The params of its blueprint that are told the project.
+    /// The params of its behaviour that are told the project.
     pub told: Vec<String>,
     /// Where a person is offered it: [`ADDING`], or the name of something
     /// it needs, on whose page it is then offered.
@@ -191,7 +191,7 @@ pub fn rows(value: &Value) -> Result<Vec<Row>, String> {
 }
 
 /// `rows` as a request asks for them (`asked`, under the word it was
-/// said by): each named by its name, by its name with what its blueprint
+/// said by): each named by its name, by its name with what its behaviour
 /// is handed (`{ "name": "board", "with": {...} }`, over what the row says
 /// it is handed), or a row of its own (one that says its `behaviour`).
 /// What is asked is on and the rest of `rows` off, in their order, and
@@ -271,7 +271,7 @@ pub struct Reached<'a> {
     /// What it had before, by name: of a project that was there already,
     /// and nothing of one only just added.
     pub had: &'a [String],
-    /// The instance of the row's blueprint alive in it, where one is.
+    /// The instance of the row's behaviour alive in it, where one is.
     pub alive: Option<&'a str>,
     /// The rows it is set up with, for what a need is said as.
     pub rows: &'a [Row],
@@ -291,7 +291,7 @@ pub enum Came {
 }
 
 /// What `row` comes to where it is reached: there already where its
-/// blueprint is alive in the project; left out where something it needs
+/// behaviour is alive in the project; left out where something it needs
 /// was neither given now nor had before; and otherwise given.
 pub fn came(row: &Row, reached: &Reached<'_>) -> Came {
     if let Some(alive) = reached.alive {
@@ -325,7 +325,7 @@ pub fn failed(row: &Row, project: &str, why: &str, cli: &str) -> String {
 }
 
 /// What is said where none of `rows` was given, since whoever set the
-/// project up (`who`) may not apply a blueprint.
+/// project up (`who`) may not apply a behaviour.
 pub fn refused(rows: &[Row], who: &str, project: &str, cli: &str) -> String {
     let said: Vec<String> = rows.iter().map(|row| row.said.clone()).collect();
     let hands: Vec<String> = rows.iter().map(|row| by_hand(row, project, cli)).collect();

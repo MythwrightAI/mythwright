@@ -1,4 +1,4 @@
-//! Actions: the verbs a blueprint can `do`.
+//! Actions: the verbs a behaviour can `do`.
 //!
 //! The conductor knows how to run a graph; it does not know how to build a
 //! crate, start a service or talk to an agent. Those are actions, registered
@@ -320,20 +320,20 @@ impl ActionCx {
         &self.inner.labels
     }
 
-    /// The secrets the blueprint and the step say a program is to be
+    /// The secrets the behaviour and the step say a program is to be
     /// handed, each by the variable it is handed in: `{ "STRIPE_KEY":
     /// "stripe" }`. Whatever starts a program reads each as it starts it.
     pub fn secrets(&self) -> &BTreeMap<String, String> {
         &self.inner.secrets
     }
 
-    /// Environment declared by the blueprint and the step, already filled in.
+    /// Environment declared by the behaviour and the step, already filled in.
     pub fn env(&self) -> &BTreeMap<String, String> {
         &self.inner.env
     }
 
     /// The directory this step works in: its project's, unless the
-    /// blueprint is not part of one.
+    /// behaviour is not part of one.
     pub fn workdir(&self) -> std::path::PathBuf {
         self.inner.engine.workdir(self.project())
     }
@@ -351,7 +351,7 @@ impl ActionCx {
     }
 
     /// Where events from this step come from: what an action says for
-    /// the blueprint that asked it, as whoever applied that.
+    /// the behaviour that asked it, as whoever applied that.
     pub fn source(&self) -> Source {
         Source {
             device: None,
@@ -466,7 +466,7 @@ pub trait Brought: Send + Sync + 'static {
 
     /// What to say of an action that is not here, when more is known than
     /// that: that it comes with something which is not installed, and how
-    /// to get it. `once_here` is said of a step of a blueprint that was
+    /// to get it. `once_here` is said of a step of a behaviour that was
     /// checked when it was applied: the action was here then.
     fn absent(&self, name: &str, once_here: bool) -> Option<String> {
         let _ = (name, once_here);
@@ -480,7 +480,7 @@ pub trait Brought: Send + Sync + 'static {
     }
 }
 
-/// The actions available to blueprints on this device.
+/// The actions available to behaviours on this device.
 #[derive(Clone, Default)]
 pub struct Registry {
     actions: BTreeMap<String, Arc<dyn Action>>,
@@ -507,7 +507,7 @@ impl Registry {
 
     /// Says that every crate has now said what it emits, so that a topic
     /// of this program's own that is not among them is a mistake in the
-    /// blueprint that names it. Without this nothing is held to the events:
+    /// behaviour that names it. Without this nothing is held to the events:
     /// a registry put together for a test knows only some.
     pub fn emits_no_more(&mut self) -> &mut Self {
         self.whole = true;
@@ -519,7 +519,7 @@ impl Registry {
         self.whole
     }
 
-    /// The events built in, for checking blueprints. Those that come and
+    /// The events built in, for checking behaviours. Those that come and
     /// go with a package are not among them: see [`Registry::brought_events`].
     pub fn own_events(&self) -> &[EventSpec] {
         &self.events
@@ -568,7 +568,7 @@ impl Registry {
         self.brought.iter().find_map(|layer| layer.absent(name, once_here))
     }
 
-    /// The specs of the actions registered here, for checking blueprints.
+    /// The specs of the actions registered here, for checking behaviours.
     /// Those that come and go are not among them: see [`Registry::brought`].
     pub fn specs(&self) -> &ActionList {
         &self.specs
@@ -582,7 +582,7 @@ impl Registry {
         )
     }
 
-    /// Every action a blueprint can use here now: the ones built into the
+    /// Every action a behaviour can use here now: the ones built into the
     /// language, the ones registered, and the ones that come and go.
     pub fn all_specs(&self) -> Vec<ActionSpec> {
         let mut specs = behaviour::intrinsics();
@@ -597,7 +597,7 @@ pub fn check_args(spec: &ActionSpec, args: &Fields) -> Result<(), ActionError> {
     runs::ran::checked(spec, args).map_err(ActionError::new)
 }
 
-/// Lets the registry stand in wherever a blueprint needs checking.
+/// Lets the registry stand in wherever a behaviour needs checking.
 impl Catalog for Registry {
     fn action(&self, name: &str) -> Option<&ActionSpec> {
         self.specs.action(name)

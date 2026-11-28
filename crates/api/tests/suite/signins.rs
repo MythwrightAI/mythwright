@@ -60,7 +60,7 @@ fn handed(rig: &Rig) -> Vec<String> {
     written.lines().map(str::to_string).collect()
 }
 
-/// A blueprint that has an agent do a piece of work.
+/// A behaviour that has an agent do a piece of work.
 fn behaviour(slot: &str) -> String {
     format!(
         "blueprint: work\npermissions: [agents]\nsteps:\n  it:\n    do: agent.task\n    with: {{ slot: {slot}, prompt: build the cart }}\n"

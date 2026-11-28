@@ -1,4 +1,4 @@
-//! What blueprints can do with agents: bring one in, give it work, ask it
+//! What behaviours can do with agents: bring one in, give it work, ask it
 //! to decide.
 
 use behaviour::ActionSpec;
@@ -689,7 +689,7 @@ pub(crate) fn register(registry: &mut Registry, agents: &Agents) {
                 outlives: crate::running::said(args.get("outlives"))?,
                 web: crate::running::said_of_the_web(args.get("web"))?,
             };
-            // One this factory does not start is nothing a blueprint
+            // One this factory does not start is nothing a behaviour
             // brings up, counts or holds: it is never a row of a fleet's.
             let outside = agents.find(&kernel::text::slug(&spec.name)).await?.filter(Slot::external);
             if let Some(outside) = outside {
@@ -913,7 +913,7 @@ pub(crate) fn register(registry: &mut Registry, agents: &Agents) {
     );
 }
 
-/// Whether a blueprint's text says that what it is doing is not written
+/// Whether a behaviour's text says that what it is doing is not written
 /// down as it goes (`durable: false`, said at the top of the text): an
 /// instance of it that the daemon was stopped under is over, and begun
 /// again is another instance under the same name.

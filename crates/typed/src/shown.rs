@@ -15,18 +15,18 @@
 //! nothing: it would be reached both ways, or drawn as what it is not.
 //!
 //! And it may say its columns in groups (`groups`): headings in order,
-//! each with the fields under it in order. A blueprint's fields are a
+//! each with the fields under it in order. A behaviour's fields are a
 //! map, which keeps no order, so the order is said here and not by a
 //! word on each field. A field in no group is drawn before the groups.
 //!
 //! And it may say its rows are not written by hand (`by_hand: false`):
-//! they are added and changed by the commands and blueprints that keep
+//! they are added and changed by the commands and behaviours that keep
 //! the table (each heavy run of a script, each deploy), and somebody who
 //! looks at it reads them. The client then offers no new row, no cell or
 //! field to change and no column to add, call something else or take
 //! away, and goes on offering what is how somebody looks at a table and
 //! taking a row away. The daemon refuses nothing for it: every door that
-//! writes a record is as it was, since a command and a blueprint are what
+//! writes a record is as it was, since a command and a behaviour are what
 //! fill such a table. Only a table of plain records says it: a board, a
 //! library and mockups each have a page of their own kind.
 //!
@@ -78,7 +78,7 @@ pub struct Shown {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub title_chosen: Option<String>,
     /// What it is for, in a sentence, said under its head where it is
-    /// shown (`description`, as a blueprint writes it).
+    /// shown (`description`, as a behaviour writes it).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub description: Option<String>,
 }
@@ -178,7 +178,7 @@ impl Shown {
 
 impl Spec {
     /// The same, said to sit beside another table of its project
-    /// (`beside`, as a blueprint writes it, which is that table's name),
+    /// (`beside`, as a behaviour writes it, which is that table's name),
     /// each row about what the field `about` says of that table. A
     /// fleet's `stages` say `beside: board` and `about: column`.
     pub fn sitting(mut self, beside: Option<&str>, about: Option<&str>) -> Result<Spec> {
@@ -206,8 +206,8 @@ impl Spec {
     }
 
     /// The same, saying whether its rows are written by hand: `by_hand`,
-    /// as a blueprint writes it. `false` is a table that commands and
-    /// blueprints fill and people read; `true`, and nothing written, is
+    /// as a behaviour writes it. `false` is a table that commands and
+    /// behaviours fill and people read; `true`, and nothing written, is
     /// any other table.
     pub fn by_hand(mut self, written: &Value) -> Result<Spec> {
         self.shown.by_hand = match written {
@@ -225,14 +225,14 @@ impl Spec {
     }
 
     /// The same, called something for people beside its name: `title`,
-    /// as a blueprint writes it.
+    /// as a behaviour writes it.
     pub fn titled(mut self, written: Option<&str>) -> Result<Spec> {
         self.shown.title = written.map(titled).transpose()?.flatten();
         Ok(self)
     }
 
     /// The same, saying what it is for in a sentence: `description`, as
-    /// a blueprint writes it.
+    /// a behaviour writes it.
     pub fn described(mut self, written: Option<&str>) -> Result<Spec> {
         let said = written.map(str::trim).filter(|said| !said.is_empty());
         if let Some(said) = said {
@@ -249,7 +249,7 @@ impl Spec {
         Ok(self)
     }
 
-    /// The same, with its columns in groups: `groups`, as a blueprint
+    /// The same, with its columns in groups: `groups`, as a behaviour
     /// writes it, a list of headings each with the fields under it.
     pub fn grouped(mut self, written: &Value) -> Result<Spec> {
         let wrong = || {

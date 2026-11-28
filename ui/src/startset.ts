@@ -1,16 +1,16 @@
 // What each thing a new project starts with is set up with, in the
 // dialog that adds a project.
 //
-// What may be set of each is its blueprint's own params, less what it is
+// What may be set of each is its behaviour's own params, less what it is
 // told of the project, as the daemon reads them (`/api/starts`): nothing
 // here names a param. What somebody writes of one is kept as the text of
-// its box, as the drawer that applies a blueprint keeps it, and only what
+// its box, as the drawer that applies a behaviour keeps it, and only what
 // they wrote is handed on: a box nobody wrote in says nothing, and the
-// blueprint goes by what its text says there.
+// behaviour goes by what its text says there.
 //
 // The rows are a setup's: the factory's default, or one it keeps under a
 // name (`/api/setups`). A row of somebody's own is added beside them by
-// the blueprint it applies (`ownRow`) and is asked for whole
+// the behaviour it applies (`ownRow`) and is asked for whole
 // (`askedWith`); and the table as it stands is saved as a setup
 // (`savedRows`), each row on as its switch is and handed what was written.
 
@@ -24,7 +24,7 @@ export type Settable = Record<string, GraphParam[]>;
 /** What was written of each, by its name and then its param's. */
 export type Written = Record<string, Record<string, string>>;
 
-/** One thing asked for as a project is added: its name, or its name with what its blueprint is handed. */
+/** One thing asked for as a project is added: its name, or its name with what its behaviour is handed. */
 export type AskedStart = string | { name: string; with: Fields };
 
 /** What was written of `name` once its param `param` says `text`. */
@@ -82,8 +82,8 @@ export function nameOf(words: string): string {
 }
 
 /**
- * A row of somebody's own, for `blueprint`, beside the rows that are
- * there (`taken`, by name): called by the last part of the blueprint's
+ * A row of somebody's own, for `behaviour`, beside the rows that are
+ * there (`taken`, by name): called by the last part of the behaviour's
  * name, numbered where a row is called that already, on, needing
  * nothing, offered as the project is added.
  */
@@ -114,7 +114,7 @@ export function askedWith(chosen: string[], rows: Start[], own: string[], settab
   return { asked };
 }
 
-/** One thing asked for: by its name, with what its blueprint is handed, or a row of one's own. */
+/** One thing asked for: by its name, with what its behaviour is handed, or a row of one's own. */
 export type AskedOwn = AskedStart | { name: string; title: string; says: string; behaviour: string; with: Fields };
 
 /**

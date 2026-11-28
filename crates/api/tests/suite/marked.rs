@@ -1,5 +1,5 @@
 //! What is said on a record is private unless whoever says it marks it
-//! public: by the route, by a blueprint's step, and whatever key says it.
+//! public: by the route, by a behaviour's step, and whatever key says it.
 //! The mark is kept, said with the event and shown in the history, and it
 //! is no way of reading anything: a table that is kept private is as kept
 //! as it was.
@@ -176,7 +176,7 @@ async fn marking_what_is_said_takes_what_saying_it_takes_and_a_step_marks_it_as_
     let (status, on) = rig.call(Method::POST, sprint, Some(&writer), Some(words)).await;
     assert_eq!(status, StatusCode::OK, "{on}");
 
-    // A blueprint's step says something each way, as whoever applied it.
+    // A behaviour's step says something each way, as whoever applied it.
     let steps = r#"
 blueprint: season
 permissions: [records]
@@ -462,7 +462,7 @@ async fn a_card_added_or_changed_with_a_key_is_said_to_be_the_keys_doing_and_who
         by_hand.data
     );
 
-    // What a blueprint's step adds and changes is said as it always was:
+    // What a behaviour's step adds and changes is said as it always was:
     // by whoever applied it, whatever they applied it with.
     let steps = r#"
 blueprint: stocker

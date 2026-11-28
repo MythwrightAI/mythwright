@@ -1,6 +1,6 @@
 //! What a package brings besides an agent, as it is installed: its
 //! actions and behaviours; and what a package from before still says of
-//! blueprints, which nothing runs, passed over and said once.
+//! behaviours, which nothing runs, passed over and said once.
 //!
 //! The package here is made up, for a product there is not. The real ones
 //! kept beside the application are held to their own examples elsewhere.
@@ -30,7 +30,7 @@ prompts:
     Knock.
 "#;
 
-/// The same package once it says no blueprint.
+/// The same package once it says no behaviour.
 fn after() -> String {
     BEFORE.split("blueprints:").next().unwrap().to_string()
 }
@@ -41,7 +41,7 @@ async fn refused(rig: &Rig, source: &str) -> String {
     error["error"]["message"].as_str().unwrap().to_string()
 }
 
-/// What each saying that a package's blueprints are passed over said.
+/// What each saying that a package's behaviours are passed over said.
 async fn retired(rig: &Rig) -> Vec<serde_json::Value> {
     let query = journal::EventQuery { topics: "package.retired".into(), limit: 100, ..Default::default() };
     let said = rig.order().read_every(&rig.node().app.journal, query).await.unwrap();

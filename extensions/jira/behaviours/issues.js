@@ -409,7 +409,7 @@ HANDLERS.labelled = function (run, view, p, data) {
   }, { may: true, when: run.out("may", "holds") === false });
 };
 
-// Something was said on a card and marked public, by somebody and not by a blueprint.
+// Something was said on a card and marked public, by somebody and not by a behaviour.
 HANDLERS.said = function (run, view, p, data) {
   if (!(data.public === true && data.through == null)) throw END;
   var heard = view.heard || {};

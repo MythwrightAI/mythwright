@@ -83,7 +83,7 @@ async fn a_table_says_what_it_sits_beside_and_what_a_row_is_about_which_is_kept_
     assert_eq!(again.shown, beside("board", Some("column")));
 }
 
-/// A board as a blueprint declares one, with a size beside a card's own.
+/// A board as a behaviour declares one, with a size beside a card's own.
 fn cards() -> Spec {
     let card = json!({
         "title": { "type": "text", "required": true },

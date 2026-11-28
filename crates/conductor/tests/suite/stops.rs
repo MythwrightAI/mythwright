@@ -63,7 +63,7 @@ pub struct Passed {
     started: Vec<(String, String)>,
     /// Runs that began and have not ended, each with its instance.
     going: BTreeMap<String, String>,
-    /// The steps of each blueprint that keeps nothing as it goes.
+    /// The steps of each behaviour that keeps nothing as it goes.
     plain: HashMap<String, Vec<String>>,
     /// How often the conductor has been stopped at a place it was told.
     stops: usize,
@@ -92,7 +92,7 @@ pub struct Passed {
 
 impl Passed {
     /// For a play that is stopped at `stop`, and a second time at `again_at`;
-    /// `plain` is the steps of each blueprint that keeps nothing as it goes.
+    /// `plain` is the steps of each behaviour that keeps nothing as it goes.
     pub fn stopped_at(
         stop: Option<Place>,
         again_at: Option<Again>,

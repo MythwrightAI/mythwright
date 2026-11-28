@@ -5,7 +5,7 @@
 //! daemon runs. So they are not registered with the conductor once, as the
 //! actions built into the application are: [`Offered`] is asked for them
 //! each time, the way [`crate::brought`] is asked for a package's
-//! blueprints.
+//! behaviours.
 //!
 //! Doing one is running the package's program, once, with the arguments
 //! the package said, and reading what it printed with the package's own

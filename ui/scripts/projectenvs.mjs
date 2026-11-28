@@ -14,7 +14,7 @@
 // run under it on
 // Activity and on its own page, and the environment's last run said as
 // what was applied under it, with no Run, beside what runs under it, and
-// one with nothing under it saying the command that names the blueprint it
+// one with nothing under it saying the command that names the behaviour it
 // is loaded by; an environment with something running
 // under it not taken away, and one with nothing taken away from the foot
 // of its drawer, which goes with it; that no answer the page was handed

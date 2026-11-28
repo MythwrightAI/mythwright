@@ -5,7 +5,7 @@
 //! what its two lists become when one of those things happens is done
 //! here: a function of what the pool keeps and what has just happened,
 //! which keeps nothing itself (`kernel::pool`, which the runner offers
-//! as `conductor::pool`). The blueprint says when, keeps the answer
+//! as `conductor::pool`). The behaviour says when, keeps the answer
 //! and tells those it concerns. The one thing asked of anyone is whether
 //! each of those the pool names is still there: one that is gone holds
 //! nothing and waits for nothing, whether or not the pool was told.
@@ -18,7 +18,7 @@ use conductor::{ActionError, ActionResult, Registry};
 use kernel::{BoxFut, Fields};
 use serde_json::{Value, json};
 
-/// Adds `pool.turn`, which is [`turn`] for a blueprint.
+/// Adds `pool.turn`, which is [`turn`] for a behaviour.
 pub fn register(registry: &mut Registry) {
     let spec = ActionSpec::new(
         "pool.turn",

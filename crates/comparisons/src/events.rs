@@ -15,7 +15,7 @@ pub fn events() -> Vec<EventSpec> {
             .maybe("project", String, "the project it is in")
             .field("of", String, "the behaviour whose starting it is about")
             .maybe("per", String, "the param that says which thing a start is for")
-            .maybe("also", List, "blueprints that carry a thing's way when started for it")
+            .maybe("also", List, "behaviours that carry a thing's way when started for it")
             .maybe("also_per", String, "the param that says which thing a start of one of those is for, where it is another than `per`")
             .maybe(
                 "counts",
@@ -83,7 +83,7 @@ pub fn events() -> Vec<EventSpec> {
         .field("now", Object, "each way's share after: the same as before where the rule held them")
         .field("why", String, "why, in a sentence: what the rule read and what that came to"),
     ];
-    // Who may be told of each: whoever may read blueprints, whose starting
+    // Who may be told of each: whoever may read behaviours, whose starting
     // these are about.
     behaviour::events::heard(all, &[("system.comparison", "blueprints:read")])
 }

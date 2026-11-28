@@ -18,7 +18,7 @@ export const LONGEST_TITLE = 80;
 const CONTROL = /[\u0000-\u001f\u007f-\u009f]/;
 const letters = (text: string) => [...text].length;
 
-/** What a table is called for people: what somebody called it, else what its blueprint says, else its name as it reads. */
+/** What a table is called for people: what somebody called it, else what its behaviour says, else its name as it reads. */
 export function tableCalled(table: { name: string; title?: string | null; title_chosen?: string | null }): string {
   return table.title_chosen || table.title || titled(table.name);
 }

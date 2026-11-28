@@ -4,10 +4,10 @@
 //! something inside: a step, an action, the program itself. What happens
 //! elsewhere (a payment taken, a build finished on someone else's machine,
 //! a form sent) had no way in. This is the way in: an event of a
-//! blueprint's own topic, said by whoever holds a key for that topic.
+//! behaviour's own topic, said by whoever holds a key for that topic.
 //!
 //! The authority is the key and nothing else. `emit:<topic>` lets its
-//! bearer say that topic; `emit` any topic a blueprint may say. What the
+//! bearer say that topic; `emit` any topic a behaviour may say. What the
 //! system says of itself (`instance.failed`, `board.item.moved`) is its own
 //! to say, and is refused whoever asks.
 //!

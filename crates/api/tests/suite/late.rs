@@ -72,7 +72,7 @@ async fn a_card_sent_back_as_the_daemon_went_with_nobody_told_is_given_a_round_w
     // (`work.held`); this once waited the round out, since a round begun
     // again handed the card on as it had been doing and undid the move.
     // A person sends it back, and the daemon goes between writing that
-    // down and saying it: the row says doing, and no blueprint heard.
+    // down and saying it: the row says doing, and no behaviour heard.
     moved_and_not_said(&rig, &id, "doing").await;
 
     rig.restart().await;

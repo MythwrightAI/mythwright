@@ -22,7 +22,7 @@ test('what was applied by somebody is changed and stopped by whoever may apply, 
   assert.deepEqual(offeredOf({ parent: 'in_1' }, ['*']), { change: false, stop: false });
 });
 
-test('a line says the key where it is not the blueprint, the environment and what started it, and nothing where there is nothing', () => {
+test('a line says the key where it is not the behaviour, the environment and what started it, and nothing where there is nothing', () => {
   assert.equal(saidOf({ behaviour: 'status-updates', key: 'status-updates', environment: '', parent: null }), '');
   assert.equal(saidOf({ behaviour: 'std/discuss', key: 'discuss-ch_7', parent: null }), 'as discuss-ch_7');
   assert.equal(saidOf({ behaviour: 'std/watch', key: 'watch', environment: 'staging', parent: 'in_2' }), 'as watch, under staging, started by what runs above it');
@@ -45,7 +45,7 @@ test('the form asks every param but the channel it is listed by, which is kept a
   assert.deepEqual(other.kept, {});
 });
 
-test('applied again it is the same blueprint, key, project, environment and labels, with what the form says and the channel kept', () => {
+test('applied again it is the same behaviour, key, project, environment and labels, with what the form says and the channel kept', () => {
   const instance = { behaviour: 'status-updates', key: 'status-updates', project: 'shop', environment: 'dev', labels: { experiment: 'weekly' } };
   assert.deepEqual(againOf(instance, { every: '5m' }, { channel: 'project-updates' }), {
     behaviour: 'status-updates',

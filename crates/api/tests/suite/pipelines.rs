@@ -67,7 +67,8 @@ pub(crate) async fn shop(rig: &Rig, path: Option<&PathBuf>) {
     }
     rig.send("/api/projects", asked).await;
     rig.board("shop").await;
-    let saved = json!({ "path": format!("@blueprints/pipelines/{}", brand::blueprint_file("gates")), "content": GATES });
+    let saved =
+        json!({ "path": format!("@blueprints/pipelines/{}", brand::text_file("gates")), "content": GATES });
     let (status, answer) =
         rig.call(Method::PUT, "/api/projects/shop/file", Some(&rig.token), Some(saved)).await;
     assert_eq!(status, StatusCode::OK, "{answer}");
@@ -282,7 +283,8 @@ const MANY: usize = 205;
 async fn a_pipeline_that_must_be_told_something_is_run_with_what_its_row_says_in_with() {
     let rig = Rig::new().await;
     shop(&rig, None).await;
-    let saved = json!({ "path": format!("@blueprints/pipelines/{}", brand::blueprint_file("deploy")), "content": DEPLOY });
+    let saved =
+        json!({ "path": format!("@blueprints/pipelines/{}", brand::text_file("deploy")), "content": DEPLOY });
     let (status, answer) =
         rig.call(Method::PUT, "/api/projects/shop/file", Some(&rig.token), Some(saved)).await;
     assert_eq!(status, StatusCode::OK, "{answer}");
@@ -319,7 +321,8 @@ steps:
 async fn a_row_runs_its_pipeline_under_the_environment_it_says_held_there_to_that_environments_rules() {
     let rig = Rig::new().await;
     shop(&rig, None).await;
-    let saved = json!({ "path": format!("@blueprints/pipelines/{}", brand::blueprint_file("where")), "content": WHERE });
+    let saved =
+        json!({ "path": format!("@blueprints/pipelines/{}", brand::text_file("where")), "content": WHERE });
     let (status, answer) =
         rig.call(Method::PUT, "/api/projects/shop/file", Some(&rig.token), Some(saved)).await;
     assert_eq!(status, StatusCode::OK, "{answer}");
@@ -374,7 +377,7 @@ async fn a_row_runs_its_pipeline_under_the_environment_it_says_held_there_to_tha
     rig.event("pool.released", |event| event.seq > mark).await;
 
     // Saying a row's environment takes what saying its rules takes: a key
-    // that may write the table and run blueprints is refused the cell.
+    // that may write the table and run behaviours is refused the cell.
     let narrow = crate::held::key(&rig, &["records", "blueprints:run"]).await;
     let asked = json!({ "fields": { "pipeline": "pipelines-where", "on": "hand", "environment": "prod" } });
     let (status, answer) =
@@ -388,7 +391,8 @@ async fn a_row_somebody_the_environments_rule_does_not_name_wrote_waits_for_a_go
  {
     let rig = Rig::new().await;
     shop(&rig, None).await;
-    let saved = json!({ "path": format!("@blueprints/pipelines/{}", brand::blueprint_file("where")), "content": WHERE });
+    let saved =
+        json!({ "path": format!("@blueprints/pipelines/{}", brand::text_file("where")), "content": WHERE });
     let (status, answer) =
         rig.call(Method::PUT, "/api/projects/shop/file", Some(&rig.token), Some(saved)).await;
     assert_eq!(status, StatusCode::OK, "{answer}");

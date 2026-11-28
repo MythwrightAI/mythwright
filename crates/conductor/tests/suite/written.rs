@@ -6,7 +6,7 @@ use crate::anywhere::{Place, Play};
 
 impl Play {
     /// What began each thing that was written down and not yet begun,
-    /// since the conductor was last started: its blueprint and who came
+    /// since the conductor was last started: its behaviour and who came
     /// to it. Only a measurement says, and what was measured before a
     /// stop went with that conductor.
     pub(crate) async fn begun(&self) -> Vec<(String, String, String)> {

@@ -1,4 +1,4 @@
-// One run of any blueprint as a pipeline run, a page of its own with an
+// One run of any behaviour as a pipeline run, a page of its own with an
 // address (`#/run/<id>`): what ran and how it stands, and its stages
 // (`staged.ts`), each with its steps' status and time and the whole of what
 // each step wrote, read a page at a time from its first line through the

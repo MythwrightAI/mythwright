@@ -2,12 +2,12 @@
 //
 // Share is drawn only where something is behind it. A library is read as
 // pages by whoever is signed in and may read its project, and is written
-// out as pages anything can serve by a blueprint that ships (`std/site`),
+// out as pages anything can serve by a behaviour that ships (`std/site`),
 // which stays and writes it out again as its documents change. A document
 // says whether it is among what is written out by a mark of its own
 // (`public`, a line at the head of its file, which the daemon writes when
 // the record is changed). A table has nothing of the kind: who reads it is
-// said by its blueprint, and nothing here shares or unshares one.
+// said by its behaviour, and nothing here shares or unshares one.
 //
 // What is offered is read when Share is pressed, and is what there was
 // then: nothing is followed for it while the page is only being looked at.
@@ -22,7 +22,7 @@ import { copy, glyph, note } from './pagehead.tsx';
 import type { Lines } from './pagehead.tsx';
 import { signs } from './signs.tsx';
 
-/** The blueprint that writes a library out, and what it does where its params say nothing. */
+/** The behaviour that writes a library out, and what it does where its params say nothing. */
 const WRITES = 'std/site';
 const USUAL = { library: 'docs', to: 'site', publish: 'marked' };
 

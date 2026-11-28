@@ -121,7 +121,7 @@ pub async fn histories(rig: &Rig, project: &str, leaving: &[&str]) -> Value {
 /// What stands in a card's history for its having been left for a person.
 pub const LEFT: &str = "(it was left for a person, and why)";
 
-/// How many instances of each blueprint are alive, in a project or anywhere.
+/// How many instances of each behaviour are alive, in a project or anywhere.
 pub async fn alive(rig: &Rig, project: Option<&str>) -> Value {
     let filter = conductor::InstanceFilter {
         live_only: true,

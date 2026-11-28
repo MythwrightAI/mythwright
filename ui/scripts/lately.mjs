@@ -200,7 +200,7 @@ try {
   await page.screenshot({ path: `${out}/lately-00-nothing-opened.png` });
 
   // ---- things opened, as a person opens them: listed the latest first
-  // What is pressed in the panel, by what it says: a line under Factory, a family of blueprints and one of them, and what a project has.
+  // What is pressed in the panel, by what it says: a line under Factory, a family of behaviours and one of them, and what a project has.
   const says = (words) => page.getByText(words, { exact: true });
   const factory = (name) => resources.locator('.nav > .tree > button.nav-item', { has: says(name) });
   const has = (id, name) => resources.locator(`[data-project="${id}"] .tree button.nav-item`, { has: says(name) });

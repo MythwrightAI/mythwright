@@ -1,4 +1,4 @@
-//! Comparisons: one blueprint started several ways, side by side.
+//! Comparisons: one behaviour started several ways, side by side.
 //!
 //! What a comparison is and how it is done is a crate's of its own
 //! (`comparisons`). These routes start one, end one, say its shares
@@ -74,7 +74,7 @@ const CARDS: &[Card] = &[
     (AFTER, "card.fixed", "card", &[], &[]),
 ];
 
-/// Starting one says how a blueprint is started from now on, for every
+/// Starting one says how a behaviour is started from now on, for every
 /// instance whoever asks could have applied: it takes what applying does.
 /// Nothing is counted of what comes of its things unless it is asked:
 /// each count said, or `cards` for the usual ones of a board's cards.

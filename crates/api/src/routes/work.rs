@@ -100,7 +100,7 @@ async fn project_rename(
     Ok(Json(json!(app.studio.projects.rename(&id, name, &who).await?)))
 }
 
-/// Says whether a project's own files may stand in for the blueprints
+/// Says whether a project's own files may stand in for the behaviours
 /// that ship: `{ "trusted": true }`, or `false` to take it back.
 async fn project_trust(
     State(app): State<App>,
@@ -203,10 +203,10 @@ async fn fleet_init(
 }
 
 /// What each row a project may be set up with may be handed as the
-/// project is added: its blueprint's params, less what it is told of the
+/// project is added: its behaviour's params, less what it is told of the
 /// project (`crate::usual::settings`), for the dialog that adds one to
-/// draw a form of under each, as the drawer that applies a blueprint
-/// draws one. They are what reading the blueprints says: of the
+/// draw a form of under each, as the drawer that applies a behaviour
+/// draws one. They are what reading the behaviours says: of the
 /// factory's default, or of a setup it keeps (`?setup=<name>`).
 async fn starts_settings(
     State(app): State<App>,
@@ -289,7 +289,7 @@ async fn apply(State(app): State<App>, Auth(who): Auth, Json(body): Json<Value>)
     let name = text(&body, "behaviour")
         .ok_or_else(|| Error::invalid("give `behaviour`, the name of a behaviour"))?;
     // Said by whoever applies it, of everything measured under it: what a
-    // blueprint that called this one would say with `labels:`.
+    // behaviour that called this one would say with `labels:`.
     let labels = match body.get("labels") {
         None | Some(Value::Null) => Default::default(),
         Some(Value::Object(labels)) => behaviour::labels::given(labels).map_err(Error::invalid)?,
@@ -320,7 +320,7 @@ async fn apply(State(app): State<App>, Auth(who): Auth, Json(body): Json<Value>)
     let mut answer = json!(applied);
     if let Ok(instance) = app.engine.instance(&applied.instance).await {
         // Which instance it is, as everything else that names one says it:
-        // the blueprint it runs and its key. The id alone says nothing, and
+        // the behaviour it runs and its key. The id alone says nothing, and
         // whoever applied a text that was there already was told so of a
         // name they had not got (`null is already running this`).
         (answer["behaviour"], answer["key"]) = (json!(instance.behaviour), json!(instance.key));
@@ -348,7 +348,7 @@ struct InstancesQuery {
     live: Option<bool>,
     parent: Option<String>,
     roots: Option<bool>,
-    /// Only those of this blueprint (what a project's pipeline ran as),
+    /// Only those of this behaviour (what a project's pipeline ran as),
     /// and only those under this environment of their project's.
     behaviour: Option<String>,
     environment: Option<String>,
@@ -412,7 +412,7 @@ async fn instances(
     let mut found = found;
     found.truncate(listed);
     // Each with the version its text says, and whether the text now there
-    // for its blueprint is another: worked out now, from the texts.
+    // for its behaviour is another: worked out now, from the texts.
     Ok(Json(json!({ "instances": app.engine.shown(found), "more": more })))
 }
 

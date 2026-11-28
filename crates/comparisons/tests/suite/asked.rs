@@ -129,7 +129,7 @@ async fn a_start_that_names_nothing_is_no_asked_comparisons_and_one_that_shares_
     ask(&rig, &[("plain-1", "", "")], 0).await;
     assert_eq!(rig.shared.count("plain"), 1);
     assert!(child(&rig, "plain-1").await.labels.is_empty());
-    // One that shares its ways out may be in force for the same blueprint
+    // One that shares its ways out may be in force for the same behaviour
     // beside it: it takes what names nothing, and nothing that names `ab`.
     let shared = Compare {
         name: "shares".into(),
@@ -151,7 +151,7 @@ async fn any_number_of_asked_comparisons_of_one_blueprint_are_in_force_together_
 {
     let rig = Rig::new().await;
     asks(&rig).await;
-    // Ten ways in one, and another of the same blueprint beside it.
+    // Ten ways in one, and another of the same behaviour beside it.
     let ten: Vec<Way> = (1..=10).map(|at| tone(&format!("w{at}"), 1)).collect();
     rig.compared.compare(asked("ten", ten), &user()).await.unwrap();
     rig.compared.compare(asked("two", vec![tone("loud", 1), tone("quiet", 1)]), &user()).await.unwrap();

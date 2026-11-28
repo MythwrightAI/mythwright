@@ -6,7 +6,7 @@
 //! looked at, and steers nothing (it says no `takes`, so what it holds is
 //! held to nothing of what whoever reads the rows does with them). It is
 //! not handed, and a cell that `fill` names is never taken from one called
-//! the same: a blueprint reads what it declares.
+//! the same: a behaviour reads what it declares.
 
 use behaviour::ActionSpec;
 use behaviour::ValueType as T;
@@ -35,7 +35,7 @@ pub(crate) fn read(
     kernel::rows::read(table, &cells, records, asked).map_err(ActionError::new)
 }
 
-/// The same asked with everything written out as a blueprint writes it:
+/// The same asked with everything written out as a behaviour writes it:
 /// the table's fields each with its `name` and `kind`, and what is asked
 /// by the names `rows.read` takes it under. For whoever holds this to a
 /// table of cases.

@@ -295,7 +295,7 @@ fn handle(name: &str) -> String {
     format!("@{}", words.collect::<Vec<_>>().join("-"))
 }
 
-/// Blueprints applied (each by its blueprint and the name it was applied
+/// Behaviours applied (each by its behaviour and the name it was applied
 /// under), and runs: by their id, among the most recent and the one it
 /// whole names.
 async fn runs(app: &App, project: Option<&str>, text: &str) -> Result<Vec<Named>> {

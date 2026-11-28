@@ -2,7 +2,7 @@
 //! and an instance.
 //!
 //! Each is said once, here, with what it carries. A handler is held to
-//! this when its blueprint is checked, and the conductor is held to it as
+//! this when its behaviour is checked, and the conductor is held to it as
 //! it runs wherever it is run to be tested (`behaviour::events`).
 
 use behaviour::{EventSpec, ValueType::*};
@@ -141,14 +141,6 @@ pub fn events() -> Vec<EventSpec> {
             .field("removed", List, "the names taken away")
             .maybe("by", String, "who did it, as an actor")
             .field("by_name", String, "who did it, by name"),
-        EventSpec::new("system.texts", "How what is running comes by new texts, or how a taken one lands, was changed.")
-            .field("come", String, "`held`, `follow`, or `usual` where nothing is said")
-            .field("land", String, "`in_place` or `again`")
-            .field("was", String, "how texts were come by before")
-            .field("landed", String, "how a taken one landed before")
-            .field("by", String, "who said so, as an actor")
-            .field("by_name", String, "who said so, by name")
-            .maybe("gives_up", String, "where having texts followed was turned on: what that gives up, in words"),
         EventSpec::new("system.logs", "How long the detail of runs' steps is kept, or where their output is written, was said.")
             .maybe("days", Int, "for how many days, where it is said; nothing for ever")
             .maybe("was", Any, "what was said before: days, or a folder")
@@ -166,50 +158,15 @@ pub fn events() -> Vec<EventSpec> {
         .field("files", Int, "how many files of steps went")
         .field("bytes", Int, "how many bytes those held")
         .maybe("held", String, "what was kept for being owed, in a sentence"),
-        EventSpec::new(
-            "project.forked",
-            "A behaviour that ships was forked for a project: its text was copied into the project, where the \
-             copy is what runs under the name from then on. What it was copied from is kept.",
-        )
-        .field("project", String, "the project whose fork it is")
-        .field("behaviour", String, "the behaviour that ships, by its name")
-        .maybe("version", String, "the version the text it was copied from says of itself")
-        .field("revision", String, "the text it was copied from")
-        .field("path", String, "the file the copy is, within the project")
-        .field("by", String, "who forked it, as an actor")
-        .field("by_name", String, "who forked it, by name"),
-        EventSpec::new(
-            "project.unforked",
-            "A project's fork of a behaviour that ships was taken away: the one that ships is what runs under \
-             the name there again, once what is running is applied. What the fork was made from is forgotten.",
-        )
-        .field("project", String, "the project whose fork it was")
-        .field("behaviour", String, "the behaviour that ships, by its name")
-        .field("path", String, "the file that was taken away, within the project")
-        .maybe("version", String, "the version it had been forked from, where that was kept")
-        .field("lost", Bool, "its text said something else than the one that ships, and is gone")
-        .field("by", String, "who took it away, as an actor")
-        .field("by_name", String, "who took it away, by name"),
-        instance(
-            "instance.text_left",
-            "Where texts are followed: the text for an instance changed and does not check, so it was not taken. Said once for a text.",
-        )
-        .field("behaviour", String, "the behaviour whose text it is")
-        .field("error", String, "what is wrong with the text")
-        .field("kept", String, "the revision the instance goes on with")
-        .field("left", String, "the revision that was not taken"),
     ];
     // What is said of a project's environments is said where they are kept
     // (`environments::events`).
     let all = all.into_iter().chain(environments::events::events()).collect();
-    // Who may be told of each: whoever may read blueprints, their instances
-    // and their runs, which is what all of these are about. A fork is a
-    // file of a project's, and is said to whoever may read the project.
+    // Who may be told of each: whoever may read behaviours, their instances
+    // and their runs, which is what all of these are about.
     behaviour::events::heard(
         all,
         &[
-            ("project.forked", "projects:read"),
-            ("project.unforked", "projects:read"),
             ("run", "blueprints:read"),
             ("step", "blueprints:read"),
             ("instance", "blueprints:read"),
@@ -218,7 +175,6 @@ pub fn events() -> Vec<EventSpec> {
             ("poll", "blueprints:read"),
             ("log", "blueprints:read"),
             ("system.profile", "blueprints:read"),
-            ("system.texts", "blueprints:read"),
             ("system.logs", "blueprints:read"),
         ],
     )

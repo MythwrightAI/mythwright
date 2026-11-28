@@ -7,8 +7,8 @@
 // project is made. What it starts with is a table: a row for each thing,
 // called by its name, with what it is, its switch, every switch in one
 // column, and a button that unfolds what it is set up with, which is its
-// blueprint's own params as the daemon reads them (`/api/starts`), drawn
-// as the drawer that applies a blueprint draws them. Unfolded, Docs is
+// behaviour's own params as the daemon reads them (`/api/starts`), drawn
+// as the drawer that applies a behaviour draws them. Unfolded, Docs is
 // given another folder and says it has one setting changed; Pipelines is
 // turned on and given a number that is not one, which is said with whose
 // setting it is and keeps the dialog open with the row unfolded, and then
@@ -17,7 +17,7 @@
 // has its environments. Nothing of the dialog lies over anything else of
 // it or leaves it, the dialog is in the window and no taller than it, and
 // nothing scrolls sideways, at 1280, 900 and 640 wide and a phone's, with
-// every row unfolded. Then a row of one's own: a blueprint named under the
+// every row unfolded. Then a row of one's own: a behaviour named under the
 // table, added on with its own settings, and the table saved as a setup
 // with a name, which the dialog is then set up as, with every row kept
 // and what was on; the project made with it set up as it says. Opened

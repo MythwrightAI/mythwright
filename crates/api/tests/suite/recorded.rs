@@ -8,7 +8,7 @@
 //! already keeps its own fields, and only those are filled. A run is kept
 //! whether it passed or failed, and the card goes on or back as it would
 //! with nothing kept. A table that guards what is written in it is never
-//! written by a blueprint for whoever named it, and naming one at all
+//! written by a behaviour for whoever named it, and naming one at all
 //! takes what saying the command does.
 
 use reqwest::{Method, StatusCode};

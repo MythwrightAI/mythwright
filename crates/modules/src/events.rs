@@ -3,7 +3,7 @@
 //! or for one project), one taken away, and a project's file of one that
 //! did not load (`filed`). Each is said
 //! in the write that keeps its row, and heard by whoever may read
-//! blueprints and what they do.
+//! behaviours and what they do.
 
 use behaviour::EventSpec;
 use behaviour::ValueType::*;

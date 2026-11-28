@@ -19,7 +19,7 @@ export type Tab =
   /** A project's own page. */
   | { kind: 'project'; id: string }
   | { kind: 'instance'; id: string }
-  /** One run of any blueprint, as a pipeline run: its stages, each step's status, time and whole output. By the run's id. */
+  /** One run of any behaviour, as a pipeline run: its stages, each step's status, time and whole output. By the run's id. */
   | { kind: 'run'; id: string }
   | { kind: 'activity' }
   | { kind: 'metrics' }
@@ -40,7 +40,7 @@ export type Tab =
   | { kind: 'git'; project: string; at?: string }
   /** A project's environments (`dev`, `staging`, `prod`), each with its variables and secrets. */
   | { kind: 'environments'; project: string }
-  /** A project's pipelines (its own blueprints under `pipelines/`), each with its latest runs and Run, and what else runs there. */
+  /** A project's pipelines (its own behaviours under `pipelines/`), each with its latest runs and Run, and what else runs there. */
   | { kind: 'pipelines'; project: string }
   /** The behaviours a project runs, each with its version, what it is written in, its settings and its runs. */
   | { kind: 'behaviours'; project: string }
@@ -62,7 +62,7 @@ export type Tab =
   | { kind: 'about'; at?: string }
   /**
    * One line of the inbox of whoever is signed in, as a page of its own:
-   * what a blueprint told them, who told it and when, its words whole and
+   * what a behaviour told them, who told it and when, its words whole and
    * what it is about. By the line's id, which only its owner may read.
    * It has an address and is no thing kept to hand (`lately.ts`): it is
    * a message, and no thing of the factory's work.
@@ -254,7 +254,7 @@ const NOTHING_KNOWN: Known = () => undefined;
 
 /**
  * How a thing is shown, after the `#`: a view of a table by its name
- * (`#newest`); a line of a file or a blueprint (`#L12`); a document's
+ * (`#newest`); a line of a file or a behaviour (`#L12`); a document's
  * comments (`#comments`); a card of a board, at a comment of it where
  * one is said (`#shop-17`, `#shop-17/c-482`); a row of any other table
  * in its form, by its id (`#shop-test-runs-4`); a topic's talk, at a reply
@@ -362,7 +362,7 @@ function shownOf(tab: Tab, shown: Shown): string {
   if (tab.kind === 'table' && shown.row) return way(shown.row);
   if ((tab.kind === 'board' || tab.kind === 'table' || tab.kind === 'library' || tab.kind === 'mockups') && shown.view) return way(shown.view);
   if (tab.kind === 'git' && shown.part) return way(shown.part);
-  // A guide is under the docs of the page about the program, with its `/` kept: `#docs/blueprints`.
+  // A guide is under the docs of the page about the program, with its `/` kept: `#docs/behaviours`.
   if (tab.kind === 'about' && shown.part) return part(shown.part);
   if (tab.kind === 'topic' && shown.part === 'talk') return shown.at !== undefined ? `talk/r-${shown.at}` : 'talk';
   if (tab.kind === 'topic' && shown.part === 'history') return shown.at !== undefined ? `history/${shown.at}` : 'history';

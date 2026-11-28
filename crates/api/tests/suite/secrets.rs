@@ -1,5 +1,5 @@
 //! Secrets over the API: set by the owner, listed by name for whoever may
-//! use them, handed to the program a blueprint runs, and given out by no
+//! use them, handed to the program a behaviour runs, and given out by no
 //! route.
 
 use reqwest::{Method, StatusCode};
@@ -48,7 +48,7 @@ async fn a_secret_is_set_by_the_owner_listed_by_name_and_never_given_out() {
         .await;
     assert_eq!(status, StatusCode::BAD_REQUEST, "{refused}");
 
-    // A blueprint is handed it by name, and what the blueprint gives out
+    // A behaviour is handed it by name, and what the behaviour gives out
     // does not have it unless its program printed it.
     // Its program says so only where the variable holds something.
     let has = crate::standin::cmd(&["given", "KEY", "say", "handed"]);
@@ -148,7 +148,7 @@ async fn the_owner_is_told_where_each_secret_is_named_and_what_is_named_and_not_
     // An agent that is handed it, and one more that nobody has set.
     let handed = json!({ "name": "builder", "secrets": ["PAY_KEY=stripe", "MAIL=mail-password"] });
     rig.send("/api/agents", handed).await;
-    // A service that is started with it, and a blueprint told which key by a param.
+    // A service that is started with it, and a behaviour told which key by a param.
     let idles = crate::standin::cmd(&["idle"]);
     let serves = format!(
         "

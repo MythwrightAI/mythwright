@@ -4,7 +4,7 @@
 // card and, under each, the rows of other tables that name it. A card's
 // A/B tests are such a table (`contests`, which `std/ab` declares, with
 // what each contender did as rows of `entries` naming its test), and so
-// is anything else a blueprint declares the same way: nothing here knows
+// is anything else a behaviour declares the same way: nothing here knows
 // a test. This holds nothing of the page, so that its tests can read it.
 
 import { sitsBeside } from './sits.ts';
@@ -26,7 +26,7 @@ export function aboutCards<T extends Tabbed>(board: string, all: T[]): T[] {
 }
 
 /**
- * What a table's tab is called: the name its blueprint gave its one way of
+ * What a table's tab is called: the name its behaviour gave its one way of
  * being laid out, where that says something its name does not (`A/B
  * testing`); else its name.
  */

@@ -30,7 +30,7 @@ async fn the_kinds_of_event_there_are_and_what_one_carries_are_listed_from_the_t
     assert_eq!(field("to"), "to string always the column it is in now");
     assert_eq!(field("note"), "note string what was said as it was moved");
 
-    // An instance's state is under names of its blueprint's own.
+    // An instance's state is under names of its behaviour's own.
     let state = rig.run(&["events", "--kinds", "instance.state"]).await.ok();
     assert!(state.ends_with("and whatever else its emitter put in it, under names of its own\n"), "{state}");
 

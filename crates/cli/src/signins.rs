@@ -161,7 +161,7 @@ pub async fn signin(client: &Client, args: &Args) -> Result<(), String> {
 }
 
 /// `secret list [--where] | set <name> [--file F] | remove <name>`: what the
-/// factory keeps for the programs blueprints run. A value goes in as a
+/// factory keeps for the programs behaviours run. A value goes in as a
 /// sign-in's does, from standard input or a file, and is never shown.
 pub async fn secret(client: &Client, args: &Args) -> Result<(), String> {
     let cli = brand::CLI;

@@ -1,5 +1,5 @@
 // An environment loaded from a branch, as the client shows it: the
-// blueprint it says it is loaded by, the branches of its project's
+// behaviour it says it is loaded by, the branches of its project's
 // repository to choose from, whether Run is open, and what it last ran
 // (`docs/environments.md`, *Loaded from a branch*). Worked out from what
 // the daemon answers and nothing else; how a run went is the run's, read
@@ -11,7 +11,7 @@ import { covers } from './holds.ts';
 /**
  * What an environment was last loaded with, as the daemon answers it: what
  * it keeps, or the run of its deploy that is newer than that, whose commit
- * is known only where its blueprint took one (empty otherwise).
+ * is known only where its behaviour took one (empty otherwise).
  */
 export interface Ran {
   branch: string;
@@ -50,7 +50,7 @@ export interface Branches {
 
 /** What may be done here by whoever holds `scopes`, as the daemon holds it to. */
 export interface MayRun {
-  /** Run it: what applying takes. What the blueprint asks is asked by the apply. */
+  /** Run it: what applying takes. What the behaviour asks is asked by the apply. */
   run: boolean;
   /** Ask the remotes what they have now: writing the project, and `shell`. */
   fetch: boolean;
@@ -93,7 +93,7 @@ export function runClosed(said: { deploy: string | null | undefined; branches: B
  * What an environment last ran, as the daemon says it (`environments::last`):
  * what was loaded through Run, else the latest run of anything applied
  * under it, else that something runs under it, else that nothing ran (with
- * the command that names its deploy blueprint where it names none). The
+ * the command that names its deploy behaviour where it names none). The
  * daemon decides and words it; the page only says when beside it.
  */
 export interface Last {

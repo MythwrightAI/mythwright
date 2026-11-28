@@ -42,11 +42,11 @@ pub fn routes() -> Router<App> {
 /// Stops the daemon, and with it whatever is keeping it running. What it
 /// runs is left running, as when it stops for any other reason.
 ///
-/// Told a step (`at`, and `of` for the blueprint it is a step of), it
+/// Told a step (`at`, and `of` for the behaviour it is a step of), it
 /// stops when such a step next begins instead of now: the journal keeps
 /// that step's beginning and nothing said after it, so that what the
 /// daemon is started on again is what one that went at that instant would
-/// have left. That is for seeing what a blueprint does about being cut
+/// have left. That is for seeing what a behaviour does about being cut
 /// off there, in a factory to one side.
 ///
 /// It is the owner's to ask. Where nobody owns the installation yet there
@@ -111,10 +111,10 @@ async fn drain(
 }
 
 /// Has the journal shut as a step called `step` begins, of `of` if a
-/// blueprint is named and of anything if none is, and the daemon stop
+/// behaviour is named and of anything if none is, and the daemon stop
 /// once it has.
 async fn stop_at(app: &App, step: String, of: Option<String>) -> ApiResult<()> {
-    // Which blueprint each instance runs: what is alive now, and whatever
+    // Which behaviour each instance runs: what is alive now, and whatever
     // starts between now and the step.
     let mut runs = std::collections::HashMap::new();
     if of.is_some() {
@@ -414,7 +414,7 @@ struct LabelsQuery {
     labels: Option<String>,
 }
 
-/// The labels blueprints gave to what was measured, each with the values it
+/// The labels behaviours gave to what was measured, each with the values it
 /// has: what there is to split measurements by and to narrow them to,
 /// besides what every measurement says of itself.
 async fn metric_labels(
@@ -502,7 +502,7 @@ async fn name_remove(
     Ok(Json(json!({ "name": name, "names": app.names.told() })))
 }
 
-/// What the factory's blueprints speak as in a channel: the one bot's
+/// What the factory's behaviours speak as in a channel: the one bot's
 /// name, and what it takes when it is spoken to, for whoever shows that
 /// where it is written to.
 async fn speaker(State(app): State<App>, Auth(who): Auth) -> ApiResult<Json<Value>> {

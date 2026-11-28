@@ -1,6 +1,6 @@
 //! Joins devices into one fleet.
 //!
-//! One device is the **hub**: it runs the blueprints. Others are
+//! One device is the **hub**: it runs the behaviours. Others are
 //! **members**: each keeps a link open to the hub and does the steps the
 //! hub sends it (`device: <name>` on a step). A member is let in by an
 //! invitation the hub made for it; that is all a member needs, because it
@@ -712,7 +712,7 @@ impl Gateway {
     }
 
     /// The instances a hub's steps started on this device that are alive
-    /// now (`copy::STARTED`), each by its id, its blueprint and its key;
+    /// now (`copy::STARTED`), each by its id, its behaviour and its key;
     /// and nothing more is kept of them, since the hub is one this device
     /// is leaving.
     async fn started_by_hub(&self) -> Vec<serde_json::Value> {

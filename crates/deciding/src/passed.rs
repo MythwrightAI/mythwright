@@ -14,7 +14,7 @@
 //! from the table (it can never pass); `waiting` where none has and some
 //! still wait; `passed` where every one is where items pass to. Nothing
 //! here knows what an item is, what the table is, or who moves them: a
-//! blueprint asks this again each time one of them is moved, and does
+//! behaviour asks this again each time one of them is moved, and does
 //! what it is told.
 
 use std::collections::BTreeMap;
@@ -150,7 +150,7 @@ fn placed(rows: Option<&Value>, field: &str) -> BTreeMap<String, String> {
     .collect()
 }
 
-/// Adds `items.passed` to what a blueprint can do.
+/// Adds `items.passed` to what a behaviour can do.
 pub fn register(registry: &mut Registry) {
     add(
         registry,

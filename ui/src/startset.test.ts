@@ -51,7 +51,7 @@ test('how many settings are changed counts only what reads otherwise than it sta
 
 const row = (name: string, more: Partial<Start> = {}): Start => ({ name, title: titled(name), says: '', behaviour: `shop/${name}`, on: true, needs: [], why: '', ...more });
 
-test('a row of one’s own is called by the last part of its blueprint, numbered where that is taken', () => {
+test('a row of one’s own is called by the last part of its behaviour, numbered where that is taken', () => {
   assert.deepEqual(ownRow('std/docs', ['board']), { name: 'docs', title: 'docs', says: 'std/docs', behaviour: 'std/docs', on: true, needs: [], why: '', offered: 'adding' });
   assert.equal(ownRow('std/docs', ['docs']).name, 'docs-2');
   assert.equal(ownRow('std/docs', ['docs', 'docs-2']).name, 'docs-3');

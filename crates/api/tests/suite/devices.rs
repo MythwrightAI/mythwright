@@ -222,7 +222,7 @@ async fn a_step_for_another_device_is_handed_the_secret_that_device_keeps_and_th
         assert_eq!(status, StatusCode::OK, "{answer}");
     }
     // What the program should find, written where only the member reads
-    // it: the blueprint says the name and never the value.
+    // it: the behaviour says the name and never the value.
     let expected = member.dir.join("expected");
     std::fs::write(&expected, theirs).unwrap();
     // It says so only where what it was handed is what was expected.

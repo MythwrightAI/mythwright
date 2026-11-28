@@ -42,7 +42,7 @@ pub struct Away {
     pub taken: String,
     /// What its row keeps of its rounds: `[heard, n]` while a round has it.
     pub again: Vec<String>,
-    /// The move was made by a blueprint's step (it says `through`): what
+    /// The move was made by a behaviour's step (it says `through`): what
     /// works the item handing it on, and nobody taking it away.
     pub through: bool,
     /// What the row of whoever asks says of an item moved away from its
@@ -82,7 +82,7 @@ pub const HOW_WORDS: &[&str] = &["stop", "finish"];
 /// It is stopped where the row of whoever asks says so (or says
 /// nothing), the item was taken from that row's column, a round has it
 /// (its row says the round was told of it, `heard`), and the move was
-/// somebody's and not a blueprint's: a round hands its item on itself,
+/// somebody's and not a behaviour's: a round hands its item on itself,
 /// and a stage that sends an item back moves it in. Moved within the
 /// column, or into it, nothing becomes of anything.
 pub fn away(asked: &Away) -> Result<AwayCame, String> {
@@ -147,7 +147,7 @@ pub fn moved_since(asked: &Held) -> bool {
     }
 }
 
-/// Adds what is asked here to what a blueprint can do.
+/// Adds what is asked here to what a behaviour can do.
 pub fn register(registry: &mut Registry) {
     add(
         registry,

@@ -45,17 +45,17 @@ pub struct Field {
     #[serde(default)]
     pub required: bool,
     /// A change to it alone is not news of the record: no line of its
-    /// history is written for one. For what a blueprint keeps on a record
+    /// history is written for one. For what a behaviour keeps on a record
     /// for its own purposes (a card's open question), where what happened
     /// is said by an event of its own and the field only shows it.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub quiet: bool,
     /// The scopes giving it a value takes, beside what changing the
-    /// record does, every one of which is asked (`takes`, as a blueprint
+    /// record does, every one of which is asked (`takes`, as a behaviour
     /// writes it: `takes: shell`, or `takes: [shell, secrets:use]`). For a
     /// field that is read by something with more authority than whoever
     /// may change the rest of the record: whether an agent's program has a
-    /// wall; a param handed to a blueprint run as whoever applied a fleet,
+    /// wall; a param handed to a behaviour run as whoever applied a fleet,
     /// which may be a command or the name of a secret.
     #[serde(default, skip_serializing_if = "Takes::is_empty")]
     pub takes: Takes,
@@ -97,7 +97,7 @@ pub struct Field {
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub unsaid: Vec<String>,
     /// Left out of a view of the collection until somebody shows it there
-    /// (`hidden`, as a blueprint writes it): for what a blueprint keeps on
+    /// (`hidden`, as a behaviour writes it): for what a behaviour keeps on
     /// a record for itself, which a person seldom reads. It is no more
     /// private for that. Whoever may read the collection may show it, and
     /// it is in the record wherever the record is read whole. Nothing
@@ -144,7 +144,7 @@ pub struct Field {
     pub added: bool,
     /// What somebody called its column, which stands over its name where
     /// the column is headed and nowhere else: a record, a file, a view
-    /// and a blueprint go on calling it by its name. Kept when the table
+    /// and a behaviour go on calling it by its name. Kept when the table
     /// is declared again, as a chosen icon is.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub label_chosen: Option<String>,
@@ -212,7 +212,7 @@ impl Field {
     }
 }
 
-/// Reads fields as a blueprint writes them: each a name and what it is.
+/// Reads fields as a behaviour writes them: each a name and what it is.
 pub fn read(written: Vec<(String, Map<String, Value>)>) -> Result<Vec<Field>> {
     // What can be chosen, and what a collection is called, are written as
     // lowercase words joined by dashes, so that each is said the same way
@@ -285,7 +285,7 @@ pub fn read(written: Vec<(String, Map<String, Value>)>) -> Result<Vec<Field>> {
         let suggests = match about.get("suggests") {
             None | Some(Value::Null) => Vec::new(),
             Some(Value::Array(words)) if kind == "text" => {
-                // Each as it is written, once: a word may name a blueprint, and is not made a slug of.
+                // Each as it is written, once: a word may name a behaviour, and is not made a slug of.
                 let mut offered: Vec<String> = Vec::new();
                 for word in words.iter().map(kernel::text::display) {
                     let word = word.trim();

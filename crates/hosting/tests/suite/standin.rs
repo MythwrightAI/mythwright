@@ -1,5 +1,5 @@
 //! The stand-in for a program (`crates/hosting/standin`): how a test has
-//! a blueprint start it, how one is held until the test lets it go, and
+//! a behaviour start it, how one is held until the test lets it go, and
 //! that it does what its words say.
 //!
 //! It is a program and not a line of a shell, so that what is held here

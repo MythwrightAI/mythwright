@@ -449,7 +449,7 @@ async fn shop_reviewed_by_waits(rig: &Rig, at: &Path) {
         crate::standin::cmd(&["held", &path, "review"])
     };
     let text = WAITS.replace("BEFORE", &hold("before")).replace("AFTER", &hold("after"));
-    let saved = json!({ "path": format!("@blueprints/{}", brand::blueprint_file("waits")), "content": text });
+    let saved = json!({ "path": format!("@blueprints/{}", brand::text_file("waits")), "content": text });
     let (status, answer) =
         rig.call(reqwest::Method::PUT, "/api/projects/shop/file", Some(&rig.token), Some(saved)).await;
     assert_eq!(status, reqwest::StatusCode::OK, "{answer}");

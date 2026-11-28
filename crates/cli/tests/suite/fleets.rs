@@ -219,7 +219,7 @@ async fn a_change_talked_over_with_the_architect_becomes_a_plan_and_cards_that_a
         "it waits its turn: after shop-1, not done yet",
         "what it waited on is done",
         "shop-reviewer-1 approved it",
-        // What the fleet did is the factory's bot's doing, with the blueprint after it.
+        // What the fleet did is the factory's bot's doing, with the behaviour after it.
         "conductor moved it from ready to doing · via std/lane-round",
     ] {
         assert!(history.contains(line), "{history}");

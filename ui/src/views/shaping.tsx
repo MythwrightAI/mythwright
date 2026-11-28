@@ -2,7 +2,7 @@
 // head opens for it (`headmenu.tsx`), and the form a column is added by.
 //
 // A table's columns are the people's who look at it as well as its
-// blueprint's (`added.ts`): a column is added from the `+` after the
+// behaviour's (`added.ts`): a column is added from the `+` after the
 // last head and from Insert left and Insert right of a column's menu;
 // any column is called something else in place, at the menu's head; one
 // somebody added is made to hold another kind of thing, and is taken

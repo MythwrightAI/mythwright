@@ -45,7 +45,7 @@ interface Loaded {
   load: Series[];
   memory: Series[];
   custom: Series[];
-  /** The labels blueprints gave to what was measured in this window. */
+  /** The labels behaviours gave to what was measured in this window. */
   labels: Labels;
   /** What was being compared when this was read, and everything split that way. */
   asked: Choice;
@@ -92,7 +92,7 @@ async function load(window: Window, projects: string[] | null, choice: Choice): 
     metrics({ name: 'device.free_mem_mb', since, step }),
     metrics({ name: '*', since, by: 'behaviour,step' }),
   ]);
-  // Whatever blueprints measure under names of their own (`measure: build`).
+  // Whatever behaviours measure under names of their own (`measure: build`).
   const builtin = /^(run|step|http|poll)$|^(agent|service|router|device)\./;
   const custom = all.filter((series) => !builtin.test(series.name));
   const [labels, answers] = await Promise.all([labelled, split]);
@@ -196,7 +196,7 @@ export function Metrics() {
   );
 }
 
-/** Choosing what to set side by side. Nothing, where no blueprint has labelled anything. */
+/** Choosing what to set side by side. Nothing, where no behaviour has labelled anything. */
 function Comparing({ labels, choice }: { labels: Labels; choice: Choice }) {
   const names = Object.keys(labels).sort();
   if (names.length === 0) return null;

@@ -1,6 +1,6 @@
 [package]
 name = "search"
-description = "Search across everything a project knows: its files, its blueprints, what was said in its channels and its cards, in an index of its own kept current from events."
+description = "Search across everything a project knows: its files, what was said in its channels and its cards, in an index of its own kept current from events."
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

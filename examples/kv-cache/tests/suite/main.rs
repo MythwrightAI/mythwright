@@ -435,7 +435,7 @@ async fn file_contains(path: &std::path::Path, text: &str) -> String {
     .await
 }
 
-/// Unix's alone: `std/log-feed` is the one blueprint that ships which
+/// Unix's alone: `std/log-feed` is the one behaviour that ships which
 /// has a line of shell of its own (it follows a file with `tail`, for
 /// which no program is on every system: `xtask/src/portable.rs` lists
 /// it), so on Windows the feed is never started.

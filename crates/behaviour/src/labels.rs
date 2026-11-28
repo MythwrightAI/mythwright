@@ -4,12 +4,12 @@
 //! The same work is often done two ways at once to see which is better: one
 //! card given to two agents, two versions of a deployment, two ways of
 //! handing work out. Nothing measured could tell the two apart unless the
-//! blueprint that started them said which was which, and `labels:` is where
+//! behaviour that started them said which was which, and `labels:` is where
 //! it says so: on a `call`, a `spawn` or a `task`, a name and a value for
 //! everything measured underneath.
 //!
 //! A label sits in a measurement beside what the measurement says of itself
-//! (its step, its blueprint, its project), and is asked for in the same way,
+//! (its step, its behaviour, its project), and is asked for in the same way,
 //! so it may not have one of those names.
 
 use std::collections::BTreeMap;
@@ -47,11 +47,11 @@ pub const TAKEN: &[&str] = &[
 
 /// The first words of the names the system measures under, beside the
 /// families of its events (`run`, `step`, `service`, ...). A measurement a
-/// program or a blueprint says of its own may not begin with one of these,
+/// program or a behaviour says of its own may not begin with one of these,
 /// or it would be counted with the system's.
 pub const MEASURED: &[&str] = &["db", "http", "store", "snapshot", "behaviour", "library", "link", "build"];
 
-/// Why a program or a blueprint may not say a measurement called `name`,
+/// Why a program or a behaviour may not say a measurement called `name`,
 /// if it may not: it is not a name, or it is one the system measures
 /// under.
 pub fn measurement(name: &str) -> Option<String> {
@@ -142,7 +142,7 @@ pub fn value(name: &str, value: &Value) -> Result<String, String> {
     Ok(text)
 }
 
-/// Labels given from outside a blueprint, to whatever applies it: each
+/// Labels given from outside a behaviour, to whatever applies it: each
 /// name and value is held to what `labels:` is held to.
 pub fn given(labels: &Map<String, Value>) -> Result<Labels, String> {
     let mut carried = Labels::new();

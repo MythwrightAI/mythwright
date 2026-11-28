@@ -1,4 +1,4 @@
-//! What a blueprint reads of where it runs that somebody said: the
+//! What a behaviour reads of where it runs that somebody said: the
 //! variables of the profile (the copy of the factory) it runs in, kept in the factory's journal and
 //! held in memory for every conductor of the factory ([`factory`]).
 //!

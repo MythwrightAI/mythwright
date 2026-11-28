@@ -1,9 +1,9 @@
 //! A text put together from parts, each said only where it is to be.
 //!
-//! What an agent is told is its blueprint's to say, and whoever manages
+//! What an agent is told is its behaviour's to say, and whoever manages
 //! the workflow reads it and changes it without building anything. It is
-//! long, and it is prose, so it is not typed out inside the blueprint: it
-//! is a file beside the blueprints, in `prompts/`, which the blueprint
+//! long, and it is prose, so it is not typed out inside the behaviour: it
+//! is a file beside the behaviours, in `prompts/`, which the behaviour
 //! links. Which of the words are said often rests on whether something
 //! was given: what was changed, where there is anything to show; a
 //! sentence more, where several look. Written as one expression that is a
@@ -14,12 +14,12 @@
 //! written where they are said; or a mapping that says `say:` (words, or
 //! parts of its own) or `from:` (a file of `prompts/`, with what fills
 //! its blanks under `with:`) or `own:` (a file of the `prompts/` of the
-//! project's own blueprints, so that a row of a table can name words a
+//! project's own behaviours, so that a row of a table can name words a
 //! project wrote for itself), and beside it, where the part is only
 //! sometimes said, a plain `if:`, and what is said `else`. Putting them
 //! together is
 //! [`put`], a function of the parts and of the files they link, which a
-//! blueprint asks as `text.put` (`blocks::words`; the runner offers what
+//! behaviour asks as `text.put` (`blocks::words`; the runner offers what
 //! is here as `conductor::words`).
 //!
 //! A linked file is a text of the library and is found as one
@@ -36,17 +36,17 @@ use runs::holes::{self, Expr};
 /// What a part that is not words alone may say.
 const SAYS: [&str; 6] = ["if", "say", "from", "own", "with", "else"];
 
-/// What a blueprint asks to have parts put together.
+/// What a behaviour asks to have parts put together.
 pub const ACTION: &str = "text.put";
 
-/// The folder linked files are in, beside the blueprints of their place.
+/// The folder linked files are in, beside the behaviours of their place.
 pub const FOLDER: &str = "prompts";
 
 /// What a linked file's name ends with.
 pub const KIND: &str = ".md";
 
 /// Whether `name` is a file a text links (a prompt, in [`FOLDER`] beside
-/// the blueprints of its place) and no blueprint: words, which say no
+/// the behaviours of its place) and no behaviour: words, which say no
 /// version and mean what they say to the letter.
 pub fn is_linked(name: &str) -> bool {
     name.ends_with(KIND)
@@ -78,7 +78,7 @@ pub fn own_key(own: &str) -> String {
 
 /// What a text of the library is called that a part names as a file of
 /// the project's own (`own:`): a file of the `prompts/` at the top of where
-/// the project keeps its own blueprints, whatever blueprint names it.
+/// the project keeps its own behaviours, whatever behaviour names it.
 pub fn own_as(own: &str) -> String {
     format!("{FOLDER}/{own}")
 }

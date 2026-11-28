@@ -2,7 +2,7 @@
 //! kept to its members, what one is called, says it is for and belongs to,
 //! who manages it, the documents
 //! it keeps to hand, taking one away, what the
-//! factory's blueprints speak as there, and reading and saying things
+//! factory's behaviours speak as there, and reading and saying things
 //! in one.
 
 use serde_json::{Value, json};

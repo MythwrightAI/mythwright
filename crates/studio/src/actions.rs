@@ -1,6 +1,6 @@
-//! What blueprints can do with channels, the board, records and project files.
+//! What behaviours can do with channels, the board, records and project files.
 //!
-//! Each action acts as the principal the instance runs as, so a blueprint
+//! Each action acts as the principal the instance runs as, so a behaviour
 //! can post, move cards and write files exactly as far as whoever applied it
 //! could, and no further.
 
@@ -44,7 +44,7 @@ pub(crate) fn project_of(cx: &ActionCx, args: &Fields) -> Result<String, ActionE
 const WROTE: &str = "the agent whose work it is added from, as an actor (`agent:<name>`), where that is known from what is written: its history says so beside this behaviour. Anything else, or nothing, says nobody";
 
 /// The step this action is, for what it does to a card: the card's history
-/// then says the blueprint did it, and not whoever applied the blueprint.
+/// then says the behaviour did it, and not whoever applied the behaviour.
 pub(crate) fn through(cx: &ActionCx) -> crate::board::Through {
     crate::board::Through {
         behaviour: kernel::worded::bare(cx.behaviour()).to_string(),
@@ -193,7 +193,7 @@ fn kept(registry: &mut Registry, studio: &Studio) {
                 .declared_by(cx.behaviour());
             let collection =
                 studio.collections.ensure(&project, &name, spec, Some(cx.instance()), cx.principal()).await?;
-            // The instance whose blueprint said so is the one that has it.
+            // The instance whose behaviour said so is the one that has it.
             cx.hold(&format!("collection:{}", collection.name)).await?;
             let records = studio.collections.count(&collection).await?;
             Ok(json!({
@@ -522,7 +522,7 @@ fn kept(registry: &mut Registry, studio: &Studio) {
         registry,
         studio,
         // What an instance does for somebody else it does with its own
-        // authority; this is how its blueprint asks what that somebody
+        // authority; this is how its behaviour asks what that somebody
         // holds themselves, before it does. It tells nobody what they
         // could not do: whoever asks holds the scope asked about.
         ActionSpec::new(

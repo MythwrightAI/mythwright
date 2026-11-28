@@ -1,6 +1,6 @@
 //! An archived channel (`talk::archived`): read and found by whoever
 //! read it, written in by nobody (a person, an agent, the factory's bot
-//! and a bot of a blueprint's alike), counted as unread by nobody's box,
+//! and a bot of a behaviour's alike), counted as unread by nobody's box,
 //! and given back as it was; each one write with what is said of it.
 
 use std::sync::Arc;
@@ -70,7 +70,7 @@ async fn an_archived_channel_is_read_as_before_and_nothing_is_said_there_until_i
     let now = channels.get(&own(), "general").await.unwrap();
     assert_eq!(now.members, open.members, "the bot was not put in it by what it was refused");
 
-    // A blueprint's step finds it and says so: it makes no second of the
+    // A behaviour's step finds it and says so: it makes no second of the
     // name, and does not give it back.
     let found = channels.ensure("general", Some("shop"), "", &mira).await.unwrap();
     assert_eq!((found.id.as_str(), found.archived.is_some()), (open.id.as_str(), true));

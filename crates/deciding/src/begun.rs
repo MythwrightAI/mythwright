@@ -207,7 +207,7 @@ pub fn ended(asked: &Ended) -> Result<(&'static str, String), String> {
     }
 }
 
-/// Adds what is asked here to what a blueprint can do.
+/// Adds what is asked here to what a behaviour can do.
 pub fn register(registry: &mut Registry) {
     left::register(registry);
     tidied::register(registry);

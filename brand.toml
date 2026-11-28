@@ -24,8 +24,10 @@ env_prefix = "MW"
 # Reverse-DNS identifier for the desktop bundle.
 app_id = "com.mythwright.app"
 
-# File extension for blueprint files, without the dot.
-blueprint_ext = "bp"
+# The ending of a text of the language that was removed, without the dot:
+# what a project from before may still hold, and a package's manifest is
+# read in the syntax of.
+text_ext = "bp"
 
 # Where somebody is sent for support, or to report a problem: an address
 # the client opens in a new tab when its line under Help is pressed

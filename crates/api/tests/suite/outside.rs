@@ -119,7 +119,7 @@ async fn an_event_is_said_from_outside_by_whoever_holds_a_key_for_its_topic_and_
     // Nobody says anything without a key.
     let (status, _) = rig.call(Method::POST, "/api/emit/shop.paid", None, Some(json!({}))).await;
     assert_eq!(status, StatusCode::UNAUTHORIZED);
-    // A person who is signed in says what they like of a blueprint's own,
+    // A person who is signed in says what they like of a behaviour's own,
     // and is said to have.
     let (status, answer) = rig.post("/api/emit/shop.paid", json!({ "order": "o-18" })).await;
     assert_eq!(status, StatusCode::OK, "{answer}");

@@ -8,7 +8,7 @@
 // open already as it is.
 //
 // Expand all unfolds what was read when it is pressed and nothing more,
-// so `unfoldAll` presses it once the factory's blueprints are listed, and
+// so `unfoldAll` presses it once the factory's behaviours are listed, and
 // a check that makes a project afterwards presses it again, or unfolds
 // that project.
 
@@ -19,7 +19,7 @@ export const resourcesOf = (page) => page.locator('nav.sidebar[aria-label="Resou
  * Presses Expand all in the Resources panel, showing the panel first
  * where it is not, and then shows what was showing before. It waits for
  * every part of the panel to be unfolded, and for the factory's
- * blueprints to be read and unfolded too.
+ * behaviours to be read and unfolded too.
  */
 export async function unfoldAll(page) {
   const panel = resourcesOf(page);

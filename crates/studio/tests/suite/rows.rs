@@ -1,6 +1,6 @@
 //! A table's rows as they are taken (`studio::rows`, asked as
 //! `rows.read`): what a row is given from its other cells, written as a
-//! table in the blueprint that asks. A table of cases, with rows from
+//! table in the behaviour that asks. A table of cases, with rows from
 //! before among them: a cell emptied, and one never filled.
 
 use serde_json::{Map, Value, json};
@@ -270,7 +270,7 @@ fn a_column_somebody_added_is_not_handed_and_is_never_what_a_cell_whoever_asks_f
     let read = told("rows", &fields, &cells, asked.as_object().unwrap()).unwrap();
     assert_eq!(each(&read, "key"), [json!("the fleet's"), json!("the fleet's")]);
     assert_eq!(each(&read, "command"), [Value::Null, Value::Null]);
-    // What the blueprint declares is read as it always was.
+    // What the behaviour declares is read as it always was.
     assert_eq!(each(&read, "title"), [json!("work"), json!("review")]);
 }
 

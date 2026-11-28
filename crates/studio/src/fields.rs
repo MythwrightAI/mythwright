@@ -16,7 +16,7 @@ impl Collections {
     /// Says that each collection a `record` field of `name` is to point at
     /// is there: one the project already has, or `name` itself. This is
     /// asked when the collection is declared, so that a mistake is found
-    /// when its blueprint is applied and not at the first record.
+    /// when its behaviour is applied and not at the first record.
     pub(crate) async fn pointing(&self, project: &str, name: &str, fields: &[Field]) -> Result<()> {
         for field in fields {
             if let Some(of) = field.points_at()

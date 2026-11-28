@@ -821,7 +821,7 @@ async fn run_once(
     }
 }
 
-/// Refuses an action the blueprint did not declare or its principal may not use.
+/// Refuses an action the behaviour did not declare or its principal may not use.
 pub(crate) fn permit(shape: &Shape, principal: &Principal, capability: &str) -> Result<(), ActionError> {
     runs::ran::permit(shape, principal, capability).map_err(ActionError::new)
 }
@@ -834,7 +834,7 @@ pub(crate) async fn dispatch(call: Call<'_>, action: &str, args: Fields) -> Resu
         return intrinsic::run(call, action, args).await;
     }
     let Some(handler) = cx.engine.registry().get(action) else {
-        // An action that was here when the blueprint was checked may have
+        // An action that was here when the behaviour was checked may have
         // gone since, with the package that brought it.
         return Err(ActionError::new(
             cx.engine
@@ -854,7 +854,7 @@ pub(crate) async fn dispatch(call: Call<'_>, action: &str, args: Fields) -> Resu
         let rendered = holes::render(value, call.scope).map_err(|err| format!("env `{key}`: {err}"))?;
         // A secret is named, not written: the name goes on to whatever
         // starts a program, which reads the value then. A step's word for
-        // a variable replaces the blueprint's, whichever kind each is.
+        // a variable replaces the behaviour's, whichever kind each is.
         match runs::secret_named(&rendered) {
             // Named where it is written, and never by what an expression
             // came to: what a param or an event carries must not choose

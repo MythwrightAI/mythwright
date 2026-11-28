@@ -32,9 +32,9 @@
 //! written before its secret is listed and taken away after it is not.
 //!
 //! **An environment may say how it is loaded** ([`Environment::deploy`]):
-//! the name of a blueprint, found as any is for the project, which a
+//! the name of a behaviour, found as any is for the project, which a
 //! person runs for a branch of the project's repository, under the
-//! environment, handed the branch. What a deploy does is that blueprint's
+//! environment, handed the branch. What a deploy does is that behaviour's
 //! and nobody else's. What the environment last ran is kept with it
 //! ([`Ran`]): the branch, the commit and the run, which is the record of
 //! how it went and is read for that, never kept here a second time.
@@ -69,7 +69,7 @@ pub struct Environment {
     pub made: i64,
     pub by: String,
     pub by_name: String,
-    /// The blueprint it is loaded by, for a branch: none where it says none.
+    /// The behaviour it is loaded by, for a branch: none where it says none.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub deploy: Option<String>,
     /// What it was last loaded with, where it ever was.
@@ -99,7 +99,7 @@ pub struct Ran {
     pub branch: String,
     /// The commit the branch was at when it was run, whole.
     pub commit: String,
-    /// The blueprint that was run, as the environment said it then.
+    /// The behaviour that was run, as the environment said it then.
     pub behaviour: String,
     /// When, in milliseconds, and by whom, as an actor and by name.
     pub at: i64,
@@ -130,7 +130,7 @@ pub struct Ended {
     /// out as `address`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub address: Option<String>,
-    /// The cards it holds, where the blueprint gave them out as `cards`.
+    /// The cards it holds, where the behaviour gave them out as `cards`.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub cards: Vec<String>,
     /// Why it failed, where it did.
@@ -139,7 +139,7 @@ pub struct Ended {
 }
 
 impl Ended {
-    /// How a run of the blueprint an environment is loaded by came out:
+    /// How a run of the behaviour an environment is loaded by came out:
     /// `ok` where its steps went well, with what it gave out (`outputs`)
     /// and why it did not where it did not.
     pub fn of(ok: bool, at: i64, outputs: &Value, reason: Option<String>) -> Ended {
@@ -326,7 +326,7 @@ impl Environment {
     }
 
     /// Says the behaviour it is loaded by, or none. A name that cannot be
-    /// a blueprint's is refused; whether there is one of that name is
+    /// a behaviour's is refused; whether there is one of that name is
     /// whoever asks's to look.
     pub fn say_deploy(&mut self, behaviour: Option<&str>) -> Result<Changed> {
         if let Some(name) = behaviour
@@ -576,7 +576,7 @@ pub fn sought(project: &str, environment: &str, name: &str) -> String {
 }
 
 /// Why `name` may not be a secret's name, if it may not. A name is a
-/// file's name where it is kept, and is written in blueprints: lowercase
+/// file's name where it is kept, and is written in behaviours: lowercase
 /// letters, digits, `-`, `_` and `.`, beginning with a letter or a digit.
 /// So it never holds a `/`, which is how an environment's secret is
 /// sought ([`sought`]).
@@ -594,8 +594,8 @@ pub fn secret_refused(name: &str) -> Option<String> {
     })
 }
 
-/// Why `name` cannot be the blueprint an environment is loaded by, if it
-/// cannot: a blueprint is named as it is everywhere (`deploy`,
+/// Why `name` cannot be the behaviour an environment is loaded by, if it
+/// cannot: a behaviour is named as it is everywhere (`deploy`,
 /// `site/deploy`), with no space and nothing a path would take for a way up.
 pub fn deploy_refused(name: &str) -> Option<String> {
     let shaped = !name.is_empty()

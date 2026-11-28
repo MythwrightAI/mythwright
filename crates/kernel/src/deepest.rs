@@ -25,7 +25,7 @@
 pub const DEEPEST: usize = 128;
 
 /// Why a step may not start `name` under the instance whose chain of
-/// blueprints up to the top of its tree is `chain` (its own first), or
+/// behaviours up to the top of its tree is `chain` (its own first), or
 /// nothing where the child would be no deeper than [`DEEPEST`]. `verb` is
 /// what the step does: `call` or `spawn`.
 pub fn too_deep(name: &str, verb: &str, chain: &[String]) -> Option<String> {

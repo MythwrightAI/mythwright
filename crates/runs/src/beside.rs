@@ -2,7 +2,7 @@
 //!
 //! Not everything a conductor has to find again is a row. Some of it is
 //! a small value under a name in the journal's small durable state
-//! (`Journal::kv_get`): which text of each blueprint that ships a
+//! (`Journal::kv_get`): which text of each text that shipped a
 //! running tree reached, what was vouched for it of its project's own
 //! files, what a `poll:` last read. A project has a journal of its own
 //! and a conductor that runs what was applied for it, and its rows are
@@ -59,10 +59,10 @@ pub const AT: &str = "at";
 /// event that set the step's run off named its asking (a press of Run:
 /// `kernel::asking`), each `<parent>` and a line break and the name.
 pub const ASKED: &str = "asked";
-/// The last text of each blueprint that checked, as a project saw it.
+/// The last text of each text that checked, as a project saw it.
 pub const FITS: &str = "fits";
-/// What a project's fork of a blueprint that ships was forked from, by
-/// the project and the blueprint's name.
+/// What a project's fork of a text that shipped was forked from, by
+/// the project and the behaviour's name.
 pub const FORKED: &str = "forked";
 /// A project's environments, each with its variables, by the project
 /// and the environment's name.

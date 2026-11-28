@@ -309,7 +309,7 @@ async fn card(rig: &Rig, watching: &mut Watching, title: &str) -> (Cost, BTreeMa
 /// off, with whether that was said in the card's moment or before it.
 #[derive(Clone, Debug)]
 struct Ran {
-    /// The blueprint and the flow, and the topic that set it off: what
+    /// The behaviour and the flow, and the topic that set it off: what
     /// two cards' runs are compared by.
     kind: String,
     /// The whole of it, for saying which.
@@ -556,7 +556,7 @@ async fn what_a_card_costs_is_the_same_beside_three_cards_as_beside_two_hundred_
 }
 
 /// A table of the shop's own, nothing of the fleet's, whose rows each
-/// name a card and are each written by a run of a blueprint of the
+/// name a card and are each written by a run of a behaviour of the
 /// project's (as a table of a command's runs is, or of how long each card
 /// took), with so many rows more in it.
 async fn notes(rig: &Rig, from: usize, how_many: usize) {

@@ -1,12 +1,12 @@
 //! The actions a package declares.
 //!
-//! A blueprint that sets up somebody's product has to run that product's
+//! A behaviour that sets up somebody's product has to run that product's
 //! program: ask it something, tell it something. It could do that with
 //! `shell`, which is a script, written for one system's shell and allowed
 //! to run anything. So a package says instead, under `actions`, each way
 //! its program is run: with which arguments, how what it prints is read,
 //! when that is a failure and in what words, and what is given out. A
-//! blueprint then does `<package>.<name>`, and the application runs the
+//! behaviour then does `<package>.<name>`, and the application runs the
 //! program itself ([`crate::performed`]), with no shell in between.
 //!
 //! This is the half that knows what a package said: it reads `actions` out
@@ -49,7 +49,7 @@ struct Verdict {
 
 /// One action of a package, checked and ready to be done.
 pub struct Declared {
-    /// How a blueprint sees it: `<package>.<name>`, what it takes and gives
+    /// How a behaviour sees it: `<package>.<name>`, what it takes and gives
     /// out, and `extensions:<package>` as what using it needs.
     pub spec: ActionSpec,
     /// What is filled in for an argument the step left out.
@@ -277,7 +277,7 @@ fn one(
         defaults.push((arg.clone(), default.clone()));
     }
 
-    // What it says it makes, for whoever reads in words what a blueprint
+    // What it says it makes, for whoever reads in words what a behaviour
     // that asks it does: the thing, and which of its arguments names it.
     if let Some(said) = map.get("makes").filter(|said| !said.is_null())
         && let Some(said) = check.fields(&format!("{at}.makes"), said, &["what", "named"])

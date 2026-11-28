@@ -1,4 +1,4 @@
-//! What a test wrote as a blueprint's text, played as a behaviour of the
+//! What a test wrote as a behaviour's text, played as a behaviour of the
 //! test's own: a script that decides the text's steps one after another,
 //! under their names, with what each was written to be done with.
 //!

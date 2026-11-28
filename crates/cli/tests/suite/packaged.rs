@@ -1,7 +1,7 @@
 //! A package written by hand, for a product there is not, added from the
 //! command line: what it brings is listed, applied and done, a behaviour
 //! it brings found by its name, what a package from before still says of
-//! blueprints passed over, and what it brought gone once it is removed.
+//! behaviours passed over, and what it brought gone once it is removed.
 #![cfg(unix)]
 
 use std::os::unix::fs::PermissionsExt;
@@ -9,7 +9,7 @@ use std::os::unix::fs::PermissionsExt;
 #[tokio::test(flavor = "multi_thread")]
 async fn a_package_from_before_that_brings_blueprints_is_added_saying_they_are_passed_over_and_none_is_run() {
     // A package for a product there is not, as a package was written when
-    // it brought blueprints.
+    // it brought behaviours.
     let rig = crate::Rig::signed_in().await;
     let folder = rig.dir.join("reach");
     std::fs::create_dir_all(&folder).unwrap();

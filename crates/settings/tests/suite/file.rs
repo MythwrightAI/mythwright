@@ -6,7 +6,7 @@ use serde_json::{Value, json};
 use settings::file::{self, Change, KINDS, Rows};
 use studio::{Collection, Record};
 
-/// A table of `shop` whose fields are these, as a blueprint declares them.
+/// A table of `shop` whose fields are these, as a behaviour declares them.
 fn table(name: &str, fields: Value) -> Collection {
     Collection {
         project: "shop".into(),

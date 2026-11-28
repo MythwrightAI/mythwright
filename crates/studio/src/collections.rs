@@ -1,12 +1,12 @@
-//! Collections: typed records that a blueprint declares.
+//! Collections: typed records that a behaviour declares.
 //!
 //! A collection is the data of a component such as a board: what its
 //! records are made of, how they can be looked at, and where they are kept.
-//! Nothing makes one but a blueprint saying so (`collection.ensure`), and
-//! the blueprint chooses the store: this installation's own database;
+//! Nothing makes one but a behaviour saying so (`collection.ensure`), and
+//! the behaviour chooses the store: this installation's own database;
 //! files in the project, one a record, which people, agents and whatever
 //! keeps the project's history can read as they are; a store service, a
-//! database some other blueprint made and hosts (`service`); or, for a
+//! database some other behaviour made and hosts (`service`); or, for a
 //! library, the Markdown files of a folder as they are (`documents`).
 //!
 //! This module knows nothing of boards. What a board does with a collection
@@ -51,10 +51,10 @@ pub struct Collections {
     /// What says whether a record is the row an agent is brought up by
     /// (`own_rows_with`); nothing until whoever keeps the agents says it.
     pub(crate) own: std::sync::Arc<std::sync::OnceLock<crate::declared::OwnRow>>,
-    /// The factory's bot, whose doing what a blueprint's step does to a
+    /// The factory's bot, whose doing what a behaviour's step does to a
     /// record is said to be (`history`); told as histories are first kept.
     pub(crate) bot: std::sync::Arc<std::sync::OnceLock<talk::Speaker>>,
-    /// Which blueprint's step said what says no `through` of its own (`crate::through`).
+    /// Which behaviour's step said what says no `through` of its own (`crate::through`).
     pub(crate) said_by: crate::through::SaidBy,
     /// How many records each table kept here has, as far as it is known (`counted`).
     pub(crate) counted: crate::counted::Counted,
@@ -265,7 +265,7 @@ impl Collections {
             return Err(Error::invalid("a collection needs a name with at least one letter or digit"));
         }
         // What this program itself reads of its records is held to what it
-        // takes them to be, here, where the blueprint is applied.
+        // takes them to be, here, where the behaviour is applied.
         let mut spec = spec;
         let model = crate::models::of(&name, spec.model.as_deref())?;
         if let Some(model) = model {
@@ -292,7 +292,7 @@ impl Collections {
         self.pointing(project, &name, &spec.fields).await?;
         let at = crate::service::place(&name, spec.store, spec.at.as_deref(), existing.as_ref())?;
         // For a store service this is the moment to find that nothing
-        // answers where it is now said to be: when the blueprint is
+        // answers where it is now said to be: when the behaviour is
         // applied, not at the first record somebody adds. What the rows
         // hold is asked only of a field that is to be something else than
         // it was (`held`).
@@ -314,7 +314,7 @@ impl Collections {
         let through = spec.through.clone();
         let now = self.factory.now_ms();
         // The views people saved are theirs, and are kept: one of the same
-        // name as the blueprint's stands in its place, the rest come after.
+        // name as the behaviour's stands in its place, the rest come after.
         // One that the fields no longer allow (a board by a choice that is
         // gone) goes with what it was of.
         let saved: Vec<View> = existing
@@ -402,7 +402,7 @@ impl Collections {
 
     /// Saves a view of a collection for whoever looks at it next: a new
     /// one, or the one of that name as it now is. It is kept when the
-    /// blueprint that declared the collection is applied again.
+    /// behaviour that declared the collection is applied again.
     pub async fn save_view(
         &self,
         project: &str,

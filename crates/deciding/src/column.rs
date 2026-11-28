@@ -271,7 +271,7 @@ pub fn paced_said(args: &kernel::Fields) -> conductor::ActionResult {
     Ok(json!({ "says": paced(&asked).map_err(ActionError::new)? }))
 }
 
-/// Adds what is asked here to what a blueprint can do.
+/// Adds what is asked here to what a behaviour can do.
 pub fn register(registry: &mut Registry) {
     add(
         registry,

@@ -2,12 +2,12 @@
 //!
 //! A card is a piece of work with a status. Moving a card is an event
 //! (`board.item.moved`), and that is the hook the rest of the factory hangs
-//! on: a fleet blueprint can open a lane when a card becomes ready, post to a
+//! on: a fleet behaviour can open a lane when a card becomes ready, post to a
 //! channel when one is done, or anything else a handler can do.
 //!
 //! A board is not something a project is born with. It is a collection that
-//! a blueprint declared (`std/board`), called `board`, with a view of it by
-//! its `status`; the blueprint also says where its cards are kept. This
+//! a behaviour declared (`std/board`), called `board`, with a view of it by
+//! its `status`; the behaviour also says where its cards are kept. This
 //! module is what a board does with that collection: columns, the order of
 //! cards in them, and the events that say a card moved.
 //!
@@ -43,16 +43,16 @@ pub(crate) use legacy::LEGACY;
 pub use ::typed::BOARD;
 
 /// The choice of a card that is the column it is in. A board is its cards
-/// by this; what it can be is the board's columns, which the blueprint
+/// by this; what it can be is the board's columns, which the behaviour
 /// that makes the board says.
 pub const COLUMN: &str = "status";
 
-/// The columns a board has when the blueprint that makes it names none.
+/// The columns a board has when the behaviour that makes it names none.
 pub const DEFAULT_COLUMNS: &[&str] = &["draft", "ready", "doing", "review", "done"];
 
-/// A change a blueprint's step made, and not a person or an agent asking
-/// for it: which blueprint, and where in which run. Whose authority it was
-/// made with is still whoever applied the blueprint; this is what did it,
+/// A change a behaviour's step made, and not a person or an agent asking
+/// for it: which behaviour, and where in which run. Whose authority it was
+/// made with is still whoever applied the behaviour; this is what did it,
 /// so that a card's history does not say a person moved a card they never
 /// touched.
 #[derive(Clone, Debug)]
@@ -60,12 +60,12 @@ pub struct Through {
     pub behaviour: String,
     pub source: Source,
     /// The agent whose work it was done from (`agent:<name>`), where the
-    /// blueprint was handed that and knew it from what is written: the
+    /// behaviour was handed that and knew it from what is written: the
     /// architect whose plan a card was added from. It is said, and gives
     /// nobody anything.
     pub wrote: Option<String>,
     /// The agent whose decision it was (`agent:<name>`), where the
-    /// blueprint did what an agent decided: a rung of a project's chain.
+    /// behaviour did what an agent decided: a rung of a project's chain.
     /// It is said, and gives nobody anything.
     pub decided: Option<String>,
     /// How many times the card had been moved when the step that moves it
@@ -103,7 +103,7 @@ pub(crate) fn told(by: &Principal, through: Option<&Through>, mut data: Value) -
 
 /// The same, of a change to a card, which says who made it (`by`): the
 /// key, where somebody made it with a key they were given (`said`) and no
-/// blueprint's step did; whoever a step acts for, where one did.
+/// behaviour's step did; whoever a step acts for, where one did.
 pub(crate) fn told_as(
     by: &Principal,
     through: Option<&Through>,
@@ -186,7 +186,7 @@ pub(crate) fn item(record: Record) -> Item {
 }
 
 /// What a board's records are made of, for columns `columns`: a card's
-/// fields, as the model has them. A blueprint that makes a board writes
+/// fields, as the model has them. A behaviour that makes a board writes
 /// the same out, and is held to it.
 pub fn spec(columns: &[String], store: Store) -> Spec {
     Spec {
@@ -222,7 +222,7 @@ pub fn spec(columns: &[String], store: Store) -> Spec {
 }
 
 /// What is kept of a card's journey across its board, and how it is said.
-/// A blueprint that makes a board says the same in its own words.
+/// A behaviour that makes a board says the same in its own words.
 pub fn rules() -> Vec<Rule> {
     let says = |topic: &str, sentence: &str| Rule {
         topic: topic.into(),
@@ -278,7 +278,7 @@ impl Board {
         if columns.is_empty() {
             return Err(Error::invalid("a board needs at least one column"));
         }
-        // A board that is there keeps everything its blueprint said of it
+        // A board that is there keeps everything its behaviour said of it
         // but its columns: the fields it declared beyond a card's own, the
         // views, and what is kept as a card's history. Declared again as
         // a board is when nothing is said, it would lose them, and what
@@ -291,7 +291,7 @@ impl Board {
                     .cloned()
                     .map(|field| match field.name.as_str() {
                         // Arranged by somebody, the order is theirs: it is kept as the order
-                        // they chose, which the board's blueprint applied again does not put back,
+                        // they chose, which the board's behaviour applied again does not put back,
                         // and a column they added is kept with it.
                         // What was added here is kept beside it, so that a declaration said
                         // again takes away only what was its own, and never a column added here.

@@ -40,7 +40,7 @@ steps:
     with: { title: "Each ${item}" }
 "#;
 
-/// The steps that leave something, by their names: names no blueprint
+/// The steps that leave something, by their names: names no behaviour
 /// that ships gives a step or a handler, so that what is counted is theirs.
 const LEAVING: [&str; 4] = ["left_row", "left_card", "left_said", "left_many"];
 

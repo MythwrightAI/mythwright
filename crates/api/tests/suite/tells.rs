@@ -1,4 +1,4 @@
-//! What a blueprint tells somebody (`inbox.tell`, `talk::telling`), and
+//! What a behaviour tells somebody (`inbox.tell`, `talk::telling`), and
 //! what a fleet tells of what waits for a person (`std/told`).
 
 use reqwest::{Method, StatusCode};

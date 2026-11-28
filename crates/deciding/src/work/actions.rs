@@ -20,7 +20,7 @@ pub(super) fn words(args: &kernel::Fields, key: &str) -> Vec<String> {
     args.get(key).and_then(Value::as_array).map(|list| list.iter().map(entry).collect()).unwrap_or_default()
 }
 
-/// Adds what is asked here to what a blueprint can do.
+/// Adds what is asked here to what a behaviour can do.
 pub fn register(registry: &mut Registry) {
     add(
         registry,

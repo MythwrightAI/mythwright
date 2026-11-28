@@ -4,7 +4,7 @@
 //! a contest whose judging leaves it to somebody) is said on the record
 //! it is about, among what else was said there (`record.ask`): by whoever
 //! asked, where that is an agent (its line of the record's history is the
-//! agent's, with the blueprint that said it after it), and otherwise by
+//! agent's, with the behaviour that said it after it), and otherwise by
 //! the factory's bot, and naming with `@` each it is put to. Being named
 //! is what tells them ([`talk::commented`]): a line in their box, where
 //! they may read the record, which opens it at the question. Whom is

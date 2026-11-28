@@ -257,7 +257,7 @@ async fn where_a_cards_branch_was_proposed_for_merging_is_kept_in_its_history() 
     let id = card["id"].as_str().unwrap();
 
     // Said by whatever proposes the branch, which is a package's business:
-    // here, a blueprint that only says it.
+    // here, a behaviour that only says it.
     let source = format!(
         "blueprint: proposer\nsteps:\n  say: {{ do: emit, with: {{ topic: card.proposed, card: {id}, project: shop, \
          branch: \"lane/{id}\", url: \"https://hosting.example/shop/pull/1\" }} }}\n"
@@ -627,14 +627,14 @@ async fn what_whoever_asked_says_on_the_card_and_what_a_blueprint_says_there_ans
         .call(reqwest::Method::POST, &format!("/api/records/{id}/comments"), Some(worker.trim()), Some(more))
         .await;
     assert_eq!(status, reqwest::StatusCode::OK, "{answer}");
-    // And a blueprint says something there, for whoever applied it.
+    // And a behaviour says something there, for whoever applied it.
     let notes = format!(
         "blueprint: notes\npermissions: [board]\nsteps:\n  note:\n    do: record.comment\n    with: {{ id: {id}, body: \"Still waiting on an answer.\" }}\n"
     );
     let applied = rig.send("/api/apply", json!({ "source": notes, "project": "shop", "wait": true })).await;
     assert_eq!(applied["finished"]["status"], "ok", "{applied}");
 
-    // Both are said, in the card's history (what the blueprint says, as the factory's bot), and the card goes on waiting.
+    // Both are said, in the card's history (what the behaviour says, as the factory's bot), and the card goes on waiting.
     let journey = history(&rig, &id, "conductor said: Still waiting on an answer.").await;
     assert!(
         journey.contains(&"shop-worker-1 said: I mean the total on the receipt.".to_string()),

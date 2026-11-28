@@ -5,7 +5,7 @@
 //!
 //! None of it is listed here. Setting a project up is a behaviour,
 //! `std/project`, applied for the project as whoever adds it, and what it
-//! starts with is its rows: each a behaviour or a blueprint (one that
+//! starts with is its rows: each a behaviour or a behaviour (one that
 //! ships, a package's, or one of somebody's own) with what it is handed.
 //! What ships as the usual is that behaviour's own rows ([`shipped`]); a
 //! factory may keep others ([`crate::setups`]), one of them its default
@@ -18,7 +18,7 @@
 //!
 //! Whoever adds a project says what it starts with (`set_up`): `true`
 //! for the default's rows that are on, a list of their names (each with
-//! what its blueprint is handed where it says, or a row of its own), or a
+//! what its behaviour is handed where it says, or a row of its own), or a
 //! setup by its name. A request that says nothing of it adds the project
 //! alone, as it always did.
 //!
@@ -27,7 +27,7 @@
 //! where its switch is drawn and nothing more: asked for by name, any of
 //! them is given as the project is added, and any of them is given a
 //! project that is there already ([`give_later`]), which is the same
-//! asking of the same blueprint as whoever asks.
+//! asking of the same behaviour as whoever asks.
 
 use conductor::{Apply, Engine, RunStatus};
 use deciding::setups::{self, Row};
@@ -95,7 +95,7 @@ pub fn lacking(rows: &[Row], project: &str, table: &str, refused: Error) -> Erro
     }
 }
 
-/// What a project still lacks of what `blueprint`, just applied for it,
+/// What a project still lacks of what `behaviour`, just applied for it,
 /// cannot do its work without, each said with why and with the command
 /// that gives it: a fleet, and no board.
 ///
@@ -135,12 +135,12 @@ pub async fn lacks(engine: &Engine, studio: &Studio, behaviour: &str, project: O
 }
 
 /// The rows as they are handed out: to the client, which draws a switch
-/// for each where it says it is offered, and names no blueprint itself.
+/// for each where it says it is offered, and names no behaviour itself.
 pub fn listed(rows: &[Row]) -> Value {
     json!(rows.iter().map(Row::value).collect::<Vec<_>>())
 }
 
-/// What each of `rows`' blueprint may be handed as a project is set up,
+/// What each of `rows`' behaviour may be handed as a project is set up,
 /// for whoever sets it up there: its settings as its behaviour says them
 /// (what each is, what it is unless said, the choices it has), less what
 /// it is told of the project. A row of the project's own fleet text from
@@ -212,7 +212,7 @@ pub async fn asked(engine: &Engine, body: &Value) -> Result<Option<Vec<Row>>> {
 
 /// What a request asks a project that is there already to be given
 /// (`names`): a list of the factory's default's rows by their names, each
-/// with what its blueprint is handed where it says, and rows of its own.
+/// with what its behaviour is handed where it says, and rows of its own.
 pub async fn asked_later(engine: &Engine, body: &Value) -> Result<Vec<Row>> {
     let rows = the_usual(engine).await?;
     match body.get("names") {
@@ -242,7 +242,7 @@ pub async fn give(engine: &Engine, project: &Project, who: &Principal, asked: &[
 }
 
 /// Gives a project that is there already what was `asked`, as `who`: the
-/// same asking as when one is added, of the same blueprint, with what the
+/// same asking as when one is added, of the same behaviour, with what the
 /// project has by now counted as had. What it has already is not applied
 /// again and is said to be there (`there`, by name, each with the
 /// instance that is it); what something needs may be what the project had

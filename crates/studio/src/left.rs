@@ -1,4 +1,4 @@
-//! What a blueprint's step left (a row added, a card added, something
+//! What a behaviour's step left (a row added, a card added, something
 //! said on a record), found again where the step is done again because
 //! the daemon stopped in the middle of it ([`conductor::ActionCx::again`]):
 //! so that `record.add`, `board.add` and `record.comment` are the same

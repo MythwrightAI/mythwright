@@ -21,7 +21,7 @@
 //!   what it may do. A copy that kept them would read the other factory's
 //!   addresses as its own, so it has none until they are set in it.
 //!
-//! - the last text of each blueprint that checked (`crate::reach`) is
+//! - the last text of each text that checked (`crate::reach`) is
 //!   removed. It is kept so that an instance that is running can go on
 //!   when a text it calls no longer checks, and nothing is running here:
 //!   what is applied in the new factory is read and checked as it then is.
@@ -31,7 +31,7 @@
 //!   say how a running tree's work is started and count measurements,
 //!   are taken out by the crate that keeps them (`comparisons::copy`).
 //!
-//! What a project's fork of a blueprint that ships was forked from
+//! What a project's fork of a text that shipped was forked from
 //! (`crate::forked`) is not removed: it is said of a file of the
 //! project's, and whoever keeps the small state that goes into a copy
 //! lists it (`studio::copy::KEPT`).

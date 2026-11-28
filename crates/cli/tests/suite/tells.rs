@@ -1,5 +1,5 @@
-//! What a blueprint told somebody (`inbox.tell`), read from a terminal
-//! with the real program: in the blueprint's own words, from the
+//! What a behaviour told somebody (`inbox.tell`), read from a terminal
+//! with the real program: in the behaviour's own words, from the
 //! factory's bot, by whoever it was told.
 
 use crate::Rig;
@@ -18,7 +18,7 @@ steps:
 #[tokio::test(flavor = "multi_thread")]
 async fn what_a_blueprint_told_somebody_is_in_their_inbox_from_a_terminal_in_its_own_words() {
     let rig = Rig::signed_in().await;
-    let file = rig.dir.join(brand::blueprint_file("nightly"));
+    let file = rig.dir.join(brand::text_file("nightly"));
     std::fs::write(&file, NIGHTLY).unwrap();
     let file = file.to_str().unwrap();
 

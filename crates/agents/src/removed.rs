@@ -12,7 +12,7 @@
 //!
 //! **What is in the way**, each said in a sentence that says what to do:
 //!
-//! - *Something that is running holds it.* A blueprint that brings an
+//! - *Something that is running holds it.* A behaviour that brings an
 //!   agent up holds it for as long as it counts it (`agent.ensure`, which
 //!   is how a fleet's rows come to agents), and would bring it up again:
 //!   such an agent is changed where it is counted, in its row. Which

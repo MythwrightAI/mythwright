@@ -1,6 +1,6 @@
 //! Stopped anywhere, and started again: the language itself.
 //!
-//! A blueprint is played once with nothing in its way, and what it came to
+//! A behaviour is played once with nothing in its way, and what it came to
 //! is written down: every instance and its state, how each run ended, each
 //! step's status and what it gave, what was said and how often, and how
 //! often each stand-in action was asked. Then it is played again once for
@@ -30,7 +30,7 @@
 //! safe to do twice, whose step was under way when the conductor stopped,
 //! may have been asked once more; and what the conductor says of its own
 //! going on (`run.resumed`, a step said to have started again) is not what
-//! a blueprint came to. Nothing else may.
+//! a behaviour came to. Nothing else may.
 //!
 //! Nothing here waits on a clock. A play is driven from outside by what a
 //! person would do (apply a text, say an event, let time pass), each thing
@@ -78,7 +78,7 @@ const MOVES: usize = 4_000;
 #[derive(Clone, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub struct Place {
     pub topic: String,
-    /// The blueprint of the instance that said it; nothing for what was
+    /// The behaviour of the instance that said it; nothing for what was
     /// said from outside.
     pub behaviour: String,
     /// Which of the instance's runs: `main`, `on.<handler>`, a hook.
@@ -171,7 +171,7 @@ pub enum Does {
     Asks(&'static str, Value),
     /// An event is said, once: looked for first, by its `act`.
     Say(&'static str, Value),
-    /// The instance applied under this blueprint's name is stopped.
+    /// The instance applied under this behaviour's name is stopped.
     Stop(&'static str),
     /// The same, by somebody the play does not wait for: for a stop that
     /// waits on what only the play goes on to let happen. Asked again,
@@ -620,7 +620,7 @@ impl Play {
                 earlier.entry(path(&one.id)).or_default().push(json!({ "instance": was, "runs": ran }));
             }
         }
-        // What was said that is a blueprint's to say, and of the
+        // What was said that is a behaviour's to say, and of the
         // conductor's own what is said once of a thing: not that a run was
         // taken up again, or a step begun a second time.
         let mut said: BTreeMap<String, usize> = BTreeMap::new();
@@ -735,7 +735,7 @@ pub struct Found {
     pub places: Vec<Place>,
     pub tried: Vec<Tried>,
     /// In how many plays something written down and not yet begun was
-    /// begun, since the conductor was last started, by the blueprint of
+    /// begun, since the conductor was last started, by the behaviour of
     /// what it was, who came to it (the conductor as it started, `start`,
     /// or the step that had asked for it, `step`) and what it was owed
     /// (`first`, its first steps; `again`, those of a text it had taken).

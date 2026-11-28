@@ -1,6 +1,6 @@
 [package]
 name = "environments"
-description = "What a blueprint reads of where it runs that somebody said: the factory's variables, kept and held for every conductor."
+description = "What a behaviour reads of where it runs that somebody said: the factory's variables, kept and held for every conductor."
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

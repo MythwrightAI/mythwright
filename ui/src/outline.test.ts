@@ -41,7 +41,7 @@ const shop: Listing = { board: true, tables: ['test-runs', 'deployments', 'notes
 test('a project nobody arranged is drawn as it always was, line for line', () => {
   assert.deepEqual(keysOf(shop), ['board', 'table:test-runs', 'table:deployments', 'table:notes', 'library:docs', 'behaviours', 'repo']);
   assert.deepEqual(laidOut(keysOf(shop), null), keysOf(shop).map((thing) => ({ thing })));
-  // Its environments and its pipelines, where it has them, between what a blueprint keeps for it and the behaviours it runs.
+  // Its environments and its pipelines, where it has them, between what a behaviour keeps for it and the behaviours it runs.
   assert.deepEqual(keysOf({ ...shop, environments: true, pipelines: true, git: true }), ['board', 'table:test-runs', 'table:deployments', 'table:notes', 'library:docs', 'environments', 'pipelines', 'behaviours', 'git', 'repo']);
 });
 

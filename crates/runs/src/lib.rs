@@ -1,6 +1,6 @@
 //! What the runner keeps on disk, and how it is written.
 //!
-//! The conductor runs blueprints, and what makes it restartable is that
+//! The conductor runs behaviours, and what makes it restartable is that
 //! everything it does is written down first: an instance with the text it
 //! runs and what it keeps, each run of its steps or of a handler, each
 //! step, how far a loop or a list of things done around a step has come,

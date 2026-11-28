@@ -539,7 +539,7 @@ impl Taken {
         let seq_to = taken.seq();
         // What the daemon measured of itself over the steady window's whole
         // minutes: its databases' work by kind and by who asked, and its
-        // steps by action, and its runs by blueprint and handler.
+        // steps by action, and its runs by behaviour and handler.
         let minutes = (((ended_s - step.steady_from()) / 60.0).floor() as u64).max(1);
         let since = format!("{minutes}m");
         let measured = [

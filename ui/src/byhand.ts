@@ -1,7 +1,7 @@
 // A table whose rows are not written by hand.
 //
 // A table may say its rows are written only by the commands and
-// blueprints that keep it (`by_hand: false`, where its blueprint declares
+// behaviours that keep it (`by_hand: false`, where its behaviour declares
 // it): a row for each heavy run of a script, each simulation scenario,
 // each deploy. Somebody who looks at it reads those rows; adding one here,
 // or changing what one says, would be making up a run that never ran. So
@@ -35,7 +35,7 @@ export interface Offered {
   removes: boolean;
 }
 
-/** Whether people write the rows of `table` by hand: unless its blueprint says they do not. A daemon from before says nothing, and they do. */
+/** Whether people write the rows of `table` by hand: unless its behaviour says they do not. A daemon from before says nothing, and they do. */
 export function byHand(table: Written | null | undefined): boolean {
   return table?.by_hand !== false;
 }

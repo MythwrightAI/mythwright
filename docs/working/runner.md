@@ -10,7 +10,7 @@ writing a behaviour whose handlers must behave in a particular order.
 **What an instance runs is a behaviour's definition.** Since card 526 the
 runner runs no blueprint text: an instance keeps a source that names a
 behaviour and its version (`behaviour:std/review@12`), and is given the
-definition `runs::asked::blueprint_of` makes of what the behaviour says
+definition `runs::asked::shape_of` makes of what the behaviour says
 of itself (`runs::model`, which keeps the shape texts had: flows, steps,
 handlers, hooks). Where this file says *text*, read the definition an
 instance is given. A source that names no behaviour is refused

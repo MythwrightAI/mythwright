@@ -19,7 +19,7 @@ test('each id in a text is said once', () => {
   assert.deepEqual(idsIn('in_1m7qfzbgtp98vz92 and in_1m7qfzbgtp98vz92 and in_1m7qg52khgwyb62w'), ['in_1m7qfzbgtp98vz92', 'in_1m7qg52khgwyb62w']);
 });
 
-test('an id is said as the blueprint it runs and its key, as gone where it names nothing, and as itself until it is read', () => {
+test('an id is said as the behaviour it runs and its key, as gone where it names nothing, and as itself until it is read', () => {
   assert.equal(named({ behaviour: 'std/fleet', key: 'fleet-shop' }), 'std/fleet · fleet-shop');
   assert.equal(titled('in_1m7qfzbgtp98vz92', { behaviour: 'std/board', key: 'board' }), 'std/board · board');
   assert.equal(titled('in_1m7qfzbgtp98vz92', 'gone'), 'in_1m7qfzbgtp98vz92 (gone)');

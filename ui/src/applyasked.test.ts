@@ -5,7 +5,7 @@ import { answered, applyingKey, applyingOf, forgetApplying, keepApplying, startO
 
 const param = (name: string, type: string, more: Partial<GraphParam> = {}): GraphParam => ({ name, type, default: null, required: false, description: null, choices: [], ...more });
 
-test('what was written is there again for the same blueprint of the same project, and for no other', () => {
+test('what was written is there again for the same behaviour of the same project, and for no other', () => {
   const key = applyingKey('deploy', 'shop');
   assert.equal(applyingOf(key), null, 'nothing where nothing was written');
   keepApplying(key, { where: '', values: { version: 'v2' } });
@@ -26,7 +26,7 @@ test('everything written is let go of when whoever was signed in no longer is', 
   assert.equal(applyingOf(applyingKey('std/board', null)), null);
 });
 
-test('a box starts with what the param was last applied with, else what its blueprint says, else nothing', () => {
+test('a box starts with what the param was last applied with, else what its behaviour says, else nothing', () => {
   const port = param('port', 'int', { default: 8080 });
   assert.equal(written(startOf(port, { port: 9090 })), '9090');
   assert.equal(written(startOf(port, {})), '8080');
@@ -47,7 +47,7 @@ test('what is written in a box is read by the param\'s type', () => {
   assert.equal(valueOf(param('anything', 'any'), 'plain words'), 'plain words');
 });
 
-test('a blueprint is applied with what was written, a box left empty saying nothing unless it is needed', () => {
+test('a behaviour is applied with what was written, a box left empty saying nothing unless it is needed', () => {
   const params = [param('version', 'string', { required: true }), param('port', 'int'), param('vars', 'map')];
   assert.deepEqual(answered(params, { version: 'v2', port: '', vars: '' }), { values: { version: 'v2' } });
   assert.deepEqual(answered(params, { version: '', port: '81' }), { values: { version: '', port: 81 } }, 'one that is needed is said as it was written');

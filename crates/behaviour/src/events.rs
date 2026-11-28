@@ -22,8 +22,8 @@ pub struct EventSpec {
     pub topic: String,
     pub summary: String,
     pub fields: Vec<FieldSpec>,
-    /// Carries more than is listed: what a blueprint's own state holds,
-    /// say, whose names are the blueprint's.
+    /// Carries more than is listed: what a behaviour's own state holds,
+    /// say, whose names are the behaviour's.
     pub open: bool,
     /// Kept in the journal. One that is not is only passed on to whoever
     /// is following as it happens, and no handler hears it.
@@ -60,8 +60,8 @@ pub fn heard(specs: Vec<EventSpec>, by: &[(&str, &str)]) -> Vec<EventSpec> {
 
 /// The scope a caller needs to be told of an event of this topic, given
 /// what is described. One of this program's own that nobody described is
-/// its owner's alone; one a blueprint says for itself is heard by whoever
-/// may read blueprints and what they do.
+/// its owner's alone; one a behaviour says for itself is heard by whoever
+/// may read behaviours and what they do.
 pub fn scope_to_hear<'a>(described: Option<&'a EventSpec>, topic: &str) -> &'a str {
     match described.and_then(|spec| spec.hears.as_deref()) {
         Some(scope) => scope,

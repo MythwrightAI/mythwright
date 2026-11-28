@@ -4,7 +4,7 @@
 //!
 //! One scope was all a field could say, and a value that is two things
 //! at once was guarded as one of them: `with` of a fleet's `segments` is
-//! a param of a blueprint run as whoever applied the fleet, which may be
+//! a param of a behaviour run as whoever applied the fleet, which may be
 //! a command (`shell`) and may be the name of a secret the factory keeps
 //! (`secrets:use`). So a field says several in a list
 //! (`takes: [shell, secrets:use]`), and a value the same way

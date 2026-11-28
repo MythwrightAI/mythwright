@@ -2,7 +2,7 @@
 //!
 //! Each module is a table of cases for one thing that is asked: what it
 //! is handed, as plain values, and what it answers. Nothing is started
-//! here, no conductor and no agent: what a blueprint does with an answer
+//! here, no conductor and no agent: what a behaviour does with an answer
 //! is played where the fleet is (the API's suite).
 
 mod ahead;

@@ -1,7 +1,7 @@
 //! One test binary for the crate; add modules here.
 //!
 //! What the runner does with what is kept here is held by its own suite
-//! (`crates/conductor/tests/suite`), which plays blueprints and stops them
+//! (`crates/conductor/tests/suite`), which plays behaviours and stops them
 //! anywhere. These hold what this crate promises by itself, with no engine
 //! in it: that a record and what is said of it are kept together or not at
 //! all, what a write leaves as it is, and what of the rows goes into a copy;

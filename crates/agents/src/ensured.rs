@@ -196,7 +196,7 @@ impl Agents {
         if let Some(project) = spec.project.as_ref().filter(|project| !project.is_empty()) {
             self.inner.studio.projects.get(project).await?;
         }
-        // A role is a word, said in blueprints and on the command line.
+        // A role is a word, said in behaviours and on the command line.
         let word = |role: &str| {
             role.len() <= 40 && role.chars().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-')
         };

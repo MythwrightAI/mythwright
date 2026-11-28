@@ -40,7 +40,7 @@ pub(crate) const REVIEWER: &str = "shop-reviewer-1";
 /// A node whose stand-ins say where the play listens (`began`) that
 /// their program is there, by the name of their agent, and then wait at
 /// the hold called after it; reading `role` in place of the role it
-/// ships, where one is given; every blueprint run as its text where
+/// ships, where one is given; every behaviour run as its text where
 /// `texts_only` (`Config::texts_only`).
 pub(crate) async fn stand_ins(label: &str) -> (Rig, PathBuf) {
     let mut at = None;

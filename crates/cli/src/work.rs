@@ -1,4 +1,4 @@
-//! Commands about the daemon itself, signing in, projects, blueprints,
+//! Commands about the daemon itself, signing in, projects, behaviours,
 //! instances and runs.
 
 use std::io::{IsTerminal, Write};
@@ -291,7 +291,7 @@ pub async fn project(client: &Client, args: &Args) -> Result<(), String> {
                             text(project, "path").into(),
                             // Said only of one that is not: a folder taken
                             // up as it stood, whose own files do not stand
-                            // in for the blueprints that ship.
+                            // in for the behaviours that ship.
                             if project["trusted"] == false { "not trusted" } else { "" }.into(),
                         ]
                     })
@@ -564,7 +564,7 @@ pub async fn apply(client: &Client, args: &Args) -> Result<(), String> {
         "behaviour": target,
     });
     // A file is no behaviour: one of your own is loaded first, then applied by its name.
-    if brand::is_blueprint_path(target) || target.starts_with(['.', '/', '~']) || target.contains('\\') {
+    if brand::is_text_path(target) || target.starts_with(['.', '/', '~']) || target.contains('\\') {
         return Err(format!(
             "`{target}` is a file, and a file is not applied: name a behaviour (`{} behaviour \
              list`), or load one of your own as JavaScript (`{} behaviour load`)",

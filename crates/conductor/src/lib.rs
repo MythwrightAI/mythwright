@@ -74,7 +74,7 @@ pub(crate) mod delivery {
 
 /// Who a pool gives a place to is a function of plain values, and is the
 /// kernel's: here under the names the runner always gave it. `pool.turn`,
-/// which asks it for a blueprint, is `blocks`'.
+/// which asks it for a behaviour, is `blocks`'.
 pub mod pool {
     pub use kernel::pool::*;
 }

@@ -2,7 +2,7 @@
 // beyond what the client's first shapes of it ask for (`api.ts`, which
 // is at its ceiling): a step's output from its end, and what came before
 // that a page at a time; the
-// instances of one blueprint; and who applied what a run is of.
+// instances of one behaviour; and who applied what a run is of.
 // Nothing here keeps or follows anything: the views do.
 
 import { signal } from '@preact/signals';
@@ -28,7 +28,7 @@ export function logBetween(run: string, step: string, after: number, limit: numb
   return call<{ lines: LogLine[] }>('GET', `/runs/${id(run)}/steps/${id(step)}/log?after=${after}&limit=${limit}`).then((page) => page.lines);
 }
 
-/** The instances a blueprint of a project ran as, the newest first: each Run of a pipeline is one. */
+/** The instances a behaviour of a project ran as, the newest first: each Run of a pipeline is one. */
 export function ranAs(project: string, behaviour: string, limit: number): Promise<Instance[]> {
   return call<{ instances: Instance[] }>('GET', `/instances?project=${id(project)}&behaviour=${id(behaviour)}&limit=${limit}`).then((answer) => answer.instances);
 }

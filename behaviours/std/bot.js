@@ -3,8 +3,8 @@
 // back what was said when it is given none.
 //
 // What the blueprint of the same name did (`blueprints/std/bot.bp`,
-// version 3), as a behaviour. A bot of your own is any behaviour (or
-// blueprint) that joins a channel, hears `channel.message`, and posts `as`
+// version 3), as a behaviour. A bot of your own is any behaviour that
+// joins a channel, hears `channel.message`, and posts `as`
 // its name.
 //
 //   mw apply std/bot --param channel=general --param name=uptime --param run=uptime

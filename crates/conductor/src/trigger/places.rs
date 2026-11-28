@@ -53,7 +53,7 @@ pub(crate) async fn begins(engine: &Engine, during: Option<u64>) -> Places {
     from
 }
 
-/// The handlers of events `blueprint` has that have no place yet in a
+/// The handlers of events `shape` has that have no place yet in a
 /// journal they hear, each with that journal's name and its place in
 /// `from`.
 pub(crate) async fn places_from(
@@ -77,7 +77,7 @@ pub(crate) async fn places_from(
     places
 }
 
-/// Where each handler that `blueprint` brings to an instance begins:
+/// Where each handler that `shape` brings to an instance begins:
 /// those of its handlers of events that have no place yet, each with the
 /// place [`prepare`] would give it and what the journal it is a place in
 /// is called. For whoever writes a text as taken, to write with it.

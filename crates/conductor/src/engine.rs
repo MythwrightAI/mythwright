@@ -1,17 +1,17 @@
 //! The conductor: owns instances and drives them.
 //!
-//! An *instance* is a blueprint brought to life with params and durable
+//! An *instance* is a behaviour brought to life with params and durable
 //! state: the "durable object" of the design. It runs its steps once when it
-//! starts and then, if the blueprint has handlers or the instance holds
+//! starts and then, if the behaviour has handlers or the instance holds
 //! something (a service, attached children), stays alive reacting to events.
 //! A parent's `call`/`spawn` steps and `uses` attachments create child
 //! instances, so a fleet is a tree of them. Each node of that tree is what the
 //! design calls a sub-conductor.
 //!
-//! Applying a blueprint whose instance already exists (same parent, same key)
+//! Applying a behaviour whose instance already exists (same parent, same key)
 //! updates that instance instead of starting another: the new revision's
 //! steps run against the state the old one left. That is the IaC-like half of
-//! the model, and it is what makes a rollout "apply the blueprint again".
+//! the model, and it is what makes a rollout "apply the behaviour again".
 //! Whose authority the instance then has is in [`crate::update`].
 
 use std::collections::HashMap;
@@ -538,7 +538,7 @@ impl Engine {
         }
     }
 
-    /// Starts an instance of a blueprint, or updates the one that already
+    /// Starts an instance of a behaviour, or updates the one that already
     /// exists under the same parent and key.
     pub fn apply(&self, request: Apply) -> BoxFut<'_, Result<Applied>> {
         self.apply_read(request, None)

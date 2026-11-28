@@ -1,4 +1,4 @@
-// What a line a blueprint told shows beside its words: its parts, as the
+// What a line a behaviour told shows beside its words: its parts, as the
 // daemon says each comes to now (`GET /api/inbox/<line>/parts`,
 // `kernel::parts`), and what a card such a part lists offers whoever
 // reads it. Nothing here asks anything or holds anything of the page,

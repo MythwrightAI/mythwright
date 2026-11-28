@@ -1,4 +1,4 @@
-//! Problems found in a blueprint, with where they are.
+//! Problems found in a manifest, with where they are.
 
 use serde::Serialize;
 

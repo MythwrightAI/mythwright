@@ -45,8 +45,8 @@ use studio::models::Topic;
 use studio::records::Checking;
 use studio::{Collection, Record, Studio};
 
-/// The blueprint that declares the topics' tables.
-pub const BLUEPRINT: &str = "std/topics";
+/// The behaviour that declares the topics' tables.
+pub const BEHAVIOUR: &str = "std/topics";
 const FACTORY: &str = kernel::place::FACTORY;
 
 /// What this crate says, among what the factory describes.
@@ -120,14 +120,14 @@ impl Topics {
                 "this factory has no topics yet: whoever manages it makes the first one, which sets them up",
             ));
         }
-        let mut asked = Apply::new(BLUEPRINT, by.clone());
+        let mut asked = Apply::new(BEHAVIOUR, by.clone());
         asked.environment = Some(String::new());
         let applied = engine.apply(asked).await?;
         if let Some(run) = &applied.run {
             let finished = engine.wait_run(run).await?;
             if finished.status != RunStatus::Ok {
                 return Err(Error::internal(
-                    finished.error.unwrap_or_else(|| format!("applying `{BLUEPRINT}` did not finish well")),
+                    finished.error.unwrap_or_else(|| format!("applying `{BEHAVIOUR}` did not finish well")),
                 ));
             }
         }

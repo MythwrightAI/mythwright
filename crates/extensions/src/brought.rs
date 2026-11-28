@@ -3,7 +3,7 @@
 //! folder that the manifest names, and what a manifest from before still
 //! says that is no longer read (its `blueprints` and the `prompts` they
 //! linked), which is passed over and said once where the package is
-//! loaded (`extension.retired`, the agents').
+//! loaded (`package.retired`, the agents').
 //!
 //! Whether a behaviour loads is asked where the program that runs
 //! behaviours is, as the package is installed (`modules::Brought`).
@@ -16,17 +16,17 @@ use serde_json::Value;
 use crate::extension::Check;
 
 /// What a manifest from before says under `blueprints` and `prompts`, which
-/// is no longer read: each blueprint by the name it was found by
+/// is no longer read: each text by the name it was found by
 /// (`<package>/<name>`), and each file they linked
 /// (`<package>/prompts/<file>`). Nothing of it is checked: a package
 /// somebody has had for a while loads whatever its texts say, and runs
 /// its behaviours and actions as before.
-pub fn retired(package: &str, blueprints: Option<&Value>, prompts: Option<&Value>) -> Vec<String> {
+pub fn retired(package: &str, texts: Option<&Value>, prompts: Option<&Value>) -> Vec<String> {
     let names = |value: Option<&Value>, within: &str| -> Vec<String> {
         let Some(Value::Object(entries)) = value else { return Vec::new() };
         entries.keys().map(|key| format!("{package}/{within}{key}")).collect()
     };
-    let mut retired = names(blueprints, "");
+    let mut retired = names(texts, "");
     retired.extend(names(prompts, "prompts/"));
     retired
 }

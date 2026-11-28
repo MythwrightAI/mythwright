@@ -169,7 +169,7 @@ async fn a_card_names_a_record_among_what_else_its_board_keeps_of_it() {
     let rig = Rig::new().await;
     let (sprints, _) = planned(&rig, "Shop", "local").await;
     let collections = &rig.studio.collections;
-    // A board as a blueprint declares one, with a field beyond a card's own.
+    // A board as a behaviour declares one, with a field beyond a card's own.
     let board = Spec::read(
         &json!({
             "title": { "type": "text", "required": true },

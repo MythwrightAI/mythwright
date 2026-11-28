@@ -79,12 +79,12 @@ impl Home {
                 || ["profiles", "env"].contains(&args[0]),
             "a command here must say which factory it means: {args:?}"
         );
-        // A blueprint's text applied by its file is played as a behaviour
+        // A behaviour's text applied by its file is played as a behaviour
         // of the test's own, loaded first into the factory it names.
         let mut args: Vec<String> = args.iter().map(|one| one.to_string()).collect();
         if let Some(at) = args.iter().position(|one| one == "apply")
             && let Some(file) = args.get(at + 1).cloned()
-            && brand::is_blueprint_path(&file)
+            && brand::is_text_path(&file)
             && let Ok(text) = std::fs::read_to_string(&file)
         {
             let (name, script) = crate::texted::script(&text).unwrap_or_else(|why| panic!("{why}:\n{text}"));
@@ -280,8 +280,8 @@ async fn two_factories_started_by_name_have_their_own_data_address_and_sign_in_a
     assert!(refused.err.contains("this is a `dev1` factory"), "{}", refused.err);
     assert!(home.run(&["--profile", "dev1", "project", "list"]).await.ok().starts_with("no projects yet"));
 
-    // A blueprint's command is told which one it is running in.
-    let asks = home.0.join(brand::blueprint_file("asks"));
+    // A behaviour's command is told which one it is running in.
+    let asks = home.0.join(brand::text_file("asks"));
     let source = "blueprint: asks\npermissions: [shell]\nsteps:\n  said: { do: shell, with: { run: 'echo \"in $FACTORY_PROFILE\"' } }\noutputs:\n  said: \"${ trim(steps.said.out.stdout) } and ${ profile.name }\"\n";
     std::fs::write(&asks, source).unwrap();
     for name in ["prod", "dev1"] {

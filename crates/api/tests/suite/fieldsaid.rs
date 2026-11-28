@@ -3,7 +3,7 @@
 //! changed, spoken on and taken away, each with what the record holds of
 //! them under `fields`. So a handler is chosen by such a field with
 //! nothing run (`for:` naming `fields.<name>`, a plain `when`), with no
-//! rebuild for a field a blueprint adds.
+//! rebuild for a field a behaviour adds.
 //!
 //! What hears it is what hears the event, so a table kept private
 //! carries nothing to whoever it is kept from; a field kept for itself

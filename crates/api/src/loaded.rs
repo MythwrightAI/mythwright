@@ -1,5 +1,5 @@
 //! An environment's life once Run has begun loading it, as events any
-//! blueprint can hear, and measured: the run its
+//! behaviour can hear, and measured: the run its
 //! deploy began ended well (`project.environment.ready`, with where it is
 //! reached and the cards it holds, as the behaviour it is loaded by gives
 //! them out as `address` and `cards`) or did not (`.failed`), and what it

@@ -8,7 +8,7 @@ use std::fmt::Write as _;
 use std::path::PathBuf;
 use std::{env, fs};
 
-const REQUIRED: &[&str] = &["display", "id", "cli", "env_prefix", "app_id", "blueprint_ext"];
+const REQUIRED: &[&str] = &["display", "id", "cli", "env_prefix", "app_id", "text_ext"];
 
 /// What may be left empty, and is the empty text where the file says
 /// nothing of it: whoever builds the product fills it in or does not.

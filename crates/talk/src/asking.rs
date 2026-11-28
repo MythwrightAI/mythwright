@@ -70,7 +70,7 @@ pub(crate) async fn run(
         "apply" => {
             // A behaviour by its name: a file on the device is nothing a channel can name.
             let name = said.word("name");
-            if brand::is_blueprint_path(name) || name.starts_with(['.', '/', '~']) || name.contains('\\') {
+            if brand::is_text_path(name) || name.starts_with(['.', '/', '~']) || name.contains('\\') {
                 return Err(format!("`{name}` is a file: here a behaviour is named, as `std/board`."));
             }
             let mut params = Map::new();

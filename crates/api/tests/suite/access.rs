@@ -245,7 +245,7 @@ async fn a_page_that_is_attached_is_shown_as_a_view_held_in_a_box_of_its_own() {
     assert_eq!(status, StatusCode::BAD_REQUEST);
     assert!(why.contains("is not a page"), "{why}");
 
-    // A blueprint shows one with what it says.
+    // A behaviour shows one with what it says.
     let source = "blueprint: chart\npermissions: [channels]\nsteps:\n  tell:\n    do: channel.post\n    with: { channel: general, body: \"As drawn\", view: \"<p>drawn</p>\" }\n";
     let applied = rig.send("/api/apply", json!({ "source": source, "wait": true })).await;
     assert_eq!(applied["finished"]["status"], "ok", "{applied}");
@@ -447,7 +447,7 @@ async fn an_agents_credential_does_what_its_slot_may_and_nothing_else() {
     assert_eq!(status, StatusCode::FORBIDDEN, "{refused}");
     assert!(refused["error"]["message"].as_str().unwrap().contains("needs `blueprints:run`"), "{refused}");
 
-    // One that may: a blueprint it applies runs with its authority, and no shell.
+    // One that may: a behaviour it applies runs with its authority, and no shell.
     rig.send("/api/channels/general/agents", json!({ "name": "runner", "scopes": ["blueprints"] })).await;
     let runner = std::fs::read_to_string(rig.dir.join("data/slots/runner/token")).unwrap();
     let (status, applied) = rig.call(Method::POST, "/api/apply", Some(runner.trim()), Some(asked)).await;
@@ -588,7 +588,7 @@ async fn a_restart_keeps_sessions_data_and_the_event_sequence() {
     let me = rig.read("/api/me").await;
     assert_eq!(me["account"]["email"], "ada@example.com", "the session is still good");
     assert_eq!(rig.read("/api/board/shop").await["items"][0]["title"], "Add a cart");
-    // Enough of them to reach back past what the card's own blueprint does on either side of the restart.
+    // Enough of them to reach back past what the card's own behaviour does on either side of the restart.
     let after = rig.read("/api/events/recent?limit=60").await;
     assert!(
         after["last_seq"].as_u64().unwrap() > before,

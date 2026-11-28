@@ -1,7 +1,7 @@
 // How wide the drawer is.
 //
 // The drawer floats over the right of the workbench, and whatever is in
-// it (a card, a record, a step of a graph, what a blueprint is asked) is
+// it (a card, a record, a step of a graph, what a behaviour is asked) is
 // as wide as it was last dragged to, which is kept in this browser as the
 // side panel's width is. Dragged or not, it is never too narrow to fill a
 // form in, and never wider than the workbench it lies over.

@@ -241,7 +241,7 @@ impl Agents {
     }
 
     /// Says once what a package's manifest still says that is no longer
-    /// run (its blueprints, and the files they linked): as the daemon
+    /// run (its behaviours, and the files they linked): as the daemon
     /// starts with it installed, or as it is installed. Said again only
     /// when what it says of them changes; one that says none forgets it.
     pub(crate) async fn say_retired(&self, extension: &Extension, source: Source) {

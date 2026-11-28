@@ -32,7 +32,7 @@ pub(crate) const LEGACY: &[&str] = &["
 impl Board {
     /// Moves the cards of an installation from before boards were
     /// collections to where they now live. A board that already had cards
-    /// is not taken away for want of a blueprint.
+    /// is not taken away for want of a behaviour.
     pub(super) async fn adopt_legacy(&self) -> Result<()> {
         type Row =
             (String, String, i64, String, String, String, Option<String>, String, f64, String, i64, i64);

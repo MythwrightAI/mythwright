@@ -122,7 +122,7 @@ pub struct Config {
     /// window that found no daemon and started one does.
     pub note: Option<String>,
     /// Whether every step writes down what it was handed, at the head of
-    /// its log: for a factory to one side that somebody plays a blueprint
+    /// its log: for a factory to one side that somebody plays a behaviour
     /// in to see what its steps are given.
     pub handed: bool,
     /// What every page says across its top in place of what it would

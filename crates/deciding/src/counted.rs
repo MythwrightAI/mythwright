@@ -1,12 +1,12 @@
 //! What so many agents of one name are called, and which of those there
 //! were are no longer counted.
 //!
-//! A blueprint that keeps a number of agents alike (`std/role`) is told
+//! A behaviour that keeps a number of agents alike (`std/role`) is told
 //! how many, and what they are called; it keeps how many it last brought
 //! up and under what name. Brought to another count, or another name, it
 //! brings up those that are counted and has those that no longer are
 //! leave. Which those are is [`counted`], a function of the two counts
-//! and the two names: the blueprint asks it as `agent.counted`, and then
+//! and the two names: the behaviour asks it as `agent.counted`, and then
 //! does one thing for each name it is handed.
 
 use behaviour::ActionSpec;
@@ -18,7 +18,7 @@ use serde_json::{Value, json};
 use crate::add;
 
 /// The most of one name: something to go through one by one, and what a
-/// loop of a blueprint goes to. More is a mistake in what was asked.
+/// loop of a behaviour goes to. More is a mistake in what was asked.
 const MOST: i64 = 1000;
 
 /// Those that are counted, and those that no longer are.
@@ -68,7 +68,7 @@ pub fn counted(name: &str, otherwise: &str, count: i64, had: i64, called: &str) 
     Ok(Counted { named: named.to_string(), names, past })
 }
 
-/// Adds what is asked here to what a blueprint can do.
+/// Adds what is asked here to what a behaviour can do.
 pub fn register(registry: &mut Registry) {
     add(
         registry,

@@ -2,7 +2,7 @@
 //! installation's own, behind an address.
 //!
 //! The store here is the one that ships, served in this process from a file
-//! of the test's own. What hosts it for real is a blueprint, and that is
+//! of the test's own. What hosts it for real is a behaviour, and that is
 //! tested where the real program can be run (the command line's tests).
 
 use std::path::PathBuf;

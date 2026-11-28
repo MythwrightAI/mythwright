@@ -9,7 +9,7 @@
 //! file says them.
 //!
 //! Both ways are kept. A row written anywhere (the client, `record set`,
-//! a blueprint's step) has the file written again from the rows, with the
+//! a behaviour's step) has the file written again from the rows, with the
 //! next version, said as `settings.written` in the write that records it
 //! ([`Settings::look`]). A file applied (`settings apply`, or a file
 //! followed as it changes) is read strictly, each row checked as a write

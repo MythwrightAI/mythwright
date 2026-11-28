@@ -91,7 +91,7 @@ pub fn put_in(to: &Path, pages: &BTreeMap<String, String>) -> Result<bool> {
 
 /// Writes the pages into the folder `to` of `project`, as `by`, who may
 /// write the project's files: a folder of the project as a library's is,
-/// never the factory's place for its own blueprints.
+/// never the factory's place for its own behaviours.
 async fn export(
     studio: &Studio,
     registry: &Registry,
@@ -130,7 +130,7 @@ async fn export(
     Ok(json!({ "to": to, "pages": made.len(), "version": manual::VERSION, "changed": changed }))
 }
 
-/// Adds `docs.export` to what a blueprint can do here.
+/// Adds `docs.export` to what a behaviour can do here.
 pub(crate) fn register(registry: &mut Registry, studio: Studio) {
     let spec = ActionSpec::new(
         "docs.export",

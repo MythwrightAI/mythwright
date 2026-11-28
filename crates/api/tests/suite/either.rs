@@ -135,7 +135,7 @@ pub fn a_proposal_ended(place: &Place) -> Option<&'static str> {
     )
 }
 
-/// A place of the tests' own: something a blueprint said in a handler.
+/// A place of the tests' own: something a behaviour said in a handler.
 fn said(topic: &str, behaviour: &str, flow: &str, step: &str, nth: usize) -> Place {
     Place {
         topic: topic.to_string(),

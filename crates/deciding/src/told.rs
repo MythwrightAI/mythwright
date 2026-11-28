@@ -17,7 +17,7 @@
 //! whom to tell, each once, and the sentence that says it, with what
 //! the line is about. Who a word of `whom` names is not asked here:
 //! whatever tells them (`inbox.tell`) says, and refuses one that names
-//! nobody. A blueprint asks it as `tells.whom`, and then tells.
+//! nobody. A behaviour asks it as `tells.whom`, and then tells.
 
 use behaviour::ActionSpec;
 
@@ -282,7 +282,7 @@ fn slow(thing: &str, said: &Map<String, Value>) -> String {
     }
 }
 
-/// Adds what is asked here to what a blueprint can do.
+/// Adds what is asked here to what a behaviour can do.
 pub fn register(registry: &mut Registry) {
     add(
         registry,
