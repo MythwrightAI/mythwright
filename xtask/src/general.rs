@@ -68,6 +68,11 @@ const LET_THROUGH: &[(&str, &str, &str)] = &[
     ),
     ("crates/runs/src/model.rs", "Fleet,", "the same word, where it is declared"),
     (
+        "crates/modules/src/said.rs",
+        "\"project\", \"fleet\", \"own\", \"target\"",
+        "the same word, among the scopes a loaded behaviour's meta may say it hears in",
+    ),
+    (
         "crates/behaviour/src/topics.rs",
         "\"board\",",
         "one of the families of event that are the program's own to say and no behaviour's: a list of topics, not \
