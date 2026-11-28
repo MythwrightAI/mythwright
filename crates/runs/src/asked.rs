@@ -156,7 +156,7 @@ fn once(decision: &Decision) -> Step {
         on_finish: Vec::new(),
         device: decision.device.as_deref().map(literal_text),
         measure: None,
-        labels: Map::new(),
+        labels: decision.labels.iter().map(|(name, said)| (name.clone(), literal(said.clone()))).collect(),
         key: key.map(|key| literal_text(&key)),
         environment: text("environment").map(|named| literal_text(&named)),
         for_each: None,
