@@ -36,6 +36,20 @@ impl Default for MergeEach {
     }
 }
 
+/// The texts it does the work of, each with the version after its last:
+/// whatever names one of them (a stage's row from before the merge cells,
+/// a running tree that reached one) is given this under that name.
+pub const STANDS_IN: &[(&str, &str)] = &[("std/merge", "6"), ("std/pass-by-hand", "5")];
+
+impl MergeEach {
+    /// The same, called by the name and version of a text it stands in for.
+    pub fn standing_in(name: &str, version: &str) -> MergeEach {
+        let mut meta = meta();
+        (meta.name, meta.version) = (name.into(), version.into());
+        MergeEach { meta }
+    }
+}
+
 impl Behaviour for MergeEach {
     fn meta(&self) -> &Meta {
         &self.meta

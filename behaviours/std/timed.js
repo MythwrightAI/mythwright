@@ -31,10 +31,10 @@ var meta = {
   // history comes to has it. The board's columns set from its page, or its
   // table declared again with others: the table is declared again on them.
   hears: [
-    { on: "collection.history", where: { project: "${params.project}", name: "board", topic: "board.item.moved" }, turn: "${event.data.record}" },
-    { on: "collection.history", where: { project: "${params.project}", name: "board", topic: "board.item.created" }, turn: "${event.data.record}" },
-    { on: "board.columns", where: { project: "${params.project}" } },
-    { on: "collection.ensured", where: { project: "${params.project}", name: "board" } },
+    { name: "came", on: "collection.history", where: { project: "${params.project}", name: "board", topic: "board.item.moved" }, turn: "${event.data.record}" },
+    { name: "created", on: "collection.history", where: { project: "${params.project}", name: "board", topic: "board.item.created" }, turn: "${event.data.record}" },
+    { name: "columns", on: "board.columns", where: { project: "${params.project}" } },
+    { name: "declared", on: "collection.ensured", where: { project: "${params.project}", name: "board" } },
   ],
   does: ["board.list", "timed.fields", "timed.read", "collection.ensure", "record.keep"],
   ends: ["on"],
@@ -49,7 +49,7 @@ var meta = {
       view: {
         about: { project: "shop", working: "doing" },
         kept: { columns: ["draft", "done"], last: "done" },
-        by: "heard-1",
+        by: "came",
         heard: { data: { record: "shop-3" } },
         done: [{ key: "timed", do: "timed.read", status: "ended", output: { came: "done", number: 3, row: { total: 5 } } }],
       },
@@ -65,7 +65,7 @@ var meta = {
       view: {
         about: { project: "shop", working: "doing" },
         kept: { columns: ["draft", "done"], last: "done" },
-        by: "heard-1",
+        by: "came",
         heard: { data: { record: "shop-3" } },
         done: [{ key: "timed", do: "timed.read", status: "ended", output: { came: "on" } }],
       },
@@ -138,7 +138,7 @@ function next(view) {
       }
       return { end: "on" };
     }
-    if (view.by === "heard-3" || view.by === "heard-4") {
+    if (view.by === "columns" || view.by === "declared") {
       declared(s, about);
       return { end: "on" };
     }

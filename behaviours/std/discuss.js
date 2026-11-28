@@ -26,8 +26,8 @@ var meta = {
   // A channel may be a project's or nobody's, whatever this was applied
   // for: so it hears the whole factory, and holds itself to its own.
   hears: [
-    { on: "channel.discussion.begun", scope: "fleet" },
-    { on: "channel.discussion.resumed", scope: "fleet" },
+    { name: "begun", on: "channel.discussion.begun", scope: "fleet" },
+    { name: "resumed", on: "channel.discussion.resumed", scope: "fleet" },
   ],
   does: ["discussion.offer", "discussion.withdraw"],
   ends: ["on"],

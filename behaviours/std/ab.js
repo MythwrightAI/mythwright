@@ -29,11 +29,11 @@ var meta = {
   one_at_a_time: true,
   hears: [
     // A test set up, changed or taken away.
-    { on: "record.*", where: { project: "${params.project}", collection: "contests" } },
+    { name: "changed", on: "record.*", where: { project: "${params.project}", collection: "contests" } },
     // A card whose review passed was accepted.
-    { on: "card.approved", where: { project: "${params.project}" } },
+    { name: "accepted", on: "card.approved", where: { project: "${params.project}" } },
     // A test that came to a winner asks for its card's rounds to go to the winner's agent.
-    { on: "contest.handed", where: { project: "${params.project}" } },
+    { name: "handed", on: "contest.handed", where: { project: "${params.project}" } },
   ],
   does: ["collection.ensure", "record.get", "rows.read", "rows.start", "record.remove", "record.update", "contest.own", "compare.end"],
   holds: ["board", "records", "agents", "projects", "blueprints"],

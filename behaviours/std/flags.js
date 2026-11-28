@@ -34,10 +34,10 @@ var meta = {
   // takes turns by the change asked, beside them, so that each waits for its own.
   one_at_a_time: true,
   hears: [
-    { on: "instance.active", scope: "own" },
-    { on: "record.*", where: { project: "${params.project}", collection: "flags" } },
-    { at: "${params.looks_at}" },
-    { on: "project.flag.asked", where: { project: "${params.project}" }, turn: "${event.data.asked}" },
+    { name: "first", on: "instance.active", scope: "own" },
+    { name: "written", on: "record.*", where: { project: "${params.project}", collection: "flags" } },
+    { name: "daily", at: "${params.looks_at}" },
+    { name: "asked", on: "project.flag.asked", where: { project: "${params.project}" }, turn: "${event.data.asked}" },
   ],
   does: ["collection.ensure", "rows.read", "flags.due", "inbox.tell", "approval.ask", "actor.holds", "flag.set"],
   holds: ["projects", "records", "inbox", "blueprints"],

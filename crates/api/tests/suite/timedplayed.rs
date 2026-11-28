@@ -111,8 +111,8 @@ impl Scenario for Timed {
             0 => play.notes.contains_key("applied") && over(play, "std/timed", "main") > 0,
             // Each heard run that kept a row is over: the move, then the adding.
             _ => {
-                over(play, "std/timed", "on.heard-1") >= 1
-                    && (nth == 1 || over(play, "std/timed", "on.heard-2") >= 1)
+                over(play, "std/timed", "on.came") >= 1
+                    && (nth == 1 || over(play, "std/timed", "on.created") >= 1)
             }
         }
     }

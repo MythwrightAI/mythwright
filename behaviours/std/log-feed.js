@@ -27,8 +27,8 @@ var meta = {
   // What the instance it is attached to starts and stops, without this
   // feed's own services: a feed does not get a feed.
   hears: [
-    { on: "service.started", scope: "target" },
-    { on: "service.stopped", scope: "target" },
+    { name: "started", on: "service.started", scope: "target" },
+    { name: "stopped", on: "service.stopped", scope: "target" },
   ],
   does: ["service.status"],
   holds: ["fleet", "blueprints"],
