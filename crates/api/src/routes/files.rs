@@ -81,8 +81,8 @@ async fn file_raw(
 ) -> ApiResult<axum::response::Response> {
     use axum::http::StatusCode;
     use axum::http::header::{
-        ACCEPT_RANGES, CONTENT_RANGE, CONTENT_SECURITY_POLICY, CONTENT_TYPE, RANGE, REFERRER_POLICY,
-        X_CONTENT_TYPE_OPTIONS,
+        ACCEPT_RANGES, CACHE_CONTROL, CONTENT_RANGE, CONTENT_SECURITY_POLICY, CONTENT_TYPE, RANGE,
+        REFERRER_POLICY, X_CONTENT_TYPE_OPTIONS,
     };
     use axum::response::IntoResponse;
     who.require("projects:read")?;
@@ -105,6 +105,8 @@ async fn file_raw(
         // Its address says which page asked (`by`): nothing it leads to is told where it was led from.
         (REFERRER_POLICY, "no-referrer".to_string()),
         (ACCEPT_RANGES, "bytes".to_string()),
+        // Another program may write over it at any moment: a page asking for it again is never answered from what the browser kept.
+        (CACHE_CONTROL, "no-cache".to_string()),
     ];
     Ok(match part {
         Some((from, to)) => {
