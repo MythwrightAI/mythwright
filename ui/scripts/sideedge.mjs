@@ -1,6 +1,6 @@
 // The side panel's right edge, dragged beside a channel with a good deal
 // said in it (`views/sideedge.tsx`, paced by `held.ts`): its line lit where
-// the pointer rests on it; held, it follows the pointer frame by frame
+// the pointer rests on it and not while it is held; held, it follows the pointer frame by frame
 // within a pixel, in small moves with a frame between each and in many
 // quick ones, never going back on the way nor past the pointer, and in
 // one big move it is where the pointer is the next frame; never past what
@@ -221,6 +221,9 @@ try {
       frame: getComputedStyle(frame).pointerEvents,
       selected: String(document.getSelection() ?? ''),
       line: getComputedStyle(document.querySelector('.side-edge'), '::after').transitionDuration,
+      lit: getComputedStyle(document.querySelector('.side-edge'), '::after').backgroundColor,
+      edge: (() => { const box = document.querySelector('.side-edge').getBoundingClientRect(); return box.left + box.width / 2; })(),
+      right: document.querySelector('.shell > .sidebar').getBoundingClientRect().right,
       moving: document.querySelector('.shell > .sidebar').getAnimations().length,
       shell: getComputedStyle(document.querySelector('.shell')).getPropertyValue('--side-width').trim(),
       page: getComputedStyle(document.querySelector('.main')).getPropertyValue('--side-width').trim(),
@@ -231,7 +234,8 @@ try {
   });
   expect(`a frame on the page not to take the pointer while the edge is held, got ${whileHeld.frame}`, whileHeld.frame === 'none');
   expect(`nothing selected on the way, got ${JSON.stringify(whileHeld.selected)}`, whileHeld.selected === '');
-  expect(`the edge's line lit with nothing fading while it is held, got ${whileHeld.line}`, whileHeld.line === '0s');
+  expect(`the edge's line not lit while it is held, and nothing fading, got ${whileHeld.lit} ${whileHeld.line}`, unlit(whileHeld.lit) && whileHeld.line === '0s');
+  expect(`the edge where the panel ends while it is held, at ${whileHeld.edge} with the panel ending at ${whileHeld.right}`, Math.abs(whileHeld.edge - whileHeld.right) <= 3);
   expect(`nothing moving the panel but the pointer, got ${whileHeld.moving} animations`, whileHeld.moving === 0);
   expect(`the width the shell's (${whileHeld.shell}) and not handed down to the page beside it (${whileHeld.page}) nor to what is said there (${whileHeld.message})`, whileHeld.shell === `${USUAL + 300}px` && whileHeld.page === `${USUAL}px` && whileHeld.message === `${USUAL}px`);
   expect(`the edge to say how wide it is while held, got ${await said()}`, (await said()) === USUAL + 300);
