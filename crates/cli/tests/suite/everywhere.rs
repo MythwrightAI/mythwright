@@ -3,7 +3,9 @@
 //! where `EVERYWHERE=1` asks for it: wherever the daemon is stopped in
 //! the run, it comes to what the case says it comes to. A case that stops
 //! as a ticket is about to be made for a card is the model: stopped
-//! anywhere, the card has one ticket and its link says which.
+//! anywhere, the card has one ticket and its link says which. Unix's
+//! alone, as the cases it plays (`packages`) are.
+#![cfg(unix)]
 
 use std::path::Path;
 
