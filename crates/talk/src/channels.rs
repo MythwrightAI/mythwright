@@ -161,6 +161,11 @@ pub(crate) const SCHEMA: &[&str] = &[
     "
     ALTER TABLE channel_members ADD COLUMN manages INTEGER NOT NULL DEFAULT 0;
 ",
+    "
+    -- What a program from before said names its behaviour `behaviour`.
+    UPDATE messages SET said_by = replace(said_by, '\"blueprint\":', '\"behaviour\":')
+    WHERE said_by LIKE '%\"blueprint\":%';
+",
 ];
 
 /// The longest message that can be posted.
