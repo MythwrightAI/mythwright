@@ -31,6 +31,10 @@
 .cell-tags { display: inline-flex; gap: 4px; }
 .grid.wrapped .cell-tags { flex-wrap: wrap; }
 .cell-who.agent { color: var(--agent); }
+/* Whoever a cell names, their face before their name, small, as on a card's face. */
+.cell-who { display: inline-flex; align-items: center; gap: 5px; max-width: 100%; min-width: 0; }
+.cell-who > .avatar.face::before { content: attr(data-letters); }
+.cell-who > .avatar.face { width: calc(16px * var(--tall)); height: calc(16px * var(--tall)); font-size: calc(7.5px * var(--size)); }
 /* What a cell names, when the record it named has been taken away. */
 .cell-names.gone { color: var(--faint); }
 /* The cell being changed is drawn over its neighbours, not cut off by them. */

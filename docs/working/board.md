@@ -397,9 +397,14 @@ reviews, segments and its tables) is in `fleet.md`.
 - Who is here on a card (`ui/src/present.ts`) is whoever said something
   on it, the agents following its conversation (`talking`) and whoever is
   answering on it now, each once and marked as which: in its Comments as a
-  channel's head shows its participants (`FacesMenu`), and on its face the
-  faces alone where somebody has said something, from who said something
-  on each card of the board (`GET /api/collections/{project}/board/talked`).
+  channel's head shows its participants (`FacesMenu`), and on its face on
+  the line of whom it is assigned to: the assignee's face first, always
+  where it is assigned to somebody, then whoever else is here, the
+  assignee counted once (`CardHereLine`, `ui/src/faced.ts`), from who said
+  something on each card of the board (`GET
+  /api/collections/{project}/board/talked`). A card assigned to nobody
+  with nobody here has no faces. In a list or gallery whoever a cell
+  names has their face before their name.
   Each of them pressed opens them (`readAbout`), and the way back returns.
 
 ## A card's members

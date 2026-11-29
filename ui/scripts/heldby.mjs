@@ -17,10 +17,13 @@
 // the card's face has two faces, and its Comments say "2 members are here",
 // which opens to Ada (said something) and the worker (said something,
 // follows). A second card, given to the worker, with a label and a
-// comment, being worked: its face's foot, whom it is assigned to, who has
-// it, the faces and its labels, each line the same way apart, at the usual
-// density, compact and roomy, and at a phone's width, nothing of it over
-// anything else. The environment variables are those of walkthrough.mjs;
+// comment, being worked: its face's foot, whom it is assigned to with
+// their face first and Ada's after, who has it, and its labels, each line
+// the same way apart, at the usual density, compact and roomy, and at a
+// phone's width, nothing of it over anything else. A third card given to
+// the worker and talked on by nobody has the worker's face all the same,
+// in the same place on its face as the second's; pressing it opens the
+// worker and not the card. The environment variables are those of walkthrough.mjs;
 // `SHOTS_TO` copies the pictures there.
 import { execFile, spawn } from 'node:child_process';
 import { access, chmod, copyFile, mkdir, readdir, rm, writeFile } from 'node:fs/promises';
@@ -236,9 +239,10 @@ try {
   // Gone whole, slid away and not only no longer at rest, before the card under it is looked at.
   await page.locator('.drawer').waitFor({ state: 'detached' });
   await page.waitForFunction(() => document.getAnimations().every((one) => one.playState !== 'running'));
-  const faces = face('shop-1').locator('.card-faces');
+  const faces = face('shop-1').locator('.card-here-line');
   await faces.waitFor();
   expect(`two faces on its face, got ${await faces.getAttribute('data-here')}`, (await faces.getAttribute('data-here')) === '2' && (await faces.locator('.avatar').count()) === 2);
+  expect('no assignee words on a card given to nobody', (await faces.locator('.card-assigned-said').count()) === 0);
   await shoot(face('shop-1'), '4-faces');
 
   // ── A face's foot: whom it is given to, who has it, who talks, its labels ─
@@ -250,13 +254,16 @@ try {
   await restsIn('shop-2', 'doing');
   const foot = face('shop-2');
   await foot.locator('.card-held', { hasText: 'Being worked by shop-worker-1' }).waitFor();
-  await foot.locator('.card-faces').waitFor();
+  await foot.locator('.card-here-line .card-faces').waitFor();
   await foot.locator('.card-assigned', { hasText: 'Assigned to' }).first().waitFor();
+  const first = await foot.locator('.card-here-line > .card-face').first().getAttribute('data-actor');
+  expect(`the assignee's face first on the line, got ${first}`, first === 'agent:shop-worker-1');
+  expect('the assignee counted once, Ada after them', (await foot.locator('.card-here-line').getAttribute('data-here')) === '2');
   await foot.locator('.card-tags').waitFor();
   /** The gaps between the lines of the face's foot, top to bottom, in pixels. */
   const gaps = () =>
     foot.evaluate((card) => {
-      const lines = [...card.querySelectorAll(':scope > .row > .assigned, :scope > .row > .card-held, :scope > .row > .card-faces, :scope > .row > .card-tags')];
+      const lines = [...card.querySelectorAll(':scope > .row > .card-here-line, :scope > .row > .card-held, :scope > .row > .card-tags')];
       const boxes = lines.map((line) => line.getBoundingClientRect());
       return boxes.slice(1).map((box, at) => Math.round((box.top - boxes[at].bottom) * 10) / 10);
     });
@@ -268,12 +275,34 @@ try {
     await page.evaluate((value) => document.documentElement.style.setProperty('--density', value), density);
     const between = await gaps();
     const want = 6 * Number(density);
-    expect(`four lines in the foot at ${called} density, each ${want}px apart, got ${JSON.stringify(between)}`, between.length === 3 && between.every((gap) => Math.abs(gap - want) <= 1));
+    expect(`three lines in the foot at ${called} density, each ${want}px apart, got ${JSON.stringify(between)}`, between.length === 2 && between.every((gap) => Math.abs(gap - want) <= 1));
     const crowded = await pageCrowded(page, `.board .card[data-card="shop-2"]`);
     expect(`nothing of the card over anything else at ${called} density, got ${crowded.join('; ')}`, crowded.length === 0);
     await shoot(foot, `5-foot-${called}`);
   }
   await page.evaluate(() => document.documentElement.style.removeProperty('--density'));
+
+  // ── A card given to the same agent and talked on by nobody: the face all the same, in the same place ─
+  await cli('board', 'add', 'shop', 'Count the till');
+  await cli('board', 'give', 'shop-3', 'shop-worker-1');
+  const quiet = face('shop-3');
+  await quiet.locator('.card-here-line > .card-face[data-actor="agent:shop-worker-1"]').waitFor();
+  expect('only the assignee on a card nobody talked on', (await quiet.locator('.card-here-line').getAttribute('data-here')) === '1');
+  /** Where the assignee's face is on a card, from the card's left and from the top of its line. */
+  const placed = (card) =>
+    card.evaluate((one) => {
+      const [box, line, at] = [one.getBoundingClientRect(), one.querySelector('.card-here-line').getBoundingClientRect(), one.querySelector('.card-here-line > .card-face').getBoundingClientRect()];
+      return { left: Math.round(at.left - box.left), top: Math.round(at.top - line.top), width: Math.round(at.width) };
+    });
+  const [talked, untalked] = [await placed(foot), await placed(quiet)];
+  expect(`the assignee's face in the same place on both cards, got ${JSON.stringify({ talked, untalked })}`, JSON.stringify(talked) === JSON.stringify(untalked) && talked.width > 0);
+  await quiet.locator('.card-here-line > .card-face').click();
+  const opened = drawerAtRest(page);
+  await opened.locator('.drawer-head h2', { hasText: /^shop-worker-1$/ }).waitFor();
+  expect('the face opened the worker and not the card', (await opened.locator('form.card-form').count()) === 0);
+  await shoot(quiet, '5-quiet');
+  await page.keyboard.press('Escape');
+  await page.locator('.drawer').waitFor({ state: 'detached' });
 
   // ── At a phone's width ───────────────────────────────────────────────────
   const small = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2, colorScheme: process.env.SCHEME ?? 'dark' });

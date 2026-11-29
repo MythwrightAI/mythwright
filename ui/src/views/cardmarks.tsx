@@ -5,9 +5,8 @@ import type { Item } from '../api.ts';
 import type { Hold } from '../holding.ts';
 import type { Talker } from '../present.ts';
 import { asks, waitsFor } from '../table.ts';
-import { Assignee } from './assignee.tsx';
 import { Holds } from './holding.tsx';
-import { CardFaces } from './present.tsx';
+import { CardHereLine } from './present.tsx';
 import { Tag } from './tag.tsx';
 
 /** Whether a card has anything to say under its title: where it has not, no line is kept for it. */
@@ -32,13 +31,12 @@ export function CardMarks({ item, holds = [], said = [] }: { item: Item; holds?:
         </span>
       )}
       <span class="grow" />
-      {/* Whom it is assigned to, a line of its own as a property: where the card is too narrow
-          for one line the words go onto the next, and the name is never cut short. */}
-      {item.assignee && <Assignee assignee={item.assignee} said class="card-assigned" />}
+      {/* Whom it is assigned to, a line of its own as a property, their face first, and whoever else is here
+          on it joining that line: where the card is too narrow for one line the words go onto the next, and the
+          name is never cut short. A card being talked over is seen from the board. */}
+      <CardHereLine card={item.id} assignee={item.assignee ?? null} said={said} class="card-assigned" />
       {/* Who has it now, as the fleet's agents work it: beside whom it is given to, never in its place. */}
       <Holds holds={holds} class="card-assigned" />
-      {/* Who is here on it, the faces alone, where somebody has said something: a card being talked over is seen from the board. */}
-      <CardFaces card={item.id} said={said} />
       {/* Each label in the colour its name comes to, the same on every card, on a line of their own
           under the card's id: beside the id, a card with three read as a line of four things. */}
       {item.labels.length > 0 && (
