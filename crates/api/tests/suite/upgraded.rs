@@ -152,6 +152,14 @@ async fn a_factory_the_program_from_before_left_with_work_in_hand_carries_what_i
         .event("instance.stopped", move |event| event.seq > started && event.data["why"] == "retired")
         .await;
     assert_eq!(retired.data["behaviour"], "fleet", "the project's own fleet text hands up and ends");
+    // Its stages and its board, made before what they now declare of how
+    // a stage merges and of a card's own review, are given it.
+    for (name, since) in SINCE {
+        let has = names(&table(&rig, name).await);
+        let lacks: Vec<&&str> = since.iter().filter(|one| !has.contains(&one.to_string())).collect();
+        assert!(lacks.is_empty(), "{name} lacks {lacks:?}");
+        rig.event("collection.grown", move |event| event.seq > started && event.data["name"] == name).await;
+    }
 
     // Every card goes on to be merged.
     let mut moves = rig.follow("board.item.moved");
@@ -214,4 +222,166 @@ async fn a_projects_own_text_under_a_behaviours_name_is_not_run_and_is_said_once
     fleets::change(&rig, "agents", "worker", json!({ "told": "Work the card well." })).await;
     assert_eq!(rig.count_of("project.text_retired").await, 1);
     assert_eq!(rig.count_of("shop.planted").await, 0);
+}
+
+/// The fields of the stages and of the board declared since a project
+/// the first version made was made, which a project of then lacks.
+const SINCE: [(&str, &[&str]); 2] = [
+    (
+        "stages",
+        &[
+            "merges",
+            "into",
+            "after",
+            "after_fail",
+            "routes",
+            "reroute",
+            "size",
+            "wait",
+            "gates",
+            "on_fail",
+            "fixer",
+            "next_after",
+            "seating",
+            "decides",
+        ],
+    ),
+    ("board", &["seats", "needed", "picks", "seating", "decides"]),
+];
+
+/// `shop`'s `table` as the daemon hands it out.
+async fn table(rig: &Rig, name: &str) -> Value {
+    let tables = rig.read("/api/collections?project=shop").await;
+    let found = tables["collections"].as_array().unwrap().iter().find(|one| one["name"] == name).cloned();
+    found.unwrap_or_else(|| panic!("the shop has no {name}: {tables}"))
+}
+
+fn names(table: &Value) -> Vec<String> {
+    table["fields"].as_array().unwrap().iter().map(|one| one["name"].as_str().unwrap().to_string()).collect()
+}
+
+/// Each table of `shop` named in [`SINCE`] as it is read: its fields by
+/// name, its views and its rows.
+async fn kept(rig: &Rig) -> Value {
+    let mut all = serde_json::Map::new();
+    for (name, _) in SINCE {
+        let table = table(rig, name).await;
+        let fields: serde_json::Map<String, Value> = table["fields"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|field| (field["name"].as_str().unwrap().to_string(), field.clone()))
+            .collect();
+        let rows = rig.read(&format!("/api/collections/shop/{name}/records")).await;
+        let kept = json!({ "fields": fields, "views": table["views"], "rows": rows["records"] });
+        all.insert(name.to_string(), kept);
+    }
+    Value::Object(all)
+}
+
+/// What was said in `shop`'s channel of a table an earlier version made.
+async fn noted(rig: &Rig) -> Vec<String> {
+    let said = crate::lanes::said(rig).await;
+    said.lines().filter(|line| line.contains("was made by an earlier version")).map(str::to_string).collect()
+}
+
+#[tokio::test]
+async fn a_projects_fleet_and_board_made_by_an_earlier_version_are_given_the_fields_they_now_declare_as_the_daemon_starts_keeping_all_they_had_and_saying_so_once()
+ {
+    let (mut rig, _) = crate::merging::rig().await;
+    let stages = json!([crate::merging::work("review"), crate::merging::stage("review", "done", json!({}))]);
+    let dir = crate::merging::chain(&rig, &["draft", "ready", "doing", "review", "done"], stages).await;
+    // What a person made of the tables: a column of their own with a
+    // value in it, a column of the fleet's called something else, and a
+    // card that waits.
+    rig.send("/api/collections/shop/stages/fields", json!({ "label": "Notes", "kind": "text" })).await;
+    let (status, called) = rig
+        .call(
+            reqwest::Method::PATCH,
+            "/api/collections/shop/stages/fields/rounds",
+            Some(&rig.token),
+            Some(json!({ "label": "Times round" })),
+        )
+        .await;
+    assert_eq!(status, reqwest::StatusCode::OK, "{called}");
+    fleets::change(&rig, "stages", "review", json!({ "notes": "Merged by the team." })).await;
+    fleets::add(&rig, "Waits in draft", &[]).await;
+    let had = kept(&rig).await;
+
+    // The tables as the first version made them, without what was
+    // declared since, written as the daemon is away.
+    let file = rig.kept_in("shop");
+    rig.stop().await;
+    {
+        let db = rusqlite::Connection::open(&file).unwrap();
+        for (name, since) in SINCE {
+            let read = "SELECT fields FROM collections WHERE project = 'shop' AND name = ?1";
+            let fields: String = db.query_row(read, [name], |row| row.get(0)).unwrap();
+            let mut fields: Vec<Value> = serde_json::from_str(&fields).unwrap();
+            fields.retain(|field| !since.contains(&field["name"].as_str().unwrap()));
+            let write = "UPDATE collections SET fields = ?1 WHERE project = 'shop' AND name = ?2";
+            db.execute(write, [&serde_json::to_string(&fields).unwrap(), name]).unwrap();
+        }
+    }
+    rig.start().await;
+
+    // Each table was given what it lacked, once, in the write that says so.
+    for (name, since) in SINCE {
+        let grown = rig.event("collection.grown", move |event| event.data["name"] == name).await;
+        assert_eq!(grown.data["project"], "shop");
+        let mut given: Vec<String> = serde_json::from_value(grown.data["fields"].clone()).unwrap();
+        given.sort();
+        let mut wanted: Vec<String> = since.iter().map(|one| one.to_string()).collect();
+        wanted.sort();
+        assert_eq!(given, wanted, "{name}");
+    }
+    assert_eq!(rig.count_of("collection.grown").await, 2);
+    // And it is all as it was: every field as it was declared, the
+    // person's column and the label they chose; every view; every row
+    // and value. The column of their own still stands after the fleet's.
+    assert_eq!(kept(&rig).await, had);
+    let stages = names(&table(&rig, "stages").await);
+    assert_eq!(stages.last().map(String::as_str), Some("notes"), "{stages:?}");
+    // Said once where the project reports, naming what each was given.
+    let said = crate::soon("the notes in the project's channel", async {
+        let mut messages = rig.follow("channel.message");
+        loop {
+            let said = noted(&rig).await;
+            if said.len() == 2 {
+                return said;
+            }
+            messages.next().await.unwrap();
+        }
+    })
+    .await;
+    assert!(said.iter().any(|one| one.contains("`stages`") && one.contains("`merges`")), "{said:?}");
+    assert!(said.iter().any(|one| one.contains("`board`") && one.contains("`seats`")), "{said:?}");
+
+    // The new cells are taken: the review stage is made a train of two by
+    // its settings file, and its gates are set as `mw record set` sets them.
+    let file = rig.send("/api/projects/shop/settings/board/export", json!({})).await;
+    let text = file["text"].as_str().unwrap();
+    let review = "title = \"review\"\n";
+    assert!(text.contains(review), "{text}");
+    let text =
+        text.replacen(review, &format!("{review}merges = \"std/merge-train\"\nsize = 2\nwait = \"1h\"\n"), 1);
+    let applied = rig.send("/api/projects/shop/settings/board/apply", json!({ "text": text })).await;
+    assert_eq!(applied["changed"].as_array().map(Vec::len), Some(1), "{applied}");
+    fleets::change(&rig, "stages", "review", json!({ "gates": "true" })).await;
+    // And a train gathers two cards and lands them.
+    let ids = crate::merging::cards(&rig, &["One", "Two"]).await;
+    for id in &ids {
+        crate::lanes::moved(&rig, id, "done", 0).await;
+    }
+    let branch = crate::lanes::git(&dir, &["rev-parse", "--abbrev-ref", "HEAD"]).trim().to_string();
+    assert_eq!(crate::merging::holds(&dir, &branch), ids);
+    for (card, said) in crate::merging::said_of(&rig).await {
+        assert_eq!(said, ["train.landed train-review"], "{card}");
+    }
+
+    // A start after lacks nothing, and says nothing.
+    rig.restart().await;
+    fleets::change(&rig, "stages", "review", json!({ "notes": "Still the team's." })).await;
+    assert_eq!(rig.count_of("collection.grown").await, 2);
+    assert_eq!(noted(&rig).await.len(), 2);
 }

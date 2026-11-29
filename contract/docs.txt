@@ -304,6 +304,7 @@ page events/collection.ensured.md
 page events/collection.exported.md
 page events/collection.fields.md
 page events/collection.forgotten.md
+page events/collection.grown.md
 page events/collection.history.md
 page events/collection.icon.md
 page events/collection.indexed.md

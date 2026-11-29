@@ -811,6 +811,9 @@ async fn take_up(app: &App) -> Result<usize> {
     // is given its text, once ([`byhand::take_up`]).
     byhand::take_up(&app.engine, &app.agents).await;
     setup::retired::take_up(&app.engine, &app.studio, &app.journal).await;
+    // A project's fleet and board made by an earlier version are given
+    // the fields they now declare, once ([`setup::grown`]).
+    setup::grown::take_up(&app.engine, &app.studio, &app.journal).await;
     // Last: resumed steps for other devices are waiting by the time the
     // links come back, and this device's own hub finds it ready.
     app.gateway.start().await?;

@@ -58,6 +58,13 @@ unasked, since the copy may be one you changed, and nothing tells such a
 copy from an earlier one (`agents`: `came.rs`; `api`: `updated.rs`;
 `cli`: `updated.rs`).
 
+**A project's fleet and board tables an earlier program made** are
+given, as the daemon starts, the fields this program declares of them
+and they lack (such as how a stage merges: `merges`, `size`, `gates`, …),
+with nothing in them; every row, value and view, and every column you
+added, is as it was. It is said once in the project's channel, and
+nothing is to be applied for it.
+
 **A fleet an earlier program started** goes on with the blueprints it
 had until you say otherwise (`mw apply fleet --project <project>
 --take`). One from before the fleet had a blueprint for each kind of

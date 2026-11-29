@@ -223,6 +223,16 @@ pub fn events() -> Vec<EventSpec> {
             .maybe("at", String, "the address of its store service")
             .maybe("owner", String, "the instance whose behaviour declared it")
             .field("made", Bool, "it was not there before"),
+        EventSpec::new(
+            "collection.grown",
+            "A table made by an earlier version was given, as the daemon started, the fields what declares it now \
+             says and it had none of: nothing it had was changed or taken away, not a row, a value, a view or a \
+             column somebody added. Said once for each table, with the fields.",
+        )
+        .field("project", String, "the project")
+        .field("name", String, "the collection")
+        .field("fields", List, "the fields it was given, by name")
+        .field("by", String, "what declares it: the behaviour, by name"),
         EventSpec::new("collection.views", "The views kept of a collection changed.")
             .field("project", String, "the project")
             .field("name", String, "the collection")
