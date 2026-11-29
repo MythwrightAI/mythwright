@@ -1,0 +1,22 @@
+/* The edges that are dragged to make the side panel and the panels beside a channel wider or narrower
+   (`views/sideedge.tsx`, `views/edge.tsx`, paced by `held.ts`), and what is so while one is held. */
+
+/* How wide the side panel is, set on the shell, and as its edge is dragged once a frame. It is handed down only to
+   the few that are laid out by it (the panel, its edge, the copy of it going out): a property every element of the page
+   had from the shell was worked out again for every one of them at every frame of a drag. */
+@property --side-width { syntax: '<length>'; inherits: false; initial-value: 252px; }
+.sidebar, .side-edge, .side-leaving { --side-width: inherit; }
+/* The side panel's right edge, which is dragged: wider than the line it lies on, so that it can be caught. */
+.side-edge { position: absolute; z-index: 6; top: var(--bar); bottom: 0; left: calc(44px + var(--side-width, 252px) - 5px); width: 10px; cursor: col-resize; touch-action: none; }
+/* The line it lies on is lit where the pointer rests on it, a moment after it comes there, so that a pointer only
+   crossing it lights nothing down the page; and at once while it is held, with nothing fading as it moves. Where the
+   keyboard has reached it, it is marked, quietly: there is no pointer to say so. */
+.side-edge::after, .panel-edge::after { content: ""; position: absolute; top: 0; bottom: 0; left: 4px; width: 2px; background: transparent; transition: background 0.12s; }
+.side-edge:hover::after, .panel-edge:hover::after { background: var(--accent); transition-delay: 0.25s; }
+.side-edge.held::after, .panel-edge.held::after { background: var(--accent); transition: none; }
+.side-edge:focus-visible::after, .panel-edge:focus-visible::after { background: var(--line-strong); }
+.side-edge:focus-visible, .panel-edge:focus-visible { outline: none; }
+/* While an edge is held the pointer keeps the shape of one over whatever it crosses, nothing is selected on the way, and
+   no frame on the page (a view, a page of the site) takes the pointer from the edge as it is crossed. */
+.edge-held, .edge-held * { cursor: col-resize !important; user-select: none !important; }
+.edge-held iframe { pointer-events: none !important; }

@@ -88,13 +88,25 @@ that is not a single page. The side panel and page heads are in `client-panels.m
   groups (`outOfGroup` in `views/grouped.tsx`), or by No group in its menu.
 - An edge that is dragged tells nobody until it is let go (`ui/src/held.ts`, used by
   `views/edge.tsx` and `views/sideedge.tsx`). While held, the width goes straight onto the
-  layout as a CSS property set once a frame; whatever keeps the width is told at the end.
+  layout as a CSS property set once a frame; whatever keeps the width is told at the end. The
+  edge holds the pointer (`setPointerCapture`) until it is let go, and a capture taken from it
+  lets it go where it was. While held (`holding`, the class `edge-held`) the pointer keeps the
+  edge's shape over everything, nothing is selected, and no `iframe` takes the pointer.
+- The side panel's edge is a `separator` that says its width (`aria-valuenow`, with the least
+  and most): its line is lit a moment after the pointer rests on it and at once while it is
+  held; the arrows move it a step, Shift a bigger one, Home and End to either end
+  (`sideKeyed` in `side.ts`); pressed twice it is as wide as it usually is.
+  `sideedge.mjs` checks it, frame by frame.
 - Whatever is beside a panel must not redraw for a width that is still changing. The channel
   counts its drawings (`ui/src/drawn.ts`) and `tools.mjs` checks there are none while the edge
   is held. Something new laid out by a dragged width reads it from a CSS property, not from a
   signal set on every move. A property set at every step of a drag is not inherited
-  (`--context-width` is registered with `@property` in `style.css`), or every message has its
-  style recomputed.
+  (`--context-width` and `--side-width` are registered with `@property`, in `style.css` and
+  `edges.css`), or
+  every message has its style recomputed; what is laid out by one takes it from its parent
+  by name (`--side-width: inherit` on the panel, its edge and the copy of it going out).
+  Handed down to the whole page, the side panel's width took ten times as long to work out
+  styles for at each frame of a drag as it does now.
 - Each list is kept where it was scrolled while an edge moves (`keepPlace`); a new list that
   scrolls beside an edge must be one of those it looks for.
 
