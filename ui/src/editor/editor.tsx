@@ -4,7 +4,7 @@ import { useEffect, useLayoutEffect, useRef } from 'preact/hooks';
 import type { OnWords } from '../anchored.ts';
 import type { Anchor } from '../anchors.ts';
 import { drawer, partMissing } from '../store.ts';
-import type { Editor } from './codemirror.ts';
+import type { Editor, Taking } from './codemirror.ts';
 import { isEcho, say } from './echo.ts';
 import { answers, asks } from './finding.ts';
 import type { Keyboard } from './finding.ts';
@@ -27,6 +27,8 @@ export interface CodeEditorProps {
   /** The comments whose card is open, whose mark is drawn as the open one. */
   opened?: number[];
   onMark?: (seqs: number[], anchor: Anchor, box: DOMRect) => void;
+  /** Where files pasted or dropped in the text are taken (a document's): as it is when the editor is made. */
+  taking?: Taking;
 }
 
 export function CodeEditor(props: CodeEditorProps) {
@@ -65,6 +67,7 @@ export function CodeEditor(props: CodeEditorProps) {
         },
         onSave: () => latest.current.onSave?.(),
         onMark: (seqs, anchor, box) => latest.current.onMark?.(seqs, anchor, box),
+        taking: now.taking,
         sought: {
           kept: () => (tab ? soughtIn(tab) : null),
           keep: (sought) => {

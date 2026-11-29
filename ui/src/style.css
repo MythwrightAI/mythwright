@@ -835,8 +835,6 @@ button.tile:hover { border-color: var(--line-strong); background: var(--bg2); }
 .files td:first-child { width: 100%; }
 .files td.num { white-space: nowrap; }
 /* A picture, as large as it is or as large as fits. */
-.file-picture { display: grid; place-items: center; min-height: 0; padding: 20px; overflow: auto; background: var(--bg0); }
-.file-picture img { max-width: 100%; max-height: 100%; object-fit: contain; border: 1px solid var(--line); border-radius: calc(6px * var(--round)); background: var(--bg1); }
 .project-readme > * { flex: 1; }
 /* Shown whole: as tall as the page is, so that what scrolls is the page it is on. */
 .project-readme.whole { height: auto; display: block; }

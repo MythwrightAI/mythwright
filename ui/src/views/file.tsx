@@ -7,10 +7,11 @@
 // row: what was said on it, with a line to add a comment, what it is, and
 // what happened to it (`doctools.tsx`). Any other file has none of it.
 
-import { useEffect, useRef, useState } from 'preact/hooks';
-import { api, shown } from '../api.ts';
+import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { api, projectFileUrl } from '../api.ts';
+import { fileFrom, picturesUsed, shownOf } from '../brought.ts';
+import type { Filed } from '../write/pictured.ts';
 import { CodeEditor, languageOf } from '../editor/editor.tsx';
-import { isPicture } from '../editor/language.ts';
 import { documentAt } from '../library.ts';
 import { attempt, collections, draftOf, fileVersions, hints, keepDraft, openFolder, projectName, takeHint, toast, trees } from '../store.ts';
 import { Empty, Pills } from '../ui.tsx';
@@ -31,10 +32,19 @@ import { Titled } from './pagehead.tsx';
 import { useKept } from './returned.tsx';
 import { Appearance } from './appearance.tsx';
 import { DocProps } from './docprops.tsx';
+import { besideDocument, sourceTaking } from './bringing.tsx';
+import { GalleryDialog } from './gallery.tsx';
+import { KeptFile, PdfFile, PictureFile, PlayedFile } from './shownfile.tsx';
 
 export function FileView({ project, path }: { project: string; path: string }) {
-  // A picture is shown, not read.
-  return isPicture(path) ? <Picture project={project} path={path} /> : <TextFile project={project} path={path} />;
+  // What is not text is shown as itself, by what its name says; what may be text is opened to find out.
+  const shown = shownOf(path);
+  const head = <FileHead project={project} path={path} />;
+  if (shown === 'picture') return <PictureFile project={project} path={path} head={head} />;
+  if (shown === 'pdf') return <PdfFile project={project} path={path} head={head} />;
+  if (shown === 'video' || shown === 'sound') return <PlayedFile project={project} path={path} head={head} video={shown === 'video'} />;
+  if (shown === 'file') return <KeptFile project={project} path={path} head={head} />;
+  return <TextFile project={project} path={path} />;
 }
 
 /** Where the factory keeps a project's own files, as a path of the project's. */
@@ -79,32 +89,21 @@ export function Crumbs({ project, path }: { project: string; path: string }) {
   );
 }
 
-/** Where a file's own bytes are served from. */
-function rawUrl(project: string, path: string): string {
-  return shown(`/api/projects/${encodeURIComponent(project)}/raw?path=${encodeURIComponent(path)}`);
-}
-
 function sizeOf(project: string, path: string): string {
   const entry = (trees.value[project] ?? []).find((one) => one.path === path);
   return entry ? fileSize(entry.size) : '';
 }
 
-function Picture({ project, path }: { project: string; path: string }) {
-  // Asked for again when the file changes on disk.
-  const version = fileVersions.value[`${project}:${path}`] ?? 0;
+/** The head of a file that is not text: where it is, how large, and what can be done with it. */
+function FileHead({ project, path }: { project: string; path: string }) {
   return (
-    <div class="split">
-      <div class="view-head">
-        <Titled>
-          <Crumbs project={project} path={path} />
-          <span class="faint">{sizeOf(project, path)}</span>
-        </Titled>
-        <span class="grow" />
-        <FileActs project={project} path={path} />
-      </div>
-      <div class="file-picture">
-        <img src={`${rawUrl(project, path)}&v=${version}`} alt={path.split('/').pop()} />
-      </div>
+    <div class="view-head">
+      <Titled>
+        <Crumbs project={project} path={path} />
+        <span class="faint">{sizeOf(project, path)}</span>
+      </Titled>
+      <span class="grow" />
+      <FileActs project={project} path={path} />
     </div>
   );
 }
@@ -236,25 +235,17 @@ function TextFile({ project, path }: { project: string; path: string }) {
   // Coming in, it slides into the room it takes; going, a copy of it slides out over the room it gave back (`toolsslide.ts`).
   const slid = useSlid(beside, DOC_SLIDES);
   const said = of && threads.lines ? comments(threads.lines).length : 0;
+  // What is pasted or dropped in a document is kept beside it, and written where the caret is (`brought.ts`).
+  const pictures = useMemo(() => (document ? besideDocument(project, path) : undefined), [document, project, path]);
+  const taking = useMemo(() => sourceTaking(project, path), [project, path]);
+  // The pictures it uses, which open as a gallery of their own.
+  const used = document ? picturesUsed(text, path) : [];
+  const [gallery, setGallery] = useState(false);
 
-  if (missing.endsWith('is not text')) {
-    return (
-      <div class="split">
-        <div class="view-head">
-          <Titled>
-            <Crumbs project={project} path={path} />
-            <span class="faint">{sizeOf(project, path)}</span>
-          </Titled>
-          <span class="grow" />
-          <FileActs project={project} path={path} />
-        </div>
-        <Empty title="This file is not text, so there is nothing to read here">
-          <a href={rawUrl(project, path)} download={path.split('/').pop()}>
-            Save a copy of it
-          </a>
-        </Empty>
-      </div>
-    );
+  // What turned out not to be text, or too large to read as text, is a file to keep a copy of.
+  if (missing.endsWith('is not text') || missing.includes('too large to open here')) {
+    const why = missing.endsWith('is not text') ? 'This file is not text, so there is nothing to read here: download it to open it.' : 'This file is too large to read here: download it to open it.';
+    return <KeptFile project={project} path={path} head={<FileHead project={project} path={path} />} why={why} />;
   }
   if (missing) return <Empty title="This file cannot be opened">{missing}</Empty>;
   if (saved === null) return <div class="empty">Opening {path}</div>;
@@ -309,6 +300,11 @@ function TextFile({ project, path }: { project: string; path: string }) {
             Save
           </button>
         )}
+        {used.length > 0 && (
+          <button type="button" class="ghost doc-pictures" title="The pictures it uses, large, each opened as itself" onClick={() => setGallery(true)}>
+            Pictures ({used.length})
+          </button>
+        )}
         {document && <Appearance />}
         {/* What has happened to it and what was said on it, where it is a document, is its History: a line of its gear. */}
         <FileActs
@@ -355,9 +351,10 @@ function TextFile({ project, path }: { project: string; path: string }) {
             beside={threads.beside}
             opened={threads.opened}
             onMargined={threads.setMargined}
+            picturing={pictures}
           />
         ) : shown === 'page' ? (
-          <PagePreview source={text} name={path.split('/').pop() ?? path} />
+          <PagePreview source={text} name={path.split('/').pop() ?? path} files={{ project, document: path }} />
         ) : (
           <CodeEditor
             value={text}
@@ -369,9 +366,11 @@ function TextFile({ project, path }: { project: string; path: string }) {
             marked={of ? threads.marked : undefined}
             opened={threads.opened}
             onMark={(seqs, anchor) => threads.open(seqs, anchor, { top: 0, margin: null })}
+            taking={document ? taking : undefined}
           />
         )}
       </div>
+      {gallery && used.length > 0 && <GalleryDialog project={project} pictures={used} title={`The pictures of ${path.split('/').pop() ?? path}`} onClose={() => setGallery(false)} />}
       {beside && of && (
         <DocTools
           project={project}
@@ -416,7 +415,7 @@ function rememberedMode(): Mode {
  * likeness of it. It is shown boxed off: nothing in it can run or reach
  * the client around it.
  */
-export function PagePreview({ source, name, whole, onLink }: { source: string; name: string; whole?: boolean; onLink?: (href: string) => void }) {
+export function PagePreview({ source, name, whole, onLink, files }: { source: string; name: string; whole?: boolean; onLink?: (href: string) => void; files?: Filed }) {
   const [html, setHtml] = useKept<string | null>(`page:${name}`, null);
   const [trouble, setTrouble] = useState('');
   useEffect(() => {
@@ -432,7 +431,23 @@ export function PagePreview({ source, name, whole, onLink }: { source: string; n
   if (trouble) return <Empty title="The page could not be built">{trouble}</Empty>;
   if (html === null) return <div class="empty">Building the page</div>;
   if (whole) return <WholePage html={html} name={name} onLink={onLink} />;
+  // A document's pictures beside it are the project's files, read as the client reads them: the frame is of the
+  // client's origin for that, and runs nothing (it allows no script, and the page says so itself too).
+  if (files) return <iframe class="page-frame" title={`${name} as a page`} sandbox="allow-same-origin" srcdoc={inert(framed(withFiles(html, files)))} />;
   return <iframe class="page-frame" title={`${name} as a page`} sandbox="" srcdoc={framed(html)} />;
+}
+
+/** A page whose pictures name files beside its document, each led to that file as the daemon hands it over. */
+function withFiles(html: string, files: Filed): string {
+  const page = new DOMParser().parseFromString(html, 'text/html');
+  let led = false;
+  for (const img of page.querySelectorAll('img[src]')) {
+    const file = fileFrom(files.document, img.getAttribute('src') ?? '');
+    if (!file) continue;
+    img.setAttribute('src', projectFileUrl(files.project, file));
+    led = true;
+  }
+  return led ? `<!doctype html>${page.documentElement.outerHTML}` : html;
 }
 
 /**
@@ -446,6 +461,9 @@ const framed = (html: string) => (html.includes('<head>') ? html.replace('<head>
 
 /** Said in the page itself, ahead of anything it holds: nothing in it runs, whatever its frame allows. */
 const INERT = `<meta http-equiv="Content-Security-Policy" content="script-src 'none'; object-src 'none'; form-action 'none'; base-uri 'none'">`;
+
+/** A page told first that nothing in it runs. */
+const inert = (html: string) => (html.includes('<head>') ? html.replace('<head>', `<head>${INERT}`) : INERT + html);
 
 /** A part of a page shown whole that is to be brought into view, by its id (the page's head where it names none), and which asking that is: each is answered once. */
 export interface Shows {
@@ -466,7 +484,7 @@ export function WholePage({ html, name, onLink, shows }: { html: string; name: s
   // Whether the page has been measured, and which asking was last brought into view.
   const [measured, setMeasured] = useState(false);
   const brought = useRef(0);
-  const inert = html.includes('<head>') ? html.replace('<head>', `<head>${INERT}`) : INERT + html;
+  const inertly = inert(html);
   useEffect(() => {
     const box = frame.current;
     if (!box) return;
@@ -505,7 +523,7 @@ export function WholePage({ html, name, onLink, shows }: { html: string; name: s
       box.removeEventListener('load', ready);
       watching?.disconnect();
     };
-  }, [inert]);
+  }, [inertly]);
   // Once the frame is as tall as its page, and once for each asking: before that the part is not yet where it will be.
   useEffect(() => {
     const box = frame.current;
@@ -516,5 +534,5 @@ export function WholePage({ html, name, onLink, shows }: { html: string; name: s
   // `allow-same-origin` and nothing else: the client may read how tall the
   // page is. It must never be joined by `allow-scripts`, which together
   // would make whatever a document holds a script of the client's own.
-  return <iframe ref={frame} class="page-frame whole" title={`${name} as a page`} sandbox="allow-same-origin" scrolling="no" style={{ height: `${height}px` }} srcdoc={inert} />;
+  return <iframe ref={frame} class="page-frame whole" title={`${name} as a page`} sandbox="allow-same-origin" scrolling="no" style={{ height: `${height}px` }} srcdoc={inertly} />;
 }

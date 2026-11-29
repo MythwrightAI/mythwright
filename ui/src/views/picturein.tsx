@@ -31,8 +31,11 @@ async function attachTo(record: string, file: File): Promise<Attached | null> {
   return (await attempt(() => upload<Attached>(`/records/${encodeURIComponent(record)}/attachments`, file))) ?? null;
 }
 
-/** How the editor of a text of `record` takes pictures. */
-export const picturingOf = (record: string): Picturing => ({ record, attach: (files) => attachedAll(record, files) });
+/** How the editor of a text of `record` takes pictures: each attached, and written as the attachment it is. */
+export const picturingOf = (record: string): Picturing => ({
+  record,
+  attach: async (files) => (await attachedAll(record, files)).map((one) => ({ to: `${ATTACHED}${one.id}`, caption: captionOf(one.name, one.media), picture: true, name: one.name })),
+});
 
 /** Those of `files` that are put in a text, attached to `record`; any other is said not to be. */
 async function attachedAll(record: string, files: File[]): Promise<Attached[]> {

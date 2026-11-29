@@ -23,6 +23,7 @@ import { NotTrusted, Twist } from '../ui.tsx';
 import { classes, parentOf } from '../util.ts';
 import { names } from '../inplace.ts';
 import { More } from './grouped.tsx';
+import { droppedInLibrary } from './bringing.tsx';
 import { Fold, NavItem } from './navtree.tsx';
 import { drawMore, filesMost, Sought, typedIn } from './panelseek.tsx';
 import { makeLines, mayMake } from './repomade.tsx';
@@ -190,7 +191,8 @@ function Line({ project, thing }: { project: Project; thing: string }) {
   // Whatever else a blueprint keeps for it as a table. One that says it sits beside another is not listed: it is reached from that one's page (`sits.ts`).
   if (kind === 'table') return shown ? <NavItem tab={{ kind: 'table', project: id, name: called }} glyph="▥" label={tableOf(id, called)} /> : null;
   // What is written about it, where a blueprint has made its documents a library.
-  if (kind === 'library') return shown ? <NavItem tab={{ kind: 'library', project: id, name: called }} glyph="❏" label={said(id, thing)} /> : null;
+  // Files dropped on it go in its own folder.
+  if (kind === 'library') return shown ? <NavItem tab={{ kind: 'library', project: id, name: called }} glyph="❏" label={said(id, thing)} onFiles={(files) => void droppedInLibrary(id, called, files)} /> : null;
   // Pages to try an idea with, where a blueprint has made a folder of them its mockups.
   if (kind === 'mockups') return shown ? <NavItem tab={{ kind: 'mockups', project: id, name: called }} glyph="◰" label={said(id, thing)} /> : null;
   // Its environments, where it says any: one it has none of is made from its own page.

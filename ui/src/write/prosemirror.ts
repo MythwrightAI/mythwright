@@ -306,7 +306,7 @@ export function createWriter(options: {
       ],
     }),
     // A picture is drawn as the page draws it, and nothing at an address somewhere else is fetched.
-    nodeViews: { image: pictureView(options.picturing?.record ?? null) },
+    nodeViews: { image: pictureView(options.picturing?.record ?? null, options.picturing?.files ?? null) },
     dispatchTransaction(transaction: Transaction) {
       view.updateState(view.state.apply(transaction));
       // Only a change to the document is a change to the file: opening one

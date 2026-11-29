@@ -214,6 +214,10 @@ part of itself; that one is not run alone.
 - `mockups.mjs`: a project's mockups gallery and what a mockup's script can reach; a mockup's
   address opened bare is sent through the client to a way in.
 - `files.mjs`: browsing a project's Repo, and making files and folders.
+- `brought.mjs`: pictures pasted into a document (Write and Source) kept beside it and drawn,
+  in Page too; two files dropped on a library's folder, a large one's progress and one too large
+  refused before it is sent; a picture opened full size and stepped to the next; a folder's
+  gallery and a picture opened over it; a document's Pictures; a PDF in the browser's viewer.
 - `pathlinks.mjs`: a project's file named in somebody's words becoming a link.
 - `copied.mjs`: code blocks in messages and their Copy button.
 

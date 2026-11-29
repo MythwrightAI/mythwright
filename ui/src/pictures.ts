@@ -14,6 +14,13 @@
 // sends nothing anywhere unasked, so such a picture is drawn as a link
 // with its caption. An attached page (`.html`) put in the same way is
 // drawn as channels draw a view, and an SVG is how a diagram is shown.
+//
+// In a document of a library, a picture is a file of the project, named
+// by its path from the document as Markdown names one (`![](install/map.png)`,
+// `brought.ts`), and drawn as the file it is.
+
+import { fileFrom, shownOf } from './brought.ts';
+import type { Shown } from './brought.ts';
 
 /** Where a picture stands: at the side of the words, or across the column. */
 export type Place = 'side' | 'across';
@@ -91,6 +98,8 @@ export type Drawn =
   | { as: 'file'; id: string; name: string }
   // An address somewhere else on the web, which is not fetched: a link.
   | { as: 'link'; to: string }
+  // A file of the project beside the document the text is (a library's), by its path from the top of the project.
+  | { as: 'here'; path: string; shown: Shown | null }
   // Anything else (a path, a script's address): the marks as they were written, and nothing to press.
   | { as: 'written'; text: string };
 
@@ -101,8 +110,10 @@ export type Drawn =
  * not, it is tried as a picture, and the page says so where that fails (it
  * went, or it is another record's that the reader may not read).
  */
-export function drawnAs(picture: Picture, attached: { id: string; name: string; media: string }[] | null): Drawn {
+export function drawnAs(picture: Picture, attached: { id: string; name: string; media: string }[] | null, document?: string | null): Drawn {
   const id = attachmentOf(picture.to);
+  const here = id === null && document ? fileFrom(document, picture.to) : null;
+  if (here) return { as: 'here', path: here, shown: shownOf(here) };
   if (id === null) return /^https?:\/\/[^\s]+$/i.test(picture.to) ? { as: 'link', to: picture.to } : { as: 'written', text: written(picture) };
   const one = attached?.find((it) => it.id === id);
   const media = one?.media.split(';')[0]!.trim().toLowerCase();

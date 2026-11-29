@@ -14,6 +14,7 @@ export type { Beside, BesideRow, Comparison, Counts, Moved, Way } from './compar
 import type { Run } from './gave.ts';
 export type { Run, Step } from './gave.ts';
 import type { Graph } from './graph/shapes.ts';
+import type { Brought } from './brought.ts';
 export type { Diagnostic, Graph, GraphEdge, GraphHook, GraphNode, GraphParam, GraphWatch, Pos } from './graph/shapes.ts';
 
 export type Json = null | boolean | number | string | Json[] | { [key: string]: Json };
@@ -21,6 +22,8 @@ export type Fields = Record<string, Json>;
 
 export interface Meta {
   name: string;
+  /** The largest file put in a project as it is, pasted or dropped; a daemon from before says nothing. */
+  most_file_bytes?: number;
   id: string;
   cli: string;
   version: string;
@@ -588,6 +591,9 @@ export function shown(address: string): string {
   return `${address}${address.includes('?') ? '&' : '?'}by=${encodeURIComponent(shows)}`;
 }
 
+/** Where a project's file is fetched as it is, by the page or its browser: a picture drawn, a video played. */
+export const projectFileUrl = (project: string, path: string) => shown(`/api/projects/${encodeURIComponent(project)}/raw?path=${encodeURIComponent(path)}`);
+
 export async function call<T>(method: string, path: string, body?: unknown): Promise<T> {
   let response: Response;
   try {
@@ -635,6 +641,36 @@ export async function upload<T>(path: string, file: File): Promise<T> {
     throw new ApiError(response.status, parsed?.error?.kind ?? 'error', large ?? String(parsed?.error?.message ?? `It could not be attached (${response.status}).`));
   }
   return parsed as T;
+}
+
+/**
+ * Sends a file to be put in `folder` of a project as it is
+ * (`POST /api/projects/{id}/files`), telling `progress` how much of it has
+ * gone: a picture of tens of megabytes takes a while. What the daemon
+ * names it and how a page shows it is what comes back.
+ */
+export function bringFile(project: string, folder: string, file: File, progress: (sent: number, total: number) => void): Promise<Brought> {
+  return new Promise((done, failed) => {
+    const sending = new XMLHttpRequest();
+    sending.open('POST', `/api/projects/${encodeURIComponent(project)}/files${query({ folder, name: file.name })}`);
+    for (const [name, value] of Object.entries(pageKey())) sending.setRequestHeader(name, value);
+    if (file.type) sending.setRequestHeader('content-type', file.type);
+    sending.withCredentials = true;
+    sending.upload.onprogress = (event) => progress(event.loaded, event.lengthComputable ? event.total : file.size);
+    sending.onerror = () => failed(new ApiError(0, 'unavailable', 'The daemon is not answering.'));
+    sending.onload = () => {
+      let parsed: { error?: { kind?: string; message?: string } } | null = null;
+      try {
+        parsed = JSON.parse(sending.responseText);
+      } catch {
+        /* said below */
+      }
+      if (sending.status >= 200 && sending.status < 300) return done(parsed as unknown as Brought);
+      const large = sending.status === 413 ? `${file.name || 'That file'} is too large to put in here.` : null;
+      failed(new ApiError(sending.status, parsed?.error?.kind ?? 'error', large ?? String(parsed?.error?.message ?? `It could not be put in (${sending.status}).`)));
+    };
+    sending.send(file);
+  });
 }
 
 function query(params: Record<string, string | number | boolean | string[] | undefined | null>): string {

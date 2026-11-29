@@ -88,6 +88,7 @@ import { Palette } from './views/search.tsx';
 import { Shortcuts } from './views/shortcuts.tsx';
 import { Where } from './views/where.tsx';
 import { Across } from './views/across.tsx';
+import { Arriving } from './views/bringing.tsx';
 import { asksForComposer, asksForSearch, asksForShortcuts, foldsSide, railView, tabAfter, turnsTabs } from './shortcuts.ts';
 import { tabTitle, Workbench } from './workbench.tsx';
 
@@ -215,6 +216,7 @@ export function App() {
       {shortcutsOpen.value && <Shortcuts />}
       <div class="toasts" role="status">
         <Notices />
+        <Arriving />
         {toasts.value.map((entry) => (
           <div key={entry.id} class={classes('toast', entry.bad && 'bad', entry.undo && 'undoable')}>
             {entry.text}

@@ -365,6 +365,23 @@ that is not a single page. The side panel and page heads are in `client-panels.m
   chosen; it takes pictures pasted, dropped or chosen from the `/` menu only where it is given
   `picturing` (`views/picturein.tsx`: the record they are attached to). A reply's box takes them
   the same way (`usePicturesIn`). `ui/scripts/pictures.mjs` checks it.
+- A document of a library (any Markdown file opened as a document) keeps what is pasted or dropped
+  in it as files beside it, in a folder named as it is (`ui/src/brought.ts`, with cases: where
+  they go, the address written, what is read back as which file). Its `picturing` is
+  `besideDocument` (`views/bringing.tsx`), with `files` set, and `Pictured` draws a path in it as
+  that project file (`drawnAs` gives `here`); the Source's editor takes the same through
+  `taking` (`editor/codemirror.ts`). Files go one at a time through `bringFile` in `api.ts`
+  (a `XMLHttpRequest`, for how much has been sent), each a line among the toasts while it goes
+  (`Arriving`), and one past `most_file_bytes` of `/api/meta` is refused before it is sent. The
+  daemon names it (`kernel::brought`). Something new that takes files dropped on it uses
+  `useDropping`, which takes only a drag of files from outside the page.
+- A file that is not text opens as itself (`views/shownfile.tsx`, by `shownOf`): a picture in a
+  `Stage` (`views/gallery.tsx`: Fit, 100%, smaller and larger, Previous and Next through its
+  folder; its keys are heard from a layout effect, so a key pressed as it shows is its own), a
+  PDF in an `iframe` of the file, a video or sound in the browser's player, anything else by its
+  name with Download. A gallery is the files themselves drawn small by the browser
+  (`loading="lazy"`); a check that waits for one brings each into view first.
+  `ui/scripts/brought.mjs` checks it.
 
 ## Themes
 
