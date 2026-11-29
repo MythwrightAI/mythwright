@@ -572,7 +572,7 @@ shipped blueprint is replaced in and what each step built are in
   twice. Rust for the core everyone uses (the card's round, merging,
   reviews, the stages: the `behaviours` crate); JavaScript for the rest
   and for whatever a team or an agent makes its own (`behaviours/std/`,
-  and a factory's own loaded with `mw behaviour load`), run by the
+  and a factory's own loaded with `mw blueprint load`), run by the
   WebAssembly host (`modules`), each asking a fresh instance held to its
   fuel, memory and time. A setting names a behaviour where one is chosen
   (a stage's review, a step's `does`, how work merges).
@@ -5000,7 +5000,7 @@ Linux's setting, which nobody set. There the app asks Windows.
   with no further work.
 - A new **behaviour**: Rust in the `behaviours` crate for the core, a
   JavaScript file under `behaviours/std/` for the rest, or a factory's own
-  loaded while it runs (`mw behaviour load`). A setting names it.
+  loaded while it runs (`mw blueprint load`). A setting names it.
 - A new **agent**: an extension package, with no code at all; or
   `--command name=program` for something that only reads and prints.
 - **Somebody else's product, set up on this device**: an extension package

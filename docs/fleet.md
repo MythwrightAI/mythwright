@@ -9,13 +9,13 @@ with a card in a column. Change a row and the fleet follows. The rows are
 also a file of the project's folder (`mythwright/teams/<project>.toml`
 and `mythwright/boards/<project>.toml`), changed and applied as
 [settings.md](settings.md) says. What decides what happens to a card is
-behaviours, named by those rows ([behaviours.md](behaviours.md)): those
+blueprints, named by those rows ([blueprints.md](blueprints.md)): those
 that ship, and any of your own.
 
 ## The fleet that ships
 
 Nothing in the factory is about architects, workers or reviewers. Which
-role gets what, when, and what it is told, is behaviours and table rows.
+role gets what, when, and what it is told, is blueprints and table rows.
 The fleet that ships (`std/fleet`) brings a project's agents up from its
 `agents` rows and keeps a stage for each row of `stages`.
 
@@ -100,11 +100,11 @@ Some cells take `shell` on top:
 `stages` also says `steers: agents`. A stage gives the fleet's agents
 their work, as whoever applied the fleet: whichever agents its row comes
 to, by the role it says, by its title where it says none, or by a
-behaviour its row names. So a stage is added, or changed in any cell,
+blueprint its row names. So a stage is added, or changed in any cell,
 only by somebody who could have written each row of `agents` as it
 stands: who holds each scope those rows give, and what their cells take.
 An agent that holds more than you do is not given work on your say, just
-as it is not by a behaviour you start (`agent.task`). If that is in the
+as it is not by a blueprint you start (`agent.task`). If that is in the
 way, first change the row of agents, as somebody who holds what it
 gives.
 
@@ -147,7 +147,7 @@ told: an agent is known by its row's title.
 ### `stages`: what is done with a card
 
 A row of **`stages`** is a column of the board, and what the agents of a
-role do with the cards there. Each kind is a behaviour that ships
+role do with the cards there. Each kind is a blueprint that ships
 (`std/working`, `std/reviewing`, `std/planning`), which is handed the
 row:
 
@@ -155,7 +155,7 @@ row:
 |---|---|
 | `title` | what the stage is called |
 | `column` | the column whose cards are its; the one its title names, if not said |
-| `does` | `plan`: an agent of the role says how the card would be done, or asks what it needs to know. `work`: an agent of the role does what the card asks. `review` (the default): the role's agents look the work over and pass it or send it back. Any other word is the name of a behaviour, the factory's own (`mw behaviour load`) or a package's: the stage starts it for each card that comes, as `<word>-<card>`, and hands it `project`, `item`, `channel`, `role`, `picks`, `from` (the column), `to` (`pass`), `pool` and `note` (what was said as the card was put there). One that moves the card on itself is done with it; one that says what it came to and moves nothing (`stage.came`, below) has its stage hand the card on |
+| `does` | `plan`: an agent of the role says how the card would be done, or asks what it needs to know. `work`: an agent of the role does what the card asks. `review` (the default): the role's agents look the work over and pass it or send it back. Any other word is the name of a blueprint, the factory's own (`mw blueprint load`) or a package's: the stage starts it for each card that comes, as `<word>-<card>`, and hands it `project`, `item`, `channel`, `role`, `picks`, `from` (the column), `to` (`pass`), `pool` and `note` (what was said as the card was put there). One that moves the card on itself is done with it; one that says what it came to and moves nothing (`stage.came`, below) has its stage hand the card on |
 | `role` | the role whose agents do it; the one its title names, if not said |
 | `picks` | which of the role's agents gets a card, or a seat at its review, among those with equally little in hand: `first` (default), the one brought up first; `turn`, each in turn; `least`, the one given least so far; `rank`, the one its row ranks highest |
 | `pass` | the column a card goes to when it is planned, worked or passed. A planning stage that says none leaves a planned card where it is, for a person to accept by moving it on. A review that says none leaves a card that passed where it is, saying who approved it |
@@ -167,8 +167,8 @@ row:
 | `next` | which waiting card in the column is taken next when there is room: `first` (default), the first to arrive; `last`, the last; `priority`, the one whose `priority` stands highest, and among equals the first to arrive. See *Priority*, below this table |
 | `at_once` | how many cards are taken at once: as many as the role's agents can take (the default, or with 0), and never more. So `1` with two agents is one at a time |
 | `next_after` | where cards are worked, when the next card is taken: `handed` (default), as soon as the last is handed on; `merged`, only once no card worked from here waits unmerged, in `doing` or in the column it was handed on to (`pass`, or `review` where that says none). A card's branch is cut from the project's as it is when the card is taken, so with `handed` a card taken while the one before it is in review has nothing of that one's work. `merged` is one card at a time whatever `at_once` says; a card that waits says so (`waiting`: *no work is being started here for now: shop-1, worked from here, is not merged yet*) and is taken once that card is done, sent back to the column, put aside or taken off the board. A card left for a person in review or in `doing` holds the next back until somebody moves it |
-| `review` | for a review, the behaviour that reviews one card here: the fleet's `review` (`std/review`) by default. One of the factory's own takes the settings `std/review` takes and says `review.passed`, `review.failed` or `review.undecided` |
-| `proposal` | for a planning stage, the behaviour that plans one card here: the fleet's `proposal` (`std/proposal`) by default, held to the same rule as `review` |
+| `review` | for a review, the blueprint that reviews one card here: the fleet's `review` (`std/review`) by default. One of the factory's own takes the settings `std/review` takes and says `review.passed`, `review.failed` or `review.undecided` |
+| `proposal` | for a planning stage, the blueprint that plans one card here: the fleet's `proposal` (`std/proposal`) by default, held to the same rule as `review` |
 | `rounds` | how many times a card may be sent back from here before it is left for a person: 2 by default. The stage counts it wherever it sends the card, so workers and reviewers never go round forever. A card left that way is reported where the stage reports and as an event, `card.left` (`card`, `project`, `rounds`, and `words`, what it was last sent back with), once each time it is left; that is also a line of the card's history. Raised, a card left under the limit it had is looked at again. One card alone is given more with a move that says so (`give`), as *Sent back* below says |
 | `most` | the most things done with a card here in one pass through its list (*How many things at most*, under *Something more done with a card where it is*): 6 where cards are worked and 5 otherwise, by default; with 0, no bound but the list's own length. A card whose list holds more is left for a person, and the message gives the command that raises it on this row |
 | `merge` | whether a card's branch is merged into the project's when it passes here |
@@ -177,7 +177,7 @@ row:
 | `reports` | what the stage says where the fleet reports, beyond what goes wrong: `trouble` (default), nothing more; `verdicts`, also what each review of a card came to, with who looked and what each said |
 | `after_restart` | what happens to what an agent had in hand here when the daemon is stopped and started again: `again` (default), it carries on; `leave`, it is left for a person, and the channel is told why. Work whose program kept going by itself but was killed together with what kept it is cut off after all, and is begun again or left as this says |
 | `restarts` | how many times the daemon may restart in the middle of the same piece of work before it is left for a person, whatever `after_restart` says: 3 by default |
-| `moved_away` | where cards are worked, what happens to a card's round when somebody moves the card out of `doing` while its agent is at it (back to waiting, further back, on, or to done). `stop` (default): the round is stopped and the agent's turn called off, which is not a failure. What it changed is left where it was, committed by nobody, and the card records that it was taken out of its agent's hands (`again: [away, <column>]`). Put back, it is taken up where it was left, and its agent is told so and what was said as it came back. `finish`: the round runs to its end and hands nothing on, and a card put back is worked again as new. A move a behaviour made (a round handing its card on) stops nothing |
+| `moved_away` | where cards are worked, what happens to a card's round when somebody moves the card out of `doing` while its agent is at it (back to waiting, further back, on, or to done). `stop` (default): the round is stopped and the agent's turn called off, which is not a failure. What it changed is left where it was, committed by nobody, and the card records that it was taken out of its agent's hands (`again: [away, <column>]`). Put back, it is taken up where it was left, and its agent is told so and what was said as it came back. `finish`: the round runs to its end and hands nothing on, and a card put back is worked again as new. A move a blueprint made (a round handing its card on) stops nothing |
 
 **Priority.** With `next: priority`, a card's `priority` is a word of the
 board's choice (`urgent`, `high`, `normal`, `low` on the board that
@@ -194,7 +194,7 @@ holds for every kind of stage whose cards take places in that pool: a
 card's turn to be worked, and a review that ships (`std/review`). Each
 asks with where the card's `priority` stands, read from the card at the
 moment it asks. A plan (`std/proposal`) takes no place in a pool. A
-review or behaviour of the factory's own a row names is handed `pool` and
+review or blueprint of the factory's own a row names is handed `pool` and
 asks with no priority unless it says one itself (`priority` of
 `pool.asked`), so it is taken first come, first served.
 
@@ -253,7 +253,7 @@ is said on it, and when the card is sent back to the column with what
 was wrong. `rounds` is how many times before the card is left for a
 person (8 by default for a planning stage). What it is told about how
 to plan is its row's `told` plus the `told` of `std/proposal`. For a
-different behaviour altogether, set the stage's `proposal`, or the
+different blueprint altogether, set the stage's `proposal`, or the
 fleet's for every stage. A planning stage in the first column, a stage
 that works in `ready` and one that reviews give a card that is planned,
 accepted, worked and reviewed, each by its own role:
@@ -282,8 +282,8 @@ agent's.
 **Who gets it is the program's own rule, or one of yours.** Where work is
 asked of a role and nobody is named, the daemon puts those who could take
 it in the order `picks` says and gives it to the first. A rule of your own
-is a behaviour the factory keeps called `dispatch` (written as JavaScript,
-loaded with `mw behaviour load`). It is asked once, never run: its `about`
+is a blueprint the factory keeps called `dispatch` (written as JavaScript,
+loaded with `mw blueprint load`). It is asked once, never run: its `about`
 holds what the work is (`about`: for a card, its id, title and labels)
 and each agent who could take it (`agents`: name, role, rank, model, how
 much it has in hand and how much it was ever given), and it answers with
@@ -306,7 +306,7 @@ the project, so one rule may go by each.
 **Reviewing.** A card that reaches a stage that reviews is looked at by
 the agents of its role, side by side, each on its own, each a different
 agent, and each in a conversation that is its seat's on that card
-(`std/review`, or the behaviour the fleet's `review` names). They are a
+(`std/review`, or the blueprint the fleet's `review` names). They are a
 council: of one if the role has one agent, of three if it has three, and
 fewer than there are if `seats` says so. It passes when `needed` of them
 approve, more than half by default. It is decided as soon as it can be,
@@ -398,7 +398,7 @@ mw metrics review.verdict --by stage,verdict --project shop  # how often each st
 
 Each is also an event (`review.passed`, `review.failed`, with who
 approved or sent it back and what they said; `card.worked`, with who did
-the work). So a behaviour of your own can keep its own tally in a
+the work). So a blueprint of your own can keep its own tally in a
 table, or do something when a figure is reached.
 
 ### More stages
@@ -459,7 +459,7 @@ to press from. The board keeps what was pressed on the card's own row
 (`board.item.pressed`). Every way of pressing goes through that one
 door as whoever presses, never as whoever applied the fleet: the client,
 the command line, the factory's bot in a channel
-(`@<bot> board press shop-4 signed`) and a behaviour's decision
+(`@<bot> board press shop-4 signed`) and a blueprint's decision
 (`board.press`).
 
 Before a stage begins anything for a card in its column, it asks whether
@@ -472,7 +472,7 @@ it comes (`board.item.held`, in its history and to whoever the project's
 holding it is pressed.
 
 - A row that holds nothing is a button whose press is kept and
-  announced, for a behaviour to hear.
+  announced, for a blueprint to hear.
 - A card deleted and restored from the Trash keeps what was pressed on
   it, since its row is kept whole and a restore is not a move. A press
   made for the time it came still counts, it is held by what is left as
@@ -529,7 +529,7 @@ mw record add shop segments title=Payments stage=review order=10 does=std/review
 The rules:
 
 - A row that names what the stage usually begins for a review
-  (`std/review`, or the behaviour its row of `stages` names) is one more
+  (`std/review`, or the blueprint its row of `stages` names) is one more
   review. It is begun and heard from the same way. Who looks and how
   many have to approve come from the row (`role`, `picks`, `seats`,
   `needed`), and from the stage's own row where the segment's row says
@@ -539,7 +539,7 @@ The rules:
 - A review that sends the card back, and any thing called that says
   `back`, sends it where the stage sends a card back, counted.
 - A thing that says `left` leaves the card in the column and says why.
-- A row at 20 that names a behaviour of your own puts approved
+- A row at 20 that names a blueprint of your own puts approved
   work with the rest another way.
 
 ### Where cards are worked
@@ -739,9 +739,9 @@ line first, and nothing a `$NAME` holds is run ([status.md](status.md),
 
 ### Where cards are planned
 
-Where cards are planned, and where a stage starts a behaviour of its
+Where cards are planned, and where a stage starts a blueprint of its
 row's naming for each card, the usual list is one thing, at 10: whoever
-says how the card would be done (`std/proposal`), or that behaviour. The
+says how the card would be done (`std/proposal`), or that blueprint. The
 stage begins it, and it has the card for as long as the card is there.
 Rows go before or after it the same way. A check that a card says enough
 to be planned, and a look at the plan before the card goes on:
@@ -755,7 +755,7 @@ mw record add shop segments title=Lint stage=plan order=15 does=std/run command=
   has passed.
 - What is after is called once what was begun says what it came to and
   leaves the handing on to its stage. `std/proposal` does this when its
-  stage tells it something is laid after (`hands`). A behaviour of your
+  stage tells it something is laid after (`hands`). A blueprint of your
   own does it by saying so, and moving nothing itself (below):
 
 ```js
@@ -777,12 +777,12 @@ mw record add shop segments title=Lint stage=plan order=15 does=std/run command=
 |---|---|
 | `title` | What it is called, in what is said of it. |
 | `stage` | The stage whose list it is in, by what that row of `stages` is called. A row that names none runs nowhere. |
-| `order` | Where in the list. Where cards are reviewed, the review is at 10 and the merge at 20: a row at 5 runs before anybody looks, one at 15 once the card is approved and before it is merged. Where they are worked, the work is at 10, the keeping at 20 and the sending at 30. Where they are planned, or handed to a behaviour of the row's naming, that one thing is at 10. |
-| `does` | The behaviour that does it: one that ships (`std/run`, `std/work`, `std/turn`, `std/keep`, `std/send`, `std/merge`, `std/review`) or one of the factory's own. |
+| `order` | Where in the list. Where cards are reviewed, the review is at 10 and the merge at 20: a row at 5 runs before anybody looks, one at 15 once the card is approved and before it is merged. Where they are worked, the work is at 10, the keeping at 20 and the sending at 30. Where they are planned, or handed to a blueprint of the row's naming, that one thing is at 10. |
+| `does` | The blueprint that does it: one that ships (`std/run`, `std/work`, `std/turn`, `std/keep`, `std/send`, `std/merge`, `std/review`) or one of the factory's own. |
 | `command` | A command of the project's own, for `std/run`. It runs as whoever applied the fleet, so writing one takes `shell`. |
 | `record_to` | A table each run of `command` is kept in as a row, for `std/run`, made the first time as a table of the project (*A table of test runs, by saying where*, above). What the command printed is written there as whoever applied the fleet, so writing it takes `shell`, as `command` does. |
 | `warn_after` | How long `command` may run before whoever `tells` names for `slow` is told, once, for `std/run`: a time such as `20m` (*A command that runs long, told once*, above). It stops nothing. It is a time, so writing one takes no more than writing the row. |
-| `with` | Anything else the behaviour has a setting for, each `name=value`. Not a cell the row has (that goes in its cell), nor what the stage hands it of itself (below). It is handed to what runs as whoever applied the fleet, and may be a command or the name of a secret the factory keeps, so writing it takes `shell` and `secrets:use`. |
+| `with` | Anything else the blueprint has a setting for, each `name=value`. Not a cell the row has (that goes in its cell), nor what the stage hands it of itself (below). It is handed to what runs as whoever applied the fleet, and may be a command or the name of a secret the factory keeps, so writing it takes `shell` and `secrets:use`. |
 | `role`, `picks`, `seats`, `needed` | For a review a row names: who looks and how many have to approve. Also for a segment that asks agents, where it has settings of those names (`std/turn` with `seats` has that many look at once, a council). The stage's, where a row says none. |
 | `ends` | For a segment that asks an agent (`std/work`, `std/turn`): what each word it may end with comes to, as `done=on ask=asks`. For a council, what those who look come to together, as `passed=on failed=back` (`undecided=left` where it says nothing). Words, so writing one takes no more than writing the row. |
 | `yes`, `no` | For a council (`std/turn` with `seats`): the two words each who looks is offered and counted by, for the work and against it; `approve` and `send_back` if not said. Words, as `ends` is. |
@@ -801,8 +801,8 @@ Writing a row takes what writing a row of `stages` takes
 
 ### Writing a segment
 
-A segment is a behaviour that does one thing with one card, written as
-JavaScript and loaded into the factory (`mw behaviour load`). It is handed
+A segment is a blueprint that does one thing with one card, written as
+JavaScript and loaded into the factory (`mw blueprint load`). It is handed
 `project` and `item`, and beyond those only what it declares a setting
 for (`takes`):
 
@@ -816,8 +816,8 @@ for (`takes`):
 
 Rows that are not run:
 
-- A row that says something its behaviour has no setting for is not run.
-  The card is left for a person, and the channel says what the behaviour
+- A row that says something its blueprint has no setting for is not run.
+  The card is left for a person, and the channel says what the blueprint
   takes.
 - A row that names something that itself goes through such a list
   (`std/through`, `std/segments`, `std/lane-round`) is not run either:
@@ -863,7 +863,7 @@ function next(view) {
 ```
 
 ```sh
-mw behaviour load licence.js
+mw blueprint load licence.js
 mw record add shop segments title=Licences stage=review order=15 does=licence
 ```
 
@@ -887,7 +887,7 @@ If the daemon stops in the middle of it, whatever called it calls it
 again, and its agent is given the turn it had: the agent is asked once.
 
 A segment of your own is the version of it that is current when the card
-comes to it (`mw behaviour current`); one that is not loaded leaves the
+comes to it (`mw blueprint current`); one that is not loaded leaves the
 card with a sentence that says so.
 
 ### How a list is gone through
@@ -901,7 +901,7 @@ was.
 - A card with nothing laid before the review has none of the first
   part: its review is begun at once. So a row costs only the cards it is
   for, and a row laid after the review costs nothing before it.
-- Where cards are planned, or handed to a behaviour of the row's naming,
+- Where cards are planned, or handed to a blueprint of the row's naming,
   it is the same around the one thing begun there.
 - What the things done before came to is said as an event of the
   stage's own, `stage.came`. It carries the `card`; `came`, which is
@@ -936,7 +936,7 @@ A card whose list holds more is left for a person, and what is said
 tells how to raise the number on the stage's row:
 
 ```text
-shop-7: there is more to do with it in ready than is gone through at once (6 things at most), and Announce was not begun: it is left for a person. Take a row of `segments` away, put two of them in one behaviour, or raise how many are done: `mw record set shop-stages-1 most=7`
+shop-7: there is more to do with it in ready than is gone through at once (6 things at most), and Announce was not begun: it is left for a person. Take a row of `segments` away, put two of them in one blueprint, or raise how many are done: `mw record set shop-stages-1 most=7`
 ```
 
 A review, begun and heard from by the stage, is not counted: it ends the
@@ -1078,7 +1078,7 @@ The stage says the new arrangement as an event (`review.arranged`, with
 its `stage` and `in_flight`), and each review takes it from there; one
 of your own does the same, or ignores it.
 
-A behaviour named as `review` takes the settings `std/review` does and
+A blueprint named as `review` takes the settings `std/review` does and
 says one of `review.passed`, `review.failed` (`card`, `project`, `by`,
 `words`) or `review.undecided`. One that says which review it is with it
 (`review`, its key) is ended by the stage once that is taken in, as
@@ -1087,20 +1087,20 @@ says one of `review.passed`, `review.failed` (`card`, `project`, `by`,
 Whatever reviews, what it comes to is on the card and in its history.
 It is said in the project's channel too, where the stage's row says
 `reports: verdicts`. This is the same for the fleet's own agents and for
-a behaviour that has cards looked at somewhere else and says what was
+a blueprint that has cards looked at somewhere else and says what was
 said there as `by` and `words`.
 
 What the tables start with is the fleet's to say and no more: setting the
 fleet up again changes neither. What a stage *is* (`std/working`,
 `std/reviewing`, `std/planning`) is the program's own; what it starts for
 each card is what its row names (`review`, `proposal`, `merges`, a
-`segments` row), where a behaviour of your own goes.
+`segments` row), where a blueprint of your own goes.
 
 ## How a stage merges, and where a card goes next
 
 Where a stage's row says `merge` (the review stage's does), how the cards
-it passes are put into the project's branch is a behaviour its `merges`
-cell names, and where each card goes once it is merged is a behaviour its
+it passes are put into the project's branch is a blueprint its `merges`
+cell names, and where each card goes once it is merged is a blueprint its
 `routes` cell names. What each is set to are more cells of the same row
 of `stages`, written as lines of that stage's `[[stages]]` in the board's
 file (`mythwright/boards/<project>.toml`, [settings.md](settings.md)) or
@@ -1110,7 +1110,7 @@ sends it on to its `pass`, as before.
 
 | Cell | What it says | Where it says nothing |
 |---|---|---|
-| `merges` | how cards are merged: `std/merge-each`, `std/merge-train`, or a behaviour of the project's own. Takes `projects:write` | `std/merge-each` |
+| `merges` | how cards are merged: `std/merge-each`, `std/merge-train`, or a blueprint of the project's own. Takes `projects:write` | `std/merge-each` |
 | `into` | the branch merged onto; made from the project's branch where it is not there yet. Takes `projects:write` | the branch the project's folder has checked out |
 | `after` | a command run in the project's folder after each merge, handed the card as `CARD`. Takes `shell` | nothing is run |
 | `after_fail` | what a failure of `after` does: `card` or `revert` | `card` |
@@ -1119,7 +1119,7 @@ sends it on to its `pass`, as before.
 | `gates` | of a train: a command run once on the cards gathered. Takes `shell` | the train lands with nothing run |
 | `on_fail` | of a train whose gates fail: `back` or `fix` | `back` |
 | `fixer` | with `on_fail = "fix"`: the role a card to put it right is for | |
-| `routes` | the behaviour that says where a merged card goes | `std/next-column`: the row's `pass` |
+| `routes` | the blueprint that says where a merged card goes | `std/next-column`: the row's `pass` |
 | `reroute` | what a change of `routes` does to cards it routed already: `new`, `waiting` or `unlanded` | `new` |
 
 A project made by 0.1.0 has a `stages` table without these cells, and a
@@ -1199,7 +1199,7 @@ card that comes after the change goes the new way.
 ### Where a card goes next: `routes`
 
 A card that is merged goes to the row's `pass`, unless `routes` names a
-behaviour of your own that says otherwise. It is asked once for the card
+blueprint of your own that says otherwise. It is asked once for the card
 and shown the card (its `id`, `title`, `labels`, who made it as `by`,
 the `paths` its branch changed, how many lines as `size`, and what
 `after` printed as `tests`) and every stage (each one's `title`,
@@ -1230,12 +1230,12 @@ function next(view) {
 ```
 
 ```sh
-mw behaviour load hotfix-first.js
+mw blueprint load hotfix-first.js
 mw record set shop-stages-2 routes=hotfix-first reroute=waiting   # the review stage's row (mw record list shop stages)
 ```
 
 `reroute` says what a change of `routes` (or a new version of the
-behaviour it names) does to the cards the stage routed already:
+blueprint it names) does to the cards the stage routed already:
 
 - `new`: nothing; only cards routed from now go by the new rule.
 - `waiting`: each card it routed that is not yet in a train is asked the
@@ -1413,11 +1413,11 @@ and the other factory's programs are not looked for.
 - `mw agent list` says of each agent whether it goes on without the
   daemon.
 
-### `agent.task` in a behaviour of your own
+### `agent.task` in a blueprint of your own
 
-A behaviour of your own says the same of a turn it asks for, with
+A blueprint of your own says the same of a turn it asks for, with
 `after_restart` and `restarts` of `agent.task`; the decision's `again` is how
-many times it happened. A behaviour of your own that a stage starts (a
+many times it happened. A blueprint of your own that a stage starts (a
 word of its own in `does`, or a `review` or `proposal` that is not the
 one that ships) is started with what it was always given, and not these
 two.
@@ -1437,10 +1437,10 @@ starts again:
 
 With `channel`, the agent says its reply in that channel when it has
 finished, as itself: the message is the agent's, not a notice from the
-behaviour that asked. The behaviour needs `channels` as well as
+blueprint that asked. The blueprint needs `channels` as well as
 `agents`, and a channel that is not there fails the step before the
 agent is asked anything. A task that fails says nothing there: the step
-failed, and what is said of that is the behaviour's to say. Without
+failed, and what is said of that is the blueprint's to say. Without
 `channel`, what the agent said is in the step's `reply` and nowhere
 else.
 
@@ -1448,6 +1448,6 @@ With `options`, the work may end more than one way and the agent says
 which. It is asked to end on a line `DECISION: <done | ask>`. The choice
 is the step's `decision`, and the line is not part of `reply` or of what
 is said in the channel. An agent that chose nothing has not failed, as
-with `agent.consult`: `decision` is null, and the behaviour treats that
+with `agent.consult`: `decision` is null, and the blueprint treats that
 as whichever it takes as usual.
 

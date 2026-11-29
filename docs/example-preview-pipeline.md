@@ -8,13 +8,13 @@ use it: the branch built and running somewhere of its own, the cards it
 holds in front of whoever tries it, each passed or failed where they read
 about it, and a record of every time that was done. This is how
 Mythwright's own work is tried before it lands, and every part of it is a
-behaviour or a row of a table that you can read and change.
+blueprint or a row of a table that you can read and change.
 
 The shape:
 
 1. A branch is pushed (by you, or by the agents' merge of their cards).
 2. The project's `dev` environment is **run** for that branch. Its
-   behaviour builds the branch and starts what was built at an address of
+   blueprint builds the branch and starts what was built at an address of
    its own.
 3. The cards the branch holds move to a `staging` column and are given to
    whoever tries the preview.
@@ -31,29 +31,29 @@ The shape:
 
 **Yours**: how your project is built and started. Mythwright does not
 know your build system. You give it two commands, as settings of the
-behaviour below:
+blueprint below:
 
 - `build`: a program of yours that checks the branch out (it is handed the
   branch) and builds it.
 - `serve`: the program that runs what was built, given the port it is to
   answer on.
 
-**The factory's**: everything around them. Running the behaviour for a
+**The factory's**: everything around them. Running the blueprint for a
 branch, starting and watching what was built as a service, moving and
 giving cards, the inbox line and its buttons, the table, and the events
 anything else can listen for.
 
 ## Set it up
 
-The environment, and the behaviour it is loaded by:
+The environment, and the blueprint it is loaded by:
 
 ```
-mw behaviour load preview.js
+mw blueprint load preview.js
 mw project environment shop dev add
 mw project environment shop dev deploy preview
 ```
 
-`preview` is the behaviour below, written into a file and loaded into the
+`preview` is the blueprint below, written into a file and loaded into the
 factory. Its commands, the port and who tries it are its settings, with
 the defaults written in it: change them there and load it again, or say
 them as it is started.
@@ -68,12 +68,12 @@ mw apply preview --project shop --environment dev \
 
 **Run** in the environment's drawer in the client (or `mw project
 environment shop dev run origin/dev`) does the same with the branch alone:
-it hands the behaviour `branch` and nothing more, so the preview is built
+it hands the blueprint `branch` and nothing more, so the preview is built
 and served and no card is moved. To have Run bring the cards too, let the
-behaviour find them itself: a `board.list` decision of the column your
+blueprint find them itself: a `board.list` decision of the column your
 merged cards wait in, in place of the `cards` setting.
 
-## The behaviour
+## The blueprint
 
 ```js
 // preview.js
@@ -165,8 +165,8 @@ function next(view) {
 ```
 
 Read it from the top: each decision comes once the one before it has
-ended, and what each does is said beside it. `mw behaviour show preview`
-says what it takes and may do, and `mw behaviour try preview --view
+ended, and what each does is said beside it. `mw blueprint show preview`
+says what it takes and may do, and `mw blueprint try preview --view
 view.json` what it would decide for a view of your own, before you trust
 it with your board.
 
@@ -186,7 +186,7 @@ it with your board.
 ## Going further
 
 Everything above is a starting point; each of these is a decision or a
-behaviour more:
+blueprint more:
 
 - **Show what was checked.** Have your CI or your own test command write
   each run as a row of a table (`test-runs`: what was run, on which
@@ -196,14 +196,14 @@ behaviour more:
 - **Try it on real data.** When what you build is Mythwright itself, as
   ours is, `factory.snapshot` takes a copy of the factory in use and the
   preview serves that copy: everything you have, nothing you can break.
-  For a service of your own, the same place in the behaviour is a
+  For a service of your own, the same place in the blueprint is a
   decision that restores last night's database copy into the preview's.
 - **Do something when it is ready.** The load emits
   `project.environment.ready` with the address and the cards
-  ([Environments](environments.md), *Events of a load*). A behaviour of
+  ([Environments](environments.md), *Events of a load*). A blueprint of
   yours that hears it can have an agent try each card against the
   address and write what it found under the card, before a person looks.
-- **Land when everything passes.** A behaviour that hears a card moved to
+- **Land when everything passes.** A blueprint that hears a card moved to
   `done` can check whether any card of the branch is still in `staging`,
   and when none is, merge the branch (`merge`, as the fleet does) and run
   the next environment for it.
@@ -212,7 +212,7 @@ behaviour more:
   deployments table.
 
 The factory decides none of this on its own: which branch, which cards,
-who tries them and what happens when they pass are all in the behaviour above,
+who tries them and what happens when they pass are all in the blueprint above,
 so a team that works differently changes it.
 
 See also [Environments](environments.md) for variables, secrets and

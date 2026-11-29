@@ -23,7 +23,7 @@ that adds a project). Any other project has no library until you apply
 it. Stopping the instance does not touch any file.
 
 `std/docs` is a few lines around the action `collection.ensure`, which
-a behaviour of your own decides as it is:
+a blueprint of your own decides as it is:
 
 ```js
 { key: "handbook", do: "collection.ensure", with: {
@@ -99,7 +99,7 @@ how many; the mark opens the document with its comments showing (see
 document is how it reads for you (its text's size, Standard or Wide, and
 light or dark), kept with your account, as on a topic's page.
 
-From a behaviour or the terminal, a document is a record like any other:
+From a blueprint or the terminal, a document is a record like any other:
 
 ```sh
 mw record add shop docs title="Release notes" path=guides/releases
@@ -120,7 +120,7 @@ board: a table (a row per document, its fields edited in their cells), a
 gallery, or a calendar (by the day each was made, or by a date field the
 library declares). A saved view belongs to the library, so the next
 person to open the page has it too; which view you are looking at is
-kept in your browser. The same holds for any table a behaviour declares,
+kept in your browser. The same holds for any table a blueprint declares,
 and for a project's mockups.
 
 ### Opening a row into what names it
@@ -142,7 +142,7 @@ of that year, which is a file placed where its title says.
 
 `examples/period-notes/period-notes.js` lays out a person's notes this
 way: years, quarters, months, weeks and days, a library each
-(`mw behaviour load examples/period-notes/period-notes.js`, then `mw
+(`mw blueprint load examples/period-notes/period-notes.js`, then `mw
 apply period-notes --project life`).
 
 ## Kept private
@@ -157,7 +157,7 @@ the wall of an agent working in the project. To let an agent read them, give it
 the scope in its row (`holds`), or with `scopes` when it is added.
 
 This does not hide them from anything that reads the disk as the user
-who runs the daemon: a program started with no wall, or a command a behaviour
+who runs the daemon: a program started with no wall, or a command a blueprint
 runs.
 
 ## Comments and history
@@ -183,7 +183,7 @@ three tabs:
   newest last. Under them is **Add a comment** (Enter sends; Shift+Enter
   starts a new line). A comment marked public says so here, as its
   history line does. The page cannot mark a comment public; to post a
-  public one, use the terminal or a behaviour
+  public one, use the terminal or a blueprint
   (`mw record comment <document> --public <words...>`). The comments are
   the history lines that are something said.
 - **Details**: what the document is: where it is, its library, its size,
@@ -342,12 +342,12 @@ mw apply std/site --project shop --param to=public      # into `public`, not `si
 
 `std/site` writes the library out once, into a folder of the project
 (`site`, unless `to` says another), and again whenever a library file is
-added, changed or removed, for as long as it runs. A behaviour of your
+added, changed or removed, for as long as it runs. A blueprint of your
 own can do the same with one decision, `library.export`.
 
 In the client, **Share** on the library's page has **Write it out as
 pages**, which applies `std/site` with nothing said. It is offered to
-whoever may start a behaviour. From then on **Share** says where the
+whoever may start a blueprint. From then on **Share** says where the
 library is written and opens the instance that writes it.
 
 ### What gets written

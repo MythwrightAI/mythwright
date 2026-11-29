@@ -165,28 +165,33 @@ Stale and expired asks are told the same way, saying to ask again.
 
 ## A run that waits for a go-ahead
 
-A step of `approval.ask` makes an ask of its own kind and waits until a
-person decides it:
+A decision `approval.ask` makes an ask of its own kind, and the blueprint
+waits until a person decides it:
 
-```yaml
-blueprint: deploy-site
-description: Build the site, and put it live once somebody lets it.
-permissions: [shell]
+```js
+var meta = {
+  name: "deploy-site",
+  does: ["shell", "approval.ask"],
+  holds: ["shell"],
+  ends: ["done"],
+};
 
-steps:
-  build:
-    do: shell
-    with: { cmd: [make, site] }
+function found(view, key) {
+  return (view.done || []).filter(function (one) { return one.key === key; })[0];
+}
 
-  approve:
-    needs: [build]
-    do: approval.ask
-    with: { says: The site is built and waits to go live. }
-
-  live:
-    needs: [approve]
-    do: shell
-    with: { cmd: [make, live] }
+function next(view) {
+  var steps = [
+    { key: "build", do: "shell", with: { cmd: ["make", "site"] }, must: true },
+    { key: "approve", do: "approval.ask", with: { says: "The site is built and waits to go live." }, must: true },
+    { key: "live", do: "shell", with: { cmd: ["make", "live"] }, must: true },
+  ];
+  for (var i = 0; i < steps.length; i++) {
+    var one = found(view, steps[i].key);
+    if (!one || one.status === "in hand") return { do: steps.slice(0, i + 1) };
+  }
+  return { end: "done" };
+}
 ```
 
 | Argument | What it says |

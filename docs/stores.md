@@ -7,17 +7,17 @@ own database (`local`), as files in the project (`files`), or by a **store
 service** (`service`). This page is about the third.
 
 A store service is a process that keeps records and answers a small
-protocol. A behaviour makes it and hosts it, the way a behaviour hosts
+protocol. A blueprint makes it and hosts it, the way a blueprint hosts
 anything; the table is then declared with the address it answers at. Mythwright
 knows no database by name. What is behind the address (a file, a server,
-somebody's hosted database) is the business of the behaviour that made it.
+somebody's hosted database) is the business of the blueprint that made it.
 
 `mw help stores` prints this page.
 
 ## Keeping a board in one
 
 `std/store` makes a database and hosts it. `std/board` takes the address it
-gives out. A behaviour of your own does both, one after the other:
+gives out. A blueprint of your own does both, one after the other:
 
 ```js
 // tracker.js: a board whose cards are kept in a database of the project's own
@@ -30,11 +30,11 @@ function found(view, key) {
   return (view.done || []).filter(function (one) { return one.key === key; })[0];
 }
 function next(view) {
-  var decided = [{ key: "database", do: "call", with: { behaviour: "std/store", with: { name: "cards" } }, must: true }];
+  var decided = [{ key: "database", do: "call", with: { blueprint: "std/store", with: { name: "cards" } }, must: true }];
   var database = found(view, "database");
   if (!database || database.status === "in hand") return { do: decided };
   var url = database.output.url;
-  decided.push({ key: "board", do: "call", with: { behaviour: "std/board", with: {
+  decided.push({ key: "board", do: "call", with: { blueprint: "std/board", with: {
     store: "service", database: url, columns: ["backlog", "doing", "done"],
   } }, must: true });
   var board = found(view, "board");
@@ -44,7 +44,7 @@ function next(view) {
 ```
 
 ```
-mw behaviour load tracker.js
+mw blueprint load tracker.js
 mw apply tracker --project shop
 ```
 
@@ -89,7 +89,7 @@ and `at: <address>`:
   not later at the first card.
 - **When the store stops answering**, reading or changing the table fails
   with a sentence that says where the store was expected and to start, or
-  look at, the behaviour that hosts it. Nothing is kept anywhere else in
+  look at, the blueprint that hosts it. Nothing is kept anywhere else in
   the meantime, and the table works again when the store is back.
 - **A record's history is not in the store.** What happened to a record
   (`history`, as the table was declared) is kept in this installation's own
@@ -136,9 +136,9 @@ when there is none.
 
 Neither talks to the daemon or needs anyone to be signed in.
 
-### How a behaviour runs `mw`
+### How a blueprint runs `mw`
 
-A behaviour cannot name `mw`: the command may be installed under that
+A blueprint cannot name `mw`: the command may be installed under that
 name, or not on the `PATH` at all, or be a build in a checkout. So a
 `shell` decision or a service says `cli` and the arguments, and what is
 run is the program the daemon itself is, which is also the command line,
@@ -150,10 +150,10 @@ with no shell between:
 
 A script of your own finds the same program as `FACTORY_CLI` in its
 environment (`"$FACTORY_CLI" store init --db cards.db`), which everything
-a behaviour runs has.
+a blueprint runs has.
 
 It is the program and nothing more. No credential comes with it, because
-what a behaviour runs is never handed the daemon's; a command that talks
+what a blueprint runs is never handed the daemon's; a command that talks
 to the daemon still has to sign in as someone.
 
 ## The protocol
@@ -208,11 +208,11 @@ ten seconds to answer. Each request is measured as `store.request`, by
 ## Another database
 
 Nothing above is about SQLite except `std/store`. Another database is
-another behaviour that gives out a `url`, and a program at that address
+another blueprint that gives out a `url`, and a program at that address
 that speaks the protocol. Neither is built here for any other database; this
 is how one would be.
 
-For a database that is a server of its own, PostgreSQL say, the behaviour
+For a database that is a server of its own, PostgreSQL say, the blueprint
 decides more, one after another, in the same shape:
 
 ```js
@@ -233,14 +233,14 @@ function next(view) {
   var order = [
     // The server's data directory, made once.
     { key: "init", do: "shell", with: { run: '[ -d "$DATA/base" ] || initdb -D "$DATA"', env: { DATA: about.data } } },
-    { key: "server", do: "call", with: { behaviour: "std/slot", as: "server", with: {
+    { key: "server", do: "call", with: { blueprint: "std/slot", as: "server", with: {
       name: about.name + "-server", expose: false,
       service: { run: 'exec postgres -D "$DATA" -p "$PORT"', port: about.port, env: { DATA: about.data }, health: { cmd: 'pg_isready -p "$PORT"' } },
     } } },
     // The database and the table the records go in.
     { key: "schema", do: "shell", with: { run: 'psql -p "$PGPORT" -d postgres -f records.sql', env: { PGPORT: String(about.port) } } },
     // The program that speaks the store protocol and keeps the records in the server.
-    { key: "adapter", do: "call", with: { behaviour: "std/slot", as: "adapter", with: {
+    { key: "adapter", do: "call", with: { blueprint: "std/slot", as: "adapter", with: {
       name: about.name,
       service: { run: 'exec ./bin/records-adapter --listen "127.0.0.1:$PORT"', env: { DATABASE_URL: "postgres://127.0.0.1:" + about.port + "/records" }, health: { http: "/health" } },
     } } },
@@ -263,7 +263,7 @@ language, with the four answers above and three statements behind them (a
 select by `project` and `collection`, an upsert by `id`, a delete by `id`).
 `crates/served/src/store.rs` is the one for SQLite, in about two hundred
 lines, and is the reference for it. A board kept there is `std/board` with
-`store: service` and `database:` that behaviour's `url`, exactly as above.
+`store: service` and `database:` that blueprint's `url`, exactly as above.
 
 A database that is somebody's hosted service needs no server step: only
 the adapter, given where the service is and how to sign in to it.
@@ -273,7 +273,7 @@ the adapter, given where the service is and how to sign in to it.
 - A store for any database but SQLite.
 - Moving a table from one place to another: `local` to a service, or one
   store to another with its records.
-- Reading the `url` of a store that something else started. A behaviour
+- Reading the `url` of a store that something else started. A blueprint
   can use what what it called ended with; the address of a store made
   elsewhere is given by hand, as a setting.
 - Signing in to a store. The protocol carries no credential: a store
