@@ -122,7 +122,7 @@ pub const INSIDE: &[(&str, &str, &str)] = &[
     (
         "project",
         "string",
-        "of `cards`, `rows` and `runs`: whose board, table or runs; the project the text is applied for where it says none",
+        "of `cards`, `rows` and `runs`: whose board, table or runs; the project the behaviour is applied for where it says none",
     ),
     ("table", "string", "of `rows`: the table, by its name"),
     ("ids", "list", "of `rows`: the rows, each by its id, in the order listed; or say `saying`"),
@@ -431,7 +431,7 @@ fn filled(kind: &str, part: &Map<String, Value>, project: Option<&str>) -> Resul
     let project = of_project(part, project)?;
     if project.is_empty() {
         return Err(
-            "a part of `cards` is of a project's board: say `project`, or apply the text for one".into()
+            "a part of `cards` is of a project's board: say `project`, or start the behaviour that says it for one".into()
         );
     }
     let reason = match part.get("reason") {
@@ -484,7 +484,7 @@ fn rows(part: &Map<String, Value>, project: Option<&str>) -> Result<Value, Strin
     let project = of_project(part, project)?;
     if project.is_empty() {
         return Err(
-            "a part of `rows` is of a project's table: say `project`, or apply the text for one".into()
+            "a part of `rows` is of a project's table: say `project`, or start the behaviour that says it for one".into()
         );
     }
     let ids = words(part, "ids", MOST_ROWS)?;
@@ -532,7 +532,7 @@ fn runs(part: &Map<String, Value>, project: Option<&str>) -> Result<Value, Strin
     let project = of_project(part, project)?;
     if project.is_empty() && *by != "instance" {
         return Err(format!(
-            "a part of `runs` by its `{by}` is of a project's: say `project`, or apply the text for one"
+            "a part of `runs` by its `{by}` is of a project's: say `project`, or start the behaviour that says it for one"
         ));
     }
     let mut kept =
