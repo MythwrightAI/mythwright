@@ -28,6 +28,19 @@ the stand-in program (`crates/hosting/standin`).
   `byhand`, so that a project's fork of `std/agent` sets it up. A setting new
   to a slot is a param of `std/agent` (with its `description`), a line of
   `byhand::params_of` and `said`, and an argument of `agent.ensure`.
+- A turn is started as its slot says (`permission_mode`, the wall, `web`),
+  and nothing else is read: not the row, the stage, nor whoever moved the
+  card. A slot is written by whatever ensures it, and a `call` of a child
+  with the params it has runs nothing, so a slot something else wrote over
+  stayed so while its row and its own `std/agent` instance said otherwise
+  (an earlier build's role, left alive under an arrangement that had
+  failed, set a `full` worker back to `edit` and its turns were refused
+  every command). Each start compares, for every agent an instance of
+  `std/agent` keyed by its name holds, what that instance's params would
+  make of the slot (`Agents::would_be`) with the slot, and applies the
+  instance again where they differ (`setup::followed`,
+  `agent.slot.set_again`). An agent two such instances hold is left as it
+  is. Test: the API suite's `permitted.rs`.
 - An agent's name is unique in the whole factory (`slots.name`), so the fleet
   names each after its project and row (`shop-worker-1`), and work asked of a
   role never goes to another project's agent (`Agents::available_apart`).

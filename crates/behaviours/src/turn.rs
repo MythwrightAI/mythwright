@@ -220,6 +220,7 @@ fn turned(steps: &mut Steps) -> Option<Value> {
         "question": either("/question", ""),
         "left_as": either("/left_as", ""),
         "refused": turn.or("/refused", json!([])),
+        "permission": turn.text_or("/permission", ""),
         "slot": turn.text_or("/slot", ""),
         "there": turn.or("/available", json!(false)),
         "decision": chosen("/decision"),

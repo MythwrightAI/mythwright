@@ -51,6 +51,7 @@ pub fn events() -> Vec<EventSpec> {
             .field("kind", String, "what kind of turn: a message, a task, a consultation")
             .maybe("channel", String, "the channel it answers in")
             .maybe("thread", String, "the conversation it is part of: for a card, `lane:<card>`, `plan:<card>` or `review:<card>:<seat>`")
+            .maybe("permission", String, "how much its program is let do unasked, as its slot says: `read`, `edit` or `full`")
             // Said again of a turn a daemon was started and found in hand.
             .maybe("again", Int, "how many times a daemon has now been started and found it in hand")
             .maybe("taken_up", Bool, "of one found in hand: whether its program had gone on without the daemon and was taken up where it was, and not begun again"),

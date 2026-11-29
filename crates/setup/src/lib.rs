@@ -15,6 +15,7 @@
 pub mod byhand;
 pub mod events;
 pub mod examples;
+pub mod followed;
 pub mod given;
 pub mod grown;
 pub mod retired;

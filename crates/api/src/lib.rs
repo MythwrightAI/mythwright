@@ -815,6 +815,9 @@ async fn take_up(app: &App) -> Result<usize> {
     // An agent added by hand before agents had a text of their own
     // is given its text, once ([`byhand::take_up`]).
     byhand::take_up(&app.engine, &app.agents).await;
+    // A slot that has come to say otherwise of what its program may do
+    // than what brings it up is set again by that ([`setup::followed`]).
+    setup::followed::take_up(&app.engine, &app.agents, &app.journal).await;
     setup::retired::take_up(&app.engine, &app.studio, &app.journal).await;
     // A project's fleet and board made by an earlier version are given
     // the fields they now declare, once ([`setup::grown`]).

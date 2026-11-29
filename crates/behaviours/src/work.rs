@@ -165,12 +165,35 @@ fn worked(steps: &mut Steps) -> Option<Value> {
     if !place.is_empty() {
         steps.must("given_back", "emit", json!({ "topic": "pool.released", "pool": place, "as": item }))?;
     }
+    let refused = refused(&work);
     if work.at("/came").as_str() == Some("on") {
-        let said = json!({
+        let mut said = json!({
             "topic": "card.worked", "card": item, "project": project, "agent": work.at("/slot"),
-            "refused": work.at("/refused"),
         });
+        // What its program was refused is said on the card as the turn
+        // ends, with how freely it was started and what would let it,
+        // so that it is seen before the next card is given the same way.
+        if let Some(refused) = &refused {
+            said["refused"] = json!(refused.tools);
+            for (field, value) in [("permission", &refused.permission), ("change", &refused.change)] {
+                if !value.is_empty() {
+                    said[field] = json!(value);
+                }
+            }
+        }
         steps.must("worked", "emit", said)?;
+    }
+    if let Some(refused) = refused.filter(|_| !channel.is_empty()) {
+        let started = match refused.permission.as_str() {
+            "" => String::new(),
+            permission => format!(", started as `{permission}`. {}", refused.change),
+        };
+        let body = format!(
+            "{item}: {agent}'s program was refused {tools} as it worked on it{started}",
+            agent = work.text_or("/slot", ""),
+            tools = refused.tools,
+        );
+        steps.must("refused", "channel.post", json!({ "channel": channel, "body": body }))?;
     }
     if work.holds("/there") && crate::stepped::number(work.at("/restarted")) > 0 {
         let said = json!({
@@ -255,4 +278,50 @@ fn asked(steps: &Steps, card: &Did, made: &Did, discussed: &Did) -> Value {
         { "if": blocks, "from": "lane-round/blocked.md" },
         "\n",
     ] })
+}
+
+/// What a turn whose program was refused something says of it: each
+/// tool by its name, with how often where it was more than once; how
+/// freely the program was started (`read`, `edit`, `full`); and what
+/// would let it.
+struct Refused {
+    tools: String,
+    permission: String,
+    change: String,
+}
+
+fn refused(work: &Did) -> Option<Refused> {
+    let said: Vec<String> =
+        work.or("/refused", json!([])).as_array()?.iter().map(crate::stepped::shown).collect();
+    if said.is_empty() {
+        return None;
+    }
+    let mut counted: Vec<(String, usize)> = Vec::new();
+    for tool in said {
+        match counted.iter_mut().find(|(name, _)| *name == tool) {
+            Some((_, times)) => *times += 1,
+            None => counted.push((tool, 1)),
+        }
+    }
+    let tools: Vec<String> = counted
+        .iter()
+        .map(|(tool, times)| match times {
+            1 => tool.clone(),
+            times => format!("{tool} {times} times"),
+        })
+        .collect();
+    let permission = work.text_or("/permission", "");
+    let change = match permission.as_str() {
+        "full" => "Its program was let do anything unasked, so its permission is not what refused it: what its \
+                   row of the fleet's `agents` says in `reads`, `changes`, `git` and `web` is what its wall lets \
+                   it reach"
+            .to_string(),
+        "" => String::new(),
+        _ => format!(
+            "What its program may do unasked is its row of the fleet's `agents`, whose `permission` is \
+             `{permission}`: `full` has it run commands with nobody asked (setting it takes `shell`), and \
+             `refused_means: blocked` on the stage's row leaves such a card for a person"
+        ),
+    };
+    Some(Refused { tools: tools.join(", "), permission, change })
 }
