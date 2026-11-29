@@ -275,7 +275,8 @@ try {
 
   // ── Out of Insights, after it, by the pointer further left ──────────────
   await takeUp(page, 'Test runs', 'Test runs carried out of Insights');
-  const last = await middleOf(lineOf(page, 'Notes'));
+  // Further left than where Notes' line begins: its row, toggle and all, not only its name.
+  const last = await middleOf(lineOf(page, 'Notes').locator('xpath=..'));
   const out_ = await carryTo(page, last.box.x - 10, last.box.y + last.box.height - 3);
   expect(`the line drawn at the top level, further left than Notes, got ${JSON.stringify(out_)}`, out_ && !out_.into && out_.left < last.box.x);
   await page.mouse.up();

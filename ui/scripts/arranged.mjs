@@ -109,7 +109,7 @@ try {
   if (await twist.count()) await twist.click();
   const shown = (name) => ({
     click: async () => {
-      await nav.locator('[data-project="shop"]').getByRole('button', { name: /Board$/ }).first().click();
+      await nav.locator('[data-project="shop"]').getByRole('button', { name: 'Board', exact: true }).first().click();
       await page.locator('.view-head h1', { hasText: 'Shop board' }).waitFor();
       await gearLine(page, new RegExp(`^${name}`));
       await drawerAtRest(page).getByRole('button', { name: 'Open as a tab', exact: true }).click();

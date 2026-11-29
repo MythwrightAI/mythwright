@@ -301,7 +301,7 @@ try {
   // ── A document of a library ─────────────────────────────────────────────
   await toPanel(page, 'Resources');
   await unfoldAll(page);
-  await page.locator('.nav [data-project]').getByRole('button', { name: / Docs$/ }).click();
+  await page.locator('.nav [data-project]').getByRole('button', { name: 'Docs', exact: true }).click();
   await page.locator('.library-line', { hasText: 'Welcome' }).locator('.rows-line').click();
   const DOC = '.doc-body.reading-column .writer .ProseMirror';
   await page.locator(DOC, { hasText: 'quinces' }).waitFor();

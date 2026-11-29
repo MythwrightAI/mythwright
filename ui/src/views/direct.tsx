@@ -48,7 +48,7 @@ import { Standing } from './who.tsx';
 import { signs } from './signs.tsx';
 import { agentActs } from './agentacts.tsx';
 import { showPermissions } from './given.tsx';
-import { Fold } from './navtree.tsx';
+import { Line } from './navtree.tsx';
 import { offer, offeredBy, putAway } from './rowmenu.tsx';
 import type { Offered } from './rowmenu.tsx';
 import { readAbout } from './seen.tsx';
@@ -125,8 +125,9 @@ export function MembersFold({ found }: { found: Found | null }) {
   const waiting = waitingAll(lines.map((line) => (line.kind === 'you' ? 0 : waitingWith(line.actor))));
   return (
     <div class="members-part">
-      <Fold
+      <Line
         at={FACTORY_FOLDS.members}
+        mark={{ sign: 'person' }}
         label="Members"
         tab={{ kind: 'members' }}
         held={holds(found, ofMembers.part)}
@@ -136,7 +137,7 @@ export function MembersFold({ found }: { found: Found | null }) {
         {lines.filter((line) => shows(found, ofMembers.member(line.actor))).map((line) => (
           <One key={line.actor} line={line} />
         ))}
-      </Fold>
+      </Line>
     </div>
   );
 }

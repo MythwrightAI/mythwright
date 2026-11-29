@@ -298,7 +298,7 @@ try {
   await lists(page, '+Members', 'folded as it starts');
   const factory = await panel.locator('.nav').evaluate((nav) => {
     const heading = [...nav.querySelectorAll('h3.nav-section')].find((one) => one.textContent.trim() === 'Factory');
-    return [...heading.nextElementSibling.querySelectorAll(':scope > .nav-item .truncate, :scope > .members-part > div > .nav-row > .nav-item .truncate')].map((one) => one.textContent.trim()).join(' ');
+    return [...heading.nextElementSibling.querySelectorAll(':scope > .nav-item .truncate, :scope > div > .nav-row > .nav-item .truncate, :scope > .members-part > div > .nav-row > .nav-item .truncate')].map((one) => one.textContent.trim()).join(' ');
   });
   expect(`the Members line among the Factory's lines, and no Agents line, got "${factory}"`, factory === 'Activity Measurements Members Trash');
   await page.locator('.rail').getByRole('button', { name: 'Channels', exact: true }).click();

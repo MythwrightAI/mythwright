@@ -136,6 +136,10 @@
      under it: the name drawn back over the arrow's button lay over it by as much. */
   .nav-row.inner .nav-twist { width: calc(var(--mark-in, 8px) + 25px); margin-left: -4px; padding-left: calc(var(--mark-in, 8px) + 4px); }
   .nav-row.inner .nav-item { margin-left: 0; }
+  /* A line of a project's tree keeps its toggle and its mark in columns of their own here too, the toggle as wide as a
+     finger wants and drawn back as the arrow above is, so that every line's mark stands where the others' do. */
+  .nav-row.marked > .nav-twist { width: calc(var(--mark-in, 8px) + 25px); margin-left: -4px; padding-left: calc(var(--mark-in, 8px) + 4px); }
+  .tree > .nav-note.inside { padding-left: calc(var(--mark-in, 8px) + 21px); }
   .nav-who { min-height: calc(40px * var(--tall)); font-size: calc(14px * var(--size)); }
   .nav-note { padding: 10px 8px; }
   /* The tree's lines meet its rows at their middles, which are lower in a taller row. */

@@ -599,7 +599,8 @@ export function tabTitle(tab: Tab): { glyph: ComponentChildren; title: string } 
       return { glyph: '▥', title: `${projects.value.find((p) => p.id === tab.project)?.name ?? tab.project} ${table?.title_chosen || table?.title || tab.name}` };
     }
     case 'project':
-      return { glyph: '▣', title: projects.value.find((p) => p.id === tab.id)?.name ?? tab.id };
+      // The product's mark, as a project's line in the side panel is drawn: a project has no picture of its own.
+      return { glyph: signs.mark(12), title: projects.value.find((p) => p.id === tab.id)?.name ?? tab.id };
     case 'repo':
       return { glyph: '▤', title: `${projects.value.find((p) => p.id === tab.project)?.name ?? tab.project} ${headWord(tab.project, 'repo', 'repo')}` };
     case 'git':
