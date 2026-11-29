@@ -256,7 +256,7 @@ try {
   await five.locator('.inbox-page-label', { hasText: 'reader asks to change shop-1 (Fix the cart) of board' }).waitFor();
   await five.getByRole('button', { name: 'Approve', exact: true }).click();
   await five.locator('.told-change-standing', { hasText: 'Ada approved it, and it is made.' }).waitFor();
-  await saysAtLast(['board', 'history', 'shop-1'], ['reader asked to change its title: it is more than the cart', 'reader changed its title · approved by Ada'], "the card's history to say it was asked for and who approved it");
+  await saysAtLast(['board', 'history', 'shop-1'], ['reader asked to change its title: it is more than the cart', 'reader changed its title from Fix the cart to Fix the cart, all of it · approved by Ada'], "the card's history to say it was asked for and who approved it");
   expect('the card changed', JSON.parse(await read('board', 'shop', '--json')).items.find((one) => one.id === 'shop-1').title === 'Fix the cart, all of it');
   await page.screenshot({ path: `${out}/asked-5-card.png` });
 

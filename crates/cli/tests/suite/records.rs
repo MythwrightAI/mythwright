@@ -400,8 +400,8 @@ async fn a_card_added_or_changed_from_the_terminal_with_a_key_is_said_to_be_the_
         lines,
         [
             "Ada (with the key cards) added it to backlog",
-            "Ada (with the key cards) changed its labels",
-            "Ada changed its labels",
+            "Ada (with the key cards) added the label out",
+            "Ada added the label soon",
         ],
         "{kept}"
     );

@@ -27,6 +27,12 @@ pub fn events() -> Vec<EventSpec> {
     let wrote = "the agent whose work the blueprint that did it did it from, as an actor (`agent:<name>`), where the \
                  blueprint was told that";
     let through = "the blueprint that did it, when one did";
+    const WAS: &str = "what each changed field held before, by its name, of those whose value before and after is \
+                       short (a choice, a number, a day, a person, a record named, a line of text of 80 characters \
+                       or fewer, a list of 512 bytes or fewer; never a document or a record's `body`) and that an \
+                       event may carry (not `quiet`, and saying nothing of what giving it a value takes); left out \
+                       where none is";
+    const NOW: &str = "what each field `was` says held before holds now, by its name";
     let all = vec![
         EventSpec::new(
             "collection.exported",
@@ -116,6 +122,8 @@ pub fn events() -> Vec<EventSpec> {
             .maybe("assignee", String, "who it is assigned to")
             .field("changed", List, "the names of what changed")
             .field("reworded", Bool, "whether its title or its body is among them: what the card asks")
+            .maybe("was", Object, WAS)
+            .maybe("now", Object, NOW)
             .field(
                 "by",
                 String,
@@ -166,7 +174,9 @@ pub fn events() -> Vec<EventSpec> {
             .maybe("approved_by", String, "who approved it, as an actor, where it was changed as whoever asked for it once somebody who could make it approved (`record.asked`)")
             .maybe("asked", String, "the ask it was approved from, by its id")
             .maybe("chose", Object, "what each changed field that is a choice now says, by its name; left out where none of them is one")
-            .maybe("flags", Object, "what each changed field that is a flag now says, by its name: `true`, `false`, or nothing where it was emptied; left out where none of them is one"),
+            .maybe("flags", Object, "what each changed field that is a flag now says, by its name: `true`, `false`, or nothing where it was emptied; left out where none of them is one")
+            .maybe("was", Object, WAS)
+            .maybe("now", Object, NOW),
         record("record.removed", "A record was taken away.")
             .maybe("with", String, "the record it was taken away with, in the same write: the page it is under, at any depth, of a page deleted with the pages under it")
             .maybe("trash", String, "what the record it went with is in the Trash, which gives it back with it; left out where it went at once")

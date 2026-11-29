@@ -268,7 +268,8 @@ async fn an_approved_change_of_a_card_is_made_by_the_board_and_its_history_says_
     assert_eq!(updated.data["asked"], json!(id));
     let line = |event: &kernel::Event| {
         event.data["record"] == json!(card)
-            && event.data["said"] == "reader changed its title · approved by Ada"
+            && event.data["said"]
+                == "reader changed its title from Fix the cart to Fix the cart, all of it · approved by Ada"
     };
     rig.event("collection.history", line).await;
 }

@@ -72,9 +72,10 @@ async fn a_record_is_added_changed_and_taken_away_by_name_and_each_is_said_as_it
         let said: Vec<(String, Value)> =
             rig.events("record.*").await.into_iter().map(|event| (event.topic, event.data)).collect();
         let about = |id: &str| json!({ "id": id, "project": "shop", "collection": "sprints" });
-        let changed = |fields: Value| {
+        // With what each changed field was and is now.
+        let changed = |fields: Value, was: Value, now: Value| {
             let mut data = about("shop-sprints-2");
-            data["changed"] = fields;
+            (data["changed"], data["was"], data["now"]) = (fields, was, now);
             data
         };
         assert_eq!(
@@ -82,8 +83,18 @@ async fn a_record_is_added_changed_and_taken_away_by_name_and_each_is_said_as_it
             [
                 ("record.created".to_string(), about("shop-sprints-1")),
                 ("record.created".to_string(), about("shop-sprints-2")),
-                ("record.updated".to_string(), changed(json!(["size"]))),
-                ("record.updated".to_string(), changed(json!(["after", "size", "title"]))),
+                (
+                    "record.updated".to_string(),
+                    changed(json!(["size"]), json!({ "size": 8 }), json!({ "size": 13 }))
+                ),
+                (
+                    "record.updated".to_string(),
+                    changed(
+                        json!(["after", "size", "title"]),
+                        json!({ "after": "shop-sprints-1", "size": 13, "title": "December" }),
+                        json!({ "after": null, "size": null, "title": "Winter" }),
+                    ),
+                ),
                 ("record.removed".to_string(), about("shop-sprints-1")),
             ],
             "{store}"
@@ -501,8 +512,8 @@ async fn a_change_to_a_field_its_collection_calls_quiet_is_not_a_line_of_the_rec
         history_of(&rig, &sprint.id, 3).await,
         [
             "ada: created (collection sprints)",
-            "ada: updated (changed size, collection sprints)",
-            "ada: updated (changed question, size, collection sprints)",
+            "ada changed its size from nothing to 5",
+            "ada changed its size from 5 to 8",
         ]
     );
     assert_eq!(rig.events("record.updated").await.len(), 3, "each change is still an event");

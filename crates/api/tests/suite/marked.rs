@@ -507,6 +507,6 @@ steps:
     .await;
     assert_eq!(
         lines,
-        ["Ada (with the key cards) added it to draft", "Ada (with the key cards) changed its labels"]
+        ["Ada (with the key cards) added it to draft", "Ada (with the key cards) added the label out"]
     );
 }

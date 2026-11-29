@@ -9,6 +9,7 @@ mod actions;
 pub mod added;
 pub mod apart;
 pub mod attaching;
+mod became;
 pub mod board;
 pub mod cards;
 pub mod change;

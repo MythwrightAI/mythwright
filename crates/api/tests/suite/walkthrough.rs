@@ -645,7 +645,16 @@ async fn a_projects_board_is_what_comes_of_applying_the_blueprint_that_ships_for
     // `prioritised.rs`, `aftermath.rs`).
     // And what its council is under as it is taken in, and each mark of it (`carded.rs`).
     assert!(kept.contains(&("card.council", true)) && kept.contains(&("card.marked", true)), "{kept:?}");
-    assert_eq!(kept.len(), 39);
+    // And how a change of its due date, and of the cards it waits on and fixes, is said.
+    let fields = [
+        "board.item.updated.due",
+        "board.item.updated.after.added",
+        "board.item.updated.after.taken",
+        "board.item.updated.fixes.added",
+        "board.item.updated.fixes.taken",
+    ];
+    assert!(fields.iter().all(|topic| kept.contains(&(*topic, true))), "{kept:?}");
+    assert_eq!(kept.len(), 44);
     let instance = rig.read(&format!("/api/instances/{}", applied["instance"].as_str().unwrap())).await;
     assert_eq!(instance["instance"]["holds"], json!(["collection:board"]));
 

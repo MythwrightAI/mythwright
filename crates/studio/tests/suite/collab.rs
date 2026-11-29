@@ -642,7 +642,11 @@ async fn a_cards_journey_across_its_board_is_kept_and_outlasts_the_card() {
     let history = rig.studio.collections.history(&card.id).await.unwrap();
     assert_eq!(
         said(&history),
-        ["ada added it to draft", "builder moved it from draft to doing", "ada changed its title"]
+        [
+            "ada added it to draft",
+            "builder moved it from draft to doing",
+            "ada changed its title from Ship it to Ship it today"
+        ]
     );
     assert!(history.windows(2).all(|pair| pair[0].seq < pair[1].seq), "in the order it happened");
     assert_eq!(history[1].actor.as_deref(), Some("agent:builder"));

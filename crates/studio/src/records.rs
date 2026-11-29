@@ -88,12 +88,15 @@ pub struct Checked {
     collection: Collection,
     record: Record,
     changed: Vec<String>,
+    /// What each cell it changes held before.
+    was: Map<String, Value>,
 }
 
 impl Checked {
-    /// The table, the record as it is to be written, and the cells it changes.
-    pub(crate) fn parts(self) -> (Collection, Record, Vec<String>) {
-        (self.collection, self.record, self.changed)
+    /// The table, the record as it is to be written, the cells it changes
+    /// and what each held before.
+    pub(crate) fn parts(self) -> (Collection, Record, Vec<String>, Map<String, Value>) {
+        (self.collection, self.record, self.changed, self.was)
     }
 }
 
@@ -284,7 +287,7 @@ impl Records {
         crate::fields::may_set(&collection, &record.data, given, by)?;
         self.collections.steered(&collection, by).await?;
         self.collections.may_name(&collection, &record.data, Some(&was), by).await?;
-        Ok(Checking::Change(Box::new(Checked { collection, record, changed })))
+        Ok(Checking::Change(Box::new(Checked { collection, record, changed, was })))
     }
 
     /// Writes a change every check has passed ([`Records::checked`]), with
@@ -304,11 +307,12 @@ impl Records {
         through: Option<&Through>,
         also: Option<(Value, crate::whole::Also)>,
     ) -> Result<Record> {
-        let Checked { collection, record, changed } = checked;
+        let Checked { collection, record, changed, was } = checked;
         let (more, also) = also.map_or((Value::Null, None), |(more, also)| (more, Some(also)));
         let updated = |record: &Record| {
             let mut data = Self::about(record);
             now_says(&collection, &changed, &record.data, &mut data);
+            crate::became::carry(&collection, &changed, &was, &record.data, &mut data);
             data["changed"] = json!(changed);
             for (key, value) in more.as_object().into_iter().flatten() {
                 data[key] = value.clone();
@@ -621,6 +625,9 @@ impl Records {
             return;
         }
         now_says(&collection, &changed, &holds, &mut data);
+        // What it held before, read as the library reads a document.
+        let held = crate::documents::read(&collection, &path, was, (0, 0), 0).data;
+        crate::became::carry(&collection, &changed, &held, &holds, &mut data);
         data["changed"] = json!(changed);
         let (source, data) =
             crate::fieldsaid::onto(&collection, &holds, said_of(&collection, by, None, data));
