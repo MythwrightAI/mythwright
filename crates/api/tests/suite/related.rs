@@ -25,9 +25,9 @@ fn repo() -> PathBuf {
 async fn life(rig: &Rig) {
     rig.send("/api/projects", json!({ "name": "Life", "bare": true })).await;
     let source = std::fs::read_to_string(repo().join("examples/period-notes/period-notes.js")).unwrap();
-    rig.send("/api/behaviours", json!({ "source": source, "file": "period-notes.js" })).await;
+    rig.send("/api/blueprints", json!({ "source": source, "file": "period-notes.js" })).await;
     let applied =
-        rig.send("/api/apply", json!({ "behaviour": "period-notes", "project": "life", "wait": true })).await;
+        rig.send("/api/apply", json!({ "blueprint": "period-notes", "project": "life", "wait": true })).await;
     assert_eq!(applied["finished"]["status"], "ok", "{applied}");
     for (table, fields) in [
         ("years", json!({ "title": "2026", "path": "2026" })),
