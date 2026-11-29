@@ -384,9 +384,13 @@ the test program in `crates/hosting/standin`.
   (`observed::node_with_stand_ins`).
 - The simulation's tests sit under the module `abreast` in the API
   suite's `main.rs`, which comes first by name and so starts first; they
-  run a few plays at a time (`at_once` in `simulation.rs`). Name one as
-  `abreast::simulated::…` for `cargo xtask crowd` and `--exact`; a new
-  module of scenarios goes there too. Nothing in a scenario may rely on
+  run a few plays at a time (`at_once` in `simulation.rs`), and a test's
+  plays wait for a turn while the scenarios begun before it hold theirs:
+  on many processors a minute and more. How long a play took is
+  `Tried::took`, counted from its turn; `Found::took` is the whole test,
+  waiting included, and says nothing of how soon a play was judged.
+  Name one as `abreast::simulated::…` for `cargo xtask crowd` and
+  `--exact`; a new module of scenarios goes there too. Nothing in a scenario may rely on
   the other tests being over.
 - A play, and the factory its scenario sets up, are boxed where awaited
   (`play` and `simulate` in `simulation.rs`) to keep the test thread's
