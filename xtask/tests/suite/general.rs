@@ -61,15 +61,15 @@ fn the_runner_may_speak_of_a_card_in_its_notes_and_never_in_its_code() {
     for code in
         ["pub fn card_of(id: &str) {}\n", "pub struct StageKind;\n", "pub const LANES: &str = \"x\";\n"]
     {
-        let (passed, told) = said(&[("crates/blueprint/src/lib.rs", code)]);
+        let (passed, told) = said(&[("crates/conductor/src/lib.rs", code)]);
         assert!(!passed, "{code}: {told}");
-        assert!(told.contains("crates/blueprint/src/lib.rs:1: the runner names a"), "{told}");
+        assert!(told.contains("crates/conductor/src/lib.rs:1: the runner names a"), "{told}");
     }
     // What the runner keeps on disk is the runner's code as much.
     let (passed, told) = said(&[("crates/runs/src/lib.rs", "pub fn card_of(id: &str) {}\n")]);
     assert!(!passed, "{told}");
     assert!(told.contains("crates/runs/src/lib.rs:1: the runner names a"), "{told}");
-    // And so is what starts one blueprint several ways, which came out of it.
+    // And so is what starts one behaviour several ways, which came out of it.
     let (passed, told) = said(&[("crates/comparisons/src/lib.rs", "pub fn card_of(id: &str) {}\n")]);
     assert!(!passed, "{told}");
     assert!(told.contains("crates/comparisons/src/lib.rs:1: the runner names a"), "{told}");
@@ -80,16 +80,23 @@ fn the_runner_may_speak_of_a_card_in_its_notes_and_never_in_its_code() {
 
 #[test]
 fn no_action_is_called_after_a_card_or_a_lane_and_none_takes_or_gives_one() {
-    let general = "action place.make\n  takes item string needed\n  gives dir\n\naction board.move\n  takes id string\n";
-    let (passed, told) = said(&[("contract/offered.txt", general)]);
+    // An action is read where the crate that adds it describes it.
+    let described = |spec: &str| format!("pub fn add() {{\n    let spec = {spec};\n}}\n");
+    let general = described(
+        "ActionSpec::new(\"place.make\", \"Makes a place.\").required(\"item\", T::String, \"what for\"); \
+         let board = ActionSpec::new(\"board.move\", \"Moves a card.\").arg(\"id\", T::String, \"which\")",
+    );
+    let (passed, told) = said(&[("crates/places/src/made.rs", &general)]);
     assert!(passed, "the board's own actions are let through, and said to be: {told}");
     assert!(told.contains("the actions of `board`"), "{told}");
 
-    let (passed, told) = said(&[("contract/offered.txt", "action lane.place\n  takes item string\n")]);
+    let lane = described("ActionSpec::new(\"lane.place\", \"Places.\").arg(\"item\", T::String, \"what\")");
+    let (passed, told) = said(&[("crates/places/src/made.rs", &lane)]);
     assert!(!passed && told.contains("the action `lane.place` is called after a lane"), "{told}");
-    let takes = "action place.make\n  takes card string needed\n  gives stage\n";
-    let (passed, told) = said(&[("contract/offered.txt", takes)]);
+    let takes = described(
+        "ActionSpec::new(\"place.make\", \"Makes a place.\").required(\"card\", T::String, \"which\")",
+    );
+    let (passed, told) = said(&[("crates/places/src/made.rs", &takes)]);
     assert!(!passed, "{told}");
     assert!(told.contains("`card` of the action `place.make` is called after a card"), "{told}");
-    assert!(told.contains("`stage` of the action `place.make` is called after a stage"), "{told}");
 }

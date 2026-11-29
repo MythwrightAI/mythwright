@@ -8,23 +8,21 @@
 //! (`Asked`), and gives the work to whoever it is told, having checked
 //! that the one chosen is one of those it offered.
 //!
-//! The rule is a blueprint, `std/dispatch`, so that it is its owner's to
-//! change: a project that has a file of that name is asked its own (as it
-//! was vouched for, like any text an instance runs). It is asked and not
-//! run. It has `params` and `outputs` and nothing else, so asking it
-//! starts nothing and takes no time worth measuring. Whatever it says, the
-//! most it can do is choose among the agents that could have been given
-//! the work anyway.
+//! The rule is its owner's to change: a behaviour the factory keeps called
+//! `dispatch` (written in JavaScript, loaded with `mw behaviour load`),
+//! asked once and saying `take` as it ends; it is asked and not run, so it
+//! starts nothing, and whatever it says, the most it can do is choose among
+//! the agents that could have been given the work anyway. With none, the
+//! rule is the program's own, which is the first of them ([`first`]).
 //!
 //! It uses no agent: what the rule is shown is plain values, and the
 //! agents' crate offers it as `agents::dispatch`, making each `Offered`
 //! from one of those who could take the work.
 
-use blueprint::template;
 use serde::Serialize;
-use serde_json::{Map, Value};
+use serde_json::Value;
 
-/// The blueprint that is the rule.
+/// What the rule was called while it was a text, which some rows still name.
 pub const RULE: &str = "std/dispatch";
 
 /// One who could take the work, as the rule is shown them.
@@ -44,7 +42,7 @@ pub struct Offered {
     pub apart: bool,
 }
 
-/// What the rule is asked: the `params` of the blueprint.
+/// What the rule is asked: the `params` of the behaviour.
 #[derive(Clone, Debug, Serialize)]
 pub struct Asked {
     pub project: String,
@@ -57,31 +55,9 @@ pub struct Asked {
     pub agents: Vec<Offered>,
 }
 
-/// Who a rule says the work goes to: the name it gives as `take`, where
-/// that is one of those offered. A rule that names nobody, or somebody who
-/// was not offered, has said nothing, and is told so by `Err`.
-pub fn ask(source: &str, asked: &Asked) -> Result<Option<String>, String> {
-    let checked = blueprint::check(source, &blueprint::NoCatalog);
-    let wrong: Vec<String> = checked.errors().map(|problem| problem.message.clone()).collect();
-    if !wrong.is_empty() {
-        return Err(format!("does not check: {}", wrong.join("; ")));
-    }
-    let Some(rule) = checked.blueprint else { return Err("does not read as a blueprint".to_string()) };
-    if !rule.flow.steps.is_empty() || !rule.triggers.is_empty() || !rule.uses.is_empty() {
-        let why = "has steps, handlers or attachments. It is asked each time work is given and never run, so it \
-                   can have `params` and `outputs` and nothing that does anything";
-        return Err(why.to_string());
-    }
-    // What it says of its own params stands where nothing is said here.
-    let mut params: Map<String, Value> =
-        rule.params.iter().filter_map(|param| Some((param.name.clone(), param.default.clone()?))).collect();
-    if let Ok(Value::Object(given)) = serde_json::to_value(asked) {
-        params.extend(given);
-    }
-    let mut scope = Map::new();
-    scope.insert("params".to_string(), Value::Object(params));
-    let gave = template::render(&Value::Object(rule.outputs.clone()), &scope)
-        .map_err(|err| format!("could not be worked out: {err}"))?;
+/// Who a rule's answer (`gave`, its `take`) says the work goes to, of
+/// those `asked` offered: what a behaviour said as it ended.
+pub fn taken(gave: &Value, asked: &Asked) -> Result<Option<String>, String> {
     match &gave["take"] {
         Value::Null => Ok(None),
         Value::String(name) if name.is_empty() => Ok(None),
@@ -92,3 +68,12 @@ pub fn ask(source: &str, asked: &Asked) -> Result<Option<String>, String> {
         other => Err(format!("gave `take` as {other}, which is not the name of an agent")),
     }
 }
+
+/// What the rule the program has of its own says: the first of those who
+/// could take the work, as the asker's word put them; nobody where none could.
+pub fn first(asked: &Asked) -> Option<String> {
+    asked.agents.first().map(|one| one.name.clone())
+}
+
+/// What a factory's own rule is called among the behaviours it keeps.
+pub const KEPT: &str = "dispatch";

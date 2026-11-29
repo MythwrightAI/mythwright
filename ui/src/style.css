@@ -59,7 +59,7 @@ input:focus, textarea:focus, select:focus { outline: none; border-color: var(--d
 textarea { resize: vertical; min-height: 64px; }
 label { display: grid; gap: 4px; font-size: calc(12px * var(--size)); color: var(--dim); }
 
-/* Pills that do not fit the room they are given go on to another line, and are never cut off: a blueprint's views at a phone's width. */
+/* Pills that do not fit the room they are given go on to another line, and are never cut off: a behaviour's views at a phone's width. */
 .pills { display: inline-flex; flex-wrap: wrap; max-width: 100%; padding: 2px; gap: 2px; border-radius: calc(8px * var(--round)); background: var(--bg2); border: 1px solid var(--line); }
 /* Gone on to another line, a head's views each take a share of what is left of theirs, so that both lines end together. */
 .view-head > .pills button { flex: 1 0 auto; }
@@ -113,7 +113,7 @@ label { display: grid; gap: 4px; font-size: calc(12px * var(--size)); color: var
 .badge.ok, .badge.healthy, .badge.active, .badge.done { background: var(--ok-soft); color: var(--ok); }
 .badge.failed, .badge.unhealthy, .badge.error { background: var(--bad-soft); color: var(--bad); }
 .badge.running, .badge.starting, .badge.queued { background: var(--info-soft); color: var(--info); }
-/* Where a blueprint's head says how its text checks: as wide whichever it says, so that nothing after it moves as the answer comes. */
+/* Where a behaviour's head says how its text checks: as wide whichever it says, so that nothing after it moves as the answer comes. */
 .check-slot { display: inline-flex; min-width: calc(76px * var(--size)); }
 .badge.running::before, .badge.starting::before { animation: pulse 1.2s ease-in-out infinite; }
 .badge.warning, .badge.cancelled { background: var(--accent-soft); color: var(--accent); }
@@ -130,7 +130,7 @@ label { display: grid; gap: 4px; font-size: calc(12px * var(--size)); color: var
 .stack { display: grid; gap: calc(12px * var(--density)); }
 .truncate { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* A few faint words in a page's head that say where it is from: they give way, cut short where the line has no
-   room for them, before what is pressed there goes onto a line of its own (a blueprint's Apply did at
+   room for them, before what is pressed there goes onto a line of its own (an Apply did at
    1280 wide with the side panel open). Where even a few of them have no room, they wrap as a whole. */
 .view-head > .head-note { flex: 1 1 0; min-width: min(12em, 100%); text-align: right; }
 .empty { display: grid; place-items: center; gap: 10px; padding: calc(48px * var(--density)) 24px; color: var(--faint); text-align: center; }
@@ -346,21 +346,6 @@ code .path-link, .code-block-text .path-link { color: inherit; text-decoration: 
 /* The factory's log: when, what in a word, and the rest of it. */
 .factory-log td:first-child, .factory-log td:nth-child(2) { white-space: nowrap; width: 1%; vertical-align: top; }
 .factory-log td:last-child { color: var(--dim); }
-/* The history of what something was applied with: the versions down the
-   side, and the one that is chosen beside them. */
-.history { display: grid; grid-template-columns: 300px 1fr; min-height: 0; height: 100%; }
-.history-list { overflow: auto; border-right: 1px solid var(--line); padding: 4px 8px; }
-.history-row { display: grid; gap: 2px; height: auto; padding: 7px 8px; font-size: calc(12px * var(--size)); }
-.history-row .row { gap: 6px; font-size: calc(13px * var(--size)); }
-.history-change { color: var(--dim); white-space: normal; }
-/* An instance that is behind the text now there: the mark that says so, and why, which may be an error of several lines. */
-.lag-mark { padding: 0; border: 0; background: none; display: inline-flex; }
-.lag-why, .lag-moved, .lag-leave { white-space: pre-wrap; overflow-wrap: anywhere; }
-/* The button that applies it again says what that does, which is a sentence: it goes over two lines where one is too narrow, and never past the edge of what it is in. */
-button.lag-again { height: auto; min-height: calc(28px * var(--tall)); padding: 4px 10px; white-space: normal; text-align: left; }
-.history-shown { display: grid; grid-template-rows: auto auto 1fr; min-height: 0; }
-.history-head { padding: 10px 16px; border-bottom: 1px solid var(--line); }
-.history-text { min-height: 0; margin-top: 10px; border-top: 1px solid var(--line); }
 /* A board's stages in the drawer: each, how many are at it, and which. */
 .stages td { padding: 3px 8px 3px 0; vertical-align: top; }
 .stages td:first-child { white-space: nowrap; }
@@ -409,7 +394,7 @@ button.lag-again { height: auto; min-height: calc(28px * var(--tall)); padding: 
 .view { position: absolute; overflow: auto; background: var(--bg0); }
 .view-head { display: flex; align-items: center; gap: 10px; padding: calc(14px * var(--density)) 20px calc(10px * var(--density)); flex-wrap: wrap; }
 .view-body { padding: 4px 20px 24px; }
-/* What a table is for, as its blueprint says: a line of its own at the foot of its head. */
+/* What a table is for, as its behaviour says: a line of its own at the foot of its head. */
 .view-head > .table-said { flex: 1 0 100%; order: 99; margin: 0; color: var(--dim); font-size: calc(13px * var(--size)); overflow-wrap: anywhere; }
 .split { display: grid; grid-template-rows: auto 1fr; height: 100%; min-height: 0; }
 
@@ -440,7 +425,7 @@ button.lag-again { height: auto; min-height: calc(28px * var(--tall)); padding: 
 .modal { width: min(420px, 92vw); background: var(--bg1); border: 1px solid var(--line-strong); border-radius: calc(12px * var(--round)); box-shadow: var(--shadow); padding: 22px; display: grid; gap: 14px; }
 .modal.wide { width: min(620px, 94vw); padding: 0; gap: 0; overflow: hidden; }
 /* A dialog is never taller than the window it is over: one that asks many
-   things (a blueprint with many params) is gone through by scrolling, and what it is
+   things (a behaviour with many settings) is gone through by scrolling, and what it is
    left by stays in reach at its foot. */
 .modal:not(.wide):has(.modal-foot) { max-height: calc(100vh - 12vh - 24px); overflow-y: auto; }
 .modal-foot { position: sticky; bottom: -22px; margin: 0 -22px -22px; padding: 12px 22px 22px; background: var(--bg1); border-top: 1px solid var(--line); justify-content: flex-end; }
@@ -733,7 +718,7 @@ textarea.mono { font-family: var(--mono, ui-monospace, monospace); font-size: ca
 .card.dragging { opacity: 0.4; }
 .card .id { font: calc(11px * var(--size)) var(--mono); color: var(--faint); }
 
-/* ---- blueprint ----------------------------------------------------------- */
+/* ---- editor -------------------------------------------------------------- */
 
 .editor { height: 100%; min-height: 0; }
 .editor .cm-editor { height: 100%; background: var(--bg0); font-size: calc(12.5px * var(--size)); }
@@ -745,7 +730,7 @@ textarea.mono { font-family: var(--mono, ui-monospace, monospace); font-size: ca
 .editor .cm-selectionBackground, .editor .cm-focused .cm-selectionBackground { background: var(--accent-soft) !important; }
 .editor .cm-tooltip { background: var(--bg2); border: 1px solid var(--line-strong); border-radius: calc(6px * var(--round)); }
 
-/* A blueprint's text. The words of the language, the names somebody chose
+/* A text in the editor's colours. The words of its syntax, the names somebody chose
    and their own keys each have a colour, so that which is which is seen
    before it is read. What is inside `${ }` sits on a tint of its own. */
 .bp-comment { color: var(--faint); font-style: italic; }
@@ -753,7 +738,7 @@ textarea.mono { font-family: var(--mono, ui-monospace, monospace); font-size: ca
 .bp-field { color: var(--agent); }
 .bp-name { color: var(--text); font-weight: 650; }
 .bp-key { color: var(--info); }
-.bp-action, .bp-blueprint { color: var(--accent); font-weight: 600; }
+.bp-action { color: var(--accent); font-weight: 600; }
 .bp-string { color: var(--ok); }
 .bp-number, .bp-atom { color: var(--accent); }
 .bp-held { background: color-mix(in srgb, var(--agent) 13%, transparent); }
@@ -773,7 +758,7 @@ textarea.mono { font-family: var(--mono, ui-monospace, monospace); font-size: ca
 .editor .cm-completionDetail { margin-left: auto; font: calc(11px * var(--size)) var(--sans); font-style: normal; color: var(--faint); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .bp-option-field .cm-completionLabel { color: var(--agent); }
 .bp-option-argument .cm-completionLabel { color: var(--info); }
-.bp-option-action .cm-completionLabel, .bp-option-blueprint .cm-completionLabel, .bp-option-function .cm-completionLabel { color: var(--accent); }
+.bp-option-action .cm-completionLabel, .bp-option-function .cm-completionLabel { color: var(--accent); }
 .editor .cm-tooltip.cm-completionInfo { padding: 0; max-width: 360px; box-shadow: var(--shadow); }
 
 /* What something is, beside a suggestion or over a word that is pointed at. */
@@ -787,6 +772,7 @@ textarea.mono { font-family: var(--mono, ui-monospace, monospace); font-size: ca
 .bp-note dd { margin: 0; }
 .bp-note-type { font: calc(11px * var(--size)) var(--mono); color: var(--faint); margin-right: 7px; }
 .bp-note p.bp-note-where { margin-top: 7px; font-size: calc(11px * var(--size)); color: var(--faint); }
+.bp-note .bp-note-example { margin: 7px 0 0; padding: 6px 8px 10px; max-height: 160px; overflow: auto; font: calc(11.5px * var(--size))/1.45 var(--mono); color: var(--text); background: var(--bg1); border: 1px solid var(--line); border-radius: calc(5px * var(--round)); white-space: pre; }
 .problems { border-top: 1px solid var(--line); max-height: 132px; overflow: auto; background: var(--bg1); font-size: calc(12px * var(--size)); }
 .problem { display: flex; gap: 8px; padding: 4px 14px; border: 0; border-radius: 0; height: auto; width: 100%; background: transparent; text-align: left; justify-content: flex-start; white-space: normal; }
 .problem .at { font-family: var(--mono); color: var(--faint); flex: none; }

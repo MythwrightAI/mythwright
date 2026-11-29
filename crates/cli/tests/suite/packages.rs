@@ -1,8 +1,8 @@
-//! The packages kept beside the application that bring blueprints, each
+//! The packages kept beside the application that bring behaviours, each
 //! held to its own examples.
 //!
-//! A package's blueprints run somebody's program, and nothing here may know
-//! which. So what such a blueprint should do is written in the package: its
+//! A package's behaviours run somebody's program, and nothing here may know
+//! which. So what such a behaviour should do is written in the package: its
 //! `examples/` holds a stand-in for the program (`stand-in.sh`), which
 //! answers as the program does and writes down how it was called, and cases
 //! (`<what is true>.case.json`), each a list of things done and what must
@@ -16,7 +16,10 @@
 //!
 //! * `{ "given": { "<file>": "<text>" } }`: files beside the stand-in,
 //!   which is how it is told what state to answer from; `null` removes one.
-//! * `{ "apply": "<blueprint>", "params": {..}, "force": true }`, with what
+//!   With `"times": <n>`, each is written once for each number from 1 to
+//!   `n`, `{n}` in its name and its text standing for the number: how a
+//!   case has a program hold hundreds of things.
+//! * `{ "apply": "<behaviour>", "params": {..}, "force": true }`, with what
 //!   must come of it: `"gives": {..}` (its outputs), `"unchanged": true`,
 //!   or `"fails": "<part of the sentence>"`. One that is applied warns
 //!   of nothing, or the case fails. With `"project": "<project>"`
@@ -24,14 +27,15 @@
 //!   for the run of that handler which follows.
 //! * `{ "run": ["<argument>", ..] }`: the command line, run with those
 //!   arguments as the case's owner, which is how a case makes what a
-//!   blueprint needs to be there (a project, a board, a card) and says
-//!   what a blueprint hears. `"says": "<part of what it prints>"` is what
-//!   it must then print, and `"sets_off": "<handler>"` waits for the run
-//!   of that handler which follows, of whichever blueprint, or of the
-//!   one `"in": "<blueprint>"` names where two have a handler called
+//!   behaviour needs to be there (a project, a board, a card) and says
+//!   what a behaviour hears. `"says": "<part of what it prints>"` is what
+//!   it must then print, `"counts": { "<part>": <times> }` how often each
+//!   part is in what it prints, and `"sets_off": "<handler>"` waits for the run
+//!   of that handler which follows, of whichever behaviour, or of the
+//!   one `"in": "<behaviour>"` names where two have a handler called
 //!   that. `"refused": "<part of the sentence>"`
 //!   is a command that is to be refused, and what it is refused with.
-//! * `{ "stop": "<blueprint>" }`: the instance that applying it made.
+//! * `{ "stop": "<behaviour>" }`: the instance that applying it made.
 //! * `{ "restart": "<handler>" }`: the daemon is stopped and started, and
 //!   the handler's run that follows is waited for; `"fails"` as above.
 //! * `{ "call": "<caller>", "body": {..}, "signed": "<secret>", "header":
@@ -46,9 +50,9 @@
 //!   case's owner that holds those scopes and no more. `{key:<name>}` in
 //!   any text after it is that key, so a `run` that says `--token
 //!   {key:<name>}` is the command line run as somebody who holds less.
-//! * `{ "stopped_at": "<step>", "of": "<blueprint>", "by": {..}, "sets_off":
+//! * `{ "stopped_at": "<step>", "of": "<behaviour>", "by": {..}, "sets_off":
 //!   "<handler>" }`: the daemon is told to stop as a step of that name of
-//!   that blueprint of the package next begins (`down --at`), `by`, a
+//!   that behaviour of the package next begins (`down --at`), `by`, a
 //!   `run` or a `call` as above, is done to bring that about, and when
 //!   the daemon has stopped there it is started again and the run of the
 //!   handler that follows is waited for. From the moment the step begins
@@ -136,6 +140,11 @@ fn cases() -> Vec<(PathBuf, PathBuf)> {
             }
         }
     }
+    // `CASES=<package>` plays only the cases whose path says that, for
+    // whoever works on one package.
+    if let Ok(only) = std::env::var("CASES") {
+        found.retain(|(_, case)| case.to_string_lossy().contains(&only));
+    }
     found.sort();
     found
 }
@@ -156,12 +165,12 @@ fn asked(query: &[(&str, &str)]) -> String {
 }
 
 /// One case's daemon, and the folder its stand-in lives in.
-struct Stage {
+pub(crate) struct Stage {
     daemon: Daemon,
     /// Where the stand-in is, and what it keeps.
     standin: PathBuf,
-    /// The package's name, and the instances applying its blueprints made.
-    package: String,
+    /// The package's name, and the instances applying its behaviours made.
+    pub(crate) package: String,
     instances: BTreeMap<String, String>,
     /// The keys the case made, by name.
     keys: BTreeMap<String, String>,
@@ -170,6 +179,8 @@ struct Stage {
     case: String,
     /// What reads what the daemon says, once a step has asked ([`Stage::reader`]).
     reader: tokio::sync::OnceCell<String>,
+    /// The steps of the run the daemon was stopped in, in order.
+    places: std::sync::Mutex<Vec<String>>,
 }
 
 /// Whether `ran` is `expected`, where `{any}` in what is expected stands
@@ -209,8 +220,8 @@ impl Stage {
     }
 
     async fn apply(&mut self, step: &Value) {
-        let blueprint = step["apply"].as_str().unwrap();
-        let name = format!("{}/{blueprint}", self.package);
+        let behaviour = step["apply"].as_str().unwrap();
+        let name = format!("{}/{behaviour}", self.package);
         let mut args = vec!["apply".to_string(), name, "--json".to_string()];
         for (key, value) in step["params"].as_object().into_iter().flatten() {
             args.extend(["--param".to_string(), format!("{key}={}", self.plain(value))]);
@@ -226,19 +237,19 @@ impl Stage {
         let ran = self.daemon.run(&args).await;
         let case = &self.case;
         if let Some(sentence) = step["fails"].as_str() {
-            assert_ne!(ran.code, 0, "{case}: applying `{blueprint}` should have been refused:\n{}", ran.out);
+            assert_ne!(ran.code, 0, "{case}: applying `{behaviour}` should have been refused:\n{}", ran.out);
             let sentence = self.text(sentence);
             assert!(ran.err.contains(&sentence), "{case}: it was refused, but with:\n{}", ran.err);
             return;
         }
-        assert_eq!(ran.code, 0, "{case}: applying `{blueprint}` failed:\n{}\n{}", ran.out, ran.err);
+        assert_eq!(ran.code, 0, "{case}: applying `{behaviour}` failed:\n{}\n{}", ran.out, ran.err);
         let applied: Value = serde_json::from_str(&ran.out).unwrap();
-        // A blueprint a package brings is applied with nothing to warn
+        // A behaviour a package brings is applied with nothing to warn
         // of: what its handlers hear is said somewhere that can be seen,
         // or said to come from outside.
         let warned = applied["warnings"].as_array().is_some_and(|warnings| !warnings.is_empty());
-        assert!(!warned, "{case}: applying `{blueprint}` warns: {}", applied["warnings"]);
-        self.instances.insert(blueprint.to_string(), applied["instance"].as_str().unwrap().to_string());
+        assert!(!warned, "{case}: applying `{behaviour}` warns: {}", applied["warnings"]);
+        self.instances.insert(behaviour.to_string(), applied["instance"].as_str().unwrap().to_string());
         if step["unchanged"] == true {
             assert_eq!(applied["changed"], false, "{case}: nothing was to be done again:\n{applied}");
         }
@@ -267,7 +278,7 @@ impl Stage {
     }
 
     /// The daemon read as the case's owner: what it answers, as JSON.
-    async fn read(&self, path: &str, query: &[(&str, &str)]) -> Value {
+    pub(crate) async fn read(&self, path: &str, query: &[(&str, &str)]) -> Value {
         let asked = reqwest::Client::new()
             .get(format!("{}{path}?{}", self.daemon.url, asked(query)))
             .bearer_auth(self.reader().await)
@@ -356,11 +367,13 @@ impl Stage {
                 let frame: String = buffer.drain(..end + 2).collect();
                 let Some(data) = frame.lines().find_map(|line| line.strip_prefix("data:")) else { continue };
                 let Ok(event) = serde_json::from_str::<Value>(data.trim()) else { continue };
-                let of = step["in"].as_str().is_none_or(|of| event["data"]["blueprint"] == of);
+                let of = step["in"].as_str().is_none_or(|of| runs_as(&event["data"]["behaviour"], of));
                 if event["data"]["flow"] == handler.as_str() && of {
                     let run = event["source"]["run"].as_str().unwrap_or_default();
                     if self.set_off_after(run, place).await {
-                        return event["data"].clone();
+                        let mut finished = event["data"].clone();
+                        finished["run"] = json!(run);
+                        return finished;
                     }
                 }
             }
@@ -391,12 +404,12 @@ impl Stage {
             if let Some(of) = step["in"].as_str() {
                 let instance = run["instance"].as_str().unwrap_or_default();
                 let shown = self.read(&format!("/api/instances/{instance}"), &[]).await;
-                if shown["instance"]["blueprint"] != of {
+                if !runs_as(&shown["instance"]["behaviour"], of) {
                     continue;
                 }
             }
             if self.set_off_after(run["id"].as_str().unwrap_or_default(), place).await {
-                return Some(json!({ "status": run["status"], "error": run["error"] }));
+                return Some(json!({ "status": run["status"], "error": run["error"], "run": run["id"] }));
             }
         }
         None
@@ -414,7 +427,7 @@ impl Stage {
     /// the run of the handler that follows.
     async fn stopped_at(&mut self, step: &Value) {
         let (case, at) = (self.case.clone(), step["stopped_at"].as_str().unwrap());
-        let of = format!("{}/{}", self.package, step["of"].as_str().expect("the step's blueprint, as `of`"));
+        let of = format!("{}/{}", self.package, step["of"].as_str().expect("the step's behaviour, as `of`"));
         let place = self.now().await;
         self.daemon.run(&["down", "--at", at, "--of", &of]).await.ok();
         // Whoever brings the step about may get no answer: the daemon is
@@ -494,9 +507,19 @@ impl Stage {
                 ran.out
             );
         }
+        for (part, times) in step["counts"].as_object().into_iter().flatten() {
+            let found = ran.out.matches(&self.text(part)).count();
+            assert_eq!(
+                Some(found as u64),
+                times.as_u64(),
+                "{case}: `{}` says `{part}` so often",
+                args.join(" ")
+            );
+        }
         if let (Some(handler), Some(place)) = (step["sets_off"].as_str(), place) {
             self.run_of(handler, &place, step).await;
         }
+        self.places_of(step).await;
     }
 
     /// Makes a key that holds what the step says and no more.
@@ -549,6 +572,16 @@ impl Stage {
         assert!(status.is_success(), "{case}: the call to `{name}` was refused: {status} {said}");
         if let (Some(handler), Some(place)) = (step["sets_off"].as_str(), place) {
             self.run_of(handler, &place, step).await;
+        }
+        self.places_of(step).await;
+    }
+
+    /// Where a run with a step of the name `places_of` says could be
+    /// stopped (`everywhere`).
+    async fn places_of(&self, step: &Value) {
+        if let Some(at) = step["places_of"].as_str() {
+            let places = crate::everywhere::places(self, at).await;
+            *self.places.lock().expect("places lock") = places;
         }
     }
 
@@ -636,14 +669,26 @@ impl Stage {
     }
 }
 
-async fn play(package: &Path, example: &Path) {
+/// Plays one case.
+async fn play(package: &Path, example: &Path) -> Played {
     let case: Value = serde_json::from_str(&std::fs::read_to_string(example).unwrap())
         .unwrap_or_else(|err| panic!("{}: {err}", example.display()));
     let said = example.file_name().unwrap().to_string_lossy().into_owned();
+    play_case(package, case, said).await
+}
 
+/// What playing a case came to.
+pub(crate) struct Played {
+    /// Where the run the daemon was stopped in could have been stopped:
+    /// each of its steps, in order, where the case stops it at one.
+    pub places: Vec<String>,
+}
+
+/// Plays `case`, called `said`.
+pub(crate) async fn play_case(package: &Path, case: Value, said: String) -> Played {
     // Where the daemon looks for programs: the stand-in's folder, and
     // nowhere else. Whatever these tests' own path holds, the real program
-    // among it, cannot be run by a case; and a blueprint that reached for a
+    // among it, cannot be run by a case; and a behaviour that reached for a
     // shell, or for any tool but the package's program, would find none.
     let bin = scratch("standin");
     let standin = bin.join("only");
@@ -679,10 +724,10 @@ async fn play(package: &Path, example: &Path) {
         .run(&["register", "--email", "ada@example.com", "--name", "Ada", "--password", "correct horse"])
         .await
         .ok();
-    let added = daemon.run(&["extension", "add", package.to_str().unwrap(), "--json"]).await.ok();
+    let added = daemon.run(&["package", "add", package.to_str().unwrap(), "--json"]).await.ok();
     let added: Value = serde_json::from_str(&added).unwrap();
     let program = added["program"].as_str().unwrap();
-    assert!(!program.is_empty(), "{said}: the package names the program its blueprints run");
+    assert!(!program.is_empty(), "{said}: the package names the program its behaviours run");
     // A case may be about the program not being there at all.
     if case["program"] != false {
         let placed = standin.join(program);
@@ -701,14 +746,20 @@ async fn play(package: &Path, example: &Path) {
             .unwrap_or_default(),
         case: said,
         reader: tokio::sync::OnceCell::new(),
+        places: std::sync::Mutex::new(Vec::new()),
     };
     for step in case["steps"].as_array().expect("a case has `steps`") {
-        if !step["given"].is_null() {
+        if let Some(times) = step["times"].as_u64() {
+            for n in 1..=times {
+                let numbered = step["given"].to_string().replace("{n}", &n.to_string());
+                stage.given(&serde_json::from_str(&numbered).expect("a case's `given` is files and texts"));
+            }
+        } else if !step["given"].is_null() {
             stage.given(&step["given"]);
         } else if !step["apply"].is_null() {
             stage.apply(step).await;
-        } else if let Some(blueprint) = step["stop"].as_str() {
-            let instance = stage.instances[blueprint].clone();
+        } else if let Some(behaviour) = step["stop"].as_str() {
+            let instance = stage.instances[behaviour].clone();
             stage.daemon.run(&["stop", &instance]).await.ok();
         } else if !step["stopped_at"].is_null() {
             stage.stopped_at(step).await;
@@ -735,13 +786,15 @@ async fn play(package: &Path, example: &Path) {
             );
         }
     }
+    let places = stage.places.lock().expect("places lock").clone();
     let _ = std::fs::remove_dir_all(bin);
+    Played { places }
 }
 
 #[tokio::test(flavor = "multi_thread")]
-async fn every_package_here_that_brings_blueprints_does_what_its_cases_say() {
+async fn every_package_here_that_brings_behaviours_does_what_its_cases_say() {
     let cases = cases();
-    assert!(!cases.is_empty(), "there are packages whose blueprints are held to their word");
+    assert!(!cases.is_empty(), "there are packages whose behaviours are held to their word");
     // Each has a daemon of its own, so they do not wait for one another,
     // but only as many are played at once as there are processors: every
     // one of them started together, forty daemons on four processors, a
@@ -754,7 +807,10 @@ async fn every_package_here_that_brings_blueprints_does_what_its_cases_say() {
             let at_once = at_once.clone();
             tokio::spawn(async move {
                 let _turn = at_once.acquire_owned().await.expect("nothing closes it");
-                play(&package, &example).await
+                play(&package, &example).await;
+                // Stopped at one step, it is played stopped at each of them
+                // where that is asked for (`EVERYWHERE=1`).
+                crate::everywhere::played(&package, &example).await;
             })
         })
         .collect();
@@ -767,121 +823,11 @@ async fn every_package_here_that_brings_blueprints_does_what_its_cases_say() {
     assert!(failed.is_empty(), "{} case(s) failed; each says which above", failed.len());
 }
 
-#[tokio::test(flavor = "multi_thread")]
-async fn a_package_that_brings_blueprints_is_added_listed_and_applied_from_the_command_line() {
-    // A package for a product there is not, which runs no program.
-    let rig = crate::Rig::signed_in().await;
-    let folder = rig.dir.join("reach");
-    std::fs::create_dir_all(&folder).unwrap();
-    let manifest = "\
-extension: reach
-title: Reach
-blueprints:
-  open: |
-    blueprint: reach/open
-    params:
-      door: 9
-    steps:
-      knock: { do: noop }
-    outputs:
-      door: ${ params.door }
-";
-    std::fs::write(folder.join("extension.yaml"), manifest).unwrap();
-    let cli = brand::CLI;
-
-    let added = rig.run(&["extension", "add", folder.to_str().unwrap()]).await.ok();
-    assert_eq!(added, format!("`reach` is installed\nit brings `reach/open`: `{cli} apply reach/open`\n"));
-    let listed = rig.run(&["extension", "list"]).await.ok();
-    assert_eq!(
-        listed, "reach  Reach  ready  reach/open\n",
-        "what it brings, and that nothing it needs is missing"
-    );
-
-    let applied = rig.run(&["apply", "reach/open", "--param", "door=3"]).await.ok();
-    assert!(applied.ends_with("outputs: {\"door\":3}\n"), "{applied}");
-
-    let removed = rig.run(&["extension", "remove", "reach"]).await.ok();
-    assert!(removed.starts_with("`reach` is removed"), "{removed}");
-    let gone = rig.run(&["apply", "reach/open", "--key", "again"]).await;
-    assert_eq!(gone.code, 1, "{}", gone.out);
-    assert!(gone.err.contains("there is no blueprint called `reach/open`"), "{}", gone.err);
-}
-
-#[tokio::test(flavor = "multi_thread")]
-async fn a_package_that_brings_actions_says_which_and_a_blueprint_does_them_from_the_command_line() {
-    // A package for a product there is not, whose program is a script.
-    let rig = crate::Rig::signed_in().await;
-    let folder = rig.dir.join("reach");
-    std::fs::create_dir_all(&folder).unwrap();
-    let program = folder.join("reach-program");
-    std::fs::write(&program, "#!/bin/sh\necho \"knocked $2 times on door $1\"\n").unwrap();
-    std::fs::set_permissions(&program, std::fs::Permissions::from_mode(0o755)).unwrap();
-    let manifest = format!(
-        "\
-extension: reach
-title: Reach
-program: {}
-actions:
-  knock:
-    description: Knock on a door.
-    with:
-      door: {{ type: int, required: true, description: \"Which door.\" }}
-      times: {{ type: int, default: 3, description: \"How often.\" }}
-    args: [\"${{ with.door }}\", \"${{ with.times }}\"]
-    out:
-      heard: ${{ trim(answer) }}
-blueprints:
-  open: |
-    blueprint: reach/open
-    permissions: [extensions:reach]
-    steps:
-      knock: {{ do: reach.knock, with: {{ door: 9 }} }}
-    outputs:
-      heard: ${{ steps.knock.out.heard }}
-",
-        program.display()
-    );
-    std::fs::write(folder.join("extension.yaml"), manifest).unwrap();
-    let cli = brand::CLI;
-
-    let added = rig.run(&["extension", "add", folder.to_str().unwrap()]).await.ok();
-    assert_eq!(
-        added,
-        format!(
-            "`reach` is installed\nit brings actions for a blueprint to `do`: reach.knock (`{cli} actions \
-             reach.knock`)\nit brings `reach/open`: `{cli} apply reach/open`\n"
-        )
-    );
-    let listed = rig.run(&["extension", "list"]).await.ok();
-    assert_eq!(
-        listed,
-        format!(
-            "reach  Reach  ready  reach/open\nactions they bring, for a blueprint to `do` (`{cli} actions \
-             <name>` says more):\n  reach.knock  door, [times] -> heard  Knock on a door.\n"
-        ),
-        "each with what it takes, what may be left out in brackets, and what it gives"
-    );
-
-    // Among the device's actions, described as they are.
-    let all = rig.run(&["actions"]).await.ok();
-    assert!(all.lines().any(|line| line.starts_with("reach.knock") && line.ends_with("Knock on a door.")));
-    let one = rig.run(&["actions", "reach.knock"]).await.ok();
-    assert!(
-        one.starts_with("reach.knock: Knock on a door.\nneeds: extensions:reach\nwith:\n")
-            && one.contains("  door   int  required  Which door.")
-            && one.contains("  times  int            How often."),
-        "{one}"
-    );
-
-    let applied = rig.run(&["apply", "reach/open"]).await.ok();
-    assert!(applied.ends_with("outputs: {\"heard\":\"knocked 3 times on door 9\"}\n"), "{applied}");
-
-    // Removed, a blueprint that does one is told what is missing.
-    rig.run(&["extension", "remove", "reach"]).await.ok();
-    let source = rig.dir.join("knock.bp");
-    std::fs::write(&source, "blueprint: knock\nsteps:\n  it: { do: reach.knock, with: { door: 1 } }\n")
-        .unwrap();
-    let gone = rig.run(&["apply", source.to_str().unwrap()]).await;
-    assert_eq!(gone.code, 1, "{}", gone.out);
-    assert!(gone.err.contains("there is no action called `reach.knock`"), "{}", gone.err);
+/// Whether what is named `named` runs what a case says by `of`: the text of
+/// that name, or the behaviour that has taken its place, which is named by
+/// its version as well (`std/cards@8`).
+fn runs_as(named: &Value, of: &str) -> bool {
+    named
+        .as_str()
+        .is_some_and(|named| named == of || named.split_once('@').is_some_and(|(name, _)| name == of))
 }

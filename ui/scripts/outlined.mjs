@@ -20,13 +20,14 @@
 // the panel lies over anything else or scrolls sideways at three widths
 // and a phone's. The environment variables are those of walkthrough.mjs.
 import { execFile, spawn } from 'node:child_process';
-import { mkdir, readdir, rm, writeFile } from 'node:fs/promises';
+import { mkdir, readdir, rm } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { promisify } from 'node:util';
 import { chromium } from 'playwright-core';
 import { pageCrowded } from './crowded.mjs';
 import { sideSettled } from './drawer.mjs';
+import { behaviour, loaded } from './behaved.mjs';
 import { endsWithThis } from './ends.mjs';
 import { resourcesOf, unfoldAll } from './folded.mjs';
 import { saysWhere } from './where.ts';
@@ -38,20 +39,15 @@ const repo = resolve('..');
 const data = join(out, 'outlined-data');
 const home = join(out, 'outlined-home');
 const hers = join(out, 'outlined-home-nell');
-const tables = join(out, 'outlined-tables.bp');
 
 await mkdir(out, { recursive: true });
 for (const dir of [data, home, hers]) await rm(dir, { recursive: true, force: true });
 for (const dir of [home, hers]) await mkdir(dir, { recursive: true });
-await writeFile(
-  tables,
-  `blueprint: shop-tables
-permissions: [projects]
-steps:
-${['test-runs', 'deployments', 'notes', 'diary']
-  .map((name) => `  ${name.replace('-', '_')}:\n    do: collection.ensure\n    with:\n      name: ${name}\n${name === 'diary' ? '      reads: private:journal\n' : ''}      fields: { title: { type: text, required: true } }\n`)
-  .join('')}`,
-);
+const TABLES = behaviour({
+  name: 'shop-tables',
+  holds: ['projects'],
+  steps: [['test-runs'], ['deployments'], ['notes'], ['diary', { reads: 'private:journal' }]].map(([name, more]) => ({ key: name, do: 'collection.ensure', with: { name, ...more, fields: { title: { type: 'text', required: true } } } })),
+});
 // The daemon and the command line are given homes of their own, so that
 // nothing here reads or writes what a factory already on this machine keeps.
 const as = (dir) => ({ ...process.env, HOME: dir, XDG_CONFIG_HOME: join(dir, 'config'), XDG_DATA_HOME: join(dir, 'share') });
@@ -73,7 +69,8 @@ try {
   await nell('register', '--email', 'nell@example.com', '--name', 'Nell', '--password', 'correct horse', '--invite', code);
   await cli('project', 'create', '--bare', 'Shop');
   await cli('apply', 'std/board', '--project', 'shop');
-  await cli('apply', tables, '--project', 'shop');
+  await loaded(cli, home, TABLES);
+  await cli('apply', 'shop-tables', '--project', 'shop');
   const outline = (...args) => cli('project', 'outline', 'shop', ...args);
 
   const cache = `${homedir()}/.cache/ms-playwright`;
@@ -150,27 +147,27 @@ try {
 
   // ── Nobody arranged it: as it always was ────────────────────────────────
   const page = await signedIn('ada@example.com');
-  const usual = ['Board', 'Deployments', 'Diary', 'Notes', 'Test-runs', 'Blueprints'];
+  const usual = ['Board', 'Deployments', 'Diary', 'Notes', 'Test-runs', 'Behaviours'];
   await drawn(page, usual, "Shop as nobody arranged it, in the order it always was");
   await page.screenshot({ path: `${out}/outlined-1-usual.png` });
   const second = await signedIn('ada@example.com');
   const theirs = await signedIn('nell@example.com');
-  await drawn(theirs, ['Board', 'Deployments', 'Notes', 'Test-runs', 'Blueprints'], "Shop on Nell's page, without the diary she may not read");
+  await drawn(theirs, ['Board', 'Deployments', 'Notes', 'Test-runs', 'Behaviours'], "Shop on Nell's page, without the diary she may not read");
 
   // ── Arranged from a terminal, drawn on a page that is never read again ───
   const made = (await outline('--folder', 'Insights', '--put', 'table:test-runs', 'table:deployments', 'table:diary', '--in', 'Insights')).stdout;
   expect(`the terminal to say what it made, got ${made}`, made.includes('made the folder `Insights`') && made.includes('    table:diary'));
   // A folder starts folded, as everything of the panel does; what nobody placed is after it in the usual order.
-  await drawn(second, ['Insights/', 'Board', 'Notes', 'Blueprints'], 'Shop arranged, Insights folded');
+  await drawn(second, ['Insights/', 'Board', 'Notes', 'Behaviours'], 'Shop arranged, Insights folded');
   await folderLine(second, 'Insights').click();
-  await drawn(second, ['Insights/', 'Insights/Test-runs', 'Insights/Deployments', 'Insights/Diary', 'Board', 'Notes', 'Blueprints'], 'Insights unfolded');
+  await drawn(second, ['Insights/', 'Insights/Test-runs', 'Insights/Deployments', 'Insights/Diary', 'Board', 'Notes', 'Behaviours'], 'Insights unfolded');
   await second.screenshot({ path: `${out}/outlined-2-arranged.png` });
   // A table in it opens as it always did.
   await shop(second).locator('.nav-item', { hasText: 'Test-runs' }).click();
   await second.locator('.view-head h1', { hasText: 'Test-runs' }).waitFor();
   // Nell's Insights holds what she may read of it.
   await folderLine(theirs, 'Insights').click();
-  await drawn(theirs, ['Insights/', 'Insights/Test-runs', 'Insights/Deployments', 'Board', 'Notes', 'Blueprints'], "Insights on Nell's page");
+  await drawn(theirs, ['Insights/', 'Insights/Test-runs', 'Insights/Deployments', 'Board', 'Notes', 'Behaviours'], "Insights on Nell's page");
   await theirs.screenshot({ path: `${out}/outlined-3-member.png` });
 
   // ── Found by the panel's box, and the folds as they were after ───────────
@@ -184,7 +181,7 @@ try {
   await shop(page).locator(':scope > .tree').waitFor({ state: 'detached' });
   expect('Shop folded again once the box is emptied', (await shop(page).locator(':scope > .tree').count()) === 0);
   await unfoldAll(page);
-  await drawn(page, ['Insights/', 'Insights/Test-runs', 'Insights/Deployments', 'Insights/Diary', 'Board', 'Notes', 'Blueprints'], 'Expand all unfolding Insights with the rest');
+  await drawn(page, ['Insights/', 'Insights/Test-runs', 'Insights/Deployments', 'Insights/Diary', 'Board', 'Notes', 'Behaviours'], 'Expand all unfolding Insights with the rest');
 
   // ── Nothing over anything else, at three widths and a phone's ───────────
   for (const width of [1280, 1000, 800]) {
@@ -193,15 +190,15 @@ try {
   }
   await page.screenshot({ path: `${out}/outlined-5-narrow.png` });
   const phone = await signedIn('ada@example.com', { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 });
-  await drawn(phone, ['Insights/', 'Insights/Test-runs', 'Insights/Deployments', 'Insights/Diary', 'Board', 'Notes', 'Blueprints'], "Shop on a phone, Expand all having unfolded Insights");
+  await drawn(phone, ['Insights/', 'Insights/Test-runs', 'Insights/Deployments', 'Insights/Diary', 'Board', 'Notes', 'Behaviours'], "Shop on a phone, Expand all having unfolded Insights");
   await crowded(phone, "the side panel at a phone's width");
   await phone.screenshot({ path: `${out}/outlined-6-phone.png` });
 
   // ── Called something else, removed and forgotten, from a terminal ────────
   await outline('--rename', 'Insights', '--to', 'Runs');
-  await drawn(second, ['Runs/', 'Runs/Test-runs', 'Runs/Deployments', 'Runs/Diary', 'Board', 'Notes', 'Blueprints'], 'the folder called something else');
+  await drawn(second, ['Runs/', 'Runs/Test-runs', 'Runs/Deployments', 'Runs/Diary', 'Board', 'Notes', 'Behaviours'], 'the folder called something else');
   await outline('--remove', 'Runs');
-  await drawn(second, ['Test-runs', 'Deployments', 'Diary', 'Board', 'Notes', 'Blueprints'], 'what was in a folder removed where it was');
+  await drawn(second, ['Test-runs', 'Deployments', 'Diary', 'Board', 'Notes', 'Behaviours'], 'what was in a folder removed where it was');
   await outline('--forget');
   await drawn(second, usual, 'Shop as it was before anybody arranged it');
   await second.screenshot({ path: `${out}/outlined-7-forgotten.png` });
@@ -214,7 +211,6 @@ try {
   daemon.kill('SIGTERM');
   await new Promise((gone) => daemon.on('exit', gone));
   for (const dir of [data, home, hers]) await rm(dir, { recursive: true, force: true });
-  await rm(tables, { force: true });
 }
 if (failed) {
   console.error(failed);

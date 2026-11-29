@@ -57,17 +57,21 @@ environment holds.
 
 ## What a project starts with: `std/project`
 
-- What a new project may start with is not listed in Rust. Setting a project
-  up is a blueprint, `std/project`, applied for it as whoever adds it
+- What a new project may start with is settings: rows, never a text.
+  Setting a project up is the Rust behaviour `std/project` (version 3,
+  `crates/behaviours/src/project.rs`), applied for it as whoever adds it
   (`usual::give`; the apply is waited for and its run's outputs are returned
-  in the answer). Its rows are what the project starts with.
+  in the answer). It is one step, `project.set_up`, kept as it goes, so a
+  project the daemon stopped half set up is set up the rest of the way when
+  it is back. Its rows are what the project starts with.
 - Each row is a blueprint (one that ships, a package's, or somebody's own) and
-  what it is handed. The shipped default is that blueprint's own `rows`
+  what it is handed. The shipped default is that behaviour's own `rows`
   (`usual::shipped`): a board, a fleet, a library, and features, card times,
   A/B tests, pipelines and environments, the last five given only where asked
-  for. A row has: a name; what it is called where a person chooses it (Board,
+  for. A new factory's new project runs no text at all (`setups.rs`,
+  `simulated::made`). A row has: a name; what it is called where a person chooses it (Board,
   Fleet, Docs: `title`); how it is said in a sentence (`said`); a description;
-  its blueprint; whether it is on unless said; what it cannot be had without;
+  its blueprint or behaviour; whether it is on unless said; what it cannot be had without;
   which of its blueprint's params are told the project; and the table it
   gives.
 - The table a row gives lets `usual::lacking` tell somebody who asks for a
@@ -86,9 +90,17 @@ environment holds.
   under no environment, and waits for it. So what a project starts with is
   exactly what that person could have applied by hand, and `std/project`
   itself is over once its run is.
-- A row of `fleet` is the project's own fleet blueprint, written first
-  (`init_fleet`) unless the folder came with one of its own. A folder's own
-  fleet blueprint is never applied by adding the folder.
+- The fleet's row is `std/fleet`, the behaviour, applied for the project told
+  its project and its channel; nothing is written into the project's folder
+  for it. A row of `fleet` (a setup a factory kept from when a project's own
+  fleet text was written for it) gives the same. A folder that came with a
+  fleet text of its own is given none (`setups::theirs`), and its text is
+  never applied by adding the folder. `mw fleet init` gives a project the
+  fleet that ships as this row does, and writes nothing; `mw apply fleet`
+  for a project is `std/fleet` told its project and channel
+  (`given::named`). A project's own fleet text from before is no longer
+  run (*As built: nothing runs a text by default, and an upgrade
+  carries what runs*, `behaviours.md`).
 - `std/project` applies each row as whoever asked and makes nothing itself.
   Somebody who may not apply a blueprint is given the project alone and told
   why. A row left out for lack of what it needs (a fleet with no board) is
@@ -118,9 +130,9 @@ environment holds.
   blueprint says itself), and a param its blueprint does not take is left out
   and reported in its apply's message.
 - What each row takes is `GET /api/starts` (`?setup=<name>` for a setup's
-  rows; `usual::settings`): its blueprint's params as the language reads
-  them, less what it is told; the fleet's are read from the text a project's
-  own fleet is written from. The dialog that adds a project draws them under
+  rows; `usual::settings`): its behaviour's settings as its `Meta` says
+  them, less what it is told (a package's or somebody's own blueprint, as
+  its text says them); a row of `fleet` is `std/fleet`'s. The dialog that adds a project draws them under
   each row, folded, as the apply drawer draws a blueprint's params
   (`ParamField`), and hands on only what somebody wrote (`askedOf` in
   `ui/src/startset.ts`). Nothing in the client names a param.
@@ -190,6 +202,15 @@ environment holds.
   ends each.
 
 ## Pipelines and triggers
+
+- What runs a project's pipelines, and its flags, are behaviours that ship
+  as JavaScript (`behaviours/std/pipeline.js`, `pipeline-at.js`,
+  `flags.js`; `docs/working/behaviours.md`, *As built: hosting, flags
+  and pipelines*), standing in for the texts of the same names, which are kept by
+  their versions until texts go. Their handlers are heard in the order
+  their meta says them (`on.heard-1`, …): a run's turn is `on.heard-9` of
+  `std/pipeline@5`. What is said below of a text's steps is what the
+  behaviour decides, step for step.
 
 - A project's pipelines are its own blueprints (`pipelines/<name>`), run as
   the rows of its `triggers` table say (`std/pipeline` declares the table;

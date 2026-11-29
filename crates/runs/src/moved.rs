@@ -143,7 +143,7 @@ pub struct UnderWay {
     /// What it is a run of: its steps, or a handler by its name.
     pub flow: String,
     pub instance: String,
-    pub blueprint: String,
+    pub behaviour: String,
     /// What the instance is called where it was started.
     pub key: String,
     /// When it began, in milliseconds.
@@ -154,7 +154,7 @@ pub struct UnderWay {
 /// made, on a connection to a factory's database that is stopped.
 pub fn under_way(connection: &Connection, project: &str) -> rusqlite::Result<Vec<UnderWay>> {
     let mut statement = connection.prepare(
-        "SELECT runs.id, runs.flow, instances.id, instances.blueprint, instances.key, runs.started
+        "SELECT runs.id, runs.flow, instances.id, instances.behaviour, instances.key, runs.started
          FROM under_way CROSS JOIN runs ON runs.id = under_way.run
          LEFT JOIN instances ON instances.id = runs.instance
          WHERE under_way.project = ?1 ORDER BY runs.rowid",
@@ -164,7 +164,7 @@ pub fn under_way(connection: &Connection, project: &str) -> rusqlite::Result<Vec
             run: row.get(0)?,
             flow: row.get(1)?,
             instance: row.get::<_, Option<String>>(2)?.unwrap_or_default(),
-            blueprint: row.get::<_, Option<String>>(3)?.unwrap_or_default(),
+            behaviour: row.get::<_, Option<String>>(3)?.unwrap_or_default(),
             key: row.get::<_, Option<String>>(4)?.unwrap_or_default(),
             started: row.get(5)?,
         })

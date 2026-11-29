@@ -14,8 +14,15 @@ the simulation, stopped at each point and restarted.
 
 ## One fleet, driven by tables
 
-- There is one fleet, `std/fleet`; a project's `fleet.bp` says where it
-  is and calls it (`crates/projects/src/fleet.bp`). Who is in it and what
+- There is one fleet, `std/fleet`, a Rust behaviour
+  (`crates/behaviours/src/fleet.rs`, with its arrangement, pools, roles,
+  agents, board and cards beside it; `behaviours.md`, *As built: the board,
+  the fleet and a project's setting up*). Every project is given it directly (`mw fleet init`
+  applies it, and `mw apply fleet` names it). A project from before has
+  its own `fleet.bp`, which only called it: that file is no longer
+  run, its instance hands the fleet it started up to the top
+  as the daemon starts, and one somebody changed is said so once in the
+  project's channel (`setup::retired`). Who is in it and what
   they do with a card are two project tables, `agents` and `stages`,
   which it declares and fills once; after that the tables decide and no
   param is read for either. A single worker with a person reviewing, and
@@ -68,6 +75,13 @@ the simulation, stopped at each point and restarted.
 
 ## Filling the tables
 
+- A field added to one of the fleet's tables (`behaviours::tables`) or to
+  the board's (`behaviours::board::fields`) reaches a project an earlier
+  version made as the daemon starts (`setup::grown`, `data.md`, *Declaring
+  tables again*): the table is given the fields it lacks and nothing else
+  of the declaration, so nothing new of a field that is there (another
+  kind, what a choice offers) reaches it that way: that still takes the
+  fleet applied again (`mw apply fleet --project <p> --force`).
 - A table's first rows are added by one idempotent action, `rows.start`
   (`studio::first`: a row is added unless the table has one of that name,
   as many per name as the list has), never by `record.add` per row. It
@@ -122,11 +136,13 @@ the simulation, stopped at each point and restarted.
   way of choosing is a word there; a rank is a number of the row's and
   means nothing to the daemon. A card's assignee overrides the row
   (`std/work`).
-- Who gets work, of those who could take it, is a rule (`std/dispatch`,
-  `agents::dispatch`, via `deciding::dispatch`): the daemon orders them by
-  the asker's `pick` and calls the rule, read as the step's instance may
-  run it (`Engine::text_within`). It has no steps and never runs; what it
-  names must be one of those shown. A new fact a rule could use is a field
+- Who gets work, of those who could take it, is a rule
+  (`agents::dispatch::chosen`, via `deciding::dispatch`): the daemon orders
+  them by the asker's `pick` and asks the project's own text `std/dispatch`
+  where it has one (read as the step's instance may run it,
+  `Engine::text_within`), else a behaviour the factory keeps called
+  `dispatch`, asked once (`Engine::ask_once`), else the program's own,
+  the first of them. What it names must be one of those shown. A new fact a rule could use is a field
   of `dispatch::Offered` or something the asker puts in `about`.
 - Choosing and queueing are one thing under `Agents::choosing`. Anything
   new that gives work to whichever agent is free holds it from choosing to
@@ -156,6 +172,20 @@ the simulation, stopped at each point and restarted.
   agent is whoever holds the conversation (`plan:<card>`, `lane:<card>`).
   Something new done with a card in a column is a word in a row and a
   blueprint of that name, never a second pipeline or Rust.
+- **The stages are Rust behaviours** (`crates/behaviours`: `working.rs`,
+  `reviewing.rs`, `planning.rs`, with `stage.rs` and `going.rs`), which
+  have the bare names `std/working`, `std/reviewing` and `std/planning`;
+  the texts are run by naming their versions (`std/working@17`). Each run
+  is the text's handler of the same name (`on.came`, `on.go`), deciding
+  the text's steps under their names, and what the texts called
+  (`std/due`, `std/looked`, `std/resumed`, `std/owed`, `std/cleared`,
+  `std/segments` and `std/through`, `std/onward`) is steps of the stage's
+  own run. What the text's `on_update` did is done by the run that hears
+  the stage active again (`updated`), held against the row the stage kept
+  (`row`).
+  Where this file says a text or a handler of one, the behaviour has the
+  same handler and step. `stages_raced.rs` in the API suite races the two
+  on the same cards; `docs/working/behaviours.md`, *As built: the three stages in Rust*.
 - A card arriving in a column is due what its stage does, emitted as the
   stage's own event (`stage.due`, `review.due`), and what is done with a
   due card is emitted once.
@@ -180,7 +210,7 @@ the simulation, stopped at each point and restarted.
   `one_at_a_time`; a handler that may wait on one card's work (a command a
   row lays in, a merge, a review's ending) takes its turn by that card
   (`turn:`) and changes stage state an entry at a time (`keep`, `drop`):
-  `due`, `came`, `decided`, `handed` of `std/reviewing`; `begun`, `after`,
+  `due`, `came`, `decided` of `std/reviewing`; `begun`, `after`,
   `went` of `std/planning` (`segments.rs`, `planned.rs`). Something new a
   stage does that waits takes its card's turn; what stays stage-wide waits
   on nothing.
@@ -200,10 +230,12 @@ the simulation, stopped at each point and restarted.
   count, is not one the stage keeps as begun). The stage keeps `had`, an
   entry per card, dropped when the card leaves the column (`went`, which
   checks the row first) or the board. Something new a handler addressed by
-  a param does for an event asks what is so now before acting. `handed` of
-  `std/reviewing` does not, and cannot from the row; what would end it is
-  the runner giving a handler whose `for:` changes the place a new handler
-  is given, written with the text (`Taken::places`), which is not built
+  a param does for an event asks what is so now before acting. A pass by
+  hand is heard by `came` of `std/reviewing`, which is addressed by the
+  project alone and so is handed no move from before its row changed.
+  What would end this for every handler is the runner giving a handler
+  whose `for:` changes the place a new handler is given, written with the
+  text (`Taken::places`), which is not built
   (`crates/api/tests/suite/comings.rs` says so).
 - What a stage says of a restart goes only to shipped blueprints: a
   project's blueprint a stage starts is given what it always was, or it
@@ -218,7 +250,12 @@ the simulation, stopped at each point and restarted.
   column. A round in hand was called off with its stage, and the new
   working stage takes each such card up again (`took`, `std/resumed`,
   `work.left`: in `doing`, taken from its column, row saying a round began
-  and nothing more), giving back the card's named pool place. Its agent is
+  and nothing more), giving back the card's named pool place. It does so
+  in the card's own turn (`resumed`, heard of `stage.resumed`), asking
+  `work.left` again of the row as it is then: the stage's own first round
+  may have taken a card before the look, and a card it has looks just so,
+  but it holds the card's turn until it has handed the card on
+  (`ownround.rs`). Its agent is
   told the card is taken up again, not sent back (`again: [resumed]`,
   `resumed` of the round and `std/work`,
   `prompts/lane-round/resumed.md`); it is not counted as a retry.
@@ -245,6 +282,18 @@ the simulation, stopped at each point and restarted.
   `segments` add between them or in place of one (a command before the
   commit: a row at 15 naming `std/run`; cards with a label to one agent: a
   row at 10 naming `std/work`, `labelled`, `with: agent=<name>`).
+- **The round is Rust behaviours** (`crates/behaviours`: `round.rs`,
+  `work.rs`, `turn.rs`, `keep.rs`, `send.rs`, `run.rs`), which have the
+  bare names `std/lane-round`, `std/work`, `std/turn`, `std/keep`,
+  `std/send` and `std/run` (a behaviour is found before a text that
+  ships, and before a project's own text of the same name,
+  `Engine::source_named`); the texts are run only by naming their
+  versions (`std/lane-round@15`), as the races do. Each decides its text's steps one after
+  another under the steps' names, and the round goes through its list
+  itself: each thing called as `segment-<card>-<nth>` under the round,
+  with no `std/through` and no tree a level per thing. A project's own
+  fork of a text is no longer run. `rounds_raced.rs` in the API suite
+  races the two on the same cards.
 - The round takes the card and hands it on, so a card's history says the
   round moved it. What it does between is asked of the list
   (`segments.next`, the same block a reviewing stage calls) and called by
@@ -277,7 +326,13 @@ the simulation, stopped at each point and restarted.
   with a `call`) ask for the round again; that step is the one place a
   stage acts at a restart. Begun again, the round starts at the first of
   its list and finds done what was done: the agent gets the turn it had,
-  what was committed is not committed again, a command is run again.
+  what was committed is not committed again, a command is run again. What
+  it says of the card, and posts, it finds it said (`conductor::anew`;
+  *Taking up a step* in restarts.md). It goes through the list as it was
+  when its turn came (`rows` of `work.turn`, kept in the step's record),
+  not as the list was changed meanwhile: an A/B test that came to a
+  winner makes its row the winner's work (`std/ab`), and a round of it
+  begun again had the winner work the card a second time.
 - **A turn is found again by a word**: the round says which round it is
   (`asking`, from `go`: the event that gave the card its turn) and is
   given the turn it asked for then, whether waiting, in hand or answered
@@ -453,7 +508,45 @@ the simulation, stopped at each point and restarted.
   could be given a second review. Filling it would need an action that
   gives an instance its live children with their keys and params.
 - `in_flight` (a row of `stages`, read by `std/reviewing`) decides what
-  becomes of a review in session, and nothing else.
+  becomes of a review in session, and nothing else: of a row changed, and
+  of a card's own policy changed (below).
+- **A card's review policy is the row's with the card's own over it**, a
+  field at a time (`seats`, `needed`, `picks`, `seating`, `decides`: model
+  fields of a card, set by name by whoever may change it; what is taken,
+  what it comes to and what is shown are `deciding::policy`, with cases).
+  `due` hands `review.owed` the layered row as `own`, so a card's council
+  is checked against the role as a row's is. The word a shipped review is
+  begun under (`arranged`) is the row's as it always was unless the card
+  says something of its own or the row says `seating` or `decides`; then
+  that, `|`, and those cells (`policy::word`). `std/review` 13 weighs a
+  `review.arranged` whole (`policy::same`): one said of a card (`card`) is
+  that card's and no other's, and one said of the row alone is weighed
+  with what the review's card says beside it. 12 is kept registered.
+- A card's policy changed is heard by `retold` (`board.item.updated` of a
+  card in the column whose `changed` names a policy cell), a column's by
+  `taking`, which says `review.policy` for each card with a review under
+  way, heard by `policy` in the card's turn. Both are
+  `councils::retake`: a review seated together is told
+  (`review.arranged` with `card`), a council of seats taken each takes the
+  change in, a card waiting for a person is looked at again. A change
+  that does not reach the card says nothing.
+- **Seats taken each** (`councils.rs`): the card's entry in `reviewing`
+  keeps its `council` (the policy as last taken, the seats `live` by
+  their instance's key, the `marks`). Each seat is `std/seat`
+  (`seat.rs`), an instance of its own under the stage keyed
+  `seat-<card>-<seq>-<seat>`, which asks one agent of the role apart
+  from the other seats' (`review:<card>:<seat>`, `apart`), in that
+  agent's queue, and says its mark (`card.marked`, a line of the card's
+  history), which `marked` keeps and weighs (`policy::weigh`). A verdict
+  is said as a review's (`review.passed` …, naming `council-<card>-<seq>`)
+  and `decided` takes it as any. Under `enough` the seats still looking
+  are stopped with it. A card that leaves the column has its seats
+  stopped (`came`).
+- **A run that changes what the stage keeps and then reads it changes it
+  last.** A view's `kept` has what the run set so far, so a run asked
+  again after its own `keep` reads the new entry: `retake` keeps the
+  council, and drops an entry, as its last decision, and finds nothing to
+  take in when it is asked after.
 - **An approved branch that no longer merges is brought up to date for
   its worker**, which behind its wall reads the repository's own files
   and cannot write them (so it can neither begin a merge nor end one).
@@ -476,15 +569,20 @@ the simulation, stopped at each point and restarted.
   apart and leaves the card after `reviews::BEHIND` (3) of them, so a
   project's branch that keeps moving in the way cannot loop it.
 - **A card a person passes is merged as one agents approve** (card 482).
-  `handed` of `std/reviewing` hears a person's move (`through` none) from
+  `came` of `std/reviewing` hears a person's move (`through` none) from
   the column to the row's `pass` where the row says `by_hand: merge`,
   which is what `std/arrangement` fills an unsaid `by_hand` with where the
-  row says `merge` (`{ by: merge, … }`), and `leave` otherwise. It calls
-  `std/pass-by-hand`, which asks whether whoever moved it holds
-  `projects:write` (`actor.holds`, which also gives their name) and then
-  calls `std/merge` with `person` and `by`: the one merge, with `bring`,
-  and the one block (`review.verdict`, whose `person` words its sentences
-  as a pass and says nothing where verdicts are reported). A branch that
+  row says `merge` (`{ by: merge, … }`), and `leave` otherwise. Once it
+  has taken the card off what it keeps as under way (`left`), in the same
+  run, it calls `std/pass-by-hand`: heard by a handler of its own, which
+  of the two came first was chance, and so was a run of `ended` for the
+  merge's ending while the card was still kept, a place of the simulation
+  one play passed and the next did not. `std/pass-by-hand`
+  asks whether whoever moved it holds `projects:write` (`actor.holds`,
+  which also gives their name) and then calls `std/merge` with `person`
+  and `by`: the one merge, with `bring`, and the one block
+  (`review.verdict`, whose `person` words its sentences as a pass and
+  says nothing where verdicts are reported). A branch that
   no longer merges goes back to `fail` with `uncounted` as an approved one
   does (the card was already in `pass`, so back is the least surprising:
   its worker is the one who can put it right, and a person passes it
@@ -647,7 +745,10 @@ the simulation, stopped at each point and restarted.
 - The card is then handed on by something that keeps nothing and looks
   first (`std/onward`, called by `after`, which keeps how the row said the
   card arrived): a kept step's move can be repeated after a stop, which is
-  harmless only where nothing takes the card up at once. Something new
+  harmless only where nothing takes the card up at once. The behaviour
+  looks as its run goes and hands the move how often the card had been
+  moved then (`had` of `board.move`), so a move taken up again moves a
+  card already moved nowhere. Something new
   that hands a card to a column another stage has looks first, as a round
   does (`work.held`).
 - Something new a stage does with a card is a segment and a row before it

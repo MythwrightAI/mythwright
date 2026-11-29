@@ -133,36 +133,34 @@ async fn a_card_given_to_an_agent_is_worked_by_that_one_whoever_would_have_been_
     assert_eq!(each(&rig).await, (1, 1));
 }
 
+/// The same rule as the factory's own, in JavaScript: cards about the till
+/// are the second worker's, the rest the first that could take them.
+const DISPATCH: &str = r#"
+var meta = { name: "dispatch", version: 1, ends: ["said"] };
+function next(view) {
+  var about = view.about;
+  var title = String((about.about || {}).title || "").toLowerCase();
+  var take = title.indexOf("till") >= 0 ? "shop-worker-2" : about.agents[0].name;
+  return { end: "said", said: { take: take } };
+}
+"#;
+
 #[tokio::test]
-async fn who_a_card_goes_to_is_a_rule_that_is_asked_and_a_project_may_have_its_own() {
+async fn who_a_card_goes_to_may_be_the_factory_s_own_rule_in_javascript() {
     let (rig, _at) = rig().await;
     shop(&rig, json!({ "workers": 2, "reviewers": 0 })).await;
-    // As it ships the rule says the first of those who could take it,
-    // which is who the stage's row puts first.
-    worked(&rig, "Add a cart").await;
-    assert_eq!(each(&rig).await, (1, 0));
-
-    // The project's own, saved by its owner: cards about the till are the
-    // second worker's, and every other card goes as the row says.
-    let rule = "blueprint: std/dispatch\nparams:\n  about: { type: any, default: {} }\n  agents: { type: list, default: [] }\noutputs:\n  take: \"${ contains(lower(params.about.title ?? ''), 'till') ? 'shop-worker-2' : params.agents[0].name }\"\n";
-    let saved =
-        json!({ "path": format!("@blueprints/{}", brand::blueprint_file("std/dispatch")), "content": rule });
-    let (status, answer) =
-        rig.call(Method::PUT, "/api/projects/shop/file", Some(&rig.token), Some(saved)).await;
-    assert_eq!(status, StatusCode::OK, "{answer}");
+    let loaded = rig.send("/api/behaviours", json!({ "source": DISPATCH, "file": "dispatch.js" })).await;
+    assert_eq!(loaded["name"], "dispatch", "{loaded}");
     worked(&rig, "Add a till").await;
-    assert_eq!(each(&rig).await, (1, 1));
+    assert_eq!(each(&rig).await, (0, 1));
     worked(&rig, "Add a shelf").await;
-    assert_eq!(each(&rig).await, (2, 1));
+    assert_eq!(each(&rig).await, (1, 1));
 
-    // A rule that names somebody who could not take the work has said
-    // nothing: the card goes as the row says, and its step's log says why.
-    let wrong = rule.replace("shop-worker-2", "shop-worker-9");
-    let saved =
-        json!({ "path": format!("@blueprints/{}", brand::blueprint_file("std/dispatch")), "content": wrong });
-    rig.call(Method::PUT, "/api/projects/shop/file", Some(&rig.token), Some(saved)).await;
+    // One that answers nonsense has said nothing: the card goes as the row says.
+    let wrong = DISPATCH.replace("shop-worker-2", "shop-worker-9").replace("version: 1", "version: 2");
+    rig.send("/api/behaviours", json!({ "source": wrong, "file": "dispatch.js" })).await;
     worked(&rig, "Mend the till").await;
-    assert_eq!(each(&rig).await, (3, 1));
+    assert_eq!(each(&rig).await, (2, 1));
 }
 
 #[tokio::test]

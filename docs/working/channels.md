@@ -288,10 +288,12 @@ the bot, or the client's channel views. How agents behave in channels is in
   `crates/agents/src/discussing.rs`): a message that begins a discussion or
   is in its thread gives no agent its own turn; with a lead, a person naming
   no agent goes to the lead.
-- Turns are `agent.task` from `std/discussion-turn` (keeps nothing, calls
-  itself, bounded by the cap) with `thread:<root>`, shown the thread at turn
-  start (never baked into the prompt). A stretch is `std/discussion`, kept,
-  whose ending posts once (`says` of `discussion.end`).
+- Turns are `agent.task` decided by `std/discussion` (a behaviour, in
+  JavaScript: `behaviours/std/discussion.js`), each keyed `turn-<nth>` and
+  asked by the word `<root>:<stretch>:<nth>`, bounded by the cap, with
+  `thread:<root>`, shown the thread at turn start (never baked into the
+  prompt). Its ending posts once (`says` of `discussion.end`). The text
+  `std/discussion-turn` stays only for what still runs it.
 - A message's kind (a plan, something to discuss) is a mark it is posted with
   (`kernel::discussed::MARKS`, `messages.mark`), never read from its words; an
   agent's answer is marked by the word its turn ends with where the channel
@@ -320,7 +322,10 @@ the bot, or the client's channel views. How agents behave in channels is in
   and execution (`Channels::said_already`, `SaidBy.doing`; `ActionCx::doing`
   distinguishes each try, hook entry and task element). Message, attachments
   and event are one write (`Channels::insert`); a message an earlier version
-  wrote but never emitted is announced when found.
+  wrote but never emitted is announced when found. A post of a run that
+  keeps nothing, begun again in the place of one a stop cut, is found by
+  the asking instead (`Channels::said_anew`; *Taking up a step* in
+  restarts.md).
 - Something new an action leaves behind records which step left it and looks
   for that when `ActionCx::again` says it is a re-run; only then may it
   declare `.idempotent()`.
@@ -351,7 +356,7 @@ the bot, or the client's channel views. How agents behave in channels is in
   (`saidNow`, `whoNow`, `addedBy`).
 - A step's own `emit` carries no `through`; the history keeper finds the
   blueprint from the emitting instance (`studio::through`,
-  `Engine::running_in_hand`, `runs::blueprint_kept`). Checked by `lanes.rs`
+  `Engine::running_in_hand`, `runs::behaviour_kept`). Checked by `lanes.rs`
   and the studio suite's `stepped.rs`.
 - `wrote` (an agent's actor only) names whose work a step adds a record from
   (`kernel::worded::from_what`, `fromWhat`); it grants nothing, and shipped
@@ -449,7 +454,7 @@ the bot, or the client's channel views. How agents behave in channels is in
   `POST`/`GET /api/records/{id}/attachments`, `DELETE …/{attachment}`,
   `GET /api/attachments/{id}` (a `ratt_` id is a record's,
   `attaching::is_of_a_record`), `mw record attach|attachments|detach`,
-  `mw attachment`, and the action `record.attach` (a stand-in in a sandbox).
+  `mw attachment`, and the action `record.attach`.
 - Stored like a channel's: a file in the same data folder
   (`snapshot::ATTACHMENTS`; a copy takes it by the ids its databases list,
   `attaching::attached_ids`, `copy::attached`) and a row of

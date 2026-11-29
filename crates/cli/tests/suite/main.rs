@@ -7,20 +7,19 @@ mod archived;
 mod asked;
 mod away;
 mod begun;
+mod behaved;
 mod beside;
 mod beyond;
 mod bot;
-mod carried;
 mod compared;
 mod conversed;
 mod copies;
-mod current;
 mod cut;
 mod daemon;
 mod documented;
 mod drained;
 mod environed;
-mod explained;
+mod everywhere;
 mod external;
 mod filed;
 mod first;
@@ -28,35 +27,35 @@ mod flagged;
 mod fleets;
 mod followed;
 mod guarded;
-mod heard;
 mod inbox;
 mod kept;
 mod kept_logs;
 mod keyed;
 mod keys;
 mod kinds;
-mod laying;
 mod library;
-mod moved;
+mod mirrored;
 mod opened;
 mod outlined;
 mod outliving;
+mod packaged;
 mod packages;
 mod places;
 mod played;
+mod pressed;
 mod profiles;
 mod records;
 mod renamed;
 mod researched;
 mod restarted;
-mod sandboxed;
 mod session_kept;
 mod signins;
 mod spaces;
 mod standin;
 mod stores;
 mod tells;
-mod texts;
+#[path = "../../../api/tests/suite/texted.rs"]
+mod texted;
 mod threads;
 mod topics;
 mod trashed;
@@ -74,7 +73,6 @@ mod written;
 #[cfg(unix)]
 #[path = "../../../hosting/standin/ports.rs"]
 mod ports;
-mod pressed;
 
 use std::path::PathBuf;
 use std::process::Stdio;
@@ -232,7 +230,7 @@ impl Drop for Ended<'_> {
 /// Fails the test whose node emitted an event that is not as this program
 /// says its events are (`Node::undeclared`): every node a test starts is
 /// asked as it is put away, so that the whole suite holds the program to
-/// what blueprints are checked against.
+/// what behaviours are checked against.
 fn held(node: &Node) {
     let undeclared = node.undeclared();
     if !std::thread::panicking() && !undeclared.is_empty() {
@@ -314,8 +312,42 @@ pub fn command_in(dir: &std::path::Path, url: &str, args: &[&str]) -> tokio::pro
     command
 }
 
-/// Runs the binary that way, and waits for it.
+/// Runs the binary that way, and waits for it. A behaviour's text a test
+/// applies by its file is played as a behaviour of the test's own, loaded
+/// first (the API suite's `texted.rs`).
 pub async fn run_in(dir: &std::path::Path, url: &str, env: &[(&str, String)], args: &[&str]) -> Ran {
+    let mut args: Vec<String> = args.iter().map(|one| one.to_string()).collect();
+    if let Some(at) = args.iter().position(|one| one == "apply")
+        && let Some(file) = args.get(at + 1).cloned()
+        && brand::is_text_path(&file)
+        && let Ok(text) = std::fs::read_to_string(&file)
+    {
+        // What it calls by name beside it is loaded first, the same way.
+        let beside = std::path::Path::new(&file).parent().map(std::fs::read_dir);
+        for other in beside.into_iter().flatten().flatten().flatten() {
+            let path = other.path().to_string_lossy().into_owned();
+            if path == file || !brand::is_text_path(&path) {
+                continue;
+            }
+            let Ok(other) = std::fs::read_to_string(&path) else { continue };
+            let Ok((name, script)) = texted::script(&other) else { continue };
+            if name.contains('/') {
+                continue;
+            }
+            let written = format!("{path}.js");
+            std::fs::write(&written, script).unwrap();
+            Box::pin(run_in(dir, url, env, &["behaviour", "load", &written, "--json"])).await;
+        }
+        let (name, script) = texted::script(&text).unwrap_or_else(|why| panic!("{why}:\n{text}"));
+        let written = format!("{file}.js");
+        std::fs::write(&written, script).unwrap();
+        let loaded = Box::pin(run_in(dir, url, env, &["behaviour", "load", &written, "--json"])).await;
+        let version: serde_json::Value = serde_json::from_str(&loaded.out).unwrap_or_default();
+        let Some(version) = version["version"].as_str() else { return loaded };
+        args[at + 1] = format!("{name}@{version}");
+    }
+    let args: Vec<&str> = args.iter().map(String::as_str).collect();
+    let args = args.as_slice();
     let mut command = command_in(dir, url, args);
     for (name, value) in env {
         command.env(name, value);
@@ -371,7 +403,7 @@ impl Rig {
         self.dir.join("data/projects").join(id)
     }
 
-    /// Where the factory keeps `id`'s own blueprints, in its data folder
+    /// Where the factory keeps `id`'s own behaviours, in its data folder
     /// (`@blueprints/` of the project's): a test that writes one as an
     /// editor would writes it here.
     pub fn placed(&self, id: &str) -> PathBuf {

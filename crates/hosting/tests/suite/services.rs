@@ -2,37 +2,36 @@ use conductor::{InstanceStatus, RunStatus};
 use hosting::Status;
 use serde_json::json;
 
-use crate::standin::cmd;
+use std::sync::Arc;
+
+use serde_json::Value;
+
+use crate::plan::{Plan, plan, step as decided};
+use crate::standin::argv;
 use crate::{Rig, alive, gone, line, pids, soon, step};
 
-/// A service that records its pid, says it is up, and idles.
-fn idle() -> String {
-    let serves = cmd(&["write", "${params.name}.pid", "%:pid%", "say", "up on %PORT%", "idle"]);
-    format!(
-        "\
-blueprint: idle
-permissions: [fleet]
-params: {{ name: idle }}
-steps:
-  start:
-    do: service.start
-    with:
-      name: ${{params.name}}
-      cmd: {serves}
-"
-    )
+/// What starts one service as `start`, under the name `named`.
+fn starts(named: &str, takes: &[&str], with: Value) -> Arc<Plan> {
+    plan(named, takes, vec![decided("start", "service.start", with)], json!({}))
+}
+
+/// A service that records its pid, says it is up, and idles: called what
+/// its `name` says, `idle` where it says nothing.
+fn idle() -> Arc<Plan> {
+    let serves = argv(&["write", "${ params.name ?? 'idle' }.pid", "%:pid%", "say", "up on %PORT%", "idle"]);
+    starts("idle", &["name"], json!({ "name": "${ params.name ?? 'idle' }", "cmd": serves }))
 }
 
 /// A service that does nothing, for good.
-fn idles() -> String {
-    cmd(&["idle"])
+fn idles() -> Value {
+    argv(&["idle"])
 }
 
 #[tokio::test]
 async fn a_service_runs_until_the_instance_that_owns_it_is_stopped() {
     let rig = Rig::new().await;
     let mut lines = rig.lines();
-    let applied = rig.apply(&idle(), json!({})).await;
+    let applied = rig.apply(idle(), json!({})).await;
     let run = rig.finished(&applied).await;
     let started = &step(&run, "start").output;
     let port = started["port"].as_u64().unwrap();
@@ -69,27 +68,14 @@ async fn health_is_checked_and_changes_are_announced() {
     // The check is a line for the system's shell, as a user writes one:
     // here the stand-in's file with what it is to look for, which either
     // shell reads the same way.
-    let (serves, healthy) = (idles(), crate::standin::word(&crate::standin::line(&["has", "healthy"])));
-    let applied = rig
-        .apply(
-            &format!(
-                "\
-blueprint: checked
-permissions: [fleet]
-steps:
-  start:
-    do: service.start
-    with:
-      name: web
-      cmd: {serves}
-      health: {{ cmd: {healthy}, interval: 100ms, unhealthy_after: 2 }}
-  ready: {{ do: service.wait_healthy, with: {{ service: web, timeout: 60s }} }}
-  report: {{ do: service.status, with: {{ service: web }} }}
-"
-            ),
-            json!({}),
-        )
-        .await;
+    let (serves, healthy) = (idles(), crate::standin::line(&["has", "healthy"]));
+    let health = json!({ "cmd": healthy, "interval": "100ms", "unhealthy_after": 2 });
+    let steps = vec![
+        decided("start", "service.start", json!({ "name": "web", "cmd": serves, "health": health })),
+        decided("ready", "service.wait_healthy", json!({ "service": "web", "timeout": "60s" })),
+        decided("report", "service.status", json!({ "service": "web" })),
+    ];
+    let applied = rig.apply(plan("checked", &[], steps, json!({})), json!({})).await;
     rig.event("service.started", |_| true).await;
     assert_eq!(rig.hosting.services()[0].status, Status::Starting, "not healthy until a check passes");
 
@@ -124,23 +110,46 @@ steps:
 }
 
 #[tokio::test]
+async fn waiting_for_a_service_to_be_unhealthy_returns_only_once_that_has_been_said() {
+    let rig = Rig::new().await;
+    let (serves, healthy) = (idles(), crate::standin::line(&["has", "healthy"]));
+    std::fs::write(rig.path("healthy"), "").unwrap();
+    let health = json!({ "cmd": healthy, "interval": "100ms", "unhealthy_after": 2 });
+    let steps = vec![
+        decided("start", "service.start", json!({ "name": "web", "cmd": serves, "health": health })),
+        decided("ready", "service.wait_healthy", json!({ "service": "web", "timeout": "60s" })),
+    ];
+    let applied = rig.apply(plan("checked", &[], steps, json!({})), json!({})).await;
+    assert_eq!(step(&rig.finished(&applied).await, "ready").output["healthy"], true);
+
+    // Its status is set before it is said; whoever waits for it hears of
+    // it only after the saying, whichever of the two the machine gets to first.
+    let hosting = rig.hosting.clone();
+    let waiting = tokio::spawn(async move { hosting.said_to_be("web", Status::Unhealthy).await });
+    std::fs::remove_file(rig.path("healthy")).unwrap();
+    assert!(soon("it to be said to be unhealthy", waiting).await.unwrap());
+    let said: Vec<String> = rig.events("service.*").await.into_iter().map(|event| event.topic).collect();
+    assert_eq!(said.last().map(String::as_str), Some("service.unhealthy"), "{said:?}");
+
+    std::fs::write(rig.path("healthy"), "").unwrap();
+    assert!(soon("it to be said to be healthy again", rig.hosting.said_to_be("web", Status::Healthy)).await);
+    let said: Vec<String> = rig.events("service.*").await.into_iter().map(|event| event.topic).collect();
+    assert_eq!(said.last().map(String::as_str), Some("service.healthy"), "{said:?}");
+    // Of a service there is none of, nothing is waited for.
+    assert!(!rig.hosting.said_to_be("nobody", Status::Unhealthy).await);
+    rig.engine.stop(&applied.instance).await.unwrap();
+}
+
+#[tokio::test]
 async fn waiting_on_a_service_that_dies_says_how_it_died() {
     let rig = Rig::new().await;
-    let dies = cmd(&["err", "cannot bind", "exit", "7"]);
-    let run = rig
-        .run(
-            &format!(
-                "\
-blueprint: stillborn
-permissions: [fleet]
-steps:
-  start: {{ do: service.start, with: {{ name: dud, cmd: {dies}, restart: never, health: {{ tcp: true }} }} }}
-  ready: {{ do: service.wait_healthy, with: {{ service: dud }} }}
-"
-            ),
-            json!({}),
-        )
-        .await;
+    let dies = argv(&["err", "cannot bind", "exit", "7"]);
+    let start = json!({ "name": "dud", "cmd": dies, "restart": "never", "health": { "tcp": true } });
+    let steps = vec![
+        decided("start", "service.start", start),
+        decided("ready", "service.wait_healthy", json!({ "service": "dud" })),
+    ];
+    let run = rig.run(plan("stillborn", &[], steps, json!({})), json!({})).await;
     assert_eq!(run.status, RunStatus::Failed);
     assert_eq!(step(&run, "ready").error.as_deref(), Some("`dud` is exited: it exited with code 7"));
     let logged = rig.engine.logs().tail("services", "dud", 5);
@@ -150,22 +159,9 @@ steps:
 #[tokio::test]
 async fn a_crashing_service_is_restarted_within_a_budget_and_then_given_up_on() {
     let rig = Rig::new().await;
-    let crashes = cmd(&["append", "lives", "life", "exit", "1"]);
-    let applied = rig
-        .apply(
-            &format!(
-                "\
-blueprint: crashy
-permissions: [fleet]
-steps:
-  start:
-    do: service.start
-    with: {{ name: crashy, cmd: {crashes}, max_restarts: 2, restart_backoff: 10ms }}
-"
-            ),
-            json!({}),
-        )
-        .await;
+    let crashes = argv(&["append", "lives", "life", "exit", "1"]);
+    let with = json!({ "name": "crashy", "cmd": crashes, "max_restarts": 2, "restart_backoff": "10ms" });
+    let applied = rig.apply(starts("crashy", &[], with), json!({})).await;
     let failed = rig.event("service.failed", |_| true).await;
     assert_eq!(failed.data["reason"], "restarted 2 times within an hour; giving up");
     assert_eq!(
@@ -185,22 +181,9 @@ async fn a_service_whose_process_ended_is_not_healthy_while_it_waits_to_be_start
     let rig = Rig::new().await;
     // Healthy as it starts, since nothing checks it; then it ends, and is
     // to be started again only after a long wait.
-    let ends = cmd(&["exit", "1"]);
-    let applied = rig
-        .apply(
-            &format!(
-                "\
-blueprint: brief
-permissions: [fleet]
-steps:
-  start:
-    do: service.start
-    with: {{ name: brief, cmd: {ends}, restart_backoff: 10m }}
-"
-            ),
-            json!({}),
-        )
-        .await;
+    let ends = argv(&["exit", "1"]);
+    let with = json!({ "name": "brief", "cmd": ends, "restart_backoff": "10m" });
+    let applied = rig.apply(starts("brief", &[], with), json!({})).await;
     rig.event("service.healthy", |event| event.data["service"] == "brief").await;
     rig.event("service.restarting", |event| event.data["service"] == "brief").await;
     let info = &rig.hosting.services()[0];
@@ -218,21 +201,11 @@ async fn what_a_projects_service_says_of_itself_is_kept_with_what_else_is_said_o
     rig.journal.keeps_projects_in_memory().await.unwrap();
     let shop = rig.journal.own("shop").await.unwrap();
     // Its check is a line either system's shell reads, and ends well.
-    let source = format!(
-        "\
-blueprint: owned
-permissions: [fleet]
-steps:
-  start:
-    do: service.start
-    with:
-      name: web
-      cmd: {}
-      health: {{ cmd: \"exit 0\", interval: 100ms }}
-",
-        idles()
-    );
-    let request = conductor::Apply { project: Some("shop".into()), ..rig.request(&source, json!({})) };
+    let with = json!({ "name": "web", "cmd": idles(), "health": { "cmd": "exit 0", "interval": "100ms" } });
+    let request = conductor::Apply {
+        project: Some("shop".into()),
+        ..rig.request(starts("owned", &[], with), json!({}))
+    };
     let applied = rig.engine.apply(request).await.unwrap();
     let said = async |topic: &'static str| {
         let mut follow = shop.follow(0, topic);
@@ -266,21 +239,11 @@ steps:
 async fn a_service_started_for_a_project_is_that_projects_and_still_is_after_a_restart() {
     let mut rig = Rig::new().await;
     // Its check is a line either system's shell reads, and ends well.
-    let source = format!(
-        "\
-blueprint: owned
-permissions: [fleet]
-steps:
-  start:
-    do: service.start
-    with:
-      name: web
-      cmd: {}
-      health: {{ cmd: \"exit 0\", interval: 100ms }}
-",
-        idles()
-    );
-    let request = conductor::Apply { project: Some("shop".into()), ..rig.request(&source, json!({})) };
+    let with = json!({ "name": "web", "cmd": idles(), "health": { "cmd": "exit 0", "interval": "100ms" } });
+    let request = conductor::Apply {
+        project: Some("shop".into()),
+        ..rig.request(starts("owned", &[], with), json!({}))
+    };
     let applied = rig.engine.apply(request).await.unwrap();
     rig.event("service.healthy", |_| true).await;
     assert_eq!(rig.hosting.services()[0].project.as_deref(), Some("shop"));
@@ -303,7 +266,7 @@ steps:
 async fn a_service_survives_a_restart_of_the_conductor_and_is_adopted_not_started_twice() {
     let mut rig = Rig::new().await;
     let mut lines = rig.lines();
-    let applied = rig.apply(&idle(), json!({ "name": "steady" })).await;
+    let applied = rig.apply(idle(), json!({ "name": "steady" })).await;
     rig.finished(&applied).await;
     rig.event("service.healthy", |_| true).await;
     line(&mut lines, "up on").await;
@@ -325,7 +288,7 @@ async fn a_service_survives_a_restart_of_the_conductor_and_is_adopted_not_starte
 async fn a_service_that_died_while_the_conductor_was_down_is_reported_not_assumed() {
     let mut rig = Rig::new().await;
     let mut lines = rig.lines();
-    let applied = rig.apply(&idle(), json!({ "name": "fragile" })).await;
+    let applied = rig.apply(idle(), json!({ "name": "fragile" })).await;
     rig.finished(&applied).await;
     rig.event("service.healthy", |_| true).await;
     // The pid file is written just before this line is printed.
@@ -347,11 +310,11 @@ async fn a_service_that_died_while_the_conductor_was_down_is_reported_not_assume
 #[tokio::test]
 async fn starting_the_same_service_again_is_a_no_op_and_a_different_one_is_refused() {
     let rig = Rig::new().await;
-    let first = rig.apply(&idle(), json!({})).await;
+    let first = rig.apply(idle(), json!({})).await;
     let port = step(&rig.finished(&first).await, "start").output["port"].clone();
 
     let again =
-        rig.engine.apply(conductor::Apply { force: true, ..rig.request(&idle(), json!({})) }).await.unwrap();
+        rig.engine.apply(conductor::Apply { force: true, ..rig.request(idle(), json!({})) }).await.unwrap();
     assert_eq!(
         step(&rig.finished(&again).await, "start").output["port"],
         port,
@@ -359,11 +322,8 @@ async fn starting_the_same_service_again_is_a_no_op_and_a_different_one_is_refus
     );
     assert_eq!(rig.events("service.started").await.len(), 1);
 
-    let other = format!(
-        "blueprint: other\npermissions: [fleet]\nsteps:\n  start: {{ do: service.start, with: {{ name: idle, cmd: {} }} }}\n",
-        idles()
-    );
-    let run = rig.run(&other, json!({})).await;
+    let other = starts("other", &[], json!({ "name": "idle", "cmd": idles() }));
+    let run = rig.run(other, json!({})).await;
     assert_eq!(
         step(&run, "start").error.as_deref(),
         Some("a different service called `idle` is already running; stop it first or use another name")
@@ -372,7 +332,7 @@ async fn starting_the_same_service_again_is_a_no_op_and_a_different_one_is_refus
 }
 
 /// A service that says things of its own in what it prints, and idles.
-fn talker() -> String {
+fn talker() -> Arc<Plan> {
     let says = [
         "starting up",
         r#"::measure {"name": "checkout.done", "value": 12.5}"#,
@@ -384,29 +344,17 @@ fn talker() -> String {
         "all said",
     ];
     let words: Vec<&str> = says.iter().flat_map(|line| ["say", line]).chain(["idle"]).collect();
-    format!(
-        "
-blueprint: talker
-permissions: [fleet]
-steps:
-  host:
-    labels: {{ variant: b }}
-    task:
-      start:
-        do: service.start
-        with:
-          name: checkout
-          cmd: {}
-",
-        cmd(&words)
-    )
+    starts("talker", &[], json!({ "name": "checkout", "cmd": argv(&words) }))
 }
 
 #[tokio::test]
 async fn a_service_says_measurements_and_events_of_its_own_in_what_it_prints() {
     let rig = Rig::new().await;
     let mut lines = rig.lines();
-    let applied = rig.apply(&talker(), json!({})).await;
+    // Everything measured under it carries the label it was started with.
+    let labels = [("variant".to_string(), "b".to_string())].into_iter().collect();
+    let asked = conductor::Apply { labels, ..rig.request(talker(), json!({})) };
+    let applied = rig.engine.apply(asked).await.unwrap();
     rig.finished(&applied).await;
     line(&mut lines, "all said").await;
 
@@ -470,7 +418,7 @@ async fn a_program_that_takes_its_port_and_its_name_as_arguments_is_told_them_th
     let rig = Rig::new().await;
     // No shell reads a variable for a program started from a list of
     // arguments; one that wants its port after `--port=` is given it there.
-    let serves = cmd(&[
+    let serves = argv(&[
         "write",
         "told",
         "{name}",
@@ -482,23 +430,8 @@ async fn a_program_that_takes_its_port_and_its_name_as_arguments_is_told_them_th
         "{port} again",
         "idle",
     ]);
-    let applied = rig
-        .apply(
-            &format!(
-                "\
-blueprint: argued
-permissions: [fleet]
-steps:
-  start:
-    do: service.start
-    with:
-      name: web-g2
-      cmd: {serves}
-"
-            ),
-            json!({}),
-        )
-        .await;
+    let applied =
+        rig.apply(starts("argued", &[], json!({ "name": "web-g2", "cmd": serves })), json!({})).await;
     rig.finished(&applied).await;
     let port = rig.hosting.services()[0].port;
     assert!(port > 0);
@@ -530,28 +463,14 @@ async fn a_service_is_stopped_when_its_program_has_ended_and_not_when_it_has_onl
     // nothing is asked (Windows), the program is one that only goes on,
     // and nothing is put away.
     let tidies = if cfg!(unix) {
-        "[sh, -c, 'trap \"sleep 0.3; echo away > put-away; exit 0\" TERM; echo $$ > up; i=0; while [ $i -lt 12000 ]; do i=$((i+1)); sleep 0.05 & wait $!; done']".to_string()
+        let goes = "trap \"sleep 0.3; echo away > put-away; exit 0\" TERM; echo $$ > up; i=0; while [ $i -lt 12000 ]; do \
+                    i=$((i+1)); sleep 0.05 & wait $!; done";
+        json!(["sh", "-c", goes])
     } else {
-        cmd(&["write", "up", "%:pid%", "idle"])
+        argv(&["write", "up", "%:pid%", "idle"])
     };
-    let applied = rig
-        .apply(
-            &format!(
-                "\
-blueprint: tidy
-permissions: [fleet]
-steps:
-  start:
-    do: service.start
-    with:
-      name: tidy
-      restart: never
-      cmd: {tidies}
-"
-            ),
-            json!({}),
-        )
-        .await;
+    let with = json!({ "name": "tidy", "restart": "never", "cmd": tidies });
+    let applied = rig.apply(starts("tidy", &[], with), json!({})).await;
     rig.finished(&applied).await;
     let up = crate::soon("the program to be up", async {
         loop {
@@ -577,7 +496,7 @@ async fn what_a_factory_left_running_is_ended_for_its_test_and_another_factorys_
     let (rig, other) = (Rig::new().await, Rig::new().await);
     for (rig, name) in [(&rig, "left"), (&other, "others")] {
         let mut lines = rig.lines();
-        let applied = rig.apply(&idle(), json!({ "name": name })).await;
+        let applied = rig.apply(idle(), json!({ "name": name })).await;
         rig.finished(&applied).await;
         rig.event("service.healthy", |event| event.data["service"] == name).await;
         // The pid file is written just before this line is printed, and a
@@ -612,7 +531,7 @@ fn what_is_said_of_a_health_check_is_every_word_one_is_read_by_and_no_other() {
         .iter()
         .map(|(path, kind, says)| (path.to_string(), kind.to_string(), says.to_string()))
         .collect();
-    assert_eq!(blueprint::Within::of(table).rows(), owned, "every row is read, in the order it is written");
+    assert_eq!(behaviour::Within::of(table).rows(), owned, "every row is read, in the order it is written");
     assert!(table.iter().all(|(_, _, says)| !says.is_empty()), "each says a sentence");
     // The reading, in the source: each word it asks the mapping for.
     let path = concat!(env!("CARGO_MANIFEST_DIR"), "/src/service.rs");

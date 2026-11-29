@@ -4,7 +4,7 @@
 // `treedrag.ts`); this is what a project's outline hands it. Only for
 // whoever may arrange the project, and only of what its outline can place:
 // a thing's line, a folder's line; never what is under the Repo or
-// Blueprints, which is listed by the disk and by what the project runs.
+// Behaviours, which is listed by the disk and by what the project runs.
 // Each landing is one `put`; a step by the keyboard goes by what is drawn
 // (`drawnOf`), and where it lands in a folder that folder is unfolded so
 // that the line keeping the keyboard is in view.

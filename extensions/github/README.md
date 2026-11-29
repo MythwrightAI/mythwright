@@ -8,8 +8,8 @@ A lane keeps what its agent changed as a commit on a branch of its own,
 `lane/<card>`, and with `push` sends that branch to the repository's
 remote. That is as far as the application goes: it knows no service that
 hosts repositories. When the branch has been sent, the lane says so, as an
-event of its card (`card.pushed`). This package brings one blueprint,
-`github/pull-requests`, which hears that for one project and asks the `gh`
+event of its card (`card.pushed`). This package brings a behaviour,
+`github/pull-requests` (JavaScript, in `behaviours/`), which hears that for one project and asks the `gh`
 program on the device to open a pull request for the branch:
 
 - its **title** is the card's title;
@@ -25,7 +25,7 @@ card (`card.proposed`), so that the card's history keeps it. One that could
 not be opened is said in the channel too, with why. Nothing here merges,
 closes or deletes anything, on the device or on GitHub.
 
-It also brings the actions that blueprint does, each one way of running the
+It also brings the actions that behaviour decides, each one way of running the
 program (`mw actions github.find` says what one takes and gives):
 
 | Action | |
@@ -56,7 +56,7 @@ If the repository has more than one remote, `gh` decides which it means;
 ## Turning it on
 
 ```sh
-mw extension add github
+mw package add github
 mw apply fleet --project shop --param push=true
 mw apply github/pull-requests --project shop
 ```
@@ -102,7 +102,7 @@ An application's installation token is given under the user
 `https://x-access-token@github.com/...`. The second is this package's: the
 program is handed the token as `GH_TOKEN`, which it goes by in place of
 anything it has kept, so each pull request is opened by the token's
-account. A token GitHub will not take is said when the blueprint is
+account. A token GitHub will not take is said when the behaviour is
 applied, and sends and opens nothing as anybody else.
 
 What the token allows is GitHub's to hold to, and the factory does not
@@ -117,7 +117,7 @@ others. Nothing is copied wholesale: a card is here only, and an issue is
 on GitHub only, until somebody links the two.
 
 ```sh
-mw extension add github
+mw package add github
 mw apply github/issues --project shop
 mw record add shop links card=shop-12      # an issue is made for the card
 mw record add shop links issue=48          # a card is made for the issue
@@ -285,7 +285,7 @@ daemon, with everything their account may do.
 
 It needs `extensions:github`, `board`, `records`, `projects` to declare
 its table, `channels:write`, `emit` to say its own events, and
-`blueprints` to start what asks on a timer. Told a `key`, whoever applies it also holds `secrets:use` and
+`blueprints` (the scope) to start what asks on a timer. Told a `key`, whoever applies it also holds `secrets:use` and
 `shell`, as for any program handed a secret in its environment.
 
 **Stopped in the middle.** What the program does at GitHub that cannot

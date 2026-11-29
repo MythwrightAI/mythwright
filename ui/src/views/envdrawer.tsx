@@ -14,6 +14,7 @@
 
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { call } from '../api.ts';
+import { nameOf } from '../behaving.ts';
 import { goneBy } from '../drawerkept.ts';
 import { environmentsOf, readEnvironments } from '../envsheld.ts';
 import { type May, type Secret, type Variable, handedAs, mayOf, secretSaid, valueOf, written } from '../projectenvs.ts';
@@ -289,7 +290,7 @@ function SetSecret(props: { base: string; name: string; replaces: boolean; onClo
 
 /** Where a secret is named, as phrases: what would fail for want of it. */
 interface Named {
-  instances: { key: string; blueprint: string }[];
+  instances: { key: string; behaviour: string }[];
   services: { name: string; variable: string }[];
   agents: { name: string; variable: string }[];
 }
@@ -307,7 +308,7 @@ function TakeSecret(props: { base: string; name: string; onClose: () => void; on
     ? [
         ...named.agents.map((agent) => `the agent ${agent.name}, as ${agent.variable}`),
         ...named.services.map((service) => `the service ${service.name}, as ${service.variable}`),
-        ...named.instances.map((instance) => `${instance.blueprint} (${instance.key}), which is running`),
+        ...named.instances.map((instance) => `${nameOf(instance.behaviour)} (${instance.key}), which is running`),
       ]
     : [];
   const take = async () => {

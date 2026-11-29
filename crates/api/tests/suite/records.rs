@@ -1,6 +1,6 @@
 //! Records of a collection that is not a board, from the outside: a
-//! blueprint declares a project's sprints, and they are made, changed and
-//! taken away over HTTP and by a blueprint's steps.
+//! behaviour declares a project's sprints, and they are made, changed and
+//! taken away over HTTP and by a behaviour's steps.
 
 use reqwest::{Method, StatusCode};
 use serde_json::{Value, json};
@@ -257,7 +257,7 @@ async fn a_key_reads_and_writes_records_only_as_far_as_it_says() {
     assert_eq!(status, StatusCode::BAD_REQUEST, "{unkept}");
     assert!(
         message(&unkept).starts_with("what is said on a record of `board` would be kept nowhere")
-            && message(&unkept).contains("apply its blueprint again"),
+            && message(&unkept).contains("apply its behaviour again"),
         "{unkept}"
     );
     assert_eq!(rig.count_of("record.commented").await, 0);
@@ -304,14 +304,7 @@ outputs:
     );
     assert_eq!(history(&rig, "shop-sprints-2", 2).await, ["conductor planned it", "conductor took it away"]);
 
-    // A blueprint that does not say it uses records is told so, and one may not write a card this way.
-    let unsaid = steps.replace("permissions: [records]", "permissions: [board]");
-    let (status, checked) = rig.post("/api/blueprints/check", json!({ "source": unsaid })).await;
-    assert_eq!(status, StatusCode::OK, "{checked}");
-    assert!(
-        checked.to_string().contains("this uses `records:write`, which is not listed under `permissions`"),
-        "{checked}"
-    );
+    // One may not write a card this way.
     let card = "blueprint: sneak\npermissions: [records]\nsteps:\n  add:\n    do: record.add\n    with: { collection: board, fields: { title: Till, status: todo } }\n";
     let refused = applied(&rig, card).await;
     assert_eq!(refused["finished"]["status"], "failed", "{refused}");
@@ -398,7 +391,7 @@ outputs:
 async fn a_watch_says_in_a_channel_what_happens_to_a_record_that_is_not_a_card() {
     let rig = planned("local").await;
     let watch = json!({
-        "blueprint": "std/watch", "project": "shop", "key": "watch-sprints", "wait": true,
+        "behaviour": "std/watch", "project": "shop", "key": "watch-sprints", "wait": true,
         "params": { "collection": "sprints", "channel": "general" },
     });
     assert_eq!(rig.send("/api/apply", watch).await["finished"]["status"], "ok");
@@ -445,7 +438,7 @@ async fn a_watch_says_in_a_channel_what_happens_to_a_record_that_is_not_a_card()
 #[tokio::test]
 async fn a_tables_rows_are_read_with_what_they_leave_unsaid_filled_in_whatever_the_table_is_for() {
     // Shelves and the boxes on them: tables of nobody's fleet. What a row
-    // leaves unsaid is filled in by what the blueprint that reads hands,
+    // leaves unsaid is filled in by what the behaviour that reads hands,
     // and where it hands nothing, by the kind of field it is.
     let rig = Rig::new().await;
     rig.send("/api/projects", json!({ "name": "Shop" })).await;

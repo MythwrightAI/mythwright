@@ -548,7 +548,7 @@ impl Records {
         if !by.can("board:read") {
             by.require("records:read")?;
         }
-        let name = blueprint::expr::slug(table);
+        let name = kernel::text::slug(table);
         let table = self.collections.get(project, &name).await?;
         // One kept from whoever asks is not there for them.
         if table.open_to(by).is_err() {

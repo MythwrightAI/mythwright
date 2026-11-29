@@ -5,7 +5,7 @@
 //! stage there begins nothing for it, it says so once each time it comes,
 //! and it is taken up when the last of what holds it is pressed. Who may
 //! press is asked of whoever presses, by every way there is (the route,
-//! the bot, a blueprint's step), never of whoever applied the fleet. With
+//! the bot, a behaviour's step), never of whoever applied the fleet. With
 //! no row, everything is as it always was.
 
 use reqwest::{Method, StatusCode};
@@ -14,6 +14,20 @@ use serde_json::{Value, json};
 use crate::Rig;
 use crate::fleets::{add, add_row, card, rig, shop};
 use crate::lanes::{history, move_card, moved};
+
+/// A text, as a test of this suite reads one, that presses `signed` on a card.
+const BOARD_PRESS: &str = "\
+blueprint: signed-when-it-passes
+permissions: [board:write]
+
+params:
+  card: { type: string, description: The card whose checks passed. }
+
+steps:
+  signed:
+    do: board.press
+    with: { id: \"${params.card}\", action: signed }
+";
 
 /// Presses `action` on `id` with `token`: what was answered, and how.
 async fn press(rig: &Rig, token: &str, id: &str, action: &str, back: bool) -> (StatusCode, Value) {
@@ -183,13 +197,13 @@ async fn the_bot_presses_as_whoever_asks_it_and_a_blueprints_step_as_whoever_app
     assert_eq!(answer.data["body"], format!("`{first}`: signed is pressed, and nothing holds it now."));
     moved(&rig, &first, "doing", now).await;
 
-    // A blueprint's step, as whoever applied it: here a key that may not
+    // A behaviour's step, as whoever applied it: here a key that may not
     // change cards, which is refused, and then the owner.
     let second = add(&rig, "Put the shelves up", &[]).await;
     move_card(&rig, &second, "ready", None).await;
     let id = second.clone();
     rig.event("board.item.held", move |event| event.data["id"] == id.as_str()).await;
-    let source = kernel::asked::BOARD_PRESS;
+    let source = BOARD_PRESS;
     let asked = json!({ "source": source, "project": "shop", "params": { "card": second }, "wait": true });
     let narrow = crate::held::key(&rig, &["blueprints", "board:read"]).await;
     let (status, refused) = rig.call(Method::POST, "/api/apply", Some(&narrow), Some(asked.clone())).await;
@@ -222,16 +236,25 @@ async fn a_held_card_is_held_still_when_the_daemon_is_back_and_is_said_to_be_onc
 }
 
 /// What the working stage's look at a card came to, the first time it is
-/// looked at after `after`: the word its row's `due` answered.
+/// looked at after `after`: the word its row's `due` answered, as what the
+/// stage did of it says (`due` is asked as a function, and is no step).
 async fn looked(rig: &Rig, after: u64) -> String {
     let finished = rig
         .event("run.finished", move |event| {
-            event.seq > after && event.data["blueprint"] == "std/working" && event.data["flow"] == "on.begun"
+            event.seq > after
+                && event.data["behaviour"] == "std/working@18"
+                && event.data["flow"] == "on.begun"
         })
         .await;
     let run = rig.read(&format!("/api/runs/{}", finished.source.run.as_deref().unwrap())).await;
-    let due = run["steps"].as_array().unwrap().iter().find(|step| step["step"] == "due").unwrap();
-    due["output"]["came"].as_str().unwrap_or_default().to_string()
+    let did = |name: &str| run["steps"].as_array().unwrap().iter().any(|step| step["step"] == name);
+    let came = match () {
+        _ if did("hold") => "held",
+        _ if did("held") => "waits",
+        _ if did("turn") || did("at_once") || did("board") => "turn",
+        _ => "nothing",
+    };
+    came.to_string()
 }
 
 #[tokio::test]

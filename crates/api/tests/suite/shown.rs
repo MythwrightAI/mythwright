@@ -14,7 +14,7 @@ use serde_json::{Value, json};
 use crate::Rig;
 use crate::held::{applied, key, said};
 
-/// A table declared by a blueprint, with `more` said of it beside its fields.
+/// A table declared by a behaviour, with `more` said of it beside its fields.
 fn table(name: &str, more: &str) -> String {
     format!(
         "blueprint: {name}\nsteps:\n  made:\n    do: collection.ensure\n    with:\n      name: {name}\n{more}      fields:\n        title: {{ type: text, required: true }}\n        column: {{ type: text }}\n"
@@ -25,7 +25,7 @@ fn table(name: &str, more: &str) -> String {
 async fn shop() -> Rig {
     let rig = Rig::new().await;
     rig.send("/api/projects", json!({ "name": "Shop" })).await;
-    let board = json!({ "blueprint": "std/board", "project": "shop", "wait": true });
+    let board = json!({ "behaviour": "std/board", "project": "shop", "wait": true });
     assert_eq!(rig.send("/api/apply", board).await["finished"]["status"], "ok");
     rig
 }
@@ -64,7 +64,7 @@ async fn a_blueprint_says_a_table_sits_beside_another_and_what_a_row_is_about_an
     assert_eq!(applied(&rig, &narrow, &stages).await.0, "ok");
     assert_eq!(declared(&rig, "stages").await["beside"], "board");
 
-    // What it cannot say is refused where the blueprint is applied, each
+    // What it cannot say is refused where the behaviour is applied, each
     // in its sentence, and the table is left as it was.
     for (more, why) in [
         (
@@ -237,7 +237,7 @@ async fn a_table_whose_rows_are_not_written_by_hand_says_so_and_every_door_write
     let loose = table("loose", "      by_hand: true\n      history: [\"record.*\"]\n");
     assert_eq!(applied(&rig, &rig.token, &loose).await.0, "ok");
     assert!(declared(&rig, "loose").await.get("by_hand").is_none());
-    // A blueprint's step adds a row to it, as a script's command does.
+    // A behaviour's step adds a row to it, as a script's command does.
     let adds = "blueprint: adds\nsteps:\n  added:\n    do: record.add\n    with:\n      collection: runs\n      fields: { title: review, column: passed }\n";
     assert_eq!(applied(&rig, &rig.token, adds).await, ("ok".to_string(), String::new()));
     rig.send(
@@ -258,7 +258,7 @@ async fn a_table_whose_rows_are_not_written_by_hand_says_so_and_every_door_write
     assert!(wrote.iter().all(|(_, status, _)| *status == StatusCode::OK), "{wrote:?}");
     // Declared again saying nothing, by whoever may declare a table, it
     // is any table again; and saying something that is no `true` or
-    // `false` is refused before the blueprint is applied.
+    // `false` is refused as the step is done, and changes nothing.
     let narrow = key(&rig, &["projects", "records", "blueprints"]).await;
     assert_eq!(applied(&rig, &narrow, &table("runs", "")).await.0, "ok");
     assert!(declared(&rig, "runs").await.get("by_hand").is_none());
@@ -267,7 +267,11 @@ async fn a_table_whose_rows_are_not_written_by_hand_says_so_and_every_door_write
     let asked =
         json!({ "source": table("runs", "      by_hand: sometimes\n"), "project": "shop", "wait": true });
     let (status, refused) = rig.call(Method::POST, "/api/apply", Some(&rig.token), Some(asked)).await;
-    assert_eq!(status, StatusCode::BAD_REQUEST, "{refused}");
-    assert!(said(&refused).contains("`by_hand` must be bool"), "{refused}");
+    assert_eq!(status, StatusCode::OK, "{refused}");
+    assert_eq!(refused["finished"]["status"], "failed", "{refused}");
+    assert!(
+        refused["finished"]["error"].as_str().unwrap_or_default().contains("`by_hand` must be bool"),
+        "{refused}"
+    );
     assert_eq!(declared(&rig, "runs").await["by_hand"], json!(false), "as it was");
 }

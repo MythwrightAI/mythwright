@@ -2,7 +2,7 @@
 //! reading.
 //!
 //! **The one question.** Whether somebody reads a kept channel is one
-//! expression, [`reads`], and everything asks it: a route, a blueprint's
+//! expression, [`reads`], and everything asks it: a route, a behaviour's
 //! action, a search, and the journal as it hands an event to a listener.
 //! It is asked through three doors, which differ only in which scope is
 //! asked first, in the words a scope is always refused in:

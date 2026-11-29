@@ -149,7 +149,7 @@ async fn two_changes_to_one_card_at_the_same_moment_are_both_kept() {
     let board = &rig.studio.board;
     board.add("shop", "Add a cart", "", None, vec![], &ada()).await.unwrap();
     // A card is moved by one thing while another writes on it: its lane's
-    // round takes it as its own blueprint takes a note off it. Each reads
+    // round takes it as its own behaviour takes a note off it. Each reads
     // the card, changes it and writes the whole of it back; side by side,
     // whichever wrote last would write the card as it was before the other.
     let columns = ["ready", "doing", "review", "draft"];
@@ -427,7 +427,7 @@ async fn a_view_somebody_saved_is_kept_when_the_blueprint_is_applied_again() {
         .to_string();
     assert!(error.contains("a calendar by `title`, which is not a date"), "{error}");
 
-    // The blueprint applied again: its own view as it declares it, and theirs after.
+    // The behaviour applied again: its own view as it declares it, and theirs after.
     rig.board(&project).await;
     assert_eq!(
         names(&collections.get(&project, "board").await.unwrap()),
@@ -512,14 +512,14 @@ async fn a_view_says_which_fields_it_leaves_out_and_a_field_that_it_is_left_out_
     let hides = |collection: &studio::Collection, name: &str| -> Option<Vec<String>> {
         collection.views.iter().find(|view| view.name == name).unwrap().hides.clone()
     };
-    // A view of the blueprint's says which it leaves out, or says nothing.
+    // A view of the behaviour's says which it leaves out, or says nothing.
     assert_eq!(hides(&made, "short"), Some(vec!["due".to_string(), "kept".to_string()]));
     assert_eq!(hides(&made, "all"), None);
     let read = serde_json::to_value(&made).unwrap();
     assert_eq!(read["fields"].as_array().unwrap().iter().filter(|field| field["hidden"] == true).count(), 1);
     assert!(read["views"][0].get("hides").is_none(), "one that says nothing says nothing: {read}");
 
-    // What a blueprint's view leaves out is a field there is, or it is a slip, and said to be.
+    // What a behaviour's view leaves out is a field there is, or it is a slip, and said to be.
     let slip = declared(json!({ "short": { "kind": "table", "hides": ["dew"] } })).unwrap();
     let error = collections.ensure(&project, "notes", slip, None, &ada()).await.unwrap_err().to_string();
     assert!(
@@ -558,8 +558,8 @@ async fn a_view_says_which_fields_it_leaves_out_and_a_field_that_it_is_left_out_
     let kept = collections.save_view(&project, "notes", plain, &ada()).await.unwrap();
     assert_eq!(hides(&kept, "Mine"), Some(Vec::new()));
 
-    // The blueprint applied again, with the field somebody's view leaves out gone from the table:
-    // their views are theirs still, with what they said, and the blueprint's is as it declares it.
+    // The behaviour applied again, with the field somebody's view leaves out gone from the table:
+    // their views are theirs still, with what they said, and the behaviour's is as it declares it.
     let fewer = json!({ "title": { "type": "text", "required": true }, "due": { "type": "date" } });
     let again = studio::collections::Spec::read(
         &fewer,

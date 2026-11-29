@@ -1,5 +1,5 @@
 //! A view that lays a collection's records out by what comes first, and
-//! one that gathers them by what a field names: what a blueprint and a
+//! one that gathers them by what a field names: what a behaviour and a
 //! person say for either, kept with the collection, and refused in a
 //! sentence where it is written wrongly.
 

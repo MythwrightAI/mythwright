@@ -3,7 +3,7 @@
 //! project, and changed by whoever may write its files.
 //!
 //! **Kept** in the factory's small durable state (`kernel::outline::NAMESPACE`,
-//! by the project's id), as where a project keeps its own blueprints is:
+//! by the project's id), as where a project keeps its own behaviours is:
 //! it is how the project is shown, the factory's whatever journal keeps
 //! the project's records. So it goes into a copy of the factory
 //! (`studio::copy::KEPT`), stays where it is when a project is moved to a
@@ -50,7 +50,7 @@ pub const READ: &str = "projects:read";
 pub const WRITE: &str = "projects:write";
 
 /// What this crate says, among what the factory describes, and what a
-/// blueprint asks of it (`outline.put`).
+/// behaviour asks of it (`outline.put`).
 pub fn register(registry: &mut conductor::Registry, outlines: Outlines) {
     actions::register(registry, outlines);
     registry.emits(events::events());
@@ -169,7 +169,7 @@ impl Outlines {
     /// Puts `things` in the folder at `path` of `project`'s outline (names
     /// from the top, whatever their capitals; the top where it is empty),
     /// as `who`, making each folder of the path that is not there: the
-    /// same done twice, so that a blueprint that declares a table can
+    /// same done twice, so that a behaviour that declares a table can
     /// show it in a folder each time it is applied (`outline.put`).
     pub async fn put_in(
         &self,

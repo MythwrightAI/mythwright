@@ -1,6 +1,6 @@
 [package]
 name = "talk"
-description = "Where people and agents talk: channels, who is in each, what was said there and what is attached to it, the factory's own bot, and what a blueprint can do in a channel."
+description = "Where people and agents talk: channels, who is in each, what was said there and what is attached to it, the factory's own bot, and what a behaviour can do in a channel."
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -17,8 +17,8 @@ test = false
 doctest = false
 
 [dependencies]
+behaviour = { workspace = true }
 brand = { workspace = true }
-blueprint = { workspace = true }
 kernel = { workspace = true }
 journal = { workspace = true }
 conductor = { workspace = true }

@@ -1,10 +1,9 @@
-// One run of any blueprint as a pipeline run, a page of its own with an
+// One run of any behaviour as a pipeline run, a page of its own with an
 // address (`#/run/<id>`): what ran and how it stands, and its stages
 // (`staged.ts`), each with its steps' status and time and the whole of what
 // each step wrote, read a page at a time from its first line through the
 // run's log route (`stepout.tsx`). A `call` stage unfolds into its child's
-// run, in place. Or its graph (`rungraph.tsx`), each step a tile with how it
-// went and how long it took, a step pressed showing its output in the drawer.
+// run, in place.
 //
 // It reads once and follows what the daemon says of the run (`run.*` and
 // `step.*`, read again where the stream says it fell behind: those are
@@ -21,26 +20,19 @@ import { keptFrom, letGo } from '../gave.ts';
 import { namesOf } from '../envsheld.ts';
 import { underSaid } from '../projectenvs.ts';
 import { tell } from '../running.ts';
-import { graphOf, runIs, runsOf } from '../runread.ts';
+import { appliedBy, graphOf, runIs, runsOf } from '../runread.ts';
 import { childAt, childRun, failedAt, stageCalled, stagesOf, stageTook } from '../staged.ts';
 import { scrollsItself } from '../returned.ts';
-import { Badge, Empty, Pills, useEvents } from '../ui.tsx';
+import { Badge, Empty, useEvents } from '../ui.tsx';
 import { classes, duration, when } from '../util.ts';
 import { copy } from './pagehead.tsx';
 import { useKept, useKeptRef } from './returned.tsx';
-import { keepRunView, RunGraph, runViewKept } from './rungraph.tsx';
 import { Running, WithRunning } from './running.tsx';
 import { StepOut } from './stepout.tsx';
 import { openTab } from '../store.ts';
 import { signs } from './signs.tsx';
 // What a run waits for a person to let it go on with, drawn under its head: Approve and Decline, by the run.
 import { RunApproval as RunAsks } from './gopart.tsx';
-
-/** How a run is looked at: its stages, and where the text it ran can be had, its graph lit by how each step went. */
-const VIEWS: ['stages' | 'graph', string][] = [
-  ['stages', 'Stages'],
-  ['graph', 'Graph'],
-];
 
 /** How deep a call is unfolded into its child's run, and its child's, in place: past it the child is a link. */
 const DEEPEST = 5;
@@ -57,12 +49,11 @@ interface Read {
 async function readRun(id: string): Promise<Read> {
   const run = await api.run(id);
   const detail = await api.instance(run.instance);
-  tell(detail.instance.id, { blueprint: detail.instance.blueprint, key: detail.instance.key, project: detail.instance.project });
-  runIs(id, detail.instance.blueprint);
-  const graph = await graphOf(run, detail);
+  tell(detail.instance.id, { behaviour: detail.instance.behaviour, key: detail.instance.key, project: detail.instance.project });
+  runIs(id, detail.instance.behaviour);
+  const graph = graphOf(run, detail);
   // The version it was running as this run began: who applied that.
-  const versions = await api.versions(run.instance).catch(() => []);
-  const by = versions.find((one) => one.applied <= run.started)?.by_name ?? null;
+  const by = await appliedBy(run.instance, run.started);
   return { run, instance: detail.instance, graph, by };
 }
 
@@ -70,12 +61,6 @@ export function PipelineRun({ id }: { id: string }) {
   const [kept, setRead] = useKept<Read | null>('pipelinerun.read', null);
   const read = kept?.run.id === id ? kept : null;
   const [missing, setMissing] = useState('');
-  // A run opens on the view the last one was looked at in, in this browser: its stages, or its graph.
-  const [view, setKeptView] = useKept<'stages' | 'graph'>('pipelinerun.view', runViewKept());
-  const setView = (next: 'stages' | 'graph') => {
-    keepRunView(next);
-    setKeptView(next);
-  };
   // What is folded is kept by the tab, by run and stage, for a child's run too: everything starts unfolded, so that a run is read whole.
   const [folded, setFolded] = useKept<string[]>('pipelinerun.folded', []);
   const folds: Folds = { folded, set: setFolded };
@@ -108,8 +93,7 @@ export function PipelineRun({ id }: { id: string }) {
   return (
     <div class="pipeline-run">
       <div class="view-head">
-        <h1 class="grow truncate">{instance.blueprint}</h1>
-        <Pills value={view} options={graph ? VIEWS : VIEWS.slice(0, 1)} onChange={setView} />
+        <h1 class="grow truncate">{instance.behaviour}</h1>
         {link && (
           <button type="button" class="ghost icon" aria-label="Copy link" title="Copy an address that opens this run" onClick={() => void copy(link, 'Copied. It opens this run for whoever is signed in to this factory here.')}>
             {signs.link()}
@@ -150,11 +134,7 @@ export function PipelineRun({ id }: { id: string }) {
         <RunAsks run={run.id} />
         {keptFrom(run) && <p class="faint">{keptFrom(run)}</p>}
         {letGo(run) && <p class="faint">{letGo(run)}</p>}
-        {view === 'graph' && graph ? (
-          <RunGraph run={run} graph={graph} />
-        ) : (
-          <Stages run={run} graph={graph} now={now} depth={0} folds={folds} />
-        )}
+        <Stages run={run} graph={graph} now={now} depth={0} folds={folds} />
       </div>
     </div>
   );
@@ -284,7 +264,7 @@ function ChildRun({ parent, child, since, depth, now, folds }: { parent: string;
           const one = childRun(runs, since);
           if (!one) return;
           const [run, detail] = await Promise.all([api.run(one.id), api.instance(id)]);
-          setFound({ run, graph: await graphOf(run, detail), instance: detail.instance });
+          setFound({ run, graph: graphOf(run, detail), instance: detail.instance });
         } catch {
           /* the child went away, or is not this reader's: the line under the stage says which it was */
         }
@@ -299,7 +279,7 @@ function ChildRun({ parent, child, since, depth, now, folds }: { parent: string;
       <p class="child-head faint">
         {found ? (
           <a class="run-page-link" href={hrefOf({ kind: 'run', id: found.run.id })}>
-            {found.instance.blueprint}
+            {found.instance.behaviour}
           </a>
         ) : null}{' '}
         <Running id={which} />

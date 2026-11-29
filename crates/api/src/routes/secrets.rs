@@ -1,9 +1,9 @@
-//! The secrets the factory keeps for the programs blueprints run.
+//! The secrets the factory keeps for the programs behaviours run.
 //!
 //! A value comes in once, in the body of the request that sets it, and is
 //! never given out again by any route: what is listed is names. Setting
 //! and taking away are the owner's. Seeing which there are is for whoever
-//! may use them, since a blueprint that names one has to be written by
+//! may use them, since a behaviour that names one has to be written by
 //! somebody who knows it is there.
 //!
 //! The owner may also ask where each is named (`?named=true`): which
@@ -106,14 +106,14 @@ async fn named(app: &App) -> kernel::Result<BTreeMap<String, Places>> {
             (Some(project), under) if !under.is_empty() => app.engine.environment_of(project, under).await?,
             _ => None,
         };
-        let names = names_in(&instance.source, &instance.params).into_iter();
+        let names = names_in(&said_by(app, &instance.source), &instance.params).into_iter();
         for name in
             names.filter(|name| theirs.as_ref().is_none_or(|theirs| !theirs.secrets.contains_key(name)))
         {
             // A service the instance started is said as the service: once is enough.
             let places = all.entry(name).or_default();
             places.instances.push(json!({
-                "id": instance.id, "blueprint": instance.blueprint, "key": instance.key, "project": instance.project,
+                "id": instance.id, "behaviour": instance.behaviour, "key": instance.key, "project": instance.project,
             }));
         }
     }
@@ -130,7 +130,18 @@ async fn named(app: &App) -> kernel::Result<BTreeMap<String, Places>> {
     Ok(all)
 }
 
-/// The secrets a blueprint's text names, as far as its text says: each
+/// What an instance runs, as it is written: a behaviour the factory keeps
+/// is its script, where each `"secret": <name>` is read as a text's
+/// `secret: <name>` is. One that ships says no secret by name.
+pub(crate) fn said_by(app: &App, source: &str) -> String {
+    let Some((name, version)) = behaviour::of_source(source) else { return source.to_string() };
+    app.behaviours
+        .source(name, Some(version))
+        .map(|script| script.replace("\"secret\":", "secret: "))
+        .unwrap_or_default()
+}
+
+/// The secrets a behaviour's text names, as far as its text says: each
 /// `secret: <name>`, with a name that is a param's (`"${params.key}"`)
 /// read from what the instance was given. A name worked out any other
 /// way is not known until the step runs, and is left out. A line that is

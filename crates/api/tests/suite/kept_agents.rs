@@ -464,7 +464,7 @@ async fn a_fleet_whose_worker_is_in_a_kept_channel_goes_on_working_its_cards_and
     let keeps = "    keeps: [\".standin\"]\n";
     let says_less = package(&rig.dir, keeps);
     let says_its_sign_in = package(&rig.dir, &format!("{keeps}    signin: [\".standin/credentials\"]\n"));
-    rig.send("/api/extensions", json!({ "source": says_less })).await;
+    rig.send("/api/packages", json!({ "source": says_less })).await;
     let rows = json!([
         { "title": "worker", "role": "worker", "count": 1, "adapter": "standin" },
         { "title": "reviewer", "role": "reviewer", "count": 1, "adapter": "critic", "permission": "read" },
@@ -493,7 +493,7 @@ async fn a_fleet_whose_worker_is_in_a_kept_channel_goes_on_working_its_cards_and
     assert!(!there["members"].to_string().contains("agent:"), "{there}");
 
     // The package comes to say it, and the worker is brought in.
-    rig.send("/api/extensions", json!({ "source": says_its_sign_in })).await;
+    rig.send("/api/packages", json!({ "source": says_its_sign_in })).await;
     let (status, brought) = bring(&rig, "shop-worker-1", "standin", &channel, &rig.token).await;
     assert_eq!(status, StatusCode::OK, "{brought}");
     assert!(brought["channel"]["members"].to_string().contains("agent:shop-worker-1"), "{brought}");
@@ -525,7 +525,7 @@ async fn a_fleet_whose_worker_is_in_a_kept_channel_goes_on_working_its_cards_and
     // the kept channel, which is said there, and goes on with the
     // fleet's cards.
     let before = rig.mark();
-    rig.send("/api/extensions", json!({ "source": package(&rig.dir, keeps) })).await;
+    rig.send("/api/packages", json!({ "source": package(&rig.dir, keeps) })).await;
     rig.event("channel.left", |event| event.seq > before && event.data["member"] == "agent:shop-worker-1")
         .await;
     let said = rig.read(&format!("/api/channels/{channel}/messages")).await.to_string();

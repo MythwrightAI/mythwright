@@ -1,4 +1,4 @@
-//! Playing a blueprint to see what it does with what it is given: a
+//! Playing a behaviour to see what it does with what it is given: a
 //! factory started to say so writes down what each step was handed, and a
 //! daemon can be stopped as a step somebody names begins.
 
@@ -9,7 +9,7 @@ use serde_json::{Value, json};
 
 use crate::{Rig, soon};
 
-/// A blueprint that is handed a name, works something out of it, and
+/// A behaviour that is handed a name, works something out of it, and
 /// hands that on to another.
 const GREETER: &str = "\
 blueprint: greeter
@@ -34,7 +34,7 @@ steps:
   tell: { do: emit, with: { topic: hello.said, to: \"${ params.who }\", text: \"${ params.said }\" } }
 ";
 
-/// One that calls a blueprint whose instances keep nothing as they go.
+/// One that calls a behaviour whose instances keep nothing as they go.
 const CALLER: &str = "\
 blueprint: caller
 steps:
@@ -50,15 +50,15 @@ steps:
   tell: { do: emit, with: { topic: hello.said, to: \"${ params.who }\" } }
 ";
 
-/// A node with a project that has `hello` as a blueprint of its own.
+/// A node with a project that has `hello` as a behaviour of its own.
 async fn rig(handed: bool) -> Rig {
     let rig = Rig::owned(Rig::with("api-played", |config, _| config.handed = handed).await).await;
     rig.send("/api/projects", json!({ "name": "Shop" })).await;
-    let file = json!({ "path": format!("@blueprints/{}", brand::blueprint_file("hello")), "content": HELLO });
+    let file = json!({ "path": format!("@blueprints/{}", brand::text_file("hello")), "content": HELLO });
     let (status, answer) =
         rig.call(Method::PUT, "/api/projects/shop/file", Some(&rig.token), Some(file)).await;
     assert_eq!(status, reqwest::StatusCode::OK, "{answer}");
-    let file = json!({ "path": format!("@blueprints/{}", brand::blueprint_file("quiet")), "content": QUIET });
+    let file = json!({ "path": format!("@blueprints/{}", brand::text_file("quiet")), "content": QUIET });
     let (status, answer) =
         rig.call(Method::PUT, "/api/projects/shop/file", Some(&rig.token), Some(file)).await;
     assert_eq!(status, reqwest::StatusCode::OK, "{answer}");
@@ -93,13 +93,13 @@ async fn a_factory_started_to_say_so_writes_what_each_step_was_handed_at_the_hea
 
     // What `${ }` came to, and not what was written.
     assert_eq!(said_of(&rig, &run, "greet").await, [r#"handed: {"greeting":"hello, Grace"}"#]);
-    // What was handed on to another blueprint, with which and as what: the
+    // What was handed on to another behaviour, with which and as what: the
     // param, and what an earlier step had worked out.
     assert_eq!(
         said_of(&rig, &run, "child").await,
         [r#"handed to hello as child: {"said":"hello, Grace","who":"Grace"}"#]
     );
-    // And the blueprint that was handed it says what its own step was.
+    // And the behaviour that was handed it says what its own step was.
     let told = rig.event("hello.said", |_| true).await;
     let theirs = told.source.run.clone().unwrap();
     assert_eq!(
@@ -146,8 +146,12 @@ async fn a_daemon_asked_to_stop_at_a_step_keeps_that_steps_beginning_and_nothing
     let told = rig.event("hello.said", |_| true).await;
     assert_eq!(told.data["text"], "hello, Grace");
     // The greeter, which was waiting on what it called, ends its own steps.
-    let greeter =
-        rig.event("run.finished", |event| event.data["blueprint"] == "greeter" && event.seq > told.seq).await;
+    let greeter = rig
+        .event("run.finished", |event| {
+            crate::bare(event.data["behaviour"].as_str().unwrap_or_default()) == "greeter"
+                && event.seq > told.seq
+        })
+        .await;
     assert_eq!(greeter.data["status"], "ok");
 }
 
@@ -166,8 +170,12 @@ async fn a_daemon_is_stopped_at_a_step_of_an_instance_that_keeps_nothing_and_wha
     let ended = rig.event("instance.finished", |event| event.data["status"] == "stopped").await;
     let told = rig.event("hello.said", |_| true).await;
     assert!(told.seq > ended.seq && told.source.instance != ended.source.instance);
-    let caller =
-        rig.event("run.finished", |event| event.data["blueprint"] == "caller" && event.seq > told.seq).await;
+    let caller = rig
+        .event("run.finished", |event| {
+            crate::bare(event.data["behaviour"].as_str().unwrap_or_default()) == "caller"
+                && event.seq > told.seq
+        })
+        .await;
     assert_eq!(caller.data["status"], "ok");
     assert_eq!(rig.count_of("hello.said").await, 1);
 }

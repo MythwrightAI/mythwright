@@ -22,8 +22,8 @@ use serde_json::{Value, json};
 
 use super::Handler;
 use crate::labels;
-use crate::sink::{Sink, log_id};
 use crate::step::{self, Call, Done};
+use runs::sink::{Sink, log_id};
 
 impl Handler {
     /// Where what this handler last read is kept.
@@ -106,7 +106,7 @@ impl Handler {
     async fn poll_once(&self, action: &str, with: &Value) -> Result<Value, String> {
         let cx = self.run_cx(String::new(), Value::Null, None);
         let scope = self.engine.base_scope(&self.live);
-        let args = match blueprint::template::render(with, &scope)? {
+        let args = match runs::holes::render(with, &scope)? {
             Value::Object(args) => args,
             _ => Fields::new(),
         };

@@ -9,15 +9,15 @@
 // the list's to say.
 //
 // Whether a project has a thing is read from what the store already
-// follows: the blueprints alive in the project (`used`), which is what
+// follows: the behaviours alive in the project (`used`), which is what
 // the daemon goes by when it is asked to give one. Turned on, the daemon
 // is asked (`POST /api/projects/<id>/starts`), which applies the thing's
-// blueprint as whoever asked, exactly as adding a project with it does;
+// behaviour as whoever asked, exactly as adding a project with it does;
 // what it then keeps for the project (a table) comes to the side panel by
 // what is said of it, with nothing read again here.
 //
 // There is no turning off here. What a thing made stays when its
-// blueprint is stopped (a table and its records), and only what looks
+// behaviour is stopped (a table and its records), and only what looks
 // after that ends: nothing is taken away by it, and stopping is done where
 // everything running is stopped, under Activity. So a thing that is on is
 // drawn as on and closed, saying so. Stopped there, it is off here again,
@@ -25,7 +25,7 @@
 // given is asked for once: pressed again before the answer is in, nothing
 // more is asked, and a menu opened meanwhile has it closed, saying so.
 //
-// The lines are for whoever may apply a blueprint, which is what the
+// The lines are for whoever may apply a behaviour, which is what the
 // daemon asks: somebody who may not is offered nothing while a thing is
 // off, and is told that it is on where it is.
 
@@ -42,10 +42,10 @@ type Given = Record<string, string | string[] | undefined> & { there?: string[];
 
 /** What is being given just now, by project and by name: asked for once, however often its switch is pressed before the answer is in. */
 const giving = new Set<string>();
-const GIVING = 'It is being given: its blueprint is being applied.';
+const GIVING = 'It is being given: what it is is being applied.';
 
 /** What is said of something that is on, where a line can only say it. */
-const ON = 'On for this project. Stopping its blueprint, under Activity, ends what it does and keeps what it made.';
+const ON = 'On for this project. Stopping what runs it, under Activity, ends what it does and keeps what it made.';
 
 /** The lines a page of `where` hands its gear for `project`: a switch for each thing a project may be given there. */
 export function startLines(project: string, where: string): Lines {
@@ -59,7 +59,7 @@ export function startLines(project: string, where: string): Lines {
     const apart = lines.length === 0;
     if (on()) {
       // Whoever could not have turned it on is only told; whoever could sees the switch, which does not turn off here.
-      if (may) lines.push({ label: start.title, mark: glyph('◈'), apart, on, closed: 'It is on, and is not turned off here: its blueprint is stopped under Activity.', act: () => {} }, note(ON));
+      if (may) lines.push({ label: start.title, mark: glyph('◈'), apart, on, closed: 'It is on, and is not turned off here: what runs it is stopped under Activity.', act: () => {} }, note(ON));
       else lines.push(note(`${start.title}: on for this project.`, apart));
       continue;
     }
@@ -84,7 +84,7 @@ async function give(project: string, start: Start, on: () => boolean): Promise<v
     const given = await attempt(() => call<Given>('POST', `/projects/${encodeURIComponent(project)}/starts`, { names: [start.name] }));
     if (!given) return;
     for (const left of given.left ?? []) toast(left, true);
-    if (typeof given[start.name] === 'string') nowUses(project, start.blueprint);
+    if (typeof given[start.name] === 'string') nowUses(project, start.behaviour);
   } finally {
     giving.delete(key);
   }

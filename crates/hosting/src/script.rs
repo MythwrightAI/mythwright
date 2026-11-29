@@ -86,7 +86,7 @@ pub fn shell(system: Option<&Path>) -> PathBuf {
 /// * A script of one line is that line, with nothing in it written
 ///   another way: whatever it holds is the shell's to read.
 /// * Lines with nothing on them are not lines of it, so a line with a
-///   line's end after it (how a block of a blueprint is read) is one
+///   line's end after it (how a block of a behaviour is read) is one
 ///   line; and an empty script is an empty line, which does nothing and
 ///   ends well, as it does for every other shell.
 /// * A script of several lines is refused: the shell is started with

@@ -17,29 +17,30 @@
 
 use std::collections::BTreeMap;
 
-use blueprint::{ActionSpec, ValueType as T};
+use behaviour::ActionSpec;
+
+use behaviour::ValueType as T;
 use conductor::{ActionCx, ActionError, ActionResult, Apply, Engine, InstanceFilter, Registry, RunStatus};
-use deciding::setups::{self, Came, FLEET, Reached, Row};
+use deciding::setups::{self, Came, FLEET, FLEET_SHIPS, Reached, Row};
 use kernel::{BoxFut, Fields, Principal};
 use serde_json::{Value, json};
 use studio::Studio;
 use studio::projects::Project;
 
-/// Adds `project.set_up`, and what this crate says, to what a blueprint
+/// Adds `project.set_up`, and what this crate says, to what a behaviour
 /// can do here.
 pub fn register(registry: &mut Registry, studio: Studio) {
     registry.emits(crate::events::events());
     let spec = ActionSpec::new(
         "project.set_up",
-        "Set the project up with each of these rows that is on: each a blueprint applied for it as whoever applied this, saying what each came to.",
+        "Set the project up with each of these rows that is on: each a behaviour applied for it as whoever applied this, saying what each came to.",
     )
     .required(
         "rows",
         T::List,
-        "what the project is set up with, a row for each thing, given in order: its `name`, the `blueprint` applied for it, whether it is `on`, what it `needs` and `why`, which params are `told` the project and what it is handed (`with`)",
+        "what the project is set up with, a row for each thing, given in order: its `name`, the `behaviour` applied for it, whether it is `on`, what it `needs` and `why`, which params are `told` the project and what it is handed (`with`)",
     )
     .arg("later", T::Bool, "whether the project was there before: what it has then counts, and what is alive in it is not applied again")
-    .example(SET_UP_ASKED)
     .capability("blueprints:run")
     .output("given", "each row given, by its name: the instance that is it, and those it had already")
     .output("there", "the rows the project had already, by name")
@@ -50,21 +51,6 @@ pub fn register(registry: &mut Registry, studio: Studio) {
         Box::pin(async move { set_up(&cx, &studio, &args).await })
     });
 }
-
-/// A text of somebody's own that sets a project up with a board and a
-/// library kept in its notes folder.
-const SET_UP_ASKED: &str = "\
-blueprint: set-up-notes
-permissions: [blueprints]
-
-steps:
-  given:
-    do: project.set_up
-    with:
-      rows:
-        - { name: board, blueprint: std/board }
-        - { name: notes, blueprint: std/docs, with: { folder: notes } }
-";
 
 async fn set_up(cx: &ActionCx, studio: &Studio, args: &Fields) -> ActionResult {
     let project =
@@ -108,7 +94,7 @@ pub async fn give(
     let (mut names, mut there, mut left) = (Vec::<String>::new(), Vec::<String>::new(), Vec::<String>::new());
     for row in on {
         let alive = match later {
-            true => alive(engine, &row.blueprint, id).await,
+            true => alive(engine, given_as(row), id).await,
             false => None,
         };
         let reached =
@@ -121,7 +107,7 @@ pub async fn give(
             }
             Came::Left(why) => left.push(why),
             Came::Give => {
-                let applied = match row.blueprint == FLEET {
+                let applied = match given_as(row) == FLEET_SHIPS {
                     true => fleet(engine, studio, project, who, row).await,
                     false => apply(engine, row, id, who).await.map(Ok),
                 };
@@ -141,27 +127,37 @@ pub async fn give(
 
 /// Whether `project` has what `row` gives: its board where that is the
 /// board, its environments where those, and otherwise something of its
-/// blueprint running for it.
+/// behaviour running for it.
 pub(crate) async fn has(engine: &Engine, studio: &Studio, project: &str, row: &Row) -> bool {
-    match row.blueprint.as_str() {
+    match row.behaviour.as_str() {
         "std/board" => studio.board.columns(project).await.is_ok(),
         // What makes them ready holds nothing and is over once they are made: the project has them.
         "std/environments" => {
             engine.environments_of(project).await.is_ok_and(|environments| !environments.is_empty())
         }
-        blueprint => alive(engine, blueprint, project).await.is_some(),
+        _ => alive(engine, given_as(row), project).await.is_some(),
     }
 }
 
-/// What is alive in `project` of `blueprint`: an instance of it, the
+/// What gives a project what `row` gives: what it names, but that a row
+/// of the project's own fleet text (a setup kept from before that text
+/// was no longer written) is the fleet that ships, applied for it.
+fn given_as(row: &Row) -> &str {
+    match row.behaviour.as_str() {
+        FLEET => FLEET_SHIPS,
+        named => named,
+    }
+}
+
+/// What is alive in `project` of `behaviour`: an instance of it, the
 /// newest where there are several. That is what the project's list of
-/// the blueprints it uses goes by, and so what a page goes by that says
+/// the behaviours it uses goes by, and so what a page goes by that says
 /// whether the project has it.
-async fn alive(engine: &Engine, blueprint: &str, project: &str) -> Option<String> {
+async fn alive(engine: &Engine, behaviour: &str, project: &str) -> Option<String> {
     let filter = InstanceFilter {
         live_only: true,
         project: Some(project.to_string()),
-        blueprint: Some(blueprint.to_string()),
+        behaviour: Some(behaviour.to_string()),
         limit: 1,
         ..InstanceFilter::default()
     };
@@ -172,9 +168,11 @@ async fn alive(engine: &Engine, blueprint: &str, project: &str) -> Option<String
 /// came with, which was not applied.
 type Fleet = std::result::Result<String, String>;
 
-/// Writes the project's fleet blueprint and applies it, unless the
-/// project came with one of its own, which is left for whoever added it
-/// to read.
+/// Applies the fleet that ships for the project, told its project and
+/// its channel, unless the project came with a fleet text of its own,
+/// which is left for whoever added it to read. Nothing is written into the
+/// project's folder for it: what a fleet is, is the project's rows and the
+/// instance's settings.
 async fn fleet(
     engine: &Engine,
     studio: &Studio,
@@ -183,12 +181,12 @@ async fn fleet(
     row: &Row,
 ) -> std::result::Result<Fleet, String> {
     let id = &project.id;
-    // A folder that was already there may have come with a fleet blueprint
-    // of its own. Whoever wrote the folder wrote it, and applying it would
-    // be running their text for somebody who has not read it. One that is
-    // word for word what this factory writes is nobody's text but ours: a
-    // project that was let go of and is taken up again has its fleet back.
-    let files = brand::blueprint_files(FLEET);
+    // A folder that was already there may have come with a fleet behaviour
+    // of its own. Whoever wrote the folder wrote it, and applying ours
+    // beside it would be two fleets on one board. One that is word for word
+    // what this factory once wrote is nobody's text but ours: a project that
+    // was let go of and is taken up again has its fleet back.
+    let files = brand::text_files(FLEET);
     let theirs = studio
         .projects
         .tree(id)
@@ -201,11 +199,17 @@ async fn fleet(
     {
         return Ok(Err(theirs.path));
     }
-    studio.projects.init_fleet(id, who).await.map_err(|err| err.message)?;
-    apply(engine, row, id, who).await.map(Ok)
+    let mut ships = row.clone();
+    ships.behaviour = FLEET_SHIPS.to_string();
+    for told in ["project", "channel"] {
+        if !ships.told.iter().any(|one| one == told) {
+            ships.told.push(told.to_string());
+        }
+    }
+    apply(engine, &ships, id, who).await.map(Ok)
 }
 
-/// Applies `row`'s blueprint to the project as `who`, handed what the row
+/// Applies `row`'s behaviour to the project as `who`, handed what the row
 /// says beside what it is told of the project, and waits for its steps:
 /// the instance, or why there is none that is as its text says.
 async fn apply(
@@ -214,7 +218,7 @@ async fn apply(
     project: &str,
     who: &Principal,
 ) -> std::result::Result<String, String> {
-    let blueprint = &row.blueprint;
+    let behaviour = &row.behaviour;
     // What whoever asked set of it, and what it is told of the project:
     // which it is for, and to report where the project's fleet does.
     let mut params = row.with.clone();
@@ -222,7 +226,7 @@ async fn apply(
         params.insert(param.clone(), json!(project));
     }
     let request = Apply {
-        blueprint: blueprint.clone(),
+        behaviour: behaviour.clone(),
         source: None,
         params,
         key: None,
@@ -231,7 +235,6 @@ async fn apply(
         project: Some(project.to_string()),
         principal: who.clone(),
         force: false,
-        take: false,
         labels: Default::default(),
         // What a project starts with looks after its tables, which are
         // the project's whatever it deploys to: under no environment, said
@@ -244,8 +247,82 @@ async fn apply(
         if finished.status != RunStatus::Ok {
             return Err(finished
                 .error
-                .unwrap_or_else(|| format!("applying `{blueprint}` did not finish well")));
+                .unwrap_or_else(|| format!("applying `{behaviour}` did not finish well")));
         }
     }
     Ok(applied.instance)
+}
+
+/// What `fleet` names where somebody applies it for a project: the fleet
+/// that ships, told the project and to report in its channel where nobody
+/// said otherwise. A project's own fleet text from before only started
+/// that, and is no longer run (`Library::retired`); its file is left.
+pub fn named(name: String, project: Option<&str>, params: &mut Fields) -> String {
+    let Some(project) = project.filter(|_| name == FLEET) else { return name };
+    for told in ["project", "channel"] {
+        params.entry(told.to_string()).or_insert_with(|| json!(project));
+    }
+    FLEET_SHIPS.to_string()
+}
+
+/// What `who` would need beside what it holds to be given the fleet that
+/// ships: what applying takes, what the fleet does, and saying what it
+/// does (`emit`: `fleet.arranged` and the rest), which its meta does not
+/// list since everybody but an agent holds it.
+pub fn fleet_lacks(engine: &Engine, who: &Principal) -> Vec<String> {
+    let holds = engine.behaviour_meta(FLEET_SHIPS).map(|meta| meta.holds).unwrap_or_default();
+    let takes = std::iter::once("blueprints:run".to_string()).chain(holds).chain(["emit".to_string()]);
+    takes.filter(|scope| !who.can(scope)).collect()
+}
+
+/// What the built-in assistant gives a project its fleet by: the fleet
+/// that ships, as [`fleet_for`] gives it, where whoever asks holds what
+/// starting it takes ([`fleet_lacks`]), and otherwise what they lack and
+/// what to do instead, in a sentence.
+pub fn fleet_up(engine: &Engine, studio: &Studio) -> agents::FleetUp {
+    let (weak, projects) = (engine.downgrade(), studio.projects.clone());
+    std::sync::Arc::new(move |project: String, who: Principal| {
+        let (weak, projects) = (weak.clone(), projects.clone());
+        Box::pin(async move {
+            let engine = weak.upgrade().ok_or("the daemon is stopping")?;
+            // What starting it takes, said whole, where one scope at a
+            // time would be found by asking again and again.
+            let lacks: Vec<String> =
+                fleet_lacks(&engine, &who).iter().map(|scope| format!("`{scope}`")).collect();
+            if !lacks.is_empty() {
+                return Err(format!(
+                    "starting a fleet takes {}, which {name} does not hold, and an agent holds only what \
+                     somebody gives it. Set it up yourself with `{cli} fleet init {project}`, or give {name} \
+                     those and ask again",
+                    lacks.join(", "),
+                    name = who.name,
+                    cli = brand::CLI,
+                ));
+            }
+            let project = projects.get(&project).await.map_err(|err| err.message)?;
+            let given = fleet_for(&engine, &project, &who).await.map_err(|err| err.message)?;
+            Ok(given["there"] == true)
+        })
+    })
+}
+
+/// Gives a project the fleet that ships, as whoever asks (`mw fleet init`):
+/// as setting the project up gives it, told its project and its channel,
+/// and nothing written into its folder. One it has already is what it has.
+pub async fn fleet_for(engine: &Engine, project: &Project, who: &Principal) -> kernel::Result<Value> {
+    if let Some(instance) = alive(engine, FLEET_SHIPS, &project.id).await {
+        return Ok(json!({ "instance": instance, "there": true }));
+    }
+    let rows = setups::rows(&behaviours::project::rows()).unwrap_or_default();
+    let mut row = rows.into_iter().find(|row| row.name == FLEET).ok_or_else(|| {
+        kernel::Error::internal("the rows a project is set up with have no fleet".to_string())
+    })?;
+    row.behaviour = FLEET_SHIPS.to_string();
+    for told in ["project", "channel"] {
+        if !row.told.iter().any(|one| one == told) {
+            row.told.push(told.to_string());
+        }
+    }
+    let instance = apply(engine, &row, &project.id, who).await.map_err(kernel::Error::conflict)?;
+    Ok(json!({ "instance": instance, "there": false }))
 }

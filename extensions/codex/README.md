@@ -3,7 +3,7 @@
 Runs agents on the Codex command line (`codex exec --json`).
 
 ```sh
-mw extension add extensions/codex
+mw package add extensions/codex
 mw agent add builder --adapter codex
 ```
 

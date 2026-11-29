@@ -2,10 +2,10 @@
 //!
 //! Channels, who is in each, what was said there and what is attached to
 //! it ([`channels`], [`attachments`]); the one bot that says what the
-//! factory's blueprints say ([`speaker`]); what a bot with a command
+//! factory's behaviours say ([`speaker`]); what a bot with a command
 //! answers ([`answered`]); what the factory's bot does when it is spoken
 //! to, by asking the daemon's routes as whoever spoke ([`bidden`]); and
-//! what a blueprint can do in a channel. A
+//! what a behaviour can do in a channel. A
 //! conversation is the factory's and no project's thing, and nothing
 //! here knows a table, a board or a project's files.
 //!
@@ -69,7 +69,7 @@ pub const KNOWS: [(&str, usize); 4] = [
     ("follows", following::SCHEMA.len()),
 ];
 
-/// Adds what a blueprint can do in a channel (`channel.ensure`,
+/// Adds what a behaviour can do in a channel (`channel.ensure`,
 /// `channel.post`, `channel.join`, `channel.leave`) and what it tells
 /// somebody (`inbox.tell`) to `registry`: asked
 /// by the studio where its own actions are added, so that they are

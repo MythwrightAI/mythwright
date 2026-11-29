@@ -4,10 +4,10 @@
 //! records. None carries the cells' values: those are read through the
 //! line's part, by whoever may read the record. And what is said of a
 //! run that waits for a person to let it go on (`crate::goes`): heard by
-//! whoever may read blueprints and what they do.
+//! whoever may read behaviours and what they do.
 
-use blueprint::EventSpec;
-use blueprint::ValueType::*;
+use behaviour::EventSpec;
+use behaviour::ValueType::*;
 
 pub fn events() -> Vec<EventSpec> {
     let ask = |topic: &str, summary: &str| {
@@ -49,7 +49,7 @@ pub fn events() -> Vec<EventSpec> {
             .field("run", String, "the run that waits")
             .field("step", String, "the step of it that asked")
             .field("instance", String, "what runs")
-            .field("blueprint", String, "the blueprint it runs")
+            .field("behaviour", String, "the behaviour it runs")
             .field("environment", String, "the environment whose rule says who approves; nothing, where none")
             .field("asker", String, "who started the run, as an actor")
             .maybe("project", String, "the project it runs for, where it runs for one")
@@ -69,8 +69,8 @@ pub fn events() -> Vec<EventSpec> {
         .field("by", String, "who decided, as an actor; `system` where it waited its time")
         .maybe("why", String, "what whoever declined said of why, where it was declined"),
     ];
-    let mut all = blueprint::events::heard(all, &[("record", "records:read")]);
-    // A run is read by whoever may read blueprints and what they do.
-    all.extend(blueprint::events::heard(goes, &[("project.approval", "blueprints:read")]));
+    let mut all = behaviour::events::heard(all, &[("record", "records:read")]);
+    // A run is read by whoever may read behaviours and what they do.
+    all.extend(behaviour::events::heard(goes, &[("project.approval", "blueprints:read")]));
     all
 }

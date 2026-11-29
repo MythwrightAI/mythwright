@@ -39,11 +39,12 @@
 // Ada, is one line of her box saying who changed it, on which page and what
 // the change did, which opens the page.
 import { execFile, spawn } from 'node:child_process';
-import { mkdir, readdir, rm, writeFile } from 'node:fs/promises';
+import { mkdir, readdir, rm } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { promisify } from 'node:util';
 import { chromium } from 'playwright-core';
+import { behaviour, loaded } from './behaved.mjs';
 import { pageCrowded } from './crowded.mjs';
 import { drawerAtRest, toolsAtRest } from './drawer.mjs';
 import { endsWithThis } from './ends.mjs';
@@ -59,36 +60,24 @@ const hers = join(out, 'tagged-home-nell');
 const looked = process.env.LOOK ? '-looked' : '';
 
 /** What a fleet attaches does when a card's agent asks: the question said on the card, put to Nell. */
-const ASK = `blueprint: ask
-permissions: [board, inbox]
-steps:
-  ask:
-    do: emit
-    with: { topic: card.asked, card: shop-1, project: shop, asker: builder, question: "Which browsers do we keep?" }
-  said:
-    needs: [ask]
-    do: record.ask
-    with: { id: shop-1, says: "Which browsers do we keep?", to: ["@nell"], asker: builder, once: asked }
-`;
+const ASK = behaviour({
+  name: 'ask',
+  holds: ['board', 'inbox'],
+  steps: [
+    { key: 'ask', do: 'emit', with: { topic: 'card.asked', card: 'shop-1', project: 'shop', asker: 'builder', question: 'Which browsers do we keep?' } },
+    { key: 'said', do: 'record.ask', with: { id: 'shop-1', says: 'Which browsers do we keep?', to: ['@nell'], asker: 'builder', once: 'asked' } },
+  ],
+});
 
 /** Sprints, whose rows keep what is said on them, and notes kept private. */
-const PLAN = `blueprint: plan
-permissions: [projects, records]
-steps:
-  sprints:
-    do: collection.ensure
-    with:
-      name: sprints
-      fields: { title: { type: text, required: true } }
-      history: [record.*]
-  notes:
-    do: collection.ensure
-    with:
-      name: notes
-      reads: private:notes
-      fields: { title: { type: text, required: true } }
-      history: [record.*]
-`;
+const PLAN = behaviour({
+  name: 'plan',
+  holds: ['projects', 'records'],
+  steps: [
+    { key: 'sprints', do: 'collection.ensure', with: { name: 'sprints', fields: { title: { type: 'text', required: true } }, history: ['record.*'] } },
+    { key: 'notes', do: 'collection.ensure', with: { name: 'notes', reads: 'private:notes', fields: { title: { type: 'text', required: true } }, history: ['record.*'] } },
+  ],
+});
 
 await mkdir(out, { recursive: true });
 for (const dir of [data, home, hers]) await rm(dir, { recursive: true, force: true });
@@ -112,8 +101,9 @@ try {
   await nell('register', '--email', 'nell@example.com', '--name', 'Nell', '--password', 'correct horse', '--invite', code);
   await cli('project', 'create', '--bare', 'Shop');
   await cli('apply', 'std/board', '--project', 'shop');
-  await writeFile(join(home, 'plan.bp'), PLAN);
-  await cli('apply', join(home, 'plan.bp'), '--project', 'shop');
+  await loaded(cli, home, PLAN);
+  await loaded(cli, home, ASK);
+  await cli('apply', 'plan', '--project', 'shop');
   await cli('board', 'add', 'shop', 'Fix the login', '--label', 'web');
   await cli('board', 'move', 'shop-1', 'ready');
   await cli('record', 'comment', 'shop-1', 'Safari is the one that fails.');
@@ -187,7 +177,7 @@ try {
   await crowded(page, 'on History at 1280');
   await page.screenshot({ path: `${out}/tagged-1-history${looked}.png` });
   // Kept by the tab the drawer is beside: another tab shown and the board again, it is back on History.
-  await at(page, '#/reference');
+  await at(page, '#/behaviours/shop');
   await page.locator('.drawer').waitFor({ state: 'detached' });
   await page.locator('.tab[data-key="board:shop"]').click();
   await drawerAtRest(page).waitFor();
@@ -340,8 +330,7 @@ try {
   // Something asked on the card is said there by whoever asked, naming whom it is put to: being named is what tells
   // her, and her line opens the card at the question. Details says only whom it waits on, and leads to Comments with
   // the box having the keyboard; there is no second box.
-  await writeFile(join(home, 'ask.bp'), ASK);
-  await cli('apply', join(home, 'ask.bp'), '--project', 'shop');
+  await cli('apply', 'ask', '--project', 'shop');
   await inPanel('Which browsers do we keep?', 'a question put to her');
   await theirs.screenshot({ path: `${out}/tagged-6b-asked${looked}.png` });
   await tabOf(drawer, 'Details').click();

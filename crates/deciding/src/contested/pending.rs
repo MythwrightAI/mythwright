@@ -6,7 +6,9 @@
 //! oldest still waiting is next. One that came to something, or was left
 //! for a person, is done.
 
-use blueprint::{ActionSpec, ValueType as T};
+use behaviour::ActionSpec;
+
+use behaviour::ValueType as T;
 use conductor::{ActionError, Registry};
 use serde_json::{Value, json};
 
@@ -75,7 +77,7 @@ pub fn pending(card: &str, contests: &[Contest]) -> Result<Pending, String> {
     }
 }
 
-/// Adds `contest.pending` to what a blueprint can do.
+/// Adds `contest.pending` to what a behaviour can do.
 pub fn register(registry: &mut Registry) {
     add(
         registry,

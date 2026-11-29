@@ -1,6 +1,6 @@
 [package]
 name = "setup"
-description = "What a project and an agent are set up with as somebody asks: what a new project starts with, an agent added by hand, and an example put into a project, each the blueprints that ship applied or written as whoever asked."
+description = "What a project and an agent are set up with as somebody asks: what a new project starts with, an agent added by hand, and an example put into a project, each the behaviours that ship applied or written as whoever asked."
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -18,13 +18,16 @@ test = false
 doctest = false
 
 [dependencies]
+runs = { workspace = true }
+projects = { workspace = true }
 brand = { workspace = true }
-blueprint = { workspace = true }
+behaviour = { workspace = true }
 kernel = { workspace = true }
 journal = { workspace = true }
 deciding = { workspace = true }
 conductor = { workspace = true }
 studio = { workspace = true }
 agents = { workspace = true }
+behaviours = { workspace = true }
 folders = { workspace = true }
 serde_json = { workspace = true }

@@ -1,7 +1,7 @@
 //! A table's columns as the people who look at it change them, through
 //! the daemon: a column added, called something else, retyped, its
 //! options changed, and taken away; by whoever holds what each takes
-//! and nobody else; kept beside what a blueprint declares when it is
+//! and nobody else; kept beside what a behaviour declares when it is
 //! applied again, a fleet's tables among them; and written a part of the
 //! table's row at a time, so that nothing chosen beside it is lost.
 
@@ -289,9 +289,9 @@ async fn a_fleet_applied_again_keeps_the_columns_somebody_added_to_its_tables_an
     assert_eq!(work["data"]["remarks"], "the first stage");
     let tests = rig.read(&format!("/api/records/{}", row(&rig, "segments", "Tests").await)).await;
     assert_eq!(tests["data"]["remarks"], "always");
-    // The board's blueprint applied again too, saying a column more.
+    // The board's behaviour applied again too, saying a column more.
     let board = json!({
-        "blueprint": "std/board", "project": "shop",
+        "behaviour": "std/board", "project": "shop",
         "params": { "columns": ["draft", "ready", "doing", "testing", "review", "done"] }, "wait": true,
     });
     assert_eq!(rig.send("/api/apply", board).await["finished"]["status"], "ok");

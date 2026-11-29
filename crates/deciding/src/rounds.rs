@@ -9,10 +9,12 @@
 //! put to, as what that agent acts (so that what it does itself is not
 //! taken for an answer), whether there may be another, and what to call
 //! whoever has it in a sentence. Those are [`round`], a function of what
-//! is kept and what was said of who it is put to. A blueprint asks it as
+//! is kept and what was said of who it is put to. A behaviour asks it as
 //! `agent.round` and keeps what it is told.
 
-use blueprint::{ActionSpec, ValueType as T};
+use behaviour::ActionSpec;
+
+use behaviour::ValueType as T;
 use conductor::{ActionError, Registry};
 use serde_json::{Value, json};
 
@@ -65,7 +67,7 @@ pub fn round(
     })
 }
 
-blueprint::came! {
+kernel::came! {
     /// What a change to something an agent has in hand is to that agent.
     pub enum News {
         /// Nothing it is to be told of.
@@ -116,7 +118,7 @@ pub fn news(change: Change<'_>) -> News {
     }
 }
 
-/// Adds what is asked here to what a blueprint can do.
+/// Adds what is asked here to what a behaviour can do.
 pub fn register(registry: &mut Registry) {
     add(
         registry,

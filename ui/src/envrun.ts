@@ -1,5 +1,5 @@
 // An environment loaded from a branch, as the client shows it: the
-// blueprint it says it is loaded by, the branches of its project's
+// behaviour it says it is loaded by, the branches of its project's
 // repository to choose from, whether Run is open, and what it last ran
 // (`docs/environments.md`, *Loaded from a branch*). Worked out from what
 // the daemon answers and nothing else; how a run went is the run's, read
@@ -11,13 +11,13 @@ import { covers } from './holds.ts';
 /**
  * What an environment was last loaded with, as the daemon answers it: what
  * it keeps, or the run of its deploy that is newer than that, whose commit
- * is known only where its blueprint took one (empty otherwise).
+ * is known only where its behaviour took one (empty otherwise).
  */
 export interface Ran {
   branch: string;
   /** The commit the branch was at, whole. */
   commit: string;
-  blueprint: string;
+  behaviour: string;
   at: number;
   by_name: string;
   instance: string;
@@ -50,7 +50,7 @@ export interface Branches {
 
 /** What may be done here by whoever holds `scopes`, as the daemon holds it to. */
 export interface MayRun {
-  /** Run it: what applying takes. What the blueprint asks is asked by the apply. */
+  /** Run it: what applying takes. What the behaviour asks is asked by the apply. */
   run: boolean;
   /** Ask the remotes what they have now: writing the project, and `shell`. */
   fetch: boolean;
@@ -80,8 +80,8 @@ export function chosen(branches: Branch[], picked: string, ran: Ran | null | und
 
 /** Why Run is closed, where it is; nothing where it is open. */
 export function runClosed(said: { deploy: string | null | undefined; branches: Branches | null; branch: string; may: boolean }): string | null {
-  if (!said.may) return 'Running it takes what applying a blueprint takes, which you do not hold.';
-  if (!said.deploy) return 'Say the blueprint it is loaded by first.';
+  if (!said.may) return 'Running it takes what applying a behaviour takes, which you do not hold.';
+  if (!said.deploy) return 'Say the behaviour it is loaded by first.';
   if (!said.branches) return 'Reading the branches…';
   if (!said.branches.repository) return said.branches.said ?? 'The project is no repository, so it has no branch to run.';
   if (said.branches.branches.length === 0) return 'The repository has no branch yet: nothing is committed.';
@@ -93,7 +93,7 @@ export function runClosed(said: { deploy: string | null | undefined; branches: B
  * What an environment last ran, as the daemon says it (`environments::last`):
  * what was loaded through Run, else the latest run of anything applied
  * under it, else that something runs under it, else that nothing ran (with
- * the command that names its deploy blueprint where it names none). The
+ * the command that names its deploy behaviour where it names none). The
  * daemon decides and words it; the page only says when beside it.
  */
 export interface Last {

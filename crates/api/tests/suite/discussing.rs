@@ -59,7 +59,7 @@ impl Scenario for Agreed {
         }
         let params = json!({ "channel": "design", "agents": ["writer", "critic"] });
         let offer =
-            json!({ "blueprint": "std/discuss", "key": "discuss-design", "params": params, "wait": true });
+            json!({ "behaviour": "std/discuss", "key": "discuss-design", "params": params, "wait": true });
         rig.send("/api/apply", offer).await;
         Play::on(rig, &at.unwrap()).await
     }

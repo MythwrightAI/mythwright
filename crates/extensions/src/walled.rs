@@ -73,9 +73,7 @@ impl Needs {
             for item in items {
                 match item.as_str().filter(|path| !path.is_empty() && fits(Path::new(path))) {
                     Some(path) => found.push(path.to_string()),
-                    None => {
-                        check.problem(&at, format!("`{}` is not {means}", blueprint::expr::display(item)))
-                    }
+                    None => check.problem(&at, format!("`{}` is not {means}", kernel::text::display(item))),
                 }
             }
             found
@@ -100,7 +98,7 @@ impl Needs {
                         format!(
                             "`{}` is not a file written from the home of whoever runs the program, such as \
                              `.tool/INSTRUCTIONS.md`",
-                            blueprint::expr::display(said)
+                            kernel::text::display(said)
                         ),
                     );
                     None
@@ -196,7 +194,7 @@ pub fn folders(said: &[String], what: &str) -> Result<Vec<String>> {
     Ok(kept)
 }
 
-/// Whether a wall was asked for, as it is said in a blueprint, a row or a
+/// Whether a wall was asked for, as it is said in a behaviour, a row or a
 /// request: `on` or `off`, true or false. Nothing, or the empty text, says
 /// nothing of it.
 pub fn said(wall: Option<&Value>) -> Result<Option<bool>> {
@@ -208,7 +206,7 @@ pub fn said(wall: Option<&Value>) -> Result<Option<bool>> {
         Some(Value::String(wall)) if wall == "off" => Ok(Some(false)),
         Some(other) => Err(Error::invalid(format!(
             "an agent's `wall` is `on` or `off`, and not `{}`",
-            blueprint::expr::display(other)
+            kernel::text::display(other)
         ))),
     }
 }

@@ -1,4 +1,4 @@
-//! Extension packages over the API: installing what agents run on.
+//! Packages over the API: installing what agents run on.
 //!
 //! Unix's alone: the stand-in for a package's program is a file of a Unix
 //! shell, made a program by its mode.
@@ -70,9 +70,9 @@ async fn a_package_is_installed_and_agents_run_on_it_with_a_model_from_its_own_l
     // Out of the box: a program configured on this device (the rig's) and
     // the built-in. No agent anyone would know by name.
     assert_eq!(names(&rig.read("/api/agents").await, "providers"), ["worker", "builtin"]);
-    assert!(rig.read("/api/extensions").await["extensions"].as_array().unwrap().is_empty());
+    assert!(rig.read("/api/packages").await["packages"].as_array().unwrap().is_empty());
 
-    let added = rig.send("/api/extensions", json!({ "source": package(&rig) })).await;
+    let added = rig.send("/api/packages", json!({ "source": package(&rig) })).await;
     assert_eq!(
         (&added["name"], &added["available"], &added["models"]),
         (&json!("standin"), &json!(true), &json!("asked"))
@@ -133,11 +133,11 @@ async fn a_package_is_installed_and_agents_run_on_it_with_a_model_from_its_own_l
     // offers, and goes when it is removed.
     let mut rig = rig;
     rig.restart().await;
-    assert_eq!(names(&rig.read("/api/extensions").await, "extensions"), ["standin"]);
+    assert_eq!(names(&rig.read("/api/packages").await, "packages"), ["standin"]);
     let agents = rig.read("/api/agents").await;
     let usual = agents["agents"].as_array().unwrap().iter().find(|a| a["name"] == "usual").unwrap();
     assert_eq!(usual["model_name"], "Quick", "known without asking the program again");
-    let (status, _) = rig.call(Method::DELETE, "/api/extensions/standin", Some(&rig.token), None).await;
+    let (status, _) = rig.call(Method::DELETE, "/api/packages/standin", Some(&rig.token), None).await;
     assert_eq!(status, StatusCode::OK);
     assert_eq!(names(&rig.read("/api/agents").await, "providers"), ["worker", "builtin"]);
 }
@@ -147,7 +147,7 @@ async fn an_agent_is_not_run_more_freely_than_it_was_meant_to_be() {
     let rig = Rig::new().await;
     // A program that asks nobody's leave, whatever it is told, says so.
     let unheld = package(&rig).replace("  input:", "  permissions: [full]\n  input:");
-    rig.send("/api/extensions", json!({ "source": unheld })).await;
+    rig.send("/api/packages", json!({ "source": unheld })).await;
     let listed = rig.read("/api/agents").await;
     let standin = listed["providers"].as_array().unwrap().iter().find(|p| p["name"] == "standin").unwrap();
     assert_eq!(standin["permissions"], json!(["full"]));
@@ -182,7 +182,7 @@ async fn an_agent_is_not_run_more_freely_than_it_was_meant_to_be() {
     // A package cannot claim a mode there is not.
     let (status, error) = rig
         .post(
-            "/api/extensions",
+            "/api/packages",
             json!({ "source": package(&rig).replace("  input:", "  permissions: [most]\n  input:") }),
         )
         .await;
@@ -203,13 +203,12 @@ async fn a_package_decides_what_the_daemon_runs_so_only_the_owner_installs_one_a
     rig.send("/api/channels/general/agents", json!({ "name": "helper" })).await;
     let token = std::fs::read_to_string(rig.dir.join("data/slots/helper/token")).unwrap();
     let source = package(&rig);
-    let (status, error) = rig
-        .call(Method::POST, "/api/extensions", Some(token.trim()), Some(json!({ "source": source })))
-        .await;
+    let (status, error) =
+        rig.call(Method::POST, "/api/packages", Some(token.trim()), Some(json!({ "source": source }))).await;
     assert_eq!(status, StatusCode::FORBIDDEN, "{error}");
 
     let (status, error) =
-        rig.post("/api/extensions", json!({ "source": "extension: broken\nagent:\n  output: []\n" })).await;
+        rig.post("/api/packages", json!({ "source": "extension: broken\nagent:\n  output: []\n" })).await;
     assert_eq!(status, StatusCode::BAD_REQUEST);
     let message = error["error"]["message"].as_str().unwrap();
     assert!(
@@ -218,7 +217,7 @@ async fn a_package_decides_what_the_daemon_runs_so_only_the_owner_installs_one_a
     );
 
     let named_builtin = source.replace("extension: standin", "extension: worker");
-    let (status, error) = rig.post("/api/extensions", json!({ "source": named_builtin })).await;
+    let (status, error) = rig.post("/api/packages", json!({ "source": named_builtin })).await;
     assert_eq!(
         status,
         StatusCode::CONFLICT,
@@ -237,8 +236,8 @@ async fn a_package_that_came_with_the_product_is_offered_and_installed_by_name()
     })
     .await;
     let rig = Rig::owned(rig).await;
-    let listed = rig.read("/api/extensions").await;
-    assert!(listed["extensions"].as_array().unwrap().is_empty(), "nothing is installed until someone asks");
+    let listed = rig.read("/api/packages").await;
+    assert!(listed["packages"].as_array().unwrap().is_empty(), "nothing is installed until someone asks");
     assert_eq!(names(&listed, "offered"), ["standin"]);
     assert_eq!(
         names(&rig.read("/api/agents").await, "providers"),
@@ -246,19 +245,19 @@ async fn a_package_that_came_with_the_product_is_offered_and_installed_by_name()
         "and nothing runs on it"
     );
 
-    let (status, error) = rig.post("/api/extensions", json!({ "name": "nonesuch" })).await;
+    let (status, error) = rig.post("/api/packages", json!({ "name": "nonesuch" })).await;
     assert_eq!(status, StatusCode::NOT_FOUND);
     assert!(error["error"]["message"].as_str().unwrap().ends_with("there are: standin"), "{error}");
 
-    let added = rig.send("/api/extensions", json!({ "name": "standin" })).await;
+    let added = rig.send("/api/packages", json!({ "name": "standin" })).await;
     assert_eq!(added["title"], "Stand-in");
-    let listed = rig.read("/api/extensions").await;
-    assert_eq!(names(&listed, "extensions"), ["standin"]);
+    let listed = rig.read("/api/packages").await;
+    assert_eq!(names(&listed, "packages"), ["standin"]);
     assert!(listed["offered"].as_array().unwrap().is_empty(), "once installed it is no longer on offer");
     assert_eq!(names(&rig.read("/api/agents").await, "providers"), ["standin", "worker", "builtin"]);
 
     // Removed, it is on offer again.
-    let (status, _) = rig.call(Method::DELETE, "/api/extensions/standin", Some(&rig.token), None).await;
+    let (status, _) = rig.call(Method::DELETE, "/api/packages/standin", Some(&rig.token), None).await;
     assert_eq!(status, StatusCode::OK);
-    assert_eq!(names(&rig.read("/api/extensions").await, "offered"), ["standin"]);
+    assert_eq!(names(&rig.read("/api/packages").await, "offered"), ["standin"]);
 }

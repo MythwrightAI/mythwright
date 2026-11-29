@@ -9,10 +9,11 @@ mod cleared;
 mod group;
 mod kept;
 mod named;
+#[path = "../../../runs/tests/suite/plan.rs"]
+pub mod plan;
 mod ports;
 mod rigs;
 mod rollout;
-mod rollouts;
 mod routing;
 mod script;
 mod secrets;
@@ -29,7 +30,7 @@ use std::path::PathBuf;
 use std::sync::Arc;
 use std::time::Duration;
 
-use conductor::{Applied, Apply, Engine, MemoryLibrary, Registry, RunInfo, StepInfo};
+use conductor::{Applied, Apply, Engine, Registry, RunInfo, StepInfo};
 use hosting::Hosting;
 use journal::{Follow, Journal, Logs};
 use kernel::{Event, ManualClock, Principal, PrincipalKind};
@@ -49,7 +50,8 @@ pub struct Rig {
     /// The directory steps run in.
     pub dir: PathBuf,
     logs: Logs,
-    library: Arc<MemoryLibrary>,
+    /// The behaviours of the suite's own its tests make ([`plan`]).
+    planned: Arc<plan::Planned>,
 }
 
 /// A test that fails part-way must not leave its services running, so the
@@ -92,7 +94,7 @@ async fn build(
     journal: &Journal,
     logs: &Logs,
     dir: &std::path::Path,
-    library: &Arc<MemoryLibrary>,
+    planned: &Arc<plan::Planned>,
     says: bool,
 ) -> (Engine, Hosting) {
     let hosting = Hosting::new(journal.clone(), logs.clone(), dir.join(".run")).await.unwrap();
@@ -106,7 +108,8 @@ async fn build(
     hosting.keeps_secrets_in(dir.join(".secrets"), own.at_rest());
     let mut registry = Registry::new();
     hosting.register(&mut registry);
-    let engine = Engine::new(journal.clone(), logs.clone(), registry, library.clone()).await.unwrap();
+    let engine = Engine::new(journal.clone(), logs.clone(), registry).await.unwrap();
+    engine.set_behaviours(planned.clone());
     hosting.attach(&engine);
     let workdir = dir.to_path_buf();
     engine.set_workdirs(Arc::new(move |_| Some(workdir.clone())));
@@ -131,9 +134,9 @@ impl Rig {
             .join(format!("hosting-{}", &kernel::id::secret()[..12]));
         std::fs::create_dir_all(&dir).unwrap();
         let logs = Logs::new(dir.join(".logs"));
-        let library = Arc::new(MemoryLibrary::new());
-        let (engine, hosting) = build(&journal, &logs, &dir, &library, says).await;
-        Rig { engine, hosting, clock, journal, dir, logs, library }
+        let planned = Arc::default();
+        let (engine, hosting) = build(&journal, &logs, &dir, &planned, says).await;
+        Rig { engine, hosting, clock, journal, dir, logs, planned }
     }
 
     /// Stops the conductor without stopping what it started, then brings up
@@ -141,28 +144,31 @@ impl Rig {
     pub async fn restart(&mut self) {
         self.engine.halt();
         self.hosting.halt();
-        let (engine, hosting) = build(&self.journal, &self.logs, &self.dir, &self.library, true).await;
+        let (engine, hosting) = build(&self.journal, &self.logs, &self.dir, &self.planned, true).await;
         hosting.resume().await.unwrap();
         engine.resume().await.unwrap();
         self.engine = engine;
         self.hosting = hosting;
     }
 
-    pub fn request(&self, source: &str, params: Value) -> Apply {
-        let name =
-            blueprint::check(source, &blueprint::NoCatalog).blueprint.map(|b| b.name).unwrap_or_default();
-        Apply { source: Some(source.to_string()), params: kernel::fields(params), ..Apply::new(name, user()) }
+    /// What starts `plan`, a behaviour of the suite's own, told `params`.
+    pub fn request(&self, plan: Arc<plan::Plan>, params: Value) -> Apply {
+        let name = plan.named();
+        self.planned.add(plan);
+        Apply { params: kernel::fields(params), ..Apply::new(name, user()) }
     }
 
-    pub async fn apply(&self, source: &str, params: Value) -> Applied {
+    /// Starts `plan`, told `params`.
+    pub async fn apply(&self, plan: Arc<plan::Plan>, params: Value) -> Applied {
         self.engine
-            .apply(self.request(source, params))
+            .apply(self.request(plan, params))
             .await
             .unwrap_or_else(|err| panic!("apply failed: {}", err.message))
     }
 
-    pub async fn run(&self, source: &str, params: Value) -> RunInfo {
-        let applied = self.apply(source, params).await;
+    /// Starts `plan` and waits for its steps to finish.
+    pub async fn run(&self, plan: Arc<plan::Plan>, params: Value) -> RunInfo {
+        let applied = self.apply(plan, params).await;
         self.finished(&applied).await
     }
 

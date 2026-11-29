@@ -34,7 +34,7 @@ export const inbox = {
   /** Every line that opens `place`, or with none every line there is. */
   readIn: (place?: string) => call<{ read: number; unread: number }>('POST', '/inbox/read', place ? { place } : {}),
   away: (line: string) => call<{ unread: number }>('POST', `/inbox/${at(line)}/away`, {}),
-  /** The record a line a blueprint told is about, with whose it is: as whoever asks may read it, like any record. */
+  /** The record a line a behaviour told is about, with whose it is: as whoever asks may read it, like any record. */
   about: (record: string) => call<Row & { project: string; collection: string }>('GET', `/records/${at(record)}`),
 };
 

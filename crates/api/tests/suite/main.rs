@@ -27,6 +27,7 @@ mod abreast {
     mod goplayed;
     mod landing;
     mod ordering;
+    mod planplayed;
     mod pressing;
     mod rolling;
     mod rounded;
@@ -51,6 +52,7 @@ mod agented;
 mod allowed;
 mod alone;
 mod anchored;
+mod answering;
 mod apart;
 mod appearance;
 mod archived;
@@ -60,12 +62,11 @@ mod assigned;
 mod authority;
 mod awaited;
 mod away;
+mod behaved;
 mod beyond;
-mod blueprinted;
 mod botdone;
-mod brought;
 mod byhand;
-mod carried;
+mod carded;
 mod chained;
 mod client;
 mod clocked;
@@ -77,12 +78,11 @@ mod compared;
 mod concluded;
 mod conflicted;
 mod contested;
-mod contract;
 mod conversed;
 mod copies;
 mod costed;
+mod councilled;
 mod councils;
-mod current;
 mod cut;
 mod deploys;
 mod deputised;
@@ -95,8 +95,6 @@ mod edited;
 mod either;
 mod environs;
 mod envrules;
-mod exampled;
-mod examples;
 mod experiments;
 mod extensions;
 mod external;
@@ -111,7 +109,6 @@ mod followed;
 mod followers;
 mod following;
 mod forgotten;
-mod forked;
 mod found;
 mod gathered;
 mod gitpage;
@@ -122,34 +119,32 @@ mod grouped;
 mod guarded;
 mod halfdone;
 mod held;
+mod hostscripts;
 mod icons;
 mod inbox;
 mod inside;
 mod journals;
 mod kept;
 mod kept_agents;
-mod kept_columns;
 mod kept_door;
 mod keyed;
 mod labels;
-mod laid;
 mod lanes;
 mod late;
 mod letgo;
 mod library;
-mod lines;
-mod listed;
 mod listening;
 mod loaded;
 mod looked;
 mod made;
 mod managed;
 mod marked;
+mod merging;
+mod mirrored;
 mod mockups;
 mod models;
 mod moment;
 mod moved;
-mod named;
 mod noted;
 mod observed;
 mod opened;
@@ -157,8 +152,12 @@ mod ordered;
 mod out_of_hand;
 mod outlined;
 mod outside;
+mod ownjudge;
 mod ownprompt;
+mod ownround;
+mod ownscript;
 mod passed;
+mod passedwhole;
 mod pieces;
 mod pipelined;
 mod pipelines;
@@ -175,10 +174,9 @@ mod pressed;
 mod prioritised;
 mod private;
 mod profiles;
-mod prompted;
+mod queued;
 mod quiet;
-mod reached;
-mod readme;
+mod ran;
 mod reapplied;
 mod recorded;
 mod recordfiles;
@@ -191,22 +189,24 @@ mod relocated;
 mod removed;
 mod renamed;
 mod repacked;
+mod replaced;
+mod replacing;
+mod rerouted;
 mod rescanned;
 mod restarted;
 mod restarting;
 mod retitled;
+mod reverted;
 mod reviewed;
 mod rising;
 mod roles;
 mod rolledout;
 mod rounds;
+mod routed;
 mod rows;
 mod running;
-mod sandboxed;
-mod sandboxes;
-mod scenarios;
-mod schema;
 mod scoped;
+mod scripted;
 mod searched;
 mod secrets;
 mod segments;
@@ -216,9 +216,9 @@ mod settled;
 mod setups;
 mod several;
 mod shells;
+mod shippedjs;
 mod shown;
 mod shutting;
-mod sidebyside;
 mod sidekept;
 mod signins;
 mod simulation;
@@ -231,21 +231,21 @@ mod spent;
 mod spoken;
 mod staged;
 mod standin;
-mod stands;
 mod steering;
 mod steps;
 mod stopped;
 mod stores;
-mod summarised;
 mod tablemade;
 mod tagged;
 mod taken;
 mod tells;
-mod texts;
+mod texted;
 mod themed;
+mod thousand;
 mod threaded;
 mod tidied;
 mod timed;
+mod timedplayed;
 mod told;
 mod toldtabs;
 mod topiclinks;
@@ -256,11 +256,9 @@ mod trashed;
 mod twice;
 mod under;
 mod updated;
-mod used;
+mod upgraded;
 mod usual;
 mod variables;
-mod versions;
-mod vouched;
 mod waited;
 mod walkthrough;
 mod walled;
@@ -331,7 +329,7 @@ pub fn ended_with(dir: &Path) {
 /// Fails the test whose node emitted an event that is not as this program
 /// says its events are (`Node::undeclared`): every node a test starts is
 /// asked as it is put away, so that the whole suite holds the program to
-/// what blueprints are checked against.
+/// what behaviours are checked against.
 fn held(node: &Node) {
     let undeclared = node.undeclared();
     if !std::thread::panicking() && !undeclared.is_empty() {
@@ -350,6 +348,27 @@ pub const PATIENCE: Duration = Duration::from_secs(30);
 /// never did. A request may wait for what it asked for to be done (an
 /// apply that says `wait`), so this is longer than the wait for an event.
 const ANSWERED: Duration = Duration::from_secs(180);
+
+/// `said` with the versions of the suite's own behaviours taken out
+/// (`keeper@44fe46a7cdd4d96b` read as `keeper`): what a test wrote as a
+/// text is applied as a behaviour of its own, and named with its version.
+pub fn bare(said: &str) -> String {
+    let mut out = String::new();
+    let mut rest = said;
+    while let Some(at) = rest.find('@') {
+        let after = &rest[at + 1..];
+        let hex = after.chars().take_while(char::is_ascii_hexdigit).count();
+        out.push_str(&rest[..at]);
+        if hex == 16 {
+            rest = &after[16..];
+        } else {
+            out.push('@');
+            rest = after;
+        }
+    }
+    out.push_str(rest);
+    out
+}
 
 pub async fn soon<T>(what: &str, work: impl Future<Output = T>) -> T {
     match tokio::time::timeout(PATIENCE, work).await {
@@ -525,11 +544,11 @@ impl Rig {
         }
     }
 
-    /// Where the factory keeps `project`'s own blueprints on the disk
+    /// Where the factory keeps `project`'s own behaviours on the disk
     /// (`@blueprints/` of the project's): a test that writes one as an
     /// editor or a program from before would writes it here.
     pub fn placed(&self, project: &str) -> std::path::PathBuf {
-        conductor::library::folders::kept_at(&self.config.data_dir, project)
+        projects::own::kept_at(&self.config.data_dir, project)
     }
 
     /// Stops the node and starts another on the same data.
@@ -594,6 +613,72 @@ impl Rig {
         token: Option<&str>,
         body: Option<Value>,
     ) -> (StatusCode, Value) {
+        // What a test wrote as a behaviour's text is applied as a
+        // behaviour of its own, loaded first ([`texted`]).
+        let mut body = body;
+        if path.starts_with("/api/apply")
+            && let Some(Value::String(text)) = body.as_ref().and_then(|body| body.get("source")).cloned()
+        {
+            let (name, script) = match texted::script(&text) {
+                Ok(made) => made,
+                Err(why) => panic!("{why}:\n{text}"),
+            };
+            let token = Some(self.token.as_str());
+            let (status, loaded) = self
+                .sent(Method::POST, "/api/behaviours", token, Some(serde_json::json!({ "source": script })))
+                .await;
+            if status != StatusCode::OK {
+                return (status, loaded);
+            }
+            let named = format!("{name}@{}", loaded["version"].as_str().unwrap_or_default());
+            let asked =
+                body.as_mut().and_then(Value::as_object_mut).expect("a body with a text is a mapping");
+            asked.remove("source");
+            asked.insert("behaviour".into(), Value::String(named));
+        }
+        // A text a test writes among a project's own is loaded as a
+        // behaviour of its name too, for what then names it.
+        if method == Method::PUT
+            && path.starts_with("/api/projects/")
+            && path.ends_with("/file")
+            && let Some(written) = body.as_ref().and_then(|body| body.get("path")).and_then(Value::as_str)
+            && written.starts_with("@blueprints/")
+            && !written.ends_with(".md")
+            && let Some(Value::String(text)) = body.as_ref().and_then(|body| body.get("content"))
+            && let (name, script) = texted::script(text).unwrap_or_else(|why| panic!("{why}:\n{text}"))
+            && !name.contains('/')
+        {
+            let token = Some(self.token.as_str());
+            let (status, loaded) = self
+                .sent(Method::POST, "/api/behaviours", token, Some(serde_json::json!({ "source": script })))
+                .await;
+            if status != StatusCode::OK {
+                return (status, loaded);
+            }
+        }
+        self.sent(method, path, token, body).await
+    }
+
+    /// What a test wrote as a behaviour's text, loaded as a behaviour of
+    /// the suite's own ([`texted`]): the name it is applied by.
+    pub async fn loaded(&self, text: &str) -> String {
+        let (name, script) = texted::script(text).unwrap_or_else(|why| panic!("{why}:\n{text}"));
+        let token = Some(self.token.as_str());
+        let (status, loaded) = self
+            .sent(Method::POST, "/api/behaviours", token, Some(serde_json::json!({ "source": script })))
+            .await;
+        assert_eq!(status, StatusCode::OK, "{loaded}");
+        format!("{name}@{}", loaded["version"].as_str().unwrap_or_default())
+    }
+
+    /// A request as it is sent, and its answer.
+    async fn sent(
+        &self,
+        method: Method,
+        path: &str,
+        token: Option<&str>,
+        body: Option<Value>,
+    ) -> (StatusCode, Value) {
         let mut request = self.client.request(method.clone(), format!("{}{path}", self.url));
         if let Some(token) = token.filter(|token| !token.is_empty()) {
             request = request.bearer_auth(token);
@@ -636,7 +721,7 @@ impl Rig {
     /// nothing on it: what a person does by applying `std/board`.
     pub async fn board(&self, project: &str) {
         let params = serde_json::json!({ "columns": ["draft", "ready", "doing", "review", "done"] });
-        let body = serde_json::json!({ "blueprint": "std/board", "project": project, "params": params, "wait": true });
+        let body = serde_json::json!({ "behaviour": "std/board", "project": project, "params": params, "wait": true });
         let applied = self.send("/api/apply", body).await;
         assert_eq!(applied["finished"]["status"], "ok", "{applied}");
     }
@@ -680,7 +765,7 @@ impl Rig {
         }
     }
 
-    fn order(&self) -> &Arc<journal::Order> {
+    pub fn order(&self) -> &Arc<journal::Order> {
         self.config.order.as_ref().expect("a rig's node keeps the order things were written in")
     }
 

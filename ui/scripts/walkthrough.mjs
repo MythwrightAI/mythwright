@@ -20,10 +20,11 @@ import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { promisify } from 'node:util';
 import { chromium } from 'playwright-core';
+import { behaviour } from './behaved.mjs';
 import { drawerAtRest, toolsAtRest } from './drawer.mjs';
 import { endsWithThis } from './ends.mjs';
 import { openAdding } from './adding.mjs';
-import { unfold, unfoldAll } from './folded.mjs';
+import { unfoldAll } from './folded.mjs';
 import { gearLine, gearOf, headButtons } from './gear.mjs';
 import { pickColour } from './picked.mjs';
 import { saysWhere } from './where.ts';
@@ -144,7 +145,7 @@ if ((await page.getByRole('button', { name: /^(Fold|Unfold) Riverside Shop$/ }).
 // Nothing stands between a project and what it has: no line there says what kind of project it is.
 if ((await nav.getByText('App', { exact: true }).count()) !== 0) problems.push('a project is said to have an app');
 
-// A project has no board until a blueprint makes one. Until then there is
+// A project has no board until it is given one. Until then there is
 // no board to go to under it, and its own page says so.
 if ((await nav.getByText('Board', { exact: true }).count()) !== 0) problems.push('a project with no board has one listed under it');
 await page.locator('.tile', { hasText: 'Board' }).click();
@@ -158,49 +159,41 @@ await page.getByRole('heading', { name: 'Riverside Shop repo', level: 1 }).waitF
 await page.locator('.files tbody').getByText('README.md').first().waitFor();
 if ((await nav.getByText('Repo', { exact: true }).count()) !== 0) problems.push('opening the files of a project put a Repo line under it');
 
-// A first blueprint, by hand. The project uses none yet, so nothing under
-// it is called Blueprints: every blueprint there is, is listed once, in a
-// part of the panel of their own, each family under its name. The one
-// that makes a board is among those that ship.
-// Read it, apply it, say which project it is for, and the board is there.
-const lists = nav.getByText('Blueprints', { exact: true });
-if ((await lists.count()) !== 1) problems.push(`a project that uses no blueprint has a list of them, or the factory has none: ${await lists.count()} lists`);
-await nav.getByText('std', { exact: true }).waitFor();
+// The board, by hand. The panel lists the projects and then the
+// factory's, and nothing of what runs: the board is given from where the
+// project says it has none, and what it is set to is its settings, on the
+// project's Behaviours page.
+if ((await nav.getByText('Blueprints', { exact: true }).count()) !== 0) problems.push('the side panel lists blueprints');
 const factoryNames = await page.locator('.nav > h3, .nav > .tree > *').evaluateAll((all) => all.map((one) => (one.querySelector('.truncate') ?? one.firstChild ?? one).textContent.trim()));
-// Under their heading the Reference comes first, which says what any of them can say, and then the families: the
-// box that narrows them is the panel's, over everything it lists.
-// The projects come first, then the factory's, whose last line is its Trash (`SECTIONS`): the blueprints are last.
+// The projects come first, then the factory's, whose last line is its Trash (`SECTIONS`).
 const projectsAt = factoryNames.indexOf('Projects');
 const trashAt = factoryNames.indexOf('Trash', factoryNames.indexOf('Factory', projectsAt));
-const inOrder = [trashAt, ...['Blueprints', 'Reference', 'std'].map((name) => factoryNames.indexOf(name, trashAt))];
-if (projectsAt < 0 || inOrder.some((at, nth) => at < 0 || (nth > 0 && at !== inOrder[nth - 1] + 1))) problems.push(`the blueprints are not in a part of their own after the projects and the factory's: ${factoryNames.join(', ')}`);
-// Unfolded by its arrow, where Expand all has not unfolded it already.
-await unfold(page, nav.getByRole('button', { name: 'std', exact: true }));
-await nav.getByText('std/board', { exact: true }).waitFor();
-if ((await nav.getByText('std/watch', { exact: true }).count()) !== 1) problems.push('the blueprints that ship are not all listed for the factory');
-await shot('blueprints-there-are');
-await nav.getByText('std/board', { exact: true }).click();
-// A blueprint that ships opens on what it says in plain words; its text is one press from there.
-await page.locator('.summary[data-of="std/board"]').waitFor();
-await shot('board-blueprint-in-words');
-await page.getByRole('tab', { name: 'Text' }).click();
-await page.locator('.cm-content').waitFor();
-await shot('board-blueprint');
-await page.getByRole('button', { name: 'Apply', exact: true }).click();
-// What it is applied with is asked in the drawer beside the text.
+if (projectsAt < 0 || trashAt !== factoryNames.length - 1) problems.push(`the factory's is not last, after the projects: ${factoryNames.join(', ')}`);
+await page.locator('.tab', { hasText: 'Riverside Shop board' }).click();
+await page.getByText('Riverside Shop has no board yet').waitFor();
+await page.getByRole('button', { name: 'Give it a board', exact: true }).click();
+await page.getByText('Riverside Shop has its board.').waitFor();
+await page.locator('.column', { hasText: 'review' }).waitFor();
+await shot('board-given');
+// What runs in the project: its Behaviours page, under it in the side panel now that something runs.
+await side(page, 'Resources');
+await nav.locator('[data-project] .tree button.nav-item', { hasText: 'Behaviours' }).click();
+const behaviours = page.locator('.behaviours-page[data-project="riverside-shop"]');
+const boardRow = behaviours.locator('tr.behaviour-row[data-behaviour="std/board"]');
+await boardRow.waitFor();
+await shot('behaviours-a-project-runs');
+// The board in the drawer: what it is set to, and Settings… for what it is set to from now.
+await boardRow.locator('.behaviour-name button').click();
+const about = drawerAtRest(page).locator('.behaviour-details[data-behaviour="std/board"]');
+await about.waitFor();
+await about.getByRole('button', { name: /^Settings of / }).first().click();
 const asks = drawerAtRest(page);
 await asks.locator('.applying').waitFor();
-// Opened from the factory's list it is no project's yet, and nothing is
-// chosen for it: it cannot be applied until somebody says which.
-const which = asks.locator('select');
-if ((await which.inputValue()) !== '') problems.push('a project is chosen for a blueprint before anybody chose one');
-if (!(await which.locator('option').allInnerTexts()).some((one) => one.startsWith('No project'))) problems.push('a blueprint cannot be applied to no project');
-await which.selectOption({ label: 'Riverside Shop' });
-// What it is applied with is chosen, not typed. The columns are tags in a
+// What it is set to is chosen, not typed. The columns are tags in a
 // field; under it, while it has the caret, are the options: one is pressed
 // to choose it or let it go, typed to make another, and dragged by its grip
 // to change the order. Where the cards are kept is one of the places the
-// blueprint names.
+// board names.
 const columns = asks.getByRole('combobox', { name: 'columns' });
 const field = asks.locator('.select', { has: page.getByRole('combobox', { name: 'columns' }) });
 const tags = (within) => within.locator('.select-field .tag').allInnerTexts().then((all) => all.map((one) => one.replace(/\s*×\s*$/, '').trim()).join());
@@ -258,29 +251,16 @@ await store.click();
 await kept.getByRole('option', { name: 'local' }).click();
 if ((await tags(kept)) !== 'local') problems.push(`the place could not be chosen back: ${await tags(kept)}`);
 await columns.click();
-await shot('board-blueprint-params');
+await shot('board-settings');
 await page.keyboard.press('Escape');
 await field.getByText('Select an option or create one').waitFor({ state: 'detached' });
 await asks.getByRole('button', { name: 'Apply', exact: true }).click();
-// It is the project's now, and is shown as the project's: one tab of that
-// name, saying whose it is, and the project lists it among what it uses.
-await page.getByText('applies to Riverside Shop').waitFor();
-if ((await page.locator('.tab', { hasText: 'std/board' }).count()) !== 1) problems.push('applying a blueprint from the factory\'s list left two tabs of the same name');
-await page.getByRole('tab', { name: 'Node' }).click();
-await page.locator('.gnode.status-ok[data-node="main/board"]').waitFor();
-await shot('board-blueprint-applied');
-await side(page, 'Resources');
-await lists.nth(1).waitFor();
-await unfold(page, nav.locator('[data-project] button.nav-item', { has: page.getByText('Blueprints', { exact: true }) }));
-const uses = await nav.locator('[data-project] .tree .tree .nav-item', { hasText: /^◆/ }).allInnerTexts();
-// The board, and what looks after its cards, which runs beside it.
-if (uses.map((one) => one.replace(/^◆\s*/, '').trim()).join() !== 'std/board,std/cards') problems.push(`a project does not list what it uses, and only that: ${uses.join(', ')}`);
-await shot('blueprints-a-project-uses');
-// Those that ship are put away again: what follows is the project's.
-await nav.getByText('std', { exact: true }).click();
-await nav.getByText('std/watch', { exact: true }).waitFor({ state: 'detached' });
-// The board is under the project now that there is one, without being
-// asked for: with the columns that were chosen, and nothing on it yet.
+await page.locator('.toast', { hasText: /goes by its new settings from now|was set so already/ }).waitFor();
+// Put away, the drawer is the board's again.
+await about.waitFor();
+await drawerAtRest(page).getByRole('button', { name: 'Close', exact: true }).click();
+await page.locator('.drawer').waitFor({ state: 'detached' });
+// The board is under the project, with the columns that were chosen, and nothing on it yet.
 await side(page, 'Resources');
 // The arrow beside the project's name folds what is under it, now that something is.
 await page.getByRole('button', { name: 'Fold Riverside Shop', exact: true }).click();
@@ -291,99 +271,55 @@ await page.locator('.column', { hasText: 'review' }).waitFor();
 const made = (await page.locator('.column .column-head').allInnerTexts()).join(' ');
 if (!/backlog[\s\S]*ready[\s\S]*doing[\s\S]*review[\s\S]*done/i.test(made) || /blocked/i.test(made)) problems.push(`the board does not have the columns that were chosen, in their order: ${made}`);
 if ((await page.locator('.card').count()) !== 0) problems.push('a new board has a card on it that nobody put there');
-await shot('board-from-blueprint');
+await shot('board');
 await page.locator('.tab', { hasText: 'general' }).click();
 
-// 8-9. Ask it for the fleet. The blueprint appears among the blueprints
-// the project uses, under the project's Blueprints, by its name and ahead
-// of what is only applied there. The factory keeps a project's own
-// blueprints, so it is no file of the project's repository, whose page
-// lists none of it.
+// 8-9. Ask it for the fleet. A fleet runs as whoever starts it, and an
+// agent holds only what somebody gives it: asked first, the assistant says
+// what starting one takes that it does not hold, and starts nothing.
 await say('Now set up the fleet for Riverside Shop');
-await side(page, 'Resources');
-const blueprint = nav.locator('[data-project]').getByText('fleet', { exact: true });
-await blueprint.waitFor();
+await page.getByText('I could not set the fleet up: starting a fleet takes', { exact: false }).first().waitFor();
+await shot('fleet-asked-not-held');
+// Given what it takes (here by the API, as the agent's page would), and asked again, it sets the fleet up as
+// `fleet init` does, writing nothing among the project's files, and says what it set up.
+await page.evaluate(async () => {
+  const headers = { 'x-page-key': localStorage.getItem('page-key') ?? '', 'content-type': 'application/json' };
+  const slots = (await (await fetch('/api/agents', { headers })).json()).agents;
+  const builder = slots.find((one) => one.name === 'builder');
+  const scopes = [...new Set([...(builder.scopes ?? []), 'blueprints:run', 'blueprints', 'fleet', 'agents', 'shell', 'emit', 'inbox'])];
+  const given = await fetch('/api/agents/builder', { method: 'PATCH', headers, body: JSON.stringify({ scopes }) });
+  if (!given.ok) throw new Error(`the builder was not given what a fleet takes: ${await given.text()}`);
+});
+await say('Now set up the fleet for Riverside Shop');
+await page.getByText('The fleet for riverside-shop is set up', { exact: false }).first().waitFor();
 await page.locator('.tab', { hasText: 'Riverside Shop repo' }).click();
 await page.locator('.files tbody tr').first().waitFor();
-if ((await page.locator('.files tbody').getByText(/\bfleet\./).count()) !== 0) problems.push("the fleet's blueprint is listed among the project's repository's files");
+if ((await page.locator('.files tbody').getByText(/\bfleet\./).count()) !== 0) problems.push("a file of the fleet's is listed among the project's repository's files");
 await page.locator('.tab', { hasText: 'general' }).click();
-// Among what the project uses, which is under the project: a blueprint somebody lately opened is listed at the panel's top too.
-const order = await nav.locator('[data-project] .nav-item', { hasText: /^◆/ }).allInnerTexts();
-if (!/fleet$/.test(order[0] ?? '')) problems.push(`the project's own blueprint is not listed first: ${order.join(', ')}`);
-await page.waitForTimeout(600);
-await shot('fleet-blueprint-appears');
+await shot('fleet-set-up');
 
-// 10-11. Open it: a document that reads like YAML, with Text and Node pills.
-await blueprint.click();
-await page.locator('.cm-content').waitFor();
-await shot('blueprint-as-text');
+// 10-11. The fleet comes up on its own and says so in the project's channel.
+await side(page, 'Channels');
+// The project's channels are under its name, folded as everything there starts.
+await page.getByRole('button', { name: 'Unfold Riverside Shop', exact: true }).click();
+await page.locator('.nav button', { hasText: /^#\s*riverside-shop/ }).first().click();
+await page.getByText('The fleet for riverside-shop is up.', { exact: false }).first().waitFor();
+await shot('fleet-is-up');
 
-// 12. The node view: the same blueprint as a graph; click a node for details.
-await page.getByRole('tab', { name: 'Node' }).click();
-await page.locator('.gnode').first().waitFor();
-// Dragging the map moves it and selects nothing: selected, every word on
-// it was painted over in the selection's colour for as long as it was held.
-{
-  const map = await page.locator('.canvas').boundingBox();
-  // The map is drawn fitted to its place, so taking hold of it at once
-  // and bringing it back leaves it where it was.
-  const where = () => page.locator('.canvas svg > g').first().getAttribute('transform');
-  const before = await where();
-  await page.mouse.move(map.x + 40, map.y + 40);
-  await page.mouse.down();
-  await page.mouse.move(map.x + map.width - 40, map.y + map.height - 40, { steps: 6 });
-  const held = await page.evaluate(() => String(window.getSelection()));
-  await page.mouse.move(map.x + 40, map.y + 40, { steps: 6 });
-  await page.mouse.up();
-  if ((await where()) !== before) problems.push(`the node map, dragged and brought back, is not where it was: ${before} became ${await where()}`);
-  if (held !== '') throw new Error(`dragging the node map selected its text: ${JSON.stringify(held.slice(0, 80))}`);
-}
-await shot('blueprint-as-graph');
-// The project's fleet says where it is, in one step that calls
-// the fleet that ships.
-await page.locator('.gnode', { hasText: 'fleet' }).first().click();
-await drawerAtRest(page).waitFor();
-await shot('node-details');
-await page.keyboard.press('Escape');
-
-// Apply it: the graph shows each step as it goes.
-await page.getByRole('button', { name: 'Apply', exact: true }).click();
-// It asks for what the file says: where the fleet is, and what may be
-// asked of or sent to the repository's remote. Who is in it is not here.
-// What the drawer is left by stays in reach under whatever it asks.
-const choices = drawerAtRest(page);
-await choices.getByLabel(/^planned/).waitFor();
-if ((await choices.getByLabel(/^reviewers/).count()) !== 0) problems.push('the fleet asks how many review as it is applied, which is a row of its table');
-await shot('fleet-choices');
-const foot = await choices.getByRole('button', { name: 'Apply', exact: true }).boundingBox();
-if (!foot || foot.y + foot.height > 900) problems.push('the fleet\'s choices are more than fit, and Apply is out of reach under them');
-// An apply is answered when its steps have run, and the graph has drawn
-// them by then from what was said of each: on a busy machine the answer is
-// in a second after the step is drawn as done. That is made so here, by
-// holding the answer until the runs are being read: whoever has gone on to
-// them by then is left there, and not taken back to the graph.
-let answer;
-const answered = new Promise((go) => (answer = go));
-await page.route('**/api/apply', async (route) => {
-  const response = await route.fetch();
-  await answered;
-  await route.fulfill({ response });
-});
-await choices.getByRole('button', { name: 'Apply', exact: true }).click();
-// The step is a call that takes a moment: it is drawn as going while it
-// goes, and as done when it is, and not left as going by what was read of
-// the run meanwhile.
-await page.locator('.gnode.status-ok', { hasText: 'fleet' }).waitFor();
-await shot('applied-and-running');
-await page.getByRole('tab', { name: /^Runs/ }).click();
-await page.locator('table tbody tr', { hasText: 'fleet' }).first().click();
-answer();
-// The page says that it started once the answer is in, and has by then
-// shown whatever the answer has it show.
-await page.getByText('Started fleet.').waitFor();
-await page.unroute('**/api/apply');
-if ((await page.getByRole('tab', { name: /^Runs/ }).getAttribute('aria-pressed')) !== 'true' || (await page.locator('table tbody tr', { hasText: 'fleet' }).count()) === 0)
-  throw new Error('the answer to an apply took the page back to the graph from the runs somebody had gone on to meanwhile');
+// 12. What runs: the fleet is listed on the project's Behaviours page, with its settings and its runs.
+await side(page, 'Resources');
+await nav.locator('[data-project] .tree button.nav-item', { hasText: 'Behaviours' }).click();
+const fleetRow = behaviours.locator('tr.behaviour-row[data-behaviour="std/fleet"]');
+await fleetRow.waitFor();
+await fleetRow.locator('.behaviour-name button').click();
+const fleet = drawerAtRest(page).locator('.behaviour-details[data-behaviour="std/fleet"]');
+await fleet.locator('tr[data-setting="planned"]').waitFor();
+if ((await fleet.locator('tr[data-setting="reviewers"]').count()) !== 0) problems.push('the fleet says how many review as a setting, which is a row of its table');
+await fleet.locator('.behaviour-runs a.behaviour-run').first().waitFor();
+await shot('fleet-behaviour');
+// A run of it opens as a page of its own: what each of its steps did.
+await fleet.locator('.behaviour-runs a.behaviour-run').first().click();
+await page.locator('.pipeline-run').waitFor();
 await shot('runs-and-logs');
 
 // The guide does not end in six steps done and nothing else. Help leads
@@ -394,7 +330,7 @@ await page.getByRole('menu', { name: 'Help', exact: true }).getByRole('menuitem'
 const whatNext = page.locator('[data-guide="next"]');
 await whatNext.locator('[data-next]').first().waitFor();
 const offeredNext = await whatNext.locator('[data-next]').evaluateAll((all) => all.map((one) => `${one.dataset.next}:${one.querySelector('button')?.innerText.trim()}`).join(' | '));
-if (offeredNext !== 'card:Open the board | agent:Open its agents | experiment:Add it to Riverside Shop | device:Open Settings') problems.push(`with its steps done the guide offers "${offeredNext}"`);
+if (offeredNext !== 'card:Open the board | agent:Open its agents | experiment:Load it | device:Open Settings') problems.push(`with its steps done the guide offers "${offeredNext}"`);
 if ((await page.locator('.badge', { hasText: /^(next|later)$/ }).count()) !== 0) problems.push('the guide says what is next while a step of it is still to do');
 await shot('what-next');
 const backToGuide = async () => {
@@ -411,14 +347,12 @@ await whatNext.locator('[data-next="card"] button').click();
 await page.locator('.view-head h1', { hasText: /board$/ }).waitFor();
 await gearOf(page).waitFor();
 await backToGuide();
-// The experiment: the example put among the project's own blueprints by the daemon, and opened; asked again it is only opened.
+// The experiment: the example's behaviours loaded into the factory by the daemon, which says which; asked again it is the same.
 await whatNext.locator('[data-next="experiment"] button').click();
-await page.locator('.tabs .tab', { hasText: 'ask.' }).waitFor();
-await page.getByText("research is among Riverside Shop's blueprints.").waitFor();
+await page.locator('.toast', { hasText: /^(research and research-answer|research-answer and research) are loaded into the factory/ }).waitFor();
+await whatNext.locator('[data-next="experiment"] button').click();
+await page.locator('.toast', { hasText: /are loaded into the factory/ }).first().waitFor();
 await backToGuide();
-const tried = whatNext.locator('[data-next="experiment"]');
-await tried.locator('.badge.ok').waitFor();
-if ((await tried.locator('button').innerText()).trim() !== 'Open it') problems.push('the example that was added is offered to be added again');
 // And where a second device is invited.
 await whatNext.locator('[data-next="device"] button').click();
 await page.locator('.tabs .tab', { hasText: 'Settings' }).waitFor();
@@ -485,7 +419,7 @@ const closeLayout = async () => {
 await addView('Table');
 const heads = (await page.locator('.grid thead th[data-column]').allInnerTexts()).map((one) => one.trim());
 // A card's own, and with them what the standard board keeps of a card besides: the cards it waits on, how often it was sent back, what is asked on it, what it waits for. What is kept on its row for whatever looks after the cards (who asked, where it was taken from, what its agent is next to be told) the board says is left out of a view to begin with.
-const columnsAtFirst = 'Title,Priority,Status,Assignee,After,Fixes,Labels,Due,Rounds,Body,Part of,Plan,Question,Waiting';
+const columnsAtFirst = 'Title,Priority,Status,Assignee,After,Fixes,Labels,Due,Needed,Rounds,Seats,Body,Decides,Part of,Picks,Plan,Question,Seating,Waiting';
 if (heads.join() !== columnsAtFirst) problems.push(`the table's columns are ${heads.join()}`);
 // How a table is drawn is said where its layout is chosen, and moves nothing under it.
 await tool(/^Layout/);
@@ -504,12 +438,12 @@ await columnsShown.getByRole('switch', { name: 'Taken' }).click();
 await page.locator('.grid thead th', { hasText: 'Taken' }).waitFor();
 await columnsShown.getByRole('switch', { name: 'Due' }).click();
 await page.locator('.grid thead th', { hasText: 'Due' }).waitFor({ state: 'detached' });
-if ((await headsNow()) !== 'Title,Priority,Status,Assignee,After,Fixes,Labels,Rounds,Body,Part of,Plan,Question,Taken,Waiting') problems.push(`with a column shown and one left out the table's columns are ${await headsNow()}`);
+if ((await headsNow()) !== 'Title,Priority,Status,Assignee,After,Fixes,Labels,Needed,Rounds,Seats,Body,Decides,Part of,Picks,Plan,Question,Seating,Taken,Waiting') problems.push(`with a column shown and one left out the table's columns are ${await headsNow()}`);
 await shot('board-table-columns');
 await closeLayout();
 await page.reload();
 await page.locator('.grid thead th', { hasText: 'Taken' }).waitFor();
-if ((await headsNow()) !== 'Title,Priority,Status,Assignee,After,Fixes,Labels,Rounds,Body,Part of,Plan,Question,Taken,Waiting') problems.push(`read again, the view does not show what it was left showing: ${await headsNow()}`);
+if ((await headsNow()) !== 'Title,Priority,Status,Assignee,After,Fixes,Labels,Needed,Rounds,Seats,Body,Decides,Part of,Picks,Plan,Question,Seating,Taken,Waiting') problems.push(`read again, the view does not show what it was left showing: ${await headsNow()}`);
 await tool(/^Layout/);
 // Put back, both switches pressed in the time one of them takes to be
 // saved, which on a busy machine is how any two are pressed: the answer
@@ -636,8 +570,8 @@ await page.locator('.column', { hasText: 'backlog' }).locator('.card', { hasText
 }
 
 // The board's columns are changed from the board, which keeps them as
-// its own: its blueprint applied again keeps a column added there. And
-// what the blueprint was applied with each time is kept, and can be read.
+// its own: the board applied again keeps a column added there. And what
+// runs it opens on its own page, with its runs.
 await tool('Add a column');
 const shape = page.getByRole('dialog');
 // It opens with the caret where the new column's name is typed.
@@ -649,7 +583,7 @@ await page.keyboard.press('Escape');
 await shape.getByRole('button', { name: 'Apply', exact: true }).click();
 await page.locator('.column', { hasText: 'blocked' }).waitFor();
 if ((await page.locator('.card', { hasText: 'Add a shopping cart' }).count()) !== 1) problems.push('adding a column lost the card that was on the board');
-// Applied again as it was, with the columns it now has said as its own, the board keeps the one added to it, where it was.
+// Applied again by its name, with the columns it now has said as its own, the board keeps the one added to it, where it was.
 {
   const again = await page.evaluate(async () => {
     const headers = { 'x-page-key': localStorage.getItem('page-key') ?? '', 'content-type': 'application/json' };
@@ -658,63 +592,19 @@ if ((await page.locator('.card', { hasText: 'Add a shopping cart' }).count()) !=
     const holder = (tables.collections ?? tables).find((one) => one.name === 'board').owner;
     const held = await read(`/api/instances/${encodeURIComponent(holder)}`);
     const params = { ...held.instance.params, columns: ['backlog', 'ready', 'doing', 'review', 'done', 'blocked'] };
-    const body = { project: 'riverside-shop', source: held.source, key: held.instance.key, params, wait: true };
+    const body = { project: 'riverside-shop', behaviour: 'std/board', key: held.instance.key, params, wait: true };
     return (await fetch('/api/apply', { method: 'POST', headers, body: JSON.stringify(body) })).json();
   });
-  if (again.finished?.status !== 'ok') problems.push(`the board's blueprint could not be applied again: ${JSON.stringify(again)}`);
+  if (again.finished?.status !== 'ok') problems.push(`the board could not be applied again: ${JSON.stringify(again)}`);
   const kept = await page.evaluate(async () => (await (await fetch('/api/board/riverside-shop', { headers: { 'x-page-key': localStorage.getItem('page-key') ?? '' } })).json()).columns);
-  if (kept?.join() !== 'backlog,ready,doing,review,done,blocked') problems.push(`the board's blueprint applied again did not keep the columns as they were: ${JSON.stringify(kept)}`);
+  if (kept?.join() !== 'backlog,ready,doing,review,done,blocked') problems.push(`the board applied again did not keep the columns as they were: ${JSON.stringify(kept)}`);
 }
 await tool('Arrange the columns');
-await page.getByRole('dialog').getByRole('button', { name: 'Its blueprint and history' }).click();
-await page.getByRole('tab', { name: 'History' }).click();
-const versions = page.locator('.history-row');
-await versions.nth(1).waitFor();
-const told = (await versions.allInnerTexts()).map((one) => one.replace(/\s+/g, ' '));
-// Each is called by the version its text says, which is the blueprint's and the same for both here, and by which
-// time the board was applied: never by one word for the two, which read as a heading contradicting its own text.
-if (!/^Blueprint version (\S+) running second time applied .*Ada.*columns: added blocked$/.test(told[0] ?? '') || !/^Blueprint version (\S+) first time applied .*what it was started with$/.test(told[1] ?? '')) problems.push(`the history does not say what each time it was applied changed: ${told.join(' | ')}`);
-await versions.nth(1).click();
-await page.getByRole('button', { name: 'Apply it like this again' }).waitFor();
-// What the heading over the text says is the version the text under it says.
-const headed = (await page.locator('.history-head .history-called').innerText()).trim();
-// The text is drawn a moment after its heading.
-const itsVersion = page.locator('.history-text .cm-line', { hasText: /^version:/ });
-await itsVersion.waitFor({ timeout: 10_000 }).catch(() => {});
-const says = /^version:\s*(\S+)/.exec((await itsVersion.count()) > 0 ? await itsVersion.first().innerText() : '')?.[1];
-if (!says || headed !== `Blueprint version ${says}`) problems.push(`the heading over a text in the history says "${headed}" and the text says version ${says}`);
-if (/\bVersion \d/.test(await page.locator('.history').innerText())) problems.push('something in the history is still called a version by its count');
-// What it was applied with is a heading in words, folded, one line over the text and nothing like JSON; pressed, each name in
-// the faint column with its value beside it, and a list folded under its name until it is pressed too. The fold is the tab's.
-{
-  const handed = page.locator('.history-shown .handed');
-  const head = handed.locator('.handed-head');
-  const heading = (await head.innerText()).trim();
-  const many = Number(/^Applied with (\d+) params?$/.exec(heading)?.[1] ?? NaN);
-  if (!(many > 0)) problems.push(`what it was applied with is headed "${heading}"`);
-  if ((await head.getAttribute('aria-expanded')) !== 'false' || (await handed.locator('.handed-lines').count()) !== 0) problems.push('what it was applied with is not folded as the history opens');
-  if ((await page.locator('.history-params').count()) !== 0) problems.push('what it was applied with is still drawn as JSON');
-  const [over, text] = [await head.boundingBox(), await page.locator('.history-text').boundingBox()];
-  if (text.y - (over.y + over.height) > over.height) problems.push(`the text begins ${Math.round(text.y - over.y)}px under the heading of what it was applied with, more than a line`);
-  await head.click();
-  const named = await handed.locator('.handed-lines > .handed-line > .handed-name').allInnerTexts();
-  if (named.length !== many) problems.push(`the heading says ${many} and ${named.length} are listed: ${named.join(', ')}`);
-  const list = handed.locator('.handed-lines > .handed-line', { has: page.locator('.handed-fold', { hasText: /^a list of \d+$/ }) }).first();
-  if ((await list.count()) === 0) problems.push(`no list among what it was applied with: ${(await handed.innerText()).replace(/\s+/g, ' ')}`);
-  else {
-    if ((await list.locator('.handed-under').count()) !== 0) problems.push('a list among what it was applied with is not folded');
-    await list.locator('.handed-fold').click();
-    const inside = await list.locator('.handed-under > .handed-line').evaluateAll((all) => all.map((one) => `${one.querySelector('.handed-name').textContent}=${one.querySelector('.handed-value')?.textContent ?? '…'}`));
-    if (inside[0]?.startsWith('#1=') !== true) problems.push(`a list unfolded says ${inside.join(', ')}`);
-  }
-  await shot('history-applied-with');
-  // Kept by the tab: another view of the page, and back, finds it as it was left.
-  await page.getByRole('tab', { name: 'Text', exact: true }).click();
-  await page.getByRole('tab', { name: 'History' }).click();
-  await handed.locator('.handed-lines').waitFor();
-  if ((await handed.locator('.handed-under').count()) === 0) problems.push('what was unfolded of what it was applied with was not kept by the tab');
-}
-await shot('history');
+await page.getByRole('dialog').getByRole('button', { name: 'What runs it, and its runs' }).click();
+// A behaviour: its page says what it says of itself, what its newest run decided and its runs, applied twice now.
+const holderPage = page.locator('.behaviour-page[data-behaviour="std/board"]');
+await holderPage.locator('.behaviour-runs tbody tr[data-run]').nth(1).waitFor();
+await shot('board-behaviour');
 
 await side(page, 'Resources');
 await page.locator('.nav').getByText('Activity').click();
@@ -751,33 +641,51 @@ await show('All workspaces');
 await page.locator('.tile', { hasText: 'Requests' }).first().waitFor();
 
 {
-  // Measurements set side by side. Nothing so far was labelled by a blueprint,
-  // so there is nothing to compare by and nothing is offered.
-  if ((await page.getByLabel('Compare by').count()) !== 0) problems.push('a comparison is offered though no blueprint has labelled anything');
-  // The same work done two ways, each said to be a variant, for two experiments.
-  const trial = `blueprint: trial
-description: The same work done two ways, to see which is better.
-permissions: [agents]
-params:
-  experiment: cart
-steps:
-  a:
-    labels: { experiment: "\${params.experiment}", variant: a }
-    task:
-      work: { do: agent.task, with: { slot: builder, prompt: "add a card Try the \${params.experiment} one way" } }
-      settle: { do: wait, measure: settle, with: { for: 300ms } }
-  b:
-    needs: []
-    labels: { experiment: "\${params.experiment}", variant: b }
-    task:
-      work: { do: agent.task, with: { slot: builder, prompt: "add a card Try the \${params.experiment} another way" } }
-      settle: { do: wait, measure: settle, with: { for: 900ms } }
-      check: { do: fail, allow_failure: true, with: { message: not as good } }
-`;
+  // Measurements set side by side. Nothing so far was labelled by anything
+  // that ran, so there is nothing to compare by and nothing is offered.
+  if ((await page.getByLabel('Compare by').count()) !== 0) problems.push('a comparison is offered though nothing has been labelled');
+  // The same work done two ways, each said to be a variant, for two experiments: a
+  // behaviour of the project's own that calls one way of it twice, each labelled, so
+  // that everything done under each call is measured as its variant.
+  const way = behaviour({
+    name: 'trial-way',
+    description: 'One way of doing the work, measured as it settles.',
+    takes: [
+      { name: 'experiment', kind: 'text', sentence: 'What is being tried.' },
+      { name: 'prompt', kind: 'text', sentence: 'What the builder is asked.' },
+      { name: 'settle', kind: 'number', sentence: 'How long it settles, in milliseconds.' },
+      { name: 'checked', kind: 'flag', default: false, sentence: 'Whether it is checked afterwards, and found wanting.' },
+    ],
+    holds: ['agents'],
+    steps: [
+      { key: 'work', do: 'agent.task', with: ({ about }) => ({ slot: 'builder', prompt: about.prompt }) },
+      { key: 'waited', do: 'wait', with: ({ about }) => ({ for: `${about.settle}ms` }) },
+      { key: 'settled', do: 'measure', with: ({ about }) => ({ name: 'settle', value: about.settle }) },
+      // Checked, it is found wanting: measured as not having gone well.
+      { key: 'checked', do: 'measure', when: ({ about }) => about.checked, with: { name: 'check', ok: false } },
+    ],
+  });
+  const trial = behaviour({
+    name: 'trial',
+    description: 'The same work done two ways, to see which is better.',
+    takes: [{ name: 'experiment', kind: 'text', default: 'cart', sentence: 'What is being tried.' }],
+    holds: ['agents'],
+    steps: [
+      { key: 'a', do: 'call', labels: ({ about }) => ({ experiment: about.experiment, variant: 'a' }), with: ({ about, instance }) => ({ behaviour: 'trial-way', as: `${instance.key}-a`, with: { experiment: about.experiment, prompt: `add a card Try the ${about.experiment} one way`, settle: 300 } }) },
+      { key: 'b', do: 'call', labels: ({ about }) => ({ experiment: about.experiment, variant: 'b' }), with: ({ about, instance }) => ({ behaviour: 'trial-way', as: `${instance.key}-b`, with: { experiment: about.experiment, prompt: `add a card Try the ${about.experiment} another way`, settle: 900, checked: true } }) },
+    ],
+  });
+  for (const source of [way, trial]) {
+    const loaded = await page.evaluate(
+      async (body) => (await fetch('/api/behaviours', { method: 'POST', headers: { ...{ 'x-page-key': localStorage.getItem('page-key') ?? '' }, 'content-type': 'application/json' }, body: JSON.stringify(body) })).json(),
+      { source, file: 'trial.js', project: 'riverside-shop' },
+    );
+    if (loaded.error) problems.push(`the trial's behaviour was not loaded: ${JSON.stringify(loaded)}`);
+  }
   for (const experiment of ['cart', 'search']) {
     const applied = await page.evaluate(
       async (body) => (await fetch('/api/apply', { method: 'POST', headers: { ...{ 'x-page-key': localStorage.getItem('page-key') ?? '' }, 'content-type': 'application/json' }, body: JSON.stringify(body) })).json(),
-      { source: trial, project: 'riverside-shop', key: `trial-${experiment}`, params: { experiment }, wait: true },
+      { behaviour: 'trial', project: 'riverside-shop', key: `trial-${experiment}`, params: { experiment }, wait: true },
     );
     if (applied.finished?.status !== 'ok') problems.push(`the trial of ${experiment} did not run: ${JSON.stringify(applied)}`);
   }
@@ -800,7 +708,8 @@ steps:
   if (turns.length !== 12 || turns[1] !== '2' || turns[6] !== '2') problems.push(`each variant's two turns are not counted beside each other: ${turns.join('|')}`);
   const settled = await line(/^settle$/);
   if (!/^\+\d+ms \(\+\d+%\)$/.test(settled[11] ?? '')) problems.push(`the difference between the variants is not said: ${settled.join('|')}`);
-  const checked = await line(/b\.check$/);
+  const checked = await line(/check$/);
+  if (!checked.length) problems.push(`no row of the check, among ${(await sideBySide.locator('tbody tr td:first-child').allInnerTexts()).join('|')}`);
   if (checked[1] !== 'not measured' || !/2 \(100%\)/.test(checked[3] ?? '')) problems.push(`what only one variant did, and that it failed, is not shown: ${checked.join('|')}`);
   await shot('measurements-side-by-side');
   // Narrowed to one experiment, each variant has the one turn it took for it.

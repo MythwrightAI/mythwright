@@ -187,7 +187,7 @@ pub fn needs(collection: &Collection, after: &Map<String, Value>, cells: &[Cell]
     for cell in cells {
         let Some(field) = collection.field(&cell.name) else { continue };
         let mut scopes: Vec<String> = field.takes.scopes().to_vec();
-        let written = blueprint::expr::display(&cell.after);
+        let written = kernel::text::display(&cell.after);
         scopes.extend(field.takes_of.get(&written).map(|takes| takes.scopes().to_vec()).unwrap_or_default());
         needs.push(Need { of: Of::Cell(cell.name.clone()), scopes });
     }
@@ -195,9 +195,9 @@ pub fn needs(collection: &Collection, after: &Map<String, Value>, cells: &[Cell]
     // a list leaves unsaid stands for what the table says it does.
     for field in collection.fields.iter().filter(|field| field.takes_each) {
         let said: Vec<String> = match after.get(&field.name) {
-            Some(Value::Array(each)) => each.iter().map(blueprint::expr::display).collect(),
+            Some(Value::Array(each)) => each.iter().map(kernel::text::display).collect(),
             Some(Value::Null) | None => Vec::new(),
-            Some(one) => vec![blueprint::expr::display(one)],
+            Some(one) => vec![kernel::text::display(one)],
         };
         let said: Vec<String> =
             said.into_iter().map(|one| one.trim().to_string()).filter(|one| !one.is_empty()).collect();
@@ -683,7 +683,7 @@ impl Asks {
         let sentence = approvals::decided(ask.status(), &ask.record, by, why);
         let asker = ask.asker();
         let said_by = SaidBy {
-            blueprint: "approvals".into(),
+            behaviour: "approvals".into(),
             instance: ask.id.clone(),
             run: ask.id.clone(),
             step: ask.status.clone(),

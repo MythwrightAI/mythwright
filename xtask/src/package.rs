@@ -491,7 +491,7 @@ fn linux(about: &About) -> String {
         r#"# {display} {version} for Linux ({processor})
 
 **A preview.** It is tested on Linux, and it is early: what it keeps, and
-the blueprints written for it, are not promised to carry over to the next
+the behaviours written for it, are not promised to carry over to the next
 version unchanged.
 
 {aside}Everything it needs is in this folder. Nothing is built, nothing is
@@ -653,7 +653,7 @@ Launchpad, and no icon of its own. It has not been run.
 **A preview, and on macOS one nobody has run.** Its tests are run on Linux.
 On macOS nothing of it has been run: not the daemon, not the command, not
 the window, and no test. It is written to work there, and whoever starts it
-is the first to find out. What it keeps, and the blueprints written for it,
+is the first to find out. What it keeps, and the behaviours written for it,
 are not promised to carry over to the next version unchanged.
 
 {aside}Everything it needs is in this folder, and there is no installer and no
@@ -801,7 +801,7 @@ every change. On Windows they have been run by hand, on one machine, and by
 nothing that runs on every change. There it has been started by hand, once, on
 one machine: a daemon, a project, and a card worked through a fleet with
 stand-ins for agents' programs. The window's program has been run there
-only where it opens no window. What it keeps, and the blueprints written for
+only where it opens no window. What it keeps, and the behaviours written for
 it, are not promised to carry over to the next version unchanged.
 
 {aside}Everything it needs is in this folder, and there is no installer: nothing

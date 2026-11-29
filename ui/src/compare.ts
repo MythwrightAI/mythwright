@@ -1,6 +1,6 @@
 // Measurements side by side: the same measure under each value of a label.
 //
-// A blueprint that does the same work two ways says which is which with
+// A behaviour that does the same work two ways says which is which with
 // `labels:`, and everything measured under each carries it. Here those
 // measurements are put beside each other: a row for each thing measured,
 // a group of columns for each value of the label, and where there are
@@ -29,9 +29,9 @@ export interface Choice {
 export const NOTHING: Choice = { by: '', only: '' };
 
 /** What a step or a run says of itself that makes it the same one under two values of a label. */
-const SAME = ['blueprint', 'step', 'flow'];
+const SAME = ['behaviour', 'step', 'flow'];
 /** The measures that are also compared part by part, and what a part of each is told by. */
-const PARTS: Record<string, string> = { step: 'blueprint,step', run: 'blueprint,flow' };
+const PARTS: Record<string, string> = { step: 'behaviour,step', run: 'behaviour,flow' };
 /** How many parts of one measure are shown: those that took the most time. */
 const MOST_PARTS = 20;
 
@@ -111,7 +111,7 @@ const TITLES: Record<string, string> = {
   step: 'Steps',
   poll: 'Polls',
 };
-/** The order the measures everyone has come in; what blueprints named themselves comes after. */
+/** The order the measures everyone has come in; what behaviours named themselves comes after. */
 const ORDER = ['agent.turn', 'agent.cost_usd', 'run', 'step', 'poll'];
 
 /** What a series is counted in, as the daemon says with it: a measurement says what it is of by how its name ends, which is read in one place there, and no name is listed here. */
@@ -167,7 +167,7 @@ export function compare(series: Series[], by: string): Comparison {
     return {
       name: first.name,
       title: TITLES[first.name] ?? first.name,
-      of: [first.labels.blueprint, first.labels.step ?? first.labels.flow].filter(Boolean).join(' · '),
+      of: [first.labels.behaviour, first.labels.step ?? first.labels.flow].filter(Boolean).join(' · '),
       unit: unitOf(first),
       cells,
       difference: values.length === 2 && a && b ? difference(a, b) : null,

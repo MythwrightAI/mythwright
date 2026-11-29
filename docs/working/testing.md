@@ -334,6 +334,10 @@ the test program in `crates/hosting/standin`.
   shares can run as separate processes.
 - A place known not to hold is a line of the scenario's `not_yet` with a
   sentence; take it off when it holds.
+- What was said in the channel and in each card's history is counted as
+  often as it was said (`observed::said`, `observed::histories`): a line
+  said twice or lost at a restart is a fault. What may differ by design is
+  left out by the scenario, with why, never by counting each line once.
 - A play is judged only at rest (`observed::at_work`: no run under way
   beyond what was meant, no agent turn with a program at work); one that
   never comes to rest fails as "did not come to rest". Something new that
@@ -365,6 +369,13 @@ the test program in `crates/hosting/standin`.
 - A scenario's acts are written as a person acts, looking first: an act
   the daemon went away in the middle of is done again and must not do
   twice what it had done.
+- A person who acts on two things waits until each is there, never for
+  the one that came last in a play with nothing in its way: after a stop
+  what keeps nothing is begun again, and another may overtake it
+  (`Replaced` in `simulated/replaced.rs` waits for both cards to wait in
+  review). An act finds what it acts on as it was meant to be or says so
+  (`passes` there), and a play that comes to rest while a person still
+  waits says which act they wait after.
 - An agent turn is emitted as started a moment before its program runs.
   The place where the program is at work is `program.began`, which a
   stand-in reports down a pipe; what becomes of the program while the

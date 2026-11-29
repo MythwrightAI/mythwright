@@ -1,0 +1,42 @@
+//! The behaviours of plans, features, told lines, chains, bots, tables and
+//! the rest that ship written as JavaScript (`behaviours/std/`): each
+//! loads as the host loads any script, says the version it ships as, and
+//! holds to every case its meta carries, which loading runs.
+
+use std::sync::Arc;
+
+use behaviours::SCRIPTS;
+
+/// Each of them, and the version it ships as.
+pub(crate) const OURS: &[(&str, &str)] = &[
+    ("std/discuss", "2"),
+    ("std/discussion", "2"),
+    ("std/bot", "4"),
+    ("std/watch", "4"),
+    ("std/timed", "3"),
+    ("std/timed-cards", "1"),
+    ("std/table", "2"),
+    ("std/docs", "2"),
+    ("std/mockups", "2"),
+    ("std/topics", "3"),
+    ("std/told", "6"),
+    ("std/chain", "3"),
+    ("std/chain-wait", "6"),
+    ("std/plan", "6"),
+    ("std/features", "5"),
+    ("std/feature", "7"),
+    ("std/feature-round", "5"),
+    ("std/proposal", "6"),
+    ("std/proposal-round", "8"),
+];
+
+#[test]
+fn every_behaviour_that_ships_as_a_script_loads_and_answers_each_of_its_cases_as_it_says() {
+    let scripts = modules::Scripts::new(SCRIPTS, Arc::new(modules::Loader::new()));
+    for (name, version) in OURS {
+        let found = scripts.compiled(name).unwrap_or_else(|why| panic!("{why}"));
+        let meta = found.meta();
+        assert_eq!(meta.version, *version, "`{name}`");
+        assert!(!meta.cases.is_empty(), "`{name}` carries no cases");
+    }
+}

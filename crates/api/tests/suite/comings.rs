@@ -10,7 +10,7 @@
 //! said to be due is the card's row's to say: it is in the column now,
 //! and this coming of it has not been taken up already.
 //!
-//! The stage here does a word of its own, a blueprint of the project's
+//! The stage here does a word of its own, a behaviour of the project's
 //! that says what it was started for and ends.
 
 use axum::http::{Method, StatusCode};
@@ -46,7 +46,7 @@ async fn checking(rig: &Rig, column: &str) {
     let stages = json!([{ "title": "check", "column": column, "does": "checks", "role": "worker" }]);
     let columns = ["draft", "ready", "doing", "review", "done"];
     shop_with(rig, &columns, json!({ "agents": agents, "stages": stages })).await;
-    let path = format!("@blueprints/{}", brand::blueprint_file("checks"));
+    let path = format!("@blueprints/{}", brand::text_file("checks"));
     let body = json!({ "path": path, "content": CHECKS });
     let (status, answer) =
         rig.call(Method::PUT, "/api/projects/shop/file", Some(&rig.token), Some(body)).await;
@@ -80,7 +80,7 @@ async fn looked_at(rig: &Rig, id: &str, after: u64) {
         rig.event("stage.due", move |event| event.seq > after && event.data["card"] == card.as_str()).await;
     let due = due.seq;
     rig.event("run.finished", move |event| {
-        event.seq > due && event.data["blueprint"] == "std/planning" && event.data["flow"] == "on.begun"
+        event.seq > due && event.data["behaviour"] == "std/planning@7" && event.data["flow"] == "on.begun"
     })
     .await;
 }
@@ -88,7 +88,7 @@ async fn looked_at(rig: &Rig, id: &str, after: u64) {
 /// The cards the stage keeps as begun for, each with which coming.
 async fn kept(rig: &Rig) -> serde_json::Value {
     let all = rig.read("/api/instances?live=true&project=shop").await;
-    let stage = all["instances"].as_array().unwrap().iter().find(|one| one["blueprint"] == "std/planning");
+    let stage = all["instances"].as_array().unwrap().iter().find(|one| one["behaviour"] == "std/planning@7");
     let id = stage.unwrap_or_else(|| panic!("no stage is alive: {all}"))["id"].as_str().unwrap();
     rig.read(&format!("/api/instances/{id}")).await["instance"]["state"]["had"].clone()
 }
@@ -163,7 +163,7 @@ async fn a_card_is_given_what_a_stage_does_once_for_each_time_it_comes_however_o
     // Taken out of the column, nothing is kept of its having come.
     let left = put(&rig, &id, "review").await;
     rig.event("run.finished", move |event| {
-        event.seq > left && event.data["blueprint"] == "std/planning" && event.data["flow"] == "on.went"
+        event.seq > left && event.data["behaviour"] == "std/planning@7" && event.data["flow"] == "on.went"
     })
     .await;
     assert_eq!(kept(&rig).await, json!([]));

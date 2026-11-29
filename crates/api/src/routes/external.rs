@@ -28,7 +28,7 @@ pub fn routes() -> Router<App> {
 /// takes, asked where the agent is made.
 async fn invite(State(app): State<App>, Auth(who): Auth, Json(body): Json<Value>) -> ApiResult<Json<Value>> {
     let lasts = match text(&body, "expires").filter(|said| !said.trim().is_empty()) {
-        Some(said) => Some(Duration::from_millis(blueprint::duration::parse(said).map_err(|why| {
+        Some(said) => Some(Duration::from_millis(kernel::duration::parse(said).map_err(|why| {
             Error::invalid(format!(
                 "`{said}` is not how long an invitation works: {why}. Say it as 12h or 3d"
             ))

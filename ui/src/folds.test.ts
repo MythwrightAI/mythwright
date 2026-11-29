@@ -3,8 +3,8 @@ import { test } from 'node:test';
 import { CHANNELS, channelsUnfolded, FACTORY_FOLDS, foldedAll, groupFoldsGone, ofChannels, ofTopicsPanel, openedByName, ofResources, projectFold, resourcesFolds, SECTIONS, startsUnfolded, STARTS_UNFOLDED, TOPICS, topicFoldsGone, topicsUnfolded, turnedNow, unfoldedAll } from './folds.ts';
 
 test('the fold a project\'s things were gathered under is not kept, open or shut, and the rest is as it was', () => {
-  const kept = ['project:shop:app', 'project:shop:repo', 'project:shop:blueprints', 'channel:ch_1', 'blueprints:std'];
-  assert.deepEqual(turnedNow(kept), ['project:shop:repo', 'project:shop:blueprints', 'channel:ch_1', 'blueprints:std']);
+  const kept = ['project:shop:app', 'project:shop:repo', 'channel:ch_1'];
+  assert.deepEqual(turnedNow(kept), ['project:shop:repo', 'channel:ch_1']);
   // One that never opened it kept nothing of it, and is read the same.
   assert.deepEqual(turnedNow(['project:shop:repo']), ['project:shop:repo']);
 });
@@ -30,14 +30,14 @@ test('a project folded when projects started unfolded is folded as one starts no
 });
 
 test('the Resources panel\'s folds are told from the other panels\'', () => {
-  for (const one of [SECTIONS.factory, projectFold('shop'), 'project:shop:repo', 'project:shop:folder:docs', 'project:shop:blueprints', 'blueprints:std', 'parts:std/fleet']) assert.ok(ofResources(one), one);
+  for (const one of [SECTIONS.factory, projectFold('shop'), 'project:shop:repo', 'project:shop:folder:docs']) assert.ok(ofResources(one), one);
   for (const one of ['channel:ch_1', 'group:mine', 'archived', 'inbox:archived']) assert.ok(!ofResources(one), one);
 });
 
 test('collapse all forgets every fold of the panel, keeps the others and keeps the parts that start unfolded as folded; expand all unfolds every fold that was read, each once', () => {
-  const kept = [SECTIONS.recents, projectFold('shop'), 'parts:std/fleet', 'channel:ch_1'];
+  const kept = [SECTIONS.recents, projectFold('shop'), 'project:shop:repo', 'channel:ch_1'];
   assert.deepEqual(foldedAll(kept), ['channel:ch_1', ...STARTS_UNFOLDED]);
-  assert.deepEqual(foldedAll([]), [SECTIONS.projects, SECTIONS.factory, SECTIONS.blueprints]);
+  assert.deepEqual(foldedAll([]), [SECTIONS.projects, SECTIONS.factory]);
   assert.deepEqual(foldedAll([SECTIONS.factory, 'channel:ch_1']), ['channel:ch_1', ...STARTS_UNFOLDED], 'each once');
   // A part that starts unfolded is unfolded by being kept no longer; anything else by being kept.
   assert.deepEqual(unfoldedAll([SECTIONS.factory, projectFold('shop')], [SECTIONS.factory, SECTIONS.pinned]), [projectFold('shop'), SECTIONS.pinned]);
@@ -46,10 +46,10 @@ test('collapse all forgets every fold of the panel, keeps the others and keeps t
   assert.deepEqual(foldedAll([SECTIONS.factory, CHANNELS.archived], ofChannels), [SECTIONS.factory]);
 });
 
-test('projects, the factory and the blueprints start unfolded, and what is kept of each is that it was folded; what was pinned and lately opened start folded', () => {
-  assert.deepEqual(STARTS_UNFOLDED, ['section:projects:folded', 'section:factory:folded', 'section:blueprints:folded']);
+test('projects and the factory start unfolded, and what is kept of each is that it was folded; what was pinned and lately opened start folded', () => {
+  assert.deepEqual(STARTS_UNFOLDED, ['section:projects:folded', 'section:factory:folded']);
   for (const one of STARTS_UNFOLDED) assert.ok(startsUnfolded(one), one);
-  for (const one of [SECTIONS.pinned, SECTIONS.recents, projectFold('shop'), 'blueprints:std', 'section:projects']) assert.ok(!startsUnfolded(one), one);
+  for (const one of [SECTIONS.pinned, SECTIONS.recents, projectFold('shop'), 'section:projects']) assert.ok(!startsUnfolded(one), one);
 });
 
 test('a browser that kept those parts unfolded when every part started folded keeps them unfolded, by keeping nothing of them', () => {
@@ -58,32 +58,31 @@ test('a browser that kept those parts unfolded when every part started folded ke
   assert.deepEqual(turnedNow([SECTIONS.factory]), [SECTIONS.factory]);
 });
 
-test('every fold the panel has, of what was read: its parts, each project, its blueprints, and its files and folders only where its folder was looked at', () => {
-  const folds = resourcesFolds(
-    [
-      { id: 'shop', blueprints: true, files: [{ path: 'docs', dir: true }, { path: 'docs/a.md', dir: false }, { path: 'docs/old', dir: true }] },
-      { id: 'depot', blueprints: false, files: null },
-    ],
-    ['blueprints:std', 'parts:std/fleet'],
-  );
+test('every fold the panel has, of what was read: its parts, each project, and its files and folders only where its folder was looked at', () => {
+  const folds = resourcesFolds([
+    { id: 'shop', files: [{ path: 'docs', dir: true }, { path: 'docs/a.md', dir: false }, { path: 'docs/old', dir: true }] },
+    { id: 'depot', files: null },
+  ]);
   assert.deepEqual(folds, [
     ...Object.values(SECTIONS),
     FACTORY_FOLDS.members,
     'project:shop:tree',
-    'project:shop:blueprints',
     'project:shop:repo',
     'project:shop:folder:docs',
     'project:shop:folder:docs/old',
     'project:depot:tree',
-    'blueprints:std',
-    'parts:std/fleet',
   ]);
   // Nothing read but the panel's own parts, and the Members line under Factory.
-  assert.deepEqual(resourcesFolds([], []), [...Object.values(SECTIONS), FACTORY_FOLDS.members]);
+  assert.deepEqual(resourcesFolds([]), [...Object.values(SECTIONS), FACTORY_FOLDS.members]);
 });
 
-test("the Resources panel's parts are in their order: what is kept to hand, the projects, the factory's, the blueprints", () => {
-  assert.deepEqual(Object.values(SECTIONS), ['section:pinned', 'section:recents', 'section:projects:folded', 'section:factory:folded', 'section:blueprints:folded']);
+test("the Resources panel's parts are in their order: what is kept to hand, the projects, the factory's", () => {
+  assert.deepEqual(Object.values(SECTIONS), ['section:pinned', 'section:recents', 'section:projects:folded', 'section:factory:folded']);
+});
+
+test('what was kept of the blueprints the panel listed before is dropped as it is read, and nothing else with it', () => {
+  const before = ['section:blueprints:folded', 'blueprints:std', 'blueprints:std:misc', 'parts:std/fleet', 'project:shop:blueprints'];
+  assert.deepEqual(turnedNow([...before, 'project:shop:repo', 'project:blueprints:tree']), ['project:shop:repo', 'project:blueprints:tree']);
 });
 
 test('a branch of the channels folded when branches started unfolded is folded as one starts now, and kept as nothing', () => {
@@ -152,7 +151,7 @@ test('the Members line is a fold of the Factory part of the Resources panel: fol
   assert.ok(ofResources(FACTORY_FOLDS.members));
   assert.ok(!ofChannels(FACTORY_FOLDS.members));
   assert.ok(!startsUnfolded(FACTORY_FOLDS.members));
-  assert.ok(resourcesFolds([], []).includes(FACTORY_FOLDS.members));
+  assert.ok(resourcesFolds([]).includes(FACTORY_FOLDS.members));
   assert.deepEqual(foldedAll([FACTORY_FOLDS.members, 'channel:ch_1']), ['channel:ch_1', ...STARTS_UNFOLDED]);
   // A channel's own folds are never taken for it, whatever the channel is called, and the Channels panel's Expand all leaves it.
   assert.notEqual(FACTORY_FOLDS.members, CHANNELS.channel('members'));

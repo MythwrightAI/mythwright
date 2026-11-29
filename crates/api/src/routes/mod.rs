@@ -1,6 +1,6 @@
 //! The routes.
 //!
-//! Grouped by what they are about: `work` (projects, blueprints, instances,
+//! Grouped by what they are about: `work` (projects, behaviours, instances,
 //! runs), `collab` (the board, records, agents), `talk` (channels),
 //! `inbox` (what was addressed to whoever asks), `themes` (the client's
 //! themes whoever asks made, and those offered to everybody), `arranged`
@@ -10,7 +10,7 @@
 //! `signins` (what agents' programs sign in with), `fleet` (this device,
 //! its services, search, measurements, accounts), `devices` (the other
 //! devices of the fleet, and the links to them) and `profiles` (the
-//! other factories on this device), `compared` (one blueprint started
+//! other factories on this device), `compared` (one behaviour started
 //! several ways, side by side). This file holds what is common
 //! to all of them: signing in, and the event stream.
 
@@ -21,7 +21,7 @@ mod archived;
 mod arranged;
 mod asked;
 mod begun;
-pub(crate) mod blueprinted;
+pub(crate) mod behaved;
 mod bot;
 mod channeldocs;
 mod clocked;
@@ -50,14 +50,13 @@ mod recordfiles;
 mod releases;
 mod renamed;
 mod reviewed;
+mod routed;
 mod rows;
-mod sandboxes;
 mod secrets;
+mod settled;
 mod setups;
 mod signins;
-mod summary;
 mod talk;
-mod texts;
 mod themes;
 pub(crate) mod topics;
 mod work;
@@ -93,9 +92,11 @@ pub fn router(app: App) -> Router {
         .route("/me", get(me))
         .route("/events", get(events))
         .route("/events/recent", get(recent_events))
+        .merge(examples::routes())
         .merge(work::routes())
         .merge(files::routes())
         .merge(collab::routes())
+        .merge(routed::routes())
         .merge(rows::routes())
         .merge(talk::routes())
         .merge(posted::routes())
@@ -114,6 +115,7 @@ pub fn router(app: App) -> Router {
         .merge(conversed::routes())
         .merge(signins::routes())
         .merge(setups::routes())
+        .merge(settled::routes())
         .merge(fleet::routes())
         .merge(grouped::routes())
         .merge(bot::routes())
@@ -127,16 +129,12 @@ pub fn router(app: App) -> Router {
         .merge(outside::routes())
         .merge(secrets::routes())
         .merge(compared::routes())
-        .merge(texts::routes())
-        .merge(blueprinted::routes())
+        .merge(behaved::routes())
         .merge(outlined::routes())
         .merge(topics::routes())
         .merge(crate::letgo::routes())
         .merge(crate::trash::routes())
         .merge(crate::opened::routes())
-        .merge(summary::routes())
-        .merge(sandboxes::routes())
-        .merge(examples::routes())
         .merge(external::routes())
         .merge(releases::routes())
         .merge(about::routes())
@@ -207,9 +205,6 @@ async fn meta(State(app): State<App>, parts: axum::http::request::Parts) -> ApiR
         // Where support is asked for, as whoever built this said: the empty
         // text where they said nowhere, and then the client draws no way there.
         "support": brand::SUPPORT,
-        "blueprint_ext": brand::BLUEPRINT_EXT,
-        // Every ending a blueprint's file may have, the usual first.
-        "blueprint_exts": brand::blueprint_endings(),
         // What a new project may start with, for whoever draws the choosing of it.
         "project_starts": crate::usual::listed(&crate::usual::the_usual(&app.engine).await.unwrap_or_default()),
         // What can be held, by area, and what an agent holds where nothing

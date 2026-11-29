@@ -57,7 +57,7 @@ pub(crate) fn said(pairs: &[String]) -> Result<BTreeMap<String, String>> {
         if !is_variable(variable) {
             return Err(wrong(&format!("`{variable}` cannot be a variable of its program's environment")));
         }
-        if name.is_empty() || name != blueprint::expr::slug(name) {
+        if name.is_empty() || name != kernel::text::slug(name) {
             return Err(wrong(&format!("`{name}` cannot be what a secret is kept under")));
         }
         handed.insert(variable.to_string(), name.to_string());
@@ -131,7 +131,7 @@ impl Agents {
             keys.plain = held
                 .values(true)
                 .into_iter()
-                .map(|(name, value)| (name, blueprint::expr::display(&value)))
+                .map(|(name, value)| (name, kernel::text::display(&value)))
                 .collect();
             for (name, secret) in &held.secrets {
                 let Some(variable) = &secret.agents else { continue };

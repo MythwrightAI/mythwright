@@ -1,5 +1,5 @@
-//! What a blueprint tells somebody: a line in their box, in the
-//! blueprint's own words.
+//! What a behaviour tells somebody: a line in their box, in the
+//! behaviour's own words.
 //!
 //! A step says whom (`inbox.tell`): whoever applied its instance, an
 //! actor, a handle, or a list of those. Who a handle names is asked
@@ -9,14 +9,14 @@
 //! is. A handle that names nobody, and an actor that is a bot or is
 //! nobody's, are refused before anything is written.
 //!
-//! **Said as its applier.** The words are the blueprint's, and telling
+//! **Said as its applier.** The words are the behaviour's, and telling
 //! takes what changing a box takes ([`crate::inbox::WRITE`]) of whoever
-//! applied it, as what a blueprint says in a channel takes writing
+//! applied it, as what a behaviour says in a channel takes writing
 //! there. Nothing is read for whoever is told: not what the line is
 //! about, and not what opens it. Those are ids, opened through the
 //! routes there are, which ask whether whoever opens one may read it.
 //!
-//! **From the factory's bot**, as what a blueprint says in a channel
+//! **From the factory's bot**, as what a behaviour says in a channel
 //! is, with which step said it kept on the line ([`Tell::said_by`]): the
 //! same step done again, the daemon having stopped in the middle of it,
 //! finds its line and tells nothing twice. A step may say which telling
@@ -66,7 +66,7 @@ pub struct Telling {
     /// Whom: each [`APPLIER`], an actor, or a handle with or without `@`.
     pub to: Vec<String>,
     pub says: String,
-    /// Why, in a word of the blueprint's own.
+    /// Why, in a word of the behaviour's own.
     pub why: String,
     /// The id of what it is about, or nothing.
     pub about: String,
@@ -114,7 +114,7 @@ impl Channels {
         }
         if asked.why.is_empty() || asked.why.chars().any(char::is_whitespace) {
             return Err(Error::invalid(format!(
-                "`why` is one word of the blueprint's own, such as `asked`; it was given `{}`",
+                "`why` is one word of the behaviour's own, such as `asked`; it was given `{}`",
                 asked.why
             )));
         }

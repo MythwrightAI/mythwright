@@ -12,10 +12,10 @@ started again*); the runner itself is in [runner.md](runner.md).
 
 ## The guarantee and how it is tested
 
-- A blueprint stopped anywhere ends as one that was never stopped. This is
+- A behaviour's run stopped anywhere ends as one that was never stopped. This is
   checked in the conductor's own suite, with no fleet in it
   (`crates/conductor/tests/suite/anywhere.rs`, scenarios in `plays.rs`).
-- A *play* is a scripted run: a small blueprint and what is done to it,
+- A *play* is a scripted run: a small behaviour and what is done to it,
   played once, then once more for every place it passed, with the conductor
   stopped at that place and started again. There are two ways to stop
   (`Way`): the journal and its database shut at the place; or nothing
@@ -29,13 +29,12 @@ started again*); the runner itself is in [runner.md](runner.md).
   (`kept_nothing`, `left_behind`), never by a looser comparison.
 - A change to the runner is tried against the plays first; a new way a run
   can go is a new play.
-- Every word of the blueprint language is checked four ways: a case that
-  reads, is formatted and is refused when written wrongly
-  (`crates/blueprint/tests/fixtures/words`, the blueprint suite's `held.rs`),
-  and a blueprint that is played, stopped and started (the conductor suite's
-  `held.rs` over `plays.rs`). Which words a text uses is read from the text
-  (`vocabulary::written`). A new word fails both until its case and play
-  exist.
+- The plays are of behaviours of the suite's own (`crates/conductor/tests/suite/plays/`,
+  each module with the behaviours it plays): every feature of the runner,
+  each reached from a behaviour as the table below says, is played
+  stopped and started at every place. A feature of the runner is reached
+  from a decision, a decision's field or a meta field, never only from
+  inside the runner; a new one is a line of the table and a play.
 - Every run in every play is checked by `amiss.rs`: a run that ended emitted
   that it finished, once, and none of its steps reads as under way; a run
   that went on emitted that it started, never twice.
@@ -43,6 +42,83 @@ started again*); the runner itself is in [runner.md](runner.md).
   wrongly does. A play whose fault shows only in the order of two things
   says from what each play kept whether that order came about
   (`Scenario::there`, `Found::noted`), and fails if no play reached it.
+
+## Every feature of the runner, how a behaviour reaches it, and its play
+
+Each play is in `crates/conductor/tests/suite/plays/`, by module and
+test. Every word a blueprint could use at `67fab12b` is here; what
+was only the text machinery's own is at the end.
+
+| Feature | How a behaviour reaches it | Play |
+|---|---|---|
+| A decision done as a step | a decision `{ key, do, with }` | `asked::one_decision_of_a_behaviour_is_done_once…` |
+| Several in hand at once, one after another | several decisions in one answer; the next decided once the one before is in the view | `asked::decisions_in_hand_together_are_each_done_once…` |
+| A failed decision shown, or failing the run | a decision; `must` | `steps::a_decision_that_fails_is_shown_so_and_one_that_may_not_fails_its_run_once…` |
+| `fail` | the decision `fail` | the same |
+| A timeout | `timeout` | `steps::a_decision_out_of_time_fails…`, `around::a_step_tried_again_and_one_out_of_time…` |
+| Retries | `retry` | `around::a_step_tried_again_and_one_out_of_time…` |
+| What is done as a step starts, goes well, fails, runs out of time, ends; `retry`/`continue`/`fail` from it | `on_start`, `on_success`, `on_fail`, `on_timeout`, `on_finish` | `around::what_is_done_as_steps_start_and_end…`, `around::a_wait_done_around_a_step…`, `around::a_step_stopped_in_what_is_done_as_it_starts…`, `around::an_event_a_step_says_beside_one_said_as_it_starts…` |
+| Rules after a while, every so often, on a line, failing the step; `when` of a rule | `watch` | `around::a_step_that_is_watched_ends_the_same…`, `steps::a_decision_that_is_watched…`, `whose::what_a_rule_says_of_another_project…` |
+| A step done again from its start | `again` | `around::a_step_said_to_be_done_again_is_done_from_its_start…` |
+| A step's own condition | `when` | `around::steps_passed_over_by_their_own_conditions…` |
+| Holes filled as a step begins, `set` worked out at its turn | `holes` | `meta::what_an_instance_keeps_as_it_begins_and_adds_to…`, `meta::two_handlers_that_each_add_one…`, `meta::what_is_said_and_done_as_a_behaviour_is_carried_over…` |
+| Measured under a name; labels | `measure`; `labels` | `around::decisions_done_as_one_and_a_run_ended_inside_them…`, `children::others_called_and_started…` |
+| A failure's code; a description | `code`; `description` | `steps::a_decision_that_fails_is_shown_so…` |
+| A step that cannot be done twice | an action not idempotent | `steps::a_decision_that_cannot_be_done_twice…` |
+| A step taken up where its action kept its place | an action that checkpoints | `steps::a_decision_whose_action_keeps_its_place…` |
+| What only decides, held | an action marked deciding | `steps::decisions_that_only_decide…` |
+| What an action leaves, looked for when done again | an idempotent action | `left::what_a_decision_that_is_the_same_done_twice_leaves_behind…`, `left::a_decision_that_leaves_something_beside_one_that_acts…`, `left::a_handler_that_leaves_something…` |
+| `emit`, `set`, `keep`, `drop`, `measure`, `log`, `noop` | those decisions | `steps::what_an_instance_keeps_says_measures_and_prints…` |
+| `end`, ending the run, inside a list too | the decision `end` | `around::a_run_a_decision_ended_stays_ended…`, `around::decisions_done_as_one_and_a_run_ended_inside_them…` |
+| The run's end, a step still in hand | the answer `end` | `asked::a_behaviour_that_ends_with_a_step_in_hand…` |
+| An answer that cannot be read | any answer | `asked::a_behaviour_whose_answer_cannot_be_read…` |
+| A list: an action for each | `each` on an action | `asked::what_is_done_for_each_of_a_list…`, `asked::what_is_said_for_each_of_a_list…` |
+| A list: decisions for each item (a task), passed over where an item leaves one out, a wait in an item, one that may not fail | `do: each` | `asked::the_decisions_of_each_item_of_a_list…`, `steps::an_item_that_fails_at_what_may_not_fail…`, `around::decisions_done_as_one…` |
+| A child for each of a list | `each` on `call` or `start` | `meta::something_called_and_started_for_each_of_a_list…` |
+| A device; a step's env, the behaviour's env | `device`; `env`; meta `env` | `steps::what_an_instance_keeps_says_measures_and_prints…` |
+| `wait` for an event, with `where`, `say`, `timeout`, `scope`, `after`; for a while; for what was started | `wait` | `asked::a_wait_a_behaviour_decided…`, `waits::*`, `whose::a_wait_hears_as_a_handler_does…` |
+| `call`, `start` (spawn), by a name told | `call`, `start` | `asked::what_a_behaviour_calls…`, `children::*`, `chained::a_chain_of_things_called_by_a_name…` |
+| A child written down and not begun at a stop | `call`, `start` | `begun::*` |
+| What a comparison starts in a name's place | `call`, `start` under a comparison | `compared::what_a_comparison_starts_in_place_of_a_name…` |
+| Under an environment, and a child under one a step names | apply under one; `with.environment` | `children::what_runs_under_an_environment…`, `children::what_runs_under_none…` |
+| A parent at rest for its children | `start` | `children::a_parent_whose_child_ended_before…`, `children::a_parent_whose_child_ends_after…`, `children::what_a_behaviour_starts_is_started_once…`, `waits::what_was_started_side_by_side…` |
+| What keeps nothing, begun again by a kept step | meta `keeps_nothing` | `chained::what_keeps_nothing_and_is_begun_again…`, `children::others_called_and_started…` |
+| `stop`, by name, missing; from outside | the decision `stop` | `stopped::something_stopped_by_a_decision_and_from_outside…`, `stopped::a_run_under_way_of_something_stopped…` |
+| What a failed instance started, stopped | `start`, then failing | `children::what_a_failed_instance_started_is_stopped…` |
+| What is called off first, taking nothing in | a tree stopped | `left::what_is_stopped_later…`, `left::what_is_stopped_sooner…`, `left::what_was_called_off…`, `left::nor_does_what_is_stopped_sooner…` |
+| An apply that comes to what is being stopped | `call`, `start`, an action that applies, or somebody | `meets::*` |
+| What is done as an instance stops, `when`, the runner's own there | meta `stops` | `stopped::what_is_done_as_something_stops…`, `meta::what_is_said_set_and_done_as_something_stops…`, `alone::what_a_start_itself_asks…` |
+| What is done as a run goes well, fails, ends | meta `on_success`, `on_fail`, `on_finish` | `around::what_is_done_as_steps_start_and_end_and_as_a_run_ends…`, `stopped::what_a_run_does_as_it_fails…`, `around::a_run_a_decision_ended…` |
+| What could not be done around a step, heard; a step passed over, heard | any of those | `stopped::a_step_passed_over_and_something_around_a_step…` |
+| Carried over, a run in hand finishing on the version it began | meta `carried` | `asked::a_run_in_hand_of_one_that_takes_turns…`, `stopped::a_child_started_again_at_its_next_version…` |
+| Carried over beside a run that took its turn by a key, what that run keeps kept | meta `carried`, `hears[].turn` | `turns::what_a_run_that_takes_its_turn_by_a_key_keeps_beside_its_instance_being_carried_over…` |
+| What is done as it is carried over (`was`) | meta `on_update` | `meta::what_is_said_and_done_as_a_behaviour_is_carried_over…` |
+| Asked as it is carried over, shown `was` | meta `asked_as_carried` | `meta::a_behaviour_asked_as_it_is_carried_over…` |
+| More in hand than sixteen | meta `most_in_hand` | `meta::more_in_hand_than_the_usual…` |
+| A step's tries and time, the instance's name, parent and device, the run's id | the view (`done[].attempts`, `.duration_ms`, `instance`, `run`) | `meta::more_in_hand_than_the_usual_and_what_a_behaviour_is_shown…` |
+| A run of a handler the next version has not | carried to a version with fewer `hears` | `stopped::a_run_of_a_handler_the_next_version_has_no_longer…` |
+| Taken where it is | meta `in_place` | `meta::a_version_taken_where_an_instance_is…` |
+| What it keeps as it begins | meta `keeps` | `meta::what_an_instance_keeps_as_it_begins…` |
+| Handlers: from outside, addressed, of its own, turns of the instance | meta `hears` (`where`, `scope: own`), `one_at_a_time` | `handlers::handlers_hear_what_is_theirs…`, `asked::a_behaviour_that_stands…` |
+| A handler judged when its turn comes | `one_at_a_time`; a run that would end at once | `turns::an_event_heard_while_the_run_before_it_has_the_turn…` |
+| A handler's condition | `hears[].when` | `meta::a_handler_begins_nothing_for_what_its_condition…` |
+| Turns by a key, in the order said and written | `hears[].turn` | `handlers::what_takes_turns_by_a_key…`, `handlers::handlers_under_one_key_take_two_events…`, `handlers::handlers_that_hear_one_event_under_one_key…` |
+| Two handlers side by side | two `hears` | `handlers::two_handlers_that_each_keep_one…`, `meta::two_handlers_that_each_add_one…` |
+| On a timer, at a time of day, on what an action answers, after a quiet | `hears[].every`, `.at`, `.poll`, `.debounce` | `meta::handlers_that_go_by_the_clock…`, `handlers::handlers_that_go_by_the_clock…` |
+| Whose events: project, fleet, none, another project's | `hears[].scope`, an event's `project` | `whose::*` |
+| What is attached, hearing its host | meta `uses`, `scope: target` | `handlers::what_is_attached_hears_its_host…` |
+| One that cannot be begun | `uses` handed what does not fit | `handlers::an_instance_that_cannot_be_begun…` |
+| One conductor stopped alone; what one asks of another | a project with a journal of its own | `alone::*` |
+
+What was only the text machinery's own, and gave a behaviour nothing:
+the look below a parent (what brought a shipped text's child to the text
+its tree was held to: a behaviour's child runs the version it was started
+with, so it brings nothing, and only its note is taken off), `asks` (what
+the reader wrote `if_fail_ask_agent` into, as the last entry of
+`on_fail`, which a behaviour says as an entry), and `outside` on a
+handler (a word the checker read; nothing in the runner does). What a
+text's `outputs` gave a behaviour gives with `said`; what its `needs`
+ordered and `max_parallel` held, it orders and holds by what it decides.
 
 ## Making order deterministic in plays
 
@@ -118,6 +194,16 @@ started again*); the runner itself is in [runner.md](runner.md).
   `apply_once`), and only one that ends again in that moment is told to ask
   again (`update::ended_meanwhile`). Checked by `settled.rs`. Something new
   that settles an instance states in its write what it assumes.
+- What an instance keeps is set one at a time (`Engine::set_state`, its
+  `setting`), and a text taken over it, carried over or applied, reads
+  what it keeps and writes what it carries in that same turn
+  (`carry::replace`, `update.rs`). A run of a handler that takes turns by
+  a key is not waited for: it goes on beside, on the text it began with,
+  and what it keeps is kept before the text is taken or set on what was
+  carried. Waited for, a carry waited on runs that waited on what only the
+  carried instance gives (a pool's grant). Taken up after a stop, a carry
+  whose text does nothing as it is taken goes on from what is kept, not
+  from what the instance was. Checked by `turns.rs` in the plays.
 - A run of steps takes no turn to end, and its ending is one write. So
   whoever decides by an instance's row and its last run together reads both
   in one database answer (`Store::standing`), never one after the other:
@@ -184,15 +270,12 @@ started again*); the runner itself is in [runner.md](runner.md).
   and events has failed and is written owing its taking down
   (`unreadable_at_start` in `taken_up.rs`), so what it started is stopped by
   `take_down_owed` before anything is taken up (checked by `heard.rs`).
-- A start compiles each text once (`texts::compiled`, used as
-  `crate::compiled`). A compile is keyed by whether it is to be given, its
-  name and revision, plus what it asked the library for its project
-  (`compiled::Asked`); a result is reused for another project only where the
-  library answers the same. Anything a compile comes to ask the library is a
-  question of `Known` that records itself (`compiled::asked`). The cache
-  lives only for the start's own task. Measured as `system.resumed`,
-  `system.resumed_count`, `system.resumed_texts_count`; checked by
-  `compiled.rs`. A wrapper over a whole start is boxed, as `for_a_start`
+- A start makes each instance's definition from the behaviour its source
+  names (`Engine::compile`); an instance whose source names none is over
+  before anything is compiled (`Engine::folded`), and one a factory from
+  before left on a text is carried to its behaviour first
+  (`crates/conductor/src/upgraded.rs`). Measured as `system.resumed` and
+  `system.resumed_count`. A wrapper over a whole start is boxed, as `for_a_start`
   boxes what it is handed, to keep stack frames small.
 - An instance written but not yet begun is begun one way only
   (`Engine::begin_owed` in `unbegun.rs`), under the instance's turn
@@ -223,7 +306,12 @@ started again*); the runner itself is in [runner.md](runner.md).
   (`Listening::ended`, asked by `Live::next_generation`), and whatever takes
   an instance down ends those no handler took (`trigger::unclaimed`, in
   `Engine::teardown`). Something new kept for handlers until they start is
-  kept the same way and ended with the instance.
+  kept the same way and ended with the instance. A handler that takes one
+  of them up waits for its turn whatever it is told meanwhile: retired by
+  a carry as the start comes to the instance, it still finishes the run on
+  the text it began with, and only then ends, which is what the carry
+  waits for (`Handler::take_up`). Checked by the `carried` play in
+  `plays/asked.rs`.
 - A run taken up with one of its own steps written as cancelled stays
   cancelled (`run_steps`): a step is written so only when its run was being
   cancelled. Steps inside a task are not read this way; they may be cancelled
@@ -367,6 +455,13 @@ started again*); the runner itself is in [runner.md](runner.md).
   are read from its place, not lost, but are not counted by
   `handler.delivery`. A test that counts deliveries does not count from an
   instance being active (`addressed.rs`, `rung`).
+- Handlers that take turns with each other take what they hear in the order
+  it was said, and one event in the order they are written, across a stop
+  too ([runner.md](runner.md), how handlers behave): one that comes back
+  first takes up what it had under way, and is waited for until it listens
+  again, so one whose place moved less is not overtaken by one whose event
+  was said later. Checked by the plays in `plays/said.rs` and
+  `plays/written.rs`.
 
 ## Taking up a step
 
@@ -376,6 +471,43 @@ started again*); the runner itself is in [runner.md](runner.md).
   record that its step acted (`conductor::state`), so it needs no look.
   Something new that changes instance state goes through `Engine::set_state`
   naming its record; never a "who set last" mark.
+- What keeps nothing as it goes and is begun again by the kept step that
+  asked for it is the same asking, and finds by that what the run before
+  it said (`crates/conductor/src/anew.rs`, card mythwright-63). Its run is
+  another run of another instance under the same name, so it cannot find
+  what it said by its run, as a kept step done again does: a card's round
+  begun again said again that its agent worked it. Where a kept step
+  taken up after a stop calls a child that keeps nothing (`of_call` in
+  `child::start`), the runs that call begins are told the asking (`Anew`:
+  the kept run and step, and below it each step that called or spawned
+  and the name of what it started, carried as a task-local, `within`,
+  `of_run` in `main_begun`). A step's own action there (its first try,
+  not for an element, inside a task or around another: `of_step`), and a
+  rule that watches it the first time it fires, looks for what the same
+  step of a run of the same asking said since the kept step began: `emit` (`said_by_the_asking` in `intrinsic.rs`) and
+  `channel.post` (`Channels::said_anew`, through `ActionCx::anew_since`
+  and `ActionCx::alike`). Which run was of the same asking is read a
+  level at a time from what every run keeps (`runs::Store::asked_of`:
+  which step asked, the instance's name; for a spawn, the run of its
+  parent), so nothing is written for it, and a run begun the first time
+  looks for nothing. Something new an action leaves behind each time it
+  is done looks there too. Checked by the conductor suite's `anew.rs`,
+  two deep, and by the simulation counting what is said. What a run that
+  keeps nothing decides by from what it was handed is read as it is when
+  the run is begun again: a step it guards by a row it changes itself
+  comes before the change (`said` before `row` in `std/contended`), or a
+  stop between the two loses it.
+- A behaviour's decision over a list (`each`) is a text's step
+  over a list (`for_each`; a task for each item where an item is several
+  decisions): what it is over is written with the step as it begins,
+  each item as it begins and as it ends (`step_elements`), and taken up
+  at the item it was at, with what that item's own steps had done; the
+  item's list is the one decided, whatever a later asking would say. The
+  plays judge a task's steps done for each item by name, so one that
+  ended for an item and began for the next is under way again
+  (`stops.rs`). Checked by the conductor's plays of `test/marks`,
+  `test/says` and `test/hears`, and by `github`'s case stopped as the
+  first of three hundred things said is kept.
 - Hooks around a step (`on_start`, `on_success`, `on_fail`, `on_timeout`,
   `on_finish`) and around a run's ending record how far they got
   (`hooks::Around`) in the step's or run's record: which entries ran, and
@@ -407,9 +539,40 @@ started again*); the runner itself is in [runner.md](runner.md).
 - A `wait` takes its place among the journals as its action begins and
   emits `step.waiting` after `step.started`. A test emits what a wait is to
   hear only after the wait says it waits (`Rig::started`; `several.rs`).
+- A wait taken up after a stop is handed the first thing said since its
+  place, which may be long before what was said while the daemon was
+  down; a wait begun after it from now would miss the rest. So a wait may
+  begin just after what an earlier one heard: `after` is the `place` that
+  wait gave back (`{ in, seq }`, the journal it heard the event in and its
+  number there), or a number alone, read in the journal the run's project
+  keeps. A number alone of an event that is nobody's (kept in the
+  factory's journal) was read in the project's where a project keeps a
+  journal of its own, and the wait missed what came between.
+  A card's own instance in a train waits so, from what it heard last
+  (`card.routed`, `train.back`), for what becomes of it. Played by
+  `simulated::rerouted`, stopped after each of its waits, and by the
+  conductor's `plays::waits::a_wait_begun_just_after_what_an_earlier_one_heard…`,
+  under each way the journal is kept.
+- A behaviour may end its run with a step still in hand (a train's gates
+  that end as a cancel is heard, the shell still running): the end calls
+  that step off. Stopped in that moment, the step is written as called off
+  and the end is not, and a run taken up with a step called off is
+  cancelled still; so it is first asked again (`asked::steps`), and an
+  answer that ends is how it ends, as the view its rows make is the one it
+  ended on. Any other answer leaves it cancelled. Played by the conductor
+  suite's `plays::asked` (`test/either`); before, it failed its instance.
 
 ## The simulation
 
+- What a play came to counts each line of the channel as often as it was
+  said, and each line of each card's history as often as it was written
+  (`observed::said`, `observed::histories`, in `shop_came_to`): counted
+  once, a line said twice at a restart was not seen. What a history
+  says by design only where the daemon was stopped is left out by
+  topic, with why (`card.went_on`, `simulated::WENT_ON`). A person who
+  passes a card in review waits for it to say it waits for them
+  (`simulated::waits`), not for its move there, after which that is said
+  a moment later by chance.
 - The simulation takes in what a daemon recorded as it came up, before the
   play was listening (`stop_and_start` in `simulation.rs`), in emitted
   order and before what the daemon emits once the play listens again

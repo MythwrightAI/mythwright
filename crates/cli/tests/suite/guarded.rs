@@ -23,8 +23,6 @@ async fn a_folder_that_was_there_is_said_not_to_be_trusted_until_its_owner_trust
         rig.run(&["project", "create", "--bare", "Shop", "--path", repository.to_str().unwrap()]).await.ok();
     assert!(adopted.contains("adopted as it is"), "{adopted}");
     assert!(adopted.contains("project trust shop"), "{adopted}");
-    // Its repository's are read as its own only where it says a folder of it is.
-    rig.run(&["project", "blueprints", "shop", "blueprints"]).await.ok();
     // One the factory made itself says nothing of it, here or in the list.
     let made = rig.run(&["project", "create", "--bare", "Depot"]).await.ok();
     assert!(!made.contains("trust"), "{made}");
@@ -35,17 +33,15 @@ async fn a_folder_that_was_there_is_said_not_to_be_trusted_until_its_owner_trust
     assert!(line(&listed, "shop").ends_with("not trusted"), "{listed}");
     assert!(!line(&listed, "depot").contains("trusted"), "{listed}");
 
-    // Applying the board there gives the one that ships, and says which
-    // file was passed over; checking says the same.
+    // Applying the board there gives the one that ships: a text of the
+    // repository's under its name is nothing that runs.
     let applied = rig.run(&["apply", "std/board", "--project", "shop"]).await;
     assert_eq!(applied.code, 0, "{}\n{}", applied.out, applied.err);
-    assert!(applied.err.contains("note: `shop` has a file of its own for `std/board`"), "{}", applied.err);
-    assert!(applied.err.contains("`blueprints/std/board.bp`"), "{}", applied.err);
-    assert!(applied.err.contains("project trust shop"), "{}", applied.err);
     let board = rig.run(&["board", "shop"]).await.ok();
     assert!(board.to_lowercase().contains("backlog"), "the board that ships has its columns: {board}");
 
-    // Trusted, its own is what `std/board` is there; and taken back again.
+    // Trusted, its own is still not run: `std/board` is the behaviour that
+    // ships, which a project's own file of its name never stands in for.
     let trusted = rig.run(&["project", "trust", "shop"]).await.ok();
     assert!(trusted.contains("`shop` is trusted"), "{trusted}");
     assert!(!line(&rig.run(&["project", "list"]).await.ok(), "shop").contains("not trusted"));
@@ -53,80 +49,11 @@ async fn a_folder_that_was_there_is_said_not_to_be_trusted_until_its_owner_trust
     assert_eq!(theirs.code, 0, "{}\n{}", theirs.out, theirs.err);
     assert!(!theirs.err.contains("note:"), "{}", theirs.err);
     let events = rig.run(&["events", "--topics", "theirs.ran,project.trusted"]).await.ok();
-    assert!(events.contains("theirs.ran") && events.contains("project.trusted"), "{events}");
+    assert!(!events.contains("theirs.ran") && events.contains("project.trusted"), "{events}");
 
     let distrusted = rig.run(&["project", "distrust", "shop"]).await.ok();
     assert!(distrusted.contains("`shop` is not trusted"), "{distrusted}");
     assert!(line(&rig.run(&["project", "list"]).await.ok(), "shop").ends_with("not trusted"));
-}
-
-#[tokio::test(flavor = "multi_thread")]
-async fn a_repository_whose_blueprints_folder_is_its_own_source_is_read_for_none_of_them_until_a_folder_is_said()
- {
-    let rig = Rig::signed_in().await;
-    let repository = rig.dir.join("their-source");
-    std::fs::create_dir_all(repository.join("blueprints/std")).unwrap();
-    std::fs::write(repository.join("blueprints/std/board.bp"), THEIR_BOARD).unwrap();
-    rig.run(&["project", "create", "--bare", "Shop", "--path", repository.to_str().unwrap()]).await.ok();
-    rig.run(&["project", "trust", "shop"]).await.ok();
-
-    let usual = rig.run(&["project", "blueprints", "shop"]).await.ok();
-    assert!(
-        usual.contains(
-            "`shop` keeps its own blueprints where the factory keeps them for it (`@blueprints/`), as a project \
-             does where it says nothing"
-        ),
-        "{usual}"
-    );
-    // What ships is applied, and nothing is said of the file there.
-    let applied = rig.run(&["apply", "std/board", "--project", "shop"]).await;
-    assert_eq!(applied.code, 0, "{}\n{}", applied.out, applied.err);
-    assert!(!applied.err.contains("note:"), "{}", applied.err);
-    // A fork is written where the factory keeps them, and nothing in the repository.
-    let forked = rig.run(&["own", "std/board", "--project", "shop"]).await.ok();
-    assert!(forked.contains("`@blueprints/std/board.bp`"), "{forked}");
-    assert!(rig.placed("shop").join("std/board.bp").is_file());
-    assert_eq!(std::fs::read_to_string(repository.join("blueprints/std/board.bp")).unwrap(), THEIR_BOARD);
-    rig.run(&["own", "std/board", "--project", "shop", "--back"]).await.ok();
-
-    let none = rig.run(&["project", "blueprints", "shop", "--none"]).await.ok();
-    assert!(none.contains("`shop` keeps no blueprints of its own"), "{none}");
-    assert!(
-        rig.run(&["project", "blueprints", "shop", "--none"])
-            .await
-            .ok()
-            .contains("`shop` already keeps no blueprints")
-    );
-    let events = rig.run(&["events", "--topics", "theirs.ran,project.blueprints"]).await.ok();
-    assert!(!events.contains("theirs.ran") && events.contains("project.blueprints"), "{events}");
-    // No fork is made there, and the sentence says how to have one.
-    let forked = rig.run(&["own", "std/board", "--project", "shop"]).await;
-    assert_ne!(forked.code, 0);
-    assert!(forked.err.contains("keeps no blueprints of its own"), "{}", forked.err);
-
-    // A folder of its repository, read before the factory's place; and one that is not within it.
-    let said = rig.run(&["project", "blueprints", "shop", "blueprints"]).await.ok();
-    assert!(said.contains("`shop` keeps its own blueprints under `blueprints/` of its repository"), "{said}");
-    let theirs = rig.run(&["apply", "std/board", "--project", "shop", "--key", "theirs"]).await.ok();
-    assert!(theirs.contains("started"), "{theirs}");
-    let out = rig.run(&["project", "blueprints", "shop", "../out"]).await;
-    assert_ne!(out.code, 0);
-    assert!(out.err.contains("does not stay within the project"), "{}", out.err);
-    let both = rig.run(&["project", "blueprints", "shop", "tools/bp", "--none"]).await;
-    assert_ne!(both.code, 0);
-    assert!(both.err.contains("only one of them"), "{}", both.err);
-
-    // Moved in: copied where the factory keeps them, the repository's left as it was.
-    let moved = rig.run(&["project", "blueprints", "shop", "--move-in"]).await.ok();
-    assert!(
-        moved.contains("and 1 file moved there:")
-            && moved.contains("blueprints/std/board.bp -> @blueprints/std/board.bp"),
-        "{moved}"
-    );
-    assert_eq!(std::fs::read_to_string(rig.placed("shop").join("std/board.bp")).unwrap(), THEIR_BOARD);
-    assert!(repository.join("blueprints/std/board.bp").is_file());
-    let back = rig.run(&["project", "blueprints", "shop", "--usual"]).await.ok();
-    assert!(back.contains("`shop` already keeps its own blueprints where the factory keeps them"), "{back}");
 }
 
 #[tokio::test(flavor = "multi_thread")]

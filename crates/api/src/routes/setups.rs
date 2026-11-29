@@ -3,8 +3,8 @@
 //! as the factory's default for new projects (`default`).
 //!
 //! Read by whoever may read projects. Saved and taken away by whoever
-//! may add projects and apply a blueprint, and the default by whoever
-//! manages the factory: each a list of blueprints applied as whoever adds
+//! may add projects and apply a behaviour, and the default by whoever
+//! manages the factory: each a list of behaviours applied as whoever adds
 //! a project with it, which gives nobody more than they hold.
 
 use axum::extract::{Path, State};

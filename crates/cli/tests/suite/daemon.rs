@@ -373,11 +373,11 @@ async fn a_daemon_that_dies_is_started_again_and_finds_its_fleet_as_it_left_it()
         .run(&["register", "--email", "ada@example.com", "--name", "Ada", "--password", "correct horse"])
         .await
         .ok();
-    let blueprint = daemon.file(
+    let behaviour = daemon.file(
         "idle.bp",
         "blueprint: idle\npermissions: [fleet]\nsteps:\n  start: { do: service.start, with: { name: idle, run: \"i=0; while [ $i -lt 3000 ]; do i=$((i+1)); sleep 0.2; done\" } }\n",
     );
-    daemon.run(&["apply", &blueprint]).await.ok();
+    daemon.run(&["apply", &behaviour]).await.ok();
     let before = daemon.run(&["services"]).await.ok();
     assert!(before.starts_with("idle  healthy  port "), "{before}");
     let service_pid: u32 =
@@ -437,7 +437,7 @@ async fn a_port_a_daemon_gave_a_service_is_kept_from_other_processes_by_it_and_b
         "blueprint: held\npermissions: [fleet]\nsteps:\n  start:\n    do: service.start\n    with: {{ name: held, restart: never, cmd: {} }}\n",
         crate::standin::cmd(&["idle"])
     );
-    let file = daemon.file(&brand::blueprint_file("held"), &text);
+    let file = daemon.file(&brand::text_file("held"), &text);
     let applied = daemon.run(&["apply", &file, "--json"]).await.ok();
     let applied: serde_json::Value = serde_json::from_str(&applied).unwrap();
     assert_eq!(applied["finished"]["status"], "ok", "{applied}");
@@ -495,7 +495,7 @@ async fn a_daemon_put_away_with_its_test_takes_with_it_what_it_hosted_and_what_k
         "blueprint: held\npermissions: [fleet]\nsteps:\n  start:\n    do: service.start\n    with:\n      name: held\n      restart: always\n      cmd: [/bin/sh, -c, 'echo $$ >> {}; exec /bin/sleep 300']\n",
         said.display()
     );
-    let file = daemon.file(&brand::blueprint_file("held"), &text);
+    let file = daemon.file(&brand::text_file("held"), &text);
     daemon.run(&["apply", &file]).await.ok();
     let service: u32 = soon("the service to say which process it is", async {
         loop {
@@ -579,7 +579,7 @@ async fn a_daemon_with_nothing_on_its_path_starts_a_service_and_stops_it_when_as
         "blueprint: held\npermissions: [fleet]\nsteps:\n  start:\n    do: service.start\n    with:\n      name: held\n      restart: never\n      cmd: [/bin/sh, -c, 'echo $$ > {}; exec /bin/sleep 300']\n",
         said.display()
     );
-    let file = daemon.file(&brand::blueprint_file("held"), &text);
+    let file = daemon.file(&brand::text_file("held"), &text);
     let applied = daemon.run(&["apply", &file, "--json"]).await.ok();
     let applied: serde_json::Value = serde_json::from_str(&applied).unwrap();
     assert_eq!(applied["finished"]["status"], "ok", "{applied}");

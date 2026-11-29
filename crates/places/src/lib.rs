@@ -6,11 +6,11 @@
 //! card). Making that place, keeping what was left in it, sending the
 //! branch to a remote, merging it and clearing it away are each several
 //! things asked of git, where what is asked next rests on what git
-//! answered. That is worked out here, one action for each, and a blueprint
+//! answered. That is worked out here, one action for each, and a behaviour
 //! says only when it is done and what becomes of the answer.
 //!
 //! Nothing here knows what the work is, who asked for it or what becomes
-//! of it: that is the blueprint's (`std/lane-round`, `std/work`,
+//! of it: that is the behaviour's (`std/lane-round`, `std/work`,
 //! `std/review`).
 //!
 //! Git is asked the one way there is (`kernel::git`): nothing of the
@@ -66,6 +66,7 @@ mod forwarded;
 mod gathered;
 mod merged;
 mod registered;
+mod reverted;
 pub mod seen;
 mod taken;
 

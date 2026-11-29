@@ -309,7 +309,7 @@ async fn card(rig: &Rig, watching: &mut Watching, title: &str) -> (Cost, BTreeMa
 /// off, with whether that was said in the card's moment or before it.
 #[derive(Clone, Debug)]
 struct Ran {
-    /// The blueprint and the flow, and the topic that set it off: what
+    /// The behaviour and the flow, and the topic that set it off: what
     /// two cards' runs are compared by.
     kind: String,
     /// The whole of it, for saying which.
@@ -322,8 +322,8 @@ async fn ran(rig: &Rig, said: &[kernel::Event]) -> Vec<Ran> {
     let numbers: BTreeSet<u64> = said.iter().map(|event| rig.number(event.seq)).collect();
     let mut ran = Vec::new();
     for event in said.iter().filter(|event| event.topic == "run.started") {
-        let (blueprint, flow) =
-            (event.data["blueprint"].as_str().unwrap_or("?"), event.data["flow"].as_str().unwrap_or("?"));
+        let (behaviour, flow) =
+            (event.data["behaviour"].as_str().unwrap_or("?"), event.data["flow"].as_str().unwrap_or("?"));
         let run = event.source.run.clone().unwrap_or_default();
         let info = rig.node().app.engine.run(&run).await.ok();
         let by = info.as_ref().map(|info| info.event.clone()).unwrap_or(Value::Null);
@@ -340,8 +340,8 @@ async fn ran(rig: &Rig, said: &[kernel::Event]) -> Vec<Ran> {
         }
         let instance = event.source.instance.clone().unwrap_or_default();
         ran.push(Ran {
-            kind: format!("{blueprint} {flow}, set off by {topic}{when}"),
-            said: format!("{run} of {instance} ({blueprint} {flow}), set off by {topic}{when} {data}"),
+            kind: format!("{behaviour} {flow}, set off by {topic}{when}"),
+            said: format!("{run} of {instance} ({behaviour} {flow}), set off by {topic}{when} {data}"),
         });
     }
     ran
@@ -556,7 +556,7 @@ async fn what_a_card_costs_is_the_same_beside_three_cards_as_beside_two_hundred_
 }
 
 /// A table of the shop's own, nothing of the fleet's, whose rows each
-/// name a card and are each written by a run of a blueprint of the
+/// name a card and are each written by a run of a behaviour of the
 /// project's (as a table of a command's runs is, or of how long each card
 /// took), with so many rows more in it.
 async fn notes(rig: &Rig, from: usize, how_many: usize) {
@@ -691,6 +691,13 @@ async fn what_a_card_costs_the_factory_is_held_to_its_budget() {
     watching.rested(&rig).await;
     let after = card(&rig, &mut watching, "Add a receipt").await;
     costs.push(("council", "with a second review of two seats laid in", after));
+    // Reviewed by the behaviour that ships as the review (every card above
+    // was too), named by its version: held to figures of its own.
+    remove_row(&rig, "segments", "Second look").await;
+    change(&rig, "stages", "review", json!({ "review": "std/review@12" })).await;
+    watching.rested(&rig).await;
+    let behaved = card(&rig, &mut watching, "Add a shelf").await;
+    costs.push(("behaved", "reviewed by the behaviour `std/review@12`", behaved));
 
     let allowed = budget();
     let mut over = Vec::new();

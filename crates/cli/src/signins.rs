@@ -111,8 +111,7 @@ pub async fn signin(client: &Client, args: &Args) -> Result<(), String> {
         }
         Some("add") => {
             let name = args.need(2, "the sign-in's name")?;
-            let package =
-                args.value("for").ok_or("say which extension package's program it signs in, with `--for`")?;
+            let package = args.value("for").ok_or("say which package's program it signs in, with `--for`")?;
             let kind = args.value("kind").ok_or("say what it is with `--kind`: key, token or folder")?;
             let at_once = match args.value("at-once") {
                 Some(most) => Some(most.parse::<u32>().map_err(|_| {
@@ -162,7 +161,7 @@ pub async fn signin(client: &Client, args: &Args) -> Result<(), String> {
 }
 
 /// `secret list [--where] | set <name> [--file F] | remove <name>`: what the
-/// factory keeps for the programs blueprints run. A value goes in as a
+/// factory keeps for the programs behaviours run. A value goes in as a
 /// sign-in's does, from standard input or a file, and is never shown.
 pub async fn secret(client: &Client, args: &Args) -> Result<(), String> {
     let cli = brand::CLI;
@@ -210,7 +209,7 @@ pub async fn secret(client: &Client, args: &Args) -> Result<(), String> {
             let path = format!("/api/secrets/{}", crate::client::encode(name));
             client.call(reqwest::Method::PUT, &path, Some(body)).await?;
             println!(
-                "{name} is set. A blueprint names it where a program reads it: `env: {{ KEY: {{ secret: {name} }} }}`"
+                "{name} is set. A behaviour names it where a program it runs reads it, in its meta: `env: {{ KEY: {{ secret: \"{name}\" }} }}`"
             );
             Ok(())
         }
@@ -335,8 +334,8 @@ fn named_by(named: &Value) -> Option<String> {
     let mut by = of("agents", &|one| format!("agent {} ({})", text(one, "name"), text(one, "variable")));
     by.extend(of("services", &|one| format!("service {} ({})", text(one, "name"), text(one, "variable"))));
     by.extend(of("instances", &|one| match text(one, "key") {
-        "" => format!("instance {}", text(one, "blueprint")),
-        key => format!("instance {} ({key})", text(one, "blueprint")),
+        "" => format!("instance {}", text(one, "behaviour")),
+        key => format!("instance {} ({key})", text(one, "behaviour")),
     }));
     (!by.is_empty()).then(|| by.join(", "))
 }

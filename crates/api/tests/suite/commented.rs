@@ -70,10 +70,10 @@ async fn how_many_things_were_said_on_each_record_of_a_table_is_answered_for_the
     ] {
         std::fs::write(dir.join(path), text).unwrap();
     }
-    applied(&rig, json!({ "blueprint": "std/docs", "project": "shop", "wait": true })).await;
+    applied(&rig, json!({ "behaviour": "std/docs", "project": "shop", "wait": true })).await;
     applied(&rig, json!({ "source": PLAN, "project": "shop", "wait": true })).await;
     for project in ["shop", "shop-2"] {
-        applied(&rig, json!({ "blueprint": "std/board", "project": project, "wait": true })).await;
+        applied(&rig, json!({ "behaviour": "std/board", "project": project, "wait": true })).await;
         rig.send(&format!("/api/board/{project}/items"), json!({ "title": "Sell mugs" })).await;
     }
     for title in ["November", "December"] {

@@ -10,7 +10,9 @@
 //! out alike. A rule is a case of this function, never an expression in
 //! a text.
 
-use blueprint::{ActionSpec, ValueType as T};
+use behaviour::ActionSpec;
+
+use behaviour::ValueType as T;
 use conductor::{ActionError, Registry};
 use serde_json::{Value, json};
 
@@ -180,7 +182,7 @@ pub fn scores(entries: &[Known], replies: &[Reply], scale: i64, then: &str) -> R
     }
 }
 
-/// Adds `contest.scores` to what a blueprint can do.
+/// Adds `contest.scores` to what a behaviour can do.
 pub fn register(registry: &mut Registry) {
     add(
         registry,

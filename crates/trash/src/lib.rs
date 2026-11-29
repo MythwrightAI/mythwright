@@ -160,7 +160,7 @@ impl Trash {
         if let Some(secrets) = &self.secrets {
             secrets.forget_project(project)?;
         }
-        // And its own blueprints, what runs for it, its agents, the files attached to its
+        // And its own behaviours, what runs for it, its agents, the files attached to its
         // records, what of it is in the Trash and its tables, where they are still there: a
         // project of its name made since has them, and they are left alone.
         if self.projects.dir_of(project).is_none() {
@@ -391,10 +391,6 @@ impl Trash {
             trash::take_out(writing, &row, "trash.gone", &actor, why)
         });
         written.await?;
-        // What it said of where it keeps its own blueprints went with it, in that write.
-        if entry.kind == Kind::Project {
-            self.projects.folders().put(&entry.thing, Default::default());
-        }
         if let Some(folder) = folder {
             remove_kept(folder);
         }
@@ -491,7 +487,7 @@ impl Trash {
                 // its row is the whole of what it is: whatever its folder
                 // holds is given back, or deleted, with the row.
                 (Some((_, entry)), _) if entry.kind == Kind::Channel => {}
-                // A project's holds its own blueprints, which are carried
+                // A project's holds its own behaviours, which are carried
                 // back as it is given back; its row is what it is.
                 (Some((_, entry)), _) if entry.kind == Kind::Project => {}
                 // An attachment's is its file, moved there after its row was kept: given

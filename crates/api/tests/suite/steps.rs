@@ -356,7 +356,23 @@ fn made_unread(made: &Lists) -> (Vec<String>, usize) {
 
 fn today() -> String {
     let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_millis();
-    api::contract::day(now as i64)
+    day(now as i64)
+}
+
+/// The day `ms` (milliseconds since 1970) falls on, as `2026-11-12`: days
+/// to a date in the calendar as it is counted now (Howard Hinnant's
+/// `civil_from_days`).
+pub(crate) fn day(ms: i64) -> String {
+    let days = ms.div_euclid(86_400_000) + 719_468;
+    let era = days.div_euclid(146_097);
+    let of_era = days.rem_euclid(146_097);
+    let year_of_era = (of_era - of_era / 1460 + of_era / 36_524 - of_era / 146_096) / 365;
+    let day_of_year = of_era - (365 * year_of_era + year_of_era / 4 - year_of_era / 100);
+    let shifted = (5 * day_of_year + 2) / 153;
+    let day = day_of_year - (153 * shifted + 2) / 5 + 1;
+    let month = if shifted < 10 { shifted + 3 } else { shifted - 9 };
+    let year = year_of_era + era * 400 + i64::from(month <= 2);
+    format!("{year:04}-{month:02}-{day:02}")
 }
 
 /// A step changed where it stood, as it is written down with why.

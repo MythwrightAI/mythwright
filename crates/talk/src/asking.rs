@@ -1,7 +1,7 @@
 //! What the factory's bot does for the commands of its list beyond the
 //! board and the agents it always took: records, a channel's own talk,
 //! the inbox, what is running and applying it, environments' runs,
-//! comparisons, sandbox tests and search. Each is read by its line
+//! comparisons and search. Each is read by its line
 //! (`taken`), keyed by the words it is written with as they are, and done
 //! as `bidden` does every command: by asking the daemon's own routes as
 //! whoever said the message (already held to the bot's ceiling), with what
@@ -49,7 +49,7 @@ pub(crate) async fn run(
             let children = list(&found["children"]).len();
             format!(
                 "`{id}` runs {} as {}: {}{}.",
-                text(one, "blueprint"),
+                text(one, "behaviour"),
                 text(one, "key"),
                 text(one, "status"),
                 match children {
@@ -68,12 +68,10 @@ pub(crate) async fn run(
             format!("`{id}` is stopped, and what it holds with it.")
         }
         "apply" => {
-            // A blueprint by its name: a file on the device is nothing a channel can name.
-            let name = said.word("file|name");
-            if brand::is_blueprint_path(name) || name.starts_with(['.', '/', '~']) || name.contains('\\') {
-                return Err(format!(
-                    "`{name}` is a file: here a blueprint is named, as `std/board` or one of the project's own."
-                ));
+            // A behaviour by its name: a file on the device is nothing a channel can name.
+            let name = said.word("name");
+            if brand::is_text_path(name) || name.starts_with(['.', '/', '~']) || name.contains('\\') {
+                return Err(format!("`{name}` is a file: here a behaviour is named, as `std/board`."));
             }
             let mut params = Map::new();
             for pair in said.every("param") {
@@ -83,7 +81,7 @@ pub(crate) async fn run(
                 params.insert(key.to_string(), value_of(value));
             }
             let body = json!({
-                "blueprint": name, "project": project(said, within)?, "environment": said.flag("environment"),
+                "behaviour": name, "project": project(said, within)?, "environment": said.flag("environment"),
                 "params": params, "wait": true,
             });
             let applied = ask(routes, who, Verb::Post, "/api/apply".into(), Some(body)).await?;
@@ -290,7 +288,7 @@ pub(crate) async fn run(
             format!(
                 "`{environment}` is being loaded from `{}` by `{}`: its run is `{}`.",
                 text(last, "branch"),
-                text(last, "blueprint"),
+                text(last, "behaviour"),
                 text(last, "run")
             )
         }
@@ -329,47 +327,6 @@ pub(crate) async fn run(
                     }
                 }
             }
-        }
-        "sandbox" => {
-            let name = said.word("file|name");
-            if brand::is_blueprint_path(name) || name.starts_with(['.', '/', '~']) || name.contains('\\') {
-                return Err(format!("`{name}` is a file: here a blueprint is named, as `std/board`."));
-            }
-            let mut params = Map::new();
-            for pair in said.every("param") {
-                let (key, value) = pair
-                    .split_once('=')
-                    .ok_or_else(|| format!("`--param {pair}` should be `--param k=v`."))?;
-                params.insert(key.to_string(), value_of(value));
-            }
-            let body = json!({ "name": name, "project": project(said, within)?, "params": params, "answers": "default" });
-            let made = ask(routes, who, Verb::Post, "/api/sandboxes".into(), Some(body)).await?;
-            if made["ok"] != true {
-                return Err(format!(
-                    "`{name}` does not check, so it was not run: `{} check` says why.",
-                    brand::CLI
-                ));
-            }
-            let path = format!("/api/sandboxes/{}", text(&made, "sandbox"));
-            // Read and ended whatever became of the reading: a sandbox is nobody's to keep.
-            let shown = get(path.clone()).await;
-            let _ = ask(routes, who, Verb::Delete, path, None).await;
-            let shown = shown?;
-            let tables = list(&shown["tables"]).iter().map(|table| {
-                format!(
-                    "`{}` {}",
-                    text(table, "name"),
-                    count(table["records"].as_array().map_or(0, Vec::len), "row", "rows")
-                )
-            });
-            let tables: Vec<String> = tables.collect();
-            let made =
-                if tables.is_empty() { String::new() } else { format!(" It made {}.", tables.join(", ")) };
-            format!(
-                "A sandbox test of `{name}`, where nothing is real.{made} {} {}",
-                text(&shown, "stood_said"),
-                text(&shown, "said")
-            )
         }
         "search" => {
             // Messages are found where they are read: a channel they were said in may be kept from this one's members.

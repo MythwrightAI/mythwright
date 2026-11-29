@@ -66,7 +66,7 @@ pub fn kept_nothing(_: &Place, usual: &Value, came: &Value, again: &BTreeMap<Str
 /// else held as it always is.
 pub fn left_behind(_: &Place, usual: &Value, came: &Value, again: &BTreeMap<String, usize>) -> Vec<String> {
     const WHY: &str = "its handler is not in the text its instance now runs";
-    let (of, flow) = ("drops[drops]", "on.work");
+    let (of, flow) = ("test/drops@2[test/drops]", "on.work");
     let mut came = came.clone();
     let mut found = Vec::new();
     let run = came["runs"][of][flow][0].clone();
@@ -95,6 +95,123 @@ pub fn left_behind(_: &Place, usual: &Value, came: &Value, again: &BTreeMap<Stri
     found
 }
 
+/// Stopped while the step that cannot be done twice was under way, that
+/// step fails saying so and the run with it; what was done before it is
+/// as it was. Stopped anywhere else, nothing differs.
+pub fn not_twice(_: &Place, usual: &Value, came: &Value, again: &BTreeMap<String, usize>) -> Vec<String> {
+    if !again.contains_key("door") {
+        return differs(usual, came, again);
+    }
+    cannot_twice("test/once-only@1[test/once-only]", usual, came)
+}
+
+/// What is held of `instance` where its step `door`, which cannot be
+/// done twice, was under way when the conductor stopped.
+fn cannot_twice(instance: &str, usual: &Value, came: &Value) -> Vec<String> {
+    let run = &came["runs"][instance]["main"][0];
+    let mut found = Vec::new();
+    let why = run["steps"]["door"]["error"].as_str().unwrap_or_default();
+    if run["steps"]["door"]["status"] != "failed" || !why.contains(NOT_TWICE) {
+        found.push(format!("the step that cannot be done twice came to {}", run["steps"]["door"]));
+    }
+    if run["status"] != "failed" {
+        found.push(format!("its run came to {}", run["status"]));
+    }
+    if run["steps"]["before"] != usual["runs"][instance]["main"][0]["steps"]["before"] {
+        found.push("what was done before it is not as it was".to_string());
+    }
+    if came["asked"]["after:test.mark"].as_u64().unwrap_or(0) != 0 {
+        found.push("the step after it was done".to_string());
+    }
+    found.extend(failed_once(came, instance));
+    found
+}
+
+/// Where an instance's steps failed after the conductor was started: it
+/// is failed, says so once and says it is over once, as failed; its run
+/// says it failed and that it finished, once each; and nothing was there
+/// under its name before it.
+pub fn failed_once(came: &Value, instance: &str) -> Vec<String> {
+    let mut found = Vec::new();
+    if came["instances"][instance]["status"] != "failed" {
+        found.push(format!(
+            "the instance came to {}, and its steps failed",
+            came["instances"][instance]["status"]
+        ));
+    }
+    for topic in ["instance.failed", "instance.finished", "run.failed", "run.finished"] {
+        if count(came, topic) != 1 {
+            found.push(format!("`{topic}` was said {} times of a run that failed once", count(came, topic)));
+        }
+    }
+    let ended = came["ended"][instance].as_array().cloned().unwrap_or_default();
+    if ended.len() != 1 || ended[0]["status"] != "failed" {
+        found.push(format!("it said it was over as {}", json!(ended)));
+    }
+    if !came["earlier"].as_object().is_none_or(|earlier| earlier.is_empty()) {
+        found.push(format!("something was there under a name before what is there now: {}", came["earlier"]));
+    }
+    found
+}
+
+/// An action that is taken up where it was says so in what it gives:
+/// that, and nothing else, is other than with nothing in its way.
+pub fn taken_up(place: &Place, usual: &Value, came: &Value, again: &BTreeMap<String, usize>) -> Vec<String> {
+    let build =
+        |of: &Value| of["runs"]["test/picked-up@1[test/picked-up]"]["main"][0]["steps"]["build"].clone();
+    // Stopped as the step began, before its action had kept anything, it
+    // is a step that cannot be done twice like any other. Where what its
+    // action kept was written all the same, it is taken up there.
+    if place.topic == "step.started" && place.step == "build" {
+        let why = build(came)["error"].as_str().unwrap_or_default().to_string();
+        if why.contains(NOT_TWICE) {
+            // Then it is that and nothing else: the step failed and its
+            // run with it, the step after it was never done, and the
+            // instance failed, saying so once.
+            let run = &came["runs"]["test/picked-up@1[test/picked-up]"]["main"][0];
+            let mut found = failed_once(came, "test/picked-up@1[test/picked-up]");
+            if build(came)["status"] != "failed" || run["status"] != "failed" {
+                found.push(format!(
+                    "the step came to {} and its run to {}",
+                    build(came)["status"],
+                    run["status"]
+                ));
+            }
+            if came["asked"]["after:test.echo"].as_u64().unwrap_or(0) != 0 {
+                found.push("the step after it was done".to_string());
+            }
+            if run["steps"]["after"]["status"] == "ok" {
+                found.push(format!("the step after it came to {}", run["steps"]["after"]));
+            }
+            return found;
+        }
+    }
+    let mut same = came.clone();
+    same["runs"]["test/picked-up@1[test/picked-up]"]["main"][0]["steps"]["build"] = build(usual);
+    let mut found = differs(usual, &same, again);
+    if build(came)["status"] != "ok" {
+        found.push(format!("the step that was taken up came to {}", build(came)));
+    }
+    found
+}
+
+/// One that has no handlers and holds nothing is active only for what it
+/// started, and done when the last of that has ended ([`conductor`]'s
+/// `Engine::rests`). With nothing in its way, what it started may still be
+/// running as its steps end, and it is said to be active and then done;
+/// stopped and started, what it started may have ended first, and it is
+/// done with nothing said of being active. So it may say it is active
+/// once fewer, and nothing else: how it ended is held as it always is.
+pub fn rested(_: &Place, usual: &Value, came: &Value, again: &BTreeMap<String, usize>) -> Vec<String> {
+    let mut came = came.clone();
+    if count(usual, "instance.active").saturating_sub(count(&came, "instance.active")) == 1 {
+        came["said"]["instance.active"] = usual["said"]["instance.active"].clone();
+    }
+    differs(usual, &came, again)
+}
+
+/// What goes by the clock begins counting again when the conductor does:
+/// how often it fired may be one more or one fewer, and nothing else.
 pub fn by_the_clock(_: &Place, usual: &Value, came: &Value, again: &BTreeMap<String, usize>) -> Vec<String> {
     let mut found = Vec::new();
     // Once more or once fewer for each time the conductor was started:
@@ -120,11 +237,12 @@ pub fn by_the_clock(_: &Place, usual: &Value, came: &Value, again: &BTreeMap<Str
         }
         // Each firing of the timer is a run, and ends: as many of both
         // as there were, and every one of them well.
-        let beats = of["runs"]["timed[timed]"]["on.beat"].as_array().cloned().unwrap_or_default();
+        let beats =
+            of["runs"]["test/timed-by@1[test/timed-by]"]["on.beat"].as_array().cloned().unwrap_or_default();
         let ended = of["said"]["run.finished"].as_i64().unwrap_or(0);
         of["said"]["run.finished"] = json!(ended - beats.len() as i64);
         let well = beats.iter().all(|run| run["status"] == "ok");
-        of["runs"]["timed[timed]"]["on.beat"] =
+        of["runs"]["test/timed-by@1[test/timed-by]"]["on.beat"] =
             json!(if well { "each ended well" } else { "not each ended well" });
         if let Some(of) = of.as_object_mut() {
             of.remove("stops");
@@ -189,38 +307,6 @@ pub fn watched(_: &Place, usual: &Value, came: &Value, again: &BTreeMap<String, 
     found
 }
 
-/// Stopped while the step that cannot be done twice was under way, that
-/// step fails saying so and the run with it; what was done before it is
-/// as it was. Stopped anywhere else, nothing differs.
-pub fn not_twice(_: &Place, usual: &Value, came: &Value, again: &BTreeMap<String, usize>) -> Vec<String> {
-    if !again.contains_key("door") {
-        return differs(usual, came, again);
-    }
-    cannot_twice("once-only[once-only]", usual, came)
-}
-
-/// What is held of `instance` where its step `door`, which cannot be
-/// done twice, was under way when the conductor stopped.
-fn cannot_twice(instance: &str, usual: &Value, came: &Value) -> Vec<String> {
-    let run = &came["runs"][instance]["main"][0];
-    let mut found = Vec::new();
-    let why = run["steps"]["door"]["error"].as_str().unwrap_or_default();
-    if run["steps"]["door"]["status"] != "failed" || !why.contains(NOT_TWICE) {
-        found.push(format!("the step that cannot be done twice came to {}", run["steps"]["door"]));
-    }
-    if run["status"] != "failed" {
-        found.push(format!("its run came to {}", run["status"]));
-    }
-    if run["steps"]["before"] != usual["runs"][instance]["main"][0]["steps"]["before"] {
-        found.push("what was done before it is not as it was".to_string());
-    }
-    if came["asked"]["after:test.mark"].as_u64().unwrap_or(0) != 0 {
-        found.push("the step after it was done".to_string());
-    }
-    found.extend(failed_once(came, instance));
-    found
-}
-
 /// The same of a step that cannot be done twice and has a `wait` done as
 /// it starts, after one that waits before it is tried again. Wherever the
 /// conductor stopped, the action that cannot be done twice is asked once
@@ -231,13 +317,13 @@ fn cannot_twice(instance: &str, usual: &Value, came: &Value) -> Vec<String> {
 /// done that cannot be done twice, and the play comes to what it comes to
 /// with nothing in its way.
 pub fn waited_once(_: &Place, usual: &Value, came: &Value, again: &BTreeMap<String, usize>) -> Vec<String> {
-    once_at_most("waited[waited]", usual, came, again)
+    once_at_most("test/waited@1[test/waited]", usual, came, again)
 }
 
 /// The same of one with several things done as it starts, some of which
 /// say something.
 pub fn opened_once(_: &Place, usual: &Value, came: &Value, again: &BTreeMap<String, usize>) -> Vec<String> {
-    once_at_most("opens[opens]", usual, came, again)
+    once_at_most("test/opens@1[test/opens]", usual, came, again)
 }
 
 /// What is held of `instance`, whose step `door` cannot be done twice
@@ -265,73 +351,6 @@ fn once_at_most(instance: &str, usual: &Value, came: &Value, again: &BTreeMap<St
     found
 }
 
-/// Where an instance's steps failed after the conductor was started: it
-/// is failed, says so once and says it is over once, as failed; its run
-/// says it failed and that it finished, once each; and nothing was there
-/// under its name before it.
-pub fn failed_once(came: &Value, instance: &str) -> Vec<String> {
-    let mut found = Vec::new();
-    if came["instances"][instance]["status"] != "failed" {
-        found.push(format!(
-            "the instance came to {}, and its steps failed",
-            came["instances"][instance]["status"]
-        ));
-    }
-    for topic in ["instance.failed", "instance.finished", "run.failed", "run.finished"] {
-        if count(came, topic) != 1 {
-            found.push(format!("`{topic}` was said {} times of a run that failed once", count(came, topic)));
-        }
-    }
-    let ended = came["ended"][instance].as_array().cloned().unwrap_or_default();
-    if ended.len() != 1 || ended[0]["status"] != "failed" {
-        found.push(format!("it said it was over as {}", json!(ended)));
-    }
-    if !came["earlier"].as_object().is_none_or(|earlier| earlier.is_empty()) {
-        found.push(format!("something was there under a name before what is there now: {}", came["earlier"]));
-    }
-    found
-}
-
-/// An action that is taken up where it was says so in what it gives:
-/// that, and nothing else, is other than with nothing in its way.
-pub fn taken_up(place: &Place, usual: &Value, came: &Value, again: &BTreeMap<String, usize>) -> Vec<String> {
-    let build = |of: &Value| of["runs"]["picked-up[picked-up]"]["main"][0]["steps"]["build"].clone();
-    // Stopped as the step began, before its action had kept anything, it
-    // is a step that cannot be done twice like any other. Where what its
-    // action kept was written all the same, it is taken up there.
-    if place.topic == "step.started" && place.step == "build" {
-        let why = build(came)["error"].as_str().unwrap_or_default().to_string();
-        if why.contains(NOT_TWICE) {
-            // Then it is that and nothing else: the step failed and its
-            // run with it, the step after it was never done, and the
-            // instance failed, saying so once.
-            let run = &came["runs"]["picked-up[picked-up]"]["main"][0];
-            let mut found = failed_once(came, "picked-up[picked-up]");
-            if build(came)["status"] != "failed" || run["status"] != "failed" {
-                found.push(format!(
-                    "the step came to {} and its run to {}",
-                    build(came)["status"],
-                    run["status"]
-                ));
-            }
-            if came["asked"]["after:test.echo"].as_u64().unwrap_or(0) != 0 {
-                found.push("the step after it was done".to_string());
-            }
-            if run["steps"]["after"]["status"] == "ok" {
-                found.push(format!("the step after it came to {}", run["steps"]["after"]));
-            }
-            return found;
-        }
-    }
-    let mut same = came.clone();
-    same["runs"]["picked-up[picked-up]"]["main"][0]["steps"]["build"] = build(usual);
-    let mut found = differs(usual, &same, again);
-    if build(came)["status"] != "ok" {
-        found.push(format!("the step that was taken up came to {}", build(came)));
-    }
-    found
-}
-
 /// Two handlers side by side set in whichever order they come to it.
 /// Which of them was given which number is not held; that every number
 /// was given, and given once, is, with what the instance keeps.
@@ -339,7 +358,7 @@ pub fn in_any_order(_: &Place, usual: &Value, came: &Value, again: &BTreeMap<Str
     let given = |of: &Value| {
         let (mut of, mut all) = (of.clone(), Vec::new());
         for flow in ["on.one", "on.two"] {
-            for run in of["runs"]["adds[adds]"][flow].as_array_mut().into_iter().flatten() {
+            for run in of["runs"]["test/adds-up@1[test/adds-up]"][flow].as_array_mut().into_iter().flatten() {
                 all.push(run["steps"]["add"]["gave"]["n"].take().as_u64());
             }
         }
@@ -352,19 +371,4 @@ pub fn in_any_order(_: &Place, usual: &Value, came: &Value, again: &BTreeMap<Str
         found.push(format!("the numbers given were {is:?}, and {was:?} with nothing in its way"));
     }
     found
-}
-
-/// One that has no handlers and holds nothing is active only for what it
-/// started, and done when the last of that has ended ([`conductor`]'s
-/// `Engine::rests`). With nothing in its way, what it started may still be
-/// running as its steps end, and it is said to be active and then done;
-/// stopped and started, what it started may have ended first, and it is
-/// done with nothing said of being active. So it may say it is active
-/// once fewer, and nothing else: how it ended is held as it always is.
-pub fn rested(_: &Place, usual: &Value, came: &Value, again: &BTreeMap<String, usize>) -> Vec<String> {
-    let mut came = came.clone();
-    if count(usual, "instance.active").saturating_sub(count(&came, "instance.active")) == 1 {
-        came["said"]["instance.active"] = usual["said"]["instance.active"].clone();
-    }
-    differs(usual, &came, again)
 }

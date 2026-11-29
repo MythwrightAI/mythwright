@@ -140,7 +140,7 @@ impl Agents {
             Some(channel) => Some(self.inner.studio.channels.may_write(channel, by).await?),
             None => None,
         };
-        let name = blueprint::expr::slug(&spec.name);
+        let name = kernel::text::slug(&spec.name);
         if name.is_empty() {
             return Err(Error::invalid("an agent needs a name with at least one letter or digit"));
         }
@@ -172,7 +172,7 @@ impl Agents {
             .unwrap_or_else(|| self.default_adapter());
         if !self.inner.adapters.lock().expect("agents lock").contains_key(&adapter) {
             return Err(Error::invalid(format!(
-                "there is no adapter called `{adapter}`; this device has: {}. Others come as extension packages (`{} help extensions`)",
+                "there is no adapter called `{adapter}`; this device has: {}. Others come as packages (`{} help packages`)",
                 self.adapters().join(", "),
                 brand::CLI
             )));
@@ -196,7 +196,7 @@ impl Agents {
         if let Some(project) = spec.project.as_ref().filter(|project| !project.is_empty()) {
             self.inner.studio.projects.get(project).await?;
         }
-        // A role is a word, said in blueprints and on the command line.
+        // A role is a word, said in behaviours and on the command line.
         let word = |role: &str| {
             role.len() <= 40 && role.chars().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-')
         };

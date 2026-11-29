@@ -46,7 +46,7 @@ fn branched(dir: &Path, item: &str, file: &str, says: &str) {
 }
 
 /// Asks one thing of the project's repository, and what its step gave.
-async fn asked(rig: &Rig, action: &str, with: Value) -> Value {
+pub(crate) async fn asked(rig: &Rig, action: &str, with: Value) -> Value {
     let step = asking(rig, action, with).await;
     assert_eq!(step["status"], "ok", "{action}: {step}");
     step["output"].clone()

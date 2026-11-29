@@ -325,7 +325,40 @@ fn what_was_left_in_hand_is_what_a_round_was_begun_for_and_said_nothing_more_of(
     // waits its turn.
     assert_eq!(left(&asked(&["ready"])).given, ["shop-1"]);
     assert_eq!(left(&asked(&["ready", "queue"])).given, ["shop-1", "shop-6"]);
+    // Each found is given with how it came to be where it is.
+    assert_eq!(left(&asked(&["ready"])).found, [json!({ "id": "shop-1", "moved": [] })]);
     // Nothing left: nothing is given.
     assert_eq!(left(&asked(&["elsewhere"])), left::Left::default());
     assert_eq!(left(&left::Asked { doing: String::new(), ..asked(&["ready"]) }).given, Vec::<String>::new());
+}
+
+#[test]
+fn what_was_found_left_in_hand_and_is_asked_again_is_left_only_where_nobody_has_moved_it_since() {
+    let taken = json!(["ready", "behaviour", "", "2"]);
+    let row = |moved: &Value, seen: Option<&Value>| {
+        let mut row = json!({ "id": "shop-1", "status": "doing", "taken": "ready", "again": ["heard", "1"], "moved": moved });
+        if let Some(seen) = seen {
+            row["seen"] = seen.clone();
+        }
+        row
+    };
+    let asked =
+        |row: Value| left::Asked { items: vec![row], doing: "doing".into(), worked: vec!["ready".into()] };
+    let sent_back = json!(["review", "user", "The total is wrong.", "4"]);
+    let cases = [
+        // Found so, and so still: it is left.
+        (row(&taken, Some(&taken)), true),
+        // Not asked again: as the rows stand.
+        (row(&taken, None), true),
+        // Moved since it was found (handed on by a round of the stage's
+        // own, and sent back): whatever moved it heard that.
+        (row(&sent_back, Some(&taken)), false),
+        // Found with nothing said of its moves, and moved since.
+        (row(&taken, Some(&json!([]))), false),
+    ];
+    for (row, is_left) in cases {
+        let came = left(&asked(row.clone()));
+        assert_eq!(came.given == ["shop-1"], is_left, "{row}");
+        assert_eq!(came.found.len(), usize::from(is_left), "{row}");
+    }
 }

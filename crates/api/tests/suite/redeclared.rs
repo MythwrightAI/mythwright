@@ -1,6 +1,6 @@
-//! A blueprint applied again with other fields for a collection that has
+//! A behaviour applied again with other fields for a collection that has
 //! records, from the outside: what is there can still be written, or the
-//! blueprint is told why it cannot say so.
+//! behaviour is told why it cannot say so.
 
 use reqwest::{Method, StatusCode};
 use serde_json::{Value, json};
@@ -54,7 +54,7 @@ async fn a_board_that_needs_more_of_a_card_is_given_it_as_the_card_is_added_and_
         assert_eq!(status, StatusCode::BAD_REQUEST, "{store}: {own}");
         assert!(own["error"]["message"].as_str().unwrap().starts_with("`title` is one of a card's own"));
 
-        // A blueprint's step says the same thing among `fields`.
+        // A behaviour's step says the same thing among `fields`.
         let step = "blueprint: stock\npermissions: [board]\nsteps:\n  add:\n    do: board.add\n    with: { title: Checkout, fields: { size: 5 } }\n";
         let added = applied(&rig, step).await;
         assert_eq!(added["finished"]["status"], "ok", "{store}: {added}");
@@ -188,7 +188,7 @@ steps:
 
     // What ships now is applied over it.
     let now =
-        rig.send("/api/apply", json!({ "blueprint": "std/board", "project": "shop", "wait": true })).await;
+        rig.send("/api/apply", json!({ "behaviour": "std/board", "project": "shop", "wait": true })).await;
     assert_eq!(now["finished"]["status"], "ok", "{now}");
     let tables = rig.read("/api/collections?project=shop").await;
     let board = tables["collections"].as_array().unwrap().iter().find(|one| one["name"] == "board").unwrap();

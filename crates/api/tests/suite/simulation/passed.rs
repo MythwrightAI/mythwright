@@ -14,7 +14,7 @@ use super::{BEGAN, Place};
 /// the same place each time the scenario is played.
 #[derive(Default)]
 pub(super) struct Passed {
-    /// The blueprint each instance runs, and the flow each run is.
+    /// The behaviour each instance runs, and the flow each run is.
     pub(super) instances: HashMap<String, String>,
     pub(super) runs: HashMap<String, String>,
     pub(super) times: HashMap<(String, String, String, String, String), usize>,
@@ -39,7 +39,7 @@ impl Passed {
     pub(super) fn began(&mut self, who: &str) -> bool {
         let mut place = Place {
             topic: BEGAN.to_string(),
-            blueprint: String::new(),
+            behaviour: String::new(),
             flow: String::new(),
             step: String::new(),
             who: who.to_string(),
@@ -65,7 +65,7 @@ impl Passed {
         }
         let text = |value: &Value| value.as_str().unwrap_or_default().to_string();
         if let (Some(instance), "instance.started") = (&event.source.instance, event.topic.as_str()) {
-            self.instances.insert(instance.clone(), text(&event.data["blueprint"]));
+            self.instances.insert(instance.clone(), text(&event.data["behaviour"]));
         }
         if let (Some(run), "run.started" | "run.resumed") = (&event.source.run, event.topic.as_str()) {
             self.runs.insert(run.clone(), text(&event.data["flow"]));
@@ -75,7 +75,7 @@ impl Passed {
         };
         let mut place = Place {
             topic: event.topic.clone(),
-            blueprint: known(&self.instances, &event.source.instance),
+            behaviour: known(&self.instances, &event.source.instance),
             flow: known(&self.runs, &event.source.run),
             step: event.source.step.clone().unwrap_or_default(),
             who: if event.topic.starts_with("agent.turn.") {
@@ -139,7 +139,7 @@ fn a_run_that_ends_while_a_daemon_started_again_is_caught_up_with_is_placed_as_t
         ts: 0,
         topic: topic.to_string(),
         source: kernel::Source { run: Some("run_1".into()), ..kernel::Source::instance("in_1") },
-        data: serde_json::json!({ "blueprint": "std/told", "flow": "on.waited" }),
+        data: serde_json::json!({ "behaviour": "std/told", "flow": "on.waited" }),
     };
     let mut passed = Passed::default();
     passed.instances.insert("in_1".into(), "std/told".into());
@@ -151,7 +151,7 @@ fn a_run_that_ends_while_a_daemon_started_again_is_caught_up_with_is_placed_as_t
     let placed: Vec<(String, String, String)> = passed
         .places
         .iter()
-        .map(|place| (place.topic.clone(), place.blueprint.clone(), place.flow.clone()))
+        .map(|place| (place.topic.clone(), place.behaviour.clone(), place.flow.clone()))
         .collect();
     let run = |topic: &str| (topic.to_string(), "std/told".to_string(), "on.waited".to_string());
     assert_eq!(placed, [run("run.started"), run("run.finished")]);

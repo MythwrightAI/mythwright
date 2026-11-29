@@ -2,10 +2,10 @@
 //! file and serves them.
 //!
 //! This is not a command for talking to the daemon. It is a program that a
-//! blueprint runs and hosts (`std/store`), the way it would host anything
-//! else, so that a table can be kept somewhere a blueprint made. It is in
-//! this binary so that there is nothing more to install: a blueprint finds
-//! it where the daemon that runs the blueprint is.
+//! behaviour runs and hosts (`std/store`), the way it would host anything
+//! else, so that a table can be kept somewhere a behaviour made. It is in
+//! this binary so that there is nothing more to install: a behaviour finds
+//! it where the daemon that runs the behaviour is.
 
 use std::net::SocketAddr;
 use std::path::PathBuf;

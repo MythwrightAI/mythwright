@@ -1,14 +1,13 @@
-//! Extension packages: what is not part of the product.
+//! Packages: what is not part of the product.
 //!
 //! The product knows how to run *an* agent that is a command-line program
 //! printing one JSON value a line. It does not know any particular one. A
 //! package is a folder with a manifest that says which program, how one turn
 //! is put to it, how to read what it prints, and how to ask it which models
-//! it offers. A package may also, or instead, bring blueprints
-//! ([`crate::brought`]): how somebody's product is set up, written in the
-//! language everything else is set up in; and actions
-//! ([`crate::declared`]): ways of running its program that a blueprint then
-//! does by name. Everything specific to a vendor
+//! it offers. A package may also, or instead, bring actions
+//! ([`crate::declared`]): ways of running its program that a behaviour
+//! then decides by name; and behaviours ([`crate::brought`]): what is
+//! done with somebody's product, written as JavaScript. Everything specific to a vendor
 //! lives in such a package, and nothing in this crate (or any other) names
 //! one: the `providers` gate checks that.
 //!
@@ -22,8 +21,9 @@ use std::process::Stdio;
 use std::sync::Arc;
 use std::time::Duration;
 
-use blueprint::template::{self, Template};
-use blueprint::{Cond, expr};
+use crate::reading::expr;
+use crate::reading::template::Cond;
+use crate::reading::template::{self, Template};
 use kernel::BoxFut;
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json};
@@ -118,8 +118,7 @@ pub struct Extension {
     pub name: String,
     pub title: String,
     pub description: String,
-    /// The program it runs: its agent's, or the one its actions and
-    /// blueprints run. Empty for a package that says none.
+    /// The program it runs: its agent's, or the one its actions run. Empty for a package that says none.
     pub program: String,
     /// What the package has to say to someone who does not have the
     /// program: how it is got and made ready.
@@ -127,17 +126,24 @@ pub struct Extension {
     /// The manifest as written.
     pub source: String,
     /// Whether it brings an agent. One that does not brings actions,
-    /// blueprints, or both.
+    /// behaviours, or both.
     pub agent: bool,
-    /// The actions it declares, by their own names: `serve` is done in a
-    /// blueprint as `<package>.serve`.
+    /// The actions it declares, by their own names: `serve` is decided by
+    /// a behaviour as `<package>.serve`.
     pub actions: BTreeMap<String, Arc<crate::declared::Declared>>,
-    /// The blueprints it brings, under the names they are looked up by:
-    /// `<package>/<name>`.
-    pub blueprints: BTreeMap<String, String>,
-    /// The files its blueprints link, under the names they are looked up
-    /// by: `<package>/prompts/<file>`.
-    pub prompts: BTreeMap<String, String>,
+    /// What its manifest still says that is no longer read: the
+    /// blueprints a package from before brought (`<package>/<name>`) and
+    /// the files they linked (`<package>/prompts/<file>`). None of it runs;
+    /// it is said once where the package is loaded.
+    pub retired: Vec<String>,
+    /// The behaviours it brings, written as JavaScript, under the names
+    /// they are found by (`<package>/<name>`), each its text.
+    pub behaviours: BTreeMap<String, String>,
+    /// The files of the package beside its manifest that the manifest
+    /// names (its behaviours' texts, and the words they read), by where
+    /// each is in the package's folder: what is kept beside the manifest
+    /// as it is installed.
+    pub files: BTreeMap<String, String>,
     /// What it shows of a repository it serves, beside what git says of it
     /// ([`crate::shown`]).
     pub shows: Option<crate::shown::Shows>,
@@ -311,9 +317,17 @@ struct Agent {
 }
 
 impl Extension {
-    /// Reads a manifest. Everything wrong with it is reported at once.
+    /// Reads a manifest, of a package that has nothing beside it.
+    /// Everything wrong with it is reported at once.
     pub fn load(source: &str) -> Result<Extension, Vec<String>> {
-        let parsed = blueprint::syntax::parse(source)
+        Self::load_package(source, &BTreeMap::new())
+    }
+
+    /// Reads a package: its manifest, and `beside` the files of its folder
+    /// by where each is in it (`behaviours/issues.js`), of which what the
+    /// manifest names is kept with it. Everything wrong is reported at once.
+    pub fn load_package(source: &str, beside: &BTreeMap<String, String>) -> Result<Extension, Vec<String>> {
+        let parsed = crate::reading::syntax::parse(source)
             .map_err(|err| vec![format!("line {}: {}", err.span.start.line, err.message)])?;
         let root = parsed.to_json();
         let mut check = Check { problems: Vec::new() };
@@ -328,13 +342,14 @@ impl Extension {
             "blueprints",
             "prompts",
             "repository",
+            "behaviours",
         ];
         let Some(top) = check.fields("the manifest", &root, &known) else {
             return Err(check.problems);
         };
         let name = check.text("extension", top.get("extension"), true);
-        // `std` is where the blueprints that ship are kept: a package of
-        // that name would be bringing blueprints under theirs.
+        // `std` is what the behaviours that ship are named under: a package
+        // of that name would be bringing behaviours under theirs.
         // And `external` is what an agent no program here runs is said to
         // run on (`agents::external`).
         let taken = ["builtin", "std", crate::EXTERNAL];
@@ -353,18 +368,19 @@ impl Extension {
             Some(agent) => Self::agent(&mut check, agent),
         };
         let brings_agent = top.get("agent").is_some_and(|agent| !agent.is_null());
-        // Its actions are read before its blueprints, which may do them.
         let actions = crate::declared::read(&mut check, &name, top.get("actions"));
-        let blueprints = crate::brought::read(&mut check, &name, top.get("blueprints"), &actions);
-        let prompts = crate::brought::linked(&mut check, &name, top.get("prompts"));
-        crate::brought::fitted(&mut check, &blueprints, &prompts);
+        // What a package from before still says of its blueprints is passed over.
+        let retired = crate::brought::retired(&name, top.get("blueprints"), top.get("prompts"));
+        let (behaviours, files) = crate::brought::scripts(&mut check, &name, top.get("behaviours"), beside);
         let shows = crate::shown::read_shows(&mut check, top.get("repository"), &actions);
         let brings = |what: &str| top.get(what).is_some_and(|value| !value.is_null());
-        if !brings_agent && !brings("actions") && !brings("blueprints") {
+        // One that brings only blueprints is a package from before: it
+        // loads, runs nothing, and says so (`retired`).
+        if !brings_agent && !brings("actions") && !brings("behaviours") && retired.is_empty() {
             check.problem(
                 "the manifest",
                 "brings nothing: it needs `agent`, which says how a program is run as an agent, `actions`, \
-                 `blueprints`, or more than one of them",
+                 `behaviours`, or more than one of them",
             );
         }
         // The program is said once. With an agent it is the agent's.
@@ -399,8 +415,9 @@ impl Extension {
             source: source.to_string(),
             agent: brings_agent,
             actions,
-            blueprints,
-            prompts,
+            retired,
+            behaviours,
+            files,
             shows,
             args: agent.args,
             input: agent.input,
@@ -946,7 +963,7 @@ pub fn load_all(dir: &std::path::Path) -> (BTreeMap<String, Arc<Extension>>, Vec
     for entry in std::fs::read_dir(dir).into_iter().flatten().flatten() {
         let manifest = entry.path().join(MANIFEST);
         let Ok(source) = std::fs::read_to_string(&manifest) else { continue };
-        match Extension::load(&source) {
+        match Extension::load_package(&source, &beside(&entry.path())) {
             Ok(extension) => {
                 found.insert(extension.name.clone(), Arc::new(extension));
             }
@@ -954,4 +971,23 @@ pub fn load_all(dir: &std::path::Path) -> (BTreeMap<String, Arc<Extension>>, Vec
         }
     }
     (found, problems)
+}
+
+/// The files of a package's folder that a manifest may name beside it (its
+/// behaviours, in `behaviours/`, and the words they read, in
+/// `behaviours/prompts/`), by where each is in the folder.
+pub fn beside(folder: &std::path::Path) -> BTreeMap<String, String> {
+    let mut found = BTreeMap::new();
+    let within = folder.join(crate::brought::BEHAVIOURS);
+    for entry in std::fs::read_dir(within).into_iter().flatten().flatten() {
+        let name = entry.file_name().to_string_lossy().into_owned();
+        if !crate::brought::is_script(&name) {
+            continue;
+        }
+        if let Ok(text) = std::fs::read_to_string(entry.path()) {
+            found.insert(format!("{}/{name}", crate::brought::BEHAVIOURS), text);
+        }
+    }
+    crate::brought::words_in(folder, &mut found);
+    found
 }

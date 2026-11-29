@@ -11,15 +11,15 @@ export interface Moved {
   now: string | null;
   changed: string[];
 }
-/** One of the ways a comparison has a blueprint started. */
+/** One of the ways a comparison has a behaviour started. */
 export interface Way {
   name: string;
   share: number;
-  /** The blueprint started in place of the one compared, where it says one. */
-  blueprint?: string;
+  /** The behaviour started in place of the one compared, where it says one. */
+  behaviour?: string;
   /** The version of it the way is held to, where one was said. */
   version?: string;
-  /** Its text was sent as it was (one played side by side in sandboxes), and it is held to that text. */
+  /** Its text was sent as it was, in place of a behaviour by its name, and it is held to that text. */
   sent?: boolean;
   /** What it is handed, over what the step hands. */
   with?: Fields;
@@ -30,11 +30,11 @@ export interface Way {
   /** The texts it has run, the one it runs now last. */
   texts?: { text: string; revision: string; version: string | null; since: number }[];
 }
-/** One blueprint started several ways, side by side. */
+/** One behaviour started several ways, side by side. */
 export interface Comparison {
   name: string;
   project: string | null;
-  /** The blueprint whose starting it is about. */
+  /** The behaviour whose starting it is about. */
   of: string;
   /** The param that says which thing a start is for. */
   per?: string;
@@ -110,19 +110,4 @@ export interface BesideRow {
   unit?: string;
   /** For each column in order: its figures, or nothing. Of `accepted`, how many and over how many given (`rate`); of `per_accepted`, what was spent in all over how many were accepted. */
   by: ({ count?: number; errors?: number; avg?: number; sum?: number; per_thing?: number; given?: number; rate?: number; accepted?: number; per_accepted?: number } | null)[];
-}
-
-/** How what is running comes by new texts, and how a taken one lands: the factory's setting. */
-export interface TextsSetting {
-  /** `usual` where nothing was said. */
-  come: 'usual' | 'held' | 'follow';
-  land: 'in_place' | 'again';
-  /** What holds where nothing was said: `held` for an installed factory, `read` for one run from its checkout. */
-  usual: 'held' | 'read';
-  by: string | null;
-  at: number | null;
-  /** What having texts followed gives up, in words. */
-  gives_up: string;
-  /** After a change: each text that was not taken because it does not check. */
-  not_taken?: { instance: string; key: string; blueprint: string; error: string }[];
 }

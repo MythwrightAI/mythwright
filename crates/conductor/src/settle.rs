@@ -99,8 +99,7 @@ impl Engine {
             // instance goes back to its previous definition and stays up.
             let meta = live.meta();
             if let Some(previous) = previous
-                && let Ok(blueprint) =
-                    self.compile(&meta.blueprint, &previous.source, meta.project.as_deref())
+                && let Ok(shape) = self.compile(&meta.behaviour, &previous.source, meta.project.as_deref())
             {
                 let message = format!("update failed, still running the previous version: {error}");
                 // Before it is written as gone back: stopped in between,
@@ -125,7 +124,7 @@ impl Engine {
                 let to = live.clone();
                 let then = Box::new(move || {
                     let state = previous.state.clone();
-                    to.redefine(blueprint, previous, state);
+                    to.redefine(shape, previous, state);
                     *to.previous.lock().expect("live lock") = None;
                 });
                 // Written as gone back with how the run ended, and said:
@@ -159,11 +158,11 @@ impl Engine {
             })
             .await
             .is_ok_and(|children| !children.is_empty());
-        if live.blueprint().is_long_lived() || !live.meta().holds.is_empty() || has_children {
-            let note = self.inner.kept.said_by(self, &live.id).await;
+        if live.shape().is_long_lived() || !live.meta().holds.is_empty() || has_children {
+            let note: Option<String> = None;
             // The handlers it has are those of the text it now runs: one
             // an earlier text had and this one has not keeps no place.
-            let handlers = live.blueprint().triggers.iter().map(|trigger| trigger.name.clone()).collect();
+            let handlers = live.shape().triggers.iter().map(|trigger| trigger.name.clone()).collect();
             let _ = store.keep_places(&live.id, handlers).await;
             // Fix where handlers start before anyone is told it is active.
             trigger::prepare(self, live, None).await;
@@ -296,7 +295,7 @@ impl Engine {
             Settled::Reverted(looks) if still() => {
                 // A handler only the text that failed has, which was given
                 // a place to listen from, has none in the text gone back to.
-                let handlers = live.blueprint().triggers.iter().map(|trigger| trigger.name.clone()).collect();
+                let handlers = live.shape().triggers.iter().map(|trigger| trigger.name.clone()).collect();
                 let _ = self.inner.store.keep_places(&live.id, handlers).await;
                 trigger::prepare(self, live, None).await;
                 trigger::arm_of(self, live, generation);
@@ -367,7 +366,7 @@ impl Engine {
                 _ => "asked",
             };
             if self.live(&info.id).is_none()
-                && let Ok(text) = self.compile(&info.blueprint, &info.source, info.project.as_deref())
+                && let Ok(text) = self.compile(&info.behaviour, &info.source, info.project.as_deref())
             {
                 self.register(&info, text);
             }
@@ -388,7 +387,7 @@ impl Engine {
                 InstanceFilter { parent: Some(id.to_string()), live_only: true, ..Default::default() };
             for child in self.inner.store.instances(filter).await.unwrap_or_default() {
                 if self.live(&child.id).is_none()
-                    && let Ok(text) = self.compile(&child.blueprint, &child.source, child.project.as_deref())
+                    && let Ok(text) = self.compile(&child.behaviour, &child.source, child.project.as_deref())
                 {
                     self.register(&child, text);
                 }
@@ -452,7 +451,7 @@ impl Engine {
             self.teardown(&id).await;
             let now = self.inner.own.now_ms();
             // Written as stopped and said to be, and to be over: one write.
-            let stopped = json!({ "blueprint": info.blueprint, "why": why });
+            let stopped = json!({ "behaviour": info.behaviour, "why": why });
             let over = json!({ "status": "stopped", "key": info.key });
             let says = vec![
                 to_say("instance.stopped", Source::instance(&id), stopped),
@@ -481,15 +480,14 @@ impl Engine {
     fn resting(&self, id: String) -> BoxFut<'_, ()> {
         Box::pin(async move {
             let Some(live) = self.live(&id) else { return };
-            if live.blueprint().is_long_lived() || !live.meta().holds.is_empty() {
+            if live.shape().is_long_lived() || !live.meta().holds.is_empty() {
                 return;
             }
             // No apply part of the way through it; one after is looked for.
             let turn = live.apply_lock.clone().lock_owned().await;
             let generation = live.generation.load(Ordering::SeqCst);
-            let ran = self.inner.store.last_main(&id).await.ok().flatten();
-            let said =
-                json!({ "status": "done", "outputs": ran.map(|run| run.outputs), "key": live.meta().key });
+            // What its last run gave is filled in the write that rests it.
+            let said = json!({ "status": "done", "outputs": null, "key": live.meta().key });
             let says = vec![to_say("instance.finished", self.instance_source(&live), said)];
             let (engine, here, now) = (self.clone(), live.clone(), self.inner.own.now_ms());
             let still = Box::new(move || {

@@ -35,7 +35,7 @@ use crate::Rig;
 use crate::fleets;
 use crate::found::Grain;
 use crate::lanes::move_card;
-use crate::simulated::{moved, ready, shop_came_to, shop_with_a_board, tidied};
+use crate::simulated::{ready, shop_came_to, shop_with_a_board, tidied, waits};
 use crate::simulation::{BEGAN, Came, Place, Play, Scenario, simulate};
 
 /// The worker's program waits here, once it is there, until the play lets
@@ -69,7 +69,9 @@ async fn node(label: &str) -> (Rig, PathBuf) {
 
 /// Whether the stage's run for the card's round has ended.
 fn round_over(event: &Event) -> bool {
-    event.topic == "run.finished" && event.data["blueprint"] == "std/working" && event.data["flow"] == "on.go"
+    event.topic == "run.finished"
+        && event.data["behaviour"] == "std/working@18"
+        && event.data["flow"] == "on.go"
 }
 
 /// Whether the worker's turn has begun.
@@ -124,7 +126,7 @@ impl Scenario for TakenOut {
             0 => play.times(writer_there) >= 1,
             2 => at_it(event),
             1 => round_over(event),
-            3 => moved(event, play.note("card"), "review"),
+            3 => waits(event, play.note("card")),
             _ => tidied(play) == 1,
         }
     }
@@ -156,7 +158,7 @@ async fn a_card_moved_out_of_doing_while_its_agent_is_at_it_comes_to_the_same_wh
     // With nothing in its way the worker's program was there before the
     // card was moved away, and was started again for the round after.
     let moved_away =
-        |place: &Place| place.topic == "board.item.moved" && place.blueprint.is_empty() && place.nth == 2;
+        |place: &Place| place.topic == "board.item.moved" && place.behaviour.is_empty() && place.nth == 2;
     let there = found.passed.iter().position(writer_there);
     let away = found.passed.iter().position(moved_away);
     assert!(

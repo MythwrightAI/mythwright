@@ -1,0 +1,36 @@
+/* A project's Behaviours page (`views/behaviours.tsx`): a row a behaviour, and one in the drawer. */
+.behaviours-body { gap: calc(14px * var(--density)); min-width: 0; }
+.behaviours-says, .behaviours-texts { margin: 0; }
+.behaviours-panel { overflow-x: auto; }
+.behaviours-table { width: 100%; border-collapse: collapse; font-size: calc(13px * var(--size)); }
+.behaviours-table th { text-align: left; font-weight: 500; color: var(--faint); padding: calc(6px * var(--density)) 12px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+.behaviours-table td { padding: calc(8px * var(--density)) 12px; border-top: 1px solid var(--line); vertical-align: top; min-width: 0; overflow-wrap: anywhere; }
+.behaviours-table tbody tr:first-child td { border-top: 0; }
+.behaviour-named { display: grid; gap: 2px; }
+.behaviour-name button.link { height: auto; padding: 0; font-weight: 600; text-align: left; overflow-wrap: anywhere; }
+.behaviour-state { font-size: calc(12px * var(--size)); }
+.behaviour-state.running { color: var(--ok); }
+.behaviour-settings { color: var(--dim); }
+a.behaviour-run { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; color: inherit; text-decoration: none; }
+a.behaviour-run:hover .badge, a.behaviour-run:focus-visible .badge { text-decoration: underline; }
+.behaviour-details { gap: calc(14px * var(--density)); min-width: 0; }
+.behaviour-details h3 { margin: 0; font-size: calc(13px * var(--size)); }
+.behaviour-details p { margin: 0; }
+.behaviour-settings-table { width: 100%; border-collapse: collapse; font-size: calc(12.5px * var(--size)); }
+.behaviour-settings-table th { text-align: left; font-weight: 500; color: var(--faint); padding: 4px 8px 4px 0; border-bottom: 1px solid var(--line); }
+.behaviour-settings-table td { padding: 5px 8px 5px 0; border-top: 1px solid var(--line); vertical-align: top; overflow-wrap: anywhere; }
+.behaviour-instances, .behaviour-runs { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; font-size: calc(12.5px * var(--size)); }
+.behaviour-run-error { color: var(--bad); overflow-wrap: anywhere; }
+
+/* At a phone's width each row is a card of its fields, each said by its column's name. */
+@media (max-width: 640px) {
+  .behaviours-table thead { display: none; }
+  .behaviours-table, .behaviours-table tbody, .behaviours-table tr, .behaviours-table td { display: block; width: 100%; min-width: 0; box-sizing: border-box; }
+  /* A table of four columns or more is held wide on a phone, to be scrolled (`phone.css`): this one is not, its rows being cards. */
+  .panel.behaviours-panel > table.behaviours-table.behaviours-table { min-width: 0; }
+  .behaviours-table tr { padding: calc(8px * var(--density)) 12px; border-top: 1px solid var(--line); }
+  .behaviours-table tbody tr:first-child { border-top: 0; }
+  .behaviours-table td { padding: 2px 0; border: 0; }
+  .behaviour-named { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
+  .behaviours-table td:not(.behaviour-name)::before { content: attr(data-label) ': '; color: var(--faint); }
+}

@@ -97,8 +97,8 @@ let failed = null;
 let page = null;
 try {
   await cli('register', '--email', 'ada@example.com', '--name', 'Ada', '--password', 'correct horse');
-  await cli('extension', 'add', helper);
-  await cli('extension', 'add', architect);
+  await cli('package', 'add', helper);
+  await cli('package', 'add', architect);
   await cli('channel', 'create', 'design');
   await cli('agent', 'add', 'helper', '--adapter', 'stand-helper', '--channel', 'design');
   await cli('agent', 'add', 'architect', '--adapter', 'stand-architect', '--channel', 'design');

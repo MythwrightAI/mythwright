@@ -15,7 +15,7 @@
 import { useEffect } from 'preact/hooks';
 import { api } from '../api.ts';
 import type { Entry } from '../api.ts';
-import { attempt, fileVersions, folders, isBlueprint, lookAt, openFolder, openTab, projects, trees } from '../store.ts';
+import { attempt, fileVersions, folders, lookAt, openFolder, openTab, projects, trees } from '../store.ts';
 import { Empty, NotTrusted } from '../ui.tsx';
 import { ago, fileSize, parentOf } from '../util.ts';
 import { PagePreview } from './file.tsx';
@@ -173,7 +173,7 @@ function Files({ project, name, folder, here }: { project: string; name: string;
               onClick={() => (entry.dir ? openFolder(project, entry.path) : openTab({ kind: 'file', project, path: entry.path }))}
             >
               <td>
-                <span class="glyph">{entry.dir ? '▸' : isBlueprint(entry.path) ? '◆' : '·'}</span> {entry.dir ? <strong>{entry.name}</strong> : entry.name}
+                <span class="glyph">{entry.dir ? '▸' : '·'}</span> {entry.dir ? <strong>{entry.name}</strong> : entry.name}
               </td>
               <td class="num muted">{entry.dir ? '' : fileSize(entry.size)}</td>
               <td class="num muted">{ago(entry.modified)}</td>

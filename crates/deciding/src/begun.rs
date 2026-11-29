@@ -14,7 +14,9 @@
 //! word a list ended with comes to there. Each is a function of what it
 //! is handed, with a table of cases.
 
-use blueprint::{ActionSpec, ValueType as T};
+use behaviour::ActionSpec;
+
+use behaviour::ValueType as T;
 use conductor::{ActionError, Registry};
 use serde_json::{Map, Value, json};
 
@@ -91,7 +93,7 @@ pub(crate) fn first_of(args: &kernel::Fields, item: &str, row: &str, order: i64)
         rows: segments::rows(args),
         usual: segments::usual(args),
         item: item.to_string(),
-        labels: labels.map(|all| all.iter().map(blueprint::expr::display).collect()).unwrap_or_default(),
+        labels: labels.map(|all| all.iter().map(kernel::text::display).collect()).unwrap_or_default(),
         part_of: segments::text(args, "part_of"),
         row: row.to_string(),
         order,
@@ -205,7 +207,7 @@ pub fn ended(asked: &Ended) -> Result<(&'static str, String), String> {
     }
 }
 
-/// Adds what is asked here to what a blueprint can do.
+/// Adds what is asked here to what a behaviour can do.
 pub fn register(registry: &mut Registry) {
     left::register(registry);
     tidied::register(registry);
@@ -232,28 +234,31 @@ pub fn register(registry: &mut Registry) {
         .output("came", "`on`, `left` or `nothing`")
         .output("says", "what is said as the item goes on, or the sentence where it is left")
         .idempotent(),
-        move |_, args| async move {
-            let text = |key: &str| segments::text(&args, key);
-            let words = |key: &str| -> Vec<String> {
-                let said = args.get(key).and_then(Value::as_array);
-                said.map(|all| all.iter().map(blueprint::expr::display).collect()).unwrap_or_default()
-            };
-            let asked = Ended {
-                item: text("item"),
-                found: segments::flag(&args, "found"),
-                status: text("status"),
-                here: text("here"),
-                pass: text("pass"),
-                came: text("came"),
-                says: text("says"),
-                said: text("said"),
-                failed: segments::flag(&args, "failed"),
-                why: text("why"),
-                moved: words("moved"),
-                had: words("had"),
-            };
-            let (came, says) = ended(&asked).map_err(ActionError::new)?;
-            Ok(json!({ "came": came, "says": says }))
-        },
+        move |_, args| async move { came_said(&args) },
     );
+}
+
+/// What `work.came` answers for what it is handed.
+pub fn came_said(args: &kernel::Fields) -> conductor::ActionResult {
+    let text = |key: &str| segments::text(args, key);
+    let words = |key: &str| -> Vec<String> {
+        let said = args.get(key).and_then(Value::as_array);
+        said.map(|all| all.iter().map(kernel::text::display).collect()).unwrap_or_default()
+    };
+    let asked = Ended {
+        item: text("item"),
+        found: segments::flag(args, "found"),
+        status: text("status"),
+        here: text("here"),
+        pass: text("pass"),
+        came: text("came"),
+        says: text("says"),
+        said: text("said"),
+        failed: segments::flag(args, "failed"),
+        why: text("why"),
+        moved: words("moved"),
+        had: words("had"),
+    };
+    let (came, says) = ended(&asked).map_err(ActionError::new)?;
+    Ok(json!({ "came": came, "says": says }))
 }

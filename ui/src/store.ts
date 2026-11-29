@@ -6,14 +6,11 @@
 import { batch, computed, effect, signal } from '@preact/signals';
 import type { ComponentChildren } from 'preact';
 import { api, ApiError, session } from './api.ts';
-import type { BlueprintLanguage, Channel, Collection, Described, Entry, Me, Meta, PermissionMode, Progress, Project, Provider, Slot, Speaker } from './api.ts';
+import type { Channel, Collection, Entry, Me, Meta, PermissionMode, Progress, Project, Provider, Slot, Speaker } from './api.ts';
 import { addMessage, loadMessages, loadThread, messages, placedFile, threads } from './said.ts';
 import { NOTHING } from './compare.ts';
 import { forgetApplying } from './applyasked.ts';
 import { forgetSought, keepSought } from './editor/sought.ts';
-import { forgetAllOpened, forgetOpened } from './summaryfolds.ts';
-import { forgetSandbox, forgetSandboxes } from './sandboxkept.ts';
-import { forgetOpen } from './handedopen.ts';
 import { forgetRunning } from './running.ts';
 import { drawerKeeper, forgetAllReturned, forgetReturned } from './returned.ts';
 import { forgetAsking } from './waysasked.ts';
@@ -35,8 +32,7 @@ import { isMockups } from './mockups.ts';
 import { sitsBeside } from './sits.ts';
 import { reportedNow } from './modelsaid.ts';
 import { sayToast, type Toast } from './toasted.ts';
-import { changesUse } from './uses.ts';
-import { isNamedBlueprint } from './util.ts';
+import { changesUse, usesOf } from './uses.ts';
 import { inPlace, parked } from './inplace.ts';
 import { askMembers } from './membersshown.ts';
 import type { Uses } from './uses.ts';
@@ -78,17 +74,17 @@ export const working = signal<Record<string, { channel: string | null; text: str
 export const indexing = signal<Progress | null>(null);
 /** Bumped when a file changes on disk, keyed `project:path`; open views reload. */
 export const fileVersions = signal<Record<string, number>>({});
-/** What blueprints have declared for each project: its board, once one has made it. */
+/** What behaviours have declared for each project: its board, once one has made it. */
 export const collections = signal<Record<string, Collection[]>>({});
-/** Whether a project has a board. None does until a blueprint makes it one. */
+/** Whether a project has a board. None does until a behaviour makes it one. */
 export function hasBoard(project: string): boolean {
   return (collections.value[project] ?? []).some((one) => one.name === 'board');
 }
-/** A project's libraries, by name: the collections whose records are documents. None has one until a blueprint makes it one. */
+/** A project's libraries, by name: the collections whose records are documents. None has one until a behaviour makes it one. */
 export function librariesOf(project: string): string[] {
   return (collections.value[project] ?? []).filter(isLibrary).map((one) => one.name);
 }
-/** A project's other tables, by name: what a blueprint declared that is neither its board, a library nor its mockups, nor sits beside another table, whose page it is reached from (`sits.ts`). */
+/** A project's other tables, by name: what a behaviour declared that is neither its board, a library nor its mockups, nor sits beside another table, whose page it is reached from (`sits.ts`). */
 export function tablesOf(project: string): string[] {
   const all = collections.value[project] ?? [];
   return all.filter((one) => one.name !== 'board' && !isLibrary(one) && !isMockups(one) && !sitsBeside(one, all)).map((one) => one.name);
@@ -387,10 +383,6 @@ let behind: string[] = [];
 /** Lets go of what was kept for a thing while it was not shown (what it read, where it was scrolled, its drawer), but what is half written in it. */
 function letGoOf(key: string): void {
   keepSought(key, null);
-  forgetOpened(key);
-  forgetOpen(key);
-  // A sandbox test run from it is ended with it, as with a tab closed.
-  forgetSandbox(key);
   forgetReturned(key);
 }
 
@@ -532,7 +524,7 @@ export function closeTab(key: string, sure = false): void {
   }
   if (closing.value === key) closing.value = null;
   keepDraft(key, null);
-  // A sandbox test run from the tab is ended with it; what it showed, kept for when it showed again, goes, drawer and all.
+  // What it showed, kept for when it showed again, goes, drawer and all.
   letGoOf(key);
   forgetBehind(key);
   const rest = tabs.value.filter((tab) => tabKey(tab) !== key);
@@ -582,55 +574,30 @@ export function takeHint(key: string): Hint | undefined {
   return hint;
 }
 
-// ---- what a blueprint's editor is told ---------------------------------------
+// ---- what runs where ---------------------------------------------------------
 
-let described: Promise<BlueprintLanguage | null> | null = null;
-
-/**
- * The blueprint language as the daemon describes it: read once, and again
- * after a package that may have brought actions was installed or removed,
- * which is all that changes it while the daemon runs. `null` when it could
- * not be read, in which case it is asked for again next time.
- */
-export function blueprintLanguage(): Promise<BlueprintLanguage | null> {
-  described ??= api.language().catch(() => {
-    described = null;
-    return null;
-  });
-  return described;
-}
-
-/** The blueprints that can be called from each project, as last read. Those for no project are under `''`. */
-export const callable = signal<Record<string, Described[]>>({});
 /** The other devices of this fleet, by name. */
 export const deviceNames = signal<string[]>([]);
 
-/** Reads which blueprints can be called from a project, and after that keeps it as the project's files change. */
-export async function learnBlueprints(project: string | null): Promise<void> {
-  try {
-    const found = await api.blueprints(project);
-    callable.value = { ...callable.value, [project ?? '']: found };
-  } catch {
-    /* the editor offers what it knew */
-  }
-}
-
-/** What each project uses of the blueprints there are, as last read: what its list in the side panel is. */
+/** What runs in each project, as last read: what its lines in the side panel are. */
 export const used = signal<Record<string, Uses>>({});
 
-/** Reads what each project uses. It is asked for again as instances come and go and as blueprint files do. */
+/** How many live instances are read to say what runs where: more than any factory here has. */
+const LIVE = 5000;
+
+/** Reads what runs in each project. It is asked for again as instances come and go. */
 export async function learnUsed(): Promise<void> {
   try {
-    used.value = await api.blueprintsUsed();
+    used.value = usesOf(await api.instances({ live: true, limit: LIVE }));
   } catch {
-    /* the lists stay as they were; a daemon older than this client has none to give */
+    /* the lists stay as they were */
   }
 }
 
-/** Something this page asked to have applied for a project was answered as alive there: the project uses it from now, before the reading that follows what its instance said is in. */
-export function nowUses(project: string, blueprint: string): void {
-  const uses = used.value[project] ?? { applied: [], own: [] };
-  if (!uses.applied.includes(blueprint)) used.value = { ...used.value, [project]: { ...uses, applied: [...uses.applied, blueprint] } };
+/** Something this page asked to have applied for a project was answered as alive there: the project runs it from now, before the reading that follows what its instance said is in. */
+export function nowUses(project: string, behaviour: string): void {
+  const uses = used.value[project] ?? { applied: [] };
+  if (!uses.applied.includes(behaviour)) used.value = { ...used.value, [project]: { applied: [...uses.applied, behaviour] } };
 }
 
 /** Reads which devices there are, for an editor that offers them by name. */
@@ -663,7 +630,7 @@ export function tablesChangedHere(project: string): void {
   tablesChanged[project] = (tablesChanged[project] ?? 0) + 1;
 }
 
-/** Reads what a project's blueprints have declared for it. */
+/** Reads what a project's behaviours have declared for it. */
 export async function refreshCollections(project: string): Promise<void> {
   const asked = (tablesAsked[project] = (tablesAsked[project] ?? 0) + 1);
   const changes = tablesChanged[project] ?? 0;
@@ -723,8 +690,8 @@ stream.on('instance.*', (event) => {
   if (changesUse(event.topic)) usedChanged();
 });
 
-// Trusting a project changes which of its own blueprints are its own, and so does where it keeps them.
-stream.on(['project.created', 'project.removed', 'project.trusted', 'project.untrusted', 'project.blueprints'], (event) => {
+// Trusting a project changes which of its own behaviours are its own, and so does where it keeps them.
+stream.on(['project.created', 'project.removed', 'project.trusted', 'project.untrusted'], (event) => {
   projectsChanged();
   usedChanged();
   if (event.topic === 'project.removed') {
@@ -759,23 +726,9 @@ stream.on(['project.file.changed', 'project.folder.made', 'project.rescanned'], 
     const key = `${project}:${event.data.path}`;
     fileVersions.value = { ...fileVersions.value, [key]: (fileVersions.value[key] ?? 0) + 1 };
   }
-  // A blueprint that was written or removed changes what can be called,
-  // and what the project's own are; any file the factory keeps for them, what each links.
-  if (!event.data.path || isBlueprint(event.data.path) || event.data.path.startsWith('@blueprints/')) usedChanged();
-  if (project in callable.value && (!event.data.path || isBlueprint(event.data.path))) void learnBlueprints(project);
 });
 
-// Where a project keeps its own is what its own are, and where a new one is written.
-stream.on('project.blueprints', () => usedChanged());
-
-// A package brings blueprints with it, and takes them away again; and
-// actions, which are part of what an editor is told of the language.
-stream.on(['extension.added', 'extension.removed'], () => {
-  described = null;
-  for (const project of Object.keys(callable.value)) void learnBlueprints(project || null);
-});
-
-// A blueprint has declared something for a project, or declared it again:
+// A behaviour has declared something for a project, or declared it again:
 // a board that was not there may be now.
 stream.on('collection.ensured', (event) => void refreshCollections(event.data.project));
 // Somebody chose the icon of a table's column, or saved a view of a table, here or on another page: both are the table's, for everybody.
@@ -784,7 +737,6 @@ stream.on(['collection.icon', 'collection.views', 'collection.fields'], (event) 
 // A daemon that has come back may be a newer one, with other actions.
 stream.onStatus((up) => {
   if (!up) return;
-  described = null;
   // And what came and went while it was away was not heard.
   if (me.value) usedChanged();
 });
@@ -851,7 +803,7 @@ stream.on('channel.message', (event) => {
 stream.on('channel.attachment.placed', (event) => placedFile(event.data));
 
 // Which model an agent's program said it used is known at once, ahead of the reading: its answer comes next (`reportedNow`).
-stream.on(['agent.slot.*', 'extension.*'], (event) => {
+stream.on(['agent.slot.*', 'package.*'], (event) => {
   if (event.topic === 'agent.slot.updated') agents.value = reportedNow(agents.value, event.data.slot, event.data.model);
   agentsChanged();
 });
@@ -953,7 +905,6 @@ function leave(): void {
   agents.value = [];
   trees.value = {};
   collections.value = {};
-  callable.value = {};
   messages.value = {};
   tabs.value = [{ kind: 'home' }];
   layout.value = group('g1', ['home']);
@@ -962,9 +913,6 @@ function leave(): void {
   forgetAsking();
   forgetApplying();
   forgetSought();
-  forgetAllOpened();
-  forgetOpen();
-  forgetSandboxes();
   forgetRunning();
   forgetAllReturned();
   edited.value = new Set();
@@ -990,10 +938,6 @@ export async function signOut(everywhere = false): Promise<void> {
   leave();
 }
 
-export function isBlueprint(path: string): boolean {
-  const said = meta.value;
-  return isNamedBlueprint(path, said?.blueprint_exts ?? (said ? [said.blueprint_ext] : []));
-}
 
 export function projectName(id: string | null | undefined): string {
   return projects.value.find((project) => project.id === id)?.name ?? id ?? '';

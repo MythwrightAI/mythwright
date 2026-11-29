@@ -10,7 +10,7 @@
 //! project environment <project> <env> set K=V… [--agents | --not]
 //! project environment <project> <env> unset K…
 //! project environment <project> <env> agents K… [--not]
-//! project environment <project> <env> deploy <blueprint>|--none
+//! project environment <project> <env> deploy <behaviour>|--none
 //! project environment <project> <env> approve <who>…|--none
 //! project environment <project> <env> branches <branch>…|--any
 //! project environment <project> <env> run <branch>
@@ -103,12 +103,12 @@ pub async fn run(client: &Client, args: &Args) -> Result<(), String> {
         }
         Some("deploy") => {
             let none = args.has("none");
-            let blueprint = match (args.word(5), none) {
-                (Some(blueprint), false) => json!(blueprint),
+            let behaviour = match (args.word(5), none) {
+                (Some(behaviour), false) => json!(behaviour),
                 (None, true) => Value::Null,
-                _ => return Err("say the blueprint it is loaded by, or `--none` for none".to_string()),
+                _ => return Err("say the behaviour it is loaded by, or `--none` for none".to_string()),
             };
-            let body = json!({ "blueprint": blueprint });
+            let body = json!({ "behaviour": behaviour });
             client.call(Method::PUT, &format!("{at}/deploy"), Some(body)).await?["environment"].clone()
         }
         Some("approve") => {
@@ -139,7 +139,7 @@ pub async fn run(client: &Client, args: &Args) -> Result<(), String> {
                 format!(
                     "`{name}` is being loaded from `{}` ({commit}) by `{}`: its run is {} (`{} logs {}`)",
                     text(last, "branch"),
-                    text(last, "blueprint"),
+                    text(last, "behaviour"),
                     text(last, "run"),
                     brand::CLI,
                     text(last, "run"),

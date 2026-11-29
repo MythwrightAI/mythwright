@@ -30,7 +30,9 @@
 use std::sync::Arc;
 use std::time::Duration;
 
-use blueprint::{Cond, expr};
+use crate::reading::template::Cond;
+
+use crate::reading::expr;
 use serde::Serialize;
 use serde_json::{Map, Value, json};
 

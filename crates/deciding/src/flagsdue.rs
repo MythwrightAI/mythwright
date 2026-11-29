@@ -6,7 +6,9 @@
 //! the flag's owner, and whoever applied what keeps the flags where its
 //! row names nobody.
 
-use blueprint::{ActionSpec, ValueType as T};
+use behaviour::ActionSpec;
+
+use behaviour::ValueType as T;
 use conductor::Registry;
 use kernel::flags;
 use serde_json::{Value, json};

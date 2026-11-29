@@ -9,7 +9,7 @@
 // on in a paragraph under it, which is no block of code, with a block
 // inside an item and one after the list; in a thread under the
 // first; on a card, as a comment; and in lines of her inbox that a
-// blueprint told her, one of which begins with a block, each page and
+// behaviour told her, one of which begins with a block, each page and
 // tab called by its words and never by its code. Each block has a
 // button at its top right, called Copy code, and code in a sentence has
 // none. On a page with a pointer
@@ -26,11 +26,12 @@
 // `LOOK="size=largest density=compact"`. The environment variables are
 // those of walkthrough.mjs.
 import { execFile, spawn } from 'node:child_process';
-import { mkdir, readdir, rm, writeFile } from 'node:fs/promises';
+import { mkdir, readdir, rm } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { promisify } from 'node:util';
 import { chromium } from 'playwright-core';
+import { behaviour, loaded } from './behaved.mjs';
 import { drawerAtRest, sideSettled } from './drawer.mjs';
 import { endsWithThis } from './ends.mjs';
 import { saysWhere } from './where.ts';
@@ -64,17 +65,14 @@ const THREADED = 'git log --oneline -3';
 // block of code; a block of code inside an item, four further in than its words; and one after the list has ended.
 const LISTED = `Two ways on:\n\n- ask the worker\n\n    the helper works the app board, so check with it first.\n\n- or build it:\n\n      cargo build --release\n\nThe list is over.\n\n    make install`;
 const COMMENTED = 'SELECT total FROM receipts\nWHERE tax = 1;';
-const TOLD_CODE = 'mw sandbox run std/board\n  --as preview';
+const TOLD_CODE = 'mw apply std/board\n  --project preview';
 const RELEASED = 'make release';
-const TOLD = `blueprint: told
-permissions: [inbox]
-params:
-  says: { type: string }
-steps:
-  tell:
-    do: inbox.tell
-    with: { to: applier, says: "\${params.says}", why: built }
-`;
+const TOLD = behaviour({
+  name: 'told',
+  holds: ['inbox'],
+  takes: [{ name: 'says', kind: 'text', sentence: 'What whoever applied it is told.' }],
+  steps: [{ key: 'tell', do: 'inbox.tell', with: ({ about }) => ({ to: 'applier', says: about.says, why: 'built' }) }],
+});
 
 let failed = null;
 let lastPage = null;
@@ -93,9 +91,9 @@ try {
   await cli('apply', 'std/board', '--project', 'shop');
   await cli('board', 'add', 'shop', 'Add a cart');
   await cli('record', 'comment', 'shop-1', `Which total?\n\`\`\`sql\n${COMMENTED}\n\`\`\``);
-  await writeFile(join(home, 'told.bp'), TOLD);
-  await cli('apply', join(home, 'told.bp'), '--param', `says=The preview is ready:\n\`\`\`\n${TOLD_CODE}\n\`\`\`\nTry it.`);
-  await cli('apply', join(home, 'told.bp'), '--key', 'fenced', '--param', `says=\`\`\`\n${RELEASED}\n\`\`\`\nThe release of \`origin/dev\` is built.`);
+  await loaded(cli, home, TOLD);
+  await cli('apply', 'told', '--param', `says=The preview is ready:\n\`\`\`\n${TOLD_CODE}\n\`\`\`\nTry it.`);
+  await cli('apply', 'told', '--key', 'fenced', '--param', `says=\`\`\`\n${RELEASED}\n\`\`\`\nThe release of \`origin/dev\` is built.`);
   const lines = JSON.parse((await cli('inbox', '--json')).stdout).lines;
   const told = lines.find((line) => line.says.startsWith('The preview')).id;
   const fenced = lines.find((line) => line.says.startsWith('```')).id;

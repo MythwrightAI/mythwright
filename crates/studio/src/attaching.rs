@@ -22,7 +22,9 @@
 
 use std::path::PathBuf;
 
-use blueprint::{ActionSpec, ValueType as T};
+use behaviour::ActionSpec;
+
+use behaviour::ValueType as T;
 use conductor::Registry;
 use journal::{Journal, optional};
 use kernel::{Error, Principal, Result};
@@ -426,8 +428,8 @@ impl Records {
     }
 }
 
-/// The action a blueprint asks to attach a file of a project to a record,
-/// which reaches the project's files: a stand-in in a sandbox.
+/// The action a behaviour asks to attach a file of a project to a record,
+/// which reaches the project's files.
 pub(crate) fn register(registry: &mut Registry, studio: &Studio) {
     add(
         registry,
@@ -436,7 +438,6 @@ pub(crate) fn register(registry: &mut Registry, studio: &Studio) {
             "record.attach",
             "Attach a file of the record's project to a record, a card included, as a copy: a picture, a video or a log that shows something. Needs what changing the record needs.",
         )
-        .example(kernel::asked::RECORD_ATTACH)
         .required("id", T::String, "the record")
         .required("path", T::String, "the file, from the top of the record's project")
         .arg("name", T::String, "what it is called where it is attached (default: the file's own name)")

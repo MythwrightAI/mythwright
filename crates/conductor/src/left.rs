@@ -38,7 +38,7 @@ impl Engine {
         let of = store.instance(&run.instance).await?;
         let text = of
             .as_ref()
-            .and_then(|info| self.compile(&info.blueprint, &info.source, info.project.as_deref()).ok());
+            .and_then(|info| self.compile(&info.behaviour, &info.source, info.project.as_deref()).ok());
         let actor = of.as_ref().map(|info| info.principal.actor());
         // Said as the run would have said it: taking what the event that
         // set it off took ([`crate::run::took`]).
@@ -57,15 +57,15 @@ impl Engine {
             Some(text) => cancelled(&whole, flow_of(text, &whole.flow), now, &source),
             None => (Vec::new(), Vec::new()),
         };
-        let blueprint = match (&text, &of) {
+        let behaviour = match (&text, &of) {
             (Some(text), _) => text.name.clone(),
-            (None, Some(info)) => info.blueprint.clone(),
+            (None, Some(info)) => info.behaviour.clone(),
             (None, None) => String::new(),
         };
         let error = why;
         let ended = json!({
             "flow": whole.flow,
-            "blueprint": blueprint,
+            "behaviour": behaviour,
             "status": RunStatus::Cancelled.as_str(),
             "duration_ms": now - whole.started,
             "error": error,
@@ -88,9 +88,29 @@ impl Engine {
 }
 
 /// What an instance that keeps nothing says it ended with when a
-/// conductor starts and finds it there.
-const KEPT_NOTHING: &str =
-    "it keeps nothing across a restart, and the conductor was started again; apply it to run it";
+/// conductor starts and finds it there, and what comes of it: one of a
+/// text from before is not run again, one that something started is
+/// begun again by that where it still needs it, and anyone may start one
+/// of their own again by its name.
+fn kept_nothing(info: &crate::InstanceInfo) -> String {
+    let cli = brand::CLI;
+    if behaviour::of_source(&info.source).is_none() && behaviour::split(&info.behaviour).is_none() {
+        return format!(
+            "it ran a text of the language that was removed, which this program does not run: a behaviour does \
+             what it did (`{cli} behaviour list`), or one of your own written in its place (`{cli} behaviour load`)"
+        );
+    }
+    match &info.parent {
+        Some(_) => "it keeps nothing across a restart, and the conductor was started again: what started it \
+                    begins it again where it still needs it"
+            .to_string(),
+        None => format!(
+            "it keeps nothing across a restart, and the conductor was started again: start it again with \
+             `{cli} apply {}`",
+            behaviour::split(&info.behaviour).map_or(info.behaviour.as_str(), |(name, _)| name)
+        ),
+    }
+}
 
 impl Engine {
     /// An instance that keeps nothing as it goes, found alive by a
@@ -128,21 +148,21 @@ impl Engine {
             };
             let ended = json!({
                 "flow": run.flow,
-                "blueprint": info.blueprint,
+                "behaviour": info.behaviour,
                 "status": RunStatus::Cancelled.as_str(),
                 "duration_ms": now - run.started,
-                "error": KEPT_NOTHING,
+                "error": kept_nothing(info),
             });
             runs.push((run.id, to_say("run.finished", source, ended)));
         }
         let ids: Vec<String> = runs.iter().map(|(id, _)| id.clone()).collect();
-        let stopped = json!({ "blueprint": info.blueprint, "why": "restarted" });
+        let stopped = json!({ "behaviour": info.behaviour, "why": "restarted" });
         let over = json!({ "status": "stopped", "key": info.key });
         let says = vec![
             to_say("instance.stopped", Source::instance(&info.id), stopped),
             to_say("instance.finished", Source::instance(&info.id), over),
         ];
-        self.inner.store.stop_with_its_runs(&info.id, KEPT_NOTHING.into(), now, runs, says).await?;
+        self.inner.store.stop_with_its_runs(&info.id, kept_nothing(info), now, runs, says).await?;
         for id in ids {
             self.notify_run_finished(&id);
         }

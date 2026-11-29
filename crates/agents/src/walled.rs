@@ -36,7 +36,7 @@
 //! A repository's own folder (`.git`) is shown to read and never to
 //! change: what is written there (a hook, a setting) is run by whoever
 //! next asks git for something, and that is the daemon, with no wall.
-//! What an agent changed is committed for it by the blueprint that gave
+//! What an agent changed is committed for it by the behaviour that gave
 //! it the work.
 //!
 //! What a package says its program needs there, and what a turn behind
@@ -65,7 +65,7 @@ impl Agents {
         self.behind_what_came().iter().any(|name| name == adapter).then(|| {
             format!(
                 "Its package `{adapter}` is not the one that came with this installation, which may say more of \
-                 what its program needs behind a wall: `{cli} extension update {adapter}` takes that one, and keeps \
+                 what its program needs behind a wall: `{cli} package update {adapter}` takes that one, and keeps \
                  this one beside it.",
                 cli = brand::CLI
             )

@@ -298,6 +298,15 @@ member views. Channels themselves are in `docs/working/channels.md`.
   `inbox:write` of what the caller holds. Somebody else's line answers exactly
   as a missing one, for the factory's owner and `*` too. No route, command or
   action may take an owner.
+- A line is marked read, unread or put away with `inbox:write`, which a
+  key may hold alone (a blueprint that tells somebody something holds it
+  for that). The change is answered with the line and how many wait
+  unread for whoever also holds `inbox:read`, as the client and `mw` show
+  them; with `inbox:write` alone, with the line's `id`, `read` and `away`,
+  and from `POST /api/inbox/read` with how many were read, and nothing
+  else, since the line's words and the count are reading the box
+  (`changed` in `routes/inbox.rs`; API suite `inbox.rs`). `mw` then says
+  what was done and no count.
 - One line is read by id (`GET /api/inbox/<id>`, `Inbox::one`,
   `Channels::inbox_line`); a read line is made unread again by its owner
   (`POST /api/inbox/<id>/unread`, `Inbox::unread_again`, `mw inbox unread`,
@@ -625,6 +634,11 @@ member views. Channels themselves are in `docs/working/channels.md`.
 
 ### A fleet's telling: `std/told`
 
+- `std/told` ships as a JavaScript behaviour (`behaviours/std/told.js`,
+  version 6), each of the text's handlers one of what it hears under the
+  same name (`on.waited`); the text stays reachable as `std/told@5`
+  (`docs/working/behaviours.md`, *As built: plans, features, told lines and chains*). So does
+  the chain (`std/chain` 3, `std/chain-wait` 6).
 - `std/told` is attached by the fleet (`uses`), not spawned: it hears the
   fleet's failures as the fleet does (`scope: target`, the guards of
   `trouble`, `let_be`, `slipped` with `target.id`), never its own.
@@ -682,10 +696,13 @@ member views. Channels themselves are in `docs/working/channels.md`.
   `board:write` first, then `kernel::parts::press` (still listed, a reason
   where asked for, and never an agent on a card it worked on or is assigned).
   Fail moves the card with the reason (`Board::move_said`). Pass records
-  `card.approved` (a history line, not a comment) and then moves it to
-  `pass_to`, presses `pass_press` through `Board::press`, or nothing more.
-  Nothing is stored on the line. `card.approved` is described in `api`'s
-  `events.rs`; `card` is not in `RESERVED_TOPICS` because blueprints emit it.
+  `card.approved` (a history line, not a comment) in the write that moves
+  it to `pass_to` (`Board::move_approved`) or presses `pass_press`
+  (`Board::press`), or alone where the part says neither
+  (`Board::approve`), each refused with nothing written where the card
+  was moved since the pass looked at it. Nothing is stored on the line.
+  `card.approved` is described in `studio`'s `events.rs`; `card` is not in
+  `RESERVED_TOPICS` because blueprints emit it.
 - Three more kinds are read as the reader may read what each is of, saying why
   in place where not (`told::read`): `rows` (a project table's rows by id or
   cell value, chosen by `kernel::rows::read` as `rows.read` does, `saying`

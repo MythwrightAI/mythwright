@@ -16,8 +16,8 @@ use std::collections::BTreeMap;
 use std::path::Path;
 use std::time::Duration;
 
-use blueprint::Cond;
-use blueprint::template::Template;
+use crate::reading::template::Cond;
+use crate::reading::template::Template;
 use serde_json::{Map, Value, json};
 
 use crate::extension::Check;
@@ -180,7 +180,7 @@ impl Handing {
         let when = check.cond(&format!("{at}.when"), map.get("when"));
         let until = check.template(&format!("{at}.until"), map.get("until"));
         let period = match map.get("for") {
-            Some(Value::String(period)) => match blueprint::duration::parse(period) {
+            Some(Value::String(period)) => match kernel::duration::parse(period) {
                 Ok(millis) if millis > 0 => Some(Duration::from_millis(millis)),
                 Ok(_) => {
                     check.problem(&format!("{at}.for"), "must be longer than nothing");

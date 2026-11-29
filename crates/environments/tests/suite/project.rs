@@ -168,7 +168,7 @@ fn an_environment_says_the_blueprint_it_is_loaded_by_and_a_name_that_cannot_be_o
         let refused = environment.say_deploy(Some(wrong)).unwrap_err();
         assert_eq!(refused.kind, ErrorKind::Invalid, "{wrong}");
         assert!(
-            refused.message.contains("cannot be the name of a blueprint"),
+            refused.message.contains("cannot be the name of a behaviour"),
             "{wrong}: {}",
             refused.message
         );
@@ -185,7 +185,7 @@ fn what_an_environment_last_ran_is_shown_to_a_person_and_nothing_of_it_to_an_age
     environment.ran = Some(environments::project::Ran {
         branch: "origin/dev".into(),
         commit: "abc123".into(),
-        blueprint: "deploy".into(),
+        behaviour: "deploy".into(),
         at: 9,
         by: "user:ada".into(),
         by_name: "Ada".into(),

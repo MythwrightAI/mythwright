@@ -12,7 +12,7 @@ export const LAYOUTS: { kind: string; called: string }[] = [
   { kind: 'gallery', called: 'Gallery' },
 ];
 
-/** What a name comes to as everything knows a table by it: lowercase letters and digits, words joined by one dash (`blueprint::expr::slug`). */
+/** What a name comes to as everything knows a table by it: lowercase letters and digits, words joined by one dash (`kernel::text::slug`). */
 export function slugOf(text: string): string {
   let out = '';
   for (const ch of text) {
@@ -48,7 +48,7 @@ export function tableNamed(typed: string, names: string[], project: string): Nam
 /** What `std/table` is applied with for a table made so. */
 export function applied(project: string, named: Named, layout: string, environment: string | null) {
   return {
-    blueprint: 'std/table',
+    behaviour: 'std/table',
     project,
     key: named.key,
     params: { name: named.name, title: named.title, layout },

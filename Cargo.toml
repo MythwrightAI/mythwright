@@ -6,7 +6,7 @@ members = ["crates/*", "xtask", "examples/kv-cache", "desktop"]
 default-members = ["crates/*", "xtask", "examples/kv-cache"]
 
 [workspace.package]
-version = "0.1.0"
+version = "0.2.0"
 edition = "2024"
 rust-version = "1.98"
 publish = false
@@ -31,12 +31,10 @@ new_without_default = "allow"
 [workspace.dependencies]
 brand = { path = "crates/brand" }
 link = { path = "crates/link" }
-reader = { path = "crates/reader" }
-blueprint = { path = "crates/blueprint" }
 kernel = { path = "crates/kernel" }
 journal = { path = "crates/journal" }
+behaviour = { path = "crates/behaviour" }
 runs = { path = "crates/runs" }
-texts = { path = "crates/texts" }
 environments = { path = "crates/environments" }
 people = { path = "crates/people" }
 manual = { path = "crates/manual" }
@@ -48,6 +46,7 @@ blocks = { path = "crates/blocks" }
 talk = { path = "crates/talk" }
 workspaces = { path = "crates/workspaces" }
 search = { path = "crates/search" }
+typed = { path = "crates/typed" }
 comparisons = { path = "crates/comparisons" }
 hosting = { path = "crates/hosting" }
 studio = { path = "crates/studio" }
@@ -59,11 +58,13 @@ outline = { path = "crates/outline" }
 topics = { path = "crates/topics" }
 extensions = { path = "crates/extensions" }
 agents = { path = "crates/agents" }
-sandbox = { path = "crates/sandbox" }
+behaviours = { path = "crates/behaviours" }
 gateway = { path = "crates/gateway" }
 folders = { path = "crates/folders" }
 setup = { path = "crates/setup" }
+settings = { path = "crates/settings" }
 served = { path = "crates/served" }
+modules = { path = "crates/modules" }
 api = { path = "crates/api" }
 
 serde = { version = "1.0.229", features = ["derive"] }
@@ -100,8 +101,8 @@ rustix = { version = "1.1.5", default-features = false, features = ["std", "proc
 # built anywhere else.
 win32job = "2.1.0"
 # Times in a named zone, following its daylight saving, for the one word
-# of the language that says a time of day (`at:` of a handler, read and
-# worked out in `blueprint::at`). The daemon knows no other zone. The zones
+# that says a time of day (`at` of what a behaviour hears, read and
+# worked out in `behaviour::at`). The daemon knows no other zone. The zones
 # are read from the system's own database where it has one (Linux,
 # macOS) and from a copy built in on Windows, which has none.
 jiff = { version = "0.2.38", default-features = false, features = ["std", "tzdb-bundle-platform", "tzdb-zoneinfo", "tzdb-concatenated"] }
@@ -110,15 +111,26 @@ pulldown-cmark = { version = "0.13.6", default-features = false, features = ["ht
 # Being told by the operating system that a file changed (inotify, FSEvents,
 # ReadDirectoryChangesW), so that nothing has to look.
 notify = "8.2.2"
-# A reader of YAML that is not ours, for one test: every blueprint that
-# ships is read by it as this program reads it (`api`'s suite, `schema`).
-# Nothing that ships is built with it. Without `encoding`, which reads
-# files in other encodings: it is handed text.
-yaml-rust2 = { version = "0.13.0", default-features = false }
+# A reader of TOML, for a project's settings files (`settings`): read with
+# where each value was written, so that what is refused names its line.
+# Already in the lockfile, by the desktop window's build; written by hand,
+# so nothing of it that writes is built.
+toml = { version = "0.8.2", default-features = false, features = ["parse"] }
 # The desktop shell only. Nothing else may depend on these: they pull in the
 # system's GUI toolkit, which takes minutes to build and is not on servers.
 wry = "0.57.2"
 tao = "0.37.2"
+# What runs a behaviour loaded while the daemon runs (`modules`): a
+# script, by one JavaScript engine built ahead of time into WebAssembly
+# (`crates/modules/engine/`), or a module of its own. Only what that
+# needs: Cranelift to compile it, the runtime, and the text of
+# WebAssembly read (`wat`), since a module is kept and loaded as text
+# like any other behaviour's (`behaviour::Loads` is handed text). No
+# WASI (the engine's few system calls are answered by `modules` itself,
+# with nothing of the machine's), no component model, no cache, no
+# threads. Only `api` and `cli` are above it (the `layers` gate), so no
+# lower crate's test program links it.
+wasmtime = { version = "51.0.0", default-features = false, features = ["cranelift", "runtime", "std", "wat"] }
 
 # Profiles. Each line here is a measured result from the previous codebase, not
 # a preference; see docs/build-times.md before changing one.
@@ -132,6 +144,32 @@ debug = "line-tables-only"
 
 # C and crypto code that tests exercise heavily is worth optimising once.
 [profile.dev.package.libsqlite3-sys]
+opt-level = 3
+# What compiles a behaviour loaded while the daemon runs (`modules`):
+# unoptimised, compiling the one JavaScript engine (1.3 MB of
+# WebAssembly) took 16.9 s, once in each program that loads a script;
+# optimised, 1.6 s (measured 2026-11-26).
+[profile.dev.package.cranelift-codegen]
+opt-level = 3
+[profile.dev.package.cranelift-frontend]
+opt-level = 3
+[profile.dev.package.cranelift-entity]
+opt-level = 3
+[profile.dev.package.cranelift-bforest]
+opt-level = 3
+[profile.dev.package.cranelift-bitset]
+opt-level = 3
+[profile.dev.package.cranelift-assembler-x64]
+opt-level = 3
+[profile.dev.package.regalloc2]
+opt-level = 3
+[profile.dev.package.wasmparser]
+opt-level = 3
+[profile.dev.package.wasmtime-environ]
+opt-level = 3
+[profile.dev.package.wasmtime-internal-cranelift]
+opt-level = 3
+[profile.dev.package.wasmtime]
 opt-level = 3
 [profile.dev.package.argon2]
 opt-level = 3
@@ -147,18 +185,6 @@ opt-level = 3
 opt-level = 3
 [profile.dev.package.blake2]
 opt-level = 3
-# Every apply reads, checks and lays out texts, and a fleet is a dozen of
-# them, one over a thousand lines: unoptimised, reading one took about a
-# tenth of a second, and the suites apply and take up thousands.
-[profile.dev.package.blueprint]
-opt-level = 3
-# And what reads a text into its tree, which came out of `blueprint`
-# into a crate of its own and so out from under that line. Unoptimised
-# it was a tenth of what the API's suite asked of the processors: 120
-# and 123 s as it was, 111 and 110 s with this, alone in a lane of
-# eight, in alternation (2026-11-26, docs/build-times.md).
-[profile.dev.package.reader]
-opt-level = 3
 # The runner and what it stands on are where the suites spend their
 # time: a play of the runner's suite is some two hundred turns of the
 # database, there are seven thousand plays, and every node of the other
@@ -170,8 +196,6 @@ opt-level = 1
 [profile.dev.package.journal]
 opt-level = 1
 [profile.dev.package.runs]
-opt-level = 1
-[profile.dev.package.texts]
 opt-level = 1
 [profile.dev.package.conductor]
 opt-level = 1

@@ -1,6 +1,6 @@
 //! An environment's life once Run has begun loading it: ready, with where it is reached and the cards it holds,
 //! or failed, with why; taken down once it was ready; each said once as an
-//! event any blueprint can hear and measured by project, environment and
+//! event any behaviour can hear and measured by project, environment and
 //! branch; and a load whose end a stop left unsaid said by the daemon that
 //! comes back.
 
@@ -49,13 +49,13 @@ async fn shop(rig: &Rig) {
     git(&dir, &["commit", "--quiet", "--allow-empty", "-m", "first"]);
     git(&dir, &["branch", "broken"]);
     git(&dir, &["branch", "wait"]);
-    let body = json!({ "path": format!("@blueprints/{}", brand::blueprint_file("live")), "content": LIVE });
+    let body = json!({ "path": format!("@blueprints/{}", brand::text_file("live")), "content": LIVE });
     let (status, answer) =
         rig.call(Method::PUT, "/api/projects/shop/file", Some(&rig.token), Some(body)).await;
     assert_eq!(status, StatusCode::OK, "{answer}");
     let base = "/api/projects/shop/environments";
     rig.send(base, json!({ "name": "dev" })).await;
-    let said = json!({ "blueprint": "live" });
+    let said = json!({ "behaviour": "live" });
     let (status, set) =
         rig.call(Method::PUT, &format!("{base}/dev/deploy"), Some(&rig.token), Some(said)).await;
     assert_eq!(status, StatusCode::OK, "{set}");

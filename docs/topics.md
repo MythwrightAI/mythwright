@@ -184,12 +184,12 @@ library's documents; Settings has them under Appearance.
 
 Each change of the title, the post or the summary is kept as a revision of
 the topic, whole, by whatever door it came through: the page, a table's
-row, `mw record set`, a blueprint, an agent (`GET
+row, `mw record set`, a behaviour, an agent (`GET
 /api/topics/<topic>/revisions`, oldest first, each saying who made it by
-name and the blueprint it came through, where one made it). **History**
+name and the behaviour it came through, where one made it). **History**
 lists them newest first: who made each, when (how long ago, and the moment
 whole on hover), what it changed (title, summary, article; on a thread,
-whose post is no article, title, summary, post), and that a blueprint made
+whose post is no article, title, summary, post), and that a behaviour made
 it where one did. Whoever may read the topic may read its
 history.
 
@@ -585,11 +585,11 @@ as:
 | `POST /api/topics/<topic>/follow` | `follows`: `true` or `false`; `pages`, `often`, `at` as `POST /api/following` takes them. |
 | `GET /api/following`, `POST /api/following` | Everything you follow; follow one thing (`kind`, `thing`, `follows`, `pages`, `often`, `at`). |
 | `GET /api/inbox/<line>/changes` | The changes a line of something followed told of. |
-| `GET /api/topics/<topic>/revisions` | Each revision of what it says, oldest first, with who made it (`by`, and `who` by name) and the blueprint it came through (`through`). |
+| `GET /api/topics/<topic>/revisions` | Each revision of what it says, oldest first, with who made it (`by`, and `who` by name) and the behaviour it came through (`through`). |
 | `GET /api/topics/<topic>/linked` | The pages that link to it: each its `id`, `title`, `wiki` (its `id` and `title`, or null for a wiki) and `series`: the title of the series box through which alone it links, or null where it links from anywhere else. |
 | `PATCH /api/records/<id>` | Its title, body, summary or status, under `fields`, as any record's. |
 
-What a blueprint hears of a topic is `topic.revised`, `topic.answered`,
+What a behaviour hears of a topic is `topic.revised`, `topic.answered`,
 `topic.closed`, `topic.opened`, `topic.standing`, `topic.untracked` (its
 status taken away), `topic.placed` and `topic.followed`, beside the `record.*` events of its row
 (`mw events --kinds topic.answered` says what one carries). `mw help

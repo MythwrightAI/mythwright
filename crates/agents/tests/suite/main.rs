@@ -3,7 +3,6 @@
 mod actions;
 mod apart;
 mod archived;
-mod blueprints;
 mod branches;
 mod briefed;
 mod came;
@@ -22,6 +21,8 @@ mod keys;
 mod leaving;
 mod moved;
 mod outlives;
+#[path = "../../../runs/tests/suite/plan.rs"]
+pub mod plan;
 mod present;
 mod real;
 mod removed;
@@ -30,6 +31,7 @@ mod seen;
 mod signins;
 mod slots;
 mod standin;
+mod tasked;
 mod together;
 mod walls;
 
@@ -44,7 +46,7 @@ use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use agents::{Adapter, Agents, Config, Failure, Reply, SlotSpec, Turn};
-use conductor::{Applied, Apply, Engine, MemoryLibrary, Registry, RunInfo};
+use conductor::{Applied, Apply, Engine, Registry, RunInfo};
 use journal::{Db, EventQuery, Journal, Logs};
 use kernel::{BoxFut, Event, ManualClock, Principal, PrincipalKind};
 use serde_json::Value;
@@ -207,8 +209,8 @@ pub struct Rig {
     pub clock: ManualClock,
     pub fake: Arc<Fake>,
     pub dir: PathBuf,
-    /// Blueprints a test puts where they are found before the ones that ship.
-    pub library: Arc<MemoryLibrary>,
+    /// The behaviours of the suite's own its tests make ([`plan`]).
+    pub planned: Arc<plan::Planned>,
     logs: Logs,
     pub hosting: hosting::Hosting,
     walls: hosting::Walls,
@@ -318,7 +320,7 @@ async fn build(
     (journal, logs, studio): (&Journal, &Logs, &Studio),
     dir: &std::path::Path,
     fake: &Arc<Fake>,
-    library: &Arc<MemoryLibrary>,
+    planned: &Arc<plan::Planned>,
     walls: &hosting::Walls,
     started: bool,
 ) -> (Agents, Engine, hosting::Hosting) {
@@ -355,9 +357,9 @@ async fn build(
     // A step that fails its first `times` runs, to give failure hooks something to do.
     let failures = fake.clone();
     registry.add_fn(
-        blueprint::ActionSpec::new("test.flaky", "Fail the first `times` calls.").arg(
+        behaviour::ActionSpec::new("test.flaky", "Fail the first `times` calls.").arg(
             "times",
-            blueprint::ValueType::Int,
+            behaviour::ValueType::Int,
             "failures",
         ),
         move |_, args| -> BoxFut<'static, conductor::ActionResult> {
@@ -373,9 +375,8 @@ async fn build(
             })
         },
     );
-    // What a test puts there, and then what ships.
-    let library = conductor::Layers::new().then(library.clone()).then(Arc::new(conductor::standard()));
-    let engine = Engine::new(journal.clone(), logs.clone(), registry, Arc::new(library)).await.unwrap();
+    let engine = Engine::new(journal.clone(), logs.clone(), registry).await.unwrap();
+    engine.set_behaviours(planned.clone());
     studio.attach(&engine);
     agents.attach(&engine);
     if started {
@@ -417,10 +418,10 @@ impl Rig {
         .await
         .unwrap();
         let fake = Arc::new(Fake::default());
-        let library = Arc::new(MemoryLibrary::new());
+        let planned = Arc::default();
         let (agents, engine, hosting) =
-            build((&journal, &logs, &studio), &dir, &fake, &library, &walls, true).await;
-        Rig { agents, studio, engine, journal, order, clock, fake, dir, library, logs, hosting, walls }
+            build((&journal, &logs, &studio), &dir, &fake, &planned, &walls, true).await;
+        Rig { agents, studio, engine, journal, order, clock, fake, dir, planned, logs, hosting, walls }
     }
 
     /// Stops the agents and the engine as a crash would, and starts new ones.
@@ -445,7 +446,7 @@ impl Rig {
 
     async fn build(&self, started: bool) -> (Agents, Engine, hosting::Hosting) {
         let kept = (&self.journal, &self.logs, &self.studio);
-        build(kept, &self.dir, &self.fake, &self.library, &self.walls, started).await
+        build(kept, &self.dir, &self.fake, &self.planned, &self.walls, started).await
     }
 
     /// And the second: new ones, on what the old ones kept.
@@ -547,20 +548,17 @@ impl Rig {
         messages.into_iter().map(|message| format!("{}: {}", message.author_name, message.body)).collect()
     }
 
-    pub async fn apply(&self, source: &str, params: Value) -> Applied {
-        let name =
-            blueprint::check(source, &blueprint::NoCatalog).blueprint.map(|b| b.name).unwrap_or_default();
-        let request = Apply {
-            source: Some(source.to_string()),
-            params: kernel::fields(params),
-            project: Some("shop".into()),
-            ..Apply::new(name, ada())
-        };
+    /// Starts `plan`, a behaviour of the suite's own, for `shop`, told `params`.
+    pub async fn apply(&self, plan: Arc<plan::Plan>, params: Value) -> Applied {
+        let name = plan.named();
+        self.planned.add(plan);
+        let request =
+            Apply { params: kernel::fields(params), project: Some("shop".into()), ..Apply::new(name, ada()) };
         self.engine.apply(request).await.unwrap_or_else(|err| panic!("apply failed: {}", err.message))
     }
 
-    pub async fn run(&self, source: &str, params: Value) -> RunInfo {
-        let applied = self.apply(source, params).await;
+    pub async fn run(&self, plan: Arc<plan::Plan>, params: Value) -> RunInfo {
+        let applied = self.apply(plan, params).await;
         soon("the run to finish", self.engine.wait_run(applied.run.as_ref().unwrap())).await.unwrap()
     }
 }

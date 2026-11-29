@@ -1,7 +1,7 @@
 // What somebody has written of a comparison they have not started yet.
 //
 // It is asked in the drawer, and the drawer is put away when another tab
-// is shown: what was typed is kept here, by the blueprint and the project
+// is shown: what was typed is kept here, by the behaviour and the project
 // it is of, and is there again when the drawer is opened. It is let go
 // when the comparison is started, and not kept across a reload of the
 // page.
@@ -13,7 +13,7 @@ export interface Asking {
   name: string;
   /** The param that says which thing a start is for, or nothing: each place a step starts it. */
   per: string;
-  /** Other blueprints counted with a thing's way, as they were typed. */
+  /** Other behaviours counted with a thing's way, as they were typed. */
   also: string;
   /** What is counted of what comes of each thing: nothing, the usual ones for a board's cards, or events said here. */
   counts: '' | 'cards' | 'said';
@@ -24,9 +24,9 @@ export interface Asking {
 }
 
 /** A way with nothing said of it but what it is called. */
-export const way = (name: string): Written => ({ name, blueprint: '', share: '1', hands: '', reads: '' });
+export const way = (name: string): Written => ({ name, behaviour: '', share: '1', hands: '' });
 
-/** What is asked where nothing has been written: two ways, each as the blueprint is written. */
+/** What is asked where nothing has been written: two ways, each as the behaviour is written. */
 export const unasked = (): Asking => ({ name: '', per: '', also: '', counts: '', events: '', ways: [way('a'), way('b')], rule: null });
 
 /** What the next way added is called: the first letter no way has. */
@@ -41,7 +41,7 @@ export function nextName(ways: Written[]): string {
 
 const kept = new Map<string, Asking>();
 
-/** What stands for one blueprint of one project. */
+/** What stands for one behaviour of one project. */
 export const askingKey = (of: string, project: string | null): string => `${project ?? ''}\n${of}`;
 
 /** What was written of it and not started, or what is asked where nothing was. */

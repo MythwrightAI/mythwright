@@ -1,10 +1,12 @@
-//! What blueprints can do with channels, the board, records and project files.
+//! What behaviours can do with channels, the board, records and project files.
 //!
-//! Each action acts as the principal the instance runs as, so a blueprint
+//! Each action acts as the principal the instance runs as, so a behaviour
 //! can post, move cards and write files exactly as far as whoever applied it
 //! could, and no further.
 
-use blueprint::{ActionSpec, ValueType as T};
+use behaviour::ActionSpec;
+
+use behaviour::ValueType as T;
 use conductor::{ActionCx, ActionError, ActionResult, Registry};
 use kernel::{BoxFut, ErrorKind, Fields};
 use serde_json::{Value, json};
@@ -28,24 +30,24 @@ pub(crate) fn text(args: &Fields, key: &str) -> Option<String> {
 }
 
 fn strings(args: &Fields, key: &str) -> Option<Vec<String>> {
-    args.get(key).and_then(Value::as_array).map(|items| items.iter().map(blueprint::expr::display).collect())
+    args.get(key).and_then(Value::as_array).map(|items| items.iter().map(kernel::text::display).collect())
 }
 
 /// The project an action is about: the one named, else the instance's own.
 pub(crate) fn project_of(cx: &ActionCx, args: &Fields) -> Result<String, ActionError> {
     text(args, "project")
         .or_else(|| cx.project().map(str::to_string))
-        .ok_or_else(|| ActionError::new("which project? give `project`, or apply this blueprint within one"))
+        .ok_or_else(|| ActionError::new("which project? give `project`, or apply this behaviour within one"))
 }
 
 /// What `wrote` of an action that adds is.
-const WROTE: &str = "the agent whose work it is added from, as an actor (`agent:<name>`), where that is known from what is written: its history says so beside this blueprint. Anything else, or nothing, says nobody";
+const WROTE: &str = "the agent whose work it is added from, as an actor (`agent:<name>`), where that is known from what is written: its history says so beside this behaviour. Anything else, or nothing, says nobody";
 
 /// The step this action is, for what it does to a card: the card's history
-/// then says the blueprint did it, and not whoever applied the blueprint.
+/// then says the behaviour did it, and not whoever applied the behaviour.
 pub(crate) fn through(cx: &ActionCx) -> crate::board::Through {
     crate::board::Through {
-        blueprint: cx.blueprint().to_string(),
+        behaviour: kernel::worded::bare(cx.behaviour()).to_string(),
         source: cx.source(),
         wrote: None,
         decided: None,
@@ -70,10 +72,8 @@ pub(crate) fn register(registry: &mut Registry, studio: &Studio) {
 }
 
 /// What works something out, and what reads and writes the tables the
-/// studio keeps in its journal: the actions a sandbox test of a blueprint
-/// is given as they are, over a journal of the sandbox's own
-/// (`Studio::register_kept`).
-pub(crate) fn kept(registry: &mut Registry, studio: &Studio) {
+/// studio keeps in its journal.
+fn kept(registry: &mut Registry, studio: &Studio) {
     crate::rows::register(registry, studio);
     crate::first::register(registry, studio);
     talk::answered::register(registry);
@@ -88,14 +88,13 @@ pub(crate) fn kept(registry: &mut Registry, studio: &Studio) {
         registry,
         studio,
         ActionSpec::new("board.add", "Add a card to a project's board.")
-.example(kernel::asked::BOARD_ADD)
             .making("a card", "title")
             .required("title", T::String, "what the work is")
             .arg("project", T::String, "which board (default: this instance's project)")
             .arg("body", T::String, "details")
             .arg("status", T::String, "the column to put it in (default: the first)")
             .arg("labels", T::List, "labels")
-            .arg("fields", T::Object, "what else its board keeps of it, each field by its name: the ones the board's blueprint declared beyond a card's own (`sprint: shop-sprints-3`)")
+            .arg("fields", T::Object, "what else its board keeps of it, each field by its name: the ones the board's behaviour declared beyond a card's own (`sprint: shop-sprints-3`)")
             .arg("wrote", T::String, WROTE)
             .capability("board:write")
             .output("id", "the card's id")
@@ -130,13 +129,12 @@ pub(crate) fn kept(registry: &mut Registry, studio: &Studio) {
             "collection.ensure",
             "Declare a collection of records for a project: what they are made of, how they are looked at, and where they are kept.",
         )
-.example(kernel::asked::COLLECTION_ENSURE)
         .making("a table", "name")
         // A table that sits beside another says something of it, and is
         // what a summary offers to change the rows of.
         .setting("beside")
         // What it is made of, by the words this action reads, which a summary says each table by.
-        .modelled(blueprint::Modelled {
+        .modelled(behaviour::Modelled {
             parts: "fields",
             kind: ("type", "text"),
             of: "of",
@@ -153,8 +151,8 @@ pub(crate) fn kept(registry: &mut Registry, studio: &Studio) {
         .within("fields", kernel::inside::FIELDS)
         .arg("views", T::Object, "the ways it starts laid out: each by its name, with how its records are laid out and what that goes by")
         .within("views", kernel::inside::VIEWS)
-        .arg("store", T::String, "where the records are kept: `local`, this installation's database (the default), `files`, one file a record in the project, `service`, a store service another blueprint hosts, `documents`, the Markdown files of a folder of the project as they are, or `mockups`, the folders of a folder of the project that each hold a page")
-        .arg("at", T::String, "for `store: service`, the address the store service answers at: what the blueprint that hosts it gives out as `url`; for `store: documents` or `mockups`, the folder of the project they are in (the one called what the collection is, unless said)")
+        .arg("store", T::String, "where the records are kept: `local`, this installation's database (the default), `files`, one file a record in the project, `service`, a store service another behaviour hosts, `documents`, the Markdown files of a folder of the project as they are, or `mockups`, the folders of a folder of the project that each hold a page")
+        .arg("at", T::String, "for `store: service`, the address the store service answers at: what the behaviour that hosts it gives out as `url`; for `store: documents` or `mockups`, the folder of the project they are in (the one called what the collection is, unless said)")
         .arg("model", T::String, "the model its records are, where they are one this program itself reads: `card`, for a board. A field of the model that is declared must be what the model says; one left out that a record can do without is there all the same")
         .arg("history", T::Any, "which events are kept as the history of its records: a list of topics or groups of them (`board.item.*`), or a map from each to the sentence said of it, with what the event says of itself in braces (`{actor} moved it from {from} to {to}`)")
         .arg("takes", T::String, "a scope changing its records takes beside what changing any record does, such as `agents:write` for a table a fleet is arranged by; whoever declares it, or declares it again, must hold it")
@@ -163,10 +161,10 @@ pub(crate) fn kept(registry: &mut Registry, studio: &Studio) {
         .arg("beside", T::String, "another table of the project this one sits beside, such as `board` for the tables a fleet is arranged by: it is then reached from that table's page and is not listed by itself among what the project has. It is how the table is shown and nothing else: it lets nobody in and keeps nobody out")
         .arg("about", T::String, "with `beside`: the field of this table that says what of the other a row is about, such as `column` for a row that says what is done with the cards of a column, which is then said at that column's head; a row that leaves the field empty is about what it is called")
         .arg("groups", T::Any, "its columns in groups: a list of headings in the order they are drawn, each a mapping from the heading to the fields under it in order, as in `[{ \"Who they are\": [role, count] }]`. A field in no group is drawn before the groups; one named twice, or that the collection has not got, is refused. It is how the table is shown and nothing else")
-        .arg("by_hand", T::Bool, "`false` for a table whose rows are written only by the commands and blueprints that keep it, such as one a script adds a row to for each run: the client then offers no new row, no cell to change and no column to add, call something else or take away, and its rows are read there, sorted, held, gathered and taken away as any are. Nothing else is refused: a command and a blueprint write its records as they write any table's. Said only of a table of plain records; it is how the table is shown and nothing else")
+        .arg("by_hand", T::Bool, "`false` for a table whose rows are written only by the commands and behaviours that keep it, such as one a script adds a row to for each run: the client then offers no new row, no cell to change and no column to add, call something else or take away, and its rows are read there, sorted, held, gathered and taken away as any are. Nothing else is refused: a command and a behaviour write its records as they write any table's. Said only of a table of plain records; it is how the table is shown and nothing else")
         .arg("title", T::String, "what it is called for people, beside its name, such as `Test runs` for `test-runs`: its name is still what everything else knows it by. Whoever may change it may call it something else, which is kept when it is declared again; a board, a library and mockups keep their words")
         .arg("description", T::String, "what it is for, in one sentence, said under its head wherever it is shown")
-        .arg("anew", T::Bool, "`true` for a table that is only to be made: where the project has a table of its name that something else declared (another blueprint, a script, a person), it is refused and nothing of that one is changed; declared again by the same instance it is the same done twice")
+        .arg("anew", T::Bool, "`true` for a table that is only to be made: where the project has a table of its name that something else declared (another behaviour, a script, a person), it is refused and nothing of that one is changed; declared again by the same instance it is the same done twice")
         .arg("project", T::String, "which project (default: this instance's)")
         .capability("projects:write")
         .output("name", "the collection's name")
@@ -192,10 +190,10 @@ pub(crate) fn kept(registry: &mut Registry, studio: &Studio) {
                 .described(text(&args, "description").as_deref())?
                 .with_history(args.get("history").unwrap_or(&Value::Null))?
                 .anew(args.get("anew").and_then(Value::as_bool).unwrap_or(false))
-                .declared_by(cx.blueprint());
+                .declared_by(cx.behaviour());
             let collection =
                 studio.collections.ensure(&project, &name, spec, Some(cx.instance()), cx.principal()).await?;
-            // The instance whose blueprint said so is the one that has it.
+            // The instance whose behaviour said so is the one that has it.
             cx.hold(&format!("collection:{}", collection.name)).await?;
             let records = studio.collections.count(&collection).await?;
             Ok(json!({
@@ -209,7 +207,6 @@ pub(crate) fn kept(registry: &mut Registry, studio: &Studio) {
         registry,
         studio,
         ActionSpec::new("board.move", "Move a card to another column.")
-.example(kernel::asked::BOARD_MOVE)
             .required("id", T::String, "the card")
             .required("to", T::String, "the column")
             .arg("note", T::String, "what is said as it is moved, such as why it is sent back from review; kept in the card's history")
@@ -227,7 +224,7 @@ pub(crate) fn kept(registry: &mut Registry, studio: &Studio) {
             let uncounted = args.get("uncounted").and_then(Value::as_bool).unwrap_or(false);
             let (note, through) = (text(&args, "note"), crate::board::Through { decided, had, uncounted, ..through(&cx) });
             let give = args.get("give").and_then(Value::as_u64).unwrap_or(0);
-            let moved = studio.board.moved(&id, &to, (None, note.as_deref(), give), cx.principal(), Some(&through), None);
+            let moved = studio.board.moved(&id, &to, (None, note.as_deref(), give), cx.principal(), Some(&through), (None, None));
             Ok(item_value(&moved.await?))
         },
     );
@@ -258,14 +255,13 @@ pub(crate) fn kept(registry: &mut Registry, studio: &Studio) {
             "board.update",
             "Change a card's title, details, assignee, labels or the day it is wanted by.",
         )
-.example(kernel::asked::BOARD_UPDATE)
         .required("id", T::String, "the card")
         .arg("title", T::String, "a new title")
         .arg("body", T::String, "new details")
         .arg("assignee", T::String, "who is doing it, e.g. `agent:builder`; empty to clear")
         .arg("labels", T::List, "new labels")
         .arg("due", T::String, "the day it is wanted by, e.g. `2026-11-30`; empty to clear")
-        .arg("fields", T::Object, "what else its board keeps of it, each field by its name: the ones the board's blueprint declared beyond a card's own, such as the record it names (`sprint: shop-sprints-3`); empty to clear one")
+        .arg("fields", T::Object, "what else its board keeps of it, each field by its name: the ones the board's behaviour declared beyond a card's own, such as the record it names (`sprint: shop-sprints-3`); empty to clear one")
         .capability("board:write")
         .idempotent(),
         |studio, cx, args| async move {
@@ -293,7 +289,6 @@ pub(crate) fn kept(registry: &mut Registry, studio: &Studio) {
         registry,
         studio,
         ActionSpec::new("board.list", "The cards on a project's board.")
-.example(kernel::asked::BOARD_LIST)
             .arg("project", T::String, "which project (default: this instance's)")
             .arg("status", T::String, "only the cards in this column")
             .arg("except", T::String, "all but the cards in this column")
@@ -317,7 +312,7 @@ pub(crate) fn kept(registry: &mut Registry, studio: &Studio) {
             let cards = match args.get("ids").and_then(Value::as_array) {
                 Some(ids) => {
                     let mut named = Vec::new();
-                    for id in ids.iter().map(blueprint::expr::display) {
+                    for id in ids.iter().map(kernel::text::display) {
                         match studio.board.get(&id).await {
                             Ok(card) if card.project == project => named.push(card),
                             // What an id names may be gone, or be another project's.
@@ -354,7 +349,6 @@ pub(crate) fn kept(registry: &mut Registry, studio: &Studio) {
         registry,
         studio,
         ActionSpec::new("board.get", "Read a card.")
-.example(kernel::asked::BOARD_GET)
             .deciding()
             .required("id", T::String, "the card")
             .capability("board:read")
@@ -374,7 +368,7 @@ pub(crate) fn kept(registry: &mut Registry, studio: &Studio) {
             .output("pressed", "what was pressed on it of what its column offers, as its row keeps it; empty where nothing was")
             .output("sent", "what it was last sent back with; empty where nothing was said")
             .output("given", "how many more rounds than its stage allows it was given, all told (`give` of a move)")
-            .output("more", "what else its board keeps of it: the fields its blueprint declared, by name")
+            .output("more", "what else its board keeps of it: the fields its behaviour declared, by name")
             .output(
                 "ranked",
                 "where each of its choices stands among what its board offers, by name, as a number: the first as \
@@ -405,9 +399,8 @@ pub(crate) fn kept(registry: &mut Registry, studio: &Studio) {
         studio,
         ActionSpec::new(
             "record.add",
-            "Add a record to a collection a blueprint declared: a sprint, a release, whatever the project keeps.",
+            "Add a record to a collection a behaviour declared: a sprint, a release, whatever the project keeps.",
         )
-.example(kernel::asked::RECORD_ADD)
         .making("a row of the table", "collection")
         .required("collection", T::String, "the collection's name, as `collection.ensure` declared it")
         .required("fields", T::Object, "what it holds, each field by its name (`title: November`)")
@@ -415,7 +408,7 @@ pub(crate) fn kept(registry: &mut Registry, studio: &Studio) {
         .arg("wrote", T::String, WROTE)
         .arg("declaring", T::Object, "the fields a table of this name is declared with where the project has none, as `collection.ensure` takes them: of one that is there only the fields it has are written, and it keeps its own. Either way it is a table that says nothing of what writing or reading it takes, of what its rows steer, or of a model")
         .within("declaring", kernel::inside::FIELDS)
-        .arg("by_hand", T::Bool, "with `declaring`: `false` where the table made is one whose rows are written only by the commands and blueprints that keep it, as `collection.ensure` takes it; said of a table that is there already it changes nothing")
+        .arg("by_hand", T::Bool, "with `declaring`: `false` where the table made is one whose rows are written only by the commands and behaviours that keep it, as `collection.ensure` takes it; said of a table that is there already it changes nothing")
         .capability("records:write")
         .output("id", "the record's id, such as `shop-sprints-3`")
         .output("data", "what it holds, each field by its name")
@@ -424,7 +417,7 @@ pub(crate) fn kept(registry: &mut Registry, studio: &Studio) {
         |studio, cx, args| async move {
             let project = project_of(&cx, &args)?;
             let collection = text(&args, "collection").unwrap_or_default();
-            let table = blueprint::expr::slug(&collection);
+            let table = kernel::text::slug(&collection);
             if let Some(id) = studio.left(&cx, (&project, Some(&table)), "record.created").await? {
                 return Ok(match studio.collections.record(&id).await {
                     Ok((_, record)) => json!(record),
@@ -451,7 +444,6 @@ pub(crate) fn kept(registry: &mut Registry, studio: &Studio) {
             "record.keep",
             "Keep a record under a number of your choosing, another record's own: added where the table has none of it, and changed to these fields where it has, so that one row stands for one thing and is found again by its id alone.",
         )
-        .example(kernel::asked::RECORD_KEEP)
         .required("collection", T::String, "the collection's name, as `collection.ensure` declared it")
         .required("number", T::Int, "the number it is kept under, such as a card's own: the record is `<project>-<collection>-<number>`")
         .required("fields", T::Object, "what it holds, each field by its name")
@@ -478,7 +470,6 @@ pub(crate) fn kept(registry: &mut Registry, studio: &Studio) {
         registry,
         studio,
         ActionSpec::new("record.update", "Change some of a record's fields, leaving the others as they are.")
-            .example(kernel::asked::RECORD_UPDATE)
             .required("id", T::String, "the record")
             .required("fields", T::Object, "the fields to change, each by its name; empty to clear one")
             .capability("records:write")
@@ -502,7 +493,6 @@ pub(crate) fn kept(registry: &mut Registry, studio: &Studio) {
             "record.comment",
             "Say something on a record, a card included; it is kept in the record's history and changes nothing of it. Needs `board:write` for a card, `records:write` for any other.",
         )
-.example(kernel::asked::RECORD_COMMENT)
         .required("id", T::String, "the record")
         .required("body", T::String, "what to say")
         .arg("public", T::Bool, "mark it public: it is private unless this says so, and what is private is told to nobody outside the factory by whatever keeps the record somewhere else as well")
@@ -532,17 +522,16 @@ pub(crate) fn kept(registry: &mut Registry, studio: &Studio) {
         registry,
         studio,
         // What an instance does for somebody else it does with its own
-        // authority; this is how its blueprint asks what that somebody
+        // authority; this is how its behaviour asks what that somebody
         // holds themselves, before it does. It tells nobody what they
         // could not do: whoever asks holds the scope asked about.
         ActionSpec::new(
             "actor.holds",
             "Whether whoever an event says did it holds a scope now. Whoever asks has to hold that scope themselves.",
         )
-.example(kernel::asked::ACTOR_HOLDS)
         .arg("actor", T::String, "who, as an event's `source.actor` says them: `user:<id>`, `key:<id>` or `agent:<slot>`; nobody, if empty")
         .required("scope", T::String, "the scope, as `area` or `area:verb`")
-        .arg("scopes", T::List, "more scopes asked with it, every one of which they are to hold: what something they ask for runs with, as a blueprint's `permissions` say it")
+        .arg("scopes", T::List, "more scopes asked with it, every one of which they are to hold: what something they ask for runs with, as what a behaviour holds says it")
         .arg("who", T::String, "of whom it is asked: `person`, and an agent is answered as not holding it, whatever it holds, for something that is a person's to do; or `anyone` (the usual), and it goes by what they hold alone")
         .output("holds", "whether they hold it now; false for an actor that is nobody's any more, or never was anybody, and for an agent where it was asked of a person")
         .output("known", "whether there is such an actor now")
@@ -604,7 +593,6 @@ pub(crate) fn kept(registry: &mut Registry, studio: &Studio) {
         registry,
         studio,
         ActionSpec::new("record.get", "Read a record.")
-            .example(kernel::asked::RECORD_GET)
             .deciding()
             .required("id", T::String, "the record")
             .capability("records:read")
@@ -620,7 +608,6 @@ pub(crate) fn kept(registry: &mut Registry, studio: &Studio) {
         registry,
         studio,
         ActionSpec::new("record.list", "The records of a collection.")
-            .example(kernel::asked::RECORD_LIST)
             .required("collection", T::String, "the collection's name")
             .arg("project", T::String, "which project (default: this instance's)")
             .capability("records:read")
@@ -642,7 +629,6 @@ pub(crate) fn kept(registry: &mut Registry, studio: &Studio) {
             "record.remove",
             "Take a record away. What named it goes on saying what it named, and its history is kept.",
         )
-        .example(kernel::asked::RECORD_REMOVE)
         .required("id", T::String, "the record")
         .capability("records:write"),
         |studio, cx, args| async move {
@@ -657,8 +643,7 @@ pub(crate) fn kept(registry: &mut Registry, studio: &Studio) {
 }
 
 /// What reaches outside the tables: a project's files, written and read,
-/// and a folder taken up as a project. An action added here is one that
-/// a sandbox test is given a stand-in for and never the thing itself; one that only keeps rows is added in [`kept`].
+/// and a folder taken up as a project. One that only keeps rows is added in [`kept`].
 fn outside(registry: &mut Registry, studio: &Studio) {
     crate::attaching::register(registry, studio);
     add(
@@ -668,7 +653,6 @@ fn outside(registry: &mut Registry, studio: &Studio) {
             "library.export",
             "Write a library out as web pages that anything can serve: a page a document, with what the pages use beside them.",
         )
-.example(kernel::asked::LIBRARY_EXPORT)
         .making("the web pages of the library", "collection")
         .required("collection", T::String, "the library's name")
         .arg("project", T::String, "which project (default: this instance's)")
@@ -709,7 +693,6 @@ fn outside(registry: &mut Registry, studio: &Studio) {
         registry,
         studio,
         ActionSpec::new("project.create", "Create a project, or adopt an existing directory as one.")
-            .example(kernel::asked::PROJECT_CREATE)
             .making("a project", "name")
             .required("name", T::String, "the project's name")
             .arg("path", T::String, "an existing directory to adopt (absolute)")
@@ -730,7 +713,6 @@ fn outside(registry: &mut Registry, studio: &Studio) {
         registry,
         studio,
         ActionSpec::new("fs.write", "Write a file in a project.")
-            .example(kernel::asked::FS_WRITE)
             .making("a file of the project", "path")
             .required("path", T::String, "where, relative to the project")
             .required("content", T::String, "what to write")
@@ -753,7 +735,6 @@ fn outside(registry: &mut Registry, studio: &Studio) {
         registry,
         studio,
         ActionSpec::new("fs.read", "Read a file in a project.")
-            .example(kernel::asked::FS_READ)
             .required("path", T::String, "which file, relative to the project")
             .arg("project", T::String, "which project (default: this instance's)")
             .arg(
@@ -786,7 +767,6 @@ fn outside(registry: &mut Registry, studio: &Studio) {
         registry,
         studio,
         ActionSpec::new("project.scan", "Notice files that changed outside the system, e.g. after a build.")
-            .example(kernel::asked::PROJECT_SCAN)
             .arg("project", T::String, "which project (default: this instance's)")
             .capability("projects:read")
             .output("changed", "how many files were added, modified or removed")

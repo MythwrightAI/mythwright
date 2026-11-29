@@ -1,7 +1,7 @@
 //! What of a project is kept private, and from whom.
 //!
 //! A table may say what reading its records takes (`reads`, as its
-//! blueprint writes it): a scope, beside what reading any record does. It
+//! behaviour writes it): a scope, beside what reading any record does. It
 //! is for what is in a project and is not everybody's who works there: a
 //! person's notes, in a project whose agents help with the rest of it.
 //!
@@ -152,10 +152,6 @@ impl Projects {
         let Some(dir) = self.dir_of(project) else { return false };
         if !dir.join(".git").exists() {
             return false;
-        }
-        // Where nothing is started, git is not asked: taken to hold them.
-        if self.is_within() {
-            return true;
         }
         // The whole project kept: whatever is in the repository is of it.
         if folders.iter().any(|folder| folder.is_empty()) {

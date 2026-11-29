@@ -25,17 +25,7 @@ use crate::client::{data_dir, data_dir_of};
 
 /// The flags `serve` and `up` share, passed from one to the other.
 const DAEMON_FLAGS: &[&str] = &[
-    "profile",
-    "banner",
-    "data",
-    "listen",
-    "ui",
-    "projects",
-    "blueprints",
-    "packages",
-    "device",
-    "adapter",
-    "walls",
+    "profile", "banner", "data", "listen", "ui", "projects", "packages", "device", "adapter", "walls",
     "workers",
 ];
 
@@ -101,16 +91,7 @@ pub fn place(args: &Args) -> Result<(Option<String>, PathBuf), String> {
     Ok((profile, data))
 }
 
-/// The standard blueprints as files, for a program run from the checkout
-/// it was built in. Read from disk they can be edited and applied again
-/// without rebuilding anything. A copy of the program anywhere else uses
-/// the ones built into it, whatever becomes of the checkout.
-fn checkout_blueprints() -> Option<PathBuf> {
-    let dir = api::place::checkout()?.join("blueprints");
-    dir.join("std").join(brand::blueprint_file("slot")).is_file().then_some(dir)
-}
-
-/// Extension packages that came with this program: a folder beside it, or,
+/// Packages that came with this program: a folder beside it, or,
 /// for one run from the checkout it was built in, the checkout's. They are
 /// only offered; nothing is installed from here unasked.
 fn packages() -> Option<PathBuf> {
@@ -145,7 +126,6 @@ fn config(args: &Args) -> Result<Config, String> {
     config.registry = Some(api::registry::Registry::of_this_user().path().to_path_buf());
     config.ui_dir = path("ui", "UI_DIR");
     config.projects_dir = path("projects", "PROJECTS_DIR");
-    config.blueprints_dir = path("blueprints", "BLUEPRINTS_DIR").or_else(checkout_blueprints);
     config.packages_dir = path("packages", "PACKAGES_DIR").or_else(packages);
     config.device = setting("device", "DEVICE");
     config.default_adapter = setting("adapter", "ADAPTER");
@@ -241,7 +221,6 @@ pub async fn serve(args: &Args) -> ExitCode {
         return ExitCode::from(2);
     }
     let data = config.data_dir.clone();
-    let blueprints = config.blueprints_dir.clone();
     let node = match Node::start(config).await {
         Ok(node) => node,
         Err(err) => {
@@ -287,9 +266,6 @@ pub async fn serve(args: &Args) -> ExitCode {
     }
     println!("  data    {}", data.display());
     println!("  client  {}   (or `{status}` from a terminal)", node.url());
-    if let Some(dir) = blueprints {
-        println!("  blueprints  {}   (read when applied; edit and apply again)", dir.display());
-    }
     // Who it is, and that the command line opens the client signed in by a
     // link (`open`): said before which program this is, which is the last
     // line of its start that whoever started it may wait for.

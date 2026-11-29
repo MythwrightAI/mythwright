@@ -21,7 +21,10 @@
 //!    it: a key still declared keeps its value, a new one starts at its
 //!    default, one no longer declared is gone (and is still in
 //!    `was.state`). What it had is kept as what to go back to, state and
-//!    all.
+//!    all. A run that takes its turn by a key is no handler between runs:
+//!    it goes on beside this, on the text it began with, and the state is
+//!    read and carried in one turn of the instance's setting, so what that
+//!    run keeps is kept, before the carrying or on what it carried.
 //! 3. What the text attaches with `uses` is brought up, and `on_update`
 //!    runs, each of its entries in turn and each seeing what the one
 //!    before it set. The first that fails ends it.
@@ -56,8 +59,8 @@
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
-use blueprint::Blueprint;
 use kernel::{Cancel, Error, Fields, Result, Source};
+use runs::Shape;
 use runs::{Definition, Ending, InstanceInfo, InstanceStatus, RunInfo, RunStatus, Say, to_say};
 use serde_json::{Value, json};
 
@@ -79,13 +82,13 @@ pub(crate) const FLOW: &str = "on_update";
 
 impl Engine {
     /// Begins carrying `live` over to `definition`, whose text is
-    /// `blueprint`, and returns at once with the run that will do it.
+    /// `shape`, and returns at once with the run that will do it.
     /// Called where nobody else is applying over the instance.
     pub(crate) async fn carry(
         &self,
         live: &Arc<Live>,
         instance: String,
-        blueprint: Arc<Blueprint>,
+        shape: Arc<Shape>,
         definition: Definition,
         (asked, during): (bool, Option<u64>),
         by: Option<String>,
@@ -96,8 +99,6 @@ impl Engine {
             created: false,
             changed: true,
             took: Some(Took::Carried),
-            vouched: Default::default(),
-            reached: Default::default(),
         };
         // Asked for what it is already waiting to be carried over to, by
         // whoever asked before: the run that will do it is the answer. A
@@ -127,7 +128,7 @@ impl Engine {
         // asked is answered next, and may be gone before it is taken.
         let carries = json!({ "definition": definition, "asked": asked, "during": during });
         self.inner.store.insert_carry(info, carries, by).await?;
-        let carrying = Carrying { blueprint, definition, run: run.clone(), asked, during };
+        let carrying = Carrying { shape, definition, run: run.clone(), asked, during };
         self.wait_to_carry(live, carrying, None);
         Ok(applied(run))
     }
@@ -229,14 +230,20 @@ impl Engine {
     /// keeping what there was as what to go back to. The generation that
     /// then begins.
     async fn replace(&self, live: &Arc<Live>, carrying: Carrying) -> Result<u64> {
-        let Carrying { blueprint, definition, asked, during, .. } = carrying;
+        let Carrying { shape, definition, asked, during, .. } = carrying;
         let existing = self.instance(&live.id).await?;
         if existing.status != InstanceStatus::Active {
             return Err(Error::conflict(format!("`{}` is no longer running as it was", existing.key)));
         }
+        // What it keeps is read and written with the text in one turn of
+        // its setting: a run of a handler that takes turns by a key goes
+        // on beside the carrying, on the text it began with, and what it
+        // keeps meanwhile is kept before this reads it or set on what this
+        // carries, never written over by what was read before it.
+        let setting = live.setting.lock().await;
         let had = live.meta().state;
         let seen = self.seen_by(live);
-        let state = initial_state(self, &blueprint, (&definition.params, seen), &had)?;
+        let state = initial_state(self, &shape, (&definition.params, seen), &had)?;
         let stood = self.stood(live).await?;
         let before = Definition {
             revision: existing.revision.clone(),
@@ -249,7 +256,7 @@ impl Engine {
         };
         // The text is written as taken and said to be, as one write.
         let said = json!({
-            "blueprint": existing.blueprint,
+            "behaviour": existing.behaviour,
             "revision": definition.revision,
             "from": existing.revision,
             "carried": true,
@@ -265,7 +272,7 @@ impl Engine {
         // conductor stopped between the two gave the handler its place
         // when it started, from then, and the event that had brought the
         // text was never heard by the handler the text brought for it.
-        let places = trigger::places(self, live, &blueprint, during).await;
+        let places = trigger::places(self, live, &shape, during).await;
         let taken = runs::Taken {
             definition: definition.clone(),
             state: state.clone(),
@@ -278,7 +285,8 @@ impl Engine {
         };
         *live.previous.lock().expect("live lock") = Some(crate::update::keeping(before, below));
         let generation = live.next_generation();
-        live.redefine(blueprint, definition, Some(state));
+        live.redefine(shape, definition, Some(state));
+        drop(setting);
         if below.owed() {
             live.owes_look(generation);
         }
@@ -286,11 +294,11 @@ impl Engine {
     }
 
     fn carry_cx(&self, live: &Arc<Live>, run: String, generation: u64) -> RunCx {
-        let (blueprint, principal) = live.acting();
+        let (shape, principal) = live.acting();
         RunCx {
             engine: self.clone(),
             live: live.clone(),
-            blueprint,
+            shape,
             principal,
             run_id: run,
             flow_id: FLOW.into(),
@@ -299,6 +307,8 @@ impl Engine {
             generation: Some(generation),
             labels: live.meta().labels,
             under: String::new(),
+            anew: None,
+            decided: Default::default(),
         }
     }
 
@@ -311,12 +321,12 @@ impl Engine {
             Source { instance: Some(live.id.clone()), run: Some(run.to_string()), ..Source::default() };
         let mut says: Vec<Say> = first.into_iter().collect();
         if status == RunStatus::Failed {
-            let failed = json!({ "flow": FLOW, "blueprint": live.meta().blueprint, "error": why, "reason": crate::why::reason(&why) });
+            let failed = json!({ "flow": FLOW, "behaviour": live.meta().behaviour, "error": why, "reason": crate::why::reason(&why) });
             says.push(self.own_say("run.failed", source.clone(), failed));
         }
         let said = json!({
             "flow": FLOW,
-            "blueprint": live.meta().blueprint,
+            "behaviour": live.meta().behaviour,
             "status": status.as_str(),
             "error": why,
         });
@@ -363,12 +373,11 @@ impl Engine {
             };
             // A text this program can no longer read is not taken: its
             // run ends as one nothing was kept for, saying to apply it.
-            let Ok(blueprint) = self.compile(&info.blueprint, &definition.source, info.project.as_deref())
-            else {
+            let Ok(shape) = self.compile(&info.behaviour, &definition.source, info.project.as_deref()) else {
                 continue;
             };
             let carrying = Carrying {
-                blueprint,
+                shape,
                 definition,
                 run: run.id.clone(),
                 asked: kept["asked"] == true,
@@ -409,8 +418,8 @@ impl Engine {
     /// which, and each is a way it has to hold ([`crate::unbegun::BEGUN`]).
     fn came_to(&self, live: &Live, by: &'static str, since: i64) {
         let journal = &self.inner.own;
-        let blueprint = live.meta().blueprint;
-        let labels = [("blueprint", blueprint.as_str()), ("by", by), ("owed", "text")];
+        let behaviour = live.meta().behaviour;
+        let labels = [("behaviour", behaviour.as_str()), ("by", by), ("owed", "text")];
         journal.measure(crate::unbegun::BEGUN, &labels, (journal.now_ms() - since).max(0) as f64, true);
     }
 
@@ -441,7 +450,7 @@ impl Engine {
             // run had ended: it is not to be applied again.
             let why = match self.inner.store.carries(&run.id).await {
                 Ok(Some(Value::Bool(false))) => CALLED_OFF,
-                _ => "the conductor stopped before it had been carried over to this text; apply it again",
+                _ => "the conductor stopped before it had been carried over to this version; apply it again",
             };
             self.end_carry(live, &run.id, RunStatus::Cancelled, why.into(), None).await;
         }
@@ -452,12 +461,27 @@ impl Engine {
         // Where nothing was kept it had not begun, or was begun by a
         // program from before this, which kept nothing: it is begun from
         // what the instance was, so that nothing it set is counted twice.
-        let begun = self.inner.store.kept_hooks(&run.id, None).await.is_ok_and(|kept| !kept.is_null());
-        let (blueprint, meta) = (live.blueprint(), live.meta());
+        // What a behaviour asked as it is carried over had decided is taken
+        // up from the run's rows, as any run's steps are; and a run with
+        // any of them has begun.
+        let prior = match live.shape().asked_on_update {
+            true => self.run(&run.id).await.map(|kept| kept.steps).unwrap_or_default(),
+            false => Vec::new(),
+        };
+        let begun = !prior.is_empty()
+            || self.inner.store.kept_hooks(&run.id, None).await.is_ok_and(|kept| !kept.is_null());
+        // A text that does nothing as it is taken has nothing to count
+        // twice, and what the instance keeps now is what it carried, with
+        // what a run that took its turn by a key kept beside it since:
+        // begun again from what it was, that was lost.
+        let (shape, meta) = (live.shape(), live.meta());
+        let does =
+            shape.on_update.as_ref().is_some_and(|entries| !entries.is_empty()) || shape.asked_on_update;
         if !begun
+            && does
             && let Ok(state) = initial_state(
                 self,
-                &blueprint,
+                &shape,
                 (&meta.params, self.seen_by(live)),
                 &before.state.unwrap_or_default(),
             )
@@ -475,7 +499,7 @@ impl Engine {
         let gone_on = run::said_started(self, &run.id).await;
         let cx = Arc::new(self.carry_cx(live, run.id, generation));
         self.spawn(async move {
-            run::run_flow(cx, Vec::new(), gone_on).await;
+            run::run_flow(cx, prior, gone_on).await;
         });
         true
     }
@@ -550,7 +574,7 @@ fn waits_for(
 /// What an instance is to be carried over to, and the run that does it.
 #[derive(Clone)]
 struct Carrying {
-    blueprint: Arc<Blueprint>,
+    shape: Arc<Shape>,
     definition: Definition,
     run: String,
     /// Somebody asked for the apply, so what is below is looked at after.
@@ -562,10 +586,10 @@ struct Carrying {
 
 /// What `was` is in `on_update`: the instance as it was before it took
 /// the text, read from what it would go back to.
-fn was(live: &Live) -> Value {
+pub(crate) fn was(live: &Live) -> Value {
     match live.previous.lock().expect("live lock").clone() {
         Some(before) => json!({
-            "version": blueprint::version(&before.source),
+            "version": behaviour::of_source(&before.source).map(|(_, version)| version),
             "revision": before.revision,
             "state": before.state.unwrap_or_default(),
             "params": before.params,
@@ -576,18 +600,23 @@ fn was(live: &Live) -> Value {
 
 /// What the run does in place of a graph of steps: brings up what the
 /// text attaches, then `on_update`, entry by entry.
-pub(crate) async fn steps(cx: &RunCx, resumed: bool) -> Steps {
+pub(crate) async fn steps(cx: &Arc<RunCx>, prior: Vec<runs::StepInfo>, resumed: bool) -> Steps {
     let halt = match entries(cx, resumed).await {
         Ok(()) => None,
         // Applied over or stopped as it ran: that is not its failure.
         Err(_) if cx.cancel.is_cancelled() => None,
         Err(error) => Some(Halt::Failed(error)),
     };
+    // And then, for one that says so, its behaviour is asked what is done
+    // in place of its steps, shown what it was ([`crate::asked`]).
+    if halt.is_none() && cx.shape.asked_on_update && cx.flow().asked.is_some() {
+        return crate::asked::steps(cx, prior, resumed).await;
+    }
     Steps { settled: BTreeMap::new(), views: Fields::new(), halt }
 }
 
 async fn entries(cx: &RunCx, resumed: bool) -> std::result::Result<(), String> {
-    cx.engine.start_attachments(&cx.live, &cx.blueprint).await.map_err(|err| err.message)?;
+    cx.engine.start_attachments(&cx.live, &cx.shape).await.map_err(|err| err.message)?;
     let was = was(&cx.live);
     // Taken up among them after a restart it goes on from the next:
     // which were done is kept with the run, and read only then.
@@ -601,7 +630,7 @@ async fn entries(cx: &RunCx, resumed: bool) -> std::result::Result<(), String> {
         scope.insert("was".into(), was.clone());
         scope
     };
-    let entries = cx.blueprint.on_update.as_deref().unwrap_or_default();
+    let entries = cx.shape.on_update.as_deref().unwrap_or_default();
     around.alone(cx, "on_update", entries, scope, cx.cancel.child(), true).await
 }
 

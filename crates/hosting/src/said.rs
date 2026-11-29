@@ -20,7 +20,7 @@
 //!
 //! Every other line is output and nothing more, and these are output too.
 
-use blueprint::labels::{self, Labels};
+use behaviour::labels::{self, Labels};
 use serde_json::{Map, Value};
 
 /// What a line says, where it says something.
@@ -76,10 +76,10 @@ fn event(mut given: Map<String, Value>) -> Result<Said, String> {
     let Some(Value::String(topic)) = given.remove("topic") else {
         return Err("an event has a `topic`".into());
     };
-    if !blueprint::validate::is_topic(&topic) {
+    if !behaviour::is_topic(&topic) {
         return Err(format!("`{topic}` is not a topic; use lowercase words joined by dots"));
     }
-    if blueprint::RESERVED_TOPICS.contains(&topic.split('.').next().unwrap_or_default()) {
+    if behaviour::RESERVED_TOPICS.contains(&topic.split('.').next().unwrap_or_default()) {
         return Err(format!("`{topic}` is in a namespace only the system may publish under"));
     }
     Ok(Said::Event { topic, data: Value::Object(given) })

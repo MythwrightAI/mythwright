@@ -184,12 +184,12 @@ async fn a_channel_is_not_renamed_while_it_is_archived_or_something_running_find
     let id = made["id"].as_str().unwrap().to_string();
     // A bot finds its channel by the name it was told.
     let params = json!({ "channel": "general", "name": "Parrot", "run": "exit 0" });
-    let bot = json!({ "blueprint": "std/bot", "key": "bot-parrot", "params": params, "wait": true });
+    let bot = json!({ "behaviour": "std/bot", "key": "bot-parrot", "params": params, "wait": true });
     let bot = rig.send("/api/apply", bot).await["instance"].as_str().unwrap().to_string();
     let (status, refused) = rename(&rig, &rig.token, "general", "lobby").await;
     assert_eq!(status, StatusCode::CONFLICT, "{refused}");
     assert!(
-        why(&refused).starts_with(&format!("#general is where `bot-parrot` (std/bot, {bot}) posts")),
+        why(&refused).starts_with(&format!("#general is where `bot-parrot` (std/bot@4, {bot}) posts")),
         "{refused}"
     );
     assert!(why(&refused).contains(&format!("stop {bot}")), "{refused}");
@@ -197,7 +197,7 @@ async fn a_channel_is_not_renamed_while_it_is_archived_or_something_running_find
     // One told it by its id finds it whatever it is called.
     stop_instance(&rig, &bot).await;
     let params = json!({ "channel": id, "name": "Parrot", "run": "exit 0" });
-    let by_id = json!({ "blueprint": "std/bot", "key": "bot-parrot", "params": params, "wait": true });
+    let by_id = json!({ "behaviour": "std/bot", "key": "bot-parrot", "params": params, "wait": true });
     let by_id = rig.send("/api/apply", by_id).await["instance"].as_str().unwrap().to_string();
     assert_eq!(rename(&rig, &rig.token, "general", "lobby").await.0, StatusCode::OK);
     stop_instance(&rig, &by_id).await;

@@ -166,7 +166,7 @@ async fn what_says_whose_a_row_is_is_written_once_and_the_database_refuses_anoth
         ),
         (
             "INSERT INTO instances
-                 (id, blueprint, revision, source, params, state, status, parent, key, project, principal,
+                 (id, behaviour, revision, source, params, state, status, parent, key, project, principal,
                   created, updated)
              VALUES ('astray', 'thing', 'r1', '', '{}', '{}', 'active', 'shop-thing', 'astray', 'yard', '{}', 1, 1)",
             "a tree of instances is never of two",

@@ -1,13 +1,13 @@
 //! What else is asked of the instances as they are kept, each for one
 //! thing the runner does: the text an instance takes where it is, what it
-//! is called under its parent, the labels it carries, which blueprints
+//! is called under its parent, the labels it carries, which behaviours
 //! are in use where, and an instance beside the last run of its steps as
 //! of one moment. Each was written beside what asks it, in the runner,
 //! and is here because it reads or writes the rows.
 
 use std::collections::HashMap;
 
-use blueprint::Labels;
+use behaviour::Labels;
 use journal::{Prepared, optional};
 use kernel::Result;
 use rusqlite::params;
@@ -70,6 +70,7 @@ impl Store {
             .write(move |writing| {
                 let transaction = writing.transaction();
                 crate::runs::carried(transaction, &id)?;
+                crate::store::called_after(transaction, &id, &definition.source)?;
                 let text = record_version(transaction, &id, None, &definition, now)?;
                 for (handler, journal, from) in places {
                     crate::places::make(transaction, &id, &handler, &journal, from)?;
@@ -94,13 +95,13 @@ impl Store {
     }
 
     /// The live children of `parent` whose key is some name with `#` and a
-    /// position after it, by that name: `(its id, the blueprint it is of)`.
+    /// position after it, by that name: `(its id, the behaviour it is of)`.
     pub async fn misnamed_children(&self, parent: &str) -> Result<HashMap<String, Vec<(String, String)>>> {
         let parent = parent.to_string();
         self.db
             .call(move |connection| {
                 let mut statement = connection.prepare_cached(
-                    "SELECT id, key, blueprint FROM instances
+                    "SELECT id, key, behaviour FROM instances
                      WHERE parent = ?1 AND status IN ('starting', 'active') AND key LIKE '%#%'
                      ORDER BY rowid",
                 )?;
@@ -109,12 +110,12 @@ impl Store {
                 })?;
                 let mut found: HashMap<String, Vec<(String, String)>> = HashMap::new();
                 for row in rows {
-                    let (id, key, blueprint) = row?;
+                    let (id, key, behaviour) = row?;
                     if let Some((name, position)) = key.rsplit_once('#')
                         && !position.is_empty()
                         && position.bytes().all(|byte| byte.is_ascii_digit())
                     {
-                        found.entry(name.to_string()).or_default().push((id, blueprint));
+                        found.entry(name.to_string()).or_default().push((id, behaviour));
                     }
                 }
                 Ok(found)
@@ -150,17 +151,17 @@ impl Store {
             .map(|_| ())
     }
 
-    /// Each project, with the name of each blueprint that has an instance
+    /// Each project, with the name of each behaviour that has an instance
     /// alive there, at any depth. Asked of the instances as they are, so
     /// it is as true with ten thousand of them as with ten.
     pub async fn in_use(&self) -> Result<Vec<(String, String)>> {
         self.db
             .call(|connection| {
                 let mut statement = connection.prepare_cached(
-                    "SELECT DISTINCT alive.project, instances.blueprint
+                    "SELECT DISTINCT alive.project, instances.behaviour
                      FROM alive CROSS JOIN instances ON instances.id = alive.instance
                      WHERE alive.project != ''
-                     ORDER BY alive.project, instances.blueprint",
+                     ORDER BY alive.project, instances.behaviour",
                 )?;
                 let rows = statement.query_map([], |row| Ok((row.get(0)?, row.get(1)?)))?;
                 rows.collect()

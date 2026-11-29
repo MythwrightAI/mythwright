@@ -17,8 +17,8 @@
   [{"items": [{"name": "Insights"}]}, "An item of an outline is a thing (`thing`) or a folder (`folder`), and this one is neither."],
   [{"items": [{"thing": "board", "folder": "f1"}]}, "An item of an outline is a thing (`thing`) or a folder (`folder`), and this one says both."],
   [{"items": [{"thing": 7}]}, "A thing is named by its key, which is text, and 7 is not."],
-  [{"items": [{"thing": "cards"}]}, "`cards` is no thing of a project: a thing is `board`, `table:<name>`, `library:<name>`, `mockups:<name>`, `environments`, `pipelines`, `blueprints`, `git`, `repo` or `entry:<path>`."],
-  [{"items": [{"thing": "table:"}]}, "`table:` is no thing of a project: a thing is `board`, `table:<name>`, `library:<name>`, `mockups:<name>`, `environments`, `pipelines`, `blueprints`, `git`, `repo` or `entry:<path>`."],
+  [{"items": [{"thing": "cards"}]}, "`cards` is no thing of a project: a thing is `board`, `table:<name>`, `library:<name>`, `mockups:<name>`, `environments`, `pipelines`, `behaviours`, `git`, `repo` or `entry:<path>`."],
+  [{"items": [{"thing": "table:"}]}, "`table:` is no thing of a project: a thing is `board`, `table:<name>`, `library:<name>`, `mockups:<name>`, `environments`, `pipelines`, `behaviours`, `git`, `repo` or `entry:<path>`."],
   [{"items": [{"thing": "table:runs\nmore"}]}, "A thing's key is one line of text."],
   [{"items": [{"thing": "board"}, {"folder": "f1", "name": "Insights", "items": [{"thing": "board"}]}]}, "`board` is in the outline twice: each thing is in one place."],
   [{"items": [{"folder": "insights", "name": "Insights"}]}, "A folder is named by an id the factory gives it (`f1`, `f2`, …), and \"insights\" is not one."],
@@ -68,9 +68,9 @@
   [{"items": [{"thing": "board"}]}, {"op": "put", "node": "board", "before": "board"}, [],
    {"refused": "`board` cannot be put before itself."}],
   [{"items": [{"thing": "board"}]}, {"op": "put", "node": "cards"}, [],
-   {"refused": "`cards` is no thing of a project: a thing is `board`, `table:<name>`, `library:<name>`, `mockups:<name>`, `environments`, `pipelines`, `blueprints`, `git`, `repo` or `entry:<path>`."}],
+   {"refused": "`cards` is no thing of a project: a thing is `board`, `table:<name>`, `library:<name>`, `mockups:<name>`, `environments`, `pipelines`, `behaviours`, `git`, `repo` or `entry:<path>`."}],
   [{"items": [{"thing": "board"}]}, {"op": "make", "name": "Runs"}, ["cards"],
-   {"refused": "`cards` is no thing of a project: a thing is `board`, `table:<name>`, `library:<name>`, `mockups:<name>`, `environments`, `pipelines`, `blueprints`, `git`, `repo` or `entry:<path>`."}],
+   {"refused": "`cards` is no thing of a project: a thing is `board`, `table:<name>`, `library:<name>`, `mockups:<name>`, `environments`, `pipelines`, `behaviours`, `git`, `repo` or `entry:<path>`."}],
   [{"items": [{"folder": "f1", "name": "Insights"}]}, {"op": "make", "name": "insights"}, [],
    {"refused": "Two folders here are called insights: each is called something of its own there."}],
   [{"items": [{"folder": "f1", "name": "Insights"}]}, {"op": "make", "name": ""}, [],
@@ -126,10 +126,10 @@
   [{"items": [{"thing": "board"}]}, {"op": "name", "thing": "table:runs", "name": "Runs"}, [],
    {"refused": "`table:runs` is a table, which is called something else by its own title, so that every page calls it by one name: rename the table itself."}],
   [{"items": [{"thing": "board"}]}, {"op": "name", "thing": "cards", "name": "Cards"}, [],
-   {"refused": "`cards` is no thing of a project: a thing is `board`, `table:<name>`, `library:<name>`, `mockups:<name>`, `environments`, `pipelines`, `blueprints`, `git`, `repo` or `entry:<path>`."}],
+   {"refused": "`cards` is no thing of a project: a thing is `board`, `table:<name>`, `library:<name>`, `mockups:<name>`, `environments`, `pipelines`, `behaviours`, `git`, `repo` or `entry:<path>`."}],
   [{"items": [{"thing": "board"}]}, {"op": "name", "name": "Cards"}, [],
    {"refused": "A thing is named by its key, which is text, and null is not."}],
   [{"items": [{"thing": "board"}]}, {"op": "name", "thing": "board", "name": "Roadmap"}, ["cards"],
-   {"refused": "`cards` is no thing of a project: a thing is `board`, `table:<name>`, `library:<name>`, `mockups:<name>`, `environments`, `pipelines`, `blueprints`, `git`, `repo` or `entry:<path>`."}]
+   {"refused": "`cards` is no thing of a project: a thing is `board`, `table:<name>`, `library:<name>`, `mockups:<name>`, `environments`, `pipelines`, `behaviours`, `git`, `repo` or `entry:<path>`."}]
  ]
 }

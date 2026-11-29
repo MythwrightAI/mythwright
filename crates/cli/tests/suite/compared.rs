@@ -22,7 +22,7 @@ blueprint: work
 params:
   item: { type: int }
 steps:
-  words: { do: text.put, with: { parts: [{ from: work.md, with: { item: \"${ params.item }\" } }] } }
+  words: { do: text.put, with: { parts: [{ own: work.md, with: { item: \"${ params.item }\" } }] } }
   spent: { do: measure, with: { name: shop.spent_usd, value: 0.25 } }
   made: { do: emit, with: { topic: shop.made, id: ${ params.item }, how: well } }
 ";
@@ -33,7 +33,7 @@ async fn the_terminal_says_what_a_comparison_counts_of_each_thing_and_shows_it_u
     rig.run(&["project", "create", "--bare", "Shop"]).await.ok();
     let blueprints = rig.placed("shop");
     std::fs::create_dir_all(&blueprints).unwrap();
-    let file = |name: &str| blueprints.join(brand::blueprint_file(name));
+    let file = |name: &str| blueprints.join(brand::text_file(name));
     std::fs::write(file("shop"), SHOP).unwrap();
     std::fs::write(file("work"), WORK).unwrap();
     // What the work links, and other words for it.
@@ -133,18 +133,11 @@ async fn the_terminal_says_what_a_comparison_counts_of_each_thing_and_shows_it_u
     assert!(line(&spent, "way=a").ends_with(&["$0.25"]), "{spent}");
 
     rig.run(&["compare", "end", "ways"]).await.ok();
-    // A way may be held to a version: the text that calls itself that, of those the factory has. The
-    // project's own work says none, and nothing of a project's own file is kept.
+    // A way may be held to a version of the behaviour: one the factory has not got is refused.
     let held = ["compare", "start", "held", "--project", "shop", "--of", "work", "--way", "before=work@1"];
     let refused = rig.run(&held).await;
     assert_ne!(refused.code, 0, "{}", refused.out);
-    for said in [
-        "the way `before`: is `work` at version 1, and the factory has not kept that version",
-        "What is there now says no version",
-        "It is the project's own file here",
-    ] {
-        assert!(refused.err.contains(said), "{}", refused.err);
-    }
+    assert!(refused.err.contains("the way `before` starts `work@1`, and there is none"), "{}", refused.err);
     // Where a thing is a card and nothing is said, a board's cards are counted the usual way; or nothing, said so.
     let start =
         ["compare", "start", "cards", "--project", "shop", "--of", "work", "--per", "item", "--way", "a"];
@@ -195,7 +188,7 @@ async fn the_terminal_starts_a_comparison_whose_ways_are_named_by_the_start_besi
     rig.run(&["project", "create", "--bare", "Shop"]).await.ok();
     let blueprints = rig.placed("shop");
     std::fs::create_dir_all(&blueprints).unwrap();
-    let file = |name: &str| blueprints.join(brand::blueprint_file(name));
+    let file = |name: &str| blueprints.join(brand::text_file(name));
     std::fs::write(file("asks"), ASKS).unwrap();
     std::fs::write(file("tuned"), TUNED).unwrap();
     rig.run(&["apply", file("asks").to_str().unwrap(), "--project", "shop"]).await.ok();
@@ -205,7 +198,7 @@ async fn the_terminal_starts_a_comparison_whose_ways_are_named_by_the_start_besi
     let asked = rig.run(&[&start[..], &["--asked"]].concat()).await.ok();
     assert!(asked.contains("tones of tuned in shop, its ways named by the start: going"), "{asked}");
     assert!(asked.contains("whose params say `compared: tones` and `way: <one of its ways>`"), "{asked}");
-    // One that shares its ways out may be in force for the same blueprint beside it.
+    // One that shares its ways out may be in force for the same behaviour beside it.
     let shared = ["compare", "start", "shares", "--project", "shop", "--of", "tuned", "--way", "c"];
     let shares = rig.run(&shared).await.ok();
     assert!(shares.contains("each thing `tuned` is started for goes one of its ways"), "{shares}");
@@ -255,7 +248,7 @@ async fn the_terminal_gives_a_comparison_a_rule_its_shares_grow_by_and_says_them
     rig.run(&["project", "create", "--bare", "Shop"]).await.ok();
     let blueprints = rig.placed("shop");
     std::fs::create_dir_all(&blueprints).unwrap();
-    let file = |name: &str| blueprints.join(brand::blueprint_file(name));
+    let file = |name: &str| blueprints.join(brand::text_file(name));
     std::fs::write(file("shop"), SHOP.replace("call: work", "call: made")).unwrap();
     std::fs::write(file("made"), MADE).unwrap();
     rig.run(&["apply", file("shop").to_str().unwrap(), "--project", "shop"]).await.ok();

@@ -83,7 +83,7 @@ async fn a_table_says_what_it_sits_beside_and_what_a_row_is_about_which_is_kept_
     assert_eq!(again.shown, beside("board", Some("column")));
 }
 
-/// A board as a blueprint declares one, with a size beside a card's own.
+/// A board as a behaviour declares one, with a size beside a card's own.
 fn cards() -> Spec {
     let card = json!({
         "title": { "type": "text", "required": true },
@@ -410,7 +410,7 @@ async fn what_cannot_say_its_rows_are_not_written_by_hand_is_refused_in_a_senten
         assert_eq!(refused.kind, ErrorKind::Invalid, "{wrong}");
         assert!(
             refused.message.starts_with(
-                "`by_hand` is `false` for a table whose rows are written only by the commands and blueprints \
+                "`by_hand` is `false` for a table whose rows are written only by the commands and behaviours \
                  that keep it, and `true` (the usual) for one people write in too; `"
             ),
             "{}",

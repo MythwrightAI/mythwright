@@ -34,7 +34,7 @@ pub(crate) fn put(connection: &rusqlite::Connection, step: &StepInfo) -> rusqlit
     connection.execute_kept(
         &format!(
             "INSERT INTO steps ({STEP_COLUMNS}, nth)
-             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10,
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11,
                  CASE WHEN NOT EXISTS (SELECT 1 FROM steps WHERE run = ?1 AND step = ?2)
                       THEN (SELECT coalesce(max(nth), 0) + 1 FROM steps WHERE run = ?1) END)
              ON CONFLICT (run, step) DO UPDATE SET
@@ -42,7 +42,8 @@ pub(crate) fn put(connection: &rusqlite::Connection, step: &StepInfo) -> rusqlit
                               THEN NULL ELSE steps.hooks END,
                  status = excluded.status, attempt = excluded.attempt, tolerated = excluded.tolerated,
                  output = excluded.output, error = excluded.error, saved = excluded.saved,
-                 started = excluded.started, finished = excluded.finished"
+                 started = excluded.started, finished = excluded.finished,
+                 decided = coalesce(excluded.decided, steps.decided)"
         ),
         params![
             step.run,
@@ -54,7 +55,8 @@ pub(crate) fn put(connection: &rusqlite::Connection, step: &StepInfo) -> rusqlit
             step.error,
             step.saved.to_string(),
             step.started,
-            step.finished
+            step.finished,
+            step.decided.as_ref().map(Value::to_string)
         ],
     )
 }
@@ -156,7 +158,41 @@ fn asked(
     Ok(())
 }
 
+/// What [`Store::asked_of`] reads of a run.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Asked {
+    /// The step that asked for it, as its run and its name, where a call did.
+    pub by: Option<String>,
+    /// The name its instance has under what it is a child of.
+    pub key: String,
+    /// What that is.
+    pub parent: Option<String>,
+}
+
 impl Store {
+    /// Which step asked for the run `run` (`asked_by`: its run and its
+    /// name, where a call asked), the name its instance has under what it
+    /// is a child of, and that: what a run begun again under a kept step
+    /// is held against, a level at a time, to tell whether a run of before
+    /// was the same asking (`conductor::anew`). Nothing for a run that is
+    /// not there.
+    pub async fn asked_of(&self, run: &str) -> Result<Option<Asked>> {
+        let run = run.to_string();
+        self.db
+            .call(move |connection| {
+                optional(connection.query_row_kept(
+                    "SELECT runs.asked_by, instances.key, instances.parent FROM runs
+                     JOIN instances ON instances.id = runs.instance WHERE runs.id = ?1",
+                    params![run],
+                    |row| {
+                        let key: Option<String> = row.get(1)?;
+                        Ok(Asked { by: row.get(0)?, key: key.unwrap_or_default(), parent: row.get(2)? })
+                    },
+                ))
+            })
+            .await
+    }
+
     /// A run of an instance's steps that a step asked for (a `call` of
     /// its child: [`kernel::asking`]) keeps which step asked, in the
     /// write that makes it.

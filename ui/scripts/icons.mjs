@@ -2,7 +2,7 @@
 //
 //   DAEMON=../target/debug/factory node scripts/icons.mjs [out-dir]
 //
-// A blueprint declares four tables: one that says nothing of icons, one
+// A behaviour declares four tables: one that says nothing of icons, one
 // with a column that says its icon, one that only the factory's owner may
 // change, and a board. Held here:
 //
@@ -17,7 +17,7 @@
 //     to, the arrows and Enter choose, Escape and a press outside close it,
 //     and the pointer crossing to it does not;
 //   - an icon chosen on one page is drawn on another that is open, which is
-//     not read again; it is there after the blueprint is applied again; what
+//     not read again; it is there after the behaviour is applied again; what
 //     is chosen stands over what is declared, and taken away leaves what is
 //     declared, or the mark of the kind; a name the client has no drawing
 //     for draws the mark of the kind;
@@ -27,11 +27,12 @@
 //
 // The environment variables are those of walkthrough.mjs.
 import { execFile, spawn } from 'node:child_process';
-import { mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { mkdir, readdir, readFile, rm } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { promisify } from 'node:util';
 import { chromium } from 'playwright-core';
+import { behaviour, loaded } from './behaved.mjs';
 import { endsWithThis } from './ends.mjs';
 import { unfoldAll } from './folded.mjs';
 import { saysWhere } from './where.ts';
@@ -45,44 +46,26 @@ const data = join(out, 'icons-data');
 const home = join(out, 'icons-home');
 
 /** The tables, as they are first declared and as they are declared again: `more` is what the second time adds. */
-const tables = (more) => `blueprint: stock
-description: Tables whose columns have icons, and one that says nothing of them.
-permissions: [projects, board]
-steps:
-  plain:
-    do: collection.ensure
-    with:
-      name: plain
-      fields:
-        title: { type: text, required: true }
-        points: { type: number }
-        due: { type: date }${more ? '\n        note: { type: text }' : ''}
-  stock:
-    do: collection.ensure
-    with:
-      name: stock
-      fields:
-        title: { type: text, required: true }
-        points: { type: number }
-        shelf: { type: text, icon: ${more ? 'package' : 'warehouse'} }${more ? '\n        bin: { type: text }' : ''}
-  ledger:
-    do: collection.ensure
-    with:
-      name: ledger
-      takes: admin
-      fields:
-        title: { type: text, required: true }
-        sum: { type: number, icon: coins }
-  board:
-    do: collection.ensure
-    with:
-      name: board
-      fields:
-        title: { type: text, required: true }
-        status: { type: choice, of: [todo, doing, done], required: true }
-      views:
-        board: { kind: board, by: status }
-`;
+const tables = (more) =>
+  behaviour({
+    name: 'stock',
+    description: 'Tables whose columns have icons, and one that says nothing of them.',
+    holds: ['projects', 'board'],
+    steps: [
+      { key: 'plain', do: 'collection.ensure', with: { name: 'plain', fields: { title: { type: 'text', required: true }, points: { type: 'number' }, due: { type: 'date' }, ...(more ? { note: { type: 'text' } } : {}) } } },
+      {
+        key: 'stock',
+        do: 'collection.ensure',
+        with: { name: 'stock', fields: { title: { type: 'text', required: true }, points: { type: 'number' }, shelf: { type: 'text', icon: more ? 'package' : 'warehouse' }, ...(more ? { bin: { type: 'text' } } : {}) } },
+      },
+      { key: 'ledger', do: 'collection.ensure', with: { name: 'ledger', takes: 'admin', fields: { title: { type: 'text', required: true }, sum: { type: 'number', icon: 'coins' } } } },
+      {
+        key: 'board',
+        do: 'collection.ensure',
+        with: { name: 'board', fields: { title: { type: 'text', required: true }, status: { type: 'choice', of: ['todo', 'doing', 'done'], required: true } }, views: { board: { kind: 'board', by: 'status' } } },
+      },
+    ],
+  });
 
 await mkdir(out, { recursive: true });
 for (const dir of [data, home]) await rm(dir, { recursive: true, force: true });
@@ -112,11 +95,8 @@ try {
   if (parts.length === 0) throw new Error('expected the client that is built to have a part that holds the icons');
   await cli('register', '--email', 'ada@example.com', '--name', 'Ada', '--password', 'correct horse');
   await cli('project', 'create', '--bare', 'Shop');
-  const shop = join(data, 'projects/shop');
-  const plan = join(shop, 'blueprints/stock.bp');
-  await mkdir(join(shop, 'blueprints'), { recursive: true });
-  await writeFile(plan, tables(false));
-  await cli('apply', plan, '--project', 'shop');
+  await loaded(cli, home, tables(false));
+  await cli('apply', 'stock', '--project', 'shop');
   for (const table of ['plain', 'stock', 'ledger']) {
     await cli('record', 'add', 'shop', table, 'title=Shelving');
     await cli('record', 'add', 'shop', table, 'title=Crates');
@@ -390,9 +370,9 @@ try {
   await panel(page).getByRole('combobox').fill('star');
   await panel(page).getByRole('option', { name: 'Star', exact: true }).click();
   await drawnAs(page, 'Shelf', 'star');
-  // The blueprint is applied again, saying another icon and more columns.
-  await writeFile(plan, tables(true));
-  await cli('apply', plan, '--project', 'shop');
+  // The behaviour is loaded again, saying another icon and more columns, and applied again.
+  await loaded(cli, home, tables(true));
+  await cli('apply', 'stock', '--project', 'shop');
   await head(page, 'Bin').waitFor();
   await drawnAs(page, 'Shelf', 'star');
   await head(beside.page, 'Note').waitFor();

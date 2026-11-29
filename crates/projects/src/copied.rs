@@ -78,7 +78,7 @@ fn real(path: &Path) -> PathBuf {
 /// none there: its id, or its id with a number, whichever is not the first
 /// part of a place already taken.
 fn fresh(id: &str, taken: &mut BTreeSet<String>) -> String {
-    let id = Some(blueprint::expr::slug(id)).filter(|id| !id.is_empty()).unwrap_or_else(|| "project".into());
+    let id = Some(kernel::text::slug(id)).filter(|id| !id.is_empty()).unwrap_or_else(|| "project".into());
     let mut name = id.clone();
     let mut count = 2;
     while taken.contains(&name) {
@@ -172,7 +172,7 @@ pub fn plant(connection: &Connection, root: &Path) -> rusqlite::Result<Vec<Place
 /// project's own journal for a project that has one in `beside` (the
 /// journals of the copy that keep their projects' tables, each by its
 /// project), and otherwise in the factory's. The files of the factory's
-/// place for each project's own blueprints, in the copy's data folder
+/// place for each project's own behaviours, in the copy's data folder
 /// `data`, are among them, as a scan stamps them. Returns how many files
 /// that was.
 pub fn look(
@@ -186,7 +186,7 @@ pub fn look(
         let kept = beside.iter().find(|(project, _)| *project == row.id).map(|(_, own)| own);
         let kept = kept.unwrap_or(connection);
         kept.execute("DELETE FROM project_files WHERE project = ?1", [&row.id])?;
-        let place = texts::library::folders::kept_at(data, &row.id);
+        let place = crate::own::kept_at(data, &row.id);
         let roots = crate::Roots { dir: PathBuf::from(&row.path), place };
         for (path, (modified, size)) in roots.stamps() {
             kept.execute(

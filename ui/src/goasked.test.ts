@@ -12,7 +12,7 @@ function go(over: Partial<Go> = {}): Go {
     run: 'run_1',
     step: 'approve',
     instance: 'in_1',
-    blueprint: 'pipelines/deploy',
+    behaviour: 'pipelines/deploy',
     says: 'Ship the build?',
     environment: '',
     links: [],
@@ -37,6 +37,11 @@ test('a run that waits for a go-ahead is a part the page draws', () => {
 test('the part is headed with whose run of what, and the environment it is to go under where it names one', () => {
   assert.equal(goHead(go()), "Ada's run of pipelines/deploy waits for a go-ahead");
   assert.equal(goHead(go({ environment: 'prod' })), "Ada's run of pipelines/deploy waits for a go-ahead, to go under prod");
+});
+
+test('what runs is said by its name whatever version of it runs, as the daemon says it', () => {
+  assert.equal(goHead(go({ behaviour: 'ship@4f90e60b43e08fd5' })), "Ada's run of ship waits for a go-ahead");
+  assert.equal(goDecidedSaid(go({ behaviour: 'std/deploy@3', status: 'approved' })), 'Approved: the run of std/deploy goes on.');
 });
 
 test('how long is left is said in the largest whole unit', () => {

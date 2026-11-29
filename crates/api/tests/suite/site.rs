@@ -31,12 +31,12 @@ async fn shop(rig: &Rig, documents: &[(&str, &str)]) -> PathBuf {
     for (path, text) in documents {
         write(&dir, &format!("docs/{path}"), text);
     }
-    let asked = json!({ "blueprint": "std/docs", "project": "shop", "wait": true });
+    let asked = json!({ "behaviour": "std/docs", "project": "shop", "wait": true });
     assert_eq!(rig.send("/api/apply", asked).await["finished"]["status"], "ok");
     dir
 }
 
-/// Asks for the library to be written out, as a blueprint of one step
+/// Asks for the library to be written out, as a behaviour of one step
 /// does, and gives what came of the run.
 async fn export(rig: &Rig, token: &str, with: Value) -> Value {
     let source = format!(
@@ -447,7 +447,7 @@ async fn a_library_is_written_out_only_inside_its_project_and_beside_its_own_fol
         assert!(!outside.exists());
     }
     // What is not a library has no pages.
-    let board = json!({ "blueprint": "std/board", "project": "shop", "wait": true });
+    let board = json!({ "behaviour": "std/board", "project": "shop", "wait": true });
     assert_eq!(rig.send("/api/apply", board).await["finished"]["status"], "ok");
     let why = refused(&rig, json!({ "collection": "board" })).await;
     assert!(why.contains("is not a library"), "{why}");
@@ -458,7 +458,7 @@ async fn std_site_writes_a_library_out_and_again_when_a_document_of_it_changes()
     let rig = Rig::new().await;
     let dir = shop(&rig, &[("welcome.md", &public("Welcome", "Start here."))]).await;
     let applied =
-        rig.send("/api/apply", json!({ "blueprint": "std/site", "project": "shop", "wait": true })).await;
+        rig.send("/api/apply", json!({ "behaviour": "std/site", "project": "shop", "wait": true })).await;
     assert_eq!(applied["finished"]["status"], "ok", "{applied}");
     assert_eq!(applied["finished"]["outputs"]["pages"], 2, "{applied}");
     let page = || std::fs::read_to_string(dir.join("site/welcome.html")).unwrap_or_default();

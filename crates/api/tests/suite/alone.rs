@@ -60,7 +60,7 @@ async fn life(rig: &Rig) {
             .await;
         assert_eq!(status, StatusCode::OK, "{written}");
     }
-    let mockups = json!({ "blueprint": "std/mockups", "project": "life", "wait": true });
+    let mockups = json!({ "behaviour": "std/mockups", "project": "life", "wait": true });
     let applied = rig.send("/api/apply", mockups).await;
     assert_eq!(applied["finished"]["status"], "ok", "{applied}");
 }

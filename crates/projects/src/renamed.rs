@@ -43,7 +43,7 @@ impl Projects {
         let name = named(name)?;
         // Its id, and so its address, stays as it is; but a project is never called what the factory's own
         // addresses begin with, by its name either (`kernel::paths`), as it is refused where one is made.
-        let word = blueprint::expr::slug(&name);
+        let word = kernel::text::slug(&name);
         if kernel::paths::refused(&word).is_some() {
             return Err(Error::invalid(format!(
                 "a project cannot be called {name}: `/{word}` is where this factory's own pages and files are \

@@ -24,7 +24,7 @@ export const SHORTCUTS: Section[] = [
       { does: 'Search everything', keys: ['Mod', 'K'] },
       { does: 'Search everything, as an editor searches its files', keys: ['Mod', 'Shift', 'F'] },
       { does: 'Collapse or expand the side panel', keys: ['Mod', '\\'] },
-      { does: `${CHANNELS_CALLED}, Resources, the inbox, Extensions or Topics in the side panel`, keys: ['Alt', '1 2 3 4 5'] },
+      { does: `${CHANNELS_CALLED}, Resources, the inbox, Packages or Topics in the side panel`, keys: ['Alt', '1 2 3 4 5'] },
       { does: 'The next tab', keys: ['Ctrl', '.'], desktop: true },
       { does: 'The tab before', keys: ['Ctrl', ','], desktop: true },
       { does: 'The next tab, as a browser turns its own', keys: ['Ctrl', 'Tab'], desktop: true },
@@ -61,10 +61,9 @@ export const SHORTCUTS: Section[] = [
     ],
   },
   {
-    title: 'A blueprint or a file, as text',
+    title: 'A file, as text',
     rows: [
-      { does: 'Save, which lays a blueprint out the one way', keys: ['Mod', 'S'] },
-      { does: 'Lay a blueprint out without saving it', keys: ['Shift', 'Alt', 'F'] },
+      { does: 'Save', keys: ['Mod', 'S'] },
       { does: 'Find in the text', keys: ['Mod', 'F'] },
       { does: 'The next match, and with Shift the one before', keys: ['F3'] },
       { does: 'Find and replace, where the text may be changed', keys: ['Mod', 'Alt', 'F'] },

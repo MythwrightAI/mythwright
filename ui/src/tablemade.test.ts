@@ -25,7 +25,7 @@ test('a name the project has a table of, or one with nothing to call it by, is r
 test('it is applied as std/table under its key, with the layout and only an environment that was chosen', () => {
   const named = { name: 'reading', title: 'Reading', key: 'table-reading' };
   assert.deepEqual(applied('shop', named, 'list', null), {
-    blueprint: 'std/table',
+    behaviour: 'std/table',
     project: 'shop',
     key: 'table-reading',
     params: { name: 'reading', title: 'Reading', layout: 'list' },
@@ -38,9 +38,10 @@ test('it is applied as std/table under its key, with the layout and only an envi
   );
 });
 
-test('what may be chosen is what std/table takes, in its order', () => {
-  const text = readFileSync(new URL('../../blueprints/std/table.bp', import.meta.url), 'utf8');
-  const taken = /layout:[\s\S]*?enum: \[([^\]]*)\]/.exec(text)?.[1]?.split(',').map((one) => one.trim());
+test('what may be chosen is what std/table says it takes, in its order', () => {
+  const text = readFileSync(new URL('../../behaviours/std/table.js', import.meta.url), 'utf8');
+  const said = /name: "layout"[^\n]*first laid out: ([^.]*)\./.exec(text)?.[1];
+  const taken = said?.split(/, | or /).map((one) => one.trim());
   assert.deepEqual(
     LAYOUTS.map((one) => one.kind),
     taken,

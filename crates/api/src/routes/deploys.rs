@@ -1,15 +1,15 @@
 //! An environment loaded from a branch: the branches of a project's
 //! repository to choose from, fetched fresh when a person asks, the
-//! blueprint an environment says it is loaded by, and Run.
+//! behaviour an environment says it is loaded by, and Run.
 //!
-//! What a deploy does is the blueprint's, the project's own or one that
-//! ships, and nothing here knows it: Run applies that blueprint for the
+//! What a deploy does is the behaviour's, the project's own or one that
+//! ships, and nothing here knows it: Run applies that behaviour for the
 //! project under the environment, as whoever pressed it, through the one
 //! door every apply goes through (`Engine::apply`), handed the branch as
 //! its param `branch` (and the commit as `commit`, where it declares one).
 //! It is applied under a key of the environment's own (`deploy-<env>`), so
 //! that each environment has its one deploy, and with its steps run again
-//! each time (`force`) taking the project's own blueprints as they are
+//! each time (`force`) taking the project's own behaviours as they are
 //! then (`take`): Run is somebody asking, now. What the environment was
 //! last loaded with is kept with it (`Environment::ran`); how that went
 //! is the run's to say, and is read from the run as the environment is
@@ -192,9 +192,9 @@ async fn fetch(State(app): State<App>, Auth(who): Auth, Route(id): Route<String>
     ))
 }
 
-/// Says the blueprint an environment is loaded by, or none
-/// (`{ "blueprint": null }`): for whoever may change the environment. A
-/// name is taken only where there is a blueprint of that name for the
+/// Says the behaviour an environment is loaded by, or none
+/// (`{ "behaviour": null }`): for whoever may change the environment. A
+/// name is taken only where there is a behaviour of that name for the
 /// project, so that a name misspelt is said now and not at Run.
 async fn say_deploy(
     State(app): State<App>,
@@ -204,26 +204,27 @@ async fn say_deploy(
 ) -> ApiResult<Json<Value>> {
     super::environments::may_change(&who)?;
     app.studio.projects.get(&id).await?;
-    let blueprint = match body.get("blueprint") {
-        None => return Err(Error::invalid("`blueprint` is needed: its name, or null for none").into()),
+    let behaviour = match body.get("behaviour") {
+        None => return Err(Error::invalid("`behaviour` is needed: its name, or null for none").into()),
         Some(Value::Null) => None,
         Some(Value::String(said)) if said.trim().is_empty() => None,
         Some(Value::String(said)) => Some(said.trim().to_string()),
-        Some(_) => return Err(Error::invalid("`blueprint` is a blueprint's name, or null for none").into()),
+        Some(_) => return Err(Error::invalid("`behaviour` is a behaviour's name, or null for none").into()),
     };
-    if let Some(blueprint) = &blueprint {
-        if let Some(why) = conductor::environs::deploy_refused(blueprint) {
+    if let Some(behaviour) = &behaviour {
+        if let Some(why) = conductor::environs::deploy_refused(behaviour) {
             return Err(Error::invalid(why).into());
         }
-        if app.engine.library().load(blueprint, Some(&id)).is_none() {
+        if app.engine.behaviour_params(behaviour).is_none() {
             return Err(Error::not_found(format!(
-                "there is no blueprint `{blueprint}` for `{id}`: write one among the project's own blueprints, \
-                 or name one that ships, such as `std/board`"
+                "there is no behaviour `{behaviour}` for `{id}`: load one of your own (`{} behaviour load`), \
+                 or name one that ships",
+                brand::CLI
             ))
             .into());
         }
     }
-    let change = |environment: &mut Environment| environment.say_deploy(blueprint.as_deref());
+    let change = |environment: &mut Environment| environment.say_deploy(behaviour.as_deref());
     let source = Source::actor(who.actor());
     let (environment, changed) = app.engine.change_environment(&id, &name, change, &who, source).await?;
     let under = under(&app, &who, &id).await;
@@ -232,7 +233,7 @@ async fn say_deploy(
     Ok(Json(json!({ "environment": shown, "changed": changed })))
 }
 
-/// Loads an environment from a branch: its deploy blueprint applied for
+/// Loads an environment from a branch: its deploy behaviour applied for
 /// the project under it, as whoever pressed Run, handed the branch.
 async fn run(
     State(app): State<App>,
@@ -245,10 +246,10 @@ async fn run(
     who.require("projects:read")?;
     app.studio.projects.get(&id).await?;
     let environment = app.engine.environment_of(&id, &name).await?.ok_or_else(|| missing(&id, &name))?;
-    let Some(blueprint) = environment.deploy.clone() else {
+    let Some(behaviour) = environment.deploy.clone() else {
         return Err(Error::invalid(format!(
-            "`{name}` says no blueprint it is loaded by, so there is nothing to run: `{} project environment {id} \
-             {name} deploy <blueprint>` says one",
+            "`{name}` says no behaviour it is loaded by, so there is nothing to run: `{} project environment {id} \
+             {name} deploy <behaviour>` says one",
             brand::CLI
         ))
         .into());
@@ -263,26 +264,26 @@ async fn run(
             brand::CLI
         ))
     })?;
-    // The branch is handed as `branch`, which the blueprint has to say it
+    // The branch is handed as `branch`, which the behaviour has to say it
     // takes: one that does not would be refused by the apply in words that
     // say nothing of why it was handed one.
-    let source = app.engine.library().load(&blueprint, Some(&id)).ok_or_else(|| {
-        Error::not_found(format!(
-            "there is no blueprint `{blueprint}` for `{id}` any more, which `{name}` says it is loaded by: write it \
-             again, or say another (`{} project environment {id} {name} deploy <blueprint>`)",
-            brand::CLI
-        ))
-    })?;
     let declared: Vec<String> = app
         .engine
-        .check(&source, Some(&id))
-        .blueprint
-        .map(|text| text.params.into_iter().map(|param| param.name).collect())
-        .unwrap_or_else(|| vec!["branch".to_string()]);
+        .behaviour_params(&behaviour)
+        .ok_or_else(|| {
+            Error::not_found(format!(
+                "there is no behaviour `{behaviour}` for `{id}` any more, which `{name}` says it is loaded by: \
+                 load it again, or say another (`{} project environment {id} {name} deploy <behaviour>`)",
+                brand::CLI
+            ))
+        })?
+        .into_iter()
+        .map(|param| param.name)
+        .collect();
     if !declared.iter().any(|param| param == "branch") {
         return Err(Error::invalid(format!(
-            "`{blueprint}` does not declare a param `branch`, which running an environment hands it: say \
-             `branch: {{ type: string }}` under its `params:`, and read it as `${{params.branch}}`"
+            "`{behaviour}` does not take a setting `branch`, which running an environment hands it: say \
+             `{{ name: \"branch\", kind: \"text\" }}` among what its meta `takes`"
         ))
         .into());
     }
@@ -297,15 +298,14 @@ async fn run(
         key: Some(key.clone()),
         project: Some(id.clone()),
         force: true,
-        take: true,
         environment: Some(name.clone()),
-        ..Apply::new(blueprint.clone(), who.clone())
+        ..Apply::new(behaviour.clone(), who.clone())
     };
     let applied = app.engine.apply(request).await?;
     let ran = Ran {
         branch: chosen.name.clone(),
         commit: chosen.commit.clone(),
-        blueprint,
+        behaviour,
         at: app.journal.now_ms(),
         by: who.actor(),
         by_name: who.name.clone(),
@@ -320,7 +320,7 @@ async fn run(
     let shown = with_ran(&app, &who, &id, under.as_ref(), shown).await;
     // Which instance that is, as everything that names one says it.
     let mut applied = json!(applied);
-    (applied["blueprint"], applied["key"]) = (json!(environment.deploy), json!(key));
+    (applied["behaviour"], applied["key"]) = (json!(environment.deploy), json!(key));
     Ok(Json(json!({ "applied": applied, "environment": shown })))
 }
 
@@ -393,7 +393,7 @@ pub async fn under(app: &App, who: &kernel::Principal, project: &str) -> Option<
         id: one.id,
         parent: one.parent,
         environment: one.environment,
-        blueprint: one.blueprint,
+        behaviour: one.behaviour,
         key: one.key,
     });
     let runs = runs.into_iter().map(|run| last::Once {
@@ -407,7 +407,7 @@ pub async fn under(app: &App, who: &kernel::Principal, project: &str) -> Option<
 
 /// The run of an environment's deploy that is newer than what the
 /// environment keeps of its last, said as what it keeps is: the newest
-/// instance under its key (`deploy-<env>`) of the blueprint it says or
+/// instance under its key (`deploy-<env>`) of the behaviour it says or
 /// last ran, and the newest run of that instance's steps, where that is
 /// not the run kept. The branch is what the instance was handed, and the
 /// commit too where it takes one; otherwise the commit is not known, and
@@ -415,14 +415,14 @@ pub async fn under(app: &App, who: &kernel::Principal, project: &str) -> Option<
 async fn newer_than_kept(app: &App, project: &str, shown: &Value) -> Option<Value> {
     let key = key_of(shown["name"].as_str()?);
     let kept = &shown["ran"];
-    let mut blueprints: Vec<&str> =
-        [shown["deploy"].as_str(), kept["blueprint"].as_str()].into_iter().flatten().collect();
-    blueprints.dedup();
+    let mut names: Vec<&str> =
+        [shown["deploy"].as_str(), kept["behaviour"].as_str()].into_iter().flatten().collect();
+    names.dedup();
     let mut newest: Option<conductor::InstanceInfo> = None;
-    for blueprint in blueprints {
+    for behaviour in names {
         let filter = conductor::InstanceFilter {
             project: Some(project.to_string()),
-            blueprint: Some(blueprint.to_string()),
+            behaviour: Some(behaviour.to_string()),
             roots_only: true,
             limit: 50,
             ..conductor::InstanceFilter::default()
@@ -446,7 +446,7 @@ async fn newer_than_kept(app: &App, project: &str, shown: &Value) -> Option<Valu
     Some(json!({
         "branch": param("branch"),
         "commit": param("commit"),
-        "blueprint": instance.blueprint,
+        "behaviour": instance.behaviour,
         "at": run.started,
         "by": instance.principal.actor(),
         "by_name": instance.principal.name,

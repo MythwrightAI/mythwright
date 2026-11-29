@@ -15,7 +15,7 @@
 //! whoever reads records for now: who may view one, and so who of
 //! those named is asked, is still to be built.
 
-use blueprint::Labels;
+use behaviour::Labels;
 use kernel::topics::{Place, TOPICS};
 use kernel::{Event, Principal, PrincipalKind};
 use serde_json::Value;

@@ -66,16 +66,16 @@ try {
   const dialog = page.locator('.modal');
   // Out of the box there is only the built-in assistant, and a way to more.
   await page.screenshot({ path: `${out}/providers-0-out-of-the-box.png` });
-  await dialog.getByRole('button', { name: 'Install one from Extensions' }).click();
+  await dialog.getByRole('button', { name: 'Install one from Packages' }).click();
   // The side panel turns to Extensions, where what came with the product is on offer.
-  const panel = page.locator('nav[aria-label="Extensions"]');
+  const panel = page.locator('nav[aria-label="Packages"]');
   await panel.getByRole('button', { name: 'Install', exact: true }).first().waitFor();
   await page.screenshot({ path: `${out}/providers-extensions-before.png` });
   while ((await panel.getByRole('button', { name: 'Install', exact: true }).count()) > 0) {
     const left = await panel.getByRole('button', { name: 'Install', exact: true }).count();
     await panel.getByRole('button', { name: 'Install', exact: true }).first().click();
     await page.waitForFunction(
-      (before) => document.querySelectorAll('nav[aria-label="Extensions"] .ext-row button.primary').length < before,
+      (before) => document.querySelectorAll('nav[aria-label="Packages"] .ext-row button.primary').length < before,
       left,
       { timeout: 15_000 },
     );

@@ -18,6 +18,7 @@ import { promisify } from 'node:util';
 import { chromium } from 'playwright-core';
 import { agentsPage, linesCrowded, themeCrowded } from './apart.mjs';
 import { drawerAtRest, toolsAtRest, sideSettled } from './drawer.mjs';
+import { behaviour } from './behaved.mjs';
 import { endsWithThis } from './ends.mjs';
 import { gearLine, menuOf, openGear } from './gear.mjs';
 import { saysWhere } from './where.ts';
@@ -31,9 +32,21 @@ const home = join(out, 'phone-home');
 // The project's folder is one that was said, so that its Repo is listed under it: a folder of its own, beside the data.
 const shop = join(out, 'phone-shop');
 
+/** The same work done two ways, each measured as it settles under the way it is. */
+const TRIAL = behaviour({
+  name: 'trial',
+  description: 'The same work done two ways, to see which is better.',
+  // It decides only what the runner does itself, which it does not list.
+  does: [],
+  steps: ['a', 'b'].flatMap((variant, at) => [
+    { key: variant, do: 'wait', with: { for: `${100 + 200 * at}ms` } },
+    { key: `${variant}-settled`, do: 'measure', with: { name: 'settle', value: 100 + 200 * at, labels: { variant } } },
+  ]),
+});
+
 /** What is there before anyone looks: made by asking the daemon, as the page that is signed in. */
 async function furnish(page) {
-  await page.evaluate(async () => {
+  await page.evaluate(async (trial) => {
     const mine = { 'x-page-key': localStorage.getItem('page-key') ?? '' };
     const ask = async (method, path, body) => {
       const answer = await fetch(`/api${path}`, { method, headers: { ...mine, 'content-type': 'application/json' }, body: JSON.stringify(body) });
@@ -45,7 +58,7 @@ async function furnish(page) {
     // More agents than fit across a phone, so that their row has to cope.
     for (const name of ['builder', 'reviewer', 'planner', 'tester', 'writer']) await ask('POST', `/channels/${channel.id}/agents`, { name, adapter: 'builtin', model: name === 'reviewer' ? 'careful-1' : undefined });
 
-    const applied = await ask('POST', '/apply', { project, blueprint: 'std/board', wait: true });
+    const applied = await ask('POST', '/apply', { project, behaviour: 'std/board', wait: true });
     if (applied.finished?.status !== 'ok') throw new Error(`the board was not made: ${JSON.stringify(applied)}`);
     const today = new Date();
     const day = (after) => {
@@ -107,23 +120,11 @@ async function furnish(page) {
     // An agent answers when it is named; its message says what wrote it.
     await say('@reviewer does the checkout look right to you?');
 
-    // The same work done two ways, so that there are measurements to set side by side.
-    const trial = `blueprint: trial
-description: The same work done two ways, to see which is better.
-steps:
-  a:
-    labels: { variant: a }
-    task:
-      settle: { do: wait, measure: settle, with: { for: 100ms } }
-  b:
-    needs: []
-    labels: { variant: b }
-    task:
-      settle: { do: wait, measure: settle, with: { for: 300ms } }
-`;
-    const tried = await ask('POST', '/apply', { source: trial, project, key: 'trial', wait: true });
+    // The same work done two ways, so that there are measurements to set side by side: a behaviour of the project's own.
+    await ask('POST', '/behaviours', { source: trial, file: 'trial.js', project });
+    const tried = await ask('POST', '/apply', { behaviour: 'trial', project, key: 'trial', wait: true });
     if (tried.finished?.status !== 'ok') throw new Error(`the trial did not run: ${JSON.stringify(tried)}`);
-  });
+  }, TRIAL);
 }
 
 /**
@@ -211,7 +212,7 @@ async function walk(browser, url, width, whole, problems) {
   await nav.getByText('general', { exact: true }).waitFor();
   const lying = await onScreen(panel, 'the side panel');
   expect(`some of the page to be left beside the side panel, to touch to put it away, and the panel reaches ${lying.x + lying.width} of ${width}`, lying.x + lying.width <= width - 40);
-  for (const name of ['Channels', 'Resources', 'Extensions', 'Settings']) await touchable(page.locator('.rail').getByRole('button', { name, exact: true }), `${name} on the rail`);
+  for (const name of ['Channels', 'Resources', 'Packages', 'Settings']) await touchable(page.locator('.rail').getByRole('button', { name, exact: true }), `${name} on the rail`);
   await touchable(page.getByRole('button', { name: 'Collapse the side panel' }), 'what puts the side panel away');
   await seen('side-panel-channels');
   // Touching the page beside it puts it away.
@@ -221,15 +222,15 @@ async function walk(browser, url, width, whole, problems) {
   // So does its own button; and it comes back showing what it showed.
   await opener.tap();
   await sideSettled(page);
-  await page.locator('.rail').getByRole('button', { name: 'Extensions', exact: true }).tap();
-  await page.getByRole('navigation', { name: 'Extensions' }).waitFor();
+  await page.locator('.rail').getByRole('button', { name: 'Packages', exact: true }).tap();
+  await page.getByRole('navigation', { name: 'Packages' }).waitFor();
   await seen('side-panel-extensions');
   await page.getByRole('button', { name: 'Collapse the side panel' }).tap();
   await sideSettled(page);
   await panel.waitFor({ state: 'detached' });
   await opener.tap();
   await sideSettled(page);
-  await page.getByRole('navigation', { name: 'Extensions' }).waitFor();
+  await page.getByRole('navigation', { name: 'Packages' }).waitFor();
   await page.locator('.rail').getByRole('button', { name: 'Channels', exact: true }).tap();
   // Choosing something shows it, with the panel out of its way.
   await nav.getByText('general', { exact: true }).tap();
@@ -510,8 +511,8 @@ async function walk(browser, url, width, whole, problems) {
     if ((await rail.getAttribute('aria-pressed')) !== 'true') await rail.tap();
     await page.getByRole('navigation', { name: 'Resources' }).waitFor();
     // Everything the Resources panel lists starts folded (`folded.mjs`): its parts are unfolded and Shop in them, as a
-    // person would, and nothing more, since every blueprint unfolded would put Shop's lines far down the panel.
-    for (const name of ['Projects', 'Factory', 'Blueprints', 'Shop']) {
+    // person would, and nothing more.
+    for (const name of ['Projects', 'Factory', 'Shop']) {
       const fold = nav.getByRole('button', { name: `Unfold ${name}`, exact: true });
       if ((await fold.count()) > 0) await fold.tap();
     }
@@ -701,12 +702,9 @@ async function walk(browser, url, width, whole, problems) {
     await page.locator('.tab[aria-selected="true"]', { hasText: '◈' }).waitFor();
     await page.waitForTimeout(500);
     await seen('instance');
-    await page.getByRole('tab', { name: /^Runs/ }).tap();
-    await page.locator('.view table tbody tr').first().waitFor();
+    // The board is a behaviour: its page says what it says of itself and lists its runs, with no text to have views of.
+    await page.locator('.behaviour-runs tbody tr').first().scrollIntoViewIfNeeded();
     await seen('instance-runs');
-    await page.getByRole('tab', { name: 'History' }).tap();
-    await page.locator('.history-row').first().waitFor();
-    await seen('instance-history');
     await resources();
     await nav.getByText('Shop', { exact: true }).tap();
     await page.locator('.tile').first().waitFor();
@@ -714,26 +712,29 @@ async function walk(browser, url, width, whole, problems) {
     await page.locator('.view').evaluate((all) => (all.scrollTop = all.scrollHeight));
     await seen('project-foot');
 
-    // What a blueprint is applied with is asked in the drawer, which has the screen here: it fits, and its buttons are reached.
-    await resources('std');
-    await nav.getByText('std/board', { exact: true }).tap();
-    // A blueprint that ships opens on what it says in plain words.
-    await page.locator('.summary[data-of="std/board"]').waitFor();
-    await seen('blueprint');
-    await page.getByRole('button', { name: /^Apply/ }).tap();
+    // What a behaviour is set to is asked in the drawer, which has the screen here: it fits, and its buttons are reached.
+    await page.evaluate(() => (location.hash = '/behaviours/shop'));
+    await page.locator('tr.behaviour-row[data-behaviour="std/board"]').waitFor();
+    await seen('behaviours');
+    await page.locator('tr.behaviour-row[data-behaviour="std/board"] .behaviour-name button').tap();
+    const about = drawerAtRest(page).locator('.behaviour-details');
+    await about.waitFor();
+    await seen('drawer-behaviour');
+    await about.getByRole('button', { name: /^Settings of / }).first().tap();
     const applying = drawerAtRest(page);
     await applying.locator('.applying').waitFor();
-    await onScreen(applying, 'the drawer that applies a blueprint');
-    await seen('drawer-apply');
+    await onScreen(applying, 'the drawer that asks what a behaviour is set to');
+    await seen('drawer-settings');
     for (const name of ['Not now', 'Apply']) {
       await applying.getByRole('button', { name, exact: true }).scrollIntoViewIfNeeded();
       await touchable(applying.getByRole('button', { name, exact: true }), `${name} in the drawer`, 34);
     }
     await applying.getByRole('button', { name: 'Not now', exact: true }).tap();
-    await applying.waitFor({ state: 'detached' });
-    await page.getByRole('tab', { name: 'Node' }).tap();
-    await page.locator('.gnode').first().waitFor();
-    await seen('blueprint-as-graph');
+    await applying.locator('.applying').waitFor({ state: 'detached' });
+    // Put away, the drawer is the behaviour's again, which is closed as any drawer is.
+    await drawerAtRest(page).locator('.behaviour-details').waitFor();
+    await drawerAtRest(page).getByRole('button', { name: 'Close', exact: true }).tap();
+    await page.locator('.drawer').waitFor({ state: 'detached' });
 
     // A project's files, and one of them.
     await resources();
@@ -747,14 +748,14 @@ async function walk(browser, url, width, whole, problems) {
     // An extension, and who is signed in.
     await opener.tap();
     await sideSettled(page);
-    await page.locator('.rail').getByRole('button', { name: 'Extensions', exact: true }).tap();
+    await page.locator('.rail').getByRole('button', { name: 'Packages', exact: true }).tap();
     await page.locator('.ext-open').first().waitFor();
     // The page of a package that is installed here, with its program on this device, asks that program which
     // models it offers. This walk starts nobody's program: a factory made a moment ago has no package installed,
     // and where one is all the same, no package's page is opened, and that is said.
     const asked = await page.evaluate(async () => {
-      const read = await fetch('/api/extensions', { headers: { 'x-page-key': localStorage.getItem('page-key') ?? '' } });
-      return ((await read.json()).extensions ?? []).filter((one) => one.agent && one.available && one.program).map((one) => one.name);
+      const read = await fetch('/api/packages', { headers: { 'x-page-key': localStorage.getItem('page-key') ?? '' } });
+      return ((await read.json()).packages ?? []).filter((one) => one.agent && one.available && one.program).map((one) => one.name);
     });
     if (asked.length > 0) {
       console.log(`${width}  no package's page opened: ${asked.join(', ')} is installed here with its program, which the page would ask for its models`);

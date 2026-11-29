@@ -378,7 +378,7 @@ async fn a_fleet_in_its_project_gives_an_external_agent_no_work_and_a_card_it_ta
     assert_eq!(rig.call(Method::PATCH, &item, Some(&walls), to_doing).await.0, StatusCode::OK);
     let at_move = moved(&rig, &own, "doing", from).await;
     rig.event("run.finished", move |event| {
-        event.seq > at_move && event.data["blueprint"] == "std/working" && event.data["flow"] == "on.back"
+        event.seq > at_move && event.data["behaviour"] == "std/working@18" && event.data["flow"] == "on.back"
     })
     .await;
     assert_eq!(said_of(&rig, "pool.asked", "as", &own).await, 0, "a turn was asked for its card");
@@ -412,7 +412,7 @@ async fn a_fleet_in_its_project_gives_an_external_agent_no_work_and_a_card_it_ta
     assert_eq!(said_of(&rig, "agent.turn.queued", "slot", "walls").await, 0);
     let is = card(&rig, &own).await;
     assert_eq!((&is["status"], &is["assignee"]), (&json!("doing"), &json!("agent:walls")), "{is}");
-    // And the fleet's own blueprints bring up nobody of its name.
+    // And the fleet's own behaviours bring up nobody of its name.
     let source =
         "blueprint: brings\nsteps:\n  it: { do: agent.ensure, with: { name: walls, role: worker } }\n";
     let asked = json!({ "source": source, "project": "shop", "wait": true });

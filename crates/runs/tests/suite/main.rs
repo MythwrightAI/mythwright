@@ -1,7 +1,7 @@
 //! One test binary for the crate; add modules here.
 //!
 //! What the runner does with what is kept here is held by its own suite
-//! (`crates/conductor/tests/suite`), which plays blueprints and stops them
+//! (`crates/conductor/tests/suite`), which plays behaviours and stops them
 //! anywhere. These hold what this crate promises by itself, with no engine
 //! in it: that a record and what is said of it are kept together or not at
 //! all, what a write leaves as it is, and what of the rows goes into a copy;
@@ -11,8 +11,10 @@
 //! (`texts`), and what becomes of a journal an earlier program made
 //! (`before`).
 
+mod addressed;
 mod apart;
 mod before;
+mod holes;
 mod moved;
 mod ordered;
 mod places;
@@ -38,7 +40,7 @@ async fn kept() -> (Journal, Store) {
 fn instance(id: &str) -> InstanceInfo {
     InstanceInfo {
         id: id.into(),
-        blueprint: "greet".into(),
+        behaviour: "greet".into(),
         revision: "r1".into(),
         source: "name: greet\n".into(),
         params: Fields::new(),
@@ -93,6 +95,7 @@ fn step(of: &str, attempt: u32, status: StepStatus) -> StepInfo {
         saved: Value::Null,
         started: 3,
         finished: None,
+        decided: None,
     }
 }
 

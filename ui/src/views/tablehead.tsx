@@ -5,8 +5,8 @@
 // When it was last changed is worked out from what the page read. What it
 // cannot see is said to whoever points at it: a record that was taken
 // away, which nothing that is still there says. A table kept private says
-// so in a word, since nothing here shares or unshares one: its blueprint
-// says who reads it. And the gear opens the instance whose blueprint
+// so in a word, since nothing here shares or unshares one: its behaviour
+// says who reads it. And the gear opens the instance whose behaviour
 // declared the table, which is where its columns are said.
 //
 // A table and a board are written out as a CSV file, every record of
@@ -27,6 +27,7 @@
 import type { ComponentChildren } from 'preact';
 import { useRef, useState } from 'preact/hooks';
 import type { Collection } from '../api.ts';
+import { nameOf } from '../behaving.ts';
 import { offered } from '../byhand.ts';
 import { toCsv } from '../csv.ts';
 import { besideLines } from '../gear.ts';
@@ -121,14 +122,14 @@ export function TableActs({ tab, table, rows, what = 'record', share, menu, tool
     }
     if (table.owner && declared !== 'gone') {
       const owner = table.owner;
-      all.push({ label: 'Its blueprint', mark: glyph('◈'), hint: declared?.blueprint, apart: all.length > 0, act: () => openTab({ kind: 'instance', id: owner }) });
+      all.push({ label: 'Its behaviour', mark: glyph('◈'), hint: declared ? nameOf(declared.behaviour) : undefined, apart: all.length > 0, act: () => openTab({ kind: 'instance', id: owner }) });
     }
     return all;
   };
   // Each table by the mark a table has in the side panel, opened in the drawer beside this page.
   const beside = (): Lines => besideLines(sat).map((line) => ('says' in line ? heading(line.says) : { label: line.label, hint: line.hint, mark: glyph('▥'), act: () => openAside(table.project, line.does) }));
   const more = (): Lines => [...beside(), ...(tools?.() ?? [])];
-  const quiet = table.reads ? { words: 'private', more: `Kept private: read only by whoever holds ${table.reads}. Its blueprint says so, and nothing here changes it.` } : null;
+  const quiet = table.reads ? { words: 'private', more: `Kept private: read only by whoever holds ${table.reads}. What keeps it says so, and nothing here changes it.` } : null;
   return (
     <>
       <PageActs tab={tab} edited={edited} blind={BLIND} quiet={quiet} share={share} menu={lines} more={more} hung={hung} last={last} />

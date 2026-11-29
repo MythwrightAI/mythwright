@@ -2,7 +2,7 @@
 //
 // A project is not assumed to be a repository. Added with nothing said of
 // a folder, the factory keeps what the project has (its documents, its
-// blueprints) in a folder of its own making, and no Repo is listed
+// behaviours) in a folder of its own making, and no Repo is listed
 // under the project: nobody asked for any. Somebody who has a repository,
 // or files that are already somewhere, says where, and the project is
 // that folder: its files are then listed under it.
@@ -38,7 +38,7 @@ export function FolderField(props: { value: string; onChange: (folder: string) =
       </label>
       {/* Beside the field and not part of what it is called: a field is found by its label. */}
       <span id="ask-folder-says" class="faint" style="font-size:calc(12px * var(--size));line-height:1.4">
-        Its whole path; one that is not there yet is made. Left empty, the factory keeps the project's documents and blueprints itself, and no Repo is listed under it.
+        Its whole path; one that is not there yet is made. Left empty, the factory keeps the project's documents itself, and no Repo is listed under it.
       </span>
     </div>
   );

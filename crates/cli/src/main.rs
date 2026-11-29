@@ -9,7 +9,7 @@ mod applied;
 mod args;
 mod asked;
 mod attached;
-mod blueprinted;
+mod behaved;
 mod callers;
 mod channels;
 mod client;
@@ -22,12 +22,10 @@ mod docs;
 mod drained;
 mod environs;
 mod examples;
-mod explain;
 mod extensions;
 mod external;
 mod files;
 mod flagged;
-mod fmt;
 mod followed;
 mod follows;
 mod gitseen;
@@ -44,14 +42,13 @@ mod ran;
 mod records;
 mod removed;
 mod repack;
-mod sandbox;
-mod schema;
+mod routed;
 mod serve;
+mod settled;
 mod signins;
 mod sought;
 mod spent;
 mod store;
-mod texts;
 mod topics;
 mod trash;
 mod work;
@@ -132,9 +129,8 @@ async fn act(args: &Args) -> ExitCode {
         // Asked of a factory that is stopped, and done to its files.
         "repack" if !args.has("help") => return repack::repack(args),
         "apart" if !args.has("help") => return moved::apart(args).await,
-        // Laying blueprints out is a matter of their text and nobody's daemon.
-        "fmt" if !args.has("help") => return fmt::fmt(args),
-        // A program of its own, which a blueprint hosts: it talks to no daemon.
+        // Laying behaviours out is a matter of their text and nobody's daemon.
+        // A program of its own, which a behaviour hosts: it talks to no daemon.
         "store" if !args.has("help") => return store::store(args).await,
         // Asked by git, of a step that sends a branch as a key the factory
         // keeps: it talks to no daemon either.
@@ -209,11 +205,6 @@ async fn act(args: &Args) -> ExitCode {
         "file" | "files" => files::file(&client, args).await,
         "workspace" | "workspaces" => workspaces::workspace(&client, args).await,
         "fleet" => work::fleet(&client, args).await,
-        "check" => work::check(&client, args).await,
-        "explain" => explain::explain(&client, args).await,
-        "sandbox" => sandbox::sandbox(&client, args).await,
-        "graph" => work::graph(&client, args).await,
-        "schema" => schema::schema(&client).await,
         "apply" => work::apply(&client, args).await,
         "instances" => work::instances(&client, args).await,
         "instance" => work::instance(&client, args).await,
@@ -245,19 +236,19 @@ async fn act(args: &Args) -> ExitCode {
         "emit" => collab::emit(&client, args).await,
         "metrics" => collab::metrics(&client, args).await,
         "compare" | "comparisons" => compare::compare(&client, args).await,
-        "texts" => texts::texts(&client, args).await,
-        "own" => texts::own(&client, args).await,
+        "behaviour" | "behaviours" => behaved::behaviour(&client, args).await,
         "example" | "examples" => examples::example(&client, args).await,
         "services" => collab::services(&client).await,
         "device" | "devices" => devices::device(&client, args).await,
         "names" | "name" => devices::names(&client, args).await,
-        "extension" | "extensions" => extensions::extension(&client, args).await,
+        "package" | "packages" => extensions::extension(&client, args).await,
         "signin" | "signins" => signins::signin(&client, args).await,
         "secret" | "secrets" => signins::secret(&client, args).await,
         "caller" | "callers" => callers::caller(&client, args).await,
         "invite" | "tier" | "key" | "keys" | "give" => collab::admin(&client, args).await,
         "group" | "groups" => grouped::group(&client, args).await,
         "flag" | "flags" => flagged::run(&client, args).await,
+        "settings" => settled::run(&client, args).await,
         other => return usage(&format!("`{other}` is not a command; `{} help` lists them", brand::CLI)),
     };
     match outcome {

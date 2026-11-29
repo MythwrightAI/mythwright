@@ -14,7 +14,9 @@
 //! Nothing here scores anybody: a vote is what its agent chose, and what
 //! a review comes to is a count of those.
 
-use blueprint::{ActionSpec, ValueType as T};
+use behaviour::ActionSpec;
+
+use behaviour::ValueType as T;
 use conductor::{ActionError, Registry};
 use serde_json::{Value, json};
 
@@ -123,7 +125,7 @@ fn text(args: &kernel::Fields, key: &str) -> Option<String> {
     args.get(key).and_then(Value::as_str).map(str::to_string).filter(|text| !text.is_empty())
 }
 
-/// Adds what is asked here to what a blueprint can do.
+/// Adds what is asked here to what a behaviour can do.
 pub fn register(registry: &mut Registry) {
     add(
         registry,

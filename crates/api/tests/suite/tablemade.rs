@@ -10,7 +10,7 @@ use crate::Rig;
 /// `std/table` applied for Shop under its usual key, as whoever `token` is.
 fn made(name: &str, layout: &str) -> Value {
     let params = json!({ "name": name, "layout": layout });
-    json!({ "blueprint": "std/table", "project": "shop", "key": format!("table-{name}"), "params": params, "wait": true })
+    json!({ "behaviour": "std/table", "project": "shop", "key": format!("table-{name}"), "params": params, "wait": true })
 }
 
 async fn key(rig: &Rig, scopes: &[&str]) -> String {
@@ -42,7 +42,7 @@ async fn a_table_made_from_the_side_panel_is_applied_as_whoever_asked_and_refuse
     let instance = applied["instance"].as_str().unwrap().to_string();
     let read = rig.read(&format!("/api/instances/{instance}")).await;
     assert_eq!(read["instance"]["key"], "table-reading", "{read}");
-    assert_eq!(read["instance"]["blueprint"], "std/table", "{read}");
+    assert_eq!(read["instance"]["behaviour"], "std/table@2", "{read}");
     let ensured = rig.event("collection.ensured", |event| event.data["name"] == "reading").await;
     assert_eq!(ensured.source.actor.as_deref(), Some(nell.actor.as_str()), "declared as whoever asked");
     let reading = table(&rig, "reading").await.expect("the table is there");
@@ -102,7 +102,7 @@ async fn a_table_made_anew_is_the_same_done_twice_under_its_own_key_and_never_de
     let still = table(&rig, "reading").await.unwrap();
     assert_eq!(still["views"][0]["kind"], "gallery", "{still}");
 
-    // Nor is the board, which another blueprint declared, declared over.
+    // Nor is the board, which another behaviour declared, declared over.
     let board = rig.send("/api/apply", made("board", "list")).await;
     assert_eq!(board["finished"]["status"], "failed", "{board}");
     let kept = table(&rig, "board").await.unwrap();

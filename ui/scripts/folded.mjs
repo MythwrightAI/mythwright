@@ -1,5 +1,5 @@
-// Of what the Resources panel lists, three parts start unfolded
-// (Projects, Factory, Blueprints) and everything else starts folded
+// Of what the Resources panel lists, two parts start unfolded
+// (Projects, Factory) and everything else starts folded
 // (`src/folds.ts`): Pinned and Recents, each project, and everything
 // under those. A check that goes through the panel
 // unfolds what it needs as a person would: by pressing Expand all at the
@@ -8,7 +8,7 @@
 // open already as it is.
 //
 // Expand all unfolds what was read when it is pressed and nothing more,
-// so `unfoldAll` presses it once the factory's blueprints are listed, and
+// so `unfoldAll` presses it once the factory's behaviours are listed, and
 // a check that makes a project afterwards presses it again, or unfolds
 // that project.
 
@@ -19,7 +19,7 @@ export const resourcesOf = (page) => page.locator('nav.sidebar[aria-label="Resou
  * Presses Expand all in the Resources panel, showing the panel first
  * where it is not, and then shows what was showing before. It waits for
  * every part of the panel to be unfolded, and for the factory's
- * blueprints to be read and unfolded too.
+ * behaviours to be read and unfolded too.
  */
 export async function unfoldAll(page) {
   const panel = resourcesOf(page);
@@ -33,17 +33,13 @@ export async function unfoldAll(page) {
   const press = () => panel.getByRole('button', { name: 'Expand all', exact: true }).click();
   await press();
   await panel.locator('h3 .section-fold[aria-expanded="false"]').first().waitFor({ state: 'detached' });
-  // The factory's blueprints are listed once they are read: pressed again then, their families and parts unfold too.
-  await panel.locator('.nav-note', { hasText: 'Reading what there is' }).waitFor({ state: 'detached' });
-  await press();
   if (shown !== 'Resources') await (shown ? rail.getByRole('button', { name: shown, exact: true }) : resources).click();
 }
 
 /**
  * Unfolds one fold of the panel by its arrow, called `name` as its arrow
- * says (`Unfold Shop`, `Unfold Shop repo`, `Unfold the parts of
- * std/board`), or a line that folds (a family of blueprints, a project's
- * Blueprints) handed as a locator; one that is open already is left so.
+ * says (`Unfold Shop`, `Unfold Shop repo`), or a line that folds handed as
+ * a locator; one that is open already is left so.
  */
 export async function unfold(page, what) {
   if (typeof what !== 'string') {

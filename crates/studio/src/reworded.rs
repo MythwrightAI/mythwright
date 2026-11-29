@@ -40,7 +40,7 @@ impl Collections {
     /// Writes each number a record of `collection` holds of a choice as
     /// the word it comes to, record by record under its turn and as it is
     /// then, each with what is said of it in the same write: done through
-    /// the blueprint whose step declares the table, where one does.
+    /// the behaviour whose step declares the table, where one does.
     /// `fields` are those whose numbers it is to take as words.
     pub(crate) async fn reword(
         &self,

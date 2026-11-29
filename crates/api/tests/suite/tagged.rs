@@ -10,7 +10,7 @@
 //! not the board is handed no such line and counts none; a comment on a
 //! record of a table kept private names her and tells her nothing; a
 //! comment said with a key of the other names its maker and the first,
-//! and only the first is told; and a blueprint's step that says something
+//! and only the first is told; and a behaviour's step that says something
 //! on a record names her the same way.
 
 use reqwest::{Method, StatusCode};
@@ -33,7 +33,7 @@ steps:
       history: [record.*]
 "#;
 
-/// A blueprint whose step says something on a card.
+/// A behaviour whose step says something on a card.
 fn saying(card: &str, body: &str) -> String {
     format!(
         "blueprint: says\npermissions: [board]\nsteps:\n  say:\n    do: record.comment\n    with: {{ id: {card}, body: \"{body}\" }}\n"
@@ -85,7 +85,7 @@ async fn somebody_named_on_a_record_they_may_read_is_told_in_their_box_by_every_
     let (mira, nell) = (person(&rig, "Mira").await, person(&rig, "Nell").await);
     rig.send("/api/projects", json!({ "name": "Shop" })).await;
     for asked in [
-        json!({ "blueprint": "std/board", "project": "shop", "wait": true }),
+        json!({ "behaviour": "std/board", "project": "shop", "wait": true }),
         json!({ "source": NOTES, "project": "shop", "wait": true }),
     ] {
         let applied = rig.send("/api/apply", asked).await;
@@ -160,7 +160,7 @@ async fn somebody_named_on_a_record_they_may_read_is_told_in_their_box_by_every_
     assert!(newest["from"].as_str().unwrap().starts_with("key:"), "{newest}");
     assert_eq!(commented(&rig, &mira.token).await.0.len(), 2);
 
-    // 5: a blueprint's step says something on the card that names her: the same.
+    // 5: a behaviour's step says something on the card that names her: the same.
     let applied = rig
         .send(
             "/api/apply",

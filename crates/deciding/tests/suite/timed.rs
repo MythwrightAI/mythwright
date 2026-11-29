@@ -24,11 +24,11 @@ fn added(at: i64, status: &str) -> Line {
     }
 }
 
-/// A move at `at` minutes, by a person, or through a blueprint where `through` says one.
+/// A move at `at` minutes, by a person, or through a behaviour where `through` says one.
 fn moved(at: i64, from: &str, to: &str, by: &str, through: Option<&str>) -> Line {
     let mut data = json!({ "from": from, "to": to });
-    if let Some(blueprint) = through {
-        data["through"] = json!(blueprint);
+    if let Some(behaviour) = through {
+        data["through"] = json!(behaviour);
     }
     let who = by.split(':').nth(1).unwrap_or_default().to_string();
     Line { topic: "board.item.moved".into(), ts: NOON + at * MINUTE, actor: by.into(), who, data }

@@ -152,11 +152,11 @@ test('what filling a column takes is said from what its table and the field say,
   assert.deepEqual(priority.notes, ['A row that leaves it empty stands for normal.']);
 });
 
-test('whose a column is, and what blueprints call it, is said of every column', () => {
+test('whose a column is, and what behaviours call it, is said of every column', () => {
   const added = whose(field('story_points', 'number', { added: true, label_chosen: 'Story Points' }));
-  assert.deepEqual(added, { words: 'A column somebody added to this table', more: 'Blueprints and files call it story_points.' });
+  assert.deepEqual(added, { words: 'A column somebody added to this table', more: 'Behaviours and files call it story_points.' });
   const declared = whose(field('status', 'choice'), 'std/board');
   assert.equal(declared.words, 'This column is read by std/board, which declares it');
-  assert.equal(declared.more, 'What it holds, and whether it is there, are changed where the table is declared. Blueprints and files call it status.');
+  assert.equal(declared.more, 'What it holds, and whether it is there, are changed where the table is declared. Behaviours and files call it status.');
   assert.equal(whose(field('status', 'choice')).words, 'This column is read by what declares the table');
 });

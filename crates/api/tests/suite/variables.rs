@@ -1,5 +1,5 @@
 //! The variables of a factory's profile: set whole by its owner with
-//! `std/profile`, and read by every blueprint there as
+//! `std/profile`, and read by every behaviour there as
 //! `profile.vars`.
 
 use reqwest::{Method, StatusCode};
@@ -7,7 +7,7 @@ use serde_json::{Value, json};
 
 use crate::Rig;
 
-/// A blueprint that needs nothing, and gives out what it reads.
+/// A behaviour that needs nothing, and gives out what it reads.
 const READER: &str = "\
 blueprint: reader
 permissions: []
@@ -20,7 +20,7 @@ outputs:
 ";
 
 fn asking(vars: Value) -> Value {
-    json!({ "blueprint": "std/profile", "params": { "vars": vars }, "wait": true })
+    json!({ "behaviour": "std/profile", "params": { "vars": vars }, "wait": true })
 }
 
 /// Sets the variables as the owner, and gives back how that went.
@@ -28,7 +28,7 @@ pub(crate) async fn set(rig: &Rig, vars: Value) -> Value {
     rig.send("/api/apply", asking(vars)).await["finished"].clone()
 }
 
-/// What a blueprint applied in this factory reads of them.
+/// What a behaviour applied in this factory reads of them.
 pub(crate) async fn read(rig: &Rig) -> Value {
     let applied = rig.send("/api/apply", json!({ "source": READER, "wait": true })).await;
     assert_eq!(applied["finished"]["status"], "ok", "{applied}");
@@ -59,7 +59,7 @@ async fn the_owner_says_what_is_true_of_the_profile_and_every_blueprint_there_re
         })
     );
 
-    // A command is not handed them: it has what a blueprint passes it.
+    // A command is not handed them: it has what a behaviour passes it.
     // Of everything the first is started with, it says what the factory
     // tells every program, and whatever holds the address: which is
     // nothing.
@@ -126,7 +126,7 @@ outputs:
     // No instance is left alive holding them: they are the factory's, and
     // are there until they are set again. Applied with none, there are none.
     assert_eq!(rig.read("/api/instances?live=true").await["instances"], json!([]));
-    let finished = rig.send("/api/apply", json!({ "blueprint": "std/profile", "wait": true })).await;
+    let finished = rig.send("/api/apply", json!({ "behaviour": "std/profile", "wait": true })).await;
     assert_eq!(finished["finished"]["outputs"]["removed"], json!(["api", "region"]));
     assert_eq!(read(&rig).await["all"], json!({}));
     assert_eq!(said(&rig).await.len(), 3);
@@ -174,11 +174,6 @@ async fn a_members_key_and_an_agent_may_not_set_the_variables_or_take_them_away(
         let (status, _) = rig.call(Method::POST, &stop, Some(token), Some(json!({}))).await;
         assert_eq!(status, StatusCode::OK);
     }
-    // Nor may a blueprint that does not say it takes `admin`.
-    let quiet = "blueprint: quiet\npermissions: [fleet]\nsteps:\n  set: { do: profile.set, with: { vars: { a: 1 } } }\n";
-    let checked = rig.send("/api/blueprints/check", json!({ "source": quiet })).await;
-    assert!(checked["diagnostics"].to_string().contains("not listed under `permissions`"), "{checked}");
-
     assert_eq!(read(&rig).await["all"], json!({ "api": "https://api.example" }));
     assert_eq!(said(&rig).await.len(), 1, "one change, the owner's");
 }

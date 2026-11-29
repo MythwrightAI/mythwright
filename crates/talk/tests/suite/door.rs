@@ -1,7 +1,7 @@
 //! The door of a channel kept to its members (`talk::door`): an open
 //! one kept and a kept one opened again, who is in one from the first,
 //! somebody leaving, whether its agents are asked nowhere else, and how
-//! a blueprint's step finds the kept channel it asked for before. Each
+//! a behaviour's step finds the kept channel it asked for before. Each
 //! with what is said of it, to whom, and what the memory that answers
 //! for events says on each side of the write.
 

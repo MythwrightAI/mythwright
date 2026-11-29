@@ -1,17 +1,17 @@
 //! Where a path of a project's is: in the project's own folder, or, where
 //! it begins `@blueprints/`, in the factory's place for the project's own
-//! blueprints (`conductor::library::folders`), which is in the factory's
-//! data folder and never the project's. Every route that reads or writes a
-//! project's file asks here first, so that a fork, the fleet's blueprint
-//! and anything else of the project's own is read, written, said to have
-//! changed, scanned and put in the Trash as any file of the project is.
+//! files, which is in the factory's data folder and never the project's.
+//! Every route that reads or writes a project's file asks here first, so
+//! that the project's own words, and anything else of its own the factory
+//! keeps, are read, written, said to have changed, scanned and put in the
+//! Trash as any file of the project is.
 
-use texts::library::folders::{PLACE, in_place, kept_at};
+use crate::own::{PLACE, in_place, kept_at};
 
 use super::*;
 
 /// A project's two folders: its own, and the factory's place for its
-/// own blueprints.
+/// own behaviours.
 #[derive(Clone, Debug)]
 pub struct Roots {
     pub dir: PathBuf,
@@ -38,7 +38,7 @@ impl Roots {
         }
         if rest.is_empty() {
             return Err(Error::invalid(format!(
-                "`{path}` is where the factory keeps the project's own blueprints"
+                "`{path}` is where the factory keeps the project's own files"
             )));
         }
         if root.exists() {
@@ -93,7 +93,7 @@ impl Roots {
 }
 
 impl Projects {
-    /// Where the factory keeps `id`'s own blueprints: in its data folder,
+    /// Where the factory keeps `id`'s own files: in its data folder,
     /// or beside where it makes projects where it was told of none.
     pub fn place_of(&self, id: &str) -> PathBuf {
         let data = self.data.lock().expect("projects lock").clone();
@@ -106,16 +106,16 @@ impl Projects {
     }
 
     /// Where a file of a project is on the disk, with nothing asked of it:
-    /// for whatever reads a project's own blueprints as a library does.
+    /// for whatever reads a project's own behaviours as a library does.
     pub fn file_of(&self, id: &str, path: &str) -> Option<PathBuf> {
         let roots = Roots { dir: self.dir_of(id)?, place: self.place_of(id) };
         let (root, rest) = roots.of(path);
-        texts::library::is_safe_name(rest).then(|| root.join(rest))
+        crate::own::is_safe_name(rest).then(|| root.join(rest))
     }
 }
 
 impl Projects {
-    /// Carries the factory's place for `id`'s own blueprints into the
+    /// Carries the factory's place for `id`'s own behaviours into the
     /// Trash's folder of the project's entry `trash` (`into`), or back out
     /// of it, so that it goes into the Trash with its project and comes
     /// back with it. Kept there as what the entry keeps (`crate::trashed::KEPT`),

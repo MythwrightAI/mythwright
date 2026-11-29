@@ -28,7 +28,9 @@
 //! contest for a person, every branch kept: no challenger is taken in its
 //! place.
 
-use blueprint::{ActionSpec, ValueType as T};
+use behaviour::ActionSpec;
+
+use behaviour::ValueType as T;
 use conductor::{ActionError, Registry};
 use serde_json::{Value, json};
 
@@ -356,7 +358,7 @@ pub fn outcome(asked: &Asked) -> Result<Outcome, String> {
     }
 }
 
-/// Adds `contest.outcome` to what a blueprint can do.
+/// Adds `contest.outcome` to what a behaviour can do.
 pub fn register(registry: &mut Registry) {
     add(
         registry,
@@ -432,7 +434,7 @@ pub fn register(registry: &mut Registry) {
             let scores = |way: &str| -> Vec<String> {
                 let said = of_judges.iter().find(|one| text(one, "way") == way);
                 let lines = |value: &Value| match value {
-                    Value::Array(each) => each.iter().map(blueprint::expr::display).collect(),
+                    Value::Array(each) => each.iter().map(kernel::text::display).collect(),
                     Value::String(words) => words.lines().map(str::to_string).collect(),
                     _ => Vec::new(),
                 };

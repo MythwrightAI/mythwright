@@ -314,7 +314,7 @@ async fn a_review_that_asks_for_another_in_its_place_is_not_taken_for_one_that_s
     moved(&rig, &first, "done", mark).await;
     // The command let go, the handler that was kept at it has done.
     rig.event("run.finished", move |event| {
-        event.seq > ending && event.data["blueprint"] == "std/reviewing" && event.data["flow"] == "on.due"
+        event.seq > ending && event.data["behaviour"] == "std/reviewing@20" && event.data["flow"] == "on.due"
     })
     .await;
     assert_eq!(rig.count_of("card.waits").await, 0, "{}", rig.lately().await);
@@ -417,7 +417,7 @@ async fn finished(rig: &Rig, mark: u64, flow: &'static str, by: impl Fn(&Value) 
         loop {
             let event = follow.next().await.unwrap();
             let Some(run) = event.source.run.clone() else { continue };
-            if event.data["blueprint"] != "std/reviewing" || event.data["flow"] != flow {
+            if event.data["behaviour"] != "std/reviewing@20" || event.data["flow"] != flow {
                 continue;
             }
             if runs(rig).await.iter().any(|ran| ran.id == run && by(&ran.event)) {
@@ -440,7 +440,7 @@ async fn shop_reviewed_by_waits(rig: &Rig, at: &Path) {
     git(dir, &["commit", "--quiet", "-m", "first"]);
     let columns = ["draft", "ready", "doing", "review", "done"];
     let board = json!({
-        "blueprint": "std/board", "project": "shop", "params": { "columns": columns }, "wait": true,
+        "behaviour": "std/board", "project": "shop", "params": { "columns": columns }, "wait": true,
     });
     let applied = rig.send("/api/apply", board).await;
     assert_eq!(applied["finished"]["status"], "ok", "{applied}");
@@ -449,13 +449,13 @@ async fn shop_reviewed_by_waits(rig: &Rig, at: &Path) {
         crate::standin::cmd(&["held", &path, "review"])
     };
     let text = WAITS.replace("BEFORE", &hold("before")).replace("AFTER", &hold("after"));
-    let saved = json!({ "path": format!("@blueprints/{}", brand::blueprint_file("waits")), "content": text });
+    let saved = json!({ "path": format!("@blueprints/{}", brand::text_file("waits")), "content": text });
     let (status, answer) =
         rig.call(reqwest::Method::PUT, "/api/projects/shop/file", Some(&rig.token), Some(saved)).await;
     assert_eq!(status, reqwest::StatusCode::OK, "{answer}");
     let mut params = params(json!({}));
     params["review"] = json!("waits");
-    let fleet = json!({ "blueprint": "std/fleet", "project": "shop", "params": params, "wait": true });
+    let fleet = json!({ "behaviour": "std/fleet", "project": "shop", "params": params, "wait": true });
     let applied = rig.send("/api/apply", fleet).await;
     assert_eq!(applied["finished"]["status"], "ok", "{applied}");
 }

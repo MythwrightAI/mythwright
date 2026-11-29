@@ -3,11 +3,11 @@
 //! in a terminal): one sentence, with when beside it where there is a
 //! when, each door writing the time as it writes times.
 //!
-//! In this order: what was last loaded through Run (its deploy blueprint,
+//! In this order: what was last loaded through Run (its deploy behaviour,
 //! under `deploy-<env>`); else the latest run of anything applied under
 //! the environment, said as what was applied; else, where something runs
 //! under it with no run of it read, that; else that nothing ran, with the
-//! command that names the blueprint it is loaded by where it names none.
+//! command that names the behaviour it is loaded by where it names none.
 //! Nothing is ever said to have not run beside something that runs.
 //!
 //! The runs that acted under it are listed the same way ([`runs`]), the
@@ -46,7 +46,7 @@ pub struct Thing {
     pub parent: Option<String>,
     /// The environment it runs under, the empty text for none.
     pub environment: String,
-    pub blueprint: String,
+    pub behaviour: String,
     pub key: String,
     /// Who applied it, by name.
     pub by_name: String,
@@ -68,7 +68,7 @@ pub struct Read {
 pub struct Last {
     /// `loaded` (through Run), `applied` (something applied under it),
     /// `running` (something runs under it with no run of it read),
-    /// `unsaid` (nothing ran, and it names no blueprint it is loaded by),
+    /// `unsaid` (nothing ran, and it names no behaviour it is loaded by),
     /// `never` (nothing ran).
     pub kind: &'static str,
     /// The sentence, without when.
@@ -95,7 +95,7 @@ pub fn how(status: Option<&str>) -> &'static str {
 
 /// What `name` of `project` last ran. `loaded` is what it was last loaded
 /// with through Run and how that run went, where it was; `deploy` the
-/// blueprint it says it is loaded by; `read` what was read of the project,
+/// behaviour it says it is loaded by; `read` what was read of the project,
 /// nothing where whoever asks may not be told what runs.
 pub fn last(
     project: &str,
@@ -144,12 +144,12 @@ pub fn last(
     };
     match deploy {
         None => {
-            let command = format!("`{} project environment {project} {name} deploy <blueprint>`", brand::CLI);
+            let command = format!("`{} project environment {project} {name} deploy <behaviour>`", brand::CLI);
             let said = match nothing {
                 Some(nothing) => {
-                    format!("{nothing}, and no blueprint loads it from a branch: {command} names one")
+                    format!("{nothing}, and no behaviour loads it from a branch: {command} names one")
                 }
-                None => format!("No blueprint loads it from a branch: {command} names one"),
+                None => format!("No behaviour loads it from a branch: {command} names one"),
             };
             plain("unsaid", said)
         }
@@ -197,10 +197,7 @@ pub fn runs(name: &str, read: &Read) -> Vec<Acted> {
         while let Some(parent) = top.parent.as_deref().and_then(under) {
             top = parent;
         }
-        let what = match top.key.is_empty() || top.key == top.blueprint {
-            true => top.blueprint.clone(),
-            false => format!("{} as {}", top.blueprint, top.key),
-        };
+        let what = kernel::parts::instance_called(&top.behaviour, &top.key);
         listed.push(Acted {
             run: once.id.clone(),
             status: once.status.clone(),

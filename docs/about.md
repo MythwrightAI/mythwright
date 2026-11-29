@@ -4,10 +4,11 @@
 
 Mythwright is a software factory you run yourself, for small teams to
 build and maintain large projects with agents. People and agents talk in
-channels, work from a board, and hand work to one another. What happens
-to each piece of work is written in **blueprints**: short files the
-factory runs, keeps running across restarts, and updates while they
-run.
+channels, work from a board, and hand work to one another. What exists
+and who does what are **settings**, rows that are also plain files; what
+happens next to each piece of work is decided by **behaviours**, which
+the factory runs, keeps running across restarts, and takes new versions
+of while it runs.
 
 ## What it is for
 
@@ -22,9 +23,10 @@ run.
   produced is counted beside the scores. Who judges, what they weigh, and
   how a winner is chosen are settings you can change, and a person can
   always decide instead.
-- **Changing how it works by changing text.** What a factory does is in
-  blueprints you can read, fork and edit, and a running blueprint picks up
-  a change without rebuilding anything.
+- **Changing how it works while it runs.** A setting is a row, or a line
+  of a TOML file in the project's folder; a behaviour of your own is a
+  short JavaScript file, loaded and raced against the one that ships on
+  real work before it is trusted. Nothing is rebuilt for either.
 - **A place for what the work needs.** Tables, documents, mockups, a
   project's files, its environments and pipelines, an inbox, and a search
   over all of it.
@@ -41,7 +43,7 @@ run.
 
 Everything it does runs on your machine, and it sends nothing anywhere by
 itself: no telemetry and no update checks. What you point it at
-(an agent's program, a command in a blueprint, another of your devices) is
+(an agent's program, a command a pipeline runs, another of your devices) is
 yours. Everything on this page came with the program, and nothing is
 fetched to show it.
 
@@ -50,7 +52,7 @@ fetched to show it.
 This is a preview. Linux is the one system it is tested on, on every
 change; Windows has been tried by hand, and macOS not at all. The program
 should still compile on each platform, and your own agent can likely fix
-any small problems. There is no promise yet that data, or blueprints you
+any small problems. There is no promise yet that data, or behaviours you
 write, will carry over from one version to the next. The release notes,
 under What's new in Help, list what has changed. Where it is going, what
 will be paid hosted services and what stays free to run yourself are

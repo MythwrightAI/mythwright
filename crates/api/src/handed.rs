@@ -20,7 +20,7 @@
 //! said: it takes what the event took (`RunCx::about` in the runner),
 //! and is handed out as any event is.
 //!
-//! What is not held here is what a blueprint does with what it heard: an
+//! What is not held here is what a behaviour does with what it heard: an
 //! instance's state, what it started and with which params, and what its
 //! own events say (an `emit` step, an action's) are its applier's to
 //! have said.

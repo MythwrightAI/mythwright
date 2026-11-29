@@ -14,12 +14,12 @@
 use std::path::PathBuf;
 use std::time::Duration;
 
-use agents::rule::{Asked, Decision, Offered, RULE, ask, in_turn};
+use agents::rule::{Asked, Decision, Offered, in_turn, shipped};
 use agents::{Extension, NewSignIn, SignIn, SlotSpec, TurnInfo, TurnRequest};
-use conductor::Library;
 use kernel::{Principal, PrincipalKind};
 use serde_json::json;
 
+use crate::plan::{plan, step};
 use crate::{Rig, ada, soon};
 
 const SCRIPT: &str = r#"#!/bin/sh
@@ -721,23 +721,20 @@ async fn only_the_owner_manages_sign_ins_and_telling_an_agent_to_draw_one_takes_
 }
 
 #[tokio::test]
-async fn a_blueprint_says_what_an_agent_draws_its_sign_in_from() {
+async fn what_a_behaviour_decides_says_what_an_agent_draws_its_sign_in_from() {
     let pool = Pool::new().await;
     pool.rig.agent("seed", "fake").await;
     pool.holds("plan", "token", "token-of-plan", 1).await;
     pool.holds("paid", "key", "key-that-is-paid-for", 1).await;
-    let fleet = r#"
-blueprint: fleet
-permissions: [agents, secrets:use]
-steps:
-  builder:
-    do: agent.ensure
-    with: { name: builder, adapter: standin, signins: [subscription, paid] }
-  work:
-    do: agent.task
-    with: { slot: builder, prompt: "build the cart" }
-"#;
-    let run = pool.rig.run(fleet, json!({})).await;
+    let steps = vec![
+        step(
+            "builder",
+            "agent.ensure",
+            json!({ "name": "builder", "adapter": "standin", "signins": ["subscription", "paid"] }),
+        ),
+        step("work", "agent.task", json!({ "slot": "builder", "prompt": "build the cart" })),
+    ];
+    let run = pool.rig.run(plan("fleet", &[], steps, json!({})), json!({})).await;
     assert_eq!(run.status, conductor::RunStatus::Ok, "{:?}", run.error);
     let slot = pool.rig.agents.slot("builder").await.unwrap();
     assert_eq!(slot.signins, ["subscription", "paid"]);
@@ -801,8 +798,7 @@ fn asked(signins: Vec<Offered>) -> Asked {
 
 #[test]
 fn the_rule_that_ships_takes_the_one_used_longest_ago_of_the_first_choice_with_any_free_and_else_waits() {
-    let rule = conductor::standard().load(RULE, None).expect("the rule ships with the product");
-    let says = |signins: Vec<Offered>| ask(&rule, &asked(signins)).unwrap();
+    let says = |signins: Vec<Offered>| shipped(&asked(signins));
     let take = |name: &str| Decision::Take(name.to_string());
 
     let pool = vec![offered("a", 0, true, 30), offered("b", 0, true, 10), offered("c", 0, true, 20)];
@@ -862,108 +858,6 @@ fn those_that_are_free_are_handed_the_rule_in_turn_by_choice_and_then_by_how_lon
     // Each is handed whole, as the rule is shown it among all of them.
     let whole = in_turn(&[offered("a", 0, true, 30)]);
     assert_eq!(whole, [offered("a", 0, true, 30)]);
-}
-
-#[test]
-fn a_rule_is_handed_those_in_turn_whatever_it_says_of_its_own_params_and_may_go_by_them_or_not() {
-    let pool = vec![offered("a", 0, true, 30), offered("b", 0, true, 10), offered("held", 0, false, 1)];
-    // One that goes by them: the second in turn.
-    let second = "blueprint: std/signin\npermissions: []\nparams:\n  in_turn: { type: list, default: [] }\noutputs:\n  \
-                  take: ${ params.in_turn[1].name }\n";
-    assert_eq!(ask(second, &asked(pool.clone())).unwrap(), Decision::Take("a".to_string()));
-    // One from before, which works it out for itself, says what it always did.
-    let before = "blueprint: std/signin\npermissions: []\nparams:\n  signins: { type: list, default: [] }\noutputs:\n  \
-                  take: ${ sort(sort(where(params.signins, \"free\", true), \"last_used\"), \"choice\")[0].name }\n  wait: true\n";
-    assert_eq!(ask(before, &asked(pool)).unwrap(), Decision::Take("b".to_string()));
-    assert_eq!(ask(before, &asked(vec![offered("held", 0, false, 1)])).unwrap(), Decision::Wait);
-}
-
-#[tokio::test]
-async fn the_rule_is_a_blueprint_and_the_one_put_in_its_place_is_what_shares_sign_ins_out() {
-    let pool = Pool::new().await;
-    pool.holds("a", "token", "token-of-a", 1).await;
-    pool.holds("b", "token", "token-of-b", 1).await;
-    pool.agent("one", &["subscription"]).await;
-    pool.agent("two", &["subscription"]).await;
-
-    // A rule of a factory's own: stay with the sign-in the conversation is
-    // under while it is free; never wait; and say why not, in its words.
-    pool.rig.library.put(
-        RULE,
-        r#"
-blueprint: std/signin
-permissions: []
-params:
-  conversation: { type: any, default: null }
-  signins: { type: list, default: [] }
-  slot: { type: string, default: "" }
-  patience: { type: bool, default: false }
-outputs:
-  take: ${ where(where(params.signins, "free", true), "name", params.conversation)[0].name ?? sort(where(params.signins, "free", true), "last_used")[0].name }
-  wait: ${ params.patience }
-  says: "every sign-in ${params.slot} may draw is in use, and this factory does not wait"
-"#,
-    );
-    for _ in 0..3 {
-        assert_eq!(pool.does("one", "work").await.error, None);
-    }
-    let starts: Vec<(String, String)> =
-        pool.starts().into_iter().map(|start| (start[1].clone(), start[4].clone())).collect();
-    let carried = ("token-of-a".to_string(), "run --carry-on s-1".to_string());
-    assert_eq!(
-        starts,
-        [("token-of-a".to_string(), "run".to_string()), carried.clone(), carried],
-        "it stays where its conversation is, which the rule that ships would not"
-    );
-
-    // With both held, the next fails at once, as this rule says.
-    pool.gate("first");
-    pool.gate("second");
-    pool.rig.clock.advance(Duration::from_secs(1));
-    let first = pool.asks("one", "wait here [hold:first]").await;
-    pool.held(&first, "first").await;
-    let second = pool.asks("two", "wait here [hold:second]").await;
-    assert_eq!(pool.held(&second, "second").await, "b");
-    pool.agent("three", &["subscription"]).await;
-    let refused = pool.does("three", "work").await.error.unwrap();
-    assert_eq!(refused, "every sign-in three may draw is in use, and this factory does not wait");
-    pool.open("first").await;
-    pool.open("second").await;
-    pool.ended(&first).await;
-    pool.ended(&second).await;
-}
-
-#[tokio::test]
-async fn a_rule_that_does_not_check_does_anything_or_chooses_what_is_not_free_fails_the_work_and_says_so() {
-    let pool = Pool::new().await;
-    pool.holds("a", "token", "token-of-a", 1).await;
-    pool.agent("one", &["subscription"]).await;
-    let rule = |outputs: &str| format!("blueprint: std/signin\npermissions: []\n{outputs}");
-    for (text, says) in [
-        (
-            rule("outputs:\n  take: nonesuch\n"),
-            "chose `nonesuch` for `one`, which is not one of the sign-ins it was told are free",
-        ),
-        (
-            rule("outputs:\n  take: ${ nonsense( }\n"),
-            "the rule for choosing a sign-in, `std/signin`, does not check",
-        ),
-        (rule("outputs:\n  take: ${ 1 + 1 }\n"), "gave `take` as 2, which is not the name of a sign-in"),
-        (
-            rule("steps:\n  loud: { do: noop }\noutputs:\n  take: a\n"),
-            "It is asked before every turn and never run",
-        ),
-        (
-            rule("outputs:\n  take: null\n"),
-            "says that `one` is to be handed no sign-in, and is not to wait for one",
-        ),
-    ] {
-        pool.rig.library.put(RULE, &text);
-        let failed = pool.does("one", "work").await.error.unwrap();
-        assert!(failed.contains(says), "{failed}");
-    }
-    assert!(pool.starts().is_empty(), "and its program is not started to sign in some other way");
-    assert!(pool.signin("a").held_by.is_empty());
 }
 
 /// What a drain says becomes of a turn in hand that `outlives` the daemon, under such a `signin`.

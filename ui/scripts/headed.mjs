@@ -35,12 +35,13 @@
 //
 // The environment variables are those of walkthrough.mjs.
 import { execFile, spawn, spawnSync } from 'node:child_process';
-import { mkdir, readdir, rm, writeFile } from 'node:fs/promises';
+import { mkdir, readdir, rm } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { promisify } from 'node:util';
 import { chromium } from 'playwright-core';
 import { drawerAtRest, sideSettled } from './drawer.mjs';
+import { behaviour, loaded } from './behaved.mjs';
 import { endsWithThis } from './ends.mjs';
 import { unfoldAll } from './folded.mjs';
 import { gearLine } from './gear.mjs';
@@ -53,36 +54,15 @@ const repo = resolve('..');
 const data = join(out, 'headed-data');
 const home = join(out, 'headed-home');
 
-const TABLES = `blueprint: stock
-description: A table wide enough to be scrolled sideways, and one only the owner may change.
-permissions: [projects, board]
-steps:
-  stock:
-    do: collection.ensure
-    with:
-      name: stock
-      fields:
-        title: { type: text, required: true }
-        status: { type: choice, of: [todo, doing, done] }
-        labels: { type: list }
-        due: { type: date }
-        points: { type: number }
-        packed: { type: flag }
-        aisle: { type: text }
-        bin: { type: text }
-        maker: { type: text }
-        note: { type: text }
-        shelf: { type: text }
-        zone: { type: text }
-  ledger:
-    do: collection.ensure
-    with:
-      name: ledger
-      takes: admin
-      fields:
-        title: { type: text, required: true }
-        sum: { type: number }
-`;
+const TABLES = behaviour({
+  name: 'stock',
+  description: 'A table wide enough to be scrolled sideways, and one only the owner may change.',
+  holds: ['projects', 'board'],
+  steps: [
+    { key: 'stock', do: 'collection.ensure', with: { name: 'stock', fields: { title: { type: 'text', required: true }, status: { type: 'choice', of: ['todo', 'doing', 'done'] }, labels: { type: 'list' }, due: { type: 'date' }, points: { type: 'number' }, packed: { type: 'flag' }, aisle: { type: 'text' }, bin: { type: 'text' }, maker: { type: 'text' }, note: { type: 'text' }, shelf: { type: 'text' }, zone: { type: 'text' } } } },
+    { key: 'ledger', do: 'collection.ensure', with: { name: 'ledger', takes: 'admin', fields: { title: { type: 'text', required: true }, sum: { type: 'number' } } } },
+  ],
+});
 /** The columns of the stock as they stand when no view says otherwise. */
 const STOOD = ['Title', 'Status', 'Labels', 'Due', 'Points', 'Packed', 'Aisle', 'Bin', 'Maker', 'Note', 'Shelf', 'Zone'];
 
@@ -109,11 +89,8 @@ try {
   await cli('fleet', 'init', 'shop');
   await cli('apply', 'fleet', '--project', 'shop');
   await cli('board', 'add', 'shop', 'Basket');
-  const shop = join(data, 'projects/shop');
-  const plan = join(shop, 'blueprints/stock.bp');
-  await mkdir(join(shop, 'blueprints'), { recursive: true });
-  await writeFile(plan, TABLES);
-  await cli('apply', plan, '--project', 'shop');
+  await loaded(cli, home, TABLES);
+  await cli('apply', 'stock', '--project', 'shop');
   await cli('record', 'add', 'shop', 'ledger', 'title=Shelving', 'sum=4');
   await cli('record', 'add', 'shop', 'ledger', 'title=Crates', 'sum=9');
 
@@ -337,7 +314,7 @@ try {
   expect(`the menu to be one panel with no frame, rounded and with a shadow, got ${JSON.stringify(style)}`, style.border === '0px' && style.radius >= 8 && style.shadow !== 'none');
   // What is true of a number today: a view is not held to one, and its rows are not gathered by one.
   expect(`the lines of a number's menu, got ${(await said(page)).join(' | ')}`, (await said(page)).join(' | ') === 'Sort ascending | Sort descending | Calculate | Freeze up to here | Hide | Move left | Move right | Insert left | Insert right | Duplicate column | What filling it takes | This column is read by stock, which declares it');
-  // A column its table's blueprint declares is not retyped or taken away here, and there is no line for what is not built, greyed or not (`columned.mjs` holds what changes a table's columns).
+  // A column its table's behaviour declares is not retyped or taken away here, and there is no line for what is not built, greyed or not (`columned.mjs` holds what changes a table's columns).
   const all = (await menu(page).innerText()).toLowerCase();
   for (const never of ['change type', 'delete', 'property', 'autofill', 'access']) expect(`the menu to say nothing of "${never}"`, !all.includes(never));
   expect('the first line to be the column: its mark as a button for the icons, and what it is called in a box of its own', (await menu(page).locator('.headmenu-column').getByRole('button', { name: 'Icon of Points', exact: true }).count()) === 1 && (await menu(page).locator('.headmenu-column').getByLabel('Name of Points').inputValue()) === 'Points');

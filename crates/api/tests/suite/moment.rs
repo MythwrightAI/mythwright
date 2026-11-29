@@ -51,7 +51,7 @@ async fn strike(rig: &Rig, n: u64, tallies: &[String]) {
 }
 
 /// Asks the agent `slot` of the shop something, as work of the shop's,
-/// in a blueprint of its own called after `n`: what was applied.
+/// in a behaviour of its own called after `n`: what was applied.
 async fn ask(rig: &Rig, slot: &str, n: u64, wait: bool) -> Value {
     let source = format!(
         "blueprint: asks-{n}\nsteps:\n  ask: {{ do: agent.task, with: {{ slot: {slot}, prompt: \"Say hello.\" }} }}\n"
@@ -209,7 +209,7 @@ fn held(file: &Path, called: &str, journal: &str) -> Held {
         kept: number(
             &connection,
             "SELECT coalesce(max(CAST(json_extract(state, '$.heard') AS INTEGER)), 0) FROM instances
-             WHERE blueprint = 'tally'",
+             WHERE behaviour = 'tally' OR behaviour LIKE 'tally@%'",
         ),
     }
 }

@@ -22,7 +22,7 @@ async fn add(collections: &Collections, to: &Collection, value: Value) -> studio
     collections.add(to, data(value), 1.0, &ada()).await.unwrap()
 }
 
-/// A board as a blueprint declares one, with `more` beyond a card's own fields.
+/// A board as a behaviour declares one, with `more` beyond a card's own fields.
 fn board(columns: &[&str], more: Value) -> Spec {
     let mut fields = data(json!({
         "title": { "type": "text", "required": true },

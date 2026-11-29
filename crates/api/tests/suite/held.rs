@@ -161,7 +161,7 @@ async fn an_agent_is_made_and_given_work_by_whoever_holds_what_it_does() {
     assert_eq!(status, StatusCode::OK, "{own}");
 
     // An agent the owner made holds what an agent does, which is more than
-    // this key: it is not given work by a blueprint the key applies.
+    // this key: it is not given work by a behaviour the key applies.
     rig.send("/api/agents", json!({ "name": "wide" })).await;
     let task = |slot: &str| {
         format!(
@@ -187,7 +187,7 @@ async fn an_agent_is_made_and_given_work_by_whoever_holds_what_it_does() {
 async fn what_is_shown_is_what_its_asker_may_read() {
     let rig = Rig::new().await;
     rig.send("/api/projects", json!({ "name": "Shop" })).await;
-    rig.send("/api/apply", json!({ "blueprint": "std/board", "project": "shop", "wait": true })).await;
+    rig.send("/api/apply", json!({ "behaviour": "std/board", "project": "shop", "wait": true })).await;
     rig.send("/api/agents", json!({ "name": "helper" })).await;
 
     // The fleet as it is read, for one who may see the fleet and no more: neither
@@ -753,7 +753,7 @@ async fn whether_an_actor_holds_a_scope_is_said_of_who_they_are_now_and_only_to_
     assert_eq!(ask(&key, "board:write").await, held(false, false));
 
     // And nobody learns by asking what they could not do themselves: a key
-    // that may run blueprints and holds no `projects` is told nothing of
+    // that may run behaviours and holds no `projects` is told nothing of
     // who does.
     let curious = key_of(&rig, &["blueprints", "board"]).await;
     let (status, why, answered) = asked_whether(&rig, &curious, &owner, "projects:write").await;
@@ -798,7 +798,7 @@ async fn a_card_passed_by_hand_is_merged_where_its_stage_says_so_for_one_who_hol
         async move {
             rig.event("run.finished", move |event| {
                 event.seq > after
-                    && event.data["blueprint"] == "std/working"
+                    && event.data["behaviour"] == "std/working@18"
                     && event.data["flow"] == "on.tidied"
             })
             .await;

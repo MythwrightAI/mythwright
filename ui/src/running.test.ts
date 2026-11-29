@@ -19,21 +19,21 @@ test('each id in a text is said once', () => {
   assert.deepEqual(idsIn('in_1m7qfzbgtp98vz92 and in_1m7qfzbgtp98vz92 and in_1m7qg52khgwyb62w'), ['in_1m7qfzbgtp98vz92', 'in_1m7qg52khgwyb62w']);
 });
 
-test('an id is said as the blueprint it runs and its key, as gone where it names nothing, and as itself until it is read', () => {
-  assert.equal(named({ blueprint: 'std/fleet', key: 'fleet-shop' }), 'std/fleet · fleet-shop');
-  assert.equal(titled('in_1m7qfzbgtp98vz92', { blueprint: 'std/board', key: 'board' }), 'std/board · board');
+test('an id is said as the behaviour it runs and its key, as gone where it names nothing, and as itself until it is read', () => {
+  assert.equal(named({ behaviour: 'std/fleet', key: 'fleet-shop' }), 'std/fleet · fleet-shop');
+  assert.equal(titled('in_1m7qfzbgtp98vz92', { behaviour: 'std/board', key: 'board' }), 'std/board · board');
   assert.equal(titled('in_1m7qfzbgtp98vz92', 'gone'), 'in_1m7qfzbgtp98vz92 (gone)');
   assert.equal(titled('in_1m7qfzbgtp98vz92', undefined), 'in_1m7qfzbgtp98vz92');
 });
 
 test('what was read of an id is kept, and let go of when whoever was signed in no longer is', () => {
   forgetRunning();
-  tell('in_1m7qfzbgtp98vz92', { blueprint: 'std/board', key: 'board' });
+  tell('in_1m7qfzbgtp98vz92', { behaviour: 'std/board', key: 'board' });
   const kept = known.value;
-  tell('in_1m7qfzbgtp98vz92', { blueprint: 'std/board', key: 'board' });
+  tell('in_1m7qfzbgtp98vz92', { behaviour: 'std/board', key: 'board' });
   assert.equal(known.value, kept, 'told the same again, nothing is drawn again for it');
   tell('in_1m7qg52khgwyb62w', 'gone');
-  assert.deepEqual(known.value, { in_1m7qfzbgtp98vz92: { blueprint: 'std/board', key: 'board' }, in_1m7qg52khgwyb62w: 'gone' });
+  assert.deepEqual(known.value, { in_1m7qfzbgtp98vz92: { behaviour: 'std/board', key: 'board' }, in_1m7qg52khgwyb62w: 'gone' });
   tell('in_1m7qfzbgtp98vz92', 'gone');
   assert.equal(known.value.in_1m7qfzbgtp98vz92, 'gone', 'one that was there and is no longer is said to be gone');
   forgetRunning();

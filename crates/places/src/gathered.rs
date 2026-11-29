@@ -103,9 +103,20 @@ pub(super) async fn gather(it: &Place, args: &Fields) -> ActionResult {
             Some(0) => it.ask(project, &["worktree", "add", "--quiet", &place, &branch]).await?,
             Some(1) => {
                 // Cut from where it is said to be, or the project's own branch.
-                let onto = text(args, "onto").unwrap_or_else(|| "HEAD".to_string());
+                let mut onto = text(args, "onto").unwrap_or_else(|| "HEAD".to_string());
                 if onto.starts_with('-') {
                     return Err(ActionError::new(format!("`{onto}` is not the name of a branch")));
+                }
+                // A branch that is not there yet is begun from `start`,
+                // where that is said: the first gathering for it.
+                let there = format!("{onto}^{{commit}}");
+                if let Some(start) = text(args, "start")
+                    && !it.ask(project, &["rev-parse", "--verify", "--quiet", &there]).await?.ok()
+                {
+                    if start.starts_with('-') {
+                        return Err(ActionError::new(format!("`{start}` is not the name of a branch")));
+                    }
+                    onto = start;
                 }
                 it.ask(project, &["worktree", "add", "--quiet", "--no-track", "-b", &branch, &place, &onto])
                     .await?

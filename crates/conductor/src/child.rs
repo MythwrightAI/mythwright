@@ -1,4 +1,4 @@
-//! A step that starts another blueprint: `call` and `spawn`.
+//! A step that starts another behaviour: `call` and `spawn`.
 //!
 //! Both make a child of the instance the step runs in. A child is found
 //! again by its key under that parent: what the step says with `as:`, or
@@ -22,9 +22,11 @@
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
 
-use blueprint::{Blueprint, Step, StepKind, template};
+use runs::{Shape, Step, StepKind};
+
 use journal::EventQuery;
 use kernel::{Error, Fields, Result};
+use runs::holes;
 use runs::{InstanceInfo, InstanceStatus, RunStatus};
 use serde_json::{Value, json};
 
@@ -33,12 +35,15 @@ use crate::comparing::Start;
 use crate::engine::{Apply, Engine, Live};
 use crate::labels;
 use crate::run::RunCx;
-use crate::sink::Sink;
 use crate::step::{Done, Each, permit};
 use crate::update::Asker;
+use runs::sink::Sink;
+
+/// What is said where a comparison leaves a name as it is written.
+const CALL_KEPT: &str = "instance.call_kept";
 
 /// Children of one instance that an earlier fault misnamed, by the name
-/// each should have had: `(its id, the blueprint it is of)`.
+/// each should have had: `(its id, the behaviour it is of)`.
 ///
 /// A `for_each` step with `as:` used to have the element's position added
 /// to the name all the same (`card-shop-3#0`). The child a handler started
@@ -60,14 +65,14 @@ pub(crate) async fn misnamed(cx: &RunCx, step: &Step) -> Misnamed {
 }
 
 /// Puts right the children an earlier fault called `<key>#<position>`.
-async fn put_right(cx: &RunCx, blueprint: &str, key: &str, each: &Each<'_>, sink: &Sink) {
+async fn put_right(cx: &RunCx, behaviour: &str, key: &str, each: &Each<'_>, sink: &Sink) {
     let Some(found) = each.misnamed.get(key) else { return };
     let store = &cx.engine.inner.store;
     let project = cx.live.meta().project;
     let mut taken =
         matches!(store.live_instance_by_key(Some(&cx.live.id), key, project.as_deref()).await, Ok(Some(_)));
     for (id, of) in found {
-        if of != blueprint {
+        if of != behaviour {
             continue;
         }
         if !taken {
@@ -100,13 +105,13 @@ async fn put_right(cx: &RunCx, blueprint: &str, key: &str, each: &Each<'_>, sink
 /// cannot be worked out.
 pub(crate) fn named(step: &Step, scope: &Fields) -> Option<String> {
     let key = step.key.as_ref().filter(|_| matches!(step.kind, StepKind::Call(_) | StepKind::Spawn(_)))?;
-    let rendered = template::render(&Value::String(key.clone()), scope).ok()?;
+    let rendered = holes::render(&Value::String(key.clone()), scope).ok()?;
     rendered.as_str().map(str::to_string)
 }
 
 /// What a step asks to be started, and what it is told as it is.
 pub(crate) struct Asked<'a> {
-    /// The blueprint, as the step names it.
+    /// The behaviour, as the step names it.
     pub name: &'a str,
     /// What `with` came to: the child's params.
     pub args: Fields,
@@ -131,7 +136,7 @@ fn given(run: runs::RunInfo, instance: &str) -> std::result::Result<Done, Action
             output.insert("instance".into(), instance.into());
             Ok(Done::Out(Value::Object(output)))
         }
-        _ => Err(ActionError::new(run.error.unwrap_or_else(|| "the called blueprint did not finish".into()))),
+        _ => Err(ActionError::new(run.error.unwrap_or_else(|| "the called behaviour did not finish".into()))),
     }
 }
 
@@ -227,6 +232,35 @@ async fn never_ran(cx: &RunCx, child: &InstanceInfo) -> std::result::Result<Opti
     }
 }
 
+/// What the child a call made before the conductor stopped ran, where it
+/// is asked for again and its name finds another now, that or the other
+/// being somebody's own (`Engine::held_to`): work in hand goes on with
+/// the version it began with, whatever was loaded since.
+async fn began_with(cx: &RunCx, name: &str, key: &str, after: i64) -> Option<String> {
+    let store = &cx.engine.inner.store;
+    let made = store.child_since(&cx.live.id, key, after).await.ok()??;
+    held_to(cx, name, &made).await
+}
+
+/// What the child is begun on where `made` is what was begun before:
+/// `made`'s source, where what `name` finds now is another version of the
+/// same behaviour and either is somebody's own; else what it finds now,
+/// read once here, so that a load in the moment between looking and
+/// applying is not what it is begun on either.
+async fn held_to(cx: &RunCx, name: &str, made: &InstanceInfo) -> Option<String> {
+    if behaviour::split(name).is_some() {
+        return None;
+    }
+    let project = cx.live.meta().project;
+    let found = cx.engine.source_named(name, project.as_deref()).await?;
+    let (had, now) = (behaviour::of_source(&made.source)?.0, behaviour::of_source(&found)?.0);
+    let moved = had == now && made.source != found;
+    match moved && (cx.engine.loaded_source(&made.source) || cx.engine.loaded_source(&found)) {
+        true => Some(made.source.clone()),
+        false => (had == now).then_some(found),
+    }
+}
+
 /// The child a `spawn` step made before the conductor stopped, where the
 /// step is being done again.
 ///
@@ -258,7 +292,7 @@ async fn made_here(cx: &RunCx, step: &Step, key: &str, element: Option<&Element>
     (said.seq > began).then_some(last)
 }
 
-/// Starts the blueprint a `call` or `spawn` step names, as a child of the
+/// Starts the behaviour a `call` or `spawn` step names, as a child of the
 /// instance the step runs in, or applies over the child that is there.
 pub(crate) async fn start(
     cx: &RunCx,
@@ -269,14 +303,22 @@ pub(crate) async fn start(
     let Asked { name, args, each, sink, child, saved, again } = asked;
     // Where what this step saves is written, when it is one of a loop.
     let element = each.as_ref().map(|each| Element { items: each.items.clone(), at: each.index });
-    let name = template::render(&Value::String(name.to_string()), scope)
-        .map_err(|err| format!("blueprint name: {err}"))?
+    let name = holes::render(&Value::String(name.to_string()), scope)
+        .map_err(|err| format!("behaviour name: {err}"))?
         .as_str()
         .unwrap_or_default()
         .to_string();
+    if name.trim().is_empty() {
+        let does = if step.kind.verb() == "spawn" { "start" } else { "call" };
+        return Err(ActionError::new(format!(
+            "`{}` names no behaviour to {does}: a decision `{does}` says which in its `behaviour`, such as \
+             `{{ \"key\": \"{}\", \"do\": \"{does}\", \"with\": {{ \"behaviour\": \"std/turn\" }} }}`",
+            step.id, step.id
+        )));
+    }
     let key = match (&step.key, &each) {
         (Some(key), each) => {
-            let key = template::render(&Value::String(key.clone()), scope)
+            let key = holes::render(&Value::String(key.clone()), scope)
                 .map_err(|err| format!("`as`: {err}"))?
                 .as_str()
                 .unwrap_or_default()
@@ -298,11 +340,11 @@ pub(crate) async fn start(
         (None, Some(each)) => format!("{}#{}", step.id, each.index),
         (None, None) => step.id.clone(),
     };
-    let environment = step.environment.as_ref().map(|named| template::render(&json!(named), scope));
+    let environment = step.environment.as_ref().map(|named| holes::render(&json!(named), scope));
     let environment = environment.transpose().map_err(|err| format!("`environment`: {err}"))?;
     let environment =
         environment.as_ref().and_then(Value::as_str).filter(|named| !named.is_empty()).map(str::to_string);
-    permit(&cx.blueprint, &cx.principal, "blueprints:run")?;
+    permit(&cx.shape, &cx.principal, "blueprints:run")?;
     // A text that calls itself, or texts that call each other, are held to
     // how deep a tree may go: the step fails, saying so, before anything
     // is started.
@@ -322,11 +364,23 @@ pub(crate) async fn start(
         key: &key,
         whom: &cx.principal,
     };
-    let (name, source, args) = match cx.engine.way_for(&start, &cx.source(Some(&step.id)), &mut labels).await
-    {
-        Some(way) => (way.blueprint, way.source, way.args),
-        None => (name, None, args),
+    // Done again after a stop, what it said of a name left as it is
+    // written it said already, since the step began.
+    let said = async {
+        let began = match again {
+            true => crate::intrinsic::began(cx, &step.id).await,
+            false => None,
+        };
+        match began {
+            Some(began) => crate::intrinsic::said_since(cx, &step.id, CALL_KEPT, began).await.is_some(),
+            None => false,
+        }
     };
+    let (name, source, args) =
+        match cx.engine.way_for(&start, &cx.source(Some(&step.id)), &mut labels, said).await {
+            Some(way) => (way.behaviour, way.source, way.args),
+            None => (name, None, args),
+        };
     sink.handed(Some((&name, &key)), &args);
     if step.key.is_some()
         && let Some(each) = &each
@@ -346,6 +400,7 @@ pub(crate) async fn start(
     let by = crate::carry::asked_by(&cx.run_id, &step.id);
     let asked = kernel::asking::Asking::named(&cx.event);
     let asking = kernel::asking::Asking { parent: cx.live.id.clone(), key: key.clone(), by, asked };
+    let mut source = source;
     if !spawned {
         match saved.as_ref().and_then(|saved| saved.get("after")).and_then(Value::as_i64) {
             // Under way when the conductor stopped: the child it made then
@@ -355,10 +410,26 @@ pub(crate) async fn start(
                 if let Some(gave) = kernel::asking::within(asking.clone(), had).await? {
                     return Ok(gave);
                 }
+                // Asked for again, as one that kept nothing is once the
+                // conductor has stopped under it: it is begun on what it
+                // began with, and not on what its name finds since.
+                if source.is_none() {
+                    source = began_with(cx, &name, &key, after).await;
+                }
             }
             // Asking for the first time: where the instances stood is
             // written down first, so that whatever it makes can be told.
-            None if !cx.kept() => {}
+            // A run begun again under a kept step a stop cut short asks
+            // as the run before it did, which began its child on what it
+            // began it on.
+            None if !cx.kept() => {
+                if source.is_none()
+                    && let Some(anew) = &cx.anew
+                    && let Some(made) = anew.made_before(&cx.engine, &key).await
+                {
+                    source = held_to(cx, &name, &made).await;
+                }
+            }
             None => {
                 let after = json!({ "after": cx.engine.inner.store.newest_instance().await? });
                 let noted = match &element {
@@ -400,9 +471,10 @@ pub(crate) async fn start(
     } else {
         Asker::Call
     };
+    let anew = crate::anew::of_call(cx, &step.id, &key, again, spawned).await;
     let applied = cx.engine.apply_from(
         Apply {
-            blueprint: name,
+            behaviour: name,
             source,
             params: args,
             key: Some(key),
@@ -413,7 +485,6 @@ pub(crate) async fn start(
             // applied the text this step is written in.
             principal: cx.principal.clone(),
             force: false,
-            take: false,
             labels,
             // Under its parent's, or the one the step names where its
             // parent is under none (`environments::held::chosen`).
@@ -423,9 +494,11 @@ pub(crate) async fn start(
         None,
         None,
     );
+    // Asked again where the step was cut, what it asks for that keeps
+    // nothing finds what it said before by being the same asking.
     let applied = match spawned {
-        true => applied.await?,
-        false => kernel::asking::within(asking, applied).await?,
+        true => crate::anew::within(anew, applied).await?,
+        false => crate::anew::within(anew, kernel::asking::within(asking, applied)).await?,
     };
     if spawned {
         return Ok(Done::Out(json!({ "instance": applied.instance })));
@@ -459,10 +532,10 @@ impl Engine {
         self.keeper(parent).await.inner.store.begun_for(parent, asked).await
     }
 
-    /// Brings up the blueprints attached with `uses`, as children that watch
+    /// Brings up the behaviours attached with `uses`, as children that watch
     /// this instance.
-    pub(crate) async fn start_attachments(&self, live: &Arc<Live>, blueprint: &Blueprint) -> Result<()> {
-        self.attach(live, blueprint, false).await
+    pub(crate) async fn start_attachments(&self, live: &Arc<Live>, shape: &Shape) -> Result<()> {
+        self.attach(live, shape, false).await
     }
 
     /// The same as the conductor starts, for an instance it stopped before
@@ -470,31 +543,48 @@ impl Engine {
     /// what is not there is. One that is there is taken up in its own
     /// right, and asked for again would have its steps run twice.
     pub(crate) async fn start_missing_attachments(&self, live: &Arc<Live>) -> Result<()> {
-        self.attach(live, &live.blueprint(), true).await
+        self.attach(live, &live.shape(), true).await
     }
 
-    async fn attach(&self, live: &Arc<Live>, blueprint: &Blueprint, missing: bool) -> Result<()> {
+    async fn attach(&self, live: &Arc<Live>, shape: &Shape, missing: bool) -> Result<()> {
         let meta = live.meta();
-        for attachment in &blueprint.uses {
+        for attachment in &shape.uses {
             let store = &self.inner.store;
             if missing && store.live_instance_by_key(Some(&live.id), &attachment.key, None).await?.is_some() {
                 continue;
             }
             let scope = self.base_scope(live);
-            let with = template::render(&attachment.with, &scope).map_err(Error::invalid)?;
+            let with = holes::render(&attachment.with, &scope).map_err(Error::invalid)?;
+            let params = with.as_object().cloned().unwrap_or_default();
+            // Where a comparison says how this name is started, what is
+            // attached is attached one of its ways, as what a step starts is.
+            let mut labels = meta.labels.clone();
+            let start = Start {
+                project: meta.project.as_deref(),
+                name: &attachment.behaviour,
+                args: &params,
+                parent: &live.id,
+                key: &attachment.key,
+                whom: &meta.principal,
+            };
+            let by = kernel::Source::instance(&live.id);
+            let (behaviour, source, params) =
+                match self.way_for(&start, &by, &mut labels, async { false }).await {
+                    Some(way) => (way.behaviour, way.source, way.args),
+                    None => (attachment.behaviour.clone(), None, params),
+                };
             // Asked by nobody: the text attached is one this instance may run.
             let attached = Apply {
-                blueprint: attachment.blueprint.clone(),
-                source: None,
-                params: with.as_object().cloned().unwrap_or_default(),
+                behaviour,
+                source,
+                params,
                 key: Some(attachment.key.clone()),
                 parent: Some(live.id.clone()),
                 target: Some(live.id.clone()),
                 project: meta.project.clone(),
                 principal: meta.principal.clone(),
                 force: false,
-                take: false,
-                labels: meta.labels.clone(),
+                labels,
                 environment: None,
             };
             self.apply_within(attached, &live.id)

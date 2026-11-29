@@ -2,9 +2,10 @@
 //! are still to be added is a function of plain values and the kernel's
 //! ([`kernel::first`]), offered here under the name it always had.
 
-use blueprint::expr::slug;
-use blueprint::{ActionSpec, ValueType as T};
+use behaviour::ActionSpec;
+use behaviour::ValueType as T;
 use conductor::{ActionError, Registry};
+use kernel::text::slug;
 use serde_json::{Map, Value, json};
 
 use crate::Studio;
@@ -21,7 +22,6 @@ pub(crate) fn register(registry: &mut Registry, studio: &Studio) {
             "Give a table the rows it starts with: each is added unless the table has a row called what it is \
              called, so that done twice it is the same, and a row somebody changed is left as they have it.",
         )
-.example(kernel::asked::ROWS_START)
         .making("the first rows of the table", "collection")
         .required("collection", T::String, "the table's name")
         .required("rows", T::List, "the rows, in order: each what a row holds, by cell")

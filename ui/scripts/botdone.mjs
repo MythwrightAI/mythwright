@@ -3,13 +3,13 @@
 //   DAEMON=../target/debug/factory node scripts/botdone.mjs [out-dir]
 //
 // Two people, each on a page of their own: Ada, who owns the factory, and
-// Nell, who registered by an invitation. A blueprint of Ada's adds a card
+// Nell, who registered by an invitation. A behaviour of Ada's adds a card
 // and moves it, adds a row of a table kept private, and has the bot say
 // something in `general` and in a channel kept to Ada. Pressed by its
 // picture, the bot is read about under Channel members in the Tools
 // panel, and says what it did lately, newest first under a heading for
 // the day: each line in the words the card's history uses with the record
-// in the place of `it` and the blueprint after it, faint (`moved shop-1
+// in the place of `it` and the behaviour after it, faint (`moved shop-1
 // from backlog to ready · via does`); a line pressed opens the card, and one
 // of what it said opens the channel at the message. Nell is shown nothing
 // of the private table or of the channel kept from her. Called something
@@ -25,11 +25,12 @@
 // the factory, is shown what it may ask and offered nothing to change.
 // The environment variables are those of walkthrough.mjs.
 import { execFile, spawn } from 'node:child_process';
-import { mkdir, readdir, rm, writeFile } from 'node:fs/promises';
+import { mkdir, readdir, rm } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { promisify } from 'node:util';
 import { chromium } from 'playwright-core';
+import { behaviour, loaded } from './behaved.mjs';
 import { drawerAtRest, toolsAtRest, sideSettled } from './drawer.mjs';
 import { endsWithThis } from './ends.mjs';
 import { saysWhere } from './where.ts';
@@ -54,19 +55,20 @@ const url = await saysWhere(daemon);
 const cli = (...args) => run(binary, [...args, '--url', url], { cwd: repo, env: as(home) });
 const nell = (...args) => run(binary, [...args, '--url', url], { cwd: repo, env: as(hers) });
 
-const DOES = `blueprint: does
-permissions: [board, records, projects, channels]
-params: { kept: { type: string } }
-steps:
-  card: { do: board.add, with: { project: shop, title: Ledger } }
-  moved: { needs: [card], do: board.move, with: { id: "\${steps.card.out.id}", to: ready } }
-  notes:
-    do: collection.ensure
-    with: { name: notes, reads: "private:notes", fields: { title: { type: text, required: true } }, history: [record.*] }
-  note: { needs: [notes], do: record.add, with: { collection: notes, fields: { title: Quietly } } }
-  open: { needs: [moved], do: channel.post, with: { channel: general, body: The ledger is ready. } }
-  among: { needs: [open], do: channel.post, with: { channel: "\${params.kept}", body: Between us. } }
-`;
+const DOES = behaviour({
+  name: 'does',
+  holds: ['board', 'records', 'projects', 'channels'],
+  takes: [{ name: 'kept', kind: 'text', sentence: 'The channel kept to Ada that it says something in.' }],
+  steps: [
+    { key: 'card', do: 'board.add', with: { project: 'shop', title: 'Ledger' } },
+    { key: 'moved', do: 'board.move', with: ({ out }) => ({ id: out.card.id, to: 'ready' }) },
+    { key: 'notes', do: 'collection.ensure', with: { name: 'notes', reads: 'private:notes', fields: { title: { type: 'text', required: true } }, history: ['record.*'] } },
+    { key: 'note', do: 'record.add', with: { collection: 'notes', fields: { title: 'Quietly' } } },
+    { key: 'open', do: 'channel.post', with: { channel: 'general', body: 'The ledger is ready.' } },
+    { key: 'among', do: 'channel.post', with: ({ about }) => ({ channel: about.kept, body: 'Between us.' }) },
+  ],
+});
+const SAYS = behaviour({ name: 'says', holds: ['channels'], steps: [{ key: 'say', do: 'channel.post', with: { channel: 'general', body: 'Under another name.' } }] });
 
 let failed = null;
 try {
@@ -79,8 +81,9 @@ try {
   await cli('channel', 'create', 'general');
   await cli('channel', 'create', 'Pay review', '--kept');
   const kept = JSON.parse((await cli('channel', 'list', '--json')).stdout).channels.find((one) => one.title === 'Pay review').id;
-  await writeFile(join(out, 'does.bp'), DOES);
-  await cli('apply', join(out, 'does.bp'), '--project', 'shop', '--param', `kept=${kept}`);
+  await loaded(cli, home, DOES);
+  await loaded(cli, home, SAYS);
+  await cli('apply', 'does', '--project', 'shop', '--param', `kept=${kept}`);
 
   const cache = `${homedir()}/.cache/ms-playwright`;
   const shells = (await readdir(cache)).filter((entry) => entry.startsWith('chromium_headless_shell')).sort();
@@ -148,7 +151,7 @@ try {
   }
   expect(`the private table's row to be among what Ada reads, got ${adas}`, /shop-notes-1: created/.test(adas));
   expect(`the newest first, got ${adas}`, adas.indexOf('Between us.') < adas.indexOf('moved shop-1'));
-  expect('the blueprint to be faint, after the words', (await panel.locator('.bot-done-line .bot-done-words .faint').first().innerText()).trim().startsWith('· via'));
+  expect('the behaviour to be faint, after the words', (await panel.locator('.bot-done-line .bot-done-words .faint').first().innerText()).trim().startsWith('· via'));
   await page.screenshot({ path: `${out}/botdone-1-ada.png` });
   for (const width of [1280, 1000, 800]) {
     await page.setViewportSize({ width, height: 860 });
@@ -194,8 +197,7 @@ try {
 
   // Called something else, it is read about under its new name, its lines the same.
   await cli('channel', 'speaker', 'foreman');
-  await writeFile(join(out, 'says.bp'), 'blueprint: says\npermissions: [channels]\nsteps:\n  say: { do: channel.post, with: { channel: general, body: Under another name. } }\n');
-  await cli('apply', join(out, 'says.bp'));
+  await cli('apply', 'says');
   const renamed = await signedIn('ada@example.com');
   const again = await readAbout(renamed, false, 'Under another name.');
   await again.getByRole('navigation', { name: 'Where this is' }).getByText('foreman', { exact: true }).waitFor();

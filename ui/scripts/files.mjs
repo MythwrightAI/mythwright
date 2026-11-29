@@ -190,21 +190,6 @@ try {
   await page.getByText('This file is not text').waitFor();
   expect('a way to save a copy of it', (await page.getByRole('link', { name: 'Save a copy of it' }).getAttribute('href')).includes('/raw?path=blob.bin'));
 
-  // A blueprint is one whichever of its names its file has: under the name
-  // that every editor takes for YAML it is marked as one in the listing and
-  // opens as one, to be applied. A file that is YAML and no more is a file.
-  await writeFile(join(where, 'greet.bp.yml'), 'blueprint: greet\nsteps:\n  said: { do: emit, with: { topic: shop.greeted } }\n');
-  await writeFile(join(where, 'compose.yml'), 'services: {}\n');
-  await page.locator('.tab', { hasText: 'Shop repo' }).click();
-  await files.getByRole('button', { name: 'Look again' }).click();
-  await files.getByText('greet.bp.yml').waitFor();
-  const mark = (name) => files.locator('tr', { hasText: name }).locator('.glyph').innerText();
-  expect(`a blueprint called as YAML to be marked as a blueprint, got ${await mark('greet.bp.yml')}`, (await mark('greet.bp.yml')) === '◆');
-  expect(`YAML that is nobody's blueprint to be marked as a file, got ${await mark('compose.yml')}`, (await mark('compose.yml')) === '·');
-  await files.getByText('greet.bp.yml').click();
-  await page.getByRole('button', { name: 'Apply', exact: true }).waitFor();
-  await page.screenshot({ path: `${out}/files-5-blueprint-as-yaml.png` });
-
   // ---- something new made in the repo
   const dialog = page.getByRole('dialog');
   const says = dialog.locator('#repo-made-says');

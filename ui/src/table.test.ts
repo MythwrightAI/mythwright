@@ -96,7 +96,7 @@ test('a table says where it is kept when that is not the installation itself', (
   });
   assert.deepEqual(keptIn({ name: 'board', store: 'service', at: 'http://127.0.0.1:7801' }, 'card'), {
     words: 'kept in a database at 127.0.0.1:7801',
-    more: 'The cards are kept by a store service: a database that a blueprint made and hosts, at http://127.0.0.1:7801',
+    more: 'The cards are kept by a store service: a database that a behaviour made and hosts, at http://127.0.0.1:7801',
   });
   // One whose address the daemon did not say is still said to be in a service.
   assert.equal(keptIn({ name: 'notes', store: 'service', at: null })?.words, 'kept in a database at an address that is not known');
@@ -183,7 +183,7 @@ test('what records name is read again when one of them is added, changed or take
 });
 
 
-test('a card\'s form has a place for what else its board keeps of it, and not for what is asked on it or what is kept on it for the blueprints that look after it', () => {
+test('a card\'s form has a place for what else its board keeps of it, and not for what is asked on it or what is kept on it for the behaviours that look after it', () => {
   const board = [...card, field('due', 'date'), sprint, field('points', 'number'), field('blocked', 'flag'), field('question', 'text'), field('waiting', 'text'), field('rounds', 'number'), field('asker', 'text'), field('taken', 'text'), field('again', 'list')];
   assert.deepEqual(
     extras(board).map((one) => one.name),
@@ -290,7 +290,7 @@ test('a field that names several records says each, is chosen from by names no t
 test('a view leaves out what it says, and one that says nothing what its table says to begin with', () => {
   const kept = [field('title', 'text'), field('status', 'choice'), { ...field('taken', 'text'), hidden: true }, { ...field('again', 'list'), hidden: true }, field('due', 'date')];
   const names = (view: Parameters<typeof shownIn>[0]) => shownIn(view, kept).map((one) => one.name);
-  // The blueprint's own view, saying nothing: what the table's fields say is left out is.
+  // The behaviour's own view, saying nothing: what the table's fields say is left out is.
   assert.deepEqual(leftOut({ name: 'table', kind: 'table', by: null, saved: false }, kept), ['taken', 'again']);
   assert.deepEqual(names({ name: 'table', kind: 'table', by: null }), ['title', 'status', 'due']);
   // One that says which leaves out those, and shows what its table would have left out.

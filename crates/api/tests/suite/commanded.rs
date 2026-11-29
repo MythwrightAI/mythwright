@@ -73,7 +73,7 @@ async fn a_message_that_names_the_bot_is_one_of_the_command_lines_commands_and_i
     assert!(how.data["by"].as_str().unwrap().starts_with("user:"), "{}", how.data);
     assert!(asked(&rig, &rig.token, "@conductor status").await.contains("is running. "));
     let alive = asked(&rig, &rig.token, "@conductor instances").await;
-    assert!(alive.contains("std/board as ") && alive.contains(": active"), "{alive}");
+    assert!(alive.contains("std/board@17 as ") && alive.contains(": active"), "{alive}");
     assert_eq!(asked(&rig, &rig.token, "@conductor agent list").await, "There are no agents.");
     let help = asked(&rig, &rig.token, "@conductor help").await;
     assert!(help.contains("`board move <card> <column> [--note TEXT] [--give N]`"), "{help}");
@@ -268,9 +268,7 @@ async fn what_the_bot_takes_is_listed_beside_its_name_and_is_what_it_says_of_its
                 "<name>" => "nobody".to_string(),
                 "<topic>" => "shop.said".to_string(),
                 // Nothing there by these: each is refused for what it names, and nothing is changed.
-                "<record>" | "<id>" | "<channel>" | "<line>|--all" | "<line>" | "<file|name>" => {
-                    "nothing".into()
-                }
+                "<record>" | "<id>" | "<channel>" | "<line>|--all" | "<line>" => "nothing".into(),
                 "<collection>" | "<env>" | "<branch>" | "<project>|--none" => "nothing".into(),
                 "<message...>" | "<words...>" => "hello".to_string(),
                 word => word.to_string(),
@@ -637,22 +635,20 @@ async fn a_channels_talk_the_inbox_and_an_agents_project_are_asked_of_the_bot_as
             .await
             .contains("This is the channel of `shop`")
     );
-    // What is running, applied and stopped; a sandbox test; environments, comparisons and search.
+    // What is running, applied and stopped; environments, comparisons and search.
     let applied = asked(&rig, &rig.token, "@conductor apply std/docs").await;
     assert!(applied.starts_with("`std/docs` is applied: `"), "{applied}");
     let instance = applied.split('`').nth(3).unwrap().to_string();
     assert!(
         asked(&rig, &rig.token, &format!("@conductor instance {instance}"))
             .await
-            .contains("runs std/docs as ")
+            .contains("runs std/docs@2 as ")
     );
     assert_eq!(
         asked(&rig, &rig.token, &format!("@conductor stop {instance}")).await,
         format!("`{instance}` is stopped, and what it holds with it.")
     );
     assert!(asked(&rig, &rig.token, "@conductor apply ./mine.bp").await.contains("is a file"));
-    let tried = asked(&rig, &rig.token, "@conductor sandbox std/board").await;
-    assert!(tried.starts_with("A sandbox test of `std/board`, where nothing is real."), "{tried}");
     assert_eq!(
         asked(&rig, &rig.token, "@conductor project environment").await,
         "`shop` has no environments."

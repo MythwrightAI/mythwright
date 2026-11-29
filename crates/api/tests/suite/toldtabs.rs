@@ -103,6 +103,8 @@ async fn a_told_lines_rows_runs_and_measures_are_read_as_whoever_reads_it_may_ea
     again["force"] = json!(true);
     let deployed = applied(rig, again).await;
     let deploy = deployed["instance"].as_str().unwrap().to_string();
+    // What it is measured by: the behaviour it runs, by name and version.
+    let named = deployed["behaviour"].as_str().unwrap().to_string();
 
     // Told with a part of each kind, each in a tab or in none.
     let said = json!([
@@ -113,7 +115,7 @@ async fn a_told_lines_rows_runs_and_measures_are_read_as_whoever_reads_it_may_ea
         { "kind": "runs", "instance": deploy, "tab": "Deployment" },
         { "kind": "runs", "key": "deploy-prod", "tab": "Deployment" },
         { "kind": "runs", "environment": "prod", "tab": "Deployment" },
-        { "kind": "measures", "measures": ["run"], "labels": { "blueprint": "deploy" }, "last": 5, "tab": "Insights" },
+        { "kind": "measures", "measures": ["run"], "labels": { "behaviour": named }, "last": 5, "tab": "Insights" },
         { "kind": "links", "links": ["http://127.0.0.1:7760/"], "tab": "Links" },
     ]);
     applied(rig, under(TOLD, "told", json!({ "parts": said }))).await;
@@ -171,7 +173,10 @@ async fn a_told_lines_rows_runs_and_measures_are_read_as_whoever_reads_it_may_ea
     let of_instance = read[3]["runs"].as_array().unwrap_or_else(|| panic!("{}", read[3]));
     assert_eq!(of_instance.len(), 1, "{of_instance:?}");
     assert_eq!(
-        (&of_instance[0]["called"], &of_instance[0]["status"]),
+        (
+            &json!(crate::bare(of_instance[0]["called"].as_str().unwrap_or_default())),
+            &of_instance[0]["status"]
+        ),
         (&json!("deploy as deploy-prod"), &json!("ok"))
     );
     assert!(of_instance[0]["finished"].as_i64() >= of_instance[0]["started"].as_i64());

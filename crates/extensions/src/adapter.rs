@@ -5,7 +5,7 @@
 //! script, or the built-in assistant that needs no model at all.
 //!
 //! None of the adapters here is for a particular agent. A real one comes as
-//! an extension package (see `extension`), which describes its program to
+//! a package (see `extension`), which describes its program to
 //! the one adapter that runs any of them; anything that just reads a prompt
 //! and prints a reply needs only the `command` adapter and no package.
 

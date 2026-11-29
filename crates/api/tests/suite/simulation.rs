@@ -165,8 +165,8 @@ pub const BEGAN: &str = "program.began";
 pub struct Place {
     /// What was said.
     pub topic: String,
-    /// The blueprint of the instance that said it; nothing for the daemon itself.
-    pub blueprint: String,
+    /// The behaviour of the instance that said it; nothing for the daemon itself.
+    pub behaviour: String,
     /// Which of the instance's runs: `main`, or `on.<handler>`.
     pub flow: String,
     /// Which step of that run.
@@ -180,20 +180,23 @@ pub struct Place {
 impl Place {
     /// The same thing said, whichever time.
     fn kind(&self) -> (String, String, String, String, String) {
-        (self.topic.clone(), self.blueprint.clone(), self.flow.clone(), self.step.clone(), self.who.clone())
+        (self.topic.clone(), self.behaviour.clone(), self.flow.clone(), self.step.clone(), self.who.clone())
     }
 
     /// Whether this is something said of `blueprint` while it did `flow`.
-    pub fn within(&self, blueprint: &str) -> bool {
-        self.blueprint == blueprint
+    /// Whether it is within `blueprint`, or within the behaviour that
+    /// stands in for that text, named with its version (`std/keep@3`).
+    pub fn within(&self, behaviour: &str) -> bool {
+        self.behaviour == behaviour
+            || self.behaviour.split_once('@').is_some_and(|(named, _)| named == behaviour)
     }
 }
 
 impl fmt::Display for Place {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         write!(f, "`{}`", self.topic)?;
-        if !self.blueprint.is_empty() {
-            write!(f, " of {}", self.blueprint)?;
+        if !self.behaviour.is_empty() {
+            write!(f, " of {}", self.behaviour)?;
         }
         if !self.flow.is_empty() {
             write!(f, " ({})", self.flow)?;
@@ -420,14 +423,14 @@ impl Play {
     /// says, and stop taking anything at the place the play stops at;
     /// `catching` where what it said before is still to be read back.
     async fn watch(&self, catching: bool) {
-        // Which blueprint each instance runs: what was alive before this
+        // Which behaviour each instance runs: what was alive before this
         // daemon was listened to said so to nobody here.
         let filter = conductor::InstanceFilter { live_only: false, limit: 100_000, ..Default::default() };
         let alive = self.rig.node().app.engine.instances(filter).await.unwrap();
         {
             let mut passed = self.passed.lock().unwrap();
             for instance in alive {
-                passed.instances.insert(instance.id.clone(), instance.blueprint.clone());
+                passed.instances.insert(instance.id.clone(), instance.behaviour.clone());
             }
         }
         if catching {
@@ -703,7 +706,20 @@ async fn listen<S: Scenario>(
                                     // Bounded as any play is: given up on, it
                                     // is judged by what it was read to be.
                                     Since::Writing if play.began.elapsed() < PATIENCE => {}
-                                    Since::Writing | Since::Nothing => return Ended::Fault(differs),
+                                    Since::Writing | Since::Nothing => {
+                                        // And what a person was still waiting
+                                        // for, where it came to rest first: a
+                                        // play that waits on the wrong thing
+                                        // is read so, not as the daemon's.
+                                        let mut why = differs;
+                                        if let Some(nth) = nth {
+                                            why.insert(0, format!(
+                                                "it came to rest while a person still waited for what follows the {}th thing they do",
+                                                nth + 1
+                                            ));
+                                        }
+                                        return Ended::Fault(why);
+                                    }
                                 }
                                 continue;
                             }

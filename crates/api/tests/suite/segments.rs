@@ -1,5 +1,5 @@
 //! Segments: what more is done with a card where it is, said by a row of
-//! the project's `segments` and done by a small blueprint the row names.
+//! the project's `segments` and done by a small behaviour the row names.
 //!
 //! The fleet that ships reviews a card that was worked. A row laid into
 //! that list before the review (`std/run`, with a command of the
@@ -7,7 +7,7 @@
 //! goes on to be looked at, one that does not goes back with what was
 //! printed and nobody is asked to look, or is left for a person where the
 //! row says so. A row may be held to one card. What a row says that its
-//! blueprint has no param for, and a blueprint of the project's own that
+//! behaviour has no param for, and a behaviour of the project's own that
 //! nobody vouched for, are said in a sentence and leave the card for a
 //! person; nothing is run that should not be. And a list that changes
 //! while a card is in one of its segments changes what comes after.
@@ -81,12 +81,12 @@ async fn a_command_a_row_names_is_run_where_the_card_was_worked_before_anybody_l
     assert_eq!(came(&rig, &id).await, [(10, "review".to_string())]);
     assert_eq!(given(&rig, "shop-reviewer-1").await.len(), 1, "it was looked at once, after its check");
     assert!(dir.join("CHANGES.md").exists(), "and merged");
-    // What was run for it was an instance of the row's blueprint, called
+    // What was run for it was an instance of the row's behaviour, called
     // by the stage for that card.
     let ran: Vec<String> = kept(&rig, "instance.started")
         .await
         .iter()
-        .filter(|event| event.data["blueprint"] == "std/run")
+        .filter(|event| event.data["behaviour"] == "std/run@9")
         .map(|event| event.data["key"].as_str().unwrap().to_string())
         .collect();
     assert_eq!(ran.len(), 1, "{ran:?}");
@@ -155,11 +155,12 @@ async fn a_row_held_to_one_card_is_run_for_that_card_and_no_other() {
     }
     assert_eq!(came(&rig, &one).await, [(10, "review".to_string())]);
     let ran = kept(&rig, "instance.started").await;
-    assert_eq!(ran.iter().filter(|event| event.data["blueprint"] == "std/run").count(), 1);
+    assert_eq!(ran.iter().filter(|event| event.data["behaviour"] == "std/run@9").count(), 1);
     // The other has nothing before its review: its review is begun at
     // once, and no list is gone through for it.
     assert_eq!(came(&rig, &other).await, [], "the other is looked at with nothing run");
-    assert_eq!(ran.iter().filter(|event| event.data["blueprint"] == "std/segments").count(), 1);
+    // and the list is gone through by the stage itself, with no instance of its own.
+    assert_eq!(ran.iter().filter(|event| event.data["behaviour"] == "std/segments").count(), 0);
     assert_eq!(given(&rig, "shop-reviewer-1").await.len(), 2, "each was looked at once");
 }
 
@@ -189,7 +190,8 @@ async fn a_row_added_while_a_cards_list_is_gone_through_is_for_the_next_card() {
     crate::let_go("the check to be waiting", &pipe).await;
     crate::pass(&pipe, 16);
     moved(&rig, &id, "done", reviewed).await;
-    let ran = |all: &[kernel::Event]| all.iter().filter(|event| event.data["blueprint"] == "std/run").count();
+    let ran =
+        |all: &[kernel::Event]| all.iter().filter(|event| event.data["behaviour"] == "std/run@9").count();
     assert_eq!(ran(&kept(&rig, "instance.started").await), 1);
     assert_eq!(came(&rig, &id).await, [(10, "review".to_string())]);
 
@@ -214,13 +216,12 @@ outputs:
 ";
 
 #[tokio::test]
-async fn what_a_row_says_wrongly_and_a_blueprint_nobody_vouched_for_leave_the_card_for_a_person_and_run_nothing()
+async fn what_a_row_says_wrongly_and_a_behaviour_that_is_not_there_leave_the_card_for_a_person_and_run_nothing()
  {
     let (rig, _) = rig().await;
     let dir = shop(&rig, json!({})).await;
-    // A file put among the project's blueprints by something that is not
-    // the factory: nobody who holds what the fleet runs with said it is
-    // theirs.
+    // A text put among the project's files: nothing runs a text, and
+    // nothing of that name is loaded.
     std::fs::create_dir_all(dir.join("blueprints")).unwrap();
     std::fs::write(dir.join("blueprints/check.bp"), OWN).unwrap();
     add_row(&rig, "segments", json!({ "title": "Ours", "stage": "review", "order": 5, "does": "check" }))
@@ -229,14 +230,14 @@ async fn what_a_row_says_wrongly_and_a_blueprint_nobody_vouched_for_leave_the_ca
     move_card(&rig, &id, "ready", None).await;
     let reviewed = moved(&rig, &id, "review", 0).await;
     taken_up(&rig, reviewed).await;
-    let line = format!("{id}: Ours was not run: there is no blueprint called `check` that may be run here");
+    let line = format!("{id}: Ours was not run: there is no behaviour called `check` that may be run here");
     assert!(said(&rig).await.contains(&line), "{}", said(&rig).await);
     assert_eq!(card(&rig, &id).await["status"], "review");
     assert!(kept(&rig, "shop.checked").await.is_empty(), "it was not run");
     assert!(given(&rig, "shop-reviewer-1").await.is_empty());
 
-    // Saved through the factory by its owner, it is theirs, and is run
-    // for the card when it is put there again.
+    // Loaded as the factory's own behaviour, it is run for the card when
+    // it is put there again.
     let saved = json!({ "path": "@blueprints/check.bp", "content": OWN });
     let (status, answer) =
         rig.call(Method::PUT, "/api/projects/shop/file", Some(&rig.token), Some(saved)).await;
@@ -247,7 +248,7 @@ async fn what_a_row_says_wrongly_and_a_blueprint_nobody_vouched_for_leave_the_ca
     moved(&rig, &id, "done", before).await;
     assert_eq!(kept(&rig, "shop.checked").await.len(), 1);
 
-    // And a row that says something its blueprint has no param for is
+    // And a row that says something its behaviour has no param for is
     // refused in a sentence that says what it takes.
     let id = add(&rig, "Add a wish list", &[]).await;
     let mut row = check("Tests", 3, PASSES);
@@ -320,7 +321,7 @@ async fn a_stage_that_does_fewer_things_at_most_than_a_cards_list_holds_leaves_i
     let line = format!(
         "{id}: there is more to do with it in ready than is gone through at once (2 things at most), and Lint \
          was not begun: it is left for a person. Take a row of `segments` away, put two of them in one \
-         blueprint, or raise how many are done: `{} record set {stage} most=3`",
+         behaviour, or raise how many are done: `{} record set {stage} most=3`",
         brand::CLI
     );
     assert_eq!(left.data["why"], line.as_str());
@@ -360,7 +361,8 @@ async fn a_stage_given_fewer_things_at_most_while_a_cards_list_is_gone_through_h
     crate::let_go("the check to be waiting", &pipe).await;
     crate::pass(&pipe, 16);
     moved(&rig, &id, "done", reviewed).await;
-    let ran = |all: &[kernel::Event]| all.iter().filter(|event| event.data["blueprint"] == "std/run").count();
+    let ran =
+        |all: &[kernel::Event]| all.iter().filter(|event| event.data["behaviour"] == "std/run@9").count();
     assert_eq!(ran(&kept(&rig, "instance.started").await), 2);
 
     // The next card's list is begun with the number as it is now: one
@@ -400,7 +402,7 @@ async fn a_card_reviewed_while_another_cards_gate_runs_after_its_review_is_appro
     move_card(&rig, &first, "ready", None).await;
     let approved = |card: String| move |event: &kernel::Event| event.data["card"] == card;
     rig.event("card.approved", approved(first.clone())).await;
-    rig.event("instance.started", |event| event.data["blueprint"] == "std/run").await;
+    rig.event("instance.started", |event| event.data["behaviour"] == "std/run@9").await;
     // While the first card's gate is under way, the second is worked, reviewed and approved: what a
     // review of a card comes to takes its turn by that card, and not behind what another card's does
     // (an approval was said seconds after its review passed, behind two gates).
@@ -427,68 +429,4 @@ async fn a_row_that_takes_the_reviews_place_has_the_card_merged_and_done_by_the_
     moved(&rig, &id, "done", reviewed).await;
     assert!(dir.join("CHANGES.md").exists(), "merged");
     assert!(given(&rig, "shop-reviewer-1").await.is_empty(), "nobody was asked to look");
-}
-
-/// The text that ships under `name`, with a step put first that waits at `pipe` until it is let go.
-pub(crate) fn held_first(rig: &Rig, name: &str, pipe: &std::path::Path) -> String {
-    let ships = rig.node().app.engine.library().shipped(name, None).unwrap();
-    let wait = crate::standin::cmd(&["held", &pipe.to_string_lossy(), "gate"]);
-    let first = format!("steps:\n  gate:\n    do: shell\n    with: {{ cmd: {wait} }}\n");
-    assert!(ships.contains("\nsteps:\n"), "{ships}");
-    ships.replacen("\nsteps:\n", &format!("\n{first}"), 1)
-}
-
-#[tokio::test]
-async fn a_card_reviewed_while_another_cards_hand_merge_is_under_way_is_pressed_reviewed_and_done_without_waiting_for_it()
- {
-    let (rig, at) = rig().await;
-    shop(&rig, json!({})).await;
-    // A card passed by hand is merged, and a card in review waits until Signed is pressed. Nothing is
-    // merged after a review, so that the two cards' work, each the one file changed, is not merged over
-    // the other's.
-    change(&rig, "stages", "review", json!({ "by_hand": "merge", "merge": false })).await;
-    add_row(&rig, "actions", json!({ "title": "Signed", "column": "review", "holds": true })).await;
-    // The project's own hand merge, which waits at the gate until it is let go before it merges.
-    let pipe = at.join("hold-gate");
-    crate::hold(&pipe);
-    let fork = json!({ "path": "@blueprints/std/pass-by-hand.bp", "content": held_first(&rig, "std/pass-by-hand", &pipe) });
-    let (status, answer) =
-        rig.call(Method::PUT, "/api/projects/shop/file", Some(&rig.token), Some(fork)).await;
-    assert_eq!(status, StatusCode::OK, "{answer}");
-
-    let first = add(&rig, "Take payments", &[]).await;
-    move_card(&rig, &first, "ready", None).await;
-    moved(&rig, &first, "review", 0).await;
-    rig.event("board.item.held", {
-        let first = first.clone();
-        move |event| event.data["id"] == first.as_str()
-    })
-    .await;
-    move_card(&rig, &first, "done", None).await;
-    rig.event("instance.started", |event| event.data["blueprint"] == "std/pass-by-hand").await;
-
-    // While the first card's merge waits, the second comes to review, is held there, and is pressed:
-    // what is pressed is taken up, and the card reviewed and done, beside the hand merge and not behind
-    // it (the stage took up nothing else until a hand merge was over).
-    let second = add(&rig, "Fix a typo", &[]).await;
-    move_card(&rig, &second, "ready", None).await;
-    moved(&rig, &second, "review", 0).await;
-    rig.event("board.item.held", {
-        let second = second.clone();
-        move |event| event.data["id"] == second.as_str()
-    })
-    .await;
-    let body = Some(json!({ "action": "signed", "back": false }));
-    let (status, answer) =
-        rig.call(Method::POST, &format!("/api/board/items/{second}/press"), Some(&rig.token), body).await;
-    assert_eq!(status, StatusCode::OK, "{answer}");
-    rig.event("card.approved", {
-        let second = second.clone();
-        move |event| event.data["card"] == second.as_str()
-    })
-    .await;
-    moved(&rig, &second, "done", 0).await;
-
-    crate::let_go("the gate to be waiting", &pipe).await;
-    rig.event("card.merged", move |event| event.data["card"] == first.as_str()).await;
 }

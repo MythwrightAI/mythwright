@@ -2,10 +2,11 @@
 // beyond what the client's first shapes of it ask for (`api.ts`, which
 // is at its ceiling): a step's output from its end, and what came before
 // that a page at a time; the
-// instances of one blueprint; and the graph of the very text a run ran.
+// instances of one behaviour; and who applied what a run is of.
 // Nothing here keeps or follows anything: the views do.
 
 import { signal } from '@preact/signals';
+import { nameOf } from './behaving.ts';
 import { api, call } from './api.ts';
 import type { Graph, Instance, LogLine, Run } from './api.ts';
 
@@ -27,9 +28,9 @@ export function logBetween(run: string, step: string, after: number, limit: numb
   return call<{ lines: LogLine[] }>('GET', `/runs/${id(run)}/steps/${id(step)}/log?after=${after}&limit=${limit}`).then((page) => page.lines);
 }
 
-/** The instances a blueprint of a project ran as, the newest first: each Run of a pipeline is one. */
-export function ranAs(project: string, blueprint: string, limit: number): Promise<Instance[]> {
-  return call<{ instances: Instance[] }>('GET', `/instances?project=${id(project)}&blueprint=${id(blueprint)}&limit=${limit}`).then((answer) => answer.instances);
+/** The instances a behaviour of a project ran as, the newest first: each Run of a pipeline is one. */
+export function ranAs(project: string, behaviour: string, limit: number): Promise<Instance[]> {
+  return call<{ instances: Instance[] }>('GET', `/instances?project=${id(project)}&behaviour=${id(behaviour)}&limit=${limit}`).then((answer) => answer.instances);
 }
 
 /** An instance's runs, the latest first. */
@@ -37,34 +38,31 @@ export function runsOf(instance: string, limit = 20): Promise<Run[]> {
   return api.runs({ instance, limit });
 }
 
-/** The graphs of texts already read, by revision: a text of one revision is the same text wherever it is read. */
-const graphs = new Map<string, Graph | null>();
-
 /**
- * The graph of the text a run ran: its instance's where that is the text,
- * else the version the instance had at that revision, checked as any text
- * is; nothing where it can be had neither way, and the run is then shown
- * by its steps' names.
+ * The graph of what a run ran, as its instance's page hands it: only where
+ * the run is of the very text the instance runs now, and nothing for a
+ * behaviour, which has no text. A run with none is shown by its steps.
  */
-export async function graphOf(run: Pick<Run, 'instance' | 'revision'>, detail: { instance: Instance; graph: Graph | null }): Promise<Graph | null> {
-  if (detail.instance.revision === run.revision) return detail.graph;
-  if (graphs.has(run.revision)) return graphs.get(run.revision)!;
-  const version = (await api.versions(run.instance).catch(() => [])).find((one) => one.revision === run.revision);
-  const graph = version ? ((await api.check(version.source, detail.instance.project).catch(() => null))?.graph ?? null) : null;
-  graphs.set(run.revision, graph);
-  return graph;
+export function graphOf(run: Pick<Run, 'revision'>, detail: { instance: Instance; graph: Graph | null }): Graph | null {
+  return detail.instance.revision === run.revision ? detail.graph : null;
+}
+
+/** Who applied what a run is of, as it was when the run began: as the instance's versions say, else nobody said. */
+export async function appliedBy(instance: string, began: number): Promise<string | null> {
+  const read = await call<{ versions: { applied: number; by_name: string }[] }>('GET', `/instances/${id(instance)}/versions`).catch(() => null);
+  return read?.versions.find((one) => one.applied <= began)?.by_name ?? null;
 }
 
 /** What each run whose page was opened is of, by its id: what its tab is called. */
 export const runsKnown = signal<Record<string, string>>({});
 
 /** Says what a run is of, for its tab. */
-export function runIs(run: string, blueprint: string): void {
-  if (runsKnown.value[run] !== blueprint) runsKnown.value = { ...runsKnown.value, [run]: blueprint };
+export function runIs(run: string, behaviour: string): void {
+  if (runsKnown.value[run] !== behaviour) runsKnown.value = { ...runsKnown.value, [run]: behaviour };
 }
 
 /** What a run's tab is called: what it is a run of, where that was read, and its id until then. */
 export function runTitle(run: string): string {
   const of = runsKnown.value[run];
-  return of ? `${of} run` : run;
+  return of ? `${nameOf(of)} run` : run;
 }

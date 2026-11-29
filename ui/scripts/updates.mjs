@@ -1,5 +1,5 @@
 // What a bot says again and again in a channel, folded under the latest of
-// it (`src/folded.ts`), which `channel.mjs` runs: a blueprint's
+// it (`src/folded.ts`), which `channel.mjs` runs: a behaviour's
 // status applied from a terminal five times is one message with "4 earlier
 // updates" under it; one that names somebody stands by itself and ends the
 // run before it; what comes after folds again; pressed, the earlier ones
@@ -8,38 +8,24 @@
 // else of the message at three widths and a phone's. And the status's ✅
 // and ❌ drawn in letters that have them (`EMOJI` in `src/looks.ts`), a
 // look a browser kept from before them worn with them at once.
-import { writeFile } from 'node:fs/promises';
-import { join } from 'node:path';
+import { behaviour, loaded } from './behaved.mjs';
 
 export async function updates({ page, out, expect, cli, inChannel }) {
-  // A status said each time it is asked, as one said every ten minutes is: one step of one running blueprint, again and again.
-  await writeFile(
-    join(out, 'status.bp'),
-    [
-      'blueprint: status',
-      'description: Says how the work stands each time it is asked.',
-      'permissions: [channels]',
-      'on:',
-      '  pinged:',
-      '    event: status.pinged',
-      '    steps:',
-      '      heard:',
-      '        do: channel.post',
-      '        with:',
-      '          channel: general',
-      '          body: "Listening for status."',
-      '  asked:',
-      '    event: status.asked',
-      '    steps:',
-      '      told:',
-      '        do: channel.post',
-      '        with:',
-      '          channel: general',
-      '          body: "${event.data.said}"',
-      '',
-    ].join('\n'),
+  // A status said each time it is asked, as one said every ten minutes is: one step of one running behaviour, again and again.
+  await loaded(
+    cli,
+    out,
+    behaviour({
+      name: 'status',
+      description: 'Says how the work stands each time it is asked.',
+      holds: ['channels'],
+      on: {
+        pinged: { hears: { on: 'status.pinged' }, steps: [{ key: 'heard', do: 'channel.post', with: { channel: 'general', body: 'Listening for status.' } }] },
+        asked: { hears: { on: 'status.asked' }, steps: [{ key: 'told', do: 'channel.post', with: ({ heard }) => ({ channel: 'general', body: heard.data.said }) }] },
+      },
+    }),
   );
-  await cli('apply', join(out, 'status.bp'));
+  await cli('apply', 'status');
   // Its handlers listen a moment after it is applied: asked until it is heard, by another step than the status's.
   for (let tries = 0; (await inChannel.filter({ hasText: 'Listening for status.' }).count()) === 0; tries += 1) {
     if (tries > 30) throw new Error('expected the status to be listening');

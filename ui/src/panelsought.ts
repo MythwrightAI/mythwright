@@ -6,8 +6,7 @@
 // inbox) has one box under its head, and what is typed there narrows
 // everything that panel lists. Nothing is asked of the daemon for it: it
 // is held to what the panel has already read. The words are looked for
-// as the factory's blueprints have always been looked for
-// (`wordsOf` and `says` in `blueprintlist.ts`): every word typed, in
+// one way (`wordsOf` and `says` in `matching.ts`): every word typed, in
 // what something says, whatever case it is written in.
 //
 // What a panel lists is handed here as plain values: a tree of things,
@@ -17,13 +16,10 @@
 // shown with only what does under it, held open for as long as something
 // is typed. A thing may carry what it is called down to what is under it
 // (a project, a folder, a group), so that `shop board` finds the board of
-// Shop; what is only a heading of a kind (Repo, Blueprints) carries
-// nothing, or every file would be found by `repo`.
-//
-// The factory's blueprints keep their own rule (`sought`), which is the
-// same words over a list in two levels.
+// Shop; what is only a heading of a kind (Repo) carries nothing, or
+// every file would be found by `repo`.
 
-import { says, wordsOf } from './blueprintlist.ts';
+import { says, wordsOf } from './matching.ts';
 import { fromOf, whereOf, wordsOf as wordsSaid } from './inbox.ts';
 import type { Line } from './inbox.ts';
 import { calledOf, hashed } from './kept.ts';
@@ -115,8 +111,8 @@ export interface ProjectHas {
   tables: Named[];
   libraries: Named[];
   mockups: Named[];
-  /** The blueprints it uses, with what each says it is. */
-  blueprints: { name: string; description?: string | null }[];
+  /** Whether its Behaviours line is listed: for whoever may read what runs. */
+  behaviours?: boolean;
   /** Its files where its Repo line is listed, as far as they were read; nothing where it has no such line. */
   files: Filed[] | null;
   /** The names of its environments, where it has any. */
@@ -136,8 +132,7 @@ export const ofProject = {
   table: (id: string, name: string) => `project:${id}:table:${name}`,
   library: (id: string, name: string) => `project:${id}:library:${name}`,
   mockups: (id: string, name: string) => `project:${id}:mockups:${name}`,
-  blueprints: (id: string) => `project:${id}:blueprints`,
-  blueprint: (id: string, name: string) => `project:${id}:blueprint:${name}`,
+  behaviours: (id: string) => `project:${id}:behaviours`,
   files: (id: string) => `project:${id}:repo`,
   git: (id: string) => `project:${id}:git`,
   environments: (id: string) => `project:${id}:environments`,
@@ -180,13 +175,7 @@ export function projectItem(has: ProjectHas): Item {
     lines.set('environments', { id: ofProject.environments(id), says: ['Environments', ...has.environments] });
   }
   if (has.pipelines) lines.set('pipelines', { id: ofProject.pipelines(id), says: ['Pipelines'] });
-  if (has.blueprints.length > 0) {
-    lines.set('blueprints', {
-      id: ofProject.blueprints(id),
-      says: ['Blueprints'],
-      under: has.blueprints.map((one) => ({ id: ofProject.blueprint(id, one.name), says: [one.name, one.description] })),
-    });
-  }
+  if (has.behaviours) lines.set('behaviours', { id: ofProject.behaviours(id), says: ['Behaviours'] });
   if (has.git) lines.set('git', { id: ofProject.git(id), says: ['Git'] });
   if (has.files) lines.set('repo', { id: ofProject.files(id), says: ['Repo'], under: filesUnder(id, has.files, '') });
   const listed = keysOf({
@@ -196,7 +185,7 @@ export function projectItem(has: ProjectHas): Item {
     mockups: has.mockups.map((one) => one.name),
     environments: lines.has('environments'),
     pipelines: lines.has('pipelines'),
-    blueprints: lines.has('blueprints'),
+    behaviours: lines.has('behaviours'),
     git: lines.has('git'),
     repo: lines.has('repo'),
   });
@@ -215,9 +204,9 @@ const withName = (line: Item, name: string | undefined): Item => (name ? { ...li
 /** How many matches under one project's Repo are drawn at first, and how many more each press of the line after them draws. */
 export const MOST_FILES = 200;
 
-/** The order a project's files are drawn in: folders first, then blueprints, then by name. */
-export function drawnFirst(isBlueprint: (path: string) => boolean): (a: Filed, b: Filed) => number {
-  return (a, b) => Number(b.dir) - Number(a.dir) || Number(isBlueprint(b.path)) - Number(isBlueprint(a.path)) || a.name.localeCompare(b.name);
+/** The order a project's files are drawn in: folders first, then by name. */
+export function drawnFirst(a: Filed, b: Filed): number {
+  return Number(b.dir) - Number(a.dir) || a.name.localeCompare(b.name);
 }
 
 /** What of a project's files is drawn while something is typed, and how many matches are left for the line after them. */

@@ -16,7 +16,7 @@
 
 use std::path::{Path, PathBuf};
 
-use blueprint::ActionSpec;
+use behaviour::ActionSpec;
 use conductor::{Quiet, holds};
 
 use crate::Rig;
@@ -29,7 +29,7 @@ fn top() -> PathBuf {
 async fn every() -> Vec<ActionSpec> {
     let rig = Rig::new().await;
     let mut actions = rig.node().app.engine.registry().all_specs();
-    actions.extend(blueprint::intrinsics());
+    actions.extend(behaviour::intrinsics());
     let (packages, _) = agents::extension::load_all(&top().join("extensions"));
     for package in packages.values() {
         for action in package.actions.values() {

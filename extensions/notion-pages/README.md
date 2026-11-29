@@ -15,7 +15,7 @@ folder but in Markdown.
 
 ```sh
 mw secret set notion-key < integration-secret.txt
-mw extension add notion-pages
+mw package add notion-pages
 mw apply notion-pages/pages --project shop --param database=0123456789abcdef0123456789abcdef --param key=notion-key
 mw record add shop links card=shop-12                                      # a page is made for the card
 mw record add shop links page=89abcdef-0123-4567-89ab-cdef01234567          # a card is made for the page

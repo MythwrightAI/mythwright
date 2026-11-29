@@ -1,6 +1,8 @@
 //! The `system.check` action: is there room on this device to do the work?
 
-use blueprint::{ActionSpec, ValueType as T};
+use behaviour::ActionSpec;
+
+use behaviour::ValueType as T;
 use conductor::{ActionError, ActionResult, Registry};
 use serde::Serialize;
 use serde_json::{Value, json};
@@ -127,7 +129,6 @@ pub fn unplaced(path: &str, mounts: Option<&[String]>) -> String {
 
 pub(crate) fn register(registry: &mut Registry) {
     let spec = ActionSpec::new("system.check", "Check that this device has the resources the work needs.")
-        .example(CHECK_ASKED)
         .arg("min_free_mem_mb", T::Int, "memory that must be available")
         .arg("min_free_disk_mb", T::Int, "disk space that must be available where the project lives")
         .arg("max_load_per_cpu", T::Number, "the busiest the device may be, as load average per CPU")
@@ -140,8 +141,6 @@ pub(crate) fn register(registry: &mut Registry) {
         .output("free_disk_mb", "disk space available")
         .output("load1", "one-minute load average")
         .output("cpus", "CPUs")
-        // Stood in, it looked at no device: every requirement is met.
-        .stands(serde_json::json!({ "ok": true, "reasons": [], "says": "" }))
         .idempotent();
     registry.add_fn(spec, |cx, args| {
         Box::pin(async move {
@@ -188,15 +187,3 @@ pub(crate) fn register(registry: &mut Registry) {
         }) as kernel::BoxFut<'static, ActionResult>
     });
 }
-
-// What the actions here are shown by in the Reference and the editor: each a whole
-// blueprint that asks it, held to checking with no warning (the API suite's `examples.rs`).
-const CHECK_ASKED: &str = "\
-blueprint: room-to-build
-permissions: [fleet:read]
-
-steps:
-  room:
-    do: system.check
-    with: { min_free_mem_mb: 2048, min_free_disk_mb: 4096 }
-";

@@ -58,7 +58,7 @@ async fn a_channel_runs_what_says_it_posts_there_as_it_is_applied_again_with_its
     assert_eq!(keys(&said), ["updates"], "{said}");
     let listed = &said["instances"][0];
     assert_eq!(
-        (&listed["blueprint"], &listed["params"]["every"]),
+        (&json!(crate::bare(listed["behaviour"].as_str().unwrap_or_default())), &listed["params"]["every"]),
         (&json!("status-updates"), &json!("10m")),
         "{said}"
     );

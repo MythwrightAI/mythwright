@@ -77,7 +77,7 @@ impl Engine {
     /// settled as failed.
     pub(crate) async fn begin(&self, live: &Arc<Live>, generation: u64) -> Result<String> {
         let begun = async {
-            self.start_attachments(live, &live.blueprint()).await?;
+            self.start_attachments(live, &live.shape()).await?;
             self.start_main(live, generation, None).await
         };
         match begun.await {
@@ -129,7 +129,7 @@ impl Engine {
             };
             let begun = begun.await;
             let journal = &self.inner.own;
-            let labels = [("blueprint", now.blueprint.as_str()), ("by", by), ("owed", owed)];
+            let labels = [("behaviour", now.behaviour.as_str()), ("by", by), ("owed", owed)];
             journal.measure(BEGUN, &labels, (journal.now_ms() - now.updated).max(0) as f64, begun.is_ok());
             match begun {
                 Ok(run) => Ok(Some(run)),
@@ -169,16 +169,16 @@ impl Engine {
         let previous = live.previous.lock().expect("live lock").clone();
         let Some(previous) = previous else { return false };
         let meta = live.meta();
-        let Ok(blueprint) = self.compile(&meta.blueprint, &previous.source, meta.project.as_deref()) else {
+        let Ok(shape) = self.compile(&meta.behaviour, &previous.source, meta.project.as_deref()) else {
             return false;
         };
         live.previous.lock().expect("live lock").take();
         let message = format!("update failed, still running the previous version: {}", err.message);
         self.give_back(live, &previous).await;
         let store = &self.inner.store;
-        let handlers = blueprint.triggers.iter().map(|trigger| trigger.name.clone()).collect();
+        let handlers = shape.triggers.iter().map(|trigger| trigger.name.clone()).collect();
         let _ = store.keep_places(&live.id, handlers).await;
-        live.redefine(blueprint, previous.clone(), previous.state.clone());
+        live.redefine(shape, previous.clone(), previous.state.clone());
         trigger::prepare(self, live, None).await;
         // Said by whoever applied the version gone back to.
         let said = json!({ "error": err.message, "kept": live.meta().revision });
@@ -247,7 +247,7 @@ impl Engine {
     }
 
     async fn main_begun(&self, live: &Arc<Live>, generation: u64, resume: Option<RunInfo>) -> Result<String> {
-        let (blueprint, principal) = live.acting();
+        let (shape, principal) = live.acting();
         let taken_up = resume.is_some();
         let (run_id, prior) = match resume {
             Some(run) => (run.id, run.steps),
@@ -279,7 +279,7 @@ impl Engine {
         let cx = Arc::new(RunCx {
             engine: self.clone(),
             live: live.clone(),
-            blueprint,
+            shape,
             principal,
             run_id: run_id.clone(),
             flow_id: "main".into(),
@@ -288,6 +288,8 @@ impl Engine {
             generation: Some(generation),
             labels: live.meta().labels,
             under: String::new(),
+            anew: crate::anew::of_run(live, taken_up),
+            decided: Default::default(),
         });
         // Started by a step of a run that is handling an event, its steps
         // are part of that event's chain, and so is what it says as it

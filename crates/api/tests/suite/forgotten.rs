@@ -85,7 +85,7 @@ async fn a_project_deleted_for_good_takes_its_tables_what_runs_for_it_and_its_ag
         let (status, gone) = rig.call(Method::DELETE, &path, Some(&rig.token), None).await;
         assert_eq!(status, StatusCode::OK, "{gone}");
         let table = json!({
-            "blueprint": "std/table", "project": "shop", "key": "table-reading", "wait": true,
+            "behaviour": "std/table", "project": "shop", "key": "table-reading", "wait": true,
             "params": { "name": "reading" },
         });
         let applied = rig.send("/api/apply", table).await;
@@ -93,7 +93,7 @@ async fn a_project_deleted_for_good_takes_its_tables_what_runs_for_it_and_its_ag
         rig.send("/api/collections/shop/reading/records", json!({ "fields": { "title": "Dune" } })).await;
         // Two that a role brings up, and one added by hand.
         let role = json!({
-            "blueprint": "std/role", "project": "shop", "key": "workers", "wait": true,
+            "behaviour": "std/role", "project": "shop", "key": "workers", "wait": true,
             "params": { "role": "worker", "name": "shop-worker", "count": 2 },
         });
         let applied = rig.send("/api/apply", role).await;
@@ -163,7 +163,7 @@ async fn whoever_deletes_a_project_for_good_holds_what_stopping_what_runs_for_it
         rig.board("shop").await;
         rig.send("/api/board/shop/items", json!({ "title": "Hang the gate" })).await;
         let role = json!({
-            "blueprint": "std/role", "project": "shop", "key": "workers", "wait": true,
+            "behaviour": "std/role", "project": "shop", "key": "workers", "wait": true,
             "params": { "role": "worker", "name": "shop-worker", "count": 1 },
         });
         let applied = rig.send("/api/apply", role).await;

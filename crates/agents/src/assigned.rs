@@ -7,7 +7,7 @@
 //! another workspace is refused, by whichever way the card is given:
 //! the board asks this of every change of who a card is given to
 //! (`Board::gives_with`), so the drawer, a terminal, a file read in and
-//! a blueprint's step are all held to it.
+//! a behaviour's step are all held to it.
 //!
 //! It is asked of the giving and of nothing else. A card that names
 //! such an agent already (given before this was held, or whose project

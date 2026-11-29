@@ -7,6 +7,9 @@ use std::time::Duration;
 use conductor::StepStatus;
 use gateway::place::{Asked, FRESH, Standing, choose};
 
+use serde_json::json;
+
+use crate::plan::{plan, step as step_of};
 use crate::{Rig, step};
 
 /// A device that is connected, with these figures and nothing picked.
@@ -130,7 +133,8 @@ async fn a_blueprint_picks_a_device_with_room_and_gives_a_step_to_it() {
     })
     .await;
     // The hub knows of two: itself, and the one that joined.
-    let listed = rig.hub.run("blueprint: who\nsteps:\n  all: { do: device.list }\n").await;
+    let listed =
+        rig.hub.run(plan("who", &[], vec![step_of("all", "device.list", json!({}))], json!({}))).await;
     let devices = step(&listed, "all").output["devices"].as_array().unwrap().clone();
     let names: Vec<(&str, bool)> = devices
         .iter()
@@ -140,13 +144,11 @@ async fn a_blueprint_picks_a_device_with_room_and_gives_a_step_to_it() {
     assert!(devices.iter().all(|device| device["connected"] == true && device["cpus"].as_u64() > Some(0)));
 
     // Somewhere other than here with room: the step after it is done there.
-    const PLACED: &str = "\
-blueprint: placed
-steps:
-  where: { do: device.pick, with: { here: false, mem_mb: 1 } }
-  there: { needs: [where], do: test.where, device: \"${ steps.where.out.device }\" }
-";
-    let run = rig.hub.run(PLACED).await;
+    let steps = vec![
+        step_of("where", "device.pick", json!({ "here": false, "mem_mb": 1 })),
+        step_of("there", "test.where", json!({})).on("${ steps.where.out.device }"),
+    ];
+    let run = rig.hub.run(plan("placed", &[], steps, json!({}))).await;
     let place = &step(&run, "where").output;
     assert_eq!(
         (&place["device"], &place["here"], &place["considered"]),
@@ -165,10 +167,8 @@ steps:
     assert_eq!(rig.hub.gateway.standing().await.unwrap()[1].picked, 0);
 
     // More than any device has is refused in a sentence, and the step fails.
-    let run = rig
-        .hub
-        .run("blueprint: huge\nsteps:\n  where: { do: device.pick, with: { mem_mb: 900000000 } }\n")
-        .await;
+    let huge = vec![step_of("where", "device.pick", json!({ "mem_mb": 900000000 }))];
+    let run = rig.hub.run(plan("huge", &[], huge, json!({}))).await;
     let why = step(&run, "where").error.clone().unwrap_or_default();
     assert!(why.contains("no device has room for this (900000000 MB of memory)"), "{why}");
     assert!(why.contains("builder-1 has ") && why.contains("hub has "), "{why}");

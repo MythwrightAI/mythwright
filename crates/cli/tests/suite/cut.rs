@@ -17,7 +17,7 @@ steps:
 async fn what_ran_listed_up_to_so_many_says_that_there_are_more() {
     let rig = Rig::signed_in().await;
     rig.run(&["project", "create", "--bare", "Shop"]).await.ok();
-    let file = rig.dir.join(brand::blueprint_file("rest"));
+    let file = rig.dir.join(brand::text_file("rest"));
     std::fs::write(&file, REST).unwrap();
     for key in ["one", "two", "three"] {
         rig.run(&["apply", file.to_str().unwrap(), "--key", key, "--project", "shop"]).await.ok();

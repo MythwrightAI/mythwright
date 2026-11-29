@@ -6,14 +6,24 @@ use std::time::Duration;
 
 use conductor::{RunStatus, StepStatus};
 
+use serde_json::json;
+
+use crate::plan::{Plan, plan, step as step_of, tolerated};
 use crate::{Rig, soon, step};
 
-const GATED: &str = "blueprint: gated\nsteps:\n  work: { do: test.gate, device: builder-1, with: { name: job } }\n  after: { do: test.where }\n";
+/// A step on the member held at a gate, and one here after it.
+fn gated() -> Arc<Plan> {
+    let steps = vec![
+        step_of("work", "test.gate", json!({ "name": "job" })).on("builder-1"),
+        step_of("after", "test.where", json!({})),
+    ];
+    plan("gated", &[], steps, json!({}))
+}
 
 #[tokio::test]
 async fn a_link_that_drops_mid_step_costs_time_not_the_step() {
     let rig = Rig::linked().await;
-    let applied = rig.hub.apply(GATED).await;
+    let applied = rig.hub.apply(gated()).await;
     rig.shared.reached("job", 1).await;
 
     rig.wire.cut();
@@ -45,8 +55,8 @@ async fn a_step_sent_while_the_link_is_down_is_delivered_when_it_comes_back() {
     rig.wire.cut();
     rig.until_unlinked().await;
 
-    let applied =
-        rig.hub.apply("blueprint: patient\nsteps:\n  there: { do: test.where, device: builder-1 }\n").await;
+    let there = vec![step_of("there", "test.where", json!({})).on("builder-1")];
+    let applied = rig.hub.apply(plan("patient", &[], there, json!({}))).await;
     let waiting = soon("the step to say it is waiting", async {
         loop {
             let run = rig.hub.engine.runs(&applied.instance, 1).await.unwrap().remove(0);
@@ -73,9 +83,12 @@ async fn a_device_that_stays_away_fails_the_step_so_the_blueprint_can_react() {
     rig.wire.cut();
     rig.until_unlinked().await;
 
-    // The blueprint's own answer to a device being down: try elsewhere.
-    let source = "blueprint: fallback\nsteps:\n  there: { do: test.where, device: builder-1, allow_failure: true }\n  here:\n    when: ${ steps.there.status != 'ok' }\n    do: test.where\n";
-    let applied = rig.hub.apply(source).await;
+    // A behaviour's own answer to a device being down: try elsewhere.
+    let steps = vec![
+        tolerated("there", "test.where", json!({})).on("builder-1"),
+        step_of("here", "test.where", json!({})),
+    ];
+    let applied = rig.hub.apply(plan("fallback", &[], steps, json!({}))).await;
     let run = soon("the step to give up on the device", async {
         loop {
             let run = rig.hub.engine.runs(&applied.instance, 1).await.unwrap().remove(0);
@@ -101,7 +114,7 @@ async fn a_device_that_stays_away_fails_the_step_so_the_blueprint_can_react() {
 #[tokio::test]
 async fn a_member_that_restarts_is_sent_its_work_again() {
     let mut rig = Rig::linked().await;
-    let applied = rig.hub.apply(GATED).await;
+    let applied = rig.hub.apply(gated()).await;
     rig.shared.reached("job", 1).await;
 
     // The member's daemon dies with the work unfinished, and a new one links.
@@ -125,7 +138,7 @@ async fn a_member_that_restarts_is_sent_its_work_again() {
 #[tokio::test]
 async fn a_hub_that_restarts_finds_its_step_still_being_worked_on() {
     let mut rig = Rig::linked().await;
-    let applied = rig.hub.apply(GATED).await;
+    let applied = rig.hub.apply(gated()).await;
     rig.shared.reached("job", 1).await;
 
     // The hub's daemon dies; the member carries on, and links to the new one.
@@ -257,7 +270,7 @@ async fn a_copy_of_a_command_that_arrives_after_its_answer_was_taken_is_not_run_
 #[tokio::test]
 async fn an_answer_that_arrives_before_a_restarted_hub_is_ready_for_it_is_not_lost() {
     let mut rig = Rig::linked().await;
-    let applied = rig.hub.apply(GATED).await;
+    let applied = rig.hub.apply(gated()).await;
     rig.shared.reached("job", 1).await;
 
     // The hub dies; while it is away the member finishes the work.

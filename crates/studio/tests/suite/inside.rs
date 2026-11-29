@@ -9,7 +9,7 @@
 
 use std::collections::BTreeSet;
 
-use blueprint::Within;
+use behaviour::Within;
 use kernel::inside::{COUNTING, FIELDS, GATHERING, GIVEN, Row, SAYING, VIEWS};
 
 /// A file of a crate's source, by where it is from this crate.
@@ -91,7 +91,7 @@ fn each_table_is_read_whole_and_says_a_sentence_for_every_key() {
 
 #[test]
 fn what_is_said_of_a_field_is_every_word_a_field_is_read_by_and_no_other() {
-    let read = asked(&source("src/fields.rs"), "pub(crate) fn read(", "\n}\n", &["about.get(", "flag("]);
+    let read = asked(&source("../typed/src/fields.rs"), "pub fn read(", "\n}\n", &["about.get(", "flag("]);
     assert_eq!(keys(FIELDS), read, "the keys `kernel::inside::FIELDS` says, and those `fields::read` reads");
     assert_eq!(
         words(FIELDS, "*.type."),
@@ -102,7 +102,7 @@ fn what_is_said_of_a_field_is_every_word_a_field_is_read_by_and_no_other() {
 
 #[test]
 fn what_is_said_of_a_view_is_every_word_a_view_is_read_by_and_no_other() {
-    let declared = source("src/declared.rs");
+    let declared = source("../typed/src/declared.rs");
     let mut read = asked(
         &declared,
         "for (name, about) in if views.is_null()",

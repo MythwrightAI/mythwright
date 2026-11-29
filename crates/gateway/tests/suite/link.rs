@@ -3,23 +3,30 @@
 use conductor::{InstanceFilter, RunStatus, StepStatus};
 use serde_json::json;
 
+use std::sync::Arc;
+
+use crate::plan::{Plan, plan, step as step_of, tolerated};
 use crate::{Rig, ada, soon, step};
+
+/// One step done on `device`, which may be no device there is.
+fn there(name: &str, device: &str) -> Arc<Plan> {
+    plan(name, &[], vec![step_of("there", "test.where", json!({})).on(device)], json!({}))
+}
 
 #[tokio::test]
 async fn a_step_for_a_member_runs_there_and_its_output_and_log_come_back() {
     let rig = Rig::linked().await;
-    let run = rig
-        .hub
-        .run(
-            "blueprint: spread\nsteps:\n  here: { do: test.where }\n  there: { do: test.where, device: builder-1, with: { say: careful } }\n",
-        )
-        .await;
+    let steps = vec![
+        step_of("here", "test.where", json!({})),
+        step_of("there", "test.where", json!({ "say": "careful" })).on("builder-1"),
+    ];
+    let run = rig.hub.run(plan("spread", &[], steps, json!({}))).await;
     assert_eq!(run.status, RunStatus::Ok, "{run:?}");
     assert_eq!(step(&run, "here").output["device"], "hub");
     assert_eq!(
         step(&run, "there").output,
         json!({ "device": "member-box", "by": "user:ada", "attempt": 1 }),
-        "it ran on the member, on the authority of whoever applied the blueprint"
+        "it ran on the member, on the authority of whoever applied what decided it"
     );
 
     // What the action wrote there is in the step's log here, as if it had run here.
@@ -74,7 +81,7 @@ async fn the_hub_knows_its_members_and_how_they_stand() {
     rig.hub.gateway.remove("builder-1", &ada()).await.unwrap();
     assert!(rig.hub.gateway.devices().await.unwrap().is_empty());
     assert!(rig.hub.gateway.hub().linked_since("builder-1").is_none());
-    let run = rig.hub.run("blueprint: late\nsteps:\n  there: { do: test.where, device: builder-1 }\n").await;
+    let run = rig.hub.run(there("late", "builder-1")).await;
     assert_eq!(
         run.error.as_deref(),
         Some(
@@ -86,7 +93,7 @@ async fn the_hub_knows_its_members_and_how_they_stand() {
 #[tokio::test]
 async fn a_name_no_device_has_is_an_error_at_once_and_names_the_ones_there_are() {
     let rig = Rig::linked().await;
-    let run = rig.hub.run("blueprint: typo\nsteps:\n  there: { do: test.where, device: bilder-1 }\n").await;
+    let run = rig.hub.run(there("typo", "bilder-1")).await;
     assert_eq!(run.status, RunStatus::Failed);
     assert_eq!(
         run.error.as_deref(),
@@ -140,12 +147,11 @@ async fn a_device_is_invited_by_an_admin_under_a_sensible_name_for_a_while_and_s
 async fn a_member_decides_what_its_hub_may_do_on_it() {
     let rig = Rig::apart().await;
     rig.link(vec!["fleet:read".into()]).await;
-    let run = rig
-        .hub
-        .run(
-            "blueprint: nosy\npermissions: [shell, fleet]\nsteps:\n  look: { do: system.check, device: builder-1 }\n  touch: { do: shell, device: builder-1, with: { run: \"echo hi\" } }\n",
-        )
-        .await;
+    let steps = vec![
+        step_of("look", "system.check", json!({})).on("builder-1"),
+        step_of("touch", "shell", json!({ "run": "echo hi" })).on("builder-1"),
+    ];
+    let run = rig.hub.run(plan("nosy", &[], steps, json!({}))).await;
     assert_eq!(step(&run, "look").status, StepStatus::Ok, "{run:?}");
     assert_eq!(
         step(&run, "touch").error.as_deref(),
@@ -157,12 +163,13 @@ async fn a_member_decides_what_its_hub_may_do_on_it() {
 async fn a_real_command_runs_on_the_member_and_reports_how_it_ended() {
     let rig = Rig::linked().await;
     let marker = rig.member.dir.join("was-here");
-    let touches = crate::standin::cmd(&["write", &marker.to_string_lossy(), "made it", "say", "done"]);
-    let breaks = crate::standin::cmd(&["err", "no such table", "exit", "3"]);
-    let source = format!(
-        "blueprint: remote-shell\npermissions: [shell]\nsteps:\n  touch: {{ do: shell, device: builder-1, with: {{ cmd: {touches} }} }}\n  break: {{ do: shell, device: builder-1, allow_failure: true, with: {{ cmd: {breaks} }} }}\n"
-    );
-    let run = rig.hub.run(&source).await;
+    let touches = crate::argv(&["write", &marker.to_string_lossy(), "made it", "say", "done"]);
+    let breaks = crate::argv(&["err", "no such table", "exit", "3"]);
+    let steps = vec![
+        step_of("touch", "shell", json!({ "cmd": touches })).on("builder-1"),
+        tolerated("break", "shell", json!({ "cmd": breaks })).on("builder-1"),
+    ];
+    let run = rig.hub.run(plan("remote-shell", &[], steps, json!({}))).await;
     assert_eq!(step(&run, "touch").status, StepStatus::Ok, "{run:?}");
     assert_eq!(std::fs::read_to_string(&marker).unwrap().trim(), "made it");
     let failed = step(&run, "break");
@@ -180,17 +187,22 @@ async fn a_real_command_runs_on_the_member_and_reports_how_it_ended() {
 async fn what_must_stay_running_on_a_member_is_started_as_a_blueprint_there() {
     let rig = Rig::linked().await;
     // A lone step cannot leave something behind: nothing there would own it.
-    let run = rig.hub.run("blueprint: orphan\nsteps:\n  keep: { do: test.hold, device: builder-1 }\n").await;
+    let keep = step_of("keep", "test.hold", json!({})).on("builder-1");
+    let run = rig.hub.run(plan("orphan", &[], vec![keep], json!({}))).await;
     let error = step(&run, "keep").error.clone().unwrap();
     assert!(
-        error.contains("needs an instance on this device to own it") && error.contains("blueprint.apply"),
+        error.contains("needs an instance on this device to own it") && error.contains("instance.start"),
         "{error}"
     );
 
-    // Applying a blueprint there gives it an owner. (A doubled dollar sign
-    // makes the expression the inner blueprint's to fill in, not this one's.)
-    let source = "blueprint: placer\npermissions: [blueprints]\nsteps:\n  host:\n    do: blueprint.apply\n    device: builder-1\n    with:\n      key: web\n      params: { greeting: hello }\n      source: |\n        blueprint: web\n        params: { greeting: { type: string } }\n        steps:\n          hold: { do: test.hold }\n        outputs: { said: \"$${params.greeting}\" }\n";
-    let run = rig.hub.run(source).await;
+    // Applying a behaviour there gives it an owner.
+    let held = vec![step_of("hold", "test.hold", json!({}))];
+    let web = plan("web", &["greeting"], held, json!({ "said": "${params.greeting}" }));
+    let host = json!({ "behaviour": web.named(), "key": "web", "params": { "greeting": "hello" } });
+    rig.shared.planned.add(web);
+    let placer =
+        plan("placer", &[], vec![step_of("host", "instance.start", host).on("builder-1")], json!({}));
+    let run = rig.hub.run(placer).await;
     assert_eq!(run.status, RunStatus::Ok, "{run:?}");
     let out = &step(&run, "host").output;
     assert_eq!(
@@ -205,8 +217,8 @@ async fn what_must_stay_running_on_a_member_is_started_as_a_blueprint_there() {
         .unwrap();
     assert_eq!(there.len(), 1);
     assert_eq!(
-        (there[0].blueprint.as_str(), there[0].key.as_str(), there[0].holds.clone()),
-        ("web", "web", vec!["thing:1".to_string()])
+        (there[0].behaviour.as_str(), there[0].key.as_str(), there[0].holds.clone()),
+        ("test/web@1", "web", vec!["thing:1".to_string()])
     );
     assert!(
         rig.hub
@@ -218,8 +230,11 @@ async fn what_must_stay_running_on_a_member_is_started_as_a_blueprint_there() {
     );
 
     // And it is stopped the same way.
-    let stop = "blueprint: remover\npermissions: [blueprints]\nsteps:\n  stop: { do: blueprint.stop, device: builder-1, with: { key: web } }\n  again: { do: blueprint.stop, device: builder-1, with: { key: web } }\n";
-    let run = rig.hub.run(stop).await;
+    let steps = vec![
+        step_of("stop", "instance.stop", json!({ "key": "web" })).on("builder-1"),
+        step_of("again", "instance.stop", json!({ "key": "web" })).on("builder-1"),
+    ];
+    let run = rig.hub.run(plan("remover", &[], steps, json!({}))).await;
     assert_eq!(
         (&step(&run, "stop").output["stopped"], &step(&run, "again").output["stopped"]),
         (&json!(true), &json!(false))
@@ -237,10 +252,8 @@ async fn what_must_stay_running_on_a_member_is_started_as_a_blueprint_there() {
 #[tokio::test]
 async fn a_step_that_runs_out_of_time_stops_the_work_on_the_member() {
     let rig = Rig::linked().await;
-    let applied = rig
-        .hub
-        .apply("blueprint: slow\nsteps:\n  wait: { do: test.gate, device: builder-1, timeout: 5s, with: { name: stuck } }\n")
-        .await;
+    let wait = tolerated("wait", "test.gate", json!({ "name": "stuck" })).on("builder-1").within("5s");
+    let applied = rig.hub.apply(plan("slow", &[], vec![wait], json!({}))).await;
     rig.shared.reached("stuck", 1).await;
     assert_eq!(rig.shared.starts("stuck"), ["member-box"]);
 
@@ -260,16 +273,16 @@ async fn a_step_that_runs_out_of_time_stops_the_work_on_the_member() {
 async fn a_device_taken_out_stops_what_it_was_doing_for_the_hub_and_the_step_that_waited_ends_at_once() {
     let rig = Rig::linked().await;
     // Something the hub started on the member earlier, which stays there.
-    let placed = "blueprint: placer\npermissions: [blueprints]\nsteps:\n  host:\n    do: blueprint.apply\n    device: builder-1\n    with:\n      key: web\n      source: |\n        blueprint: web\n        steps:\n          hold: { do: test.hold }\n";
-    let run = rig.hub.run(placed).await;
+    let web = plan("web", &[], vec![step_of("hold", "test.hold", json!({}))], json!({}));
+    let host = json!({ "behaviour": web.named(), "key": "web" });
+    rig.shared.planned.add(web);
+    let placer =
+        plan("placer", &[], vec![step_of("host", "instance.start", host).on("builder-1")], json!({}));
+    let run = rig.hub.run(placer).await;
     assert_eq!(run.status, RunStatus::Ok, "{run:?}");
     let web = step(&run, "host").output["instance"].as_str().unwrap().to_string();
-    let applied = rig
-        .hub
-        .apply(
-            "blueprint: slow\nsteps:\n  wait: { do: test.gate, device: builder-1, with: { name: stuck } }\n",
-        )
-        .await;
+    let wait = tolerated("wait", "test.gate", json!({ "name": "stuck" })).on("builder-1");
+    let applied = rig.hub.apply(plan("slow", &[], vec![wait], json!({}))).await;
     rig.shared.reached("stuck", 1).await;
 
     rig.hub.gateway.remove("builder-1", &ada()).await.unwrap();
@@ -309,7 +322,7 @@ async fn a_device_taken_out_stops_what_it_was_doing_for_the_hub_and_the_step_tha
     // what the hub had started there earlier is still running, is named,
     // and is the device's owner's to stop.
     assert!(why.contains("The steps it was doing for the hub were stopped"), "{why}");
-    assert!(why.contains(&format!("{web} (web)")) && why.contains("stop <id>"), "{why}");
+    assert!(why.contains(&format!("{web} (test/web@1)")) && why.contains("stop <id>"), "{why}");
     let there = rig
         .member
         .engine
@@ -336,7 +349,10 @@ async fn a_device_taken_out_stops_what_it_was_doing_for_the_hub_and_the_step_tha
     let kept = rig.member.gateway.unjoined().await.expect("what happened is kept for whoever looks");
     assert_eq!(kept["hub"], "http://hub");
     assert!(kept["why"].as_str().unwrap().contains("no longer one of its fleet"), "{kept}");
-    assert_eq!((&kept["started"][0]["id"], &kept["started"][0]["blueprint"]), (&json!(web), &json!("web")));
+    assert_eq!(
+        (&kept["started"][0]["id"], &kept["started"][0]["behaviour"]),
+        (&json!(web), &json!("test/web@1"))
+    );
 }
 
 #[test]
@@ -349,52 +365,6 @@ fn events_are_read_from_the_stream_as_they_complete() {
     buffer.push_str("ished\n\n");
     assert_eq!(gateway::http::take_events(&mut buffer), ["unfinished"]);
     assert!(buffer.is_empty());
-}
-
-#[tokio::test]
-async fn a_rolling_update_goes_one_device_at_a_time_and_stops_at_the_first_that_fails() {
-    let rig = Rig::linked().await;
-    let roll = |command: String| {
-        let params =
-            kernel::fields(json!({ "devices": ["builder-1", "hub"], "run": command, "check": "exit 0" }));
-        let request = conductor::Apply {
-            blueprint: "std/rolling".into(),
-            source: None,
-            params,
-            key: None,
-            parent: None,
-            target: None,
-            project: None,
-            principal: ada(),
-            force: true,
-            take: false,
-            labels: Default::default(),
-            environment: None,
-        };
-        async {
-            let applied = rig.hub.engine.apply(request).await.unwrap();
-            rig.hub.finished(&applied).await
-        }
-    };
-
-    // Each device does the work in its own directory; both are visited.
-    let visits =
-        |device: &crate::Device| std::fs::read_to_string(device.dir.join("visits")).unwrap_or_default();
-    // What is rolled out is a line for each device's shell, which names
-    // a program; what checks it, a line either system's shell reads.
-    let run = roll(crate::standin::line(&["append", "visits", "visited"])).await;
-    assert_eq!(run.status, RunStatus::Ok, "{run:?}");
-    assert_eq!(run.outputs["devices"], 2);
-    assert_eq!((visits(&rig.member).as_str(), visits(&rig.hub).as_str()), ("visited\n", "visited\n"));
-
-    // The first device is the canary: when it fails, the second is left alone.
-    let fails = ["append", "visits", "visited", "err", "the disk is full", "exit", "28"];
-    let run = roll(crate::standin::line(&fails)).await;
-    assert_eq!(run.status, RunStatus::Failed);
-    let error = run.error.unwrap();
-    assert!(error.contains("exited with code 28: the disk is full"), "{error}");
-    assert_eq!(visits(&rig.member), "visited\nvisited\n", "the first device was tried");
-    assert_eq!(visits(&rig.hub), "visited\n", "the one after it was never touched");
 }
 
 #[tokio::test]
@@ -417,7 +387,7 @@ async fn the_hub_hears_when_what_a_member_runs_changes() {
 
     // ...and again as soon as it is running something new, without waiting
     // for its next routine report.
-    rig.member.run("blueprint: resident\nsteps:\n  stay: { do: test.hold }\n").await;
+    rig.member.run(plan("resident", &[], vec![step_of("stay", "test.hold", json!({}))], json!({}))).await;
     told(2).await;
     assert_eq!(rig.hub.gateway.devices().await.unwrap()[0].info.as_ref().unwrap().instances, 1);
 }

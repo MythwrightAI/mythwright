@@ -1,6 +1,6 @@
 [package]
 name = "studio"
-description = "What people and agents work in: the board and the records of whatever else a blueprint declared; and, under the names they had here, projects and their files, accounts, channels, workspaces and search."
+description = "What people and agents work in: the board and the records of whatever else a behaviour declared; and, under the names they had here, projects and their files, accounts, channels, workspaces and search."
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -17,8 +17,8 @@ test = false
 doctest = false
 
 [dependencies]
+behaviour = { workspace = true }
 brand = { workspace = true }
-blueprint = { workspace = true }
 kernel = { workspace = true }
 journal = { workspace = true }
 people = { workspace = true }
@@ -29,12 +29,16 @@ windowed = { workspace = true }
 talk = { workspace = true }
 workspaces = { workspace = true }
 search = { workspace = true }
+typed = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
 pulldown-cmark = { workspace = true }
 tokio = { workspace = true }
 rusqlite = { workspace = true }
 reqwest = { workspace = true }
+
+[dev-dependencies]
+runs = { workspace = true }
 
 [[test]]
 name = "suite"

@@ -3,7 +3,7 @@
 
 use std::sync::Arc;
 
-use blueprint::ActionSpec;
+use behaviour::ActionSpec;
 use conductor::{ActionCx, ActionResult};
 use kernel::{BoxFut, Fields};
 use serde_json::json;

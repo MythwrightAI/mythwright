@@ -1,11 +1,9 @@
-//! `example`: the examples that came with the program, and one put among
-//! a project's own blueprints.
+//! `example`: the examples that came with the program, and one loaded
+//! into the factory.
 //!
-//! Which there are and what each holds is the daemon's to say; where a
-//! project's folder is on the device is the daemon's too, so nothing is
-//! copied by hand.
-
-use serde_json::json;
+//! Which there are and what each holds is the daemon's to say: a program
+//! somebody unpacked has no checkout beside it, so nothing is copied by
+//! hand.
 
 use crate::args::Args;
 use crate::client::{Client, encode};
@@ -20,56 +18,51 @@ fn named(names: &[&str]) -> String {
     }
 }
 
-/// `example list | example add <name> --project P`.
+/// `example list | example add <name>`.
 pub async fn example(client: &Client, args: &Args) -> Result<(), String> {
     let cli = brand::CLI;
+    let names = |value: &serde_json::Value, key: &str| -> Vec<String> {
+        list(&value[key])
+            .iter()
+            .filter_map(|one| {
+                one.as_str().map(str::to_string).or_else(|| one["name"].as_str().map(str::to_string))
+            })
+            .collect()
+    };
     match args.word(1) {
         None | Some("list") => {
             let found = client.get("/api/examples").await?;
             show(client, &found, || {
                 let mut lines = Vec::new();
                 for one in list(&found) {
-                    let blueprints: Vec<&str> =
-                        list(&one["blueprints"]).iter().filter_map(|b| b.as_str()).collect();
+                    let behaviours = names(one, "behaviours");
+                    let behaviours: Vec<&str> = behaviours.iter().map(String::as_str).collect();
                     lines.push(format!("{}  {}", text(one, "name"), text(one, "says")));
-                    lines.push(format!("    its blueprints: {}", named(&blueprints)));
+                    lines.push(format!("    its behaviours: {}", named(&behaviours)));
                 }
-                lines.push(format!(
-                    "`{cli} example add <name> --project <project>` puts one among a project's own blueprints."
-                ));
+                lines.push(format!("`{cli} example add <name>` loads one's behaviours into the factory."));
                 lines.join("\n")
             });
             Ok(())
         }
         Some("add") => {
-            let name = args.need(2, "the example to put there; `example list` says which there are")?;
-            let project = crate::work::project_of(args).ok_or_else(|| {
-                format!("say whose blueprints it is to be put among with `--project <project>`; `{cli} help example`")
-            })?;
-            let asked = json!({ "example": name });
-            let done = client.post(&format!("/api/projects/{}/examples", encode(&project)), asked).await?;
+            let name = args.need(2, "the example to load; `example list` says which there are")?;
+            let done = client.post(&format!("/api/examples/{}", encode(name)), serde_json::json!({})).await?;
             show(client, &done, || {
-                let files =
-                    |key: &str| -> Vec<&str> { list(&done[key]).iter().filter_map(|f| f.as_str()).collect() };
-                let (written, there, blueprints) = (files("written"), files("there"), files("blueprints"));
-                if written.is_empty() {
-                    return format!(
-                        "`{project}` has the example `{name}` already, as it came, in `{}`: nothing was written.",
-                        text(&done, "folder")
-                    );
-                }
-                let kept = match there.is_empty() {
-                    true => String::new(),
-                    false => format!(" {} was there already, as it came.", named(&there)),
-                };
+                let loaded: Vec<String> = list(&done["behaviours"])
+                    .iter()
+                    .map(|one| {
+                        let was = if one["new"] == true { "" } else { ", kept already" };
+                        format!("`{}` ({}{was})", text(one, "name"), text(one, "version"))
+                    })
+                    .collect();
+                let loaded: Vec<&str> = loaded.iter().map(String::as_str).collect();
                 format!(
-                    "The example `{name}` is among `{project}`'s blueprints, in `{}`: {} written.{kept}\nIts \
-                     blueprints are {}, applied by those names with `--project {project}`. They and what they \
-                     link are the project's own files from here: read them and change them there, in the \
-                     client under the project's files or in its folder.",
-                    text(&done, "folder"),
-                    named(&written),
-                    named(&blueprints)
+                    "The example `{name}` is loaded: {}, each the factory's own and current. Read one with `{cli} \
+                     behaviour show <name>`, start one with `{cli} apply <name> --project <project>`, and change \
+                     one by loading another text under its name (`{cli} behaviour load <file>`); `{cli} help \
+                     example` says how it is tried.",
+                    loaded.join(", ")
                 )
             });
             Ok(())

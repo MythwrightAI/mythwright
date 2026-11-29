@@ -1,166 +1,17 @@
-//! What a blueprint tells somebody (`inbox.tell`, `talk::telling`), and
+//! What a behaviour tells somebody (`inbox.tell`, `talk::telling`), and
 //! what a fleet tells of what waits for a person (`std/told`).
 
 use reqwest::{Method, StatusCode};
 use serde_json::{Value, json};
 
 use crate::Rig;
-use crate::kept::{asked, key, person};
-
-/// A text that tells whom it is handed, about what it is handed.
-const NIGHTLY: &str = r#"blueprint: nightly
-permissions: [inbox]
-params:
-  to: { type: list }
-  about: { type: string, default: "" }
-  says: { type: string, default: "The night's build is green." }
-steps:
-  tell:
-    do: inbox.tell
-    with: { to: "${params.to}", says: "${params.says}", why: built, about: "${params.about}" }
-outputs:
-  told: ${steps.tell.out.told}
-  passed: ${steps.tell.out.passed}
-"#;
+use crate::kept::person;
 
 /// What `token`'s box holds: its lines, and how many wait unread.
 pub(crate) async fn inbox(rig: &Rig, token: &str) -> (Vec<Value>, u64) {
     let (status, found) = rig.call(Method::GET, "/api/inbox", Some(token), None).await;
     assert_eq!(status, StatusCode::OK, "{found}");
     (found["lines"].as_array().unwrap().clone(), found["unread"].as_u64().unwrap())
-}
-
-/// What each line of `token`'s box says, the latest told first.
-pub(crate) async fn says(rig: &Rig, token: &str) -> Vec<String> {
-    let (lines, _) = inbox(rig, token).await;
-    lines.iter().map(|line| line["says"].as_str().unwrap_or_default().to_string()).collect()
-}
-
-/// `token` applies `NIGHTLY` under `key` and waits for its steps: the answer.
-async fn nightly(rig: &Rig, token: &str, key: &str, params: Value) -> Value {
-    let body = json!({ "source": NIGHTLY, "key": key, "params": params, "wait": true });
-    let (status, applied) = rig.call(Method::POST, "/api/apply", Some(token), Some(body)).await;
-    assert_eq!(status, StatusCode::OK, "{applied}");
-    applied
-}
-
-#[tokio::test]
-async fn a_step_tells_whoever_it_names_as_its_applier_once_wherever_the_daemon_stops_and_the_line_is_its_owners()
- {
-    let mut owned = Rig::new().await;
-    let rig = &owned;
-    rig.send("/api/tier", json!({ "tier": "premium" })).await;
-    let (mira, nell) = (person(rig, "Mira").await, person(rig, "Nell").await);
-    // One the factory does not start, which holds its own inbox; and one
-    // it starts, which has none yet.
-    let invited = rig.send("/api/agent/invite", json!({ "name": "scout" })).await;
-    let joining = json!({ "invitation": invited["invitation"] });
-    let joined = rig.call(Method::POST, "/api/agent/join", None, Some(joining)).await;
-    let scout = joined.1["token"].as_str().expect("an agent that joined").to_string();
-    rig.send("/api/agents", json!({ "name": "worker" })).await;
-
-    // 1: Mira's text tells her, Nell by her handle, and both agents.
-    let to = json!(["applier", "@nell", "scout", "agent:worker"]);
-    let applied = nightly(rig, &mira.token, "first", json!({ "to": to, "about": "in_build" })).await;
-    assert_eq!(applied["finished"]["status"], "ok", "{applied}");
-    let gave = &applied["finished"]["outputs"];
-    assert_eq!(gave["told"], json!([mira.actor, nell.actor, "agent:scout"]), "{applied}");
-    assert_eq!(gave["passed"], json!(["agent:worker"]), "{applied}");
-    let speaker = rig.read("/api/system/speaker").await["name"].as_str().unwrap().to_string();
-    for token in [&mira.token, &nell.token, &scout] {
-        let (lines, unread) = inbox(rig, token).await;
-        assert_eq!((lines.len(), unread), (1, 1), "{lines:?}");
-        let line = &lines[0];
-        assert_eq!((&line["kind"], &line["says"]), (&json!("told"), &json!("The night's build is green.")));
-        assert_eq!(
-            (&line["about"], &line["place"], &line["why"]),
-            (&json!("in_build"), &json!("in_build"), &json!("built"))
-        );
-        assert_eq!(line["from"], json!(format!("bot:{speaker}")));
-        assert_eq!(line.get("said"), None, "a told line is no message's: {line}");
-    }
-
-    // 2: nobody else reads a line of it: not the factory's owner, who
-    // was not told, by listing or by its id.
-    let hers = inbox(rig, &nell.token).await.0[0]["id"].as_str().unwrap().to_string();
-    assert_eq!(inbox(rig, &rig.token).await, (Vec::new(), 0));
-    for does in ["read", "unread", "away"] {
-        let theirs = asked(rig, &rig.token, Method::POST, &format!("/api/inbox/{hers}/{does}"), None).await;
-        assert_eq!(theirs.0, StatusCode::NOT_FOUND, "{}", theirs.1);
-    }
-    // One line by its id, for a page of its own: its owner's, and to
-    // anybody else, the factory's owner included, one that is not there
-    // in the words one that never was is refused in.
-    let (status, one) = rig.call(Method::GET, &format!("/api/inbox/{hers}"), Some(&nell.token), None).await;
-    assert_eq!(status, StatusCode::OK, "{one}");
-    assert_eq!(one, inbox(rig, &nell.token).await.0[0], "the line as the box lists it");
-    for token in [&rig.token, &mira.token] {
-        let theirs = asked(rig, token, Method::GET, &format!("/api/inbox/{hers}"), None).await;
-        let never = asked(rig, token, Method::GET, "/api/inbox/inb_never", None).await;
-        assert_eq!(theirs.0, StatusCode::NOT_FOUND, "{}", theirs.1);
-        assert_eq!((theirs.0, theirs.1.replace(&hers, "inb_never")), never);
-    }
-    // Read, then made to wait unread again by its owner, who alone is told;
-    // asked again, nothing more is said.
-    let mark = rig.mark();
-    rig.call(Method::POST, &format!("/api/inbox/{hers}/read"), Some(&nell.token), Some(json!({}))).await;
-    let (status, again) = rig
-        .call(Method::POST, &format!("/api/inbox/{hers}/unread"), Some(&nell.token), Some(json!({})))
-        .await;
-    assert_eq!(status, StatusCode::OK, "{again}");
-    assert_eq!((&again["line"]["read"], &again["unread"]), (&Value::Null, &json!(1)), "{again}");
-    let said = rig.event("inbox.unread", |event| event.seq > mark).await;
-    assert_eq!(said.data, json!({ "owner": nell.actor, "lines": [hers], "place": "in_build", "unread": 1 }));
-    let twice = rig
-        .call(Method::POST, &format!("/api/inbox/{hers}/unread"), Some(&nell.token), Some(json!({})))
-        .await;
-    assert_eq!(twice.1["unread"], 1);
-    assert_eq!(rig.count_of("inbox.unread").await, 1, "the same asked again says nothing");
-    let (status, one) = rig.call(Method::GET, &format!("/api/inbox/{hers}"), Some(&nell.token), None).await;
-    assert_eq!((status, &one["read"]), (StatusCode::OK, &Value::Null), "{one}");
-    // Put away, a line is read by its id all the same, saying so.
-    let mine = inbox(rig, &mira.token).await.0[0]["id"].as_str().unwrap().to_string();
-    rig.call(Method::POST, &format!("/api/inbox/{mine}/away"), Some(&mira.token), Some(json!({}))).await;
-    let (status, one) = rig.call(Method::GET, &format!("/api/inbox/{mine}"), Some(&mira.token), None).await;
-    assert!(status == StatusCode::OK && one["away"].is_i64(), "{one}");
-
-    // 3: a key of Mira's that was not given the box may apply the text,
-    // and its step is refused: nobody is told.
-    let narrow = key(rig, &mira.token, &["blueprints", "channels", "records"]).await;
-    let applied = nightly(rig, &narrow, "narrow", json!({ "to": ["@nell"], "says": "From a key." })).await;
-    assert_eq!(applied["finished"]["status"], "failed", "{applied}");
-    assert!(applied.to_string().contains("may not use `inbox:write`"), "{applied}");
-    // And a word that names nobody is refused with nobody told.
-    let applied =
-        nightly(rig, &mira.token, "nobody", json!({ "to": ["@nell", "@ghost"], "says": "To a ghost." }))
-            .await;
-    assert_eq!(applied["finished"]["status"], "failed", "{applied}");
-    assert!(applied.to_string().contains("`@ghost` names nobody to tell"), "{applied}");
-    assert_eq!(says(rig, &nell.token).await, ["The night's build is green."]);
-
-    // 4: the daemon goes as the line is told, the last thing its journal
-    // keeps, with the step that told it not yet written as done. Back,
-    // the step is done again, finds its line, and tells nothing twice.
-    let told = rig.count_of("inbox.told").await;
-    let journal = rig.node().app.journal.clone();
-    journal.shut_after(|event| event.topic == "inbox.told");
-    let body =
-        json!({ "source": NIGHTLY, "key": "stopped", "params": { "to": ["@nell"], "says": "Told once." } });
-    // Whoever asks anything of a journal that has shut may never be answered.
-    tokio::select! {
-        _ = rig.call(Method::POST, "/api/apply", Some(&mira.token), Some(body)) => {}
-        _ = journal.shut() => {}
-    }
-    journal.shut().await;
-    owned.restart().await;
-    let rig = &owned;
-    let again = rig
-        .event("step.started", |event| event.data["target"] == "inbox.tell" && event.data["resumed"] == true)
-        .await;
-    let step = again.seq;
-    rig.event("run.finished", move |event| event.seq > step && event.data["status"] == "ok").await;
-    assert_eq!(says(rig, &nell.token).await, ["Told once.", "The night's build is green."]);
-    assert_eq!(rig.count_of("inbox.told").await, told + 1);
 }
 
 /// A node whose fleet has stand-ins of its own: `writer` asks, of a
@@ -255,7 +106,7 @@ async fn asks(rig: &Rig, id: &str, after: u64) -> u64 {
 /// its handler `flow`: the run that event set off is over.
 pub(crate) async fn heard(rig: &Rig, flow: &'static str, said: u64) {
     rig.event("run.finished", move |event| {
-        event.seq > said && event.data["blueprint"] == "std/told" && event.data["flow"] == flow
+        event.seq > said && event.data["behaviour"] == "std/told@6" && event.data["flow"] == flow
     })
     .await;
 }
@@ -282,7 +133,7 @@ async fn journey(rig: &Rig, title: &str) -> Journey {
         journal::EventQuery { topics: "**".into(), after: before, limit: 100_000, ..Default::default() };
     let said = rig.said(all).await;
     let told = rig.read("/api/instances?project=shop&live=true").await;
-    let told = told["instances"].as_array().unwrap().iter().find(|one| one["blueprint"] == "std/told");
+    let told = told["instances"].as_array().unwrap().iter().find(|one| one["behaviour"] == "std/told@6");
     let told = told.expect("what tells is attached to the fleet")["id"].as_str().unwrap().to_string();
     Journey {
         said: said.len(),
@@ -292,7 +143,7 @@ async fn journey(rig: &Rig, title: &str) -> Journey {
             .iter()
             .filter(|event| {
                 event.source.instance.as_deref() == Some(told.as_str())
-                    || event.data["blueprint"] == "std/told"
+                    || event.data["behaviour"] == "std/told@6"
             })
             .count(),
     }
@@ -565,169 +416,6 @@ async fn a_question_is_said_on_its_card_naming_whom_the_rows_say_and_a_reply_the
     .await;
     let card = rig.read(&format!("/api/records/{id}")).await;
     assert_eq!(card["data"]["question"], "", "{card}");
-}
-
-/// The fleet's text as it shipped before it told anybody: what ships
-/// now without what it attaches, under the version it then said.
-fn before_it_told() -> String {
-    let now = include_str!("../../../../blueprints/std/fleet.bp");
-    let (head, rest) = now.split_once("# What waits for a person is told").expect("what the fleet attaches");
-    let (attached, tail) = rest.split_once("\nstate:\n").expect("the fleet's state");
-    assert!(attached.contains("uses:") && !tail.contains("uses:"), "{attached}");
-    let before = format!("{head}state:\n{tail}");
-    let said = before.lines().find(|line| line.starts_with("version: ")).expect("its version");
-    before.replace(said, "version: 13")
-}
-
-/// The live instances of the shop that run `blueprint`: the version each says.
-async fn running(rig: &Rig, blueprint: &str) -> Vec<String> {
-    let listed = rig.read("/api/instances?project=shop&live=true").await;
-    let of = listed["instances"].as_array().unwrap().iter().filter(|one| one["blueprint"] == blueprint);
-    of.map(|one| one["version"].as_str().unwrap_or("none").to_string()).collect()
-}
-
-/// `token` applies the shop's fleet, saying `more` beside what a fleet
-/// is always started with: what the daemon answered.
-async fn fleet_as(rig: &Rig, token: &str, more: &[&str]) -> Value {
-    let mut request = json!({
-        "blueprint": "std/fleet", "project": "shop", "params": crate::fleets::params(json!({})), "wait": true,
-    });
-    for word in more {
-        request[*word] = json!(true);
-    }
-    let (status, applied) = rig.call(Method::POST, "/api/apply", Some(token), Some(request)).await;
-    assert_eq!(status, StatusCode::OK, "{applied}");
-    assert_eq!(applied["finished"]["status"], "ok", "{applied}");
-    applied
-}
-
-/// A card that says to ask about `what`, made ready: its id, once its
-/// agent has asked and what looks after the board's cards has put the
-/// question on it.
-async fn asking(rig: &Rig, what: &str) -> String {
-    let id = crate::fleets::add(rig, &format!("Ask about {what}"), &[]).await;
-    crate::lanes::move_card(rig, &id, "ready", None).await;
-    let asked = asks(rig, &id, 0).await;
-    rig.event("run.finished", move |event| {
-        event.seq > asked && event.data["blueprint"] == "std/cards" && event.data["flow"] == "on.asked"
-    })
-    .await;
-    id
-}
-
-#[tokio::test]
-async fn a_fleet_from_before_tells_nobody_until_it_is_applied_again_taking_what_ships_by_somebody_who_may_tell()
- {
-    // A node that reads the fleet's text from before in place of what it
-    // ships, its texts said to be held, as a factory from before holds them.
-    let mut at = None;
-    let rig = Rig::with("api-tells-before", |config, dir| {
-        let std = dir.join("before").join("std");
-        std::fs::create_dir_all(&std).unwrap();
-        std::fs::write(std.join(brand::blueprint_file("fleet")), before_it_told()).unwrap();
-        config.blueprints_dir = Some(dir.join("before"));
-        let writes = ["say", "Which total: with tax, or without?", "say", "DECISION: ask"];
-        config.adapters.push(("writer".into(), crate::standin::argv(&writes)));
-        config.adapters.push(("critic".into(), crate::standin::argv(&["say", "DECISION: approve"])));
-        at = Some(dir.to_path_buf());
-    })
-    .await;
-    let rig = Rig::owned(rig).await;
-    let held = json!({ "come": "held" });
-    let (status, answer) = rig.call(Method::POST, "/api/system/texts", Some(&rig.token), Some(held)).await;
-    assert_eq!(status, StatusCode::OK, "{answer}");
-    // A key as one made before there was an inbox: all a person holds, but that.
-    let scopes: Vec<&str> =
-        kernel::principal::MEMBER_SCOPES.iter().copied().filter(|scope| *scope != "inbox").collect();
-    let old = key(&rig, &rig.token, &scopes).await;
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
-    rig.board("shop").await;
-
-    // 1: applied by that key, the fleet from before runs its own text:
-    // it attaches nothing, keeps no table of who is told, and a card
-    // that asks tells nobody.
-    fleet_as(&rig, &old, &[]).await;
-    assert_eq!(running(&rig, "std/fleet").await, ["13"]);
-    assert!(running(&rig, "std/told").await.is_empty());
-    asking(&rig, "the cart").await;
-    let tables = rig.read("/api/collections?project=shop").await;
-    assert!(tables["collections"].as_array().unwrap().iter().all(|one| one["name"] != "tells"), "{tables}");
-    assert_eq!(rig.count_of("inbox.told").await, 0);
-
-    // 2: the program is replaced, and the fleet stays as it was until it
-    // is applied again saying to take what ships. Taken by the key from
-    // before, which may tell nobody, what tells cannot say whom: it says
-    // so where the fleet reports, once, with what to do, and stops; the
-    // fleet goes on, nothing in it having failed, with nobody told.
-    std::fs::remove_dir_all(at.unwrap().join("before").join("std")).unwrap();
-    assert_eq!(running(&rig, "std/fleet").await, ["13"]);
-    let before = rig.mark();
-    fleet_as(&rig, &old, &["take"]).await;
-    // What ships now, whatever its number is.
-    let ships = include_str!("../../../../blueprints/std/fleet.bp")
-        .lines()
-        .find_map(|line| line.strip_prefix("version: "))
-        .expect("its version");
-    assert_eq!(running(&rig, "std/fleet").await, [ships]);
-    let untold = |project: &'static str| {
-        move |event: &kernel::Event| {
-            let body = event.data["body"].as_str().unwrap_or_default();
-            body.starts_with(&format!("Nobody is told of what waits for a person in {project}: "))
-        }
-    };
-    let said = rig.event("channel.message", move |event| event.seq > before && untold("shop")(event)).await;
-    let body = said.data["body"].as_str().unwrap();
-    assert!(body.contains("takes `inbox:write`") && body.contains("saying `--force`"), "{body}");
-    rig.event("instance.stopped", move |event| event.seq > before && event.data["blueprint"] == "std/told")
-        .await;
-    asking(&rig, "the till").await;
-    assert!(running(&rig, "std/told").await.is_empty());
-    assert_eq!(rig.count_of("inbox.told").await, 0);
-    let said_in_channels = || async {
-        let all =
-            journal::EventQuery { topics: "channel.message".into(), limit: 10_000, ..Default::default() };
-        rig.said(all).await
-    };
-    let messages = said_in_channels().await;
-    assert_eq!(messages.iter().filter(|event| untold("shop")(event)).count(), 1);
-    let failed = |event: &&kernel::Event| event.data["body"].as_str().unwrap_or_default().contains("failed");
-    assert_eq!(messages.iter().filter(failed).count(), 0, "{messages:?}");
-    assert_eq!(rig.count_of("instance.failed").await, 0);
-
-    // 3: applied again by the owner, who may, it tells: the table starts
-    // with whoever applied it, and the next card that asks is in their box.
-    fleet_as(&rig, &rig.token, &["force"]).await;
-    let told = include_str!("../../../../blueprints/std/told.bp")
-        .lines()
-        .find_map(|line| line.strip_prefix("version: "))
-        .expect("its version");
-    assert_eq!(running(&rig, "std/told").await, [told]);
-    rig.event("record.created", |event| event.data["collection"] == "tells").await;
-    let id = asking(&rig, "the shelf").await;
-    named(&rig, &id, 1).await;
-    let (mine, _) = inbox(&rig, &rig.token).await;
-    assert_eq!(mine.len(), 1, "{mine:?}");
-    assert_eq!(mine[0]["on_record"]["body"], "@ada Which total: with tax, or without?", "{mine:?}");
-    assert_eq!(rig.count_of("inbox.told").await, 1);
-
-    // 4: a fleet first applied by such a key says the same as it comes
-    // up, where it will report, and works its cards with nobody told.
-    rig.send("/api/projects", json!({ "name": "Yard" })).await;
-    rig.board("yard").await;
-    let mut params = crate::fleets::params(json!({}));
-    params["project"] = json!("yard");
-    let fleet = json!({ "blueprint": "std/fleet", "project": "yard", "params": params, "wait": true });
-    let (status, applied) = rig.call(Method::POST, "/api/apply", Some(&old), Some(fleet)).await;
-    assert_eq!((status, &applied["finished"]["status"]), (StatusCode::OK, &json!("ok")), "{applied}");
-    rig.event("channel.message", untold("yard")).await;
-    let yard = rig.send("/api/board/yard/items", json!({ "title": "Ask about the gate" })).await;
-    let yard = yard["id"].as_str().unwrap().to_string();
-    crate::lanes::move_card(&rig, &yard, "ready", None).await;
-    asks(&rig, &yard, 0).await;
-    let messages = said_in_channels().await;
-    assert_eq!(messages.iter().filter(|event| untold("yard")(event)).count(), 1);
-    assert_eq!(rig.count_of("inbox.told").await, 1);
-    assert_eq!(rig.count_of("instance.failed").await, 0);
 }
 
 #[tokio::test]

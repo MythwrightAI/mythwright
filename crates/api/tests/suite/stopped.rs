@@ -55,7 +55,7 @@ struct Came {
     /// How often each agent was asked.
     asked: BTreeMap<String, u64>,
     /// What was said to have failed, from the stop on: the topic, the
-    /// blueprint and the reason of each.
+    /// behaviour and the reason of each.
     failed: Vec<String>,
 }
 
@@ -80,7 +80,7 @@ struct Held {
 /// so agents that came later are stopped before the stages that ask
 /// them.
 async fn held(later: bool) -> Held {
-    let (rig, at) = stand_ins("api-stopped", None).await;
+    let (rig, at) = stand_ins("api-stopped").await;
     let mut there = Listening::at(&at.join("began"));
     for who in [WORKER, REVIEWER] {
         crate::hold(&at.join(format!("hold-{who}")));
@@ -116,7 +116,7 @@ async fn the_fleet(rig: &Rig) -> String {
     let filter = conductor::InstanceFilter {
         live_only: true,
         project: Some("shop".into()),
-        blueprint: Some("std/fleet".into()),
+        behaviour: Some("std/fleet".into()),
         limit: 10,
         ..Default::default()
     };
@@ -138,7 +138,7 @@ async fn failed(rig: &Rig, from: u64) -> Vec<String> {
     let text =
         |event: &kernel::Event, field: &str| event.data[field].as_str().unwrap_or_default().to_string();
     said.iter()
-        .map(|event| format!("{} of {}: {}", event.topic, text(event, "blueprint"), text(event, "reason")))
+        .map(|event| format!("{} of {}: {}", event.topic, text(event, "behaviour"), text(event, "reason")))
         .collect()
 }
 
@@ -224,17 +224,15 @@ async fn taken_up_again(later: bool) {
     assert_eq!((stopped.asked[WORKER], stopped.asked[REVIEWER]), (3, 3));
     assert!(told.contains("Nobody sent it back: take it up where you left it"), "{told}");
     stopped.asked.clone_from(&usual.asked);
-    if later {
-        // Applied again with its agents there, the fleet says who is in
-        // it: the first time it was up, nobody was. That one thing more
-        // is said, once.
-        let said = stopped.same.get_mut("said in the channel").and_then(Value::as_array_mut).unwrap();
-        let up = |line: &Value| {
-            line.as_str().is_some_and(|line| line.starts_with("The fleet for shop is up: one"))
-        };
-        assert_eq!(said.iter().filter(|line| up(line)).count(), 1, "{said:?}");
-        said.retain(|line| !up(line));
-    }
+    // Applied again, the fleet says once more that it is up, and who is
+    // in it. Where its agents came after its stages, the first time it
+    // was up nobody was, and it said so. That one thing more is said, once.
+    let said = stopped.same.get_mut("said in the channel").and_then(Value::as_array_mut).unwrap();
+    let up =
+        |line: &Value| line.as_str().is_some_and(|line| line.starts_with("The fleet for shop is up: one"));
+    assert_eq!(said.iter().filter(|line| up(line)).count(), if later { 1 } else { 2 }, "{said:?}");
+    let again = said.iter().position(up).unwrap();
+    said.remove(again);
 
     // And everything else is as it is where nobody stopped the fleet:
     // both cards done and merged, none sent back, the same alive, the
@@ -256,9 +254,9 @@ async fn an_agent_stopped_under_a_card_in_hand_leaves_the_card_for_a_person_and_
         rig.call(Method::DELETE, &format!("/api/agents/{WORKER}"), Some(&rig.token), None).await;
     assert_eq!(status, StatusCode::OK, "{answer}");
     // The stage's run for the card takes that in, and the fleet says it.
-    for (of, flow) in [("std/working", "on.go"), ("std/fleet", "on.let_be")] {
+    for (of, flow) in [("std/working@18", "on.go"), ("std/fleet@34", "on.let_be")] {
         rig.event("run.finished", move |event| {
-            event.seq > from && event.data["blueprint"] == of && event.data["flow"] == flow
+            event.seq > from && event.data["behaviour"] == of && event.data["flow"] == flow
         })
         .await;
     }

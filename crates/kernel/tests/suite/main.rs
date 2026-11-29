@@ -3,6 +3,7 @@
 mod added;
 mod addressed;
 mod anchor;
+mod answered;
 mod approvals;
 mod branches;
 mod columns;
@@ -22,6 +23,7 @@ mod repository;
 mod rolled;
 mod scopes;
 mod sought;
+mod text;
 mod topics;
 mod trash;
 mod whole;

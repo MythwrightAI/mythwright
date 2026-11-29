@@ -1,6 +1,6 @@
 //! What the runner keeps on disk, and how it is written.
 //!
-//! The conductor runs blueprints, and what makes it restartable is that
+//! The conductor runs behaviours, and what makes it restartable is that
 //! everything it does is written down first: an instance with the text it
 //! runs and what it keeps, each run of its steps or of a handler, each
 //! step, how far a loop or a list of things done around a step has come,
@@ -33,36 +33,49 @@
 //! shapes alone; and the runner's machinery that holds no engine once
 //! it is handed what begins a task of the conductor's ([`Hands`]): an
 //! event got to the handlers it is for ([`delivery`]), turns taken by key
-//! ([`turns`]) and work done whole once it is begun ([`whole`]). And
+//! ([`turns`]), handlers that hear one event taking it in the order they
+//! are written ([`written`]) and work done whole once it is begun
+//! ([`whole`]). And
 //! two things of plain values the runner asks: which stops are under way
 //! ([`stops`]), and what the steps of a run left under way come to
 //! ([`left`]).
 
+pub mod address;
 pub mod apart;
+pub mod asked;
 pub mod beside;
 pub mod copy;
 pub mod delivery;
+pub mod expr;
 mod hands;
 pub mod held;
 mod holders;
+pub mod holes;
 mod instances;
 pub mod left;
+pub mod model;
 pub mod moved;
 mod places;
+pub mod ran;
 mod read;
 mod runs;
 mod schema;
+pub mod sink;
 pub mod stops;
 mod store;
 mod together;
 pub mod turns;
+mod upgraded;
 pub mod whole;
+pub mod written;
 
 pub use hands::Hands;
+pub use model::*;
 pub use places::Place;
+pub use runs::Asked;
 pub use schema::SMALL;
 pub use store::{
     Below, Definition, InstanceFilter, InstanceInfo, InstanceStatus, LOOKED_UP, RunInfo, RunStatus, Started,
-    StepInfo, StepStatus, Store, Taken, Version, blueprint_kept,
+    StepInfo, StepStatus, Store, Taken, Version, behaviour_kept,
 };
 pub use together::{Becomes, Done, Ending, Say, to_say};

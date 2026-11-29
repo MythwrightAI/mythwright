@@ -1,6 +1,6 @@
-//! What a fleet's blueprints ask so as to work nothing out themselves.
+//! What a fleet's behaviours ask so as to work nothing out themselves.
 //!
-//! A blueprint that ships says what exists, what is heard and what is
+//! A behaviour that ships says what exists, what is heard and what is
 //! done; what is decided is asked of a block: a function of plain values
 //! with a table of cases, and the action that hands it what a step was
 //! handed. The blocks here are the ones a fleet's texts ask of a piece
@@ -18,7 +18,7 @@
 //! step come to (`sides`), which came out of the studio, whose tables
 //! they knew nothing of. Each is
 //! handed the words of a row as plain arguments and answers a word and what goes with it. And one
-//! that no blueprint asks, of the
+//! that no behaviour asks, of the
 //! same kind: what one card cost, by round (`spent`), which the daemon
 //! lays out for whoever reads a card.
 //!
@@ -43,6 +43,7 @@ pub mod flagsdue;
 pub mod gathered;
 pub mod passed;
 pub mod picks;
+pub mod policy;
 pub mod present;
 pub mod pressed;
 pub mod reviews;
@@ -60,15 +61,15 @@ pub mod turn;
 pub mod unkept;
 pub mod work;
 
-use blueprint::ActionSpec;
+use behaviour::ActionSpec;
 use conductor::{ActionCx, ActionResult, Registry};
 use kernel::{BoxFut, Fields};
 
-/// Adds every block here to what a blueprint can do, in the order they
+/// Adds every block here to what a behaviour can do, in the order they
 /// always were: `between` is asked where the agents' own `agent.present`
 /// stands among them, by what adds the agents' actions, and does nothing
-/// for a registry with no agents in it (a sandbox test has
-/// these as they are: each is a function of what it is handed).
+/// for a registry with no agents in it (each is a function of what it
+/// is handed).
 pub fn register(registry: &mut Registry, between: impl FnOnce(&mut Registry)) {
     tally::register(registry);
     counted::register(registry);
@@ -99,7 +100,7 @@ pub fn register(registry: &mut Registry, between: impl FnOnce(&mut Registry)) {
     ahead::register(registry);
 }
 
-/// Adds one action to what a blueprint can do: handed what its step was
+/// Adds one action to what a behaviour can do: handed what its step was
 /// handed, and the step's context where what it answers is read as the
 /// step's instance may read it.
 pub(crate) fn add<F, Fut>(registry: &mut Registry, spec: ActionSpec, run: F)
@@ -108,4 +109,28 @@ where
     Fut: Future<Output = ActionResult> + Send + 'static,
 {
     registry.add_fn(spec, move |cx, args| -> BoxFut<'static, ActionResult> { Box::pin(run(cx, args)) });
+}
+
+/// What the block a text asks by `name` answers for `args`, called as a
+/// function by a behaviour that ships, as the action would answer a step
+/// handed them; nothing for a name that is none of these. Only blocks that
+/// read nothing but what they are handed are here: each gives the same for
+/// the same, so a behaviour asked again is answered the same.
+pub fn answer(name: &str, args: &Fields) -> Option<Result<serde_json::Value, String>> {
+    let answered = match name {
+        "work.due" => work::dued(args),
+        "work.ahead" => ahead::aheaded(args),
+        "work.turn" => work::turned(args),
+        "work.ended" => work::ended_said(args),
+        "work.left" => begun::left::left_said(args),
+        "work.away" => work::awayed(args),
+        "work.came" => begun::came_said(args),
+        "column.changed" => column::changed_said(args),
+        "column.wrong" => column::wrong_said(args),
+        "place.tidied" => begun::tidied::tidied_said(args),
+        "agent.counted" => counted::counted_said(args),
+        "column.paced" => column::paced_said(args),
+        _ => return None,
+    };
+    Some(answered.map_err(|err| err.message))
 }

@@ -1,6 +1,6 @@
 [package]
 name = "conductor"
-description = "Runs blueprints: durable instances, runs and steps, with hooks, watchers and triggers."
+description = "Runs behaviours: durable instances, runs and steps, with hooks, watchers and triggers."
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -18,11 +18,10 @@ doctest = false
 
 [dependencies]
 brand = { workspace = true }
-blueprint = { workspace = true }
+behaviour = { workspace = true }
 kernel = { workspace = true }
 journal = { workspace = true }
 runs = { workspace = true }
-texts = { workspace = true }
 environments = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }

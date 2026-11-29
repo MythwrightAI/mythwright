@@ -75,6 +75,7 @@ import { askRemoval, menuOpener, openHistory, openMenu } from './agentmenu.mjs';
 import { agentsPage, linesCrowded, themeHeld } from './apart.mjs';
 import { DRAWER_AT_REST, drawerAtRest, watchComing, watchLeaving, toolsAtRest } from './drawer.mjs';
 import { talliesFor, SIZES } from './agentstandin.mjs';
+import { behaviour, loaded } from './behaved.mjs';
 import { endsWithThis } from './ends.mjs';
 import { litAs } from './lit.mjs';
 import { fillsPage } from './filled.mjs';
@@ -121,16 +122,12 @@ printf '{"kind":"end","text":"Counted.","cost":%s,"in":%s,"out":%s}\\n' "$cost" 
 );
 await chmod(tells, 0o755);
 // A piece of work for the one that tells what its turns took, asked by a step and by no message.
-const asks = join(home, 'asks.bp');
-await writeFile(
-  asks,
-  `blueprint: asks
-version: 1
-description: Asks an agent for a piece of work.
-steps:
-  ask: { do: agent.task, with: { slot: teller, prompt: "Count the shelf, size=small" } }
-`,
-);
+const ASKS = behaviour({
+  name: 'asks',
+  version: 1,
+  description: 'Asks an agent for a piece of work.',
+  steps: [{ key: 'ask', do: 'agent.task', with: { slot: 'teller', prompt: 'Count the shelf, size=small' } }],
+});
 const TALLIES = talliesFor(tells);
 const daemon = spawn(binary, ['serve', '--data', data, '--listen', '127.0.0.1:0', '--adapter', 'builtin', '--command', `waits=${waits}`, '--walls', 'off'], {
   cwd: repo,
@@ -160,7 +157,7 @@ try {
   await cli('agent', 'add', 'maker', '--channel', 'workshop');
   await mkdir(join(home, 'tallies'), { recursive: true });
   await writeFile(join(home, 'tallies', 'extension.yaml'), TALLIES);
-  await cli('extension', 'add', join(home, 'tallies'));
+  await cli('package', 'add', join(home, 'tallies'));
   await cli('channel', 'create', 'counting');
   await cli('agent', 'add', 'teller', '--adapter', 'tallies', '--channel', 'counting', '--scope', 'channels', '--scope', 'board:read');
   await cli('board', 'add', 'shop', 'Paint', 'the', 'door');
@@ -416,7 +413,7 @@ try {
   const counted = await dialog.locator('.take-away-why').innerText();
   expect(
     `the question to say what counts it and where it is changed, got "${counted}"`,
-    counted.startsWith('shop-worker-1 is brought up by') && counted.includes('(std/role, in_') && counted.includes('in the agents table of the project shop, lower the row\'s count or take the row away'),
+    counted.startsWith('shop-worker-1 is brought up by') && /\(std\/role(@\d+)?, in_/.test(counted) && counted.includes('in the agents table of the project shop, lower the row\'s count or take the row away'),
   );
   expect('nothing to take it away by', (await dialog.getByRole('button', { name: 'Remove it' }).count()) === 0 && (await dialog.getByRole('button', { name: 'Close', exact: true }).count()) === 1);
   await within(page, dialog, 'the question of one a fleet counts');
@@ -695,7 +692,8 @@ try {
   await drawer.getByRole('heading', { name: 'teller: history' }).click();
   // A piece of work a step asked for, and no message: no words are handed apart from what it was sent, which is the step's own, so
   // its line opens as a line always did, on the whole of that in its box, with nothing folded away.
-  await cli('apply', asks);
+  await loaded(cli, home, ASKS);
+  await cli('apply', 'asks');
   await until('teller to have ended a seventh turn', async () => (await ended('teller')) === 7 || (await ended('teller')));
   await turns.nth(6).waitFor();
   const worked = turns.first();

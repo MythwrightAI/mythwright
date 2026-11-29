@@ -139,9 +139,9 @@ async fn a_channel_something_running_posts_in_is_not_removed_until_that_is_stopp
     let rig = Rig::new().await;
     spoken_in(&rig, "general").await;
     spoken_in(&rig, "elsewhere").await;
-    // A bot is a blueprint that says which channel it speaks in.
+    // A bot is a behaviour that says which channel it speaks in.
     let params = json!({ "channel": "general", "name": "Parrot", "run": "exit 0" });
-    let bot = json!({ "blueprint": "std/bot", "key": "bot-parrot", "params": params, "wait": true });
+    let bot = json!({ "behaviour": "std/bot", "key": "bot-parrot", "params": params, "wait": true });
     let bot = rig.send("/api/apply", bot).await["instance"].as_str().unwrap().to_string();
 
     let (status, refused) = remove(&rig, &rig.token, "general").await;
@@ -149,7 +149,7 @@ async fn a_channel_something_running_posts_in_is_not_removed_until_that_is_stopp
     let why = refused["error"]["message"].as_str().unwrap();
     assert!(
         why.starts_with(&format!(
-            "#general is where `bot-parrot` (std/bot, {bot}) posts, and it is running."
+            "#general is where `bot-parrot` (std/bot@4, {bot}) posts, and it is running."
         )),
         "{why}"
     );
@@ -164,7 +164,7 @@ async fn a_channel_something_running_posts_in_is_not_removed_until_that_is_stopp
 
     // Or it is removed all the same, and what posts there is left running.
     spoken_in(&rig, "general").await;
-    let again = json!({ "blueprint": "std/bot", "key": "bot-parrot", "params": params, "wait": true });
+    let again = json!({ "behaviour": "std/bot", "key": "bot-parrot", "params": params, "wait": true });
     let again = rig.send("/api/apply", again).await["instance"].as_str().unwrap().to_string();
     let (status, forced) =
         rig.call(Method::DELETE, "/api/channels/general?force=true", Some(&rig.token), None).await;

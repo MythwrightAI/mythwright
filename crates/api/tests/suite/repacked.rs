@@ -280,9 +280,7 @@ async fn a_move_nobody_was_told_of_is_said_on_a_factory_from_before(rewritten: b
     rig.start().await;
     assert_eq!(made(&rig).await, if rewritten { (2048, false) } else { (4096, true) });
 
-    let look = serde_json::json!({
-        "blueprint": "std/owed", "project": "shop", "params": { "project": "shop" }, "wait": true,
-    });
+    let look = serde_json::json!({ "source": crate::late::SETTLE, "project": "shop", "wait": true });
     let looked = rig.send("/api/apply", look).await;
     assert_eq!(looked["finished"]["status"], "ok", "{looked}");
     let query = EventQuery { topics: "board.item.moved".into(), limit: 1000, ..Default::default() };

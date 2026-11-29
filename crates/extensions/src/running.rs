@@ -96,7 +96,7 @@ pub async fn there_to_take_up(files: &Files, watch: &hosting::Watch, outlives: b
 }
 
 /// Whether an agent's program is to go on without the daemon, as it is
-/// said in a blueprint, a row or a request: `on` or `off`, true or false.
+/// said in a behaviour, a row or a request: `on` or `off`, true or false.
 /// Nothing, or the empty text, says nothing of it.
 pub fn said(outlives: Option<&serde_json::Value>) -> kernel::Result<Option<bool>> {
     on_or_off(outlives, "whether an agent `outlives` the daemon")
@@ -107,7 +107,7 @@ pub fn said_of_the_web(web: Option<&serde_json::Value>) -> kernel::Result<Option
     on_or_off(web, "whether an agent may use the `web` unasked")
 }
 
-/// Something of a slot that is on or off, as a blueprint, a row or a
+/// Something of a slot that is on or off, as a behaviour, a row or a
 /// request says it; `what` is how a refusal names it.
 fn on_or_off(said: Option<&serde_json::Value>, what: &str) -> kernel::Result<Option<bool>> {
     use serde_json::Value;
@@ -119,7 +119,7 @@ fn on_or_off(said: Option<&serde_json::Value>, what: &str) -> kernel::Result<Opt
         Some(Value::String(said)) if said == "off" => Ok(Some(false)),
         Some(other) => Err(kernel::Error::invalid(format!(
             "{what} is `on` or `off`, and not `{}`",
-            blueprint::expr::display(other)
+            kernel::text::display(other)
         ))),
     }
 }

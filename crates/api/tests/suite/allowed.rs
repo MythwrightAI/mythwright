@@ -11,7 +11,7 @@ use crate::Rig;
 const USUAL: &[&str] =
     &["projects", "channels", "board", "records", "blueprints:read", "agents:read", "fleet:read", "search"];
 
-/// Something anybody who may apply a blueprint can apply.
+/// Something anybody who may apply a behaviour can apply.
 const HELLO: &str = "blueprint: hello\nsteps:\n  rest: { do: wait, with: { for: 0s } }\n";
 
 fn message(answer: &Value) -> &str {
@@ -125,7 +125,7 @@ async fn nobody_gives_an_agent_what_they_do_not_hold_by_either_way_of_saying_wha
         }
     };
     // One who may change agents, and so apply what an agent is set up by
-    // (`std/agent`), and holds nothing else of blueprints.
+    // (`std/agent`), and holds nothing else of behaviours.
     let mut holds: Vec<&str> = USUAL.to_vec();
     holds.extend(["agents", "blueprints:run"]);
     let arranger = key(json!(holds)).await;

@@ -60,8 +60,8 @@ fn handed(rig: &Rig) -> Vec<String> {
     written.lines().map(str::to_string).collect()
 }
 
-/// A blueprint that has an agent do a piece of work.
-fn blueprint(slot: &str) -> String {
+/// A behaviour that has an agent do a piece of work.
+fn behaviour(slot: &str) -> String {
     format!(
         "blueprint: work\npermissions: [agents]\nsteps:\n  it:\n    do: agent.task\n    with: {{ slot: {slot}, prompt: build the cart }}\n"
     )
@@ -69,14 +69,14 @@ fn blueprint(slot: &str) -> String {
 
 /// Has an agent do a piece of work, and waits for it.
 async fn work(rig: &Rig, slot: &str) -> Value {
-    let body = json!({ "source": blueprint(slot), "wait": true, "force": true });
+    let body = json!({ "source": behaviour(slot), "wait": true, "force": true });
     rig.send("/api/apply", body).await["finished"].clone()
 }
 
 #[tokio::test]
 async fn sign_ins_are_the_owners_to_manage_over_http_and_a_value_is_never_given_out() {
     let rig = Rig::new().await;
-    rig.send("/api/extensions", json!({ "source": package(&rig.dir) })).await;
+    rig.send("/api/packages", json!({ "source": package(&rig.dir) })).await;
     let key = "sk-secret-value-of-the-first-key";
     let added = rig
         .send("/api/signins", json!({ "name": "paid", "for": "standin", "kind": "key", "value": key }))
@@ -126,7 +126,7 @@ async fn sign_ins_are_the_owners_to_manage_over_http_and_a_value_is_never_given_
     // At a limit it is set aside, and with no other to draw the work
     // waits for it. Made good again by hand, the work goes on.
     std::fs::write(rig.dir.join("standin/limited"), key).unwrap();
-    rig.send("/api/apply", json!({ "source": blueprint("minion"), "force": true })).await;
+    rig.send("/api/apply", json!({ "source": behaviour("minion"), "force": true })).await;
     let aside = rig.event("agent.signin.set_aside", |_| true).await;
     assert_eq!(aside.data["signin"], "paid");
     rig.event("agent.signin.waiting", |_| true).await;
@@ -148,7 +148,7 @@ async fn sign_ins_are_the_owners_to_manage_over_http_and_a_value_is_never_given_
 #[tokio::test]
 async fn the_value_of_a_sign_in_is_in_no_event_measurement_log_row_or_copy_of_the_factory() {
     let mut rig = Rig::new().await;
-    rig.send("/api/extensions", json!({ "source": package(&rig.dir) })).await;
+    rig.send("/api/packages", json!({ "source": package(&rig.dir) })).await;
     let (first, second) = ("sk-secret-value-of-the-first-key", "sk-secret-value-of-the-second-key");
     for (name, value) in [("first", first), ("second", second)] {
         rig.send("/api/signins", json!({ "name": name, "for": "standin", "kind": "key", "value": value }))
@@ -203,42 +203,32 @@ async fn the_value_of_a_sign_in_is_in_no_event_measurement_log_row_or_copy_of_th
 }
 
 #[tokio::test]
-async fn a_project_shares_sign_ins_out_by_its_own_copy_of_the_rule() {
+async fn a_factory_shares_sign_ins_out_by_a_rule_of_its_own_in_javascript_which_a_project_s_own_text_comes_before()
+ {
     let rig = Rig::new().await;
-    rig.send("/api/extensions", json!({ "source": package(&rig.dir) })).await;
+    rig.send("/api/packages", json!({ "source": package(&rig.dir) })).await;
     for name in ["first", "second"] {
         let value = format!("value-of-{name}");
         rig.send("/api/signins", json!({ "name": name, "for": "standin", "kind": "key", "value": value }))
             .await;
     }
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
-    let inside = json!({ "name": "inside", "adapter": "standin", "project": "shop", "signins": ["key"] });
-    rig.send("/api/agents", inside).await;
     rig.send("/api/agents", json!({ "name": "outside", "adapter": "standin", "signins": ["key"] })).await;
-
-    // The project's own rule: its agents work on `second`, and on nothing else.
-    let rule = r#"
-blueprint: std/signin
-permissions: []
-params:
-  signins: { type: list, default: [] }
-outputs:
-  take: ${ where(where(params.signins, "free", true), "name", "second")[0].name }
-  wait: true
-"#;
-    let blueprints = rig.placed("shop").join("std");
-    std::fs::create_dir_all(&blueprints).unwrap();
-    std::fs::write(blueprints.join(brand::blueprint_file("signin")), rule).unwrap();
-
-    for agent in ["inside", "inside", "outside", "outside"] {
-        assert_eq!(work(&rig, agent).await["status"], "ok");
+    // The program's own: each in turn.
+    for _ in 0..2 {
+        assert_eq!(work(&rig, "outside").await["status"], "ok");
     }
-    assert_eq!(
-        handed(&rig),
-        ["value-of-second", "value-of-second", "value-of-first", "value-of-second"],
-        "the project's agent by the project's rule; the other by the one that ships, each in turn"
-    );
-    // And the rule that ships is there to be read, copied and checked.
-    let shipped = rig.read("/api/blueprints").await.to_string();
-    assert!(shipped.contains("std/signin"), "{shipped}");
+    // The factory's own: always `second` where it is free, and wait otherwise.
+    let rule = r#"
+var meta = { name: "signin", ends: ["said"] };
+function next(view) {
+  var free = view.about.signins.filter(function (one) { return one.free && one.name === "second"; });
+  return { end: "said", said: free.length ? { take: "second" } : { wait: true } };
+}
+"#;
+    let loaded = rig.send("/api/behaviours", json!({ "source": rule, "file": "signin.js" })).await;
+    assert_eq!(loaded["name"], "signin", "{loaded}");
+    for _ in 0..2 {
+        assert_eq!(work(&rig, "outside").await["status"], "ok");
+    }
+    assert_eq!(handed(&rig), ["value-of-first", "value-of-second", "value-of-second", "value-of-second"]);
 }

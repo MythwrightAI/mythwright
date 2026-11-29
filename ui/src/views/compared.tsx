@@ -4,14 +4,16 @@
 // given, and under it what came of them, what was chosen, what was added
 // up (in all, and for each thing) and what else was measured. One is ended
 // here, saying which way everything goes from then on; one is started
-// from a blueprint's page.
+// from a behaviour's drawer on a project's Behaviours page.
 //
 // The figures are counts, times and amounts as the daemon measured and
 // laid them out. No way is marked, ordered or coloured as the better one.
 
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import { api, call } from '../api.ts';
-import type { Beside, Comparison, Counts, Described } from '../api.ts';
+import type { Beside, Comparison, Counts } from '../api.ts';
+import type { Setting } from '../behaving.ts';
+import { keptBehaviours, metaOf, versionsOf } from '../behaviourread.ts';
 import { asked, byKind, counted, counting, does, figures, inForce, KINDS, mayRule, readsOf, rolledOf, ruleAsked, ruleWritten, saidOf, stands, thing, unmeasured, unruled } from '../compared.ts';
 import type { Written, WrittenRule } from '../compared.ts';
 import type { Rule } from '../comparing.ts';
@@ -367,28 +369,7 @@ function End({ one, onClose }: { one: Comparison; onClose: () => void }) {
 }
 
 /**
- * Opens the drawer on texts of a blueprint as the ways it is compared by
- * on real work: each a way of its own, called by the word it is known
- * by and starting its text as it was sent. What was written there before
- * is replaced by them; the rest of what is asked is as it was.
- */
-export function compareTexts(of: string, project: string | null, texts: { word: string; called: string; source: string }[]): void {
-  const key = askingKey(of, project);
-  keepAsking(key, { ...askingOf(key), ways: texts.map((text) => ({ ...way(text.word), sent: { called: text.called, source: text.source } })) });
-  // Drawn anew, so that what is asked is these and not what an open drawer held.
-  sentTimes += 1;
-  const opened = sentTimes;
-  drawer.value = {
-    title: `Compare ways of ${of}`,
-    body: () => <Compare key={`${key}\n${opened}`} of={of} project={project} onClose={() => (drawer.value = null)} />,
-  };
-}
-
-/** How many times texts were sent to be compared: each is drawn anew. */
-let sentTimes = 0;
-
-/**
- * Opens the drawer on the ways a blueprint's starting is to be compared by.
+ * Opens the drawer on the ways a behaviour's starting is to be compared by.
  * What was written there before and not started is there again.
  */
 export function compareWays(of: string, project: string | null): void {
@@ -399,30 +380,36 @@ export function compareWays(of: string, project: string | null): void {
 }
 
 /**
- * Starting one, from the page of the blueprint whose starting is compared.
- * It is asked in the drawer, so that the blueprint's text stays readable
- * beside it; each thing asked has its label above it and what it means
- * under it, and each way is a block of its own.
+ * Starting one, for the behaviour whose starting is compared. It is asked
+ * in the drawer, beside the page it was asked from; each thing asked has
+ * its label above it and what it means under it, and each way is a block
+ * of its own. A way starts the behaviour as it is, another version of it
+ * (`name@version`) or another behaviour the factory keeps.
  */
 export function Compare(props: { of: string; project: string | null; onClose: () => void }) {
   const key = askingKey(props.of, props.project);
   const [form, setForm] = useState<Asking>(() => askingOf(key));
-  const [others, setOthers] = useState<Described[]>([]);
+  const [params, setParams] = useState<Setting[]>([]);
+  const [others, setOthers] = useState<string[]>([]);
   const [error, setError] = useState('');
   useEffect(() => {
-    void api
-      .blueprints(props.project)
-      .then(setOthers)
-      .catch(() => {});
-  }, [props.project]);
+    let gone = false;
+    void metaOf(props.of).then((meta) => !gone && setParams(meta?.takes ?? []));
+    void Promise.all([versionsOf(props.of), keptBehaviours()]).then(([versions, kept]) => {
+      if (gone) return;
+      const named = props.of.replace(/@[^@/]+$/, '');
+      setOthers([...versions.map((one) => `${named}@${one.version}`), ...kept.map((one) => one.name).filter((one) => one !== named)]);
+    });
+    return () => {
+      gone = true;
+    };
+  }, [props.of]);
   // Kept as it is written: the drawer is put away when another tab is shown.
   const write = (next: Asking) => {
     keepAsking(key, next);
     setForm(next);
   };
   const { name, per, also, counts, events, ways, rule } = form;
-  // What the blueprint is handed: one of those says which thing a start is for.
-  const params = others.find((one) => one.name === props.of)?.params ?? [];
   const change = (index: number, field: keyof Written, value: string) => write({ ...form, ways: ways.map((one, at) => (at === index ? { ...one, [field]: value } : one)) });
   const start = async () => {
     const told = asked(ways);
@@ -462,7 +449,7 @@ export function Compare(props: { of: string; project: string | null; onClose: ()
     >
       <p class="muted comparing-about">
         From when this is started, wherever a step{props.project ? ` in ${props.project}` : ''} calls or spawns {props.of}, it is started one of these ways. Each thing goes one way and
-        keeps to it, and everything under a way is measured with it. Nothing is written in any blueprint, and what is counted is shown side by side: which is better is yours to say.
+        keeps to it, and everything under a way is measured with it. Nothing is written in any behaviour, and what is counted is shown side by side: which is better is yours to say.
       </p>
       <div class="comparing-pair">
         <label class="comparing-field">
@@ -494,7 +481,7 @@ export function Compare(props: { of: string; project: string | null; onClose: ()
       <label class="comparing-field">
         <span class="comparing-label">Also counted with a thing's way</span>
         <input aria-label="Also counted" value={also} placeholder="std/review" onInput={(event) => write({ ...form, also: event.currentTarget.value })} />
-        <span class="comparing-said">Blueprints started for the same things.</span>
+        <span class="comparing-said">Behaviours started for the same things.</span>
       </label>
       <label class="comparing-field">
         <span class="comparing-label">Counted of each thing</span>
@@ -531,47 +518,22 @@ export function Compare(props: { of: string; project: string | null; onClose: ()
               <span class="comparing-label">Share</span>
               <input aria-label={`Share of way ${index + 1}`} value={one.share} inputMode="numeric" onInput={(event) => change(index, 'share', event.currentTarget.value)} />
             </label>
-            {one.sent ? (
-              <div class="comparing-field comparing-way-starts comparing-way-sent">
-                <span class="comparing-label">Starts</span>
-                <span class="comparing-sent" data-sent={one.sent.called}>
-                  {props.of} as it was played side by side: {one.sent.called}
-                </span>
-                <button type="button" class="ghost" onClick={() => write({ ...form, ways: ways.map((other, at) => (at === index ? { ...other, sent: undefined } : other)) })}>
-                  Start it as it is written instead
-                </button>
-              </div>
-            ) : (
             <label class="comparing-field comparing-way-starts">
               <span class="comparing-label">Starts</span>
-              <select aria-label={`What way ${index + 1} starts`} value={one.blueprint} onChange={(event) => change(index, 'blueprint', event.currentTarget.value)}>
-                <option value="">{props.of}, as it is written</option>
-                {others
-                  .filter((other) => other.name !== props.of)
-                  .map((other) => (
-                    <option key={other.name} value={other.name}>
-                      {other.name}
-                    </option>
-                  ))}
+              <select aria-label={`What way ${index + 1} starts`} value={one.behaviour} onChange={(event) => change(index, 'behaviour', event.currentTarget.value)}>
+                <option value="">{props.of}, as it is</option>
+                {others.map((other) => (
+                  <option key={other} value={other}>
+                    {other}
+                  </option>
+                ))}
               </select>
             </label>
-            )}
           </div>
           <label class="comparing-field">
             <span class="comparing-label">Hands</span>
             <textarea aria-label={`What way ${index + 1} hands`} rows={2} value={one.hands} placeholder="param=value" onInput={(event) => change(index, 'hands', event.currentTarget.value)} />
             <span class="comparing-said">What it is handed, a line each.</span>
-          </label>
-          <label class="comparing-field">
-            <span class="comparing-label">Reads</span>
-            <textarea
-              aria-label={`What way ${index + 1} reads`}
-              rows={2}
-              value={one.reads ?? ''}
-              placeholder="std/prompts/review-seat.md=prompts/strict.md"
-              onInput={(event) => change(index, 'reads', event.currentTarget.value)}
-            />
-            <span class="comparing-said">Another prompt read where one is linked, a line each: prompt=other prompt.</span>
           </label>
         </div>
       ))}

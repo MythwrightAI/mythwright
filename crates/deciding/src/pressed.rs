@@ -72,7 +72,7 @@ pub fn held(asked: &Held) -> Option<Hold> {
 /// it); `pressed` and `moved`, the item's.
 pub(crate) fn of(args: &Map<String, Value>, item: &str, here: &str) -> Option<Hold> {
     let list = |key: &str| args.get(key).and_then(Value::as_array).cloned().unwrap_or_default();
-    let words = |key: &str| list(key).iter().map(blueprint::expr::display).collect::<Vec<_>>();
+    let words = |key: &str| list(key).iter().map(kernel::text::display).collect::<Vec<_>>();
     let actions = match args.get("actions").and_then(Value::as_array) {
         Some(actions) => actions.clone(),
         None => args

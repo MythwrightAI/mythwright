@@ -59,7 +59,7 @@ async fn a_table_kept_by_a_store_service_is_declared_with_the_address_the_servic
         stray.message,
         "`at: http://127.0.0.1:7801` is the address of a store service, and `notes` is kept in `files`; say `store: service`, or leave `at` out"
     );
-    // Written and left empty, as a blueprint's param that was not given is, it is not an address.
+    // Written and left empty, as a behaviour's param that was not given is, it is not an address.
     let made = collections.ensure("shop", "notes", notes("local").kept_at(Some("  ")), None, &ada()).await;
     assert_eq!(made.unwrap().at, None);
 }
@@ -80,7 +80,7 @@ async fn a_table_is_not_declared_in_a_store_service_that_is_not_answering() {
     assert_eq!(
         silent.message,
         format!(
-            "`notes` of `shop` is kept by a store service at {at}, and nothing is answering there. Start the blueprint that hosts the store, or look at why it stopped: `{cli} services` and `{cli} instances` show what is running",
+            "`notes` of `shop` is kept by a store service at {at}, and nothing is answering there. Start what hosts the store, or look at why it stopped: `{cli} services` and `{cli} instances` show what is running",
             cli = brand::CLI
         )
     );

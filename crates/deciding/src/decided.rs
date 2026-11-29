@@ -22,7 +22,9 @@
 //! said has been taken in by the time its ending is, and an ending is
 //! never taken for one that said nothing because it was heard first.
 
-use blueprint::{ActionSpec, ValueType as T};
+use behaviour::ActionSpec;
+
+use behaviour::ValueType as T;
 use conductor::{ActionError, Registry};
 use serde_json::{Value, json};
 
@@ -199,7 +201,7 @@ pub fn word(came: &VerdictCame) -> &'static str {
     }
 }
 
-/// Adds what is asked here to what a blueprint can do.
+/// Adds what is asked here to what a behaviour can do.
 pub fn register(registry: &mut Registry) {
     add(
         registry,

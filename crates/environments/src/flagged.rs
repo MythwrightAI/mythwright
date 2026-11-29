@@ -5,7 +5,7 @@
 //!
 //! What a flag says in an environment is kept there and nowhere else, so
 //! that an app the project deploys reads it as any setting and a
-//! blueprint run under the environment as `environment.vars`. The write
+//! behaviour run under the environment as `environment.vars`. The write
 //! says two things: that the environment's variables changed
 //! (`project.environment.changed`, by name, as any change says it), and
 //! that the flag did (`project.flag.changed`), naming the flag's row so

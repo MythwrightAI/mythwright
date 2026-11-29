@@ -14,7 +14,7 @@
 // the dialog staying.
 
 import { useState } from 'preact/hooks';
-import { says, wordsOf } from '../blueprintlist.ts';
+import { says, wordsOf } from '../matching.ts';
 import { TOPICS } from '../folds.ts';
 import { workspaces } from '../spaces.ts';
 import { projects } from '../store.ts';

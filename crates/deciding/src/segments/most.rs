@@ -22,6 +22,6 @@ pub fn beyond(item: &str, here: &str, title: &str, most: i64, of: &str) -> Strin
     format!(
         "{item}: there is more to do with it in {here} than is gone through at once ({things} at most), and \
          {title} was not begun: it is left for a person. Take a row of `segments` away, put two of them in one \
-         blueprint, {raise}"
+         behaviour, {raise}"
     )
 }

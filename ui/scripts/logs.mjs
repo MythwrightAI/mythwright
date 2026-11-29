@@ -13,11 +13,12 @@
 //
 // The environment variables are those of walkthrough.mjs.
 import { execFile, spawn } from 'node:child_process';
-import { mkdir, readdir, rm, writeFile } from 'node:fs/promises';
+import { mkdir, readdir, rm } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { promisify } from 'node:util';
 import { chromium } from 'playwright-core';
+import { behaviour, loaded } from './behaved.mjs';
 import { endsWithThis } from './ends.mjs';
 import { fillsPage } from './filled.mjs';
 import { saysWhere } from './where.ts';
@@ -50,9 +51,8 @@ let failed = null;
 try {
   await cli('register', '--email', 'ada@example.com', '--name', 'Ada', '--password', 'correct horse');
   // A run whose step writes its file.
-  const file = join(home, 'greet.bp');
-  await writeFile(file, ['blueprint: greet', 'steps:', '  hello: { do: emit, with: { topic: greet.said } }', ''].join('\n'));
-  const greet = async (key) => JSON.parse((await cli('apply', file, '--key', key, '--json')).stdout);
+  await loaded(cli, home, behaviour({ name: 'greet', steps: [{ key: 'hello', do: 'emit', with: { topic: 'greet.said' } }] }));
+  const greet = async (key) => JSON.parse((await cli('apply', 'greet', '--key', key, '--json')).stdout);
   await greet('first');
 
   const cache = `${homedir()}/.cache/ms-playwright`;

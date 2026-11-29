@@ -1,7 +1,7 @@
 //! How a project's things are arranged in the side panel, over HTTP
 //! (`outline`): changed one operation at a time by whoever may write the
 //! project's files, read as whoever reads it may see it, and taken into
-//! a copy of the factory; and things put in a folder of it by a blueprint
+//! a copy of the factory; and things put in a folder of it by a behaviour
 //! (`outline.put`), the same done twice.
 
 use reqwest::{Method, StatusCode};

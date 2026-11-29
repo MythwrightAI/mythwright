@@ -7,8 +7,8 @@
 // project is made. What it starts with is a table: a row for each thing,
 // called by its name, with what it is, its switch, every switch in one
 // column, and a button that unfolds what it is set up with, which is its
-// blueprint's own params as the daemon reads them (`/api/starts`), drawn
-// as the drawer that applies a blueprint draws them. Unfolded, Docs is
+// behaviour's own params as the daemon reads them (`/api/starts`), drawn
+// as the drawer that applies a behaviour draws them. Unfolded, Docs is
 // given another folder and says it has one setting changed; Pipelines is
 // turned on and given a number that is not one, which is said with whose
 // setting it is and keeps the dialog open with the row unfolded, and then
@@ -17,7 +17,7 @@
 // has its environments. Nothing of the dialog lies over anything else of
 // it or leaves it, the dialog is in the window and no taller than it, and
 // nothing scrolls sideways, at 1280, 900 and 640 wide and a phone's, with
-// every row unfolded. Then a row of one's own: a blueprint named under the
+// every row unfolded. Then a row of one's own: a behaviour named under the
 // table, added on with its own settings, and the table saved as a setup
 // with a name, which the dialog is then set up as, with every row kept
 // and what was on; the project made with it set up as it says. Opened
@@ -103,10 +103,10 @@ try {
     await fold(title).click();
     await settings(title).waitFor();
   }
-  // What each is set up with is its blueprint's own params, less what it is told of the project.
+  // What each is set up with is its behaviour's own settings, less what it is told of the project.
   const labels = async (title) => settings(title).locator('.comparing-label').evaluateAll((all) => all.map((one) => one.firstChild.textContent.trim()));
   expect(`the board's settings, got ${(await labels('Board')).join(', ')}`, (await labels('Board')).join() === 'columns,store,database');
-  expect(`the fleet's settings, got ${(await labels('Fleet')).join(', ')}`, (await labels('Fleet')).join() === 'planned,fetch,push,key');
+  expect(`the fleet's settings, got ${(await labels('Fleet')).join(', ')}`, (await labels('Fleet')).join() === 'planned,review,proposal,push,fetch,base,remote,key,agents,stages');
   expect(`the library's setting, got ${(await labels('Docs')).join(', ')}`, (await labels('Docs')).join() === 'folder');
   expect(`the environments' setting, got ${(await labels('Environments')).join(', ')}`, (await labels('Environments')).join() === 'names');
   expect('a box to begin as what its blueprint says', (await settings('Docs').getByRole('textbox').inputValue()) === 'docs');
@@ -188,7 +188,8 @@ try {
   const asked = (path) =>
     page.evaluate(async (at) => (await fetch(at, { headers: { 'x-page-key': localStorage.getItem('page-key') ?? '' } })).json(), path);
   const live = (await asked('/api/instances?project=works&live=true')).instances;
-  const params = (blueprint) => live.find((one) => one.blueprint === blueprint)?.params ?? {};
+  // By its key: an instance of a behaviour is named with its version (`std/pipeline@5`).
+  const params = (blueprint) => live.find((one) => one.key === blueprint)?.params ?? {};
   expect(`its library to be at the folder said, got ${JSON.stringify(params('std/docs'))}`, params('std/docs').folder === 'notes');
   expect(`its pipelines to run as many at once as was said, got ${JSON.stringify(params('std/pipeline'))}`, params('std/pipeline').at_once === 3);
   expect(`its board to have its columns as its text says, got ${JSON.stringify(params('std/board'))}`, params('std/board').columns === undefined || params('std/board').columns.length === 5);
@@ -197,7 +198,7 @@ try {
   const projects = (await asked('/api/workspaces')).workspaces;
   expect(`it to be in the workspace showing, got ${JSON.stringify(projects)}`, JSON.stringify(projects).includes('"works"'));
 
-  // A row of one's own: a blueprint named under the table and added, on, with its own settings; and the table saved
+  // A row of one's own: a behaviour named under the table and added, on, with its own settings; and the table saved
   // as a setup with a name, which the dialog is then set up as. The side panel, put away at a phone's width, first.
   const panel = async () => {
     if ((await resources.getAttribute('aria-pressed')) !== 'true') await resources.click();
@@ -207,7 +208,7 @@ try {
   await page.getByRole('button', { name: 'New project' }).click();
   const again = page.getByRole('dialog');
   await again.getByLabel('Name', { exact: true }).fill('Lab');
-  const own = again.getByLabel('A blueprint of your own', { exact: true });
+  const own = again.getByLabel('A behaviour of your own', { exact: true });
   await own.fill('std/mockups');
   await again.getByRole('button', { name: 'Add row', exact: true }).click();
   await again.getByRole('switch', { name: 'mockups', exact: true }).waitFor();
@@ -242,7 +243,8 @@ try {
   expect('no Remove for a row that is the setup’s own now', (await again.getByRole('button', { name: 'Remove mockups' }).count()) === 0);
   await again.getByRole('button', { name: 'Create', exact: true }).click();
   await again.waitFor({ state: 'detached' });
-  const lab = (await asked('/api/instances?project=lab&live=true')).instances.map((one) => one.blueprint);
+  // A behaviour's instance is named by its version beside its name (`std/board@16`).
+  const lab = (await asked('/api/instances?project=lab&live=true')).instances.map((one) => one.behaviour.split('@')[0]);
   expect(`the project to be set up as the setup says, got ${lab.join(', ')}`, lab.includes('std/mockups') && lab.includes('std/board') && !lab.includes('std/docs'));
 
   // Chosen at the top as a project is added, a setup's rows are its own; the factory's default is the usual.

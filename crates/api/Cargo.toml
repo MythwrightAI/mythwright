@@ -18,9 +18,7 @@ doctest = false
 
 [dependencies]
 brand = { workspace = true }
-blueprint = { workspace = true }
 kernel = { workspace = true }
-reader = { workspace = true }
 journal = { workspace = true }
 runs = { workspace = true }
 people = { workspace = true }
@@ -29,6 +27,7 @@ blocks = { workspace = true }
 comparisons = { workspace = true }
 hosting = { workspace = true }
 studio = { workspace = true }
+projects = { workspace = true }
 talk = { workspace = true }
 served = { workspace = true }
 told = { workspace = true }
@@ -37,11 +36,15 @@ topics = { workspace = true }
 trash = { workspace = true }
 places = { workspace = true }
 agents = { workspace = true }
-sandbox = { workspace = true }
+deciding = { workspace = true }
+behaviour = { workspace = true }
+behaviours = { workspace = true }
 gateway = { workspace = true }
 folders = { workspace = true }
 setup = { workspace = true }
+settings = { workspace = true }
 manual = { workspace = true }
+modules = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
 tokio = { workspace = true }
@@ -51,6 +54,7 @@ futures-util = { workspace = true }
 rusqlite = { workspace = true }
 
 [dev-dependencies]
+extensions = { workspace = true }
 reqwest = { workspace = true }
 # A caller's signature, worked out as the service would (`outside.rs`).
 hmac = { workspace = true }
@@ -58,7 +62,6 @@ sha2 = { workspace = true }
 base64 = { workspace = true }
 runs = { workspace = true }
 people = { workspace = true }
-yaml-rust2 = { workspace = true }
 
 # The stand-in for a program that the tests start: `hosting`'s, the one
 # source file, as a program of this crate, so that cargo builds it with

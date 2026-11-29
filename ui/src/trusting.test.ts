@@ -24,14 +24,14 @@ test('a project that is not trusted is offered trusting, and one that is, taking
   assert.equal(trust.line, 'Trust this project…');
   assert.equal(trust.asks, 'Trust Shop?');
   assert.equal(trust.button, 'Trust it');
-  assert.match(trust.says, /used in place of the one that ships/);
-  assert.match(trust.says, /Anyone who can write to its folder/);
+  assert.match(trust.says, /whoever wrote its folder is trusted here/);
+  assert.match(trust.says, /what runs is behaviours/);
   const back = trusting(shop(true), ['admin'])!;
   assert.equal(back.to, false);
   assert.equal(back.line, 'Stop trusting…');
   assert.equal(back.asks, 'Stop trusting Shop?');
   assert.equal(back.button, 'Stop trusting');
-  assert.match(back.says, /blueprints that ship will be used again/);
+  assert.match(back.says, /not trusted here/);
 });
 
 test('nothing is offered where the daemon says nothing of whether a project is trusted', () => {

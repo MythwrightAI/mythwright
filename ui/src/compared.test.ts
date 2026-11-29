@@ -5,9 +5,9 @@ import { asked, byKind, counted, counting, does, figures, inForce, KINDS, mayRul
 test('a way says what it starts and hands, and one that says neither is the work as it is written', () => {
   assert.equal(does({}), 'as it is written');
   assert.equal(does({ with: { role: 'first' } }), 'role=first');
-  assert.equal(does({ blueprint: 'my-round', with: { agent: 'shop-small-1', tries: 2 } }), 'starts my-round, agent=shop-small-1, tries=2');
-  assert.equal(does({ blueprint: 'std/lane-round', version: '3' }), 'starts std/lane-round at version 3');
-  assert.equal(does({ blueprint: 'std/board', sent: true }), 'starts std/board as the text that was sent');
+  assert.equal(does({ behaviour: 'my-round', with: { agent: 'shop-small-1', tries: 2 } }), 'starts my-round, agent=shop-small-1, tries=2');
+  assert.equal(does({ behaviour: 'std/lane-round', version: '3' }), 'starts std/lane-round at version 3');
+  assert.equal(does({ behaviour: 'std/board', sent: true }), 'starts std/board as the text that was sent');
   assert.equal(does({ prompts: { 'std/prompts/review-seat.md': { name: 'prompts/strict.md' } } }), 'reads prompts/strict.md for std/prompts/review-seat.md');
 });
 
@@ -75,20 +75,14 @@ test('what is counted of each thing is written a line each, and what is wrong wi
 });
 
 test('the ways somebody writes are told to the daemon, and what is wrong with them is said', () => {
-  const written = (name: string, hands = '', share = '', blueprint = '') => ({ name, hands, share, blueprint });
+  const written = (name: string, hands = '', share = '', behaviour = '') => ({ name, hands, share, behaviour });
   assert.deepEqual(asked([written('whole', 'agent=shop-big-1'), written('parts', 'agent=shop-small-1\ntries=2', '3', 'round-in-parts')]), {
     ways: [
       { name: 'whole', share: 1, with: { agent: 'shop-big-1' } },
-      { name: 'parts', share: 3, blueprint: 'round-in-parts', with: { agent: 'shop-small-1', tries: 2 } },
+      { name: 'parts', share: 3, behaviour: 'round-in-parts', with: { agent: 'shop-small-1', tries: 2 } },
     ],
   });
   assert.deepEqual(asked([written('theirs')]), { ways: [{ name: 'theirs', share: 1 }] });
-  // A text played side by side is sent as it was played, in place of a blueprint by its name.
-  assert.deepEqual(asked([{ ...written('fork', '', '', 'other'), sent: { called: 'The fork in shop', source: 'blueprint: x' } }]), { ways: [{ name: 'fork', share: 1, source: 'blueprint: x' }] });
-  assert.deepEqual(asked([{ ...written('strict'), reads: 'std/prompts/review-seat.md = prompts/strict.md\n' }]), {
-    ways: [{ name: 'strict', share: 1, prompts: { 'std/prompts/review-seat.md': 'prompts/strict.md' } }],
-  });
-  assert.match((asked([{ ...written('a'), reads: 'prompts/strict.md' }]) as { wrong: string }).wrong, /file=other file/);
   assert.match((asked([written('')]) as { wrong: string }).wrong, /Each way is called something/);
   assert.match((asked([written('a', 'role')]) as { wrong: string }).wrong, /param=value/);
   assert.match((asked([written('a', '', '0')]) as { wrong: string }).wrong, /whole number/);

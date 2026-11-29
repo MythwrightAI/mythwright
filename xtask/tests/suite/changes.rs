@@ -59,10 +59,11 @@ fn a_commit_is_in_the_first_group_that_any_file_it_touched_fits() {
 }
 
 #[test]
-fn blueprints_packages_and_examples_are_text() {
+fn packages_examples_and_the_blueprints_of_commits_before_are_text() {
+    // What shipped under `blueprints/` is history now, and counted as it was.
     assert_eq!(group(&["blueprints/std/working.bp"]), Group::Text);
     assert_eq!(group(&["extensions/first/extension.yaml"]), Group::Text);
-    assert_eq!(group(&["examples/scenarios/flaky-build.bp", "README.md"]), Group::Text);
+    assert_eq!(group(&["examples/research/research.js", "README.md"]), Group::Text);
     // An example that is a program is built for itself. The daemon is not.
     assert_eq!(group(&["examples/kv-cache/src/main.rs"]), Group::Text);
 }

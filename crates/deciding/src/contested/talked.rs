@@ -12,7 +12,9 @@
 
 use std::collections::BTreeMap;
 
-use blueprint::{ActionSpec, ValueType as T};
+use behaviour::ActionSpec;
+
+use behaviour::ValueType as T;
 use conductor::{ActionError, Registry};
 use serde_json::{Value, json};
 
@@ -109,7 +111,7 @@ pub fn heard(so_far: &str, stretch: i64, said: &[Said]) -> String {
     }
 }
 
-/// Adds `contest.talked` to what a blueprint can do.
+/// Adds `contest.talked` to what a behaviour can do.
 pub fn register(registry: &mut Registry) {
     add(
         registry,

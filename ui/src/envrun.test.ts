@@ -4,7 +4,7 @@ import { type Branch, type Branches, type Ran, branchSaid, chosen, gave, lastRun
 
 const branch = (name: string, subject = ''): Branch => ({ name, commit: `${name.length}abcdef0123456789`, at: 0, subject, ...(name.includes('/') ? { remote: name.split('/')[0] } : {}) });
 const listed: Branches = { repository: true, branches: [branch('main'), branch('origin/dev', 'dev, as it is there')] };
-const ran: Ran = { branch: 'origin/dev', commit: 'abcdef0123456789', blueprint: 'deploy', at: 5, by_name: 'Ada', instance: 'in_1', run: 'run_1', status: 'ok' };
+const ran: Ran = { branch: 'origin/dev', commit: 'abcdef0123456789', behaviour: 'deploy', at: 5, by_name: 'Ada', instance: 'in_1', run: 'run_1', status: 'ok' };
 
 test('who may run is who may apply, and who may fetch writes the project and holds shell', () => {
   assert.deepEqual(mayRun(['blueprints', 'projects:read']), { run: true, fetch: false });
@@ -20,11 +20,11 @@ test('the branch chosen is what was picked, else what it last ran, else the firs
   assert.equal(chosen([], 'main', ran), '');
 });
 
-test('run is closed with why until there is a blueprint, a repository with a branch and a branch chosen, for whoever may', () => {
+test('run is closed with why until there is a behaviour, a repository with a branch and a branch chosen, for whoever may', () => {
   const open = { deploy: 'deploy', branches: listed, branch: 'main', may: true };
   assert.equal(runClosed(open), null);
-  assert.match(runClosed({ ...open, may: false })!, /applying a blueprint/);
-  assert.match(runClosed({ ...open, deploy: null })!, /Say the blueprint/);
+  assert.match(runClosed({ ...open, may: false })!, /applying a behaviour/);
+  assert.match(runClosed({ ...open, deploy: null })!, /Say the behaviour/);
   assert.match(runClosed({ ...open, branches: null })!, /Reading/);
   assert.equal(runClosed({ ...open, branches: { repository: false, branches: [], said: '`shop` is no repository' } }), '`shop` is no repository');
   assert.match(runClosed({ ...open, branches: { repository: true, branches: [] } })!, /nothing is committed/);

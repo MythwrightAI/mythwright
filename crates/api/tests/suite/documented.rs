@@ -1,8 +1,6 @@
 //! What the program writes out of itself (`api::documented`): which pages
 //! there are, held to a kept list (`contract/docs.txt`) as the other
-//! contract files are; the action that writes them into a project; and
-//! what every blueprint that ships says of what it may be told, which a
-//! page of each says again.
+//! contract files are; and the action that writes them into a project.
 
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
@@ -53,7 +51,7 @@ async fn the_docs_kept_with_the_code_are_the_pages_this_program_writes_out() {
         (Ok(why), _) => {
             let now_ms =
                 std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_millis();
-            let day = api::contract::day(now_ms as i64);
+            let day = crate::steps::day(now_ms as i64);
             let mut kept_broken = std::fs::read_to_string(repo().join("contract/docs-broken.txt")).unwrap_or_else(|_| {
                 "# Every page the program writes out of itself that was taken away, or a head that came to say\n\
                  # something else: the day, what, and why. A test adds to this when asked\n\
@@ -104,73 +102,39 @@ async fn every_action_event_and_blueprint_that_ships_has_a_page_the_index_links(
             assert!(index.contains(&format!("]({page})")), "the index links {page}");
         }
     }
-    let mut actions = blueprint::intrinsics();
+    let mut actions = behaviour::intrinsics();
     actions.extend(registry.specs().specs().iter().cloned());
     for action in &actions {
         let page = &pages[&manual::pages::action_page(&action.name)];
         assert!(page.contains(&action.summary), "{} says what it does", action.name);
-        if let Some(example) = &action.example {
-            assert!(page.contains(example.trim_end()), "{} shows its example", action.name);
-        }
     }
     for event in registry.events().specs() {
         assert!(pages[&manual::pages::event_page(&event.topic)].contains(&event.summary), "{}", event.topic);
     }
-    for shape in blueprint::vocabulary::SHAPES {
-        let page = &pages[&manual::pages::keyword_page(shape.name)];
-        for field in shape.fields {
-            assert!(page.contains(field.help), "{}: {} says what it is for", shape.name, field.name);
-        }
-    }
-    for page in ["blueprints/std/board.md", "blueprints/std/fleet.md", "releases.md", "guides/blueprints.md"]
-    {
+    for page in ["releases.md", "index.md"] {
         assert!(pages.contains_key(page), "{page}");
     }
-    // The summary of each is in plain words: none failed to read.
-    assert!(!pages.values().any(|text| text.contains("does not read as a blueprint here")));
 }
 
 #[test]
-fn every_param_of_a_blueprint_that_ships_says_what_it_is() {
-    use conductor::Library;
-    let mut texts: Vec<(String, String)> = Vec::new();
-    let library = conductor::standard();
-    for name in library.names(None) {
-        if !conductor::library::is_linked(&name) {
-            texts.push((name.clone(), library.load(&name, None).unwrap()));
-        }
-    }
-    // And what every package that ships brings.
-    let mut pending = vec![repo().join("extensions")];
-    while let Some(folder) = pending.pop() {
-        for entry in std::fs::read_dir(&folder).unwrap() {
-            let path = entry.unwrap().path();
-            if path.is_dir() {
-                pending.push(path);
-            } else if brand::is_blueprint_path(&path.to_string_lossy()) {
-                texts.push((path.display().to_string(), std::fs::read_to_string(&path).unwrap()));
-            }
-        }
-    }
-    assert!(texts.len() > 60, "{} blueprints ship", texts.len());
+fn every_setting_of_a_behaviour_that_ships_in_rust_says_what_it_is() {
+    let shipped = behaviours::shipped();
     let mut unsaid = Vec::new();
-    for (name, text) in &texts {
-        let checked = blueprint::check(text, &blueprint::NoCatalog);
-        let read = checked.blueprint.unwrap_or_else(|| panic!("{name} reads"));
-        for param in read.params {
-            if param.description.as_deref().is_none_or(|said| said.trim().is_empty()) {
-                unsaid.push(format!("{name}: `{}`", param.name));
+    for meta in shipped.all().map(|one| one.meta()) {
+        for setting in &meta.takes {
+            if setting.sentence.trim().is_empty() {
+                unsaid.push(format!("{}: `{}`", meta.named(), setting.name));
             }
         }
     }
     assert!(
         unsaid.is_empty(),
-        "params of blueprints that ship that say nothing of what they are:\n{}",
+        "settings of behaviours that ship that say nothing of what they are:\n{}",
         unsaid.join("\n")
     );
 }
 
-/// Applies a blueprint of one step that writes the pages into `with`'s
+/// Applies a behaviour of one step that writes the pages into `with`'s
 /// folder of `shop`, as `token`.
 async fn export(rig: &Rig, token: &str, to: &str) -> (StatusCode, Value) {
     let source = format!(
@@ -231,4 +195,47 @@ async fn docs_export_writes_the_pages_into_a_folder_of_the_project_and_replaces_
     let (_, answer) = export(&rig, &writer, "docs/other").await;
     assert_eq!(answer["finished"]["status"], "ok", "{answer}");
     assert!(dir.join("docs/other/index.md").is_file());
+}
+
+/// Every behaviour a public guide writes out whole (a block of JavaScript
+/// that says its meta), and the guide it is in.
+fn behaviours_written_out() -> Vec<(String, String)> {
+    let mut found = Vec::new();
+    for (guide, text) in manual::guides::GUIDES {
+        for block in text.split("```js\n").skip(1) {
+            let block = block.split("```").next().unwrap_or_default();
+            if block.contains("var meta = {") && block.contains("function next(") {
+                found.push((guide.to_string(), block.to_string()));
+            }
+        }
+    }
+    found
+}
+
+/// What a guide shows a person to write is what the factory loads: each
+/// such behaviour is loaded as one of the factory's own, its meta read,
+/// what it may decide checked and its cases run, as `mw behaviour load`
+/// loads one.
+#[tokio::test]
+async fn every_behaviour_a_guide_writes_out_loads_as_it_is_written() {
+    let rig = Rig::new().await;
+    let all = behaviours_written_out();
+    assert!(all.len() >= 10, "the guides write out {} behaviours", all.len());
+    let catalog = rig.read("/api/actions").await;
+    let actions: BTreeSet<&str> =
+        catalog["actions"].as_array().unwrap().iter().filter_map(|one| one["name"].as_str()).collect();
+    for (guide, source) in all {
+        let (status, loaded) =
+            rig.post("/api/behaviours", json!({ "source": source, "file": "guide.js" })).await;
+        assert_eq!(status, StatusCode::OK, "a behaviour docs/{guide}.md writes out does not load: {loaded}");
+        let shown = rig.read(&format!("/api/behaviours/{}", loaded["name"].as_str().unwrap())).await;
+        let meta = &shown["versions"].as_array().unwrap().last().unwrap()["meta"];
+        for does in meta["does"].as_array().into_iter().flatten().filter_map(Value::as_str) {
+            assert!(
+                actions.contains(does),
+                "docs/{guide}.md: `{}` may decide `{does}`, which is no action",
+                loaded["name"]
+            );
+        }
+    }
 }

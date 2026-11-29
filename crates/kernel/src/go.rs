@@ -20,10 +20,10 @@ use crate::approvals::{LASTS_MS, Status};
 /// What a step asked to be let go on with, as an ask keeps it.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Asking {
-    /// What is to go on, in the blueprint's words.
+    /// What is to go on, in the behaviour's words.
     pub says: String,
-    /// The blueprint whose run waits, and its instance.
-    pub blueprint: String,
+    /// The behaviour whose run waits, and its instance.
+    pub behaviour: String,
     pub instance: String,
     /// The environment whose rule says who approves; nothing, where there is none.
     pub environment: String,
@@ -37,7 +37,7 @@ impl Asking {
     /// As an ask keeps it (its `cells`).
     pub fn kept(&self) -> Value {
         json!({
-            "says": self.says, "blueprint": self.blueprint, "instance": self.instance,
+            "says": self.says, "behaviour": self.behaviour, "instance": self.instance,
             "environment": self.environment, "links": self.links, "until": self.until,
         })
     }
@@ -47,7 +47,7 @@ impl Asking {
         let text = |key: &str| kept[key].as_str().unwrap_or_default().to_string();
         Asking {
             says: text("says"),
-            blueprint: text("blueprint"),
+            behaviour: text("behaviour"),
             instance: text("instance"),
             environment: text("environment"),
             links: kept["links"]
@@ -156,23 +156,25 @@ pub fn line(asker: &str, asking: &Asking) -> String {
     };
     let says = asking.says.trim();
     let says = if says.is_empty() { String::new() } else { format!(": {says}") };
-    format!("{asker}'s run of {} waits for your go-ahead{under}{says}", asking.blueprint)
+    let behaviour = crate::text::unversioned(&asking.behaviour);
+    format!("{asker}'s run of {behaviour} waits for your go-ahead{under}{says}")
 }
 
 /// What a run that waited is told came of it, in a sentence: `by` is
 /// whoever decided, by name, and `why` what they said.
-pub fn decided(status: Status, blueprint: &str, by: &str, why: &str) -> String {
+pub fn decided(status: Status, behaviour: &str, by: &str, why: &str) -> String {
     let because = if why.trim().is_empty() { String::new() } else { format!(": {}", why.trim()) };
+    let behaviour = crate::text::unversioned(behaviour);
     match status {
-        Status::Waiting => format!("The run of {blueprint} waits for somebody to let it go on."),
-        Status::Approved => format!("{by} let the run of {blueprint} go on."),
-        Status::Declined => format!("{by} declined to let the run of {blueprint} go on{because}."),
+        Status::Waiting => format!("The run of {behaviour} waits for somebody to let it go on."),
+        Status::Approved => format!("{by} let the run of {behaviour} go on."),
+        Status::Declined => format!("{by} declined to let the run of {behaviour} go on{because}."),
         Status::Expired => {
-            format!("Nobody let the run of {blueprint} go on in the time it waits, and it goes no further.")
+            format!("Nobody let the run of {behaviour} go on in the time it waits, and it goes no further.")
         }
         Status::Withdrawn => {
-            format!("The run of {blueprint} no longer waits: its ask was withdrawn{because}.")
+            format!("The run of {behaviour} no longer waits: its ask was withdrawn{because}.")
         }
-        Status::Stale => format!("The run of {blueprint} no longer waits for this ask."),
+        Status::Stale => format!("The run of {behaviour} no longer waits for this ask."),
     }
 }

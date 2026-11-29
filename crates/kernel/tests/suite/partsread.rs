@@ -173,14 +173,17 @@ fn a_part_of_rows_lists_its_ids_in_their_order_or_the_rows_chosen_and_the_column
 
 #[test]
 fn a_run_is_called_by_what_was_applied_and_the_handler_whose_run_it_is() {
-    for (blueprint, key, flow, called) in [
+    for (behaviour, key, flow, called) in [
         ("preview", "preview", "main", "preview"),
         ("preview", "", "main", "preview"),
         ("preview", "deploy-dev", "main", "preview as deploy-dev"),
         ("std/fleet", "fleet", "on.changed", "std/fleet as fleet, on changed"),
         ("preview", "preview", "on_update", "preview, taking a new text"),
+        ("deploy@1b234dd4be9ac0e7", "deploy-prod", "main", "deploy as deploy-prod"),
+        ("deploy@1b234dd4be9ac0e7", "deploy", "main", "deploy"),
+        ("std/review@12", "review-shop-1", "on.heard-1", "std/review as review-shop-1, on heard-1"),
     ] {
-        assert_eq!(run_called(blueprint, key, flow), called);
+        assert_eq!(run_called(behaviour, key, flow), called);
     }
 }
 

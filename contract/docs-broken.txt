@@ -1,0 +1,130 @@
+# Every page the program writes out of itself that was taken away, or a head that came to say
+# something else: the day, what, and why. A test adds to this when asked
+# (BREAK_DOCS="why" cargo test -p api the_docs); nothing is taken off it.
+2026-11-28	page commands/sandbox.md is no longer written	The sandbox test (mw sandbox) was taken out with the other tools made for the blueprint language
+2026-11-28	page help/sandbox.md is no longer written	The sandbox test (mw sandbox) was taken out with the other tools made for the blueprint language
+2026-11-28	page blueprints/std/ab.md is no longer written	the blueprint language was removed, and with it the pages of its words and of each text that shipped
+2026-11-28	page blueprints/std/agent.md is no longer written	the blueprint language was removed, and with it the pages of its words and of each text that shipped
+2026-11-28	page blueprints/std/arrangement.md is no longer written	the blueprint language was removed, and with it the pages of its words and of each text that shipped
+2026-11-28	page blueprints/std/board.md is no longer written	the blueprint language was removed, and with it the pages of its words and of each text that shipped
+2026-11-28	page blueprints/std/bot.md is no longer written	the blueprint language was removed, and with it the pages of its words and of each text that shipped
+2026-11-28	page blueprints/std/canary-stage.md is no longer written	the blueprint language was removed, and with it the pages of its words and of each text that shipped
+2026-11-28	page blueprints/std/cards.md is no longer written	the blueprint language was removed, and with it the pages of its words and of each text that shipped
+2026-11-28	page blueprints/std/chain-wait.md is no longer written	the blueprint language was removed, and with it the pages of its words and of each text that shipped
+2026-11-28	page blueprints/std/chain.md is no longer written	the blueprint language was removed, and with it the pages of its words and of each text that shipped
+2026-11-28	page blueprints/std/cleared.md is no longer written	the blueprint language was removed, and with it the pages of its words and of each text that shipped
+2026-11-28	page blueprints/std/contended.md is no longer written	the blueprint language was removed, and with it the pages of its words and of each text that shipped
+2026-11-28	page blueprints/std/contest.md is no longer written	the blueprint language was removed, and with it the pages of its words and of each text that shipped
+2026-11-28	page blueprints/std/discuss.md is no longer written	the blueprint language was removed, and with it the pages of its words and of each text that shipped
+2026-11-28	page blueprints/std/discussion-turn.md is no longer written	the blueprint language was removed, and with it the pages of its words and of each text that shipped
+2026-11-28	page blueprints/std/discussion.md is no longer written	the blueprint language was removed, and with it the pages of its words and of each text that shipped
+2026-11-28	page blueprints/std/dispatch.md is no longer written	the blueprint language was removed, and with it the pages of its words and of each text that shipped
+2026-11-28	page blueprints/std/docs.md is no longer written	the blueprint language was removed, and with it the pages of its words and of each text that shipped
+2026-11-28	page blueprints/std/due.md is no longer written	the blueprint language was removed, and with it the pages of its words and of each text that shipped
+2026-11-28	page blueprints/std/entry.md is no longer written	the blueprint language was removed, and with it the pages of its words and of each text that shipped
+2026-11-28	page blueprints/std/environments.md is no longer written	the blueprint language was removed, and with it the pages of its words and of each text that shipped
+2026-11-28	page blueprints/std/feature-round.md is no longer written	the blueprint language was removed, and with it the pages of its words and of each text that shipped
+2026-11-28	page blueprints/std/feature.md is no longer written	the blueprint language was removed, and with it the pages of its words and of each text that shipped
+2026-11-28	page blueprints/std/features.md is no longer written	the blueprint language was removed, and with it the pages of its words and of each text that shipped
+2026-11-28	page blueprints/std/flags-due.md is no longer written	the blueprint language was removed, and with it the pages of its words and of each text that shipped
+2026-11-28	page blueprints/std/flags.md is no longer written	the blueprint language was removed, and with it the pages of its words and of each text that shipped
+2026-11-28	page blueprints/std/fleet.md is no longer written	the blueprint language was removed, and with it the pages of its words and of each text that shipped
+2026-11-28	page blueprints/std/judge-scores.md is no longer written	the blueprint language was removed, and with it the pages of its words and of each text that shipped
+2026-11-28	page blueprints/std/judge-seat.md is no longer written	the blueprint language was removed, and with it the pages of its words and of each text that shipped
+2026-11-28	page blueprints/std/judge-talk.md is no longer written	the blueprint language was removed, and with it the pages of its words and of each text that shipped
+2026-11-28	page blueprints/std/judge.md is no longer written	the blueprint language was removed, and with it the pages of its words and of each text that shipped
+2026-11-28	page blueprints/std/keep.md is no longer written	the blueprint language was removed, and with it the pages of its words and of each text that shipped
+2026-11-28	page blueprints/std/lane-round.md is no longer written	the blueprint language was removed, and with it the pages of its words and of each text that shipped
+2026-11-28	page blueprints/std/later.md is no longer written	the blueprint language was removed, and with it the pages of its words and of each text that shipped
+2026-11-28	page blueprints/std/log-feed.md is no longer written	the blueprint language was removed, and with it the pages of its words and of each text that shipped
+2026-11-28	page blueprints/std/looked.md is no longer written	the blueprint language was removed, and with it the pages of its words and of each text that shipped
+2026-11-28	page blueprints/std/merge.md is no longer written	the blueprint language was removed, and with it the pages of its words and of each text that shipped
+2026-11-28	page blueprints/std/mockups.md is no longer written	the blueprint language was removed, and with it the pages of its words and of each text that shipped
+2026-11-28	page blueprints/std/onward.md is no longer written	the blueprint language was removed, and with it the pages of its words and of each text that shipped
+2026-11-28	page blueprints/std/owed.md is no longer written	the blueprint language was removed, and with it the pages of its words and of each text that shipped
+2026-11-28	page blueprints/std/pass-by-hand.md is no longer written	the blueprint language was removed, and with it the pages of its words and of each text that shipped
+2026-11-28	page blueprints/std/pipeline-at.md is no longer written	the blueprint language was removed, and with it the pages of its words and of each text that shipped
+2026-11-28	page blueprints/std/pipeline-timed.md is no longer written	the blueprint language was removed, and with it the pages of its words and of each text that shipped
+2026-11-28	page blueprints/std/pipeline.md is no longer written	the blueprint language was removed, and with it the pages of its words and of each text that shipped
+2026-11-28	page blueprints/std/plan.md is no longer written	the blueprint language was removed, and with it the pages of its words and of each text that shipped
+2026-11-28	page blueprints/std/planning.md is no longer written	the blueprint language was removed, and with it the pages of its words and of each text that shipped
+2026-11-28	page blueprints/std/pool.md is no longer written	the blueprint language was removed, and with it the pages of its words and of each text that shipped
+2026-11-28	page blueprints/std/profile.md is no longer written	the blueprint language was removed, and with it the pages of its words and of each text that shipped
+2026-11-28	page blueprints/std/project.md is no longer written	the blueprint language was removed, and with it the pages of its words and of each text that shipped
+2026-11-28	page blueprints/std/proposal-round.md is no longer written	the blueprint language was removed, and with it the pages of its words and of each text that shipped
+2026-11-28	page blueprints/std/proposal.md is no longer written	the blueprint language was removed, and with it the pages of its words and of each text that shipped
+2026-11-28	page blueprints/std/resumed.md is no longer written	the blueprint language was removed, and with it the pages of its words and of each text that shipped
+2026-11-28	page blueprints/std/review.md is no longer written	the blueprint language was removed, and with it the pages of its words and of each text that shipped
+2026-11-28	page blueprints/std/reviewing.md is no longer written	the blueprint language was removed, and with it the pages of its words and of each text that shipped
+2026-11-28	page blueprints/std/role.md is no longer written	the blueprint language was removed, and with it the pages of its words and of each text that shipped
+2026-11-28	page blueprints/std/rolling-step.md is no longer written	the blueprint language was removed, and with it the pages of its words and of each text that shipped
+2026-11-28	page blueprints/std/rolling.md is no longer written	the blueprint language was removed, and with it the pages of its words and of each text that shipped
+2026-11-28	page blueprints/std/run.md is no longer written	the blueprint language was removed, and with it the pages of its words and of each text that shipped
+2026-11-28	page blueprints/std/segments.md is no longer written	the blueprint language was removed, and with it the pages of its words and of each text that shipped
+2026-11-28	page blueprints/std/send.md is no longer written	the blueprint language was removed, and with it the pages of its words and of each text that shipped
+2026-11-28	page blueprints/std/signin.md is no longer written	the blueprint language was removed, and with it the pages of its words and of each text that shipped
+2026-11-28	page blueprints/std/site.md is no longer written	the blueprint language was removed, and with it the pages of its words and of each text that shipped
+2026-11-28	page blueprints/std/slot.md is no longer written	the blueprint language was removed, and with it the pages of its words and of each text that shipped
+2026-11-28	page blueprints/std/snapshot.md is no longer written	the blueprint language was removed, and with it the pages of its words and of each text that shipped
+2026-11-28	page blueprints/std/store.md is no longer written	the blueprint language was removed, and with it the pages of its words and of each text that shipped
+2026-11-28	page blueprints/std/table.md is no longer written	the blueprint language was removed, and with it the pages of its words and of each text that shipped
+2026-11-28	page blueprints/std/through.md is no longer written	the blueprint language was removed, and with it the pages of its words and of each text that shipped
+2026-11-28	page blueprints/std/timed-card.md is no longer written	the blueprint language was removed, and with it the pages of its words and of each text that shipped
+2026-11-28	page blueprints/std/timed-table.md is no longer written	the blueprint language was removed, and with it the pages of its words and of each text that shipped
+2026-11-28	page blueprints/std/timed.md is no longer written	the blueprint language was removed, and with it the pages of its words and of each text that shipped
+2026-11-28	page blueprints/std/told.md is no longer written	the blueprint language was removed, and with it the pages of its words and of each text that shipped
+2026-11-28	page blueprints/std/topics.md is no longer written	the blueprint language was removed, and with it the pages of its words and of each text that shipped
+2026-11-28	page blueprints/std/turn.md is no longer written	the blueprint language was removed, and with it the pages of its words and of each text that shipped
+2026-11-28	page blueprints/std/watch.md is no longer written	the blueprint language was removed, and with it the pages of its words and of each text that shipped
+2026-11-28	page blueprints/std/work.md is no longer written	the blueprint language was removed, and with it the pages of its words and of each text that shipped
+2026-11-28	page blueprints/std/working.md is no longer written	the blueprint language was removed, and with it the pages of its words and of each text that shipped
+2026-11-28	page commands/check.md is no longer written	the blueprint language was removed, and with it the pages of its words and of each text that shipped
+2026-11-28	page commands/example.md is no longer written	the blueprint language was removed, and with it the pages of its words and of each text that shipped
+2026-11-28	page commands/explain.md is no longer written	the blueprint language was removed, and with it the pages of its words and of each text that shipped
+2026-11-28	page commands/fmt.md is no longer written	the blueprint language was removed, and with it the pages of its words and of each text that shipped
+2026-11-28	page commands/graph.md is no longer written	the blueprint language was removed, and with it the pages of its words and of each text that shipped
+2026-11-28	page commands/own.md is no longer written	the blueprint language was removed, and with it the pages of its words and of each text that shipped
+2026-11-28	page commands/schema.md is no longer written	the blueprint language was removed, and with it the pages of its words and of each text that shipped
+2026-11-28	page commands/texts.md is no longer written	the blueprint language was removed, and with it the pages of its words and of each text that shipped
+2026-11-28	page help/blueprints.md is no longer written	the blueprint language was removed, and with it the pages of its words and of each text that shipped
+2026-11-28	page help/check.md is no longer written	the blueprint language was removed, and with it the pages of its words and of each text that shipped
+2026-11-28	page help/example.md is no longer written	the blueprint language was removed, and with it the pages of its words and of each text that shipped
+2026-11-28	page help/explain.md is no longer written	the blueprint language was removed, and with it the pages of its words and of each text that shipped
+2026-11-28	page help/fmt.md is no longer written	the blueprint language was removed, and with it the pages of its words and of each text that shipped
+2026-11-28	page help/own.md is no longer written	the blueprint language was removed, and with it the pages of its words and of each text that shipped
+2026-11-28	page help/schema.md is no longer written	the blueprint language was removed, and with it the pages of its words and of each text that shipped
+2026-11-28	page help/texts.md is no longer written	the blueprint language was removed, and with it the pages of its words and of each text that shipped
+2026-11-28	page keywords/attachment.md is no longer written	the blueprint language was removed, and with it the pages of its words and of each text that shipped
+2026-11-28	page keywords/blueprint.md is no longer written	the blueprint language was removed, and with it the pages of its words and of each text that shipped
+2026-11-28	page keywords/failure_hook.md is no longer written	the blueprint language was removed, and with it the pages of its words and of each text that shipped
+2026-11-28	page keywords/functions.md is no longer written	the blueprint language was removed, and with it the pages of its words and of each text that shipped
+2026-11-28	page keywords/handler.md is no longer written	the blueprint language was removed, and with it the pages of its words and of each text that shipped
+2026-11-28	page keywords/hook.md is no longer written	the blueprint language was removed, and with it the pages of its words and of each text that shipped
+2026-11-28	page keywords/names.md is no longer written	the blueprint language was removed, and with it the pages of its words and of each text that shipped
+2026-11-28	page keywords/param.md is no longer written	the blueprint language was removed, and with it the pages of its words and of each text that shipped
+2026-11-28	page keywords/poll.md is no longer written	the blueprint language was removed, and with it the pages of its words and of each text that shipped
+2026-11-28	page keywords/retry.md is no longer written	the blueprint language was removed, and with it the pages of its words and of each text that shipped
+2026-11-28	page keywords/step.md is no longer written	the blueprint language was removed, and with it the pages of its words and of each text that shipped
+2026-11-28	page keywords/watch.md is no longer written	the blueprint language was removed, and with it the pages of its words and of each text that shipped
+2026-11-28	page guides/blueprint-pages.md is no longer written	the blueprint language is retired: its guide is no guide for people, and the client's blueprint pages it described are gone
+2026-11-28	page guides/blueprints.md is no longer written	the blueprint language is retired: its guide is no guide for people, and the client's blueprint pages it described are gone
+2026-11-28	page actions/blueprint.apply.md is no longer written	the actions that start, find and stop an instance of a behaviour of its own are called instance.start, instance.live and instance.stop, and project.blueprints, which nothing said any more, is no event
+2026-11-28	page actions/blueprint.live.md is no longer written	the actions that start, find and stop an instance of a behaviour of its own are called instance.start, instance.live and instance.stop, and project.blueprints, which nothing said any more, is no event
+2026-11-28	page actions/blueprint.stop.md is no longer written	the actions that start, find and stop an instance of a behaviour of its own are called instance.start, instance.live and instance.stop, and project.blueprints, which nothing said any more, is no event
+2026-11-28	page events/project.blueprints.md is no longer written	the actions that start, find and stop an instance of a behaviour of its own are called instance.start, instance.live and instance.stop, and project.blueprints, which nothing said any more, is no event
+2026-11-28	page help/blueprints.md is no longer written	the language that was removed has no help of its own; mw help behaviour is how a behaviour of one's own is written and loaded
+2026-11-28	page commands/extension.md is no longer written	what installs and takes away an agent's or a product's package is mw package, and what is said of one is package.added, package.broken, package.removed and package.retired; what is said of a project's settings is settings.applied, settings.differs, settings.followed, settings.refused and settings.written
+2026-11-28	page events/definition.applied.md is no longer written	what installs and takes away an agent's or a product's package is mw package, and what is said of one is package.added, package.broken, package.removed and package.retired; what is said of a project's settings is settings.applied, settings.differs, settings.followed, settings.refused and settings.written
+2026-11-28	page events/definition.differs.md is no longer written	what installs and takes away an agent's or a product's package is mw package, and what is said of one is package.added, package.broken, package.removed and package.retired; what is said of a project's settings is settings.applied, settings.differs, settings.followed, settings.refused and settings.written
+2026-11-28	page events/definition.followed.md is no longer written	what installs and takes away an agent's or a product's package is mw package, and what is said of one is package.added, package.broken, package.removed and package.retired; what is said of a project's settings is settings.applied, settings.differs, settings.followed, settings.refused and settings.written
+2026-11-28	page events/definition.refused.md is no longer written	what installs and takes away an agent's or a product's package is mw package, and what is said of one is package.added, package.broken, package.removed and package.retired; what is said of a project's settings is settings.applied, settings.differs, settings.followed, settings.refused and settings.written
+2026-11-28	page events/definition.written.md is no longer written	what installs and takes away an agent's or a product's package is mw package, and what is said of one is package.added, package.broken, package.removed and package.retired; what is said of a project's settings is settings.applied, settings.differs, settings.followed, settings.refused and settings.written
+2026-11-28	page events/extension.added.md is no longer written	what installs and takes away an agent's or a product's package is mw package, and what is said of one is package.added, package.broken, package.removed and package.retired; what is said of a project's settings is settings.applied, settings.differs, settings.followed, settings.refused and settings.written
+2026-11-28	page events/extension.broken.md is no longer written	what installs and takes away an agent's or a product's package is mw package, and what is said of one is package.added, package.broken, package.removed and package.retired; what is said of a project's settings is settings.applied, settings.differs, settings.followed, settings.refused and settings.written
+2026-11-28	page events/extension.removed.md is no longer written	what installs and takes away an agent's or a product's package is mw package, and what is said of one is package.added, package.broken, package.removed and package.retired; what is said of a project's settings is settings.applied, settings.differs, settings.followed, settings.refused and settings.written
+2026-11-28	page events/extension.retired.md is no longer written	what installs and takes away an agent's or a product's package is mw package, and what is said of one is package.added, package.broken, package.removed and package.retired; what is said of a project's settings is settings.applied, settings.differs, settings.followed, settings.refused and settings.written
+2026-11-28	page help/extensions.md is no longer written	what installs and takes away an agent's or a product's package is mw package, and what is said of one is package.added, package.broken, package.removed and package.retired; what is said of a project's settings is settings.applied, settings.differs, settings.followed, settings.refused and settings.written
+2026-11-28	page events/instance.text_left.md is no longer written	nothing says these any more: forks of a text that shipped, a text left as it was followed, and how texts are come by went with the language
+2026-11-28	page events/project.forked.md is no longer written	nothing says these any more: forks of a text that shipped, a text left as it was followed, and how texts are come by went with the language
+2026-11-28	page events/project.unforked.md is no longer written	nothing says these any more: forks of a text that shipped, a text left as it was followed, and how texts are come by went with the language
+2026-11-28	page events/system.texts.md is no longer written	nothing says these any more: forks of a text that shipped, a text left as it was followed, and how texts are come by went with the language

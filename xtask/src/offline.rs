@@ -2,7 +2,7 @@
 //!
 //! People are told that this product sends nothing anywhere unless they
 //! point it somewhere (an agent's model, a hub they join, a command in a
-//! blueprint). This gate is what holds it to that, for the code here and for
+//! behaviour). This gate is what holds it to that, for the code here and for
 //! every library linked into it.
 //!
 //! The daemon's and the command line's tests, which between them drive the

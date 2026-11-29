@@ -83,7 +83,15 @@ pub(crate) async fn followed(
     body: &Value,
 ) -> Result<Value> {
     let kind = kind_of(kind).map_err(Error::invalid)?;
+    // A page is followed in two writes, its own and the follow's, each
+    // asking something else; everything either asks is asked before
+    // either is made, so that what is refused leaves nothing half done.
+    who.require(talk::inbox::WRITE)?;
     let (kind, thing) = resolve(app, who, kind, named).await?;
+    if kind == "page" {
+        who.require("records:write")?;
+        app.studio.collections.record(&thing).await?.0.may_change(who)?;
+    }
     let channels = &app.studio.channels;
     if body.get("follows").and_then(Value::as_bool) == Some(false) {
         if kind == "page" {

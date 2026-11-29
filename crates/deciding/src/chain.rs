@@ -21,13 +21,15 @@
 //! it has a rung at all, and which columns a rung names for a card nobody
 //! works.
 
-use blueprint::{ActionSpec, ValueType as T};
+use behaviour::ActionSpec;
+
+use behaviour::ValueType as T;
 use conductor::{ActionError, Registry};
 use serde_json::{Map, Value, json};
 
 use crate::add;
 
-blueprint::came! {
+kernel::came! {
     /// What a wait comes to.
     pub enum Came {
         /// A rung acts: whoever it names is told.
@@ -164,7 +166,7 @@ fn rows(rows: &[Value]) -> Result<Vec<HeldTo>, String> {
         }
         let after = text(row, "after");
         if !after.is_empty() {
-            blueprint::duration::parse(&after)
+            kernel::duration::parse(&after)
                 .map_err(|why| format!("a rung of the chain says to wait `{after}`: {why}"))?;
         }
         let who = text(row, "who");
@@ -336,7 +338,7 @@ pub fn looks_with(kind: &str) -> Vec<String> {
     words.into_iter().map(str::to_string).collect()
 }
 
-blueprint::came! {
+kernel::came! {
     /// What an agent that looked decided comes to.
     pub enum Decided {
         /// The card goes back to be worked, as the agent decided.
@@ -474,7 +476,7 @@ pub fn decided(asked: &Looked) -> Result<Decision, String> {
     })
 }
 
-/// Adds what is asked here to what a blueprint can do.
+/// Adds what is asked here to what a behaviour can do.
 pub fn register(registry: &mut Registry) {
     add(
         registry,
@@ -550,7 +552,7 @@ pub fn register(registry: &mut Registry) {
                 said,
                 card: text("item"),
                 column: text("column"),
-                labels: list("labels").iter().map(blueprint::expr::display).collect(),
+                labels: list("labels").iter().map(kernel::text::display).collect(),
                 moves: moves.unwrap_or(0),
                 kept: list("kept"),
                 // A wait that is begun says none, or one below nought.

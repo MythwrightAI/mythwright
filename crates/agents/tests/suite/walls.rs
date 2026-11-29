@@ -764,7 +764,7 @@ async fn a_package_that_is_not_the_one_that_came_with_the_installation_is_said_t
     let turn = walled.does("builder", "crash", None).await;
     let why = turn.error.unwrap();
     assert!(why.contains("Its package `standin` is not the one that came with this installation"), "{why}");
-    assert!(why.contains(&format!("`{} extension update standin`", brand::CLI)), "{why}");
+    assert!(why.contains(&format!("`{} package update standin`", brand::CLI)), "{why}");
     let tried = rig.agents.try_program("builder", &ada()).await.unwrap();
     assert!(!tried.ok && tried.error.unwrap().contains("Its package `standin` is not the one that came"));
 

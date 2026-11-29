@@ -17,15 +17,15 @@ pub mod documented;
 mod documents;
 pub mod drain;
 pub mod events;
+mod filed;
 mod followers;
-mod following;
 mod handed;
 mod http;
-pub mod laying;
 mod letgo;
 mod loaded;
 mod mockups;
 pub mod opened;
+mod packaged;
 pub mod releases;
 pub mod resuming;
 mod routes;
@@ -36,6 +36,7 @@ mod taken;
 mod through;
 mod trash;
 mod whose;
+mod words;
 
 use std::net::SocketAddr;
 use std::path::PathBuf;
@@ -44,7 +45,7 @@ use std::time::Duration;
 
 use address::{let_go_of, listen_at};
 use agents::Agents;
-use conductor::{Engine, Layers, Registry};
+use conductor::{Engine, Registry};
 use folders::{DATABASE_FILE, LOCK_PATIENCE, own_url};
 use gateway::Gateway;
 use hosting::Hosting;
@@ -56,15 +57,10 @@ use tokio::task::AbortHandle;
 
 // What works on the data folder as files is `folders`', offered here
 // under the names it always had.
-pub use folders::{
-    across, arrival, contract, folder, forked, library, moved, place, profile, registry, repack, restarting,
-    snapshot,
-};
+pub use folders::{across, arrival, folder, moved, place, profile, registry, repack, restarting, snapshot};
 pub use hosting::Walls;
 // A caller that signs what it sends is a kind of credential, which is `people`'s.
 pub use people::callers;
-// What keeps the sandbox tests under way is `sandbox`'s.
-pub use sandbox::kept as sandboxes;
 pub use setup::{byhand, examples, setups, usual};
 pub use state::App;
 // What is served beside the API's routes, and what every request is held
@@ -112,10 +108,7 @@ pub struct Config {
     pub device: Option<String>,
     /// The client's files, when they are not beside the binary.
     pub ui_dir: Option<PathBuf>,
-    /// An extra directory of blueprints that shadows the built-in standard
-    /// library; in a development checkout, the repository's own.
-    pub blueprints_dir: Option<PathBuf>,
-    /// A folder of extension packages that can be installed from here by
+    /// A folder of packages that can be installed from here by
     /// name; in a development checkout, the repository's own.
     pub packages_dir: Option<PathBuf>,
     /// The adapter new agents get. Left unset, that is the first installed
@@ -129,7 +122,7 @@ pub struct Config {
     /// window that found no daemon and started one does.
     pub note: Option<String>,
     /// Whether every step writes down what it was handed, at the head of
-    /// its log: for a factory to one side that somebody plays a blueprint
+    /// its log: for a factory to one side that somebody plays a behaviour
     /// in to see what its steps are given.
     pub handed: bool,
     /// What every page says across its top in place of what it would
@@ -225,7 +218,6 @@ impl Config {
             listen: SocketAddr::from(([127, 0, 0, 1], 7700)),
             device: None,
             ui_dir: None,
-            blueprints_dir: None,
             packages_dir: None,
             default_adapter: None,
             adapters: Vec::new(),
@@ -373,9 +365,6 @@ impl Node {
         // cut off before or after it was decided: a file that no
         // project's journal is kept in.
         let unnamed = moved::clear(data);
-        // And what a sandbox test left, where a daemon was killed in the
-        // middle of one: a folder nothing will ever read.
-        sandboxes::clear(data);
         // Opened waiting for the disk or not, as was said: the journals
         // of its projects are then opened as this one was.
         let open = |file: &std::path::Path| match config.disk {
@@ -476,12 +465,14 @@ impl Node {
         told::register(&mut registry, &journal, &studio);
         outline::register(&mut registry, outline::Outlines::new(journal.clone(), studio.clone()));
         topics::register(&mut registry);
+        registry.emits(modules::events::events());
         let names = Arc::new(served::Names::open(journal.clone()).await);
         served::register(&mut registry, names.clone());
         let restarting = restarting::Restarting::new(data.clone(), config.kept);
         restarting::register(&mut registry, restarting.clone(), agents.clone());
         documented::register(&mut registry, studio.clone());
         setup::register(&mut registry, studio.clone());
+        settings::register(&mut registry);
         // After everything that is fixed: what the installed packages
         // declare, asked for each time, since packages come and go.
         registry.also(agents.actions(&hosting));
@@ -497,7 +488,7 @@ impl Node {
         // suite started, seven gigabytes by its end.
         let described: Arc<std::sync::OnceLock<conductor::Downgraded>> = Arc::default();
         if cfg!(debug_assertions) {
-            let own = blueprint::EventList::new(registry.own_events().to_vec());
+            let own = behaviour::EventList::new(registry.own_events().to_vec());
             let engine = described.clone();
             // And an event of a project's slot or channel says which
             // project, which is what whose it is, is read from.
@@ -513,33 +504,11 @@ impl Node {
             }));
         }
 
-        // Nearest first: the project's own blueprints, then a development
-        // checkout's, then what the installed packages bring, then what
-        // ships with the product. The last two cannot meet: a package's
-        // are under its own name, and no package may be called `std`.
-        let mut shipped = Layers::new();
-        let checkout: Option<Arc<dyn conductor::Library>> = config.blueprints_dir.as_ref().map(|dir| {
-            Arc::new(conductor::DirLibrary::new(dir, brand::BLUEPRINT_EXT)) as Arc<dyn conductor::Library>
-        });
-        if let Some(checkout) = &checkout {
-            shipped = shipped.then(checkout.clone());
-        }
-        let shipped: Arc<dyn conductor::Library> =
-            Arc::new(shipped.then(agents.library()).then(Arc::new(conductor::standard())));
-        // A project's own come first, and are held to what a project that
-        // is not trusted may put in place of what ships (`library`).
-        // Where each project keeps its own: read once, and told what is
-        // said of it from then on (`routes::kept_in`).
-        let folders = studio.projects.folders().clone();
-        folders.read(&journal).await;
-        let own_blueprints = library::Own { projects: studio.projects.clone(), folders };
-        let own = library::ProjectLibrary::new(own_blueprints.clone(), shipped.clone());
-        // A sandbox test reads the blueprints that ship, and is handed
-        // nothing that is this factory's: what its packages bring is
-        // read as texts as each sandbox is made.
-        let sandboxes = sandboxes::Sandboxes::new(data, journal.clock().clone(), checkout, agents.library());
-        let layers = Layers::new().then(Arc::new(own)).then(shipped);
-        let engine = Engine::new(journal.clone(), logs.clone(), registry, Arc::new(layers)).await?;
+        // What loads a behaviour, the WebAssembly host's: handed to the
+        // keeper of the factory's behaviours.
+        let loads: Arc<dyn behaviour::Loads> = Arc::new(modules::Loader::new());
+        let behaviours = Arc::new(modules::Kept::open(journal.clone(), loads.clone()).await?);
+        let engine = Engine::new(journal.clone(), logs.clone(), registry).await?;
         let _ = described.set(engine.downgrade());
         engine.in_profile(name.clone().unwrap_or_default());
         let place = state::Place {
@@ -551,8 +520,22 @@ impl Node {
         hosting.attach(&engine);
         studio.attach(&engine);
         agents.attach(&engine);
+        // The built-in assistant asked to set up a fleet gives the project
+        // the one that ships, as `fleet init` does.
+        agents.sets_up_fleets(setup::given::fleet_up(&engine, &studio));
         gateway.attach(&engine);
         let comparisons = comparisons::Comparisons::attach(&engine);
+        // What the program has of its own to ask in place of a text's steps (Rust, then
+        // JavaScript), what the packages installed bring, and then what the factory keeps,
+        // loaded while it runs: found by the runner before it takes anything up.
+        let brought = crate::packaged::found_by(&engine, &journal, loads, &agents, &behaviours).await?;
+        // And where the words they read are found: what ships, what each
+        // was loaded or brought with, and a project's own.
+        engine.set_words(Arc::new(words::Found {
+            projects: studio.projects.clone(),
+            kept: behaviours.clone(),
+            brought: brought.clone(),
+        }));
 
         // An owner before anybody is answered, where there is none and the
         // factory makes one; and so their workspace, below.
@@ -585,8 +568,7 @@ impl Node {
             addr,
             names,
             place,
-            sandboxes,
-            own_blueprints.clone(),
+            (behaviours, brought),
         );
         // Answered from here, before what it was doing is taken up: what
         // is read is answered at once, and what changes anything waits
@@ -601,7 +583,7 @@ impl Node {
             app.resuming.tells(held.clone());
             held.here(addr).await;
         }
-        let taken = take_up(&app, &own_blueprints).await;
+        let taken = take_up(&app).await;
         let resumed = match taken {
             Ok(resumed) => resumed,
             Err(err) => {
@@ -611,6 +593,11 @@ impl Node {
             }
         };
         commands::listen(&app);
+        // Each project's settings files and its rows brought together, for
+        // whatever changed while the daemon was away, before it says it is
+        // up; and what changes from here, heard from before that look.
+        let settings_heard = settings::Settings::hear(&journal);
+        app.settings.look_everywhere().await;
         // What reads the tables for the index, before it reads anything.
         searched::install(&studio);
         let mut tasks =
@@ -626,12 +613,13 @@ impl Node {
         };
         tasks.push(tokio::spawn(watched).abort_handle());
         tasks.push(tokio::spawn(documents::follow(app.clone())).abort_handle());
+        let followed = app.settings.clone().follow(settings_heard, app.hosting.watch().clone());
+        tasks.push(tokio::spawn(followed).abort_handle());
+        tasks.push(tokio::spawn(filed::follow(app.clone())).abort_handle());
         tasks.push(tokio::spawn(routes::git::follow(app.clone())).abort_handle());
         tasks.push(tokio::spawn(routes::topics::follow_places(app.clone())).abort_handle());
         tasks.push(tokio::spawn(followers::tell(app.clone())).abort_handle());
         tasks.push(tokio::spawn(followers::digests(app.clone())).abort_handle());
-        tasks
-            .push(tokio::spawn(following::follow(app.clone(), config.blueprints_dir.clone())).abort_handle());
 
         // Said once everything is taken up, and before what waited for
         // that is let through: whatever hears it hears it first.
@@ -659,12 +647,6 @@ impl Node {
     }
 
     /// `http://<address>` of this node.
-    /// What this node offers a blueprint, written as the kept contract is
-    /// (`contract`): the actions built into it and the events it emits.
-    pub fn offers(&self) -> String {
-        contract::offered(self.app.engine.registry())
-    }
-
     /// What this node emitted that is not as it says its events are.
     /// Looked for only in a build made to be tested, and empty in any
     /// other: a test's node is asked this as it is put away.
@@ -747,8 +729,6 @@ impl Node {
         // nothing more is asked of it: stopped half way it leaves a
         // worktree half made or a lock that the next daemon meets.
         self.app.agents.settle(GIT_PATIENCE).await;
-        // Every sandbox test is over: its thread, its databases and its folder.
-        self.app.sandboxes.end_all().await;
         self.app.engine.halt();
         self.app.gateway.halt();
         self.app.agents.halt();
@@ -817,7 +797,7 @@ impl Drop for Serving {
 
 /// Takes up what the daemon was doing when it stopped, saying how far it
 /// has come as it goes (`resuming`): how many instances it took up.
-async fn take_up(app: &App, own: &library::Own) -> Result<usize> {
+async fn take_up(app: &App) -> Result<usize> {
     use resuming::Doing;
     // What was running is found before anything is resumed, so resumed
     // steps find their services where they left them.
@@ -830,8 +810,10 @@ async fn take_up(app: &App, own: &library::Own) -> Result<usize> {
     // An agent added by hand before agents had a text of their own
     // is given its text, once ([`byhand::take_up`]).
     byhand::take_up(&app.engine, &app.agents).await;
-    // What a factory from before vouched for of a folder its projects no longer read, once.
-    library::settle(own, &app.engine, &app.journal).await;
+    setup::retired::take_up(&app.engine, &app.studio, &app.journal).await;
+    // A project's fleet and board made by an earlier version are given
+    // the fields they now declare, once ([`setup::grown`]).
+    setup::grown::take_up(&app.engine, &app.studio, &app.journal).await;
     // Last: resumed steps for other devices are waiting by the time the
     // links come back, and this device's own hub finds it ready.
     app.gateway.start().await?;
@@ -854,7 +836,6 @@ impl Drop for Node {
         if let Some(serving) = &self.serving {
             serving.abort();
         }
-        self.app.sandboxes.let_go();
         self.app.engine.halt();
         self.app.gateway.halt();
         self.app.agents.halt();

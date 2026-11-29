@@ -33,7 +33,7 @@ export interface Environment {
   secrets?: Record<string, Secret>;
   made: number;
   by_name: string;
-  /** The blueprint it is loaded by, for a branch; nothing where it says none, or to an agent. */
+  /** The behaviour it is loaded by, for a branch; nothing where it says none, or to an agent. */
   deploy?: string | null;
   /** What it was last loaded with, where it ever was. */
   ran?: Ran | null;

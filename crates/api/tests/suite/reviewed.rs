@@ -1,4 +1,4 @@
-//! What a blueprint tells somebody with beside its words (`parts` of
+//! What a behaviour tells somebody with beside its words (`parts` of
 //! `inbox.tell`, `kernel::parts`), read and pressed from their line: a
 //! board's cards in one column, each passed or failed where the line is
 //! read, a card failed going back to be worked with why, and what was
@@ -13,7 +13,7 @@ use crate::kept::{asked, key};
 use crate::lanes::{history, move_card, moved};
 
 /// A text that tells whom it is handed, with these parts.
-const TOLD: &str = r#"blueprint: preview-told
+pub(crate) const TOLD: &str = r#"blueprint: preview-told
 permissions: [inbox]
 params:
   to: { type: list }
@@ -25,7 +25,7 @@ steps:
 "#;
 
 /// The fleet: one worker, whose work goes to `staging` and stays there.
-fn fleet() -> Value {
+pub(crate) fn fleet() -> Value {
     json!({
         "agents": [{ "title": "worker", "role": "worker", "count": 1, "adapter": "writer" }],
         "stages": [{ "title": "work", "column": "ready", "does": "work", "role": "worker", "pass": "staging" }],
@@ -42,7 +42,7 @@ async fn staged(rig: &Rig, title: &str) -> String {
 }
 
 /// `token`'s one line that says the preview is ready: its id.
-async fn line(rig: &Rig, token: &str) -> String {
+pub(crate) async fn line(rig: &Rig, token: &str) -> String {
     let (lines, _) = crate::tells::inbox(rig, token).await;
     let found = lines.iter().find(|line| line["why"] == "preview").expect("a line of the preview");
     found["id"].as_str().unwrap().to_string()
@@ -56,7 +56,7 @@ async fn parts(rig: &Rig, token: &str, line: &str) -> Vec<Value> {
 }
 
 /// Presses `verdict` on a card of a line's part: how it went, and every word.
-async fn press(
+pub(crate) async fn press(
     rig: &Rig,
     token: &str,
     line: &str,
@@ -256,7 +256,7 @@ async fn a_told_line_keeps_the_cards_its_column_held_and_lists_each_where_it_is_
     let rig = &Rig::new().await;
     rig.send("/api/projects", json!({ "name": "Shop" })).await;
     let columns = json!({ "columns": ["ready", "staging", "done"] });
-    let board = json!({ "blueprint": "std/board", "project": "shop", "params": columns, "wait": true });
+    let board = json!({ "behaviour": "std/board", "project": "shop", "params": columns, "wait": true });
     assert_eq!(rig.send("/api/apply", board).await["finished"]["status"], "ok");
     let mut cards = Vec::new();
     for title in ["Fix the cart", "Add a shelf", "Label it", "Paint it"] {
@@ -343,4 +343,56 @@ async fn a_told_line_keeps_the_cards_its_column_held_and_lists_each_where_it_is_
     let read = parts(rig, &rig.token, &mine).await;
     assert_eq!(read[0]["kept"], false, "{read:?}");
     assert_eq!(where_each(&read[0]), staged(&[paint]));
+}
+
+#[tokio::test]
+async fn a_card_passed_from_a_told_line_is_approved_only_once_what_comes_after_may_be_done_and_refused_changes_nothing()
+ {
+    let (rig, _) = crate::fleets::rig().await;
+    let rig = &rig;
+    shop_with(rig, &["draft", "ready", "doing", "staging", "done"], fleet()).await;
+    let row = json!({ "title": "Signed", "column": "staging", "scope": "admin", "says": "signed it" });
+    crate::fleets::add_row(rig, "actions", row).await;
+    let cart = add(rig, "Fix the cart", &[]).await;
+    move_card(rig, &cart, "staging", None).await;
+    // Passed, the first part's cards have Signed pressed on them; the
+    // second's go to a column the board has not got.
+    let said = json!({
+        "to": ["applier"],
+        "parts": [
+            { "kind": "cards", "column": "staging", "pass_press": "signed" },
+            { "kind": "cards", "column": "staging", "pass_to": "shipped" },
+        ],
+    });
+    let body = json!({ "source": TOLD, "project": "shop", "key": "told", "params": said, "wait": true });
+    assert_eq!(rig.send("/api/apply", body).await["finished"]["status"], "ok");
+    let mine = line(rig, &rig.token).await;
+    let nothing_came = async |mark: u64| {
+        let query = journal::EventQuery { after: mark, topics: "card.*".into(), ..Default::default() };
+        assert!(rig.said(query).await.is_empty(), "nothing was approved");
+        let query = journal::EventQuery { after: mark, topics: "board.item.*".into(), ..Default::default() };
+        assert!(rig.said(query).await.is_empty(), "nothing was pressed or moved");
+        let card = crate::fleets::card(rig, &cart).await;
+        assert_eq!((&card["status"], &card["pressed"]), (&json!("staging"), &json!([])), "{card}");
+    };
+
+    // A key that changes cards and does not hold what Signed takes is
+    // refused before the card is approved, and so is a pass whose column
+    // is none of the board's.
+    let narrow = key(rig, &rig.token, &["inbox", "board"]).await;
+    let mark = rig.mark();
+    let refused = press(rig, &narrow, &mine, 1, &cart, "pass", "").await;
+    assert_eq!(refused.0, StatusCode::FORBIDDEN, "{}", refused.1);
+    assert!(refused.1.contains("whoever holds `admin`"), "{}", refused.1);
+    let nowhere = press(rig, &rig.token, &mine, 2, &cart, "pass", "").await;
+    assert_eq!(nowhere.0, StatusCode::BAD_REQUEST, "{}", nowhere.1);
+    assert!(nowhere.1.contains("`shipped` is not a column of this board"), "{}", nowhere.1);
+    nothing_came(mark).await;
+
+    // Whoever holds it has it approved and pressed.
+    let passed = press(rig, &rig.token, &mine, 1, &cart, "pass", "").await;
+    assert_eq!(passed.0, StatusCode::OK, "{}", passed.1);
+    assert!(passed.1.contains("\"pressed\":\"signed\""), "{}", passed.1);
+    history(rig, &cart, "Ada approved it").await;
+    history(rig, &cart, "Ada signed it").await;
 }

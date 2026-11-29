@@ -1,7 +1,7 @@
 // A table that sits beside another.
 //
 // A table may say it sits beside another of its project (`beside`, where
-// its blueprint declares it), and which of its own fields says what of
+// its behaviour declares it), and which of its own fields says what of
 // that table a row is about (`about`): a fleet's `stages` sit beside the
 // `board`, each row about one of its columns. That is how the table is
 // shown and nothing else: it is reached from the page of the table it

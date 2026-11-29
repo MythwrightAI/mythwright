@@ -28,13 +28,13 @@ fn each_part_of_how_a_command_is_written_reads_what_is_said_to_it() {
     assert_eq!(added.every("field"), ["size=3"]);
     // Flags inside flags, and a fixed word in the middle.
     let applied = read(
-        "apply <file|name> [--project P [--environment E]] [--param k=v]...",
+        "apply <name> [--project P [--environment E]] [--param k=v]...",
         &words("apply std/board --environment dev --param a=1"),
         Some("shop"),
     )
     .unwrap();
     assert_eq!(
-        (applied.word("file|name"), applied.flag("environment"), applied.every("param")),
+        (applied.word("name"), applied.flag("environment"), applied.every("param")),
         ("std/board", Some("dev"), &["a=1".to_string()][..])
     );
     let ran = read(

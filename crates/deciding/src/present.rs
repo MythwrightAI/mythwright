@@ -1,6 +1,6 @@
 //! Who of a project's agents is there to be told of: which of them take
 //! part in a channel, and how many there are of some roles, a function
-//! of the agents there are and of the roles a blueprint hands, which it
+//! of the agents there are and of the roles a behaviour hands, which it
 //! asks as `agent.present` (whose action is the agents', since it reads
 //! them: `agents::present`, which offers this under the names it always
 //! gave). It came out of `agents` when that reached the most lines a
@@ -8,7 +8,7 @@
 //! listen there: one that is in it to say what it is asked there takes
 //! no part in what is said naming nobody.
 
-blueprint::came! {
+kernel::came! {
     /// Who is there.
     pub enum Came {
         /// Somebody takes part in the channel, and somebody is counted.

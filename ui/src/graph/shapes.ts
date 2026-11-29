@@ -1,4 +1,4 @@
-// What the daemon says of a blueprint's text as it checks it: what is
+// What the daemon says of a behaviour's text as it checks it: what is
 // wrong with it, where, and the graph of what it does. Shapes alone, of the
 // daemon's answers; `api.ts` hands them out under the names they had.
 
@@ -58,7 +58,7 @@ export interface GraphParam {
   default: Json;
   required: boolean;
   description: string | null;
-  /** The values it may have, when the blueprint says which; otherwise none. */
+  /** The values it may have, when the behaviour says which; otherwise none. */
   choices: Json[];
 }
 export interface Graph {

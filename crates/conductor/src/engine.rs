@@ -1,38 +1,41 @@
 //! The conductor: owns instances and drives them.
 //!
-//! An *instance* is a blueprint brought to life with params and durable
+//! An *instance* is a behaviour brought to life with params and durable
 //! state: the "durable object" of the design. It runs its steps once when it
-//! starts and then, if the blueprint has handlers or the instance holds
+//! starts and then, if the behaviour has handlers or the instance holds
 //! something (a service, attached children), stays alive reacting to events.
 //! A parent's `call`/`spawn` steps and `uses` attachments create child
 //! instances, so a fleet is a tree of them. Each node of that tree is what the
 //! design calls a sub-conductor.
 //!
-//! Applying a blueprint whose instance already exists (same parent, same key)
+//! Applying a behaviour whose instance already exists (same parent, same key)
 //! updates that instance instead of starting another: the new revision's
 //! steps run against the state the old one left. That is the IaC-like half of
-//! the model, and it is what makes a rollout "apply the blueprint again".
+//! the model, and it is what makes a rollout "apply the behaviour again".
 //! Whose authority the instance then has is in [`crate::update`].
 
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 
-use blueprint::{Blueprint, Labels, template};
+use runs::Shape;
+
+use behaviour::Labels;
+
 use journal::{Journal, LogLine, Logs};
 use kernel::{BoxFut, Cancel, Error, Fields, Principal, Result, Source};
+use runs::holes;
 use runs::{Definition, InstanceFilter, InstanceInfo, InstanceStatus, RunInfo, Store, to_say};
 use serde_json::{Value, json};
 use tokio::sync::oneshot;
 use tokio::task::AbortHandle;
 
 use crate::action::{ActionCx, ActionError, ActionResult, CxInner, Registry, RemoteCall, check_args};
-pub use crate::asked::{Applied, Apply};
+pub use crate::apply::{Applied, Apply};
 use crate::delivery::Deliveries;
-use crate::library::Library;
-use crate::sink::Sink;
+use crate::trigger;
 use crate::update::Asker;
-use crate::{sink, trigger};
+use runs::sink::{self, Sink};
 
 /// Runs an action on another device. Installed by the gateway.
 pub trait Remote: Send + Sync + 'static {
@@ -72,7 +75,6 @@ pub(crate) struct Inner {
     pub logs: Logs,
     pub store: Store,
     pub registry: Registry,
-    pub library: Arc<dyn Library>,
     pub delivery: Deliveries,
     pub(crate) live: Mutex<HashMap<String, Arc<Live>>>,
     /// The project of instances no longer in hand ([`crate::whose`]).
@@ -101,14 +103,12 @@ pub(crate) struct Inner {
     /// the turn at changing them ([`crate::environs`]): one for every
     /// conductor of the factory.
     pub environs: Arc<environments::held::Held>,
-    /// Which instances say they went on with an earlier text ([`crate::reach`]).
-    pub kept: crate::reach::Kept,
-    /// What this conductor keeps of texts beside what it runs (`texts`).
-    pub texts: texts::Texts,
     /// What answers for comparisons, once installed ([`crate::comparing`]).
     pub compared: Arc<std::sync::OnceLock<crate::comparing::Compared>>,
-    /// Which texts were said not to be taken ([`crate::taking`]).
-    pub taking: Arc<crate::taking::Kept>,
+    /// What finds a behaviour by name, once installed ([`crate::asked`]).
+    pub behaviours: Arc<std::sync::OnceLock<Arc<dyn behaviour::Behaviours>>>,
+    /// Where words are found, once installed ([`crate::words`]).
+    pub words: Arc<std::sync::OnceLock<Arc<dyn crate::words::Words>>>,
     /// Every conductor of the factory ([`crate::set`]).
     pub set: Arc<crate::set::Conductors>,
     /// How far this one has come ([`crate::set::standing`]).
@@ -120,7 +120,7 @@ pub(crate) struct Live {
     pub id: String,
     /// Cancelled when the instance stops.
     pub cancel: Cancel,
-    blueprint: Mutex<Arc<Blueprint>>,
+    shape: Mutex<Arc<Shape>>,
     pub meta: Mutex<Meta>,
     /// Serialises applies to this instance. Held apart from the
     /// instance, so that work an asker let go of keeps the turn until it
@@ -163,7 +163,7 @@ pub(crate) struct Live {
 
 #[derive(Clone)]
 pub(crate) struct Meta {
-    pub blueprint: String,
+    pub behaviour: String,
     pub revision: String,
     pub params: Fields,
     pub state: Fields,
@@ -181,8 +181,8 @@ pub(crate) struct Meta {
 }
 
 impl Live {
-    pub fn blueprint(&self) -> Arc<Blueprint> {
-        self.blueprint.lock().expect("live lock").clone()
+    pub fn shape(&self) -> Arc<Shape> {
+        self.shape.lock().expect("live lock").clone()
     }
 
     pub fn meta(&self) -> Meta {
@@ -196,18 +196,23 @@ impl Live {
     /// The text in force and the authority it was applied with, read
     /// together: what starts work takes both from here, so that no text is
     /// ever run with the authority of whoever applied another.
-    pub fn acting(&self) -> (Arc<Blueprint>, Principal) {
+    pub fn acting(&self) -> (Arc<Shape>, Principal) {
         let meta = self.meta.lock().expect("live lock");
-        (self.blueprint.lock().expect("live lock").clone(), meta.principal.clone())
+        (self.shape.lock().expect("live lock").clone(), meta.principal.clone())
     }
 
     /// Puts a definition in force together with the authority of whoever
     /// applied it; `state` when it is being applied, not gone back to.
-    pub fn redefine(&self, blueprint: Arc<Blueprint>, definition: Definition, state: Option<Fields>) {
+    pub fn redefine(&self, shape: Arc<Shape>, definition: Definition, state: Option<Fields>) {
         let mut meta = self.meta.lock().expect("live lock");
         self.given();
-        self.owed.hear(&blueprint);
-        *self.blueprint.lock().expect("live lock") = blueprint;
+        self.owed.hear(&shape);
+        // An instance of a behaviour is called by it and its version: given
+        // another (somebody's own, or what ships again), it is called so.
+        if behaviour::of_source(&definition.source).is_some() {
+            meta.behaviour = shape.name.clone();
+        }
+        *self.shape.lock().expect("live lock") = shape;
         meta.revision = definition.revision;
         meta.params = definition.params;
         // A text gone back to hears as it did when it was taken.
@@ -241,14 +246,8 @@ impl Live {
 }
 
 impl Engine {
-    pub async fn new(
-        journal: Journal,
-        logs: Logs,
-        registry: Registry,
-        library: Arc<dyn Library>,
-    ) -> Result<Engine> {
+    pub async fn new(journal: Journal, logs: Logs, registry: Registry) -> Result<Engine> {
         let store = Store::open(&journal).await?;
-        let texts = texts::Texts::open(journal.clone(), store.clone(), library.clone()).await;
         let front = Engine {
             inner: Arc::new(Inner {
                 environment: Arc::new(crate::profile::Held::load(&journal).await?),
@@ -259,7 +258,6 @@ impl Engine {
                 logs,
                 store,
                 registry,
-                library,
                 delivery: Deliveries::default(),
                 live: Mutex::default(),
                 whose: Mutex::default(),
@@ -273,10 +271,9 @@ impl Engine {
                 making: tokio::sync::Mutex::new(()),
                 calls: Default::default(),
                 stops: Default::default(),
-                kept: Default::default(),
-                texts,
                 compared: Default::default(),
-                taking: Arc::default(),
+                behaviours: Default::default(),
+                words: Default::default(),
                 set: Arc::default(),
                 standing: Default::default(),
             }),
@@ -292,14 +289,12 @@ impl Engine {
         let store = Store::open(&own).await?;
         Ok(Engine {
             inner: Arc::new(Inner {
-                texts: inner.texts.beside(project, own.clone(), store.clone()),
                 store,
                 own,
                 factory: inner.factory.clone(),
                 project: Some(project.to_string()),
                 logs: inner.logs.clone(),
                 registry: inner.registry.clone(),
-                library: inner.library.clone(),
                 delivery: Deliveries::default(),
                 live: Mutex::default(),
                 whose: Mutex::default(),
@@ -315,9 +310,9 @@ impl Engine {
                 stops: Default::default(),
                 environment: inner.environment.clone(),
                 environs: inner.environs.clone(),
-                kept: Default::default(),
                 compared: inner.compared.clone(),
-                taking: inner.taking.clone(),
+                behaviours: inner.behaviours.clone(),
+                words: inner.words.clone(),
                 set: inner.set.clone(),
                 standing: Default::default(),
             }),
@@ -342,10 +337,6 @@ impl Engine {
 
     pub fn registry(&self) -> &Registry {
         &self.inner.registry
-    }
-
-    pub fn library(&self) -> &Arc<dyn Library> {
-        &self.inner.library
     }
 
     /// What is told when an instance stops.
@@ -388,10 +379,9 @@ impl Engine {
         {
             return Box::pin(conductor.run_remote(call)).await;
         }
-        if blueprint::intrinsic(&call.action).is_some() {
+        if behaviour::intrinsic(&call.action).is_some() {
             return Err(ActionError::new(format!(
-                "`{}` is part of the blueprint language and happens where the blueprint runs; \
-                 it cannot be sent to another device",
+                "`{}` is the runner's own and happens where the run is; it cannot be sent to another device",
                 call.action
             )));
         }
@@ -424,7 +414,7 @@ impl Engine {
             inner: Arc::new(CxInner {
                 engine: self.clone(),
                 instance: String::new(),
-                blueprint: String::new(),
+                behaviour: String::new(),
                 project: call.project,
                 run: format!("remote.{run}"),
                 step,
@@ -441,6 +431,7 @@ impl Engine {
                 around: None,
                 doing: format!("try {}", call.attempt),
                 limit: None,
+                anew: None,
             }),
         };
         handler.run(cx, call.args).await
@@ -466,16 +457,16 @@ impl Engine {
         self.inner.live.lock().expect("engine lock").get(id).cloned()
     }
 
-    pub(crate) fn register(&self, info: &InstanceInfo, blueprint: Arc<Blueprint>) -> Arc<Live> {
+    pub(crate) fn register(&self, info: &InstanceInfo, shape: Arc<Shape>) -> Arc<Live> {
         let cancel = Cancel::new();
         let live = Arc::new(Live {
             id: info.id.clone(),
             work: Mutex::new(cancel.child()),
             cancel,
-            owed: crate::owed::Hearing::of(&self.inner.owed, &blueprint),
-            blueprint: Mutex::new(blueprint),
+            owed: crate::owed::Hearing::of(&self.inner.owed, &shape),
+            shape: Mutex::new(shape),
             meta: Mutex::new(Meta {
-                blueprint: info.blueprint.clone(),
+                behaviour: info.behaviour.clone(),
                 revision: info.revision.clone(),
                 params: info.params.clone(),
                 state: info.state.clone(),
@@ -547,7 +538,7 @@ impl Engine {
         }
     }
 
-    /// Starts an instance of a blueprint, or updates the one that already
+    /// Starts an instance of a behaviour, or updates the one that already
     /// exists under the same parent and key.
     pub fn apply(&self, request: Apply) -> BoxFut<'_, Result<Applied>> {
         self.apply_read(request, None)
@@ -557,7 +548,7 @@ impl Engine {
     /// is, which says when what is asked was read from it.
     pub(crate) fn apply_read(&self, request: Apply, again: Option<u64>) -> BoxFut<'_, Result<Applied>> {
         Box::pin(async move {
-            self.not_while_held(&request.blueprint)?;
+            self.not_while_held(&request.behaviour)?;
             // By the conductor that runs what is applied for the project.
             let conductor = self.of(request.project.as_deref()).await?;
             let applied = conductor.apply_from(request, None, None, again).await?;
@@ -571,7 +562,7 @@ impl Engine {
 
     /// The same, asked by something `instance` does that is no `call` or
     /// `spawn` (an action that applies, a text attached): the project's own
-    /// texts are those `instance` may run, and nothing is vouched for.
+    /// what is applied is for `instance`'s project.
     pub fn apply_within(&self, request: Apply, instance: &str) -> BoxFut<'_, Result<Applied>> {
         let instance = instance.to_string();
         Box::pin(async move {
@@ -582,7 +573,7 @@ impl Engine {
                 return Err(Error::invalid(format!(
                     "`{}` was not applied: the instance `{instance}` that asked is not of the project it was \
                      asked for, and an instance applies only for its own",
-                    request.blueprint
+                    request.behaviour
                 )));
             }
             conductor.apply_from(request, None, Some(instance), None).await
@@ -607,19 +598,14 @@ impl Engine {
                 Some((step, asker)) => (Some(step), asker),
                 None => (None, Asker::Person),
             };
-            // Whoever asks vouches for the project's own texts as they
-            // stand; what an instance does is held to what was vouched for.
-            let asked = (caller.is_none(), within.clone());
-            let request_take = request.take;
-            // Somebody asking, and no instance on its own behalf: what is
-            // reached is pinned for the instance.
+            // Somebody asking, and no instance on its own behalf.
             let person = caller.is_none() && within.is_none();
             // Noted before the text is read: one that is there may be
             // given another before this has its turn ([`crate::update`]).
             let at = again.unwrap_or_else(crate::update::mark);
             let read = self.read(&request, caller.clone(), within.as_deref()).await?;
             let project = request.project.as_deref();
-            let key = request.key.clone().unwrap_or_else(|| read.blueprint.name.clone());
+            let key = request.key.clone().unwrap_or_else(|| crate::asked::keyed(&read.shape, &read.source));
 
             // Looking and making are one thing, done by one asker at a
             // time. Two handlers that hear one event and both spawn the
@@ -643,8 +629,8 @@ impl Engine {
                 let read = (at, again.is_some(), read);
                 return self.apply_over(existing, request, read, (caller, asker), within).await;
             }
-            let crate::reach::Read { source, blueprint, reaches, params } = read;
-            let revision = blueprint::revision(&source);
+            let crate::reach::Read { source, shape, params } = read;
+            let revision = kernel::text::revision(&source);
             let parent = request.parent.as_deref().or(within.as_deref());
             let (environment, enters) =
                 self.environment_for(&request, parent, person && request.parent.is_none()).await?;
@@ -653,10 +639,10 @@ impl Engine {
             let now = self.inner.own.now_ms();
             let info = InstanceInfo {
                 id: self.inner.own.new_id("in"),
-                blueprint: blueprint.name.clone(),
+                behaviour: shape.name.clone(),
                 revision,
                 source,
-                state: initial_state(self, &blueprint, (&params, seen), &Fields::new())?,
+                state: initial_state(self, &shape, (&params, seen), &Fields::new())?,
                 params,
                 status: InstanceStatus::Starting,
                 parent: request.parent,
@@ -678,7 +664,7 @@ impl Engine {
             let stopped = || {
                 Error::conflict(format!(
                     "`{}` was not started: what it was to be started under was stopped as it was asked for",
-                    info.blueprint
+                    info.behaviour
                 ))
             };
             let under = match info.parent.as_deref() {
@@ -703,7 +689,7 @@ impl Engine {
                 "instance.started",
                 source,
                 json!({
-                    "blueprint": info.blueprint,
+                    "behaviour": info.behaviour,
                     "key": info.key,
                     "parent": info.parent,
                     "project": info.project,
@@ -716,7 +702,7 @@ impl Engine {
             if !inserted {
                 return Err(stopped());
             }
-            let live = self.register(&info, blueprint.clone());
+            let live = self.register(&info, shape.clone());
             // Whoever asks for this key next finds it, and waits here until
             // its first run is written down: so that they find its steps
             // under way, and not an instance that has yet to begin, which
@@ -735,22 +721,9 @@ impl Engine {
                 return Err(stopped());
             }
 
-            let top = (info.parent.is_none(), (info.blueprint.as_str(), request_take));
-            let vouched = self.answered(&info.id, info.project.as_deref(), top, &info.principal, asked).await;
-            if person {
-                self.pin(&info.id, info.project.as_deref(), &reaches, None).await;
-            }
             let generation = live.generation.load(Ordering::SeqCst);
             let run = self.begin(&live, generation).await?;
-            Ok(Applied {
-                instance: info.id,
-                run: Some(run),
-                created: true,
-                changed: true,
-                took: None,
-                vouched,
-                reached: Default::default(),
-            })
+            Ok(Applied { instance: info.id, run: Some(run), created: true, changed: true, took: None })
         })
     }
 
@@ -812,7 +785,7 @@ impl Engine {
         };
         // One that keeps nothing has its state in hand and not written
         // down: it is shown as it is, for as long as it lives.
-        if let Some(live) = self.live(id).filter(|live| !live.blueprint().durable) {
+        if let Some(live) = self.live(id).filter(|live| !live.shape().durable) {
             info.state = live.meta().state;
         }
         Ok(info)
@@ -856,7 +829,7 @@ impl Engine {
             // Work done for a step on another device has no instance here.
             return Err(Error::conflict(
                 "this action leaves something running, which needs an instance on this device to own it; \
-                 apply a blueprint here instead (`do: blueprint.apply` with the same `device:`)",
+                 start a behaviour here instead (a decision `instance.start` with the same `device`)",
             ));
         }
         let Some(live) = self.live(instance) else {
@@ -882,7 +855,7 @@ impl Engine {
             "state": meta.state,
             "instance": {
                 "id": live.id,
-                "name": meta.blueprint,
+                "name": meta.behaviour,
                 "key": meta.key,
                 "parent": meta.parent,
                 "project": meta.project,
@@ -922,7 +895,7 @@ impl Engine {
 /// whatever it already had.
 pub(crate) fn initial_state(
     engine: &Engine,
-    blueprint: &Blueprint,
+    shape: &Shape,
     (params, environment): (&Fields, Value),
     existing: &Fields,
 ) -> Result<Fields> {
@@ -931,11 +904,17 @@ pub(crate) fn initial_state(
         "profile": crate::profile::view(engine),
         "environment": environment,
     }));
-    let mut state = Fields::new();
-    for (key, initial) in &blueprint.state {
+    // A behaviour declares nothing it keeps (`set`, `keep` and `drop`
+    // need no declaring), so what it keeps is kept whole across an apply
+    // over it, as what a text declares is.
+    let mut state = match shape.flow.asked.is_some() {
+        true => existing.clone(),
+        false => Fields::new(),
+    };
+    for (key, initial) in &shape.state {
         let value = match existing.get(key) {
             Some(kept) => kept.clone(),
-            None => template::render(initial, &scope)
+            None => holes::render(initial, &scope)
                 .map_err(|err| Error::invalid(format!("state `{key}`: {err}")))?,
         };
         state.insert(key.clone(), value);

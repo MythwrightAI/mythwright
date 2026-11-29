@@ -1,6 +1,6 @@
 //! What the factory's bot did lately, for whoever reads about it
 //! (`/api/system/speaker/history`): the lines of records' histories a
-//! blueprint's step wrote, worded as everywhere else, and what it said in
+//! behaviour's step wrote, worded as everywhere else, and what it said in
 //! channels; each held to what whoever asks may read, so that a record of
 //! a table kept from them, a board they may not read and a channel kept
 //! to its members are not handed, nor said to be there.
@@ -66,7 +66,7 @@ async fn what_the_bot_did_lately_is_said_as_the_histories_say_it_and_holds_nothi
     .await;
 
     // Whoever reads everything is handed all of it, newest first, each
-    // with the blueprint it was done through.
+    // with the behaviour it was done through.
     let all = done(&rig, &rig.token).await;
     for one in [&card, &note, &open, &among] {
         assert!(all.contains(one), "{one:?} in {all:?}");
@@ -74,7 +74,10 @@ async fn what_the_bot_did_lately_is_said_as_the_histories_say_it_and_holds_nothi
     let (_, answer) = rig.call(Method::GET, "/api/system/speaker/history", Some(&rig.token), None).await;
     assert_eq!(answer["name"], "conductor");
     let first = answer["done"].as_array().unwrap();
-    assert!(first.iter().all(|one| one["via"] == "does"), "{answer:#}");
+    assert!(
+        first.iter().all(|one| crate::bare(one["via"].as_str().unwrap_or_default()) == "does"),
+        "{answer:#}"
+    );
     assert!(
         first.windows(2).all(|two| two[0]["ts"].as_i64() >= two[1]["ts"].as_i64()),
         "newest first: {answer:#}"

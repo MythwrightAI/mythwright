@@ -327,7 +327,7 @@ impl Agents {
                 let newer = match came.is_some_and(|came| !came.wall.signin.is_empty()) {
                     true => format!(
                         ". The package `{adapter}` that came with this installation says it, and the one installed \
-                     here is an earlier copy: `{cli} extension update {adapter}` takes the one that came"
+                     here is an earlier copy: `{cli} package update {adapter}` takes the one that came"
                     ),
                     false => String::new(),
                 };

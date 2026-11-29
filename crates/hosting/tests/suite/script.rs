@@ -175,61 +175,32 @@ async fn a_step_and_a_health_check_have_the_shell_read_a_script_with_quotation_m
     // that writes some into a file and goes on, and a check that reads
     // the file for them.
     #[cfg(not(windows))]
-    let (source, said) = (
-        r#"
-blueprint: read
-permissions: [shell, fleet]
-steps:
-  said:
-    do: shell
-    with:
-      run: |
-        echo "a  b" 'c  d' "$FACTORY_ENVIRONMENT."
-  served:
-    do: service.start
-    with:
-      name: read-web
-      run: |
-        echo "up  here" > up.txt; i=0; while [ $i -lt 3000 ]; do i=$((i+1)); sleep 0.2; done
-      health:
-        cmd: test "$(cat up.txt)" = "up  here"
-        interval: 100ms
-  ready: { do: service.wait_healthy, with: { service: read-web, timeout: 60s } }
-"#
-        .to_string(),
+    let (said_by, served_by, checked_by, said) = (
+        "echo \"a  b\" 'c  d' \"$FACTORY_ENVIRONMENT.\"\n".to_string(),
+        "echo \"up  here\" > up.txt; i=0; while [ $i -lt 3000 ]; do i=$((i+1)); sleep 0.2; done\n"
+            .to_string(),
+        r#"test "$(cat up.txt)" = "up  here""#,
         "a  b c  d .",
     );
     // That shell says quotation marks as it was given them, and has no
     // command that goes on: what goes on is the stand-in, named by its
     // file between quotation marks of its own.
     #[cfg(windows)]
-    let (source, said) = (
-        format!(
-            r#"
-blueprint: read
-permissions: [shell, fleet]
-steps:
-  said:
-    do: shell
-    with:
-      run: |
-        echo "a  b" 'c  d'
-  served:
-    do: service.start
-    with:
-      name: read-web
-      run: |
-        echo "up  here"> up.txt& "{}" idle
-      health:
-        cmd: findstr /C:"up  here" up.txt
-        interval: 100ms
-  ready: {{ do: service.wait_healthy, with: {{ service: read-web, timeout: 60s }} }}
-"#,
-            crate::STANDIN
-        ),
+    let (said_by, served_by, checked_by, said) = (
+        "echo \"a  b\" 'c  d'\n".to_string(),
+        format!("echo \"up  here\"> up.txt& \"{}\" idle\n", crate::STANDIN),
+        r#"findstr /C:"up  here" up.txt"#,
         r#""a  b" 'c  d'"#,
     );
-    let applied = rig.apply(&source, json!({})).await;
+    use crate::plan::{plan, step as decided};
+    let health = json!({ "cmd": checked_by, "interval": "100ms" });
+    let steps = vec![
+        decided("said", "shell", json!({ "run": said_by })),
+        decided("served", "service.start", json!({ "name": "read-web", "run": served_by, "health": health })),
+        decided("ready", "service.wait_healthy", json!({ "service": "read-web", "timeout": "60s" })),
+    ];
+    let source = plan("read", &[], steps, json!({}));
+    let applied = rig.apply(source, json!({})).await;
     let run = rig.finished(&applied).await;
     assert_eq!(run.status, conductor::RunStatus::Ok, "{:?}", run.error);
     assert_eq!(step(&run, "said").output["stdout"].as_str(), Some(said));

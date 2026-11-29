@@ -49,10 +49,10 @@ test('how many settings are changed counts only what reads otherwise than it sta
   assert.equal(changedOf(SETTABLE.ledger, { pages: '10', ruled: 'true' }, startsAs), 1);
 });
 
-const row = (name: string, more: Partial<Start> = {}): Start => ({ name, title: titled(name), says: '', blueprint: `shop/${name}`, on: true, needs: [], why: '', ...more });
+const row = (name: string, more: Partial<Start> = {}): Start => ({ name, title: titled(name), says: '', behaviour: `shop/${name}`, on: true, needs: [], why: '', ...more });
 
-test('a row of one’s own is called by the last part of its blueprint, numbered where that is taken', () => {
-  assert.deepEqual(ownRow('std/docs', ['board']), { name: 'docs', title: 'docs', says: 'std/docs', blueprint: 'std/docs', on: true, needs: [], why: '', offered: 'adding' });
+test('a row of one’s own is called by the last part of its behaviour, numbered where that is taken', () => {
+  assert.deepEqual(ownRow('std/docs', ['board']), { name: 'docs', title: 'docs', says: 'std/docs', behaviour: 'std/docs', on: true, needs: [], why: '', offered: 'adding' });
   assert.equal(ownRow('std/docs', ['docs']).name, 'docs-2');
   assert.equal(ownRow('std/docs', ['docs', 'docs-2']).name, 'docs-3');
   assert.equal(ownRow('research/Ask Things', []).name, 'ask-things');
@@ -60,14 +60,14 @@ test('a row of one’s own is called by the last part of its blueprint, numbered
 });
 
 test('a row of one’s own is asked for whole, with what was written of it, and the rest by name', () => {
-  const rows = [row('ledger'), row('notes', { blueprint: 'std/docs', says: 'std/docs' })];
+  const rows = [row('ledger'), row('notes', { behaviour: 'std/docs', says: 'std/docs' })];
   const settable = { ...SETTABLE, notes: [param('folder', 'string', { default: 'docs' })] };
   const written = writtenAfter({}, 'notes', 'folder', 'kept');
   assert.deepEqual(askedWith(['ledger', 'notes'], rows, ['notes'], settable, written, titled), {
-    asked: ['ledger', { name: 'notes', title: 'Notes', says: 'std/docs', blueprint: 'std/docs', with: { folder: 'kept' } }],
+    asked: ['ledger', { name: 'notes', title: 'Notes', says: 'std/docs', behaviour: 'std/docs', with: { folder: 'kept' } }],
   });
   assert.deepEqual(askedWith(['notes'], rows, ['notes'], settable, {}, titled), {
-    asked: [{ name: 'notes', title: 'Notes', says: 'std/docs', blueprint: 'std/docs', with: {} }],
+    asked: [{ name: 'notes', title: 'Notes', says: 'std/docs', behaviour: 'std/docs', with: {} }],
   });
 });
 

@@ -99,7 +99,7 @@ pub(crate) async fn sign_in(rig: &Rig) -> String {
 
 /// Asks a factory for a snapshot of itself, and gives back how that went.
 pub(crate) async fn snapshot(rig: &Rig, to: &Path) -> Value {
-    let body = json!({ "blueprint": "std/snapshot", "params": { "to": to }, "wait": true, "force": true });
+    let body = json!({ "behaviour": "std/snapshot", "params": { "to": to }, "wait": true, "force": true });
     rig.send("/api/apply", body).await["finished"].clone()
 }
 
@@ -386,11 +386,7 @@ async fn a_factory_started_from_a_snapshot_holds_what_the_other_held_with_nobody
         .unwrap()
         .collect::<rusqlite::Result<_>>()
         .unwrap();
-    // And that what a factory from before vouched for of a folder its projects no longer read was let go,
-    // which a factory started from the copy is not to do again.
-    let settled =
-        format!("{}.{}", conductor::library::folders::NAMESPACE, conductor::library::folders::SETTLED);
-    assert_eq!(state, [settled.as_str(), "journal.drawn", "journal.holes"]);
+    assert_eq!(state, ["journal.drawn", "journal.holes"]);
     let (drawn, held): (i64, i64) = copy
         .query_row(
             "SELECT (SELECT CAST(value AS INTEGER) FROM kv WHERE namespace = 'journal' AND key = 'drawn'),
@@ -523,8 +519,7 @@ async fn a_factory_started_from_a_snapshot_holds_what_the_other_held_with_nobody
     assert_eq!(was["runs"][0]["status"], "cancelled");
     // (The copy was being made as it was made, and says so of itself.)
     let all = dev.read("/api/instances?limit=1000").await;
-    let making =
-        all["instances"].as_array().unwrap().iter().find(|i| i["blueprint"] == "std/snapshot").unwrap();
+    let making = all["instances"].as_array().unwrap().iter().find(|i| i["key"] == "std/snapshot").unwrap();
     assert_eq!(making["status"], "stopped");
     assert!(making["error"].as_str().unwrap().contains("it was making the copy"), "{making}");
     let run = dev.read(&format!("/api/runs/{}", was["runs"][0]["id"].as_str().unwrap())).await;
@@ -540,7 +535,7 @@ async fn a_factory_started_from_a_snapshot_holds_what_the_other_held_with_nobody
     let found = dev.read("/api/search?q=thoughts").await;
     assert!(!found["hits"].as_array().unwrap().is_empty(), "{found}");
 
-    // The board is given its life again by applying its blueprint here.
+    // The board is given its life again by applying its behaviour here.
     dev.board("web").await;
     dev.send("/api/board/web/items", json!({ "title": "Only in dev" })).await;
     assert_eq!(titles(&dev.read("/api/board/web").await).len(), 3);
@@ -693,17 +688,12 @@ async fn a_snapshot_is_the_owners_to_ask_for_and_is_written_to_a_folder_of_its_o
     let member = json!({ "name": "ci", "scopes": kernel::principal::MEMBER_SCOPES });
     let key = prod.send("/api/credentials", member).await["token"].as_str().unwrap().to_string();
     let to = shared.snapshot("by-a-script");
-    let body = json!({ "blueprint": "std/snapshot", "params": { "to": to }, "wait": true });
+    let body = json!({ "behaviour": "std/snapshot", "params": { "to": to }, "wait": true });
     let (status, applied) = prod.call(Method::POST, "/api/apply", Some(&key), Some(body)).await;
     assert_eq!(status, StatusCode::OK, "{applied}");
     assert_eq!(applied["finished"]["status"], "failed");
     assert!(applied["finished"]["error"].as_str().unwrap().contains("may not use `admin`"), "{applied}");
     assert!(!to.exists());
-    // Nor may a blueprint that does not say it takes it.
-    let quiet = "blueprint: quiet\npermissions: [fleet]\nsteps:\n  copy: { do: factory.snapshot, with: { to: /nowhere } }\n";
-    let checked = prod.send("/api/blueprints/check", json!({ "source": quiet })).await;
-    assert!(checked["diagnostics"].to_string().contains("not listed under `permissions`"), "{checked}");
-
     // Where it is written is said by its whole path, is outside the
     // factory, and has nothing in it.
     let data = prod.dir.join("data");
@@ -758,7 +748,7 @@ async fn a_factory_started_from_a_snapshot_still_holds_a_table_to_whose_records_
     prod.send("/api/projects", json!({ "name": "Shop" })).await;
     prod.board("shop").await;
     let fleet =
-        json!({ "blueprint": "std/fleet", "project": "shop", "params": { "project": "shop" }, "wait": true });
+        json!({ "behaviour": "std/fleet", "project": "shop", "params": { "project": "shop" }, "wait": true });
     let applied = prod.send("/api/apply", fleet).await;
     assert_eq!(applied["finished"]["status"], "ok", "{applied}");
     crate::fleets::change(&prod, "agents", "worker", json!({ "holds": ["board", "admin"] })).await;

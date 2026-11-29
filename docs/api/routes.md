@@ -1,0 +1,419 @@
+# Every route, by area
+
+This is the second half of [the API guide](../api.md): every route the
+daemon serves, by what it is about, with the scope a key needs for it and
+what it does. The guide says how a request carries a key, what an error
+looks like, how events are followed and said, and has the requests used
+most written out with what came back.
+
+A test of the API suite (`routed.rs`) reads every route the router serves
+from the code, and fails when one is not written here or in the guide, or
+when one written here is not served. A route added to the daemon is added
+to its area's table in the same change.
+
+How to read the tables:
+
+- **Scope** is what the key or session must hold. A scope named by its
+  area alone (`board`) holds every part of it (`board:read`,
+  `board:write`). *signed in* is any credential at all; *none* takes no
+  credential. *Person* means the caller is a person, by a session or one
+  of their keys: an agent's or a device's credential is refused.
+- A table may ask more than the scope (*the table's own*): what it says
+  only certain people read (`reads`, a private table), or what setting
+  one of its fields takes (`takes`). A refusal says each scope it took.
+- A channel kept to its members (*members*) is read and written only by
+  them; to anybody else it answers as a channel that is not there.
+- `{id}`, `{project}` and the like are a part of the path; `{*path}` is the
+  rest of it. Query parameters and body fields are named in backticks.
+
+## Signing in, and who is asking
+
+| Route | Scope | What it does |
+|---|---|---|
+| `GET /api/meta` | none | What a client needs before signing in: `signed_in`, the version, every scope there is. |
+| `POST /api/auth/register` | none (the first account only from this machine; later ones an `invite`) | Makes an account: `email`, `name`, `password`, `invite`, `page`. |
+| `POST /api/auth/login` | none | Signs in with `email` and `password`; a session token, or a cookie with `page: true`. |
+| `POST /api/auth/logout` | none; `everywhere: true` takes a session | Ends this session, or every session of whoever asks. |
+| `GET /api/auth/shows` | a browser page's session (`x-page-key`) | The `by` its page writes in addresses the browser fetches by itself. |
+| `POST /api/auth/once` | person, holding everything their account holds | Makes a link that signs a browser in once, within a minute. |
+| `POST /api/auth/once/asked` | none | A challenge (`nonce`) to prove the data folder can be read. |
+| `POST /api/auth/once/proved` | none (a `proof` made with the installation's secret) | The owner's sign-in link, for a `nonce` proved. |
+| `POST /api/auth/link` | none (the link's `once` is the credential) | Trades a sign-in link for a session; `page` asks for a cookie. |
+| `GET /api/me` | signed in | Who is asking: principal, actor, account, tier, whether they may invite. |
+| `PUT /api/me/name` | person, holding everything their account holds | Names the account: `name`. |
+| `PUT /api/me/password` | person, holding everything their account holds | Sets a password on an account that has none: `password`, `email`. |
+
+## Keys, accounts and groups
+
+| Route | Scope | What it does |
+|---|---|---|
+| `POST /api/credentials` | person (no scope of its own; gives only what they hold) | Makes a key: `name`, `scopes`. Its token is in this answer and nowhere else. |
+| `GET /api/credentials` | signed in (one's own); `admin` for all | Lists keys, agents' and devices' credentials, never a token. |
+| `GET /api/credentials/{id}/withdrawing` | the key's maker, or `admin` | What withdrawing a key would withdraw and stop. Changes nothing. |
+| `DELETE /api/credentials/{id}` | the key's maker, or `admin` | Withdraws a key and every key made with it, and stops what they applied unless `leave=true`. |
+| `POST /api/credentials/{id}/roll` | the key's maker, `admin`, or the key itself | Gives a key a new token; the old one is refused from then. |
+| `GET /api/accounts` | `admin` | Lists accounts, each with what it holds and its groups. |
+| `PUT /api/accounts/{id}/given/{scope}` | `admin`, holding `{scope}` | Gives a person one scope beyond their role. |
+| `DELETE /api/accounts/{id}/given/{scope}` | `admin` | Takes a given scope away, from the person and from their keys. |
+| `POST /api/invites` | `admin`, on a tier that invites | Makes an invitation to an account: `email`, `expires` (7d unless said, at most 30d). |
+| `POST /api/tier` | `admin` | Sets the installation's tier: `tier`. |
+| `GET /api/groups` | `channels:read` (what each holds to `admin`) | Lists groups of people and agents. |
+| `POST /api/groups` | `admin` | Makes a group: `name`, `holds`. |
+| `PATCH /api/groups/{group}` | `admin` | Renames a group (`name`) or changes what it holds (`holds`). |
+| `DELETE /api/groups/{group}` | `admin` | Removes a group. |
+| `POST /api/groups/{group}/members` | `admin`, holding all the group holds | Puts a person or an agent in a group: `who`. |
+| `DELETE /api/groups/{group}/members/{member}` | `admin` | Takes a member out of a group. |
+
+## Events
+
+| Route | Scope | What it does |
+|---|---|---|
+| `GET /api/events` | signed in; each event what its topic takes | The stream of events: `since`, `topics`, or `Last-Event-ID`. |
+| `GET /api/events/recent` | signed in; each event what its topic takes | Events kept, newest first: `topics`, `instance`, `run`, `after`, `limit`. |
+| `POST /api/emit/{topic}` | `emit:<topic>` | Says an event of a blueprint's own topic; the body is its data. |
+| `POST /in/{key}/{topic}` | a key in the address holding nothing but `emit:` scopes | The same, for a service that can only be given an address. |
+| `POST /in/{caller}` | the caller's signature | Says the caller's topic, for a request signed as its description says. |
+| `GET /api/callers` | `admin` | Lists the callers described. |
+| `PUT /api/callers/{name}` | `admin` | Describes a caller: `topic`, `secret`, `header`, `prefix`, `signed`, `time_header`, `within`. |
+| `DELETE /api/callers/{name}` | `admin` | Removes a caller's description. |
+
+## Projects and their files
+
+| Route | Scope | What it does |
+|---|---|---|
+| `GET /api/projects` | `projects:read` | Lists the projects. |
+| `POST /api/projects` | `projects:write`; `admin` for a `path` of one's own | Makes a project: `name`, `path`, `workspace`, what it is set up with. |
+| `GET /api/projects/{id}` | `projects:read` | One project. |
+| `PATCH /api/projects/{id}` | `projects:write` | Renames a project (`name`); its id stays. |
+| `DELETE /api/projects/{id}` | `projects:write`; `blueprints:run` while something runs for it; `admin` and `agents:write` while it has agents | Forgets a project into the Trash, leaving its files. |
+| `POST /api/projects/{id}/trust` | `admin` | Whether the project's own files may stand in for shipped blueprints: `trusted`. |
+| `POST /api/projects/{id}/scan` | `projects:read` | Reads the project's folder again and says what changed. |
+| `GET /api/projects/{id}/tree` | `projects:read` | The project's files and folders, less what a private table keeps. |
+| `GET /api/projects/{id}/file` | `projects:read`, and the table's own for what one keeps | A text file at `path`: its `content`; `head` for only what it is. |
+| `PUT /api/projects/{id}/file` | `projects:write`, and the table's own | Writes `content` at `path`; `new` refuses to write over a file. |
+| `DELETE /api/projects/{id}/file` | `projects:write`, and the table's own | Puts the file or folder at `path` in the Trash. |
+| `GET /api/projects/{id}/raw` | `projects:read`, and the table's own | A file's bytes at `path`, such as a picture. |
+| `PUT /api/projects/{id}/raw` | `projects:write`, and the table's own | Writes the request's bytes as the file at `path`. |
+| `POST /api/projects/{id}/folders` | `projects:write` | Makes a folder at `path`, with what it is in. |
+| `GET /api/projects/{id}/outline` | `projects:read` (what one may see) | How the project's things are arranged in the side panel. |
+| `POST /api/projects/{id}/outline` | `projects:write` | One change of that arrangement: `op`. |
+| `PUT /api/projects/{id}/workspace` | `projects:write` | Moves a project to another workspace: `workspace`. |
+| `GET /api/projects/{id}/git` | `projects:read` | The project's repository: branches, commits of `branch`, remotes. |
+| `GET /api/projects/{id}/git/{package}/{part}` | `projects:read`, `extensions:{package}` | What an installed package shows of the repository's hosting service. |
+| `GET /api/projects/{id}/branches` | `projects:read` | The repository's branches and remotes. |
+| `POST /api/projects/{id}/branches/fetch` | `projects:write`, `shell` | Fetches from the remotes, and lists the branches again. |
+| `POST /api/examples/{name}` | `blueprints:run` | Loads an example's behaviours into the factory, each kept as a version and made current. |
+| `GET /api/examples` | signed in | The examples that come with the program. |
+| `GET /api/workspaces` | `projects:read` | Lists workspaces and what is in each, and which is `usual`. |
+| `POST /api/workspaces` | `projects:write` | Makes a workspace: `name`. |
+| `GET /api/workspaces/{id}` | `projects:read` | One workspace and what is in it. |
+| `PATCH /api/workspaces/{id}` | `projects:write` | Renames a workspace: `name`. |
+| `DELETE /api/workspaces/{id}` | `projects:write`; with `to`, `channels:write` of each channel in it | Removes a workspace; `to` says where what was in it goes. |
+
+## The board
+
+| Route | Scope | What it does |
+|---|---|---|
+| `GET /api/board/{project}` | `board:read` | A project's columns and every card, in column order. |
+| `POST /api/board/{project}/items` | `board:write`, and what its fields take | Adds a card: `title`, `body`, `status`, `labels`, `fields`. |
+| `PATCH /api/board/items/{id}` | `board:write`, and what its fields take | Changes a card, or moves it with `status` (`before`, `note`, `give`); a move that would be refused is refused before anything is changed. |
+| `DELETE /api/board/items/{id}` | `board:write` | Puts a card in the Trash. |
+| `POST /api/board/items/{id}/press` | `board:write`, and whoever the column's row says may press | Presses what a card's column offers (`action`), or takes it back (`back`). |
+| `POST /api/board/items/{id}/route` | `board:write` | Sends a card to another stage than where its merge sends it (`to`, by its title or column; `why`): moved there at once, or, riding a train whose gates run, once the train lands (`card.routed`). |
+| `POST /api/board/{project}/trains/{stage}/cancel` | `board:write` | Cancels the train of a stage (by its title or column) while its gates run (`why`): the gates are cut off and its cards go back to gathering (`train.cancel`, then `train.back` for each). Refused where its gates are not running, or were cancelled already and are still ending. |
+| `GET /api/board/items/{id}/cost` | `board:read` | What a card cost, round by round: turns, what agents said they used. |
+| `GET /api/board/items/{id}/review` | `board:read` | What a card's review is under (`seats`, `needed`, `picks`, `seating`, `decides`), each field with where it came from: the card's own, its column's, or the default. |
+| `POST /api/board/{project}/columns` | `board:write` | Sets a board's `columns`; a column that still has cards stays. |
+
+## Tables and records
+
+A card is a record of the board's table, so the routes that read records
+read cards too, as `board:read`; they are changed only by the board's
+routes.
+
+| Route | Scope | What it does |
+|---|---|---|
+| `GET /api/collections` | `projects:read` (a private table one may not read left out) | The tables blueprints declared; `project` for one project's. |
+| `GET /api/collections/{project}/{name}/records` | `records:read` (`board:read` for the board), the table's own | Every record of a table, in the order they were made. |
+| `POST /api/collections/{project}/{name}/records` | `records:write`, the table's own, and what its fields take | Adds a record: `fields`. Not a card. |
+| `GET /api/collections/{project}/{name}/rows` | `records:read` (`board:read` for the board), the table's own | One window of a table's rows: `view`, `sort`, `after`, `before`, `around`, `find`, `limit`, `ids`. |
+| `GET /api/collections/{project}/{name}/rows/counted` | as the rows | How many rows a view has, by band, with `figures` such as `points:sum`. |
+| `GET /api/collections/{project}/{name}/commented` | as the rows | How many comments each record has, by its id. |
+| `POST /api/collections/{project}/{name}/fields` | `records:write` (`board:write` for the board), `columns`, the table's own | Adds a column: `label`, `kind`, `of`, `like`, `place`. |
+| `PATCH /api/collections/{project}/{name}/fields/{field}` | as adding one; `columns` for `kind`, `rename` or what `of` offers | Changes one thing of a column: `label`, `kind`, `of`, `rename`. |
+| `DELETE /api/collections/{project}/{name}/fields/{field}` | as adding one | Takes away a column somebody added, and what rows held in it. |
+| `PUT /api/collections/{project}/{name}/fields/{field}/icon` | `records:write` (`board:write` for the board), the table's own | Chooses a column's `icon`. |
+| `DELETE /api/collections/{project}/{name}/fields/{field}/icon` | as choosing one | The column is drawn with the icon declared again. |
+| `PUT /api/collections/{project}/{name}/title` | `projects:write`, `records:write`, the table's own | Gives a table a `title` to be shown by. |
+| `DELETE /api/collections/{project}/{name}/title` | as giving one | The table is shown by its name again. |
+| `POST /api/collections/{project}/{name}/views` | `records:write` (`board:write` for the board), the table's own | Saves a view: `name`, `kind`, `by`, `hides`, `group`, `only`, `was`. |
+| `DELETE /api/collections/{project}/{name}/views/{view}` | as saving one | Removes a saved view, never the last. |
+| `GET /api/records/{id}` | `records:read` (`board:read` for a card), the table's own | One record or card. |
+| `PATCH /api/records/{id}` | `records:write`, the table's own, and what its fields take | Changes the `fields` named and leaves the rest. Not a card. |
+| `DELETE /api/records/{id}` | `records:write`, the table's own | Puts a record, and the pages under it, in the Trash. Not a card. |
+| `GET /api/records/{id}/history` | `records:read` (`board:read` for a card), the table's own | What happened to a record, oldest first. |
+| `POST /api/records/{id}/comments` | `records:write` (`board:write` for a card), the table's own | Comments on a record: `body`, `public`, `anchor`. |
+| `GET /api/records/{id}/attachments` | `records:read` (`board:read` for a card), the table's own | A record's attachments. |
+| `POST /api/records/{id}/attachments` | `records:write` (`board:write` for a card), the table's own | Attaches the request's bytes as a file: `name`, its type from `Content-Type`. |
+| `DELETE /api/records/{id}/attachments/{attachment}` | as attaching | Puts an attachment in the Trash. |
+| `GET /api/asked` | signed in (each ask as its record reads) | What one asked for and what waits for one's decision; `run` for a run's. |
+| `POST /api/asked` | `records:read` (`board:read` for a card); `channels:write` with `channel` | Changes a record, or asks somebody who may: `record`, `set`, `why`, `to`. |
+| `GET /api/asked/{id}` | as its record reads (`blueprints:read` for a run's) | One ask, and whether whoever asks may decide it. |
+| `POST /api/asked/{id}/approve` | a person other than the asker, who could make the change and may be shown the ask; `blueprints:run` and `blueprints:read` for a run's | Approves an ask: the change is made, or the run goes on. |
+| `POST /api/asked/{id}/decline` | as approving | Declines an ask; `why`. |
+| `POST /api/asked/{id}/withdraw` | whoever asked, who may be shown it | Withdraws one's own ask. |
+
+### Settings files
+
+A project's settings files (`docs/settings.md`): its team, board,
+pipelines and hosting, each a TOML file of the project's folder that says
+the rows of its tables. `{kind}` is `team`, `board`, `pipelines` or
+`hosting`.
+
+| Route | Scope | What it does |
+|---|---|---|
+| `GET /api/projects/{id}/settings` | `records:read` | Each file the project's tables can be said in: `kind`, `path`, `version`, `text` as the rows say it, whether it is `kept` with the rows, and whether the file on the disk is the `same`; and who has them `following`. |
+| `GET /api/projects/{id}/settings/{kind}` | `records:read` | One of them. |
+| `PUT /api/projects/{id}/settings/following` | a person's own session, `records:write`, `projects:write` | Has the project's files followed as they change (`on`, true unless said): each heard changed is applied as whoever turned it on, never with `shell`, `secrets:use`, `environments:secrets` or `admin`. |
+| `POST /api/projects/{id}/settings/{kind}/export` | `records:read`, `projects:write` | Writes the file from the rows and keeps it with them from then on; `over` writes over a file that says what the rows do not. |
+| `POST /api/projects/{id}/settings/{kind}/apply` | `records:write`, and what each row's table and cells take | Applies `text`, or the file on the disk, as one write; `over` applies a file written from an earlier version. Answered once what hears the rows has taken them (`untaken` where not). |
+
+## Blueprints, instances and runs
+
+| Route | Scope | What it does |
+|---|---|---|
+| `POST /api/apply` | `blueprints:run` | Starts or updates an instance of a behaviour: `blueprint` (its name, or `name@version`), `params`, `key`, `project`. A text (`source`, `path`) is refused. |
+| `GET /api/actions` | `blueprints:read` | Every action, event, function and name a blueprint can use. |
+| `GET /api/instances` | `blueprints:read` | Instances, by `project`, `live`, `roots`, `parent`, `blueprint`, `environment`, `limit`. |
+| `GET /api/instances/{id}` | `blueprints:read` | One instance: what it runs, recent runs, children and graph. |
+| `POST /api/instances/{id}/apply` | `blueprints:run` | Applies a running instance again as it is now; `wait`. With `take`, by what its behaviour's name finds now for its project (a project's own loaded since, or what ships once that is taken away). |
+| `POST /api/instances/{id}/stop` | `blueprints:run` | Stops an instance and what it started. |
+| `GET /api/instances/{id}/versions` | `blueprints:read` | Every definition the instance was applied with, latest first. |
+| `GET /api/runs` | `blueprints:read` | Recent runs, by `instance` or `project`, up to `limit`. |
+| `GET /api/runs/{id}` | `blueprints:read` | One run, with its steps. |
+| `GET /api/runs/{id}/steps/{step}/log` | `blueprints:read`, and being told of the run's event | What a step printed: `after`, `limit`, `tail`. |
+| `GET /api/pipelines/begun` | `blueprints:read`, as a run | The run a pipeline's press began: `project`, `asked`. |
+| `POST /api/projects/{id}/fleet` | `projects:write` | Writes the project's fleet blueprint, where it has none. |
+| `POST /api/projects/{id}/starts` | `blueprints:run` | Sets a project up with more of a setup's rows (`names`), skipping what it has. |
+| `GET /api/starts` | `blueprints:read` | What each row of a setup takes, of the usual one or `setup`. |
+| `GET /api/setups` | `projects:read` | The setups saved for new projects, the shipped one, and which is usual. |
+| `GET /api/setups/{name}` | `projects:read` | One setup's rows; `default` is the factory's. |
+| `PUT /api/setups/{name}` | `projects:write`, `blueprints:run`; `admin` for `default` | Saves `rows` as a setup. |
+| `DELETE /api/setups/{name}` | as saving one | Removes a setup; removing `default` brings back the shipped one. |
+| `POST /api/pages/preview` | `projects:read` | Markdown `source` as the page a library would make of it. |
+| `GET /api/comparisons` | `blueprints:read` | Comparisons, of a `project` or all. |
+| `POST /api/comparisons` | `blueprints:run` | Starts one blueprint several ways and counts each: `counts`. |
+| `GET /api/comparisons/{name}` | `blueprints:read` | One comparison, its figures side by side. |
+| `POST /api/comparisons/{name}/shares` | `blueprints:run` | Sets what share each way gets: `shares`, `why`. |
+| `PUT /api/comparisons/{name}/rule` | `blueprints:run` | Sets or clears the `rule` the shares follow. |
+| `POST /api/comparisons/{name}/end` | `blueprints:run` | Ends a comparison, keeping the way named in `goes`. |
+| `GET /api/behaviours` | `blueprints:read` | The behaviours the factory keeps, each with its current version; with `?project=`, also what that project keeps of its own (`own`). |
+| `POST /api/behaviours` | `blueprints:run`, and what the behaviour may use | Loads `source` as a behaviour (its `kind`, or the ending of its `file`) and keeps it as a version, made current: for the factory, or with `project` for that project alone, as its own. Its name may be one that ships, which it is then used in place of (`replaces`, the version that ships); `name`, where said, is what the text must call itself. |
+| `GET /api/behaviours/{name}` | `blueprints:read` | A behaviour's versions (those kept, each with the `projects` it is the own of, and the one that ships), which is current, what each says of itself, what it is `written` in for one that ships, and `models` to read for one in Rust; with `?project=`, what begins there under the name now (`finds`: `version`, `from`). |
+| `GET /api/behaviours/{name}/source` | `blueprints:read` | What to begin one of your own from: the text of one that ships as JavaScript or that is kept (with `?project=`, the project's own), or, for one in Rust (`written: rust`), what it says of itself as the start of a file whose `next` is to be written; with a script's `cases`. |
+| `DELETE /api/behaviours/{name}` | `blueprints:run` | Takes the factory's own under the name away, or with `?project=` that project's own: what begins there finds what ships (`finds`). The versions stay kept for what runs them. |
+| `PUT /api/behaviours/{name}/current` | `blueprints:run` | Makes a kept `version` the one what begins from now on asks (with `project`, there alone). |
+| `POST /api/behaviours/{name}/try` | `blueprints:read` | Asks it once with `view` (at `version`, or what `project` finds under the name, or its current one; one that ships among them): its answer, or why it is refused or failed. Nothing is done of it. |
+| `GET /api/projects/{id}/behaviours` | `blueprints:read` | The behaviours the project runs, or has its own of: each one's `name`, the `version` its newest instance runs, what it is `written` in (`rust`, `javascript`, `typescript`, `webassembly`) and where it is `from` (`program`, `package`, `factory`, `project`), what begins there under the name now (`finds`), what it says of itself (`meta`, its settings as `takes`), how many instances are `live`, its `instances` there with their `params`, `version` and `from`, and its latest `runs`; and how many `texts` (blueprints, not behaviours) run there. |
+| `POST /api/projects/{id}/behaviours/{name}/take` | `blueprints:run` | Applies again by hand each instance of the name that stands in the project and runs another version than the name finds there now, so each takes it: what each `was` and how it `took` it. |
+
+## Environments, deploys and flags
+
+| Route | Scope | What it does |
+|---|---|---|
+| `GET /api/projects/{id}/environments` | `projects:read` (an agent sees what is marked for agents) | A project's environments. |
+| `POST /api/projects/{id}/environments` | `projects:write`, `shell`, `secrets:use` | Makes an environment: `name`. |
+| `GET /api/projects/{id}/environments/{environment}` | `projects:read` | One environment, its variables and its last deploy. |
+| `GET /api/projects/{id}/environments/{environment}/remove` | `projects:write`, `shell`, `secrets:use` | What removing it would take, and what stands in the way. |
+| `DELETE /api/projects/{id}/environments/{environment}` | `projects:write`, `shell`, `secrets:use`; `environments:secrets` where it has secrets | Removes an environment, with its variables and secrets. |
+| `PUT /api/projects/{id}/environments/{environment}/vars/{var}` | `projects:write`, `shell`, `secrets:use` | Sets a variable's `value`, and whether agents get it (`agents`). |
+| `DELETE /api/projects/{id}/environments/{environment}/vars/{var}` | `projects:write`, `shell`, `secrets:use` | Removes a variable. |
+| `GET /api/projects/{id}/environments/{environment}/secrets` | `environments:secrets` | Its secrets' names and what uses each, never a value. |
+| `PUT /api/projects/{id}/environments/{environment}/secrets/{name}` | `environments:secrets` | Sets a secret's `value`, and what agents get it as (`agents`). |
+| `PUT /api/projects/{id}/environments/{environment}/secrets/{name}/agents` | `environments:secrets` | Sets what agents get a secret as (`agents`), or that they do not. |
+| `DELETE /api/projects/{id}/environments/{environment}/secrets/{name}` | `environments:secrets` | Removes a secret and its value. |
+| `PUT /api/projects/{id}/environments/{environment}/rules` | `environments:secrets` | Who must `approve` a change, and which `branches` may be deployed. |
+| `PUT /api/projects/{id}/environments/{environment}/deploy` | `projects:write`, `shell`, `secrets:use` | The `blueprint` the environment is deployed by, or none. |
+| `POST /api/projects/{id}/environments/{environment}/run` | `blueprints:run`, `projects:read` | Deploys a `branch` to the environment. |
+| `GET /api/projects/{id}/flags` | `projects:read`, and the flags table's own | A project's feature flags, with their value in each environment. |
+| `PUT /api/projects/{id}/flags/{flag}/{environment}` | `projects:write` | Sets a flag's `value` in an environment, or asks whoever must approve. |
+| `DELETE /api/projects/{id}/flags/{flag}/{environment}` | `projects:write` | Removes a flag from an environment. |
+| `POST /api/projects/{id}/flags/{flag}/compare` | `blueprints:run` | Starts a flag given to a share as a comparison: `environment`, `blueprint`, `per`, `counts`. |
+| `GET /api/profiles` | `fleet:read` | The other factories on this device, and where each is opened. |
+| `GET /api/environments` | `fleet:read` | The same, by the name it had before. |
+
+## Agents and packages
+
+| Route | Scope | What it does |
+|---|---|---|
+| `GET /api/agents` | `agents:read` | The agents, with what each runs on and the programs there are. |
+| `POST /api/agents` | `agents:write`, each scope it gives; more for what it lets the agent do | Adds an agent or says it again: `name`, `adapter`, `model`, `project`, `channel`, `scopes`. |
+| `PATCH /api/agents/{name}` | `agents:write`, and each scope it gives | Changes what an agent holds (`scopes`) or its `project`; with both, the move is asked before anything is given. |
+| `DELETE /api/agents/{name}` | `agents:write` | Stops an agent now, or once its work is done (`idle=true`); `within`. |
+| `GET /api/agents/{name}/remove` | person, `agents:write`, `admin` | What removing an agent would take. Changes nothing. |
+| `POST /api/agents/{name}/remove` | person, `agents:write`, `admin` | Removes an agent for good. |
+| `POST /api/agents/{name}/try` | `agents:write` | Starts the agent's program and asks it which models it offers, nothing more. |
+| `GET /api/agents/{name}/turns` | `agents:read`, `channels:read` | An agent's last fifty turns. |
+| `POST /api/agent/invite` | `agents:write`, giving only what one holds | Invites an agent that runs elsewhere: `name`, `project`, `scopes`, `expires`. |
+| `POST /api/agent/join` | none (the `invitation` is the credential) | Trades an invitation for the outside agent's credential, once. |
+| `POST /api/agent/leave` | the outside agent's credential | The outside agent gives its credential up. |
+| `GET /api/packages` | `agents:read` | Packages installed, and those that come with the program (`offered`). |
+| `POST /api/packages` | `admin` | Installs a package: one that comes with the program by `name`, or a `source`. |
+| `DELETE /api/packages/{name}` | `admin` | Removes a package. |
+| `POST /api/packages/{name}/update` | `admin` | Replaces an installed package with the copy that comes with the program. |
+| `GET /api/providers/{name}/models` | `agents:read`; `agents:write` where they were never asked | The models a package's program offers. |
+| `POST /api/providers/{name}/models` | `agents:write` | Asks the program which models it offers again. |
+| `GET /api/signins` | `admin` | What agents' programs can sign in with, never a value. |
+| `POST /api/signins` | `admin` | Adds a sign-in: `name`, `for`, `kind`, `value`, `folder`. |
+| `DELETE /api/signins/{name}` | `admin` | Removes a sign-in and its value. |
+| `POST /api/signins/{name}/restore` | `admin` | A sign-in put aside may be used again at once. |
+
+## Channels and messages
+
+| Route | Scope | What it does |
+|---|---|---|
+| `GET /api/channels` | `channels:read` | The channels whoever asks may read, with their members. |
+| `POST /api/channels` | `channels:write`; `agents:write` to name agents | Makes a channel: `name`, `topic`, `kept`, `alone`, `members`, `workspace` or `project`. |
+| `GET /api/channels/{id}` | `channels:read`, members | One channel, with its members. |
+| `PATCH /api/channels/{id}` | `channels:write`, a manager of it or `admin` | Renames a channel (`name`), or says what it is for (`topic`). |
+| `DELETE /api/channels/{id}` | `admin` | Puts a channel in the Trash; `force` though something running posts there. |
+| `GET /api/channels/{id}/messages` | `channels:read`, members | Messages, oldest first: `before`, `limit`, `thread`. |
+| `POST /api/channels/{id}/messages` | `channels:write`, members | Says something: `body`, `attachments`, `thread`, `reply_to`, `mark`. |
+| `POST /api/channels/{id}/attachments` | `channels:write`, members; `projects:read` with `from` | Sends a file for a message to come: the request's bytes, `name`. |
+| `GET /api/attachments/{id}` | `channels:read`, members (or what the record or file it is of takes) | An attachment's file. |
+| `GET /api/attachments/{id}/view` | as the file | An attached page, shown in a sandbox. |
+| `GET /api/attachments/{id}/seen` | `channels:read`, members | What an attachment is, and whether the project file it names is still there. |
+| `POST /api/attachments/{id}/project` | `channels:write`, members, `projects:write` | Keeps an attachment as a project's file: `project`, `path`. |
+| `POST /api/channels/{id}/members` | `channels:write`, members; `agents:write` for an agent | Adds a person or an agent: `actor`. |
+| `POST /api/channels/{id}/managers` | `channels:write`, a manager of it or `admin` | Makes a member a manager of it, or not: `member`, `manages`. |
+| `POST /api/channels/{id}/leave` | `channels:write`, members; `agents:write` with `agent` | Takes whoever asks, or the `agent` named, out of the channel. |
+| `POST /api/channels/{id}/agents` | `agents:write`, `channels:write`, as adding an agent | Adds an agent, or says it again, and brings it into the channel. |
+| `POST /api/channels/{id}/keep` | `channels:write`, a member | Keeps an open channel to its members. |
+| `POST /api/channels/{id}/open` | `channels:write`, `admin`, the factory's owner | Opens a channel kept to its members again; `name`. |
+| `PUT /api/channels/{id}/alone` | `channels:write`, members | Whether a kept channel's agents work there only: `alone`. |
+| `POST /api/channels/{id}/archive` | `channels:write`, members | Archives a channel, unless something running posts there. |
+| `POST /api/channels/{id}/unarchive` | `channels:write`, members | Brings an archived channel back. |
+| `PUT /api/channels/{id}/belongs` | `channels:write`, members | What a channel belongs to: `project` or `workspace`. |
+| `GET /api/channels/{id}/running` | `channels:read`, members, `blueprints:read` | The running instances that post in a channel. |
+| `GET /api/channels/{id}/discussing` | `channels:read`, members | How a channel's discussions go, and those going. |
+| `POST /api/channels/{id}/discussions/{root}/end` | `channels:write`, members | Ends a discussion, and stops its run. |
+| `GET /api/channels/{id}/docs` | `channels:read`, members | The documents a channel keeps to hand, those one may read. |
+| `POST /api/channels/{id}/docs` | `channels:read`, `channels:write`, members, reading what is added | Keeps a document to hand: `record`, `project` and `path`, or `doc`. |
+| `DELETE /api/channels/{id}/docs` | `channels:read`, `channels:write`, members | Takes one away: `doc`. |
+| `GET /api/people` | `channels:read` | Everybody who can be brought into a channel: `actor`, `name`. |
+| `GET /api/system/speaker` | `channels:read` | The factory's bot: its name, its commands, what it may do. |
+| `POST /api/system/speaker` | `admin` | Renames the bot: `name`. |
+| `PUT /api/system/speaker/holds` | `admin`, giving only what one holds | What the bot may do at most: `holds`, or `null`. |
+| `GET /api/system/speaker/history` | signed in (what one may read) | What the bot did and said lately; `limit`. |
+
+## The inbox, following, and topics
+
+| Route | Scope | What it does |
+|---|---|---|
+| `GET /api/inbox` | `inbox:read` | One's own inbox, newest first, and how many are unread; `all`. |
+| `GET /api/inbox/{id}` | `inbox:read` | One line of it. |
+| `POST /api/inbox/{id}/read` | `inbox:write` | A line is read: answered with the line and how many wait unread where `inbox:read` is held too, and with its `id`, `read` and `away` alone where it is not. |
+| `POST /api/inbox/{id}/unread` | `inbox:write` | A line is unread again; answered as reading one. |
+| `POST /api/inbox/{id}/away` | `inbox:write` | Puts a line away; answered as reading one. |
+| `POST /api/inbox/read` | `inbox:write` | Every line is read, or those of one `place`: how many, and how many wait unread where `inbox:read` is held too. |
+| `GET /api/inbox/{id}/changes` | `inbox:read` | The changes a line about something followed told of. |
+| `GET /api/inbox/{id}/parts` | `inbox:read`, each part as it reads | The parts of a line a blueprint sent, as they stand now. |
+| `POST /api/inbox/{id}/parts/{part}/cards/{card}` | `inbox:read`, `board:write`; to pass, what the move or press the part says takes (for `pass_press`, whoever its row says may press), asked before the card is approved | Passes or fails a card a line lists: `verdict`, `reason`. |
+| `POST /api/inbox/conversations` | `inbox:write`, `channels:write`; `agents:write` for an agent started for it | Begins a conversation with its first message: `to`, `subject`, `text`. |
+| `POST /api/inbox/conversations/{id}/channel` | `channels:write`, one of it | Makes a conversation a channel: `name`, `workspace` or `project`. |
+| `GET /api/following` | `inbox:read` | Everything one follows. |
+| `POST /api/following` | `inbox:read`, `inbox:write`, reading what is followed; for a page, `records:write` and leave to change it | Follows something or stops: `kind`, `thing`, `follows`, `often`, `at`. |
+| `GET /api/topics` | `records:read` | Every topic, where it is and how many replies it has. |
+| `POST /api/topics` | `records:write` (`admin` for the first) | Begins a topic: `title`, `body`, `status`, `workspace`, `project` or `under`. |
+| `GET /api/topics/{id}` | `records:read` | A topic, by id or title, with its replies. |
+| `POST /api/topics/{id}/replies` | `records:write` | Replies: `body`, `parent`. |
+| `POST /api/topics/{id}/answer` | `records:write` | Which reply answered it (`reply`), or that none did. |
+| `POST /api/topics/{id}/follow` | `inbox`, `records`, a person or a key | Follows a topic or stops: `follows`, `pages`, `often`. |
+| `GET /api/topics/{id}/linked` | `records:read` | The pages that link to a topic. |
+| `GET /api/topics/{id}/revisions` | `records:read` | What a topic said before, oldest first. |
+| `POST /api/topics/{id}/move` | `records:write` | Moves a page in its wiki's tree: `under`, `before`. |
+| `POST /api/topics/{id}/place` | `records:write` | Moves a wiki and its pages to a `workspace` or `project`. |
+
+## Secrets and the Trash
+
+| Route | Scope | What it does |
+|---|---|---|
+| `GET /api/secrets` | `secrets:use`; `admin` with `named=true` | The names of what the factory keeps secret; `named` adds where each is named. |
+| `PUT /api/secrets/{name}` | `admin` | Keeps a secret: `value`. It is never read back. |
+| `DELETE /api/secrets/{name}` | `admin` | Removes a secret. |
+| `GET /api/trash` | signed in (what one could read) | What is in the Trash, newest first, and how long it is kept. |
+| `POST /api/trash/{id}/restore` | what removing it took | Gives something back; `beside` keeps a file beside what is in its place. |
+| `DELETE /api/trash/{id}` | what removing it took | Removes it for good. |
+| `GET /api/system/trash` | `admin` | How long the Trash keeps things. |
+| `POST /api/system/trash` | `admin` | Sets that: `days`, a number or `always`. |
+
+## The daemon, its device and its fleet
+
+| Route | Scope | What it does |
+|---|---|---|
+| `GET /api/fleet` | `fleet:read` (instances `blueprints:read`, agents `agents:read`) | This device: instances, services, agents, devices, its hub, the place in events. |
+| `GET /api/metrics` | `fleet:read` | Measurements: `name`, `since`, `by`, `step`, `labels`. |
+| `GET /api/metrics/labels` | `fleet:read` | The labels measurements have, and their values. |
+| `GET /api/services/{name}/log` | `fleet:read` | What a service printed: `after`, `tail`. |
+| `GET /api/search` | `search` (each thing found as it reads) | Searches names and text: `q`, `kind`, `project`, `limit`. |
+| `GET /api/search/status` | `search` | How far the search's index is. |
+| `POST /api/search/reindex` | `search` | Reads everything for the search again; `search.progress` says how far. |
+| `GET /api/system/names` | `fleet:read` | The names the daemon answers to, and its address. |
+| `POST /api/system/names` | `admin` | Adds a name it answers to: `name`. |
+| `DELETE /api/system/names/{name}` | `admin` | Removes one. |
+| `GET /api/system/drain` | `fleet:read` | Whether the daemon is draining; `wait=true` answers when it is done. |
+| `POST /api/system/stop` | `admin` | Stops the daemon: at once, by draining (`drain`, `within`), or at a step. |
+| `GET /api/system/logs` | `admin` | How long steps' logs are kept, and where. |
+| `POST /api/system/logs` | `admin` | Sets that: `days`, `folder`. |
+| `GET /api/system/across` | signed in | What is said across the top of every page. |
+| `POST /api/system/across` | `admin` | Sets that: `says`, `quiet`. |
+| `GET /api/experiments` | signed in | The features not finished yet, and which are on. |
+| `PUT /api/experiments/{name}` | `admin` | Turns one on or off: `on`. |
+| `GET /api/about` | signed in (packages with `agents:read`, the data folder with `admin`) | What the program is for, its guides, its packages. |
+| `GET /api/about/guides/{name}` | signed in | One of its guides, as a page. |
+| `GET /api/releases` | signed in | What each release brought, newest first. |
+| `GET /api/devices` | `fleet:read` | The fleet's devices, this one's key, and its hub. |
+| `POST /api/devices` | `admin` | Invites a device: `name`, `expires`, `at`. |
+| `DELETE /api/devices/{name}` | `admin` | Takes a device out of the fleet. |
+| `POST /api/gateway/join` | `admin` | Joins this device to a hub: `invitation`, `allow`. |
+| `POST /api/gateway/leave` | `admin` | Leaves the hub. |
+| `POST /api/gateway/hello` | none: what is sent is sealed by a device proving its key | A device's first handshake message, and the hub's sealed answer. |
+| `POST /api/gateway/link` | none: sealed | A member's link: a stream of sealed frames. |
+| `POST /api/gateway/report` | none: sealed | A member's sealed report, and the hub's sealed answer. |
+
+## One person's own settings
+
+Each of these is the person's own, and follows them to any browser.
+
+| Route | Scope | What it does |
+|---|---|---|
+| `GET /api/themes` | person, `themes:read` | One's themes, those offered to everybody, and which is chosen. |
+| `POST /api/themes` | person, `themes:write` | Makes a theme: `name`, `colours`, `light`, `look`. |
+| `PUT /api/themes/{id}` | person, `themes:write` | Changes one of one's themes. |
+| `DELETE /api/themes/{id}` | person, `themes:write` | Takes one away. |
+| `PUT /api/themes/chosen` | person, `themes:write` | Chooses a theme: `theme`, or `null` for the usual one. |
+| `POST /api/themes/{id}/offer` | person, `themes:write`, `admin` | Offers one of one's themes to everybody. |
+| `DELETE /api/themes/{id}/offer` | `themes:write`, `admin` | Withdraws a theme offered, whoever offered it. |
+| `GET /api/appearance` | person, `themes:read` | How what one reads looks. |
+| `PUT /api/appearance` | person, `themes:write` | Sets that: `text`, `width`, `colour`, `contents`, `typeface`. |
+| `GET /api/arranged` | person, `arranged:read` | How one arranged the side panel. |
+| `PUT /api/arranged` | person, `arranged:write` | Sets that: `groups`, `pinned`, `things`. |
+| `POST /api/arranged/first` | person, `arranged:write` | Sets that only where nothing is set yet. |
+| `GET /api/clock` | person, `clock:read` | How a time is written for one: `zone`, `hours`. |
+| `PUT /api/clock` | person, `clock:write` | Sets that. |
+| `POST /api/clock/first` | person, `clock:write` | Sets that only where nothing is set yet. |
+
+## Served beside the API
+
+These are pages a browser opens by their address, not for a service.
+
+| Route | Scope | What it does |
+|---|---|---|
+| `GET /library/{project}/{name}` | none: it only sends on | Sends the browser on to the library's address with `/` at its end. |
+| `GET /library/{project}/{name}/` | `records:read`, the table's own | A library's front page. |
+| `GET /library/{project}/{name}/{*path}` | `records:read`, the table's own | A page of a library, or a file beside its pages. |
+| `POST /api/mockups/way` | `records:read`, the table's own | Opens a way in to a mockup for a while: `id`; its `path`. |
+| `GET /mockups/{id}` | `records:read`, the table's own | Opens a way in and sends the browser there. |
+| `GET /mockups/in/{name}` | none | Sends the browser on to the way in with `/` at its end. |
+| `GET /mockups/in/{name}/` | none: the way in, for as long as it lasts | A mockup's page, in a sandbox. |
+| `GET /mockups/in/{name}/{*path}` | none: the way in | A file of the mockup's folder, in a sandbox. |

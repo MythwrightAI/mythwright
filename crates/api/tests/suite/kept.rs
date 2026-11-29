@@ -582,7 +582,7 @@ async fn a_channel_kept_to_its_members_is_read_by_them_and_by_nobody_else_by_any
     // What is still hers to be told is that she joined and that she
     // left, which name her; nothing that was said there.
     // (What her own handler said on of what it heard while she was in
-    // it is hers, and is said as anything a blueprint says.)
+    // it is hers, and is said as anything a behaviour says.)
     let (_, recent) = asked(rig, &nell.token, Method::GET, "/api/events/recent?limit=1000", None).await;
     reads_none("by Nell, having left, in what was said lately", &recent, &WORDS);
     reads_none("by Nell, having left, in what was said lately", &recent, &["rowan", first.as_str()]);
@@ -654,7 +654,7 @@ async fn a_channel_kept_to_its_members_is_read_by_them_and_by_nobody_else_by_any
     to_admin.until("last-marker").await;
     reads_none("on what an administrator was ever told", &to_admin.heard, &WORDS);
     // (But for what Nell's own handler said on while she was in it,
-    // which is hers and is said as anything a blueprint says.)
+    // which is hers and is said as anything a behaviour says.)
     let said = ["rowan", "channel.removed", first.as_str(), under.as_str(), file.as_str(), page.as_str()];
     reads_none("on what an administrator was ever told", &to_admin.heard, &said);
 }

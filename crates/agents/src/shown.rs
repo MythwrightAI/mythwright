@@ -55,19 +55,15 @@ impl Agents {
         who: &kernel::Principal,
     ) -> Result<Read, kernel::Error> {
         let extension = self.extension(package).ok_or_else(|| {
-            kernel::Error::not_found(format!(
-                "the extension package `{package}` is not installed on this device"
-            ))
+            kernel::Error::not_found(format!("the package `{package}` is not installed on this device"))
         })?;
         let shows = extension.shows.as_ref().ok_or_else(|| {
-            kernel::Error::not_found(format!(
-                "the extension package `{package}` shows nothing of a repository"
-            ))
+            kernel::Error::not_found(format!("the package `{package}` shows nothing of a repository"))
         })?;
         let found = shows.parts.iter().find(|one| one.name == part).ok_or_else(|| {
             let has: Vec<&str> = shows.parts.iter().map(|one| one.name.as_str()).collect();
             kernel::Error::not_found(format!(
-                "the extension package `{package}` shows no `{part}` of a repository; it shows: {}",
+                "the package `{package}` shows no `{part}` of a repository; it shows: {}",
                 has.join(", ")
             ))
         })?;

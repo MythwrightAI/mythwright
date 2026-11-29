@@ -6,28 +6,26 @@ use agents::SlotSpec;
 use conductor::{RunInfo, RunStatus};
 use serde_json::{Value, json};
 
+use std::sync::Arc;
+
+use crate::plan::{Plan, plan, step};
 use crate::{Rig, ada, soon};
 
-/// Three who look, each its own agent of the role, of whom two have to
-/// approve. Each agent is held at a gate of its own name, so that the
-/// test says who answers and when. `round` is asked of nobody: a text
-/// applied again with another round has its steps run again.
-const COUNCIL: &str = "\
-blueprint: council
-permissions: [agents]
-params:
-  round: { type: int, default: 1 }
-steps:
-  looked:
-    do: agent.task
-    with:
-      role: reviewer
-      seats: 3
-      needed: 2
-      thread: review:shop-1
-      asking: shop-1
-      prompt: \"Look at it. [gate:slot]\"
-";
+/// Three who look (or `seats`), each its own agent of the role, of whom
+/// two have to approve. Each agent is held at a gate of its own name, so
+/// that the test says who answers and when. `round` is asked of nobody: a
+/// behaviour applied again with another round has its steps run again.
+fn seated(name: &str, seats: i64) -> Arc<Plan> {
+    let with = json!({
+        "role": "reviewer", "seats": seats, "needed": 2, "thread": "review:shop-1", "asking": "shop-1",
+        "prompt": "Look at it. [gate:slot]",
+    });
+    plan(name, &["round"], vec![step("looked", "agent.task", with)], json!({}))
+}
+
+fn council_of() -> Arc<Plan> {
+    seated("council", 3)
+}
 
 async fn council() -> Rig {
     let rig = Rig::new().await;
@@ -64,7 +62,7 @@ async fn a_council_is_decided_as_soon_as_enough_agree_and_whoever_is_still_looki
     for _ in 0..3 {
         rig.fake.will_say("It does what the card asks.\nDECISION: approve");
     }
-    let applied = rig.apply(COUNCIL, json!({})).await;
+    let applied = rig.apply(council_of(), json!({})).await;
     rig.fake.saw(3).await;
     // Each seat is a conversation of its own, with an agent of its own.
     let mut threads: Vec<String> = Vec::new();
@@ -98,7 +96,7 @@ async fn a_council_asked_again_counts_a_seat_called_off_for_its_decision_as_no_v
     let rig = council().await;
     rig.fake.will_say("Nothing tests it.\nDECISION: send_back");
     rig.fake.will_say("The total is wrong.\nDECISION: send_back");
-    let first = rig.apply(COUNCIL, json!({})).await;
+    let first = rig.apply(council_of(), json!({})).await;
     rig.fake.saw(3).await;
     rig.fake.open("reviewer-2");
     rig.fake.open("reviewer-3");
@@ -110,7 +108,7 @@ async fn a_council_asked_again_counts_a_seat_called_off_for_its_decision_as_no_v
     // Asked the same again, in the same word, by the same: every seat finds
     // the turn it had as it is by now, and the one that was called off is
     // no vote, and no work to ask for again.
-    let again = rig.apply(COUNCIL, json!({ "round": 2 })).await;
+    let again = rig.apply(council_of(), json!({ "round": 2 })).await;
     let run = soon("the council again", rig.engine.wait_run(again.run.as_ref().unwrap())).await.unwrap();
     assert_eq!(run.status, RunStatus::Ok, "{:?}", run.error);
     let out = looked(&run);
@@ -123,7 +121,7 @@ async fn a_council_asked_again_counts_a_seat_called_off_for_its_decision_as_no_v
 async fn a_seat_with_nobody_to_ask_has_chosen_neither_and_a_council_of_none_decides_nothing() {
     let rig = Rig::new().await;
     rig.agent("builder", "fake").await;
-    let run = rig.run(COUNCIL, json!({})).await;
+    let run = rig.run(council_of(), json!({})).await;
     assert_eq!(run.status, RunStatus::Ok, "{:?}", run.error);
     let out = looked(&run);
     assert_eq!((&out["came"], &out["approved"]), (&json!("undecided"), &json!(0)));
@@ -131,14 +129,12 @@ async fn a_seat_with_nobody_to_ask_has_chosen_neither_and_a_council_of_none_deci
     assert!(words.contains("no agent in the role `reviewer` is active"), "{words}");
     assert_eq!(out["votes"].as_array().unwrap().len(), 3);
 
-    let wrong = COUNCIL.replace("seats: 3", "seats: -1");
-    let run = rig.run(&wrong, json!({})).await;
+    let run = rig.run(seated("wrong", -1), json!({})).await;
     assert_eq!(run.status, RunStatus::Failed);
     assert!(run.error.as_deref().unwrap_or_default().contains("is at least one"), "{:?}", run.error);
     // No seats is no council: one agent is asked, as where nothing is
     // said, and here there is none of the role.
-    let one = COUNCIL.replace("seats: 3", "seats: 0");
-    let run = rig.run(&one, json!({})).await;
+    let run = rig.run(seated("one", 0), json!({})).await;
     assert_eq!(run.status, RunStatus::Failed);
     let why = run.error.as_deref().unwrap_or_default();
     assert!(why.contains("no agent in the role `reviewer` is active"), "{why}");

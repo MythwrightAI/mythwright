@@ -445,6 +445,75 @@ pub(crate) const SCHEMA: &[&str] = &[
     ALTER TABLE instance_versions ADD COLUMN held_by TEXT;
     ALTER TABLE instance_versions ADD COLUMN held_at INTEGER;
 ",
+    "
+    -- A run a behaviour decides (`conductor::asked`): what each of its
+    -- steps was decided as (`decided`: its key, action and arguments), so
+    -- that it is taken up as it was decided after a restart and what the
+    -- behaviour is shown of its run says it; and how many times
+    -- running it was taken up at a start with an asking due
+    -- (`asked_again`), at the third of which it is failed and not asked
+    -- again. Nothing in a text's step, and in no row a program from
+    -- before wrote. Columns added to the tables, which rewrite nothing and
+    -- read no row of them.
+    ALTER TABLE steps ADD COLUMN decided TEXT;
+    ALTER TABLE runs ADD COLUMN asked_again INTEGER NOT NULL DEFAULT 0;
+",
+    "
+    -- What an instance runs is named by its behaviour (`behaviour`), the
+    -- word everything says now. A column renamed, which rewrites the
+    -- schema and no row of the table.
+    ALTER TABLE instances RENAME COLUMN blueprint TO behaviour;
+",
+    "
+    -- What runs in hand kept in the words that say behaviour now: what a
+    -- decision named with `call` and `start` (`behaviour`), the actions
+    -- `instance.start`, `instance.live` and `instance.stop`, and what an
+    -- action gave out under `blueprint` and a step, a run or an instance
+    -- kept (an instance's behaviour, the kind of actor a record says
+    -- moved it). Reads every row of these tables once and rewrites those
+    -- that say one.
+    UPDATE steps SET decided = replace(replace(replace(replace(decided, '\"blueprint.apply\"', '\"instance.start\"'),
+            '\"blueprint.live\"', '\"instance.live\"'), '\"blueprint.stop\"', '\"instance.stop\"'),
+            '\"blueprint\"', '\"behaviour\"'),
+        output = replace(replace(replace(replace(output, '\"blueprint.apply\"', '\"instance.start\"'),
+            '\"blueprint.live\"', '\"instance.live\"'), '\"blueprint.stop\"', '\"instance.stop\"'),
+            '\"blueprint\"', '\"behaviour\"')
+    WHERE decided LIKE '%\"blueprint%' OR output LIKE '%\"blueprint%';
+    UPDATE step_elements SET output = replace(replace(replace(replace(output, '\"blueprint.apply\"', '\"instance.start\"'),
+            '\"blueprint.live\"', '\"instance.live\"'), '\"blueprint.stop\"', '\"instance.stop\"'),
+            '\"blueprint\"', '\"behaviour\"')
+    WHERE output LIKE '%\"blueprint%';
+    UPDATE runs SET event = replace(replace(replace(replace(event, '\"blueprint.apply\"', '\"instance.start\"'),
+            '\"blueprint.live\"', '\"instance.live\"'), '\"blueprint.stop\"', '\"instance.stop\"'),
+            '\"blueprint\"', '\"behaviour\"'),
+        outputs = replace(replace(replace(replace(outputs, '\"blueprint.apply\"', '\"instance.start\"'),
+            '\"blueprint.live\"', '\"instance.live\"'), '\"blueprint.stop\"', '\"instance.stop\"'),
+            '\"blueprint\"', '\"behaviour\"'),
+        carries = replace(replace(replace(replace(carries, '\"blueprint.apply\"', '\"instance.start\"'),
+            '\"blueprint.live\"', '\"instance.live\"'), '\"blueprint.stop\"', '\"instance.stop\"'),
+            '\"blueprint\"', '\"behaviour\"'),
+        hooks = replace(replace(replace(replace(hooks, '\"blueprint.apply\"', '\"instance.start\"'),
+            '\"blueprint.live\"', '\"instance.live\"'), '\"blueprint.stop\"', '\"instance.stop\"'),
+            '\"blueprint\"', '\"behaviour\"')
+    WHERE event LIKE '%\"blueprint%' OR outputs LIKE '%\"blueprint%' OR carries LIKE '%\"blueprint%' OR hooks LIKE '%\"blueprint%';
+    UPDATE instances SET params = replace(replace(replace(replace(params, '\"blueprint.apply\"', '\"instance.start\"'),
+            '\"blueprint.live\"', '\"instance.live\"'), '\"blueprint.stop\"', '\"instance.stop\"'),
+            '\"blueprint\"', '\"behaviour\"'),
+        state = replace(replace(replace(replace(state, '\"blueprint.apply\"', '\"instance.start\"'),
+            '\"blueprint.live\"', '\"instance.live\"'), '\"blueprint.stop\"', '\"instance.stop\"'),
+            '\"blueprint\"', '\"behaviour\"'),
+        previous = replace(replace(replace(replace(previous, '\"blueprint.apply\"', '\"instance.start\"'),
+            '\"blueprint.live\"', '\"instance.live\"'), '\"blueprint.stop\"', '\"instance.stop\"'),
+            '\"blueprint\"', '\"behaviour\"'),
+        hooks = replace(replace(replace(replace(hooks, '\"blueprint.apply\"', '\"instance.start\"'),
+            '\"blueprint.live\"', '\"instance.live\"'), '\"blueprint.stop\"', '\"instance.stop\"'),
+            '\"blueprint\"', '\"behaviour\"')
+    WHERE params LIKE '%\"blueprint%' OR state LIKE '%\"blueprint%' OR previous LIKE '%\"blueprint%' OR hooks LIKE '%\"blueprint%';
+    UPDATE instance_versions SET params = replace(replace(replace(replace(params, '\"blueprint.apply\"', '\"instance.start\"'),
+            '\"blueprint.live\"', '\"instance.live\"'), '\"blueprint.stop\"', '\"instance.stop\"'),
+            '\"blueprint\"', '\"behaviour\"')
+    WHERE params LIKE '%\"blueprint%';
+",
 ];
 
 /// What a journal from before still has that nothing reads any more:

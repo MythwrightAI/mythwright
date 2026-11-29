@@ -1,0 +1,274 @@
+//! A card routed again by hand: sent to the stage a person or an agent
+//! names, with why, in place of where its merge's router sent it
+//! (`docs/working/behaviours.md`, *How work merges*).
+//!
+//! A card that rides a train whose gates are running is never moved in the
+//! middle of it: what is asked is said (`card.routed`, who and why), and the
+//! train that has it keeps it and sends the card there once it lands. Any
+//! other card is moved there at once, the move saying who and why, which is
+//! one write with its event; a card waiting for a train in the column it
+//! leaves is taken out of the train as any card moved away is.
+//!
+//! And a train cancelled while its gates run (`train.cancel`, one write):
+//! its gates, a child of the train's own, hear it and are cut off, and the
+//! train sends its cards back to gathering, telling each (`train.back`).
+
+use axum::extract::{Path, State};
+use axum::routing::{get, post};
+use axum::{Json, Router};
+use conductor::InstanceFilter;
+use kernel::{Error, Source};
+use serde_json::{Value, json};
+
+use super::text;
+use crate::http::ApiResult;
+use crate::state::{App, Auth};
+
+pub fn routes() -> Router<App> {
+    Router::new()
+        .route("/board/items/{id}/route", post(route))
+        .route("/board/items/{id}/review", get(review))
+        .route("/board/{project}/trains/{stage}/cancel", post(cancel))
+}
+
+/// The column of the stage `named` (by its title or its column), and its
+/// title, from `project`'s stages.
+async fn stage_of(
+    app: &App,
+    project: &str,
+    named: &str,
+    who: &kernel::Principal,
+) -> Result<(String, String), Error> {
+    let rows = app.studio.records.list(project, "stages", who).await?;
+    let mut called = Vec::new();
+    for row in &rows {
+        let title = row.data.get("title").and_then(Value::as_str).unwrap_or_default().to_string();
+        let column = match row.data.get("column").and_then(Value::as_str).filter(|column| !column.is_empty())
+        {
+            Some(column) => column.to_string(),
+            None => kernel::rows::slug(&title),
+        };
+        if title == named || column == named {
+            return Ok((column, title));
+        }
+        called.push(format!("`{title}`"));
+    }
+    Err(Error::invalid(format!(
+        "`{project}` has no stage called `{named}`: its stages are {}",
+        if called.is_empty() { "none".to_string() } else { called.join(", ") }
+    )))
+}
+
+/// The train that stands for the stage of `column`, where one does.
+async fn keeper(app: &App, project: &str, column: &str) -> Result<Option<conductor::InstanceInfo>, Error> {
+    let filter = InstanceFilter {
+        live_only: true,
+        roots_only: true,
+        project: Some(project.to_string()),
+        limit: 1000,
+        ..InstanceFilter::default()
+    };
+    let train = format!("train-{column}");
+    Ok(app.engine.instances(filter).await?.into_iter().find(|one| one.key == train))
+}
+
+/// Whether `card` rides a train whose gates are running in its column.
+async fn riding(app: &App, project: &str, column: &str, card: &str) -> Result<bool, Error> {
+    let Some(keeper) = keeper(app, project, column).await? else { return Ok(false) };
+    let riding = keeper.state.get("riding").and_then(Value::as_array).cloned().unwrap_or_default();
+    Ok(riding.iter().any(|one| one.get("card").and_then(Value::as_str) == Some(card)))
+}
+
+async fn route(
+    State(app): State<App>,
+    Auth(who): Auth,
+    Path(id): Path<String>,
+    Json(body): Json<Value>,
+) -> ApiResult<Json<Value>> {
+    who.require("board:write")?;
+    let to = text(&body, "to")
+        .ok_or_else(|| Error::invalid("where to? give `to`, a stage by its title or column"))?;
+    let why = text(&body, "why").unwrap_or_default().to_string();
+    let card = app.studio.board.get(&id).await?;
+    let (column, title) = stage_of(&app, &card.project, to, &who).await?;
+    let said = match why.is_empty() {
+        true => format!("routed to {title}"),
+        false => format!("routed to {title}: {why}"),
+    };
+    if riding(&app, &card.project, &card.status, &id).await? {
+        let data = json!({
+            "card": id, "project": card.project, "train": format!("train-{}", card.status), "to": column,
+            "stage": title, "why": why,
+        });
+        let journal = app.studio.collections.journal_of(&card.project);
+        journal.emit("card.routed", Source::actor(who.actor()), data).await?;
+        return Ok(Json(json!({ "card": id, "to": column, "came": "held", "says": format!(
+            "{id} rides the train of {} whose gates are running: it goes to {title} once that train lands", card.status
+        ) })));
+    }
+    if card.status == column {
+        return Ok(Json(
+            json!({ "card": id, "to": column, "came": "there", "says": format!("{id} is in {title}") }),
+        ));
+    }
+    let moved = app.studio.board.move_through(&id, &column, None, Some(&said), &who, None).await?;
+    Ok(Json(json!({ "card": id, "to": moved.status, "came": "moved", "says": said })))
+}
+
+/// The train of the stage `stage` (by its title or its column) cancelled
+/// while its gates run, with why: its cards go back to gathering.
+async fn cancel(
+    State(app): State<App>,
+    Auth(who): Auth,
+    Path((project, stage)): Path<(String, String)>,
+    Json(body): Json<Value>,
+) -> ApiResult<Json<Value>> {
+    who.require("board:write")?;
+    let why = text(&body, "why").unwrap_or_default().to_string();
+    let (column, title) = stage_of(&app, &project, &stage, &who).await?;
+    let none = || {
+        Error::conflict(format!(
+            "the train of {title} has no gates running, and nothing is cancelled: a train is cancelled while its \
+             gates run, and one gathering is changed by moving its cards"
+        ))
+    };
+    let train = format!("train-{column}");
+    // One asking at a time for a train, from the look to the saying: two
+    // at once had each found the gates running and each said the cancel.
+    let _turn = app.studio.collections.changing(&format!("{project}/{train}")).await;
+    let keeper = keeper(&app, &project, &column).await?.ok_or_else(none)?;
+    let children = InstanceFilter {
+        live_only: true,
+        parent: Some(keeper.id.clone()),
+        limit: 1000,
+        ..InstanceFilter::default()
+    };
+    let gating = app.engine.instances(children).await?.into_iter().find(|one| one.key.starts_with("gates-"));
+    let gating = gating.ok_or_else(none)?;
+    // Gates that heard a cancel run on until they have ended: a person
+    // asking again meanwhile (whose answer was lost to a stop, the gates
+    // ending once the daemon is back) is told so, and it is said once.
+    let journal = app.studio.collections.journal_of(&project);
+    if journal.said("train.cancel", "gates", &gating.id).await? {
+        return Err(Error::conflict(format!(
+            "the train of {title} was cancelled already: its gates are being cut off, and its cards go back to \
+             gathering"
+        ))
+        .into());
+    }
+    let data = json!({
+        "project": project, "train": train, "stage": title, "why": why, "by": who.actor(), "gates": gating.id,
+    });
+    journal.emit("train.cancel", Source::actor(who.actor()), data).await?;
+    let riding = keeper.state.get("riding").and_then(Value::as_array).cloned().unwrap_or_default();
+    let cards: Vec<&str> = riding.iter().filter_map(|one| one.get("card").and_then(Value::as_str)).collect();
+    Ok(Json(json!({ "train": train, "cards": cards, "came": "asked", "says": format!(
+        "the train of {title} is cancelled: its gates are cut off, and {} go back to gathering", cards.join(", ")
+    ) })))
+}
+
+/// The stage row of `project`'s stages whose column is `column`, as it is
+/// written, with its column said: none where no stage has the column.
+async fn row_of(
+    app: &App,
+    project: &str,
+    column: &str,
+    who: &kernel::Principal,
+) -> Result<Option<serde_json::Map<String, Value>>, Error> {
+    let rows = match app.studio.records.list(project, "stages", who).await {
+        Ok(rows) => rows,
+        Err(err) if err.kind == kernel::ErrorKind::NotFound => return Ok(None),
+        Err(err) => return Err(err),
+    };
+    Ok(rows.into_iter().map(|row| row.data).find_map(|mut data| {
+        let title = data.get("title").and_then(Value::as_str).unwrap_or_default().to_string();
+        let said = data.get("column").and_then(Value::as_str).filter(|column| !column.is_empty());
+        let own = said.map(str::to_string).unwrap_or_else(|| kernel::rows::slug(&title));
+        data.insert("column".into(), json!(own));
+        (own == column).then_some(data)
+    }))
+}
+
+/// The first of `project`'s stages that reviews, with its column said.
+async fn first_reviewing(
+    app: &App,
+    project: &str,
+    who: &kernel::Principal,
+) -> Result<Option<serde_json::Map<String, Value>>, Error> {
+    let rows = match app.studio.records.list(project, "stages", who).await {
+        Ok(rows) => rows,
+        Err(err) if err.kind == kernel::ErrorKind::NotFound => return Ok(None),
+        Err(err) => return Err(err),
+    };
+    let first = rows
+        .into_iter()
+        .map(|row| row.data)
+        .find(|data| matches!(data.get("does").and_then(Value::as_str), None | Some("") | Some("review")));
+    Ok(match first {
+        Some(data) => {
+            let title = data.get("title").and_then(Value::as_str).unwrap_or_default().to_string();
+            let said = data.get("column").and_then(Value::as_str).filter(|column| !column.is_empty());
+            let column = said.map(str::to_string).unwrap_or_else(|| kernel::rows::slug(&title));
+            row_of(app, project, &column, who).await?
+        }
+        None => None,
+    })
+}
+
+/// What a card's review is under, and where each field of it comes from:
+/// the card's own, its column's (the stage row that reviews where the
+/// card is, or where the stage it is in hands it on to), or the program's
+/// default (`deciding::policy::effective`). For whoever may read the board.
+async fn review(State(app): State<App>, Auth(who): Auth, Path(id): Path<String>) -> ApiResult<Json<Value>> {
+    who.require("board:read")?;
+    let card = app.studio.board.get(&id).await?;
+    let mut row = row_of(&app, &card.project, &card.status, &who).await?;
+    let reviews = |row: &serde_json::Map<String, Value>| {
+        matches!(row.get("does").and_then(Value::as_str), None | Some("") | Some("review"))
+    };
+    if let Some(working) = row.clone().filter(|row| !reviews(row)) {
+        let pass = working.get("pass").and_then(Value::as_str).unwrap_or_default().to_string();
+        row = match pass.is_empty() {
+            true => None,
+            false => row_of(&app, &card.project, &pass, &who).await?.filter(reviews),
+        };
+    }
+    // A card in a column no stage reviews from, nor hands on to one that
+    // does (one not yet made ready), is shown the review it would come to:
+    // the project's first stage that reviews.
+    if row.is_none() {
+        row = first_reviewing(&app, &card.project, &who).await?;
+    }
+    let row = row.unwrap_or_default();
+    let role = row.get("role").and_then(Value::as_str).map(str::to_string).unwrap_or_else(|| {
+        kernel::rows::slug(row.get("title").and_then(Value::as_str).unwrap_or("reviewer"))
+    });
+    // How many the role has, as the fleet's `agents` counts them.
+    let agents = match app.studio.records.list(&card.project, "agents", &who).await {
+        Ok(rows) => rows
+            .iter()
+            .filter(|one| {
+                let title = one.data.get("title").and_then(Value::as_str).unwrap_or_default();
+                let of = one.data.get("role").and_then(Value::as_str).map(str::to_string);
+                of.unwrap_or_else(|| kernel::rows::slug(title)) == role
+            })
+            .map(|one| one.data.get("count").and_then(Value::as_f64).unwrap_or(1.0) as i64)
+            .sum(),
+        Err(_) => 0,
+    };
+    let fields = card.card.data();
+    let cells = deciding::policy::effective(&row, &fields, agents);
+    let said = deciding::policy::says(&cells);
+    let cells: Vec<Value> = cells
+        .iter()
+        .map(|cell| json!({ "name": cell.name, "value": cell.value, "from": cell.from }))
+        .collect();
+    Ok(Json(json!({
+        "card": id,
+        "column": row.get("column").cloned().unwrap_or(Value::Null),
+        "stage": row.get("title").cloned().unwrap_or(Value::Null),
+        "role": role,
+        "cells": cells,
+        "says": said,
+    })))
+}

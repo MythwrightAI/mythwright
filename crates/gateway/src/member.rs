@@ -354,7 +354,7 @@ impl Member {
             // instance it applies: kept, by the instance, so that what the
             // hub started here can be named if the hub ever takes this
             // device out.
-            let applies = command.action == "blueprint.apply";
+            let applies = command.action == "instance.start";
             let work = tokio::spawn(member.clone().perform(command, cancel));
             let result =
                 work.await.unwrap_or_else(|_| Err(ActionError::new("the action stopped unexpectedly")));
@@ -428,8 +428,8 @@ impl Member {
         }
         // And it is done as no more than this device agreed to, whatever
         // the hub said to do it as: for this action, and for everything
-        // that comes of it here (a blueprint it applies, and that
-        // blueprint's steps), which are held to the same principal.
+        // that comes of it here (a behaviour it applies, and that
+        // behaviour's steps), which are held to the same principal.
         let principal = self.within(command.principal);
         let (member, id) = (self.clone(), command.id.clone());
         let on_log = Arc::new(move |stream: char, text: &str| {

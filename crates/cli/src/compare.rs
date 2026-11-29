@@ -1,4 +1,4 @@
-//! Comparisons: one blueprint started several ways, side by side.
+//! Comparisons: one behaviour started several ways, side by side.
 //!
 //! The daemon does the comparing (the crate `comparisons`); this says one
 //! from the command line, and shows what was measured under each way
@@ -12,7 +12,7 @@ use crate::client::{Client, ago, amount, encode, now_ms, table, took};
 use crate::work::{list, show, text};
 
 /// The ways as the daemon is told them: each
-/// `--way <way>[=<blueprint>[@<version>]]`, with its `--share <way>=<n>`
+/// `--way <way>[=<behaviour>[@<version>]]`, with its `--share <way>=<n>`
 /// and every `--with <way>.<param>=<value>`. A way held to a version
 /// starts the text that calls itself that, as the factory kept it; and
 /// `--prompt <way>.<file>=<other file>` has a way read another file
@@ -28,13 +28,13 @@ fn ways(args: &Args) -> Result<Vec<Value>, String> {
         let mut way = Map::new();
         way.insert("name".into(), json!(name));
         if let Some(starts) = starts {
-            // No blueprint's name has an `@` in it: what follows one is the version it is held to.
+            // No behaviour's name has an `@` in it: what follows one is the version it is held to.
             let (starts, version) = match starts.rsplit_once('@') {
                 Some((starts, version)) => (starts, Some(version)),
                 None => (starts, None),
             };
             if !starts.is_empty() {
-                way.insert("blueprint".into(), json!(starts));
+                way.insert("behaviour".into(), json!(starts));
             }
             if let Some(version) = version {
                 way.insert("version".into(), json!(version));
@@ -223,7 +223,7 @@ fn counting(one: &Value) -> String {
 /// What a way starts and hands, in a few words.
 fn does(way: &Value) -> String {
     let mut said = Vec::new();
-    if let Some(starts) = way["blueprint"].as_str() {
+    if let Some(starts) = way["behaviour"].as_str() {
         said.push(match way["version"].as_str() {
             Some(version) => format!("starts {starts} at version {version}"),
             None => format!("starts {starts}"),
@@ -454,7 +454,7 @@ pub async fn compare(client: &Client, args: &Args) -> Result<(), String> {
         Some("start") => {
             let name = args.need(2, "what to call the comparison, such as `models`")?;
             let of = args.value("of").ok_or_else(|| {
-                "missing `--of <blueprint>`: the blueprint whose starting is compared, such as `std/lane-round`"
+                "missing `--of <behaviour>`: the behaviour whose starting is compared, such as `std/lane-round`"
                     .to_string()
             })?;
             let asked = json!({

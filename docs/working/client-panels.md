@@ -48,7 +48,8 @@ checks in `client-checks.md`.
   kept, what was read, and the panel's workspace (`ui/src/lately.ts`, with cases: `recentNow`,
   `pinnedNow`, `cleaned`, `heldStill`, `said`, `keptOf`).
 - A thing is what opens as a tab, is of the factory's work, and is not always listed (`isThing`: a
-  project page, board, table, library, mockups, files and a file, a blueprint, something running).
+  project page, board, table, library, mockups, files and a file, a project's behaviours or
+  pipelines, something running).
   Activity, Measurements, Members and the Trash are fixed lines, not things; channels, the start
   page, settings and package pages are not things either.
 - A line is the thing's mark and its tab title (`tabTitle`), with whose it is beside it only where
@@ -131,7 +132,7 @@ checks in `client-checks.md`.
   one write (`Outlines::put_in`). Something new that arranges from a blueprint goes through it.
 - **Carrying a line** (`views/outlinedrag.tsx`, handed to the tree as `useCarried`): every placeable
   line says what it is (`data-place` on its own row), and only its own line is grabbed, never a Repo
-  file or a blueprint under Blueprints. Where it lands is one function of line boxes measured at the
+  file. Where it lands is one function of line boxes measured at the
   start and the pointer (`landing`); a keyboard step (Alt and arrows) is another (`stepped`); each
   lands by one `put` through `moveTo`. Nothing moves during a carry; a folded folder is landed in at
   its end without unfolding.
@@ -175,26 +176,26 @@ checks in `client-checks.md`.
 ## Folds and Collapse/Expand all
 
 - Everything the Resources panel lists folds. Parts are under headings in a fixed order: Pinned,
-  Recents, Projects, Factory, Blueprints (`SECTIONS`; `Section` in `ui/src/views/navtree.tsx`).
-  Pinned and Recents are drawn only when non-empty.
-- In a browser that kept nothing, Projects, Factory and Blueprints start unfolded; everything under
+  Recents, Projects, Factory (`SECTIONS`; `Section` in `ui/src/views/navtree.tsx`).
+  Pinned and Recents are drawn only when non-empty. What runs in a project is its Behaviours line
+  (*A project's Behaviours page*, below), a page and no fold; the Blueprints part and a project's
+  Blueprints fold are gone, and what a browser kept of their folds is dropped as it is read
+  (`BLUEPRINTS_BEFORE`).
+- In a browser that kept nothing, Projects and Factory start unfolded; everything under
   them, and Pinned and Recents, start folded.
 - The browser keeps only what was turned from how a fold starts (`turned`, `client.turned`; names in
-  `ui/src/folds.ts`: `SECTIONS`, `projectFold`). For the three parts that start unfolded, the name
+  `ui/src/folds.ts`: `SECTIONS`, `projectFold`). For the two parts that start unfolded, the name
   records that it was folded (`section:<part>:folded`, `STARTS_UNFOLDED`, `startsUnfolded`); for
   everything else, that it was unfolded. Code that unfolds a part for somebody hands it to
   `unfoldedAll`, never adds its name. Old names that no longer mean anything are dropped as they are
   read (`turnedNow`); a fold that is taken away is removed too.
 - A project's name opens its page and unfolds it (`openedByName`); pressing it again does not fold
-  it (its arrow does). Repo, a blueprint with parts and Members under Factory open their page only. Opening a channel
+  it (its arrow does). Repo and Members under Factory open their page only. Opening a channel
   unfolds nothing.
 - At the panel's head, Collapse all forgets every fold of that panel (`foldedAll`; the other panels'
-  folds are kept) and Expand all unfolds every fold of what was read (`resourcesFolds`,
-  `blueprintFolds` in `ui/src/blueprintlist.ts`; drawn by `views/folding.tsx`): the parts, each
-  listed project, each project's blueprints, the factory's blueprints with families and parts, and a
-  project's files only where its folder was already looked at on this page (`hasLooked`). It asks
-  the daemon for nothing. The factory's blueprint list is read when the panel first shows
-  (`useBlueprintsRead`).
+  folds are kept) and Expand all unfolds every fold of what was read (`resourcesFolds`; drawn by
+  `views/folding.tsx`): the parts, each listed project, and a project's files only where its folder
+  was already looked at on this page (`hasLooked`). It asks the daemon for nothing.
 - The panel's search box holds open a part where it finds something (`held`); emptied, folds are as
   they were.
 - **The Channels panel folds the same way** (`CHANNELS` in `folds.ts`, `views/grouped.tsx`): its
@@ -374,8 +375,8 @@ checks in `client-checks.md`.
 
 - Each panel that lists things (Resources, Channels, Topics, inbox) has one box under its head
   (`PanelSeek` in `ui/src/views/panelseek.tsx`) that narrows everything the panel lists: in
-  Resources pinned and recents, the Factory lines and Members, the Reference, the factory's
-  blueprints (`sought`), and each project with its contents and files as far as read; in Channels
+  Resources pinned and recents, the Factory lines and Members, and each project with its contents
+  (its Behaviours line among them) and files as far as read; in Channels
   each channel by name (`calledOf`, `hashed`), with groups, pinned and project branches; in Topics
   each topic by title, summary's first line, status and project (`topicsFound`); in the inbox each
   line by sender, place and words.
@@ -383,9 +384,9 @@ checks in `client-checks.md`.
   nothing either (`onOpen` of `Fold` is not called while `held`).
 - Matching is one plain function (`narrowed` in `ui/src/panelsought.ts`, with cases) over a tree
   each panel builds (`projectItem`, `keptItems`, `channelItems`; inbox: `linesFound`), using
-  `wordsOf` and `says` from `blueprintlist.ts`: every typed word must appear in the thing or in the
-  name of a container that carries its name (`shop board` finds Shop's board; Repo or Blueprints
-  carry nothing).
+  `wordsOf` and `says` from `matching.ts`: every typed word must appear in the thing or in the
+  name of a container that carries its name (`shop board` finds Shop's board; Repo carries
+  nothing).
 - A thing that matches itself shows as left, folds and all; a container that matches only through
   its contents shows only those, held open (`held`, arrow inert), and returns to its folds when the
   box is emptied (by hand or Escape, which is then the box's alone).
@@ -426,8 +427,8 @@ checks in `client-checks.md`.
 - The group ends the head's first line (`.head-break`); the page's own head buttons go on the next
   line at the right (a `grow` after the break), so what they open hangs from their right edge. A
   page with nothing after it says `last` (the board, whose view tabs are their own line). Not drawn
-  in the drawer, nor on non-things (a channel, Activity, Measurements, Members, Settings); a
-  blueprint page and something running have none yet.
+  in the drawer, nor on non-things (a channel, Activity, Measurements, Members, Settings);
+  something running has none yet.
 - **The gear is the one thing to press for what else is done with a page.** A new action on a page
   is a gear line before it is a button. Tables that sit beside a table are lines under a
   non-pressable heading (Its tables), each with its side panel mark and its row count as `hint`,
@@ -522,17 +523,11 @@ checks in `client-checks.md`.
 - **A thing's address is a path**, with how it is shown after the `#`: `/shop/test-runs#newest`. One
   grammar of plain values with cases (`addressOf` and `tabAt` in `ui/src/tab.ts`, `tab.test.ts`).
 - The path uses names people know: `/<project>` its page, and under it `board`, `repo` and
-  `repo/<path>`, `git`, `environments`, `pipelines`, `blueprints/<name>`, `<table>` (a table,
-  library or mockups by name; `tables/<table>` for one named like a reserved word) and
-  `<library>/<path>` (a document). Not of a project: `run/<id>`, `instance/<id>`, `inbox/<line>`,
-  `reference`, `reference/<entry>`, `blueprint/<name>`.
-- `blueprints/<name>` opens the project's own blueprint of that name, its fork of one that ships
-  among them, as the file it is (as its Blueprints line in the side panel opens it), and that
-  file's tab says this address, wherever the file is kept (`@blueprints/` or a folder of its
-  repository). Which name is whose own comes from what the page read of what each project uses
-  (`/api/blueprints/used`, the `Owns` of `tab.ts`), read first if the project is not there yet. A
-  name the project has nothing of is what ships under it, opened for the project. What ships,
-  opened for a project whose fork stands in for it, is `/blueprint/<name>?project=<project>`.
+  `repo/<path>`, `git`, `environments`, `pipelines`, `behaviours`, `<table>` (a table, library or
+  mockups by name; `tables/<table>` for one named like a reserved word) and `<library>/<path>` (a
+  document). Not of a project: `run/<id>`, `instance/<id>`, `inbox/<line>`. (`reference` and
+  `blueprint` stay words no project takes, and `blueprints` a word under a project that is no
+  table's, so that an address of the Reference or of a blueprint from before opens nothing.)
 - After `#`: a view by name (`ui/src/viewshown.ts`), a line (`L12`), a document's comments
   (`comments`), a card and a comment of it (`shop-17/c-482`), or a row of another table by id
   (`shop-test-runs-4`, valid only for that project and table), which opens the row's form over its
@@ -565,7 +560,7 @@ checks in `client-checks.md`.
 ## A project's Repo
 
 - A project is not assumed to be software. What it has is listed directly under it (`ProjectTree`:
-  board, tables except those beside another, libraries, mockups, the blueprints it uses, and its
+  board, tables except those beside another, libraries, mockups, its Behaviours, and its
   files where its folder was given), with no word for what kind of project it is. Its folder is its
   Repo: a page of the folder as it is, saying nothing of source control (line `Shop repo`, `Its
   repo` on the project's page).
@@ -639,3 +634,35 @@ checks in `client-checks.md`.
   card shows its row in its Details (`views/cardrows.tsx`) and in the table's tab beside them, both
   over `cardtabs.ts` (`aboutCards`, `rowsAbout`, `cellsOf`). It is applied by hand. `gitpage.mjs`
   and `gitwork.mjs` check it.
+
+## A project's Behaviours page
+
+- What runs in a project is its **Behaviours** page (`views/behaviours.tsx`, `behaviourlist.ts`,
+  `GET /api/projects/{id}/behaviours`): a row a behaviour the project runs, with its version, what
+  it is written in, its settings as the project has them (those of its running instances, or of
+  its newest where none runs) and its latest run. It is read once and follows `/api/events`
+  (instances of the project beginning, ending or changing, their runs, a behaviour loaded or made
+  current). Its line is under a project in the side panel for whoever may read what runs, where
+  something runs in the project (`listsRuns`); its outline key is `behaviours`, and `blueprints`,
+  the line it replaced, is still read and names nothing drawn. A blueprint applied as a text is no
+  behaviour and is not listed: the page says how many run so (`texts`).
+- **One opened in the drawer** says what it says of itself, its settings, its instances and its
+  latest runs (each opening the run's page). It is where a person does what made sense on a
+  blueprint's page before:
+  - **Settings…** beside an instance opens the form of what it takes (`views/applying.tsx`, fed by
+    `paramsOf` of `behaving.ts` from its meta), starting at what the instance is set to; Apply
+    applies it again by the behaviour's name under its key, project, environment and labels
+    (`againOf`). One that something else started is changed where that is. What is a row of the
+    project's tables (its team, the board's stages and steps, the pipelines' triggers, its flags)
+    is changed in those tables or their files (`mw settings`), which the drawer says.
+  - **Compare…** opens the comparison drawer (`views/compared.tsx`, `compareWays`): a way starts
+    the behaviour as it is, another version of it (`name@version`) or another behaviour the factory
+    keeps (`behaviourread.ts`), each handed what it is handed; what it is compared by and what is
+    counted are as a comparison's always were. Comparisons are then read where the measurements
+    are.
+  - Its runs open on their own page (`views/pipelinerun.tsx`), by their steps; there is no graph.
+- An instance's own page (`views/behaving.tsx`) says the same of one instance, with what its newest
+  run decided. One of a blueprint from before says it runs a text that is no longer shown, and
+  lists its runs.
+- `ui/scripts/behaviours.mjs` checks it.
+

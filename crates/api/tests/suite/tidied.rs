@@ -1,5 +1,5 @@
 //! A round as a list: what is done with a card where it is worked is the
-//! work, the keeping of it and the sending, each a small blueprint, and
+//! work, the keeping of it and the sending, each a small behaviour, and
 //! what the project's `segments` lays between them or in the place of one.
 //!
 //! A row between the work and the keeping (`std/run`, with a command of
@@ -34,7 +34,7 @@ async fn add(rig: &Rig, title: &str, labels: &[&str]) -> String {
     rig.send("/api/board/shop/items", card).await["id"].as_str().unwrap().to_string()
 }
 
-/// The blueprints that were started for a card's round, by what each is called.
+/// The behaviours that were started for a card's round, by what each is called.
 async fn segments_of(rig: &Rig, id: &str) -> Vec<(String, String)> {
     let query =
         journal::EventQuery { topics: "instance.started".into(), limit: 10_000, ..Default::default() };
@@ -45,7 +45,7 @@ async fn segments_of(rig: &Rig, id: &str) -> Vec<(String, String)> {
         .filter(|event| event.data["key"].as_str().is_some_and(|key| key.starts_with(&its)))
         .map(|event| {
             let text = |name: &str| event.data[name].as_str().unwrap().to_string();
-            (text("key"), text("blueprint"))
+            (text("key"), text("behaviour"))
         })
         .collect()
 }
@@ -70,8 +70,8 @@ async fn a_command_a_row_lays_between_the_work_and_the_keeping_is_run_before_any
     assert!(dir.join("TIDIED.md").exists(), "and merged");
 
     // The round was the work, the row's command, and the keeping, in that order.
-    let did: Vec<String> = segments_of(&rig, &id).await.into_iter().map(|(_, blueprint)| blueprint).collect();
-    assert_eq!(did, ["std/work", "std/run", "std/keep"]);
+    let did: Vec<String> = segments_of(&rig, &id).await.into_iter().map(|(_, behaviour)| behaviour).collect();
+    assert_eq!(did, ["std/work@12", "std/run@9", "std/keep@3"]);
     assert_eq!(given(&rig, "shop-worker-1").await.len(), 1);
     assert_eq!(given(&rig, "shop-reviewer-1").await.len(), 1);
 }
@@ -160,8 +160,8 @@ async fn a_card_whose_command_does_not_pass_goes_back_to_whoever_worked_it_with_
     assert!(worked[1].contains("This card was sent back"), "{}", worked[1]);
     assert!(worked[1].contains(&format!("`{run}` did not pass: only one change")), "{}", worked[1]);
     assert!(!worked[1].contains("could not be committed"), "{}", worked[1]);
-    let did: Vec<String> = segments_of(&rig, &id).await.into_iter().map(|(_, blueprint)| blueprint).collect();
-    assert_eq!(did, ["std/work", "std/run", "std/work", "std/run", "std/keep"]);
+    let did: Vec<String> = segments_of(&rig, &id).await.into_iter().map(|(_, behaviour)| behaviour).collect();
+    assert_eq!(did, ["std/work@12", "std/run@9", "std/work@12", "std/run@9", "std/keep@3"]);
     assert_eq!(given(&rig, "shop-reviewer-1").await.len(), 1, "looked at once, when it had passed");
     assert_eq!(std::fs::read_to_string(dir.join("CHANGES.md")).unwrap().lines().count(), 2);
     assert_eq!(card(&rig, &id).await["more"]["rounds"].as_u64().unwrap_or(0), 0, "no review sent it back");
@@ -225,44 +225,6 @@ async fn a_card_with_a_label_is_worked_by_the_agent_a_row_names_for_that_label_a
     assert!(first[0].contains("Add a cart"), "{}", first[0]);
 }
 
-#[tokio::test]
-async fn a_whole_round_as_it_was_named_in_a_row_does_all_of_it_and_hands_its_card_on_itself() {
-    let (rig, _) = rig().await;
-    let dir = shop(&rig, json!({})).await;
-    // A project's copy of the round from when a round was one text, kept
-    // under a name of its own beside the ones that ship, so that what it
-    // tells its agent is the files that ship beside those.
-    let before = include_str!("../fixtures/before/std/lane-round.bp")
-        .replace("blueprint: std/lane-round", "blueprint: std/round-of-before");
-    let path = format!("@blueprints/std/{}", brand::blueprint_file("round-of-before"));
-    let body = json!({ "path": path, "content": before });
-    let (status, answer) =
-        rig.call(reqwest::Method::PUT, "/api/projects/shop/file", Some(&rig.token), Some(body)).await;
-    assert_eq!(status, reqwest::StatusCode::OK, "{answer}");
-    let row = json!({ "title": "Round", "stage": "work", "order": 10, "does": "std/round-of-before" });
-    add_row(&rig, "segments", row).await;
-    let id = add(&rig, "Add a cart", &[]).await;
-    move_card(&rig, &id, "ready", None).await;
-    let reviewed = moved(&rig, &id, "review", 0).await;
-    moved(&rig, &id, "done", reviewed).await;
-
-    // It was the one thing done in the card's round: it worked the card,
-    // kept the work and handed the card on, and the keeping that is usual
-    // after the work was not done a second time for it.
-    assert_eq!(
-        segments_of(&rig, &id).await,
-        [(format!("segment-{id}-1"), "std/round-of-before".to_string())]
-    );
-    let query =
-        journal::EventQuery { topics: "board.item.moved".into(), limit: 10_000, ..Default::default() };
-    let moves = rig.said(query).await;
-    let handed_on =
-        moves.iter().find(|event| event.data["id"] == id.as_str() && event.data["to"] == "review");
-    assert_eq!(handed_on.unwrap().data["through"], "std/round-of-before");
-    assert_eq!(given(&rig, "shop-worker-1").await.len(), 1);
-    assert!(dir.join("CHANGES.md").exists(), "merged");
-}
-
 /// A row of `segments` that has one of the role that reviews look at the
 /// work in the card's place before it is kept, offered two words.
 fn look() -> Value {
@@ -285,8 +247,8 @@ async fn a_second_agent_a_row_lays_after_the_work_looks_at_it_before_it_is_kept_
 
     // The round was the work, the look and the keeping, in that order:
     // the look approved, and the work was kept on the card's branch.
-    let did: Vec<String> = segments_of(&rig, &id).await.into_iter().map(|(_, blueprint)| blueprint).collect();
-    assert_eq!(did, ["std/work", "std/turn", "std/keep"]);
+    let did: Vec<String> = segments_of(&rig, &id).await.into_iter().map(|(_, behaviour)| behaviour).collect();
+    assert_eq!(did, ["std/work@12", "std/turn@9", "std/keep@3"]);
     let kept = git(&dir, &["show", "--stat", "--format=%an", &format!("lane/{id}")]);
     assert!(
         kept.contains("CHANGES.md") && kept.starts_with("shop-worker-1"),
@@ -356,8 +318,8 @@ async fn two_a_row_lays_after_the_work_look_at_it_at_once_and_it_is_kept_once_bo
 
     // The round was the work, the council and the keeping, in that order:
     // both approved, and the work was kept on the card's branch.
-    let did: Vec<String> = segments_of(&rig, &id).await.into_iter().map(|(_, blueprint)| blueprint).collect();
-    assert_eq!(did, ["std/work", "std/turn", "std/keep"]);
+    let did: Vec<String> = segments_of(&rig, &id).await.into_iter().map(|(_, behaviour)| behaviour).collect();
+    assert_eq!(did, ["std/work@12", "std/turn@9", "std/keep@3"]);
     let kept = git(&dir, &["show", "--stat", "--format=%an", &format!("lane/{id}")]);
     assert!(kept.contains("CHANGES.md") && kept.starts_with("shop-worker-1"), "{kept}");
     // Each looked for itself, in a conversation of its own, offered the
@@ -401,8 +363,8 @@ async fn work_one_of_two_who_look_at_once_sends_back_goes_to_whoever_worked_it_w
     let card = card(&rig, &id).await;
     assert_eq!(card["status"], "doing");
     assert_eq!(card["more"]["again"][0], "left", "{card}");
-    let did: Vec<String> = segments_of(&rig, &id).await.into_iter().map(|(_, blueprint)| blueprint).collect();
-    assert!(!did.contains(&"std/keep".to_string()), "nothing was kept: {did:?}");
+    let did: Vec<String> = segments_of(&rig, &id).await.into_iter().map(|(_, behaviour)| behaviour).collect();
+    assert!(!did.contains(&"std/keep@3".to_string()), "nothing was kept: {did:?}");
 }
 
 #[tokio::test]

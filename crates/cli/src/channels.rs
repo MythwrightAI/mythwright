@@ -2,7 +2,7 @@
 //! kept to its members, what one is called, says it is for and belongs to,
 //! who manages it, the documents
 //! it keeps to hand, taking one away, what the
-//! factory's blueprints speak as there, and reading and saying things
+//! factory's behaviours speak as there, and reading and saying things
 //! in one.
 
 use serde_json::{Value, json};
@@ -142,7 +142,7 @@ pub async fn channel(client: &Client, args: &Args) -> Result<(), String> {
                 let found = client.get("/api/system/speaker").await?;
                 show(client, &found, || {
                     format!(
-                        "what this factory's blueprints say in a channel is said by `{}`
+                        "what this factory's behaviours say in a channel is said by `{}`
 `{} channel speaker <name>` calls it something else from then on",
                         text(&found, "name"),
                         brand::CLI
@@ -153,7 +153,7 @@ pub async fn channel(client: &Client, args: &Args) -> Result<(), String> {
                 let called = client.post("/api/system/speaker", json!({ "name": name })).await?;
                 show(client, &called, || {
                     format!(
-                        "what this factory's blueprints say is said by `{}` from now on",
+                        "what this factory's behaviours say is said by `{}` from now on",
                         text(&called, "name")
                     )
                 });

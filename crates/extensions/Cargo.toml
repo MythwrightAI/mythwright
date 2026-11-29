@@ -1,6 +1,6 @@
 [package]
 name = "extensions"
-description = "Extension packages: what a package says (its program, its actions, the blueprints it brings, what it shows of a repository, how its program signs in and what it needs behind a wall), and how one turn of its program is run."
+description = "Extension packages: what a package says (its program, its actions, the behaviours it brings, what it shows of a repository, how its program signs in and what it needs behind a wall), and how one turn of its program is run."
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -17,9 +17,12 @@ test = false
 doctest = false
 
 [dependencies]
+runs = { workspace = true }
+projects = { workspace = true }
+behaviour = { workspace = true }
 brand = { workspace = true }
-blueprint = { workspace = true }
 kernel = { workspace = true }
+regex-lite = { workspace = true }
 conductor = { workspace = true }
 hosting = { workspace = true }
 serde = { workspace = true }

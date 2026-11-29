@@ -144,7 +144,7 @@ async fn handed_a_row(rig: &Rig) {
         loop {
             let listed = rig.read("/api/instances?project=shop&live=true&limit=1000").await;
             let all = listed["instances"].as_array().cloned().unwrap_or_default();
-            let reviewing = all.iter().find(|one| one["blueprint"] == "std/reviewing");
+            let reviewing = all.iter().find(|one| one["behaviour"] == "std/reviewing@20");
             if reviewing
                 .is_some_and(|one| one["params"]["segments"].as_array().is_some_and(|rows| rows.len() == 1))
             {

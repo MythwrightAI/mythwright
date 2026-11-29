@@ -58,7 +58,7 @@ impl Scenario for Landed {
     /// came back and not yet done was applied again, and once it was over
     /// that made another, which landed the work a second time.
     async fn act(&self, _: usize, play: &mut Play) {
-        let there = play.rig.read("/api/instances?project=shop&blueprint=landing").await;
+        let there = play.rig.read("/api/instances?project=shop&behaviour=landing").await;
         if there["instances"].as_array().is_some_and(|all| !all.is_empty()) {
             return;
         }
