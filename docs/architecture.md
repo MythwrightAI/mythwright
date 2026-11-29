@@ -4642,7 +4642,15 @@ doing anything; that is the shape of what hammered the old hub.
   inotify on Linux, FSEvents on macOS, ReadDirectoryChangesW on Windows). One
   watcher serves the whole daemon. A service that prints nothing costs
   nothing; one that prints without pause is read at most twenty times a
-  second.
+  second. What follows folders that change as it goes (a project's
+  settings files and its own behaviours' files, which are watched once
+  following is turned on, a first file is written, or the folder moves)
+  keeps the same `Changes` all the while and has it follow the new set
+  (`Watch::within_now`), then reads once each folder it follows anew: a
+  file saved before its folder was watched, or while what follows was busy
+  with something else, is not missed. Asked for afresh each time, the old
+  changes and what they had been told went with them, and a person's edit
+  saved in that moment was never applied.
 - **A process the daemon started** is waited on, and the system says when it
   ends.
 - **A process it inherited** from the daemon before it is nobody's child

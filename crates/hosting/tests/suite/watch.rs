@@ -198,6 +198,40 @@ async fn anything_made_changed_or_removed_in_a_folder_that_is_followed_is_heard_
     let _ = std::fs::remove_dir_all(dir);
 }
 
+#[tokio::test]
+async fn changes_made_to_follow_other_folders_keep_what_they_were_told_and_say_which_folders_are_new() {
+    let Some(watch) = given() else { return };
+    let (one, two) = (folder("now-one"), folder("now-two"));
+    let mut changes = watch.within(&[&one]);
+    let mut marker = watch.files(&[&one.join("marker")]);
+
+    // Told while nobody waited, then made to follow a second folder as
+    // well: what it was told is kept, and the second is said to be new.
+    written_elsewhere(&one.join("settings.toml"), "count = 2");
+    append(&one.join("marker"), "x");
+    soon("the marker", marker.next()).await;
+    assert_eq!(watch.within_now(&mut changes, &[&one, &two]), [two.as_path()]);
+    soon("what was told before", changes.next()).await;
+    // Both are followed now, and the first was never untold.
+    written_elsewhere(&two.join("settings.toml"), "count = 3");
+    soon("a file in the folder followed from now", changes.next()).await;
+    written_elsewhere(&one.join("settings.toml"), "count = 4");
+    soon("a file in the folder followed all the while", changes.next()).await;
+
+    assert_eq!((watch.followers(&one), watch.followers(&two)), (1, 1));
+
+    // Made to follow only the second, the first is no longer told of, and
+    // nothing is said to be new.
+    assert!(watch.within_now(&mut changes, &[&two]).is_empty());
+    assert_eq!((watch.followers(&one), watch.followers(&two)), (0, 1));
+    written_elsewhere(&two.join("settings.toml"), "count = 5");
+    soon("a file in the folder followed still", changes.next()).await;
+    drop(changes);
+    assert_eq!(watch.followers(&two), 0);
+    let _ = std::fs::remove_dir_all(one);
+    let _ = std::fs::remove_dir_all(two);
+}
+
 /// How many of this process's ways of being told of changes are following
 /// `dir`, as the system itself says (Linux lists what each one follows).
 #[cfg(target_os = "linux")]
