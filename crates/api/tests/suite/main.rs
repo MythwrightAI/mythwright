@@ -240,6 +240,7 @@ mod tagged;
 mod taken;
 mod tells;
 mod texted;
+mod texts;
 mod themed;
 mod thousand;
 mod threaded;
