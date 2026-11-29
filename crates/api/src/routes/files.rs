@@ -21,6 +21,8 @@ pub fn routes() -> Router<App> {
         .route("/projects/{id}/tree", get(tree))
         .route("/projects/{id}/file", get(file_read).put(file_write).delete(file_remove))
         .route("/projects/{id}/folders", post(folder_make))
+        // A file brought in from elsewhere, pasted or dropped, under a name of its own: as large as one written as it is.
+        .route("/projects/{id}/files", post(bring).layer(DefaultBodyLimit::max(MAX_RAW_BYTES as usize)))
         // What is written as it is may be a picture, bigger than anything else sent here.
         .route(
             "/projects/{id}/raw",
@@ -59,45 +61,108 @@ async fn file_read(
     Ok(Json(json!({ "path": query.path, "content": content })))
 }
 
-/// A file's own bytes, for what is not text: a picture is shown from here.
+/// A file's own bytes, for what is not text: a picture is shown from here,
+/// a video or a sound played, a PDF opened in the browser's own viewer.
 ///
 /// It is somebody's file and may be anything, so the browser is told not
 /// to guess what it is and not to run it: opened by itself, a page or a
-/// drawing with a script in it stays inert.
+/// drawing with a script in it stays inert. A PDF is the one kind given
+/// no `sandbox`: the browser's viewer does not open a PDF in a document
+/// that is sandboxed, and it is the viewer, not this page's origin, that
+/// runs anything a PDF holds. Nothing in it fetches from elsewhere either
+/// way (`default-src 'none'`). A part of it is handed over where one is
+/// asked for (`Range`), so that a long video can be played from anywhere.
 async fn file_raw(
     State(app): State<App>,
     Auth(who): Auth,
     Path(id): Path<String>,
     Query(query): Query<FileQuery>,
+    headers: axum::http::HeaderMap,
 ) -> ApiResult<axum::response::Response> {
+    use axum::http::StatusCode;
     use axum::http::header::{
-        CONTENT_SECURITY_POLICY, CONTENT_TYPE, REFERRER_POLICY, X_CONTENT_TYPE_OPTIONS,
+        ACCEPT_RANGES, CONTENT_RANGE, CONTENT_SECURITY_POLICY, CONTENT_TYPE, RANGE, REFERRER_POLICY,
+        X_CONTENT_TYPE_OPTIONS,
     };
     use axum::response::IntoResponse;
     who.require("projects:read")?;
     app.studio.projects.may_read_path(&id, &query.path, &who).await?;
     let bytes = app.studio.projects.read_bytes(&id, &query.path).await?;
-    let ending = query.path.rsplit('.').next().unwrap_or_default().to_ascii_lowercase();
-    let kind = match ending.as_str() {
-        "png" => "image/png",
-        "jpg" | "jpeg" => "image/jpeg",
-        "gif" => "image/gif",
-        "webp" => "image/webp",
-        "avif" => "image/avif",
-        "bmp" => "image/bmp",
-        "ico" => "image/x-icon",
-        "svg" => "image/svg+xml",
-        "pdf" => "application/pdf",
-        _ => "application/octet-stream",
+    let kind = kernel::brought::media_of(&query.path);
+    let policy = match kind {
+        "application/pdf" => "default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'self'",
+        _ => "sandbox; default-src 'none'; style-src 'unsafe-inline'",
     };
-    let headers = [
-        (CONTENT_TYPE, kind),
-        (X_CONTENT_TYPE_OPTIONS, "nosniff"),
-        (CONTENT_SECURITY_POLICY, "sandbox; default-src 'none'; style-src 'unsafe-inline'"),
+    let size = bytes.len() as u64;
+    let part = headers
+        .get(RANGE)
+        .and_then(|said| said.to_str().ok())
+        .and_then(|said| kernel::brought::range_of(said, size));
+    let said = [
+        (CONTENT_TYPE, kind.to_string()),
+        (X_CONTENT_TYPE_OPTIONS, "nosniff".to_string()),
+        (CONTENT_SECURITY_POLICY, policy.to_string()),
         // Its address says which page asked (`by`): nothing it leads to is told where it was led from.
-        (REFERRER_POLICY, "no-referrer"),
+        (REFERRER_POLICY, "no-referrer".to_string()),
+        (ACCEPT_RANGES, "bytes".to_string()),
     ];
-    Ok((headers, bytes).into_response())
+    Ok(match part {
+        Some((from, to)) => {
+            let piece = bytes[from as usize..=to as usize].to_vec();
+            let range = (CONTENT_RANGE, format!("bytes {from}-{to}/{size}"));
+            (StatusCode::PARTIAL_CONTENT, said, [range], piece).into_response()
+        }
+        None => (said, bytes).into_response(),
+    })
+}
+
+#[derive(Deserialize)]
+struct Bringing {
+    /// The folder it goes in, from the top of the project; the project itself where nothing is said.
+    #[serde(default)]
+    folder: String,
+    /// The name it came with, which is made safe and numbered where it is taken.
+    #[serde(default)]
+    name: String,
+}
+
+/// A file brought into a folder of a project from somewhere else, pasted
+/// into a document or dropped on a folder: the request's own bytes, under
+/// the name it came with made safe and never over anything already there
+/// (`Projects::bring`). Answers where it is and how a page shows it. What
+/// it is, is what its name says, as where it is read back (`file_raw`);
+/// what the request says it is only gives a name with no ending one.
+async fn bring(
+    State(app): State<App>,
+    Auth(who): Auth,
+    Path(id): Path<String>,
+    Query(asked): Query<Bringing>,
+    headers: axum::http::HeaderMap,
+    bytes: Bytes,
+) -> ApiResult<Json<Value>> {
+    who.require("projects:write")?;
+    if bytes.is_empty() {
+        return Err(
+            Error::invalid(format!("there is nothing in `{}` to put in the project", asked.name)).into()
+        );
+    }
+    let media = headers.get(axum::http::header::CONTENT_TYPE).and_then(|value| value.to_str().ok());
+    let projects = &app.studio.projects;
+    let entry = projects.bring(&id, &asked.folder, &asked.name, media, &bytes, &who).await?;
+    let name = entry.path.rsplit('/').next().unwrap_or(&entry.path).to_string();
+    // A document brought into a library is written as it is, by whom, as one written here.
+    if let Ok(text) = std::str::from_utf8(&bytes)
+        && app.studio.collections.document_at(&id, &entry.path).await.ok().flatten().is_some()
+    {
+        app.studio.records.file_written(&id, &entry.path, None, text, &who).await;
+    }
+    Ok(Json(json!({
+        "path": entry.path,
+        "name": name,
+        "size": entry.size,
+        "media": kernel::brought::media_of(&name),
+        "shown": kernel::brought::shown(&name, &bytes).word(),
+    })))
 }
 
 async fn file_write(

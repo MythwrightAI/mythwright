@@ -80,6 +80,48 @@ impl Projects {
     }
 }
 
+impl Projects {
+    /// Writes a file brought in from somewhere else (pasted, dropped) into
+    /// `folder` of a project, under the name it came with made safe
+    /// (`kernel::brought::safe_name`), numbered where that is taken, and
+    /// says it was added. Never written over anything: each name is tried
+    /// as [`Projects::write_new`] makes a file, which the system refuses
+    /// where anything is there already.
+    pub async fn bring(
+        &self,
+        id: &str,
+        folder: &str,
+        name: &str,
+        media: Option<&str>,
+        body: &[u8],
+        by: &Principal,
+    ) -> Result<Entry> {
+        by.require("projects:write")?;
+        let folder = folder.trim_matches('/');
+        // What is never listed would be written and then be nowhere to be seen.
+        if folder.split('/').any(|part| IGNORED_DIRS.contains(&part)) {
+            return Err(Error::invalid(format!(
+                "`{folder}` is a folder that is never listed, so what is put there would not be seen: choose another"
+            )));
+        }
+        let called = kernel::brought::safe_name(name, media);
+        for n in 1..=MOST_NUMBERED {
+            let name = kernel::brought::numbered(&called, n);
+            let path = if folder.is_empty() { name } else { format!("{folder}/{name}") };
+            match self.write_new(id, &path, body, by).await {
+                Err(err) if err.kind == kernel::ErrorKind::Conflict => continue,
+                done => return done,
+            }
+        }
+        Err(Error::conflict(format!(
+            "`{folder}` already holds {MOST_NUMBERED} files called `{called}` and numbered after it: call this one something else"
+        )))
+    }
+}
+
+/// How many numbered names are tried for a file brought in before it is refused.
+const MOST_NUMBERED: usize = 1000;
+
 /// Where something new of a project's is to be made, with the folders it
 /// is in made first: refused where it is the project itself, or where one
 /// of the folders it would be in is a file.

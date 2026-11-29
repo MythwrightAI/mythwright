@@ -211,6 +211,9 @@ async fn meta(State(app): State<App>, parts: axum::http::request::Parts) -> ApiR
         // is said of it: for whoever draws what somebody may do.
         "scopes": kernel::principal::areas(),
         "agent_scopes": kernel::principal::AGENT_SCOPES,
+        // The largest file that is put in a project as it is (pasted, dropped), for whoever
+        // sends one to say so before it is sent.
+        "most_file_bytes": studio::projects::MAX_RAW_BYTES,
         // And what one this factory does not start is invited with,
         // where nothing is said: that and its own inbox.
         "external_scopes": agents::external::usual(),

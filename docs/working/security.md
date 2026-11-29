@@ -483,6 +483,18 @@ with more authority than whoever asked for it.
 - A library page is somebody's document and is sent with a policy that
   lets nothing in it run (`served::library::PAGE_POLICY`). Anything else
   served from a project's files needs the same thought.
+- A project's file handed over as it is (`GET /api/projects/{id}/raw`)
+  is the kind its name says (`kernel::brought::media_of`), `nosniff`, and
+  sandboxed, with one exception: a PDF is sent without `sandbox` (still
+  `default-src 'none'` and `frame-ancestors 'self'`), since the browser's
+  own viewer opens none that is sandboxed, and it is that viewer, apart
+  from the page's origin, that runs anything the PDF holds. A file
+  brought in (`POST /api/projects/{id}/files`) is named by the daemon and
+  never written over anything (`Projects::bring`); an SVG with script is
+  only ever a file there (`kernel::brought::holds_script`, the rule a
+  library written out uses too). What it is put in is asked as writing
+  any file of the project is, so a folder a table keeps private is not
+  written in by whoever may not read it (`crates/api/tests/suite/dropped.rs`).
 - A mockup's page runs scripts and is never served as one of the daemon's
   own pages: everything under a way in (`served::mockups`) is sent with
   `sandbox` in its policy and sources limited to that way in. A way in

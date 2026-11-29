@@ -374,16 +374,8 @@ impl Site<'_> {
         let bytes = std::fs::read(&file).map_err(|_| "that file could not be read")?;
         // A drawing of this kind can hold script, which runs where the
         // drawing is opened by itself. One that holds any is left out.
-        if ending == "svg" {
-            let text = String::from_utf8_lossy(&bytes).to_ascii_lowercase();
-            let on = text.split(|c: char| c.is_whitespace() || c == '"' || c == '\'').any(|word| {
-                word.strip_prefix("on").and_then(|rest| rest.split_once('=')).is_some_and(|(name, _)| {
-                    !name.is_empty() && name.chars().all(|c| c.is_ascii_alphabetic())
-                })
-            });
-            if on || text.contains("<script") || text.contains("javascript:") {
-                return Err("that drawing holds script, and nothing that is written out may run");
-            }
+        if ending == "svg" && kernel::brought::holds_script(&bytes) {
+            return Err("that drawing holds script, and nothing that is written out may run");
         }
         self.copied.insert(target.to_string(), bytes);
         Ok(())
