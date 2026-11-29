@@ -62,3 +62,10 @@ test('a board with one column adds a card to it and a column after it; one with 
   // Every line is still there, and each does what it did.
   assert.deepEqual(none.map((line) => line.does), ['card', 'column', 'arrange', 'layout']);
 });
+
+test('a board that keeps kinds has a line for them after its columns, saying how many there are and what is offered', () => {
+  const lines = boardLines(['todo'], 'Board', '4 kinds, 1 offered');
+  assert.deepEqual(lines[3], { label: 'Change the kinds', hint: '4 kinds, 1 offered', does: 'kinds' });
+  assert.equal(lines.at(-1)!.does, 'layout');
+  assert.equal(boardLines(['todo'], 'Board').length, 4, 'none where it keeps none');
+});

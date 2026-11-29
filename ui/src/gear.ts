@@ -42,24 +42,27 @@ export function besideLines(sat: Sat[]): Worded<string>[] {
 }
 
 /** What can be done to a board from its gear. */
-export type Tool = 'card' | 'column' | 'arrange' | 'layout';
+export type Tool = 'card' | 'column' | 'arrange' | 'layout' | 'kinds';
 
 /**
  * The lines for what can be done to a board with these columns: a card
  * added to its first, a column added after its last, the columns put in
  * another order or one taken away, and how the view being looked at is
  * laid out, which says how it is laid out now (`laid`) where that is
- * known. Each says in a few words what it does, at the end of its line;
+ * known; and the kinds its cards may be, with how many there are
+ * (`kinds`), where the board keeps them. Each says in a few words what it does, at the end of its line;
  * a board with no column says of none. What arranging the columns is
  * does not fit beside so long a name at the menu's width, and is said
  * under it.
  */
-export function boardLines(columns: string[], laid?: string): Pressed<Tool>[] {
+export function boardLines(columns: string[], laid?: string, kinds?: string): Pressed<Tool>[] {
   const [first, last] = [columns[0], columns[columns.length - 1]];
   return [
     { label: 'Add a card', hint: first ? `to ${first}` : undefined, does: 'card' },
     { label: 'Add a column', hint: last ? `after ${last}` : undefined, does: 'column' },
     { label: 'Arrange the columns', note: 'Change their order, or take one away.', does: 'arrange' },
+    // The kinds its cards may be, where it keeps them (a board from before has none until it is started again).
+    ...(kinds === undefined ? [] : [{ label: 'Change the kinds', hint: kinds, does: 'kinds' as const }]),
     { label: 'Layout', hint: laid, does: 'layout' },
   ];
 }

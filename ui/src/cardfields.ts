@@ -1,5 +1,6 @@
-// What a card's form says of some of the fields its board keeps: what people call the cards a card waits on and
-// the cards it fixes (the board's `after` and `fixes`, which name cards of the same board), with a line under each
+// What a card's form says of some of the fields its board keeps: what people call its kind, the card it is part of,
+// the cards it waits on and the cards it fixes (the board's `kind`, `part_of`, `after` and `fixes`, the last three of
+// which name cards of the same board), with a line under each
 // saying what it does; and, in a review field the card leaves empty, what applies instead and where that comes
 // from, as the daemon lays the card's review out (`cardreview.ts`). Nothing here works anything out.
 
@@ -8,6 +9,8 @@ import type { Field } from './table.ts';
 
 /** What the form calls the board's own fields that name other cards, and what it says under each. */
 const OWN: Record<string, { label: string; says: string }> = {
+  kind: { label: 'Kind', says: '' },
+  part_of: { label: 'Part of', says: 'This card is one of the parts of that one.' },
   after: { label: 'Waits on', says: 'This card is started only once these are done.' },
   fixes: { label: 'Fixes', says: 'This card is a fix for these.' },
 };
@@ -35,5 +38,12 @@ export function placeholderOf(field: Field, review: CardReview | null): string |
   const cell = review?.cells.find((one) => one.name === field.name);
   if (cell) return cell.from === 'card' ? undefined : `${cell.value}, ${cell.from === 'column' ? "the column's" : 'by default'}`;
   if ((field.kind === 'records' || field.kind === 'record') && field.of[0] === 'board') return "Type part of a card's title";
+  if (field.kind === 'record' && field.of[0] === 'kinds' && !field.added) return 'None';
   return undefined;
+}
+
+/** The fields a card's form holds beyond a card's own, in the order it holds them: its kind and what it is part of first. */
+export function inFormOrder(fields: Field[]): Field[] {
+  const first = (field: Field) => (ownOf(field) && (field.name === 'kind' || field.name === 'part_of') ? (field.name === 'kind' ? 0 : 1) : 2);
+  return [...fields].sort((a, b) => first(a) - first(b));
 }

@@ -1,0 +1,79 @@
+// What a card's face says of what it is and what it is part of: its kind, in the colour the kind is drawn in, the card
+// it is part of by its title, and of a card that others are part of, how many of them are done ("1 of 2 done", by
+// the board's finished column, its last).
+// Nothing where it is of no kind and nothing is part of it, so that a card that says neither keeps no line for it.
+
+import { cardKind, parentOf, partsOf, progressSaid } from '../kinds.ts';
+import type { Row } from '../table.ts';
+
+interface Card {
+  id: string;
+  status: string;
+  title?: string;
+  more?: Record<string, unknown>;
+}
+
+/** Whether a card has anything for this line to say. */
+export function hasKindLine(card: Card, kinds: Row[], cards: Card[], finished: string | undefined): boolean {
+  return cardKind(card.more, kinds) !== null || parentOf(card.more) !== null || partsOf(card.id, cards, finished).parts.length > 0;
+}
+
+/** The line. */
+export function CardKind({ card, kinds, cards, finished }: { card: Card; kinds: Row[]; cards: Card[]; finished: string | undefined }) {
+  const kind = cardKind(card.more, kinds);
+  const parts = partsOf(card.id, cards, finished);
+  const progress = progressSaid(parts);
+  // What it is part of, by its title, where that is a card of the board.
+  const parent = cards.find((one) => one.id === parentOf(card.more));
+  if (!kind && !progress && !parent) return null;
+  return (
+    <span class="row card-kind">
+      {kind && (
+        <span class={`tag tag-${kind.tag} tag-small`} data-kind={kind.id} title={`Of kind ${kind.title}`}>
+          {kind.title}
+        </span>
+      )}
+      {progress && (
+        <span class="badge plain card-parts" title={`${parts.parts.length === 1 ? 'One card is' : `${parts.parts.length} cards are`} part of this one: ${progress}, by the board's last column.`}>
+          {progress}
+        </span>
+      )}
+      {parent && (
+        <span class="faint truncate card-parent" title={`Part of ${parent.title ?? parent.id}`}>
+          Part of {parent.title ?? parent.id}
+        </span>
+      )}
+    </span>
+  );
+}
+
+/**
+ * A card's parts in its form, under what it holds: how many of them are done, and each by its title and the column it
+ * is in, pressed to open it. Nothing where no card is part of it; what it is part of is a field of the form (Part of).
+ */
+export function CardParts({ card, rows, finished, onOpen }: { card: string; rows: Row[]; finished: string | undefined; onOpen: (id: string) => void }) {
+  // In the order they were added, wherever each stands on the board.
+  const cards = [...rows].sort((a, b) => a.number - b.number).map((row) => ({ id: row.id, status: String(row.data.status ?? ''), more: row.data, title: String(row.data.title ?? row.id) }));
+  const parts = partsOf(card, cards, finished);
+  if (parts.parts.length === 0) return null;
+  return (
+    <div class="card-parts-list" role="group" aria-label="Its parts">
+      <span class="faint">
+        Its parts: <span class="card-parts-said">{progressSaid(parts)}</span>
+      </span>
+      <ul>
+        {parts.parts.map((id) => {
+          const part = cards.find((one) => one.id === id)!;
+          return (
+            <li key={id} class="row">
+              <button type="button" class="ghost link grow truncate" data-part={id} onClick={() => onOpen(id)}>
+                {part.title}
+              </button>
+              <span class={part.status === finished ? 'badge ok' : 'faint'}>{part.status}</span>
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
+}

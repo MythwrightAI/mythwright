@@ -26,6 +26,8 @@ import { CardTabs } from './cardtabs.tsx';
 import { CardTalk } from './cardtalk.tsx';
 import { answerIn } from '../cardasked.ts';
 import { CardInputs } from './cardinputs.tsx';
+import { CardParts } from './cardkind.tsx';
+import { openNamed } from './relation.tsx';
 import { HeldNow } from './holding.tsx';
 import { CardHere } from './present.tsx';
 import { useJourney } from './journey.tsx';
@@ -281,6 +283,7 @@ export function CardForm({ item, about, at, onChanged, onDone }: { item: Item; a
       >
         <HeldNow project={item.project} card={item.id} />
       </CardInputs>
+      <CardParts card={item.id} rows={about.others.board?.rows ?? []} finished={columns.at(-1)} onOpen={(id) => openNamed(item.project, 'board', id)} />
       <p class="faint">
         {/* By whoever its history says added it: the factory's bot where a blueprint did, the blueprint after it, and never whoever applied it. */}
         In {item.status} · added {ago(item.created)} by {added?.who ?? item.created_by.split(':')[0]}

@@ -5,7 +5,8 @@ import { Fragment } from 'preact';
 
 import { heldBy } from '../ordered.ts';
 import type { Only } from '../ordered.ts';
-import type { Field } from '../table.ts';
+import type { Field, Named } from '../table.ts';
+import { calledIn } from './layouts.tsx';
 import { Tag, worded } from './tag.tsx';
 
 interface HeldProps {
@@ -18,10 +19,12 @@ interface HeldProps {
   of?: number;
   /** Shows every record again. Not given where the view is not somebody's to change here. */
   onClear?: () => void;
+  /** The records the fields name, each said by what it is known by. */
+  named?: Named;
 }
 
 /** A line in a view's head saying what it is held to; nothing, for a view that shows everything. */
-export function Held({ only, fields, what, shown, of, onClear }: HeldProps) {
+export function Held({ only, fields, what, shown, of, onClear, named }: HeldProps) {
   const held = heldBy(only, fields);
   if (held.length === 0) return null;
   return (
@@ -35,7 +38,7 @@ export function Held({ only, fields, what, shown, of, onClear }: HeldProps) {
             {any.map((thing, at) => (
               <Fragment key={thing}>
                 {at > 0 ? ' or ' : ''}
-                {worded(field) ? <Tag of={thing} small /> : thing}
+                {worded(field) ? <Tag of={thing} small /> : calledIn(thing, field, named)}
               </Fragment>
             ))}
           </Fragment>

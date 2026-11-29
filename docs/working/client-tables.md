@@ -90,7 +90,8 @@ document comment panel. General client rules are in `client.md`; the side panel 
   meanwhile is offered without the field being opened again.
 - A card's form calls the board's own relations to its cards what people call them, unless
   somebody called the column something else: `after` is **Waits on** and `fixes` is **Fixes**, each
-  with a line under it saying what it does (`ui/src/cardfields.ts`, `says` of `FieldInput`), and
+  with a line under it saying what it does (`ui/src/cardfields.ts`, `says` of `FieldInput`); `kind` is
+  **Kind** and `part_of` **Part of**, held first among what the board keeps (`inFormOrder`); and
   the picker says a card is found by typing part of its title. The card's own review fields,
   left empty, say as their placeholder what applies and where that comes from, read once with
   the line under the form that says the card's review (`useReview`). `waitson.mjs` checks it.
@@ -182,9 +183,11 @@ document comment panel. General client rules are in `client.md`; the side panel 
   and any table (`laid.tsx`); neither knows a card.
 - A record is done at the last option of its choice and begun anywhere past the first. The head
   of "can be begun" counts those at the first option and says where the rest are.
-- A card's `part_of` is text (a reference field would be refused because the board is made
-  before any feature table). A band is named by the record of that id where the reader may read
-  one (`useCalled`), else by the text.
+- A card's `part_of` names another card of its board (a `record` of `board`), and its `kind` a row of
+  the board's `kinds`. A band is named by what the record of that id is called (`bandCalled`, the
+  board's own rows in `named`); a view is offered to be gathered by a relation to its own table
+  where two records share a value of it (`groupable`), and held to any relation a record fills
+  (`holdable`), each said by what it names (`calledIn` in `views/layouts.tsx`, `views/held.tsx`).
 - What is folded (a band, the done column) is the reader's, kept in the browser. Where no record
   says anything in the grouping field, no band is drawn.
 - Where everything not done can be begun there is one step, and its cards flow in rows across

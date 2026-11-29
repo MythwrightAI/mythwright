@@ -76,7 +76,7 @@ export async function boardGear({ page, out, expect }) {
   const tail = lines.slice(lines.indexOf('Measurements of Shop') + 1);
   expect(
     `the board's gear to say, under what it had, its tables under a heading, then its tools and Layout, and last when it was changed; got ${lines.join(' | ')}`,
-    lines[0] === 'Copy link' && tail.length === 8 && tail.slice(0, 7).join(' | ') === 'Its tables | Extras 1 extra | Add a card to backlog | Add a column after done | Arrange the columns | Change their order, or take one away. | Layout Board' && /^Last edited/.test(tail[7]),
+    lines[0] === 'Copy link' && tail.length === 10 && tail.slice(0, 9).join(' | ') === 'Its tables | Extras 1 extra | Kinds 4 kinds | Add a card to backlog | Add a column after done | Arrange the columns | Change their order, or take one away. | Change the kinds 4 kinds | Layout Board' && /^Last edited/.test(tail[9]),
   );
   expect('nothing of the board or its head to move as the menu opens', (await still(page)) === before);
   await onScreen(page, expect, menu, "on the board's page");
@@ -101,6 +101,8 @@ export async function boardGear({ page, out, expect }) {
   await menu.getByRole('menuitem', { name: 'Measurements of Shop' }).focus();
   await page.keyboard.press('ArrowDown');
   expect(`the arrow to pass the heading by, got ${await focused(page)}`, (await focused(page)) === 'Extras 1 extra');
+  await page.keyboard.press('ArrowDown');
+  expect(`the arrow to go on to the board's kinds, the other table beside it, got ${await focused(page)}`, (await focused(page)) === 'Kinds 4 kinds');
   await page.keyboard.press('ArrowDown');
   expect(`the arrow to go on to the first tool, got ${await focused(page)}`, (await focused(page)) === 'Add a card to backlog');
   await page.keyboard.press('End');
