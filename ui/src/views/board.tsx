@@ -21,7 +21,8 @@ import { banded as bandedBy } from '../groups.ts';
 import { InTurn } from '../inturn.ts';
 import type { Item as Option } from '../pills.ts';
 import { Select } from '../select.tsx';
-import { agents, attempt, drawer, hints, openTab, projectName, takeHint } from '../store.ts';
+import { agents, attempt, drawer, hints, me, openTab, projectName, takeHint } from '../store.ts';
+import { covers } from '../holds.ts';
 import { GiveBoard } from './giveboard.tsx';
 import { groupable, holdable, shown } from '../ordered.ts';
 import { changed, columns as columnsOf, goesBy, keptIn, layouts as layoutsOf, offered, leavingOut, leftOut, leftOutAtFirst, nameFor } from '../table.ts';
@@ -51,6 +52,7 @@ import { useKept } from './returned.tsx';
 import { aboutOf, CardForm, rowOf, useOthers } from './cardform.tsx';
 import type { About } from './cardform.tsx';
 import { goneBy } from '../drawerkept.ts';
+import { openNewCard } from './newcard.tsx';
 import { showView, viewShown } from '../viewshown.ts';
 import { arrangementOf } from '../slid.ts';
 import { Moves, movedTo } from '../cardsmoved.ts';
@@ -86,7 +88,9 @@ export function BoardView({ project }: { project: string }) {
   const [store, setStore] = useKept<string>('board.store', '');
   const [dragging, setDragging] = useState<string | null>(null);
   const [over, setOver] = useState<{ column: string; before: string | null } | null>(null);
-  const [adding, setAdding] = useState<string | null>(null);
+  // A card's title being written in place, where the view is laid out as a table, a list, a gallery or an order.
+  // A card is otherwise added in the drawer (`newcard.tsx`), from the board's Add card or, laid out as a board, the gear.
+  const [adding, setAdding] = useState(false);
   // Changing the columns: they are the blueprint's, so it is applied again.
   // `add` is for one more of them; `arrange` for the ones there are.
   const [shaping, setShaping] = useState<'add' | 'arrange' | null>(null);
@@ -211,7 +215,7 @@ export function BoardView({ project }: { project: string }) {
   const day = goesBy('calendar', table.fields, view.by) ?? 'created';
   const look = (name: string) => {
     looking.current = seen.current = name;
-    setAdding(null);
+    setAdding(false);
     showView(project, 'board', name);
   };
   // A view is saved with the table: a new one, or the one being looked at, laid out or called something else.
@@ -259,7 +263,7 @@ export function BoardView({ project }: { project: string }) {
 
   // A card added where there is no column to add it in goes to the board's first.
   const addFirst = async (title: string | null) => {
-    setAdding(null);
+    setAdding(false);
     if (title) await attempt(() => api.addItem(project, { title, status: board.columns[0] }));
   };
   const drop = async (column: string, before: string | null) => {
@@ -274,10 +278,33 @@ export function BoardView({ project }: { project: string }) {
     reload();
   };
 
+  // A card is added in the drawer, in a form that stands in the board's first column, which is the one shown first, until
+  // another is chosen there (`newcard.tsx`). It is the board's own action, offered at the right of the row its views
+  // are on, to whoever may change a card; no column has a `+` of its own. Once added it is drawn at once from what adding
+  // answered, at the foot of the column it was added to, before the board is read again. Where a word that it moved
+  // came before that answer (a fleet takes a card on from Ready within a few milliseconds), it is put where the word
+  // says once it has been seen where it was added, so that it slides on from there as any card moved does
+  // (`cardsmoved.ts`), and is never seen to appear where it was taken.
+  const writes = covers(me.value?.principal.scopes ?? [], 'board:write');
+  const added = (card: Item) => {
+    setBoard((was) => (was && !was.items.some((one) => one.id === card.id) ? { ...was, items: [...was.items, card] } : was));
+    requestAnimationFrame(() =>
+      requestAnimationFrame(() =>
+        setBoard((was) => {
+          if (!was) return was;
+          const items = moves.placed(was.items);
+          return items === was.items ? was : { ...was, items };
+        }),
+      ),
+    );
+    reload();
+  };
+  const addCard = () => openNewCard(project, board.columns[0] ?? '', about, added);
   // What can be done to a board is lines of its gear (`gear.ts`), each with a drawing of what it does. How the view is laid
   // out is one of them: it puts away whatever else is open over the page, and hangs where the menu was.
   const does: Record<Tool, () => void> = {
-    card: () => setAdding(board.columns[0] ?? null),
+    // The same drawer where the view is laid out as a board; laid out another way, a card's title is written in place.
+    card: () => (layout === 'board' ? addCard() : setAdding(true)),
     column: () => setShaping('add'),
     arrange: () => setShaping('arrange'),
     layout: () => {
@@ -341,14 +368,28 @@ export function BoardView({ project }: { project: string }) {
             )
           }
         />
-        {/* A new view leaves out what the board says is left out to begin with, whatever the one being looked at shows. */}
-        <ViewTabs
-          views={tabbed}
-          current={view.name}
-          ways={ways}
-          onSelect={look}
-          onAdd={(kind) => save((_, fields, all) => ({ name: nameFor(kind, all.map((one) => one.name)), kind, hides: leftOutAtFirst(fields) }))}
-        />
+        {/* One row for the board's views, on its left, and what can be done to the board, on its right. With more views
+            than fit beside the actions the views take a row of their own under them, where they scroll sideways, and the
+            actions stay where they were (`.view-bar` in `table.css`). */}
+        <div class="view-bar">
+          {/* A new view leaves out what the board says is left out to begin with, whatever the one being looked at shows. */}
+          <ViewTabs
+            views={tabbed}
+            current={view.name}
+            ways={ways}
+            onSelect={look}
+            onAdd={(kind) => save((_, fields, all) => ({ name: nameFor(kind, all.map((one) => one.name)), kind, hides: leftOutAtFirst(fields) }))}
+          />
+          {/* The board's own actions: adding a card is the first, and whatever else a board comes to offer goes beside it. */}
+          {writes && (
+            <div class="board-acts" role="group" aria-label="Board actions">
+              <button type="button" class="board-act" onClick={addCard}>
+                <span aria-hidden="true">+</span>
+                Add card
+              </button>
+            </div>
+          )}
+        </div>
         <Held only={view.only} fields={table.fields} what="card" shown={items.length} of={board.items.length} onClear={() => save((view) => ({ name: view.name, kind: view.kind, only: null }))} />
       </div>
       {layout === 'calendar' && (
@@ -372,7 +413,7 @@ export function BoardView({ project }: { project: string }) {
           heads={{ view, fields: columnsOf(table.fields), groups: table.groups, name: 'board', owner: table.owner, at, rows: every, named: laid.named, change: save }}
           lines={lines}
           wrap={wrap}
-          adding={adding !== null}
+          adding={adding}
           onChange={async (row, field, value) => {
             await attempt(() => api.changeItem(row.id, { [field.name]: value }));
             reload();
@@ -382,14 +423,14 @@ export function BoardView({ project }: { project: string }) {
       )}
       {(layout === 'list' || layout === 'gallery') && (
         <div class="rows-page">
-          {adding !== null && <NewCard onDone={addFirst} />}
+          {adding && <NewCard onDone={addFirst} />}
           {layout === 'list' ? <ListLayout {...laid} fields={inOrder} /> : <GalleryLayout {...laid} fields={inOrder} />}
         </div>
       )}
       {layout === 'order' && (
-        <OrderLayout fields={table.fields} rows={rows} every={every} named={laid.named} by={view.by} doneBy={view.done ?? null} group={banded?.name ?? null} at={at} what="card" onOpen={open} above={adding !== null && <NewCard onDone={addFirst} />} marks={(row) => <CardMarks item={board.items.find((item) => item.id === row.id)!} holds={holdsOf(holding, row.id)} said={talked[row.id]} />} />
+        <OrderLayout fields={table.fields} rows={rows} every={every} named={laid.named} by={view.by} doneBy={view.done ?? null} group={banded?.name ?? null} at={at} what="card" onOpen={open} above={adding && <NewCard onDone={addFirst} />} marks={(row) => <CardMarks item={board.items.find((item) => item.id === row.id)!} holds={holdsOf(holding, row.id)} said={talked[row.id]} />} />
       )}
-      {layout === 'board' && <Bands rows={rows} by={banded} named={laid.named} at={at} each={(only, first) => <div class="board">
+      {layout === 'board' && <Bands rows={rows} by={banded} named={laid.named} at={at} each={(only) => <div class="board">
         {board.columns.map((column) => {
           const cards = items.filter((item) => item.status === column && (!only || only.some((row) => row.id === item.id))).sort((a, b) => a.position - b.position);
           return (
@@ -417,19 +458,8 @@ export function BoardView({ project }: { project: string }) {
                   <ColumnSetUp project={project} sat={sat} column={column} columns={board.columns} />
                 </span>
                 <span class="faint">{cards.length}</span>
-                <button class="ghost icon" aria-label={`Add a card to ${column}`} onClick={() => setAdding(column)}>
-                  +
-                </button>
               </div>
               <div class="cards">
-                {adding === column && first && (
-                  <NewCard
-                    onDone={async (title) => {
-                      setAdding(null);
-                      if (title) await attempt(() => api.addItem(project, { title, status: column }));
-                    }}
-                  />
-                )}
                 {cards.map((item) => (
                   <article
                     key={item.id}
@@ -562,6 +592,11 @@ export function moved(items: Item[], id: string, column: string, before: string 
   return items.map((item) => (item.id === id ? { ...item, status: column, position } : item));
 }
 
+/**
+ * A card's title written in place, over a list, a gallery or an order of the cards: added to the board's
+ * first column on Enter or as the field is left. A board's columns have none, and no `+` either: a card is
+ * added in the drawer (`newcard.tsx`).
+ */
 function NewCard({ onDone }: { onDone: (title: string) => void }) {
   const [title, setTitle] = useState('');
   const input = useFocus<HTMLInputElement>();

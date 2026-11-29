@@ -830,7 +830,8 @@ export const api = {
     call<Collection>('POST', `/collections/${id(project)}/${id(collection)}/views`, view),
   removeView: (project: string, collection: string, view: string) =>
     call<Collection>('DELETE', `/collections/${id(project)}/${id(collection)}/views/${id(view)}`),
-  addItem: (project: string, body: { title: string; body?: string; status?: string }) =>
+  /** Adds a card at the foot of `status` (the board's first column where none is said). `fields` is what else its board keeps of a card, each by its name. */
+  addItem: (project: string, body: { title: string; body?: string; status?: string; labels?: string[]; fields?: Record<string, unknown> }) =>
     call<Item>('POST', `/board/${id(project)}/items`, body),
   /** `note` is what is said as a card is moved: why one in review is sent back. It goes with the move and into the card's history. */
   /** `fields` is what else its board keeps of a card, each by its name; nothing after a name clears it. */

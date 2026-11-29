@@ -378,27 +378,39 @@ await nav.getByText('Board', { exact: true }).click();
 // button of its own for them or for its tables.
 const tool = (name) => gearLine(page, name);
 if ((await headButtons(page)).some((one) => /^(Its tables|Tools)/.test(one))) problems.push(`the board's head still has a button for its tables or its tools: ${(await headButtons(page)).join(' | ')}`);
-await tool('Add a card');
-await page.getByPlaceholder('What needs doing?').fill('Add a shopping cart');
-await page.keyboard.press('Enter');
-await page.locator('.card', { hasText: 'Add a shopping cart' }).waitFor();
+// A card is added in the drawer. Adding one is the board's own action, Add card, at the right of the row its views
+// are on (the gear's line opens the same form): the form stands in the board's first column, and Add puts the card
+// there and the drawer away.
+const addCard = page.locator('.view-head .board-acts').getByRole('button', { name: 'Add card', exact: true });
+await addCard.click();
+const newCard = drawerAtRest(page).getByRole('form', { name: 'New card', exact: true });
+await newCard.getByLabel('Title', { exact: true }).fill('Add a shopping cart');
+const standsIn = await newCard.getByRole('combobox', { name: /^Column/ }).inputValue();
+if (standsIn !== 'backlog') problems.push(`a card added from the board's Add card stands in ${standsIn}, and the board's first column is backlog`);
+await newCard.getByRole('button', { name: 'Add', exact: true }).click();
+await page.locator('.board .column[data-column="backlog"] .card', { hasText: 'Add a shopping cart' }).waitFor();
+await page.locator('.drawer').waitFor({ state: 'detached' });
 // One card is one card. And the board's five columns are all in the window
-// at this width with the side panel open, each with its `+` inside it: the
-// last was cut off at the window's edge, its `+` with it.
+// at this width with the side panel open, each with how many cards it has
+// inside it and none with a `+` of its own: the last was cut off at the
+// window's edge, the end of its head with it. Add card is in the window too.
 const counted = (await page.locator('.view-head .muted').first().innerText()).trim();
 if (counted !== '1 card') problems.push(`a board with one card says "${counted}"`);
 const columnsAt = await page.locator('.board > .column').evaluateAll((all) =>
   all.map((column) => {
     const box = column.getBoundingClientRect();
-    const plus = column.querySelector('.column-head button[aria-label^="Add a card"]')?.getBoundingClientRect();
-    return { left: box.left, right: box.right, plus: plus ? { left: plus.left, right: plus.right } : null };
+    const count = column.querySelector('.column-head > .faint')?.getBoundingClientRect();
+    return { left: box.left, right: box.right, count: count ? { left: count.left, right: count.right } : null, plus: column.querySelector('.column-head button[aria-label^="Add a card"]') !== null };
   }),
 );
 if (columnsAt.length !== 5) problems.push(`the board has ${columnsAt.length} columns`);
 for (const [nth, column] of columnsAt.entries()) {
   if (column.right > 1440 || column.left < 0) problems.push(`column ${nth + 1} of the board is not wholly in the window: ${JSON.stringify(column)}`);
-  if (!column.plus || column.plus.left < column.left || column.plus.right > column.right) problems.push(`the + of column ${nth + 1} is not inside it: ${JSON.stringify(column)}`);
+  if (!column.count || column.count.left < column.left || column.count.right > column.right) problems.push(`the count of column ${nth + 1} is not inside it: ${JSON.stringify(column)}`);
+  if (column.plus) problems.push(`column ${nth + 1} of the board still has a + of its own`);
 }
+const addCardAt = await addCard.boundingBox();
+if (!addCardAt || addCardAt.x < 0 || addCardAt.x + addCardAt.width > 1440) problems.push(`the board's Add card is not wholly in the window: ${JSON.stringify(addCardAt)}`);
 await shot('board');
 
 // A board is a table underneath, and other views of it are saved beside

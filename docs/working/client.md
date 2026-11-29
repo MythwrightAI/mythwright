@@ -671,7 +671,9 @@ that is not a single page. The side panel and page heads are in `client-panels.m
   not offered. The assignee is shown with `assignedTo`, never an account id.
 - What is typed in the panel's form is kept by the tab in its own part of the scope (`Part`,
   `forgetPart` in `views/returned.tsx`, `partScope`) and let go when the form is done or Back is
-  pressed. Something new a card's form shows goes in `CardForm`, and so in both places.
+  pressed. Something new a card's form shows goes in `CardForm`, and so in both places; a new
+  input of a card goes in `CardInputs` (`views/cardinputs.tsx`), which the form of a card being
+  added draws too (`views/newcard.tsx`, see `board.md`).
   `toolscard.mjs` (run by `tools.mjs`) checks the panel's form against the drawer's.
 - A record form has no place for a field its table marks as kept for whatever looks after the
   record: one both `hidden` and `quiet` (`keptForItself` in `ui/src/table.ts`). It is told by

@@ -226,8 +226,8 @@ try {
     expect(`everything to be inside ${how}, got ${found.outside.join('; ')}`, found.outside.length === 0);
     expect(`nothing to scroll sideways ${how}, by ${found.sideways} and the page by ${found.page}`, found.sideways <= 0 && found.page <= 0);
   };
-  // What a column's head is made of: its name, the mark for what is set up for it, how many cards, and what adds one.
-  const HEAD = '.column-name > span:first-child, .column-set, .column-head > .faint, .column-head > button';
+  // What a column's head is made of: its name, the mark for what is set up for it and how many cards. Nothing there adds one.
+  const HEAD = '.column-name > span:first-child, .column-set, .column-head > .faint';
   await page.keyboard.press('Escape');
   await menu.waitFor({ state: 'detached' });
   await laid('in the board\'s head', '.view-head', 'h1, button, .muted');

@@ -46,6 +46,17 @@ export class Moves {
     return this.count;
   }
 
+  /**
+   * `items` with each card a word has moved since the last reading that heard it put where that word says, leaving
+   * the words be: a card drawn before any reading had it (one just added, drawn from what adding answered, once it
+   * has been seen there) is put where the fleet already took it on to. The same `items` where nothing moves.
+   */
+  placed<T extends Placed>(items: T[]): T[] {
+    let shown = items;
+    for (const [id, move] of this.since) shown = movedTo(shown, id, move.to);
+    return shown;
+  }
+
   /** The cards as a reading asked at `asked` says them, but for each moved by a word since, put where that word says. */
   over<T extends Placed>(items: T[], asked: number): T[] {
     let shown = items;

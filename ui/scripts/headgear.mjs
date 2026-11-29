@@ -178,13 +178,10 @@ export async function boardGear({ page, out, expect }) {
   await page.keyboard.press('Escape');
   await hung.waitFor({ state: 'detached' });
 
-  // Each tool does what it says: a card is written in the board's first column, and the columns are asked about,
-  // with the caret where a new one is typed when one is to be added and nothing being typed when they are arranged.
-  await gearLine(page, /^Add a card/);
-  const writing = page.locator('.column').first().getByPlaceholder('What needs doing?');
-  await writing.waitFor();
-  await writing.press('Escape');
-  await writing.waitFor({ state: 'detached' });
+  // Each tool does what it says: a card is added in the drawer, in a form that stands in the board's first column
+  // with its title having the keyboard, and the columns are asked about, with the caret where a new one is typed
+  // when one is to be added and nothing being typed when they are arranged.
+  await newCards({ page, expect });
   for (const [name, typing] of [[/^Add a column/, true], [/^Arrange the columns/, false]]) {
     await gearLine(page, name);
     const asked = page.getByRole('dialog');
@@ -199,6 +196,53 @@ export async function boardGear({ page, out, expect }) {
     await asked.waitFor({ state: 'detached' });
   }
   expect('the board to be as it was once each tool has been put away', (await still(page)) === before);
+}
+
+/**
+ * A card being added, on a board laid out as a board. No column has a `+`: adding one is the board's own
+ * action, Add card, at the right of the row its views are on, opposite them. It and the gear's line open a new
+ * card's form in the drawer, standing in the board's first column, and nothing is written in a column itself.
+ * Escape and Cancel put the form away and add nothing, and what was written is not there the next time. It
+ * adds no card: the board is left as it was found.
+ */
+async function newCards({ page, expect }) {
+  const drawer = drawerAtRest(page);
+  const form = drawer.getByRole('form', { name: 'New card', exact: true });
+  const title = form.getByLabel('Title', { exact: true });
+  const standing = () => form.getByRole('combobox', { name: /^Column/ }).inputValue();
+  const cards = () => page.locator('.board .card').count();
+  const columns = await page.locator('.board .column').evaluateAll((all) => all.map((one) => one.dataset.column));
+  const had = await cards();
+
+  await gearLine(page, /^Add a card/);
+  await drawer.getByRole('heading', { name: 'New card', exact: true }).waitFor();
+  await title.waitFor();
+  expect(`a card added from the gear to stand in the board's first column, ${columns[0]}; got ${await standing()}`, (await standing()) === columns[0]);
+  expect('the title of a new card to have the keyboard', await title.evaluate((one) => one === document.activeElement));
+  expect('nothing to be written in a column itself where a card is added', (await page.locator('.board .column input').count()) === 0);
+  expect('a card that is not one yet to have nothing said on it, and no way to delete it', (await drawer.getByRole('tab').count()) === 0 && (await drawer.getByRole('button', { name: 'Delete', exact: true }).count()) === 0);
+  await title.fill('Never added');
+  await title.press('Escape');
+  await drawer.waitFor({ state: 'detached' });
+  expect(`Escape to add nothing: ${had} cards before it, ${await cards()} after`, (await cards()) === had);
+
+  // No column has a `+` of its own: what its head holds to press is the mark for what is set up for it, where there is one.
+  const plusses = await page.locator('.board .column-head button').evaluateAll((all) => all.filter((one) => /^Add a card/.test(one.getAttribute('aria-label') ?? '') || one.textContent.trim() === '+').length);
+  expect(`no column of the board to have a + that adds a card, got ${plusses}`, plusses === 0);
+  // The board's own action: at the right of the row its views are on, the views at its left, on one line while they fit.
+  const act = page.locator('.view-head .board-acts').getByRole('button', { name: 'Add card', exact: true });
+  const [row, tabs, at] = [await page.locator('.view-head .view-bar').boundingBox(), await page.locator('.view-head .view-bar > .view-tabs').boundingBox(), await act.boundingBox()];
+  expect(`Add card to be at the right of the views' row and the views at its left: ${JSON.stringify(at)} and ${JSON.stringify(tabs)} in ${JSON.stringify(row)}`, Math.abs(row.x + row.width - (at.x + at.width)) <= 1 && Math.abs(tabs.x - row.x) <= 1 && at.x >= tabs.x + tabs.width);
+  expect(`Add card to be on the views' own line while they fit beside it: ${JSON.stringify(at)} beside ${JSON.stringify(tabs)}`, at.y < tabs.y + tabs.height && tabs.y < at.y + at.height);
+  await act.click();
+  await title.waitFor();
+  expect(`a card added from Add card to stand in the board's first column, ${columns[0]}; got ${await standing()}`, (await standing()) === columns[0]);
+  expect('the title of a card added from Add card to have the keyboard', await title.evaluate((one) => one === document.activeElement));
+  expect(`what was written in a form that was put away not to be in the next; got ${await title.inputValue()}`, (await title.inputValue()) === '');
+  await title.fill('Never added either');
+  await form.getByRole('button', { name: 'Cancel', exact: true }).click();
+  await drawer.waitFor({ state: 'detached' });
+  expect(`Cancel to add nothing: ${had} cards before it, ${await cards()} after`, (await cards()) === had && (await page.locator('.board .card', { hasText: 'Never added' }).count()) === 0);
 }
 
 /** The board's gear and the layout it hangs, at whatever width the page is: on the screen, under the gear, over its own page, moving nothing. */
