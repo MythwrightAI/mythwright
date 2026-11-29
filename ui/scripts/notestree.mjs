@@ -45,7 +45,7 @@ let page = null;
 try {
   await cli('register', '--email', 'ada@example.com', '--name', 'Ada', '--password', 'correct horse');
   await cli('project', 'create', '--bare', 'Life');
-  await cli('behaviour', 'load', join(repo, 'examples/period-notes/period-notes.js'));
+  await cli('blueprint', 'load', join(repo, 'examples/period-notes/period-notes.js'));
   await cli('apply', 'period-notes', '--project', 'life');
   const add = (table, ...fields) => cli('record', 'add', 'life', table, ...fields);
   await add('years', 'title=2025', 'path=2025');
