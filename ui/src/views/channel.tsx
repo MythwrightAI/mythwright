@@ -939,10 +939,7 @@ function Composer({ channel, thread, members, hint, ask, say, wide, onWide }: Co
             aria-pressed={!!wide}
             onClick={onWide}
           >
-            <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
-              <path d="M7 3.5H3.5v9h9V9" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" />
-              <path d="M9.5 3.5h3V6.5M12.5 3.5 8 8" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" />
-            </svg>
+            {signs.openOut()}
           </button>
         )}
         {/* Beside Send, while what is written names two or more of the agents who talk things over here. */}

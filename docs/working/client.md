@@ -538,6 +538,14 @@ that is not a single page. The side panel and page heads are in `client-panels.m
   live thing kept back.
 - The workbench clips what is past its edge (`overflow: clip`) so nothing scrolls sideways while
   the drawer moves.
+- **Its head ends in an arrow to the right** that puts it away (Close, as Escape does), and,
+  before it, the open-out mark (`signs.openOut`, the composer's widen button's), which opens what
+  it holds in a tab of its own and puts the drawer away: a card on its board, a row in its form
+  over its table, a table, something running on its page. A drawer is handed that page beside its
+  title and body (`page` of `Drawer`, `ui/src/drawerpage.ts`); the button is drawn only where it
+  has one and it is not the tab showing (`opensOut`: a card opened on its own board is not offered
+  there again). Something new opened in the drawer that has a page of its own says it there; a
+  person in the drawer has none yet. `reviewed.mjs` checks it.
 - The drawer reports when it is at rest (`data-rest`, set by `drawn` in `drawer.ts`). **A check
   finds the drawer by that** (`drawerAtRest`, `DRAWER_AT_REST` in `ui/scripts/drawer.mjs`); a
   check that asserts no drawer looks for any `.drawer`; never a pause instead.

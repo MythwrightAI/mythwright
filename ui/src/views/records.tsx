@@ -19,6 +19,8 @@ import { tableLines } from './outline.tsx';
 import { Fragment } from 'preact';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { api } from '../api.ts';
+import type { Collection } from '../api.ts';
+import type { Paged } from '../drawerpage.ts';
 import { closedWhy, keptSaid, offered } from '../byhand.ts';
 import { coalesce } from '../events.ts';
 import { banded } from '../groups.ts';
@@ -49,7 +51,7 @@ import { RowsFind } from './rowsfind.tsx';
 
 /** Shows a table in the drawer, beside whatever page is showing. */
 export function openAside(project: string, name: string): void {
-  drawer.value = { title: `${projectName(project)} ${name}`, body: () => <RecordsView key={`${project}/${name}`} project={project} name={name} aside /> };
+  drawer.value = { title: `${projectName(project)} ${name}`, body: () => <RecordsView key={`${project}/${name}`} project={project} name={name} aside />, page: { tab: { kind: 'table', project, name } } };
 }
 
 /**
@@ -64,7 +66,14 @@ export function openRow(project: string, name: string, row: Row, back?: () => vo
     title: String((called && row.data[called.name]) || row.id),
     body: () => <One key={row.id} project={project} name={name} row={row} back={back} at={at} />,
     gone: goneBy(() => api.record(row.id)),
+    page: pageOfRow(project, table, row.id),
   };
+}
+
+/** The page a row is on: its form over its table, where its table is shown as rows; a document, a card or mockups have their own ways. */
+function pageOfRow(project: string, table: Collection | undefined, row: string): Paged | undefined {
+  if (!table || table.name === 'board' || table.store === 'documents' || table.store === 'mockups') return undefined;
+  return { tab: { kind: 'table', project, name: table.name }, row };
 }
 
 /**

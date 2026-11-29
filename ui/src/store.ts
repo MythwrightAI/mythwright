@@ -7,6 +7,7 @@ import { batch, computed, effect, signal } from '@preact/signals';
 import type { ComponentChildren } from 'preact';
 import { api, ApiError, session } from './api.ts';
 import type { Channel, Collection, Entry, Me, Meta, PermissionMode, Progress, Project, Provider, Slot, Speaker } from './api.ts';
+import type { Paged } from './drawerpage.ts';
 import { addMessage, loadMessages, loadThread, messages, placedFile, threads } from './said.ts';
 import { NOTHING } from './compare.ts';
 import { forgetApplying } from './applyasked.ts';
@@ -298,6 +299,8 @@ export const hints = signal<Record<string, Hint>>({});
 export interface Drawer {
   title: string;
   body: () => ComponentChildren;
+  /** Where what it holds has a page of its own, which its head offers to open it on in a tab (`drawerpage.ts`). */
+  page?: Paged;
   /**
    * Of something that can be taken away (a record, something running): whether it is gone, asked as the drawer is
    * given back to its tab, which then puts it away (`drawerkept.ts`).

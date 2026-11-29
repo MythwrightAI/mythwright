@@ -414,6 +414,25 @@ try {
   await page.keyboard.press('Escape');
   await page.locator('.drawer').waitFor({ state: 'detached' });
 
+  // ── Opened in a tab of its own from the drawer's head: the card on its board, and the drawer's arrow puts it away ──
+  const lineTab = await page.locator('.tabs .tab[aria-selected="true"]').first().getAttribute('data-key');
+  await first.locator('.told-card-open').click();
+  await beside.locator('form.card-form').getByLabel('Title', { exact: true }).waitFor();
+  const head = page.locator('.drawer-head');
+  const opensOut = head.getByRole('button', { name: 'Open in a tab', exact: true });
+  expect('the drawer to offer the card in a tab of its own, saying so where it is pointed at', (await opensOut.getAttribute('title')) === 'Open in a tab of its own');
+  expect('its arrow to say it closes, and how by the keyboard', (await head.getByRole('button', { name: 'Close', exact: true }).getAttribute('title')) === 'Close (Esc)');
+  await opensOut.click();
+  await page.locator('.tabs .tab[aria-selected="true"][data-key="board:storefront"]').waitFor();
+  await drawerAtRest(page).locator('form.card-form').getByLabel('Title', { exact: true }).waitFor();
+  expect('the card shown on its board', (await drawerAtRest(page).getByLabel('Title', { exact: true }).inputValue()) === 'Fix the cart');
+  expect('no open-out on the page that is its own', (await opensOut.count()) === 0);
+  await page.screenshot({ path: `${out}/reviewed-1-opened-out.png` });
+  await head.getByRole('button', { name: 'Close', exact: true }).click();
+  await page.locator('.drawer').waitFor({ state: 'detached' });
+  await page.locator(`.tabs .tab[data-key="${lineTab}"]`).click();
+  await first.waitFor();
+
   // ── Its thread: something said there is said on the card ──
   await first.getByRole('button', { name: 'Discuss' }).click();
   await first.getByText('Nothing was said on it since it came to staging.').waitFor();
