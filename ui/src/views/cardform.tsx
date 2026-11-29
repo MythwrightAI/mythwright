@@ -22,8 +22,9 @@ import { saidDeleted } from './trash.tsx';
 import { ago } from '../util.ts';
 import { addedBy, asker, questionOf, waitingOn } from '../journey.ts';
 import { CardCost } from './cardcost.tsx';
-import { CardReview } from './cardreview.tsx';
+import { CardReview, useReview } from './cardreview.tsx';
 import { POLICY } from '../cardreview.ts';
+import { asShown, placeholderOf, saysOf } from '../cardfields.ts';
 import { CardRows } from './cardrows.tsx';
 import { CardTabs } from './cardtabs.tsx';
 import { CardTalk } from './cardtalk.tsx';
@@ -144,6 +145,8 @@ export function CardForm({ item, about, at, onChanged, onDone }: { item: Item; a
   const lines = useJourney(item.id);
   const added = addedBy(lines, speaker.value?.name ?? null);
   const question = useQuestion(item);
+  // What its review is under: said under the form, and in each review field it leaves empty.
+  const review = useReview(item.id, item.project);
   const asked = question ? { who: lines ? asker(lines) : null, words: question } : null;
   // Whether its round left it for a person, and why: what its row keeps, said and not filled in.
   const left = leftFor(item.more?.again, item.moved, item.more?.taken);
@@ -314,11 +317,13 @@ export function CardForm({ item, about, at, onChanged, onDone }: { item: Item; a
         <FieldInput
           key={field.name}
           project={item.project}
-          field={field}
+          field={asShown(field)}
           value={field.name in more ? more[field.name] : (item.more?.[field.name] ?? ownCell(item, field.name))}
           people={about.people}
           others={about.others}
           self={item.id}
+          placeholder={placeholderOf(field, review)}
+          says={saysOf(field)}
           onChange={(next) => setMore({ ...more, [field.name]: next })}
         />
         </fieldset>
@@ -352,7 +357,7 @@ export function CardForm({ item, about, at, onChanged, onDone }: { item: Item; a
         </button>
       </div>
       )}
-      <CardReview id={item.id} project={item.project} />
+      <CardReview laid={review} />
       <CardRows project={item.project} card={item.id} />
       <CardCost id={item.id} />
     </form>

@@ -4,8 +4,8 @@
 //
 // A new project's board has a second view beside Board: Order. Here a
 // board holds a chain of four cards, a diamond of four, two that wait on
-// nothing, two that wait on each other and one that waits on a card that
-// is not there; some are done, one is being worked, the chain is part of
+// nothing, two that wait on each other and one that waits on a card since
+// taken off the board; some are done, one is being worked, the chain is part of
 // one feature and the diamond of another. The order shows them in columns
 // by what can be begun now and what waits on what, with what is done
 // folded away and what waits in a ring set apart; in bands by the feature
@@ -98,7 +98,8 @@ try {
     ['Print the signs', [], 'ready', 0],
     ['Which came first', [12], 'backlog', 0],
     ['The other one', [11], 'backlog', 0],
-    ['Hang the lights', [99], 'backlog', 0],
+    ['Hang the lights', [14], 'backlog', 0],
+    ['Take the old lights down', [], 'backlog', 0],
   ];
   for (const [title, , status] of cards) await cli('board', 'add', 'shop', title, '--status', status);
   for (const [nth, [, after, , part]] of cards.entries()) {
@@ -133,6 +134,12 @@ try {
   await page.getByLabel('Password').fill('correct horse');
   await page.getByRole('button', { name: 'Sign in', exact: true }).last().click();
   await page.locator('.rail').waitFor();
+  // What a card waits on is a card of the board when it is named; this one is taken away after, by the route the
+  // board's page takes one away by.
+  await page.evaluate(async () => {
+    const done = await fetch('/api/board/items/shop-14', { method: 'DELETE', headers: { 'x-page-key': localStorage.getItem('page-key') ?? '' } });
+    if (!done.ok) throw new Error(`could not take shop-14 away: ${done.status}`);
+  });
 
   await side(page, 'Resources');
   await page.locator('.nav').getByText('Shop', { exact: true }).click();
@@ -206,7 +213,7 @@ try {
   // Of none: two that wait on nothing, one of them given to be worked; one that waits on a card that is not there; and a ring.
   const loose = band('Ungrouped');
   expect(`those that wait on nothing, and the one that waits only on what is not there, to be first, got ${await inLane(loose, 'Can begin now')}`, (await inLane(loose, 'Can begin now')).join() === 'Write the returns policy,Print the signs,Hang the lights');
-  expect('one that waits on a card that is not there to say so', (await loose.locator('.card', { hasText: 'Hang the lights' }).locator('.ordered-waits').innerText()).trim() === 'waits on shop-99, which is not here');
+  expect('one that waits on a card that is not there to say so', (await loose.locator('.card', { hasText: 'Hang the lights' }).locator('.ordered-waits').innerText()).trim() === 'waits on shop-14, which is not here');
   expect(`the two that wait on each other to be set apart, got ${await inLane(loose, 'Waits in a ring')}`, (await inLane(loose, 'Waits in a ring')).join() === 'Which came first,The other one');
   expect('each of them to be marked as in a ring', (await lane(loose, 'Waits in a ring').locator('.badge', { hasText: 'in a ring' }).count()) === 2);
   const sum = (await page.locator('.ordered-sum').innerText()).trim();

@@ -147,8 +147,13 @@ impl Board {
                 let how = if name == COLUMN { "move the card to change it" } else { "change it by its name" };
                 return Err(Error::invalid(own_among(&name, "changed", how)));
             }
-            // Nothing written and nothing kept are the same nothing.
-            let nothing = |value: &Value| value.is_null() || value.as_str().is_some_and(str::is_empty);
+            // Nothing written and nothing kept are the same nothing: no
+            // words, and a list of none, which a relation keeps as nothing.
+            let nothing = |value: &Value| {
+                value.is_null()
+                    || value.as_str().is_some_and(str::is_empty)
+                    || value.as_array().is_some_and(Vec::is_empty)
+            };
             let kept = if policy { had.get(&name) } else { card.more.get(&name) }.unwrap_or(&Value::Null);
             if *kept != value && !(nothing(kept) && nothing(&value)) {
                 held.insert(name.clone(), kept.clone());

@@ -172,6 +172,9 @@ part of itself; that one is not run alone.
 
 - `records.mjs`: a card naming a record of another table, chosen in the picker and opened from
   its cell; a tick cell's width.
+- `waitson.mjs`: a card's Waits on and Fixes, each with what it does said under it; a card
+  chosen for Waits on by typing part of its title, kept, and opened from there; the empty review
+  fields saying what applies, the column's or by default.
 - `icons.mjs`: choosing a table column's icon, kept for everybody.
 - `headed.mjs`: a column head's one button and menu: hold, gather, figures, freeze, hide, move,
   sort; runs `widths.mjs`.

@@ -226,12 +226,14 @@ pub fn events() -> Vec<EventSpec> {
         EventSpec::new(
             "collection.grown",
             "A table made by an earlier version was given, as the daemon started, the fields what declares it now \
-             says and it had none of: nothing it had was changed or taken away, not a row, a value, a view or a \
-             column somebody added. Said once for each table, with the fields.",
+             says and it had none of, and a list of words it had that is now declared to name records was made \
+             to name them: nothing it had was changed or taken away, not a row, a value, a view or a column \
+             somebody added. Said once for each table, with the fields.",
         )
         .field("project", String, "the project")
         .field("name", String, "the collection")
         .field("fields", List, "the fields it was given, by name")
+        .field("retyped", List, "the lists it had that now name records, by name: every word its rows held of each is the id of one")
         .field("by", String, "what declares it: the blueprint, by name"),
         EventSpec::new("collection.views", "The views kept of a collection changed.")
             .field("project", String, "the project")

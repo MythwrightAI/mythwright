@@ -67,6 +67,7 @@ mod beyond;
 mod botdone;
 mod byhand;
 mod carded;
+mod cardsnamed;
 mod chained;
 mod client;
 mod clocked;

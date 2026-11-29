@@ -221,7 +221,12 @@ record, or anything that deletes.
   table runs that behaviour. Only what is missing by name is added, with
   what the declaration says of it; nothing the table has is changed or
   taken away, and a column somebody added under a name the behaviour came
-  to declare stays theirs. The fields, `collection.grown` and a note owed
+  to declare stays theirs. One thing is changed of what it has: a list of
+  words it declared that the behaviour now declares a relation
+  (`records`; a card's `after` and `fixes`) is made one where every word
+  its rows hold is written as an id of what it names, keeping every value
+  (`retyped` of `collection.grown`); otherwise it stays a list and that is
+  said once. The fields, `collection.grown` and a note owed
   to the project (`studio::grown::OWED`) are one write; the note is said
   in the project's channel and taken away, and a start stopped between the
   two says it at the next. A field newly needed over rows that have none,

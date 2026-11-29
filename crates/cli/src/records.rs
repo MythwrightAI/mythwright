@@ -116,9 +116,10 @@ fn said(pairs: &[&str], fields: &[Value], was: Option<&Value>) -> Result<Map<Str
             .ok_or_else(|| format!("`{pair}` should be `field=value`, as in `title=November`"))?;
         let kind_of =
             |name: &str| fields.iter().find(|field| field["name"] == name).map(|field| text(field, "kind"));
-        // One thing more of a list, whole: what holds a comma is said so.
+        // One thing more of a list, whole: what holds a comma is said so;
+        // and one more record named of those a field names (`after+=shop-4`).
         if let Some(name) = name.strip_suffix('+') {
-            if kind_of(name) != Some("list") {
+            if !matches!(kind_of(name), Some("list" | "records")) {
                 return Err(format!(
                     "`{name}+=` adds one thing to a list, and `{name}` is no list of this table's: say                      `{name}=<value>`"
                 ));

@@ -178,6 +178,15 @@ its column's row says; any field it leaves out is the column's (`seats`,
 then. `{cli} board review <card>` says what its review is under and where
 each field comes from.
 
+A card's `after` is the cards it waits on (Waits on, in the client), and
+its `fixes` the cards it is a fix for: each takes the ids of cards of the
+same board, between commas. `{cli} board set shop-3 after=shop-1,shop-2`
+has shop-3 begun only once shop-1 and shop-2 are done, `after+=shop-4`
+names one more, and `after=` none; `{cli} board set shop-5 fixes=shop-2`
+says shop-5 is a fix for shop-2, which a comparison counts. A card named
+there has to be on the board, and whoever names it has to be able to read
+it. A feature's plan fills the `after` of each card it makes.
+
 A card sent back as often as its stage's `rounds` allows is left for a
 person. `{cli} board move <card> doing --give 1` gives that card alone one
 more: it goes back to whoever worked it, told what `--note` says and what

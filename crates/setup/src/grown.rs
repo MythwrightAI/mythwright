@@ -11,7 +11,10 @@
 //! the board says of each beside its kind.) So each start gives each such
 //! table the fields its row lacks
 //! (`Collections::grow`), changing nothing it has, and says so once
-//! where the project reports. Which tables are whose is the behaviours'
+//! where the project reports. A list of words a table keeps that is now
+//! declared to name records (a card's `after` and `fixes`) is made to
+//! name them in the same write, where every word is an id; where one is
+//! not, that too is said once. Which tables are whose is the behaviours'
 //! (`behaviours::tables::declared`): a table is grown only where the
 //! instance that declared it runs the behaviour that ships under that
 //! name.
@@ -25,6 +28,11 @@ use studio::{Place, Studio};
 /// What has been said of a table that could not be grown, by project
 /// and table, in the factory's small durable state: said once.
 pub const REFUSED: &str = "collection.grown.refused";
+
+/// What has been said of a list of words left a list where it is now
+/// declared to name records, by project, table and field
+/// (`<project>/<table>/<field>`): said once.
+pub const LEFT: &str = "collection.grown.left";
 
 /// Gives every project's fleet and board tables the fields they lack,
 /// and says what each was given where the project reports. Asked as the
@@ -42,8 +50,13 @@ pub async fn take_up(engine: &Engine, studio: &Studio, journal: &Journal) {
             if instance.behaviour.split('@').next() != Some(behaviour) {
                 continue;
             }
-            if let Err(why) = studio.collections.grow(id, name, fields, behaviour).await {
-                refused(engine, studio, journal, id, name, &why.to_string()).await;
+            match studio.collections.grow(id, name, fields, behaviour).await {
+                Ok(grown) => {
+                    for (field, why) in &grown.kept {
+                        left(engine, studio, journal, id, name, field, why).await;
+                    }
+                }
+                Err(why) => refused(engine, studio, journal, id, name, &why.to_string()).await,
             }
         }
         // What is owed is said even where this start grew nothing: a
@@ -60,18 +73,38 @@ async fn say_owed(engine: &Engine, studio: &Studio, project: &str) {
     let prefix = format!("{project}/");
     for (key, said) in owed.into_iter().filter(|(key, _)| key.starts_with(&prefix)) {
         let name = said["name"].as_str().unwrap_or_default();
-        let fields: Vec<String> = said["fields"]
-            .as_array()
-            .into_iter()
-            .flatten()
-            .filter_map(Value::as_str)
-            .map(|one| format!("`{one}`"))
-            .collect();
+        let named = |key: &str| -> Vec<String> {
+            said[key]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .filter_map(Value::as_str)
+                .map(|one| format!("`{one}`"))
+                .collect()
+        };
+        let (fields, retyped) = (named("fields"), named("retyped"));
+        let given = match fields.is_empty() {
+            true => String::new(),
+            false => format!(
+                ", and was given what its blueprint now declares of it: {}, with nothing in them",
+                listed(&fields)
+            ),
+        };
+        let retyped = match retyped.as_slice() {
+            [] => String::new(),
+            [one] => format!(
+                "{}{one}, a list of words, now names the records whose ids it holds, as its blueprint declares",
+                if given.is_empty() { ": " } else { "; and " }
+            ),
+            _ => format!(
+                "{}{}, lists of words, now name the records whose ids they hold, as its blueprint declares",
+                if given.is_empty() { ": " } else { "; and " },
+                listed(&retyped)
+            ),
+        };
         let body = format!(
-            "`{project}`'s `{name}` was made by an earlier version, and was given what its blueprint now declares \
-             of it: {}, with nothing in them. Every row, value and view, and every column somebody added, is as \
-             it was.",
-            listed(&fields)
+            "`{project}`'s `{name}` was made by an earlier version{given}{retyped}. Every row, value and view, and \
+             every column somebody added, is as it was."
         );
         post(engine, studio, project, &body).await;
         let _ = kept.kv_set(studio::grown::OWED, &key, &Value::Null).await;
@@ -92,6 +125,31 @@ async fn refused(engine: &Engine, studio: &Studio, journal: &Journal, project: &
         cli = brand::CLI
     );
     if journal.kv_set(REFUSED, &key, &json!({ "why": why })).await.is_ok() {
+        post(engine, studio, project, &body).await;
+    }
+}
+
+/// Says once that `project`'s `name` keeps `field` a list of words where
+/// it is now declared to name records, and why.
+async fn left(
+    engine: &Engine,
+    studio: &Studio,
+    journal: &Journal,
+    project: &str,
+    name: &str,
+    field: &str,
+    why: &str,
+) {
+    let key = format!("{}/{field}", studio::grown::owed_key(project, name));
+    if journal.kv_get(LEFT, &key).await.ok().flatten().is_some() {
+        return;
+    }
+    let body = format!(
+        "`{project}`'s `{name}` was made by an earlier version, when its `{field}` was a list of words, and its \
+         blueprint now declares that it names records. It is left a list for now, since {why}. Give those the \
+         ids of what they name, or empty them, and it is made to name them the next time the daemon starts."
+    );
+    if journal.kv_set(LEFT, &key, &json!({ "why": why })).await.is_ok() {
         post(engine, studio, project, &body).await;
     }
 }
