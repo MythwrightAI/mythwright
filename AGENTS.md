@@ -362,8 +362,11 @@ When a gate fails it says why it exists.
   something worth having, with the reason. See
   [docs/build-times.md](docs/build-times.md).
 - **The contract is written down**: the schema (`WRITE_SCHEMA=1 cargo
-  test -p api the_schema_kept`) and the pages the program writes of
-  itself (`contract/docs.txt`, `WRITE_DOCS=1`).
+  test -p api the_schema_kept`), the pages the program writes of
+  itself (`contract/docs.txt`, `WRITE_DOCS=1`), and what each version of
+  a package's blueprint comes to (its folder's `texts.txt`, `WRITE_TEXTS=1
+  cargo test -p api the_texts`): a factory keeps each version it was
+  brought as one text, so a changed text is given its next version.
 - **Every event is described where it is emitted**, in its crate's
   `events.rs`, with who may hear it. A test reads the source for every emit.
 - **Migration steps only grow at the end.** Each list of table steps

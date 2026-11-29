@@ -2011,6 +2011,18 @@ factory keeps (`Among([shipped, scripts, brought, kept])`), by the
 package's name, so the name finds the behaviour before the blueprint the
 package still brings under it, which is reached by its version.
 
+What each version a package brings comes to is written down in the
+package's folder (`texts.txt`; an example built into the program that
+says a version, in `contract/texts.txt`), and a text that ships under a version written down with
+another fails the API suite's `texts.rs`: a release once changed the
+words of nine of them and left their versions, and every factory that
+had installed the packages refused the update. A new version's line is
+written by `WRITE_TEXTS=1 cargo test -p api the_texts`. The blueprints of
+`behaviours/std/` are not held there: no factory keeps their texts, an
+instance of one names only its name and version, and what answers it is
+the text the running program ships, so their versions are meanings, as a
+Rust behaviour's are.
+
 | Behaviour | Stands in for | Lines (with cases) | Texts' lines |
 |---|---|---:|---:|
 | `github/pull-requests` 4 | `github/pull-requests` 3 | 196 | 105 |

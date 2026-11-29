@@ -1,0 +1,19 @@
+# Blueprints that ship and are kept by the version their meta says: here
+# a package's, in its folder, or in contract/texts.txt an example's built
+# into the program that says a version. Each line is a name, a version,
+# and what the text comes to with the words files it reads.
+# A factory keeps a version it was given as one text, and refuses
+# another under it, so a version here stays this text.
+# Written by a test, never by hand. After giving a text a new version:
+#   WRITE_TEXTS=1 cargo test -p api the_texts
+# writes its line. Commit it with the text. A line is never changed,
+# and stays when its version no longer ships.
+
+github/issues 4 8a0bee1702b92c44
+github/issues 5 7da0f7212907ad8a
+github/issues-timer 2 15fcdedc964ee716
+github/issues-timer 3 7739b6ad46b7ebd2
+github/pull-requests 4 ae41a556b2c6887e
+github/pull-requests 5 3b87c2ac32db751c
+github/work 3 460e4764a5d6e0a4
+github/work 4 f7e81381cac1cde2
