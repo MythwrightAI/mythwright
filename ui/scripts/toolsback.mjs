@@ -1,19 +1,28 @@
-// The way back in the Tools panel beside a channel (`views/toolsback.tsx`).
+// The way back in the Tools panel beside a channel and in the drawer
+// (`views/toolsback.tsx`, `views/drawerback.tsx`, `views/backline.tsx`).
 //
 //   DAEMON=../target/debug/factory node scripts/toolsback.mjs [out-dir]
 //
-// Ada opens a card on the panel's Board tab, goes to its Comments and
-// scrolls down them; she presses her own name where she said something,
-// and is read about there, with a line at the top of the panel saying
-// what it goes back to: the card and its tab, and to a screen reader
-// "Back to …". Pressed, it is the card's Comments again, scrolled where
-// she left it, and the line is gone. The same with Alt and the left arrow.
-// Then two steps: a card named in a thread read in the panel opens that
-// card, her name in its Comments opens her, and the line goes back one
-// step at a time, the card named, then the thread. A name pressed in
-// the channel itself, outside the panel, leaves no way back. Nothing of the
-// line lies over anything else. The environment variables are those of
-// walkthrough.mjs; `SHOTS_TO` copies the picture of the line there.
+// Beside a channel, Ada opens a card on the panel's Board tab, goes to its
+// Comments and scrolls down them; she presses her own name where she said
+// something, and is read about there, with a line at the top of the panel
+// saying what it goes back to: the card and its tab, and to a screen
+// reader "Back to …". Pressed, it is the card's Comments again, scrolled
+// where she left it, and the line is gone. The same with Alt and the left
+// arrow. The card it waits on, opened from its Waits on link, is a step
+// back too. Then two steps: a card named in a thread read in the panel
+// opens that card, her name in its Comments opens her, and the line goes
+// back one step at a time, the card named, then the thread. A name pressed
+// in the channel itself, outside the panel, leaves no way back.
+//
+// On the board the same in the drawer: the card opened from the board, its
+// Comments scrolled, her name pressed and the drawer reading about her,
+// back by the line and by the keys to the card's Comments where she left
+// them; the card it waits on opened from its link and back to the first
+// card's Details; another card pressed on the board leaves no way back.
+// Nothing of either line lies over anything else. The environment
+// variables are those of walkthrough.mjs; `SHOTS_TO` copies the pictures
+// of the lines there.
 import { execFile, spawn } from 'node:child_process';
 import { copyFile, mkdir, readdir, rm } from 'node:fs/promises';
 import { homedir } from 'node:os';
@@ -21,7 +30,7 @@ import { join, resolve } from 'node:path';
 import { promisify } from 'node:util';
 import { chromium } from 'playwright-core';
 import { pageCrowded } from './crowded.mjs';
-import { toolsAtRest } from './drawer.mjs';
+import { drawerAtRest, toolsAtRest } from './drawer.mjs';
 import { endsWithThis } from './ends.mjs';
 import { unfoldChannels } from './folded.mjs';
 import { saysWhere } from './where.ts';
@@ -60,6 +69,7 @@ try {
   const asked = JSON.parse((await cli('post', 'yard', 'Where are we on the mugs?', '--json')).stdout);
   await cli('post', 'yard', 'The price is on shop-2, which comes first.', '--thread', asked.id);
   await cli('record', 'comment', 'shop-2', 'Ten each, or three for twenty-five.');
+  await cli('board', 'set', 'shop-1', 'after=shop-2');
 
   const cache = `${homedir()}/.cache/ms-playwright`;
   const shells = (await readdir(cache)).filter((entry) => entry.startsWith('chromium_headless_shell')).sort();
@@ -92,14 +102,15 @@ try {
   const body = tools.locator('.context-body');
   const line = tools.locator('button.tools-back');
   const cardTab = (name) => tools.locator('.card-tabs').getByRole('tab', { name, exact: true });
-  /** How far the panel is scrolled, waited for until it is `top`, or said as it stands. */
-  const scrolledTo = async (top, what) => {
+  /** How far what scrolls in `where` is scrolled, waited for until it is `top`, or said as it stands. */
+  const scrolledTo = async (where, top, what) => {
     try {
-      await page.waitForFunction((want) => Math.abs(document.querySelector('aside.context .context-body').scrollTop - want) <= 1, top, { timeout: 5000 });
+      await page.waitForFunction(([at, want]) => Math.abs(document.querySelector(at).scrollTop - want) <= 1, [where, top], { timeout: 5000 });
     } catch {
-      throw new Error(`expected ${what} to be scrolled to ${top}, and it is at ${await body.evaluate((one) => one.scrollTop)}`);
+      throw new Error(`expected ${what} to be scrolled to ${top}, and it is at ${await page.evaluate((at) => document.querySelector(at).scrollTop, where)}`);
     }
   };
+  const BODY = 'aside.context .context-body';
   /** The card on the Board tab, at its Comments, scrolled well down them. Says how far. */
   const onComments = async () => {
     await tools.getByRole('tab', { name: 'Board' }).click();
@@ -109,13 +120,13 @@ try {
     const most = await body.evaluate((one) => one.scrollHeight - one.clientHeight);
     expect(`the card's Comments to scroll in the panel, got ${most}`, most > 400);
     await body.evaluate((one) => one.scrollTo(0, 360));
-    await scrolledTo(360, 'the card as it was scrolled');
+    await scrolledTo(BODY, 360, 'the card as it was scrolled');
     return 360;
   };
-  /** Ada's name where she said something on the card, the first in view as the panel is scrolled now: pressed, nothing scrolls first. */
-  const herName = async () => {
-    await body.evaluate((one) => {
-      for (const marked of one.querySelectorAll('[data-pick]')) delete marked.dataset.pick;
+  /** Ada's name where she said something on the card, the first in view in what scrolls (`within`): pressed, nothing scrolls first. */
+  const herNameIn = async (within) => {
+    await within.evaluate((one) => {
+      for (const marked of document.querySelectorAll('[data-pick]')) delete marked.dataset.pick;
       const rim = one.getBoundingClientRect();
       const seen = [...one.querySelectorAll('button.journey-by')].find((name) => {
         const at = name.getBoundingClientRect();
@@ -123,11 +134,15 @@ try {
       });
       if (seen) seen.dataset.pick = '';
     });
-    return tools.locator('button.journey-by[data-pick]');
+    return page.locator('button.journey-by[data-pick]');
   };
-  /** Waits for the card of that title to be the one open in the panel, under its Details. */
-  const titled = (title) =>
-    page.waitForFunction((want) => [...document.querySelectorAll('aside.context form.card-form input')].some((one) => one.getAttribute('aria-label') === 'Title' || one.labels?.[0]?.textContent.trim().startsWith('Title') ? one.value === want : false), title);
+  const herName = () => herNameIn(body);
+  /** Waits for the card of that title to be the one open in `where`, under its Details. */
+  const titledIn = (where, title) =>
+    page.waitForFunction(([at, want]) => [...document.querySelectorAll(`${at} form.card-form input`)].some((one) => (one.labels?.[0]?.textContent.trim().startsWith('Title') ? one.value === want : false)), [where, title]);
+  const titled = (title) => titledIn('aside.context', title);
+  /** The line, as it is read and as it is heard. */
+  const said = async (of) => ({ shows: (await of.innerText()).replace(/\s+/g, ' ').trim(), says: await of.getAttribute('aria-label') });
   const readAbout = async () => {
     await tools.locator('.context-crumbs', { hasText: 'Ada' }).waitFor();
     expect('the card no longer showing', (await tools.locator('form.card-form').count()) === 0);
@@ -139,7 +154,7 @@ try {
   await (await herName()).click();
   await readAbout();
   await line.waitFor();
-  const words = { shows: (await line.innerText()).replace(/\s+/g, ' ').trim(), says: await line.getAttribute('aria-label') };
+  const words = await said(line);
   expect(`the line to say the card and the tab it was on, got ${JSON.stringify(words)}`, words.shows === '← shop-1 · Comments' && words.says === 'Back to shop-1, Comments');
   expect('the line found by what it says to a screen reader', (await tools.getByRole('button', { name: 'Back to shop-1, Comments' }).count()) === 1);
   // It is under the panel's tabs and over what it shows, in the panel, over nothing else.
@@ -153,7 +168,7 @@ try {
   await line.click();
   await tools.locator('.journey-spoken', { hasText: 'Thought 24 on the mugs' }).waitFor();
   expect('the card back on its Comments', (await cardTab('Comments').getAttribute('aria-selected')) === 'true');
-  await scrolledTo(top, 'the card gone back to by the line');
+  await scrolledTo(BODY, top, 'the card gone back to by the line');
   expect('no line left to go back by', (await line.count()) === 0);
   await page.screenshot({ path: `${out}/toolsback-2-back.png` });
 
@@ -164,9 +179,23 @@ try {
   await page.keyboard.press('Alt+ArrowLeft');
   await tools.locator('.journey-spoken', { hasText: 'Thought 24 on the mugs' }).waitFor();
   expect('the card back on its Comments by the keys', (await cardTab('Comments').getAttribute('aria-selected')) === 'true');
-  await scrolledTo(top, 'the card gone back to by the keys');
+  await scrolledTo(BODY, top, 'the card gone back to by the keys');
   expect('no line left after the keys', (await line.count()) === 0);
   expect(`the page itself where it was, got ${page.url()}`, (await page.getByRole('heading', { name: '# yard' }).count()) === 1);
+
+  // ── The card it waits on, opened from its link ──────────────────────────
+  await cardTab('Details').click();
+  const waitsOn = tools.getByRole('button', { name: 'Open Price the mugs', exact: true });
+  await waitsOn.scrollIntoViewIfNeeded();
+  const onDetails = await body.evaluate((one) => Math.round(one.scrollTop));
+  await waitsOn.click();
+  await titled('Price the mugs');
+  expect(`the line back to the first card's Details, got "${await line.getAttribute('aria-label')}"`, (await line.getAttribute('aria-label')) === 'Back to shop-1, Details');
+  await line.click();
+  await titled('Sell mugs');
+  expect('the first card back on its Details', (await cardTab('Details').getAttribute('aria-selected')) === 'true');
+  await scrolledTo(BODY, onDetails, 'the card gone back to from the one it waits on');
+  expect('no line left after going back from the card it waits on', (await line.count()) === 0);
 
   // ── Two steps, gone back one at a time ───────────────────────────────────
   // A card named in a thread read in the panel opens that card; there her name opens her.
@@ -196,6 +225,70 @@ try {
   await page.locator('.messages .message', { hasText: 'Where are we on the mugs?' }).locator('.avatar').first().click();
   await readAbout();
   expect('no way back once her name was pressed in the channel', (await line.count()) === 0);
+
+  // ── On the board, in the drawer ──────────────────────────────────────────
+  await page.evaluate(() => (location.hash = '/board/shop'));
+  await page.locator('.board .card', { hasText: 'Sell mugs' }).click();
+  const drawer = drawerAtRest(page);
+  const DRAWER_BODY = '.main > .drawer > .drawer-body';
+  const inside = drawer.locator('.drawer-body');
+  const back = drawer.locator('button.tools-back');
+  const drawerTab = (name) => drawer.locator('.card-tabs').getByRole('tab', { name, exact: true });
+  const heading = (name) => drawer.locator('.drawer-head h2', { hasText: new RegExp(`^${name}$`) });
+  await heading('shop-1').waitFor();
+  await drawerTab('Comments').click();
+  await drawer.locator('.journey-spoken', { hasText: 'Thought 24 on the mugs' }).waitFor();
+  expect('no back line in the drawer before anything was pressed in it', (await back.count()) === 0);
+  await inside.evaluate((one) => one.scrollTo(0, 360));
+  await scrolledTo(DRAWER_BODY, 360, 'the card in the drawer as it was scrolled');
+  for (const how of ['the line', 'the keys']) {
+    await (await herNameIn(inside)).click();
+    await heading('Ada').waitFor();
+    expect('the card no longer in the drawer', (await drawer.locator('form.card-form').count()) === 0);
+    await back.waitFor();
+    const there = await said(back);
+    expect(`the drawer's line to say the card and the tab it was on, got ${JSON.stringify(there)}`, there.shows === '← shop-1 · Comments' && there.says === 'Back to shop-1, Comments');
+    if (how === 'the line') {
+      const [head, at, under] = [await drawer.locator('.drawer-head').boundingBox(), await back.boundingBox(), await inside.boundingBox()];
+      expect(`the line between the drawer's head and what it holds, got ${JSON.stringify({ head, at, under })}`, at.y >= head.y + head.height - 0.5 && at.y + at.height <= under.y + 0.5);
+      const crowdedThere = await pageCrowded(page, '.drawer');
+      expect(`nothing of the drawer over anything else with the line, got ${crowdedThere.join('; ')}`, crowdedThere.length === 0);
+      const drawn = `${out}/toolsback-3-drawer-line.png`;
+      await page.screenshot({ path: drawn });
+      if (process.env.SHOTS_TO) await copyFile(drawn, join(process.env.SHOTS_TO, 'toolsback-drawer-line.png'));
+      await back.click();
+    } else await page.keyboard.press('Alt+ArrowLeft');
+    await heading('shop-1').waitFor();
+    await drawer.locator('.journey-spoken', { hasText: 'Thought 24 on the mugs' }).waitFor();
+    expect(`the card back on its Comments in the drawer by ${how}`, (await drawerTab('Comments').getAttribute('aria-selected')) === 'true');
+    await scrolledTo(DRAWER_BODY, 360, `the card gone back to in the drawer by ${how}`);
+    expect(`no line left in the drawer after ${how}`, (await back.count()) === 0);
+  }
+  await page.screenshot({ path: `${out}/toolsback-4-drawer-back.png` });
+
+  // The card it waits on, opened from its link in the drawer, and back.
+  await drawerTab('Details').click();
+  const link = drawer.getByRole('button', { name: 'Open Price the mugs', exact: true });
+  await link.scrollIntoViewIfNeeded();
+  const linkAt = await inside.evaluate((one) => Math.round(one.scrollTop));
+  await link.click();
+  await heading('shop-2').waitFor();
+  await titledIn('.main > .drawer', 'Price the mugs');
+  expect(`the drawer's line back to the first card's Details, got "${await back.getAttribute('aria-label')}"`, (await back.getAttribute('aria-label')) === 'Back to shop-1, Details');
+  await back.click();
+  await heading('shop-1').waitFor();
+  await titledIn('.main > .drawer', 'Sell mugs');
+  expect('the first card back on its Details in the drawer', (await drawerTab('Details').getAttribute('aria-selected')) === 'true');
+  await scrolledTo(DRAWER_BODY, linkAt, 'the card gone back to in the drawer from the one it waits on');
+  expect('no line left in the drawer after going back from the card it waits on', (await back.count()) === 0);
+
+  // A card pressed on the board, outside the drawer, starts afresh.
+  await link.click();
+  await heading('shop-2').waitFor();
+  await back.waitFor();
+  await page.locator('.board .card', { hasText: 'Sell mugs' }).click();
+  await heading('shop-1').waitFor();
+  expect('no way back in the drawer once a card was pressed on the board', (await back.count()) === 0);
 
   await browser.close();
   if (problems.length) throw new Error(`errors in the page:\n${problems.join('\n')}`);

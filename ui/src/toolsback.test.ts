@@ -1,8 +1,13 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { MEMBERS } from './context.ts';
-import { atAgain, backFrom, goesBack, holdAt, isThing, KEPT, keyOf, lineOf, lineWords, pushed } from './toolsback.ts';
-import type { Left, Place } from './toolsback.ts';
+import { atAgain, backFrom as backFromOf, cameBack, goesBack, holdAt, isThing, KEPT, keyOf, lineOf as lineOfOf, lineWords, PANEL_PLACES, pushed as pushedOf } from './toolsback.ts';
+import type { Place, Places, Step } from './toolsback.ts';
+
+type Left = Step<Place>;
+const pushed = (trail: Left[], step: Left) => pushedOf(trail, step, PANEL_PLACES);
+const lineOf = (trail: Left[], now: Place) => lineOfOf(trail, now, PANEL_PLACES);
+const backFrom = (trail: Left[], now: Place) => backFromOf(trail, now, PANEL_PLACES);
 
 const NOWHERE: Place = { tab: 'board', front: null, card: null, at: null, member: null };
 const card = (id: string, at: number | null = null): Place => ({ ...NOWHERE, tab: 'board', card: id, at });
@@ -102,4 +107,32 @@ test('a part is held where it was scrolled once it is long enough, even where th
   assert.deepEqual(holdAt(kept, { top: 0, left: 0, most: 900, mostLeft: 0 }), { top: 320, left: 0 });
   assert.deepEqual(holdAt(kept, { top: 600, left: 0, most: 900, mostLeft: 0 }), { top: 320, left: 0 });
   assert.equal(holdAt(kept, { top: 320.5, left: 0, most: 900, mostLeft: 0 }), 'there');
+});
+
+// ---- the drawer: a place is what it was handed, by itself ----
+
+interface Handed {
+  title: string;
+}
+const known = new WeakMap<Handed, number>();
+let made = 0;
+const DRAWERS: Places<Handed> = { key: (one) => String(known.get(one) ?? (known.set(one, (made += 1)), made)), thing: () => true };
+const handed = (title: string): Handed => ({ title });
+
+test('in the drawer, what took the place of what it was handed is a step, told apart from another handed the same title', () => {
+  const card = handed('shop-1');
+  const ada = handed('Ada');
+  const trail = pushedOf([], { from: card, to: ada, name: card.title, on: 'Comments', scrolls: [] }, DRAWERS);
+  assert.equal(lineOfOf(trail, ada, DRAWERS)?.name, 'shop-1');
+  assert.equal(lineOfOf(trail, handed('Ada'), DRAWERS), null, 'another drawer of the same title is something else');
+  assert.equal(backFromOf(trail, ada, DRAWERS)?.to.from, card);
+});
+
+test('what the last step left, handed back by something of its own, is that step gone back on', () => {
+  const card = handed('shop-1');
+  const row = handed('A test');
+  const trail = pushedOf([], { from: card, to: row, name: card.title, on: 'A/B testing', scrolls: [] }, DRAWERS);
+  assert.equal(cameBack(trail, card, DRAWERS), true);
+  assert.equal(cameBack(trail, handed('shop-1'), DRAWERS), false);
+  assert.equal(cameBack([], card, DRAWERS), false);
 });

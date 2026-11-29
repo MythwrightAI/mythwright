@@ -39,7 +39,7 @@ import { AgentSeen, atWork, BotSeen, PersonSeen } from './seen.tsx';
 import { isExternal, standingOf } from '../external.ts';
 import { CardForm, useAbout } from './cardform.tsx';
 import { forgetPart, Part, useScope } from './returned.tsx';
-import { BackLine, useSteps } from './toolsback.tsx';
+import { ToolsBack, useSteps } from './toolsback.tsx';
 
 interface ContextProps {
   channel: Channel;
@@ -210,7 +210,7 @@ export function Context({ channel, messages, thread, onCloseThread, writing, onC
           </div>
         )}
       </div>
-      <BackLine front={reading ? 'thread' : drafting ? 'write' : null} />
+      <ToolsBack front={reading ? 'thread' : drafting ? 'write' : null} />
       {reading && (
         <div class="context-thread" role="tabpanel" aria-label="Thread">
           {thread}
