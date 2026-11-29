@@ -1,0 +1,58 @@
+/* A project's files shown as themselves, a folder's pictures as a gallery, and files on their way (`views/shownfile.tsx`, `views/gallery.tsx`, `views/bringing.tsx`). */
+
+/* A picture fitted to its room or drawn at a size of its own, with what changes that over it. */
+.picture-stage { display: flex; flex-direction: column; min-height: 0; flex: 1; }
+.picture-stage-bar { flex-shrink: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; padding: 6px 10px; border-bottom: 1px solid var(--line); background: var(--bg1); }
+.picture-stage-bar button[aria-pressed='true'] { color: var(--accent); background: var(--accent-soft); }
+.picture-stage-count, .picture-stage-scale, .picture-stage-size { font-size: calc(12px * var(--size)); font-variant-numeric: tabular-nums; }
+.picture-stage-scale { min-width: 3.5em; text-align: center; }
+.picture-stage-room { flex: 1; min-height: 0; overflow: auto; background: var(--bg0); display: grid; }
+.picture-stage-room.fitted { place-items: center; padding: 16px; }
+/* Drawn larger than its room, it is scrolled from its top left; smaller, it stands in the middle. */
+.picture-stage-room.zoomed { place-items: safe center; padding: 16px; }
+.picture-stage-room.fitted .picture-stage-picture { max-width: 100%; max-height: 100%; object-fit: contain; }
+.picture-stage-picture { display: block; border: 1px solid var(--line); border-radius: calc(4px * var(--round)); background: var(--bg1); cursor: zoom-in; }
+.picture-stage-room.zoomed .picture-stage-picture { max-width: none; max-height: none; cursor: zoom-out; }
+
+/* A file opened as itself fills the view under its head. */
+.file-shown { display: flex; flex-direction: column; flex: 1; min-height: 0; }
+.file-pdf { flex: 1; width: 100%; min-height: 0; border: 0; background: var(--bg0); }
+.file-played { display: grid; place-items: center; padding: 20px; background: var(--bg0); overflow: auto; }
+.file-video { max-width: 100%; max-height: 100%; background: #000; border-radius: calc(6px * var(--round)); }
+.file-sound { width: min(560px, 100%); }
+.file-kept { display: grid; place-items: center; flex: 1; }
+.file-kept .empty { display: grid; gap: 10px; justify-items: center; }
+a.file-download { display: inline-flex; align-items: center; padding: 5px 12px; border: 1px solid var(--line-strong); border-radius: calc(6px * var(--round)); color: var(--text); text-decoration: none; font-size: calc(13px * var(--size)); }
+a.file-download:hover { background: var(--bg2); }
+
+/* Thumbnails as large as a column of them allows, drawn by the browser from the file itself. */
+.gallery { list-style: none; margin: 0; padding: 12px 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; }
+.gallery li { min-width: 0; }
+.gallery-tile { display: grid; gap: 6px; width: 100%; height: auto; align-content: start; justify-items: stretch; white-space: normal; padding: 6px; border: 1px solid var(--line); border-radius: calc(8px * var(--round)); background: var(--bg1); text-align: left; cursor: zoom-in; }
+.gallery-tile:hover { border-color: var(--line-strong); }
+.gallery-tile img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: calc(5px * var(--round)); background: var(--bg0); }
+.gallery-tile span { font-size: calc(12px * var(--size)); color: var(--dim); }
+.gallery-none { padding: 12px 0; }
+
+/* A picture over the page, and a gallery over it. */
+.modal.wide.viewer, .modal.wide.gallery-dialog { display: flex; flex-direction: column; width: min(1600px, 96vw); height: calc(100vh - 12vh - 24px); }
+.modal.wide.gallery-dialog { height: auto; max-height: calc(100vh - 12vh - 24px); }
+.gallery-dialog .gallery { padding: 12px 16px 16px; overflow-y: auto; min-height: 0; }
+.viewer-head { flex-shrink: 0; display: flex; align-items: center; gap: 8px; padding: 8px 10px 8px 16px; border-bottom: 1px solid var(--line); min-width: 0; }
+.viewer .picture-stage { flex: 1; }
+
+/* What a library holds beside its documents, and the folders files are dropped on. */
+.library-file .library-file-kind { width: 1.2em; text-align: center; color: var(--dim); }
+.library-shelf h2 .library-folder { padding: 0; font: inherit; color: inherit; }
+.library-shelf h2 .library-folder:hover { color: var(--text); text-decoration: underline; }
+.library-gallery { justify-self: start; margin: 2px 0 0 4px; font-size: calc(12px * var(--size)); }
+.library-shelf { border-radius: calc(6px * var(--round)); outline: 2px solid transparent; outline-offset: 2px; }
+.library-shelf.dropping, .library-folders.dropping:not(:has(.library-shelf.dropping)) { outline: 2px dashed var(--accent); background: var(--accent-soft); }
+.library-folders { border-radius: calc(6px * var(--round)); outline: 2px solid transparent; outline-offset: -2px; }
+.library-at { display: flex; align-items: center; gap: 10px; padding: 4px 0 8px; min-width: 0; }
+.library-drop-said { margin: 14px 9px 4px; font-size: calc(12px * var(--size)); }
+.nav-item.dropping { outline: 2px dashed var(--accent); outline-offset: -2px; background: var(--accent-soft); }
+
+/* A file on its way, among the toasts. */
+.toast.bringing { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 10px; align-items: center; min-width: min(320px, calc(100vw - 56px)); }
+.toast.bringing progress { grid-column: 1 / -1; grid-row: 2; width: 100%; height: 6px; accent-color: var(--accent); }

@@ -15,12 +15,23 @@ import { active, openTab, tabKey, turn, turned } from '../store.ts';
 import type { Tab } from '../store.ts';
 import { Twist } from '../ui.tsx';
 import { classes } from '../util.ts';
+import { useDropping } from './bringing.tsx';
 
 /** A line that opens something: its mark, what it is called, and a count or a few faint words at its end where it has either. */
-export function NavItem(props: { tab: Tab; glyph: ComponentChildren; label: string; count?: number; title?: string; hint?: string }) {
+export function NavItem(props: { tab: Tab; glyph: ComponentChildren; label: string; count?: number; title?: string; hint?: string; onFiles?: (files: File[]) => void }) {
   const key = tabKey(props.tab);
+  // Where it takes files dropped on it (a library's line), outlined while they are over it.
+  const dropping = useDropping((_, files) => props.onFiles?.(files));
+  const drop = props.onFiles ? dropping.on('') : {};
   return (
-    <button class="nav-item" aria-current={active.value === key} data-names={names(props.tab)} title={props.title} onClick={() => openTab(props.tab)}>
+    <button
+      class={classes('nav-item', dropping.over !== null && 'dropping')}
+      aria-current={active.value === key}
+      data-names={names(props.tab)}
+      title={props.title}
+      onClick={() => openTab(props.tab)}
+      {...drop}
+    >
       <span class="glyph">{props.glyph}</span>
       <span class="truncate">{props.label}</span>
       {props.count ? <span class="count">{props.count}</span> : null}

@@ -15,6 +15,7 @@ import type { OnWords } from '../anchored.ts';
 import { blocksOfMarkdown, found, spanOf } from '../anchors.ts';
 import type { Anchor } from '../anchors.ts';
 import { readAhead } from './ahead.ts';
+import { withLines } from '../brought.ts';
 import { changes } from './changes.ts';
 import { finding } from './find.tsx';
 import type { Keeping } from './find.tsx';
@@ -46,6 +47,8 @@ export interface EditorOptions {
   sought: Keeping;
   /** A mark over words commented on pressed: its comments, what they are about and where it is on the screen. */
   onMark?: (seqs: number[], anchor: Anchor, box: DOMRect) => void;
+  /** Where files pasted or dropped in the text are taken (a document's), and what puts them in. */
+  taking?: Taking;
 }
 
 export interface Editor {
@@ -137,6 +140,38 @@ function pressedMarks(open: EditorOptions['onMark']): Extension {
   });
 }
 
+/** What takes files pasted or dropped in the text, each handed what puts lines in where they were put. */
+export interface Taking {
+  /** Whether the paste was taken: what it carried is then the page's to put in, and the text's is not. */
+  paste: (event: ClipboardEvent, put: (lines: string[]) => void) => boolean;
+  drop: (files: File[], put: (lines: string[]) => void) => void;
+}
+
+/** Files pasted or dropped in the text, put in where they were as the lines they are written as, each on a line of its own. */
+function takingFiles(taking: Taking | undefined): Extension {
+  if (!taking) return [];
+  const putAt = (view: EditorView, at: number) => (lines: string[]) => {
+    if (lines.length === 0 || !view.dom.isConnected) return;
+    const now = view.state.doc.toString();
+    const done = withLines(now, Math.min(at, now.length), lines);
+    view.dispatch({ changes: changes(now, done.text), selection: { anchor: done.caret } });
+    view.focus();
+  };
+  return EditorView.domEventHandlers({
+    paste(event, view) {
+      return taking.paste(event, putAt(view, view.state.selection.main.head));
+    },
+    drop(event, view) {
+      const files = [...(event.dataTransfer?.files ?? [])];
+      if (files.length === 0) return false;
+      event.preventDefault();
+      const at = view.posAtCoords({ x: event.clientX, y: event.clientY }) ?? view.state.selection.main.head;
+      taking.drop(files, putAt(view, at));
+      return true;
+    },
+  });
+}
+
 export function createEditor(options: EditorOptions): Editor {
   const readOnly = new Compartment();
   // Markdown and YAML are here from the start. Any other language is
@@ -173,6 +208,7 @@ export function createEditor(options: EditorOptions): Editor {
         find.extension,
         commentsMarked,
         pressedMarks(options.onMark),
+        takingFiles(options.taking),
         keymap.of([
           {
             key: 'Mod-s',

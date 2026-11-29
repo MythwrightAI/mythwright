@@ -112,6 +112,126 @@ mw record remove shop-docs:guides:releases
 `record.add` names the file after the title when no `path` is given, and
 never writes over a document that is already there.
 
+## Pictures and other files
+
+A library holds more than its documents: any file in its folder is part
+of it, and the library's page lists each folder's other files under its
+documents, with how large each is. (A library that is the whole project,
+`folder=.`, lists only the files that are with its documents: in a
+folder that holds one, or in the folder beside one.) Pictures and files
+come in the way they do in a channel, by pasting or dropping them, and
+are kept as plain files that any other program reads too.
+
+### Pasted or dropped into a document
+
+A picture or any other file pasted or dropped into a document, in
+**Write** or in **Source**, is kept **beside the document, in a folder
+named as the document is** without its `.md`, and written in the text
+where the caret was, each on a line of its own:
+
+```markdown
+# Installing it
+
+![](install/map-of-the-floor.png)
+[wiring.pdf](install/wiring.pdf)
+```
+
+That is what `guides/install.md` is given: its files go in
+`guides/install/`, the folder is made the first time, and the document
+names each from where it is, as Markdown names a file beside it. So the
+pages the library is read as, the pages it is written out as, an editor
+elsewhere and an agent reading the folder all find them. A picture is
+written as a picture and drawn where it is, in **Write** and in **Page**
+alike; anything else is a link by its name, which opens the file.
+Several can be pasted or dropped at once.
+
+- **What is taken.** Anything a channel takes. A PNG, JPEG, GIF, WebP,
+  AVIF or SVG is a picture; an SVG with script in it is kept as a file
+  and linked, never drawn. A picture copied from a program in a kind no
+  browser shows (a BMP or TIFF from the clipboard) is made a PNG as it is
+  pasted. Anything else (a PDF, a video, a sound, an archive, a drawing
+  program's own file) is kept as it is.
+- **What it is called.** The name it came with, made safe to keep on any
+  system and to write in an address: spaces and the letters a system or
+  Markdown would take for something else (`<>:"|?*()[]{}#%`) become `-`,
+  no dot or dash is left at either end, a name a Windows device has
+  (`CON`, `NUL`) is given `-file`, and the ending is written small. A
+  picture pasted with no name of its own is called by when it was pasted
+  (`pasted-20261129-091634.png`). Where the name is taken in the folder,
+  the next number goes before the ending (`map-2.png`): nothing is ever
+  written over.
+- **How large.** At most 32 MB a file, which the daemon says
+  (`most_file_bytes` of `/api/meta`). A larger one is refused before
+  anything is sent, saying how large it is and what the most is. While a
+  large one is on its way, a line at the foot of the page says how much
+  of it has gone. Files are sent one at a time.
+
+The same is one request for any client or script, which writes the file
+and says so (`project.file.changed`, with who brought it) in one step:
+
+```sh
+curl -X POST --data-binary @map.png -H 'content-type: image/png' \
+  "http://127.0.0.1:7700/api/projects/shop/files?folder=docs/guides/install&name=map.png"
+```
+
+The answer says where it went (`path`), what it is called, how large it
+is, and how a page shows it (`shown`: `picture`, `video`, `sound`, `pdf`
+or `file`).
+
+### Dropped on a folder
+
+Files dropped on a folder in the library's page go in that folder, and
+are listed there at once; dropped elsewhere on the page they go in the
+folder being looked at, and dropped on the library's line in the side
+panel, in the library's own folder. They are named the same way.
+
+### A file opens as itself
+
+Pressing a file in the library, or a picture in a document, opens it in
+its own tab:
+
+- **A picture** fitted to the room it has, with **100%** to see it as
+  large as it is, **−** and **+** between, and how large it is in pixels.
+  **Previous** and **Next** (or the arrow keys) step through the pictures
+  of its folder in the order of their names; `0` fits it again, `1` is
+  100%, and a double press goes between the two.
+- **A PDF** in the browser's own viewer.
+- **A video or a sound** in the browser's own player, which can start
+  anywhere in it.
+- **Anything else** by its name and size, with **Download**.
+
+A text file opens to be read as before. Nothing a file holds runs on the
+page, and nothing is fetched from anywhere but the daemon: each is handed
+over as what its name says it is, told not to be guessed at, and (but for
+a PDF, which the browser's viewer opens apart from the page) sandboxed.
+
+### Galleries
+
+A folder with pictures has **Gallery** under its files. It opens the
+folder by itself, with **Files** and **Gallery** at its head: the gallery
+is every picture of the folder as a large thumbnail, by name, and pressing
+one opens it over the page as large as it can be, with the same ways to
+look at it and to step to the others. Its folder's name at the head of
+its files opens the folder by itself the same way, and **Every folder**
+goes back to the whole library.
+
+A document that uses pictures has **Pictures** at its head, with how many:
+the same gallery, of the pictures it uses, in the order it uses them.
+
+Thumbnails are the pictures themselves drawn small by the browser, so a
+folder of very large pictures fetches each whole as it comes into view;
+nothing is made smaller on the daemon.
+
+### Kept private with the library
+
+Everything brought into a library is in its folder, so a library kept
+private (`reads`, below) keeps its pictures and files private too: they
+are read only by whoever reads its documents, and by nobody else in any
+way, as listed files, as files read, as the pictures of its pages, by
+searching, in what is said as they are written, or from behind the wall
+of an agent working in the project. Nobody who may not read the library
+can put a file in it either.
+
 ## Other views of a library
 
 The library's page lists documents by folder. Anyone who reads it can
@@ -464,5 +584,9 @@ would be written and leave it.
 - A check of the output against names that must not appear in it.
 - Following a moved file.
 - A library kept anywhere but in a project's files.
+- Thumbnails made smaller on the daemon: a gallery fetches each picture
+  whole.
+- Files larger than 32 MB: each file is read whole into memory as it is
+  written and handed over.
 - Listing a library without reading every document in it: a very large
   library is read whole each time it is listed.

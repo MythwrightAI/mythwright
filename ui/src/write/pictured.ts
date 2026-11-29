@@ -2,7 +2,10 @@
 // (`views/pictured.tsx`), with a small bar on a picture chosen that sets
 // where it stands (Side, Across) and its caption; and a picture, an SVG or
 // a page that is pasted, dropped or chosen from the `/` menu, attached to
-// what the document is of and put in the text on a line of its own.
+// what the document is of and put in the text on a line of its own. A
+// document of a library keeps what is put in it as files beside it
+// (`brought.ts`), and any file is taken: a picture drawn, anything else a
+// link by its name.
 //
 // A picture stays the Markdown image it is (`![caption](attachment:<id>
 // "side")`): the bar changes its words in brackets and in quotes, and
@@ -13,20 +16,38 @@ import { schema } from './markdown.ts';
 import type { Node } from 'prosemirror-model';
 import { NodeSelection, Plugin, TextSelection } from 'prosemirror-state';
 import type { EditorView, NodeView } from 'prosemirror-view';
-import { ATTACHED, captionOf, CHOSEN, placeOf } from '../pictures.ts';
+import { CHOSEN, placeOf } from '../pictures.ts';
 import type { Place } from '../pictures.ts';
 import { toast } from '../store.ts';
 import { pasted } from '../views/attaching.tsx';
 import { Pictured } from '../views/pictured.tsx';
 
-/** What the page lets the editor do with pictures: the record they are attached to, and how files are attached to it. */
+/** What the page lets the editor do with pictures: where they are kept, and how files are put there. */
 export interface Picturing {
-  record: string;
-  /** Attaches those of the files that are put in a text, as the record's: what each is. The page says why of any refused. */
-  attach: (files: File[]) => Promise<{ id: string; name: string; media: string }[]>;
+  /** The record whose attachments a picture may name (`attachment:<id>`, a topic's); none for a document of a library. */
+  record: string | null;
+  /** Where a picture written as a path is a file (a library's document): the project, and the document's path in it. */
+  files?: Filed;
+  /** Puts in those of the files that are put in a text: what each is written as. The page says why of any refused. */
+  attach: (files: File[]) => Promise<Put[]>;
+}
+
+/** A project's file that a text's pictures are read beside: a document of a library. */
+export interface Filed {
+  project: string;
+  document: string;
+}
+
+/** Something put in a text: a picture drawn where it is written, or a link to a file by its name. */
+export interface Put {
+  to: string;
+  caption: string;
+  picture: boolean;
+  name: string;
 }
 
 const { image, paragraph } = schema.nodes;
+const { link } = schema.marks;
 
 /**
  * A picture in the editor: drawn as on the page, and, while it is chosen,
@@ -42,12 +63,14 @@ class PictureView implements NodeView {
   private view: EditorView;
   private getPos: () => number | undefined;
   private record: string | null;
+  private files: Filed | null;
 
-  constructor(node: Node, view: EditorView, getPos: () => number | undefined, record: string | null) {
+  constructor(node: Node, view: EditorView, getPos: () => number | undefined, record: string | null, files: Filed | null) {
     this.node = node;
     this.view = view;
     this.getPos = getPos;
     this.record = record;
+    this.files = files;
     this.dom = document.createElement('span');
     this.dom.className = 'writer-picture';
     this.dom.contentEditable = 'false';
@@ -93,7 +116,7 @@ class PictureView implements NodeView {
   private draw() {
     const picture = { caption: this.node.attrs['alt'] ?? '', to: this.node.attrs['src'] ?? '', place: placeOf(this.node.attrs['title']) };
     this.dom.dataset['place'] = picture.place ?? 'across';
-    render(h(Pictured, { picture, record: this.record, figure: true, still: true }), this.drawn);
+    render(h(Pictured, { picture, record: this.record, files: this.files, figure: true, still: true }), this.drawn);
     for (const [place, button] of Object.entries(this.places)) button.setAttribute('aria-pressed', String((picture.place ?? 'across') === place));
     if (document.activeElement !== this.caption) this.caption.value = picture.caption;
   }
@@ -135,16 +158,19 @@ class PictureView implements NodeView {
   }
 }
 
-/** How the editor draws each picture, as the record `record`'s where it names an attachment. */
-export const pictureView = (record: string | null) => (node: Node, view: EditorView, getPos: () => number | undefined) => new PictureView(node, view, getPos, record);
+/** How the editor draws each picture: as the record `record`'s where it names an attachment, as a file beside `files` where it names a path. */
+export const pictureView = (record: string | null, files: Filed | null) => (node: Node, view: EditorView, getPos: () => number | undefined) =>
+  new PictureView(node, view, getPos, record, files);
 
 /**
  * Puts these in the text, each a picture on a line of its own: in place of
  * the empty line the cursor is on, or after the block it is in.
  */
-function putIn(view: EditorView, attached: { id: string; name: string; media: string }[]): void {
-  if (attached.length === 0) return;
-  const lines = attached.map((one) => paragraph.create(null, image.create({ src: `${ATTACHED}${one.id}`, alt: captionOf(one.name, one.media), title: null })));
+function putIn(view: EditorView, put: Put[]): void {
+  if (put.length === 0) return;
+  const lines = put.map((one) =>
+    paragraph.create(null, one.picture ? image.create({ src: one.to, alt: one.caption, title: null }) : schema.text(one.name, [link.create({ href: one.to, title: null })])),
+  );
   const { state } = view;
   const { $from } = state.selection;
   const emptyLine = $from.depth === 1 && $from.parent.type === paragraph && $from.parent.content.size === 0;

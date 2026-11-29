@@ -179,16 +179,16 @@ try {
 
   // A picture is shown as the picture it is.
   await files.getByText('logo.png').click();
-  const picture = page.locator('.file-picture img');
+  const picture = page.locator('.picture-stage-picture');
   await picture.waitFor();
-  await page.waitForFunction(() => document.querySelector('.file-picture img')?.naturalWidth === 1);
+  await page.waitForFunction(() => document.querySelector('.picture-stage-picture')?.naturalWidth === 1);
   await page.screenshot({ path: `${out}/files-4-picture.png` });
 
-  // What is neither is said to be, and can be saved from here.
+  // What is neither is said to be, and can be downloaded from here.
   await page.locator('.tab', { hasText: 'Shop repo' }).click();
   await files.getByText('blob.bin').click();
   await page.getByText('This file is not text').waitFor();
-  expect('a way to save a copy of it', (await page.getByRole('link', { name: 'Save a copy of it' }).getAttribute('href')).includes('/raw?path=blob.bin'));
+  expect('a way to download it', (await page.getByRole('link', { name: 'Download' }).getAttribute('href')).includes('/raw?path=blob.bin'));
 
   // ---- something new made in the repo
   const dialog = page.getByRole('dialog');

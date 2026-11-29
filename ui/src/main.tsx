@@ -63,6 +63,7 @@ import './topicpage.css';
 import './contents.css';
 import './topichistory.css';
 import './pictures.css';
+import './files.css';
 import './cited.css';
 import './boxes.css';
 import './prosetables.css';
