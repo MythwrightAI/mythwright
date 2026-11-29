@@ -102,6 +102,8 @@ async fn a_play_at_rest_where_it_was_not_meant_to_be_is_called_a_fault_at_once_s
     };
     assert_eq!(why[0], "done: it came to 1, and 2 was meant", "{why:#?}");
     // A play is cut off two minutes on, and patience runs out at forty
-    // seconds: this one is judged once it rests.
-    assert!(found.took < Duration::from_secs(30), "it took {:?}: {why:#?}", found.took);
+    // seconds: this one is judged once it rests. Counted from its turn,
+    // and not from the test's beginning, which waits for the scenarios
+    // begun before it to give theirs back.
+    assert!(tried.took < Duration::from_secs(30), "it took {:?}: {why:#?}", tried.took);
 }

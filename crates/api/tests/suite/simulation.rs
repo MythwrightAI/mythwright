@@ -901,9 +901,17 @@ pub async fn simulate<S: Scenario>(name: &'static str, scenario: S, grain: Grain
         let (scenario, usual) = (scenario.clone(), usual.clone());
         plays.push(local.spawn_local(async move {
             if let (Some(why), false) = (not_yet, all) {
-                return Tried { place, went: Went::NotYet(why), not_yet, either, plays: 0 };
+                return Tried {
+                    place,
+                    went: Went::NotYet(why),
+                    not_yet,
+                    either,
+                    plays: 0,
+                    took: Duration::ZERO,
+                };
             }
             let _turn = TURNS.acquire().await.unwrap();
+            let given = Instant::now();
             let meant = scenario.meant(&place, &usual);
             // Whatever it is waiting in: a play that has not ended in three
             // times its patience is not going to. (Patience may be begun
@@ -917,7 +925,7 @@ pub async fn simulate<S: Scenario>(name: &'static str, scenario: S, grain: Grain
             };
             // A play that never came to the place is played again.
             let (went, plays) = crate::found::until_there(once).await;
-            Tried { place, went, not_yet, either, plays }
+            Tried { place, went, not_yet, either, plays, took: given.elapsed() }
         }));
     }
     let mut tried = Vec::new();
