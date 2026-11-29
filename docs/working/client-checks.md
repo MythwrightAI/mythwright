@@ -256,6 +256,9 @@ part of itself; that one is not run alone.
   in a thread); runs `offered.mjs`, `threadstep.mjs`.
 - `tools.mjs`: the Tools panel beside a channel, its edge dragged fast; runs `toolsslid.mjs`,
   `toolscard.mjs`.
+- `toolsback.mjs`: the Tools panel's back line: a card's Comments scrolled, a name pressed there,
+  back by the line and by Alt+Left to the same tab and scroll; two steps gone back one at a time
+  (a thread, a card named in it, a name in its Comments); a name pressed outside starts afresh.
 - `docsed.mjs`: the documents a channel keeps to hand, in the Docs tab.
 - `posted.mjs`: a project file posted in a channel as that file, and a copy added to a project.
 - `kept.mjs`: a private channel: made, members added and leaving, made private and opened again.
