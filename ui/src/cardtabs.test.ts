@@ -23,11 +23,11 @@ test('a table has a tab in a card where it sits beside the board and each of its
   assert.deepEqual(aboutCards('features', [board, contests, stages]), []);
 });
 
-test('a tab is called what its behaviour called its one way of being laid out, and else by its name', () => {
+test('a tab is called what its blueprint called its one way of being laid out, and else by its name', () => {
   assert.equal(tabOf(contests), 'A/B testing');
   assert.equal(tabOf(table('contests', { views: [{ name: 'contests' }] })), 'Contests');
   assert.equal(tabOf(table('ab_tests')), 'Ab tests');
-  // A way somebody saved is not what the behaviour called it, and two say no one thing.
+  // A way somebody saved is not what the blueprint called it, and two say no one thing.
   assert.equal(tabOf(table('contests', { views: [{ name: 'contests' }, { name: 'mine', saved: true }] })), 'Contests');
   assert.equal(tabOf(table('contests', { views: [{ name: 'one' }, { name: 'two' }] })), 'Contests');
 });

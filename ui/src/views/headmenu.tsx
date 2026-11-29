@@ -54,7 +54,7 @@ export interface Heads {
   /** Every field of the table as columns stand when nothing says otherwise, whatever the view leaves out. */
   fields: Field[];
   groups?: Group[] | null;
-  /** Which table it is, and the instance whose behaviour declared it. */
+  /** Which table it is, and the instance whose blueprint declared it. */
   name: string;
   owner?: string | null;
   /** Where what a reader does with the view for themselves is kept: the project, the table and the view. */
@@ -304,7 +304,7 @@ function HeadMenu({ field, known, sort, onSort, choosing, where: of, shaping, he
   // not written by hand (`byhand.ts`) has none of them, its name included: the rest is how somebody looks at it.
   const columns = useColumnsChanged(of);
   const shaped = shapes({ may: may && columns, shapes: shaping && may, added: field.added === true, kind: field.kind, known });
-  const declares = owner && owner !== 'gone' ? nameOf(owner.behaviour) : null;
+  const declares = owner && owner !== 'gone' ? nameOf(owner.blueprint) : null;
   const its = whose(field, declares);
   /** Opens what declares the table: the page of what runs of it. */
   const openIts = () => {

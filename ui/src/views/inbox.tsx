@@ -11,7 +11,7 @@
 // opens is opened where the reader is, as anything opened from a search
 // is: the box is its owner's in every workspace, and moves nothing.
 //
-// What a behaviour told is from the factory's bot, in the behaviour's
+// What a blueprint told is from the factory's bot, in the blueprint's
 // own words, each web address in them a link of its own (`linked.ts`),
 // opened by the browser in a tab of its own. Pressed anywhere but there,
 // it has been read and opens a page of its own (`inboxpage.tsx`): who
@@ -122,7 +122,7 @@ function FingerLinks({ words }: { words: string }) {
 
 function Row({ line }: { line: Line }) {
   const [where, to] = [whereOf(line), opens(line) ?? opensRecord(line)];
-  // What a behaviour told is pressed whatever it is about: it is then read, and its own page opened.
+  // What a blueprint told is pressed whatever it is about: it is then read, and its own page opened.
   const told = line.kind === 'told';
   const words = wordsOf(line);
   const head = (

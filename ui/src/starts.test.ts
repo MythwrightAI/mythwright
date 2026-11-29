@@ -7,7 +7,7 @@ const start = (name: string, more: Partial<Start> = {}): Start => ({
   name,
   title: `A ${name}`,
   says: '',
-  behaviour: `std/${name}`,
+  blueprint: `std/${name}`,
   on: true,
   needs: [],
   why: '',
@@ -76,11 +76,11 @@ test('each thing is offered where it says, and one that says nothing as a projec
   assert.deepEqual(usual(offeredAt([...STARTS, start('rug', { offered: 'shelf' })], ADDING)), ['ledger', 'clerk', 'shelf']);
 });
 
-test('a project has what of the list is alive in it, by the behaviour each is', () => {
+test('a project has what of the list is alive in it, by the blueprint each is', () => {
   assert.deepEqual(hasOf(STARTS, ['std/shelf', 'std/ledger', 'std/else']), ['ledger', 'shelf']);
   assert.deepEqual(hasOf(STARTS, []), []);
-  // A behaviour two of the list would be is both of them, and one nobody lists is none.
-  assert.deepEqual(hasOf([start('a', { behaviour: 'one' }), start('b', { behaviour: 'one' })], ['one']), ['a', 'b']);
+  // A blueprint two of the list would be is both of them, and one nobody lists is none.
+  assert.deepEqual(hasOf([start('a', { blueprint: 'one' }), start('b', { blueprint: 'one' })], ['one']), ['a', 'b']);
 });
 
 test('what a project cannot be given yet says why, by what is not running for it', () => {

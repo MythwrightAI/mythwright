@@ -9,7 +9,7 @@
 //
 // A thing is anything of the factory's work that opens as a tab and is
 // not always listed: a project's page, its board, a table, a library,
-// mockups, its files, one file, a behaviour, something running, its
+// mockups, its files, one file, a blueprint, something running, its
 // pipelines, a forum's topic, which is listed in the workspace
 // of its place as a channel would be (`holdsTopic`). One run is not: it is one of a great many records of
 // something having happened, listed on its pipeline's page and its
@@ -60,7 +60,7 @@ function thingOf(read: unknown): Tab | null {
     case 'git':
     case 'environments':
     case 'pipelines':
-    case 'behaviours':
+    case 'blueprints':
       return text(project) ? { kind, project } : null;
     case 'library':
     case 'mockups':
@@ -180,7 +180,7 @@ export function projectOf(thing: Tab, known: Known): string | null | undefined {
     case 'git':
     case 'environments':
     case 'pipelines':
-    case 'behaviours':
+    case 'blueprints':
     case 'library':
     case 'mockups':
     case 'table':

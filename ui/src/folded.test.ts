@@ -4,7 +4,7 @@ import { earlierSaid, folded, foldsBy, namesSomebody, toggled } from './folded.t
 import type { Said } from './folded.ts';
 
 const BOT = 'bot:conductor';
-const status = (id: string, more: Partial<Said> = {}): Said => ({ id, author: BOT, body: `Status ${id}: ✅ build, ❌ deploy`, said_by: { instance: 'in_status', step: 'say', behaviour: 'status' }, ...more });
+const status = (id: string, more: Partial<Said> = {}): Said => ({ id, author: BOT, body: `Status ${id}: ✅ build, ❌ deploy`, said_by: { instance: 'in_status', step: 'say', blueprint: 'status' }, ...more });
 const person = (id: string): Said => ({ id, author: 'user:acc_1', body: `Something said, ${id}` });
 const shown = (list: Said[], opened: string[] = [], asked?: string) =>
   folded(list, opened, asked).map((one) => `${one.message.id}${one.earlier ? `(${one.earlier.count}${one.earlier.open ? ' open' : ''})` : ''}<${one.follows?.id ?? '-'}`);
@@ -23,7 +23,7 @@ test('a message names somebody where @ begins a word and not in an address', () 
   for (const [body, names] of cases) assert.equal(namesSomebody(body), names, body);
 });
 
-test('what folds is said by who said it and the step of the running behaviour, and nothing answered or naming folds', () => {
+test('what folds is said by who said it and the step of the running blueprint, and nothing answered or naming folds', () => {
   assert.equal(foldsBy(status('a')), `${BOT}\nin_status\nsay`);
   assert.equal(foldsBy(status('a', { said_by: { instance: 'in_status', step: 'other' } })), `${BOT}\nin_status\nother`);
   assert.equal(foldsBy(person('p')), null, 'what a person says never folds');
@@ -44,7 +44,7 @@ test('what breaks a run: somebody else, another step, one answered or naming som
   assert.deepEqual(shown([status('s1'), status('s2'), status('x', { said_by: { instance: 'in_status', step: 'warn' } }), status('s3')]), ['s2(1)<-', 'x<s2', 's3<x']);
   assert.deepEqual(shown([status('s1'), status('s2'), status('a', { replies: 1 }), status('s3'), status('s4')]), ['s2(1)<-', 'a<s2', 's4(1)<a'], 'an answered one stands by itself');
   assert.deepEqual(shown([status('s1'), status('n', { body: 'over to @ada' }), status('s2')]), ['s1<-', 'n<s1', 's2<n'], 'one that names somebody stands by itself');
-  assert.deepEqual(shown([status('s1'), status('o', { said_by: { instance: 'in_other', step: 'say' } }), status('s2')]), ['s1<-', 'o<s1', 's2<o'], 'another instance of the same behaviour is another run');
+  assert.deepEqual(shown([status('s1'), status('o', { said_by: { instance: 'in_other', step: 'say' } }), status('s2')]), ['s1<-', 'o<s1', 's2<o'], 'another instance of the same blueprint is another run');
 });
 
 test('a run shown again draws each earlier one before the latest, by the first of it, or where one of them is asked for', () => {

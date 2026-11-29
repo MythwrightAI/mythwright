@@ -1,8 +1,8 @@
 // What runs in each project, from the instances alive in the factory
-// (`GET /api/instances?live=true`): each behaviour or behaviour with an
+// (`GET /api/instances?live=true`): each blueprint or blueprint with an
 // instance alive there, by its name whatever version it runs. A project
-// that runs nothing has no Behaviours line in the side panel
-// (`behaviourlist.ts`, `listsRuns`).
+// that runs nothing has no Blueprints line in the side panel
+// (`blueprintlist.ts`, `listsRuns`).
 
 import type { Instance } from './api.ts';
 import { nameOf } from './behaving.ts';
@@ -14,12 +14,12 @@ export interface Uses {
 }
 
 /** What runs in each project, by its id, from the instances alive: an instance of no project runs in none. */
-export function usesOf(instances: Pick<Instance, 'behaviour' | 'project'>[]): Record<string, Uses> {
+export function usesOf(instances: Pick<Instance, 'blueprint' | 'project'>[]): Record<string, Uses> {
   const by: Record<string, Uses> = {};
   for (const one of instances) {
     if (!one.project) continue;
     const uses = (by[one.project] ??= { applied: [] });
-    const name = nameOf(one.behaviour);
+    const name = nameOf(one.blueprint);
     if (!uses.applied.includes(name)) uses.applied.push(name);
   }
   return by;

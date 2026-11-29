@@ -1,4 +1,4 @@
-// What a behaviour told shown with parts beside its words, on the line's
+// What a blueprint told shown with parts beside its words, on the line's
 // own page: a link, and the cards of a column of a board, each passed or
 // failed there.
 //
@@ -9,7 +9,7 @@
 // worker is a stand-in that writes down what it is asked and says it did the work,
 // and whose work goes to `staging` and stays there. Two cards are made
 // ready from a terminal, and once both are worked into staging a
-// behaviour tells her, and Grace, with a link and the cards in staging,
+// blueprint tells her, and Grace, with a link and the cards in staging,
 // which go to done when passed and back to ready when failed. Her page is
 // opened once and never read again: the line pressed opens its page, which
 // lists the two cards it was told of, under the cards that were in
@@ -53,7 +53,7 @@ import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { promisify } from 'node:util';
 import { chromium } from 'playwright-core';
-import { behaviour, loaded } from './behaved.mjs';
+import { blueprint, loaded } from './behaved.mjs';
 import { drawerAtRest, sideSettled } from './drawer.mjs';
 import { endsWithThis } from './ends.mjs';
 import { fleetTook } from './fleettook.mjs';
@@ -95,7 +95,7 @@ const WORKER = 'storefront-worker-1';
 const WIDTHS = [2400, 1820, 1280, 1100];
 const TABLE = LOOKED ? [2400, 1820, 1280] : WIDTHS;
 
-const TOLD = behaviour({
+const TOLD = blueprint({
   name: 'preview-told',
   holds: ['inbox'],
   steps: [

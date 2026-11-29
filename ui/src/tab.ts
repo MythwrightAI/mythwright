@@ -19,7 +19,7 @@ export type Tab =
   /** A project's own page. */
   | { kind: 'project'; id: string }
   | { kind: 'instance'; id: string }
-  /** One run of any behaviour, as a pipeline run: its stages, each step's status, time and whole output. By the run's id. */
+  /** One run of any blueprint, as a pipeline run: its stages, each step's status, time and whole output. By the run's id. */
   | { kind: 'run'; id: string }
   | { kind: 'activity' }
   | { kind: 'metrics' }
@@ -40,10 +40,10 @@ export type Tab =
   | { kind: 'git'; project: string; at?: string }
   /** A project's environments (`dev`, `staging`, `prod`), each with its variables and secrets. */
   | { kind: 'environments'; project: string }
-  /** A project's pipelines (its own behaviours under `pipelines/`), each with its latest runs and Run, and what else runs there. */
+  /** A project's pipelines (its own blueprints under `pipelines/`), each with its latest runs and Run, and what else runs there. */
   | { kind: 'pipelines'; project: string }
-  /** The behaviours a project runs, each with its version, what it is written in, its settings and its runs. */
-  | { kind: 'behaviours'; project: string }
+  /** The blueprints a project runs, each with its version, what it is written in, its settings and its runs. */
+  | { kind: 'blueprints'; project: string }
   | { kind: 'settings' }
   /** What was deleted, kept to be given back: the factory's page, under Resources. */
   | { kind: 'trash' }
@@ -62,7 +62,7 @@ export type Tab =
   | { kind: 'about'; at?: string }
   /**
    * One line of the inbox of whoever is signed in, as a page of its own:
-   * what a behaviour told them, who told it and when, its words whole and
+   * what a blueprint told them, who told it and when, its words whole and
    * what it is about. By the line's id, which only its owner may read.
    * It has an address and is no thing kept to hand (`lately.ts`): it is
    * a message, and no thing of the factory's work.
@@ -111,8 +111,8 @@ export function tabKey(tab: Tab): string {
       return `environments:${tab.project}`;
     case 'pipelines':
       return `pipelines:${tab.project}`;
-    case 'behaviours':
-      return `behaviours:${tab.project}`;
+    case 'blueprints':
+      return `blueprints:${tab.project}`;
     default:
       return tab.kind;
   }
@@ -138,8 +138,8 @@ export function keptAs(tab: Tab): string | null {
       return `/${tab.kind}/${part(tab.id)}`;
     case 'pipelines':
       return `/pipelines/${part(tab.project)}`;
-    case 'behaviours':
-      return `/behaviours/${part(tab.project)}`;
+    case 'blueprints':
+      return `/blueprints/${part(tab.project)}`;
     case 'board':
       return `/board/${part(tab.project)}`;
     case 'repo':
@@ -183,7 +183,7 @@ export function fromKept(hash: string): Tab | null {
     case 'inbox':
       return more ? null : { kind, id: first };
     case 'pipelines':
-    case 'behaviours':
+    case 'blueprints':
       return more ? null : { kind, project: first };
     case 'topic':
       return more ? null : { kind, id: first };
@@ -246,7 +246,7 @@ export function isServedApart(path: string): boolean {
 }
 
 /** The words after a project that are no table's: what a project has besides its tables. */
-const UNDER_A_PROJECT = ['board', 'repo', 'git', 'environments', 'pipelines', 'behaviours', 'tables'] as const;
+const UNDER_A_PROJECT = ['board', 'repo', 'git', 'environments', 'pipelines', 'blueprints', 'tables'] as const;
 
 /** What the client knows of a project's tables, to say which a name is and where a library's documents are; nothing for a project whose tables it has not read. */
 export type Known = (project: string) => readonly { name: string; store: string; at?: string | null }[] | undefined;
@@ -254,7 +254,7 @@ const NOTHING_KNOWN: Known = () => undefined;
 
 /**
  * How a thing is shown, after the `#`: a view of a table by its name
- * (`#newest`); a line of a file or a behaviour (`#L12`); a document's
+ * (`#newest`); a line of a file or a blueprint (`#L12`); a document's
  * comments (`#comments`); a card of a board, at a comment of it where
  * one is said (`#shop-17`, `#shop-17/c-482`); a row of any other table
  * in its form, by its id (`#shop-test-runs-4`); a topic's talk, at a reply
@@ -302,7 +302,7 @@ function pathOf(tab: Tab, known: Known): string | null {
     case 'git':
     case 'environments':
     case 'pipelines':
-    case 'behaviours':
+    case 'blueprints':
       return at(`/${tab.kind}`);
     case 'library':
     case 'mockups':
@@ -362,7 +362,7 @@ function shownOf(tab: Tab, shown: Shown): string {
   if (tab.kind === 'table' && shown.row) return way(shown.row);
   if ((tab.kind === 'board' || tab.kind === 'table' || tab.kind === 'library' || tab.kind === 'mockups') && shown.view) return way(shown.view);
   if (tab.kind === 'git' && shown.part) return way(shown.part);
-  // A guide is under the docs of the page about the program, with its `/` kept: `#docs/behaviours`.
+  // A guide is under the docs of the page about the program, with its `/` kept: `#docs/blueprints`.
   if (tab.kind === 'about' && shown.part) return part(shown.part);
   if (tab.kind === 'topic' && shown.part === 'talk') return shown.at !== undefined ? `talk/r-${shown.at}` : 'talk';
   if (tab.kind === 'topic' && shown.part === 'history') return shown.at !== undefined ? `history/${shown.at}` : 'history';
@@ -380,7 +380,7 @@ function shownOf(tab: Tab, shown: Shown): string {
  *
  * Under a project (`/<project>`, its page): `board`, `repo` (its files),
  * `repo/<path>` (one of them), `git`, `environments`, `pipelines`,
- * `behaviours`, `<table>` (a table, a
+ * `blueprints`, `<table>` (a table, a
  * library or mockups by its name; `tables/<table>` for one called as one
  * of those words), and `<library>/<path>` (a document, by where it is in
  * its library); a row of a table is its table's address with the row's
@@ -502,7 +502,7 @@ export function tabAt(address: string, known: Known = NOTHING_KNOWN): Asked | nu
     case 'git':
     case 'environments':
     case 'pipelines':
-    case 'behaviours':
+    case 'blueprints':
       return more ? null : named({ kind: second, project });
     case 'repo':
       return named(more ? { kind: 'file', project, path: more } : { kind: 'repo', project });

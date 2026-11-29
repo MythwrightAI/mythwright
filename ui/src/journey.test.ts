@@ -5,11 +5,11 @@ import { addedBy, asker, comments, decidedBy, drawn, fromWhat, happened, isQuest
 
 let seq = 0;
 const line = (topic: string, who: string, data: Record<string, unknown> = {}, said = ''): HistoryLine => ({ seq: ++seq, ts: 0, topic, actor: null, who, said, data });
-const asked = line('card.asked', 'a behaviour', { card: 'shop-1', asker: 'builder', question: 'Which total?' });
+const asked = line('card.asked', 'a blueprint', { card: 'shop-1', asker: 'builder', question: 'Which total?' });
 const answer = line('record.commented', 'Ada', { id: 'shop-1', body: 'Without tax.', by: 'user:ada' });
-const answered = line('card.answered', 'a behaviour', { card: 'shop-1', asker: 'builder', body: 'Without tax.' }, 'that answered what builder asked');
+const answered = line('card.answered', 'a blueprint', { card: 'shop-1', asker: 'builder', body: 'Without tax.' }, 'that answered what builder asked');
 
-test('what was asked on a card is the asker\'s, whichever behaviour said so', () => {
+test('what was asked on a card is the asker\'s, whichever blueprint said so', () => {
   assert.deepEqual(spoken(asked), { who: 'builder', words: 'Which total?', asks: true, answers: false, public: false });
   assert.deepEqual(spoken(answer), { who: 'Ada', words: 'Without tax.', asks: false, answers: false, public: false });
   assert.equal(spoken(line('board.item.moved', 'Ada', { from: 'ready', to: 'doing' })), null, 'a move is something that happened, not something said');
@@ -39,7 +39,7 @@ test('what was said that was the answer is drawn as the answer, and the line tha
       ['record.commented', true],
     ],
   );
-  assert.equal(drawn([asked, answer]).at(-1)?.said?.answers, false, 'until the card\'s behaviour says so, it is something said');
+  assert.equal(drawn([asked, answer]).at(-1)?.said?.answers, false, 'until the card\'s blueprint says so, it is something said');
   // The same words said twice: the later is the answer, the earlier a remark.
   const early = line('record.commented', 'Grace', { body: 'Without tax.' });
   assert.deepEqual(
@@ -67,7 +67,7 @@ test('lines written before anything but a card could be spoken on are read as th
 test('who asked what a card is waiting on is whoever asked last', () => {
   assert.equal(asker([]), null);
   assert.equal(asker([asked, answer]), 'builder');
-  const again = line('card.asked', 'a behaviour', { asker: 'reviewer', question: 'And when?' });
+  const again = line('card.asked', 'a blueprint', { asker: 'reviewer', question: 'And when?' });
   assert.equal(asker([asked, answer, answered, again]), 'reviewer');
 });
 
@@ -88,7 +88,7 @@ test('the comments on a record are what was said on it, oldest first, and what h
   assert.deepEqual(onCard.map((one) => [one.said.asks, one.said.answers]), [[true, false], [false, true]]);
 });
 
-test("who added a record is what its history says: the factory's bot as it is called now, with whose work it was, the behaviour after, and never who applied it", () => {
+test("who added a record is what its history says: the factory's bot as it is called now, with whose work it was, the blueprint after, and never who applied it", () => {
   const planned = line('board.item.created', 'conductor', { id: 'shop-1', through: 'std/plan', wrote: 'agent:shop-architect-1', by: 'user:ada' });
   assert.deepEqual(addedBy([planned, answer], 'conductor'), { who: 'conductor from what shop-architect-1 wrote', via: 'std/plan' });
   assert.deepEqual(addedBy([planned], 'foreman'), { who: 'foreman from what shop-architect-1 wrote', via: 'std/plan' }, 'a bot called something else since is said by the name it has now');
@@ -103,7 +103,7 @@ test("who added a record is what its history says: the factory's bot as it is ca
   assert.equal(addedBy(null, 'conductor'), null, 'nor one still being read');
 });
 
-test("what a behaviour's step did is said as the factory's bot is called where it is read, with the behaviour as detail", () => {
+test("what a blueprint's step did is said as the factory's bot is called where it is read, with the blueprint as detail", () => {
   const moved = line('board.item.moved', 'conductor', { id: 'shop-1', through: 'std/lane-round', from: 'ready', to: 'doing' }, 'conductor moved it from ready to doing');
   assert.equal(viaOf(moved), 'std/lane-round');
   assert.equal(saidNow(moved, 'conductor'), 'conductor moved it from ready to doing');
@@ -113,20 +113,20 @@ test("what a behaviour's step did is said as the factory's bot is called where i
   const byHand = line('board.item.moved', 'Ada', { id: 'shop-1', from: 'ready', to: 'doing', by: 'user:ada' }, 'Ada moved it from ready to doing');
   assert.deepEqual([viaOf(byHand), saidNow(byHand, 'foreman'), whoNow(byHand, 'foreman')], [null, 'Ada moved it from ready to doing', 'Ada'], "a person's is theirs");
   const empty = line('board.item.moved', 'conductor', { through: '' }, 'conductor moved it');
-  assert.equal(viaOf(empty), null, 'an empty behaviour is nobody');
+  assert.equal(viaOf(empty), null, 'an empty blueprint is nobody');
   const planned = line('board.item.created', 'conductor', { through: 'std/plan', wrote: 'agent:shop-architect-1' });
   assert.equal(fromWhat(planned), ' from what shop-architect-1 wrote');
   assert.equal(fromWhat(line('board.item.created', 'conductor', { through: 'std/plan', wrote: 'user:ada' })), '', 'only an agent is said to have written what a step adds from');
 });
 
-test("what a behaviour's step did as an agent decided is that agent's, with the behaviour as detail", () => {
+test("what a blueprint's step did as an agent decided is that agent's, with the blueprint as detail", () => {
   const data = { id: 'shop-1', through: 'std/chain-wait', decided: 'agent:shop-lead-1', from: 'review', to: 'ready' };
   const back = line('board.item.moved', 'shop-lead-1', data, 'shop-lead-1 moved it from review to ready, saying: Not here.');
   assert.deepEqual([decidedBy(back), viaOf(back), whoNow(back, 'foreman'), saidNow(back, 'foreman')], ['shop-lead-1', 'std/chain-wait', 'shop-lead-1', 'shop-lead-1 moved it from review to ready, saying: Not here.'], 'the bot called something else says nothing of it');
   assert.equal(decidedBy(line('board.item.moved', 'conductor', { through: 'std/chain-wait', decided: 'user:ada' })), null, 'only an agent decides');
 });
 
-test('whoever a line is of is who said it, who asked it, or did it: an agent by its name, the bot for a behaviour, and the bot for a record that asked', () => {
+test('whoever a line is of is who said it, who asked it, or did it: an agent by its name, the bot for a blueprint, and the bot for a record that asked', () => {
   const agents = new Set(['shop-worker-1']);
   const tables = [{ project: 'shop', name: 'contests' }, { project: 'shop', name: 'board' }];
   const asked = (asker: string, data: Record<string, unknown> = {}) =>

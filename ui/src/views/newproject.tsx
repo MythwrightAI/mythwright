@@ -8,18 +8,18 @@
 // the daemon puts it in the usual one. A terminal still says one
 // (`project create --workspace`).
 //
-// Setting a project up is a behaviour, `std/project`, applied for it as
+// Setting a project up is a blueprint, `std/project`, applied for it as
 // whoever adds it, and what it starts with is its rows: those of the
 // factory's default (`project_starts` of `/api/meta`), or of a setup the
 // factory keeps under a name, chosen at the top where it keeps any
 // (`/api/setups`). They are laid out as a table: a row for each thing,
 // what it is and its switch, on unless whoever adds it would rather not,
 // and under the row, folded until it is asked for, what it is set up
-// with. That is its behaviour's own settings, read by the daemon
+// with. That is its blueprint's own settings, read by the daemon
 // (`/api/starts`), drawn as a form of settings is drawn (`ParamField`);
-// what is written there is handed to the behaviour as the project is
+// what is written there is handed to the blueprint as the project is
 // added, and a box nobody wrote in says nothing (`startset.ts`). Whoever
-// may apply one adds a row of a behaviour of their own under the table,
+// may apply one adds a row of a blueprint of their own under the table,
 // and saves the table as a setup with a name, or as the factory's
 // default where they manage it.
 
@@ -27,7 +27,7 @@ import { useEffect, useState } from 'preact/hooks';
 import { api, call } from '../api.ts';
 import type { GraphParam } from '../api.ts';
 import { paramsOf } from '../behaving.ts';
-import { keptBehaviours, metaOf } from '../behaviourread.ts';
+import { keptBlueprints, metaOf } from '../blueprintread.ts';
 import { startOf, written as writtenAs } from '../applyasked.ts';
 import { held } from '../chosen.ts';
 import { covers } from '../holds.ts';
@@ -69,7 +69,7 @@ async function readSetups(): Promise<{ setups: Setup[]; usual: Start[] } | null>
   }
 }
 
-/** What a box says before anybody writes in it: what its row says, else what its behaviour says. */
+/** What a box says before anybody writes in it: what its row says, else what its blueprint says. */
 const startsAs = (row: Start | undefined) => (param: GraphParam) => writtenAs(startOf(param, (row?.with ?? {}) as Record<string, never>));
 
 /** What whoever is signed in holds. */
@@ -125,7 +125,7 @@ export function NewProject({ onClose }: { onClose: () => void }) {
       if (JSON.stringify(read.usual) !== JSON.stringify(theUsual)) setWanted(usual(offeredAt(read.usual, ADDING)));
       setTheUsual(read.usual);
     });
-    if (mayApply) void keptBehaviours().then((read) => !gone && setKept(read.map((one) => one.name)));
+    if (mayApply) void keptBlueprints().then((read) => !gone && setKept(read.map((one) => one.name)));
     return () => {
       gone = true;
     };
@@ -145,9 +145,9 @@ export function NewProject({ onClose }: { onClose: () => void }) {
     event.preventDefault();
     const name = adding.trim();
     if (!name) return;
-    // Any behaviour there is by its name: what ships, what a package brings, or what the factory keeps.
+    // Any blueprint there is by its name: what ships, what a package brings, or what the factory keeps.
     const meta = await metaOf(name);
-    if (!meta) return setUnknown(`There is no behaviour called ${name} here.`);
+    if (!meta) return setUnknown(`There is no blueprint called ${name} here.`);
     setUnknown('');
     const row = ownRow(name, all.map((one) => one.name));
     setOwn([...own, row]);
@@ -309,10 +309,10 @@ export function NewProject({ onClose }: { onClose: () => void }) {
             {mayApply && (
               <div class="setup-add">
                 <label>
-                  A behaviour of your own
-                  <input list="setup-behaviours" value={adding} placeholder="Its name, such as std/mockups" onInput={(event) => setAdding(event.currentTarget.value)} />
+                  A blueprint of your own
+                  <input list="setup-blueprints" value={adding} placeholder="Its name, such as std/mockups" onInput={(event) => setAdding(event.currentTarget.value)} />
                 </label>
-                <datalist id="setup-behaviours">
+                <datalist id="setup-blueprints">
                   {kept.map((one) => (
                     <option key={one} value={one} />
                   ))}
@@ -323,7 +323,7 @@ export function NewProject({ onClose }: { onClose: () => void }) {
                 {unknown && <p class="error-text comparing-wrong">{unknown}</p>}
               </div>
             )}
-            <span class="faint">Each is a behaviour, applied now or later; stopping one keeps what it made.</span>
+            <span class="faint">Each is a blueprint, applied now or later; stopping one keeps what it made.</span>
             {(mayName || mayDefault) && saving === null && (
               <div class="setup-kept">
                 <button type="button" class="ghost setup-save-as" onClick={() => setSaving(mayName ? '' : DEFAULT)}>

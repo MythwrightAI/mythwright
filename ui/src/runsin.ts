@@ -29,10 +29,10 @@ export function offeredOf(instance: Pick<Instance, 'parent'>, scopes: string[]):
   return { change: may, stop: may };
 }
 
-/** What a line says under its name: the key it is applied under where that is not its behaviour's name, its environment, and what started it. */
-export function saidOf(instance: Pick<Instance, 'behaviour' | 'key' | 'environment' | 'parent'>): string {
+/** What a line says under its name: the key it is applied under where that is not its blueprint's name, its environment, and what started it. */
+export function saidOf(instance: Pick<Instance, 'blueprint' | 'key' | 'environment' | 'parent'>): string {
   const parts = [];
-  if (instance.key && instance.key !== instance.behaviour) parts.push(`as ${instance.key}`);
+  if (instance.key && instance.key !== instance.blueprint) parts.push(`as ${instance.key}`);
   if (instance.environment) parts.push(`under ${instance.environment}`);
   if (instance.parent !== null) parts.push('started by what runs above it');
   return parts.join(', ');
@@ -56,14 +56,14 @@ export function askedOf(params: GraphParam[], instance: Pick<Instance, 'params'>
 
 /**
  * What is sent to apply it again, through the door the apply drawer uses:
- * the same behaviour, key, project, environment and labels, with what the
+ * the same blueprint, key, project, environment and labels, with what the
  * form says and what was kept. The labels are what it was applied with,
  * which everything measured under it carries: applied without them it
  * would carry none from then on.
  */
-export function againOf(instance: Pick<Instance, 'behaviour' | 'key' | 'project' | 'environment' | 'labels'>, values: Fields, kept: Fields) {
+export function againOf(instance: Pick<Instance, 'blueprint' | 'key' | 'project' | 'environment' | 'labels'>, values: Fields, kept: Fields) {
   return {
-    behaviour: instance.behaviour,
+    blueprint: instance.blueprint,
     key: instance.key,
     project: instance.project,
     ...(instance.environment ? { environment: instance.environment } : {}),
@@ -74,8 +74,8 @@ export function againOf(instance: Pick<Instance, 'behaviour' | 'key' | 'project'
 }
 
 /** What is asked before it is stopped: what stops, and what stays. */
-export function stopSaid(instance: Pick<Instance, 'behaviour' | 'key'>, channel: string): { title: string; says: string; stays: string } {
-  const what = instance.key && instance.key !== instance.behaviour ? `${instance.behaviour} (${instance.key})` : instance.behaviour;
+export function stopSaid(instance: Pick<Instance, 'blueprint' | 'key'>, channel: string): { title: string; says: string; stays: string } {
+  const what = instance.key && instance.key !== instance.blueprint ? `${instance.blueprint} (${instance.key})` : instance.blueprint;
   return {
     title: `Stop ${what}?`,
     says: `It stops now, with everything it started under it, and says nothing more in ${channel}.`,

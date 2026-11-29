@@ -13,7 +13,7 @@ test('a project’s pipelines are what has run there under pipelines/, by name, 
   assert.equal(isPipeline('pipelines/'), false);
 });
 
-test('a project’s own behaviours and what its triggers name are its pipelines too, whatever they are called', () => {
+test('a project’s own blueprints and what its triggers name are its pipelines too, whatever they are called', () => {
   const ran = [...names, 'check', 'greeter', 'deploy', 'check'];
   assert.deepEqual(pipelinesOf(ran, ['check', 'deploy', 'nightly']), [{ name: 'check' }, { name: 'deploy' }, { name: 'pipelines/check' }, { name: 'pipelines/deploy' }]);
   assert.deepEqual(othersOf(ran, ['check', 'deploy']), ['greeter', 'std/fleet', 'std/run']);

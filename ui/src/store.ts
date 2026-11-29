@@ -74,17 +74,17 @@ export const working = signal<Record<string, { channel: string | null; text: str
 export const indexing = signal<Progress | null>(null);
 /** Bumped when a file changes on disk, keyed `project:path`; open views reload. */
 export const fileVersions = signal<Record<string, number>>({});
-/** What behaviours have declared for each project: its board, once one has made it. */
+/** What blueprints have declared for each project: its board, once one has made it. */
 export const collections = signal<Record<string, Collection[]>>({});
-/** Whether a project has a board. None does until a behaviour makes it one. */
+/** Whether a project has a board. None does until a blueprint makes it one. */
 export function hasBoard(project: string): boolean {
   return (collections.value[project] ?? []).some((one) => one.name === 'board');
 }
-/** A project's libraries, by name: the collections whose records are documents. None has one until a behaviour makes it one. */
+/** A project's libraries, by name: the collections whose records are documents. None has one until a blueprint makes it one. */
 export function librariesOf(project: string): string[] {
   return (collections.value[project] ?? []).filter(isLibrary).map((one) => one.name);
 }
-/** A project's other tables, by name: what a behaviour declared that is neither its board, a library nor its mockups, nor sits beside another table, whose page it is reached from (`sits.ts`). */
+/** A project's other tables, by name: what a blueprint declared that is neither its board, a library nor its mockups, nor sits beside another table, whose page it is reached from (`sits.ts`). */
 export function tablesOf(project: string): string[] {
   const all = collections.value[project] ?? [];
   return all.filter((one) => one.name !== 'board' && !isLibrary(one) && !isMockups(one) && !sitsBeside(one, all)).map((one) => one.name);
@@ -595,9 +595,9 @@ export async function learnUsed(): Promise<void> {
 }
 
 /** Something this page asked to have applied for a project was answered as alive there: the project runs it from now, before the reading that follows what its instance said is in. */
-export function nowUses(project: string, behaviour: string): void {
+export function nowUses(project: string, blueprint: string): void {
   const uses = used.value[project] ?? { applied: [] };
-  if (!uses.applied.includes(behaviour)) used.value = { ...used.value, [project]: { applied: [...uses.applied, behaviour] } };
+  if (!uses.applied.includes(blueprint)) used.value = { ...used.value, [project]: { applied: [...uses.applied, blueprint] } };
 }
 
 /** Reads which devices there are, for an editor that offers them by name. */
@@ -630,7 +630,7 @@ export function tablesChangedHere(project: string): void {
   tablesChanged[project] = (tablesChanged[project] ?? 0) + 1;
 }
 
-/** Reads what a project's behaviours have declared for it. */
+/** Reads what a project's blueprints have declared for it. */
 export async function refreshCollections(project: string): Promise<void> {
   const asked = (tablesAsked[project] = (tablesAsked[project] ?? 0) + 1);
   const changes = tablesChanged[project] ?? 0;
@@ -690,7 +690,7 @@ stream.on('instance.*', (event) => {
   if (changesUse(event.topic)) usedChanged();
 });
 
-// Trusting a project changes which of its own behaviours are its own, and so does where it keeps them.
+// Trusting a project changes which of its own blueprints are its own, and so does where it keeps them.
 stream.on(['project.created', 'project.removed', 'project.trusted', 'project.untrusted'], (event) => {
   projectsChanged();
   usedChanged();
@@ -728,7 +728,7 @@ stream.on(['project.file.changed', 'project.folder.made', 'project.rescanned'], 
   }
 });
 
-// A behaviour has declared something for a project, or declared it again:
+// A blueprint has declared something for a project, or declared it again:
 // a board that was not there may be now.
 stream.on('collection.ensured', (event) => void refreshCollections(event.data.project));
 // Somebody chose the icon of a table's column, or saved a view of a table, here or on another page: both are the table's, for everybody.

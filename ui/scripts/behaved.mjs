@@ -1,8 +1,8 @@
-// A check's own behaviour, written as JavaScript and loaded as a person
-// loads one (`mw behaviour load`), for what a check sets up: tables, a
+// A check's own blueprint, written as JavaScript and loaded as a person
+// loads one (`mw blueprint load`), for what a check sets up: tables, a
 // card, a message, something that hears an event.
 //
-// `behaviour(...)` writes the text. What it does is said as steps done one
+// `blueprint(...)` writes the text. What it does is said as steps done one
 // after another, each a decision (`{ key, do, with }`, with what a decision
 // may carry beside: `device`, `timeout`, `labels`, `env`). A step's `with`
 // (and its `when`, which leaves it out where it answers no) may be a
@@ -18,8 +18,8 @@
 // `loaded(cli, dir, written, ...)` saves the text where the check keeps its
 // files and loads it, with what is said after it (`--project`).
 
-/** The text of a behaviour that does `steps` in turn, and each handler's in `on`. */
-export function behaviour({ name, version, description, takes = [], holds = [], steps = [], on = {}, ends = ['done'], said, ...more }) {
+/** The text of a blueprint that does `steps` in turn, and each handler's in `on`. */
+export function blueprint({ name, version, description, takes = [], holds = [], steps = [], on = {}, ends = ['done'], said, ...more }) {
   const flows = { '': steps, ...Object.fromEntries(Object.entries(on).map(([handler, one]) => [handler, one.steps ?? []])) };
   const does = [...new Set(Object.values(flows).flat().map((step) => step.do))].filter((one) => !RUNNERS.has(one));
   const meta = {
@@ -36,7 +36,7 @@ export function behaviour({ name, version, description, takes = [], holds = [], 
   const flowText = Object.entries(flows)
     .map(([handler, list]) => `  ${JSON.stringify(handler)}: [\n${list.map(stepText).join(',\n')}\n  ]`)
     .join(',\n');
-  return `// ${description ?? name}: a check's own behaviour.
+  return `// ${description ?? name}: a check's own blueprint.
 var meta = ${JSON.stringify(meta, null, 2)};
 
 var FLOWS = {
@@ -70,7 +70,7 @@ function next(view) {
 `;
 }
 
-/** What the runner does itself (`behaviour::read::OWN`), which a behaviour does not list among the actions it does. */
+/** What the runner does itself (`behaviour::read::OWN`), which a blueprint does not list among the actions it does. */
 const RUNNERS = new Set(['emit', 'set', 'keep', 'drop', 'wait', 'start', 'call', 'stop', 'measure', 'log', 'fail', 'each']);
 
 /** One step as the text says it: its fields as JSON, a function as its source. */
@@ -87,6 +87,6 @@ export async function loaded(cli, dir, text, ...more) {
   await mkdir(dir, { recursive: true });
   const file = join(dir, `${name.replace(/\//g, '-')}.js`);
   await writeFile(file, text);
-  await cli('behaviour', 'load', file, ...more);
+  await cli('blueprint', 'load', file, ...more);
   return name;
 }

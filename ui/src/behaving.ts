@@ -1,5 +1,5 @@
-// What a behaviour says of itself, in plain lines, for the page of an
-// instance that runs one. A behaviour has no text to draw as a graph or
+// What a blueprint says of itself, in plain lines, for the page of an
+// instance that runs one. A blueprint has no text to draw as a graph or
 // to say in a summary: what it is given, what it is begun for, what it may
 // do and what it may end with are what it says of itself (its meta, which
 // the daemon hands with the instance), and what it did is the decisions
@@ -9,7 +9,7 @@
 
 import type { GraphParam, Json } from './api.ts';
 
-/** One of a behaviour's settings. */
+/** One of a blueprint's settings. */
 export interface Setting {
   name: string;
   kind: string;
@@ -19,7 +19,7 @@ export interface Setting {
   choices?: unknown[];
 }
 
-/** Something a behaviour that stands is begun for. */
+/** Something a blueprint that stands is begun for. */
 export interface Hears {
   on?: string;
   at?: string | null;
@@ -27,7 +27,7 @@ export interface Hears {
   scope?: string | null;
 }
 
-/** What a behaviour says of itself, as the daemon shows it (without its cases). */
+/** What a blueprint says of itself, as the daemon shows it (without its cases). */
 export interface Meta {
   name: string;
   version: string;
@@ -50,7 +50,7 @@ const word = (value: unknown): string => (typeof value === 'string' ? value : JS
 
 const WHOSE: Record<string, string> = { own: ' (its own)', fleet: " (the factory's)", target: ' (what it is attached to)' };
 
-/** What a behaviour says of itself, a part a label, leaving out a part it says nothing in. */
+/** What a blueprint says of itself, a part a label, leaving out a part it says nothing in. */
 export function saidOf(meta: Meta): Said[] {
   const parts: Said[] = [];
   const add = (label: string, lines: string[]) => lines.length > 0 && parts.push({ label, lines });
@@ -80,14 +80,14 @@ export function saidOf(meta: Meta): Said[] {
   return parts;
 }
 
-/** A step of a run, as far as what a behaviour decided it as. */
+/** A step of a run, as far as what a blueprint decided it as. */
 export interface Decided {
   step: string;
   status: string;
   decided?: { do?: string } | null;
 }
 
-/** The action a step was decided as, where a behaviour decided it; nothing for a text's step. */
+/** The action a step was decided as, where a blueprint decided it; nothing for a text's step. */
 export function decidedAs(step: Pick<Decided, 'decided'>): string {
   return typeof step.decided?.do === 'string' ? step.decided.do : '';
 }
@@ -96,7 +96,7 @@ export function decidedAs(step: Pick<Decided, 'decided'>): string {
 const TYPES: Record<string, string> = { text: 'string', number: 'number', flag: 'bool', list: 'list', table: 'map' };
 
 /**
- * A behaviour's settings as the form that asks them (`views/applying.tsx`)
+ * A blueprint's settings as the form that asks them (`views/applying.tsx`)
  * takes them, in the order it says them: a box each, starting at its
  * default, and needed where it has none.
  */
@@ -111,7 +111,7 @@ export function paramsOf(takes: Setting[]): GraphParam[] {
   }));
 }
 
-/** What a behaviour is called whatever version an instance of it runs: `std/bot` of `std/bot@4`. */
+/** What a blueprint is called whatever version an instance of it runs: `std/bot` of `std/bot@4`. */
 export function nameOf(runs: string): string {
   return runs.replace(/@[^@/]+$/, '');
 }

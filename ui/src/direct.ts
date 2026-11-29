@@ -16,7 +16,7 @@
 // and of the agents those the workspace has: those of its projects, by
 // the one rule that says which projects a workspace lists
 // (`holdsProject`), and the factory's own, which are no project's. Never
-// a bot: a bot is something a behaviour says things as, and nobody to
+// a bot: a bot is something a blueprint says things as, and nobody to
 // write to.
 
 import { actorKind } from './util.ts';

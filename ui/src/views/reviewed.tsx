@@ -1,5 +1,5 @@
-// The parts of a line a behaviour told, on the line's own page: what the
-// behaviour chose to show beside its words (`parts` of `inbox.tell`).
+// The parts of a line a blueprint told, on the line's own page: what the
+// blueprint chose to show beside its words (`parts` of `inbox.tell`).
 // Addresses are links the browser opens in a tab of its own, but one of
 // this factory's page that names a thing (`#/run/<run>`), which is opened
 // here as a tab beside what is open (`thingOfLink`, `opens`); the cards

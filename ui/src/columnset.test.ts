@@ -83,7 +83,7 @@ test("a stage's rule is said in words from what its row says, and what it leaves
   assert.equal(stageSays(stage({ title: 'plan', does: 'plan', role: 'architect', pass: '' })), 'Planned by the architect role, as many at a time as its agents can take · stays here on pass');
   // An emptied cell is nothing said, as `rows.read` takes it.
   assert.equal(stageSays(stage({ title: 'review', does: ' ', role: '', pass: 'done', fail: '' })), 'Reviewed by the review role, as many at a time as its agents can take → done on pass · back to doing on fail');
-  // Any other word names the behaviour begun for each card; only where cards are reviewed is one sent back.
+  // Any other word names the blueprint begun for each card; only where cards are reviewed is one sent back.
   assert.equal(stageSays(stage({ title: 'probe', does: 'pipelines/probe', pass: 'review', fail: 'ready' })), 'pipelines/probe is begun for each card here, as many at a time as its agents can take → review on pass');
   // A column the board has not got is said to be none of its.
   assert.equal(stageSays(stage({ title: 'review', does: 'review', pass: 'shipped', fail: 'doing' }), ['ready', 'doing', 'review', 'done']), 'Reviewed by the review role, as many at a time as its agents can take → shipped (no such column) on pass · back to doing on fail');

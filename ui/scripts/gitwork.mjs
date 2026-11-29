@@ -1,5 +1,5 @@
 // A project's Git table, as a card shows it: a made-up
-// package's behaviour keeps a table beside the board, a row about each
+// package's blueprint keeps a table beside the board, a row about each
 // card that has a branch, written only from there (`by_hand: false`), as
 // the package for a project's hosting service does; the card a row is
 // about saying it in its Details under what the table is called
@@ -26,7 +26,7 @@ import { promisify } from 'node:util';
 import { chromium } from 'playwright-core';
 import { pageCrowded } from './crowded.mjs';
 import { drawerAtRest, sideSettled } from './drawer.mjs';
-import { behaviour } from './behaved.mjs';
+import { blueprint } from './behaved.mjs';
 import { endsWithThis } from './ends.mjs';
 import { menuOf, tablesRead } from './gear.mjs';
 import { unfoldAll } from './folded.mjs';
@@ -42,14 +42,14 @@ const home = join(out, 'gitwork-home');
 const PULL = 'http://127.0.0.1:9/acme/shop/pull/12';
 const ISSUE = 'http://127.0.0.1:9/acme/shop/issues/3';
 
-/** A package for a service there is not, whose behaviour keeps a table of each card's branch beside the board. */
+/** A package for a service there is not, whose blueprint keeps a table of each card's branch beside the board. */
 const PACKAGE = `extension: sample
 title: Sample Host
 description: Not a real service.
-behaviours:
-  work: behaviours/work.js
+blueprints:
+  work: blueprints/work.js
 `;
-const WORK = behaviour({
+const WORK = blueprint({
   name: 'sample/work',
   description: "Keep a table beside the board of each card's branch and pull request.",
   holds: ['records', 'board:read', 'projects'],
@@ -110,8 +110,8 @@ try {
   await cli('board', 'add', 'shop', 'Write the returns policy');
   await mkdir(join(home, 'sample'), { recursive: true });
   await writeFile(join(home, 'sample', 'extension.yaml'), PACKAGE);
-  await mkdir(join(home, 'sample', 'behaviours'), { recursive: true });
-  await writeFile(join(home, 'sample', 'behaviours', 'work.js'), WORK);
+  await mkdir(join(home, 'sample', 'blueprints'), { recursive: true });
+  await writeFile(join(home, 'sample', 'blueprints', 'work.js'), WORK);
   await cli('package', 'add', join(home, 'sample'));
   await cli('apply', 'sample/work', '--project', 'shop', '--param', 'card=shop-1', '--param', 'branch=lane/shop-1', '--param', `pull=${PULL}`, '--param', `issue=${ISSUE}`);
 

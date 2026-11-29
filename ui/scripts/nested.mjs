@@ -5,7 +5,7 @@
 //
 //   DAEMON=../target/debug/factory node scripts/nested.mjs [out-dir]
 //
-// The project is made by the example behaviour `period-notes`
+// The project is made by the example blueprint `period-notes`
 // (`examples/period-notes/period-notes.js`, loaded into the factory), which keeps
 // the days private; a key that holds what an agent holds is then shown
 // that there are no days. The environment variables are those of
@@ -16,7 +16,7 @@ import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { promisify } from 'node:util';
 import { chromium } from 'playwright-core';
-import { behaviour, loaded } from './behaved.mjs';
+import { blueprint, loaded } from './behaved.mjs';
 import { endsWithThis } from './ends.mjs';
 import { unfoldAll } from './folded.mjs';
 import { saysWhere } from './where.ts';
@@ -54,7 +54,7 @@ let failed = null;
 try {
   await cli('register', '--email', 'ada@example.com', '--name', 'Ada', '--password', 'correct horse');
   await cli('project', 'create', '--bare', 'Life');
-  await cli('behaviour', 'load', join(repo, 'examples/period-notes/period-notes.js'));
+  await cli('blueprint', 'load', join(repo, 'examples/period-notes/period-notes.js'));
   await cli('apply', 'period-notes', '--project', 'life');
   const add = (table, ...fields) => cli('record', 'add', 'life', table, ...fields);
   await add('years', 'title=2025', 'path=2025');
@@ -141,7 +141,7 @@ try {
   expect(`the new quarter to name its year, got ${written}`, JSON.parse(written).data.year === 'life-years:2025');
 
   // A table whose records name several: a goal that spans two years is under each of them.
-  const goals = behaviour({
+  const goals = blueprint({
     name: 'goals',
     holds: ['projects'],
     steps: [{ key: 'goals', do: 'collection.ensure', with: { name: 'goals', fields: { title: { type: 'text', required: true }, spans: { type: 'records', of: 'years' } } } }],

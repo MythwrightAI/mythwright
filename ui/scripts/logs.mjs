@@ -18,7 +18,7 @@ import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { promisify } from 'node:util';
 import { chromium } from 'playwright-core';
-import { behaviour, loaded } from './behaved.mjs';
+import { blueprint, loaded } from './behaved.mjs';
 import { endsWithThis } from './ends.mjs';
 import { fillsPage } from './filled.mjs';
 import { saysWhere } from './where.ts';
@@ -51,7 +51,7 @@ let failed = null;
 try {
   await cli('register', '--email', 'ada@example.com', '--name', 'Ada', '--password', 'correct horse');
   // A run whose step writes its file.
-  await loaded(cli, home, behaviour({ name: 'greet', steps: [{ key: 'hello', do: 'emit', with: { topic: 'greet.said' } }] }));
+  await loaded(cli, home, blueprint({ name: 'greet', steps: [{ key: 'hello', do: 'emit', with: { topic: 'greet.said' } }] }));
   const greet = async (key) => JSON.parse((await cli('apply', 'greet', '--key', key, '--json')).stdout);
   await greet('first');
 

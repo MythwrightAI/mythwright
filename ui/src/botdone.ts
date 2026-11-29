@@ -1,8 +1,8 @@
 // What the factory's bot did lately, for whoever reads about it: what a
-// behaviour's step did to records, which is the bot's doing, and what it
+// blueprint's step did to records, which is the bot's doing, and what it
 // said in channels (`/api/system/speaker/history`). The daemon hands each
 // line held to what the reader may read; this only says each in a few
-// words, in the words the records' histories use, with the behaviour it
+// words, in the words the records' histories use, with the blueprint it
 // was done through as detail after it.
 
 import { call } from './api.ts';
@@ -13,7 +13,7 @@ export interface Done {
   ts: number;
   /** The history's sentence (`conductor moved it from ready to doing`), or what was said. */
   said: string;
-  /** The behaviour it was done through, where one is known. */
+  /** The blueprint it was done through, where one is known. */
   via: string | null;
   record?: string;
   project?: string;

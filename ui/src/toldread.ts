@@ -167,7 +167,7 @@ export function measureSaid(measure: Measure): { latest: string; median: string 
   return { latest: amount(latest, unit), median: `${amount(median, unit)}, the median of its last ${of === 1 ? 'one' : of}` };
 }
 
-/** The labels a part of measures reads by, in words: `behaviour deploy, project shop`, or nothing where it says none. */
+/** The labels a part of measures reads by, in words: `blueprint deploy, project shop`, or nothing where it says none. */
 export function labelsSaid(labels: Record<string, string> | undefined): string | null {
   const said = Object.entries(labels ?? {}).map(([label, value]) => `${label} ${value}`);
   return said.length ? `Measured with ${said.join(', ')}` : null;

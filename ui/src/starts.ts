@@ -17,8 +17,8 @@ export interface Start {
   said?: string;
   /** What it is, in a line. */
   says: string;
-  /** The behaviour that is applied for it. */
-  behaviour: string;
+  /** The blueprint that is applied for it. */
+  blueprint: string;
   /** Whether a project is given it unless whoever adds it says not. */
   on: boolean;
   /** What it cannot be given without, by name. */
@@ -27,11 +27,11 @@ export interface Start {
   why: string;
   /** Where a person is offered it: as a project is added (`ADDING`), or the name of something it needs, on whose page it is offered. */
   offered?: string;
-  /** The params of its behaviour that are told the project. */
+  /** The params of its blueprint that are told the project. */
   told?: string[];
   /** The table it gives the project, where it gives one. */
   table?: string;
-  /** What its behaviour is handed beside what it is told, where its setup says. */
+  /** What its blueprint is handed beside what it is told, where its setup says. */
   with?: Record<string, unknown>;
 }
 
@@ -48,19 +48,19 @@ export function offeredAt(starts: Start[], where: string): Start[] {
 }
 
 /**
- * What a project has of the list, by name: each whose behaviour is alive
- * there, of the behaviours `applied` in it. That is what the project's
- * list of behaviours goes by, and what the daemon goes by when it is
+ * What a project has of the list, by name: each whose blueprint is alive
+ * there, of the blueprints `applied` in it. That is what the project's
+ * list of blueprints goes by, and what the daemon goes by when it is
  * asked to give one.
  */
 export function hasOf(starts: Start[], applied: string[]): string[] {
-  return starts.filter((start) => applied.includes(start.behaviour)).map((start) => start.name);
+  return starts.filter((start) => applied.includes(start.blueprint)).map((start) => start.name);
 }
 
 /**
  * Why a project that `has` these cannot be given `start` as things are,
  * or nothing where it can. What is lacking is said as not running: a
- * project has a thing while its behaviour is alive there, and what one
+ * project has a thing while its blueprint is alive there, and what one
  * that was stopped made (a board's table, and so its page) is still there.
  */
 export function whyNotYet(starts: Start[], start: Start, has: string[]): string | null {

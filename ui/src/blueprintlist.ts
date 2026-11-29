@@ -1,10 +1,10 @@
-// The behaviours a project runs, as its Behaviours page lists them
-// (`views/behaviours.tsx`): one row each, by its name, with its version,
+// The blueprints a project runs, as its Blueprints page lists them
+// (`views/blueprints.tsx`): one row each, by its name, with its version,
 // what it is written in, its settings and its latest run, and each opened
 // in the drawer for what it says of itself, its instances and its runs.
 //
-// What is listed is the daemon's to say (`GET /api/projects/{id}/behaviours`):
-// a behaviour is listed where an instance of it is the project's. What is
+// What is listed is the daemon's to say (`GET /api/projects/{id}/blueprints`):
+// a blueprint is listed where an instance of it is the project's. What is
 // here is functions of that answer, with nothing of the page in them, so
 // that their tests can read them.
 
@@ -14,7 +14,7 @@ import type { Meta, Setting } from './behaving.ts';
 import { covers } from './holds.ts';
 import type { Uses } from './uses.ts';
 
-/** One of the instances of a behaviour in the project, as the list hands it. */
+/** One of the instances of a blueprint in the project, as the list hands it. */
 export interface Ran {
   id: string;
   key: string;
@@ -23,7 +23,7 @@ export interface Ran {
   updated: number;
 }
 
-/** A behaviour the project runs, as the daemon lists it. */
+/** A blueprint the project runs, as the daemon lists it. */
 export interface Listed {
   name: string;
   /** What its newest instance runs. */
@@ -42,13 +42,13 @@ export interface Listed {
   runs: Run[];
 }
 
-/** Whether whoever is signed in may read what runs, and so has a project's Behaviours page. */
+/** Whether whoever is signed in may read what runs, and so has a project's Blueprints page. */
 export function readsRuns(scopes: string[]): boolean {
   return covers(scopes, 'blueprints:read');
 }
 
 /**
- * Whether a project has a Behaviours line in the side panel: for whoever
+ * Whether a project has a Blueprints line in the side panel: for whoever
  * may read what runs, where something runs in it (`applied` of what the
  * daemon says it uses: what has an instance alive there). A project that
  * runs nothing lists nothing under it for it, as a page with nothing under
