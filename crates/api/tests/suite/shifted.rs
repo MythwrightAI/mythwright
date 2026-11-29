@@ -247,6 +247,24 @@ async fn a_folder_is_moved_only_to_a_place_of_its_own_outside_itself_and_the_fac
 }
 
 #[tokio::test]
+async fn the_projects_are_listed_with_the_folder_they_are_made_in_and_one_moved_into_it_is_under_it() {
+    let rig = Rig::new().await;
+    let project = rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    let dir = PathBuf::from(project["path"].as_str().unwrap());
+    let listed = rig.read("/api/projects").await;
+    let made_in = PathBuf::from(listed["projects_folder"].as_str().unwrap());
+    assert_eq!(dir.parent().unwrap(), made_in, "{listed}");
+    // A client lists it by the folders between that one and its own: none, and then `black-friday`.
+    let within = made_in.join("black-friday").join("shop");
+    let (status, moved) = move_to(&rig, &rig.token, &within).await;
+    assert_eq!(status, StatusCode::OK, "{moved}");
+    let listed = rig.read("/api/projects").await;
+    assert_eq!(listed["projects_folder"], made_in.to_string_lossy().as_ref(), "{listed}");
+    let path = PathBuf::from(listed["projects"][0]["path"].as_str().unwrap());
+    assert_eq!(path.strip_prefix(&made_in).unwrap(), Path::new("black-friday").join("shop"), "{listed}");
+}
+
+#[tokio::test]
 async fn a_move_stopped_anywhere_is_finished_as_the_daemon_starts_and_work_goes_on_where_the_folder_went() {
     use projects::Stop;
     let stops = [

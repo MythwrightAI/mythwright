@@ -38,7 +38,11 @@ pub fn routes() -> Router<App> {
 
 async fn projects(State(app): State<App>, Auth(who): Auth) -> ApiResult<Json<Value>> {
     who.require("projects:read")?;
-    Ok(Json(json!({ "projects": app.studio.projects.list().await? })))
+    // Where the factory makes projects, said to whoever may read their
+    // paths: the folders a person arranged them in under it are a client's
+    // to list them by.
+    let made_in = app.studio.projects.made_in().to_string_lossy().into_owned();
+    Ok(Json(json!({ "projects": app.studio.projects.list().await?, "projects_folder": made_in })))
 }
 
 async fn project_create(

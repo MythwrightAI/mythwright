@@ -453,8 +453,11 @@ project's channel (`GET /api/channels/{id}/messages`, which takes
 
 ```
 $ curl -s -H "Authorization: Bearer $KEY" $URL/api/projects
-{"projects":[{"brownfield":false,"created":1795787813759,"folder":"own","id":"shop","name":"shop","path":"/home/you/.local/share/mythwright/projects/shop","repository":true,"trusted":true}]}
+{"projects":[{"brownfield":false,"created":1795787813759,"folder":"own","id":"shop","name":"shop","path":"/home/you/.local/share/mythwright/projects/shop","repository":true,"trusted":true}],"projects_folder":"/home/you/.local/share/mythwright/projects"}
 ```
+
+`projects_folder` is where the factory makes projects; a project moved
+into a folder of it (`mw project move`) is listed under that folder.
 
 `POST /api/projects` with `{"name": "stock"}` makes one, set up as `mw
 project create` sets it up (a board, a fleet, a library), and answers the

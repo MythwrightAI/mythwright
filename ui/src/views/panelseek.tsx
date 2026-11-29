@@ -25,13 +25,14 @@ import { knownNow, lately } from '../latelykept.ts';
 import { namesOf } from '../envsheld.ts';
 import { gitListed } from '../gitpage.ts';
 import { outlineOf } from '../outlined.ts';
+import { placed, placedItems } from '../foldered.ts';
 import { anyShown, everywhere, keptItems, memberItems, MOST_FILES, narrowed, nothingFound, projectItem, seekHint } from '../panelsought.ts';
 import { everybody } from './direct.tsx';
 import { touched } from '../phone.ts';
 import type { Found, Item } from '../panelsought.ts';
 import { workspaces } from '../spaces.ts';
 import { listsRuns } from '../blueprintlist.ts';
-import { collections, hasBoard, librariesOf, listedOf, me, mockupsOf, projects, searchEverything, tablesOf, trees, used } from '../store.ts';
+import { collections, hasBoard, librariesOf, listedOf, me, mockupsOf, projects, projectsFolder, searchEverything, tablesOf, trees, used } from '../store.ts';
 import { treeCalled } from '../related.ts';
 import { tableCalled } from '../called.ts';
 import { tabKey as tabKeyOf } from '../tab.ts';
@@ -160,7 +161,8 @@ export function resourcesFound(text: string): { found: Found | null; any: boolea
   const line = (thing: Parameters<typeof tabTitle>[0]) => ({ key: tabKeyOf(thing), title: tabTitle(thing).title, whose: named(projectOf(thing, known)) });
   const items: Item[] = [
     ...keptItems(pinnedNow(kept, known, now, all).map(line), recentNow(kept, known, now, all).map(line)),
-    ...listedIn(projects.value, all, now).map((project) =>
+    // As they are drawn: under the folders they are in on the disk, each found by its name too (`foldered.ts`).
+    ...placedItems(placed(listedIn(projects.value, all, now), projectsFolder.value), (project) =>
       projectItem({
         id: project.id,
         name: project.name,
