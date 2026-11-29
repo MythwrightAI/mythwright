@@ -208,7 +208,7 @@ async fn looked_after(app: &App, project: &str) -> kernel::Result<()> {
     let filter = conductor::InstanceFilter {
         live_only: true,
         project: Some(project.to_string()),
-        blueprint: Some("std/flags".to_string()),
+        behaviour: Some("std/flags".to_string()),
         limit: 1,
         ..conductor::InstanceFilter::default()
     };
@@ -251,10 +251,10 @@ async fn taken_away(
     Ok(Json(json!({ "flag": flags::key(&called), "environment": name, "taken_away": flagged.written })))
 }
 
-/// A percentage flag started as a comparison on real work: the blueprint
+/// A percentage flag started as a comparison on real work: the behaviour
 /// started for each thing its param `per` names, two ways, `on` for the
 /// flag's part of the things in `environment` and `off` for the rest, each
-/// handed its word as the blueprint's param `param`. It is counted as
+/// handed its word as the behaviour's param `param`. It is counted as
 /// `counts` says, and never scored (`/api/comparisons`).
 async fn compare(
     State(app): State<App>,
@@ -277,13 +277,13 @@ async fn compare(
         Some(counts) => serde_json::from_value(counts.clone())
             .map_err(|wrong| Error::invalid(format!("`counts` is each thing to count: {wrong}")))?,
     };
-    let (blueprint, per, param) = (text("blueprint"), text("per"), text("param"));
+    let (behaviour, per, param) = (text("behaviour"), text("per"), text("param"));
     let asked = flags::compared(flags::Compared {
         flag: &called,
         environment: &name,
         percentage: &says,
         project: &id,
-        blueprint: &blueprint,
+        behaviour: &behaviour,
         per: &per,
         param: &param,
         counts,

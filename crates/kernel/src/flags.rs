@@ -9,7 +9,7 @@
 //! it says. **What it says in an environment is kept in one place, that
 //! environment's variables** (`FLAG_<NAME>`, [`variable`]), which is what
 //! an app the project deploys reads as it reads any setting, and what a
-//! blueprint run under the environment reads as `environment.vars`: so
+//! behaviour run under the environment reads as `environment.vars`: so
 //! nothing is fetched from anywhere and nothing is sent, and there is no
 //! second copy to come apart from it. The row's history keeps each change.
 //!
@@ -297,10 +297,10 @@ pub fn day_of(ms: i64) -> String {
     format!("{year:04}-{month:02}-{day:02}")
 }
 
-/// A percentage flag started as a comparison on real work: `blueprint`,
+/// A percentage flag started as a comparison on real work: `behaviour`,
 /// started for each thing its param `per` names, two ways, `on` for the
 /// flag's part of the things and `off` for the rest, each handed its word
-/// as the blueprint's param `param`, and counted as `counts` says. What
+/// as the behaviour's param `param`, and counted as `counts` says. What
 /// comes of each way is counted and never scored.
 pub struct Compared<'a> {
     pub flag: &'a str,
@@ -308,7 +308,7 @@ pub struct Compared<'a> {
     /// What the flag says there: a whole number from 0 to 100.
     pub percentage: &'a Value,
     pub project: &'a str,
-    pub blueprint: &'a str,
+    pub behaviour: &'a str,
     pub per: &'a str,
     pub param: &'a str,
     pub counts: Vec<Counted>,
@@ -316,7 +316,7 @@ pub struct Compared<'a> {
 
 /// What [`Compared`] asks for as a comparison, or why it cannot be one:
 /// the flag is no percentage here, or is all or nothing (one way would be
-/// given every thing), or what the blueprint is handed is not said.
+/// given every thing), or what the behaviour is handed is not said.
 pub fn compared(asked: Compared<'_>) -> Result<Compare, String> {
     let Some(part) = asked.percentage.as_u64().filter(|part| *part <= 100) else {
         return Err(format!(
@@ -331,10 +331,10 @@ pub fn compared(asked: Compared<'_>) -> Result<Compare, String> {
             asked.flag, asked.environment
         ));
     }
-    for (what, said) in [("blueprint", asked.blueprint), ("per", asked.per), ("param", asked.param)] {
+    for (what, said) in [("behaviour", asked.behaviour), ("per", asked.per), ("param", asked.param)] {
         if said.trim().is_empty() {
             return Err(format!(
-                "a flag started as a comparison says `{what}`: the blueprint started for each thing (`blueprint`), \
+                "a flag started as a comparison says `{what}`: the behaviour started for each thing (`behaviour`), \
                  its param that says which thing (`per`) and its param handed `on` or `off` (`param`)"
             ));
         }
@@ -348,7 +348,7 @@ pub fn compared(asked: Compared<'_>) -> Result<Compare, String> {
     Ok(Compare {
         name: format!("flag-{}-{}", key(asked.flag), asked.environment),
         project: Some(asked.project.to_string()),
-        of: asked.blueprint.to_string(),
+        of: asked.behaviour.to_string(),
         per: Some(asked.per.to_string()),
         also: Vec::new(),
         also_per: None,

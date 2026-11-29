@@ -1,4 +1,4 @@
-//! What a blueprint asks of a person: that its run be let go on
+//! What a behaviour asks of a person: that its run be let go on
 //! (`approval.ask`, [`crate::goes`]). The step makes one ask, tells whoever
 //! may decide it, and waits for it to be decided; approved, it gives who
 //! let it go on; declined, it fails with why, which `on_fail` or
@@ -8,7 +8,9 @@
 //! everything done under the step's name it is, and goes on waiting or
 //! answers what came of it.
 
-use blueprint::{ActionSpec, ValueType as T};
+use behaviour::ActionSpec;
+
+use behaviour::ValueType as T;
 use conductor::{ActionCx, ActionError, ActionResult, Registry};
 use journal::Journal;
 use kernel::approvals::Status;
@@ -20,28 +22,6 @@ use studio::Studio;
 use crate::asks::Asks;
 use crate::goes::{DECIDED, Going};
 
-/// An example of a run that waits to be let go on, for the Reference.
-const GO_ASKED: &str = "\
-blueprint: deploy-site
-description: Build the site, and put it live once somebody lets it.
-permissions: [shell]
-
-steps:
-  build:
-    do: shell
-    with: { cmd: [make, site] }
-
-  approve:
-    needs: [build]
-    do: approval.ask
-    with: { says: The site is built and waits to go live. }
-
-  live:
-    needs: [approve]
-    do: shell
-    with: { cmd: [make, live] }
-";
-
 /// Adds `approval.ask`, over the factory's journal and its studio.
 pub fn register(registry: &mut Registry, journal: &Journal, studio: &Studio) {
     let (journal, studio) = (journal.clone(), studio.clone());
@@ -50,8 +30,7 @@ pub fn register(registry: &mut Registry, journal: &Journal, studio: &Studio) {
             "approval.ask",
             "Wait for a person to let the run go on, telling whoever may decide in their inbox.",
         )
-        .example(GO_ASKED)
-        .required("says", T::String, "what is to go on, in the blueprint's words: whoever may decide is told it")
+        .required("says", T::String, "what is to go on, in the behaviour's words: whoever may decide is told it")
         .arg(
             "to",
             T::List,
@@ -68,7 +47,6 @@ pub fn register(registry: &mut Registry, journal: &Journal, studio: &Studio) {
         .output("approved_by", "who let it go on, as an actor")
         .output("approved_by_name", "who let it go on, by name")
         .output("ask", "the ask, by its id")
-        .stands(json!({ "approved_by": "user:somebody", "approved_by_name": "Somebody", "ask": "ask_stood_in" }))
         // The same done twice: its ask keeps which step and which of
         // everything done under its name asked, and done again it finds it.
         .idempotent(),
@@ -109,7 +87,7 @@ async fn ask(asks: Asks, journal: Journal, cx: ActionCx, args: Fields) -> Action
     let at = journal.now_ms();
     let asking = Asking {
         says,
-        blueprint: cx.blueprint().to_string(),
+        behaviour: cx.behaviour().to_string(),
         instance: cx.instance().to_string(),
         environment,
         links,
@@ -146,7 +124,7 @@ async fn ask(asks: Asks, journal: Journal, cx: ActionCx, args: Fields) -> Action
                     asks.expire_go(&ask).await?;
                 }
                 let why = decided["why"].as_str().unwrap_or_default();
-                let said = go::decided(status, &asking.blueprint, name, why);
+                let said = go::decided(status, &asking.behaviour, name, why);
                 return Err(ActionError::new(said).with_data(json!({ "ask": id, "status": status.as_str() })));
             }
         }

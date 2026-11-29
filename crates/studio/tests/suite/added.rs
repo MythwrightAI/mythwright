@@ -607,7 +607,7 @@ async fn a_column_is_added_where_it_is_put_in_a_view_and_copied_without_what_its
     let rig = shop("local").await;
     let collections = &rig.studio.collections;
     let basket = add(collections, json!({ "title": "Basket", "stage": "old" })).await;
-    // Put before a column of the blueprint's view: the view is somebody's from
+    // Put before a column of the behaviour's view: the view is somebody's from
     // then on, and says what it leaves out as one of theirs does.
     let place = Place {
         view: "rows".into(),
@@ -698,7 +698,7 @@ async fn a_boards_columns_arranged_and_its_status_put_in_order_are_one_order_tha
     assert_eq!(board.columns("shop").await.unwrap(), order);
     let told = rig.events("board.columns").await;
     assert_eq!(told.last().unwrap().data, json!({ "project": "shop", "columns": order }));
-    // The board's blueprint applied again says its own order, and theirs stands.
+    // The board's behaviour applied again says its own order, and theirs stands.
     collections.ensure("shop", "board", usual(), None, &ada()).await.unwrap();
     assert_eq!(board.columns("shop").await.unwrap(), order);
 

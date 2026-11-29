@@ -4,12 +4,14 @@
 // choice beside Send that asks the agents a message names to discuss it,
 // drawn only while it names two or more who take part; a message's mark;
 // and the line of a channel's menu that opens what it offers as a form,
-// made from `std/discuss`'s own params (`Applying`, as any blueprint is
+// made from `std/discuss`'s own params (`Applying`, as any behaviour is
 // applied with) and applied for that channel.
 
 import { signal } from '@preact/signals';
 import { useEffect } from 'preact/hooks';
 import { api, call } from '../api.ts';
+import { nameOf, paramsOf } from '../behaving.ts';
+import { metaOf } from '../behaviourread.ts';
 import type { Channel, Fields } from '../api.ts';
 import { asksToDiscuss, discussionOf, markSaid } from '../discussing.ts';
 import type { Offered as Discussing } from '../discussing.ts';
@@ -103,13 +105,13 @@ export function discussionItems(channel: Channel): Offered[] {
 }
 
 async function openDiscussions(channel: Channel): Promise<void> {
-  const described = await attempt(() => api.blueprints());
-  const discuss = described?.find((one) => one.name === 'std/discuss');
-  if (!discuss) return;
+  const discuss = await metaOf('std/discuss');
+  if (!discuss) return toast('There is no std/discuss here to have the agents talk things over with.', true);
   const live = (await attempt(() => api.instances({ live: true }))) ?? [];
-  const running = live.find((one) => one.blueprint === 'std/discuss' && one.key === keyOf(channel));
+  // Running by its name, whatever version (`std/discuss@2`).
+  const running = live.find((one) => nameOf(one.behaviour) === 'std/discuss' && one.key === keyOf(channel));
   // The channel is the one it was opened from, and is not asked.
-  const params = discuss.params.filter((param) => param.name !== 'channel');
+  const params = paramsOf(discuss.takes ?? []).filter((param) => param.name !== 'channel');
   const kept = `discussions:${channel.id}`;
   const mine: Drawer = {
     title: `Discussions in ${channel.title ?? channel.name}`,
@@ -121,7 +123,7 @@ async function openDiscussions(channel: Channel): Promise<void> {
         known={running?.params ?? {}}
         onClose={() => drawer.value === mine && (drawer.value = null)}
         onApply={async (values: Fields) => {
-          const body = { blueprint: 'std/discuss', key: keyOf(channel), project: null, params: { ...values, channel: channel.id }, wait: true };
+          const body = { behaviour: 'std/discuss', key: keyOf(channel), project: null, params: { ...values, channel: channel.id }, wait: true };
           const applied = await attempt(() => api.apply(body));
           if (!applied) return false;
           toast(running ? 'The discussions here are said otherwise from now.' : 'The agents here talk things over from now.');

@@ -12,7 +12,7 @@
 //!
 //! **What is in the way**, each said in a sentence that says what to do:
 //!
-//! - *Something that is running holds it.* A blueprint that brings an
+//! - *Something that is running holds it.* A behaviour that brings an
 //!   agent up holds it for as long as it counts it (`agent.ensure`, which
 //!   is how a fleet's rows come to agents), and would bring it up again:
 //!   such an agent is changed where it is counted, in its row. Which
@@ -146,7 +146,7 @@ impl Agents {
         engine: &Engine,
         look: bool,
     ) -> Result<Removed> {
-        let brought = self.brought_by(&blueprint::expr::slug(name), engine).await?;
+        let brought = self.brought_by(&kernel::text::slug(name), engine).await?;
         // One added by hand is taken away with its own text, which is
         // stopped first, as somebody would stop it: once nothing is in
         // its way, and before the turn is held that its stopping asks.
@@ -275,13 +275,13 @@ impl Agents {
             None => "its project's `agents` table".to_string(),
         };
         Some(format!(
-            "`{name}` is brought up by `{key}` ({blueprint}, {id}), which is running, counts it, and would bring \
+            "`{name}` is brought up by `{key}` ({behaviour}, {id}), which is running, counts it, and would bring \
              it up again. An agent of a fleet is changed in its row: in {table}, lower the row's count or take \
              the row away, and an agent that is no longer counted can be taken away. One that something else \
              brought up goes when that is stopped (`{cli} stop {id}`)",
             name = slot.name,
             key = holder.key,
-            blueprint = holder.blueprint,
+            behaviour = holder.behaviour,
             id = holder.id,
             cli = brand::CLI,
         ))

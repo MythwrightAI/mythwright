@@ -28,7 +28,7 @@ async fn a_row_gives_an_agent_no_scope_that_whoever_wrote_it_there_does_not_hold
     let usual = json!(kernel::principal::AGENT_SCOPES);
     assert_eq!(scopes("shop-worker-1").await, usual);
 
-    // Somebody who may change the fleet's rows and apply blueprints, and
+    // Somebody who may change the fleet's rows and apply behaviours, and
     // holds neither everything nor `admin`, `shell` or the board to change.
     let holds = ["projects", "channels", "board:read", "records", "blueprints", "agents", "fleet"];
     let narrow = key(&rig, &holds).await;
@@ -62,7 +62,7 @@ async fn a_row_gives_an_agent_no_scope_that_whoever_wrote_it_there_does_not_hold
         rig.call(Method::POST, "/api/collections/shop/agents/records", Some(&narrow), Some(added)).await;
     assert_eq!(status, StatusCode::FORBIDDEN, "{refused}");
     refused_for(&refused, "admin");
-    // Nor by a blueprint they apply, which writes as they do.
+    // Nor by a behaviour they apply, which writes as they do.
     for step in [
         format!("{{ do: record.update, with: {{ id: {worker_row}, fields: {{ holds: [admin] }} }} }}"),
         "{ do: record.add, with: { project: shop, collection: agents, fields: { title: helper, holds: [admin] } } }"
@@ -191,7 +191,7 @@ async fn a_row_that_gives_an_agent_more_than_somebody_holds_is_not_theirs_to_cha
         .await;
     assert_eq!(agent(&rig, "shop-worker-1").await.unwrap()["scopes"], json!(["board", "admin"]));
 
-    // Somebody who may change the fleet's rows and apply blueprints, and
+    // Somebody who may change the fleet's rows and apply behaviours, and
     // holds what an agent usually does and no `admin`.
     let holds = ["projects", "channels", "board", "records", "blueprints", "agents", "fleet", "search"];
     let narrow = key(&rig, &holds).await;
@@ -217,7 +217,7 @@ async fn a_row_that_gives_an_agent_more_than_somebody_holds_is_not_theirs_to_cha
         assert_eq!(status, StatusCode::FORBIDDEN, "{fields}: {refused}");
         assert!(said(&refused).contains(gives), "{refused}");
     }
-    // Nor by a blueprint they apply, which writes as they do.
+    // Nor by a behaviour they apply, which writes as they do.
     let step = format!(
         "{{ do: record.update, with: {{ id: {worker_row}, fields: {{ told: Do as narrow says. }} }} }}"
     );
@@ -391,7 +391,7 @@ async fn what_an_unsaid_list_stands_for_is_said_of_a_list_of_scopes_and_is_not_d
 }
 
 /// Somebody who may change the fleet's rows, move cards and apply
-/// blueprints, and holds what an agent usually does: no `admin`, no
+/// behaviours, and holds what an agent usually does: no `admin`, no
 /// `shell`.
 const ARRANGES: &[&str] =
     &["projects", "channels", "board", "records", "blueprints", "agents", "fleet", "search"];
@@ -411,7 +411,7 @@ async fn a_stage_gives_no_agent_work_on_the_say_of_somebody_who_could_not_give_i
         json!(["projects", "board", "records", "admin"])
     );
     let narrow = key(&rig, ARRANGES).await;
-    // Asked by a blueprint they apply, it is not theirs to give work, by
+    // Asked by a behaviour they apply, it is not theirs to give work, by
     // name or by its role.
     for whom in ["slot: shop-ops-1", "role: ops"] {
         let task = format!(
@@ -468,7 +468,7 @@ async fn a_stage_gives_no_agent_work_on_the_say_of_somebody_who_could_not_give_i
         assert_eq!(status, StatusCode::FORBIDDEN, "{fields}: {refused}");
         refused_as(&refused);
     }
-    // Nor by a blueprint they apply, which writes as they do.
+    // Nor by a behaviour they apply, which writes as they do.
     for step in [
         format!("{{ do: record.update, with: {{ id: {work}, fields: {{ role: ops }} }} }}"),
         "{ do: record.add, with: { project: shop, collection: stages, fields: { title: extra, role: ops } } }"

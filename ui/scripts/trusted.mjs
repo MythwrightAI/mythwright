@@ -11,8 +11,8 @@
 // says what trusting does; Cancel, and Escape, change nothing. Trust it
 // trusts it: the mark goes on that page, on a second page of Ada's and
 // on Nell's, none of them read again, and the command line says so too.
-// The gear then offers taking it back, whose question says the
-// blueprints that ship are used again, and Stop trusting brings the mark
+// The gear then offers taking it back, whose question says
+// it is said to be trusted no longer, and Stop trusting brings the mark
 // back everywhere. What the daemon refuses is said in its own sentence
 // with the question staying. Nothing of the menu or the question lies
 // over anything else of it at three widths and a phone's. The
@@ -177,7 +177,7 @@ try {
   const dialog = page.getByRole('dialog');
   await dialog.getByRole('heading', { name: 'Trust Shop?' }).waitFor();
   const asked = (await dialog.innerText()).replace(/\s+/g, ' ');
-  expect(`the question to say what trusting does, got "${asked}"`, asked.includes('Its own files named like a blueprint that ships will be used in place of the one that ships.') && asked.includes('Anyone who can write to its folder can then change what those blueprints do.'));
+  expect(`the question to say what trusting does, got "${asked}"`, asked.includes('It says that whoever wrote its folder is trusted here.') && asked.includes('what runs is behaviours'));
   expect('the question to be answered by Trust it or Cancel', (await dialog.getByRole('button', { name: 'Trust it', exact: true }).count()) === 1 && (await dialog.getByRole('button', { name: 'Cancel', exact: true }).count()) === 1);
   for (const width of WIDTHS) {
     await page.setViewportSize({ width, height: 860 });
@@ -226,7 +226,7 @@ try {
   await menuOf(page).getByRole('menuitem', { name: STOP }).click();
   await dialog.getByRole('heading', { name: 'Stop trusting Shop?' }).waitFor();
   const back = (await dialog.innerText()).replace(/\s+/g, ' ');
-  expect(`the question to say the blueprints that ship are used again, got "${back}"`, back.includes('The blueprints that ship will be used again in place of its own files of the same name.'));
+  expect(`the question to say it is no longer trusted, got "${back}"`, back.includes('It says again that whoever wrote its folder is not trusted here.'));
   await page.screenshot({ path: `${out}/trusted-4-asked-back.png` });
   await dialog.getByRole('button', { name: 'Stop trusting', exact: true }).click();
   await dialog.waitFor({ state: 'detached' });

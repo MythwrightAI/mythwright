@@ -16,7 +16,7 @@
 //! somebody's column has is the one that stands from then on.
 //!
 //! What is declared is not changed here. A declared field is read by
-//! what declared it (a blueprint, or this program for a model's), so
+//! what declared it (a behaviour, or this program for a model's), so
 //! what kind of thing it holds, what it offers and whether it is there
 //! are said where the table is declared; somebody may call it something
 //! else, and put its options in order, and no more. And a column
@@ -26,7 +26,7 @@
 //! values of all this; `kernel::columns` is what a *view* says of the
 //! columns there are).
 //!
-//! A column's name is what a record, a file, a view and a blueprint know
+//! A column's name is what a record, a file, a view and a behaviour know
 //! it by, and is never changed: renaming one is choosing its label.
 //!
 //! Every change is one write of the journal that keeps the table, with
@@ -185,7 +185,7 @@ fn given_back(field: &mut Field, was: Option<&Field>) {
 /// (a board's columns arranged, which is declared by the board) stands.
 ///
 /// It is read where the row is written and not when whoever declares the
-/// table first read it: a column added while a blueprint was being
+/// table first read it: a column added while a behaviour was being
 /// applied would be written over by what was read before it.
 pub(crate) fn carry(connection: &rusqlite::Connection, table: &mut Collection) -> rusqlite::Result<()> {
     let kept: Option<(String, Option<String>)> = optional(connection.query_row(
@@ -286,8 +286,7 @@ fn alike(table: &Collection, label: &str, but: Option<&str>) -> Result<()> {
 /// dashes, once, in the order given.
 fn options(field: &str, written: &[String]) -> Result<Vec<String>> {
     let mut of: Vec<String> = Vec::new();
-    for option in
-        written.iter().map(|option| blueprint::expr::slug(option)).filter(|option| !option.is_empty())
+    for option in written.iter().map(|option| kernel::text::slug(option)).filter(|option| !option.is_empty())
     {
         if !of.contains(&option) {
             of.push(option);
@@ -401,7 +400,7 @@ impl Collections {
             "choice" => options(field, of)?,
             "record" | "records" => {
                 let named: Vec<String> =
-                    of.iter().map(|one| blueprint::expr::slug(one)).filter(|one| !one.is_empty()).collect();
+                    of.iter().map(|one| kernel::text::slug(one)).filter(|one| !one.is_empty()).collect();
                 let [named] = named.as_slice() else {
                     return Err(Error::invalid(format!(
                         "`{field}` names records and needs the one table whose records it can name, as in `of: [sprints]`"
@@ -743,7 +742,7 @@ impl Collections {
             Change::Renamed { from, to } => {
                 Self::shapes(&table, by)?;
                 theirs(&table, field, "What it offers")?;
-                let to = blueprint::expr::slug(&to);
+                let to = kernel::text::slug(&to);
                 if was.kind != "choice" || !was.of.contains(&from) {
                     return Err(Error::invalid(format!(
                         "`{from}` is not something `{field}` of `{name}` offers"

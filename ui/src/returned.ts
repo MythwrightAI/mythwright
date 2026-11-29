@@ -132,7 +132,7 @@ export function putBack(kept: Scrolled, found: Part | null, held = false): 'wait
 
 /**
  * Said by a view that brings something into view itself once it is drawn
- * (the Reference at the entry it was opened at): what was kept of where
+ * (a reply it was opened at): what was kept of where
  * it was scrolled is put back no more, and held there no longer, since
  * held it took the place of what the view was asked to show.
  */

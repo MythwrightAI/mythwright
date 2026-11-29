@@ -40,12 +40,24 @@ use crate::Rig;
 use crate::fleets;
 use crate::found::{Found, Went};
 use crate::lanes::{git, move_card};
-use crate::observed::{agents, alive, asked, cards, node_with_stand_ins, repository, rows, said, under_way};
+use crate::observed::{
+    agents, alive, asked, cards, histories, node_with_stand_ins, repository, rows, said, under_way,
+};
 use crate::simulation::{BEGAN, Came, Grain, Holds, Pace, Place, Play, Scenario, simulate};
+use applied::AppliedThenWorked;
+use argued::Argued;
+use replaced::{Replaced, Which};
+use rolled::RolledOut;
 
-/// The round a card's lane does, and a card's review, as they ship.
-const ROUND: &str = include_str!("../../../../blueprints/std/lane-round.bp");
-const REVIEW: &str = include_str!("../../../../blueprints/std/review.bp");
+mod applied;
+pub(crate) mod argued;
+mod flagged;
+mod made;
+mod policied;
+mod replaced;
+mod rerouted;
+mod rolled;
+mod trained;
 
 /// What stands in "what the channel was told" for its being told that a
 /// card is left for a person, whatever the words of why: those are the
@@ -61,6 +73,16 @@ pub(crate) fn moved(event: &Event, card: &str, to: &str) -> bool {
     event.topic == "board.item.moved" && event.data["id"] == card && event.data["to"] == to
 }
 
+/// Whether an event is a card in review saying it waits for a person to
+/// review it, which is what a person who reviews it waits for. Its move
+/// there is said a moment before, by the move, and that it waits by its
+/// stage in the card's turn: a person who passed it on hearing the move
+/// came before that or after it by chance, and before it, its history
+/// never said it waited.
+pub(crate) fn waits(event: &Event, card: &str) -> bool {
+    event.topic == "card.waits" && event.data["card"] == card
+}
+
 /// How many cards the play has heard tidied away. Nothing is kept for a
 /// card, so no instance ends when one is finished: the last thing done for
 /// it is its place being tidied, by the stage that worked it.
@@ -72,10 +94,12 @@ pub(crate) fn tidied(play: &Play) -> usize {
 
 /// A project `shop` that is a repository, with a board and a fleet of so
 /// many who work and so many who review, each a stand-in. `own` is what
-/// the project has of its own in place of blueprints that ship, by name,
+/// the project has of its own in place of behaviours that ship, by name,
 /// and `rows` what its fleet's tables say that they would not otherwise.
 pub(crate) async fn shop(workers: u64, reviewers: u64, own: &[(&str, String)], rows: &[Row]) -> Play {
     let (rig, at) = node_with_stand_ins("api-simulated").await;
+    // A project's own text is never run: a play is of what ships.
+    assert!(own.is_empty(), "a play of a project's own texts plays nothing that runs now");
     let dir = shop_with_a_board(&rig, own).await;
     fleets::fleet(&rig, json!({ "workers": workers, "reviewers": reviewers })).await;
     for (table, row, cells) in rows {
@@ -92,7 +116,7 @@ pub(crate) async fn shop_with_a_board(rig: &Rig, own: &[(&str, String)]) -> Path
     let project = rig.send("/api/projects", json!({ "name": "Shop" })).await;
     let dir = PathBuf::from(project["path"].as_str().unwrap());
     for (name, text) in own {
-        let path = format!("@blueprints/{}", brand::blueprint_file(name));
+        let path = format!("@blueprints/{}", brand::text_file(name));
         let (status, answer) = rig
             .call(
                 reqwest::Method::PUT,
@@ -134,13 +158,19 @@ pub(crate) async fn ready(play: &Play, title: &str) -> String {
 }
 
 /// Moves a card from one column to another, if it is still in the first.
-async fn put(play: &Play, id: &str, from: &str, to: &str, note: Option<&str>) {
+pub(crate) async fn put(play: &Play, id: &str, from: &str, to: &str, note: Option<&str>) {
     if fleets::card(&play.rig, id).await["status"] == from {
         move_card(&play.rig, id, to, note).await;
     }
 }
 
-/// What a play in `shop` came to, with these agents in it.
+/// What of a card's history is said only where the daemon was stopped,
+/// by design: that the agent who had it went on with it.
+pub(crate) const WENT_ON: &[&str] = &["card.went_on"];
+
+/// What a play in `shop` came to, with these agents in it: what was said
+/// in the channel and in each card's history counted as often as it was
+/// said, so that a line said twice or lost at a restart is seen.
 pub(crate) async fn shop_came_to(play: &Play, agents: &[&str]) -> Came {
     let rig = &play.rig;
     // That a card is left for a person is held, and not the words of why.
@@ -153,7 +183,6 @@ pub(crate) async fn shop_came_to(play: &Play, agents: &[&str]) -> Came {
         })
         .collect();
     told.sort_by_key(Value::to_string);
-    told.dedup();
     // How often each stand-in's program was started: more often after a
     // stop is allowed, as being asked again is.
     let mut asked = asked(rig, agents).await;
@@ -174,6 +203,7 @@ pub(crate) async fn shop_came_to(play: &Play, agents: &[&str]) -> Came {
         .with("cards", cards(rig, "shop").await)
         .with("repository", repository(&PathBuf::from(play.note("dir"))))
         .with("said in the channel", json!(told))
+        .with("histories", histories(rig, "shop", WENT_ON).await)
         .with("alive", alive(rig, Some("shop")).await)
         .with("runs under way", under_way(rig).await)
 }
@@ -264,7 +294,7 @@ impl Scenario for PassedByAPerson {
     }
 
     fn heard(&self, nth: usize, play: &Play, event: &Event) -> bool {
-        if nth == 0 { moved(event, play.note("card"), "review") } else { tidied(play) == 1 }
+        if nth == 0 { waits(event, play.note("card")) } else { tidied(play) == 1 }
     }
 
     async fn came_to(&self, play: &Play) -> Came {
@@ -305,7 +335,7 @@ impl Scenario for SentBack {
     }
 
     fn heard(&self, nth: usize, play: &Play, event: &Event) -> bool {
-        if nth < 2 { moved(event, play.note("card"), "review") } else { tidied(play) == 1 }
+        if nth < 2 { waits(event, play.note("card")) } else { tidied(play) == 1 }
     }
 
     async fn came_to(&self, play: &Play) -> Came {
@@ -384,6 +414,7 @@ impl Scenario for ReviewedAndMerged {
                 }),
             )
             .with("said in the channel", json!(said))
+            .with("histories", left_in_review(&usual.same["histories"]))
             .with("alive", alive);
         // Whoever was looking is not asked again, and where the daemon went
         // before their program was started, it never is.
@@ -391,6 +422,28 @@ impl Scenario for ReviewedAndMerged {
         meant.asked.insert("the program of the critic".to_string(), 0);
         meant
     }
+}
+
+/// What a card's history comes to that is left in review for a person
+/// where it would have been approved and merged: what was meant, without
+/// its approval and what came of it, and with its having been left.
+fn left_in_review(usual: &Value) -> Value {
+    let merged = |said: &str| {
+        said.starts_with("conductor moved it from review to done")
+            || said == "it reached done"
+            || said.contains(" approved it")
+    };
+    let mut said: Vec<String> = usual["shop-1"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(Value::as_str)
+        .filter(|said| !merged(said))
+        .map(str::to_string)
+        .collect();
+    said.push(crate::observed::LEFT.to_string());
+    said.sort();
+    json!({ "shop-1": said })
 }
 
 /// Two cards are made ready where one can be worked at a time: one waits
@@ -427,8 +480,24 @@ impl Scenario for WaitingItsTurn {
     /// Which of the two is merged first is not held: both rounds begin
     /// again after a restart, and the one that had waited may be given the
     /// place first. So what is on a branch is held, and not in what order.
+    /// Nor is which of the two waits its turn behind the other, where, and
+    /// how often: a round begun again after a stop is later than it was,
+    /// and a card that was worked or reviewed alone may then wait for the
+    /// other's place, which its history says. That each wait came to its
+    /// turn is held.
     async fn came_to(&self, play: &Play) -> Came {
         let mut came = shop_came_to(play, &["shop-worker-1", "shop-reviewer-1"]).await;
+        let mut turns = serde_json::Map::new();
+        for (card, said) in came.same["histories"].as_object().cloned().unwrap_or_default() {
+            let lines: Vec<&str> = said.as_array().into_iter().flatten().filter_map(Value::as_str).collect();
+            let waited = lines.iter().filter(|line| line.starts_with("it waits its turn")).count();
+            let came = lines.iter().filter(|line| **line == "its turn came").count();
+            turns.insert(card, json!(waited == came));
+        }
+        let leaving = [WENT_ON, &["card.waiting", "card.taken"]].concat();
+        came = came
+            .with("histories", histories(&play.rig, "shop", &leaving).await)
+            .with("each wait came to its turn", Value::Object(turns));
         if let Some(branches) =
             came.same.get_mut("repository").and_then(|all| all["branches"].as_object_mut())
         {
@@ -471,10 +540,10 @@ impl Scenario for BroughtUp {
             // As somebody does who is not sure their asking took: only if
             // no fleet is there. One that is there and still coming up is
             // left to come up.
-            0 if alive(&play.rig, Some("shop")).await.get("std/fleet").is_none() => {
+            0 if alive(&play.rig, Some("shop")).await.get("std/fleet@34").is_none() => {
                 let params = fleets::params(json!({ "workers": 1, "reviewers": 0 }));
                 let fleet =
-                    json!({ "blueprint": "std/fleet", "project": "shop", "params": params, "wait": false });
+                    json!({ "behaviour": "std/fleet", "project": "shop", "params": params, "wait": false });
                 play.rig.send("/api/apply", fleet).await;
             }
             0 => {}
@@ -493,11 +562,11 @@ impl Scenario for BroughtUp {
         match nth {
             0 => {
                 event.topic == "run.finished"
-                    && event.data["blueprint"] == "std/fleet"
+                    && event.data["behaviour"] == "std/fleet@34"
                     && event.data["flow"] == "main"
                     && event.data["status"] == "ok"
             }
-            1 => moved(event, play.note("card"), "review"),
+            1 => waits(event, play.note("card")),
             _ => tidied(play) == 1,
         }
     }
@@ -547,7 +616,7 @@ impl Scenario for BroughtUpOver {
     }
 
     fn heard(&self, nth: usize, play: &Play, event: &Event) -> bool {
-        if nth == 0 { moved(event, play.note("card"), "review") } else { tidied(play) == 1 }
+        if nth == 0 { waits(event, play.note("card")) } else { tidied(play) == 1 }
     }
 
     async fn came_to(&self, play: &Play) -> Came {
@@ -556,107 +625,6 @@ impl Scenario for BroughtUpOver {
 
     fn either(&self, place: &Place) -> Option<&'static str> {
         crate::either::coming_up_over_a_card(place)
-    }
-}
-
-/// Something that answers every connection to its port with its name: the port.
-async fn version(name: &'static str) -> u64 {
-    use tokio::io::AsyncWriteExt;
-    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
-    let port = listener.local_addr().unwrap().port();
-    tokio::spawn(async move {
-        while let Ok((mut stream, _)) = listener.accept().await {
-            let _ = stream.write_all(name.as_bytes()).await;
-        }
-    });
-    u64::from(port)
-}
-
-/// Who answers at a port just now; nobody, where nothing does in a moment.
-async fn answers(port: u64) -> String {
-    use tokio::io::AsyncReadExt;
-    let asking = async {
-        let mut stream = tokio::net::TcpStream::connect(("127.0.0.1", port as u16)).await.ok()?;
-        let mut answer = String::new();
-        stream.read_to_string(&mut answer).await.ok()?;
-        Some(answer)
-    };
-    match tokio::time::timeout(std::time::Duration::from_millis(300), asking).await {
-        Ok(Some(answer)) if !answer.is_empty() => answer,
-        _ => "nobody".to_string(),
-    }
-}
-
-/// What a slot called `web` is told, for a version that answers at `at`.
-/// The program it hosts does nothing; what answers is the play's own.
-fn slot(at: u64) -> Value {
-    json!({
-        "name": "web",
-        "service": { "cmd": [crate::STANDIN, "idle"], "port": at, "restart": "never" },
-        "weights": [50, 100],
-        "observe": "50ms",
-    })
-}
-
-/// A service is hosted behind a slot, and a second version of it is
-/// rolled out: given half the connections, then all, and promoted.
-#[derive(Clone)]
-struct RolledOut;
-
-impl Scenario for RolledOut {
-    const ACTS: usize = 1;
-
-    async fn stage(&self) -> Play {
-        let (rig, at) = node_with_stand_ins("api-simulated").await;
-        let (one, two) = (version("one").await, version("two").await);
-        let first = json!({ "blueprint": "std/slot", "params": slot(one), "wait": true });
-        let applied = rig.send("/api/apply", first).await;
-        assert_eq!(applied["finished"]["status"], "ok", "{applied}");
-        let mut play = Play::on(rig, &at).await;
-        play.notes.insert("slot", applied["instance"].as_str().unwrap().to_string());
-        play.notes.insert("at", applied["finished"]["outputs"]["port"].to_string());
-        play.notes.insert("two", two.to_string());
-        play
-    }
-
-    async fn act(&self, _: usize, play: &mut Play) {
-        // As somebody does who is not sure their asking took: only if the
-        // second version is not all there is already.
-        if answers(play.note("at").parse().unwrap()).await != "two" {
-            let two: u64 = play.note("two").parse().unwrap();
-            play.rig
-                .send("/api/apply", json!({ "blueprint": "std/slot", "params": slot(two), "wait": false }))
-                .await;
-        }
-    }
-
-    fn heard(&self, _: usize, _: &Play, event: &Event) -> bool {
-        event.topic == "slot.promoted"
-    }
-
-    async fn came_to(&self, play: &Play) -> Came {
-        let at: u64 = play.note("at").parse().unwrap();
-        // Asked several times, since a slot may be sharing its connections
-        // out; once, where nobody answers at all.
-        let mut who = std::collections::BTreeSet::from([answers(at).await]);
-        if !who.contains("nobody") {
-            for _ in 0..7 {
-                who.insert(answers(at).await);
-            }
-        }
-        let fleet = play.rig.read("/api/fleet").await;
-        Came::default()
-            .with("who answers at the slot's address", json!(who))
-            .with("how many services there are", json!(fleet["services"].as_array().map_or(0, Vec::len)))
-            .with("alive", alive(&play.rig, None).await)
-            .with("runs under way", under_way(&play.rig).await)
-    }
-
-    async fn strike(&self, play: &mut Play) {
-        // A daemon leaves what it hosts running: the slot is stopped, and
-        // what it hosted with it.
-        let stop = format!("/api/instances/{}/stop", play.note("slot"));
-        let _ = play.rig.post(&stop, json!({})).await;
     }
 }
 
@@ -709,6 +677,56 @@ async fn a_card_sent_back_is_worked_again_all_the_same_whichever_of_its_rounds_t
 async fn a_card_stopped_in_its_work_or_in_its_review_is_reviewed_and_merged_all_the_same() {
     let grain = Grain::asked_or(Grain::Where(in_hand));
     simulate("a card reviewed by an agent and merged", ReviewedAndMerged::default(), grain).await.holds();
+}
+
+/// Within what the project's own runs, as it is loaded, as the stage is
+/// applied again to take it: and, in the gate, each kind of run besides.
+fn replacing(place: &Place) -> bool {
+    replaced::own_or_loading(place) || in_hand(place)
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn the_round_replaced_by_the_projects_own_while_a_card_is_worked_works_both_cards_the_same_wherever_it_is_stopped()
+ {
+    let grain = Grain::asked_or(Grain::Where(replacing));
+    simulate("the round replaced while a card is worked", Replaced(Which::Round), grain).await.holds();
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn the_work_of_a_round_replaced_by_the_projects_own_while_a_card_is_worked_works_both_the_same_wherever_it_is_stopped()
+ {
+    let grain = Grain::asked_or(Grain::Where(replacing));
+    simulate("the work of a round replaced while a card is worked", Replaced(Which::Work), grain)
+        .await
+        .holds();
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn the_review_replaced_by_the_projects_own_while_a_card_is_reviewed_reviews_both_the_same_wherever_it_is_stopped()
+ {
+    let grain = Grain::asked_or(Grain::Where(replacing));
+    simulate("the review replaced while a card is reviewed", Replaced(Which::Review), grain).await.holds();
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn a_stage_replaced_by_the_projects_own_while_a_card_is_reviewed_and_taken_passes_both_the_same_wherever_it_is_stopped()
+ {
+    let grain = Grain::asked_or(Grain::Where(replacing));
+    simulate("a stage replaced while a card is reviewed", Replaced(Which::Stage), grain).await.holds();
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn a_card_argued_out_by_a_council_written_as_javascript_is_merged_all_the_same_wherever_it_is_stopped()
+{
+    let grain = Grain::asked_or(Grain::Where(in_hand));
+    simulate("a card argued out by a council of three", Argued, grain).await.holds();
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn a_card_given_a_council_of_its_own_in_work_and_changed_between_marks_is_merged_wherever_it_is_stopped()
+ {
+    let grain = Grain::asked_or(Grain::Where(policied::of_the_council));
+    simulate("a card given a council of its own", policied::Policied, grain).await.holds();
 }
 
 /// Where an agent has just been given work to wait its turn, and whoever
@@ -802,6 +820,18 @@ async fn a_service_rolled_out_through_a_slot_comes_to_the_same_whichever_step_th
     simulate("a service rolled out through a slot", RolledOut, grain).await.holds();
 }
 
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn a_board_file_applied_with_the_daemon_stopped_anywhere_in_it_is_all_there_or_applied_again_and_a_card_goes_its_way()
+ {
+    // At every place the file's apply says something: its rows, what says
+    // they were applied, the file written again.
+    let grain = Grain::asked_or(Grain::Where(applied::applying));
+    let found = simulate("a board file applied, and a card worked under it", AppliedThenWorked, grain).await;
+    found.holds();
+    let by_hand = ["SIMULATE", "SIMULATE_AT"].iter().any(|said| std::env::var(said).is_ok());
+    assert!(by_hand || found.tried.len() >= 4, "{} places of the apply were played", found.tried.len());
+}
+
 /// Where something a fleet is made of is first there: the fleet itself,
 /// what brings it to what its tables say, a role, a pool, a stage. One
 /// stop as each kind of thing comes up, written down and not yet begun.
@@ -864,48 +894,6 @@ async fn at<S: Scenario>(name: &'static str, scenario: S, such: fn(&Place) -> bo
 /// The first time the program of the one who works is there.
 fn the_worker_at_work(place: &Place) -> bool {
     place.topic == BEGAN && place.who == "writer" && place.nth == 1
-}
-
-fn the_reviewer_at_work(place: &Place) -> bool {
-    place.topic == BEGAN && place.who == "critic" && place.nth == 1
-}
-
-#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
-async fn the_harness_finds_a_round_that_leaves_its_work_at_a_restart_whatever_its_stage_says() {
-    // A round of the project's own that tells its agent's turn to be left
-    // at a restart, where the stage's row says it goes on: the card stays
-    // in doing. (A round that is kept step by step, which left its card in
-    // doing on the morning of 2026-11-15, no longer does: a turn in hand
-    // is now taken up again whoever asks for it a second time.)
-    let asks = "after_restart: \"${params.after_restart}\"";
-    let leaves = ROUND.replacen(asks, "after_restart: leave", 1);
-    assert_ne!(leaves, ROUND, "the round that ships no longer hands on `after_restart` in those words");
-    let scenario = PassedByAPerson { own: vec![("std/lane-round", leaves)], ..Default::default() };
-
-    let (place, went) = at("a card whose round leaves its work", scenario, the_worker_at_work).await;
-
-    let Went::Fault(why) = went else { panic!("stopped after {place}, nothing was found wrong: {went:?}") };
-    let why = why.join("\n");
-    assert!(why.contains(r#"cards: it came to {"shop-1":{"in":"doing","sent back":0}}"#), "{why}");
-}
-
-#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
-async fn the_harness_finds_a_review_that_keeps_nothing_leaving_its_card_in_review_with_nothing_said() {
-    // As was tried on 2026-11-15 and not kept: a review that keeps nothing
-    // as it goes is simply gone at a restart.
-    let described = REVIEW.find("\ndescription:").expect("a review has a description") + 1;
-    let after = described + REVIEW[described..].find('\n').unwrap() + 1;
-    let forgetful = format!("{}durable: false\n{}", &REVIEW[..after], &REVIEW[after..]);
-    let scenario = ReviewedAndMerged { own: vec![("std/review", forgetful)], left: false };
-
-    let (place, went) = at("a card whose review keeps nothing", scenario, the_reviewer_at_work).await;
-
-    let Went::Fault(why) = went else { panic!("stopped after {place}, nothing was found wrong: {went:?}") };
-    // The card is still in review, where it was meant to be merged, and
-    // nobody was told anything.
-    let why = why.join("\n");
-    assert!(why.contains(r#"cards: it came to {"shop-1":{"in":"review","sent back":0}}"#), "{why}");
-    assert!(!why.contains("said in the channel"), "{why}");
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
@@ -975,7 +963,7 @@ async fn a_play_that_never_ends_is_said_not_to_have_come_to_rest_which_is_not_a_
     // Said with what was under way: the round, and its agent's turn.
     assert!(why[0].starts_with("still under way: "), "{why:?}");
     assert!(
-        why[0].contains("a run of std/lane-round (main)") && why[0].contains("a turn of shop-worker-1"),
+        why[0].contains("a run of std/lane-round@16 (main)") && why[0].contains("a turn of shop-worker-1"),
         "{why:?}"
     );
     // And with where the card was, which is what was not as meant.

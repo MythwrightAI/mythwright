@@ -6,6 +6,7 @@ use conductor::RunStatus;
 use serde_json::json;
 
 use crate::Rig;
+use crate::plan::{plan, step as step_of};
 
 fn step<'a>(run: &'a conductor::RunInfo, id: &str) -> &'a conductor::StepInfo {
     run.steps.iter().find(|step| step.step == id).unwrap()
@@ -19,36 +20,34 @@ async fn work_goes_to_none_of_those_that_may_not_take_it_and_one_named_among_the
     rig.fake.will_say("Looked.");
     rig.fake.will_say("Looked again.");
     // Of the two, the one brought up first would take it, and may not.
-    let run = rig
-        .run(
-            "\
-blueprint: judged
-permissions: [agents]
-steps:
-  look: { do: agent.task, with: { thread: \"judge:shop-1\", not: [first], prompt: Look. } }
-  again: { needs: [look], do: agent.task, with: { thread: \"judge:shop-1\", not: [second], prompt: Look again. } }
-",
-            json!({}),
-        )
-        .await;
+    let steps = vec![
+        step_of(
+            "look",
+            "agent.task",
+            json!({ "thread": "judge:shop-1", "not": ["first"], "prompt": "Look." }),
+        ),
+        step_of(
+            "again",
+            "agent.task",
+            json!({ "thread": "judge:shop-1", "not": ["second"], "prompt": "Look again." }),
+        ),
+    ];
+    let run = rig.run(plan("judged", &[], steps, json!({})), json!({})).await;
     assert_eq!(run.status, RunStatus::Ok, "{:?}", run.error);
     assert_eq!(step(&run, "look").output["slot"], "second");
     // Not even the one the conversation was held with, where it may not take it.
     assert_eq!(step(&run, "again").output["slot"], "first");
 
     // With nobody left, there is nobody to ask; and one named among them is refused, saying why.
-    let run = rig
-        .run(
-            "\
-blueprint: nobody
-permissions: [agents]
-steps:
-  look: { do: agent.task, with: { not: [first, second], if_available: true, prompt: Look. } }
-  named: { needs: [look], do: agent.task, with: { slot: first, not: [first], prompt: Look. } }
-",
-            json!({}),
-        )
-        .await;
+    let steps = vec![
+        step_of(
+            "look",
+            "agent.task",
+            json!({ "not": ["first", "second"], "if_available": true, "prompt": "Look." }),
+        ),
+        step_of("named", "agent.task", json!({ "slot": "first", "not": ["first"], "prompt": "Look." })),
+    ];
+    let run = rig.run(plan("nobody", &[], steps, json!({})), json!({})).await;
     assert_eq!(step(&run, "look").output["available"], false);
     assert_eq!(run.status, RunStatus::Failed);
     let why = run.error.unwrap_or_default();
@@ -63,34 +62,18 @@ async fn folders_a_turn_is_not_shown_are_within_its_project_and_where_nothing_hi
     rig.fake.will_say("Done.");
     rig.fake.will_say("Done too.");
     // The tests hold no walls: told to hide something, nothing hid it, and that is said.
-    let run = rig
-        .run(
-            "\
-blueprint: apart
-permissions: [agents]
-steps:
-  told: { do: agent.task, with: { hidden: [\".lanes/shop-1--b\"], prompt: Work. } }
-  plain: { needs: [told], do: agent.task, with: { prompt: Work. } }
-",
-            json!({}),
-        )
-        .await;
+    let steps = vec![
+        step_of("told", "agent.task", json!({ "hidden": [".lanes/shop-1--b"], "prompt": "Work." })),
+        step_of("plain", "agent.task", json!({ "prompt": "Work." })),
+    ];
+    let run = rig.run(plan("apart", &[], steps, json!({})), json!({})).await;
     assert_eq!(run.status, RunStatus::Ok, "{:?}", run.error);
     assert_eq!(step(&run, "told").output["unhidden"], true);
     assert_eq!(step(&run, "plain").output["unhidden"], false);
 
     // A folder that would lead out of the project is said of the step, and nobody is asked.
-    let run = rig
-        .run(
-            "\
-blueprint: astray
-permissions: [agents]
-steps:
-  told: { do: agent.task, with: { hidden: [\"../elsewhere\"], prompt: Work. } }
-",
-            json!({}),
-        )
-        .await;
+    let told = step_of("told", "agent.task", json!({ "hidden": ["../elsewhere"], "prompt": "Work." }));
+    let run = rig.run(plan("astray", &[], vec![told], json!({})), json!({})).await;
     assert_eq!(run.status, RunStatus::Failed);
     let why = run.error.unwrap_or_default();
     assert!(

@@ -1,0 +1,25 @@
+[package]
+name = "typed"
+description = "A table as plain values: what a collection is and where its records are kept, what its records are made of and whether a value fits, what a field's value takes, what a behaviour says a collection is, its views, how it is shown, and the models this program reads field by field."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+license.workspace = true
+
+[lints]
+workspace = true
+
+[lib]
+# Its tests are the studio's, which keeps the tables these are of
+# (crates/studio/tests/suite).
+test = false
+doctest = false
+
+[dependencies]
+brand = { workspace = true }
+kernel = { workspace = true }
+pages = { workspace = true }
+windowed = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }

@@ -2,7 +2,7 @@
 // head opens for it (`headmenu.tsx`), and the form a column is added by.
 //
 // A table's columns are the people's who look at it as well as its
-// blueprint's (`added.ts`): a column is added from the `+` after the
+// behaviour's (`added.ts`): a column is added from the `+` after the
 // last head and from Insert left and Insert right of a column's menu;
 // any column is called something else in place, at the menu's head; one
 // somebody added is made to hold another kind of thing, and is taken
@@ -114,7 +114,7 @@ export function NameBox({ of, field, fields, onDone }: { of: Choosing; field: Fi
         class="headmenu-name grow"
         aria-label={`Name of ${was}`}
         aria-invalid={refused !== null}
-        title={`What this column is called, for everybody. Blueprints and files go on calling it ${field.name}`}
+        title={`What this column is called, for everybody. Behaviours and files go on calling it ${field.name}`}
         value={typed}
         maxLength={64}
         spellcheck={false}

@@ -106,7 +106,7 @@ pub const TABLES: &[&str] = &[
 /// removed, the whole journal would be read again to no effect. And what
 /// the factory's bot is called ([`crate::speaker`]): the channels go into a
 /// copy with what was said in them, and go on under the name they had.
-/// And what each fork of a blueprint that ships was forked from
+/// And what each fork of a text that shipped was forked from
 /// (`conductor::forked`): a fork is a file of its project's, which the
 /// copy's project still has, and what it was made from is said of that
 /// file for as long as it is there. And a project's environments
@@ -114,24 +114,24 @@ pub const TABLES: &[&str] = &[
 /// And how long the detail of runs' steps is kept (`journal::letgo`), which is how the factory is kept;
 /// where they write is not, since two factories never write in one
 /// folder. And how long what is deleted is kept in the Trash
-/// (`crate::trash`), whose rows and files go too. And where each project
-/// keeps its own blueprints (`conductor::library::folders`), and how its
+/// (`crate::trash`), whose rows and files go too. And how each project's
 /// things are arranged in the side panel (`kernel::outline`).
 pub const KEPT: &[&str] = &[
     "board.columns",
     "history",
     crate::speaker::NAMESPACE,
-    conductor::taking::NAMESPACE,
-    conductor::forked::NAMESPACE,
     conductor::environs::NAMESPACE,
     journal::letgo::KEEPS,
     crate::trash::KEEPS,
-    conductor::library::folders::NAMESPACE,
     kernel::outline::NAMESPACE,
     // The setups new projects may be set up with (`setup::setups`), which `studio` names by its word.
     "project.setups",
     // Which of what is not yet whole the factory has turned on.
     kernel::experiments::NAMESPACE,
+    // Which version of its rows each project's settings file says
+    // (`settings::NAMESPACE`, which `studio` names by its word): the files
+    // are the projects', which the copy has.
+    "settings",
 ];
 
 /// A table that was kept by a store service where the copy was taken, and
@@ -176,11 +176,9 @@ pub fn leave_out(connection: &Connection) -> rusqlite::Result<Removed> {
 /// The small durable state of a project's own journal that goes into a
 /// copy: where the keeper of records' histories has read to in that
 /// journal, which is kept there with the lines it wrote
-/// ([`crate::history`]); and what each of the project's forks of a
-/// blueprint that ships was forked from, and its environments, which are
-/// kept where what is run for the project is ([`KEPT`]).
-pub const KEPT_BESIDE: &[&str] =
-    &["history", conductor::forked::NAMESPACE, conductor::environs::NAMESPACE, BRANCHES];
+/// ([`crate::history`]); and its environments, which are kept where what
+/// is run for the project is ([`KEPT`]).
+pub const KEPT_BESIDE: &[&str] = &["history", conductor::environs::NAMESPACE, BRANCHES];
 
 /// Where each branch of a project was said to be last, which places keep
 /// (`places::branches::NAMESPACE`, named here as places stand above this):

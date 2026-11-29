@@ -8,7 +8,7 @@
 
 use std::path::Path;
 use std::sync::Arc;
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 
 use serde_json::json;
 
@@ -45,26 +45,43 @@ async fn a_card_a_person_passes_from_a_stage_that_merges_is_merged_and_its_histo
 }
 
 /// Waits for the stage that reviews to have heard a move of `id` out of
-/// its column after `after`, and done with it whatever it does.
+/// its column after `after`, and done with it whatever it does. It hears
+/// every move into its column and out of it in one handler, in the card's
+/// turn, and so one after another in the order they were said: the move
+/// is done with once as many of those runs have finished as there were
+/// such moves of the card, this one among them.
 async fn heard_leaving(rig: &Rig, id: &str, after: u64) {
-    let id = id.to_string();
+    let card = id.to_string();
     let moved = rig
         .event("board.item.moved", move |event| {
-            event.seq > after && event.data["id"] == id.as_str() && event.data["from"] == "review"
+            event.seq > after && event.data["id"] == card.as_str() && event.data["from"] == "review"
         })
         .await;
+    let query =
+        journal::EventQuery { topics: "board.item.moved".into(), limit: 10_000, ..Default::default() };
+    let here = |event: &&kernel::Event| {
+        event.seq <= moved.seq
+            && event.data["id"] == id
+            && (event.data["from"] == "review" || event.data["to"] == "review")
+    };
+    let moves = rig.said(query).await.iter().filter(here).count();
+    let finished = AtomicUsize::new(0);
     rig.event("run.finished", move |event| {
-        event.seq > moved.seq
-            && event.data["blueprint"] == "std/reviewing"
-            && event.data["flow"] == "on.handed"
+        event.data["behaviour"] == "std/reviewing@20"
+            && event.data["flow"] == "on.came"
+            && finished.fetch_add(1, Ordering::SeqCst) + 1 >= moves
     })
     .await;
 }
 
-/// How many instances of a blueprint were started.
-async fn started(rig: &Rig, blueprint: &'static str) -> usize {
+/// How many instances of a behaviour were started.
+async fn started(rig: &Rig, behaviour: &'static str) -> usize {
     let all = journal::EventQuery { topics: "instance.started".into(), limit: 1000, ..Default::default() };
-    rig.said(all).await.iter().filter(|event| event.data["blueprint"] == blueprint).count()
+    let named = |event: &&kernel::Event| {
+        let of = event.data["behaviour"].as_str().unwrap_or_default();
+        of == behaviour || of.strip_prefix(behaviour).is_some_and(|version| version.starts_with('@'))
+    };
+    rig.said(all).await.iter().filter(named).count()
 }
 
 #[tokio::test]
@@ -240,44 +257,4 @@ fn passed_by_then(event: &kernel::Event, passed: &AtomicBool) -> bool {
 /// Whether the event says a step of this name finished.
 fn finished_step(event: &kernel::Event, step: &str) -> bool {
     event.topic == "step.finished" && event.source.step.as_deref() == Some(step)
-}
-
-#[tokio::test]
-async fn where_the_next_card_is_taken_once_the_last_is_merged_one_a_person_passed_is_merged_before_the_next_is_cut()
- {
-    let (rig, at) = rig().await;
-    let stages = json!([
-        {
-            "title": "work", "column": "ready", "does": "work", "role": "worker", "pass": "review",
-            "next_after": "merged",
-        },
-        {
-            "title": "review", "column": "review", "does": "review", "role": "reviewer",
-            "pass": "done", "fail": "doing", "rounds": 2, "merge": true,
-        },
-    ]);
-    let dir = shop(&rig, json!({ "reviewers": 0, "stages": stages })).await;
-    // The hand merge waits at a gate until it is let go, so the next card
-    // could be taken in between if anything took it then.
-    let gate = at.join("hold-gate");
-    crate::hold(&gate);
-    let fork = crate::segments::held_first(&rig, "std/pass-by-hand", &gate);
-    let fork = json!({ "path": "@blueprints/std/pass-by-hand.bp", "content": fork });
-    let (status, answer) =
-        rig.call(axum::http::Method::PUT, "/api/projects/shop/file", Some(&rig.token), Some(fork)).await;
-    assert_eq!(status, axum::http::StatusCode::OK, "{answer}");
-
-    let first = waiting(&rig, "Lay the floor").await;
-    let second = add(&rig, "Put the shelves up", &[]).await;
-    move_card(&rig, &second, "ready", None).await;
-    rig.event("card.waiting", |_| true).await;
-    move_card(&rig, &first, "done", None).await;
-    rig.event("instance.started", |event| event.data["blueprint"] == "std/pass-by-hand").await;
-    crate::let_go("the hand merge to be waiting at its gate", &gate).await;
-
-    // The second was worked from the first's work, merged before it was taken.
-    moved(&rig, &second, "review", 0).await;
-    let lane = dir.join(".lanes").join(&second).join("CHANGES.md");
-    assert_eq!(std::fs::read_to_string(lane).unwrap(), "changed\nchanged\n");
-    assert!(on_the_projects_branch(&dir, &first));
 }

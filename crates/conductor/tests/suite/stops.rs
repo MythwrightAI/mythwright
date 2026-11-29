@@ -23,7 +23,7 @@ pub type Kind = (String, String, String, String);
 
 impl Place {
     pub fn kind(&self) -> Kind {
-        (self.topic.clone(), self.blueprint.clone(), self.flow.clone(), self.step.clone())
+        (self.topic.clone(), self.behaviour.clone(), self.flow.clone(), self.step.clone())
     }
 }
 
@@ -56,11 +56,14 @@ pub struct Passed {
     /// journal shut; and every step of a run that keeps nothing and had
     /// not ended, which is begun again whole.
     pub under_way: BTreeMap<String, usize>,
+    /// Each step of each run that said it began and has not said it
+    /// ended since, as often as it said so. A step of a task done for
+    /// each of a list has the same name for each item, so one that ended
+    /// for an item and began for the next is under way again.
     started: Vec<(String, String)>,
-    ended: BTreeSet<(String, String)>,
     /// Runs that began and have not ended, each with its instance.
     going: BTreeMap<String, String>,
-    /// The steps of each blueprint that keeps nothing as it goes.
+    /// The steps of each behaviour that keeps nothing as it goes.
     plain: HashMap<String, Vec<String>>,
     /// How often the conductor has been stopped at a place it was told.
     stops: usize,
@@ -89,7 +92,7 @@ pub struct Passed {
 
 impl Passed {
     /// For a play that is stopped at `stop`, and a second time at `again_at`;
-    /// `plain` is the steps of each blueprint that keeps nothing as it goes.
+    /// `plain` is the steps of each behaviour that keeps nothing as it goes.
     pub fn stopped_at(
         stop: Option<Place>,
         again_at: Option<Again>,
@@ -105,7 +108,7 @@ impl Passed {
         }
         let text = |value: &Value| value.as_str().unwrap_or_default().to_string();
         if let (Some(instance), "instance.started") = (&event.source.instance, event.topic.as_str()) {
-            self.instances.insert(instance.clone(), text(&event.data["blueprint"]));
+            self.instances.insert(instance.clone(), text(&event.data["behaviour"]));
             if self.alone.is_some_and(|project| event.data["project"] == project) {
                 self.its.insert(instance.clone());
             }
@@ -123,7 +126,7 @@ impl Passed {
             }
             self.runs.insert(run.clone(), text(&event.data["flow"]));
             if let Some(instance) = &event.source.instance {
-                self.instances.entry(instance.clone()).or_insert_with(|| text(&event.data["blueprint"]));
+                self.instances.entry(instance.clone()).or_insert_with(|| text(&event.data["behaviour"]));
             }
         }
         let known = |map: &HashMap<String, String>, id: &Option<String>| {
@@ -134,7 +137,7 @@ impl Passed {
             match event.topic.as_str() {
                 "step.started" if stopped => self.started.push((run.clone(), step.clone())),
                 "step.finished" | "step.cancelled" => {
-                    self.ended.insert((run.clone(), step.clone()));
+                    self.started.retain(|begun| *begun != (run.clone(), step.clone()));
                 }
                 _ => {}
             }
@@ -147,7 +150,7 @@ impl Passed {
         );
         let times = self.times.entry(kind.clone()).or_insert(0);
         *times += 1;
-        let place = Place { topic: kind.0, blueprint: kind.1, flow: kind.2, step: kind.3, nth: *times };
+        let place = Place { topic: kind.0, behaviour: kind.1, flow: kind.2, step: kind.3, nth: *times };
         // Kept in the write the place was kept in, after it: part of what
         // was there when the conductor stopped, and no place of its own.
         if self.between.is_some() {
@@ -215,22 +218,21 @@ impl Passed {
         let mut under_way: BTreeMap<String, usize> = BTreeMap::new();
         match stop {
             Stop::First => {
-                for (_, step) in self.started.iter().filter(|begun| !self.ended.contains(*begun)) {
+                for (_, step) in &self.started {
                     *under_way.entry(step.clone()).or_default() += 1;
                 }
             }
             // A step that was taken up says it started a second time:
             // it is one step under way, however often it said so.
             Stop::Second => {
-                let begun: BTreeSet<&(String, String)> =
-                    self.started.iter().filter(|begun| !self.ended.contains(*begun)).collect();
+                let begun: BTreeSet<&(String, String)> = self.started.iter().collect();
                 for (_, step) in begun {
                     *under_way.entry(step.clone()).or_default() += 1;
                 }
             }
         }
         for instance in self.going.values() {
-            let steps = self.instances.get(instance).and_then(|blueprint| self.plain.get(blueprint));
+            let steps = self.instances.get(instance).and_then(|behaviour| self.plain.get(behaviour));
             for step in steps.into_iter().flatten() {
                 *under_way.entry(step.clone()).or_default() += 1;
             }

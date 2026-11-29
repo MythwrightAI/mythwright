@@ -89,7 +89,7 @@ export function staged(table: Sitting): boolean {
   return says(table.about) && says('does') && says('pass');
 }
 
-/** The three things a fleet's agents do with a card, each as a sentence begins; any other word names the blueprint begun for each card. */
+/** The three things a fleet's agents do with a card, each as a sentence begins; any other word names the behaviour begun for each card. */
 const DONE: Record<string, string> = { work: 'Worked', review: 'Reviewed', plan: 'Planned' };
 
 /** A column as the rule names it: as the board calls it, and said to be none of the board's where `columns` is known and has it not. */

@@ -3,7 +3,7 @@
 //! says; or nowhere, the item having no place of its own where it was to
 //! be run there. A function of what it is handed, with its cases.
 
-use blueprint::{ActionSpec, ValueType};
+use behaviour::{ActionSpec, ValueType};
 use conductor::Registry;
 use serde_json::json;
 
@@ -64,7 +64,7 @@ pub fn run_in(asked: &RunIn) -> Result<String, String> {
     }
 }
 
-/// Adds what is asked here to what a blueprint can do.
+/// Adds what is asked here to what a behaviour can do.
 pub(super) fn register(registry: &mut Registry) {
     use ValueType as T;
     add(

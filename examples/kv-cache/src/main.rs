@@ -1,5 +1,5 @@
 //! A small key-value cache, used as the running example of something a
-//! blueprint builds, hosts and rolls out.
+//! behaviour builds, hosts and rolls out.
 //!
 //! It speaks one line per command over TCP:
 //!

@@ -273,6 +273,19 @@ const SCHEMA: &[&str] = &[
     ALTER TABLE journals ADD COLUMN moved_from TEXT;
     ALTER TABLE journals ADD COLUMN moved_at INTEGER;
 ",
+    "
+    -- What the factory keeps of its own in the words that say behaviour
+    -- now: a value of its small durable state that said `blueprint` (a
+    -- comparison's ways, what an environment last ran, a behaviour's
+    -- meta, a setup's rows), and the label things were measured with.
+    -- Reads every row of the two once and rewrites those that say one.
+    UPDATE kv SET value = replace(replace(replace(replace(value, '\"blueprint.apply\"', '\"instance.start\"'),
+            '\"blueprint.live\"', '\"instance.live\"'), '\"blueprint.stop\"', '\"instance.stop\"'),
+            '\"blueprint\"', '\"behaviour\"')
+    WHERE value LIKE '%\"blueprint%';
+    UPDATE metrics SET labels = replace(labels, 'blueprint=', 'behaviour=')
+    WHERE labels LIKE '%blueprint=%';
+",
 ];
 
 /// Which of the journal's steps makes the index of when anew.

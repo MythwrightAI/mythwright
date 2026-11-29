@@ -1,8 +1,7 @@
 // Help, at the foot of the side panel: a round button beside the
 // workspace, and the menu it opens.
 //
-// The menu holds the way back to the Setup Guide and the way to the
-// Reference (everything a blueprint can say), a way to ask for
+// The menu holds the way back to the Setup Guide, a way to ask for
 // support or report a problem, and what is new. The guide is the start
 // page, a tab that is closed like any other: closed, nothing else in the
 // client led back to it, and whoever pressed Help for help found none.
@@ -84,14 +83,12 @@ function offered(): (Offered | Said)[] {
   const link = supportLink((meta.value as Told | null)?.support);
   const lines: (Offered | Said)[] = [];
   const guide: Offered = { label: 'Setup Guide', mark: signs.guide(), act: () => openTab({ kind: 'home' }) };
-  // Everything a blueprint can say, beside the guide: where a word that was read somewhere is looked up.
-  const reference: Offered = { label: 'Reference', mark: signs.sheets(), act: () => openTab({ kind: 'reference' }) };
-  if (!link) lines.push(guide, reference);
+  if (!link) lines.push(guide);
   if (link) {
     // Opened by the browser as something pressed is, in a tab of its own: the page itself fetches nothing from there.
     const open = () => (link.toLowerCase().startsWith('mailto:') ? window.location.assign(link) : window.open(link, '_blank', 'noopener'));
     lines.push({ label: 'Get support or report a problem', mark: signs.out(), act: () => void open() });
-    lines.push(guide, reference);
+    lines.push(guide);
   }
   lines.push({ label: 'Copy what to say in a report', mark: signs.copy(), act: () => void copyWhatToSay() });
   const all = releases.value;

@@ -3,7 +3,7 @@
 //! An agent given a piece of work ends its turn by choosing one of a few
 //! words, and what each comes to is whoever gave it the work's to say
 //! (`ends`): each word with the word a thing done with an item ends in
-//! (`on`, `back`, `again`, `asks`, `left`; `docs/blueprints.md`, *Writing
+//! (`on`, `back`, `again`, `asks`, `left`; `docs/behaviours.md`, *Writing
 //! a segment*). Where cards are worked that is `done=on` and `ask=asks`;
 //! where they are planned `propose=on`, `ask=asks` and `leave=left`. So a
 //! third word is a word more in the setting, which the agent is offered,
@@ -23,7 +23,9 @@
 //! outcome is ever taken for another. Those who look are offered the two
 //! words they are counted by (`yes`, `no`), and not those of `ends`.
 
-use blueprint::{ActionSpec, ValueType as T};
+use behaviour::ActionSpec;
+
+use behaviour::ValueType as T;
 use conductor::{ActionError, Registry};
 use serde_json::{Value, json};
 
@@ -433,7 +435,7 @@ pub(crate) fn seats(args: &kernel::Fields) -> i64 {
     }
 }
 
-/// Adds what is asked here to what a blueprint can do.
+/// Adds what is asked here to what a behaviour can do.
 pub fn register(registry: &mut Registry) {
     let said = |args: &kernel::Fields, key: &str| {
         args.get(key).and_then(Value::as_str).unwrap_or_default().to_string()

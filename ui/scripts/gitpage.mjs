@@ -151,7 +151,7 @@ try {
   // One the factory makes a folder for, which it makes a repository so that pieces of work can branch it.
   await cli('project', 'create', '--bare', 'Yard');
   await writeFile(manifest, PACKAGE);
-  await cli('extension', 'add', manifest);
+  await cli('package', 'add', manifest);
 
   const cache = `${homedir()}/.cache/ms-playwright`;
   const shells = (await readdir(cache)).filter((entry) => entry.startsWith('chromium_headless_shell')).sort();

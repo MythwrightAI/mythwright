@@ -33,7 +33,7 @@
 //! where it ended ([`Comparison::until`]), and what was said before that
 //! which whoever counts had not come to is counted under it then, from
 //! the journal: ending a comparison as something is said of its thing
-//! (a blueprint that ends it on hearing that) loses nothing said first.
+//! (a behaviour that ends it on hearing that) loses nothing said first.
 //!
 //! A count may say what of what it comes to is its thing being accepted
 //! (`accepts`, [`kernel::compared::accepted`]): the work the thing was
@@ -45,7 +45,7 @@
 //!
 //! And a count may say what makes an event one thing that happened to its
 //! thing (`once`, [`Counted::once_by`]): what is said again of the same
-//! is not counted again ([`ONCE`]), so that something a blueprint that
+//! is not counted again ([`ONCE`]), so that something a behaviour that
 //! keeps nothing says, said a second time where it was done again after a
 //! stop, is counted once.
 
@@ -274,7 +274,7 @@ impl Comparisons {
                 // How long since the thing was given its way.
                 let took = (event.ts - went.at.unwrap_or(event.ts)).max(0) as f64;
                 // A word or a few, as a label is, however much the fields it is read from hold.
-                let came: String = count.came(event).chars().take(blueprint::labels::MAX_VALUE).collect();
+                let came: String = count.came(event).chars().take(behaviour::labels::MAX_VALUE).collect();
                 let mut labels = vec![
                     (COMPARED, one.name.as_str()),
                     (WAY, went.way.as_str()),

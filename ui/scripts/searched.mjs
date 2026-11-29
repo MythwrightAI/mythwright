@@ -25,6 +25,7 @@ import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { promisify } from 'node:util';
 import { chromium } from 'playwright-core';
+import { behaviour, loaded } from './behaved.mjs';
 import { endsWithThis } from './ends.mjs';
 import { saysWhere } from './where.ts';
 
@@ -39,22 +40,18 @@ const hers = join(out, `${own}-home-nell`);
 const folder = join(out, `${own}-life`);
 const looked = process.env.LOOK ? '-looked' : '';
 
-const TABLES = `blueprint: tables
-permissions: [projects]
-steps:
-  bugs:
-    do: collection.ensure
-    with:
-      name: bugs
-      fields: { title: { type: text, required: true }, notes: { type: text } }
-  guides:
-    do: collection.ensure
-    with:
-      name: guides
-      store: documents
-      at: notes/guides
-      fields: { title: { type: text, required: true }, body: { type: text }, path: { type: text } }
-`;
+const TABLES = behaviour({
+  name: 'tables',
+  holds: ['projects'],
+  steps: [
+    { key: 'bugs', do: 'collection.ensure', with: { name: 'bugs', fields: { title: { type: 'text', required: true }, notes: { type: 'text' } } } },
+    {
+      key: 'guides',
+      do: 'collection.ensure',
+      with: { name: 'guides', store: 'documents', at: 'notes/guides', fields: { title: { type: 'text', required: true }, body: { type: 'text' }, path: { type: 'text' } } },
+    },
+  ],
+});
 
 await mkdir(out, { recursive: true });
 for (const dir of [data, home, hers, folder]) await rm(dir, { recursive: true, force: true });
@@ -76,11 +73,8 @@ try {
   const code = (await cli('invite', 'nell@example.com')).stdout.split('\n')[0].replace('invitation code: ', '').trim();
   await nell('register', '--email', 'nell@example.com', '--name', 'Nell Quarry', '--password', 'correct horse', '--invite', code);
   await cli('project', 'create', 'Life', '--bare', '--path', folder);
-  const plan = join(data, 'blueprints', 'projects', 'life', 'tables.bp');
-  await mkdir(join(data, 'blueprints', 'projects', 'life'), { recursive: true });
-  await writeFile(plan, TABLES);
-  await cli('project', 'scan', 'life');
-  await cli('apply', plan, '--project', 'life');
+  await loaded(cli, home, TABLES);
+  await cli('apply', 'tables', '--project', 'life');
   await cli('channel', 'create', 'quarry-talk');
   const key = JSON.parse((await cli('key', 'filler', '--json')).stdout).token;
   const send = async (path, body) => {

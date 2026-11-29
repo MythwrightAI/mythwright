@@ -69,7 +69,7 @@ export function MockupsView({ project, name }: { project: string; name: string }
   if (!kept) {
     return (
       <Empty title="There are no mockups here">
-        A project has them once a blueprint makes a folder of it theirs: <code>std/mockups</code> does. A mockup is then a folder there that holds an <code>index.html</code>.
+        A project has them once a behaviour makes a folder of it theirs: <code>std/mockups</code> does. A mockup is then a folder there that holds an <code>index.html</code>.
       </Empty>
     );
   }

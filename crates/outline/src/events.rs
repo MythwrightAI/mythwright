@@ -5,8 +5,8 @@
 //! no outline: what it names may be kept from some who hear it, who read
 //! it again as they may see it.
 
-use blueprint::EventSpec;
-use blueprint::ValueType::*;
+use behaviour::EventSpec;
+use behaviour::ValueType::*;
 
 pub fn events() -> Vec<EventSpec> {
     let all = vec![
@@ -26,5 +26,5 @@ pub fn events() -> Vec<EventSpec> {
             "whether the arrangement was forgotten, the panel going back to how it is with none",
         ),
     ];
-    blueprint::events::heard(all, &[("project.arranged", "projects:read")])
+    behaviour::events::heard(all, &[("project.arranged", "projects:read")])
 }

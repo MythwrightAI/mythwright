@@ -58,7 +58,7 @@ async fn factory() -> Rig {
         package("picker", &["swallow", "say", &picks]),
         package("looker", &once),
     ] {
-        rig.send("/api/extensions", json!({ "source": source })).await;
+        rig.send("/api/packages", json!({ "source": source })).await;
     }
     let rows = json!([
         { "title": "worker", "role": "worker", "count": 1, "adapter": "cheap" },
@@ -69,7 +69,7 @@ async fn factory() -> Rig {
     ]);
     shop(&rig, json!({ "agents": rows })).await;
     let ab =
-        json!({ "blueprint": "std/ab", "project": "shop", "params": { "project": "shop" }, "wait": true });
+        json!({ "behaviour": "std/ab", "project": "shop", "params": { "project": "shop" }, "wait": true });
     assert_eq!(rig.send("/api/apply", ab).await["finished"]["status"], "ok");
     rig
 }

@@ -1,42 +1,28 @@
-// What a project lists under Blueprints.
-//
-// Not every blueprint there is: those are listed once, for the factory. A
-// project lists what it uses, which is the blueprints applied there that
-// are still alive and the ones that are files of its own. A project that
-// uses none has no such line at all.
+// What runs in each project, from the instances alive in the factory
+// (`GET /api/instances?live=true`): each behaviour or behaviour with an
+// instance alive there, by its name whatever version it runs. A project
+// that runs nothing has no Behaviours line in the side panel
+// (`behaviourlist.ts`, `listsRuns`).
 
-/** What a project uses, as the daemon says it. */
+import type { Instance } from './api.ts';
+import { nameOf } from './behaving.ts';
+
+/** What runs in a project. */
 export interface Uses {
-  /** The blueprints with an instance alive in the project, at any depth. */
+  /** Each name with an instance alive in the project, at any depth, once, in the order first met. */
   applied: string[];
-  /** The project's own, each with the file it is and the files of its own it links. */
-  own: { name: string; file: string; links?: string[] }[];
-  /** Where a new one of its own is written, as a path of the project's: nothing where it keeps none, or the daemon is from before and does not say. */
-  written?: string | null;
 }
 
-/** One line of a project's list: a blueprint, and its file when it is the project's own, with the files it links under it. */
-export interface Listed {
-  name: string;
-  file: string | null;
-  links: string[];
-}
-
-/**
- * The lines of a project's list: its own first, since those are what is
- * written there, then what else is applied, each by name. One that is both
- * its own and applied is said once, as the file it is.
- */
-export function listed(uses: Uses | undefined): Listed[] {
-  if (!uses) return [];
-  const byName = (a: Listed, b: Listed) => a.name.localeCompare(b.name);
-  const own: Listed[] = uses.own.map((one) => ({ name: one.name, file: one.file, links: one.links ?? [] })).sort(byName);
-  const mine = new Set(own.map((one) => one.name));
-  const applied: Listed[] = [...new Set(uses.applied)]
-    .filter((name) => !mine.has(name))
-    .map((name) => ({ name, file: null, links: [] }))
-    .sort(byName);
-  return [...own, ...applied];
+/** What runs in each project, by its id, from the instances alive: an instance of no project runs in none. */
+export function usesOf(instances: Pick<Instance, 'behaviour' | 'project'>[]): Record<string, Uses> {
+  const by: Record<string, Uses> = {};
+  for (const one of instances) {
+    if (!one.project) continue;
+    const uses = (by[one.project] ??= { applied: [] });
+    const name = nameOf(one.behaviour);
+    if (!uses.applied.includes(name)) uses.applied.push(name);
+  }
+  return by;
 }
 
 /** Whether an event may have changed what some project uses: an instance came or went. */

@@ -176,14 +176,13 @@ impl Agents {
              You act on the factory with the `{cli}` command, which is on your PATH and already signed in as you. \
              Run `{cli} help` for everything it does. The common things:\n\
              \x20 {cli} project create \"<name>\"          create a project, with starting docs\n\
-             \x20 {cli} fleet init <project>             write the project's fleet blueprint\n\
-             \x20 {cli} check <file>                     check a blueprint before running it\n\
-             \x20 {cli} apply <file> [--param k=v]       run a blueprint\n\
+             \x20 {cli} fleet init <project>             give the project its fleet\n\
+             \x20 {cli} apply <behaviour> [--param k=v]  start a behaviour\n\
              \x20 {cli} board add <project> \"<title>\"    add a card to the board\n\
              \x20 {cli} board history <card>           what has happened to a card\n\
              \x20 {cli} post <channel> \"<message>\"       post to a channel\n\
              \x20 {cli} post <channel> \"...\" --attach <file>   with a file; an .html file is shown as a page\n\
-             \x20 {cli} help blueprints                  how blueprints are written\n\n\
+             \x20 {cli} help behaviour                   how a behaviour of your own is written and loaded\n\n\
              To show something drawn (a chart, a diagram, an animation), write it as one .html file and attach \
              it: it is shown in the channel as a page. It must carry all it needs, for it reaches nothing over the \
              network; `/lib/chart.js` (Chart.js) is there to draw charts with, and `{cli} help views` says the rest.\n\n\

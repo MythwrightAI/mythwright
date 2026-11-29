@@ -377,14 +377,8 @@ fn gone_through(
     Played { tried, begun, noted }
 }
 
-const TWO: &str = r#"blueprint: abreast
-description: Two steps, the second after the first, and something said as it ends.
-steps:
-  one: { do: test.mark, with: { key: one } }
-  two: { needs: [one], do: test.echo, with: { said: two } }
-on_finish:
-  - emit: { topic: abreast.over, how: "${ run.status }" }
-"#;
+/// Three decisions in hand together, then a fourth with what they gave.
+const SEVERAL: &str = "behaviour:test/several@1";
 
 /// What was tried, each play as a line: where and how it was stopped,
 /// where and how a second time, and how it went.
@@ -407,7 +401,7 @@ fn lines(tried: &[Tried]) -> Vec<String> {
 
 #[tokio::test]
 async fn the_plays_made_several_at_a_time_are_those_made_one_after_another() {
-    let scenario = Scenario::of("abreast", TWO);
+    let scenario = Scenario::of("abreast", SEVERAL);
     let (usual, places) = first(&scenario);
     // One after another, each told by the plays before it; and with
     // what can be worked out made ahead and together.

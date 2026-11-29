@@ -51,10 +51,12 @@ async fn a_flag_a_command_does_not_read_is_refused_before_anything_is_sent_namin
     assert!(listed.err.contains(&format!("`{cli} channel list` takes no `--kept`")), "{}", listed.err);
 
     // And one that talks to no daemon refuses before it does anything.
-    let laid = rig.run(&["fmt", "--chek", rig.dir.to_str().unwrap()]).await;
+    let laid = rig.run(&["docs", "export", "--chek", rig.dir.to_str().unwrap()]).await;
     assert_eq!(laid.code, 2, "{}", laid.out);
     assert!(
-        laid.err.contains(&format!("`{cli} fmt` takes no `--chek`, so nothing was sent: it takes `--check`"))
+        laid.err.contains(&format!("`{cli} docs export` takes no `--chek`, so nothing was sent")),
+        "{}",
+        laid.err
     );
 }
 

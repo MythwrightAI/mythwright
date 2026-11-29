@@ -1,7 +1,6 @@
 /* Activity: what an instance's row says beside its status, in a column of its own. */
 
-/* An instance's status and whether it is behind, each a pill: side by side where the column has room for both, and
-   one under the other where it has not, with room between them either way. */
+/* An instance's status, a pill. */
 .activity-status { display: flex; flex-wrap: wrap; align-items: center; gap: calc(4px * var(--tall)) 6px; }
 
 /* The column takes what the table has to spare, and its words never make it wider: they are cut at its edge. */

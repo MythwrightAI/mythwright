@@ -14,12 +14,13 @@
 //
 // The environment variables are those of walkthrough.mjs.
 import { execFile, spawn } from 'node:child_process';
-import { mkdir, readdir, rm, writeFile } from 'node:fs/promises';
+import { mkdir, readdir, rm } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { promisify } from 'node:util';
 import { chromium } from 'playwright-core';
 import { pageCrowded } from './crowded.mjs';
+import { behaviour, loaded } from './behaved.mjs';
 import { endsWithThis } from './ends.mjs';
 import { saysWhere } from './where.ts';
 
@@ -55,15 +56,11 @@ const made = async (name) => {
   const listed = JSON.parse((await cli('keys', '--json')).stdout);
   return { id: listed.credentials.find((one) => one.name === name).id, token };
 };
-/** Applies a blueprint called `name` that stays, as `token`: the instance. */
+/** Applies a behaviour called `name` that stays, hearing what is said in a channel, as `token`: the instance. */
 const applied = async (token, name) => {
-  const file = join(home, `${name}.bp`);
-  await writeFile(
-    file,
-    `blueprint: ${name}\non:\n  heard:\n    event: channel.message\n    steps:\n      again: { do: emit, with: { topic: ${name}.heard } }\n`,
-  );
+  await loaded(cli, home, behaviour({ name, on: { heard: { hears: { on: 'channel.message' }, steps: [{ key: 'again', do: 'emit', with: { topic: `${name}.heard` } }] } } }));
   const before = await alive();
-  await cli('apply', file, '--token', token);
+  await cli('apply', name, '--token', token);
   return (await alive()).find((one) => !before.includes(one));
 };
 /** The ids of what is alive. */

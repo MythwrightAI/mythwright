@@ -14,7 +14,9 @@
 //! has asked for since this daemon began is called off, and its program
 //! ended ([`Agents::let_go_under`]).
 
-use blueprint::{ActionSpec, ValueType as T};
+use behaviour::ActionSpec;
+
+use behaviour::ValueType as T;
 use conductor::{ActionCx, ActionError, Registry};
 use serde_json::json;
 
@@ -30,7 +32,6 @@ pub(crate) fn register(registry: &mut Registry, agents: &Agents) {
             "Call off what something this started asked of an agent before the daemon last stopped, once it is \
              over without having asked for it again: begun again as the daemon started, nobody waits for it.",
         )
-        .example(LET_GO_ASKED)
         .required(
             "under",
             T::String,
@@ -39,8 +40,6 @@ pub(crate) fn register(registry: &mut Registry, agents: &Agents) {
         )
         .capability("agents:write")
         .output("called_off", "the turns called off: none where whatever asked had asked for each again")
-        // Stood in, no agent had anything in hand.
-        .stands(json!({ "called_off": [] }))
         .idempotent(),
         |agents, cx, args| async move {
             let under = text(&args, "under").ok_or_else(|| ActionError::new("`under` names what this started"))?;
@@ -64,7 +63,7 @@ async fn asker(cx: &ActionCx, under: &str) -> Result<String, ActionError> {
     let mut kept = String::new();
     while let Some(id) = at.take() {
         let one = cx.engine().instance(&id).await?;
-        if keeps_nothing(&one.source) {
+        if keeps_nothing(cx.engine(), &one.source) {
             names.push(one.key);
             at = one.parent;
         } else {
@@ -74,25 +73,3 @@ async fn asker(cx: &ActionCx, under: &str) -> Result<String, ActionError> {
     names.reverse();
     Ok(format!("{}/{kept}/{}", cx.principal().id, names.join("/")))
 }
-
-// What the action is shown by in the Reference and the editor, held to
-// checking with no warning (the API suite's `examples.rs`).
-const LET_GO_ASKED: &str = "\
-blueprint: card-turn
-permissions: [agents:write, blueprints:run]
-
-params:
-  card: { type: string }
-
-steps:
-  turn:
-    call: std/turn
-    as: \"turn-${params.card}\"
-    allow_failure: true
-    with: { project: shop, item: \"${params.card}\", role: worker, asking: first }
-
-  let_go:
-    description: What was begun again for the card as the daemon started, and not asked for again, is called off.
-    do: agent.let_go
-    with: { under: \"turn-${params.card}\" }
-";

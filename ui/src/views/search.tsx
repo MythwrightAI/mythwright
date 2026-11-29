@@ -1,5 +1,5 @@
 // Search across everything its reader may read: what is written in files,
-// documents, blueprints, messages, cards, rows and topics (with what was
+// documents, behaviours, messages, cards, rows and topics (with what was
 // said on them), and projects, channels, people, agents and runs by what
 // they are called. Opened by Ctrl and K, and by Ctrl, Shift and F.
 //
@@ -22,7 +22,6 @@ const MARK_START = '';
 const MARK_END = '';
 const KINDS: Record<Hit['kind'], string> = {
   file: 'file',
-  blueprint: 'blueprint',
   message: 'message',
   card: 'card',
   document: 'document',
@@ -43,7 +42,6 @@ const NARROWED: [Hit['kind'] | null, string][] = [
   ['file', 'Files'],
   ['message', 'Messages'],
   ['card', 'Cards'],
-  ['blueprint', 'Blueprints'],
   ['project', 'Projects'],
   ['channel', 'Channels'],
   ['person', 'People'],

@@ -1,6 +1,6 @@
 //! A comparison, as it is asked for, kept and shown.
 //!
-//! One blueprint started several ways, side by side, is the runner's
+//! One behaviour started several ways, side by side, is the runner's
 //! doing. What one is (its ways, what each starts and hands, what is
 //! counted of its things) is read by the runner that does it, the node
 //! that is asked for it and whatever shows it, so its shapes are here
@@ -62,10 +62,10 @@ pub struct Way {
     /// Its part of the things: against the shares of the other ways.
     #[serde(default = "one")]
     pub share: u32,
-    /// The blueprint started in place of the one the step names.
+    /// The behaviour started in place of the one the step names.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub blueprint: Option<String>,
-    /// The revision of that blueprint's text when the comparison began.
+    pub behaviour: Option<String>,
+    /// The revision of that behaviour's text when the comparison began.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub revision: Option<String>,
     /// The version of what it starts that it is held to, where one is
@@ -152,12 +152,12 @@ pub struct Comparison {
     pub name: String,
     #[serde(default)]
     pub project: Option<String>,
-    /// The blueprint whose starting it is about.
+    /// The behaviour whose starting it is about.
     pub of: String,
     /// The param that says which thing a start is for.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub per: Option<String>,
-    /// Blueprints that carry a thing's way when started for it.
+    /// Behaviours that carry a thing's way when started for it.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub also: Vec<String>,
     /// The param that says which thing a start of one of `also` is for,
@@ -182,7 +182,7 @@ pub struct Comparison {
     /// Its ways are named by the start ([`named`]): it speaks only for a
     /// start that names it and one of its ways, gives that start the way
     /// it names whatever the shares, and is not "the one in force" for
-    /// its blueprint, so any number of such comparisons of one blueprint
+    /// its behaviour, so any number of such comparisons of one behaviour
     /// may be in force side by side.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub asked: bool,
@@ -261,7 +261,7 @@ pub fn named(args: &Fields) -> Option<(String, String)> {
 
 /// Which of `one`'s ways a start of `of` in `project` that names `one`
 /// (called `name`) and its way `way` is given, or why it is left as it is
-/// written: there is no asked comparison of that name for that blueprint
+/// written: there is no asked comparison of that name for that behaviour
 /// here, it has ended, or it has no such way. `one` is the comparison
 /// called `name`, where there is one.
 pub fn asked_way(
@@ -305,9 +305,9 @@ pub fn kept_to(name: &str, thing: &str, way: &str, before: Option<&str>) -> Opti
 }
 
 /// What is wrong with asking again for the asked comparison `kept`, as
-/// a blueprint that starts one asks each time it is done: it is answered
+/// a behaviour that starts one asks each time it is done: it is answered
 /// as it is, with the ways that are new added, where what is asked is of
-/// the same blueprint and project, says the same of what a thing is, and
+/// the same behaviour and project, says the same of what a thing is, and
 /// says nothing other of a way it has already. Nothing, where it can be.
 /// (One that has ended is answered as it is where nothing new is asked
 /// of it, and has nothing added: that is whoever asks's to say.)
@@ -340,12 +340,12 @@ pub fn again(kept: &Comparison, asked: &Compare) -> Option<String> {
     }
     for way in &asked.ways {
         let Some(there) = kept.way(&way.name) else { continue };
-        let blueprint = way.blueprint.as_ref().filter(|blueprint| **blueprint != kept.of);
-        let theirs = there.blueprint.as_ref().filter(|blueprint| **blueprint != kept.of);
+        let behaviour = way.behaviour.as_ref().filter(|behaviour| **behaviour != kept.of);
+        let theirs = there.behaviour.as_ref().filter(|behaviour| **behaviour != kept.of);
         let prompts = |reads: &BTreeMap<String, Reads>| -> Vec<(String, String)> {
             reads.iter().map(|(linked, reads)| (linked.clone(), reads.name.clone())).collect()
         };
-        let same = (blueprint == theirs || way.source.is_some() && there.sent)
+        let same = (behaviour == theirs || way.source.is_some() && there.sent)
             && way.version == there.version
             && way.with == there.with
             && prompts(&way.prompts) == prompts(&there.prompts);
@@ -428,7 +428,7 @@ pub struct Counted {
     /// to its thing, each read as `thing` is: one that says the same of
     /// each as one counted before is not counted again ([`Counted::once_by`]).
     /// So something said again where it is done again after a stop (what a
-    /// blueprint that keeps nothing says) is counted once. With none, every
+    /// behaviour that keeps nothing says) is counted once. With none, every
     /// event is counted.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub once: Vec<String>,

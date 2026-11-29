@@ -112,7 +112,7 @@ export function asked(words: string, known: Known): File[] {
 /**
  * What the files a project's page has read say of a path: a file there,
  * none, or nothing where they were not read. What the factory keeps of
- * a project's own blueprints (`@blueprints/…`) is in no list of its
+ * a project's own files (`@blueprints/…`) is in no list of its
  * folder, and is asked.
  */
 export function inTree(entries: readonly { path: string; dir: boolean }[] | undefined, path: string): Knowing {

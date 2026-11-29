@@ -6,12 +6,13 @@
 //! looked at, and steers nothing (it says no `takes`, so what it holds is
 //! held to nothing of what whoever reads the rows does with them). It is
 //! not handed, and a cell that `fill` names is never taken from one called
-//! the same: a blueprint reads what it declares.
+//! the same: a behaviour reads what it declares.
 
-use blueprint::expr::slug;
-use blueprint::{ActionSpec, ValueType as T};
+use behaviour::ActionSpec;
+use behaviour::ValueType as T;
 use conductor::{ActionError, Registry};
 pub use kernel::rows::{Asked, Cell};
+use kernel::text::slug;
 use serde_json::{Map, Value};
 
 use crate::Studio;
@@ -34,7 +35,7 @@ pub(crate) fn read(
     kernel::rows::read(table, &cells, records, asked).map_err(ActionError::new)
 }
 
-/// The same asked with everything written out as a blueprint writes it:
+/// The same asked with everything written out as a behaviour writes it:
 /// the table's fields each with its `name` and `kind`, and what is asked
 /// by the names `rows.read` takes it under. For whoever holds this to a
 /// table of cases.
@@ -73,7 +74,6 @@ pub(crate) fn register(registry: &mut Registry, studio: &Studio) {
             "Read a table's rows as they are taken: each with what it leaves unsaid filled in, and what can be \
              said of them together.",
         )
-.example(kernel::asked::ROWS_READ)
         .deciding()
         .required("collection", T::String, "the table's name")
         .arg("project", T::String, "which project (default: this instance's)")

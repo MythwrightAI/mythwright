@@ -32,9 +32,9 @@
 //! written before its secret is listed and taken away after it is not.
 //!
 //! **An environment may say how it is loaded** ([`Environment::deploy`]):
-//! the name of a blueprint, found as any is for the project, which a
+//! the name of a behaviour, found as any is for the project, which a
 //! person runs for a branch of the project's repository, under the
-//! environment, handed the branch. What a deploy does is that blueprint's
+//! environment, handed the branch. What a deploy does is that behaviour's
 //! and nobody else's. What the environment last ran is kept with it
 //! ([`Ran`]): the branch, the commit and the run, which is the record of
 //! how it went and is read for that, never kept here a second time.
@@ -69,7 +69,7 @@ pub struct Environment {
     pub made: i64,
     pub by: String,
     pub by_name: String,
-    /// The blueprint it is loaded by, for a branch: none where it says none.
+    /// The behaviour it is loaded by, for a branch: none where it says none.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub deploy: Option<String>,
     /// What it was last loaded with, where it ever was.
@@ -99,8 +99,8 @@ pub struct Ran {
     pub branch: String,
     /// The commit the branch was at when it was run, whole.
     pub commit: String,
-    /// The blueprint that was run, as the environment said it then.
-    pub blueprint: String,
+    /// The behaviour that was run, as the environment said it then.
+    pub behaviour: String,
     /// When, in milliseconds, and by whom, as an actor and by name.
     pub at: i64,
     pub by: String,
@@ -126,11 +126,11 @@ pub struct Ended {
     pub ready: bool,
     /// When it ended, in milliseconds.
     pub at: i64,
-    /// Where it is reached, where the blueprint it is loaded by gave one
+    /// Where it is reached, where the behaviour it is loaded by gave one
     /// out as `address`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub address: Option<String>,
-    /// The cards it holds, where the blueprint gave them out as `cards`.
+    /// The cards it holds, where the behaviour gave them out as `cards`.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub cards: Vec<String>,
     /// Why it failed, where it did.
@@ -139,7 +139,7 @@ pub struct Ended {
 }
 
 impl Ended {
-    /// How a run of the blueprint an environment is loaded by came out:
+    /// How a run of the behaviour an environment is loaded by came out:
     /// `ok` where its steps went well, with what it gave out (`outputs`)
     /// and why it did not where it did not.
     pub fn of(ok: bool, at: i64, outputs: &Value, reason: Option<String>) -> Ended {
@@ -200,7 +200,7 @@ pub struct Changed {
     pub secrets_removed: Vec<String>,
     /// Secrets whose variable for agents is another than it was.
     pub secrets_marked: Vec<String>,
-    /// Whether the blueprint it is loaded by is another than it was.
+    /// Whether the behaviour it is loaded by is another than it was.
     pub deploy: bool,
     /// Whether what it holds to is another than it was.
     pub rules: bool,
@@ -325,19 +325,19 @@ impl Environment {
         Ok(Changed { rules: true, ..Changed::default() })
     }
 
-    /// Says the blueprint it is loaded by, or none. A name that cannot be
-    /// a blueprint's is refused; whether there is one of that name is
+    /// Says the behaviour it is loaded by, or none. A name that cannot be
+    /// a behaviour's is refused; whether there is one of that name is
     /// whoever asks's to look.
-    pub fn say_deploy(&mut self, blueprint: Option<&str>) -> Result<Changed> {
-        if let Some(name) = blueprint
+    pub fn say_deploy(&mut self, behaviour: Option<&str>) -> Result<Changed> {
+        if let Some(name) = behaviour
             && let Some(why) = deploy_refused(name)
         {
             return Err(Error::invalid(why));
         }
-        if self.deploy.as_deref() == blueprint {
+        if self.deploy.as_deref() == behaviour {
             return Ok(Changed::default());
         }
-        self.deploy = blueprint.map(str::to_string);
+        self.deploy = behaviour.map(str::to_string);
         Ok(Changed { deploy: true, ..Changed::default() })
     }
 
@@ -576,7 +576,7 @@ pub fn sought(project: &str, environment: &str, name: &str) -> String {
 }
 
 /// Why `name` may not be a secret's name, if it may not. A name is a
-/// file's name where it is kept, and is written in blueprints: lowercase
+/// file's name where it is kept, and is written in behaviours: lowercase
 /// letters, digits, `-`, `_` and `.`, beginning with a letter or a digit.
 /// So it never holds a `/`, which is how an environment's secret is
 /// sought ([`sought`]).
@@ -594,8 +594,8 @@ pub fn secret_refused(name: &str) -> Option<String> {
     })
 }
 
-/// Why `name` cannot be the blueprint an environment is loaded by, if it
-/// cannot: a blueprint is named as it is everywhere (`deploy`,
+/// Why `name` cannot be the behaviour an environment is loaded by, if it
+/// cannot: a behaviour is named as it is everywhere (`deploy`,
 /// `site/deploy`), with no space and nothing a path would take for a way up.
 pub fn deploy_refused(name: &str) -> Option<String> {
     let shaped = !name.is_empty()
@@ -605,7 +605,7 @@ pub fn deploy_refused(name: &str) -> Option<String> {
         && name.chars().all(|ch| ch.is_ascii_alphanumeric() || matches!(ch, '-' | '_' | '.' | '/'));
     (!shaped).then(|| {
         format!(
-            "`{name}` cannot be the name of a blueprint: a name is letters, digits, `-`, `_` and `.`, in parts \
+            "`{name}` cannot be the name of a behaviour: a name is letters, digits, `-`, `_` and `.`, in parts \
              joined by `/`, such as `deploy` or `site/deploy`"
         )
     })
@@ -630,7 +630,7 @@ fn check_var(name: &str, value: &Value) -> Result<()> {
     if !is_name(name) {
         return Err(Error::invalid(format!(
             "`{name}` cannot be the name of a variable. A name is letters, digits and `_`, and does not start \
-             with a digit, so that a blueprint can read it as `environment.vars.<name>`"
+             with a digit, so that a behaviour can read it as `environment.vars.<name>`"
         )));
     }
     let kind = match value {
@@ -641,7 +641,7 @@ fn check_var(name: &str, value: &Value) -> Result<()> {
     };
     Err(Error::invalid(format!(
         "the variable `{name}` is {kind}, and a variable is plain: text, a number, or true or false. Write \
-         anything larger as text, for the blueprint that reads it to take apart"
+         anything larger as text, for the behaviour that reads it to take apart"
     )))
 }
 

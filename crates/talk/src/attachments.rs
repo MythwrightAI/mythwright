@@ -208,7 +208,7 @@ impl Attachments {
     }
 
     /// The same for whoever is speaking, when that is not somebody signed
-    /// in: a bot, or a blueprint giving notice.
+    /// in: a bot, or a behaviour giving notice.
     pub async fn add_as(
         &self,
         reader: &Reader,

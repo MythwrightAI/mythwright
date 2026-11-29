@@ -39,9 +39,9 @@ pub fn routes() -> Router<App> {
         .route("/agents/{name}/turns", get(agent_turns))
         .route("/agents/{name}/try", post(agent_try))
         .route("/providers/{name}/models", get(provider_models).post(provider_models_again))
-        .route("/extensions", get(extensions).post(extension_add))
-        .route("/extensions/{name}", delete(extension_remove))
-        .route("/extensions/{name}/update", post(extension_update))
+        .route("/packages", get(extensions).post(extension_add))
+        .route("/packages/{name}", delete(extension_remove))
+        .route("/packages/{name}/update", post(extension_update))
 }
 
 pub(super) fn strings(body: &Value, key: &str) -> Option<Vec<String>> {
@@ -55,7 +55,7 @@ struct CollectionsQuery {
     project: Option<String>,
 }
 
-/// The collections blueprints have declared: of one project, or of all.
+/// The collections behaviours have declared: of one project, or of all.
 async fn collections(
     State(app): State<App>,
     Auth(who): Auth,
@@ -162,7 +162,7 @@ async fn record_remove(
 }
 
 /// Says something on a record, a card included. It is kept in the
-/// record's history; what follows from it is its blueprint's to say.
+/// record's history; what follows from it is its behaviour's to say.
 /// `public` beside the words marks it so, and it is private without: a
 /// mark that is neither yes nor no is refused, since what was meant to be
 /// kept in must not go out on a guess, nor the other way. `anchor` says
@@ -239,7 +239,7 @@ async fn view_save(
         group: text(&body, "group").filter(|field| !field.is_empty()).map(str::to_string),
         done: text(&body, "done").filter(|field| !field.is_empty()).map(str::to_string),
         only: studio::View::held_to(text(&body, "name").unwrap_or_default(), body.get("only"))?,
-        // The order of its columns, which it is frozen up to and the figures at their feet, as a blueprint says them.
+        // The order of its columns, which it is frozen up to and the figures at their feet, as a behaviour says them.
         shown: match body.as_object() {
             Some(said) => kernel::columns::Columns::read(text(&body, "name").unwrap_or_default(), said)?,
             None => Default::default(),
@@ -483,7 +483,7 @@ async fn item_change(
         labels: strings(&body, "labels"),
         // The same for the day it is wanted by.
         due: body.get("due").map(|value| value.as_str().filter(|day| !day.is_empty()).map(str::to_string)),
-        // Anything else is a field the board's blueprint declared beyond
+        // Anything else is a field the board's behaviour declared beyond
         // a card's own, by its name; the board says so if it is not. They
         // may also be given together as `fields`, as they are when a card
         // is added.
@@ -491,26 +491,38 @@ async fn item_change(
             .as_object()
             .into_iter()
             .flatten()
-            .filter(|(name, _)| !studio::models::CARD.has(name) && !MOVING.contains(&name.as_str()))
+            .filter(|(name, _)| {
+                let policy = studio::models::POLICY.contains(&name.as_str());
+                (policy || !studio::models::CARD.has(name)) && !MOVING.contains(&name.as_str())
+            })
             .chain(body.get("fields").and_then(Value::as_object).into_iter().flatten())
             .map(|(name, value)| (name.clone(), value.clone()))
             .collect(),
     };
+    // Changed and moved, it is changed first; everything the move asks is
+    // asked before that, so that a move refused leaves the card as it was.
+    let moving = match text(&body, "status") {
+        Some(status) => {
+            // How many more rounds than its stage allows it is given:
+            // `give`, a count, written as a number or as words.
+            let give = match body.get("give") {
+                None | Some(Value::Null) => Some(0),
+                Some(Value::Number(count)) => count.as_u64(),
+                Some(Value::String(count)) => count.trim().parse().ok(),
+                Some(_) => None,
+            }
+            .ok_or_else(|| {
+                Error::invalid("`give` is how many more rounds the card is given: a count, such as 1")
+            })?;
+            app.studio.board.may_move(&id, status, &who).await?;
+            Some((status, give))
+        }
+        None => None,
+    };
     let mut item = app.studio.board.update_said(&id, changes, &who, &actor).await?;
-    if let Some(status) = text(&body, "status") {
+    if let Some((status, give)) = moving {
         // What is said as it is moved goes with the move: `note`.
         let (before, note) = (text(&body, "before"), text(&body, "note"));
-        // And how many more rounds than its stage allows it is given:
-        // `give`, a count, written as a number or as words.
-        let give = match body.get("give") {
-            None | Some(Value::Null) => Some(0),
-            Some(Value::Number(count)) => count.as_u64(),
-            Some(Value::String(count)) => count.trim().parse().ok(),
-            Some(_) => None,
-        }
-        .ok_or_else(|| {
-            Error::invalid("`give` is how many more rounds the card is given: a count, such as 1")
-        })?;
         // Moved with a key somebody made, it is the key that moved it:
         // what follows a move may rest on what the mover holds.
         item = app.studio.board.move_said(&id, status, (before, note, give), &who, &actor).await?;
@@ -540,7 +552,7 @@ async fn item_press(
         }
     }
     let back = body.get("back").and_then(Value::as_bool).unwrap_or(false);
-    let pressing = app.studio.board.press(&id, action, back, &who, (None, Some(&actor))).await?;
+    let pressing = app.studio.board.press(&id, (action, back), &who, (None, Some(&actor), None)).await?;
     Ok(Json(json!(pressing)))
 }
 
@@ -640,11 +652,13 @@ fn extension_info(extension: &agents::Extension) -> Value {
         "models": extension.models_kind(),
         // What the package has to say to someone who does not have its program.
         "install": extension.install,
-        // What it brings: an agent, actions, blueprints, or several of them.
+        // What it brings: an agent, actions, behaviours, or several of them.
         // An action is described as every action is (`/api/actions`).
         "agent": extension.agent,
         "actions": extension.actions.values().map(|action| &action.spec).collect::<Vec<_>>(),
-        "blueprints": extension.blueprints.keys().collect::<Vec<_>>(),
+        "behaviours": extension.behaviours.keys().collect::<Vec<_>>(),
+        // What its manifest still says of blueprints, passed over.
+        "retired": extension.retired,
     })
 }
 
@@ -672,7 +686,7 @@ async fn extensions(State(app): State<App>, Auth(who): Auth) -> ApiResult<Json<V
     // What came with the product and could be installed with one request.
     let offered: Vec<Value> =
         app.agents.offered().iter().map(|extension| extension_info(extension)).collect();
-    Ok(Json(json!({ "extensions": installed, "offered": offered })))
+    Ok(Json(json!({ "packages": installed, "offered": offered })))
 }
 
 /// Installs a package: one that came with the product, by `{ "name": ... }`,
@@ -683,8 +697,19 @@ async fn extension_add(
     Json(body): Json<Value>,
 ) -> ApiResult<Json<Value>> {
     let extension = match text(&body, "name") {
-        Some(name) => app.agents.add_offered(name, &who).await?,
-        None => app.agents.add_extension(required(&body, "source")?, &who).await?,
+        Some(name) => {
+            crate::packaged::kept(&app.brought, app.agents.add_offered(name, &who).await?, &who).await?
+        }
+        None => {
+            // The files of the package's folder beside its manifest, by
+            // where each is in it: what its manifest names is kept.
+            let beside: std::collections::BTreeMap<String, String> =
+                serde_json::from_value(body.get("files").cloned().unwrap_or_else(|| json!({}))).map_err(
+                    |_| kernel::Error::invalid("`files` is each file's place in the package and its text"),
+                )?;
+            crate::packaged::install(&app.agents, &app.brought, required(&body, "source")?, &beside, &who)
+                .await?
+        }
     };
     Ok(Json(extension_info(&extension)))
 }
@@ -699,6 +724,7 @@ async fn extension_update(
     Path(name): Path<String>,
 ) -> ApiResult<Json<Value>> {
     let taken = app.agents.take_what_came(&name, &who).await?;
+    crate::packaged::kept(&app.brought, taken.extension.clone(), &who).await?;
     let mut info = extension_info(&taken.extension);
     info["updated"] = json!(taken.differs.is_some());
     if let Some(differs) = &taken.differs {
@@ -743,7 +769,7 @@ async fn agent_add(
         environment: text(&body, "environment").map(str::to_string),
     };
     let more = crate::byhand::more_of(&body);
-    let before = app.agents.find(&blueprint::expr::slug(&spec.name)).await?;
+    let before = app.agents.find(&kernel::text::slug(&spec.name)).await?;
     let slot = crate::byhand::add(&app.engine, &app.agents, spec, more, &who).await?;
     Ok(Json(seen(&app, crate::byhand::answered(before.as_ref(), &slot), &slot)))
 }
@@ -759,7 +785,7 @@ async fn agent_give(
     Json(body): Json<Value>,
 ) -> ApiResult<Json<Value>> {
     // What it holds, the project it works in, or both, the first first.
-    let before = app.agents.find(&blueprint::expr::slug(&name)).await?;
+    let before = app.agents.find(&kernel::text::slug(&name)).await?;
     let project = match body.get("project") {
         None => None,
         Some(Value::Null) => Some(None),
@@ -779,6 +805,12 @@ async fn agent_give(
              project it is to work in, or `null` for none; or by both; nothing else of it is changed",
         )
         .into());
+    }
+    // Both said, everything either asks is asked before what it holds is
+    // given: a move refused then gives nothing.
+    if let (Some(scopes), Some(project)) = (&scopes, &project) {
+        let both = (scopes.as_slice(), project.as_ref());
+        crate::byhand::may_give_and_move(&app.engine, &app.agents, &name, both, &who).await?;
     }
     let mut slot = None;
     if let Some(scopes) = scopes {

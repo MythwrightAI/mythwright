@@ -1,4 +1,4 @@
-//! The parts of a line a blueprint told, as whoever's line it is reads
+//! The parts of a line a behaviour told, as whoever's line it is reads
 //! them now, and a card such a part lists passed or failed from there:
 //! what each comes to is the `told` crate's.
 
@@ -26,6 +26,6 @@ async fn press(
     Path((id, part, card)): Path<(String, usize, String)>,
     Json(body): Json<Value>,
 ) -> ApiResult<Json<Value>> {
-    let done = told::press((&app.studio, &app.journal), (&who, &actor), (&id, part, &card), &body).await?;
+    let done = told::press(&app.studio, (&who, &actor), (&id, part, &card), &body).await?;
     Ok(Json(done))
 }

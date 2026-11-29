@@ -1,6 +1,6 @@
-//! The KV cache example, end to end: the blueprint in
-//! `examples/blueprints/kv-cache.bp` hosting the real binary through the
-//! standard `std/slot` blueprint.
+//! The KV cache example, end to end: the behaviour in
+//! `examples/kv-cache/kv-cache.js` hosting the real binary through the
+//! slot that ships, `std/slot`.
 //!
 //! These are the tests of the rollout story as a whole. Stage timing runs on
 //! a manual clock, so a rollout with three twenty-second stages takes a few
@@ -10,9 +10,7 @@ use std::path::PathBuf;
 use std::sync::Arc;
 use std::time::Duration;
 
-use conductor::{
-    Applied, Apply, Engine, InstanceInfo, InstanceStatus, Layers, MemoryLibrary, Registry, RunInfo, RunStatus,
-};
+use conductor::{Applied, Apply, Engine, InstanceInfo, InstanceStatus, Registry, RunInfo, RunStatus};
 use hosting::{Hosting, Status};
 use journal::{Journal, Logs};
 use kernel::{Event, ManualClock, Principal, PrincipalKind};
@@ -20,7 +18,13 @@ use serde_json::{Value, json};
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::TcpStream;
 
-const BLUEPRINT: &str = include_str!("../../../blueprints/kv-cache.bp");
+/// The example's behaviours (`examples/kv-cache/kv-cache.js` and
+/// `examples/kv-cache/logged-service.js`), found after what ships, as the
+/// factory's own are once loaded.
+const OWN: &[(&str, &str)] = &[
+    ("kv-cache", include_str!("../../kv-cache.js")),
+    ("logged-service", include_str!("../../logged-service.js")),
+];
 const BINARY: &str = env!("CARGO_BIN_EXE_kv-cache");
 
 struct Rig {
@@ -65,8 +69,14 @@ async fn build(journal: &Journal, logs: &Logs, dir: &std::path::Path) -> (Engine
     hosting.stands_between();
     let mut registry = Registry::new();
     hosting.register(&mut registry);
-    let library = Layers::new().then(Arc::new(MemoryLibrary::new())).then(Arc::new(conductor::standard()));
-    let engine = Engine::new(journal.clone(), logs.clone(), registry, Arc::new(library)).await.unwrap();
+    let engine = Engine::new(journal.clone(), logs.clone(), registry).await.unwrap();
+    // What ships in Rust and in JavaScript, and then the example's own.
+    let loads: Arc<dyn behaviour::Loads> = Arc::new(modules::Loader::new());
+    engine.set_behaviours(Arc::new(behaviour::Among(vec![
+        Arc::new(behaviours::shipped()),
+        Arc::new(modules::Scripts::new(behaviours::SCRIPTS, loads.clone())),
+        Arc::new(modules::Scripts::new(OWN, loads)),
+    ])));
     hosting.attach(&engine);
     let workdir = dir.to_path_buf();
     engine.set_workdirs(Arc::new(move |_| Some(workdir.clone())));
@@ -97,7 +107,8 @@ impl Rig {
         self.hosting = hosting;
     }
 
-    /// Applies the example blueprint for `version`, without waiting.
+    /// Starts the example for `version`, without waiting: under its key,
+    /// so that starting it again is the same instance told otherwise.
     async fn apply(&self, version: &str, fault: &str) -> Applied {
         let user = Principal {
             kind: PrincipalKind::User,
@@ -108,8 +119,8 @@ impl Rig {
         };
         let params = json!({ "version": version, "fault": fault, "build": false, "binary": BINARY });
         let request = Apply {
-            source: Some(BLUEPRINT.to_string()),
             params: kernel::fields(params),
+            key: Some("kv-cache".into()),
             ..Apply::new("kv-cache", user)
         };
         self.engine.apply(request).await.unwrap_or_else(|err| panic!("apply failed: {}", err.message))
@@ -229,8 +240,8 @@ async fn the_first_apply_starts_the_cache_behind_a_stable_address() {
         .unwrap()
         .remove(0);
     assert_eq!(
-        (slot.blueprint.as_str(), slot.key.as_str(), slot.status),
-        ("std/slot", "slot", InstanceStatus::Active)
+        (slot.behaviour.as_str(), slot.key.as_str(), slot.status),
+        ("std/slot@3", "slot", InstanceStatus::Active)
     );
     assert_eq!(slot.holds, ["router:kv-cache", "service:kv-cache-g1"]);
     assert_eq!(slot.state["stable"], "kv-cache-g1");
@@ -268,25 +279,29 @@ async fn a_new_version_is_rolled_out_in_stages_and_no_request_fails() {
     assert_eq!(services.len(), 1, "the old version was retired: {services:?}");
     assert_eq!((services[0].name.as_str(), services[0].status), ("kv-cache-g2", Status::Healthy));
 
-    // Each stage reported what it saw.
-    let stages = rig
+    // Each stage reported what it saw: a step of the slot's rollout each.
+    let slot = rig
         .engine
-        .instances(conductor::InstanceFilter {
-            blueprint: Some("std/canary-stage".into()),
-            ..Default::default()
-        })
+        .instances(conductor::InstanceFilter { parent: Some(first.instance.clone()), ..Default::default() })
         .await
-        .unwrap();
-    let mut seen: Vec<(i64, i64, i64)> = Vec::new();
-    for stage in &stages {
-        let outputs = rig.engine.runs(&stage.id, 1).await.unwrap().remove(0).outputs;
-        seen.push((
-            outputs["weight"].as_i64().unwrap(),
-            outputs["connections"].as_i64().unwrap(),
-            outputs["failures"].as_i64().unwrap(),
-        ));
-    }
-    seen.sort();
+        .unwrap()
+        .remove(0);
+    let latest = rig.engine.runs(&slot.id, 1).await.unwrap().remove(0);
+    let rollout = rig.engine.run(&latest.id).await.unwrap();
+    let mut watched: Vec<(String, Value)> = rollout
+        .steps
+        .iter()
+        .filter(|step| step.step.starts_with("watch-"))
+        .map(|step| (step.step.clone(), step.output.clone()))
+        .collect();
+    watched.sort_by(|a, b| a.0.cmp(&b.0));
+    let seen: Vec<(i64, i64, i64)> = [10, 50, 100]
+        .into_iter()
+        .zip(&watched)
+        .map(|(weight, (_, output))| {
+            (weight, output["connections"].as_i64().unwrap(), output["failures"].as_i64().unwrap())
+        })
+        .collect();
     assert_eq!(seen, [(10, 2, 0), (50, 10, 0), (100, 20, 0)]);
 }
 
@@ -302,7 +317,10 @@ async fn a_version_that_never_becomes_healthy_is_rejected_and_the_old_one_keeps_
     let run = rig.finished(&applied).await;
 
     assert_eq!(run.status, RunStatus::Failed);
-    assert_eq!(run.error.as_deref(), Some("step `host` failed: step `ready` failed: timed out after 1m"));
+    assert_eq!(
+        run.error.as_deref(),
+        Some("step `host-failed` failed: step `ready-failed` failed: timed out after 1m")
+    );
     assert_eq!(share(&versions(port, 5).await, "v1"), 5, "v1 never stopped serving");
 
     let rejected = rig.event("slot.rejected", |_| true).await;
@@ -401,8 +419,6 @@ async fn the_cache_keeps_serving_through_a_conductor_restart_and_can_still_be_ro
 }
 
 // What follows is the log feed's, and Unix's with it.
-#[cfg(unix)]
-const LOGGED: &str = include_str!("../../../blueprints/logged-service.bp");
 
 /// Waits, without sleeping, until the file at `path` contains `text`.
 #[cfg(unix)]
@@ -419,7 +435,7 @@ async fn file_contains(path: &std::path::Path, text: &str) -> String {
     .await
 }
 
-/// Unix's alone: `std/log-feed` is the one blueprint that ships which
+/// Unix's alone: `std/log-feed` is the one behaviour that ships which
 /// has a line of shell of its own (it follows a file with `tail`, for
 /// which no program is on every system: `xtask/src/portable.rs` lists
 /// it), so on Windows the feed is never started.
@@ -437,8 +453,8 @@ async fn a_log_feed_is_a_component_of_its_own_that_changes_without_touching_the_
     let apply = |to: &str| {
         let params = json!({ "binary": BINARY, "to": to });
         let request = Apply {
-            source: Some(LOGGED.to_string()),
             params: kernel::fields(params),
+            key: Some("cache".into()),
             ..Apply::new("logged-service", user.clone())
         };
         rig.engine.apply(request)
@@ -456,7 +472,8 @@ async fn a_log_feed_is_a_component_of_its_own_that_changes_without_touching_the_
     // attachment under a handler still at work stops what it was building,
     // which is a different story from the one told here.
     rig.event("run.finished", |event| {
-        event.data["blueprint"] == "std/log-feed" && event.data["flow"] == "on.started"
+        event.data["behaviour"].as_str().is_some_and(|named| named.starts_with("std/log-feed@"))
+            && event.data["flow"] == "on.started"
     })
     .await;
     let cache = rig.hosting.services().into_iter().find(|service| service.name == "cache-g1").unwrap();

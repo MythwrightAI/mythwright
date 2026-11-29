@@ -90,7 +90,7 @@ async fn the_package_that_came_is_taken_in_place_of_the_copy_only_when_asked_and
     let installed = manifest("[\".sample\"]");
     rig.agents.add_extension(&installed, &ada()).await.unwrap();
     let file = rig.dir.join("extensions/sample/extension.yaml");
-    let added = async |rig: &Rig| rig.events("extension.added").await.len();
+    let added = async |rig: &Rig| rig.events("package.added").await.len();
     assert_eq!(added(&rig).await, 1);
 
     // Nothing of that name came with this installation.
@@ -126,7 +126,7 @@ async fn the_package_that_came_is_taken_in_place_of_the_copy_only_when_asked_and
     let absent = rig.agents.take_what_came("other", &ada()).await.err().unwrap();
     assert_eq!(absent.kind, kernel::ErrorKind::NotFound);
     assert!(
-        absent.message.contains(&format!("`{} extension add other` installs it", brand::CLI)),
+        absent.message.contains(&format!("`{} package add other` installs it", brand::CLI)),
         "{absent:?}"
     );
     assert!(rig.agents.extension("other").is_none());

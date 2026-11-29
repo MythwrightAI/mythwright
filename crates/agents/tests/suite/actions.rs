@@ -14,9 +14,12 @@ use std::time::Duration;
 
 use agents::Extension;
 use conductor::{Apply, RunInfo, RunStatus, StepInfo, StepStatus};
-use kernel::{Principal, PrincipalKind, Source};
-use serde_json::json;
+use kernel::{Principal, PrincipalKind};
+use serde_json::{Value, json};
 
+use std::sync::Arc;
+
+use crate::plan::{Plan, plan, planned_in, step as step_of, tolerated};
 use crate::{Rig, ada, alive, soon};
 
 /// A program for a product there is not: it writes down how it was called
@@ -137,22 +140,20 @@ fn calls(rig: &Rig) -> Vec<String> {
     std::fs::read_to_string(rig.dir.join("calls")).unwrap_or_default().lines().map(str::to_string).collect()
 }
 
-/// A blueprint that does one action of the package and gives out what it gave.
-fn doing(name: &str, action: &str, with: &str) -> String {
-    format!(
-        "blueprint: {name}\npermissions: [extensions:example]\nsteps:\n  it: {{ do: example.{action}, with: {with} }}\noutputs:\n  gave: ${{ steps.it.out }}\n"
-    )
+/// A behaviour that does one action of the package and gives out what it gave.
+fn doing(name: &str, action: &'static str, with: Value) -> Arc<Plan> {
+    plan(name, &[], vec![step_of("it", action, with)], json!({ "gave": "${ steps.it.out }" }))
 }
 
-async fn applied_by(rig: &Rig, who: Principal, source: &str) -> Result<RunInfo, String> {
-    let name = blueprint::check(source, &blueprint::NoCatalog).blueprint.map(|b| b.name).unwrap_or_default();
-    let request = Apply { source: Some(source.to_string()), ..Apply::new(name, who) };
-    let applied = rig.engine.apply(request).await.map_err(|err| err.message)?;
+async fn applied_by(rig: &Rig, who: Principal, plan: Arc<Plan>) -> Result<RunInfo, String> {
+    let name = plan.named();
+    rig.planned.add(plan);
+    let applied = rig.engine.apply(Apply::new(name, who)).await.map_err(|err| err.message)?;
     Ok(soon("the run to finish", rig.engine.wait_run(applied.run.as_ref().unwrap())).await.unwrap())
 }
 
-async fn run(rig: &Rig, source: &str) -> RunInfo {
-    applied_by(rig, ada(), source).await.unwrap_or_else(|err| panic!("apply failed: {err}"))
+async fn run(rig: &Rig, plan: Arc<Plan>) -> RunInfo {
+    applied_by(rig, ada(), plan).await.unwrap_or_else(|err| panic!("apply failed: {err}"))
 }
 
 fn step<'a>(run: &'a RunInfo, id: &str) -> &'a StepInfo {
@@ -191,21 +192,17 @@ async fn all_dead(pids: &[String]) {
 }
 
 #[tokio::test]
-async fn a_blueprint_does_a_packages_action_and_the_program_is_run_as_the_package_says() {
+async fn a_behaviour_does_a_packages_action_and_the_program_is_run_as_the_package_says() {
     let rig = installed().await;
-    let source = "\
-blueprint: reach
-permissions: [extensions:example]
-steps:
-  up: { do: example.status }
-  serve: { do: example.serve, with: { port: 8443, loud: true } }
-  elsewhere: { do: example.serve, with: { port: 9000, to: \"http://127.0.0.1:3000\" } }
-outputs:
-  name: ${ steps.up.out.name }
-  first: ${ steps.serve.out }
-  second: ${ steps.elsewhere.out.to }
-";
-    let run = run(&rig, source).await;
+    let steps = vec![
+        step_of("up", "example.status", json!({})),
+        step_of("serve", "example.serve", json!({ "port": 8443, "loud": true })),
+        step_of("elsewhere", "example.serve", json!({ "port": 9000, "to": "http://127.0.0.1:3000" })),
+    ];
+    let outputs = json!({
+        "name": "${ steps.up.out.name }", "first": "${ steps.serve.out }", "second": "${ steps.elsewhere.out.to }",
+    });
+    let run = run(&rig, plan("reach", &[], steps, outputs)).await;
     assert_eq!(run.status, RunStatus::Ok, "{:?}", run.error);
     assert_eq!(
         run.outputs,
@@ -235,7 +232,7 @@ outputs:
     let serve = rig.engine.registry().get("example.serve").unwrap().spec().clone();
     assert!(!serve.idempotent);
     // What a package says its action makes is on the action, for whoever
-    // says in words what a blueprint that asks it does; one that says
+    // says in words what a behaviour that decides it does; one that says
     // nothing makes nothing that outlasts it.
     let made = serve.makes.expect("it says what it makes");
     assert_eq!((made.what.as_str(), made.named.as_str()), ("something served on the port", "port"));
@@ -245,18 +242,18 @@ outputs:
 #[tokio::test]
 async fn what_a_step_gives_is_refused_in_the_packages_words_before_the_program_is_run() {
     let rig = installed().await;
-    let low = run(&rig, &doing("low", "serve", "{ port: 80 }")).await;
+    let low = run(&rig, doing("low", "example.serve", json!({ "port": 80 }))).await;
     assert_eq!(failure(&low), "Port 80 is not one this may serve on; choose one from 1024 up.");
-    let bare = run(&rig, &doing("bare", "serve", "{ port: 8443, to: \"127.0.0.1:3000\" }")).await;
+    let bare =
+        run(&rig, doing("bare", "example.serve", json!({ "port": 8443, "to": "127.0.0.1:3000" }))).await;
     assert_eq!(failure(&bare), "`to` must be a full address; it is 127.0.0.1:3000.");
     assert_eq!(calls(&rig), Vec::<String>::new(), "the program was never started");
 
-    // Its arguments are checked as any action's are.
-    let wrong = applied_by(&rig, ada(), &doing("wrong", "serve", "{ port: many }")).await.unwrap_err();
-    assert!(wrong.contains("`example.serve`: `port` must be int"), "{wrong}");
-    let missing =
-        applied_by(&rig, ada(), &doing("missing", "serve", "{ to: \"http://x\" }")).await.unwrap_err();
-    assert!(missing.contains("`example.serve` needs `port` (The port.)"), "{missing}");
+    // Its arguments are checked as any action's are, as the step is done.
+    let wrong = run(&rig, doing("wrong", "example.serve", json!({ "port": "many" }))).await;
+    assert!(failure(&wrong).contains("`example.serve`: `port` must be int"), "{}", failure(&wrong));
+    let missing = run(&rig, doing("missing", "example.serve", json!({ "to": "http://x" }))).await;
+    assert!(failure(&missing).contains("`example.serve` needs `port` (The port.)"), "{}", failure(&missing));
 }
 
 #[tokio::test]
@@ -264,58 +261,52 @@ async fn what_the_program_did_is_a_failure_in_the_packages_words_or_else_in_the_
     let rig = installed().await;
     // The package says what this means.
     std::fs::write(rig.dir.join("state"), "down").unwrap();
-    let down = run(&rig, &doing("down", "status", "{}")).await;
+    let down = run(&rig, doing("down", "example.status", json!({}))).await;
     assert_eq!(failure(&down), "It is down, not up. Start it and do this again.");
-    let locked = run(&rig, &doing("locked", "locked", "{}")).await;
+    let locked = run(&rig, doing("locked", "example.locked", json!({}))).await;
     assert_eq!(failure(&locked), "It takes this from its operator only. Become that, and do this again.");
     assert_eq!(step(&locked, "it").output["code"], 1, "what the program did is kept with the failure");
     assert_eq!(step(&locked, "it").output["stderr"], "run it with --operator first");
 
     // The package has nothing to say: the program's last words are it.
-    let broke = run(&rig, &doing("broke", "break", "{}")).await;
+    let broke = run(&rig, doing("broke", "example.break", json!({}))).await;
     let program = rig.dir.join("example-program");
     assert_eq!(failure(&broke), format!("`{}` exited with code 3: it broke", program.display()));
 
     // Asked for JSON, what came was not: the answer is nothing, and the
     // package says what that means.
-    let words = run(&rig, &doing("words", "words", "{}")).await;
+    let words = run(&rig, doing("words", "example.words", json!({}))).await;
     assert_eq!(failure(&words), "It did not answer in a way this understands. It said: not json at all");
 }
 
 #[tokio::test]
 async fn an_action_can_be_done_after_another_and_decide_by_what_that_gave_out() {
     let rig = installed().await;
-    let here = run(&rig, &doing("here", "stop", "{ on: box }")).await;
+    let here = run(&rig, doing("here", "example.stop", json!({ "on": "box" }))).await;
     assert_eq!(here.status, RunStatus::Ok, "{:?}", here.error);
     assert_eq!(calls(&rig), ["status --json", "stop"]);
 
-    let elsewhere = run(&rig, &doing("elsewhere", "stop", "{ on: shed }")).await;
+    let elsewhere = run(&rig, doing("elsewhere", "example.stop", json!({ "on": "shed" }))).await;
     assert_eq!(failure(&elsewhere), "This device is box, not shed, so nothing was stopped.");
     assert_eq!(calls(&rig).len(), 3, "it was asked again, and not stopped");
 
     // The one done first failing is this one failing, in its words.
     std::fs::write(rig.dir.join("state"), "down").unwrap();
-    let down = run(&rig, &doing("down", "stop", "{ on: box }")).await;
+    let down = run(&rig, doing("down", "example.stop", json!({ "on": "box" }))).await;
     assert_eq!(failure(&down), "It is down, not up. Start it and do this again.");
 }
 
 #[tokio::test]
-async fn the_program_is_told_what_a_command_a_blueprint_runs_is_told() {
+async fn the_program_is_told_what_a_command_a_behaviour_runs_is_told() {
     let rig = installed().await;
-    let source = "\
-blueprint: told
-permissions: [extensions:example]
-env: { SAID_BY_THE_STEP: \"port ${ 8000 + 443 }\" }
-steps:
-  it: { do: example.told }
-outputs:
-  lines: ${ steps.it.out.lines }
-";
-    let run = run(&rig, source).await;
+    let env = json!({ "SAID_BY_THE_STEP": "port 8443" });
+    let steps = vec![step_of("it", "example.told", json!({}))];
+    let run =
+        run(&rig, planned_in("told", &[], env, steps, json!({ "lines": "${ steps.it.out.lines }" }))).await;
     assert_eq!(
         run.outputs["lines"],
         json!(["http://127.0.0.1:7700", "its own program", "unset", "port 8443"]),
-        "where the daemon is, where the product's own program is, and what the blueprint's `env` says"
+        "where the daemon is, where the product's own program is, and what the behaviour's `env` says"
     );
 }
 
@@ -333,16 +324,10 @@ async fn a_packages_program_that_prints_the_secret_it_was_handed_gives_its_name_
     let rig = installed().await;
     let value = "tok-4f7a91c2d8e6b3";
     rig.hosting.secrets().unwrap().set("example-token", value).unwrap();
-    let source = "\
-blueprint: told
-permissions: [extensions:example, shell, secrets]
-env: { SAID_BY_THE_STEP: { secret: example-token } }
-steps:
-  it: { do: example.told }
-outputs:
-  lines: ${ steps.it.out.lines }
-";
-    let run = run(&rig, source).await;
+    let env = json!({ "SAID_BY_THE_STEP": { "secret": "example-token" } });
+    let steps = vec![step_of("it", "example.told", json!({}))];
+    let run =
+        run(&rig, planned_in("told", &[], env, steps, json!({ "lines": "${ steps.it.out.lines }" }))).await;
     assert_eq!(run.status, RunStatus::Ok, "{:?}", run.error);
     // What it printed is read by the daemon itself, a line at a time, and
     // is without the value before anything is made of it.
@@ -356,11 +341,11 @@ outputs:
 async fn a_program_that_is_not_on_the_device_is_said_so_with_what_to_do() {
     let rig = Rig::new().await;
     rig.agents.add_extension(&package("no-such-program-anywhere"), &ada()).await.unwrap();
-    let run = run(&rig, &doing("absent", "status", "{}")).await;
+    let run = run(&rig, doing("absent", "example.status", json!({}))).await;
     assert_eq!(
         failure(&run),
         "The program `no-such-program-anywhere` is not installed on this device, or not where the daemon \
-         looks for programs. Install it and do this again: it is what the extension package `example` \
+         looks for programs. Install it and do this again: it is what the package `example` \
          runs. It is to be had from nobody."
     );
 }
@@ -375,29 +360,21 @@ async fn doing_a_packages_action_takes_leave_to_use_that_package_and_not_a_shell
         scopes: scopes.iter().map(|scope| scope.to_string()).collect(),
         key: None,
     };
-    let source = doing("asked", "status", "{}");
+    let source = || doing("asked", "example.status", json!({}));
 
     // Leave to run any command is not leave to use a package.
-    let shell = applied_by(&rig, with(&["blueprints", "shell"]), &source).await.unwrap();
+    let shell = applied_by(&rig, with(&["blueprints", "shell"]), source()).await.unwrap();
     assert_eq!(failure(&shell), "builder may not use `extensions:example`");
     assert_eq!(calls(&rig), Vec::<String>::new());
 
     // Leave for this package is enough, with no shell; so is leave for all
     // of them; leave for another package is not.
-    let one = applied_by(&rig, with(&["blueprints", "extensions:example"]), &source).await.unwrap();
+    let one = applied_by(&rig, with(&["blueprints", "extensions:example"]), source()).await.unwrap();
     assert_eq!(one.status, RunStatus::Ok, "{:?}", one.error);
-    let all = applied_by(&rig, with(&["blueprints", "extensions"]), &source).await.unwrap();
+    let all = applied_by(&rig, with(&["blueprints", "extensions"]), source()).await.unwrap();
     assert_eq!(all.status, RunStatus::Ok, "{:?}", all.error);
-    let other = applied_by(&rig, with(&["blueprints", "extensions:another"]), &source).await.unwrap();
+    let other = applied_by(&rig, with(&["blueprints", "extensions:another"]), source()).await.unwrap();
     assert_eq!(failure(&other), "builder may not use `extensions:example`");
-
-    // A blueprint that lists what it may use has to list this.
-    let unlisted = source.replace("[extensions:example]", "[shell]");
-    let said = applied_by(&rig, ada(), &unlisted).await.unwrap_err();
-    assert!(
-        said.contains("this uses `extensions:example`, which is not listed under `permissions`"),
-        "{said}"
-    );
     assert!(kernel::principal::MEMBER_SCOPES.contains(&"extensions"), "a person may use them by default");
     assert!(
         !kernel::principal::AGENT_SCOPES.iter().any(|scope| scope.starts_with("extensions")),
@@ -410,17 +387,10 @@ async fn a_packages_actions_are_there_once_it_is_installed_and_gone_when_it_is_r
     let rig = Rig::new().await;
     let listed =
         |rig: &Rig| rig.engine.registry().all_specs().iter().any(|spec| spec.name == "example.status");
-    let source = "\
-blueprint: watch
-permissions: [extensions:example]
-steps:
-  it: { do: example.status }
-on:
-  asked: { event: asked.again, do: example.status }
-";
+    let source = || doing("watch", "example.status", json!({}));
     assert!(!listed(&rig));
-    let unknown = applied_by(&rig, ada(), source).await.unwrap_err();
-    assert!(unknown.contains("there is no action called `example.status`"), "{unknown}");
+    let unknown = applied_by(&rig, ada(), source()).await.unwrap_err();
+    assert!(unknown.contains("`example.status`, which is no action here"), "{unknown}");
 
     // Installed while the conductor runs, it is there at once: listed,
     // checked against, and done.
@@ -439,74 +409,29 @@ on:
         ),
         "described as every action is"
     );
-    let misspelt =
-        applied_by(&rig, ada(), &source.replace("example.status }\non", "example.statu }\non")).await;
-    assert!(
-        misspelt.unwrap_err().contains(
-            "the extension package `example` has no action called `statu`; it has: break, flood, hang"
-        ),
-        "an action the package does not have is said to be the package's to have"
-    );
-    let first = run(&rig, source).await;
+    let first = run(&rig, source()).await;
     assert_eq!(first.status, RunStatus::Ok, "{:?}", first.error);
 
-    // Removed, it is gone: not listed, and a step of what is still running
-    // says why it can no longer be done.
+    // Removed, it is gone: not listed, and nothing may decide it.
     rig.agents.remove_extension("example", &ada()).await.unwrap();
     assert!(!listed(&rig));
-    rig.journal.emit("asked.again", Source::actor("user:ada"), json!({})).await.unwrap();
-    let handled = rig.event("run.finished", |event| event.data["flow"] == "on.asked").await;
-    let said = handled.data["error"].as_str().unwrap();
-    assert!(
-        said.contains(
-            "`example.status` came with the extension package `example`, which is not installed on this \
-             device any more."
-        ),
-        "{said}"
-    );
-
-    // Installed again, the same instance does it again.
-    rig.agents.add_extension(&manifest, &ada()).await.unwrap();
-    rig.journal.emit("asked.again", Source::actor("user:ada"), json!({})).await.unwrap();
-    let again =
-        rig.event("run.finished", |event| event.data["flow"] == "on.asked" && event.seq > handled.seq).await;
-    assert_eq!(again.data["status"], "ok", "{}", again.data);
-}
-
-#[tokio::test]
-async fn an_action_of_a_package_that_is_only_on_offer_is_said_to_need_installing() {
-    let rig = Rig::new().await;
-    let offered = rig.dir.join("offered/example");
-    std::fs::create_dir_all(&offered).unwrap();
-    std::fs::write(offered.join(agents::MANIFEST), package("example-program")).unwrap();
-    let said = applied_by(&rig, ada(), &doing("early", "status", "{}")).await.unwrap_err();
-    assert!(
-        said.contains(&format!(
-            "`example.status` comes with the extension package `example`, which is not installed on this \
-             device; install it with `{} extension add example`",
-            brand::CLI
-        )),
-        "{said}"
-    );
-    // A name that is no package's is a name that is not known, as ever.
-    let said = applied_by(&rig, ada(), &doing("typo", "status", "{}").replace("example.status", "bord.add"))
-        .await
-        .unwrap_err();
-    assert!(said.contains("there is no action called `bord.add`; did you mean `board.add`?"), "{said}");
+    let gone = applied_by(&rig, ada(), doing("gone", "example.status", json!({}))).await.unwrap_err();
+    assert!(gone.contains("which is no action here"), "{gone}");
 }
 
 #[tokio::test]
 async fn a_step_that_is_cancelled_or_runs_out_of_time_takes_the_program_and_what_it_started_with_it() {
     let rig = installed().await;
     let source = |name: &str| {
-        format!(
-            "blueprint: {name}\npermissions: [extensions:example]\nsteps:\n  it: {{ do: example.hang, timeout: 30s }}\n"
-        )
+        let hang = tolerated("it", "example.hang", json!({})).within("30s");
+        let made = plan(name, &[], vec![hang], json!({}));
+        let named = made.named();
+        rig.planned.add(made);
+        Apply::new(named, ada())
     };
 
     // Stopped by hand.
-    let request = Apply { source: Some(source("stopped")), ..Apply::new("stopped", ada()) };
-    let applied = rig.engine.apply(request).await.unwrap();
+    let applied = rig.engine.apply(source("stopped")).await.unwrap();
     let pids = started(&rig, 2).await;
     assert!(pids.iter().all(|pid| alive(pid)));
     rig.engine.stop(&applied.instance).await.unwrap();
@@ -514,8 +439,7 @@ async fn a_step_that_is_cancelled_or_runs_out_of_time_takes_the_program_and_what
 
     // Out of time, by the step's own `timeout`.
     std::fs::remove_file(rig.dir.join("child")).unwrap();
-    let request = Apply { source: Some(source("late")), ..Apply::new("late", ada()) };
-    let applied = rig.engine.apply(request).await.unwrap();
+    let applied = rig.engine.apply(source("late")).await.unwrap();
     let pids = started(&rig, 2).await;
     rig.clock.advance(Duration::from_secs(31));
     let run = soon("the run to finish", rig.engine.wait_run(applied.run.as_ref().unwrap())).await.unwrap();
@@ -529,7 +453,7 @@ async fn a_step_that_is_cancelled_or_runs_out_of_time_takes_the_program_and_what
 #[tokio::test]
 async fn a_program_that_prints_more_than_is_read_is_stopped_and_nothing_is_taken_from_it() {
     let rig = installed().await;
-    let run = run(&rig, &doing("flood", "flood", "{}")).await;
+    let run = run(&rig, doing("flood", "example.flood", json!({}))).await;
     let said = failure(&run);
     assert!(
         said.ends_with(
@@ -638,41 +562,9 @@ actions:
     assert_eq!(problems, ["`program` is needed: it is what the package's actions run"]);
     let only = Extension::load(&format!("program: example-program\n{only}")).unwrap();
     assert_eq!(only.actions.keys().collect::<Vec<_>>(), ["status"]);
-    assert!(!only.agent && only.blueprints.is_empty());
+    assert!(!only.agent && only.behaviours.is_empty());
     let Err(problems) = Extension::load("extension: example\nactions: {}\n") else { panic!("must not load") };
     assert!(problems.join("\n").contains("`actions` is empty: leave it out if the package brings none"));
-}
-
-#[test]
-fn a_packages_blueprints_are_checked_against_the_actions_it_declares() {
-    let package = |blueprint: &str| {
-        format!(
-            "extension: example\nprogram: example-program\nactions:\n  status:\n    description: Ask.\n    \
-             with:\n      loudly: {{ type: bool }}\n    args: [\"status\"]\nblueprints:\n  up: |\n{blueprint}"
-        )
-    };
-    let good = "    blueprint: example/up\n    permissions: [extensions:example]\n    steps:\n      \
-                ask: { do: example.status, with: { loudly: true } }\n      \
-                other: { do: another.thing }\n";
-    let loaded = Extension::load(&package(good)).unwrap_or_else(|problems| panic!("{problems:#?}"));
-    assert_eq!(loaded.actions["status"].spec.name, "example.status");
-
-    let wrong = |blueprint: &str| Extension::load(&package(blueprint)).err().unwrap().join("\n");
-    let undeclared = wrong(&good.replace("example.status", "example.state"));
-    assert!(
-        undeclared.contains(
-            "`blueprints.up` does not check: line 4: this package declares no action called `state`; it \
-             has: example.status"
-        ),
-        "{undeclared}"
-    );
-    let unlisted = wrong(&good.replace("[extensions:example]", "[shell]"));
-    assert!(
-        unlisted.contains("this uses `extensions:example`, which is not listed under `permissions`"),
-        "{unlisted}"
-    );
-    let misgiven = wrong(&good.replace("loudly: true", "quietly: true"));
-    assert!(misgiven.contains("`example.status` has no argument `quietly`; it takes: loudly"), "{misgiven}");
 }
 
 #[tokio::test]
@@ -687,66 +579,8 @@ async fn a_package_that_brings_actions_cannot_be_called_what_the_devices_own_act
     );
     assert!(rig.agents.extension("board").is_none());
     // One that brings none says nothing an action's name could be taken for.
-    let blueprints = "extension: board\nblueprints:\n  up: |\n    blueprint: board/up\n    steps:\n      go: { do: noop }\n";
-    rig.agents.add_extension(blueprints, &ada()).await.unwrap();
-}
-
-#[tokio::test]
-async fn a_package_brings_the_files_its_blueprints_link_found_beside_them_and_listed_among_no_blueprints() {
-    let rig = Rig::new().await;
-    let manifest = "\
-extension: reach
-blueprints:
-  ask: |
-    blueprint: reach/ask
-    steps:
-      words: { do: text.put, with: { parts: [{ from: ask.md, with: { item: shop-12 } }] } }
-prompts:
-  ask.md: |
-    Look at ${item}.
-  seat/among.md: |
-    You are one of ${among}.
-";
-    rig.agents.add_extension(manifest, &ada()).await.unwrap();
-    let library = rig.agents.library();
-    // Each is a text of the library under the name its blueprint links it by, and ships with the package.
-    assert_eq!(library.load("reach/prompts/ask.md", None).as_deref(), Some("Look at ${item}.\n"));
-    assert_eq!(
-        library.load("reach/prompts/seat/among.md", None).as_deref(),
-        Some("You are one of ${among}.\n")
-    );
-    assert!(library.ships("reach/prompts/ask.md", None));
-    assert_eq!(library.names(None), ["reach/ask"], "what is linked is nothing anybody applies");
-    // A name that is no file of `prompts/`, or leads out of it, is refused with the package.
-    for name in ["ask.txt", "../ask.md", "/ask.md"] {
-        let wrong = Extension::load(&manifest.replace("seat/among.md", name)).err().unwrap_or_default();
-        assert!(
-            wrong.iter().any(|said| said.contains("must be the name of a file that ends `.md`")),
-            "{wrong:?}"
-        );
-    }
-    // A file a blueprint links that the package does not bring, or whose blank the blueprint hands
-    // nothing for, is refused when the package is added, as a blueprint that does not check is.
-    let refused = |manifest: String, said: &str| {
-        let wrong = Extension::load(&manifest).err().unwrap_or_default();
-        assert!(wrong.iter().any(|one| one.contains(said)), "{wrong:?}");
-    };
-    refused(
-        manifest.replace("  ask.md: |", "  other.md: |"),
-        "`blueprints.ask` links `ask.md` (its step `words`), which the package does not bring",
-    );
-    refused(
-        manifest.replace("Look at ${item}.", "Look at ${item} in ${place}."),
-        "`blueprints.ask` links `ask.md` (its step `words`): line 1: its blank `${place}` is handed nothing",
-    );
-    // A manifest that says nothing of them is as it was.
-    let none = Extension::load(
-        "extension: plain\nblueprints:\n  up: |\n    blueprint: plain/up\n    steps:\n      go: { do: noop }\n",
-    );
-    assert!(none.is_ok_and(|plain| plain.prompts.is_empty()));
-    // Removed, they are gone with its blueprints.
-    rig.agents.remove_extension("reach", &ada()).await.unwrap();
-    assert_eq!(rig.agents.library().load("reach/prompts/ask.md", None), None);
+    let none = "extension: board\nagent:\n  program: board-agent\n  output:\n    - reply: ${ event.text }\n";
+    rig.agents.add_extension(none, &ada()).await.unwrap();
 }
 
 #[test]

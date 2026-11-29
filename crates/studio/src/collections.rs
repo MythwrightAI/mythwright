@@ -1,12 +1,12 @@
-//! Collections: typed records that a blueprint declares.
+//! Collections: typed records that a behaviour declares.
 //!
 //! A collection is the data of a component such as a board: what its
 //! records are made of, how they can be looked at, and where they are kept.
-//! Nothing makes one but a blueprint saying so (`collection.ensure`), and
-//! the blueprint chooses the store: this installation's own database;
+//! Nothing makes one but a behaviour saying so (`collection.ensure`), and
+//! the behaviour chooses the store: this installation's own database;
 //! files in the project, one a record, which people, agents and whatever
 //! keeps the project's history can read as they are; a store service, a
-//! database some other blueprint made and hosts (`service`); or, for a
+//! database some other behaviour made and hosts (`service`); or, for a
 //! library, the Markdown files of a folder as they are (`documents`).
 //!
 //! This module knows nothing of boards. What a board does with a collection
@@ -15,120 +15,20 @@
 use journal::{Journal, Prepared, optional};
 use kernel::{Error, Principal, Result, Source};
 use rusqlite::params;
-use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json};
 
 use crate::Projects;
 pub use crate::declared::Spec;
 use crate::fields::check;
 pub use crate::fields::{Field, KINDS, Takes};
-use crate::history::Rule;
 use crate::service::StoreService;
 pub(crate) use crate::tables::COLLECTIONS as SCHEMA;
 pub use crate::views::View;
 pub use crate::whole::Say;
-
-/// When a record was made and when it was last changed: every record has
-/// both without declaring them, and a calendar can go by either.
-pub const STAMPS: &[&str] = &["created", "updated"];
-
-/// The ways a collection can be laid out. Each is the same records: a
-/// `table` is a row a record with a column a field; a `board` is the
-/// records in columns by one of their choices; a `list` is a line a
-/// record; a `gallery` is a card a record; a `calendar` is the records on
-/// the days one of their dates says.
-pub const LAYOUTS: &[&str] = &["table", "board", "list", "gallery", "calendar", "order"];
-
-/// Where a collection's records are kept.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "lowercase")]
-pub enum Store {
-    /// In this installation's own database.
-    Local,
-    /// As files in the project, one a record, in a folder named after the
-    /// collection.
-    Files,
-    /// By a store service: a process some blueprint made and hosts, which
-    /// answers at the collection's address (`at`).
-    Service,
-    /// As the Markdown files of a folder of the project (`at`; the one
-    /// called what the collection is, unless said), each as it is: a
-    /// library ([`crate::documents`]).
-    Documents,
-    /// As the folders of a folder of the project (`at`; the one called
-    /// what the collection is, unless said) that each hold a page: mockups
-    /// ([`crate::mockups`]).
-    Mockups,
-}
-
-impl Store {
-    pub fn parse(text: &str) -> Option<Store> {
-        match text {
-            "local" => Some(Store::Local),
-            "files" => Some(Store::Files),
-            "service" => Some(Store::Service),
-            "documents" => Some(Store::Documents),
-            "mockups" => Some(Store::Mockups),
-            _ => None,
-        }
-    }
-
-    pub fn as_str(self) -> &'static str {
-        match self {
-            Store::Local => "local",
-            Store::Files => "files",
-            Store::Service => "service",
-            Store::Documents => "documents",
-            Store::Mockups => "mockups",
-        }
-    }
-}
-
-#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
-pub struct Collection {
-    pub project: String,
-    pub name: String,
-    /// The model it is, where it is one: what this program itself reads
-    /// of its records (`models`). Its fields are then at least the model's.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub model: Option<String>,
-    pub fields: Vec<Field>,
-    pub views: Vec<View>,
-    /// Which events are the history of its records, and how each is worded.
-    #[serde(default)]
-    pub history: Vec<Rule>,
-    pub store: Store,
-    /// For one kept by a store service: where that service answers.
-    pub at: Option<String>,
-    /// The instance whose blueprint declared it.
-    pub owner: Option<String>,
-    /// The scope changing its records takes, beside what changing any
-    /// record does (`declared`).
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub takes: Option<String>,
-    /// The scope reading its records takes, beside what reading any record
-    /// does: what it is kept private under (`closed`).
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub reads: Option<String>,
-    /// The collection of the same project whose records its own steer:
-    /// what those do, and for whom, goes by what a record here says. So a
-    /// record here is added or changed by whoever could write each of
-    /// those as it stands (`steered`).
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub steers: Option<String>,
-    /// What it says of how it is shown, and nothing else (`shown`): the
-    /// table it sits beside, and its columns in groups.
-    #[serde(flatten)]
-    pub shown: crate::shown::Shown,
-    pub created: i64,
-    pub updated: i64,
-}
-
-impl Collection {
-    pub fn field(&self, name: &str) -> Option<&Field> {
-        self.fields.iter().find(|field| field.name == name)
-    }
-}
+// What a collection is, and what its records are made of, came out of
+// this crate as plain values (`typed`), and is offered under the names
+// it had here.
+pub use ::typed::{Collection, LAYOUTS, STAMPS, Store};
 
 // A record as it is read from its row came out of this crate with a
 // table read a window at a time (`windowed`), and is offered under the
@@ -151,10 +51,10 @@ pub struct Collections {
     /// What says whether a record is the row an agent is brought up by
     /// (`own_rows_with`); nothing until whoever keeps the agents says it.
     pub(crate) own: std::sync::Arc<std::sync::OnceLock<crate::declared::OwnRow>>,
-    /// The factory's bot, whose doing what a blueprint's step does to a
+    /// The factory's bot, whose doing what a behaviour's step does to a
     /// record is said to be (`history`); told as histories are first kept.
     pub(crate) bot: std::sync::Arc<std::sync::OnceLock<talk::Speaker>>,
-    /// Which blueprint's step said what says no `through` of its own (`crate::through`).
+    /// Which behaviour's step said what says no `through` of its own (`crate::through`).
     pub(crate) said_by: crate::through::SaidBy,
     /// How many records each table kept here has, as far as it is known (`counted`).
     pub(crate) counted: crate::counted::Counted,
@@ -231,6 +131,13 @@ impl Collections {
         self.factory.records_of(Some(project))
     }
 
+    /// The journal that keeps `project`'s records: what else is to be
+    /// kept with them, and said in the write that writes them, is kept
+    /// there.
+    pub fn journal_of(&self, project: &str) -> Journal {
+        self.rows(project)
+    }
+
     pub(crate) fn projects(&self) -> &Projects {
         &self.projects
     }
@@ -259,7 +166,7 @@ impl Collections {
         // What each keeps private is known from the start: the files of a
         // project are asked about before anybody declares anything again.
         for table in collections.list(None).await? {
-            table.say_kept(&collections.projects);
+            crate::closed::say_kept(&table, &collections.projects);
             collections.reword_left(&table).await;
         }
         Ok(collections)
@@ -310,7 +217,7 @@ impl Collections {
     ) -> Result<Collection> {
         by.require("projects:write")?;
         crate::factory::placed(&self.projects, project, spec.store, by).await?;
-        let name = blueprint::expr::slug(name);
+        let name = kernel::text::slug(name);
         // Saying what changing its records takes, or saying it again of one
         // that says so already, takes holding that: nobody declares a
         // table out from under what guards it.
@@ -319,7 +226,6 @@ impl Collections {
         if spec.store == Store::Service {
             by.require("fleet:write")?;
         }
-        crate::within::keeps(&self.projects, spec.store)?;
         let guarded = self.find(project, &name).await?;
         // Made anew, a table is never declared over one the project has that something else declared: a
         // table somebody made from the side panel is not a fleet's, and a fleet's is not theirs.
@@ -359,7 +265,7 @@ impl Collections {
             return Err(Error::invalid("a collection needs a name with at least one letter or digit"));
         }
         // What this program itself reads of its records is held to what it
-        // takes them to be, here, where the blueprint is applied.
+        // takes them to be, here, where the behaviour is applied.
         let mut spec = spec;
         let model = crate::models::of(&name, spec.model.as_deref())?;
         if let Some(model) = model {
@@ -386,7 +292,7 @@ impl Collections {
         self.pointing(project, &name, &spec.fields).await?;
         let at = crate::service::place(&name, spec.store, spec.at.as_deref(), existing.as_ref())?;
         // For a store service this is the moment to find that nothing
-        // answers where it is now said to be: when the blueprint is
+        // answers where it is now said to be: when the behaviour is
         // applied, not at the first record somebody adds. What the rows
         // hold is asked only of a field that is to be something else than
         // it was (`held`).
@@ -408,7 +314,7 @@ impl Collections {
         let through = spec.through.clone();
         let now = self.factory.now_ms();
         // The views people saved are theirs, and are kept: one of the same
-        // name as the blueprint's stands in its place, the rest come after.
+        // name as the behaviour's stands in its place, the rest come after.
         // One that the fields no longer allow (a board by a choice that is
         // gone) goes with what it was of.
         let saved: Vec<View> = existing
@@ -445,7 +351,7 @@ impl Collections {
             updated: now,
         };
         self.keep(&mut collection).await?;
-        collection.say_kept(&self.projects);
+        crate::closed::say_kept(&collection, &self.projects);
         // A number from before comes to a word of a choice now (`reworded`).
         self.reword(&collection, &reworded, by, through.as_deref()).await?;
         self.index_declared(&collection, by).await?;
@@ -496,7 +402,7 @@ impl Collections {
 
     /// Saves a view of a collection for whoever looks at it next: a new
     /// one, or the one of that name as it now is. It is kept when the
-    /// blueprint that declared the collection is applied again.
+    /// behaviour that declared the collection is applied again.
     pub async fn save_view(
         &self,
         project: &str,
@@ -576,7 +482,7 @@ impl Collections {
         Ok(collection)
     }
 
-    pub(crate) async fn find(&self, project: &str, name: &str) -> Result<Option<Collection>> {
+    pub async fn find(&self, project: &str, name: &str) -> Result<Option<Collection>> {
         let (project, name) = (project.to_string(), name.to_string());
         self.rows(&project)
             .db()
@@ -877,7 +783,7 @@ impl Collections {
                 )));
             }
             Some(number) => number,
-            None => self.last_number(collection).await? + 1,
+            None => self.last_number_of(collection).await? + 1,
         };
         let record = Record {
             id: record_id(&collection.project, &collection.name, number),
@@ -895,7 +801,7 @@ impl Collections {
     }
 
     /// The highest number a record of the collection has; 0 for none.
-    async fn last_number(&self, collection: &Collection) -> Result<i64> {
+    pub(crate) async fn last_number_of(&self, collection: &Collection) -> Result<i64> {
         if collection.store != Store::Local {
             return Ok(self
                 .kept(collection, i64::MIN)

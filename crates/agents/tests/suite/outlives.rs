@@ -8,8 +8,11 @@
 use std::path::{Path, PathBuf};
 
 use agents::{SlotSpec, TurnInfo, TurnRequest};
-use serde_json::json;
+use serde_json::{Value, json};
 
+use std::sync::Arc;
+
+use crate::plan::{Plan, forgetting, plan, step as step_of};
 use crate::{Rig, ada, gone, soon};
 
 /// A rig whose agent `builder` runs a program that says it was asked and
@@ -351,16 +354,20 @@ async fn a_slot_turned_not_to_outlive_the_daemon_has_its_turn_left_where_whoever
 
 // What a step that was waiting for the agent is given.
 
-/// A step that asks `builder` for work, in a blueprint that is kept step by
-/// step or keeps nothing, as `more` says.
-fn asks(more: &str, with: &str) -> String {
-    format!(
-        "blueprint: asks\npermissions: [agents]\n{more}steps:\n  work:\n    do: agent.task\n    timeout: 5m\n    \
-         with: {{ slot: builder, thread: work, prompt: Add a cart{with} }}\n"
-    )
+/// A step that asks `builder` for work, `with` said beside what it asks, in
+/// a behaviour called `name` that keeps what it does step by step or keeps
+/// nothing, as `forgets` says.
+fn asks(name: &str, forgets: bool, with: Value) -> Arc<Plan> {
+    let mut asked = json!({ "slot": "builder", "thread": "work", "prompt": "Add a cart" });
+    asked.as_object_mut().unwrap().extend(with.as_object().cloned().unwrap_or_default());
+    let steps = vec![step_of("work", "agent.task", asked).within("5m")];
+    match forgets {
+        true => forgetting(name, &[], steps, json!({})),
+        false => plan(name, &[], steps, json!({})),
+    }
 }
 
-async fn asked_by_a_step(rig: &Rig, source: &str) -> conductor::Applied {
+async fn asked_by_a_step(rig: &Rig, source: Arc<Plan>) -> conductor::Applied {
     let applied = rig.apply(source, json!({})).await;
     let asked = rig.dir.join("asked");
     until(rig, &asked, |file| std::fs::read_to_string(file).is_ok_and(|said| said.ends_with('\n'))).await;
@@ -375,7 +382,7 @@ fn step<'a>(run: &'a conductor::RunInfo, id: &str) -> &'a conductor::StepInfo {
 async fn a_step_that_waited_for_an_agent_that_outlives_the_daemon_has_its_answer_as_if_nothing_had_happened()
 {
     let (mut rig, hold) = rig(true).await;
-    let applied = asked_by_a_step(&rig, &asks("", "")).await;
+    let applied = asked_by_a_step(&rig, asks("asks", false, json!({}))).await;
 
     rig.restart().await;
     let_go(&hold);
@@ -390,7 +397,7 @@ async fn a_step_that_waited_for_an_agent_that_outlives_the_daemon_has_its_answer
 #[tokio::test]
 async fn a_step_that_waited_for_one_that_does_not_is_given_the_answer_of_its_being_asked_again() {
     let (mut rig, hold) = rig(false).await;
-    let applied = asked_by_a_step(&rig, &asks("", "")).await;
+    let applied = asked_by_a_step(&rig, asks("asks", false, json!({}))).await;
 
     rig.restart().await;
     let asked_again = rig.dir.join("asked");
@@ -406,7 +413,7 @@ async fn a_step_that_waited_for_one_that_does_not_is_given_the_answer_of_its_bei
 #[tokio::test]
 async fn a_step_that_says_to_leave_it_fails_saying_its_work_was_left_and_its_agent_is_not_asked_again() {
     let (mut rig, _hold) = rig(false).await;
-    let applied = asked_by_a_step(&rig, &asks("", ", after_restart: leave")).await;
+    let applied = asked_by_a_step(&rig, asks("asks", false, json!({ "after_restart": "leave" }))).await;
 
     rig.restart().await;
 
@@ -421,11 +428,17 @@ async fn a_step_that_says_to_leave_it_takes_the_answer_its_agent_had_given_befor
     let (mut rig, hold) = rig(false).await;
     // What asks is cut off while it waits for a second thing: the first
     // was answered, and its step is done again from what it kept.
-    let source = "blueprint: asks\npermissions: [agents]\nsteps:\n  work:\n    do: agent.task\n    timeout: 5m\n    \
-                  with: { slot: builder, thread: work, prompt: Add a cart, after_restart: leave }\n  then:\n    \
-                  needs: [work]\n    do: agent.task\n    timeout: 5m\n    \
-                  with: { slot: builder, thread: work, prompt: Sweep up }\n";
-    let applied = asked_by_a_step(&rig, source).await;
+    let steps = vec![
+        step_of(
+            "work",
+            "agent.task",
+            json!({ "slot": "builder", "thread": "work", "prompt": "Add a cart", "after_restart": "leave" }),
+        )
+        .within("5m"),
+        step_of("then", "agent.task", json!({ "slot": "builder", "thread": "work", "prompt": "Sweep up" }))
+            .within("5m"),
+    ];
+    let applied = asked_by_a_step(&rig, plan("asks", &[], steps, json!({}))).await;
     let_go(&hold);
     until(&rig, &rig.dir.join("asked"), |_| asked(&rig) == 2).await;
 
@@ -442,13 +455,13 @@ async fn a_step_that_says_to_leave_it_takes_the_answer_its_agent_had_given_befor
 async fn what_keeps_nothing_and_asks_the_same_again_is_given_the_turn_that_was_left_in_hand_and_no_second_asking()
  {
     let (mut rig, hold) = rig(true).await;
-    let source = asks("durable: false\n", "");
-    asked_by_a_step(&rig, &source).await;
+    let source = || asks("asks", true, json!({}));
+    asked_by_a_step(&rig, source()).await;
 
     rig.restart().await;
     // What asked is over, as anything that keeps nothing is. Whatever
     // wanted the work asks for it again, as a card's lane does its round.
-    let again = rig.apply(&source, json!({})).await;
+    let again = rig.apply(source(), json!({})).await;
     let_go(&hold);
 
     let run = soon("the run", rig.engine.wait_run(again.run.as_ref().unwrap())).await.unwrap();
@@ -457,7 +470,7 @@ async fn what_keeps_nothing_and_asks_the_same_again_is_given_the_turn_that_was_l
     assert_eq!((asked(&rig), rig.agents.turns("builder", 10).await.unwrap().len()), (1, 1));
 
     // And once only: the same asked a third time is a new asking.
-    let third = rig.apply(&source, json!({})).await;
+    let third = rig.apply(source(), json!({})).await;
     until(&rig, &rig.dir.join("asked"), |_| asked(&rig) == 2).await;
     let_go(&hold);
     let run = soon("the run", rig.engine.wait_run(third.run.as_ref().unwrap())).await.unwrap();
@@ -466,12 +479,14 @@ async fn what_keeps_nothing_and_asks_the_same_again_is_given_the_turn_that_was_l
 
 /// Two things asked of `builder` one after the other by something that
 /// keeps nothing, the first in the word `asking`.
-fn asks_twice(asking: &str) -> String {
-    format!(
-        "blueprint: asks\npermissions: [agents]\ndurable: false\nsteps:\n  work:\n    do: agent.task\n    \
-         timeout: 5m\n    with: {{ slot: builder, thread: work, prompt: Add a cart, asking: {asking} }}\n  then:\n    \
-         needs: [work]\n    do: agent.task\n    timeout: 5m\n    with: {{ slot: builder, thread: work, prompt: Sweep up }}\n"
-    )
+fn asks_twice(asking: &str) -> Arc<Plan> {
+    let first = json!({ "slot": "builder", "thread": "work", "prompt": "Add a cart", "asking": asking });
+    let steps = vec![
+        step_of("work", "agent.task", first).within("5m"),
+        step_of("then", "agent.task", json!({ "slot": "builder", "thread": "work", "prompt": "Sweep up" }))
+            .within("5m"),
+    ];
+    forgetting("asks", &[], steps, json!({}))
 }
 
 #[tokio::test]
@@ -481,14 +496,14 @@ async fn what_says_which_asking_it_is_is_given_the_answer_its_agent_had_given_an
     // Its agent has answered the first thing and has the second in hand
     // when the daemon stops: nothing is left of the first asking but the
     // turn, which has ended.
-    asked_by_a_step(&rig, &asks_twice("first")).await;
+    asked_by_a_step(&rig, asks_twice("first")).await;
     let_go(&hold);
     until(&rig, &rig.dir.join("asked"), |_| asked(&rig) == 2).await;
 
     rig.restart().await;
     // Asked again in the same word, the first is that asking and has its
     // answer; the second was in hand, and is begun again as any is.
-    let again = rig.apply(&asks_twice("first"), json!({})).await;
+    let again = rig.apply(asks_twice("first"), json!({})).await;
     until(&rig, &rig.dir.join("asked"), |_| asked(&rig) == 3).await;
     let_go(&hold);
     let run =
@@ -497,7 +512,7 @@ async fn what_says_which_asking_it_is_is_given_the_answer_its_agent_had_given_an
     assert_eq!(rig.agents.turns("builder", 10).await.unwrap().len(), 2);
 
     // In another word it is another asking, of the same thing.
-    let another = rig.apply(&asks_twice("second"), json!({})).await;
+    let another = rig.apply(asks_twice("second"), json!({})).await;
     until(&rig, &rig.dir.join("asked"), |_| asked(&rig) == 4).await;
     let_go(&hold);
     until(&rig, &rig.dir.join("asked"), |_| asked(&rig) == 5).await;
@@ -509,14 +524,14 @@ async fn what_says_which_asking_it_is_is_given_the_answer_its_agent_had_given_an
 #[tokio::test]
 async fn an_answer_is_given_to_nobody_but_what_asked_for_it_whatever_word_another_says() {
     let (rig, hold) = rig(false).await;
-    let source = asks("durable: false\n", ", asking: first");
-    let first = asked_by_a_step(&rig, &source).await;
+    let source = |name: &str| asks(name, true, json!({ "asking": "first" }));
+    let first = asked_by_a_step(&rig, source("asks")).await;
     let_go(&hold);
     soon("the run", rig.engine.wait_run(first.run.as_ref().unwrap())).await.unwrap();
 
     // Something else asks the same of the same agent, in the same
     // conversation and the same word: it is asking, and is answered anew.
-    let other = rig.apply(&source.replace("blueprint: asks", "blueprint: asks-too"), json!({})).await;
+    let other = rig.apply(source("asks-too"), json!({})).await;
     until(&rig, &rig.dir.join("asked"), |_| asked(&rig) == 2).await;
     let_go(&hold);
     let run = soon("the run", rig.engine.wait_run(other.run.as_ref().unwrap())).await.unwrap();
@@ -530,8 +545,8 @@ async fn one_that_still_waited_its_turn_when_the_daemon_stopped_is_the_same_aski
     // The agent has something in hand, so what the step asks for waits:
     // the same words as it happens, asked by nobody in particular.
     in_hand(&rig, TurnRequest::default()).await;
-    let source = asks("durable: false\n", ", asking: first");
-    rig.apply(&source, json!({})).await;
+    let source = || asks("asks", true, json!({ "asking": "first" }));
+    rig.apply(source(), json!({})).await;
     let waiting = async {
         while rig.agents.turns("builder", 10).await.unwrap().len() < 2 {
             tokio::task::yield_now().await;
@@ -540,7 +555,7 @@ async fn one_that_still_waited_its_turn_when_the_daemon_stopped_is_the_same_aski
     soon("the step's turn to be waiting", waiting).await;
 
     rig.restart().await;
-    let again = rig.apply(&source, json!({})).await;
+    let again = rig.apply(source(), json!({})).await;
     // What was in hand is begun again and let go, and then the step's own.
     until(&rig, &rig.dir.join("asked"), |_| asked(&rig) == 2).await;
     let_go(&hold);
@@ -555,7 +570,7 @@ async fn one_that_still_waited_its_turn_when_the_daemon_stopped_is_the_same_aski
 async fn a_program_still_at_work_by_itself_past_the_time_its_step_was_given_is_stopped_when_the_daemon_is_back()
  {
     let (mut rig, hold) = rig(true).await;
-    let applied = asked_by_a_step(&rig, &asks("", "")).await;
+    let applied = asked_by_a_step(&rig, asks("asks", false, json!({}))).await;
     let turns = rig.agents.turns("builder", 10).await.unwrap();
     let pid = std::fs::read_to_string(files(&rig, &turns[0].id, "pid")).unwrap();
 
@@ -580,7 +595,7 @@ async fn a_program_still_at_work_by_itself_past_the_time_its_step_was_given_is_s
 #[tokio::test]
 async fn one_that_finished_within_its_time_while_no_daemon_was_there_has_its_answer_however_long_that_was() {
     let (mut rig, hold) = rig(true).await;
-    let applied = asked_by_a_step(&rig, &asks("", "")).await;
+    let applied = asked_by_a_step(&rig, asks("asks", false, json!({}))).await;
     let turns = rig.agents.turns("builder", 10).await.unwrap();
 
     rig.stop();

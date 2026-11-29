@@ -336,7 +336,7 @@ export function ProgramFields({ value, onChange, onClose, closed, fullClosed }: 
       </label>
       {chosen?.kind === 'builtin' && providers.value.length === 1 && (
         <p class="muted">
-          Real agents come as extension packages, and none is installed yet.{' '}
+          Real agents come as packages, and none is installed yet.{' '}
           <button
             type="button"
             class="ghost link"
@@ -345,7 +345,7 @@ export function ProgramFields({ value, onChange, onClose, closed, fullClosed }: 
               showSide('extensions', false);
             }}
           >
-            Install one from Extensions
+            Install one from Packages
           </button>
         </p>
       )}

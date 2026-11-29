@@ -155,7 +155,7 @@ async fn an_agent_with_work_in_hand_or_that_a_fleet_counts_is_not_moved_and_one_
 
     // One a role counts has its project from that, and says so in the list.
     let role = json!({
-        "blueprint": "std/role", "project": "shop", "key": "workers", "wait": true,
+        "behaviour": "std/role", "project": "shop", "key": "workers", "wait": true,
         "params": { "role": "worker", "name": "shop-worker", "count": 1, "adapter": "echo" },
     });
     let applied = rig.send("/api/apply", role).await;
@@ -217,4 +217,39 @@ async fn an_agent_added_by_hand_and_in_is_moved_to_none_and_works_in_none() {
         (StatusCode::OK, &json!("cafe"), &json!(true)),
         "{back}"
     );
+}
+
+#[tokio::test]
+async fn an_agent_given_scopes_and_moved_at_once_is_given_nothing_where_the_move_is_refused() {
+    let (rig, gate) = rig().await;
+    rig.send(
+        "/api/agents",
+        json!({ "name": "maker", "adapter": "waiter", "project": "shop", "channel": "shop" }),
+    )
+    .await;
+    let held = agent(&rig, "maker").await["scopes"].clone();
+    let fewer: Vec<Value> = held.as_array().unwrap().iter().skip(1).cloned().collect();
+    assert!(!fewer.is_empty() && fewer.len() < held.as_array().unwrap().len(), "{held}");
+
+    // In the middle of answering it may not be moved, and so it is given
+    // nothing either: the move is asked before the scopes are given.
+    let before = rig.mark();
+    rig.send("/api/channels/shop/messages", json!({ "body": "@maker three palettes, please" })).await;
+    rig.event("agent.turn.started", move |event| event.seq > before && event.data["slot"] == "maker").await;
+    let both = json!({ "scopes": fewer, "project": "cafe" });
+    let mark = rig.mark();
+    let (status, refused) =
+        rig.call(Method::PATCH, "/api/agents/maker", Some(&rig.token), Some(both.clone())).await;
+    assert_eq!(status, StatusCode::CONFLICT, "{refused}");
+    assert!(why(&refused).starts_with("`maker` has 1 piece of work in hand"), "{refused}");
+    let now = agent(&rig, "maker").await;
+    assert_eq!((&now["scopes"], &now["project"]), (&held, &json!("shop")), "{now}");
+    let query = journal::EventQuery { after: mark, topics: "agent.slot.*".into(), ..Default::default() };
+    assert!(rig.said(query).await.is_empty(), "nothing of it was said to change");
+
+    // Once it has answered, both are done.
+    crate::let_go("the agent to be waiting at its hold", &gate).await;
+    rig.event("agent.turn.finished", move |event| event.seq > before && event.data["slot"] == "maker").await;
+    let (status, now) = rig.call(Method::PATCH, "/api/agents/maker", Some(&rig.token), Some(both)).await;
+    assert_eq!((status, &now["project"], &now["scopes"]), (StatusCode::OK, &json!("cafe"), &json!(fewer)));
 }

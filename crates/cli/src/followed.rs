@@ -217,7 +217,7 @@ fn shown(line: &Value) -> Value {
             "words": said["body"],
         })
     } else {
-        // What a blueprint told: from the factory's bot, in its words.
+        // What a behaviour told: from the factory's bot, in its words.
         let from = text(line, "from");
         json!({
             "message": Value::Null,

@@ -3,7 +3,7 @@
 //! and what its status came to where that changed. Asked inside the
 //! write, of the row as it was there and as it is written, whatever door
 //! the change came by (the topic's page, a table's row, `record set`, a
-//! CSV read in, a blueprint's step, an agent).
+//! CSV read in, a behaviour's step, an agent).
 
 use journal::Writing;
 use kernel::Source;

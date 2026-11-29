@@ -12,7 +12,7 @@
 //! ([`crate::usual::shipped`]).
 //!
 //! The factory's default is for whoever manages it (`admin`), and a
-//! setup with a name for whoever may add projects and apply a blueprint
+//! setup with a name for whoever may add projects and apply a behaviour
 //! (`projects:write` and `blueprints:run`): it is a list of blueprints
 //! that are applied as whoever adds a project with it, which saving one
 //! gives nobody any more than they hold.

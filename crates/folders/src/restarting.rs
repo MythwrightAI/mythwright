@@ -41,7 +41,9 @@ use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 
-use blueprint::{ActionSpec, ValueType as T};
+use behaviour::ActionSpec;
+
+use behaviour::ValueType as T;
 use conductor::{ActionCx, ActionError, ActionResult, Registry};
 use journal::Journal;
 use kernel::{BoxFut, Fields};
@@ -101,13 +103,12 @@ impl Drop for Waiting<'_> {
     }
 }
 
-/// Adds `factory.restart` to what a blueprint can do.
+/// Adds `factory.restart` to what a behaviour can do.
 pub fn register(registry: &mut Registry, restarting: Arc<Restarting>, agents: agents::Agents) {
     let spec = ActionSpec::new(
         "factory.restart",
         "Stop this factory and have what keeps it running start it again, once nothing else is under way, so that what was installed meanwhile runs from then on.",
     )
-    .example(ASKED)
     // Every run in the factory is stopped with it: the owner's to ask, as
     // a stop is.
     .capability("admin")
@@ -115,8 +116,6 @@ pub fn register(registry: &mut Registry, restarting: Arc<Restarting>, agents: ag
     .output("came", "`restarted`: it answers once the factory has started again")
     .output("version", "the version of the program that runs now")
     .output("runs_from", "`installed`, or `checkout` for one run from where it was built")
-    // Stood in, nothing is stopped: it is as though it had been.
-    .stands(json!({ "came": "restarted", "version": env!("CARGO_PKG_VERSION"), "runs_from": "installed" }))
     // Done again after the start it asked for, it finds that start.
     .idempotent();
     registry.add_fn(spec, move |cx, args| -> BoxFut<'static, ActionResult> {
@@ -223,7 +222,7 @@ async fn under_way(
             if run.status != runs::RunStatus::Running || mine.contains(&run.instance) {
                 continue;
             }
-            let of = engine.instance(&run.instance).await.map(|one| one.blueprint);
+            let of = engine.instance(&run.instance).await.map(|one| one.behaviour);
             busy.push(format!("a run of {}", of.unwrap_or_else(|_| run.instance.clone())));
         }
     }
@@ -234,22 +233,3 @@ async fn under_way(
     busy.extend(turns.into_iter().map(|slot| format!("a turn of {slot}")));
     Ok(busy)
 }
-
-/// What `factory.restart` is shown by in the Reference and the editor.
-const ASKED: &str = "\
-blueprint: take-what-was-installed
-permissions: [admin, shell]
-
-params:
-  install: { type: string, description: The command that installs the new program. }
-
-steps:
-  installed:
-    do: shell
-    with: { run: \"${params.install}\" }
-
-  restarted:
-    needs: [installed]
-    do: factory.restart
-    with: { at_rest: true }
-";

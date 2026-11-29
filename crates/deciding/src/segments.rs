@@ -3,7 +3,7 @@
 //!
 //! Whoever looks after the items of a column does a usual few things with
 //! each (a review, say), and a table of the project may say more: a row
-//! names something to be done (`does`, a blueprint), whose column's list it
+//! names something to be done (`does`, a behaviour), whose column's list it
 //! is in is whoever asks to say, and where in it (`order`). The rows are changes to the
 //! usual list and not the list: a row at an order between two usual things
 //! goes between them, a row at the order of a usual thing stands in for
@@ -11,7 +11,7 @@
 //! one item, to items with a label or to items that are part of something;
 //! of two rows at one order, the one held to more stands.
 //!
-//! Each thing in the list is a *segment*: a blueprint that is handed the
+//! Each thing in the list is a *segment*: a behaviour that is handed the
 //! item and what it declares of what was said, and that ends in a word.
 //! [`next`] says, from where an item is in the list and the word the
 //! segment there came to, what comes next: another segment is run, the
@@ -42,7 +42,7 @@
 //! (`nth`), and the one that would call more than whoever asks does at
 //! once (`most_done`) leaves the item for a person instead ([`beyond`]).
 
-use blueprint::{ActionSpec, ValueType};
+use behaviour::{ActionSpec, ValueType};
 use conductor::{ActionError, Registry};
 use serde_json::{Map, Value, json};
 
@@ -73,7 +73,7 @@ const MOST: i64 = 2;
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Usual {
     pub order: i64,
-    /// The blueprint that does it.
+    /// The behaviour that does it.
     pub does: String,
     /// It is begun and heard from, and not called and waited for: what
     /// begins it is whoever asks, with what its own row says.
@@ -87,7 +87,7 @@ pub struct Said {
     pub title: String,
     /// Whose list it is in, by what that one is called.
     pub order: i64,
-    /// The blueprint it names; nothing, to take out what is usual there.
+    /// The behaviour it names; nothing, to take out what is usual there.
     pub does: String,
     /// What it says that a segment may be handed, cell by cell.
     pub cells: Map<String, Value>,
@@ -122,16 +122,14 @@ impl Said {
             .filter(|cell| match &row[**cell] {
                 Value::Null => false,
                 Value::String(text) => !text.trim().is_empty(),
-                Value::Array(all) => all.iter().any(|one| !blueprint::expr::display(one).trim().is_empty()),
+                Value::Array(all) => all.iter().any(|one| !kernel::text::display(one).trim().is_empty()),
                 _ => true,
             })
             .map(|cell| (cell.to_string(), row[*cell].clone()))
             .collect();
         let with = row["with"]
             .as_array()
-            .map(|all| {
-                all.iter().map(blueprint::expr::display).filter(|one| !one.trim().is_empty()).collect()
-            })
+            .map(|all| all.iter().map(kernel::text::display).filter(|one| !one.trim().is_empty()).collect())
             .unwrap_or_default();
         Said {
             id: text("id"),
@@ -524,19 +522,16 @@ pub(crate) fn mapping(args: &kernel::Fields, key: &str) -> Map<String, Value> {
     args.get(key).and_then(Value::as_object).cloned().unwrap_or_default()
 }
 
-/// What a blueprint declares that it takes, or why that cannot be read.
-fn declared(source: &str) -> Result<Vec<(String, ValueType)>, String> {
-    let checked = blueprint::check(source, &blueprint::NoCatalog);
-    match checked.blueprint {
-        Some(read) => Ok(read.params.iter().map(|param| (param.name.clone(), param.ty)).collect()),
-        None => {
-            let wrong: Vec<String> = checked.errors().map(|problem| problem.message.clone()).collect();
-            Err(format!("does not read as a blueprint: {}", wrong.join("; ")))
-        }
+/// What a behaviour says it takes, or why that cannot be read.
+fn declared(engine: &conductor::Engine, source: &str) -> Result<Vec<(String, ValueType)>, String> {
+    match engine.behaviour_checked(source) {
+        Some(Ok(read)) => Ok(read.params.iter().map(|param| (param.name.clone(), param.ty)).collect()),
+        Some(Err(why)) => Err(format!("cannot be asked: {why}")),
+        None => Err("is no behaviour".to_string()),
     }
 }
 
-/// Adds what is asked here to what a blueprint can do.
+/// Adds what is asked here to what a behaviour can do.
 pub fn register(registry: &mut Registry) {
     use ValueType as T;
     // What is begun for an item by whoever goes through such a list, and what that came to.
@@ -551,7 +546,7 @@ pub fn register(registry: &mut Registry) {
         )
         .deciding()
         .arg("rows", T::List, "the rows of the table, as `rows.read` gives them")
-        .arg("usual", T::List, "what is usually done, each with its `order`, the blueprint that `does` it, and whether it is `spawned`")
+        .arg("usual", T::List, "what is usually done, each with its `order`, the behaviour that `does` it, and whether it is `spawned`")
         .arg("of", T::Object, "which rows are this list's: the cells a row of it says, and what each says")
         .required("item", T::String, "the item")
         .arg("labels", T::List, "the labels it holds")
@@ -593,7 +588,7 @@ pub fn register(registry: &mut Registry) {
         .output("spawns", "for `run`: it is begun by whoever asks, as that one usually begins it")
         .output("tells", "whoever asked for one to be begun has something to say on: it is called, or there is none to begin")
         .output("passes", "the word to say on where there is none to begin")
-        .output("name", "for `run`: the blueprint")
+        .output("name", "for `run`: the behaviour")
         .output("row", "for `run`: the row that names it; empty for one of the usual")
         .output("order", "for `run`: its order")
         .output("title", "for `run`: what it is called")
@@ -683,7 +678,7 @@ pub fn register(registry: &mut Registry) {
                 rows: rows(&args),
                 usual: usual(&args),
                 item: text(&args, "item"),
-                labels: labels.map(|all| all.iter().map(blueprint::expr::display).collect()).unwrap_or_default(),
+                labels: labels.map(|all| all.iter().map(kernel::text::display).collect()).unwrap_or_default(),
                 part_of: text(&args, "part_of"),
                 found: flag(&args, "found"),
                 status: text(&args, "status"),
@@ -741,7 +736,7 @@ pub fn register(registry: &mut Registry) {
             {
                 let says = format!(
                     "{}: there is more to do with it in {} than is gone through at once, and {} was not begun: it is \
-                     left for a person. Take a row of `segments` away, or put two of them in one blueprint",
+                     left for a person. Take a row of `segments` away, or put two of them in one behaviour",
                     asked.item, asked.here, run.title
                 );
                 came = Came::Left { says };
@@ -750,17 +745,11 @@ pub fn register(registry: &mut Registry) {
             if let Came::Run(run) = &came
                 && !run.spawned
             {
-                // Read as whoever asks may run it: a project's own file as
-                // it was vouched for, and never one nobody vouched for.
-                let source = cx.engine().text_within(cx.instance(), cx.principal(), &run.name, cx.project()).await;
+                let source = cx.engine().source_named(&run.name, cx.project()).await;
                 let fit = match source {
-                    None => Err(format!(
-                        "there is no blueprint called `{}` that may be run here: one of the project's own is \
-                         run as it was saved through the factory or applied by whoever applied the fleet",
-                        run.name
-                    )),
+                    None => Err(format!("there is no behaviour called `{}` that may be run here", run.name)),
                     // What the item holds is so of this going through too.
-                    Some(source) => declared(&source).map_err(|why| format!("`{}` {why}", run.name)).and_then(
+                    Some(source) => declared(cx.engine(), &source).map_err(|why| format!("`{}` {why}", run.name)).and_then(
                         |declared| {
                             let coming = coming(&journey, &asked.labels, &asked.here);
                             fitted(run, &mapping(&args, "own"), &coming, &declared)

@@ -148,7 +148,7 @@ fn a_move_is_a_card_taken_sent_back_or_finished_by_its_row_and_the_columns_it_is
         // Anywhere else is nothing kept.
         ("backlog", "ready", true, json!({}), USUAL, Came::Elsewhere, false, None, false),
         ("doing", "review", false, json!({ "taken": "ready" }), USUAL, Came::Elsewhere, false, None, false),
-        // A person's move settles what was asked, wherever they put it; a blueprint's does not.
+        // A person's move settles what was asked, wherever they put it; a behaviour's does not.
         (
             "doing",
             "ready",
@@ -236,7 +236,7 @@ fn a_move_is_a_card_taken_sent_back_or_finished_by_its_row_and_the_columns_it_is
     for word in Came::ALL {
         assert!(reached.contains(word), "no case reaches `{}`", word.word());
     }
-    // Sent back by a blueprint that says it is no verdict on the work (to
+    // Sent back by a behaviour that says it is no verdict on the work (to
     // be brought up to date): nothing is counted, nor kept. Said of a
     // person's move, it is not heeded; and a card finished is finished.
     let row = json!({ "taken": "ready", "rounds": 1 });

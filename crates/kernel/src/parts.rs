@@ -1,5 +1,5 @@
-//! The parts of something a blueprint tells somebody: what a told line
-//! holds beside its words, chosen by the blueprint that tells, and what
+//! The parts of something a behaviour tells somebody: what a told line
+//! holds beside its words, chosen by the behaviour that tells, and what
 //! each comes to when it is read and pressed.
 //!
 //! A part is a mapping with a `kind` and the words that kind takes. Two
@@ -51,7 +51,10 @@
 use serde_json::{Map, Value, json};
 
 mod read;
-pub use read::{Chosen, MOST_SAID, Measured, brief, chosen, columns, in_seconds, measured, run_called, tabs};
+pub use read::{
+    Chosen, MOST_SAID, Measured, brief, chosen, columns, in_seconds, instance_called, measured, run_called,
+    tabs,
+};
 
 /// The kinds a part may be, in the order they are offered.
 pub const KINDS: &[&str] = &["links", "cards", "message", "rows", "runs", "measures"];
@@ -76,7 +79,7 @@ pub const MOST_LAST: usize = 100;
 pub const MOST_TAB: usize = 40;
 
 /// What is written inside a step's `parts`: each part, as one of them is
-/// said (`blueprint::inside`), for the editor, the notes and the client.
+/// said (`behaviour::inside`), for the editor, the notes and the client.
 pub const INSIDE: &[(&str, &str, &str)] = &[
     ("kind", "string", "what the part is"),
     (
@@ -119,7 +122,7 @@ pub const INSIDE: &[(&str, &str, &str)] = &[
     (
         "project",
         "string",
-        "of `cards`, `rows` and `runs`: whose board, table or runs; the project the text is applied for where it says none",
+        "of `cards`, `rows` and `runs`: whose board, table or runs; the project the behaviour is applied for where it says none",
     ),
     ("table", "string", "of `rows`: the table, by its name"),
     ("ids", "list", "of `rows`: the rows, each by its id, in the order listed; or say `saying`"),
@@ -428,7 +431,7 @@ fn filled(kind: &str, part: &Map<String, Value>, project: Option<&str>) -> Resul
     let project = of_project(part, project)?;
     if project.is_empty() {
         return Err(
-            "a part of `cards` is of a project's board: say `project`, or apply the text for one".into()
+            "a part of `cards` is of a project's board: say `project`, or start the behaviour that says it for one".into()
         );
     }
     let reason = match part.get("reason") {
@@ -481,7 +484,7 @@ fn rows(part: &Map<String, Value>, project: Option<&str>) -> Result<Value, Strin
     let project = of_project(part, project)?;
     if project.is_empty() {
         return Err(
-            "a part of `rows` is of a project's table: say `project`, or apply the text for one".into()
+            "a part of `rows` is of a project's table: say `project`, or start the behaviour that says it for one".into()
         );
     }
     let ids = words(part, "ids", MOST_ROWS)?;
@@ -529,7 +532,7 @@ fn runs(part: &Map<String, Value>, project: Option<&str>) -> Result<Value, Strin
     let project = of_project(part, project)?;
     if project.is_empty() && *by != "instance" {
         return Err(format!(
-            "a part of `runs` by its `{by}` is of a project's: say `project`, or apply the text for one"
+            "a part of `runs` by its `{by}` is of a project's: say `project`, or start the behaviour that says it for one"
         ));
     }
     let mut kept =
@@ -824,7 +827,7 @@ pub fn thread(lines: &[Line], column: &str) -> Vec<Line> {
     };
     let from = lines.iter().rposition(came).map_or(0, |at| at + 1);
     let said = lines[from..].iter().filter(|line| line.said());
-    // A question is its agent's, whoever's blueprint said it.
+    // A question is its agent's, whoever's behaviour said it.
     said.map(|line| match line.topic == ASKED && !line.agent.is_empty() {
         true => Line { actor: format!("agent:{}", line.agent), who: line.agent.clone(), ..line.clone() },
         false => line.clone(),

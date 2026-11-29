@@ -1,5 +1,5 @@
 //! The stand-in for a program (`crates/hosting/standin`): how a test has
-//! a blueprint start it, how one is held until the test lets it go, and
+//! a behaviour start it, how one is held until the test lets it go, and
 //! that it does what its words say.
 //!
 //! It is a program and not a line of a shell, so that what is held here
@@ -25,7 +25,18 @@ mod let_go;
 mod line;
 #[path = "../../standin/listening.rs"]
 mod listening;
-pub use cmd::{cmd, word};
+pub use cmd::cmd;
+
+/// What `cmd` is given for the stand-in to do `words`, as a list of the
+/// words the program is started with: what the suite's own behaviours hand
+/// on as they decide (`crate::plan`). Read back from what [`cmd`] writes,
+/// as the suites that write it for a text did.
+pub fn argv(words: &[&str]) -> serde_json::Value {
+    let listed = cmd(words);
+    let inner = &listed[2..listed.len() - 2];
+    let all: Vec<String> = inner.split("', '").map(|one| one.replace("''", "'")).collect();
+    serde_json::json!(all)
+}
 pub use hold::Hold;
 pub use line::line;
 

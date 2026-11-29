@@ -30,7 +30,7 @@ fn slug(url: &str) -> String {
 /// A name that is an agent's: what a factory makes of any, and so
 /// nothing that leads out of the folder the credentials are kept in.
 fn named(name: &str) -> Result<&str, String> {
-    match !name.is_empty() && blueprint::expr::slug(name) == name {
+    match !name.is_empty() && kernel::text::slug(name) == name {
         true => Ok(name),
         false => Err(format!(
             "`{name}` is not an agent's name: one is lowercase letters, digits and dashes, as `{} agent list` \

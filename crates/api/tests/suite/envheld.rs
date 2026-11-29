@@ -73,12 +73,12 @@ impl Scenario for Held {
             0 => {
                 let rig = &play.rig;
                 let who = rig.node().app.studio.identity.authenticate(&rig.token).await.unwrap();
+                let named = rig.loaded(RELEASE).await;
                 let request = conductor::Apply {
-                    source: Some(RELEASE.to_string()),
                     key: Some("release".into()),
                     project: Some("shop".into()),
                     environment: Some(String::new()),
-                    ..conductor::Apply::new("release", who)
+                    ..conductor::Apply::new(&named, who)
                 };
                 rig.node().app.engine.apply(request).await.unwrap();
             }
@@ -118,7 +118,7 @@ impl Scenario for Held {
             .as_array()
             .into_iter()
             .flatten()
-            .map(|one| json!([one["blueprint"], one["key"], one["environment"], one["status"]]))
+            .map(|one| json!([one["behaviour"], one["key"], one["environment"], one["status"]]))
             .collect();
         ran.sort_by_key(Value::to_string);
         let asked = rig.read("/api/asked").await;

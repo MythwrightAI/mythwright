@@ -24,7 +24,7 @@
 //!
 //! A service that signs no time can be sent again by anyone who saw the
 //! call, for as long as its secret stands. That is the service's choice
-//! and not something that can be made up for here; `docs/blueprints.md`
+//! and not something that can be made up for here; `docs/behaviours.md`
 //! says so where it describes callers.
 //!
 //! It came out of the daemon (`api`), which offers it under the name it
@@ -36,8 +36,8 @@ use std::collections::{HashMap, VecDeque};
 
 use base64::Engine;
 use base64::engine::general_purpose::STANDARD;
-use blueprint::RESERVED_TOPICS;
-use blueprint::validate::is_topic;
+use behaviour::RESERVED_TOPICS;
+use behaviour::is_topic;
 use hmac::{Hmac, KeyInit, Mac};
 use serde::{Deserialize, Serialize};
 use sha2::Sha256;
@@ -155,7 +155,7 @@ impl Caller {
     }
 
     pub fn within_ms(&self) -> Result<i64, String> {
-        blueprint::duration::parse(&self.within).map(|ms| ms as i64).map_err(|err| format!("`within`: {err}"))
+        kernel::duration::parse(&self.within).map(|ms| ms as i64).map_err(|err| format!("`within`: {err}"))
     }
 
     fn parts(&self) -> Result<Vec<Part<'_>>, String> {
@@ -197,7 +197,7 @@ impl Caller {
         if RESERVED_TOPICS.contains(&self.topic.split('.').next().unwrap_or_default()) {
             return Some(format!(
                 "`{}` is in a namespace only the system may publish under; a caller says a topic of your \
-                 blueprint's own",
+                 behaviour's own",
                 self.topic
             ));
         }

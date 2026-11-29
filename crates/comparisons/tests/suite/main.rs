@@ -1,13 +1,16 @@
 //! One test binary for the crate; add modules here.
 //!
 //! A conductor with nothing above it but comparisons: a journal in
-//! memory, a library in memory, and the few actions these tests have
-//! their blueprints do. Nothing waits on real time: the clock is the
-//! test's, and what is waited for is an event.
+//! memory, the few actions these tests have their behaviours decide, the
+//! behaviours of the suite's own ([`plan`]) and words of its own
+//! ([`Words`]). Nothing waits on real time: the clock is the test's, and
+//! what is waited for is an event.
+
+#[path = "../../../runs/tests/suite/plan.rs"]
+pub mod plan;
 
 mod accepted;
 mod asked;
-mod beside;
 mod compared;
 mod once;
 mod rolled;
@@ -16,9 +19,9 @@ use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
-use blueprint::ActionSpec;
+use behaviour::ActionSpec;
 use comparisons::Comparisons;
-use conductor::{ActionResult, Applied, Apply, Engine, MemoryLibrary, Registry};
+use conductor::{ActionResult, Applied, Apply, Engine, Registry};
 use journal::{EventQuery, Journal, Logs};
 use kernel::{BoxFut, Event, ManualClock, Principal, PrincipalKind};
 use serde_json::{Value, json};
@@ -60,7 +63,10 @@ pub struct Rig {
     pub compared: Comparisons,
     pub clock: ManualClock,
     pub journal: Journal,
-    pub library: Arc<MemoryLibrary>,
+    /// The behaviours the tests make, found by name ([`Rig::plan`]).
+    pub planned: Arc<plan::Planned>,
+    /// The words that ship, and each project's own, as the tests write them.
+    pub words: Arc<Words>,
     pub shared: Arc<Shared>,
     logs: Logs,
     dir: std::path::PathBuf,
@@ -86,14 +92,14 @@ fn registry(shared: &Arc<Shared>) -> Registry {
     let counts = shared.clone();
     registry.add_fn(
         ActionSpec::new("test.count", "Count calls under a key.")
-            .required("key", blueprint::ValueType::String, "the counter")
+            .required("key", behaviour::ValueType::String, "the counter")
             .idempotent(),
         move |_, args| -> BoxFut<'static, ActionResult> {
             let counts = counts.clone();
             Box::pin(async move { Ok(json!({ "count": counts.bump(args["key"].as_str().unwrap()) })) })
         },
     );
-    // What a blueprint links is read by the runner's own action, which is
+    // What a behaviour names is read by the runner's own action, which is
     // where a way's other words are given in place of a file.
     blocks::words::register(&mut registry);
     comparisons::register(&mut registry);
@@ -129,9 +135,9 @@ impl Rig {
             .join(format!("comparisons-{}", kernel::id::secret()));
         let logs = Logs::new(dir.clone());
         let shared = Arc::new(Shared::default());
-        let library = Arc::new(MemoryLibrary::new());
-        let (engine, compared) = conductor(&journal, &logs, &shared, &library).await;
-        Rig { engine, compared, clock, journal, library, shared, logs, dir, order }
+        let (planned, words) = (Arc::default(), Arc::default());
+        let (engine, compared) = conductor(&journal, &logs, &shared, &planned, &words).await;
+        Rig { engine, compared, clock, journal, planned, words, shared, logs, dir, order }
     }
 
     /// Stops the conductor as a crash would, then starts a new one on the
@@ -143,7 +149,7 @@ impl Rig {
         // in place of the new: whoever counted is gone with it.
         self.engine.halted().await;
         (self.engine, self.compared) =
-            conductor(&self.journal, &self.logs, &self.shared, &self.library).await;
+            conductor(&self.journal, &self.logs, &self.shared, &self.planned, &self.words).await;
         self.engine.resume().await.unwrap();
     }
 
@@ -154,18 +160,25 @@ impl Rig {
         self.engine.halt();
         self.engine.halted().await;
         (self.engine, self.compared) =
-            conductor(&self.journal, &self.logs, &self.shared, &self.library).await;
+            conductor(&self.journal, &self.logs, &self.shared, &self.planned, &self.words).await;
     }
 
-    pub fn request(&self, source: &str, params: Value) -> Apply {
-        let name =
-            blueprint::check(source, &blueprint::NoCatalog).blueprint.map(|b| b.name).unwrap_or_default();
-        Apply { source: Some(source.to_string()), params: kernel::fields(params), ..Apply::new(name, user()) }
+    /// Makes `plan` one of the behaviours found by name.
+    pub fn plan(&self, plan: Arc<plan::Plan>) -> String {
+        let named = plan.named();
+        self.planned.add(plan);
+        named
     }
 
-    pub async fn apply(&self, source: &str, params: Value) -> Applied {
+    /// What applies `plan`, told `params`, as somebody would.
+    pub fn request(&self, plan: Arc<plan::Plan>, params: Value) -> Apply {
+        let name = self.plan(plan);
+        Apply { params: kernel::fields(params), ..Apply::new(name, user()) }
+    }
+
+    pub async fn apply(&self, plan: Arc<plan::Plan>, params: Value) -> Applied {
         self.engine
-            .apply(self.request(source, params))
+            .apply(self.request(plan, params))
             .await
             .unwrap_or_else(|err| panic!("apply failed: {}", err.message))
     }
@@ -197,9 +210,12 @@ async fn conductor(
     journal: &Journal,
     logs: &Logs,
     shared: &Arc<Shared>,
-    library: &Arc<MemoryLibrary>,
+    planned: &Arc<plan::Planned>,
+    words: &Arc<Words>,
 ) -> (Engine, Comparisons) {
-    let engine = Engine::new(journal.clone(), logs.clone(), registry(shared), library.clone()).await.unwrap();
+    let engine = Engine::new(journal.clone(), logs.clone(), registry(shared)).await.unwrap();
+    engine.set_behaviours(planned.clone());
+    engine.set_words(words.clone());
     let compared = Comparisons::attach(&engine);
     (engine, compared)
 }
@@ -221,4 +237,33 @@ pub async fn handled(rig: &Rig, flow: &str, count: usize) {
         }
     })
     .await;
+}
+
+/// The words of the suite's own: those that ship, by their names
+/// (`test/prompts/work.md`), and each project's own, by the project and
+/// the name in its place (`prompts/mine.md`), each written by a test.
+#[derive(Default)]
+pub struct Words {
+    shipped: Mutex<HashMap<String, String>>,
+    own: Mutex<HashMap<(String, String), String>>,
+}
+
+impl Words {
+    pub fn ship(&self, name: &str, text: &str) {
+        self.shipped.lock().unwrap().insert(name.to_string(), text.to_string());
+    }
+
+    pub fn own_of(&self, project: &str, name: &str, text: &str) {
+        self.own.lock().unwrap().insert((project.to_string(), name.to_string()), text.to_string());
+    }
+}
+
+impl conductor::words::Words for Words {
+    fn shipped(&self, name: &str) -> Option<String> {
+        self.shipped.lock().unwrap().get(name).cloned()
+    }
+
+    fn own(&self, project: &str, name: &str) -> Option<String> {
+        self.own.lock().unwrap().get(&(project.to_string(), name.to_string())).cloned()
+    }
 }

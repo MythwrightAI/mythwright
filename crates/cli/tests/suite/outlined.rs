@@ -98,7 +98,7 @@ async fn a_table_is_called_something_else_from_a_terminal_and_back_its_name_as_i
     rig.run(&["apply", file.to_str().unwrap(), "--project", "shop"]).await.ok();
     let called = rig.run(&["record", "title", "shop", "test-runs", "Runs", "of", "tests"]).await.ok();
     assert!(called.contains("`test-runs` of `shop` is called Runs of tests now"), "{called}");
-    // Called what its blueprint calls it again.
+    // Called what its behaviour calls it again.
     let usual = rig.run(&["record", "title", "shop", "test-runs", "--usual"]).await.ok();
     assert!(usual.contains("is called Test runs now"), "{usual}");
     // Saying both, or neither, is refused before anything is asked; a board keeps its words.

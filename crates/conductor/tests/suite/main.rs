@@ -4,92 +4,25 @@
 //! park on a [`ManualClock`] that the test advances, and steps that need to
 //! be caught mid-flight park on a named gate that the test opens.
 
-mod addressed;
-mod alone;
 mod amiss;
-mod answered;
 mod anywhere;
-mod apart;
-mod as_taken;
-mod asking;
-mod authority;
-mod begun;
-mod below;
-mod beside;
-mod brought;
-mod called_off;
-mod carried;
-mod chained;
-mod chains;
-mod compiled;
-mod compose;
-mod costs;
+mod behaved;
 mod counted;
-mod current;
-mod cut_first;
-mod decides;
-mod deepest;
-mod elsewhere;
-mod endings;
-mod failure;
-mod flow;
-mod forked;
-mod handlers;
-mod heard;
-mod held;
-mod in_turn;
 mod judged;
-mod labels;
-mod left;
 mod lent;
-mod letgo;
-mod lifecycle;
-mod linked;
-mod loops;
-mod meets;
-mod ordered;
-mod owed;
-mod passed;
-mod pinned;
-mod plain;
-mod plainly;
 mod plays;
-mod profile;
-mod ran_out;
-mod reached;
-mod refused;
-mod rested;
-mod rule;
-mod said;
-mod settled;
-mod several;
-mod started;
-mod state;
 mod stepped;
 mod stops;
-mod taken;
-mod taken_whole;
-mod taking;
-mod task;
-mod time;
-mod told;
-mod turns;
-mod unbegun;
-mod under;
-mod under_way;
-mod waited;
 mod ways;
-mod whose;
 mod written;
 
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
-use blueprint::{ActionSpec, ValueType};
+use behaviour::{ActionSpec, ValueType};
 use conductor::{
-    ActionCx, ActionError, ActionResult, Applied, Apply, Engine, InstanceInfo, MemoryLibrary, Registry,
-    RunInfo, StepInfo,
+    ActionCx, ActionError, ActionResult, Applied, Apply, Engine, InstanceInfo, Registry, RunInfo, StepInfo,
 };
 use journal::{EventQuery, Journal, Logs, Order};
 use kernel::{BoxFut, Event, Fields, ManualClock, Principal, PrincipalKind};
@@ -227,7 +160,6 @@ pub struct Rig {
     pub engine: Engine,
     pub clock: ManualClock,
     pub journal: Journal,
-    pub library: Arc<MemoryLibrary>,
     pub shared: Arc<Shared>,
     logs: Logs,
     dir: std::path::PathBuf,
@@ -253,7 +185,7 @@ impl Drop for Rig {
     }
 }
 
-fn action<F, Fut>(registry: &mut Registry, spec: ActionSpec, shared: &Arc<Shared>, run: F)
+pub(crate) fn action<F, Fut>(registry: &mut Registry, spec: ActionSpec, shared: &Arc<Shared>, run: F)
 where
     F: Fn(ActionCx, Fields, Arc<Shared>) -> Fut + Send + Sync + 'static,
     Fut: Future<Output = ActionResult> + Send + 'static,
@@ -308,7 +240,7 @@ fn registry(shared: &Arc<Shared>) -> Registry {
         ActionSpec::new("test.sleep", "Take this long.").required("for", Duration, "how long").idempotent(),
         shared,
         |cx, args, _| async move {
-            let millis = blueprint::duration::parse(args["for"].as_str().unwrap()).unwrap();
+            let millis = kernel::duration::parse(args["for"].as_str().unwrap()).unwrap();
             cx.sleep(std::time::Duration::from_millis(millis)).await?;
             Ok(json!({ "slept_ms": millis }))
         },
@@ -399,7 +331,6 @@ fn registry(shared: &Arc<Shared>) -> Registry {
             Ok(json!({ "again": cx.again() }))
         },
     );
-    left::register(&mut registry, shared);
     action(
         &mut registry,
         ActionSpec::new(
@@ -455,7 +386,7 @@ fn registry(shared: &Arc<Shared>) -> Registry {
                 cx.log('o', line.as_str().unwrap_or_default());
             }
             if let Some(long) = args.get("for").and_then(Value::as_str) {
-                let millis = blueprint::duration::parse(long).unwrap();
+                let millis = kernel::duration::parse(long).unwrap();
                 cx.sleep(std::time::Duration::from_millis(millis)).await?;
             }
             Ok(json!({ "spoke": true }))
@@ -472,9 +403,10 @@ fn registry(shared: &Arc<Shared>) -> Registry {
             "which gate",
         ),
     });
+    plays::meets::stand_ins(&mut registry, shared);
+    plays::left::stand_ins(&mut registry, shared);
+    plays::alone::stand_ins(&mut registry, shared);
     registry.also(Arc::new(lent::Lent(shared.clone())));
-    meets::stand_ins(&mut registry, shared);
-    handlers::stand_ins(&mut registry, shared);
     registry
 }
 
@@ -578,11 +510,10 @@ impl Rig {
         journal.orders_by(order.clone());
         let logs = Logs::new(dir.clone());
         let shared = Arc::new(Shared::default());
-        let library = Arc::new(MemoryLibrary::new());
-        let engine =
-            Engine::new(journal.clone(), logs.clone(), registry(&shared), library.clone()).await.unwrap();
+        let engine = Engine::new(journal.clone(), logs.clone(), registry(&shared)).await.unwrap();
+        behaved::install(&engine);
         let (stopping, project, starting) = (0, None, None);
-        Rig { stopping, engine, clock, journal, library, shared, logs, dir, order, project, starting }
+        Rig { stopping, engine, clock, journal, shared, logs, dir, order, project, starting }
     }
 
     /// The journal in a rig's file, opened, with the journals of its
@@ -669,14 +600,9 @@ impl Rig {
             let owed = db.call(|connection| connection.query_row(crate::STOPPING, [], |row| row.get(0)));
             self.stopping += owed.await.unwrap_or(0i64) as usize;
         }
-        self.engine = Engine::new(
-            self.journal.clone(),
-            self.logs.clone(),
-            registry(&self.shared),
-            self.library.clone(),
-        )
-        .await
-        .unwrap();
+        self.engine =
+            Engine::new(self.journal.clone(), self.logs.clone(), registry(&self.shared)).await.unwrap();
+        behaved::install(&self.engine);
         // A start goes over everything alive, and what it takes up goes
         // on beside it. Which of them comes to something first is not
         // left to the machine: the database is held from before the
@@ -724,20 +650,18 @@ impl Rig {
         // Nothing of the old one is left to take what the test then gives
         // (a gate it opens, time it lets pass) in place of the new.
         self.engine.halted().await;
-        self.engine = Engine::new(
-            self.journal.clone(),
-            self.logs.clone(),
-            registry(&self.shared),
-            self.library.clone(),
-        )
-        .await
-        .unwrap();
+        self.engine =
+            Engine::new(self.journal.clone(), self.logs.clone(), registry(&self.shared)).await.unwrap();
+        behaved::install(&self.engine);
         self.engine.resume().await.unwrap();
     }
 
     pub fn request(&self, source: &str, params: Value) -> Apply {
-        let name =
-            blueprint::check(source, &blueprint::NoCatalog).blueprint.map(|b| b.name).unwrap_or_default();
+        // What names a behaviour is applied under the behaviour's name.
+        let Some((name, version)) = behaviour::of_source(source) else {
+            panic!("the rig applies behaviours only, and was handed {source}")
+        };
+        let name = behaviour::named(name, version);
         // The project's, where the rig applies for one.
         let project = self.project.clone();
         Apply {
@@ -911,7 +835,7 @@ impl Rig {
     /// more sleeps than it had at `since`.
     pub async fn advance_after(&self, since: u64, sleeps: u64, by: &str) {
         self.soon("the code under test to sleep", self.clock.sleeps_started(since + sleeps)).await;
-        self.clock.advance(Duration::from_millis(blueprint::duration::parse(by).unwrap()));
+        self.clock.advance(Duration::from_millis(kernel::duration::parse(by).unwrap()));
     }
 }
 
@@ -950,7 +874,7 @@ pub fn step<'a>(run: &'a RunInfo, id: &str) -> &'a StepInfo {
     run.steps.iter().find(|step| step.step == id).unwrap_or_else(|| panic!("run has no step `{id}`"))
 }
 
-/// `(step, status)` for every step of a run, in the blueprint's order.
+/// `(step, status)` for every step of a run, in the behaviour's order.
 pub fn statuses(run: &RunInfo, order: &[&str]) -> Vec<(String, &'static str)> {
     order.iter().map(|id| (id.to_string(), step(run, id).status.as_str())).collect()
 }

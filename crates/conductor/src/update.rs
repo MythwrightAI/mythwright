@@ -75,13 +75,15 @@
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU64, Ordering};
 
-use blueprint::{Blueprint, Labels};
+use runs::Shape;
+
+use behaviour::Labels;
 use kernel::{BoxFut, Error, Principal, Result, Source};
 use runs::{Definition, InstanceInfo, InstanceStatus, RunStatus, Started};
 use serde_json::json;
 use tokio::sync::OwnedMutexGuard;
 
-use crate::asked::Apply;
+use crate::apply::Apply;
 use crate::engine::{Applied, Engine, Live, initial_state};
 use crate::reach::Read;
 
@@ -135,7 +137,7 @@ pub enum Took {
     InPlace,
 }
 
-pub(crate) use texts::ran::may_apply_over;
+pub(crate) use runs::ran::may_apply_over;
 
 /// How the sentence ends that says an instance ended as it was applied
 /// over ([`ended_meanwhile`]), which is what it is known by.
@@ -196,20 +198,15 @@ impl Turn {
 
 impl Engine {
     /// Takes the turn of `existing` at being applied over, for `by`, who
-    /// asks for `blueprint`: waited for where somebody else has it.
-    pub(crate) async fn turn_of(
-        &self,
-        existing: &InstanceInfo,
-        blueprint: &Arc<Blueprint>,
-        by: &Principal,
-    ) -> Turn {
+    /// asks for `shape`: waited for where somebody else has it.
+    pub(crate) async fn turn_of(&self, existing: &InstanceInfo, shape: &Arc<Shape>, by: &Principal) -> Turn {
         let (live, loaded) = match self.live(&existing.id) {
             Some(live) => (live, false),
             // Loaded as what is being asked for, text and authority both: a
             // text is never held with the authority of the one before it.
             None => {
                 let asked = InstanceInfo { principal: by.clone(), ..existing.clone() };
-                (self.register(&asked, blueprint.clone()), true)
+                (self.register(&asked, shape.clone()), true)
             }
         };
         let applying = Some(live.apply_lock.clone().lock_owned().await);
@@ -233,17 +230,15 @@ impl Engine {
         within: Option<String>,
     ) -> Result<Applied> {
         let (id, key) = (existing.id.clone(), existing.key.clone());
-        // Whoever asks vouches for the project's own texts as they
-        // stand; what an instance does is held to what was vouched for.
-        let asked = (caller.is_none(), within.clone());
-        // Somebody asking, and no instance on its own behalf: what is
-        // reached is pinned for the instance, or said to have changed.
-        let person = caller.is_none() && within.is_none();
         let asks = caller.as_ref().and_then(|step| step.instance.clone()).or_else(|| within.clone());
         let spawned = caller.as_ref().filter(|_| matches!(asker, Asker::Spawn { .. }));
         let step = spawned
             .and_then(|step| Some(crate::carry::asked_by(step.run.as_deref()?, step.step.as_deref()?)));
-        let mut turn = self.turn_of(&existing, &read.blueprint, &request.principal).await;
+        if let Some(held) = self.held_to(&existing, &read.source, &request, asker) {
+            request.source = Some(held);
+            read = self.read(&request, caller.clone(), within.as_deref()).await?;
+        }
+        let mut turn = self.turn_of(&existing, &read.shape, &request.principal).await;
         if turn.given_since(at) {
             if let Some(now) = self.inner.store.instance(&id).await? {
                 existing = now;
@@ -253,72 +248,62 @@ impl Engine {
             if as_it_is {
                 request.params = existing.params.clone();
             }
-            read = self.read(&request, caller, within.as_deref()).await?;
-            // Named by what its text is called, which is now another:
-            // it is not what is asked for any more.
-            if request.key.is_none() && read.blueprint.name != key {
+            read = self.read(&request, caller.clone(), within.as_deref()).await?;
+            if let Some(held) = self.held_to(&existing, &read.source, &request, asker) {
+                request.source = Some(held);
+                read = self.read(&request, caller, within.as_deref()).await?;
+            }
+            // Named by what it runs, which is now another: it is not
+            // what is asked for any more.
+            if request.key.is_none() && crate::asked::keyed(&read.shape, &read.source) != key {
                 return Err(ended_meanwhile(&key));
             }
         }
-        // Moved on by somebody by itself to a text that ships, it goes on
-        // with that whatever the tree above it is held to: what is above
-        // it, applied again, does not move it back. Only taking what ships
-        // above it moves it with the rest ([`Engine::unpin_below`]).
-        if !person && request.source.is_none() && read.blueprint.name == existing.blueprint {
-            read = self.its_own(&existing, &request, read).await?;
-        }
-        let project = request.project.as_deref();
-        let Read { source, blueprint, mut reaches, params } = read;
-        let top = (request.parent.is_none(), (blueprint.name.as_str(), request.take));
-        let vouched = self.answered(&id, project, top, &request.principal, asked).await;
-        // What it reaches moves with it when whoever asks says to
-        // take the texts as they now are, or when it comes itself
-        // to another text that ships: a text and what it names
-        // are released together. Otherwise it goes on with what
-        // it reached before, and is told what has changed since.
-        let another = self.comes_to_another(&request, &existing, &source);
-        let was = self.pinned_now(&id).await;
-        let mut unpinned = Vec::new();
-        let reached = match person {
-            true => {
-                // Its own text goes back with the rest only where it moved with them.
-                let moved = (request.take || another).then(|| another.then_some(existing.source.as_str()));
-                if moved.is_some() {
-                    // What is under it moves with it, whatever it was held to.
-                    unpinned = self.unpin_below(&id).await;
-                    // Below something else, it is held to its own text
-                    // from now, as what is above it is not, and to what
-                    // ships now of what that is held to.
-                    if existing.parent.is_some() {
-                        reaches.push((existing.blueprint.clone(), source.clone()));
-                        let above = self.held_above(&existing, &reaches).await;
-                        reaches.extend(above);
-                    }
-                }
-                self.repin(&id, project, &reaches, moved).await
-            }
-            false => Default::default(),
-        };
-        let revision = blueprint::revision(&source);
+        let Read { source, shape, params } = read;
+        let revision = kernel::text::revision(&source);
         let (by, heard) = (Some(request.principal.clone()), crate::whose::taken());
         let definition =
             Definition { revision, source, params, principal: by, state: None, before: None, heard };
         let how = How { force: request.force, asker, step, held: false };
-        match self.reapply(&mut turn, existing, blueprint, definition, request.labels.clone(), how).await {
-            Ok(applied) => Ok(Applied { vouched, reached, ..applied }),
+        match self.reapply(&mut turn, existing, shape, definition, request.labels.clone(), how).await {
+            Ok(applied) => Ok(applied),
             Err(refused) => {
-                // Refused, the instance is as it was, and so is what it reaches.
-                if !reached.taken.is_empty() || !unpinned.is_empty() {
-                    self.pin_back(&id, was).await;
-                }
-                for (below, pins) in unpinned {
-                    self.pin_back(&below, pins).await;
-                }
                 drop(turn);
                 // Met as it was being stopped, it is waited for.
                 Err(self.met(refused, &id, &key, asks.as_deref()).await)
             }
         }
+    }
+
+    /// What a child that is running is held to where what is above it
+    /// starts or calls it again by its name: the version it runs, where
+    /// that or what its name finds now is one somebody loaded (a project's
+    /// own, or the factory's) and the two differ. So a stage, a pool or
+    /// anything else running is moved onto a project's own, or back off
+    /// it, only by being applied again by hand (`apply --instance <id>
+    /// --take`, or by its name), as a tree's pins held it to a text until
+    /// `take`; what begins after takes what its name finds. Between
+    /// versions of what ships it follows the program, whose code it is.
+    pub(crate) fn held_to(
+        &self,
+        existing: &InstanceInfo,
+        found: &str,
+        request: &Apply,
+        asker: Asker,
+    ) -> Option<String> {
+        // A `call` of one running (a round its stage asks for again as it
+        // takes up what it had, an arrangement its fleet calls again) is
+        // work in hand: it goes on as it began.
+        if request.source.is_some()
+            || behaviour::split(&request.behaviour).is_some()
+            || asker == Asker::Person
+        {
+            return None;
+        }
+        let ((had, _), (now, _)) = (behaviour::of_source(&existing.source)?, behaviour::of_source(found)?);
+        let moved = had == now && existing.source != found;
+        (moved && (self.loaded_source(&existing.source) || self.loaded_source(found)))
+            .then(|| existing.source.clone())
     }
 
     /// An apply, for whoever asks: somebody, an instance on its own
@@ -362,7 +347,7 @@ impl Engine {
         &self,
         turn: &mut Turn,
         existing: InstanceInfo,
-        blueprint: Arc<Blueprint>,
+        shape: Arc<Shape>,
         mut definition: Definition,
         labels: Labels,
         How { force, asker, step, held }: How,
@@ -385,20 +370,13 @@ impl Engine {
         if let Some(met) = self.meets(&existing, loaded) {
             return Err(met);
         }
-        let nothing = Applied {
-            instance: existing.id.clone(),
-            run: None,
-            created: false,
-            changed: false,
-            took: None,
-            vouched: Default::default(),
-            reached: Default::default(),
-        };
+        let nothing =
+            Applied { instance: existing.id.clone(), run: None, created: false, changed: false, took: None };
         // The look below asks with the params the instance has, which
         // are those it has now: whoever looked read them before it had
         // the turn, and may have read them long before.
         if asker == Asker::Below {
-            match blueprint.resolve_params(&existing.params) {
+            match shape.resolve_params(&existing.params) {
                 Ok(params) => definition.params = params,
                 Err(_) => {
                     if loaded {
@@ -417,10 +395,7 @@ impl Engine {
         // applied it, and nobody's authority is given to it or taken from
         // it by asking for what is there. Only an update that takes changes
         // hands.
-        // A text that differs from the one it runs only in how it is laid
-        // out and what its comments say is the text it runs.
-        let same_text = existing.revision == definition.revision
-            || blueprint::means_the_same(&existing.source, &definition.source);
+        let same_text = existing.revision == definition.revision;
         let same = same_text && existing.params == definition.params;
         // Asked for what it is in the middle of: its steps go on as they
         // are, and whoever asked is given the run to wait on. Starting
@@ -481,24 +456,15 @@ impl Engine {
             return Ok(nothing);
         }
 
-        // Where a taken text lands by its steps being run again, another
-        // text is taken that way whoever asks ([`crate::taking`]).
-        let again = !same_text && self.lands_again();
         // 2 and what a `call` asks: the steps, whatever else is so.
-        let gently = !force && !again && asker != Asker::Call;
+        let gently = !force && asker != Asker::Call;
         // 3. A text that says how a running instance takes it is taken that
         // way by one whose steps have settled ([`crate::carry`]).
-        let carried = gently && blueprint.on_update.is_some() && existing.status == InstanceStatus::Active;
-        // 4. Another text that begins as its own does, with the params it
-        // has: there is nothing in its steps to run again. Not while an
-        // update of it may yet be undone, which is not added to.
-        let in_place = gently
-            && !carried
-            && !same_text
-            && existing.params == definition.params
-            && existing.status.is_live()
-            && live.previous.lock().expect("live lock").is_none()
-            && crate::current::begins_alike(&existing.source, &definition.source);
+        let carried = gently && shape.on_update.is_some() && existing.status == InstanceStatus::Active;
+        // 4. Taking another where it is, with nothing run again, as a text
+        // that began as its own did was taken: for a behaviour that says
+        // so (`Meta.in_place`), of an instance whose steps have settled.
+        let in_place = gently && !carried && shape.in_place && existing.status == InstanceStatus::Active;
         // 5. Its steps run again; which the look below a parent asks only
         // of a text that ships, as the tree above it is held to it, of an
         // instance whose steps have settled. One whose steps are under way
@@ -513,7 +479,7 @@ impl Engine {
             && !in_place
             && existing.status == InstanceStatus::Active
             && under_way.is_none();
-        if asker == Asker::Below && !carried && !in_place && !again && !renewed {
+        if asker == Asker::Below && !carried && !in_place && !renewed {
             if loaded {
                 self.forget(&existing.id);
             }
@@ -522,8 +488,14 @@ impl Engine {
 
         // Everything that can refuse the update comes before anything is
         // changed, so that a refusal leaves the instance exactly as it was.
-        let state = may_apply_over(&existing, &blueprint, &by).and_then(|()| {
-            initial_state(self, &blueprint, (&definition.params, self.seen_by(&live)), &live.meta().state)
+        // What it keeps is read here and written with the text in one turn
+        // of its setting: a run of its handlers under way goes on beside
+        // this on the text it began with, and what that run keeps is kept
+        // before this reads it or set on what this writes, never written
+        // over. Carried over or taken in place, it is read where that is.
+        let setting = live.setting.lock().await;
+        let state = may_apply_over(&existing, &shape, &by).and_then(|()| {
+            initial_state(self, &shape, (&definition.params, self.seen_by(&live)), &live.meta().state)
         });
         let state = match state {
             Ok(state) => state,
@@ -540,15 +512,17 @@ impl Engine {
             _ => None,
         };
         if carried {
+            drop(setting);
             // Asked of it from here, whenever it is carried over.
             live.given();
-            return self.carry(&live, existing.id, blueprint, definition, (asked, during), step).await;
+            return self.carry(&live, existing.id, shape, definition, (asked, during), step).await;
         }
         if in_place {
+            drop(setting);
             let id = existing.id.clone();
             let applying = turn.applying.take().expect("the turn is held by whoever applies");
             let (taken, applying) =
-                self.take_in_place(&live, existing, blueprint, definition, during, applying).await;
+                self.take_in_place(&live, existing, shape, definition, during, applying).await;
             turn.applying = Some(applying);
             taken?;
             if asked {
@@ -560,8 +534,6 @@ impl Engine {
                 created: false,
                 changed: true,
                 took: Some(Took::InPlace),
-                vouched: Default::default(),
-                reached: Default::default(),
             });
         }
 
@@ -577,7 +549,7 @@ impl Engine {
         let fallback = self.fallback(&live, &existing, settled_ok, stood);
         let falls_back = fallback.is_some();
         // The text is written as taken and said to be, as one write.
-        let said = json!({ "blueprint": existing.blueprint, "revision": definition.revision, "from": existing.revision });
+        let said = json!({ "behaviour": existing.behaviour, "revision": definition.revision, "from": existing.revision });
         let says = vec![runs::to_say("instance.updated", self.source_taking(&live, &definition), said)];
         // And with it, where somebody asked, that what is under it is to
         // be looked at once its steps have settled; which a look owed and
@@ -599,13 +571,14 @@ impl Engine {
         if falls_back && let Some(previous) = live.previous.lock().expect("live lock").as_mut() {
             *previous = keeping(previous.clone(), below);
         }
-        live.redefine(blueprint.clone(), definition, Some(state));
+        live.redefine(shape.clone(), definition, Some(state));
+        drop(setting);
         // Where it cannot be begun on the text it was given, it goes back
         // to the one it had and stays up, and whoever applied this is told:
         // left as it was written, it was taking a text for ever, and the
         // next conductor to start took it down for that.
         let begun = async {
-            self.start_attachments(&live, &blueprint).await?;
+            self.start_attachments(&live, &shape).await?;
             if below.owed() {
                 live.owes_look(generation);
             }
@@ -624,33 +597,7 @@ impl Engine {
             created: false,
             changed: true,
             took: Some(Took::Again),
-            vouched: Default::default(),
-            reached: Default::default(),
         })
-    }
-
-    /// The text `existing` goes on with where it was moved on by itself
-    /// to one that ships ([`Engine::apply_over`]): its own, with what was
-    /// asked, in place of `read`; `read` where nothing of it is pinned.
-    async fn its_own(&self, existing: &InstanceInfo, request: &Apply, read: Read) -> Result<Read> {
-        let pinned =
-            self.pins(&existing.id).await.and_then(|pins| pins.texts.get(&existing.blueprint).cloned());
-        let other = blueprint::revision(&read.source) != existing.revision
-            && !blueprint::means_the_same(&existing.source, &read.source);
-        if pinned.as_deref() != Some(existing.revision.as_str()) || !other {
-            return Ok(read);
-        }
-        let project = request.project.as_deref();
-        let blueprint = self.compile(&existing.blueprint, &existing.source, project)?;
-        let params = blueprint.resolve_params(&request.params).map_err(|wrong| {
-            Error::invalid(format!(
-                "`{}` was moved on by itself to another text of `{}` than the one what asks for it is held \
-                 to, and what it is asked with does not fit that: {wrong}. Nothing was changed. Apply what \
-                 is above it taking what ships now (`--take`), which moves the two together",
-                existing.key, existing.blueprint
-            ))
-        })?;
-        Ok(Read { source: existing.source.clone(), blueprint, reaches: Vec::new(), params })
     }
 
     /// What to return to if the update now starting fails: what the

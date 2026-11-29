@@ -66,7 +66,7 @@ async fn a_blueprint_says_the_order_of_a_views_columns_what_it_is_frozen_up_to_a
     assert_eq!(rows["widths"], json!({ "title": 320, "done": 70 }), "{rows}");
     assert_eq!(rows["group"], "status", "{rows}");
 
-    // What is wrong is said where the blueprint is applied, and the table is as it was.
+    // What is wrong is said where the behaviour is applied, and the table is as it was.
     let cases = [
         (
             "        rows: { kind: table, freezes: nowhere }\n",

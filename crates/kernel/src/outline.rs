@@ -3,7 +3,7 @@
 //!
 //! An outline is a nested list of nodes. A **thing** is one line the
 //! panel draws for a project, named by a key ([`KEYS`]): its board, a
-//! table, a library, mockups, its environments, its pipelines, the blueprints it uses,
+//! table, a library, mockups, its environments, its pipelines, the behaviours it runs,
 //! its Git page, its Repo, and (reserved for later) one entry of its
 //! folder. A **folder** is the outline's own: an id the factory gives it
 //! (`f1`, `f2`, … never given twice in a project), a name, and the nodes
@@ -11,7 +11,7 @@
 //! its being put in a folder: the outline only says where it is shown.
 //!
 //! A thing may be **shown as** something else for everybody reading the
-//! project ([`Op::Name`]): the Board shown as Roadmap. What blueprints, the
+//! project ([`Op::Name`]): the Board shown as Roadmap. What behaviours, the
 //! daemon and every command know it by stays as it was (the table is still
 //! `board`), so nothing running notices. A table is the one thing not
 //! named here: it is called something else by its own title, which every
@@ -55,7 +55,10 @@ pub const MOST_NODES: usize = 2000;
 pub const MOST_FOLDERS: usize = 500;
 
 /// The keys of a thing that are a word alone.
-pub const KEYS: &[&str] = &["board", "environments", "pipelines", "blueprints", "git", "repo"];
+/// `blueprints` is the line a project's blueprints were listed under
+/// before its behaviours were: an outline that places it is still read, and
+/// it names nothing drawn.
+pub const KEYS: &[&str] = &["board", "environments", "pipelines", "behaviours", "blueprints", "git", "repo"];
 /// The keys of a thing that are a word and then a name.
 pub const NAMED: &[&str] = &["table:", "library:", "mockups:", "entry:"];
 
@@ -184,7 +187,7 @@ pub fn unfit_key(key: &Value) -> Option<String> {
     }
     Some(format!(
         "`{text}` is no thing of a project: a thing is `board`, `table:<name>`, `library:<name>`, \
-         `mockups:<name>`, `environments`, `pipelines`, `blueprints`, `git`, `repo` or `entry:<path>`."
+         `mockups:<name>`, `environments`, `pipelines`, `behaviours`, `git`, `repo` or `entry:<path>`."
     ))
 }
 
@@ -750,7 +753,7 @@ pub fn folder_at(items: &[Node], path: &[String]) -> Option<String> {
 
 /// `things` put in the folder at `path` (names from the top; the top
 /// where it is empty), each folder of the path that is not there made at
-/// the end of the one before it, as a blueprint asks it: the same done
+/// the end of the one before it, as a behaviour asks it: the same done
 /// twice. A thing that is in that folder already stays where it is there,
 /// so that asking again moves nothing. What is handed back says the
 /// folder they were put in (`folder`, nothing for the top).

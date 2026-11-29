@@ -1,6 +1,6 @@
 [package]
 name = "folders"
-description = "A factory's data folder, worked on as files: who has it, what it is called, the factories beside it, a copy of it and a factory started from one, a project moved to a journal of its own, the database written out again, a project's own blueprints as a layer of the library, where a blueprint's text stands among those that ship, and the factory started again by a step of its own."
+description = "A factory's data folder, worked on as files: who has it, what it is called, the factories beside it, a copy of it and a factory started from one, a project moved to a journal of its own, the database written out again, the project's own files the factory keeps, and the factory started again by a step of its own."
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -18,8 +18,10 @@ test = false
 doctest = false
 
 [dependencies]
+projects = { workspace = true }
+blocks = { workspace = true }
+behaviour = { workspace = true }
 brand = { workspace = true }
-blueprint = { workspace = true }
 kernel = { workspace = true }
 journal = { workspace = true }
 runs = { workspace = true }

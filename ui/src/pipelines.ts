@@ -1,16 +1,15 @@
-// A project's pipelines: its own blueprints kept under `pipelines/` in
-// the factory's place for them (`@blueprints/pipelines/<name>.bp`, called
-// `pipelines/<name>`). A pipeline is a blueprint, and the folder says only
-// which of a project's are listed first and offered Run; every run of
-// every blueprint is still shown as a pipeline run (`staged.ts`). These
-// are functions of plain values, with their cases in `pipelines.test.ts`;
-// what is drawn is `views/pipelines.tsx`.
+// A project's pipelines: what a row of its `triggers` names, and the
+// behaviours of the project's own that have run in it (loaded with
+// `--project`, `from: project` of what it runs); and, from before
+// behaviours, what ran under a name in `pipelines/` (`pipelines/check`).
+// Which of what has run there are listed first and offered Run is all
+// this says; every run of anything is still shown as a pipeline run
+// (`staged.ts`). These are functions of plain values, with their cases in
+// `pipelines.test.ts`; what is drawn is `views/pipelines.tsx`.
 
-import { blueprintNamed } from './ownmade.ts';
-import type { Made } from './ownmade.ts';
 import type { Uses } from './uses.ts';
 
-/** What every pipeline's name begins with. */
+/** What a pipeline's name began with when pipelines were blueprints: what ran so is listed as one still. */
 export const FOLDER = 'pipelines/';
 
 /** How many of a pipeline's latest runs its row shows. */
@@ -19,60 +18,38 @@ export const LATEST = 6;
 export interface Pipeline {
   /** As anything calls it: `pipelines/check`. */
   name: string;
-  /** The file it is, as a path of the project's. */
-  file: string;
 }
 
-/** Whether a blueprint is one of a project's pipelines by its name. */
+/** Whether what ran is one of a project's pipelines by its name alone: one under `pipelines/`, from before behaviours. */
 export function isPipeline(name: string): boolean {
   return name.startsWith(FOLDER) && name.length > FOLDER.length;
 }
 
-/** A project's pipelines, by name: its own blueprints under `pipelines/`, and nothing that ships or that it only applies. */
-export function pipelinesOf(uses: Uses | undefined): Pipeline[] {
-  return (uses?.own ?? [])
-    .filter((one) => isPipeline(one.name))
-    .map((one) => ({ name: one.name, file: one.file }))
-    .sort((a, b) => a.name.localeCompare(b.name));
+/**
+ * A project's pipelines, by name, each once, from the names of what has
+ * run there and what its triggers name (`names`): those `own` names (what
+ * its triggers name, and its own behaviours), and those under `pipelines/`.
+ */
+export function pipelinesOf(names: readonly string[], own: readonly string[] = []): Pipeline[] {
+  return [...new Set(names)]
+    .filter((name) => isPipeline(name) || own.includes(name))
+    .sort((a, b) => a.localeCompare(b))
+    .map((name) => ({ name }));
 }
 
-/** Everything else applied for the project, by name: what runs there that is no pipeline of its own, the fleet's rounds and a deploy among it. */
-export function othersOf(uses: Uses | undefined): string[] {
-  return [...new Set(uses?.applied ?? [])].filter((name) => !isPipeline(name)).sort((a, b) => a.localeCompare(b));
+/** The names the rows of a project's `triggers` say, each a pipeline that table runs: what is listed of it before it has run. */
+export function triggered(rows: readonly { data: Record<string, unknown> }[]): string[] {
+  return rows.map((row) => row.data.pipeline).filter((name): name is string => typeof name === 'string' && name !== '');
 }
 
-/** A pipeline's name as its row says it: what comes after the folder. */
+/** Everything else that has run for the project, by name: what is no pipeline (of `pipelinesOf` with the same `own`), the fleet's rounds and a deploy among it. */
+export function othersOf(names: readonly string[], own: readonly string[] = []): string[] {
+  return [...new Set(names)].filter((name) => !isPipeline(name) && !own.includes(name)).sort((a, b) => a.localeCompare(b));
+}
+
+/** A pipeline's name as its row says it: its name, or what comes after the folder of one from before behaviours. */
 export function shortName(name: string): string {
   return isPipeline(name) ? name.slice(FOLDER.length) : name;
-}
-
-/**
- * The pipeline a name written in the dialog makes, in `written` (where
- * the project's own are written): under `pipelines/` whether or not that
- * was written, by the rules every blueprint of a project's own is named by.
- */
-export function pipelineNamed(name: string, written: string, has: string[], ships: string[]): Made {
-  const typed = name.trim();
-  if (typed === '') return { wrong: 'Give it a name.' };
-  return blueprintNamed(typed.startsWith(FOLDER) ? typed : `${FOLDER}${typed}`, written, has, ships);
-}
-
-/**
- * What a new pipeline says as it is made: a stage of one step that does
- * nothing but say so, so that it checks and runs as it is, and shows how
- * a stage is written (a `task` with its steps).
- */
-export function firstPipeline(name: string): string {
-  return [
-    `blueprint: ${name}`,
-    'description: What this pipeline does, in a sentence.',
-    'steps:',
-    '  build:',
-    '    description: Build it.',
-    '    task:',
-    '      first: { do: log, with: { message: Each stage is a task with its steps under it. } }',
-    '',
-  ].join('\n');
 }
 
 /** Whether Run asks first, in the drawer: where the pipeline is handed something, or the project runs everything under an environment. */
@@ -129,4 +106,9 @@ export function latestOf<R extends { id: string; flow: string; status: string; s
     .sort((a, b) => b.started - a.started)
     .slice(0, LATEST)
     .map((one) => ({ run: one.id, status: one.status, started: one.started }));
+}
+
+/** Whether a project has a Pipelines line in the side panel and on its page: where its triggers are kept, or a pipeline of it runs now. */
+export function hasPipelines(uses: Uses | undefined): boolean {
+  return asksTriggers(uses) || pipelinesOf(uses?.applied ?? []).length > 0;
 }

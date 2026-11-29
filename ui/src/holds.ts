@@ -4,7 +4,7 @@
 // and one thing done in it (`board:read`), or `*`, which is everything.
 // Written as a list that is short and says little to whoever has not
 // read the rule: `board` beside `blueprints:read` does not look like
-// "reads and changes the board, only reads blueprints". Here the list
+// "reads and changes the board, only reads behaviours". Here the list
 // is turned into one row for each area with what is held there in
 // words, and a row that was changed is turned back into scopes.
 //

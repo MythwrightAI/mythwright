@@ -91,16 +91,21 @@ async fn of(engine: &Engine, project: Option<&str>) -> Result<Vec<Engine>> {
     })
 }
 
-/// Which blueprints are in use where, in every conductor.
+/// Which behaviours are in use where, in every conductor.
 pub(crate) async fn in_use(engine: &Engine) -> Result<Vec<(String, String)>> {
     let mut all = Vec::new();
     for one in engine.every_up().await {
         all.extend(one.inner.store.in_use().await?);
     }
-    if !engine.inner.set.alone() {
-        all.sort();
-        all.dedup();
-    }
+    // A behaviour is in use by the name a cell names it by, which is the
+    // name of the text it stands in for: its version is no part of it.
+    let named = |(project, behaviour): (String, String)| match behaviour::split(&behaviour) {
+        Some((name, _)) => (project, name.to_string()),
+        None => (project, behaviour),
+    };
+    let mut all: Vec<(String, String)> = all.into_iter().map(named).collect();
+    all.sort();
+    all.dedup();
     Ok(all)
 }
 

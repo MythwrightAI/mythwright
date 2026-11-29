@@ -120,7 +120,7 @@ async fn what_a_key_was_being_told_stops_when_the_key_is_withdrawn() {
     .await;
 }
 
-/// A blueprint that stays, listening, once it is applied.
+/// A behaviour that stays, listening, once it is applied.
 fn stays(name: &str) -> String {
     format!(
         "blueprint: {name}\non:\n  heard:\n    event: channel.message\n    steps:\n      again: {{ do: emit, with: {{ topic: {name}.heard }} }}\n"
@@ -178,7 +178,11 @@ async fn withdrawing_a_key_stops_what_it_applied_and_leaves_it_running_only_wher
     // is changed: what it applied, its own and nobody else's.
     let look = rig.read(&format!("/api/credentials/{first}/withdrawing")).await;
     assert_eq!(ids(&look, "running"), std::slice::from_ref(&by_first), "{look}");
-    assert_eq!((&look["running"][0]["blueprint"], &look["keys"]), (&json!("one"), &json!([])), "{look}");
+    assert_eq!(
+        (&json!(crate::bare(look["running"][0]["behaviour"].as_str().unwrap_or_default())), &look["keys"]),
+        (&json!("one"), &json!([])),
+        "{look}"
+    );
     let (status, _) = rig.call(Method::GET, "/api/me", Some(&first_token), None).await;
     assert_eq!(status, StatusCode::OK, "asking first withdrew it");
 

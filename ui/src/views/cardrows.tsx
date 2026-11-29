@@ -8,7 +8,7 @@
 //
 // The rows are read once for every place that draws them and again when
 // one is added, changed or taken away (`rowsOf`), so a row written from a
-// terminal or by a blueprint is said with nothing read again.
+// terminal or by a behaviour is said with nothing read again.
 
 import { useEffect } from 'preact/hooks';
 import { aboutCards, cellsOf, rowsAbout, tabOf } from '../cardtabs.ts';

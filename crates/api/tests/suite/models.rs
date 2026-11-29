@@ -1,14 +1,14 @@
-//! A board is held to what a card is when its blueprint is applied, from
-//! the outside: a blueprint that says otherwise is refused with the field,
+//! A board is held to what a card is when its behaviour is applied, from
+//! the outside: a behaviour that says otherwise is refused with the field,
 //! one that leaves out what a card can do without still has it, and one
-//! written before a blueprint could name a model works as it did.
+//! written before a behaviour could name a model works as it did.
 
 use reqwest::{Method, StatusCode};
 use serde_json::{Value, json};
 
 use crate::Rig;
 
-/// A blueprint that makes a board with these lines about it.
+/// A behaviour that makes a board with these lines about it.
 fn board(about: &str) -> String {
     format!(
         "blueprint: cards
@@ -91,7 +91,7 @@ async fn a_board_whose_blueprint_leaves_out_what_a_card_can_do_without_has_it_al
             names(&is),
             [
                 "size", "status", "title", "body", "assignee", "labels", "due", "moved", "pressed", "sent",
-                "given"
+                "given", "seats", "needed", "picks", "seating", "decides"
             ],
             "{store}"
         );
@@ -159,7 +159,7 @@ async fn a_board_whose_blueprint_was_written_before_one_could_name_a_model_works
 
     // The standard board says which model its cards are, and is the same thing.
     let standard =
-        rig.send("/api/apply", json!({ "blueprint": "std/board", "project": "shop", "wait": true })).await;
+        rig.send("/api/apply", json!({ "behaviour": "std/board", "project": "shop", "wait": true })).await;
     assert_eq!(standard["finished"]["status"], "ok", "{standard}");
     let is = declared(&rig).await.unwrap();
     assert_eq!(is["model"], "card");
@@ -172,9 +172,9 @@ async fn a_board_whose_blueprint_was_written_before_one_could_name_a_model_works
     assert_eq!(
         names(&is),
         [
-            "after", "again", "asker", "assignee", "at", "body", "due", "fixes", "given", "labels", "moved",
-            "part_of", "plan", "pressed", "priority", "question", "rounds", "rung", "sent", "status",
-            "taken", "title", "waiting"
+            "after", "again", "asker", "assignee", "at", "body", "decides", "due", "fixes", "given",
+            "labels", "moved", "needed", "part_of", "picks", "plan", "pressed", "priority", "question",
+            "rounds", "rung", "seating", "seats", "sent", "status", "taken", "title", "waiting"
         ]
     );
 }
@@ -205,19 +205,19 @@ async fn a_cards_row_says_where_it_was_moved_from_by_what_kind_of_actor_what_was
     move_saying(&rig, &id, json!({ "status": "ready", "note": "  It is wanted this week. " })).await;
     assert_eq!(came(&rig, &id).await, json!(["draft", "user", "It is wanted this week.", "1"]));
 
-    // A blueprint's step moves it on, saying nothing: counted, and what
+    // A behaviour's step moves it on, saying nothing: counted, and what
     // was said before is not said of this move.
     let on = format!(
         "blueprint: on\npermissions: [board]\nsteps:\n  on: {{ do: board.move, with: {{ id: {id}, to: doing }} }}\n"
     );
     assert_eq!(applied(&rig, &on).await["finished"]["status"], "ok");
-    assert_eq!(came(&rig, &id).await, json!(["ready", "blueprint", "", "2"]));
+    assert_eq!(came(&rig, &id).await, json!(["ready", "behaviour", "", "2"]));
 
     // Put above another card in the column it is in, it has not been
     // moved from anywhere, and its row says what it said.
     let other = rig.send("/api/board/shop/items", json!({ "title": "Till", "status": "doing" })).await;
     move_saying(&rig, &id, json!({ "status": "doing", "before": other["id"] })).await;
-    assert_eq!(came(&rig, &id).await, json!(["ready", "blueprint", "", "2"]));
+    assert_eq!(came(&rig, &id).await, json!(["ready", "behaviour", "", "2"]));
 }
 
 #[tokio::test]
@@ -262,11 +262,47 @@ async fn a_board_declared_before_a_card_said_how_it_came_takes_it_with_its_cards
     // Declared again by the board that ships, over its rows as they are,
     // it is the same board with the same card.
     let again = json!({
-        "blueprint": "std/board", "project": "shop", "wait": true,
+        "behaviour": "std/board", "project": "shop", "wait": true,
         "params": { "columns": ["draft", "ready", "doing", "review", "done", "kept"] },
     });
     let applied = rig.send("/api/apply", again).await;
     assert_eq!(applied["finished"]["status"], "ok", "{applied}");
     assert_eq!(came(&rig, &id).await, json!(["draft", "user", "Next.", "1"]));
     assert_eq!(rig.read("/api/board/shop").await["items"][0]["status"], "ready");
+}
+
+#[tokio::test]
+async fn a_card_changed_and_moved_at_once_is_neither_where_the_move_is_refused() {
+    let rig = Rig::new().await;
+    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.board("shop").await;
+    let made = rig.send("/api/board/shop/items", json!({ "title": "Basket" })).await;
+    let id = made["id"].as_str().unwrap().to_string();
+    let path = format!("/api/board/items/{id}");
+    // A column the board has not got, and a count that is none, are each
+    // refused before the title is changed.
+    let mark = rig.mark();
+    for (moving, why) in [
+        (json!({ "title": "Wicker basket", "status": "shipped" }), "`shipped` is not a column of this board"),
+        (
+            json!({ "title": "Wicker basket", "status": "ready", "give": "lots" }),
+            "`give` is how many more rounds",
+        ),
+    ] {
+        let (status, refused) = rig.call(Method::PATCH, &path, Some(&rig.token), Some(moving)).await;
+        assert_eq!(status, StatusCode::BAD_REQUEST, "{refused}");
+        assert!(refused.to_string().contains(why), "{refused}");
+    }
+    let query = journal::EventQuery { after: mark, topics: "board.item.*".into(), ..Default::default() };
+    assert!(rig.said(query).await.is_empty(), "nothing was said of the card");
+    let card = rig.read(&format!("/api/records/{id}")).await;
+    assert_eq!(
+        (&card["data"]["title"], &card["data"]["status"]),
+        (&json!("Basket"), &json!("draft")),
+        "{card}"
+    );
+    // Both said rightly, both are done.
+    move_saying(&rig, &id, json!({ "title": "Wicker basket", "status": "ready", "give": "0" })).await;
+    let card = rig.read(&format!("/api/records/{id}")).await;
+    assert_eq!((&card["data"]["title"], &card["data"]["status"]), (&json!("Wicker basket"), &json!("ready")));
 }

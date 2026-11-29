@@ -16,7 +16,6 @@ import { sayTitles } from './tips.ts';
 import './themes.css';
 import './style.css';
 import './context.css';
-import './graph.css';
 import './themepanel.css';
 import './peoplegroups.css';
 import './colourpick.css';
@@ -77,8 +76,8 @@ import './cardtabs.css';
 import './recordfiles.css';
 import './runs.css';
 import './pipelines.css';
+import './behaviours.css';
 import './activity.css';
-import './summary.css';
 import './icons.css';
 import './heads.css';
 import './widths.css';
@@ -89,19 +88,13 @@ import './head.css';
 import './following.css';
 import './turning.css';
 import './code.css';
-import './handed.css';
 import './finder.css';
 import './extensions.css';
 // Last, so that what it says of a narrow screen is said over the rest.
 import './panelseek.css';
 import './folding.css';
 import './phone.css';
-import './reference.css';
-import './blueprintlist.css';
-import './sandboxed.css';
-import './sidebyside.css';
-import './scenario.css';
-import './preview.css';
+import './navhint.css';
 
 // In the desktop app the client draws the top of the window, and everything
 // else starts below it.

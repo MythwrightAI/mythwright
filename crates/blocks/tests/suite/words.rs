@@ -1,12 +1,9 @@
-//! A text put together from parts (`conductor::words::put`, asked by a
-//! blueprint as `text.put`): a table of what is handed and what it comes
-//! to, what is refused, and once as a blueprint asks it.
+//! A text put together from parts (`blocks::parts::put`, asked by a
+//! behaviour as `text.put`): a table of what is handed and what it comes
+//! to, and what is refused.
 
-use conductor::RunStatus;
-use conductor::words::{Files, Put, put};
+use blocks::parts::{Files, Put, put};
 use serde_json::{Value, json};
-
-use crate::Rig;
 
 fn came_to(text: &str, said: bool) -> Put {
     Put { text: text.to_string(), said }
@@ -147,69 +144,4 @@ fn parts_that_make_no_sense_are_refused_saying_which_and_why() {
         put(&json!([{ "if": true, "say": "x", "else": false }]), None, &Files::new()),
         Ok(came_to("x", true))
     );
-}
-
-const ASKED: &str = r#"
-blueprint: asked
-params:
-  item: { type: string }
-  changed: { type: string, default: "" }
-  among: { type: int, default: 1 }
-  maybe: { type: any, default: null }
-steps:
-  words:
-    do: text.put
-    with:
-      parts:
-        - "Card ${params.item}. "
-        - { if: "${params.changed}", say: "What was changed: ${params.changed}. " }
-        - { if: "${ params.among > 1 }", say: "You are one of ${params.among}.", else: "You look alone." }
-        - { if: "${params.maybe.said}", say: "never" }
-  nothing:
-    do: text.put
-    with:
-      parts: ["${params.changed}"]
-      otherwise: "(nothing was changed)"
-outputs:
-  text: "${steps.words.out.text}"
-  said: ${steps.words.out.said}
-  nothing: "${steps.nothing.out.text}"
-  none_said: ${steps.nothing.out.said}
-"#;
-
-#[tokio::test]
-async fn a_blueprint_asks_for_a_text_of_parts_and_is_given_it_and_whether_anything_was_said() {
-    let rig = Rig::new().await;
-    let run = rig.run(ASKED, json!({ "item": "shop-12" })).await;
-    assert_eq!(run.status, RunStatus::Ok, "{:?}", run.error);
-    assert_eq!(
-        run.outputs,
-        json!({
-            "text": "Card shop-12. You look alone.",
-            "said": true,
-            "nothing": "(nothing was changed)",
-            "none_said": false
-        })
-    );
-    let run = rig.run(ASKED, json!({ "item": "shop-12", "changed": "a.rs", "among": 3 })).await;
-    assert_eq!(
-        run.outputs,
-        json!({
-            "text": "Card shop-12. What was changed: a.rs. You are one of 3.",
-            "said": true,
-            "nothing": "a.rs",
-            "none_said": true
-        })
-    );
-}
-
-#[tokio::test]
-async fn a_step_that_hands_it_parts_that_make_no_sense_fails_with_the_sentence() {
-    let rig = Rig::new().await;
-    let source =
-        "blueprint: wrong\nsteps:\n  words: { do: text.put, with: { parts: [{ if: 3, say: three }] } }\n";
-    let run = rig.run(source, json!({})).await;
-    assert_eq!(run.status, RunStatus::Failed);
-    let why = run.error.unwrap_or_default();
-    assert!(why.contains("part 1 of `parts`: `if` is true or false, or a text or a list"), "{why}");
 }

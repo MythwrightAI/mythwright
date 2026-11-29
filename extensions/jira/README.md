@@ -10,7 +10,7 @@ this page for where Jira differs. How such a package is written is in
 
 ```sh
 printf '%s' 'bot@example.com:ATATT...' | mw secret set jira-key   # an account's address and an API token
-mw extension add jira
+mw package add jira
 mw apply jira/issues --project shop --param site=https://acme.atlassian.net --param jira_project=SHOP --param key=jira-key
 mw record add shop links card=shop-12        # an issue is made for the card
 mw record add shop links issue=SHOP-48       # a card is made for the issue

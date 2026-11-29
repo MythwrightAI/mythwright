@@ -206,6 +206,14 @@ pub(crate) const COLLECTIONS: &[&str] = &[
     );
     CREATE INDEX record_attachments_of ON record_attachments (record, created);
 ",
+    "
+    -- A card moved by a step says so as `behaviour`, the word everything
+    -- says now, in what it keeps of how it came to be where it is (the
+    -- second word of `moved`); one a program from before moved says
+    -- `blueprint`. Reads every record once and rewrites only those.
+    UPDATE records SET data = json_replace(data, '$.moved[1]', 'behaviour')
+    WHERE json_extract(data, '$.moved[1]') = 'blueprint';
+",
 ];
 
 /// What a scan last saw of a project's files, as it is made in the file

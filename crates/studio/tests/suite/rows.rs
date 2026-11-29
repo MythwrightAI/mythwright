@@ -1,6 +1,6 @@
 //! A table's rows as they are taken (`studio::rows`, asked as
 //! `rows.read`): what a row is given from its other cells, written as a
-//! table in the blueprint that asks. A table of cases, with rows from
+//! table in the behaviour that asks. A table of cases, with rows from
 //! before among them: a cell emptied, and one never filled.
 
 use serde_json::{Map, Value, json};
@@ -270,18 +270,18 @@ fn a_column_somebody_added_is_not_handed_and_is_never_what_a_cell_whoever_asks_f
     let read = told("rows", &fields, &cells, asked.as_object().unwrap()).unwrap();
     assert_eq!(each(&read, "key"), [json!("the fleet's"), json!("the fleet's")]);
     assert_eq!(each(&read, "command"), [Value::Null, Value::Null]);
-    // What the blueprint declares is read as it always was.
+    // What the behaviour declares is read as it always was.
     assert_eq!(each(&read, "title"), [json!("work"), json!("review")]);
 }
 
 #[test]
 fn what_the_kernel_writes_out_of_the_language_is_the_languages_own() {
     for text in ["Corner Shop!", "  a__b  ", "Ünïcode word", "x1-y2", "", "--"] {
-        assert_eq!(kernel::rows::slug(text), blueprint::expr::slug(text), "{text:?}");
+        assert_eq!(kernel::rows::slug(text), kernel::text::slug(text), "{text:?}");
     }
     for value in
         [json!("text"), json!(null), json!(true), json!(0), json!(1.5), json!(["a"]), json!({ "a": 1 })]
     {
-        assert_eq!(kernel::rows::display(&value), blueprint::expr::display(&value), "{value}");
+        assert_eq!(kernel::rows::display(&value), kernel::text::display(&value), "{value}");
     }
 }

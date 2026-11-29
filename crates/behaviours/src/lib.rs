@@ -1,0 +1,161 @@
+//! The behaviours that ship, in Rust.
+//!
+//! Each is a [`behaviour::Behaviour`]: what it says of itself and its
+//! `next`, a pure function of what it is shown, tested as a table of
+//! cases (this crate's suite). The runner asks it and does what it
+//! decides (`conductor::asked`); nothing here does anything.
+//!
+//! Beside them are the behaviours that ship written as JavaScript
+//! ([`SCRIPTS`], the texts of `behaviours/std/`): what a team is likely
+//! to copy and change (hosting, flags, pipelines, A/B tests and their
+//! judges, told lines and chains, plans, proposals and features), run by
+//! the WebAssembly host (`modules::Scripts`), which is above this crate.
+//!
+//! A behaviour that ships stands in for a shipped blueprint of the same
+//! name, under the version after the text's last, and is named with that
+//! version (`std/review@12`) until it has been raced against the text
+//! and taken its place (`docs/working/behaviours.md`, section 5).
+//!
+//! What a project is and who works it are the rest: its board
+//! (`std/board`, `std/cards`), its fleet (`std/fleet`, `std/arrangement`,
+//! `std/pool`), its agents (`std/role`, `std/agent`) and what it is set up
+//! with (`std/project`), each deciding little beside settings declared
+//! as plain values ([`tables`], [`project::rows`]).
+//!
+//! The card's round is six of them (`round`, `work`, `turn`, `keep`,
+//! `send`, `run`), each deciding its text's steps one after another under
+//! the steps' names ([`stepped`]).
+
+// The tables the fleet declares are long plain values.
+#![recursion_limit = "256"]
+
+pub mod agent;
+pub mod arrangement;
+pub mod board;
+pub mod cards;
+pub mod councils;
+pub mod fleet;
+pub mod gating;
+pub mod going;
+pub mod keep;
+pub mod later;
+pub mod merge_each;
+pub mod merge_train;
+mod merging;
+mod plan;
+pub mod planning;
+pub mod pool;
+pub mod project;
+pub mod reroute;
+pub mod review;
+pub mod reviewing;
+pub mod role;
+pub mod round;
+pub mod routes;
+pub mod run;
+pub mod seat;
+pub mod send;
+pub mod stage;
+pub mod stepped;
+pub mod tables;
+pub mod turn;
+pub mod words;
+pub mod work;
+pub mod working;
+
+use std::sync::Arc;
+
+use behaviour::Shipped;
+
+/// The behaviours that ship as JavaScript, each its name and its text.
+pub const SCRIPTS: &[(&str, &str)] = &[
+    ("std/snapshot", include_str!("../../../behaviours/std/snapshot.js")),
+    ("std/profile", include_str!("../../../behaviours/std/profile.js")),
+    ("std/environments", include_str!("../../../behaviours/std/environments.js")),
+    ("std/rolling", include_str!("../../../behaviours/std/rolling.js")),
+    ("std/slot", include_str!("../../../behaviours/std/slot.js")),
+    ("std/store", include_str!("../../../behaviours/std/store.js")),
+    ("std/site", include_str!("../../../behaviours/std/site.js")),
+    ("std/log-feed", include_str!("../../../behaviours/std/log-feed.js")),
+    ("std/flags", include_str!("../../../behaviours/std/flags.js")),
+    ("std/pipeline", include_str!("../../../behaviours/std/pipeline.js")),
+    ("std/pipeline-at", include_str!("../../../behaviours/std/pipeline-at.js")),
+    ("std/discuss", include_str!("../../../behaviours/std/discuss.js")),
+    ("std/discussion", include_str!("../../../behaviours/std/discussion.js")),
+    ("std/bot", include_str!("../../../behaviours/std/bot.js")),
+    ("std/watch", include_str!("../../../behaviours/std/watch.js")),
+    ("std/timed", include_str!("../../../behaviours/std/timed.js")),
+    ("std/timed-cards", include_str!("../../../behaviours/std/timed-cards.js")),
+    ("std/table", include_str!("../../../behaviours/std/table.js")),
+    ("std/docs", include_str!("../../../behaviours/std/docs.js")),
+    ("std/mockups", include_str!("../../../behaviours/std/mockups.js")),
+    ("std/topics", include_str!("../../../behaviours/std/topics.js")),
+    ("std/ab", include_str!("../../../behaviours/std/ab.js")),
+    ("std/contest", include_str!("../../../behaviours/std/contest.js")),
+    ("std/contended", include_str!("../../../behaviours/std/contended.js")),
+    ("std/entry", include_str!("../../../behaviours/std/entry.js")),
+    ("std/judge", include_str!("../../../behaviours/std/judge.js")),
+    ("std/judge-scores", include_str!("../../../behaviours/std/judge-scores.js")),
+    ("std/told", include_str!("../../../behaviours/std/told.js")),
+    ("std/chain", include_str!("../../../behaviours/std/chain.js")),
+    ("std/chain-wait", include_str!("../../../behaviours/std/chain-wait.js")),
+    ("std/plan", include_str!("../../../behaviours/std/plan.js")),
+    ("std/features", include_str!("../../../behaviours/std/features.js")),
+    ("std/feature", include_str!("../../../behaviours/std/feature.js")),
+    ("std/feature-round", include_str!("../../../behaviours/std/feature-round.js")),
+    ("std/proposal", include_str!("../../../behaviours/std/proposal.js")),
+    ("std/proposal-round", include_str!("../../../behaviours/std/proposal-round.js")),
+];
+
+/// Versions a behaviour that ships as JavaScript shipped at before, each
+/// its name and the version, found still and answered by what ships now:
+/// an instance begun under one goes on, with what it keeps. Each began
+/// what it said for each of a list as a decision of its own (`fire-1`, …),
+/// which a run begun so goes on with.
+pub const WAS: &[(&str, &str)] = &[("std/pipeline", "5"), ("std/plan", "5"), ("std/feature", "6")];
+
+/// Adds every behaviour that ships in Rust to `into`.
+pub fn register(into: &mut Shipped) {
+    into.add(Arc::new(review::Review::default()));
+    into.add(Arc::new(review::Review::was()));
+    into.add(Arc::new(round::behaviour()));
+    into.add(Arc::new(work::behaviour()));
+    into.add(Arc::new(turn::behaviour()));
+    into.add(Arc::new(keep::behaviour()));
+    into.add(Arc::new(send::behaviour()));
+    into.add(Arc::new(run::behaviour()));
+    into.add(Arc::new(working::behaviour()));
+    into.add(Arc::new(reviewing::behaviour()));
+    for was in reviewing::was() {
+        into.add(Arc::new(was));
+    }
+    into.add(Arc::new(seat::behaviour()));
+    into.add(Arc::new(planning::behaviour()));
+    into.add(Arc::new(merge_each::MergeEach::default()));
+    for (name, version) in merge_each::STANDS_IN {
+        into.add(Arc::new(merge_each::MergeEach::standing_in(name, version)));
+    }
+    into.add(Arc::new(merge_train::MergeTrain::default()));
+    into.add(Arc::new(merge_train::Keeper::default()));
+    into.add(Arc::new(gating::Gates::default()));
+    into.add(Arc::new(reroute::Reroute::default()));
+    into.add(Arc::new(routes::NextColumn::default()));
+    into.add(Arc::new(pool::behaviour()));
+    into.add(Arc::new(pool::was()));
+    into.add(Arc::new(cards::behaviour()));
+    into.add(Arc::new(agent::behaviour()));
+    into.add(Arc::new(role::behaviour()));
+    into.add(Arc::new(arrangement::behaviour()));
+    into.add(Arc::new(fleet::behaviour()));
+    into.add(Arc::new(board::behaviour()));
+    into.add(Arc::new(board::was()));
+    into.add(Arc::new(project::behaviour()));
+    into.add(Arc::new(later::behaviour()));
+}
+
+/// Every behaviour that ships.
+pub fn shipped() -> Shipped {
+    let mut shipped = Shipped::new();
+    register(&mut shipped);
+    shipped
+}

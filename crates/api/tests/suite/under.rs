@@ -128,7 +128,8 @@ async fn what_is_applied_under_an_environment_reads_it_is_told_it_and_is_handed_
     let named = rig.read("/api/projects/shop/environments/prod/secrets").await;
     let instances = &named["secrets"][0]["named"]["instances"];
     assert!(
-        instances.to_string().contains("\"deploy\"") && instances.to_string().contains("\"again\""),
+        crate::bare(&instances.to_string()).contains("\"deploy\"")
+            && crate::bare(&instances.to_string()).contains("\"again\""),
         "{named}"
     );
     let factory = rig.read("/api/secrets?named=true").await;
@@ -186,26 +187,29 @@ async fn what_an_agent_applies_under_an_environment_reads_and_is_handed_only_wha
     );
 }
 
-/// An apply under `environment` of `shop`, asked of the runner itself.
+/// What is applied under an environment by [`under`].
+const STAYS: &str =
+    "blueprint: stays\nsteps:\n  one: { do: noop }\non:\n  poke: { event: s.poke, do: noop }\n";
+
+/// An apply of `named` under `environment` of `shop`, asked of the runner itself.
 fn under(
     rig: &Rig,
+    named: &str,
     environment: &str,
     key: &str,
 ) -> tokio::task::JoinHandle<kernel::Result<conductor::Applied>> {
     let engine = rig.node().app.engine.clone();
+    let named = named.to_string();
     let (environment, key, identity) =
         (environment.to_string(), key.to_string(), rig.node().app.studio.identity.clone());
     let token = rig.token.clone();
     tokio::spawn(async move {
         let who = identity.authenticate(&token).await?;
-        let source =
-            "blueprint: stays\nsteps:\n  one: { do: noop }\non:\n  poke: { event: s.poke, do: noop }\n";
         let request = conductor::Apply {
-            source: Some(source.to_string()),
             key: Some(key),
             project: Some("shop".into()),
             environment: Some(environment),
-            ..conductor::Apply::new("stays", who)
+            ..conductor::Apply::new(named, who)
         };
         engine.apply(request).await
     })
@@ -235,8 +239,9 @@ async fn nothing_is_applied_under_an_environment_between_the_look_that_nothing_r
     // Somebody has the turn, so what asks next waits behind them in the
     // order it asked: an apply under prod, and then prod taken away. The
     // apply's row is written before the look, which finds it there.
+    let stays = rig.loaded(STAYS).await;
     let turn = held.changing().await;
-    let apply = under(&rig, "prod", "first");
+    let apply = under(&rig, &stays, "prod", "first");
     crate::soon("the first asker to wait for the turn", held.waiting_for(1)).await;
     let removal = taken_away(&rig, "prod");
     crate::soon("the second asker to wait behind it", held.waiting_for(2)).await;
@@ -252,7 +257,7 @@ async fn nothing_is_applied_under_an_environment_between_the_look_that_nothing_r
     let turn = held.changing().await;
     let removal = taken_away(&rig, "stage");
     crate::soon("the first asker to wait for the turn", held.waiting_for(1)).await;
-    let apply = under(&rig, "stage", "second");
+    let apply = under(&rig, &stays, "stage", "second");
     crate::soon("the second asker to wait behind it", held.waiting_for(2)).await;
     drop(turn);
     assert_eq!(removal.await.unwrap().expect("taken away"), "stage");

@@ -8,16 +8,18 @@
 //! that, or where it is not the agent's to put right, it is left for a
 //! person. Which of those, and the sentence that says so where the work
 //! is reported, is [`next`]: a function of what keeping answered and of
-//! how often the work was given back already. A blueprint asks it as
+//! how often the work was given back already. A behaviour asks it as
 //! `place.unkept`, and then does what the word says.
 
-use blueprint::{ActionSpec, ValueType as T};
+use behaviour::ActionSpec;
+
+use behaviour::ValueType as T;
 use conductor::{ActionError, Registry};
 use serde_json::{Value, json};
 
 use crate::add;
 
-blueprint::came! {
+kernel::came! {
     /// What becomes of work that was not kept.
     pub enum Came {
         /// It is given to whoever did it again, to put right what is in the way.
@@ -74,7 +76,7 @@ pub fn next(unkept: &str, named: bool, tries: i64, most: i64, by: &str) -> Resul
     Ok(Next { came, says })
 }
 
-/// Adds what is asked here to what a blueprint can do.
+/// Adds what is asked here to what a behaviour can do.
 pub fn register(registry: &mut Registry) {
     add(
         registry,

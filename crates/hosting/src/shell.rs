@@ -3,7 +3,9 @@
 use std::collections::{BTreeMap, VecDeque};
 use std::time::Duration;
 
-use blueprint::{ActionSpec, ValueType as T};
+use behaviour::ActionSpec;
+
+use behaviour::ValueType as T;
 use conductor::{Action, ActionCx, ActionError, ActionResult};
 use kernel::{BoxFut, Fields};
 use serde_json::{Value, json};
@@ -27,7 +29,6 @@ pub(crate) struct Shell {
 impl Shell {
     pub fn new(hosting: Hosting) -> Self {
         let spec = ActionSpec::new("shell", "Run a command and wait for it to finish.")
-            .example(SHELL_ASKED)
             .runs("run")
             .runs("cmd")
             .runs("cli")
@@ -42,9 +43,7 @@ impl Shell {
             .output("code", "the exit code")
             .output("stdout", "the last lines of standard output")
             .output("stderr", "the last lines of standard error")
-            .output("duration_ms", "how long it ran")
-            // Stood in, it ran nothing: a command that ended with 0 and said nothing.
-            .stands(serde_json::json!({ "code": 0, "stdout": "", "stderr": "", "duration_ms": 0 }));
+            .output("duration_ms", "how long it ran");
         Self { spec, hosting }
     }
 }
@@ -89,9 +88,7 @@ pub(crate) fn launch_from(
 ) -> Result<Launch, ActionError> {
     let script = args.get("run").and_then(Value::as_str).map(str::to_string);
     let list = |key: &str| -> Option<Vec<String>> {
-        args.get(key)
-            .and_then(Value::as_array)
-            .map(|items| items.iter().map(blueprint::expr::display).collect())
+        args.get(key).and_then(Value::as_array).map(|items| items.iter().map(kernel::text::display).collect())
     };
     let argv = match (&script, list("cmd").filter(|cmd| !cmd.is_empty()), list("cli")) {
         (Some(_), None, None) => Vec::new(),
@@ -114,7 +111,7 @@ pub(crate) fn launch_from(
     }
     let mut env: BTreeMap<String, String> = cx.env().clone();
     for (key, value) in args.get("env").and_then(Value::as_object).into_iter().flatten() {
-        env.insert(key.clone(), blueprint::expr::display(value));
+        env.insert(key.clone(), kernel::text::display(value));
     }
     // Last, so that nothing written in the step stands in for one.
     hosting.hand_over(cx.secrets(), &mut env).map_err(|err| ActionError::new(err.message))?;
@@ -198,15 +195,3 @@ async fn follow(cx: ActionCx, args: Fields, mut proc: Proc, watch: &Watch) -> Ac
             )),
     }
 }
-
-// What the actions here are shown by in the Reference and the editor: each a whole
-// blueprint that asks it, held to checking with no warning (the API suite's `examples.rs`).
-const SHELL_ASKED: &str = "\
-blueprint: tests
-permissions: [shell]
-
-steps:
-  test:
-    do: shell
-    with: { cmd: [make, test], ok_codes: [0, 2] }
-";

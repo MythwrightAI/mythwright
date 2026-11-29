@@ -15,7 +15,7 @@
 //! database.db      the factory's own database
 //! journals/        the journal of each project that has one of its own, a file each
 //! attachments/     what was attached to messages, a file each
-//! extensions/      the installed extension packages
+//! extensions/      the installed packages
 //! projects/        the files of the projects kept in the factory's own projects folder
 //! ```
 //!
@@ -40,7 +40,9 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::Instant;
 
-use blueprint::{ActionSpec, ValueType as T};
+use behaviour::ActionSpec;
+
+use behaviour::ValueType as T;
 use conductor::{ActionResult, Registry};
 use journal::Journal;
 use journal::copy::Connection;
@@ -73,10 +75,10 @@ pub const EXTENSIONS: &str = "extensions";
 /// The folder of a data folder that files are kept in while they are in
 /// the Trash (`studio::trash`): it goes, with the rows that say them.
 pub const TRASH: &str = studio::trash::FOLDER;
-/// The folder of a data folder that the factory keeps blueprints in: each
-/// project's own, in a folder of its own (`conductor::library::folders`).
-/// It goes whole, as the projects' rows do.
-pub const BLUEPRINTS: &str = conductor::library::folders::KEPT;
+/// The folder of a data folder that the factory keeps each project's own
+/// files in, in a folder of its own (`projects::own`). It goes whole, as
+/// the projects' rows do.
+pub const OWN: &str = projects::own::KEPT;
 /// The folder of a snapshot that the files of projects are in.
 pub const PROJECTS: &str = "projects";
 /// The folder of a data folder that each agent's slot has a folder in, for
@@ -88,7 +90,7 @@ const TOKEN: &str = "token";
 /// holds for its agents' programs are in, a file each. It does not go, and
 /// neither does a row that speaks of one.
 pub const SIGNINS: &str = "signins";
-/// The folder of a data folder that the secrets blueprints hand to the
+/// The folder of a data folder that the secrets behaviours hand to the
 /// programs they run are in, a file each. It does not go.
 pub const SECRETS: &str = "secrets";
 
@@ -102,7 +104,7 @@ const NEVER: &[&str] = &[
     "the credentials of agents, devices and scripts, and invitations",
     "the folder of agents' slots: each agent's credential, and whatever an agent with no project wrote in its own",
     "the sign-ins the factory holds for its agents' programs (keys, tokens, and where a provider's program keeps its own): their values, which there are, who held which and what was set aside. An agent that draws one says so until the new factory is given its own",
-    "the secrets blueprints hand to the programs they run: a blueprint that names one fails, saying which, until the new factory is given its own",
+    "the secrets behaviours hand to the programs they run: a behaviour that names one fails, saying which, until the new factory is given its own",
     "the link to a hub, and the devices that had joined this one",
     "measurements",
     "the logs of runs and services, and where runs' steps write where a folder was said for them: two factories never write in one, so a factory started from it writes in its own data folder until its owner says otherwise. How long they are kept goes",
@@ -529,7 +531,7 @@ pub(crate) fn take(
         for file in [MANIFEST_FILE.to_string(), DATABASE.to_string()].into_iter().chain(beside) {
             let _ = std::fs::remove_file(to.join(file));
         }
-        for folder in [ATTACHMENTS, EXTENSIONS, TRASH, BLUEPRINTS, PROJECTS, JOURNALS] {
+        for folder in [ATTACHMENTS, EXTENSIONS, TRASH, OWN, PROJECTS, JOURNALS] {
             let _ = std::fs::remove_dir_all(to.join(folder));
         }
         if made {
@@ -618,7 +620,7 @@ fn write(
     }
     copier.folder(&source.data.join(EXTENSIONS), &to.join(EXTENSIONS), EXTENSIONS, &mut tally)?;
     copier.folder(&source.data.join(TRASH), &to.join(TRASH), TRASH, &mut tally)?;
-    copier.folder(&source.data.join(BLUEPRINTS), &to.join(BLUEPRINTS), BLUEPRINTS, &mut tally)?;
+    copier.folder(&source.data.join(OWN), &to.join(OWN), OWN, &mut tally)?;
     let mut extensions: Vec<String> = std::fs::read_dir(to.join(EXTENSIONS))
         .into_iter()
         .flatten()
@@ -697,14 +699,13 @@ fn write(
     Ok((manifest, tally, stood_ms))
 }
 
-/// Adds `factory.snapshot` to what a blueprint can do here.
+/// Adds `factory.snapshot` to what a behaviour can do here.
 pub(crate) fn register(registry: &mut Registry, source: Source, projects: Projects) {
     let source = Arc::new(source);
     let spec = ActionSpec::new(
         "factory.snapshot",
         "Write a copy of this factory to a folder, to start another factory from. The factory is only read.",
     )
-.example(SNAPSHOT_ASKED)
     .making("a copy of this factory in the folder", "to")
     .required(
         "to",
@@ -770,15 +771,3 @@ pub(crate) fn register(registry: &mut Registry, source: Source, projects: Projec
         })
     });
 }
-
-// What the actions here are shown by in the Reference and the editor: each a whole
-// blueprint that asks it, held to checking with no warning (the API suite's `examples.rs`).
-const SNAPSHOT_ASKED: &str = "\
-blueprint: copy-of-here
-permissions: [admin]
-
-steps:
-  copied:
-    do: factory.snapshot
-    with: { to: /srv/copies/factory }
-";

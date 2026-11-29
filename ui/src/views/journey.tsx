@@ -33,7 +33,7 @@ import { openRow } from './records.tsx';
 import { readAbout } from './seen.tsx';
 
 /** What a history says where nothing of it has been kept. */
-const UNKEPT = "Nothing has been kept of this yet. A board keeps its cards' history once its blueprint says what that is; apply it again and what has already happened is filled in.";
+const UNKEPT = "Nothing has been kept of this yet. A board keeps its cards' history once what keeps the board says what that is; apply it again and what has already happened is filled in.";
 
 /** A record's history as it is now: null while it is first being read. */
 export function useJourney(record: string): HistoryLine[] | null {
@@ -154,7 +154,7 @@ function Line({ line, said, bot, at }: { line: HistoryLine; said: Spoken | null;
       <span class="journey-said">
         <Speaking who={who} alone />
         <WithCode text={saidNow(line, bot)} words={(words) => paragraphsOf(words).map((one, at) => <span class="journey-para" key={at}>{one}</span>)} />
-        {/* The blueprint that did it is detail, never who did it: that is the factory's bot. */}
+        {/* The behaviour that did it is detail, never who did it: that is the factory's bot. */}
         {viaOf(line) && <span class="journey-via faint"> · via {viaOf(line)}</span>}
       </span>
     </li>

@@ -1,7 +1,7 @@
 // A cell that is a list of scopes.
 //
 // A table may say of a list that it is scopes a record gives somebody
-// (`takes: each`, where its blueprint declares the field: what a fleet's
+// (`takes: each`, where its behaviour declares the field: what a fleet's
 // agents hold), and what such a list stands for where a record leaves it
 // unsaid (`unsaid`). The client tells such a cell by that, never by what
 // its field is called, and shows and fills it as it shows what anybody

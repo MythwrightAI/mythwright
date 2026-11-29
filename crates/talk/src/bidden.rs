@@ -26,7 +26,7 @@
 //! stopped, an event said; the rest is `asking`. What is left to
 //! the command line is what takes a file or a secret, what makes or
 //! removes something that is not put back by saying so again (a project,
-//! a key, a record, an instance stopped), and applying a blueprint, which
+//! a key, a record, an instance stopped), and applying a behaviour, which
 //! is a decision about a text and is better made where the text can be
 //! read.
 //!
@@ -160,7 +160,7 @@ impl Doing {
                     format!(
                         "- `{}` {} as {}: {}{behind}",
                         text(instance, "id"),
-                        text(instance, "blueprint"),
+                        text(instance, "behaviour"),
                         text(instance, "key"),
                         text(instance, "status"),
                     )
@@ -357,7 +357,7 @@ impl Doing {
                                 project,
                                 &format!(
                                     "an event for `{}` is another project's",
-                                    blueprint::expr::display(said)
+                                    kernel::text::display(said)
                                 ),
                             ));
                         }

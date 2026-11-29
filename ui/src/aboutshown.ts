@@ -1,5 +1,5 @@
 // The page about the program: what it read, and the tab somebody asked
-// for by an address (`/about#docs/blueprints`), said apart from the tab as
+// for by an address (`/about#docs/behaviours`), said apart from the tab as
 // a Git page's is (`gitshown.ts`), so that the page brings each asking to
 // its tab once and a tab shown again asks for nothing. What a tab is
 // known by is `about.ts`.

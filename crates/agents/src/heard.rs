@@ -1,7 +1,7 @@
 //! Which agents a message said in a channel is for, and the turn each is
 //! given for it.
 
-use blueprint::Labels;
+use behaviour::Labels;
 use journal::optional;
 use kernel::Event;
 
@@ -47,7 +47,7 @@ impl Agents {
     /// being asked in one: the thread the message its turn in hand there
     /// answers was said under. Nothing for an agent with nothing in hand
     /// there, one asked in the channel itself, one given work by a
-    /// blueprint (which answers no message), and a channel there is not.
+    /// behaviour (which answers no message), and a channel there is not.
     ///
     /// What an agent posts for itself while it answers is said where it
     /// was asked, as its answer is: its program is told the thread, and
@@ -394,7 +394,7 @@ impl Agents {
     /// Forgets what agents were asked and what they answered in a channel
     /// that has been taken away: each such turn was kept with what had
     /// been said there. One that is in hand is left to end; what it says
-    /// then has nowhere to go. Work given by a blueprint is not a
+    /// then has nowhere to go. Work given by a behaviour is not a
     /// channel's, and stays.
     ///
     /// Of one that was kept to its members, what each agent kept of it

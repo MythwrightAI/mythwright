@@ -103,7 +103,7 @@ async fn device_invite(
 ) -> ApiResult<Json<Value>> {
     let name = required(&body, "name")?;
     let expires = match body.get("expires").and_then(Value::as_str).filter(|said| !said.trim().is_empty()) {
-        Some(said) => Some(Duration::from_millis(blueprint::duration::parse(said).map_err(|why| {
+        Some(said) => Some(Duration::from_millis(kernel::duration::parse(said).map_err(|why| {
             Error::invalid(format!("`{said}` is not how long an invitation works: {why}. Say it as 2h or 3d"))
         })?)),
         None => None,

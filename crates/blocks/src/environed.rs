@@ -1,5 +1,5 @@
 //! `environment.ensure`: a project's environments made ready by a
-//! blueprint, as `mw project environment add` makes one.
+//! behaviour, as `mw project environment add` makes one.
 //!
 //! What an environment is and how it is kept with what is said of it is
 //! the runner's (`conductor::environs`, over `environments::project`).
@@ -11,7 +11,7 @@
 //! environment comes to say reaches the commands and the secrets of
 //! whatever is applied under it), asked of whoever applied the text.
 
-use blueprint::{ActionSpec, ValueType};
+use behaviour::{ActionSpec, ValueType};
 use conductor::{ActionError, ActionResult, Registry};
 use kernel::{BoxFut, Error};
 use serde_json::{Value, json};
@@ -19,7 +19,7 @@ use serde_json::{Value, json};
 /// What making an environment takes, beside writing the project, which the action says it needs.
 const MAKING: &[&str] = &["shell", "secrets:use"];
 
-/// Adds `environment.ensure` to what a blueprint can do.
+/// Adds `environment.ensure` to what a behaviour can do.
 pub fn register(registry: &mut Registry) {
     let spec = ActionSpec::new(
         "environment.ensure",
@@ -27,7 +27,6 @@ pub fn register(registry: &mut Registry) {
          already is left as it is. Making one takes what making one by hand does: writing the project, `shell` and \
          `secrets:use`.",
     )
-    .example(ENSURE_ASKED)
     .required(
         "names",
         ValueType::List,
@@ -82,15 +81,3 @@ pub fn register(registry: &mut Registry) {
         })
     });
 }
-
-// What the action is shown by in the Reference and the editor: a whole blueprint
-// that asks it, held to checking with no warning (the API suite's `examples.rs`).
-const ENSURE_ASKED: &str = "\
-blueprint: ready-to-deploy
-permissions: [projects, shell, secrets]
-
-steps:
-  made:
-    do: environment.ensure
-    with: { names: [dev, staging, prod] }
-";

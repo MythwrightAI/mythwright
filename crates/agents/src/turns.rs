@@ -4,7 +4,7 @@
 use std::path::{Component, Path, PathBuf};
 use std::sync::Arc;
 
-use blueprint::Labels;
+use behaviour::Labels;
 use journal::{Prepared, optional};
 use kernel::{Cancel, Error, Result, Source, whole};
 use serde::Serialize;
@@ -225,7 +225,7 @@ fn decision(reply: &str, options: &[String]) -> Option<String> {
 }
 
 /// What an agent said, without the line it chose on: for work, where the
-/// choice is the blueprint's to read and the rest is what is shown.
+/// choice is the behaviour's to read and the rest is what is shown.
 fn without_decision(reply: &str, options: &[String]) -> String {
     let lines: Vec<&str> = reply.lines().collect();
     let chosen = lines.iter().rposition(|line| decision(line, options).is_some());

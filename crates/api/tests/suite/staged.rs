@@ -1,8 +1,8 @@
-//! What a stage does with a card may be a blueprint of the project's own.
+//! What a stage does with a card may be a behaviour of the project's own.
 //!
 //! A row of `stages` says what is done with the cards of its column. Three
 //! words ship (`plan`, `work`, `review`); any other is the name of a
-//! blueprint, which the stage starts for each card that comes. Nothing of
+//! behaviour, which the stage starts for each card that comes. Nothing of
 //! the program is changed for a fourth thing: it is a row and a file.
 
 use axum::http::{Method, StatusCode};
@@ -12,7 +12,7 @@ use crate::fleets::{add, change, rig, says, shop, shop_with};
 use crate::lanes::{history, move_card, moved};
 
 /// What a stage that weighs does with one card: it says so on the card as
-/// it sends it on. It is handed what any such blueprint is.
+/// it sends it on. It is handed what any such behaviour is.
 const WEIGHED: &str = r#"blueprint: weighed
 description: Weigh one card, and send it on.
 permissions: [board]
@@ -47,8 +47,7 @@ async fn weighing(rig: &crate::Rig) {
     ]);
     let columns = ["draft", "ready", "doing", "weighing", "review", "done"];
     shop_with(rig, &columns, json!({ "reviewers": 0, "stages": stages })).await;
-    let saved =
-        json!({ "path": format!("@blueprints/{}", brand::blueprint_file("weighed")), "content": WEIGHED });
+    let saved = json!({ "path": format!("@blueprints/{}", brand::text_file("weighed")), "content": WEIGHED });
     let (status, answer) =
         rig.call(Method::PUT, "/api/projects/shop/file", Some(&rig.token), Some(saved)).await;
     assert_eq!(status, StatusCode::OK, "{answer}");
@@ -68,7 +67,7 @@ async fn a_card_moved_or_added_where_a_stage_does_a_fourth_thing_as_the_daemon_w
     rig.restart().await;
 
     // Each is said late when the daemon is back, and the stage starts the
-    // project's blueprint for it as it does for a card that comes.
+    // project's behaviour for it as it does for a card that comes.
     for id in [&put, &added] {
         history(&rig, id, "conductor moved it from weighing to review, saying: weighed, in weighing").await;
     }
@@ -84,7 +83,7 @@ async fn a_fourth_thing_a_stage_does_is_a_row_and_a_blueprint_of_the_projects_ow
     move_card(&rig, &id, "ready", None).await;
     moved(&rig, &id, "review", 0).await;
 
-    // The stage started the project's blueprint for the card when it came,
+    // The stage started the project's behaviour for the card when it came,
     // called after what the stage does, and what it did is in the card's
     // history as anything a stage does is.
     history(&rig, &id, "conductor moved it from weighing to review, saying: weighed, in weighing").await;
@@ -151,7 +150,7 @@ async fn a_fleet_whose_stages_were_declared_when_a_stage_did_one_of_three_things
     ] {
         crate::lanes::git(&dir, args);
     }
-    let board = json!({ "blueprint": "std/board", "project": "shop", "wait": true });
+    let board = json!({ "behaviour": "std/board", "project": "shop", "wait": true });
     assert_eq!(rig.send("/api/apply", board).await["finished"]["status"], "ok");
     let before =
         rig.send("/api/apply", json!({ "source": AS_IT_WAS, "project": "shop", "wait": true })).await;

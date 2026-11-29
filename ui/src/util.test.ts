@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { agentState, amount, copyOf, found, isNamedBlueprint, reorder } from './util.ts';
+import { agentState, amount, copyOf, found, reorder } from './util.ts';
 
 const tabs = ['home', 'channel', 'board', 'activity'];
 
@@ -30,17 +30,6 @@ test('a search says how much it found, and that there may be more where it found
   assert.equal(found(1, 30), '1 result');
   assert.equal(found(12, 30), '12 results');
   assert.equal(found(30, 30), '30 or more results');
-});
-
-test('a file is a blueprint by any of the endings one may have, and never by yml alone', () => {
-  const endings = ['bp', 'bp.yml', 'bp.yaml'];
-  for (const path of ['activity.bp', 'activity.bp.yml', 'blueprints/std/slot.bp.yaml', 'a.b/release.bp']) {
-    assert.equal(isNamedBlueprint(path, endings), true, path);
-  }
-  for (const path of ['compose.yml', '.bp', 'blueprints/.bp.yml', 'activity.bp.old', 'activity.yaml', 'bp']) {
-    assert.equal(isNamedBlueprint(path, endings), false, path);
-  }
-  assert.equal(isNamedBlueprint('activity.bp', []), false, 'before the daemon has said what they are called, nothing is one');
 });
 
 test('an amount is written as what the daemon says it is of, whole once it is large', () => {

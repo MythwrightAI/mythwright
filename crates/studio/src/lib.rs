@@ -1,8 +1,8 @@
 //! What people and agents work in.
 //!
 //! Accounts and credentials, projects and their files, channels, the board,
-//! the records of whatever else a blueprint declared, and search. Each is a small service over the journal: what it stores is
-//! its own, what it does is an event, and what a blueprint may do with it is
+//! the records of whatever else a behaviour declared, and search. Each is a small service over the journal: what it stores is
+//! its own, what it does is an event, and what a behaviour may do with it is
 //! an action registered here.
 
 mod actions;
@@ -27,14 +27,15 @@ mod fields;
 pub mod fieldsaid;
 pub mod first;
 pub mod forgotten;
+pub mod grown;
 mod held;
 pub mod history;
 pub mod icons;
 mod indexed;
 pub mod indexes;
+pub mod laid;
 mod left;
 pub mod mockups;
-pub mod models;
 pub mod moved;
 pub mod named;
 // How a page is made came out of this crate with the library written
@@ -54,20 +55,20 @@ pub mod said;
 pub use ::projects;
 pub use ::search;
 mod service;
-pub mod shown;
 pub mod site;
-mod stood;
 mod tables;
-mod takes;
 mod through;
 mod titled;
 pub mod trash;
 mod unsaid;
-mod views;
 pub mod whole;
 pub mod window;
-mod within;
 pub use ::workspaces;
+// What a table is, what its records are made of and the models this
+// program reads came out of this crate as plain values (`typed`), and are
+// offered under the names they had here.
+use ::typed::views;
+pub use ::typed::{models, shown};
 
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -77,7 +78,7 @@ use journal::{Db, Journal};
 use kernel::Result;
 
 pub use attaching::Attached;
-pub use board::{Board, Changes, Doing, Item};
+pub use board::{Approval, Board, Changes, Doing, Item};
 pub use collections::{Collection, Collections, Record, Store, View};
 pub use identity::{Account, Came, Credential, CredentialKind, Identity, SignedIn, Tier};
 pub use models::Card;

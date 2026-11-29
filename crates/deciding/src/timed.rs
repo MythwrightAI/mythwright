@@ -22,7 +22,9 @@
 //! It counts and never scores: nothing here says a card, a column or
 //! whoever worked it did well.
 
-use blueprint::{ActionSpec, ValueType as T};
+use behaviour::ActionSpec;
+
+use behaviour::ValueType as T;
 use conductor::Registry;
 use serde_json::{Map, Value, json};
 
@@ -127,7 +129,7 @@ pub fn timed(lines: &[Line], columns: &[String], working: &str) -> Result<Timed,
                 if &to == last {
                     (timed.reached, timed.done) = (timed.reached + 1, line.ts);
                 }
-                // A person who took it to be worked worked it; a blueprint's
+                // A person who took it to be worked worked it; a behaviour's
                 // move is said as whoever applied it, who did not.
                 let by_hand =
                     line.data.get("through").is_none_or(Value::is_null) && !line.actor.starts_with("agent:");
@@ -251,7 +253,7 @@ fn words(args: &kernel::Fields, key: &str) -> Vec<String> {
     each.iter().filter_map(|one| one.as_str().map(str::to_string)).collect()
 }
 
-/// Adds `timed.fields` to what a blueprint can do.
+/// Adds `timed.fields` to what a behaviour can do.
 pub fn register(registry: &mut Registry) {
     add(
         registry,
@@ -272,7 +274,7 @@ pub fn register(registry: &mut Registry) {
     );
 }
 
-/// Adds `timed.read` to what a blueprint can do: it reads a card's history
+/// Adds `timed.read` to what a behaviour can do: it reads a card's history
 /// from `studio`, as whoever asks may read the card, and says what that
 /// comes to.
 pub fn register_reading(registry: &mut Registry, studio: &studio::Studio) {

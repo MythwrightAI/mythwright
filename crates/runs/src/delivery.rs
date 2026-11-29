@@ -39,13 +39,18 @@ use std::collections::{HashMap, VecDeque};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 
-use blueprint::address::{self, Address};
+use crate::address::{self, Address};
 use journal::{EventQuery, Follow, Journal};
 use kernel::event::topic_matches;
 use kernel::{Event, Result};
 use tokio::sync::Notify;
 
 use crate::Hands;
+
+mod owes;
+
+pub use owes::Owes;
+use owes::Routed;
 
 /// Events on a topic between writes of where its idle handlers have got to,
 /// so that none of them reads more than this many again after a restart.
@@ -85,6 +90,8 @@ pub struct Wanted {
 pub struct Delivery {
     index: Arc<Mutex<Index>>,
     journal: Journal,
+    /// How far it has handed out ([`Owes`]).
+    routed: Arc<Routed>,
 }
 
 /// What hands out the events of each journal, by what it is called.
@@ -97,7 +104,7 @@ impl Deliveries {
     /// What hands out the events of `journal`.
     pub fn of(&self, journal: &Journal) -> Delivery {
         let mut each = self.each.lock().expect("delivery lock");
-        let made = || Delivery { index: Arc::default(), journal: journal.clone() };
+        let made = || Delivery { index: Arc::default(), journal: journal.clone(), routed: Arc::default() };
         each.entry(journal.name().to_string()).or_insert_with(made).clone()
     }
 
@@ -157,6 +164,16 @@ struct Tray {
     /// The handler has dealt with everything it was handed and is waiting
     /// for more. Its place may then be moved for it.
     idle: bool,
+    /// What the handler has in hand or is still to take of what it has
+    /// read from the journal, as its inbox last said ([`Owes`]): the
+    /// first such event, or where it is still to read from; nothing
+    /// (`u64::MAX`) where it has only what is here to take.
+    first: u64,
+    /// What it has read the journal to: anything here at or before it
+    /// was read there too.
+    read_to: u64,
+    /// It listens no more, and owes nothing.
+    gone: bool,
 }
 
 /// Handlers whose places are due to be brought forward, each an instance
@@ -179,7 +196,8 @@ impl Delivery {
             instance: wanted.instance,
             handler: wanted.handler,
             address: wanted.address,
-            tray: Mutex::default(),
+            // It has its place's journal to read from there.
+            tray: Mutex::new(Tray { first: wanted.after + 1, read_to: wanted.after, ..Tray::default() }),
             told: Notify::new(),
             // What is at or before its place is done with, or not its.
             done: AtomicU64::new(wanted.after),
@@ -210,7 +228,9 @@ impl Delivery {
         index.routing = true;
         let journal = &self.journal;
         // From now: what came before, each handler reads for itself.
-        let follow = journal.follow(journal.last_seq(), "");
+        let from = journal.last_seq();
+        self.routed.to(from);
+        let follow = journal.follow(from, "");
         let (delivery, hands_too) = (self.clone(), hands.clone());
         hands.spawn(async move { delivery.hand_out(hands_too, follow).await });
     }
@@ -221,6 +241,7 @@ impl Delivery {
             // Nothing that is not kept is ever a handler's: it could not be
             // handed over again after a restart.
             if !event.is_durable() {
+                self.routed.to(event.seq);
                 continue;
             }
             let idle = {
@@ -232,7 +253,9 @@ impl Delivery {
                     index.routing = false;
                     return;
                 }
-                index.hand(&event, &journal)
+                let idle = index.hand(&event, &journal);
+                self.routed.to(event.seq);
+                idle
             };
             if !idle.is_empty() {
                 // Nothing is lost if this fails: those handlers read a
@@ -328,7 +351,7 @@ impl Index {
     /// How many handlers it went to is measured for each topic or pattern
     /// it was looked up under, and labelled with that and not with the
     /// event's own topic: what handlers wait on is a few things said in
-    /// blueprints, and what is published can be a topic for every card.
+    /// behaviours, and what is published can be a topic for every card.
     fn hand(&mut self, event: &Arc<Event>, journal: &Journal) -> Idle {
         let mut idle = Idle::new();
         if let Some(waiting) = self.topics.get_mut(&event.topic) {
@@ -498,6 +521,7 @@ impl<H: Hands> Inbox<H> {
     fn take(&mut self) -> Option<Arc<Event>> {
         if let Some(event) = self.backlog.pop_front() {
             (self.held, self.given) = (true, event.seq);
+            self.said();
             return Some(event);
         }
         if self.catching_up.is_some() {
@@ -508,6 +532,7 @@ impl<H: Hands> Inbox<H> {
             tray.overflowed = false;
             tray.events.clear();
             self.catching_up = Some(0);
+            tray.first = self.read_to + 1;
             return None;
         }
         while let Some(event) = tray.events.pop_front() {
@@ -516,6 +541,11 @@ impl<H: Hands> Inbox<H> {
                 tray.idle = false;
                 self.read_to = event.seq;
                 (self.held, self.given) = (true, event.seq);
+                // Said as it is taken, so that nobody sees it gone from
+                // here and not yet in hand.
+                (tray.first, tray.read_to) = (event.seq, event.seq);
+                drop(tray);
+                self.waiter.passed.notify_waiters();
                 return Some(event);
             }
         }
@@ -537,10 +567,51 @@ impl<H: Hands> Inbox<H> {
     /// run was recorded for it, or it was passed over. Until then the
     /// handler's place is its own to move.
     pub fn rest(&mut self) {
-        if self.held {
+        let held = std::mem::take(&mut self.held);
+        if held {
+            self.said();
             self.waiter.done_with(self.given);
         }
-        self.held = false;
+    }
+
+    /// Gives back the event it was last given, unworked: it is the next
+    /// one it is given from this journal.
+    fn put_back(&mut self, event: Arc<Event>) {
+        if self.held && self.given == event.seq {
+            self.held = false;
+            self.backlog.push_front(event);
+            self.said();
+        }
+    }
+
+    /// Whether it has something to be given, or the journal to read, now.
+    fn ready(&self) -> bool {
+        if !self.backlog.is_empty() || self.catching_up.is_some() {
+            return true;
+        }
+        let tray = self.waiter.tray.lock().expect("tray lock");
+        tray.overflowed || tray.events.iter().any(|event| event.seq > self.read_to)
+    }
+
+    /// What is still to be taken by each handler, for those that wait for
+    /// it to have taken what came before something ([`Owes`]).
+    pub fn owes(&self) -> Owes {
+        Owes::of(self.waiter.clone(), self.delivery.routed.clone())
+    }
+
+    /// Says what it has in hand or still to take of what it read from the
+    /// journal, for [`Owes`].
+    fn said(&self) {
+        let first = match (self.held, self.backlog.front()) {
+            (true, _) => self.given,
+            (false, Some(waiting)) => waiting.seq,
+            (false, None) if self.catching_up.is_some() => self.read_to + 1,
+            (false, None) => u64::MAX,
+        };
+        let mut tray = self.waiter.tray.lock().expect("tray lock");
+        (tray.first, tray.read_to) = (first, self.read_to);
+        drop(tray);
+        self.waiter.passed.notify_waiters();
     }
 
     /// The place to start from after a restart: everything up to it has
@@ -602,6 +673,7 @@ impl<H: Hands> Inbox<H> {
             }
             false => Some(read),
         };
+        self.said();
         Ok(())
     }
 }
@@ -610,6 +682,7 @@ impl<H: Hands> Drop for Inbox<H> {
     fn drop(&mut self) {
         self.delivery.forget(&self.pattern, &self.waiter);
         // Nobody waits for it any more; whatever takes its place is waited for.
+        self.waiter.tray.lock().expect("tray lock").gone = true;
         self.waiter.done_with(u64::MAX);
     }
 }
@@ -699,6 +772,42 @@ impl<H: Hands> Inboxes<H> {
     /// Says that whatever [`Inboxes::next`] last gave has been dealt with.
     pub fn rest(&mut self) {
         self.each.iter_mut().for_each(Inbox::rest);
+    }
+
+    /// Gives back what [`Inboxes::next`] last gave, unworked: it is the
+    /// next of its journal, and another journal's is looked at first.
+    pub fn put_back(&mut self, event: Arc<Event>) {
+        if let Some(inbox) = self.each.get_mut(self.last) {
+            inbox.put_back(event);
+        }
+    }
+
+    /// Waits until a journal other than the one that gave the event last
+    /// handed over has something to give, or a journal is made: for one
+    /// that would wait, with that event in hand, for others to have taken
+    /// what they owe before it, while they wait for it to take what it
+    /// owes in that other journal.
+    pub async fn elsewhere(&self) {
+        loop {
+            if self.journals.every().len() > self.known {
+                return;
+            }
+            let others =
+                || self.each.iter().enumerate().filter(|(at, _)| *at != self.last).map(|(_, one)| one);
+            if others().any(Inbox::ready) {
+                return;
+            }
+            let waiters: Vec<Arc<Waiter>> = others().map(|inbox| inbox.waiter.clone()).collect();
+            let mut told: Vec<_> = waiters.iter().map(|waiter| Box::pin(waiter.told.notified())).collect();
+            let mut made = Box::pin(self.journals.more_than(self.known));
+            std::future::poll_fn(|cx| {
+                if told.iter_mut().any(|told| told.as_mut().poll(cx).is_ready()) {
+                    return std::task::Poll::Ready(());
+                }
+                made.as_mut().poll(cx)
+            })
+            .await;
+        }
     }
 
     /// What the event last handed over came from.

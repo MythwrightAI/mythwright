@@ -48,7 +48,7 @@ pub enum Whose {
 /// clause that goes on from "the assistant cannot do this".
 pub fn how(slot: &str, whose: &Whose) -> String {
     let cli = brand::CLI;
-    let first = format!("install an agent package (`{cli} help extensions`)");
+    let first = format!("install an agent package (`{cli} help packages`)");
     let rows = |project: &Option<String>| match project {
         Some(project) => format!("`{cli} record list {project} agents`"),
         None => format!("`{cli} record list <project> agents`"),

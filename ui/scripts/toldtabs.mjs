@@ -6,14 +6,14 @@
 // Ada owns the factory, Grace is a member, and a project Shop has a board
 // whose `staging` holds a card, a table a script keeps its runs in, which
 // says its rows are not written by hand, a table kept private, and a deploy
-// applied three times under one key. A blueprint tells both of them with
+// applied three times under one key. A behaviour tells both of them with
 // the cards in staging in a tab `To test`, the deploy's runs in
 // `Deployment`, the runs of two commits and the deploy's measurements in
 // `Insights` with the private table's rows beside them, and a link in
 // `Links`. Ada's page, opened once and never read again: what the line is
 // about under its words and over the row of tabs, the four tabs in the
 // order they were said, the first showing and only its parts on the page;
-// `Deployment` the newest run's graph over its runs, newest first, each with what it is a run of, how
+// `Deployment` its runs, newest first, each with what it is a run of, how
 // it went, when and how long, one pressed opening the run's page as a tab;
 // the line's tab shown again with `Deployment` still showing; `Insights`
 // the rows of those commits alone, a choice drawn as its tag and seconds
@@ -25,11 +25,12 @@
 // nothing over anything else, past the page or scrolling sideways. With
 // `LOOK="size=largest density=compact"` the same at that look.
 import { execFile, spawn } from 'node:child_process';
-import { mkdir, readdir, rm, writeFile } from 'node:fs/promises';
+import { mkdir, readdir, rm } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { promisify } from 'node:util';
 import { chromium } from 'playwright-core';
+import { behaviour, loaded } from './behaved.mjs';
 import { pageCrowded } from './crowded.mjs';
 import { drawerAtRest, sideSettled } from './drawer.mjs';
 import { endsWithThis } from './ends.mjs';
@@ -53,57 +54,59 @@ const url = await saysWhere(daemon);
 const cli = (...args) => run(binary, [...args, '--url', url], { cwd: repo, env });
 const grace = (...args) => run(binary, [...args, '--url', url], { cwd: repo, env: { ...env, HOME: hers, XDG_CONFIG_HOME: join(hers, 'config') } });
 
-const TABLES = `blueprint: kept-runs
-permissions: [records, projects:write]
-steps:
-  runs:
-    do: collection.ensure
-    with:
-      name: test-runs
-      by_hand: false
-      fields:
-        title: { type: text, required: true }
-        result: { type: choice, of: [passed, failed] }
-        seconds: { type: number }
-        commit: { type: text }
-        printed: { type: text }
-  notes:
-    do: collection.ensure
-    with: { name: notes, reads: "private:notes", fields: { title: { type: text, required: true } } }
-`;
-const DEPLOY = `blueprint: deploy
-steps:
-  loaded: { do: emit, with: { topic: shop.loaded } }
-`;
-const TOLD = `blueprint: preview-tabs
-permissions: [inbox]
-steps:
-  told:
-    do: inbox.tell
-    with:
-      to: [applier, "@grace"]
-      says: The preview is ready to try, in tabs.
-      why: preview
-      about: shop-1
-      parts:
-        - { kind: cards, column: staging, pass_to: done, tab: To test }
-        - { kind: runs, key: deploy-dev, tab: Deployment }
-        - kind: rows
-          table: test-runs
-          saying: { commit: { in: [a1b2c3d4, e5f6a7b8] } }
-          columns: [title, result, seconds, commit]
-          tab: Insights
-        - { kind: rows, table: notes, saying: {}, tab: Insights }
-        - { kind: measures, measures: [run], labels: { blueprint: deploy }, last: 5, tab: Insights }
-        - { kind: links, links: ["http://127.0.0.1:7760/"], tab: Links }
-`;
-const PLAIN = `blueprint: preview-plain
-permissions: [inbox]
-steps:
-  told:
-    do: inbox.tell
-    with: { to: applier, says: Nothing in tabs here., why: plain, parts: [{ kind: links, links: ["http://127.0.0.1:7760/"] }] }
-`;
+const TABLES = behaviour({
+  name: 'kept-runs',
+  holds: ['records', 'projects:write'],
+  steps: [
+    {
+      key: 'runs',
+      do: 'collection.ensure',
+      with: {
+        name: 'test-runs',
+        by_hand: false,
+        fields: {
+          title: { type: 'text', required: true },
+          result: { type: 'choice', of: ['passed', 'failed'] },
+          seconds: { type: 'number' },
+          commit: { type: 'text' },
+          printed: { type: 'text' },
+        },
+      },
+    },
+    { key: 'notes', do: 'collection.ensure', with: { name: 'notes', reads: 'private:notes', fields: { title: { type: 'text', required: true } } } },
+  ],
+});
+// Its runs are measured under its name and version, which is what its measurements are asked by.
+const DEPLOY = behaviour({ name: 'deploy', version: 1, steps: [{ key: 'loaded', do: 'emit', with: { topic: 'shop.loaded' } }] });
+const TOLD = behaviour({
+  name: 'preview-tabs',
+  holds: ['inbox'],
+  steps: [
+    {
+      key: 'told',
+      do: 'inbox.tell',
+      with: {
+        to: ['applier', '@grace'],
+        says: 'The preview is ready to try, in tabs.',
+        why: 'preview',
+        about: 'shop-1',
+        parts: [
+          { kind: 'cards', column: 'staging', pass_to: 'done', tab: 'To test' },
+          { kind: 'runs', key: 'deploy-dev', tab: 'Deployment' },
+          { kind: 'rows', table: 'test-runs', saying: { commit: { in: ['a1b2c3d4', 'e5f6a7b8'] } }, columns: ['title', 'result', 'seconds', 'commit'], tab: 'Insights' },
+          { kind: 'rows', table: 'notes', saying: {}, tab: 'Insights' },
+          { kind: 'measures', measures: ['run'], labels: { behaviour: 'deploy@1' }, last: 5, tab: 'Insights' },
+          { kind: 'links', links: ['http://127.0.0.1:7760/'], tab: 'Links' },
+        ],
+      },
+    },
+  ],
+});
+const PLAIN = behaviour({
+  name: 'preview-plain',
+  holds: ['inbox'],
+  steps: [{ key: 'told', do: 'inbox.tell', with: { to: 'applier', says: 'Nothing in tabs here.', why: 'plain', parts: [{ kind: 'links', links: ['http://127.0.0.1:7760/'] }] } }],
+});
 // The end of what a run printed: in its form, never in the table.
 const END = 'END-OF-WHAT-IT-PRINTED';
 
@@ -117,12 +120,8 @@ try {
   await cli('apply', 'std/board', '--project', 'shop', '--param', 'columns=["ready","staging","done"]');
   await cli('board', 'add', 'shop', 'Fix the cart');
   await cli('board', 'move', 'shop-1', 'staging');
-  const file = async (name, text) => {
-    const at = join(home, name);
-    await writeFile(at, text);
-    return at;
-  };
-  await cli('apply', await file('tables.bp', TABLES), '--project', 'shop');
+  for (const text of [TABLES, DEPLOY, TOLD, PLAIN]) await loaded(cli, home, text);
+  await cli('apply', 'kept-runs', '--project', 'shop');
   for (const [title, result, seconds, commit] of [
     ['20261123-0901-a', 'passed', 96, 'a1b2c3d4'],
     ['20261123-0915-b', 'failed', 3700, 'e5f6a7b8'],
@@ -132,10 +131,9 @@ try {
     await cli('record', 'add', 'shop', 'test-runs', `title=${title}`, `result=${result}`, `seconds=${seconds}`, `commit=${commit}`, `printed=${printed}`);
   }
   await cli('record', 'add', 'shop', 'notes', 'title=Kept to some');
-  const deploy = await file('deploy.bp', DEPLOY);
-  for (let times = 0; times < 3; times += 1) await cli('apply', deploy, '--project', 'shop', '--key', 'deploy-dev', '--force');
-  await cli('apply', await file('told.bp', TOLD), '--project', 'shop');
-  await cli('apply', await file('plain.bp', PLAIN), '--project', 'shop');
+  for (let times = 0; times < 3; times += 1) await cli('apply', 'deploy', '--project', 'shop', '--key', 'deploy-dev', '--force');
+  await cli('apply', 'preview-tabs', '--project', 'shop');
+  await cli('apply', 'preview-plain', '--project', 'shop');
 
   const cache = `${homedir()}/.cache/ms-playwright`;
   const shells = (await readdir(cache)).filter((entry) => entry.startsWith('chromium_headless_shell')).sort();
@@ -209,10 +207,7 @@ try {
     const said = (await one.innerText()).replace(/\s+/g, ' ');
     expect(`each run said by what it is of, how it went and how long, got "${said}"`, said.startsWith('deploy as deploy-dev went well') && /\d(ms|s)$/.test(said));
   }
-  // Above them, the newest as the graph of what it ran, its tile saying how its step went.
-  const latest = shown.locator('.told-runs .told-run-graph');
-  await latest.locator('.gnode[data-node="main/loaded"][data-status="ok"]').waitFor();
-  expect('the graph of the newest run, above the list', (await latest.getAttribute('data-run')) === (await runs.first().getAttribute('data-run')));
+  expect('no graph drawn over the runs: a run is opened for its steps', (await shown.locator('.told-runs .told-run-graph').count()) === 0);
   expect('none of the cards on the page now', (await shown.locator('.told-cards').count()) === 0);
   await page.screenshot({ path: `${out}/toldtabs-2-deployment.png` });
   const first = await runs.first().getAttribute('data-run');

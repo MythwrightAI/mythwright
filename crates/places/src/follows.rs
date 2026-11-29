@@ -104,6 +104,23 @@ async fn whose(it: &Place, commit: &str, before: &str) -> Result<Option<String>,
     Ok(if said.ok() { item(&said.out) } else { None })
 }
 
+/// The newest merge on `onto` (the project's branch, `HEAD`) that says
+/// the item: looked for by its words, which may be in another's (`shop-1`
+/// in `shop-12`), and then taken whole.
+async fn newest(it: &Place, onto: &str) -> Result<Option<Merge>, ActionError> {
+    let saying = format!("{ITEM}: {}", it.item);
+    let asked = ["log", "--first-parent", "--merges", "-m", "--name-only", &format(), "--fixed-strings"];
+    let asked = [&asked[..], &["--grep", &saying, "-n", SAYING, onto, "--"]].concat();
+    let found = it.read(&it.project, &asked).await?;
+    Ok(merges(if found.ok() { &found.out } else { "" }).into_iter().find(|one| one.item == it.item))
+}
+
+/// The commit of the newest merge on the project's branch that says the
+/// item, where there is one.
+pub(super) async fn merge_of(it: &Place) -> Result<Option<String>, ActionError> {
+    Ok(newest(it, "HEAD").await?.map(|merge| merge.commit))
+}
+
 /// What the item's merge follows up: the items whose work it reverts, and
 /// those merged within `within` days before it whose files it changes
 /// again. Nothing where the item has no merge that says it.
@@ -111,17 +128,17 @@ pub(super) async fn follows(it: &Place, args: &Fields) -> ActionResult {
     let within = args.get("within").and_then(Value::as_u64).unwrap_or(WITHIN);
     let none = || Ok(json!({ "merged": "", "reverts": [], "again": [] }));
     let project = &it.project;
-    // The newest merge that says the item: looked for by its words, which
-    // may be in another's (`shop-1` in `shop-12`), and then taken whole.
-    let saying = format!("{ITEM}: {}", it.item);
-    let asked = ["log", "--first-parent", "--merges", "-m", "--name-only", &format(), "--fixed-strings"];
-    let asked = [&asked[..], &["--grep", &saying, "-n", SAYING, "HEAD", "--"]].concat();
-    let found = it.read(project, &asked).await?;
-    let Some(merged) =
-        merges(if found.ok() { &found.out } else { "" }).into_iter().find(|one| one.item == it.item)
-    else {
-        return none();
+    // A branch of its own an item was merged onto (`onto`), where one was:
+    // the merge, and those before it, are that branch's.
+    let onto = args.get("onto").and_then(Value::as_str).filter(|onto| !onto.trim().is_empty());
+    let onto = match onto {
+        Some(onto) if onto.starts_with('-') || onto.contains("..") => {
+            return Err(ActionError::new(format!("`onto` is a branch, such as `train/c`: `{onto}` is not")));
+        }
+        Some(onto) => onto,
+        None => "HEAD",
     };
+    let Some(merged) = newest(it, onto).await? else { return none() };
     let before = format!("{}^1", merged.commit);
 
     let brought =

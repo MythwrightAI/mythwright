@@ -8,11 +8,14 @@
 
 use std::time::Duration;
 
-use blueprint::validate::is_topic;
-use blueprint::{Cond, Flow, RESERVED_TOPICS, Step, duration, template, within};
+use behaviour::RESERVED_TOPICS;
+use behaviour::is_topic;
 use journal::EventQuery;
 use kernel::Fields;
+use kernel::duration;
 use runs::Done as Kept;
+use runs::holes::{self, Cond};
+use runs::{Flow, Step, within};
 use serde_json::{Value, json};
 
 use crate::action::ActionError;
@@ -46,13 +49,12 @@ pub(crate) async fn run(call: Call<'_>, action: &str, args: Fields) -> Result<Do
             None => Ok(Done::Out(json!({ "seq": say(&call, args).await? }))),
         },
         "set" => {
-            let declared =
-                |args: &Fields| match args.keys().find(|key| !cx.blueprint.state.contains_key(*key)) {
-                    Some(unknown) => Err(ActionError::new(format!(
-                        "there is no state key `{unknown}`; declare it under `state` with an initial value"
-                    ))),
-                    None => Ok(()),
-                };
+            let declared = |args: &Fields| match args.keys().find(|key| !holds_key(cx, key)) {
+                Some(unknown) => Err(ActionError::new(format!(
+                    "there is no state key `{unknown}`; declare it under `state` with an initial value"
+                ))),
+                None => Ok(()),
+            };
             // Said before its turn comes, of what was worked out as the
             // step began: a key that is not there is not waited for.
             declared(&args)?;
@@ -80,7 +82,7 @@ pub(crate) async fn run(call: Call<'_>, action: &str, args: Fields) -> Result<Do
             let work_out = |state: &Fields| {
                 let mut scope = call.scope.clone();
                 scope.insert("state".into(), Value::Object(state.clone()));
-                let args = match template::render(call.with, &scope)
+                let args = match holes::render(call.with, &scope)
                     .map_err(|err| format!("`with` could not be filled in: {err}"))?
                 {
                     Value::Object(args) => args,
@@ -98,12 +100,12 @@ pub(crate) async fn run(call: Call<'_>, action: &str, args: Fields) -> Result<Do
         "keep" | "drop" => kept(&call, action, &args).await,
         "measure" => {
             let name = text("name").unwrap_or_default();
-            if let Some(why) = blueprint::labels::measurement(&name) {
+            if let Some(why) = behaviour::labels::measurement(&name) {
                 return Err(ActionError::new(why));
             }
             let own = match args.get("labels") {
-                None | Some(Value::Null) => blueprint::Labels::new(),
-                Some(Value::Object(own)) => blueprint::labels::given(own).map_err(ActionError::new)?,
+                None | Some(Value::Null) => behaviour::Labels::new(),
+                Some(Value::Object(own)) => behaviour::labels::given(own).map_err(ActionError::new)?,
                 Some(_) => {
                     return Err(ActionError::new("`labels` is a mapping from a label's name to its value"));
                 }
@@ -111,7 +113,7 @@ pub(crate) async fn run(call: Call<'_>, action: &str, args: Fields) -> Result<Do
             // Whose it is and what it runs under come first, as they do for
             // everything else measured here: its own labels add to those.
             let project = cx.live.meta().project.unwrap_or_default();
-            let mut all = vec![("blueprint", cx.blueprint.name.as_str()), ("project", project.as_str())];
+            let mut all = vec![("behaviour", cx.shape.name.as_str()), ("project", project.as_str())];
             for (label, value) in cx.labels.iter().chain(&own) {
                 if !all.iter().any(|(taken, _)| taken == label) {
                     all.push((label.as_str(), value.as_str()));
@@ -229,7 +231,7 @@ async fn wait(call: Call<'_>, args: Fields) -> Result<Done, ActionError> {
                 "`ended` is a list of what this instance started, each by the name it was started under (`as`)",
             ));
         };
-        let keys: Vec<String> = keys.iter().map(blueprint::expr::display).collect();
+        let keys: Vec<String> = keys.iter().map(kernel::text::display).collect();
         let every = &cx.engine.inner.factory;
         let cursor = journal::Places::from_kept(&saved["cursor"]).unwrap_or_else(|| every.now());
         let deadline = saved["deadline"].as_i64().or(timeout.map(|timeout| now + timeout as i64));
@@ -307,7 +309,36 @@ async fn wait(call: Call<'_>, args: Fields) -> Result<Done, ActionError> {
             // A place in each journal, and what is said in any of them,
             // are asked of the factory's own, which keeps the others.
             let every = &cx.engine.inner.factory;
-            let cursor = journal::Places::from_kept(&saved["cursor"]).unwrap_or_else(|| every.now());
+            // Begun just after an event an earlier wait of the run heard in
+            // the journal its project keeps (`after`, that event's number),
+            // it misses nothing said there between the two, however late
+            // the first was handed it (taken up after a stop, it is handed
+            // what was said while the daemon was down, and what came after
+            // that was said already). Every other journal is from now.
+            // Or just after an event of any journal, as an earlier wait
+            // gave it back (`{ "in": <journal>, "seq": <number> }`): an
+            // event of nobody's is kept in the factory's journal, whatever
+            // project the run is of, and its number is a number there.
+            let begun = || {
+                let mut now = every.now();
+                let after = match args.get("after") {
+                    Some(Value::Object(place)) => place
+                        .get("seq")
+                        .and_then(Value::as_u64)
+                        .map(|seq| (place.get("in").and_then(Value::as_str).map(str::to_string), seq)),
+                    Some(seq) => seq.as_u64().map(|seq| (None, seq)),
+                    None => None,
+                };
+                if let Some((named, after)) = after {
+                    let name = named.unwrap_or_else(|| {
+                        let project = json!({ "project": cx.live.meta().project });
+                        cx.engine.kept_in(&project).name().to_string()
+                    });
+                    now.put(&name, after.min(now.of(&name)));
+                }
+                now
+            };
+            let cursor = journal::Places::from_kept(&saved["cursor"]).unwrap_or_else(begun);
             let deadline = saved["deadline"].as_i64().or(timeout.map(|timeout| now + timeout as i64));
             // What it is to say once it is listening: something asked, whose
             // answer is what is waited for. Said after the wait has its
@@ -394,7 +425,9 @@ async fn wait(call: Call<'_>, args: Fields) -> Result<Done, ActionError> {
                         continue;
                     }
                 }
-                return Ok(Done::Out(json!({ "timed_out": false, "event": event })));
+                // Where it was heard, for a wait begun just after it.
+                let place = json!({ "in": heard_in, "seq": event["seq"] });
+                return Ok(Done::Out(json!({ "timed_out": false, "event": event, "place": place })));
             }
         }
     }
@@ -517,18 +550,52 @@ async fn said_before(call: &Call<'_>, said: &Fields) -> Option<u64> {
         let after = call.saved.as_ref()?.get(ELSEWHERE)?.as_u64()?;
         return said_in(cx, &kept_in, call.step, topic, after).await;
     }
+    // Begun again where a kept step asked for it a second time: what the
+    // run before it said, by the same step of the same asking.
+    if let Some(anew) = crate::anew::of_step(call) {
+        return said_by_the_asking(cx, anew, call.step, topic).await;
+    }
     if !call.again || call.step.is_empty() {
         return None;
     }
-    let step = step_of(cx.flow(), "", call.step)?;
+    let starting = match step_of(cx.flow(), "", call.step) {
+        Some(step) => step.on_start.len(),
+        // A behaviour's decision, done as a step of no text: what is done
+        // as it starts is what it was decided with ([`crate::asked`]).
+        None if cx.flow().asked.is_some() => cx
+            .decided
+            .of(call.step)
+            .and_then(|decided| decided.get("on_start").and_then(Value::as_array).map(Vec::len))
+            .unwrap_or(0),
+        None => return None,
+    };
     let began = match &call.element {
         Some(element) => {
             cx.engine.inner.store.element_began(&cx.run_id, call.step, element.at).await.ok()??
         }
-        None if step.on_start.is_empty() => began(cx, call.step).await?,
-        None => crate::hooks::started(cx, call.step, step.on_start.len()).await?,
+        None if starting == 0 => began(cx, call.step).await?,
+        None => crate::hooks::started(cx, call.step, starting).await?,
     };
     said_since(cx, call.step, topic, began).await
+}
+
+/// The first event of `topic` said in this run's journal by `step` of a
+/// run of the same asking as this one, since the kept step that asked
+/// began ([`crate::anew`]). Nothing where this run's journal is not the
+/// one that place is in.
+async fn said_by_the_asking(cx: &RunCx, anew: &crate::anew::Anew, step: &str, topic: &str) -> Option<u64> {
+    if cx.engine.own().name() != anew.journal {
+        return None;
+    }
+    let since = EventQuery { topics: topic.into(), after: anew.after, limit: FAR, ..Default::default() };
+    for event in cx.engine.own().read(since).await.ok()? {
+        let run = event.source.run.as_deref().unwrap_or_default();
+        let by = event.source.step.as_deref() == Some(step) && run != cx.run_id;
+        if by && cx.engine.alike(anew, run).await {
+            return Some(event.seq);
+        }
+    }
+    None
 }
 
 /// The last instance started under this one by `name` that is over,
@@ -565,7 +632,7 @@ pub(crate) async fn began(cx: &RunCx, step: &str) -> Option<u64> {
 /// Where a step of this run began, and when: as its row says, which is
 /// written where its beginning is said, kept or only passed on; for a row
 /// a program from before wrote, as the journal kept its saying so.
-async fn first_began(cx: &RunCx, step: &str) -> Option<(u64, i64)> {
+pub(crate) async fn first_began(cx: &RunCx, step: &str) -> Option<(u64, i64)> {
     if let Ok(Some(began)) = cx.engine.inner.store.step_began(&cx.run_id, step).await {
         return Some(began);
     }
@@ -702,7 +769,7 @@ async fn kept(call: &Call<'_>, action: &str, args: &Fields) -> Result<Done, Acti
             )));
         }
     };
-    if !cx.blueprint.state.contains_key(&list) {
+    if !holds_key(cx, &list) {
         return Err(ActionError::new(format!(
             "there is no state key `{list}`; declare it under `state` as a list, `{list}: []`"
         )));
@@ -781,4 +848,11 @@ async fn kept(call: &Call<'_>, action: &str, args: &Fields) -> Result<Done, Acti
     };
     cx.engine.set_state(&cx.live, work_out, done).await?;
     Ok(Done::Out(gave()))
+}
+
+/// Whether the instance keeps `key`: a text's declares what it keeps; a
+/// behaviour's keeps whatever it sets, since it says nothing of what it
+/// keeps ([`crate::asked`]).
+fn holds_key(cx: &RunCx, key: &str) -> bool {
+    cx.shape.state.contains_key(key) || cx.shape.flow.asked.is_some()
 }

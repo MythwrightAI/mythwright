@@ -1,6 +1,6 @@
 //! Joins devices into one fleet.
 //!
-//! One device is the **hub**: it runs the blueprints. Others are
+//! One device is the **hub**: it runs the behaviours. Others are
 //! **members**: each keeps a link open to the hub and does the steps the
 //! hub sends it (`device: <name>` on a step). A member is let in by an
 //! invitation the hub made for it; that is all a member needs, because it
@@ -691,7 +691,7 @@ impl Gateway {
                     .map(|one| format!(
                         "{} ({})",
                         one["id"].as_str().unwrap_or_default(),
-                        one["blueprint"].as_str().unwrap_or_default()
+                        one["behaviour"].as_str().unwrap_or_default()
                     ))
                     .collect::<Vec<_>>()
                     .join(", "),
@@ -712,7 +712,7 @@ impl Gateway {
     }
 
     /// The instances a hub's steps started on this device that are alive
-    /// now (`copy::STARTED`), each by its id, its blueprint and its key;
+    /// now (`copy::STARTED`), each by its id, its behaviour and its key;
     /// and nothing more is kept of them, since the hub is one this device
     /// is leaving.
     async fn started_by_hub(&self) -> Vec<serde_json::Value> {
@@ -728,7 +728,7 @@ impl Gateway {
         let mut started = Vec::new();
         for (instance, _) in kept {
             if let Some(one) = alive.iter().find(|one| one.id == instance) {
-                started.push(json!({ "id": one.id, "blueprint": one.blueprint, "key": one.key }));
+                started.push(json!({ "id": one.id, "behaviour": one.behaviour, "key": one.key }));
             }
             let _ = self.inner.journal.kv_set(copy::STARTED, &instance, &serde_json::Value::Null).await;
         }

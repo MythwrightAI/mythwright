@@ -4,10 +4,10 @@
 //! something inside: a step, an action, the program itself. What happens
 //! elsewhere (a payment taken, a build finished on someone else's machine,
 //! a form sent) had no way in. This is the way in: an event of a
-//! blueprint's own topic, said by whoever holds a key for that topic.
+//! behaviour's own topic, said by whoever holds a key for that topic.
 //!
 //! The authority is the key and nothing else. `emit:<topic>` lets its
-//! bearer say that topic; `emit` any topic a blueprint may say. What the
+//! bearer say that topic; `emit` any topic a behaviour may say. What the
 //! system says of itself (`instance.failed`, `board.item.moved`) is its own
 //! to say, and is refused whoever asks.
 //!
@@ -38,8 +38,8 @@ use axum::http::HeaderMap;
 use axum::http::request::Parts;
 use axum::routing::{get, post, put};
 use axum::{Json, Router};
-use blueprint::RESERVED_TOPICS;
-use blueprint::validate::is_topic;
+use behaviour::RESERVED_TOPICS;
+use behaviour::is_topic;
 use kernel::{Error, Principal, Source};
 use serde_json::{Value, json};
 
@@ -159,7 +159,7 @@ async fn say(app: &App, sayer: &Sayer, topic: &str, body: &[u8]) -> ApiResult<Js
     }
     if RESERVED_TOPICS.contains(&topic.split('.').next().unwrap_or_default()) {
         return Err(Error::invalid(format!(
-            "`{topic}` is in a namespace only the system may publish under; say a topic of your blueprint's own"
+            "`{topic}` is in a namespace only the system may publish under; say a topic of your own"
         ))
         .into());
     }

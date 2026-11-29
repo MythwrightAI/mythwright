@@ -2,7 +2,7 @@
 //! kind of thing that happens, for what a run is handed, for what whoever
 //! runs one by hand is to hold, and for which rows go by the clock.
 
-use blueprint::ValueType;
+use behaviour::ValueType;
 use deciding::triggered::{Fired, Happened, Row, fired, fit, holds, refusal, timed};
 use serde_json::{Map, Value, json};
 
@@ -262,7 +262,7 @@ fn whoever_runs_a_pipeline_by_hand_holds_what_it_says_it_runs_with_and_one_that_
     assert_eq!(holds(Some(&[]), "pipelines/gates").unwrap(), Vec::<String>::new());
     let why = holds(None, "pipelines/gates").unwrap_err();
     assert!(
-        why.starts_with("`pipelines/gates` says nothing of what it may use") && why.contains("permissions:"),
+        why.starts_with("`pipelines/gates` says nothing of what it may use") && why.contains("holds:"),
         "{why}"
     );
 }

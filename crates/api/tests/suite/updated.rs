@@ -25,7 +25,7 @@ fn came_with(dir: &std::path::Path, name: &str, source: &str) {
 }
 
 fn sample(listing: &Value) -> &Value {
-    listing["extensions"].as_array().unwrap().iter().find(|entry| entry["name"] == "sample").unwrap()
+    listing["packages"].as_array().unwrap().iter().find(|entry| entry["name"] == "sample").unwrap()
 }
 
 #[tokio::test]
@@ -38,8 +38,8 @@ async fn a_package_that_is_not_the_one_that_came_is_said_to_be_and_replaced_only
     })
     .await;
     let mut rig = Rig::owned(rig).await;
-    rig.send("/api/extensions", json!({ "name": "sample" })).await;
-    let listed = rig.read("/api/extensions").await;
+    rig.send("/api/packages", json!({ "name": "sample" })).await;
+    let listed = rig.read("/api/packages").await;
     assert_eq!(sample(&listed)["behind"], false);
     assert!(sample(&listed).get("differs").is_none());
     let installed = rig.dir.join("data/extensions/sample/extension.yaml");
@@ -54,7 +54,7 @@ async fn a_package_that_is_not_the_one_that_came_is_said_to_be_and_replaced_only
     // Whoever may read what agents run on is told, with where the two differ.
     let reader = key(&rig, &["agents:read", "fleet:read"]).await;
     for token in [rig.token.clone(), reader.clone()] {
-        let (status, listed) = rig.call(Method::GET, "/api/extensions", Some(&token), None).await;
+        let (status, listed) = rig.call(Method::GET, "/api/packages", Some(&token), None).await;
         assert_eq!(status, StatusCode::OK, "{listed}");
         assert_eq!(sample(&listed)["behind"], true);
         assert_eq!(sample(&listed)["differs"]["besides"], json!(["agent.wall.signin"]));
@@ -64,21 +64,21 @@ async fn a_package_that_is_not_the_one_that_came_is_said_to_be_and_replaced_only
     }
     // And nobody else is.
     let other = key(&rig, &["fleet:read", "board"]).await;
-    let (status, _) = rig.call(Method::GET, "/api/extensions", Some(&other), None).await;
+    let (status, _) = rig.call(Method::GET, "/api/packages", Some(&other), None).await;
     assert_eq!(status, StatusCode::FORBIDDEN);
     let (_, fleet) = rig.call(Method::GET, "/api/fleet", Some(&other), None).await;
     assert_eq!(fleet["device"]["packages_behind"], json!([]));
 
     // Nothing takes the one that came unasked: not a start, and not being asked which differ.
     rig.restart().await;
-    assert_eq!(sample(&rig.read("/api/extensions").await)["behind"], true);
+    assert_eq!(sample(&rig.read("/api/packages").await)["behind"], true);
     assert_eq!(std::fs::read_to_string(&installed).unwrap(), earlier, "the copy is as it was, to the byte");
     assert!(!installed.with_file_name("extension.was.yaml").exists());
-    assert_eq!(rig.count_of("extension.added").await, 1);
+    assert_eq!(rig.count_of("package.added").await, 1);
 
     // Taking it is the owner's, as installing a package is: a key that
     // holds less is refused, and nothing is replaced.
-    let update = "/api/extensions/sample/update";
+    let update = "/api/packages/sample/update";
     for narrow in [&reader, &key(&rig, &["agents", "fleet", "extensions"]).await] {
         let (status, refused) = rig.call(Method::POST, update, Some(narrow), Some(json!({}))).await;
         assert_eq!(status, StatusCode::FORBIDDEN, "{refused}");
@@ -86,18 +86,15 @@ async fn a_package_that_is_not_the_one_that_came_is_said_to_be_and_replaced_only
     assert_eq!(std::fs::read_to_string(&installed).unwrap(), earlier);
 
     // A name nothing that came has, and one that came and is not installed.
-    let (status, refused) = rig.post("/api/extensions/nonesuch/update", json!({})).await;
+    let (status, refused) = rig.post("/api/packages/nonesuch/update", json!({})).await;
     assert_eq!(status, StatusCode::NOT_FOUND);
     assert!(said(&refused).contains("no package called `nonesuch` came with this installation"), "{refused}");
     assert!(said(&refused).ends_with("there are: sample, spare"), "{refused}");
-    let (status, refused) = rig.post("/api/extensions/spare/update", json!({})).await;
+    let (status, refused) = rig.post("/api/packages/spare/update", json!({})).await;
     assert_eq!(status, StatusCode::NOT_FOUND);
     assert!(said(&refused).contains("is not installed, so there is nothing to update"), "{refused}");
-    assert!(
-        said(&refused).contains(&format!("`{} extension add spare` installs it", brand::CLI)),
-        "{refused}"
-    );
-    assert_eq!(rig.read("/api/extensions").await["extensions"].as_array().unwrap().len(), 1);
+    assert!(said(&refused).contains(&format!("`{} package add spare` installs it", brand::CLI)), "{refused}");
+    assert_eq!(rig.read("/api/packages").await["packages"].as_array().unwrap().len(), 1);
 
     // Asked by its owner, it is the one that came: said as a package
     // installed is, with the copy it replaced kept beside it.
@@ -106,11 +103,11 @@ async fn a_package_that_is_not_the_one_that_came_is_said_to_be_and_replaced_only
     assert_eq!(taken["updated"], true);
     assert_eq!(taken["name"], "sample");
     assert_eq!(taken["differs"]["words"], "says `agent.wall.signin` besides");
-    let heard = rig.event("extension.added", |event| event.seq > mark).await;
-    assert_eq!(heard.data["extension"], "sample");
+    let heard = rig.event("package.added", |event| event.seq > mark).await;
+    assert_eq!(heard.data["package"], "sample");
     assert_eq!(std::fs::read_to_string(&installed).unwrap(), came);
     assert_eq!(std::fs::read_to_string(installed.with_file_name("extension.was.yaml")).unwrap(), earlier);
-    let listed = rig.read("/api/extensions").await;
+    let listed = rig.read("/api/packages").await;
     assert_eq!(sample(&listed)["behind"], false);
     assert_eq!(rig.read("/api/fleet").await["device"]["packages_behind"], json!([]));
 
@@ -118,6 +115,6 @@ async fn a_package_that_is_not_the_one_that_came_is_said_to_be_and_replaced_only
     let again = rig.send(update, json!({})).await;
     assert_eq!(again["updated"], false);
     assert!(again.get("differs").is_none());
-    assert_eq!(rig.count_of("extension.added").await, 2);
+    assert_eq!(rig.count_of("package.added").await, 2);
     assert_eq!(std::fs::read_to_string(installed.with_file_name("extension.was.yaml")).unwrap(), earlier);
 }

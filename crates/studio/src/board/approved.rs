@@ -1,0 +1,72 @@
+//! A card approved by whoever passed it (`card.approved`, a line of its
+//! history), said in the write of what the approval lets follow: the
+//! move or the press a told line's part says (`told::press`), so that a
+//! daemon stopped anywhere has a card approved and moved or pressed, or
+//! neither, and never one approved and left where it was. Everything the
+//! move or the press asks is asked in its turn before that one write;
+//! and a card that somebody else moved after whoever passed it looked at
+//! it is not approved for what they saw.
+
+use kernel::{Error, Principal, Result, Source};
+use serde_json::{Value, json};
+
+use super::{Board, Item};
+use crate::collections::{Record, Say};
+use crate::models::Card;
+
+/// What an approval says, and the card as whoever approved it saw it.
+#[derive(Clone, Copy, Debug)]
+pub struct Approval<'a> {
+    /// What was said with it; nothing where nothing was.
+    pub words: &'a str,
+    /// The card as it was looked at when it was passed.
+    pub seen: &'a Item,
+}
+
+impl Approval<'_> {
+    /// Refused where the card is no longer where it was seen: in another
+    /// column, or moved since, even back to the same one.
+    pub(crate) fn still(&self, record: &Record) -> Result<()> {
+        let now = Card::read(record.data.clone());
+        if now.status == self.seen.status && now.moved == self.seen.moved {
+            return Ok(());
+        }
+        Err(Error::conflict(format!(
+            "{} was moved since it was passed: it is in `{}` now. Look at it again, and pass it from there",
+            record.id, now.status
+        )))
+    }
+
+    /// The approval, by `by` and with the key it was done with (`said`),
+    /// said of `record` in the write that keeps what follows it.
+    pub(crate) fn says(&self, record: &Record, by: &Principal, said: Option<&str>) -> Say {
+        Say::new("card.approved", self.told(record, by, said))
+    }
+
+    /// Who it is said by, and what it says.
+    pub(crate) fn told(&self, record: &Record, by: &Principal, said: Option<&str>) -> (Source, Value) {
+        let actor = said.map(str::to_string).unwrap_or_else(|| by.actor());
+        let data =
+            json!({ "card": record.id, "project": record.project, "by": by.name, "words": self.words });
+        (Source::actor(actor), data)
+    }
+}
+
+impl Board {
+    /// Approves a card with nothing to follow: said in its turn, once it
+    /// is where it was seen.
+    pub async fn approve(
+        &self,
+        id: &str,
+        by: &Principal,
+        said: Option<&str>,
+        approval: &Approval<'_>,
+    ) -> Result<()> {
+        by.require("board:write")?;
+        let _turn = self.collections.changing(id).await;
+        let (_, record) = self.card(id).await?;
+        approval.still(&record)?;
+        let (source, data) = approval.told(&record, by, said);
+        self.journal.emit("card.approved", source, data).await.map(drop)
+    }
+}

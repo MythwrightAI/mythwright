@@ -17,7 +17,6 @@
 
 import { effect, signal } from '@preact/signals';
 import type { ComponentChildren } from 'preact';
-import { lazy, Suspense } from 'preact/compat';
 import { useEffect, useLayoutEffect, useRef } from 'preact/hooks';
 import { api } from './api.ts';
 import { aim, groups, holding, landing, places } from './panes.ts';
@@ -35,12 +34,10 @@ import {
   keepDraft,
   collections,
   focused,
-  isBlueprint,
   layout,
   leaveFor,
   leaving,
   meta,
-  partMissing,
   placeTab,
   projects,
   rememberLayout,
@@ -53,7 +50,7 @@ import {
 } from './store.ts';
 import type { Tab } from './store.ts';
 import { CORNER, cornered, grab } from './titlebar.tsx';
-import { Empty, Modal, SideFold } from './ui.tsx';
+import { Modal, SideFold } from './ui.tsx';
 import { titled } from './running.ts';
 import { whatIs } from './views/running.tsx';
 import { Returned } from './views/returned.tsx';
@@ -70,11 +67,12 @@ import { MockupsView } from './views/mockups.tsx';
 import { RecordsView } from './views/records.tsx';
 import { ChannelView } from './views/channel.tsx';
 import { ExtensionView } from './views/extensions.tsx';
-import { FileView, ShippedBlueprint } from './views/file.tsx';
+import { FileView } from './views/file.tsx';
 import { Home } from './views/home.tsx';
 import { InstanceView } from './views/instance.tsx';
 import { PipelineRun } from './views/pipelinerun.tsx';
 import { PipelinesView } from './views/pipelines.tsx';
+import { BehavioursView } from './views/behaviours.tsx';
 import { runTitle } from './runread.ts';
 import { Metrics } from './views/metrics.tsx';
 import { ProjectHome } from './views/project.tsx';
@@ -95,14 +93,6 @@ import { TrashView } from './views/trash.tsx';
 import { calledOf } from './kept.ts';
 import { signs } from './views/signs.tsx';
 import { headWord } from './views/thingwas.tsx';
-
-// The Reference is read by whoever asks what a word means, and by nobody else: it is fetched when opened.
-const Reference = lazy(() =>
-  import('./views/reference.tsx').catch((err) => {
-    partMissing(err);
-    return { default: () => <Empty title="The Reference could not be loaded">Reload the page to carry on.</Empty> };
-  }),
-);
 
 /** How tall a row of tabs is, in pixels. The stylesheet is told, as `--strip`. */
 const STRIP = 37;
@@ -554,6 +544,8 @@ function View({ tab }: { tab: Tab }) {
       return <PipelineRun id={tab.id} />;
     case 'pipelines':
       return <PipelinesView project={tab.project} />;
+    case 'behaviours':
+      return <BehavioursView project={tab.project} />;
     case 'activity':
       return <Activity />;
     case 'metrics':
@@ -562,8 +554,6 @@ function View({ tab }: { tab: Tab }) {
       return <MembersView at={tab.at} />;
     case 'extension':
       return <ExtensionView name={tab.name} />;
-    case 'blueprint':
-      return <ShippedBlueprint name={tab.name} project={tab.project} />;
     case 'settings':
       return <Settings />;
     case 'secrets':
@@ -580,12 +570,6 @@ function View({ tab }: { tab: Tab }) {
       return <InboxPage id={tab.id} />;
     case 'topic':
       return <TopicPage id={tab.id} wiki={tab.wiki} />;
-    case 'reference':
-      return (
-        <Suspense fallback={<div class="empty">Opening the Reference</div>}>
-          <Reference />
-        </Suspense>
-      );
     default:
       return <Home />;
   }
@@ -602,7 +586,7 @@ export function tabTitle(tab: Tab): { glyph: ComponentChildren; title: string } 
     case 'channel':
       return { glyph: '#', title: calledOf(channels.value.find((channel) => channel.id === tab.id) ?? { name: 'channel' }) };
     case 'file':
-      return { glyph: isBlueprint(tab.path) ? '◆' : '≡', title: tab.path.split('/').pop() ?? tab.path };
+      return { glyph: '≡', title: tab.path.split('/').pop() ?? tab.path };
     case 'board':
       return { glyph: '▦', title: `${projects.value.find((p) => p.id === tab.project)?.name ?? tab.project} ${headWord(tab.project, 'board', 'board')}` };
     case 'library':
@@ -628,6 +612,8 @@ export function tabTitle(tab: Tab): { glyph: ComponentChildren; title: string } 
     case 'run':
       // What it is a run of, once its page has read it: the id alone says nothing.
       return { glyph: '▷', title: runTitle(tab.id) };
+    case 'behaviours':
+      return { glyph: '◈', title: `${projects.value.find((p) => p.id === tab.project)?.name ?? tab.project} ${headWord(tab.project, 'behaviours', 'behaviours')}` };
     case 'pipelines':
       return { glyph: '▶', title: `${projects.value.find((p) => p.id === tab.project)?.name ?? tab.project} ${headWord(tab.project, 'pipelines', 'pipelines')}` };
     case 'activity':
@@ -638,8 +624,6 @@ export function tabTitle(tab: Tab): { glyph: ComponentChildren; title: string } 
       return { glyph: signs.person(), title: 'Members' };
     case 'extension':
       return { glyph: '⬡', title: tab.name };
-    case 'blueprint':
-      return { glyph: '◆', title: tab.name };
     case 'settings':
       return { glyph: '⚙', title: 'Settings' };
     case 'secrets':
@@ -657,8 +641,6 @@ export function tabTitle(tab: Tab): { glyph: ComponentChildren; title: string } 
     case 'inbox':
       // The message's first words: what the tab is known by is the line's id, which says nothing.
       return { glyph: signs.envelope(12), title: lineTitle(tab.id) };
-    case 'reference':
-      return { glyph: '§', title: 'Reference' };
     case 'topic':
       // What it is called as last read, or as it was opened: its id says nothing.
       return { glyph: TOPIC_GLYPH, title: titleOf(tab.id) ?? tab.title ?? 'Topic' };

@@ -14,18 +14,20 @@
 //! from the table (it can never pass); `waiting` where none has and some
 //! still wait; `passed` where every one is where items pass to. Nothing
 //! here knows what an item is, what the table is, or who moves them: a
-//! blueprint asks this again each time one of them is moved, and does
+//! behaviour asks this again each time one of them is moved, and does
 //! what it is told.
 
 use std::collections::BTreeMap;
 
-use blueprint::{ActionSpec, ValueType as T};
+use behaviour::ActionSpec;
+
+use behaviour::ValueType as T;
 use conductor::{ActionError, Registry};
 use serde_json::{Value, json};
 
 use crate::add;
 
-blueprint::came! {
+kernel::came! {
     /// What several items handed on together come to.
     pub enum Came {
         /// Every one is where items pass to.
@@ -148,7 +150,7 @@ fn placed(rows: Option<&Value>, field: &str) -> BTreeMap<String, String> {
     .collect()
 }
 
-/// Adds `items.passed` to what a blueprint can do.
+/// Adds `items.passed` to what a behaviour can do.
 pub fn register(registry: &mut Registry) {
     add(
         registry,
@@ -156,7 +158,6 @@ pub fn register(registry: &mut Registry) {
             "items.passed",
             "Say whether every one of several items handed on together was passed, one went back, or some still wait to be looked at.",
         )
-        .example(ASKED)
         .deciding()
         .required("items", T::List, "the items handed on together, by id")
         .required("rows", T::List, "the rows of the table where they are, each with its `id`, as `rows.read` gives them")
@@ -185,31 +186,3 @@ pub fn register(registry: &mut Registry) {
         },
     );
 }
-
-/// What `items.passed` is shown by in the Reference and the editor.
-const ASKED: &str = "\
-blueprint: all-passed
-permissions: [records:read]
-
-params:
-  items: { type: list, description: The items handed on together. }
-
-steps:
-  where:
-    do: rows.read
-    with: { collection: board }
-
-  decided:
-    needs: [where]
-    do: items.passed
-    with:
-      items: \"${params.items}\"
-      rows: \"${steps.where.out.rows}\"
-      passes: done
-      waits: [staging]
-
-  said:
-    needs: [decided]
-    do: log
-    with: { message: \"${steps.decided.out.said}\" }
-";

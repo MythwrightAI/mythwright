@@ -2,7 +2,7 @@
 //! they are said. The studio hands them out among its own where they
 //! always were (`studio::events`).
 
-use blueprint::{EventSpec, ValueType::*};
+use behaviour::{EventSpec, ValueType::*};
 
 pub fn events() -> Vec<EventSpec> {
     let trashed = |topic: &str, summary: &str| {
@@ -40,10 +40,10 @@ pub fn events() -> Vec<EventSpec> {
         .field("by", String, "who called it so, as an actor"),
         EventSpec::new(
             "project.trusted",
-            "A project's own files may stand in for the blueprints that ship: its factory's owner said so.",
+            "A project made of a folder that was there before it was trusted: its factory's owner said so.",
         )
         .field("project", String, "its id"),
-        EventSpec::new("project.untrusted", "That was taken back: the blueprints that ship are used there.")
+        EventSpec::new("project.untrusted", "That was taken back.")
             .field("project", String, "its id"),
         EventSpec::new("project.file.changed", "A file of a project was added, changed or removed.")
             .field("project", String, "the project")
@@ -70,5 +70,5 @@ pub fn events() -> Vec<EventSpec> {
             .field("why", String, "`asked`, where somebody deleted it for good; `days`, where it had been there as long as the factory keeps what is deleted; `settled`, where a daemon finished what one stopped in the middle of; `project`, where its project was deleted for good"),
     ];
     // Who may be told of each: whoever may read what it is about.
-    blueprint::events::heard(all, &[("project", "projects:read"), ("trash", "projects:read")])
+    behaviour::events::heard(all, &[("project", "projects:read"), ("trash", "projects:read")])
 }

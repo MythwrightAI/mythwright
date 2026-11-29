@@ -1,4 +1,4 @@
-//! What the factory's blueprints say in a channel: said by one bot, with
+//! What the factory's behaviours say in a channel: said by one bot, with
 //! what said it kept on the message, and a refusal said once.
 
 use reqwest::{Method, StatusCode};
@@ -31,7 +31,7 @@ async fn what_a_blueprint_says_is_said_by_the_factorys_bot_and_which_blueprint_i
     let up = said.iter().find(|message| message["body"].as_str().unwrap().contains("is up")).unwrap();
     assert_eq!(up["author"], "bot:conductor", "{up}");
     assert_eq!(up["author_name"], "conductor", "{up}");
-    assert_eq!(up["said_by"]["blueprint"], "std/fleet", "{up}");
+    assert_eq!(up["said_by"]["behaviour"], "std/fleet@34", "{up}");
     assert_eq!(up["said_by"]["step"], "up", "{up}");
     for part in ["instance", "run"] {
         assert!(up["said_by"][part].as_str().is_some_and(|id| !id.is_empty()), "{up}");
@@ -62,7 +62,7 @@ async fn a_row_given_a_cell_the_fleet_refuses_is_one_message_that_names_the_row_
     let body = refused.data["body"].as_str().unwrap();
     assert!(body.contains("`worker`") && body.contains("`agents`") && body.contains("`reads`"), "{body}");
     assert!(body.contains("a folder or a file is written from the top"), "{body}");
-    // The names of steps inside the blueprints are what it is opened for.
+    // The names of steps inside the behaviours are what it is opened for.
     assert!(!body.contains("step `"), "{body}");
     let detail = refused.data["said_by"]["detail"].as_str().unwrap_or_default();
     assert!(detail.contains("step `"), "{}", refused.data);
@@ -97,7 +97,7 @@ async fn a_factory_from_before_speaks_as_the_bot_with_nothing_applied_again_and_
     let (mut rig, _at) = rig().await;
     shop(&rig, json!({})).await;
     // What a fleet said before there was a bot: kept as the system's, under
-    // the blueprint's name.
+    // the behaviour's name.
     rig.node()
         .app
         .studio
@@ -116,7 +116,7 @@ async fn a_factory_from_before_speaks_as_the_bot_with_nothing_applied_again_and_
         })
         .await;
     assert_eq!(now.data["author"], "bot:conductor", "{}", now.data);
-    assert_eq!(now.data["said_by"]["blueprint"], "std/arrangement", "{}", now.data);
+    assert_eq!(now.data["said_by"]["behaviour"], "std/arrangement@22", "{}", now.data);
     let said = messages(&rig).await;
     let old = said.iter().find(|message| message["body"] == "The fleet is as it was.").unwrap();
     assert_eq!((old["author"].as_str(), old["author_name"].as_str()), (Some("system"), Some("std/fleet")));
@@ -158,7 +158,7 @@ async fn what_the_bot_is_called_is_the_owners_to_say_and_what_was_said_keeps_the
         .filter(|actor| actor.starts_with("bot:"))
         .collect();
     assert_eq!(bots, ["bot:foreman"], "{channel}");
-    // It says what blueprints say from here on, and is what is spoken to.
+    // It says what behaviours say from here on, and is what is spoken to.
     let asked = rig.send("/api/channels/shop/messages", json!({ "body": "@foreman help" })).await;
     let answer = rig.event("channel.message", move |event| event.data["reply_to"] == asked["id"]).await;
     assert_eq!(answer.data["author"], "bot:foreman", "{}", answer.data);
@@ -185,7 +185,7 @@ async fn a_new_agent_is_not_given_the_bots_name_and_one_that_had_it_before_goes_
         why.contains("Choose another name for the agent") && why.contains("channel speaker <name>"),
         "{why}"
     );
-    // And by a blueprint that brings an agent up.
+    // And by a behaviour that brings an agent up.
     let brings = "blueprint: brings\npermissions: [agents]\nsteps:\n  up:\n    do: agent.ensure\n    with: { name: conductor }\n";
     let applied = rig.send("/api/apply", json!({ "source": brings, "project": "shop", "wait": true })).await;
     assert_eq!(applied["finished"]["status"], "failed", "{applied}");
@@ -249,7 +249,7 @@ async fn a_fleet_that_is_first_there_says_who_is_in_it_what_to_do_next_and_how_i
     // Applied again with its steps run again, it is not said a second time.
     let params = crate::fleets::params(json!({ "reviewers": 0 }));
     let again =
-        json!({ "blueprint": "std/fleet", "project": "shop", "params": params, "wait": true, "force": true });
+        json!({ "behaviour": "std/fleet", "project": "shop", "params": params, "wait": true, "force": true });
     assert_eq!(one.send("/api/apply", again).await["finished"]["status"], "ok");
     greeting(&one).await;
 
@@ -280,7 +280,7 @@ async fn how_many_cards_are_worked_at_once_is_said_when_it_changes_and_not_each_
     // upgrade may: nothing about the fleet has changed.
     let params = crate::fleets::params(json!({ "reviewers": 0 }));
     let again =
-        json!({ "blueprint": "std/fleet", "project": "shop", "params": params, "wait": true, "force": true });
+        json!({ "behaviour": "std/fleet", "project": "shop", "params": params, "wait": true, "force": true });
     assert_eq!(rig.send("/api/apply", again).await["finished"]["status"], "ok");
     // Then a second worker: two cards at once from now, which is said.
     change(&rig, "agents", "worker", json!({ "count": 2 })).await;

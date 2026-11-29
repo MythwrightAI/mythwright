@@ -30,7 +30,7 @@ async fn the_kinds_of_event_there_are_and_what_one_carries_are_listed_from_the_t
     assert_eq!(field("to"), "to string always the column it is in now");
     assert_eq!(field("note"), "note string what was said as it was moved");
 
-    // An instance's state is under names of its blueprint's own.
+    // An instance's state is under names of its behaviour's own.
     let state = rig.run(&["events", "--kinds", "instance.state"]).await.ok();
     assert!(state.ends_with("and whatever else its emitter put in it, under names of its own\n"), "{state}");
 
@@ -46,25 +46,9 @@ async fn the_kinds_of_event_there_are_and_what_one_carries_are_listed_from_the_t
     let theirs = rig.run(&["events", "--kinds", "shop.restocked"]).await;
     assert!(
         theirs.err.contains(
-            "this program emits no event called `shop.restocked`. What a blueprint says with `emit` is not listed here"
+            "this program emits no event called `shop.restocked`. What a behaviour says with `emit` is not listed here"
         ),
         "{}",
         theirs.err
-    );
-}
-
-#[tokio::test]
-async fn the_terminals_check_says_what_a_handler_names_that_its_event_does_not_carry() {
-    let rig = Rig::signed_in().await;
-    let file = rig.dir.join("watch.bp");
-    let source = "blueprint: watch\non:\n  moved:\n    event: board.item.moved\n    for: { card: c-1 }\n    when: ${ event.data.too == \"done\" }\n    do: noop\n";
-    std::fs::write(&file, source).unwrap();
-    let ran = rig.run(&["check", file.to_str().unwrap()]).await;
-    assert_ne!(ran.code, 0);
-    let said = format!("{}{}", ran.out, ran.err);
-    assert!(said.contains("`for:` names `card`, which `board.item.moved` does not carry"), "{said}");
-    assert!(
-        said.contains("`event.data.too` is not something `board.item.moved` carries; did you mean `to`?"),
-        "{said}"
     );
 }

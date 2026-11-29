@@ -1,6 +1,6 @@
 //! Long-lived services.
 //!
-//! A service is a process the fleet keeps running: started from a blueprint,
+//! A service is a process the fleet keeps running: started from a behaviour,
 //! watched for health, restarted when it dies (within a budget, so a crash
 //! loop stops itself), and stopped when the instance that owns it stops.
 //! Services survive the conductor: on the way back up they are found again
@@ -8,7 +8,7 @@
 //!
 //! Everything a service does is an event (`service.started`, `.healthy`,
 //! `.unhealthy`, `.exited`, `.restarting`, `.stopped`, `.failed`), so a
-//! blueprint can react to a service's life with an ordinary `on` handler,
+//! behaviour can react to a service's life with an ordinary `on` handler,
 //! and every health check is a measurement.
 
 use std::collections::BTreeMap;
@@ -16,8 +16,8 @@ use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
-use blueprint::duration;
 use conductor::ActionError;
+use kernel::duration;
 use kernel::{Cancel, Fields, Source};
 use rusqlite::params;
 use serde::{Deserialize, Serialize};
@@ -168,6 +168,14 @@ pub(crate) struct State {
     pub last_exit: Option<i32>,
     pub reason: Option<String>,
     pub since: i64,
+    /// Whether its being healthy or unhealthy has been said (false as its
+    /// status changes). A service is healthy or unhealthy to whoever acts
+    /// on it (`service.wait_healthy`, [`Hosting::said_to_be`]) once
+    /// `service.healthy` or `service.unhealthy` is out, so what they do
+    /// next (a router told to send it connections, or none) comes after
+    /// that event, however busy the machine is; while anybody who reads it
+    /// on hearing the event finds it so already.
+    pub said: bool,
 }
 
 pub(crate) struct Service {
@@ -262,7 +270,7 @@ pub(crate) const SCHEMA: &[&str] = &[
 ];
 
 impl ServiceSpec {
-    /// Reads a spec as a blueprint writes it, with durations like `2s`.
+    /// Reads a spec as a behaviour writes it, with durations like `2s`.
     pub fn from_args(args: &Fields) -> Result<ServiceSpec, String> {
         let text = |key: &str| args.get(key).and_then(Value::as_str).map(str::to_string);
         let millis = |source: &Fields, key: &str, default: u64| -> Result<u64, String> {
@@ -275,7 +283,7 @@ impl ServiceSpec {
         let list = |key: &str| -> Option<Vec<String>> {
             args.get(key)
                 .and_then(Value::as_array)
-                .map(|items| items.iter().map(blueprint::expr::display).collect())
+                .map(|items| items.iter().map(kernel::text::display).collect())
         };
         let (cmd, cli) = (list("cmd").unwrap_or_default(), list("cli"));
         let run = text("run");
@@ -326,7 +334,7 @@ impl ServiceSpec {
             env: args
                 .get("env")
                 .and_then(Value::as_object)
-                .map(|env| env.iter().map(|(k, v)| (k.clone(), blueprint::expr::display(v))).collect())
+                .map(|env| env.iter().map(|(k, v)| (k.clone(), kernel::text::display(v))).collect())
                 .unwrap_or_default(),
             port: args.get("port").and_then(Value::as_u64).unwrap_or(0) as u16,
             port_env: text("port_env").unwrap_or_else(|| "PORT".into()),
@@ -466,6 +474,7 @@ impl Hosting {
             last_exit: None,
             reason: None,
             since: self.inner.journal.now_ms(),
+            said: false,
         };
         let service = Arc::new(Service {
             name: name.to_string(),
@@ -570,6 +579,13 @@ impl Hosting {
         let _ = self.said_of(&service.project).emit(topic, Source::instance(&service.instance), data).await;
     }
 
+    /// Its being `status` has been said: only now is it so to whoever
+    /// waits for it to be ([`State::said`]). Nothing, where it has become
+    /// something else since.
+    fn said_now(service: &Service, status: Status) {
+        service.state.send_modify(|state| state.said = state.said || state.status == status);
+    }
+
     fn set(&self, service: &Service, change: impl FnOnce(&mut State)) {
         let now = self.inner.journal.now_ms();
         service.state.send_modify(|state| {
@@ -577,6 +593,7 @@ impl Hosting {
             change(state);
             if state.status != before {
                 state.since = now;
+                state.said = false;
             }
         });
     }
@@ -660,6 +677,7 @@ impl Hosting {
                 self.set(&service, |state| state.status = Status::Healthy);
                 self.save(&service, &proc.saved()).await;
                 self.announce(&service, "service.healthy", json!({})).await;
+                Self::said_now(&service, Status::Healthy);
             }
 
             // Told when the output grows, then one read for whatever was
@@ -703,6 +721,7 @@ impl Hosting {
                                     });
                                     self.save(&service, &proc.saved()).await;
                                     self.announce(&service, "service.healthy", json!({})).await;
+                                    Self::said_now(&service, Status::Healthy);
                                 }
                             }
                             Err(reason) => {
@@ -715,6 +734,7 @@ impl Hosting {
                                     });
                                     self.save(&service, &proc.saved()).await;
                                     self.announce(&service, "service.unhealthy", json!({ "reason": reason })).await;
+                                    Self::said_now(&service, Status::Unhealthy);
                                 }
                             }
                         }
@@ -859,6 +879,8 @@ impl Hosting {
                 reason: (alive.is_none() && status.is_up())
                     .then(|| "its process was gone when the conductor came back".into()),
                 since: self.inner.journal.now_ms(),
+                // What it was had been said by the conductor before.
+                said: true,
             };
             let service = Arc::new(Service {
                 name: name.clone(),

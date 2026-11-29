@@ -5,7 +5,7 @@
 //! daemon runs. So they are not registered with the conductor once, as the
 //! actions built into the application are: [`Offered`] is asked for them
 //! each time, the way [`crate::brought`] is asked for a package's
-//! blueprints.
+//! behaviours.
 //!
 //! Doing one is running the package's program, once, with the arguments
 //! the package said, and reading what it printed with the package's own
@@ -16,7 +16,7 @@
 
 use std::sync::Arc;
 
-use blueprint::ActionSpec;
+use behaviour::ActionSpec;
 use conductor::{Action, ActionCx, ActionError, ActionResult, Brought};
 use hosting::Hosting;
 use kernel::{BoxFut, Fields};
@@ -66,25 +66,22 @@ impl Brought for Offered {
         if let Some(installed) = self.agents.extension(package) {
             let has: Vec<&str> = installed.actions.keys().map(String::as_str).collect();
             return Some(if has.is_empty() {
-                format!("the extension package `{package}` brings no actions, so there is no `{name}`")
+                format!("the package `{package}` brings no actions, so there is no `{name}`")
             } else {
-                format!(
-                    "the extension package `{package}` has no action called `{action}`; it has: {}",
-                    has.join(", ")
-                )
+                format!("the package `{package}` has no action called `{action}`; it has: {}", has.join(", "))
             });
         }
         if once_here {
             return Some(format!(
-                "`{name}` came with the extension package `{package}`, which is not installed on this device \
-                 any more. Install it again (`{cli} extension add {package}`), or stop this instance"
+                "`{name}` came with the package `{package}`, which is not installed on this device \
+                 any more. Install it again (`{cli} package add {package}`), or stop this instance"
             ));
         }
         let on_offer = self.agents.offered().iter().any(|offered| offered.name == package);
         on_offer.then(|| {
             format!(
-                "`{name}` comes with the extension package `{package}`, which is not installed on this \
-                 device; install it with `{cli} extension add {package}`"
+                "`{name}` comes with the package `{package}`, which is not installed on this \
+                 device; install it with `{cli} package add {package}`"
             )
         })
     }

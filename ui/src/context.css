@@ -23,7 +23,7 @@
 .context-command:disabled { opacity: 1; cursor: default; }
 .context-command code { font-size: calc(12px * var(--size)); overflow-wrap: anywhere; }
 .context-command .muted { font-size: calc(12px * var(--size)); }
-/* Which blueprint had a bot say a thing, beside when it said it. */
+/* Which behaviour had a bot say a thing, beside when it said it. */
 .context-from { height: auto; padding: 0; font-size: calc(12px * var(--size)); max-width: 60%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .context-pictures { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
 .context-pictures button { height: auto; aspect-ratio: 1; padding: 0; overflow: hidden; border-radius: calc(6px * var(--round)); }

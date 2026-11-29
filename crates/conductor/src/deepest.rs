@@ -8,7 +8,7 @@ pub use kernel::deepest::{DEEPEST, too_deep};
 use crate::engine::Engine;
 
 impl Engine {
-    /// The blueprint of the instance and of each above it, the instance's
+    /// The behaviour of the instance and of each above it, the instance's
     /// first: from what is in hand, which every instance of a running
     /// tree is, and from its row where it is not. Never more than one past
     /// the bound, which is all that is asked of it.
@@ -19,17 +19,17 @@ impl Engine {
             if chain.len() > DEEPEST {
                 break;
             }
-            let (blueprint, parent) = match self.live(&id) {
+            let (behaviour, parent) = match self.live(&id) {
                 Some(live) => {
                     let meta = live.meta();
-                    (meta.blueprint, meta.parent)
+                    (meta.behaviour, meta.parent)
                 }
                 None => match self.inner.store.instance(&id).await.ok().flatten() {
-                    Some(info) => (info.blueprint, info.parent),
+                    Some(info) => (info.behaviour, info.parent),
                     None => break,
                 },
             };
-            chain.push(blueprint);
+            chain.push(behaviour);
             at = parent;
         }
         chain

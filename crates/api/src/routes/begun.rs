@@ -40,7 +40,7 @@ async fn begun(
     let filter = InstanceFilter {
         live_only: true,
         project: Some(asked.project.clone()),
-        blueprint: Some(TRIGGERS.to_string()),
+        behaviour: Some(TRIGGERS.to_string()),
         ..Default::default()
     };
     for triggers in app.engine.instances(filter).await? {

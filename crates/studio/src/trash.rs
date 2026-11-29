@@ -381,7 +381,7 @@ fn taken_out(
 }
 
 /// What a record is called in the Trash: its title, where it has one.
-fn title_of(record: &Record) -> String {
+pub(crate) fn title_of(record: &Record) -> String {
     let said = ["title", "name"].iter().find_map(|name| record.data.get(*name).and_then(Value::as_str));
     match said.map(str::trim).filter(|said| !said.is_empty()) {
         Some(said) => said.to_string(),

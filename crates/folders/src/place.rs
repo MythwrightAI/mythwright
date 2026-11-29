@@ -1,6 +1,6 @@
 //! Where the running program is, and whether that is where it was built.
 //!
-//! A program built in a checkout can read that checkout's blueprints,
+//! A program built in a checkout can read that checkout's behaviours,
 //! packages and client as they are, which is what makes working on them
 //! quick: edit, apply again, nothing to build. It may do so only while it
 //! is run from where it was built. A copy of it anywhere else is somebody's
@@ -105,7 +105,7 @@ pub fn version_in<'a>(note: &'a str, built: &str) -> Option<&'a str> {
 pub fn said() -> String {
     match (checkout(), program_dir()) {
         (Some(root), _) => format!(
-            "run from its checkout at {}: its blueprints, packages and client are read from there as they are",
+            "run from its checkout at {}: its packages and client are read from there as they are",
             root.display()
         ),
         (None, Some(dir)) => {

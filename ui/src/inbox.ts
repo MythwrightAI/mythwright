@@ -3,11 +3,11 @@
 //
 // A line is one thing that was addressed to them: a conversation they
 // are in, which each thing somebody else says there raises; a message
-// that names them; or something a blueprint told them. A line of
+// that names them; or something a behaviour told them. A line of
 // something said keeps no words: what it says is the message as they
 // may read it when the box is read, so a line that is listed says
 // something, and one of a channel kept from them since is not listed at
-// all. What a blueprint told is the blueprint's own words, from the
+// all. What a behaviour told is the behaviour's own words, from the
 // factory's bot, and says what it is about by an id: a card, a record,
 // a channel or something running, which is opened as anything is, by
 // whoever may read it. Pressed, a told line opens a page of its own (the
@@ -78,11 +78,11 @@ export interface Line {
   kind: 'named' | 'message' | 'told' | 'commented' | 'followed' | 'following';
   /** What it is about: for somebody named, the message. */
   about: string;
-  /** What opens it: a channel's id, or for what a blueprint told the id it said. */
+  /** What opens it: a channel's id, or for what a behaviour told the id it said. */
   place: string;
   from: string;
   why: string;
-  /** Its own words, for what a blueprint told. */
+  /** Its own words, for what a behaviour told. */
   says?: string;
   /** What told it last: for a conversation, the latest message. */
   said_by?: string;
@@ -94,7 +94,7 @@ export interface Line {
   said?: Said;
   /** What was said, for a line of something said on a record. */
   on_record?: OnRecord;
-  /** What a blueprint told it with beside its words, each a part with a `kind` (`reviewed.ts`): as kept, and read for what each comes to now. */
+  /** What a behaviour told it with beside its words, each a part with a `kind` (`reviewed.ts`): as kept, and read for what each comes to now. */
   parts?: unknown[];
 }
 
@@ -217,7 +217,7 @@ export function opensRecord(line: Line): { project: string; table: string; recor
 
 /**
  * Whether pressing a line opens a page of the line itself: what a
- * blueprint told does, since it is a message of its own (who told it,
+ * behaviour told does, since it is a message of its own (who told it,
  * when, its words whole and what it is about). A line of something said
  * opens its channel at the message, as a mention does in a chat.
  */
@@ -301,11 +301,11 @@ export function isOf(id: string, event: Changed): boolean {
   return data.line === id || (data.lines ?? []).includes(id);
 }
 
-/** What a line a blueprint told opens. */
+/** What a line a behaviour told opens. */
 export type Thing = { kind: 'channel'; id: string } | { kind: 'running'; id: string } | { kind: 'run'; id: string } | { kind: 'record'; id: string };
 
 /**
- * What pressing a line a blueprint told opens, by the id it says:
+ * What pressing a line a behaviour told opens, by the id it says:
  * a channel, where it is one of those the reader has (`channels`, by
  * id); something running, and one run of something, each of which an
  * id says it is by how it begins; and otherwise a record, a card or a row of another table, which is asked

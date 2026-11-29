@@ -16,7 +16,7 @@
 //! marks such a name is made of, in parts between slashes), and looked
 //! up nowhere. The client, which has the zones its browser knows, holds
 //! a zone to those before it sends it and writes every time it shows
-//! in it; whether a blueprint may write a time in somebody's zone is
+//! in it; whether a behaviour may write a time in somebody's zone is
 //! later work, and would bring a list of zones into the program.
 //!
 //! **Whose it is.** Nothing here takes an owner from whoever asks: the

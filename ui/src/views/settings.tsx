@@ -18,7 +18,6 @@ import { FollowingPanel } from './followingpanel.tsx';
 import { AppearancePanel } from './appearance.tsx';
 import { LogsPanel } from './logskept.tsx';
 import { TrashPanel } from './trash.tsx';
-import { TextsPanel } from './texts.tsx';
 import { WherePanel } from './where.tsx';
 import { KeyActs } from './keyrevoked.tsx';
 import { YouPanel } from './you.tsx';
@@ -173,7 +172,6 @@ export function Settings() {
         <Devices admin={admin} />
 
         {/* The owner's to say, so nobody else is shown it. */}
-        {admin && <TextsPanel />}
         {admin && <LogsPanel />}
         {admin && <TrashPanel />}
 
@@ -300,7 +298,7 @@ function Devices({ admin }: { admin: boolean }) {
       </div>
       <div class="stack" style="padding:14px">
         <p class="muted">
-          This device runs the blueprints. Invite another and a step marked <code>device: its-name</code> runs there. The other device
+          This device runs the behaviours. Invite another and a decision that says <code>device: "its-name"</code> is done there. The other device
           calls this one, so only this one's address needs to be reachable from it; what crosses between them is sealed, and each holds
           the other to its key. To another, this device is <code>{own}</code>.
         </p>

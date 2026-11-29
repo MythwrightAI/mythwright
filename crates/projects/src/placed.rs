@@ -9,7 +9,7 @@
 //! and what is done as one is forgotten, and `Projects` asks in its own
 //! write.
 //!
-//! And where a project keeps its own blueprints (`texts::library::folders`),
+//! And what a project from before said of where it kept its own (`crate::own`),
 //! and how its things are arranged in the side panel (`kernel::outline`):
 //! one made anew begins with nothing said of either, and one deleted for
 //! good takes both with it (also `crate::trashed::take_out`), in the write of
@@ -17,9 +17,9 @@
 
 use std::sync::{Arc, OnceLock};
 
+use crate::own::NAMESPACE;
 use journal::Writing;
 use kernel::Source;
-use texts::library::folders::{Folder, Folders, NAMESPACE};
 
 /// What gives a project its place in the write that makes its row. It is
 /// handed the write, the project's id, the workspace whoever adds it
@@ -41,16 +41,9 @@ pub type Forgetting = dyn Fn(&mut Writing<'_>, &str, &Source) -> rusqlite::Resul
 pub struct Placed {
     making: Arc<OnceLock<Arc<Placing>>>,
     forgetting: Arc<OnceLock<Arc<Forgetting>>>,
-    folders: Folders,
 }
 
 impl crate::Projects {
-    /// Where each project keeps its own blueprints, as held in memory: read
-    /// by whoever serves, and told whenever that changes.
-    pub fn folders(&self) -> &Folders {
-        &self.placed.folders
-    }
-
     /// What is written with a project's row as it is made and as it is
     /// forgotten, for whatever keeps where things belong to say.
     pub fn placed(&self) -> &Placed {
@@ -77,7 +70,7 @@ impl Placed {
 
     /// What is written with the row of a project made anew, and not given
     /// back from the Trash: nothing said of where it keeps its own
-    /// blueprints, and its place.
+    /// behaviours, and its place.
     pub(crate) fn anew(
         &self,
     ) -> impl Fn(&mut Writing<'_>, &str, Option<&str>, &Source) -> rusqlite::Result<()> + Send + 'static {
@@ -91,7 +84,7 @@ impl Placed {
 
     /// What is written with the row of a project that is forgotten, and
     /// where it is deleted for good and not kept in the Trash, that it
-    /// said nothing of where it keeps its own blueprints.
+    /// said nothing of where it keeps its own behaviours.
     pub(crate) fn forgotten(
         &self,
     ) -> impl Fn(&mut Writing<'_>, &str, &Source, bool) -> rusqlite::Result<()> + Send + 'static {
@@ -103,10 +96,5 @@ impl Placed {
             }
             forgetting.as_ref().map_or(Ok(()), |forgetting| forgetting(writing, project, by))
         }
-    }
-
-    /// `project` was made, or deleted for good, and that is kept.
-    pub(crate) fn said_nothing(&self, project: &str) {
-        self.folders.put(project, Folder::Usual);
     }
 }

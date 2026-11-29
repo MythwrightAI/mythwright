@@ -1,26 +1,19 @@
-//! What a blueprint's step says of a record for itself (an `emit`, which
+//! What a behaviour's step says of a record for itself (an `emit`, which
 //! no action that changes a record says), in that record's history: the
-//! factory's doing, with the blueprint after it, found by the instance
+//! factory's doing, with the behaviour after it, found by the instance
 //! that said it (`studio::through`). Here no engine is attached to the
-//! studio, as in a rig that runs blueprints and never says so: the
+//! studio, as in a rig that runs behaviours and never says so: the
 //! instance is found by its row, and nothing waits for an engine.
 
 use std::sync::Arc;
 
-use conductor::{Apply, Engine, MemoryLibrary, Registry};
+use conductor::{Apply, Engine, Registry};
 use journal::Logs;
 use serde_json::{Value, json};
 use studio::collections::Spec;
 
+use crate::plan::{Planned, plan, step};
 use crate::{Rig, ada};
-
-const NOTES: &str = "\
-blueprint: notes
-steps:
-  note:
-    do: emit
-    with: { topic: sprint.noted, record: shop-sprints-1, project: shop }
-";
 
 #[tokio::test]
 async fn what_a_step_says_of_a_record_is_kept_in_its_history_as_the_bots_with_no_engine_attached() {
@@ -37,10 +30,14 @@ async fn what_a_step_says_of_a_record_is_kept_in_its_history_as_the_bots_with_no
     rig.studio.records.add("shop", "sprints", said, &ada(), None).await.unwrap();
 
     let logs = Logs::new(rig.dir.join("logs"));
-    let library = Arc::new(MemoryLibrary::new());
-    let engine = Engine::new(rig.journal.clone(), logs, Registry::new(), library).await.unwrap();
-    let apply =
-        Apply { source: Some(NOTES.into()), project: Some("shop".into()), ..Apply::new("notes", ada()) };
+    let engine = Engine::new(rig.journal.clone(), logs, Registry::new()).await.unwrap();
+    let said = json!({ "topic": "sprint.noted", "record": "shop-sprints-1", "project": "shop" });
+    let notes = plan("notes", &[], vec![step("note", "emit", said)], json!({}));
+    let planned = Arc::new(Planned::default());
+    let named = notes.named();
+    planned.add(notes);
+    engine.set_behaviours(planned);
+    let apply = Apply { project: Some("shop".into()), ..Apply::new(named, ada()) };
     let applied = engine.apply(apply).await.unwrap();
     engine.wait_run(applied.run.as_ref().unwrap()).await.unwrap();
 
@@ -52,7 +49,7 @@ async fn what_a_step_says_of_a_record_is_kept_in_its_history_as_the_bots_with_no
         }
         written.next().await.unwrap();
     };
-    assert_eq!(line.data["through"], Value::from("notes"), "{line:?}");
+    assert_eq!(line.data["through"], Value::from("test/notes"), "{line:?}");
     assert_eq!(line.who, talk::speaker::DEFAULT, "said as the factory's bot, and not as Ada: {line:?}");
     assert_eq!(line.said, "it was noted");
     // Read for want of it in hand, which goes by whether the instance had
@@ -62,7 +59,7 @@ async fn what_a_step_says_of_a_record_is_kept_in_its_history_as_the_bots_with_no
     rig.journal.flush_metrics().await.unwrap();
     let query = journal::MetricQuery {
         name: conductor::LOOKED_UP.into(),
-        labels: vec![("kind".into(), "blueprint".into())],
+        labels: vec![("kind".into(), "behaviour".into())],
         ..Default::default()
     };
     let read: u64 =

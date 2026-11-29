@@ -9,9 +9,13 @@
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
-use blueprint::{Blueprint, Step, StepKind, WatchCond, duration, template};
+use runs::{Shape, Step, StepKind, WatchCond};
+
+use kernel::duration;
+
 use kernel::{Cancel, Fields, Principal};
 use regex_lite::Regex;
+use runs::holes;
 use runs::{StepInfo, StepStatus};
 use serde_json::{Value, json};
 
@@ -21,8 +25,8 @@ use crate::hooks::{Around, watch};
 use crate::intrinsic;
 use crate::labels;
 use crate::run::{RunCx, record};
-use crate::sink::{Sink, log_id};
 use crate::task;
+use runs::sink::{Sink, log_id};
 
 /// How many times `on_fail` hooks may send a step back for another go.
 /// Bounded so an agent that keeps answering "retry" cannot loop forever.
@@ -86,7 +90,7 @@ impl StepResult {
     }
 }
 
-pub(crate) use texts::ran::{backoff, duration_in as resolve_duration, view, with_self};
+pub(crate) use runs::ran::{backoff, duration_in as resolve_duration, view, with_self};
 
 /// What an action call produced.
 pub(crate) enum Done {
@@ -196,6 +200,7 @@ pub(crate) async fn exec_step(
                     saved: Value::Null,
                     started: now,
                     finished: Some(now),
+                    decided: None,
                 };
                 cx.pass_over(info, cx.about(Some(&step.id)), json!({ "when": when.source })).await;
                 return StepResult {
@@ -254,7 +259,7 @@ pub(crate) async fn exec_step(
     let source = cx.about(Some(&step.id));
     let labels = |name: &str| {
         [
-            ("blueprint", name.to_string()),
+            ("behaviour", name.to_string()),
             ("step", step.id.clone()),
             ("action", step.kind.target().to_string()),
         ]
@@ -417,7 +422,7 @@ pub(crate) async fn exec_step(
                     .await;
                 around.ending(&cx, &step.id, well.len(), "on_finish", after, &done_view, false, true).await;
                 let finished = journal.now_ms();
-                labels::measure(&cx, &step, &labels(&cx.blueprint.name), finished - first_started, true);
+                labels::measure(&cx, &step, &labels(&cx.shape.name), finished - first_started, true);
                 let said =
                     json!({ "attempt": attempt, "duration_ms": finished - first_started, "status": "ok" });
                 let says = vec![cx.engine.own_say("step.finished", source, said)];
@@ -550,7 +555,7 @@ pub(crate) async fn exec_step(
                     }
                 }
                 let finished = journal.now_ms();
-                labels::measure(&cx, &step, &labels(&cx.blueprint.name), finished - first_started, false);
+                labels::measure(&cx, &step, &labels(&cx.shape.name), finished - first_started, false);
                 let said = json!({ "attempt": attempt, "duration_ms": finished - first_started, "status": "failed" });
                 let says = vec![
                     cx.engine.own_say(
@@ -651,10 +656,6 @@ async fn run_body(
             let items = match each.expr.eval(scope).map_err(|err| format!("`for_each`: {err}"))? {
                 Value::Array(items) => items,
                 Value::Null => Vec::new(),
-                // So many times: from 1 to the number, as `range()` counts
-                // them out, so that a text says how many and calls nothing.
-                count @ Value::Number(_) => blueprint::expr::up_to(&count)
-                    .map_err(|why| ActionError::new(format!("`for_each` over a number {why}")))?,
                 other => {
                     return Err(ActionError::new(format!(
                         "`for_each` must produce a list, or a number to count up to; got {other}"
@@ -680,7 +681,7 @@ async fn run_body(
     let misnamed = crate::child::misnamed(cx, step).await;
     // Each element of a task has steps of the same names, kept apart by
     // forgetting an element's as it is written down as finished.
-    let inside = (step.kind == StepKind::Task).then(|| blueprint::within::task(&step.id));
+    let inside = (step.kind == StepKind::Task).then(|| runs::within::task(&step.id));
     for (index, item) in items.iter().cloned().enumerate() {
         let mut scope = scope.clone();
         scope.insert("item".into(), item);
@@ -751,7 +752,7 @@ async fn run_once(
     child: &Mutex<Option<String>>,
     each: Option<Each<'_>>,
 ) -> Result<Done, ActionError> {
-    let args = match template::render(&step.with, scope)
+    let args = match holes::render(&step.with, scope)
         .map_err(|err| format!("`with` could not be filled in: {err}"))?
     {
         Value::Object(args) => args,
@@ -760,7 +761,7 @@ async fn run_once(
     };
     let device = match &step.device {
         Some(device) => Some(
-            template::render(&Value::String(device.clone()), scope)
+            holes::render(&Value::String(device.clone()), scope)
                 .map_err(|err| format!("`device`: {err}"))?
                 .as_str()
                 .unwrap_or_default()
@@ -776,7 +777,7 @@ async fn run_once(
             // Interrupted by a restart with nothing saved: only repeat what
             // is safe to repeat, by its action's word or its step's (`again`).
             if resuming && saved.is_none() && !step.again {
-                let idempotent = blueprint::intrinsic(action)
+                let idempotent = behaviour::intrinsic(action)
                     .map(|spec| spec.idempotent)
                     .or_else(|| cx.engine.registry().get(action).map(|handler| handler.spec().idempotent))
                     .unwrap_or(false);
@@ -820,24 +821,20 @@ async fn run_once(
     }
 }
 
-/// Refuses an action the blueprint did not declare or its principal may not use.
-pub(crate) fn permit(
-    blueprint: &Blueprint,
-    principal: &Principal,
-    capability: &str,
-) -> Result<(), ActionError> {
-    texts::ran::permit(blueprint, principal, capability).map_err(ActionError::new)
+/// Refuses an action the behaviour did not declare or its principal may not use.
+pub(crate) fn permit(shape: &Shape, principal: &Principal, capability: &str) -> Result<(), ActionError> {
+    runs::ran::permit(shape, principal, capability).map_err(ActionError::new)
 }
 
 /// Invokes one action: built in, registered here, or on another device.
 pub(crate) async fn dispatch(call: Call<'_>, action: &str, args: Fields) -> Result<Done, ActionError> {
     let cx = call.cx;
-    if let Some(spec) = blueprint::intrinsic(action) {
+    if let Some(spec) = behaviour::intrinsic(action) {
         check_args(&spec, &args)?;
         return intrinsic::run(call, action, args).await;
     }
     let Some(handler) = cx.engine.registry().get(action) else {
-        // An action that was here when the blueprint was checked may have
+        // An action that was here when the behaviour was checked may have
         // gone since, with the package that brought it.
         return Err(ActionError::new(
             cx.engine
@@ -847,22 +844,22 @@ pub(crate) async fn dispatch(call: Call<'_>, action: &str, args: Fields) -> Resu
         ));
     };
     if let Some(capability) = &handler.spec().capability {
-        permit(&cx.blueprint, &cx.principal, capability)?;
+        permit(&cx.shape, &cx.principal, capability)?;
     }
     check_args(handler.spec(), &args)?;
 
     let mut env = std::collections::BTreeMap::new();
     let mut secrets = std::collections::BTreeMap::new();
-    for (key, value) in cx.blueprint.env.iter().chain(call.env) {
-        let rendered = template::render(value, call.scope).map_err(|err| format!("env `{key}`: {err}"))?;
+    for (key, value) in cx.shape.env.iter().chain(call.env) {
+        let rendered = holes::render(value, call.scope).map_err(|err| format!("env `{key}`: {err}"))?;
         // A secret is named, not written: the name goes on to whatever
         // starts a program, which reads the value then. A step's word for
-        // a variable replaces the blueprint's, whichever kind each is.
-        match blueprint::secrets::named(&rendered) {
+        // a variable replaces the behaviour's, whichever kind each is.
+        match runs::secret_named(&rendered) {
             // Named where it is written, and never by what an expression
             // came to: what a param or an event carries must not choose
             // which secret a program is handed.
-            Some(name) if blueprint::secrets::named(value).is_none() => {
+            Some(name) if runs::secret_named(value).is_none() => {
                 return Err(ActionError::new(format!(
                     "env `{key}`: an expression came to naming the secret `{name}`. A secret is named \
                      where it is written, as `{{ secret: {name} }}`"
@@ -884,12 +881,12 @@ pub(crate) async fn dispatch(call: Call<'_>, action: &str, args: Fields) -> Resu
             }
             None => {
                 secrets.remove(key);
-                env.insert(key.clone(), blueprint::expr::display(&rendered));
+                env.insert(key.clone(), kernel::text::display(&rendered));
             }
         }
     }
     if !secrets.is_empty() {
-        permit(&cx.blueprint, &cx.principal, "secrets:use")?;
+        permit(&cx.shape, &cx.principal, "secrets:use")?;
     }
     // What a program a step starts is told it runs under, as an
     // expression's `environment.name`; nothing for none.
@@ -898,11 +895,12 @@ pub(crate) async fn dispatch(call: Call<'_>, action: &str, args: Fields) -> Resu
         env.insert(environments::held::ENV_VAR.to_string(), under);
     }
     let (around, doing) = crate::action::doing(&cx.under, &call);
+    let anew = crate::anew::of_step(&call).cloned();
     let action_cx = ActionCx {
         inner: Arc::new(CxInner {
             engine: cx.engine.clone(),
             instance: cx.live.id.clone(),
-            blueprint: cx.blueprint.name.clone(),
+            behaviour: cx.shape.name.clone(),
             project: cx.live.meta().project,
             run: cx.run_id.clone(),
             step: call.step.to_string(),
@@ -919,6 +917,7 @@ pub(crate) async fn dispatch(call: Call<'_>, action: &str, args: Fields) -> Resu
             around,
             doing,
             limit: call.limit,
+            anew,
         }),
     };
     let here = cx.engine.own().device();

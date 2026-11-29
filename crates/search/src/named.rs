@@ -1,5 +1,5 @@
 //! What a search finds by what it is called, read as it is asked for: a
-//! project, a channel, somebody, an agent, a blueprint applied and a run.
+//! project, a channel, somebody, an agent, a behaviour applied and a run.
 //! Each is few beside what the index holds, or (a run) said too often to
 //! keep an index of, and is always found by what it is called now. Who
 //! lists them for a search lists only what its asker may read.

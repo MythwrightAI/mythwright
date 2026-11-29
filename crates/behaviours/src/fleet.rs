@@ -1,0 +1,313 @@
+//! `std/fleet`: the agents that work a project's board and the way work
+//! goes through them, as the shipped blueprint of the same name does it
+//! (`blueprints/std/fleet.bp`, version 33), decided in Rust.
+//!
+//! What a fleet is, is settings: the team (`agents`) and the board's rows
+//! (`stages`, `segments`, `actions`), declared as plain values
+//! ([`crate::tables`]) and given their first rows once; and its own
+//! settings, which are this instance's (`planned`, `push`, `fetch`, …).
+//! What it decides is little: it brings the fleet to its rows
+//! (`std/arrangement`) as it is applied and each time a row changes, says
+//! once that it is up, hands a plan written into the project to
+//! `std/plan`, and says where it reports what failed in it. What waits
+//! for a person is told by what is attached to it (`std/told`,
+//! `std/chain`), as the text attached them.
+
+use behaviour::{Meta, Use, View};
+use serde_json::{Map, Value, json};
+
+use crate::stage::{Handler, handler, heard, heard_or, heard_text};
+use crate::stepped::{Did, Stands, Steps, ended, one_of, shown, takes};
+use crate::tables;
+
+pub const NAME: &str = "std/fleet";
+pub const VERSION: &str = "34";
+
+fn heard_by() -> Vec<Handler> {
+    let project = || json!({ "project": "${params.project}" });
+    vec![
+        handler("changed", "record.*", project()),
+        handler("planned", "project.file.changed", project()),
+        handler("trouble", "instance.failed", json!({})).own(),
+        handler("let_be", "instance.failed", json!({})).own(),
+        handler("slipped", "run.failed", json!({})).own(),
+    ]
+}
+
+/// What is attached to the fleet, as the text's `uses`.
+fn uses() -> Vec<Use> {
+    let with = |all: Value| all.as_object().cloned().unwrap_or_default();
+    vec![
+        Use {
+            key: "told".into(),
+            behaviour: "std/told".into(),
+            with: with(json!({ "project": "${params.project}", "channel": "${params.channel}" })),
+        },
+        Use {
+            key: "chain".into(),
+            behaviour: "std/chain".into(),
+            with: with(json!({ "project": "${params.project}" })),
+        },
+    ]
+}
+
+pub fn behaviour() -> Stands {
+    let mut all = vec![
+        ("project", "text", None, "The project whose board this works."),
+        (
+            "channel",
+            "text",
+            Some(json!("")),
+            "Where changes are talked over and work is reported; the project's own name, if empty.",
+        ),
+        (
+            "planned",
+            "text",
+            Some(json!("backlog")),
+            "Where the cards of a plan end up: `backlog` or `ready`.",
+        ),
+    ];
+    all.extend(crate::arrangement::fleet_settings());
+    all.push((
+        "agents",
+        "list",
+        Some(tables::first_agents()),
+        "Who is in the fleet when it is first made: the rows the project's `agents` starts with.",
+    ));
+    all.push((
+        "stages",
+        "list",
+        Some(tables::first_stages()),
+        "What is done with a card when the fleet is first made: the rows the project's `stages` starts with.",
+    ));
+    let does = [
+        "system.check",
+        "channel.ensure",
+        "channel.post",
+        "collection.ensure",
+        "rows.start",
+        "agent.present",
+        "record.change",
+    ];
+    let holds = ["fleet", "channels", "board", "agents", "blueprints", "shell", "records", "projects"];
+    let meta = Meta {
+        name: NAME.into(),
+        version: VERSION.into(),
+        takes: one_of(takes(&all), "planned", &["backlog", "ready"]),
+        hears: heard_by().iter().map(Handler::hears).collect(),
+        does: does.iter().map(|one| one.to_string()).collect(),
+        holds: holds.iter().map(|one| one.to_string()).collect(),
+        ends: vec!["on".into()],
+        uses: uses(),
+        ..Meta::default()
+    };
+    Stands { meta, next }
+}
+
+/// What is next for `view`.
+pub fn next(view: &View) -> Value {
+    let mut steps = Steps::new(view);
+    let came = match view.by.as_str() {
+        "" => up(&mut steps),
+        "changed" => changed(&mut steps),
+        "planned" => planned(&mut steps),
+        "trouble" | "let_be" | "slipped" => trouble(&mut steps),
+        _ => Some(()),
+    };
+    match came {
+        Some(()) => ended(json!({})),
+        None => steps.answer(),
+    }
+}
+
+/// The fleet's own settings, handed on to what arranges it.
+fn handed(steps: &Steps, channel: Value, asked: Value) -> Value {
+    let mut with = Map::new();
+    with.insert("project".into(), steps.about("project"));
+    with.insert("channel".into(), channel);
+    with.insert("asked".into(), asked);
+    for (name, ..) in crate::arrangement::fleet_settings() {
+        with.insert(name.into(), steps.about(name));
+    }
+    json!({ "behaviour": crate::arrangement::NAME, "as": "arrangement", "with": with })
+}
+
+fn seeded(steps: &Steps) -> bool {
+    steps.view.kept.get("seeded").and_then(Value::as_bool).unwrap_or(false)
+}
+
+/// Applied: its tables are there, given their first rows once, the fleet
+/// is brought to them, and the first time it is said to be up.
+fn up(steps: &mut Steps) -> Option<()> {
+    let project = steps.about("project");
+    let check =
+        steps.must("check", "system.check", json!({ "min_free_mem_mb": 256, "min_free_disk_mb": 512 }))?;
+    let asked = json!({ "name": steps.about("channel"), "otherwise": project, "project": project });
+    let made = steps.must("channel", "channel.ensure", asked)?;
+    let channel = made.at("/id").clone();
+    if !check.holds("/ok") {
+        let body = format!("This device is short on resources: {}", check.text_or("/says", ""));
+        steps.must("warn", "channel.post", json!({ "channel": channel, "body": body }))?;
+    }
+    let agents = steps.must("agents", "collection.ensure", tables::agents(&project))?;
+    let stages = steps.must("stages", "collection.ensure", tables::stages(&project))?;
+    steps.must("segments", "collection.ensure", tables::segments(&project))?;
+    steps.must("actions", "collection.ensure", tables::actions(&project))?;
+    let seeded = seeded(steps);
+    for (key, table, made) in [("first_agents", "agents", &agents), ("first_stages", "stages", &stages)] {
+        if !seeded && made.at("/records").as_f64() == Some(0.0) {
+            let rows = json!({ "project": project, "collection": table, "rows": steps.about(table) });
+            steps.must(key, "rows.start", rows)?;
+        }
+    }
+    let arranged = steps.must("arranged", "call", handed(steps, channel.clone(), json!("apply")))?;
+    if !seeded {
+        let asked = json!({
+            "project": project, "channel": channel, "here": arranged.at("/planning"),
+            "counted": arranged.at("/working"),
+        });
+        let there = steps.must("there", "agent.present", asked)?;
+        let body = greeting(&shown(&project), &there, &made.text_or("/speaker", ""));
+        steps.must("up", "channel.post", json!({ "channel": channel, "body": body }))?;
+    }
+    steps.must("kept", "set", json!({ "seeded": true, "channel": channel }))?;
+    Some(())
+}
+
+/// What is said once, when the fleet is first there: who is in it and
+/// what each is for, what to do next, where it is changed, and how the
+/// factory's bot is asked what it takes here.
+pub fn greeting(project: &str, there: &Did, speaker: &str) -> String {
+    let came = there.text_or("/came", "");
+    let first = there.text_or("/first", "");
+    let count = there.at("/count").as_f64();
+    let mut said = format!("The fleet for {project} is up");
+    match came.as_str() {
+        "both" => said.push_str(&format!(". {first} is here to talk a change over with, and ")),
+        "heard" => said
+            .push_str(&format!(". {first} is here to talk a change over with, and nobody works cards yet.")),
+        "counted" => said.push_str(": "),
+        "nobody" => said.push_str(", and nobody is in it yet."),
+        _ => {}
+    }
+    match count {
+        Some(1.0) => said.push_str("one agent works cards."),
+        Some(many) if many > 1.0 => {
+            said.push_str(&format!("{} agents work cards.", there.text_or("/count", "")))
+        }
+        _ => {}
+    }
+    if came == "both" || came == "heard" {
+        said.push_str("\n\n");
+        if there.holds("/alone") {
+            said.push_str(&format!("Say what you want changed in this channel and {first} answers"));
+        } else {
+            said.push_str(&format!("Begin what you write here with `@` and its name, and {first} answers"));
+        }
+        said.push_str("; asked for the plan of a change, it writes one whose tickets become cards.");
+    }
+    if came == "both" {
+        said.push_str(
+            " Or add a card to the board yourself and move it to ready: it is worked when its turn comes.",
+        );
+    }
+    if came == "counted" {
+        said.push_str("\n\nAdd a card to the board and move it to ready: it is worked when its turn comes.");
+    }
+    said.push_str(
+        "\n\nWho is in the fleet and what they do with a card are two tables of the project, `agents` and \
+         `stages`: change a row of either and the fleet follows.",
+    );
+    said.push_str(&format!("\n\nWrite `@{speaker} help` here for what I take as a command."));
+    said
+}
+
+/// Where it reports, as it kept it.
+fn channel(steps: &Steps) -> Value {
+    steps.view.kept.get("channel").cloned().unwrap_or(json!(""))
+}
+
+/// A row of its tables was added, changed or taken away: the fleet is
+/// brought to what they now say, and a row it could not take is said.
+fn changed(steps: &mut Steps) -> Option<()> {
+    let collection = heard_text(steps, "/data/collection");
+    if !["agents", "stages", "segments", "actions"].contains(&collection.as_str()) {
+        return Some(());
+    }
+    let asked = json!(format!("row {}", crate::stage::seq(steps)));
+    let again = steps.step("again", "call", handed(steps, channel(steps), asked))?;
+    if !again.failed {
+        return Some(());
+    }
+    let asked = json!({
+        "topic": heard(steps, "/topic"), "id": heard(steps, "/data/id"), "collection": collection,
+        "changed": heard_or(steps, "/data/changed", json!([])),
+    });
+    let row = steps.must("row", "record.change", asked)?;
+    let body = format!(
+        "The fleet did not take {}: {}. The rest of the fleet is as it was. Put the row right and the fleet follows.",
+        row.text_or("/says", ""),
+        crate::stage::reason(&again)
+    );
+    let said = json!({ "channel": channel(steps), "body": body, "detail": again.error_or("") });
+    steps.must("refused", "channel.post", said)?;
+    Some(())
+}
+
+/// A plan was written, or written again: its tickets are added to the
+/// board as cards (`std/plan`).
+fn planned(steps: &mut Steps) -> Option<()> {
+    let folders = heard(steps, "/data/folders").as_array().cloned().unwrap_or_default();
+    let in_plans = folders.iter().any(|one| shown(one) == "docs/plans");
+    let (kind, change) = (heard_text(steps, "/data/kind"), heard_text(steps, "/data/change"));
+    if !in_plans || kind != "md" || change == "removed" {
+        return Some(());
+    }
+    let with = json!({
+        "project": steps.about("project"), "path": heard(steps, "/data/path"),
+        "ready": steps.text("planned") == "ready", "channel": channel(steps),
+        "wrote": heard_or(steps, "/source/actor", json!("")),
+    });
+    // What goes wrong with a plan it says itself.
+    steps.step("tickets", "call", json!({ "behaviour": "std/plan", "with": with }))?;
+    Some(())
+}
+
+/// What fails in the fleet is said once, by its reason, where it stops.
+fn trouble(steps: &mut Steps) -> Option<()> {
+    let by = steps.view.by.clone();
+    let called_by = shown(&heard_or(steps, "/data/called_by", json!("")));
+    let me = shown(steps.view.instance.get("id").unwrap_or(&Value::Null));
+    let says = match by.as_str() {
+        "trouble" => called_by.is_empty(),
+        "let_be" => {
+            !called_by.is_empty()
+                && crate::stepped::truthy(&heard_or(steps, "/data/let_be", json!(false)))
+                && called_by != me
+        }
+        _ => heard_text(steps, "/data/flow") != "main",
+    };
+    if !says {
+        return Some(());
+    }
+    let error = heard(steps, "/data/error").clone();
+    let why = heard_or(steps, "/data/reason", error.clone());
+    let (detail, run) = match by.as_str() {
+        "slipped" => (
+            json!(format!(
+                "{} of {}: {}",
+                heard_text(steps, "/data/flow"),
+                heard_text(steps, "/data/behaviour"),
+                shown(&error)
+            )),
+            heard_or(steps, "/source/run", json!("")),
+        ),
+        _ => (error.clone(), heard_or(steps, "/data/run", json!(""))),
+    };
+    let said = json!({
+        "channel": channel(steps), "body": format!("Something in the fleet failed: {}", shown(&why)),
+        "detail": detail, "about_run": run,
+    });
+    steps.must(&by, "channel.post", said)?;
+    Some(())
+}

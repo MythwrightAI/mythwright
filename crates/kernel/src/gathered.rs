@@ -200,7 +200,7 @@ impl Fit {
     /// Every word it can come to, in the order they are declared.
     pub const ALL: &'static [Fit] = &[Fit::Fits, Fit::Unfit, Fit::Whole];
 
-    /// The word a blueprint reads.
+    /// The word a behaviour reads.
     pub const fn word(self) -> &'static str {
         match self {
             Fit::Fits => "fits",

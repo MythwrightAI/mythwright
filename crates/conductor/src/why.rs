@@ -5,7 +5,7 @@
 //! what the innermost step said, and each run it came up through put the
 //! name of its step in front. Both are kept. The whole of it (`error`)
 //! says where; the reason alone ([`reason`]) is what a person is told,
-//! who has no use for the names of steps inside a blueprint they did not
+//! who has no use for the names of steps inside a behaviour they did not
 //! write.
 //!
 //! What it comes up through is known too. An instance whose steps a `call`

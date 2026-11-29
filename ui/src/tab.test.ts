@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { RESERVED, addressOf, fromKept, isReserved, isServedApart, keptAs, tabAt, tabKey, thingOfLink } from './tab.ts';
-import type { Known, Owns, Shown, Tab } from './tab.ts';
+import type { Known, Shown, Tab } from './tab.ts';
 
 // What the page has read of the projects' tables: shop's, with a library kept in a folder of its own name, one
 // kept somewhere else, mockups, a table and the board; and nothing of yard's.
@@ -41,14 +41,10 @@ const THINGS: [Tab, Shown, string][] = [
   [{ kind: 'git', project: 'shop' }, {}, '/shop/git'],
   [{ kind: 'environments', project: 'shop' }, {}, '/shop/environments'],
   [{ kind: 'pipelines', project: 'shop' }, {}, '/shop/pipelines'],
-  [{ kind: 'blueprint', name: 'std/board', project: 'shop' }, { line: 3 }, '/shop/blueprints/std/board#L3'],
-  [{ kind: 'blueprint', name: 'std/board' }, {}, '/blueprint/std/board'],
+  [{ kind: 'behaviours', project: 'shop' }, {}, '/shop/behaviours'],
   [{ kind: 'instance', id: 'in_4f2a' }, {}, '/instance/in_4f2a'],
   [{ kind: 'run', id: 'run_1m85442mg8j93j1c' }, {}, '/run/run_1m85442mg8j93j1c'],
   [{ kind: 'inbox', id: 'inb_01h2x' }, {}, '/inbox/inb_01h2x'],
-  [{ kind: 'reference' }, {}, '/reference'],
-  [{ kind: 'reference', at: 'action/collection.ensure/fields/quiet' }, {}, '/reference/action/collection.ensure/fields/quiet'],
-  [{ kind: 'reference', at: 'event/board.item.moved' }, {}, '/reference/event/board.item.moved'],
 ];
 
 test('a thing has an address that names it by its path and how it is shown after the #, and the address opens it so', () => {
@@ -62,47 +58,8 @@ test('a thing has an address that names it by its path and how it is shown after
   }
 });
 
-// What the page has read of the projects' own blueprints: shop's, one kept by the factory, its fork of the board that
-// ships and one in a folder of its repository it said; and nothing of yard's.
-const OWN = [
-  { name: 'nudge', file: '@blueprints/nudge.bp' },
-  { name: 'std/board', file: '@blueprints/std/board.bp' },
-  { name: 'ideas', file: 'blueprints/ideas.bp.yml' },
-];
-const owns: Owns = (project) => (project === 'shop' ? OWN : undefined);
-
-test('a project’s own blueprint is opened by its name under the project as the file it is, and its file says that address', () => {
-  const pairs: [Tab, Shown, string][] = [
-    [{ kind: 'file', project: 'shop', path: '@blueprints/nudge.bp' }, {}, '/shop/blueprints/nudge'],
-    [{ kind: 'file', project: 'shop', path: '@blueprints/nudge.bp' }, { line: 4 }, '/shop/blueprints/nudge#L4'],
-    // A fork of one that ships is under the name it forks.
-    [{ kind: 'file', project: 'shop', path: '@blueprints/std/board.bp' }, {}, '/shop/blueprints/std/board'],
-    // One in a folder of its repository is named the same way: the name is what it is called, wherever it is kept.
-    [{ kind: 'file', project: 'shop', path: 'blueprints/ideas.bp.yml' }, {}, '/shop/blueprints/ideas'],
-    // What ships, opened for a project that has a fork of it, is what ships as opened for that project.
-    [{ kind: 'blueprint', name: 'std/board', project: 'shop' }, {}, '/blueprint/std/board?project=shop'],
-    [{ kind: 'blueprint', name: 'std/board', project: 'shop' }, { line: 3 }, '/blueprint/std/board?project=shop#L3'],
-    // What ships, opened for a project with none of its own under the name, is under the project as it always was.
-    [{ kind: 'blueprint', name: 'std/cards', project: 'shop' }, {}, '/shop/blueprints/std/cards'],
-    // A file of the place for its own that is no blueprint of it (a prompt one links) is a file of the project.
-    [{ kind: 'file', project: 'shop', path: '@blueprints/prompts/nudge.md' }, {}, '/shop/repo/%40blueprints/prompts/nudge.md'],
-  ];
-  for (const [tab, shown, address] of pairs) {
-    assert.equal(addressOf(tab, known, shown, owns), address);
-    assert.deepEqual(tabAt(address, known, owns), { tab, shown }, address);
-  }
-  // Its file's own address opens the same tab, whose address is then its name's.
-  assert.deepEqual(tabAt('/shop/repo/%40blueprints/nudge.bp', known, owns), { tab: { kind: 'file', project: 'shop', path: '@blueprints/nudge.bp' }, shown: {} });
-  // A name the project has nothing of is opened as what ships under it, whose page says where there is none.
-  assert.deepEqual(tabAt('/shop/blueprints/nowhere', known, owns), { tab: { kind: 'blueprint', name: 'nowhere', project: 'shop' }, shown: {} });
-  // Nothing read of a project's own: what ships under the name, as before.
-  assert.deepEqual(tabAt('/yard/blueprints/nudge', known, owns), { tab: { kind: 'blueprint', name: 'nudge', project: 'yard' }, shown: {} });
-  assert.equal(addressOf({ kind: 'file', project: 'shop', path: '@blueprints/nudge.bp' }), '/shop/repo/%40blueprints/nudge.bp');
-  // A link to it on this very page is opened as it.
-  assert.deepEqual(thingOfLink('http://here:7700/shop/blueprints/nudge', { origin: 'http://here:7700' }, known, owns), {
-    tab: { kind: 'file', project: 'shop', path: '@blueprints/nudge.bp' },
-    shown: {},
-  });
+test('a file of the factory’s place for a project is a file of the project', () => {
+  assert.deepEqual(tabAt('/shop/repo/%40blueprints/nudge.bp', known), { tab: { kind: 'file', project: 'shop', path: '@blueprints/nudge.bp' }, shown: {} });
 });
 
 test('a slash at the end of a path, as an address is often written, names the same thing', () => {
@@ -150,8 +107,6 @@ test('an address written before addresses were paths opens what it always did', 
     ['/#/table/shop/tickets', { kind: 'table', project: 'shop', name: 'tickets' }],
     ['/#/board/shop', { kind: 'board', project: 'shop' }],
     ['/#/file/shop/docs/guides/how%20to.md', { kind: 'file', project: 'shop', path: 'docs/guides/how to.md' }],
-    ['/#/blueprint/std/board?project=shop', { kind: 'blueprint', name: 'std/board', project: 'shop' }],
-    ['/#/reference/action/kv%2Fget/key', { kind: 'reference', at: 'action/kv/get/key' }],
     ['/#/run/run_1', { kind: 'run', id: 'run_1' }],
     ['/#/files/shop', { kind: 'repo', project: 'shop' }],
     // Written into the bar under an open page: what is after the # is what it names.
@@ -162,16 +117,9 @@ test('an address written before addresses were paths opens what it always did', 
 });
 
 test('an address that names nothing, or makes no sense, opens nothing', () => {
-  for (const address of ['', '/', '#', '/#', '/#/', 'shop/board', '/shop//board', '/shop/board/more', '/shop/git/more', '/shop/tables', '/shop/tables/a/b', '/shop/blueprints', '/run', '/run/a/b', '/inbox/', '/blueprint', '/settings/shop', '/api/meta', '/assets/app.js', '/shop/repo/%E0%A4%A', '/#/table/shop', '/#/settings']) {
+  for (const address of ['', '/', '#', '/#', '/#/', 'shop/board', '/shop//board', '/shop/board/more', '/shop/git/more', '/shop/tables', '/shop/tables/a/b', '/run', '/run/a/b', '/inbox/', '/settings/shop', '/api/meta', '/assets/app.js', '/shop/repo/%E0%A4%A', '/#/table/shop', '/#/settings']) {
     assert.equal(tabAt(address, known), null, address);
   }
-});
-
-test('the Reference is one tab whatever entry it is opened at', () => {
-  assert.equal(tabKey({ kind: 'reference' }), 'reference');
-  assert.equal(tabKey({ kind: 'reference', at: 'event/board.item.moved' }), 'reference');
-  assert.deepEqual(tabAt('/reference/', known), { tab: { kind: 'reference' }, shown: {} });
-  assert.deepEqual(tabAt('/reference/action/kv%2Fget/key', known), { tab: { kind: 'reference', at: 'action/kv/get/key' }, shown: {} });
 });
 
 test('the page about the program is one tab, and its address says the tab it shows and the guide read under Docs', () => {
@@ -192,7 +140,7 @@ test('a channel, a package’s page and the factory’s own pages each have an a
   const pages: [Tab, string][] = [
     [{ kind: 'channel', id: 'c1' }, '/channels/c1'],
     [{ kind: 'channel', id: 'shop general' }, '/channels/shop%20general'],
-    [{ kind: 'extension', name: 'weather' }, '/extensions/weather'],
+    [{ kind: 'extension', name: 'weather' }, '/packages/weather'],
     [{ kind: 'settings' }, '/settings'],
     [{ kind: 'activity' }, '/activity'],
     [{ kind: 'metrics' }, '/measurements'],
@@ -208,7 +156,7 @@ test('a channel, a package’s page and the factory’s own pages each have an a
     // Each word is one kept from projects, so that no project's page is ever one of these.
     assert.ok(isReserved(address.split('/')[1]!), address);
   }
-  for (const address of ['/settings/more', '/channels', '/channels/a/b', '/extensions', '/fleet', '/activity/shop']) assert.equal(tabAt(address, known), null, address);
+  for (const address of ['/settings/more', '/channels', '/channels/a/b', '/packages', '/fleet', '/activity/shop']) assert.equal(tabAt(address, known), null, address);
 });
 
 test('the Members page is at its People tab by the old way of saying a thing, and at its Agents tab where the Agents page was', () => {

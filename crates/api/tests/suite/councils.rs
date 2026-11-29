@@ -64,10 +64,13 @@ async fn what_a_row_lays_after_the_review_is_done_once_the_card_is_approved_befo
     let merged = crate::lanes::git(&dir, &["log", "-1", "--format=%s"]);
     assert_eq!(merged, format!("{id}: Add a cart"));
     // Nothing was laid before the review: it was begun at once, and the
-    // one going through of the list is the one after it.
+    // one going through of the list is the one after it, which the stage
+    // goes through itself, each thing called once.
     assert!(kept(&rig, "stage.came").await.is_empty());
     let lists = kept(&rig, "instance.started").await;
-    assert_eq!(lists.iter().filter(|event| event.data["blueprint"] == "std/segments").count(), 1);
+    assert_eq!(lists.iter().filter(|event| event.data["behaviour"] == "std/segments").count(), 0);
+    let things = |name: &str| lists.iter().filter(|event| event.data["behaviour"] == name).count();
+    assert_eq!(things("std/run@9"), 2, "{lists:?}");
 }
 
 #[tokio::test]
@@ -165,7 +168,7 @@ async fn cards_with_a_label_are_reviewed_as_a_row_held_to_the_label_says_and_the
     assert_eq!(seats, [2], "one review of it, the row's");
 }
 
-/// A blueprint of the project's own that a row names: it waits until
+/// A behaviour of the project's own that a row names: it waits until
 /// somebody has said something on the card, and then the card goes on.
 const SIGN_OFF: &str = "\
 blueprint: sign-off
@@ -198,8 +201,11 @@ async fn a_persons_sign_off_is_a_row_that_names_a_blueprint_of_the_projects_own_
     move_card(&rig, &id, "ready", None).await;
     let reviewed = moved(&rig, &id, "review", 0).await;
     // Approved, it waits where it is for a person, and nothing is merged.
-    rig.event("instance.started", move |event| event.seq > reviewed && event.data["blueprint"] == "sign-off")
-        .await;
+    rig.event("instance.started", move |event| {
+        event.seq > reviewed
+            && crate::bare(event.data["behaviour"].as_str().unwrap_or_default()) == "sign-off"
+    })
+    .await;
     assert_eq!(given(&rig, "shop-reviewer-1").await.len(), 1);
     assert_eq!(card(&rig, &id).await["status"], "review");
     assert!(!dir.join("CHANGES.md").exists(), "not merged before it is signed off");
@@ -228,7 +234,7 @@ async fn a_stage_that_names_its_own_review_has_its_cards_reviewed_by_that_while_
     // The project's own way of reviewing, saved by its owner: it passes a
     // card as it is, asking nobody.
     let saved = json!({
-        "path": format!("@blueprints/{}", brand::blueprint_file("looked-over")),
+        "path": format!("@blueprints/{}", brand::text_file("looked-over")),
         "content": crate::rows::LOOKED_OVER,
     });
     let (status, answer) =
@@ -240,7 +246,7 @@ async fn a_stage_that_names_its_own_review_has_its_cards_reviewed_by_that_while_
     let checked = moved(&rig, &id, "checked", reviewed).await;
     moved(&rig, &id, "done", checked).await;
 
-    // Each review was of the text its stage says: the first stage's the
+    // Each review was of what its stage says: the first stage's the
     // project's own, which asked nobody, and the second's the fleet's, which
     // asked the one reviewer once.
     let all = rig.read("/api/instances?project=shop&all=true").await;
@@ -249,11 +255,15 @@ async fn a_stage_that_names_its_own_review_has_its_cards_reviewed_by_that_while_
         if one["key"].as_str().is_some_and(|key| key.starts_with(&format!("review-{id}-"))) {
             let one = rig.read(&format!("/api/instances/{}", one["id"].as_str().unwrap())).await["instance"]
                 .clone();
-            reviews.push(format!("{} in {}", one["blueprint"].as_str().unwrap(), one["params"]["stage"]));
+            reviews.push(format!(
+                "{} in {}",
+                crate::bare(one["behaviour"].as_str().unwrap()),
+                one["params"]["stage"]
+            ));
         }
     }
     reviews.sort();
-    assert_eq!(reviews, [r#"looked-over in "review""#, r#"std/review in "checked""#]);
+    assert_eq!(reviews, [r#"looked-over in "review""#, r#"std/review@13 in "checked""#]);
     assert_eq!(given(&rig, "shop-reviewer-1").await.len(), 1);
     assert!(dir.join("CHANGES.md").exists(), "merged where the fleet's review passed it");
 }

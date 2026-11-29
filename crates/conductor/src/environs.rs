@@ -221,7 +221,7 @@ impl Engine {
                 self.inner.store.instance(parent).await?.map(|info| info.environment).unwrap_or_default(),
             ),
         };
-        let key = request.key.as_deref().unwrap_or(&request.blueprint);
+        let key = request.key.as_deref().unwrap_or(&request.behaviour);
         let project = request.project.as_deref();
         match environments::held::chosen(under, request.environment.as_deref(), key, project, person)? {
             Chosen::Is(environment) => Ok((environment, false)),

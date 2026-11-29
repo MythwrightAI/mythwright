@@ -12,12 +12,12 @@ workspace = true
 
 [lib]
 # Its tests are the agents' suite's, which plays these actions as a
-# blueprint's steps ask them.
+# behaviour's steps ask them.
 test = false
 doctest = false
 
 [dependencies]
-blueprint = { workspace = true }
+behaviour = { workspace = true }
 conductor = { workspace = true }
 hosting = { workspace = true }
 journal = { workspace = true }

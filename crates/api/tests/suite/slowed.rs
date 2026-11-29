@@ -2,7 +2,8 @@
 //! time its row says (`warn_after` of `std/run`): whoever the
 //! project's `tells` names for `slow` is told once, in their inbox, the
 //! command is not stopped, and a daemon stopped while it runs, after the
-//! telling, tells nobody twice when the command is run again.
+//! telling, says it once and tells nobody twice when the command is run
+//! again.
 
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -90,21 +91,21 @@ async fn a_command_that_runs_past_its_time_is_told_once_goes_on_and_is_told_to_n
 
     // 2: the daemon is stopped while the command runs and started again.
     // The command is run again from its start, and runs past its time
-    // again: what it says of the card is told to nobody a second time.
+    // again: that it did is not said of the card a second time,
+    // and nobody is told a second time. Wherever the daemon is stopped,
+    // and with the command let go however soon, is the simulation's to
+    // play (`slowing.rs`).
     rig.restart().await;
     begun().await;
-    let before = rig.mark();
     clock.advance(Duration::from_secs(21 * 60));
-    let again = rig.event("card.slow", move |event| event.seq > before).await;
-    heard(&rig, "on.slow", again.seq).await;
-    assert_eq!(lines(&rig, &rig.token, "slow").await, [(sentence, 1)]);
-    assert_eq!(rig.count_of("inbox.told").await, 1, "told once");
 
     // 3: let go, it passes, and the card goes on as it would have.
     let before = rig.mark();
     crate::pass(&hold, 8);
     moved(&rig, &id, "done", before).await;
-    assert_eq!(lines(&rig, &rig.token, "slow").await.len(), 1);
+    assert_eq!(rig.count_of("card.slow").await, 1, "said once");
+    assert_eq!(lines(&rig, &rig.token, "slow").await, [(sentence, 1)]);
+    assert_eq!(rig.count_of("inbox.told").await, 1, "told once");
 }
 
 #[tokio::test]
@@ -167,7 +168,7 @@ async fn a_command_that_runs_past_its_time_again_on_a_later_coming_of_its_card_r
     moved(&rig, &id, "done", before).await;
     // Its place tidied away, which is the last thing done for a card.
     rig.event("run.finished", move |event| {
-        event.seq > before && event.data["blueprint"] == "std/working" && event.data["flow"] == "on.tidied"
+        event.seq > before && event.data["behaviour"] == "std/working@18" && event.data["flow"] == "on.tidied"
     })
     .await;
 

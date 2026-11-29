@@ -25,6 +25,6 @@ test('a table whose rows are not written by hand says so at its head in a few wo
   assert.equal(closedWhy(table), KEPT_SAID);
   // A few words, and a sentence that names what writes the rows and what is not done here.
   assert.ok(KEPT_WORDS.split(' ').length <= 5, KEPT_WORDS);
-  assert.match(KEPT_SAID, /commands and blueprints/);
+  assert.match(KEPT_SAID, /commands and behaviours/);
   assert.match(KEPT_SAID, /nothing here adds a row/);
 });

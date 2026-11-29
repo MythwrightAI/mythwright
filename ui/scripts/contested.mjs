@@ -92,7 +92,7 @@ try {
     await chmod(program, 0o755);
     await mkdir(join(home, name), { recursive: true });
     await writeFile(join(home, name, 'extension.yaml'), PACKAGE(name, program));
-    await cli('extension', 'add', join(home, name));
+    await cli('package', 'add', join(home, name));
   }
   // A repository, so that each contender works on a branch of its own.
   const shop = join(home, 'shop');

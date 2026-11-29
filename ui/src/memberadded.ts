@@ -6,14 +6,14 @@
 //
 // The daemon holds every rule: whoever may write in a channel adds to it
 // (of one kept to its members, one of them: `may_write`), an agent is
-// made or brought in by whoever may change agents, a bot is a blueprint
+// made or brought in by whoever may change agents, a bot is a behaviour
 // applied (`blueprints:run`, and what `std/bot` lists under
 // `permissions`), and an invitation to register is made by whoever
 // manages the installation on a plan that has more than one person
 // (`can_invite`). Here a choice is drawn only where it would not be
 // refused as things stand.
 
-import { wordsOf, says } from './blueprintlist.ts';
+import { says, wordsOf } from './matching.ts';
 import { isExternal, nameOf } from './external.ts';
 import { covers } from './holds.ts';
 import { waysOffered } from './agentadded.ts';
@@ -27,7 +27,7 @@ export type Kind = 'agent' | 'person' | 'bot';
 export const KINDS: [Kind, string, string][] = [
   ['agent', 'An agent', 'One this factory runs, or one from outside, invited.'],
   ['person', 'A person', 'Somebody with an account here, or invited to make one.'],
-  ['bot', 'A bot', 'A blueprint that answers by itself, with no model.'],
+  ['bot', 'A bot', 'Something running here that answers by itself, with no model.'],
 ];
 
 /** What `std/bot` lists under `permissions`, which whoever applies it is to hold. */

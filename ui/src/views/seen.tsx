@@ -166,7 +166,7 @@ export function AgentSeen({ slot }: { slot: string }) {
 }
 
 
-/** What somebody said here lately, newest first: when, how it began, and for a bot which blueprint had it said. */
+/** What somebody said here lately, newest first: when, how it began, and for a bot which behaviour had it said. */
 function SaidLately({ actor, messages }: { actor: string; messages: Message[] }) {
   const theirs = messages.filter((message) => message.author === actor).slice(-6).reverse();
   if (theirs.length === 0) return <p class="faint">Nothing here yet.</p>;
@@ -179,10 +179,10 @@ function SaidLately({ actor, messages }: { actor: string; messages: Message[] })
             <div class="row">
               <span class="faint">{when(message.created)}</span>
               <span class="grow" />
-              {/* The channel names no blueprint for what a bot says; here, where the bot is read about, is where it is. */}
+              {/* The channel names no behaviour for what a bot says; here, where the bot is read about, is where it is. */}
               {said && (
                 <button class="ghost link context-from" title={`Its step ${said.step}, in run ${said.run}`} onClick={() => openTab({ kind: 'run', id: said.run })}>
-                  from {said.blueprint}
+                  from {said.behaviour}
                 </button>
               )}
             </div>
@@ -197,7 +197,7 @@ function SaidLately({ actor, messages }: { actor: string; messages: Message[] })
 /**
  * A bot, read about: what it is, what it takes when it is written to (the
  * factory's own, which takes commands), and what it said here lately with
- * which blueprint had it say each.
+ * which behaviour had it say each.
  */
 export function BotSeen({ member, messages, onSay, project }: { member: Member; messages?: Message[]; onSay?: (words: string) => void; project: string | null }) {
   const handle = member.actor.slice('bot:'.length);
@@ -211,7 +211,7 @@ export function BotSeen({ member, messages, onSay, project }: { member: Member; 
       </div>
       {own ? (
         <>
-          <p class="muted">The factory's own voice in a channel: what its blueprints have to say is said by it. It has no model and guesses nothing. It takes the commands below, and does each as whoever asks, with what they hold.</p>
+          <p class="muted">The factory's own voice in a channel: what its behaviours have to say is said by it. It has no model and guesses nothing. It takes the commands below, and does each as whoever asks, with what they hold.</p>
           {/* A project's channel is where that project is asked about: the daemon holds it to that, and this says so. */}
           {project && (
             <p class="muted">
@@ -230,7 +230,7 @@ export function BotSeen({ member, messages, onSay, project }: { member: Member; 
         </>
       ) : (
         <>
-          <p class="muted">A blueprint taking part in this channel under this name. It answers by itself, the same way every time, with no model behind it.</p>
+          <p class="muted">A bot taking part in this channel under this name. It answers by itself, the same way every time, with no model behind it.</p>
           <p class="faint">Write @{handle} to ask it. Stopping its instance, under Activity, takes it out.</p>
         </>
       )}

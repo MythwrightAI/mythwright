@@ -90,7 +90,7 @@ let failed = null;
 let page = null;
 try {
   await cli('register', '--email', 'ada@example.com', '--name', 'Ada', '--password', 'correct horse');
-  await cli('extension', 'add', join(home, 'stand'));
+  await cli('package', 'add', join(home, 'stand'));
   await cli('channel', 'create', 'studio');
   await cli('agent', 'add', 'maker', '--adapter', 'stand', '--model', 'otter', '--channel', 'studio');
   const cache = `${homedir()}/.cache/ms-playwright`;

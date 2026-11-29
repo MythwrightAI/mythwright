@@ -12,7 +12,6 @@ use kernel::{Result, Source};
 use runs::{InstanceFilter, InstanceStatus, RunInfo, to_say};
 use serde_json::json;
 
-use crate::compiled;
 use crate::engine::Engine;
 use crate::set::standing;
 use crate::trigger;
@@ -54,7 +53,7 @@ impl Engine {
 
     /// Fails an instance whose kept text no longer checks against this
     /// device's actions and events, as a conductor starts: the actions
-    /// changed under a stored blueprint, and it is said so and not
+    /// changed under a stored behaviour, and it is said so and not
     /// guessed at. Written as owing its taking down, as an instance that
     /// fails is, so that what it started is stopped
     /// ([`Engine::take_down_owed`], asked once all of them are written)
@@ -85,21 +84,20 @@ impl Engine {
             conductor.stand(standing::STARTING);
         }
         let began = Instant::now();
-        let (resumed, compiled) = Engine::within_a_start(compiled::for_a_start(async {
+        let resumed = Engine::within_a_start(async {
             let mut resumed = 0;
             for conductor in &every {
                 resumed += conductor.resume_own().await?;
             }
             Ok(resumed)
-        }))
+        })
         .await;
-        // What a start took, by how much it took up and how many texts it
-        // compiled for that: it is paid by every start of a daemon.
+        // What a start took, by how much it took up: it is paid by every
+        // start of a daemon.
         let journal = self.journal();
         let ok = resumed.is_ok();
         journal.measure("system.resumed", &[], began.elapsed().as_secs_f64() * 1000.0, ok);
         journal.measure("system.resumed_count", &[], *resumed.as_ref().unwrap_or(&0) as f64, ok);
-        journal.measure("system.resumed_texts_count", &[], compiled.count() as f64, ok);
         // One a start that failed never came to is as it was made.
         for conductor in every.iter().filter(|one| one.stands() == standing::STARTING) {
             conductor.stand(standing::MADE);
@@ -111,8 +109,7 @@ impl Engine {
     /// Takes up what this conductor keeps. It can be asked from when
     /// this is over, whichever way it went.
     pub(crate) async fn resume_own(&self) -> Result<usize> {
-        // A conductor started by itself compiles once for its own start.
-        compiled::for_a_start(self.take_up()).await.0
+        self.take_up().await
     }
 
     async fn take_up(&self) -> Result<usize> {
@@ -128,6 +125,8 @@ impl Engine {
         self.take_down_owed().await;
         // Nor is one whose stop had begun: it is finished.
         self.finish_stops().await;
+        // What a program that ran texts left is carried over, once.
+        self.carry_to_behaviours().await?;
         // Owed one look, by a journal a program from before this wrote.
         let unlooked = self.inner.store.owing("said").await.unwrap_or_default();
         let unlooked: std::collections::HashSet<String> = unlooked.into_iter().map(|one| one.id).collect();
@@ -142,7 +141,15 @@ impl Engine {
         let mut over = false;
         let mut unread = false;
         for info in &instances {
-            let compiled = self.compile(&info.blueprint, &info.source, info.project.as_deref());
+            // A text from before that nothing took the place of was folded
+            // into what started it, or is run no longer: over, as one that
+            // keeps nothing is.
+            if self.folded(info) {
+                self.over_at_start(info).await?;
+                over = true;
+                continue;
+            }
+            let compiled = self.compile(&info.behaviour, &info.source, info.project.as_deref());
             // One whose text no longer checks against this device's
             // actions and events has failed, and says why: it is not
             // guessed at. What it had started is taken down with it, as
@@ -156,7 +163,7 @@ impl Engine {
                 unread = true;
                 continue;
             }
-            let plain = compiled.is_ok_and(|blueprint| !blueprint.durable);
+            let plain = compiled.is_ok_and(|shape| !shape.durable);
             // Stopped, with why and with its runs, as one thing: before
             // anything that is kept goes on, since what called it looks
             // at its run (`Engine::over_at_start`).
@@ -183,30 +190,14 @@ impl Engine {
         // beside the one this loop was about to bring back.
         let mut known = Vec::with_capacity(instances.len());
         for info in instances {
-            let blueprint = match self.compile(&info.blueprint, &info.source, info.project.as_deref()) {
-                Ok(blueprint) => blueprint,
-                // Looked at above, and the same compiled once for a start:
-                // one that does not check was failed there.
+            let shape = match self.compile(&info.behaviour, &info.source, info.project.as_deref()) {
+                Ok(shape) => shape,
+                // Looked at above: one that does not check was failed there.
                 Err(_) => continue,
             };
-            let live = self.register(&info, blueprint);
-            self.inner.kept.resumed(&info);
+            let live = self.register(&info, shape);
             known.push((info, live));
         }
-        // What is kept beside the rows is each conductor's own, in its
-        // own journal, and each tidies its own over what it has alive.
-        // But the factory's: its journal may still keep what a program
-        // from before kept there for a project's instances, until that
-        // project's conductor, which starts after it, has brought its
-        // own over. So it puts away only what nothing alive anywhere
-        // is kept for.
-        let live: Vec<_> = known.iter().map(|(info, _)| info.clone()).collect();
-        let alive = match self.inner.project {
-            None => self.alive_everywhere().await,
-            Some(_) => live.clone(),
-        };
-        self.vouch_resumed(&live, &alive).await;
-        self.pin_resumed(&live, &alive).await;
         // A comparison that counts events goes on counting from where it was.
         self.compared_resumed().await;
         let _reaching = self.carries_owed(&known, &unfinished).await;

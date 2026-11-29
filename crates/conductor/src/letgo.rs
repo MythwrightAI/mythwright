@@ -163,21 +163,21 @@ impl Engine {
             for row in alive {
                 let live = conductor.inner.live.lock().expect("engine lock").get(&row.id).cloned();
                 let Some(live) = live else {
-                    return Ok(Err(format!("`{}` is alive and was not in hand", row.blueprint)));
+                    return Ok(Err(format!("`{}` is alive and was not in hand", row.behaviour)));
                 };
-                let blueprint = live.blueprint();
+                let shape = live.shape();
                 let (mut handlers, mut waits) = (false, false);
                 for topic in TOPICS {
-                    let (hears, waits_for) = crate::owed::heard_by(&blueprint, topic);
+                    let (hears, waits_for) = crate::owed::heard_by(&shape, topic);
                     (handlers, waits) = (handlers || hears, waits || waits_for);
                 }
                 if waits {
-                    return Ok(Err(format!("`{}` waits for what is said of steps", row.blueprint)));
+                    return Ok(Err(format!("`{}` waits for what is said of steps", row.behaviour)));
                 }
                 if !handlers {
                     continue;
                 }
-                let everywhere = blueprint.triggers.iter().any(crate::trigger::everywhere);
+                let everywhere = shape.triggers.iter().any(crate::trigger::everywhere);
                 for journal in conductor.hears_from(&live, everywhere) {
                     let place = conductor.inner.store.least_place(&row.id, journal.name()).await?;
                     // One with no place there yet reads it from its beginning.

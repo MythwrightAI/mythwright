@@ -1,4 +1,4 @@
-//! `record`: the records of a collection a blueprint declared, from the terminal.
+//! `record`: the records of a collection a behaviour declared, from the terminal.
 
 use crate::Rig;
 
@@ -208,14 +208,14 @@ async fn records_are_listed_added_shown_changed_and_taken_away_from_the_terminal
     let long = "x".repeat(401);
     let refused = rig.run(&["record", "comment", "shop-sprints-1", "--on", &long, "Hm."]).await;
     assert!(refused.code != 0 && refused.err.contains("400 characters at most"), "{}", refused.err);
-    // This board's blueprint keeps no history of its cards, so what was
+    // This board's behaviour keeps no history of its cards, so what was
     // said on one would be kept nowhere: it is refused, with what to do.
     rig.run(&["board", "add", "shop", "Till"]).await.ok();
     let unkept = rig.run(&["record", "comment", "shop-1", "When?"]).await;
     assert!(
         unkept.code != 0
             && unkept.err.contains("what is said on a record of `board` would be kept nowhere")
-            && unkept.err.contains("apply its blueprint again"),
+            && unkept.err.contains("apply its behaviour again"),
         "{}",
         unkept.err
     );
@@ -242,6 +242,41 @@ async fn records_are_listed_added_shown_changed_and_taken_away_from_the_terminal
     assert!(rig.run(&["help"]).await.ok().contains("record list <project> <collection> | add ..."));
     let help = rig.run(&["help", "record"]).await.ok();
     assert!(help.contains("record add shop sprints title=November size=5"), "{help}");
+}
+
+#[tokio::test]
+async fn a_cards_own_review_policy_is_set_from_the_terminal_and_said_a_field_at_a_time_with_where_each_came_from()
+ {
+    let rig = Rig::signed_in().await;
+    rig.run(&["project", "create", "Shop"]).await.ok();
+    rig.run(&["board", "add", "shop", "A", "till"]).await.ok();
+    let changed = rig.run(&["board", "set", "shop-1", "seats=3", "needed=2", "seating=each"]).await.ok();
+    assert_eq!(changed.trim(), "changed shop-1");
+    let said = rig.run(&["board", "review", "shop-1"]).await.ok();
+    let lines: Vec<Vec<&str>> = said.lines().map(|line| line.split_whitespace().collect()).collect();
+    assert_eq!(lines[0], ["shop-1", "is", "reviewed", "in", "review:"], "{said}");
+    assert_eq!(
+        lines[1..].to_vec(),
+        [
+            vec!["seats", "3", "this", "card's"],
+            vec!["needed", "2", "this", "card's"],
+            vec!["picks", "first", "the", "default"],
+            vec!["seating", "each", "this", "card's"],
+            vec!["decides", "all", "the", "default"],
+        ],
+        "{said}"
+    );
+    // Taken away a field at a time, the column's is the card's again.
+    rig.run(&["board", "set", "shop-1", "seating="]).await.ok();
+    let said = rig.run(&["board", "review", "shop-1"]).await.ok();
+    assert!(
+        said.lines()
+            .any(|line| line.split_whitespace().collect::<Vec<_>>()
+                == ["seating", "together", "the", "default"]),
+        "{said}"
+    );
+    let help = rig.run(&["help", "record"]).await.ok();
+    assert!(help.contains("board review <card>") || help.contains("seating=each"), "{help}");
 }
 
 #[tokio::test]

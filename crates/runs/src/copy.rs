@@ -58,7 +58,7 @@ pub const TABLES: &[&str] = &[
 
 /// What is said of an instance that was running where the copy was taken.
 pub const NOT_STARTED: &str = "it was running in the factory this one was copied from, and a copy starts nothing; \
-                               apply its blueprint again to run it here";
+                               start its behaviour again to run it here (`apply`, by its name)";
 /// What is said of a run, or a step, that had not finished there.
 pub const NOT_FINISHED: &str =
     "it had not finished in the factory this one was copied from, and is not carried on in a copy";

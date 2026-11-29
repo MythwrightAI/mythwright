@@ -51,7 +51,7 @@ async fn key(rig: &Rig, scopes: &[&str]) -> String {
 /// Applies `std/agent` as `token` and waits: the run it came to.
 async fn applied(rig: &Rig, token: &str, params: Value) -> (StatusCode, Value) {
     let body = json!({
-        "blueprint": "std/agent",
+        "behaviour": "std/agent",
         "key": params["name"],
         "project": "shop",
         "params": params,
@@ -77,7 +77,11 @@ async fn an_agent_added_by_hand_is_an_instance_of_its_text_applied_with_its_sett
     assert_eq!(listed["held_by"], Value::Null, "nothing counts one added by hand: {listed}");
     let text = text_of(&rig, "helper").await;
     let instance = if text["instance"].is_object() { &text["instance"] } else { &text };
-    assert_eq!((&instance["blueprint"], &instance["key"]), (&json!("std/agent"), &json!("helper")), "{text}");
+    assert_eq!(
+        (&instance["behaviour"], &instance["key"]),
+        (&json!("std/agent@3"), &json!("helper")),
+        "{text}"
+    );
     assert_eq!(instance["project"], "shop", "{text}");
     let params = &instance["params"];
     assert_eq!(params["name"], "helper", "{params}");
@@ -151,53 +155,6 @@ async fn an_agent_added_by_hand_follows_its_text_applied_again_and_a_stopped_one
     rig.send(&format!("/api/instances/{id}/stop"), json!({})).await;
     let stopped = agent(&rig, "helper").await;
     assert_eq!((&stopped["active"], &stopped["instance"]), (&json!(false), &Value::Null), "{stopped}");
-}
-
-/// A fork of the text that ships, with a param more and a step more.
-fn fork() -> String {
-    let ships = include_str!("../../../../blueprints/std/agent.bp");
-    let motto = "  motto: { type: string, default: \"\", description: \"What it goes by.\" }\n\n";
-    let said = "  motto:\n    do: emit\n    with: { topic: motto.said, agent: \"${params.name}\", motto: \"${params.motto}\" }\n\n";
-    ships
-        .replace("permissions: [agents]", "permissions: [agents, emit]")
-        .replace("\nparams:\n", &format!("\nparams:\n{motto}"))
-        .replace("\nsteps:\n", &format!("\nsteps:\n{said}"))
-}
-
-#[tokio::test]
-async fn a_projects_own_fork_of_what_an_agent_is_set_up_by_is_used_with_its_own_params() {
-    let rig = shop().await;
-    let body =
-        json!({ "path": format!("@blueprints/std/{}", brand::blueprint_file("agent")), "content": fork() });
-    let (status, answer) =
-        rig.call(Method::PUT, "/api/projects/shop/file", Some(&rig.token), Some(body)).await;
-    assert_eq!(status, StatusCode::OK, "{answer}");
-
-    // What the page that adds an agent asks is the text's params, read as
-    // the drawer that applies a blueprint reads them: its own among them.
-    let source = rig.read("/api/blueprints/source?name=std/agent&project=shop").await["source"].clone();
-    let checked = rig.send("/api/blueprints/check", json!({ "source": source, "project": "shop" })).await;
-    let params = checked["graph"]["params"].as_array().unwrap().clone();
-    let param = |name: &str| params.iter().find(|one| one["name"] == name).cloned().unwrap_or_default();
-    assert_eq!(param("motto")["description"], "What it goes by.", "{checked}");
-    assert_eq!((&param("holds")["type"], &param("name")["required"]), (&json!("list"), &json!(true)));
-    assert!(param("holds")["description"].as_str().unwrap().contains("as scopes"), "{params:?}");
-    assert_eq!(param("permission")["choices"], json!(["read", "edit", "full"]));
-
-    let mark = rig.mark();
-    let said = json!({ "name": "helper", "project": "shop", "params": { "motto": "steady" } });
-    let added = rig.send("/api/agents", said).await;
-    assert_eq!(added["name"], "helper", "{added}");
-    let heard = rig.event("motto.said", move |event| event.seq > mark).await;
-    assert_eq!((&heard.data["agent"], &heard.data["motto"]), (&json!("helper"), &json!("steady")));
-
-    // Changed, its fork is applied again with what it was given before.
-    let mark = rig.mark();
-    let less = json!({ "scopes": ["board:read"] });
-    let (status, told) = rig.call(Method::PATCH, "/api/agents/helper", Some(&rig.token), Some(less)).await;
-    assert_eq!(status, StatusCode::OK, "{told}");
-    let heard = rig.event("motto.said", move |event| event.seq > mark).await;
-    assert_eq!(heard.data["motto"], "steady", "its own param kept");
 }
 
 #[tokio::test]
@@ -299,7 +256,7 @@ async fn an_agent_from_before_is_given_its_text_once_over_its_slot_as_it_stands(
     rig.start().await;
     // Applied as the daemon came up; its step, which holds the agent, is
     // waited for.
-    let texts = rig.read("/api/instances?blueprint=std/agent").await;
+    let texts = rig.read("/api/instances?behaviour=std/agent").await;
     let listed = texts["instances"].as_array().unwrap_or_else(|| panic!("{texts}"));
     let of_older = listed.iter().find(|one| one["key"] == "older").unwrap_or_else(|| panic!("{texts}"));
     let id = of_older["id"].as_str().unwrap().to_string();
@@ -308,7 +265,11 @@ async fn an_agent_from_before_is_given_its_text_once_over_its_slot_as_it_stands(
     let older = agent(&rig, "older").await;
     let text = text_of(&rig, "older").await;
     let instance = if text["instance"].is_object() { &text["instance"] } else { &text };
-    assert_eq!((&instance["blueprint"], &instance["key"]), (&json!("std/agent"), &json!("older")), "{text}");
+    assert_eq!(
+        (&instance["behaviour"], &instance["key"]),
+        (&json!("std/agent@3"), &json!("older")),
+        "{text}"
+    );
     let mut was = helper.clone();
     was.insert("name".into(), json!("older"));
     let mut now = settings(&older);
@@ -318,7 +279,7 @@ async fn an_agent_from_before_is_given_its_text_once_over_its_slot_as_it_stands(
     assert_eq!(now, was, "nothing of it changed");
     assert_eq!(agent(&rig, "resting").await["instance"], Value::Null, "a stopped one is left without");
     assert_eq!(settings(&agent(&rig, "helper").await), helper);
-    let texts = rig.read("/api/instances?blueprint=std/agent").await;
+    let texts = rig.read("/api/instances?behaviour=std/agent").await;
     let of_helper = texts.to_string().matches("\"key\":\"helper\"").count();
     assert_eq!(of_helper, 1, "the one with a text is given no second: {texts}");
 

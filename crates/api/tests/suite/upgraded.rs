@@ -1,0 +1,387 @@
+//! A factory upgraded from a program that ran texts: what it had alive is
+//! carried over to the behaviour of each name as the daemon starts, in
+//! place and once, from what its rows hold, and goes on to what the texts
+//! would have come to.
+//!
+//! What is upgraded is a factory the program installed before behaviours
+//! (`67fab12b`) made and left, as it left it (`fixtures/upgraded`, written
+//! by the upgrade play of `docs/working/behaviours.md`, *As built: the
+//! language removed*): a project made with `project create`, which wrote
+//! its own fleet text, two workers and two reviewers on stand-ins, and five cards, one
+//! merged, two with a worker's turn in hand, one with its review's seats
+//! looking and one waiting its turn, stopped with `down`. Its databases are
+//! the program's own, as it wrote them; only where the project's folder is
+//! is said again, since the folder is made here from what it held.
+
+use std::collections::BTreeMap;
+use std::path::Path;
+
+use serde_json::{Value, json};
+
+use crate::Rig;
+use crate::fleets;
+
+/// Where the fixture is.
+fn fixture(file: &str) -> std::path::PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/upgraded").join(file)
+}
+
+/// The factory the program from before left, laid out in `data`, its
+/// project's folder made in `dir` from the repository it held.
+fn laid(data: &Path, dir: &Path) {
+    std::fs::create_dir_all(data.join("journals")).unwrap();
+    std::fs::copy(fixture("factory.db"), data.join("journal.db")).unwrap();
+    std::fs::copy(fixture("shop.db"), data.join("journals/shop.db")).unwrap();
+    // The files of the turns that were in hand, which the program from
+    // before cut as it stopped: each is found by its name, and asked again.
+    std::fs::create_dir_all(data.join("run")).unwrap();
+    for file in std::fs::read_dir(fixture("run")).unwrap() {
+        let file = file.unwrap().path();
+        std::fs::copy(&file, data.join("run").join(file.file_name().unwrap())).unwrap();
+    }
+    let own = projects::own::kept_at(data, "shop");
+    std::fs::create_dir_all(&own).unwrap();
+    std::fs::copy(fixture("fleet.bp"), own.join("fleet.bp")).unwrap();
+    let shop = dir.join("shop");
+    let cloned = crate::lanes::asking(dir)
+        .args(["clone", "-q"])
+        .arg(fixture("shop.bundle"))
+        .arg(&shop)
+        .status()
+        .unwrap();
+    assert!(cloned.success(), "the project's repository is made from what it held");
+    // And each card's place where its work was, on its branch, as the
+    // program from before left it; nothing of where it came from.
+    let git = |args: &[&str]| {
+        let done = crate::lanes::asking(&shop).args(args).status().unwrap();
+        assert!(done.success(), "git {args:?}");
+    };
+    for card in ["shop-2", "shop-3", "shop-4"] {
+        let (place, branch) = (format!(".lanes/{card}"), format!("lane/{card}"));
+        git(&["worktree", "add", "-q", "-b", &branch, &place, &format!("origin/{branch}")]);
+    }
+    git(&["remote", "remove", "origin"]);
+    let factory = rusqlite::Connection::open(data.join("journal.db")).unwrap();
+    factory.execute("UPDATE projects SET path = ?1 WHERE id = 'shop'", [shop.to_string_lossy()]).unwrap();
+}
+
+/// Each instance of the project, by what it runs and how it stands.
+async fn census(rig: &Rig) -> BTreeMap<String, usize> {
+    let all = rig.read("/api/instances?project=shop&limit=0").await;
+    let mut counted = BTreeMap::new();
+    for one in all["instances"].as_array().unwrap() {
+        // An instance of a behaviour is called by its name and version.
+        let runs = match one["behaviour"].as_str().unwrap_or_default().contains('@') {
+            true => "behaviour",
+            false => "text",
+        };
+        let key =
+            format!("{} {} {runs}", one["behaviour"].as_str().unwrap(), one["status"].as_str().unwrap());
+        *counted.entry(key).or_default() += 1;
+    }
+    counted
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn a_factory_the_program_from_before_left_with_work_in_hand_carries_what_it_had_alive_to_behaviours_and_every_card_is_merged()
+ {
+    let finishes = |says: &[&str]| crate::standin::argv(says);
+    let mut rig = Rig::with("api-upgraded", |config, dir| {
+        laid(&config.data_dir, dir);
+        // The agents of the fleet were on these two stand-ins, which now
+        // finish what they are asked at once.
+        let work =
+            finishes(&["append", "work-%:dir%.txt", "round", "say", "I wrote it.", "say", "DECISION: done"]);
+        let review = finishes(&["say", "It does what the card asks.", "say", "DECISION: approve"]);
+        config.adapters.push(("worker".into(), work));
+        config.adapters.push(("reviewer".into(), review));
+    })
+    .await;
+    let (status, signed) = rig
+        .post(
+            "/api/auth/login",
+            json!({ "email": "ada@example.invalid", "password": "correct horse battery" }),
+        )
+        .await;
+    assert_eq!(status, reqwest::StatusCode::OK, "{signed}");
+    rig.token = signed["token"].as_str().unwrap().to_string();
+    // What this start carried, which the program from before never said,
+    // and what it says from then, and not what the program from before said.
+    let all_carried = rig.event("instance.updated", |event| event.data["upgraded"] == true).await;
+    let started = all_carried.seq - 1;
+    let since = |topic: &str| {
+        let query = journal::EventQuery { topics: topic.to_string(), limit: 100_000, ..Default::default() };
+        let rig = &rig;
+        async move { rig.said(query).await.into_iter().filter(|event| event.seq > started).collect::<Vec<_>>() }
+    };
+
+    // What the start carried, once each, and what it ended.
+    let carried: Vec<Value> = since("instance.updated")
+        .await
+        .into_iter()
+        .filter(|event| event.data["upgraded"] == true)
+        .map(|event| event.data)
+        .collect();
+    let mut by_name: BTreeMap<String, usize> = BTreeMap::new();
+    for one in &carried {
+        *by_name.entry(one["behaviour"].as_str().unwrap().to_string()).or_default() += 1;
+    }
+    let expected: BTreeMap<String, usize> = [
+        ("std/agent@3", 5),
+        ("std/arrangement@22", 1),
+        ("std/board@17", 1),
+        ("std/cards@8", 1),
+        ("std/chain@3", 1),
+        ("std/docs@2", 1),
+        ("std/fleet@34", 1),
+        ("std/lane-round@16", 2),
+        ("std/pool@10", 2),
+        ("std/review@13", 1),
+        ("std/reviewing@20", 1),
+        ("std/role@7", 3),
+        ("std/told@6", 1),
+        ("std/turn@9", 2),
+        ("std/work@12", 2),
+        ("std/working@18", 1),
+    ]
+    .into_iter()
+    .map(|(name, count)| (name.to_string(), count))
+    .collect();
+    assert_eq!(by_name, expected, "{carried:#?}");
+    let retired = rig
+        .event("instance.stopped", move |event| event.seq > started && event.data["why"] == "retired")
+        .await;
+    assert_eq!(retired.data["behaviour"], "fleet", "the project's own fleet text hands up and ends");
+    // Its stages and its board, made before what they now declare of how
+    // a stage merges and of a card's own review, are given it.
+    for (name, since) in SINCE {
+        let has = names(&table(&rig, name).await);
+        let lacks: Vec<&&str> = since.iter().filter(|one| !has.contains(&one.to_string())).collect();
+        assert!(lacks.is_empty(), "{name} lacks {lacks:?}");
+        rig.event("collection.grown", move |event| event.seq > started && event.data["name"] == name).await;
+    }
+
+    // Every card goes on to be merged.
+    let mut moves = rig.follow("board.item.moved");
+    let board = crate::soon("every card done", async {
+        loop {
+            let board = crate::observed::cards(&rig, "shop").await;
+            if board.as_object().unwrap().values().all(|card| card["in"] == "done") {
+                return board;
+            }
+            moves.next().await.unwrap();
+        }
+    })
+    .await;
+    assert_eq!(board.as_object().unwrap().len(), 5, "{board}");
+
+    // Nothing failed, and nothing alive runs a text.
+    for topic in ["run.failed", "instance.failed"] {
+        let failed = since(topic).await;
+        assert!(failed.is_empty(), "{failed:#?}");
+    }
+    let alive: Vec<String> = census(&rig)
+        .await
+        .into_iter()
+        .filter(|(key, _)| key.contains(" active ") || key.contains(" starting "))
+        .filter(|(key, _)| key.ends_with(" text"))
+        .map(|(key, _)| key)
+        .collect();
+    assert!(alive.is_empty(), "alive and running a text: {alive:?}");
+}
+
+#[tokio::test]
+async fn a_projects_own_text_under_a_behaviours_name_is_not_run_and_is_said_once_as_the_daemon_starts() {
+    let (mut rig, _) = fleets::rig().await;
+    fleets::shop(&rig, json!({})).await;
+    // The arrangement as a text of the project's own, saved by the owner.
+    let text = "blueprint: std/arrangement\nsteps:\n  planted: { do: emit, with: { topic: shop.planted } }\n";
+    let save =
+        json!({ "path": format!("@blueprints/{}", brand::text_file("std/arrangement")), "content": text });
+    let (status, answer) =
+        rig.call(reqwest::Method::PUT, "/api/projects/shop/file", Some(&rig.token), Some(save)).await;
+    assert_eq!(status, reqwest::StatusCode::OK, "{answer}");
+    fleets::change(&rig, "agents", "worker", json!({ "told": "Work the card." })).await;
+    assert_eq!(rig.count_of("shop.planted").await, 0, "the project's own text ran");
+
+    // Once the daemon is back, it is said to be no longer run, once, where
+    // the project reports.
+    rig.restart().await;
+    let said = rig.event("project.text_retired", |_| true).await;
+    assert_eq!(said.data["behaviour"], "std/arrangement", "{said:?}");
+    let body = said.data["says"].as_str().unwrap().to_string();
+    assert!(body.contains("is no longer run") && body.contains("The file is left where it is"), "{body}");
+    crate::soon("the sentence in the project's channel", async {
+        let mut said = rig.follow("channel.message");
+        while !crate::lanes::said(&rig).await.contains(&body) {
+            said.next().await.unwrap();
+        }
+    })
+    .await;
+    rig.restart().await;
+    fleets::change(&rig, "agents", "worker", json!({ "told": "Work the card well." })).await;
+    assert_eq!(rig.count_of("project.text_retired").await, 1);
+    assert_eq!(rig.count_of("shop.planted").await, 0);
+}
+
+/// The fields of the stages and of the board declared since a project
+/// the first version made was made, which a project of then lacks.
+const SINCE: [(&str, &[&str]); 2] = [
+    (
+        "stages",
+        &[
+            "merges",
+            "into",
+            "after",
+            "after_fail",
+            "routes",
+            "reroute",
+            "size",
+            "wait",
+            "gates",
+            "on_fail",
+            "fixer",
+            "next_after",
+            "seating",
+            "decides",
+        ],
+    ),
+    ("board", &["seats", "needed", "picks", "seating", "decides"]),
+];
+
+/// `shop`'s `table` as the daemon hands it out.
+async fn table(rig: &Rig, name: &str) -> Value {
+    let tables = rig.read("/api/collections?project=shop").await;
+    let found = tables["collections"].as_array().unwrap().iter().find(|one| one["name"] == name).cloned();
+    found.unwrap_or_else(|| panic!("the shop has no {name}: {tables}"))
+}
+
+fn names(table: &Value) -> Vec<String> {
+    table["fields"].as_array().unwrap().iter().map(|one| one["name"].as_str().unwrap().to_string()).collect()
+}
+
+/// Each table of `shop` named in [`SINCE`] as it is read: its fields by
+/// name, its views and its rows.
+async fn kept(rig: &Rig) -> Value {
+    let mut all = serde_json::Map::new();
+    for (name, _) in SINCE {
+        let table = table(rig, name).await;
+        let fields: serde_json::Map<String, Value> = table["fields"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|field| (field["name"].as_str().unwrap().to_string(), field.clone()))
+            .collect();
+        let rows = rig.read(&format!("/api/collections/shop/{name}/records")).await;
+        let kept = json!({ "fields": fields, "views": table["views"], "rows": rows["records"] });
+        all.insert(name.to_string(), kept);
+    }
+    Value::Object(all)
+}
+
+/// What was said in `shop`'s channel of a table an earlier version made.
+async fn noted(rig: &Rig) -> Vec<String> {
+    let said = crate::lanes::said(rig).await;
+    said.lines().filter(|line| line.contains("was made by an earlier version")).map(str::to_string).collect()
+}
+
+#[tokio::test]
+async fn a_projects_fleet_and_board_made_by_an_earlier_version_are_given_the_fields_they_now_declare_as_the_daemon_starts_keeping_all_they_had_and_saying_so_once()
+ {
+    let (mut rig, _) = crate::merging::rig().await;
+    let stages = json!([crate::merging::work("review"), crate::merging::stage("review", "done", json!({}))]);
+    let dir = crate::merging::chain(&rig, &["draft", "ready", "doing", "review", "done"], stages).await;
+    // What a person made of the tables: a column of their own with a
+    // value in it, a column of the fleet's called something else, and a
+    // card that waits.
+    rig.send("/api/collections/shop/stages/fields", json!({ "label": "Notes", "kind": "text" })).await;
+    let (status, called) = rig
+        .call(
+            reqwest::Method::PATCH,
+            "/api/collections/shop/stages/fields/rounds",
+            Some(&rig.token),
+            Some(json!({ "label": "Times round" })),
+        )
+        .await;
+    assert_eq!(status, reqwest::StatusCode::OK, "{called}");
+    fleets::change(&rig, "stages", "review", json!({ "notes": "Merged by the team." })).await;
+    fleets::add(&rig, "Waits in draft", &[]).await;
+    let had = kept(&rig).await;
+
+    // The tables as the first version made them, without what was
+    // declared since, written as the daemon is away.
+    let file = rig.kept_in("shop");
+    rig.stop().await;
+    {
+        let db = rusqlite::Connection::open(&file).unwrap();
+        for (name, since) in SINCE {
+            let read = "SELECT fields FROM collections WHERE project = 'shop' AND name = ?1";
+            let fields: String = db.query_row(read, [name], |row| row.get(0)).unwrap();
+            let mut fields: Vec<Value> = serde_json::from_str(&fields).unwrap();
+            fields.retain(|field| !since.contains(&field["name"].as_str().unwrap()));
+            let write = "UPDATE collections SET fields = ?1 WHERE project = 'shop' AND name = ?2";
+            db.execute(write, [&serde_json::to_string(&fields).unwrap(), name]).unwrap();
+        }
+    }
+    rig.start().await;
+
+    // Each table was given what it lacked, once, in the write that says so.
+    for (name, since) in SINCE {
+        let grown = rig.event("collection.grown", move |event| event.data["name"] == name).await;
+        assert_eq!(grown.data["project"], "shop");
+        let mut given: Vec<String> = serde_json::from_value(grown.data["fields"].clone()).unwrap();
+        given.sort();
+        let mut wanted: Vec<String> = since.iter().map(|one| one.to_string()).collect();
+        wanted.sort();
+        assert_eq!(given, wanted, "{name}");
+    }
+    assert_eq!(rig.count_of("collection.grown").await, 2);
+    // And it is all as it was: every field as it was declared, the
+    // person's column and the label they chose; every view; every row
+    // and value. The column of their own still stands after the fleet's.
+    assert_eq!(kept(&rig).await, had);
+    let stages = names(&table(&rig, "stages").await);
+    assert_eq!(stages.last().map(String::as_str), Some("notes"), "{stages:?}");
+    // Said once where the project reports, naming what each was given.
+    let said = crate::soon("the notes in the project's channel", async {
+        let mut messages = rig.follow("channel.message");
+        loop {
+            let said = noted(&rig).await;
+            if said.len() == 2 {
+                return said;
+            }
+            messages.next().await.unwrap();
+        }
+    })
+    .await;
+    assert!(said.iter().any(|one| one.contains("`stages`") && one.contains("`merges`")), "{said:?}");
+    assert!(said.iter().any(|one| one.contains("`board`") && one.contains("`seats`")), "{said:?}");
+
+    // The new cells are taken: the review stage is made a train of two by
+    // its settings file, and its gates are set as `mw record set` sets them.
+    let file = rig.send("/api/projects/shop/settings/board/export", json!({})).await;
+    let text = file["text"].as_str().unwrap();
+    let review = "title = \"review\"\n";
+    assert!(text.contains(review), "{text}");
+    let text =
+        text.replacen(review, &format!("{review}merges = \"std/merge-train\"\nsize = 2\nwait = \"1h\"\n"), 1);
+    let applied = rig.send("/api/projects/shop/settings/board/apply", json!({ "text": text })).await;
+    assert_eq!(applied["changed"].as_array().map(Vec::len), Some(1), "{applied}");
+    fleets::change(&rig, "stages", "review", json!({ "gates": "true" })).await;
+    // And a train gathers two cards and lands them.
+    let ids = crate::merging::cards(&rig, &["One", "Two"]).await;
+    for id in &ids {
+        crate::lanes::moved(&rig, id, "done", 0).await;
+    }
+    let branch = crate::lanes::git(&dir, &["rev-parse", "--abbrev-ref", "HEAD"]).trim().to_string();
+    assert_eq!(crate::merging::holds(&dir, &branch), ids);
+    for (card, said) in crate::merging::said_of(&rig).await {
+        assert_eq!(said, ["train.landed train-review"], "{card}");
+    }
+
+    // A start after lacks nothing, and says nothing.
+    rig.restart().await;
+    fleets::change(&rig, "stages", "review", json!({ "notes": "Still the team's." })).await;
+    assert_eq!(rig.count_of("collection.grown").await, 2);
+    assert_eq!(noted(&rig).await.len(), 2);
+}

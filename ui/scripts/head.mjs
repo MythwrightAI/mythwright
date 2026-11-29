@@ -36,6 +36,7 @@ import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { promisify } from 'node:util';
 import { chromium } from 'playwright-core';
+import { behaviour, loaded } from './behaved.mjs';
 import { endsWithThis } from './ends.mjs';
 import { litAs } from './lit.mjs';
 import { unfoldAll } from './folded.mjs';
@@ -51,58 +52,25 @@ const data = join(out, 'head-data');
 const home = join(out, 'head-home');
 
 // Three tables: one that keeps a history of its records, one that keeps none, and one kept private.
-const TABLES = `blueprint: tables
-description: A table that keeps what happens to its records, one that keeps nothing, and one kept private.
-permissions: [projects, records]
-steps:
-  tickets:
-    do: collection.ensure
-    with:
-      name: tickets
-      fields:
-        title: { type: text, required: true }
-        points: { type: number }
-        urgent: { type: flag }
-        tags: { type: list }
-        state: { type: choice, of: [open, shut] }
-        notes: { type: text }
-      history:
-        record.created: "{actor} added it"
-        record.updated: "{actor} changed its {changed}"
-        record.removed: "{actor} took it away"
-  plain:
-    do: collection.ensure
-    with:
-      name: plain
-      fields:
-        title: { type: text, required: true }
-        points: { type: number }
-      # Two views, so that an address can say which by its name.
-      views:
-        rows: { kind: table }
-        newest: { kind: list }
-  ledger:
-    do: collection.ensure
-    with:
-      name: ledger
-      reads: private
-      fields:
-        title: { type: text, required: true }
-        sum: { type: number }
-`;
+const TABLES = behaviour({
+  name: 'tables',
+  description: 'A table that keeps what happens to its records, one that keeps nothing, and one kept private.',
+  holds: ['projects', 'records'],
+  steps: [
+    { key: 'tickets', do: 'collection.ensure', with: { name: 'tickets', fields: { title: { type: 'text', required: true }, points: { type: 'number' }, urgent: { type: 'flag' }, tags: { type: 'list' }, state: { type: 'choice', of: ['open', 'shut'] }, notes: { type: 'text' } }, history: { 'record.created': '{actor} added it', 'record.updated': '{actor} changed its {changed}', 'record.removed': '{actor} took it away' } } },
+    { key: 'plain', do: 'collection.ensure', with: { name: 'plain', fields: { title: { type: 'text', required: true }, points: { type: 'number' } }, views: { rows: { kind: 'table' }, newest: { kind: 'list' } } } },
+    { key: 'ledger', do: 'collection.ensure', with: { name: 'ledger', reads: 'private', fields: { title: { type: 'text', required: true }, sum: { type: 'number' } } } },
+  ],
+});
 // One that sits beside the board: opened from the board's page, in the drawer.
-const EXTRAS = `blueprint: extras
-description: A table that sits beside the board.
-permissions: [projects, records]
-steps:
-  extras:
-    do: collection.ensure
-    with:
-      name: extras
-      beside: board
-      fields:
-        title: { type: text, required: true }
-`;
+const EXTRAS = behaviour({
+  name: 'extras',
+  description: 'A table that sits beside the board.',
+  holds: ['projects', 'records'],
+  steps: [
+    { key: 'extras', do: 'collection.ensure', with: { name: 'extras', beside: 'board', fields: { title: { type: 'text', required: true } } } },
+  ],
+});
 
 await mkdir(out, { recursive: true });
 for (const dir of [data, home]) await rm(dir, { recursive: true, force: true });
@@ -125,18 +93,15 @@ try {
   await cli('project', 'create', '--bare', 'Shop');
   await cli('project', 'create', '--bare', 'A workshop with a long name for its sign');
   const shop = join(data, 'projects/shop');
-  await mkdir(join(shop, 'blueprints'), { recursive: true });
-  await writeFile(join(shop, 'blueprints/tables.bp'), TABLES);
-  await cli('apply', join(shop, 'blueprints/tables.bp'), '--project', 'shop');
+  await loaded(cli, home, TABLES);
+  await cli('apply', 'tables', '--project', 'shop');
   await cli('apply', 'std/board', '--project', 'shop');
-  await writeFile(join(shop, 'blueprints/extras.bp'), EXTRAS);
-  await cli('apply', join(shop, 'blueprints/extras.bp'), '--project', 'shop');
+  await loaded(cli, home, EXTRAS);
+  await cli('apply', 'extras', '--project', 'shop');
   await cli('record', 'add', 'shop', 'extras', 'title=Spare');
   const long = 'a-workshop-with-a-long-name-for-its-sign';
   const workshop = join(data, 'projects', long);
-  await mkdir(join(workshop, 'blueprints'), { recursive: true });
-  await writeFile(join(workshop, 'blueprints/tables.bp'), TABLES);
-  await cli('apply', join(workshop, 'blueprints/tables.bp'), '--project', long);
+  await cli('apply', 'tables', '--project', long);
   await cli('record', 'add', long, 'tickets', 'title=A ticket');
   await cli('apply', 'std/docs', '--project', 'shop');
   await mkdir(join(shop, 'docs/guides'), { recursive: true });
@@ -391,8 +356,8 @@ try {
     );
   const offered = await lines();
   expect(
-    `the gear to offer a table's address, what it is called for people (\`views/outline.tsx\`), the table as a file and one read in, its blueprint, what its project runs and measures, and say when it was changed; got ${offered.join(' | ')}`,
-    offered.length === 8 && offered.slice(0, 7).join(' | ') === 'Copy link | Rename… | Export as CSV 3 tickets | Import or merge a CSV… | Its blueprint tables | Activity of Shop | Measurements of Shop' && /^Last edited by Ada · /.test(offered[7]),
+    `the gear to offer a table's address, what it is called for people (\`views/outline.tsx\`), the table as a file and one read in, its behaviour, what its project runs and measures, and say when it was changed; got ${offered.join(' | ')}`,
+    offered.length === 8 && offered.slice(0, 7).join(' | ') === 'Copy link | Rename… | Export as CSV 3 tickets | Import or merge a CSV… | Its behaviour tables | Activity of Shop | Measurements of Shop' && /^Last edited by Ada · /.test(offered[7]),
   );
   expect('nothing of the head to move as the menu opens', (await boxes()) === headBefore && (await tableAt()) === tableBefore);
   expect('the gear to say its menu is open', (await gear.getAttribute('aria-expanded')) === 'true');
@@ -464,10 +429,10 @@ try {
   await page.keyboard.press('Escape');
   await menu.waitFor({ state: 'detached' });
   expect('Escape to give the keyboard back to the gear', await gear.evaluate((one) => one === document.activeElement));
-  // Its blueprint opens what declared the table, where its columns are said.
+  // Its behaviour opens what declared the table: the page of what runs the behaviour.
   await gear.click();
-  await menu.getByRole('menuitem', { name: /^Its blueprint/ }).click();
-  await page.locator('.tab[aria-selected="true"]', { hasText: 'tables · ' }).waitFor();
+  await menu.getByRole('menuitem', { name: /^Its behaviour/ }).click();
+  await page.locator('.behaviour-page[data-behaviour^="tables"]').waitFor();
   // What a project runs, held to the project as its own page holds it.
   await open('/table/shop/tickets', 'Shop tickets');
   await gear.click();
@@ -560,7 +525,7 @@ try {
   await asPages.close();
   await press(share, "Copy the pages' address");
   expect(`the pages' address to be copied, got "${await pasted()}"`, (await pasted()) === `${url}/library/shop/docs/`);
-  // Written out: the blueprint that ships is applied, and stays.
+  // Written out: the behaviour that ships is applied, and stays.
   await press(share, 'Write it out as pages');
   await page.locator('.toast', { hasText: 'Written out to site/' }).waitFor();
   expect('the pages to be in the project', (await stat(join(shop, 'site/index.html'))).isFile());
@@ -569,7 +534,7 @@ try {
   shared = await lines();
   expect(`Share to say then what writes it out, and where; got ${shared.join(' | ')}`, shared.length === 4 && shared[2] === 'What writes it out site/' && /^It is written out to site\/ in the project .* the documents marked public/.test(shared[3]));
   await menu.getByRole('menuitem', { name: /^What writes it out/ }).click();
-  await page.locator('.tab[aria-selected="true"]', { hasText: 'std/site · ' }).waitFor();
+  await page.locator('.behaviour-page[data-behaviour="std/site"]').waitFor();
 
   // ---- a document: when and by whom, its mark, its page, a copy, and taken away
   await cli('record', 'set', 'shop-docs:welcome', 'tags=first');

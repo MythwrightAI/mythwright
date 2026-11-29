@@ -1,0 +1,567 @@
+//! `std/merge-each`, `std/merge-train`, its keeper and `std/next-column`,
+//! case by case; and whole trains played against a pretend repository,
+//! asked again after every decision, as a restart asks again.
+
+use std::collections::{BTreeMap, BTreeSet};
+
+use behaviour::{Answer, Behaviour, Done, DoneStatus, View, read};
+use behaviours::merge_each::MergeEach;
+use behaviours::merge_train::{Keeper, MergeTrain};
+use behaviours::routes::NextColumn;
+use serde_json::{Map, Value, json};
+
+fn map(value: Value) -> Map<String, Value> {
+    value.as_object().cloned().unwrap()
+}
+
+fn ended(key: &str, does: &str, output: Value) -> Done {
+    Done {
+        key: key.into(),
+        does: does.into(),
+        status: DoneStatus::Ended,
+        output,
+        why: None,
+        attempts: 0,
+        duration_ms: None,
+    }
+}
+
+fn stages(row: Value) -> Value {
+    let mut row = map(row);
+    row.insert("title".into(), json!("review"));
+    row.insert("column".into(), json!("review"));
+    json!({ "items": [{ "id": "r1", "data": row }], "count": 1 })
+}
+
+fn card_about() -> Map<String, Value> {
+    map(json!({
+        "project": "shop", "item": "shop-1", "title": "Add a cart", "here": "review", "pass": "done",
+        "fail": "doing", "by": "a", "words": "fine", "person": false, "within": 14, "approved": 1,
+        "against": 0, "looked": 1, "from": "", "to": "", "channel": "", "actor": "",
+    }))
+}
+
+/// The keys and actions an answer decides, in order; or how it ends.
+fn decided(answer: &Value) -> Vec<String> {
+    match answer.get("end") {
+        Some(outcome) => vec![format!("end {}", outcome.as_str().unwrap())],
+        None => answer["do"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|one| format!("{} {}", one["key"].as_str().unwrap(), one["do"].as_str().unwrap()))
+            .collect(),
+    }
+}
+
+fn asked(behaviour: &dyn Behaviour, view: &View) -> Value {
+    let answer = behaviour.next(&view.to_value()).unwrap();
+    // Every answer is one the runner reads.
+    read(behaviour.meta(), view, &answer).unwrap_or_else(|why| panic!("{why}: {answer}"));
+    answer
+}
+
+#[test]
+fn each_card_is_merged_as_the_text_merges_it_step_by_step() {
+    let each = MergeEach::default();
+    let verdict_on = json!({ "word": "on", "says": "lane/shop-1 was merged", "behind": false });
+    let cases: Vec<(&str, Vec<Done>, Vec<&str>)> = vec![
+        ("the row is read first", vec![], vec!["row record.list"]),
+        (
+            "then the branch merged",
+            vec![ended("row", "record.list", stages(json!({})))],
+            vec!["row record.list", "merged place.merge"],
+        ),
+        (
+            "merged, what it came to",
+            vec![
+                ended("row", "record.list", stages(json!({}))),
+                ended("merged", "place.merge", json!({ "came": "merged", "said": "", "why": "" })),
+            ],
+            vec!["row record.list", "merged place.merge", "then review.verdict"],
+        ),
+        (
+            "on, what it follows up and the card",
+            vec![
+                ended("row", "record.list", stages(json!({}))),
+                ended("merged", "place.merge", json!({ "came": "merged" })),
+                ended("then", "review.verdict", verdict_on.clone()),
+                ended("follows", "place.follows", json!({ "reverts": ["shop-0"], "again": [] })),
+            ],
+            vec![
+                "row record.list",
+                "merged place.merge",
+                "then review.verdict",
+                "follows place.follows",
+                "reverted#0 emit",
+            ],
+        ),
+        (
+            "all said, it ends on",
+            vec![
+                ended("row", "record.list", stages(json!({}))),
+                ended("merged", "place.merge", json!({ "came": "merged" })),
+                ended("then", "review.verdict", verdict_on.clone()),
+                ended("follows", "place.follows", json!({ "reverts": [], "again": [] })),
+                ended("card", "board.get", json!({ "id": "shop-1", "more": {} })),
+            ],
+            vec!["end on"],
+        ),
+        (
+            "a branch that no longer merges goes back, with nothing followed up",
+            vec![
+                ended("row", "record.list", stages(json!({}))),
+                ended(
+                    "merged",
+                    "place.merge",
+                    json!({ "came": "conflict", "begun": true, "files": ["a.md"] }),
+                ),
+                ended(
+                    "then",
+                    "review.verdict",
+                    json!({ "word": "back", "says": "put a.md right", "behind": true }),
+                ),
+            ],
+            vec!["end back"],
+        ),
+    ];
+    for (what, done, expected) in cases {
+        let view = View { about: card_about(), done, ..View::default() };
+        assert_eq!(decided(&asked(&each, &view)), expected, "{what}");
+    }
+}
+
+#[test]
+fn tests_after_a_merge_that_fail_take_it_back_or_add_a_card_as_the_row_says() {
+    let each = MergeEach::default();
+    let through = |row: Value, ran: Value| {
+        vec![
+            ended("row", "record.list", stages(row)),
+            ended("merged", "place.merge", json!({ "came": "merged" })),
+            ended("then", "review.verdict", json!({ "word": "on", "says": "merged", "behind": false })),
+            ended("follows", "place.follows", json!({ "reverts": [], "again": [] })),
+            ended("card", "board.get", json!({ "id": "shop-1", "more": {} })),
+            ended("after", "shell", ran),
+        ]
+    };
+    let failed = json!({ "code": 1, "stdout": "1 failed", "stderr": "" });
+    let view = |done| View { about: card_about(), done, ..View::default() };
+    let reverting = json!({ "after": "make test", "after_fail": "revert" });
+    let mut done = through(reverting.clone(), failed.clone());
+    assert_eq!(decided(&asked(&each, &view(done.clone())))[6], "undone place.revert");
+    done.push(ended("undone", "place.revert", json!({ "came": "reverted" })));
+    let answer = asked(&each, &view(done));
+    assert_eq!(answer["end"], "back", "{answer}");
+    assert!(answer["said"]["says"].as_str().unwrap().contains("1 failed"), "{answer}");
+
+    let carding = json!({ "after": "make test" });
+    let answer = asked(&each, &view(through(carding.clone(), failed)));
+    assert_eq!(decided(&answer).last().unwrap(), "follow-up board.add", "{answer}");
+    assert_eq!(
+        answer["do"].as_array().unwrap().last().unwrap()["with"]["fields"]["fixes"],
+        json!(["shop-1"])
+    );
+    let passed = json!({ "code": 0, "stdout": "", "stderr": "" });
+    assert_eq!(decided(&asked(&each, &view(through(carding, passed)))), ["end on"]);
+}
+
+#[test]
+fn a_card_passed_by_hand_by_somebody_who_may_not_merge_is_said_so_and_merges_nothing() {
+    let each = MergeEach::default();
+    let mut about = card_about();
+    about.extend(map(
+        json!({ "here": "", "from": "review", "to": "done", "channel": "shop", "actor": "user:9" }),
+    ));
+    let view = |done| View { about: about.clone(), done, ..View::default() };
+    assert_eq!(decided(&asked(&each, &view(vec![]))), ["may actor.holds"]);
+    let may = ended("may", "actor.holds", json!({ "holds": false, "name": "Bo" }));
+    assert_eq!(decided(&asked(&each, &view(vec![may.clone()]))), ["may actor.holds", "unmerged emit"]);
+    let unmerged = ended("unmerged", "emit", json!({}));
+    let answer = asked(&each, &view(vec![may, unmerged]));
+    assert_eq!(decided(&answer)[2], "refused channel.post");
+    let holds = ended("may", "actor.holds", json!({ "holds": true, "name": "Ada" }));
+    assert_eq!(decided(&asked(&each, &view(vec![holds]))), ["may actor.holds", "row record.list"]);
+}
+
+#[test]
+fn a_router_says_where_a_card_goes_and_the_next_column_is_its_stages_pass() {
+    let router = NextColumn::default();
+    let about = map(
+        json!({ "project": "shop", "item": "shop-1", "here": "c", "pass": "b", "card": {}, "stages": [] }),
+    );
+    let view = View { about, ..View::default() };
+    assert_eq!(asked(&router, &view), json!({ "end": "on", "said": { "to": "b" } }));
+
+    // A row that names a router of its own is asked it, once, for the card.
+    let each = MergeEach::default();
+    let done = vec![
+        ended("row", "record.list", stages(json!({ "routes": "hotfix-first" }))),
+        ended("merged", "place.merge", json!({ "came": "merged" })),
+        ended("then", "review.verdict", json!({ "word": "on", "says": "merged", "behind": false })),
+        ended("follows", "place.follows", json!({ "reverts": [], "again": [] })),
+        ended("card", "board.get", json!({ "id": "shop-1", "labels": ["hotfix"], "more": {} })),
+        ended("shown", "place.changed", json!({ "changed": " core/a.rs | 3 ++-\n b.md | 1 +\n" })),
+    ];
+    let view = |done| View { about: card_about(), done, ..View::default() };
+    let answer = asked(&each, &view(done.clone()));
+    let route = answer["do"].as_array().unwrap().last().unwrap().clone();
+    assert_eq!((route["key"].clone(), route["do"].clone()), (json!("route"), json!("call")), "{answer}");
+    assert_eq!(route["with"]["behaviour"], "hotfix-first");
+    assert_eq!(route["with"]["with"]["card"]["paths"], json!(["core/a.rs", "b.md"]));
+    assert_eq!(route["with"]["with"]["card"]["size"], json!(4));
+    let mut routed = done;
+    routed.push(ended("route", "call", json!({ "to": "main-train" })));
+    let answer = asked(&each, &view(routed));
+    assert_eq!(answer["said"]["to"], "main-train", "{answer}");
+}
+
+/// A pretend repository a train is played against: cards whose branch
+/// conflicts with what came before them, cards the gates fail with, and
+/// how many times `into` moves while a train is gathered.
+struct World {
+    conflicts: BTreeSet<String>,
+    breaks: BTreeSet<String>,
+    moves: usize,
+    /// What each place holds, by where it is.
+    gathered: BTreeMap<String, Vec<String>>,
+    /// What `into` holds.
+    into: Vec<String>,
+    said: Vec<(String, String)>,
+    kept: Map<String, Value>,
+    /// Cards moved out of the column before their joining was heard.
+    away: BTreeSet<String>,
+    /// How many gatings are gated before the train is cancelled while the
+    /// next one's gates run; none where it is never cancelled.
+    cancelled_after: Option<usize>,
+    gated: usize,
+    /// Each card sent back, and whether it was kept among those waiting
+    /// as it was told: its own instance may move it as soon as it is.
+    told_back: Vec<(String, bool)>,
+}
+
+impl World {
+    fn new(conflicts: &[&str], breaks: &[&str], moves: usize) -> World {
+        let set = |cards: &[&str]| cards.iter().map(|card| card.to_string()).collect();
+        World {
+            conflicts: set(conflicts),
+            breaks: set(breaks),
+            moves,
+            gathered: BTreeMap::new(),
+            into: Vec::new(),
+            said: Vec::new(),
+            kept: Map::new(),
+            away: BTreeSet::new(),
+            cancelled_after: None,
+            gated: 0,
+            told_back: Vec::new(),
+        }
+    }
+
+    fn does(&mut self, does: &str, with: &Map<String, Value>) -> Value {
+        let text = |name: &str| with.get(name).and_then(Value::as_str).unwrap_or_default().to_string();
+        match does {
+            "record.list" => stages(json!({ "size": 4, "gates": "make test", "into": "train/c" })),
+            "place.gather" => {
+                let items: Vec<String> = with["items"]
+                    .as_array()
+                    .unwrap()
+                    .iter()
+                    .map(|one| one.as_str().unwrap().to_string())
+                    .collect();
+                if let Some(card) = items.iter().find(|card| self.conflicts.contains(*card)) {
+                    return json!({ "came": "conflict", "with": format!("lane/{card}"), "said": "CONFLICT" });
+                }
+                let place = text("item");
+                self.gathered.insert(format!("/w/{place}"), items);
+                json!({ "came": "gathered", "dir": format!("/w/{place}") })
+            }
+            // The gates, a child of the train's own: cancelled while they run,
+            // where the play says, or what they came to.
+            "call" => {
+                let with = with["with"].as_object().unwrap();
+                self.gated += 1;
+                if self.cancelled_after.is_some_and(|after| self.gated > after) {
+                    self.cancelled_after = None;
+                    return json!({ "cancelled": true, "by": "ada", "why": "the rule changed" });
+                }
+                let holds = &self.gathered[with["cwd"].as_str().unwrap()];
+                let code = i64::from(holds.iter().any(|card| self.breaks.contains(card)));
+                json!({ "code": code, "stdout": if code == 1 { "a test failed" } else { "" }, "stderr": "" })
+            }
+            "place.forward" => {
+                if self.moves > 0 {
+                    self.moves -= 1;
+                    return json!({ "came": "diverged" });
+                }
+                let place = format!("/w/{}", text("item"));
+                self.into.extend(self.gathered[&place].clone());
+                json!({ "came": "forwarded", "at": "abc123" })
+            }
+            "emit" => {
+                if text("topic") == "train.back" {
+                    let waiting =
+                        self.kept.get("waiting").and_then(Value::as_array).cloned().unwrap_or_default();
+                    let there = waiting.iter().any(|one| one["card"] == text("card").as_str());
+                    self.told_back.push((text("card"), there));
+                }
+                self.said.push((text("topic"), text("card")));
+                json!({})
+            }
+            // Every card is in the stage's column, but one moved away.
+            "board.get" if self.away.contains(&text("id")) => json!({ "id": text("id"), "status": "draft" }),
+            "board.get" => json!({ "id": text("id"), "status": "review" }),
+            "set" => {
+                self.kept.extend(with.clone());
+                Value::Object(with.clone())
+            }
+            "drop" => {
+                let is = with["is"].clone();
+                if let Some(list) = self.kept.get_mut(&text("from")).and_then(Value::as_array_mut) {
+                    list.retain(|one| one["card"] != is);
+                }
+                json!({})
+            }
+            "keep" => {
+                let what = with["what"].clone();
+                let list = self.kept.entry(text("in")).or_insert(json!([]));
+                list.as_array_mut().unwrap().push(what);
+                json!({})
+            }
+            _ => json!({}),
+        }
+    }
+}
+
+/// Plays one run of the keeper for `heard` to its end, asking again after
+/// every decision, as a restart would, and each asking twice: the same
+/// view always gives the same answer.
+fn play(world: &mut World, heard: Value) -> usize {
+    let keeper = Keeper::default();
+    let about = map(json!({ "project": "shop", "here": "review", "train": "train-review" }));
+    let mut done: Vec<Done> = Vec::new();
+    for asking in 1..=300 {
+        let view = View {
+            about: about.clone(),
+            heard: heard.clone(),
+            kept: world.kept.clone(),
+            done: done.clone(),
+            ..View::default()
+        };
+        let answer = asked(&keeper, &view);
+        assert_eq!(answer, asked(&keeper, &view), "the same view gives the same answer");
+        match read(keeper.meta(), &view, &answer).unwrap() {
+            Answer::End { .. } => return asking,
+            Answer::Do(decisions) => {
+                let fresh = decisions.iter().find(|one| view.done(&one.key).is_none());
+                let fresh = fresh.unwrap_or_else(|| panic!("nothing new and nothing in hand: {answer}"));
+                let output = world.does(&fresh.does, &fresh.with);
+                done.push(ended(&fresh.key, &fresh.does, output));
+            }
+        }
+    }
+    panic!("a train that never ends");
+}
+
+fn joined(card: &str) -> Value {
+    json!({ "topic": "train.joined", "data": { "train": "train-review", "card": card, "title": card } })
+}
+
+/// Each card's ending: landed or refused, once.
+fn endings(world: &World) -> BTreeMap<String, Vec<String>> {
+    let mut all: BTreeMap<String, Vec<String>> = BTreeMap::new();
+    for (topic, card) in &world.said {
+        all.entry(card.clone()).or_default().push(topic.clone());
+    }
+    all
+}
+
+#[test]
+fn a_train_of_four_lands_together_once_four_wait_and_none_before() {
+    let mut world = World::new(&[], &[], 0);
+    for card in ["shop-1", "shop-2", "shop-3"] {
+        play(&mut world, joined(card));
+        assert!(world.into.is_empty(), "nothing lands before the train is whole");
+    }
+    play(&mut world, joined("shop-4"));
+    assert_eq!(world.into, ["shop-1", "shop-2", "shop-3", "shop-4"]);
+    let endings = endings(&world);
+    let landed: Vec<&str> = endings.values().map(|said| said[0].as_str()).collect();
+    assert_eq!(landed, ["train.landed"; 4]);
+    assert_eq!(world.kept["riding"], json!([]));
+}
+
+#[test]
+fn a_train_whose_gates_fail_on_one_card_finds_it_by_halving_sends_it_back_and_lands_the_rest() {
+    for breaker in ["shop-1", "shop-2", "shop-3", "shop-4"] {
+        let mut world = World::new(&[], &[breaker], 1);
+        for card in ["shop-1", "shop-2", "shop-3", "shop-4"] {
+            play(&mut world, joined(card));
+        }
+        let endings = endings(&world);
+        for (card, said) in &endings {
+            let meant = if card == breaker { "train.refused" } else { "train.landed" };
+            assert_eq!(said, &[meant], "{breaker} breaks it: {card} said {said:?}");
+        }
+        assert_eq!(endings.len(), 4);
+        assert!(!world.into.contains(&breaker.to_string()), "{:?}", world.into);
+        assert_eq!(world.into.len(), 3, "the rest land together: {:?}", world.into);
+    }
+}
+
+#[test]
+fn a_card_whose_branch_does_not_go_with_the_rest_goes_back_and_a_smaller_train_goes_when_the_first_has_waited()
+ {
+    let mut world = World::new(&["shop-2"], &[], 0);
+    for card in ["shop-1", "shop-2"] {
+        play(&mut world, joined(card));
+    }
+    assert!(world.into.is_empty());
+    play(&mut world, json!({ "topic": "train.go", "data": { "train": "train-review", "card": "shop-1" } }));
+    assert_eq!(world.into, ["shop-1"]);
+    let endings = endings(&world);
+    assert_eq!(endings["shop-2"], ["train.refused"]);
+    assert_eq!(endings["shop-1"], ["train.landed"]);
+    // Nothing waits, and going again lands nothing more.
+    play(&mut world, json!({ "topic": "train.go", "data": { "train": "train-review", "card": "shop-1" } }));
+    assert_eq!(world.into, ["shop-1"]);
+}
+
+#[test]
+fn a_cards_own_instance_hands_it_to_the_train_and_ends_as_the_train_says() {
+    let train = MergeTrain::default();
+    let view = |done| View { about: card_about(), done, ..View::default() };
+    let row = ended("row", "record.list", stages(json!({ "wait": "1m" })));
+    let applied = ended("train", "instance.start", json!({ "instance": "i-9" }));
+    let answer = asked(&train, &view(vec![row.clone(), applied.clone()]));
+    let joined = answer["do"].as_array().unwrap().last().unwrap().clone();
+    assert_eq!(joined["do"], "wait");
+    assert_eq!(joined["with"]["say"]["topic"], "train.joined");
+    assert_eq!(joined["with"]["timeout"], "1m");
+
+    let timed_out = ended("joined", "wait", json!({ "timed_out": true }));
+    let answer = asked(&train, &view(vec![row.clone(), applied.clone(), timed_out.clone()]));
+    assert_eq!(answer["do"].as_array().unwrap().last().unwrap()["with"]["say"]["topic"], "train.go");
+
+    let refused = json!({ "event": { "topic": "train.refused", "data": { "card": "shop-1", "why": "gates", "said": "a test failed" } } });
+    let answer = asked(&train, &view(vec![row, applied, ended("joined", "wait", refused)]));
+    assert_eq!(
+        answer,
+        json!({ "end": "back", "said": { "came": "back", "merged": "", "says": "a test failed", "behind": false } })
+    );
+}
+
+#[test]
+fn a_card_moved_out_of_its_column_while_it_waits_is_taken_out_of_the_train_and_told_and_one_riding_is_not() {
+    let mut world = World::new(&[], &[], 0);
+    play(&mut world, joined("shop-1"));
+    play(
+        &mut world,
+        json!({ "topic": "board.item.moved", "data": { "id": "shop-1", "from": "review", "to": "draft" } }),
+    );
+    assert_eq!(world.kept["waiting"], json!([]));
+    assert_eq!(world.said, [("train.left".to_string(), "shop-1".to_string())]);
+    // Moved again, nothing more is said; and a card nobody waits for is nothing to it.
+    play(
+        &mut world,
+        json!({ "topic": "board.item.moved", "data": { "id": "shop-1", "from": "review", "to": "doing" } }),
+    );
+    assert_eq!(world.said.len(), 1);
+
+    let train = MergeTrain::default();
+    let left = json!({ "event": { "topic": "train.left", "data": { "card": "shop-1", "why": "moved", "said": "moved" } } });
+    let view = View {
+        about: card_about(),
+        done: vec![
+            ended("row", "record.list", stages(json!({}))),
+            ended("train", "instance.start", json!({})),
+            ended("joined", "wait", left),
+        ],
+        ..View::default()
+    };
+    assert_eq!(asked(&train, &view)["end"], "nothing");
+}
+
+#[test]
+fn a_card_routed_by_somebody_while_it_rides_goes_on_waiting_and_goes_there_when_its_train_lands() {
+    let train = MergeTrain::default();
+    let routed =
+        json!({ "event": { "topic": "card.routed", "data": { "card": "shop-1", "to": "a", "why": "now" } } });
+    let landed = json!({ "event": { "topic": "train.landed", "data": { "card": "shop-1", "train": "train-review" } } });
+    let base = vec![
+        ended("row", "record.list", stages(json!({}))),
+        ended("train", "instance.start", json!({})),
+        ended("joined", "wait", routed),
+    ];
+    let view = |done: Vec<Done>| View { about: card_about(), done, ..View::default() };
+    let answer = asked(&train, &view(base.clone()));
+    let last = answer["do"].as_array().unwrap().last().unwrap().clone();
+    assert_eq!((last["key"].clone(), last["do"].clone()), (json!("heard-2"), json!("wait")), "{answer}");
+    assert!(last["with"].get("say").is_none(), "nothing is said again: {answer}");
+    let mut done = base;
+    done.push(ended("heard-2", "wait", landed));
+    done.push(ended("then", "review.verdict", json!({ "word": "on", "says": "merged", "behind": false })));
+    done.push(ended("follows", "place.follows", json!({ "reverts": [], "again": [] })));
+    let answer = asked(&train, &view(done));
+    assert_eq!(answer["end"], "on", "{answer}");
+    assert_eq!(answer["said"]["to"], "a", "{answer}");
+}
+
+#[test]
+fn a_card_moved_away_before_its_joining_is_heard_is_not_kept_and_is_told() {
+    let mut world = World::new(&[], &[], 0);
+    world.away.insert("shop-1".into());
+    play(&mut world, joined("shop-1"));
+    assert_eq!(world.kept.get("waiting"), None);
+    assert_eq!(world.said, [("train.left".to_string(), "shop-1".to_string())]);
+}
+
+#[test]
+fn a_train_cancelled_while_its_gates_run_tells_its_cards_and_they_wait_again_and_land_in_the_next() {
+    // Cancelled at its first gating, and at each gating of its halving.
+    for after in [0, 1, 2] {
+        let mut world = World::new(&[], &["shop-3"], 0);
+        world.cancelled_after = Some(after);
+        for card in ["shop-1", "shop-2", "shop-3", "shop-4"] {
+            play(&mut world, joined(card));
+        }
+        assert!(world.into.is_empty(), "nothing landed: {:?}", world.into);
+        let backs = world.said.iter().filter(|(topic, _)| topic == "train.back").count();
+        let refused = world.said.iter().filter(|(topic, _)| topic == "train.refused").count();
+        assert_eq!(backs, 4, "cancelled after {after}: {:?}", world.said);
+        assert_eq!(refused, 0, "cancelled after {after}: {:?}", world.said);
+        assert_eq!(world.kept["riding"], json!([]));
+        assert_eq!(world.kept["waiting"].as_array().unwrap().len(), 4, "{:?}", world.kept);
+        // Each was back among those waiting before it was told: its own
+        // instance may move it on being told, and the train takes out
+        // and tells only a card it finds waiting.
+        assert_eq!(world.told_back.len(), 4, "{:?}", world.told_back);
+        assert!(world.told_back.iter().all(|(_, there)| *there), "{:?}", world.told_back);
+        // The next train is gathered again from those that wait, and lands.
+        play(&mut world, json!({ "topic": "train.go", "data": { "train": "train-review", "card": "" } }));
+        assert_eq!(world.into, ["shop-1", "shop-2", "shop-4"], "cancelled after {after}");
+        let endings = endings(&world);
+        assert_eq!(endings["shop-3"], ["train.back", "train.refused"]);
+        assert_eq!(endings["shop-1"], ["train.back", "train.landed"]);
+    }
+}
+
+#[test]
+fn the_gates_of_a_train_end_with_what_they_came_to_or_that_the_train_was_cancelled_while_they_ran() {
+    let gates = behaviours::gating::Gates::default();
+    let about = map(
+        json!({ "project": "shop", "train": "train-c", "run": "make test", "cwd": "/w/p", "cards": "shop-1" }),
+    );
+    let view = |done: Vec<Done>| View { about: about.clone(), done, ..View::default() };
+    let answer = asked(&gates, &view(vec![]));
+    assert_eq!(decided(&answer), ["cancel wait", "gates shell"], "both at once: {answer}");
+    assert_eq!(answer["do"][1]["with"]["env"]["CARDS"], "shop-1");
+    let ran = ended("gates", "shell", json!({ "code": 1, "stdout": "a test failed", "stderr": "" }));
+    let answer = asked(&gates, &view(vec![ran]));
+    assert_eq!(
+        answer,
+        json!({ "end": "on", "said": { "code": 1, "stdout": "a test failed", "stderr": "" } })
+    );
+    let heard = json!({ "event": { "topic": "train.cancel", "data": { "train": "train-c", "by": "ada", "why": "now" } } });
+    let answer = asked(&gates, &view(vec![ended("cancel", "wait", heard)]));
+    assert_eq!(answer, json!({ "end": "on", "said": { "cancelled": true, "by": "ada", "why": "now" } }));
+}

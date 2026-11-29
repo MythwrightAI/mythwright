@@ -3,11 +3,11 @@
 //! had there, with the actions that ask them.
 //!
 //! A card is a row of its board, and what looks after the cards of a
-//! board is one blueprint (`std/cards`): it hears what is said of any card
+//! board is one behaviour (`std/cards`): it hears what is said of any card
 //! and writes what the card is to keep on the card's own row. What it
 //! hears is said by events and what it writes is steps; what it decides
 //! in between is here, each a function of what the row says and what was
-//! said, which the blueprint asks as an action and then does what it is
+//! said, which the behaviour asks as an action and then does what it is
 //! told:
 //!
 //! - [`came`] (`board.came`): what a card's being moved means for it;
@@ -17,7 +17,7 @@
 //! - [`after`] (`board.after`): whether the cards it waits on are done;
 //! - [`held`] (`board.held`): which cards wait on other cards.
 //!
-//! Which column is which is the board's and its blueprint's: nothing here
+//! Which column is which is the board's and its behaviour's: nothing here
 //! names one. Each function is handed the columns it has to tell apart.
 //!
 //! Nothing is remembered between whiles but what the rows say. A card
@@ -28,7 +28,7 @@
 
 use serde_json::{Map, Value};
 
-/// A value as a blueprint says it in text, as the language's `display`
+/// A value as a behaviour says it in text, as the removed language's `display`
 /// does: the kernel stands on no language.
 fn display(value: &Value) -> String {
     match value {
@@ -57,7 +57,7 @@ macro_rules! worded {
             /// Every word it can come to, in the order they are declared.
             pub const ALL: &'static [$name] = &[$($name::$variant),+];
 
-            /// The word a blueprint reads.
+            /// The word a behaviour reads.
             pub const fn word(self) -> &'static str {
                 match self {
                     $($name::$variant => $word),+
@@ -125,7 +125,7 @@ impl Kept {
     }
 }
 
-/// The columns a move is told apart by, as the board's blueprint says
+/// The columns a move is told apart by, as the board's behaviour says
 /// them.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Columns<'a> {
@@ -172,7 +172,7 @@ pub struct Arrived {
 
 /// What a card's move from `from` to `to` means for it, `kept` being what
 /// its row says and `by_hand` whether somebody made the move and no
-/// blueprint did.
+/// behaviour did.
 ///
 /// Put where cards are worked from where work is looked over, it was sent
 /// back. Put there from anywhere else it was taken, the first time, and

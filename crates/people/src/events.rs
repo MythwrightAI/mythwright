@@ -1,6 +1,6 @@
 //! The events said of accounts and keys.
 
-use blueprint::{EventSpec, ValueType::*};
+use behaviour::{EventSpec, ValueType::*};
 
 pub fn events() -> Vec<EventSpec> {
     let all = vec![
@@ -163,7 +163,7 @@ pub fn events() -> Vec<EventSpec> {
     // themes is for whoever may read their own, and each event of one
     // that is somebody's alone is held to them by what it takes
     // (`crate::themes`).
-    blueprint::events::heard(
+    behaviour::events::heard(
         all,
         &[
             ("identity", "admin"),

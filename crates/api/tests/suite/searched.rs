@@ -303,7 +303,7 @@ async fn projects_channels_people_agents_and_runs_are_found_by_what_they_are_cal
         json!({ "name": "flintknapper", "adapter": "builtin", "project": "riverside-shop" }),
     )
     .await;
-    // And the blueprint that brings it up, applied under its name.
+    // And the behaviour that brings it up, applied under its name.
     assert_eq!(
         called(&found(&rig, None, "flint").await),
         [pair("agent", "flintknapper"), pair("run", "std/agent · flintknapper")]

@@ -24,7 +24,7 @@
 //! it is in hand and then ended. One asked in a topic always has something
 //! to say there: its answer, or the factory's word that it gave none.
 
-use blueprint::labels::beside;
+use behaviour::labels::beside;
 use journal::{Writing, optional};
 use kernel::{Result, Source};
 use rusqlite::params;
@@ -350,8 +350,8 @@ impl Agents {
                 let place = studio::Place { thread: thread.as_deref(), ..studio::Place::default() };
                 let _ = channels.post_speaker(own, channel, &note, place).await;
             }
-            // Work given by a blueprint fails as that blueprint's step,
-            // and what is said of that is the blueprint's to say; said
+            // Work given by a behaviour fails as that behaviour's step,
+            // and what is said of that is the behaviour's to say; said
             // here as well it would be said twice.
             (Some(message), _) if turn.kind != "task" => {
                 let note = format!("{} could not answer: {message}", turn.slot);

@@ -1,0 +1,147 @@
+//! The words the behaviours that ship ask their agents in, as files of
+//! Markdown with blanks (`behaviours/std/prompts/`), built into the program
+//! with them: each its name as a behaviour names it (`text.put`'s `from:`,
+//! `std/prompts/review-seat.md`) and its text. A behaviour and its words
+//! are released together, so nothing holds an instance to the words it
+//! began with.
+
+/// Every file of words that ships, by its name.
+pub const WORDS: &[(&str, &str)] = &[
+    ("std/prompts/chain.md", include_str!("../../../behaviours/std/prompts/chain.md")),
+    ("std/prompts/chain/answer.md", include_str!("../../../behaviours/std/prompts/chain/answer.md")),
+    ("std/prompts/feature-round.md", include_str!("../../../behaviours/std/prompts/feature-round.md")),
+    (
+        "std/prompts/feature-round/back.md",
+        include_str!("../../../behaviours/std/prompts/feature-round/back.md"),
+    ),
+    (
+        "std/prompts/feature-round/changed.md",
+        include_str!("../../../behaviours/std/prompts/feature-round/changed.md"),
+    ),
+    (
+        "std/prompts/feature-round/gathers.md",
+        include_str!("../../../behaviours/std/prompts/feature-round/gathers.md"),
+    ),
+    (
+        "std/prompts/feature-round/new.md",
+        include_str!("../../../behaviours/std/prompts/feature-round/new.md"),
+    ),
+    (
+        "std/prompts/feature-round/planned.md",
+        include_str!("../../../behaviours/std/prompts/feature-round/planned.md"),
+    ),
+    (
+        "std/prompts/feature-round/said.md",
+        include_str!("../../../behaviours/std/prompts/feature-round/said.md"),
+    ),
+    ("std/prompts/judge.md", include_str!("../../../behaviours/std/prompts/judge.md")),
+    ("std/prompts/judge/pick.md", include_str!("../../../behaviours/std/prompts/judge/pick.md")),
+    ("std/prompts/judge/scores.md", include_str!("../../../behaviours/std/prompts/judge/scores.md")),
+    ("std/prompts/judge/talk.md", include_str!("../../../behaviours/std/prompts/judge/talk.md")),
+    ("std/prompts/judge/talked.md", include_str!("../../../behaviours/std/prompts/judge/talked.md")),
+    ("std/prompts/lane-round.md", include_str!("../../../behaviours/std/prompts/lane-round.md")),
+    (
+        "std/prompts/lane-round/answered.md",
+        include_str!("../../../behaviours/std/prompts/lane-round/answered.md"),
+    ),
+    (
+        "std/prompts/lane-round/back-said.md",
+        include_str!("../../../behaviours/std/prompts/lane-round/back-said.md"),
+    ),
+    ("std/prompts/lane-round/back.md", include_str!("../../../behaviours/std/prompts/lane-round/back.md")),
+    (
+        "std/prompts/lane-round/blocked.md",
+        include_str!("../../../behaviours/std/prompts/lane-round/blocked.md"),
+    ),
+    (
+        "std/prompts/lane-round/discussed.md",
+        include_str!("../../../behaviours/std/prompts/lane-round/discussed.md"),
+    ),
+    (
+        "std/prompts/lane-round/in-project.md",
+        include_str!("../../../behaviours/std/prompts/lane-round/in-project.md"),
+    ),
+    (
+        "std/prompts/lane-round/in-worktree.md",
+        include_str!("../../../behaviours/std/prompts/lane-round/in-worktree.md"),
+    ),
+    (
+        "std/prompts/lane-round/new-said.md",
+        include_str!("../../../behaviours/std/prompts/lane-round/new-said.md"),
+    ),
+    ("std/prompts/lane-round/new.md", include_str!("../../../behaviours/std/prompts/lane-round/new.md")),
+    (
+        "std/prompts/lane-round/planned.md",
+        include_str!("../../../behaviours/std/prompts/lane-round/planned.md"),
+    ),
+    (
+        "std/prompts/lane-round/posted.md",
+        include_str!("../../../behaviours/std/prompts/lane-round/posted.md"),
+    ),
+    (
+        "std/prompts/lane-round/resumed-said.md",
+        include_str!("../../../behaviours/std/prompts/lane-round/resumed-said.md"),
+    ),
+    (
+        "std/prompts/lane-round/resumed.md",
+        include_str!("../../../behaviours/std/prompts/lane-round/resumed.md"),
+    ),
+    (
+        "std/prompts/lane-round/unkept.md",
+        include_str!("../../../behaviours/std/prompts/lane-round/unkept.md"),
+    ),
+    ("std/prompts/proposal-round.md", include_str!("../../../behaviours/std/prompts/proposal-round.md")),
+    (
+        "std/prompts/proposal-round/back-said.md",
+        include_str!("../../../behaviours/std/prompts/proposal-round/back-said.md"),
+    ),
+    (
+        "std/prompts/proposal-round/back.md",
+        include_str!("../../../behaviours/std/prompts/proposal-round/back.md"),
+    ),
+    (
+        "std/prompts/proposal-round/changed.md",
+        include_str!("../../../behaviours/std/prompts/proposal-round/changed.md"),
+    ),
+    (
+        "std/prompts/proposal-round/new.md",
+        include_str!("../../../behaviours/std/prompts/proposal-round/new.md"),
+    ),
+    (
+        "std/prompts/proposal-round/planned.md",
+        include_str!("../../../behaviours/std/prompts/proposal-round/planned.md"),
+    ),
+    (
+        "std/prompts/proposal-round/said.md",
+        include_str!("../../../behaviours/std/prompts/proposal-round/said.md"),
+    ),
+    ("std/prompts/review-seat.md", include_str!("../../../behaviours/std/prompts/review-seat.md")),
+    (
+        "std/prompts/review-seat/among.md",
+        include_str!("../../../behaviours/std/prompts/review-seat/among.md"),
+    ),
+    (
+        "std/prompts/review-seat/changed.md",
+        include_str!("../../../behaviours/std/prompts/review-seat/changed.md"),
+    ),
+    (
+        "std/prompts/review-seat/in-project.md",
+        include_str!("../../../behaviours/std/prompts/review-seat/in-project.md"),
+    ),
+    (
+        "std/prompts/review-seat/in-worktree.md",
+        include_str!("../../../behaviours/std/prompts/review-seat/in-worktree.md"),
+    ),
+    ("std/prompts/review/asks.md", include_str!("../../../behaviours/std/prompts/review/asks.md")),
+    ("std/prompts/review/planned.md", include_str!("../../../behaviours/std/prompts/review/planned.md")),
+    ("std/prompts/turn.md", include_str!("../../../behaviours/std/prompts/turn.md")),
+    ("std/prompts/turn/looked.md", include_str!("../../../behaviours/std/prompts/turn/looked.md")),
+    ("std/prompts/turn/nearly.md", include_str!("../../../behaviours/std/prompts/turn/nearly.md")),
+    ("std/prompts/turn/said.md", include_str!("../../../behaviours/std/prompts/turn/said.md")),
+    ("std/prompts/turn/told.md", include_str!("../../../behaviours/std/prompts/turn/told.md")),
+];
+
+/// The words that ship under `name`.
+pub fn words(name: &str) -> Option<&'static str> {
+    WORDS.iter().find(|(one, _)| *one == name).map(|(_, text)| *text)
+}

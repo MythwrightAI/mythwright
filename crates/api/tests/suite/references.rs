@@ -1,5 +1,5 @@
 //! A field that names a record of another collection, from the outside:
-//! a blueprint declares it, a card is given one over HTTP, and what it
+//! a behaviour declares it, a card is given one over HTTP, and what it
 //! names is read where the client reads it.
 
 use reqwest::{Method, StatusCode};
@@ -95,7 +95,7 @@ async fn a_card_is_given_the_record_it_names_over_http_and_keeps_naming_it_when_
             "{store}: {stray}"
         );
 
-        // A blueprint's step says the same thing among a card's `fields`.
+        // A behaviour's step says the same thing among a card's `fields`.
         let step = "blueprint: order\npermissions: [board]\nsteps:\n  swap:\n    do: board.update\n    with: { id: shop-1, fields: { after: shop-2 } }\n";
         let swapped = applied(&rig, step).await;
         assert_eq!(swapped["finished"]["status"], "ok", "{store}: {swapped}");

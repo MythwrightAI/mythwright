@@ -46,7 +46,7 @@ fn round(mine: bool, back: bool, note: &str, heard: &str) -> Round {
 
 #[test]
 fn what_a_turn_that_came_for_an_item_comes_to_is_said_by_its_row_whatever_was_heard_of_its_last_move() {
-    let the_rounds_own = ["ready", "blueprint", "", "2"];
+    let the_rounds_own = ["ready", "behaviour", "", "2"];
     let sent_back = ["review", "user", "The total is wrong.", "4"];
     let cases: Vec<(&str, Turn, TurnCame)> = vec![
         ("an item that is not there", Turn { found: false, ..row("", "", &[], &[]) }, TurnCame::Gone),
@@ -316,12 +316,12 @@ fn something_is_started_for_an_item_once_for_each_time_it_comes_and_only_while_i
         ),
         (
             "one said to be due for a move from before, which has gone on since",
-            item("review", &["check", "blueprint", "", "4"], json!([])),
+            item("review", &["check", "behaviour", "", "4"], json!([])),
             ComingCame::Nothing,
         ),
         (
             "one that went on after something was started for it",
-            item("review", &["check", "blueprint", "", "4"], json!([{ "card": "shop-2", "at": "3" }])),
+            item("review", &["check", "behaviour", "", "4"], json!([{ "card": "shop-2", "at": "3" }])),
             ComingCame::Nothing,
         ),
         (
@@ -427,7 +427,7 @@ fn whether_an_item_is_still_as_a_round_has_it_is_said_by_its_moves_and_not_by_wh
         ),
         (
             "in hand as the round itself took it",
-            item("doing", &["ready", "blueprint", "", "2"], Some(1)),
+            item("doing", &["ready", "behaviour", "", "2"], Some(1)),
             HeldCame::Mine,
         ),
         (
@@ -437,7 +437,7 @@ fn whether_an_item_is_still_as_a_round_has_it_is_said_by_its_moves_and_not_by_wh
         ),
         (
             "handed on already: a round begun again finds it where it put it",
-            item("review", &["doing", "blueprint", "", "3"], Some(1)),
+            item("review", &["doing", "behaviour", "", "3"], Some(1)),
             HeldCame::Gone,
         ),
         (

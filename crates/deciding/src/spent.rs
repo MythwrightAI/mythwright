@@ -54,7 +54,7 @@
 
 use serde_json::{Value, json};
 
-blueprint::came! {
+kernel::came! {
     /// What a turn did for the card.
     pub enum Does {
         /// It worked the card.
@@ -71,7 +71,7 @@ blueprint::came! {
     }
 }
 
-blueprint::came! {
+kernel::came! {
     /// What was decided at the end of a round.
     pub enum Came {
         /// The work went on: approved, or passed by whoever moved it.

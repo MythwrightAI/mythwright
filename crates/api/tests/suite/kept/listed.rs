@@ -108,6 +108,13 @@ pub(super) const READS_AS_THE_DAEMON: &[(&str, &str, usize, &str)] = &[
 /// said of a kept channel is handed to anybody by it unasked.
 pub(super) const READS_WHAT_WAS_SAID: &[(&str, &str, usize, &str)] = &[
     (
+        "crates/api/src/filed.rs",
+        "let mut heard = app.journal.follow_every(app.journal.now(), \"project.file.changed,settings.followed\");",
+        1,
+        "what loads a project's own behaviour saved in its folder (`api::filed`): it reads only which project \
+         and which file, to look at that project's files, and hands no event on",
+    ),
+    (
         "crates/api/src/taken.rs",
         "let written = journal.read(query).await.ok()?;",
         1,
@@ -173,12 +180,6 @@ pub(super) const READS_WHAT_WAS_SAID: &[(&str, &str, usize, &str)] = &[
         "for event in app.journal.read_every(query).await.unwrap_or_default() {",
         1,
         "when a secret was set and by whom: one topic, `secret.set`",
-    ),
-    (
-        "crates/api/src/following.rs",
-        "app.journal.follow_every(app.journal.now(), HEARD);",
-        1,
-        "which texts changed and which folder of a project holds its own: four topics, none a channel's, and nothing handed on",
     ),
     (
         "crates/folders/src/restarting.rs",

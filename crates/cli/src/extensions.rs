@@ -1,5 +1,5 @@
-//! Extension packages: what runs agents, beyond what is built in, and the
-//! actions and blueprints that come with somebody else's product.
+//! Packages: what runs agents, beyond what is built in, and the
+//! actions and behaviours that come with somebody else's product.
 
 use std::path::Path;
 
@@ -12,9 +12,14 @@ use crate::work::{list, plain, show, text};
 /// The manifest's name inside a package's folder.
 const MANIFEST: &str = "extension.yaml";
 
-/// The blueprints a package brings, by name.
-fn brought(extension: &Value) -> Vec<&str> {
-    extension["blueprints"].as_array().into_iter().flatten().filter_map(Value::as_str).collect()
+/// The behaviours a package brings, by name.
+fn behaviours(extension: &Value) -> Vec<&str> {
+    extension["behaviours"].as_array().into_iter().flatten().filter_map(Value::as_str).collect()
+}
+
+/// What a package's manifest still says of blueprints, which is passed over.
+fn retired(extension: &Value) -> Vec<&str> {
+    extension["retired"].as_array().into_iter().flatten().filter_map(Value::as_str).collect()
 }
 
 /// The actions a package brings, each as it is described everywhere.
@@ -46,7 +51,7 @@ fn action_row(action: &Value) -> Vec<String> {
 /// The installed packages a listing says are not the ones of their names
 /// that came with this installation.
 fn behind(found: &Value) -> Vec<&str> {
-    found["extensions"]
+    found["packages"]
         .as_array()
         .into_iter()
         .flatten()
@@ -84,9 +89,9 @@ fn taken_in_words(taken: &Value) -> String {
 pub async fn extension(client: &Client, args: &Args) -> Result<(), String> {
     match args.word(1) {
         None | Some("list") => {
-            let found = client.get("/api/extensions").await?;
+            let found = client.get("/api/packages").await?;
             show(client, &found, || {
-                let rows: Vec<Vec<String>> = found["extensions"]
+                let rows: Vec<Vec<String>> = found["packages"]
                     .as_array()
                     .into_iter()
                     .flatten()
@@ -97,8 +102,8 @@ pub async fn extension(client: &Client, args: &Args) -> Result<(), String> {
                             format!("`{}` is not installed here", text(extension, "program"))
                         };
                         // What it is for: agents run on it, or it brings
-                        // blueprints. Its actions are many, and follow.
-                        let mut brings = brought(extension).join(", ");
+                        // behaviours. Its actions are many, and follow.
+                        let mut brings = behaviours(extension).join(", ");
                         if extension["agent"] == true {
                             brings =
                                 if brings.is_empty() { "agents".into() } else { format!("agents, {brings}") };
@@ -122,8 +127,8 @@ pub async fn extension(client: &Client, args: &Args) -> Result<(), String> {
                     .map(|extension| text(extension, "name"))
                     .collect();
                 let mut said =
-                    if rows.is_empty() { "no extensions are installed".to_string() } else { table(&rows) };
-                let done: Vec<Vec<String>> = found["extensions"]
+                    if rows.is_empty() { "no packages are installed".to_string() } else { table(&rows) };
+                let done: Vec<Vec<String>> = found["packages"]
                     .as_array()
                     .into_iter()
                     .flatten()
@@ -132,7 +137,7 @@ pub async fn extension(client: &Client, args: &Args) -> Result<(), String> {
                     .collect();
                 if !done.is_empty() {
                     said.push_str(&format!(
-                        "\nactions they bring, for a blueprint to `do` (`{} actions <name>` says more):\n{}",
+                        "\nactions they bring, for a behaviour to decide (`{} actions <name>` says more):\n{}",
                         brand::CLI,
                         table(&done)
                     ));
@@ -141,13 +146,13 @@ pub async fn extension(client: &Client, args: &Args) -> Result<(), String> {
                 if !behind.is_empty() {
                     said.push_str(&format!(
                         "\nnot the ones that came with this installation: {}. Each is a copy made when it was installed, and \
-                         says what its package said then; `{cli} extension update <name>` (or `--all`) takes the one that \
+                         says what its package said then; `{cli} package update <name>` (or `--all`) takes the one that \
                          came with this in its place, whatever was changed in the copy, and keeps the copy beside it.",
                         behind.join(", "),
                         cli = brand::CLI
                     ));
                     // Where each differs, which is all that is known of it.
-                    for extension in list(&found["extensions"]) {
+                    for extension in list(&found["packages"]) {
                         let differs = text(&extension["differs"], "words");
                         if !differs.is_empty() {
                             said.push_str(&format!(
@@ -159,13 +164,13 @@ pub async fn extension(client: &Client, args: &Args) -> Result<(), String> {
                 }
                 if !offered.is_empty() {
                     said.push_str(&format!(
-                        "\ncame with this installation, not installed: {}  (`{} extension add <name>`)",
+                        "\ncame with this installation, not installed: {}  (`{} package add <name>`)",
                         offered.join(", "),
                         brand::CLI
                     ));
                 } else if rows.is_empty() {
                     said.push_str(&format!(
-                        "; `{} extension add <folder>` adds one (`{} help extensions`)",
+                        "; `{} package add <folder>` adds one (`{} help packages`)",
                         brand::CLI,
                         brand::CLI
                     ));
@@ -179,7 +184,11 @@ pub async fn extension(client: &Client, args: &Args) -> Result<(), String> {
             let given = Path::new(wanted);
             let manifest = if given.is_dir() { given.join(MANIFEST) } else { given.to_path_buf() };
             let body = match std::fs::read_to_string(&manifest) {
-                Ok(source) => json!({ "source": source }),
+                // What its manifest may name beside it goes with it.
+                Ok(source) => {
+                    let folder = manifest.parent().unwrap_or(Path::new("."));
+                    json!({ "source": source, "files": agents::extension::beside(folder) })
+                }
                 // Not a file here: one of those the daemon has beside it.
                 Err(_) if !wanted.contains(['/', '\\', '.']) => json!({ "name": wanted }),
                 Err(err) => {
@@ -189,7 +198,7 @@ pub async fn extension(client: &Client, args: &Args) -> Result<(), String> {
                     ));
                 }
             };
-            let added = client.post("/api/extensions", body).await?;
+            let added = client.post("/api/packages", body).await?;
             show(client, &added, || {
                 let name = text(&added, "name");
                 let mut said = format!("`{name}` is installed");
@@ -202,13 +211,20 @@ pub async fn extension(client: &Client, args: &Args) -> Result<(), String> {
                 let done: Vec<&str> = actions(&added).map(|action| text(action, "name")).collect();
                 if let Some(first) = done.first() {
                     said.push_str(&format!(
-                        "\nit brings actions for a blueprint to `do`: {} (`{} actions {first}`)",
+                        "\nit brings actions for a behaviour to decide: {} (`{} actions {first}`)",
                         done.join(", "),
                         brand::CLI
                     ));
                 }
-                for blueprint in brought(&added) {
-                    said.push_str(&format!("\nit brings `{blueprint}`: `{} apply {blueprint}`", brand::CLI));
+                for behaviour in behaviours(&added) {
+                    said.push_str(&format!("\nit brings `{behaviour}`: `{} apply {behaviour}`", brand::CLI));
+                }
+                let passed = retired(&added);
+                if !passed.is_empty() {
+                    said.push_str(&format!(
+                        "\nnote: its manifest still says blueprints, which are no longer run and are passed over: {}",
+                        passed.join(", ")
+                    ));
                 }
                 if added["available"] != true {
                     said.push_str(&format!(
@@ -224,7 +240,7 @@ pub async fn extension(client: &Client, args: &Args) -> Result<(), String> {
         }
         Some("update") => {
             let names: Vec<String> = if args.has("all") {
-                let found = client.get("/api/extensions").await?;
+                let found = client.get("/api/packages").await?;
                 behind(&found).into_iter().map(str::to_string).collect()
             } else {
                 let wanted = args.need(
@@ -238,7 +254,7 @@ pub async fn extension(client: &Client, args: &Args) -> Result<(), String> {
             // with those before it taken and said.
             let mut all = Vec::new();
             for name in names {
-                let taken = client.post(&format!("/api/extensions/{name}/update"), json!({})).await?;
+                let taken = client.post(&format!("/api/packages/{name}/update"), json!({})).await?;
                 if !args.has("all") {
                     show(client, &taken, || taken_in_words(&taken));
                 } else if !client.json {
@@ -257,14 +273,14 @@ pub async fn extension(client: &Client, args: &Args) -> Result<(), String> {
             }
         }
         Some("remove") => {
-            let name = args.need(2, "the extension's name")?;
-            client.call(reqwest::Method::DELETE, &format!("/api/extensions/{name}"), None).await?;
+            let name = args.need(2, "the package's name")?;
+            client.call(reqwest::Method::DELETE, &format!("/api/packages/{name}"), None).await?;
             println!(
                 "`{name}` is removed; agents that ran on it will say so when next asked to work, and what was applied from it runs on as it was"
             );
         }
         Some("models") => {
-            let name = args.need(2, "what runs the agent, e.g. an extension's name")?;
+            let name = args.need(2, "what runs the agent, such as a package's name")?;
             // Asked again, the daemon runs the program: that is no read.
             let path = format!("/api/providers/{name}/models");
             let found = match args.has("fresh") {
@@ -294,7 +310,7 @@ pub async fn extension(client: &Client, args: &Args) -> Result<(), String> {
         }
         Some(other) => {
             return Err(format!(
-                "`extension {other}` is not a command; there are list, add, update, remove and models"
+                "`package {other}` is not a command; there are list, add, update, remove and models"
             ));
         }
     }

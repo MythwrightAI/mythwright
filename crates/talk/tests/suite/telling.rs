@@ -1,4 +1,4 @@
-//! What a blueprint tells somebody (`talk::telling`): a line in the box
+//! What a behaviour tells somebody (`talk::telling`): a line in the box
 //! of whoever it names, in its own words, from the factory's bot, the
 //! same done twice, and told nobody where a word names nobody.
 

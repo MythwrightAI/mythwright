@@ -3,7 +3,7 @@
 //! segment declares; and what something that is begun and heard from is
 //! begun with.
 
-use blueprint::ValueType;
+use behaviour::ValueType;
 use serde_json::{Map, Value};
 
 use super::{ALWAYS, CELLS, Run, TIMES};
@@ -89,7 +89,7 @@ pub fn fitted(
                 takes()
             ));
         };
-        // What `with` says is anything more the blueprint is handed. A
+        // What `with` says is anything more the behaviour is handed. A
         // cell of the row is said in its cell, where what writing it takes
         // is asked; and what whoever asks says of itself is said where it
         // is (the stage's row, what the fleet was told: the secret its
@@ -100,12 +100,12 @@ pub fn fitted(
         if in_with && own.contains_key(&name) && !NOT_HANDED.contains(&name.as_str()) {
             return Err(format!(
                 "{title} says `{name}` in `with`, which its stage says of itself: a row says what more its own \
-                 blueprint is handed, and not what its stage, or the fleet over it, says"
+                 behaviour is handed, and not what its stage, or the fleet over it, says"
             ));
         }
         if TIMES.contains(&name.as_str()) {
-            let said = blueprint::expr::display(&value);
-            blueprint::duration::parse(&said).map_err(|_| {
+            let said = kernel::text::display(&value);
+            kernel::duration::parse(&said).map_err(|_| {
                 format!("{title} says `{name}` is `{said}`, which is no time: write it like `20m` or `1h30m`")
             })?;
         }
@@ -124,7 +124,7 @@ pub fn fitted(
         {
             let value = match (kind, value) {
                 (ValueType::String, Value::Array(all)) => {
-                    Value::from(all.iter().map(blueprint::expr::display).collect::<Vec<_>>().join(","))
+                    Value::from(all.iter().map(kernel::text::display).collect::<Vec<_>>().join(","))
                 }
                 // And a number as its words: which coming of an item it is,
                 // which a stage says by the number of what brought it.

@@ -12,7 +12,7 @@ use crate::Rig;
 
 fn step(run: &str, at: Option<usize>) -> SaidBy {
     SaidBy {
-        blueprint: "nightly".into(),
+        behaviour: "nightly".into(),
         instance: "in_night".into(),
         run: run.into(),
         step: "told".into(),

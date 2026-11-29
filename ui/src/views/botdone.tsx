@@ -1,7 +1,7 @@
 // What the factory's bot did lately, where it is read about (its page
 // under Channel members): the latest things the daemon hands, newest
 // first, under a heading for each day as an agent's history has, each in
-// the words the records' histories use with the blueprint after it, and
+// the words the records' histories use with the behaviour after it, and
 // pressed to open what it was done to or said in.
 //
 // Read once as the page is drawn, and again (once for many) when a line

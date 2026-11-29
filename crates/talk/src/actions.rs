@@ -1,16 +1,18 @@
-//! What a blueprint can do in a channel: make sure of one, say something
+//! What a behaviour can do in a channel: make sure of one, say something
 //! there, and take part under a name of its own; and tell somebody
 //! something, in their inbox ([`crate::telling`]).
 //!
 //! Each acts as the principal the instance runs as, and asks as that
 //! principal whether the channel is one it may write in
 //! ([`Channels::may_write`]): a channel kept to its members is not there
-//! for a blueprint whose applier is not one of them. They are added to a
+//! for a behaviour whose applier is not one of them. They are added to a
 //! registry where they always were, among the studio's own
 //! (`studio::Studio::register`): the schema kept for editors lists the
 //! actions in the order they are added.
 
-use blueprint::{ActionSpec, ValueType as T};
+use behaviour::ActionSpec;
+
+use behaviour::ValueType as T;
 use conductor::{ActionCx, ActionError, ActionResult, Registry};
 use kernel::{BoxFut, Fields};
 use serde_json::{Value, json};
@@ -37,7 +39,6 @@ pub(crate) fn register(registry: &mut Registry, channels: &Channels) {
         registry,
         channels,
         ActionSpec::new("channel.ensure", "Make sure a channel exists.")
-.example(ENSURE_ASKED)
             .making("a channel", "name")
             .required("name", T::String, "the channel's name")
             .arg("otherwise", T::String, "what it is called where `name` says nothing")
@@ -54,7 +55,7 @@ pub(crate) fn register(registry: &mut Registry, channels: &Channels) {
             .capability("channels:write")
             .output("id", "the channel's id")
             .output("name", "its name: for one kept to its members, its own id")
-            .output("speaker", "what the factory's bot is called now: the name what a blueprint says there is said under, and by which it is written to")
+            .output("speaker", "what the factory's bot is called now: the name what a behaviour says there is said under, and by which it is written to")
             .output(
                 "archived",
                 "whether the channel there is archived: it is found and not made again, nor given back, and nothing \
@@ -85,13 +86,12 @@ pub(crate) fn register(registry: &mut Registry, channels: &Channels) {
         registry,
         channels,
         ActionSpec::new("channel.post", "Post a message to a channel.")
-            .example(POST_ASKED)
             .required("channel", T::String, "the channel's name or id")
             .required("body", T::String, "the message")
             .arg(
                 "as",
                 T::String,
-                "the bot to speak as (default: the factory's own, with this blueprint as what said it)",
+                "the bot to speak as (default: the factory's own, with this behaviour as what said it)",
             )
             .arg("reply_to", T::String, "the id of the message this answers")
             .arg("thread", T::String, "the id of a message to say it under, in that message's thread")
@@ -119,7 +119,7 @@ pub(crate) fn register(registry: &mut Registry, channels: &Channels) {
             // Which step this is stays on the message, whoever it is said
             // as: the name is a bot's, and this is what was speaking.
             let said_by = crate::SaidBy {
-                blueprint: cx.blueprint().to_string(),
+                behaviour: cx.behaviour().to_string(),
                 instance: cx.instance().to_string(),
                 run: cx.run().to_string(),
                 step: cx.step().to_string(),
@@ -132,6 +132,12 @@ pub(crate) fn register(registry: &mut Registry, channels: &Channels) {
             let reader = channels.may_write(&channel, cx.principal()).await?;
             if cx.again()
                 && let Some(said) = channels.said_already(&reader, &said_by).await?
+            {
+                return Ok(json!({ "id": said.id }));
+            }
+            // Or its run was begun again in the place of one a stop cut.
+            if let Some(since) = cx.anew_since()
+                && let Some(said) = channels.said_anew(&reader, &said_by, since, &cx).await?
             {
                 return Ok(json!({ "id": said.id }));
             }
@@ -164,7 +170,7 @@ pub(crate) fn register(registry: &mut Registry, channels: &Channels) {
             };
             let message = match text(&args, "as") {
                 Some(bot) => channels.post_bot(&reader, &channel, &bot, &body, place).await?,
-                // Said by the factory's one bot: a blueprint is no member
+                // Said by the factory's one bot: a behaviour is no member
                 // of a channel, and a dozen of them are not a dozen voices.
                 None => channels.post_speaker(&reader, &channel, &body, place).await?,
             };
@@ -176,7 +182,6 @@ pub(crate) fn register(registry: &mut Registry, channels: &Channels) {
         registry,
         channels,
         ActionSpec::new("channel.join", "Take part in a channel as a bot, under a name of its own.")
-            .example(JOIN_ASKED)
             .making("a bot", "name")
             .required("channel", T::String, "the channel's name or id")
             .required("name", T::String, "what the bot is called; people address it as @name")
@@ -202,7 +207,6 @@ pub(crate) fn register(registry: &mut Registry, channels: &Channels) {
         registry,
         channels,
         ActionSpec::new("channel.leave", "Stop taking part in a channel as a bot.")
-            .example(LEAVE_ASKED)
             .required("channel", T::String, "the channel's name or id")
             .required("name", T::String, "the bot's name")
             .capability("channels:write")
@@ -220,7 +224,6 @@ pub(crate) fn register(registry: &mut Registry, channels: &Channels) {
         registry,
         channels,
         ActionSpec::new("inbox.tell", "Tell somebody something: a line in their inbox, from the factory's bot.")
-.example(TELL_ASKED)
             .required(
                 "to",
                 T::Any,
@@ -229,7 +232,7 @@ pub(crate) fn register(registry: &mut Registry, channels: &Channels) {
                  names. One that names nobody, and a bot, are refused, and nobody is then told",
             )
             .required("says", T::String, "the words")
-            .arg("why", T::String, "why, in one word of the blueprint's own, such as `asked` (default: `told`)")
+            .arg("why", T::String, "why, in one word of the behaviour's own, such as `asked` (default: `told`)")
             .arg(
                 "about",
                 T::String,
@@ -241,7 +244,7 @@ pub(crate) fn register(registry: &mut Registry, channels: &Channels) {
             .arg(
                 "once",
                 T::String,
-                "which telling this is, in words of the blueprint's own: told again with the same words, of the \
+                "which telling this is, in words of the behaviour's own: told again with the same words, of the \
                  same thing for the same `why`, by any run, nobody is told twice. Where it is not said, the same \
                  step done again is what tells nothing",
             )
@@ -294,59 +297,3 @@ pub(crate) fn register(registry: &mut Registry, channels: &Channels) {
     );
     crate::discussed::register(registry, channels);
 }
-
-// What the actions here are shown by in the Reference and the editor: each a whole
-// blueprint that asks it, held to checking with no warning (the API suite's `examples.rs`).
-const POST_ASKED: &str = "\
-blueprint: said-hello
-permissions: [channels:write]
-
-steps:
-  hello:
-    do: channel.post
-    with: { channel: general, body: The build is done. }
-";
-const ENSURE_ASKED: &str = "\
-blueprint: releases
-permissions: [channels:write]
-
-steps:
-  channel:
-    do: channel.ensure
-    with: { name: releases, topic: \"What is shipped, as it ships.\" }
-
-  said:
-    do: channel.post
-    with: { channel: releases, body: Shipped. }
-";
-const JOIN_ASKED: &str = "\
-blueprint: builder-bot
-permissions: [channels:write]
-
-steps:
-  join:
-    do: channel.join
-    with: { channel: general, name: builder }
-
-  hello:
-    do: channel.post
-    with: { channel: general, as: builder, body: The builder is here. }
-";
-const LEAVE_ASKED: &str = "\
-blueprint: builder-gone
-permissions: [channels:write]
-
-steps:
-  leave:
-    do: channel.leave
-    with: { channel: general, name: builder }
-";
-const TELL_ASKED: &str = "\
-blueprint: tell-me
-permissions: [inbox:write]
-
-steps:
-  tell:
-    do: inbox.tell
-    with: { to: applier, says: The nightly copy is made. }
-";

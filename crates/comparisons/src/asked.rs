@@ -1,21 +1,22 @@
-//! A comparison started and ended by a blueprint: `compare.start` and
+//! A comparison started and ended by a behaviour: `compare.start` and
 //! `compare.end`; a thing written down as one of its ways' with nothing
 //! started for it, `compare.went`; and the shares of one that shares its
 //! things out said again, `compare.share`.
 //!
-//! What a blueprint starts is a comparison whose ways are named by the
+//! What a behaviour starts is a comparison whose ways are named by the
 //! start (`kernel::compared::named`): it speaks only for a start whose
 //! params say `compared` (its name) and `way` (one of its ways), and so
-//! takes nothing from any other start of its blueprint, and any number of
-//! them may be in force for one blueprint. Each is the same done twice:
+//! takes nothing from any other start of its behaviour, and any number of
+//! them may be in force for one behaviour. Each is the same done twice:
 //! asked again it is answered as it is, with the ways asked for that are
-//! new added, so a blueprint that keeps nothing asks for it each time it
+//! new added, so a behaviour that keeps nothing asks for it each time it
 //! is done. It is started as whoever applied the instance and in the
 //! instance's project, holding what they hold, as a comparison started
 //! from outside is held. Nothing here knows what is compared.
 
-use blueprint::inside::Row;
-use blueprint::{ActionSpec, ValueType as T};
+use behaviour::ActionSpec;
+use behaviour::ValueType as T;
+use behaviour::inside::Row;
 use conductor::{ActionError, ActionResult, Registry};
 use kernel::{BoxFut, Error};
 use serde_json::{Value, json};
@@ -31,7 +32,7 @@ const WAYS: &[Row] = &[
         "int",
         "its part of the things where they are shared out; a start that names its way is given it whatever the shares (default 1)",
     ),
-    ("blueprint", "string", "a blueprint started in place of the one compared"),
+    ("behaviour", "string", "a behaviour started in place of the one compared"),
     ("version", "string", "the version of what it starts that it is held to"),
     ("with", "object", "what it hands, over what the start hands"),
     ("prompts", "object", "for a file a step links, by its name in the library, the file it reads instead"),
@@ -59,7 +60,7 @@ const COUNTS: &[Row] = &[
 ];
 
 /// Adds `compare.start`, `compare.end`, `compare.went` and
-/// `compare.share` to what a blueprint can do.
+/// `compare.share` to what a behaviour can do.
 pub(crate) fn register(registry: &mut Registry) {
     let start = ActionSpec::new(
         "compare.start",
@@ -67,9 +68,8 @@ pub(crate) fn register(registry: &mut Registry) {
          the ways asked for added: from now, a start of `of` here whose params say `compared` and `way` goes \
          that way and is measured with it.",
     )
-    .example(STARTED)
     .required("name", T::String, "what the comparison is called: a word, such as `models`")
-    .required("of", T::String, "the blueprint whose starts name it")
+    .required("of", T::String, "the behaviour whose starts name it")
     .required(
         "ways",
         T::List,
@@ -77,7 +77,7 @@ pub(crate) fn register(registry: &mut Registry) {
     )
     .within("ways", WAYS)
     .arg("per", T::String, "the param that says which thing a start is for; else its place in the tree")
-    .arg("also", T::List, "blueprints started for the same things that are measured with each thing's way")
+    .arg("also", T::List, "behaviours started for the same things that are measured with each thing's way")
     .arg(
         "also_per",
         T::String,
@@ -123,7 +123,6 @@ pub(crate) fn register(registry: &mut Registry) {
         "End a comparison whose ways are named by the start, in this project: from then a start that names it \
          goes as it is written.",
     )
-    .example(ENDED)
     .required("name", T::String, "what the comparison is called")
     .capability("blueprints:run")
     .output("name", "what the comparison is called")
@@ -138,14 +137,14 @@ pub(crate) fn register(registry: &mut Registry) {
             if !one.asked || !here {
                 return Err(Error::invalid(format!(
                     "`{name}` is not a comparison whose ways are named by the start in this project, and a \
-                     blueprint ends only one of those; `compare end {name}` ends any"
+                     behaviour ends only one of those; `compare end {name}` ends any"
                 ))
                 .into());
             }
             if one.ended.is_none() && !covers(&cx.principal().scopes, &one.held) {
                 return Err(Error::denied(format!(
                     "{} started `{name}` holding more than whoever applied this does, so it is not this \
-                     blueprint's to end",
+                     behaviour's to end",
                     one.by
                 ))
                 .into());
@@ -164,7 +163,6 @@ pub(crate) fn register(registry: &mut Registry) {
          by the start in this project: what is said of the thing from then is counted under that way, as the \
          work it goes on with.",
     )
-    .example(WENT)
     .required("name", T::String, "what the comparison is called")
     .required("thing", T::String, "the thing, as the events it counts say which thing they are about")
     .required("way", T::String, "the way it is written down as")
@@ -187,7 +185,6 @@ pub(crate) fn register(registry: &mut Registry) {
         "Say again the shares of a comparison in this project that shares its things out, with why: from then \
          each way is given its part of what comes next by them.",
     )
-    .example(SHARED)
     .required("name", T::String, "what the comparison is called")
     .required(
         "shares",
@@ -206,7 +203,7 @@ pub(crate) fn register(registry: &mut Registry) {
             let one = compared.comparison(&name).await?;
             if one.asked || one.project.as_deref() != cx.project() {
                 return Err(Error::invalid(format!(
-                    "`{name}` is not a comparison in this project that shares its things out, and a blueprint \
+                    "`{name}` is not a comparison in this project that shares its things out, and a behaviour \
                      changes the shares only of one of those; `compare share {name}` changes any"
                 ))
                 .into());
@@ -226,46 +223,3 @@ pub(crate) fn register(registry: &mut Registry) {
         })
     });
 }
-
-// What the actions here are shown by in the Reference and the editor: each a whole
-// blueprint that asks it, held to checking with no warning (the API suite's `examples.rs`).
-const STARTED: &str = "\
-blueprint: two-ways
-permissions: [blueprints:run]
-
-steps:
-  compared:
-    do: compare.start
-    with: { name: tones, of: std/run, ways: [loud, quiet] }
-";
-
-const ENDED: &str = "\
-blueprint: done-comparing
-permissions: [blueprints:run]
-
-steps:
-  ended:
-    do: compare.end
-    with: { name: tones }
-";
-
-const SHARED: &str = "\
-blueprint: given-more
-permissions: [blueprints:run]
-
-steps:
-  more:
-    do: compare.share
-    with: { name: tones, shares: { quiet: 1, loud: 3 }, why: Quiet was asked for less often. }
-";
-
-const WENT: &str = "\
-blueprint: kept-the-loud-one
-permissions: [blueprints:run]
-params: { item: '' }
-
-steps:
-  went:
-    do: compare.went
-    with: { name: tones, thing: \"${params.item}\", way: loud }
-";

@@ -1,6 +1,6 @@
 //! A channel archived and given back, through the daemon's routes
 //! (`talk::archived`, `routes/archived.rs`): by whoever may write in it,
-//! read and searched as before, written in by nobody, a blueprint's step
+//! read and searched as before, written in by nobody, a behaviour's step
 //! refused there and let be where it says so, no agent asked there, and
 //! refused while something running posts there.
 
@@ -82,7 +82,7 @@ async fn an_archived_channel_is_read_and_searched_as_before_and_nobody_says_anyt
         assert!(why(&refused).starts_with("#general is archived"), "{refused}");
         assert!(why(&refused).contains("channel unarchive general"), "{refused}");
     }
-    // A blueprint's step is refused the same, and let be where it says so;
+    // A behaviour's step is refused the same, and let be where it says so;
     // making sure of the channel finds it, says so, and makes no other.
     let posting = "blueprint: says\npermissions: [channels]\nsteps:\n  sure: { do: channel.ensure, with: { name: general } }\n  say: { needs: [sure], do: channel.post, with: { channel: general, body: medlar } }\n";
     let failed = applied(&rig, posting).await;
@@ -156,12 +156,12 @@ async fn a_channel_something_running_posts_in_is_not_archived_until_that_is_stop
     let rig = Rig::new().await;
     rig.send("/api/channels", json!({ "name": "general" })).await;
     let params = json!({ "channel": "general", "name": "Parrot", "run": "exit 0" });
-    let bot = json!({ "blueprint": "std/bot", "key": "bot-parrot", "params": params, "wait": true });
+    let bot = json!({ "behaviour": "std/bot", "key": "bot-parrot", "params": params, "wait": true });
     let bot = rig.send("/api/apply", bot).await["instance"].as_str().unwrap().to_string();
     let (status, refused) = ask(&rig, &rig.token, "/api/channels/general/archive").await;
     assert_eq!(status, StatusCode::CONFLICT, "{refused}");
     assert!(
-        why(&refused).starts_with(&format!("#general is where `bot-parrot` (std/bot, {bot}) posts")),
+        why(&refused).starts_with(&format!("#general is where `bot-parrot` (std/bot@4, {bot}) posts")),
         "{refused}"
     );
     assert!(why(&refused).contains(&format!("stop {bot}")), "{refused}");

@@ -10,60 +10,63 @@ ceilings, one test binary per crate) are at the end.
 
 - Dependencies point one way. A crate may use the crates before it and
   never those after it:
-  `brand`, `link`, `reader` → `blueprint`, `kernel` → `journal` → `runs`,
-  `people`, `manual`, `windowed` → `texts`, `environments` → `conductor`,
-  `projects` → `blocks`, `talk`, `pages` → `workspaces`, `search` →
+  `brand`, `link` → `kernel` → `journal`, `behaviour` → `runs`, `people`,
+  `manual`, `windowed` → `environments` → `conductor`, `projects` →
+  `blocks`, `talk`, `pages` → `workspaces`, `search`, `typed` →
   `comparisons`, `hosting`, `studio` → `deciding`, `trash`, `places`,
-  `told`, `outline`, `topics`, `extensions` → `agents`, `sandbox` →
-  `gateway` → `folders` → `setup`, `served` → `api` → `cli`.
+  `told`, `outline`, `topics`, `extensions`, `settings` → `agents`,
+  `behaviours` → `gateway` → `folders` → `setup`, `served`, `modules` →
+  `api` → `cli`.
 - The `layers` gate checks this, dev-dependencies included: a crate may
   not take a crate above it even for its tests.
 - `desktop` is a workspace member but not a default one; plain
   `cargo build` and the gates skip it (`cargo build -p desktop`).
 - When code moves down into a new crate, the crate it left usually keeps
-  offering it under its old path (`blueprint::expr` is `reader::expr`,
-  `studio::Projects` is `projects::Projects`, `agents::adapter` is in
-  `extensions`). Old paths still compile; new code may use either, but
+  offering it under its old path (`studio::Projects` is
+  `projects::Projects`, `agents::adapter` is in `extensions`). Old paths still compile; new code may use either, but
   new modules go in the lower crate.
 
 ## The crates, in order
 
 - **`brand`**: the product's name and the values derived from it, read
   from `brand.toml` (`brand::DISPLAY`, `brand::CLI`, `brand::env_var`,
-  `brand::SUPPORT`, blueprint file names). Only `brand.toml` and Markdown
+  `brand::SUPPORT`, the names a blueprint's file had). Only `brand.toml` and Markdown
   may spell the product's name.
 - **`link`**: what a link between installations is made of (the
   installation's secret, its keys, the Noise handshake, sealed frames).
   Stands on nothing else here. `gateway::own` and `gateway::sealed`
   re-export it.
-- **`reader`**: the language as it is read, needing nothing of a checked
-  blueprint: the text as a tree with positions (`syntax`), diagnostics
-  (`diag`), and what is written inside values: expressions (`expr`),
-  templates with holes (`template`), durations (`duration`), times of
-  day (`at`), and whether what a text works out is plain (`plain`).
-  Offered as `blueprint::syntax`, `blueprint::expr` and so on. A new
-  function of the text alone, or of one written value, goes here.
-- **`blueprint`**: the language as checked: the model, vocabulary
-  (`vocabulary.rs`, one entry per word), catalog, validation, summary,
-  formatter (`format`, `layout`), schema, `differs`, `parts`, `names`,
-  `unheard`. The summary and formatter stay here because they need the
-  model, catalog and vocabulary.
 - **`kernel`**: plain values and functions of plain values, standing on
-  nothing in the workspace (not even the language), each with a table of
-  cases in its suite: `Clock`, `principal`, `pool`, `why`, `git`,
-  `gathered`, `sides`, `rows`, `tickets`, `first`, `pressed`, `cards`,
-  `addressed`, `given`, `walked`, `window`, `outline`, `go`, `flags` and
-  more. Because it cannot use the language, a block's answer words are
-  written out there (`Fit`, as `blueprint::came!` writes them).
+  nothing in the workspace, each with a table of cases in its suite:
+  `Clock`, `principal`, `pool`, `why`, `git`, `gathered`, `sides`, `rows`,
+  `tickets`, `first`, `pressed`, `cards`, `addressed`, `given`, `walked`,
+  `window`, `outline`, `go`, `flags`, durations (`duration`), what a value
+  is as text (`text`: `display`, `slug`, `truthy`, `revision`) and the
+  words a block answers with (`kernel::came!`, `answered`).
 - **`journal`**: events and the databases: one thread per database,
   writes with the events they emit (`Journal::write`, `together`), the
   giver of event numbers, places across journals (`every`), migrations
   (`steps`), commit gathering, checkpoints, copies and moves of journals.
+- **`behaviour`**: what a behaviour is, as plain values: the interface
+  every behaviour meets (`Behaviour`: `meta`, `next`), what it says of
+  itself (`Meta`) and is shown (`View`), what an answer is read as
+  (`read`, with a sentence for each it refuses), what finds and loads
+  one (`Behaviours`, `Loads`, `Shipped`) and the bounds; and what every
+  crate describes itself by: the catalog of actions (`catalog`:
+  `ActionSpec`, `intrinsics`), events (`events`: `EventSpec`, `EventList`),
+  labels, the kinds of a value (`types::ValueType`), times of day (`at`)
+  and the topics only the program says (`topics`). Names no piece of
+  work (`general`). See [behaviours.md](behaviours.md). Nothing of WebAssembly: that is `modules`, above every crate that would otherwise link it.
 - **`runs`**: what the runner keeps on disk (its tables, the shapes read
   from them, each write with its events) and the runner machinery that
   needs no engine once handed a way to start a task (`runs::Hands`,
-  which `Engine` implements): event delivery to handlers (`delivery`),
+  which `Engine` implements): the definition an instance runs, made from
+  what a behaviour says of itself (`model`, `asked::shape_of`), what
+  the runner fills in itself (`holes`: a value with holes, a condition of
+  paths and words, a time of day), a handler's address (`address`), what
+  a running instance comes to from its definition alone (`ran`), event delivery to handlers (`delivery`),
   turns taken by key (`turns`), work done whole once begun (`whole`),
+  the pure half of a run a behaviour decides (`asked`),
   what a run holds back until its next write (`held`), stops under way
   (`stops`), what a run left under way results in (`left`), and what is
   kept beside the rows (`beside`). `conductor` re-exports it
@@ -95,20 +98,6 @@ ceilings, one test binary per crate) are at the end.
   Planning a window of a studio table, managing its indexes and asking
   who may read it stay in `studio::window` and `studio::indexes`.
   Something new a window reads over a connection goes here.
-- **`texts`**: which blueprint text something running goes on with:
-  where texts are found (`texts::library`: a project's own before shared
-  ones before shipped ones), and what a conductor keeps of texts, as
-  methods of one keeper (`texts::Texts`: `reach`, `pinned`, `vouched`,
-  `taking`), plus `behind`, `known`, `compiled`, `listed`, `forked`,
-  `remembered` (a check given again where its catalog answers what it
-  asked as before) and `texts::ran` (functions of a text and plain
-  values the runner asks).
-  No engine and no registry; it calls back through `texts::Runner`,
-  which `Engine` implements. Something new kept of texts is a method of
-  `texts::Texts` (handed the runner only to ask who is above whom or to
-  check a text), not a field of the conductor's `Inner`. Something the
-  runner works out from a text and plain values goes into `texts::ran`
-  first.
 - **`environments`**: the factory profile's variables
   (`environments::factory::Held`, the turn `Held::changing`) and a
   project's environments as plain values (`environments::project`),
@@ -117,15 +106,18 @@ ceilings, one test binary per crate) are at the end.
   `Engine::set_variables`, and keeps each environment with its events
   in `conductor::environs`.
 - **`conductor`**: the runner engine for one journal (`Engine`): apply,
-  update, carry over, stop, steps, handlers, hooks. It re-exports
-  `runs` and `texts` under the names it always gave and keeps the thin
-  wrappers that first find which conductor keeps a thing. It calls the
+  update, carry over, stop, runs a behaviour decides (`asked`), steps,
+  handlers, hooks, where words are found (`words`, installed by the node:
+  `Engine::set_words`), and what a start does with what a program that
+  ran texts left (`upgraded`). It re-exports `runs` under the names it
+  always gave and keeps the thin wrappers that first find which conductor
+  keeps a thing. It calls the
   comparisons through what is installed (`conductor::Compared`,
   `Engine::set_compared`) and knows nothing else of them.
 - **`projects`**: a project and its files: its row, its folder and the
-  factory's place for its own blueprints (`Roots`), the last scan, what a
-  table keeps private, what a new project starts with (`templates`,
-  `fleet.bp`), what is written with its row (`Placed`), the Trash's rows
+  factory's place for its own files (`Roots`, `own`: a role's words, and
+  what a project from before kept there), the last scan, what a table
+  keeps private, what a new project starts with (`templates`), what is written with its row (`Placed`), the Trash's rows
   and files (`projects::trashed`), and where a copy's projects are put
   (`projects::copied`). It is handed what it needs of tables as plain
   values (`Projects::keep`, `trashed::KnownAt`). Offered as
@@ -133,8 +125,7 @@ ceilings, one test binary per crate) are at the end.
   of a project's row or files that needs no table goes here.
 - **`blocks`**: actions every registry adds (`pool.turn`, `text.put`,
   `profile.set`, `environment.ensure`, `flag.set`), registered by
-  `blocks::register`. A layer of its own so any crate above it can have
-  its test blueprints call one.
+  `blocks::register`, and what parts put together come to (`parts`).
 - **`talk`**: channels, who is in each, messages and attachments, the
   factory's bot, inboxes, conversations, kept channels, the bot's
   commands (`talk::bidden`, `asking`, `commanded`). Knows no project
@@ -168,7 +159,23 @@ ceilings, one test binary per crate) are at the end.
   (`readable` in `routes/fleet.rs`). Something new the index reads of the
   studio is a method of `Indexed`; of tables, of `Rows`; something found by
   its name, a `Named` there.
-- **`comparisons`**: one blueprint started several ways
+- **`typed`**: a table as plain values, asking nothing of a database, a
+  journal or a project's files: what a collection is and where its
+  records are kept (`Collection`, `Store`, `LAYOUTS`, `STAMPS`, `BOARD`),
+  what its records are made of and whether what is written fits
+  (`fields`: `Field`, `KINDS`, `check`, `may_set`), what giving a field
+  a value takes (`takes`, `stood`), what is declared of a collection
+  and what reading or changing one takes (`declared`: `Spec`,
+  `may_change`, `may_read`), its views (`views`), how it is shown
+  (`shown`), the icon a field declares (`icons`), how a document or a
+  mockup is known (`documents`, `mockups`), and the records this program
+  itself reads, field by field (`models`). It came out of `studio` when
+  that was 70 lines under its ceiling, and is offered there under the
+  names it had (`studio::collections::Field`, `studio::models`,
+  `studio::shown`). Its cases are in the studio's suite. What a table, a
+  field or a view is, or whether a value fits one, goes here; what asks
+  the rows or the other tables is the studio's.
+- **`comparisons`**: one behaviour started several ways
   (`comparisons::Comparisons`). Stands on `conductor` and answers the
   four questions the runner asks through `conductor::Compared`.
 - **`hosting`**: services, processes and the wrapper that starts them
@@ -177,8 +184,9 @@ ceilings, one test binary per crate) are at the end.
 - **`studio`**: a project's tables, records, histories, board, views,
   columns and documents (`Collections`, `Records`, `Board`). What is of
   a project's tables, records, board and files is the studio's.
-- **`deciding`**: the blocks a fleet's blueprints call so that they
-  work nothing out themselves (`work`, `reviews`, `decided`, `column`,
+  The board is a file for each thing it does (`board/adding.rs`,
+  `changing.rs`, `moving.rs`, `legacy.rs`; pressing is `pressed.rs`).
+- **`deciding`**: the blocks the fleet's behaviours call (`work`, `reviews`, `decided`, `column`,
   `segments`, `turn`, `tally`, `tickets`, `gathered`, `sides`, `told`,
   `triggered`, `spent` and more): functions of plain values, each with a
   table of cases in the crate's suite and the action that calls it. Uses
@@ -195,7 +203,7 @@ ceilings, one test binary per crate) are at the end.
   they share, and the repository as the Git page reads and follows it
   (`places::seen`). `agents` holds one (`Places`) and asks it to let git
   finish as the daemon stops (`Agents::settle`).
-- **`told`**: what a line a blueprint told shows beside its words as the
+- **`told`**: what a line something told shows beside its words as the
   reader reads it now (`told::parts`) and presses on it (`told::press`);
   change requests a person may not make themselves (`told::asks`,
   `docs/approvals.md`); runs waiting for a person's go-ahead
@@ -210,41 +218,53 @@ ceilings, one test binary per crate) are at the end.
   context an agent is given).
 - **`extensions`**: what a package says and how one turn of its program
   runs: the manifest (`Extension`), declared actions (`declared`,
-  `program`, `performed::once`), blueprints and prompts it brings
-  (`brought`), what it shows of a repository (`shown`), how its program
-  is handed a sign-in (`handed`), wall needs (`walled::Needs`,
+  `program`, `performed::once`), behaviours and words it brings
+  (`brought`), how a manifest is read (`reading`: the syntax blueprints
+  were written in, with the expressions and templates a manifest's agent
+  and actions are still written with), what it shows of a repository
+  (`shown`), how its program is handed a sign-in (`handed`), wall needs (`walled::Needs`,
   `Behind`), and one turn (`Adapter`, `Turn`, `running`). Emits no event.
   Offered as `agents::extension`, `agents::adapter`, `agents::Turn`.
   Something new a package says, or a turn is run with, goes here.
 - **`agents`**: agent slots, turns, dispatch, walls, keys and sign-ins,
   which packages are installed and the actions they bring
   (`brought::Brought`, `performed::Offered`), and `Agents::behind`.
-- **`sandbox`**: sandbox tests: a blueprint run in a factory of its own
-  that is handed nothing live (`sandbox::Made`, `sandbox::kept`).
+- **`behaviours`**: the behaviours that ship, in Rust, each a pure
+  `next` with its table of cases (`std/review`, `review.rs`; the card's
+  round, `round.rs` and what it calls; the three stages, `working.rs`,
+  `reviewing.rs`, `planning.rs`), registered into what `api` hands the
+  runner (`behaviours::shipped`). They call `deciding`'s blocks that only
+  decide as functions (`deciding::answer`); and the
+  texts of those that ship written as JavaScript (`behaviours::SCRIPTS`,
+  the files of `behaviours/std/`), which `modules::Scripts` compiles as
+  each is first asked for. Something new of hosting, flags, pipelines,
+  A/B tests and their judges, or anything else a team is likely to
+  change is a file there, with its cases in its meta.
 - **`gateway`**: devices and their hub (`hub`, `member`, `door`,
   `place`).
 - **`folders`**: a factory's data folder as files, with no daemon needed:
   who holds the folder (`folder`), its name (`profile`), the factories on
   the device (`registry`), a copy and a factory started from one
   (`snapshot`, `arrival`, `tree`), a project moved to a journal of its
-  own (`moved`), the database written out again (`repack`), a project's
-  own blueprints as a library layer (`library`), where a text stands
-  among those that ship (`forked`), where the running program is
-  (`place`), a factory restarted by a step (`restarting`), and what the
-  program and packages offer a blueprint (`contract`). Its events are in
+  own (`moved`), the database written out again (`repack`), where the
+  running program is (`place`), and a factory restarted by a step
+  (`restarting`). Its events are in
   its own `events.rs`; its actions are `factory.snapshot`
   (`folders::register`) and `factory.restart`
   (`folders::restarting::register`). Offered as `api::snapshot`,
-  `api::folder`, `api::library`. Something new done to a factory's files
+  `api::folder`. Something new done to a factory's files
   that needs no route goes here, and the API suite runs it through the
   daemon.
 - **`setup`**: what a project and an agent are set up with when somebody
-  asks, by applying shipped blueprints as that person: a new project
+  asks, by applying behaviours that ship as that person: a new project
   (`usual`, which applies `std/project`; saved setups, `setups`), an
-  agent added by hand through `std/agent` (`byhand`), and an example put
-  among a project's blueprints (`examples`). Offered as `api::usual`,
-  `api::byhand`, `api::examples`; its tests are the API suite's
-  `usual.rs`, `byhand.rs`, `examples.rs`.
+  agent added by hand through `std/agent` (`byhand`), the examples that
+  come with the program (`examples`, loaded into the factory by the API's
+  route), what the built-in assistant gives a project its fleet by
+  (`given::fleet_up`), and a project's own texts from before said once to
+  be run no longer (`retired`). Offered as `api::usual`, `api::byhand`,
+  `api::examples`; its tests are the API suite's `usual.rs`, `byhand.rs`,
+  `examples.rs`.
 - **`served`**: what the daemon serves over HTTP beside the API routes,
   and what every request is checked against first: the client's files
   (`client`), whether a request was addressed to this daemon and from an
@@ -254,6 +274,17 @@ ceilings, one test binary per crate) are at the end.
   (`store`). Registers `system.answer_as` (`served::register`). Offered
   as `api::ui`, `api::client_file`, `api::store`, `api::sent`. Something
   new served beside the API that needs nothing of a route goes here.
+- **`modules`**: the WebAssembly host (`wasmtime`, with the prebuilt
+  JavaScript engine in `engine/`): a script (`script`) or a module of its
+  own (`module`, `abi`) loaded as a `behaviour::Behaviour`, each asking a
+  fresh instance held to its fuel, its memory (`MEMORY`) and its time
+  (`held`, with the one thread that moves the epoch while a call is in
+  hand), its system calls answered with nothing of the machine's
+  (`system`), functions called warm for what is asked thousands of times
+  a second (`warm`), what loads a kept text (`Loader`, a
+  `behaviour::Loads`) and the factory's keeper of the versions loaded
+  (`kept`, a `behaviour::Behaviours`). Just below `api`, so that only
+  `api` and `cli` link `wasmtime`.
 - **`api`**: the node and the HTTP routes (`routes/`), the `App`, the
   event stream, the bot's command routes (`api::commands`).
 - **`cli`**: the `mw` command line, including the wrapper word and the
@@ -261,30 +292,31 @@ ceilings, one test binary per crate) are at the end.
 
 ## Where something new goes
 
-- A function of the blueprint text alone, or of one value written in
-  it: `reader`. Of a checked blueprint: `blueprint`.
 - A function of plain values with no engine in it: `kernel`, even when
-  the runner or the studio is what calls it (as `blueprint::differs`,
-  `kernel::why`, `kernel::pool`, `kernel::rows`, `kernel::cards` are).
-  The action that calls it goes in `blocks` or `deciding`.
-- Something the runner works out from a text and plain values:
-  `texts::ran`. Something kept of texts: a method of `texts::Texts`.
+  the runner or the studio is what calls it (as `kernel::why`,
+  `kernel::pool`, `kernel::rows`, `kernel::cards` are). The action that
+  calls it goes in `blocks` or `deciding`.
+- What a behaviour is, or what an action or an event says of itself:
+  `behaviour`. What the runner fills in or works out from a definition
+  and plain values: `runs` (`holes`, `ran`).
 - Runner machinery that needs only a started task: `runs`.
-- A block a fleet's blueprints call that uses no agent: `deciding`.
+- A block the fleet's behaviours call that uses no agent: `deciding`.
+- What a table, a field or a view is, or whether a value fits one, with
+  nothing asked of the rows or the other tables: `typed`.
 - A project's row or files without tables: `projects`. A page or a
   document as a file: `pages`. A window of rows over a connection:
   `windowed`.
 - Accounts, sessions, keys: `people`. Conversations and bots: `talk`.
   Workspaces: `workspaces`. The search index: `search`.
 - A factory's files with no route: `folders`. A project or agent set up
-  for somebody by applying shipped blueprints: `setup`. Something served
+  for somebody by applying behaviours that ship: `setup`. Something served
   beside the API: `served`. A told line's parts: `told`. A package's
   manifest or a program turn: `extensions`.
 - Something that serves no route and needs nothing of the `App` but
   what can be handed to it goes into a crate below `api`.
 - New capability is usually a new action (`Registry::add_fn` in a
   crate's `actions.rs`), not a change to the conductor; new behaviour is
-  usually a blueprint under `blueprints/std/`.
+  a behaviour (`behaviours`, or `behaviours/std/` as JavaScript).
 
 ## Workspace rules that shape crates
 
@@ -293,7 +325,7 @@ ceilings, one test binary per crate) are at the end.
   past the ceiling for a while is listed with its limit and the reason
   in `ROOM` in `xtask/src/gates.rs`, and owes the split; the list is
   empty now. When a crate nears its ceiling, move out what is a function
-  of plain values (to `kernel`, `reader`, `texts::ran` or `runs`) or a
+  of plain values (to `kernel`, `behaviour` or `runs`) or a
   part that needs nothing of the rest, into a crate below it.
 - **Every dependency is declared once**, in the root `Cargo.toml`, with
   its features. Member crates say `{ workspace = true }` and nothing
@@ -308,4 +340,4 @@ ceilings, one test binary per crate) are at the end.
   checks, no addresses of ours in the code. The `offline` gate runs the
   whole product with the network cut off and fails if one packet heads
   outside, whichever library sent it. What a user points it at (an
-  agent's model, a hub, a command in a blueprint) is theirs.
+  agent's model, a hub, a command a behaviour runs) is theirs.

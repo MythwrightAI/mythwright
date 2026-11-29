@@ -2,11 +2,11 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { askingKey, askingOf, forgetAsking, keepAsking, nextName, unasked, way } from './waysasked.ts';
 
-test('what is asked where nothing was written is two ways, each as the blueprint is written', () => {
+test('what is asked where nothing was written is two ways, each as the behaviour is written', () => {
   const asking = askingOf(askingKey('work', 'shop'));
   assert.deepEqual(asking, unasked());
   assert.deepEqual(
-    asking.ways.map((one) => [one.name, one.blueprint, one.share]),
+    asking.ways.map((one) => [one.name, one.behaviour, one.share]),
     [
       ['a', '', '1'],
       ['b', '', '1'],
@@ -14,7 +14,7 @@ test('what is asked where nothing was written is two ways, each as the blueprint
   );
 });
 
-test('what was written is there again for the same blueprint of the same project, and for no other', () => {
+test('what was written is there again for the same behaviour of the same project, and for no other', () => {
   const key = askingKey('work', 'shop');
   keepAsking(key, { ...unasked(), name: 'tones', ways: [way('theirs'), { ...way('mine'), hands: 'tone=kind' }] });
   assert.equal(askingOf(key).name, 'tones');

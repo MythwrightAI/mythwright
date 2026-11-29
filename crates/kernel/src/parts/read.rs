@@ -69,15 +69,24 @@ pub fn in_seconds(name: &str, kind: &str) -> bool {
 /// What a run is a run of, in words: what was applied (`preview`, or
 /// `preview as dev-preview` where its key is another), and after it the
 /// handler whose run it is, or that it took a new text.
-pub fn run_called(blueprint: &str, key: &str, flow: &str) -> String {
-    let what = match key.is_empty() || key == blueprint {
-        true => blueprint.to_string(),
-        false => format!("{blueprint} as {key}"),
-    };
+pub fn run_called(behaviour: &str, key: &str, flow: &str) -> String {
+    let what = instance_called(behaviour, key);
     match flow {
         "main" | "" => what,
         "on_update" => format!("{what}, taking a new text"),
         handler => format!("{what}, on {}", handler.trim_start_matches("on.")),
+    }
+}
+
+/// What an instance is called for a person: what it runs, by name, and
+/// the key it is under where that is not the name. A behaviour's instance
+/// is named with its version (`deploy@1b234dd4be9ac0e7`), which says
+/// nothing to a person reading what ran; the name is what they know it by.
+pub fn instance_called(behaviour: &str, key: &str) -> String {
+    let name = crate::text::unversioned(behaviour);
+    match key.is_empty() || key == behaviour || key == name {
+        true => name.to_string(),
+        false => format!("{name} as {key}"),
     }
 }
 

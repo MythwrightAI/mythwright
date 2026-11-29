@@ -25,14 +25,23 @@ pub struct Taken {
     pub differs: Option<Differs>,
 }
 
-/// Where the manifest that `came` differs from the `installed` one, and
-/// nothing where they say the same. By what each says, not by how it is
-/// written: a remark changed beside a line is no other package.
-fn differing(installed: &str, came: &str) -> Option<Differs> {
+/// Where the package that `came` differs from the `installed` one, and
+/// nothing where they say the same: its manifest by what each says, not
+/// by how it is written (a remark changed beside a line is no other
+/// package), and the files beside it as they are.
+fn differing(installed: &Extension, came: &Extension) -> Option<Differs> {
+    match differing_manifests(&installed.source, &came.source) {
+        None if installed.files == came.files => None,
+        None => Some(Differs::default()),
+        differs => differs,
+    }
+}
+
+fn differing_manifests(installed: &str, came: &str) -> Option<Differs> {
     if installed == came {
         return None;
     }
-    let says = |source: &str| blueprint::syntax::parse(source).ok().map(|parsed| parsed.to_json());
+    let says = |source: &str| extensions::reading::syntax::parse(source).ok().map(|parsed| parsed.to_json());
     let (was, now) = (says(installed), says(came));
     if was == now {
         return None;
@@ -87,7 +96,7 @@ impl Agents {
             .values()
             .filter_map(|extension| {
                 let came = came.get(&extension.name)?;
-                Some((extension.name.clone(), differing(&extension.source, &came.source)?))
+                Some((extension.name.clone(), differing(extension, came)?))
             })
             .collect()
     }
@@ -114,7 +123,7 @@ impl Agents {
     pub async fn add_offered(&self, name: &str, by: &Principal) -> Result<Arc<Extension>> {
         by.require("admin")?;
         let extension = self.came(name)?;
-        self.add_extension(&extension.source.clone(), by).await
+        self.add_package(&extension.source.clone(), &extension.files.clone(), by).await
     }
 
     /// Takes the package that came with this installation in place of the
@@ -131,22 +140,43 @@ impl Agents {
         let Some(installed) = installed else {
             return Err(Error::not_found(format!(
                 "`{name}` came with this installation and is not installed, so there is nothing to update; \
-                 `{} extension add {name}` installs it",
+                 `{} package add {name}` installs it",
                 brand::CLI
             )));
         };
-        let Some(differs) = differing(&installed.source, &came.source) else {
+        let Some(differs) = differing(&installed, &came) else {
             return Ok(Taken { extension: installed, differs: None });
         };
-        let extension = self.add_extension(&came.source.clone(), by).await?;
+        let extension = self.add_package(&came.source.clone(), &came.files.clone(), by).await?;
         Ok(Taken { extension, differs: Some(differs) })
     }
 
     /// Installs a package from its manifest, or replaces the one of that name.
     pub async fn add_extension(&self, source: &str, by: &Principal) -> Result<Arc<Extension>> {
+        self.add_package(source, &BTreeMap::new(), by).await
+    }
+
+    /// Reads a package from its manifest and the files of its folder beside
+    /// it (by where each is in it), refusing it in a sentence where it does
+    /// not check, and installing nothing.
+    pub fn read_package(source: &str, beside: &BTreeMap<String, String>) -> Result<Extension> {
+        Extension::load_package(source, beside).map_err(|problems| {
+            Error::invalid(format!("the package does not check: {}", problems.join("; ")))
+        })
+    }
+
+    /// Installs a package from its manifest and the files of its folder
+    /// beside it, or replaces the one of that name. What the manifest names
+    /// of those files is kept beside it; the rest are not.
+    pub async fn add_package(
+        &self,
+        source: &str,
+        beside: &BTreeMap<String, String>,
+        by: &Principal,
+    ) -> Result<Arc<Extension>> {
         // A package says what program this daemon runs: the owner's call.
         by.require("admin")?;
-        let extension = Extension::load(source).map_err(|problems| {
+        let extension = Extension::load_package(source, beside).map_err(|problems| {
             Error::invalid(format!("the package does not check: {}", problems.join("; ")))
         })?;
         let taken = self.inner.adapters.lock().expect("agents lock").contains_key(&extension.name)
@@ -176,6 +206,16 @@ impl Agents {
             std::fs::write(dir.join(REPLACED), was)?;
         }
         std::fs::write(dir.join(MANIFEST), source)?;
+        // What is beside it is what this package names, and nothing an
+        // earlier one of its name left.
+        let _ = std::fs::remove_dir_all(dir.join(extensions::brought::BEHAVIOURS));
+        for (file, text) in &extension.files {
+            let path = dir.join(file);
+            if let Some(folder) = path.parent() {
+                std::fs::create_dir_all(folder)?;
+            }
+            std::fs::write(path, text)?;
+        }
         let extension = Arc::new(extension);
         let name = extension.name.clone();
         self.inner.extensions.lock().expect("agents lock").insert(name.clone(), extension.clone());
@@ -186,22 +226,46 @@ impl Agents {
             // It may be replacing one of its name that did bring an agent.
             self.inner.adapters.lock().expect("agents lock").remove(&name);
         }
-        let blueprints: Vec<&String> = extension.blueprints.keys().collect();
+        let behaviours: Vec<&String> = extension.behaviours.keys().collect();
         let actions: Vec<&String> = extension.actions.values().map(|action| &action.spec.name).collect();
         let data = json!({
-            "extension": name, "program": extension.program, "blueprints": blueprints, "actions": actions,
+            "package": name, "program": extension.program, "actions": actions,
+            "behaviours": behaviours,
         });
-        let _ = self.inner.journal.emit("extension.added", Source::actor(by.actor()), data).await;
+        let _ = self.inner.journal.emit("package.added", Source::actor(by.actor()), data).await;
+        self.say_retired(&extension, Source::actor(by.actor())).await;
         // One that says less of its program's sign-in than the one it
         // replaces: its agents may be in no kept channel any more.
         self.settle_kept().await;
         Ok(extension)
     }
 
+    /// Says once what a package's manifest still says that is no longer
+    /// run (its behaviours, and the files they linked): as the daemon
+    /// starts with it installed, or as it is installed. Said again only
+    /// when what it says of them changes; one that says none forgets it.
+    pub(crate) async fn say_retired(&self, extension: &Extension, source: Source) {
+        let journal = &self.inner.journal;
+        let said = journal.kv_get(crate::RETIRED_SAID, &extension.name).await.ok().flatten();
+        let now = json!(extension.retired);
+        if extension.retired.is_empty() {
+            if said.is_some() {
+                let _ = journal.kv_set(crate::RETIRED_SAID, &extension.name, &serde_json::Value::Null).await;
+            }
+            return;
+        }
+        if said.as_ref() == Some(&now) {
+            return;
+        }
+        let data = json!({ "package": extension.name, "retired": now });
+        let _ = journal.emit("package.retired", source, data).await;
+        let _ = journal.kv_set(crate::RETIRED_SAID, &extension.name, &now).await;
+    }
+
     /// Removes a package. Slots that ran on it keep their settings and say,
     /// when next asked to work, that there is nothing to run them. The
-    /// blueprints it brought can no longer be applied or called; an instance
-    /// of one keeps the definition it was given and runs on.
+    /// behaviours it brought are no longer found by name; an instance of
+    /// one keeps the version it was given and runs on.
     pub async fn remove_extension(&self, name: &str, by: &Principal) -> Result<()> {
         by.require("admin")?;
         if self.inner.extensions.lock().expect("agents lock").remove(name).is_none() {
@@ -210,8 +274,8 @@ impl Agents {
         self.inner.adapters.lock().expect("agents lock").remove(name);
         self.inner.models.lock().expect("agents lock").remove(name);
         let _ = std::fs::remove_dir_all(self.inner.config.extensions.join(name));
-        let data = json!({ "extension": name });
-        let _ = self.inner.journal.emit("extension.removed", Source::actor(by.actor()), data).await;
+        let data = json!({ "package": name });
+        let _ = self.inner.journal.emit("package.removed", Source::actor(by.actor()), data).await;
         Ok(())
     }
 }

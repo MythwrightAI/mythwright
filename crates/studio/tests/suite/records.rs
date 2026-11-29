@@ -201,7 +201,7 @@ async fn what_a_blueprints_step_does_to_a_record_is_said_of_the_blueprint() {
     let rig = planned("local").await;
     let records = &rig.studio.records;
     let step = Through {
-        blueprint: "plan".into(),
+        behaviour: "plan".into(),
         source: Source::instance("inst_1"),
         wrote: None,
         decided: None,
@@ -260,9 +260,9 @@ async fn what_is_said_on_a_record_is_kept_in_its_history_whatever_it_is_a_record
         rig.studio.board.add("shop", "Ship it", "", None, vec!["urgent".into()], &ada()).await.unwrap();
     let sprint =
         records.add("shop", "sprints", data(json!({ "title": "November" })), &ada(), None).await.unwrap();
-    // A step of a blueprint, acting with Ada's authority.
+    // A step of a behaviour, acting with Ada's authority.
     let round = Through {
-        blueprint: "std/lane-round".into(),
+        behaviour: "std/lane-round".into(),
         source: Source { instance: Some("in_1".into()), ..Source::actor("user:ada") },
         wrote: None,
         decided: None,
@@ -286,7 +286,7 @@ async fn what_is_said_on_a_record_is_kept_in_its_history_whatever_it_is_a_record
         [
             "ada added it to draft",
             "ada said: Customers keep asking for this.",
-            // What a blueprint's step said is the factory's bot's saying.
+            // What a behaviour's step said is the factory's bot's saying.
             "conductor said: Waiting on an answer.",
         ]
     );
@@ -342,10 +342,10 @@ async fn what_is_said_is_private_unless_it_is_marked_public_and_said_with_a_key_
         .unwrap();
     rig.studio.collections.ensure("shop", "plans", spec, None, &ada()).await.unwrap();
     let plan = records.add("shop", "plans", data(json!({ "title": "Spring" })), &ada(), None).await.unwrap();
-    // A key of Ada's, and a step of a blueprint applied with it.
+    // A key of Ada's, and a step of a behaviour applied with it.
     let key = Principal { key: Some("key_1".into()), ..ada() };
     let step = Through {
-        blueprint: "season".into(),
+        behaviour: "season".into(),
         source: Source { instance: Some("in_1".into()), ..Source::actor("user:ada") },
         wrote: None,
         decided: None,
@@ -363,7 +363,7 @@ async fn what_is_said_is_private_unless_it_is_marked_public_and_said_with_a_key_
 
     // The event says the mark where there is one and nothing where there
     // is none; and who said it is the key, where it was said with one and
-    // by no step of a blueprint.
+    // by no step of a behaviour.
     let query = journal::EventQuery { topics: "record.commented".into(), limit: 100, ..Default::default() };
     let mut said = rig.journal.read(query).await.unwrap();
     said.sort_by_key(|event| event.seq);
@@ -443,7 +443,7 @@ async fn saying_something_on_a_record_needs_what_changing_that_kind_of_record_ne
 
 #[tokio::test]
 async fn a_collection_that_would_keep_nothing_of_what_is_said_refuses_it_and_says_what_to_do() {
-    // Sprints whose blueprint counts nothing as their history.
+    // Sprints whose behaviour counts nothing as their history.
     let rig = planned("local").await;
     let records = &rig.studio.records;
     let sprint =
@@ -452,12 +452,12 @@ async fn a_collection_that_would_keep_nothing_of_what_is_said_refuses_it_and_say
     assert_eq!(
         refused,
         "what is said on a record of `sprints` would be kept nowhere: `sprints` in `shop` keeps no history \
-         of it. The blueprint that declares `sprints` must count `record.commented` in its `history` \
+         of it. The behaviour that declares `sprints` must count `record.commented` in its `history` \
          (`record.commented: \"{actor} said: {body}\"`), and be applied again"
     );
 
     // A board made before cards could be spoken on counts the board's own
-    // events and nothing of this one: it says to apply its blueprint again.
+    // events and nothing of this one: it says to apply its behaviour again.
     let old = json!(["board.item.*", "card.*"]);
     let columns = vec!["draft".to_string(), "done".to_string()];
     let spec = studio::board::spec(&columns, studio::Store::Local).with_history(&old).unwrap();
@@ -468,7 +468,7 @@ async fn a_collection_that_would_keep_nothing_of_what_is_said_refuses_it_and_say
         refused,
         format!(
             "what is said on a record of `board` would be kept nowhere: `board` in `shop` keeps no history \
-             of it. This board was made before cards could be spoken on: apply its blueprint again \
+             of it. This board was made before cards could be spoken on: apply its behaviour again \
              (`{} apply std/board --project shop`, or the project's own)",
             brand::CLI
         )
@@ -518,13 +518,13 @@ async fn a_record_is_found_by_its_id_whichever_table_owns_it_however_many_words_
         // a table called in two: nothing in an id says where its
         // project's name ends and its table's begins.
         for (project, table) in [("Shop", "Open questions"), ("Shop Open", "notes"), ("Shop Open", "to-do")] {
-            if rig.studio.projects.dir_of(&blueprint::expr::slug(project)).is_none() {
+            if rig.studio.projects.dir_of(&kernel::text::slug(project)).is_none() {
                 rig.studio.projects.create(project, None, &ada()).await.unwrap();
             }
             let fields =
                 json!({ "title": { "type": "text", "required": true }, "size": { "type": "number" } });
             let spec = Spec::read(&fields, &json!(null), Some(store)).unwrap();
-            let project = blueprint::expr::slug(project);
+            let project = kernel::text::slug(project);
             collections.ensure(&project, table, spec, None, &ada()).await.unwrap();
         }
         for (project, table, id) in [
@@ -691,7 +691,7 @@ async fn a_step_that_moves_a_card_an_agent_decided_is_the_agents_and_leaves_a_ca
     // A rung of the chain, acting with Ada's authority as the lead decided,
     // having looked at the card before it was ever moved.
     let rung = Through {
-        blueprint: "std/chain-wait".into(),
+        behaviour: "std/chain-wait".into(),
         source: Source { instance: Some("in_1".into()), ..Source::actor("user:ada") },
         wrote: None,
         decided: Some("agent:shop-lead-1".into()),

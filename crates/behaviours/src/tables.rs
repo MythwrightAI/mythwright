@@ -1,0 +1,236 @@
+//! The fleet's tables, declared: the team (`agents`) and the board's rows
+//! (`stages`, `segments`, `actions`), each as `collection.ensure` takes
+//! it, word for word what `std/fleet`'s text declared. These are
+//! settings: rows that say what exists and who does what, mirrored by the
+//! project's settings files (`teams/<project>.toml`, `boards/…`), with
+//! nothing worked out here. What each field means is in the text this
+//! stands in for (`blueprints/std/fleet.bp`) and `docs/working/fleet.md`.
+
+use serde_json::{Value, json};
+
+/// What every table of the fleet's keeps of each row's history.
+fn history(commented: bool) -> Value {
+    let mut said = json!({
+        "record.created": "{actor} added it",
+        "record.updated": "{actor} changed its {changed}",
+        "record.asked": "{actor} asked to change its {cells}[: {why}]",
+        "record.ask.declined": "{actor} declined a change of it[: {why}]",
+        "record.removed": "{actor} took it away",
+    });
+    if commented {
+        said["record.commented"] = json!("{actor} said: {body}");
+    }
+    said
+}
+
+/// The fleet's choices, offered to whoever fills a cell.
+const ROLES: [&str; 3] = ["architect", "worker", "reviewer"];
+const PICKS: [&str; 4] = ["first", "turn", "least", "rank"];
+
+/// Who is in the fleet: a row is so many agents of one role.
+pub fn agents(project: &Value) -> Value {
+    json!({
+        "name": "agents",
+        "project": project,
+        "takes": "agents:write",
+        "beside": "board",
+        "groups": [
+            { "Who they are": ["role", "count", "rank"] },
+            { "What they are told": ["prompt", "told", "listens", "plans"] },
+            { "What they may ask": ["holds"] },
+            { "How their program works": ["permission", "adapter", "model", "outlives", "web"] },
+            { "What their program can reach": ["wall", "reads", "changes", "git", "secrets"] },
+        ],
+        "fields": {
+            "title": { "type": "text", "required": true },
+            "role": { "type": "text", "suggests": ROLES },
+            "count": { "type": "number" },
+            "rank": { "type": "number" },
+            "adapter": { "type": "text" },
+            "model": { "type": "text" },
+            "permission": { "type": "choice", "of": ["read", "edit", "full"], "takes": { "full": "shell" }, "stands": true },
+            "holds": {
+                "type": "list",
+                "takes": "each",
+                "unsaid": ["projects", "channels", "board", "records", "blueprints:read", "agents:read", "fleet:read", "search"],
+            },
+            "wall": { "type": "choice", "of": ["on", "off"], "takes": { "off": "shell" }, "stands": true },
+            "reads": { "type": "list", "takes": "shell", "stands": true },
+            "changes": { "type": "list", "takes": "shell", "stands": true },
+            "git": { "type": "choice", "of": ["off", "read", "commit", "write"] },
+            "secrets": { "type": "list", "takes": "secrets:use", "stands": true },
+            "outlives": { "type": "choice", "of": ["on", "off"], "takes": { "on": "shell" } },
+            "web": { "type": "choice", "of": ["on", "off"], "takes": { "on": "shell" } },
+            "listens": { "type": "flag" },
+            "plans": { "type": "flag" },
+            "told": { "type": "text" },
+            "prompt": { "type": "text" },
+        },
+        "views": { "agents": { "kind": "table" } },
+        "history": history(true),
+    })
+}
+
+/// What is done with a card: a row is a column, and what the agents of a
+/// role do with the cards there.
+pub fn stages(project: &Value) -> Value {
+    json!({
+        "name": "stages",
+        "project": project,
+        "takes": "agents:write",
+        "steers": "agents",
+        "beside": "board",
+        "about": "column",
+        "fields": {
+            "title": { "type": "text", "required": true, "takes": "board:write", "stands": true },
+            "column": { "type": "text" },
+            "does": { "type": "text", "suggests": ["plan", "work", "review"] },
+            "role": { "type": "text", "suggests": ROLES },
+            "picks": { "type": "choice", "of": PICKS },
+            "seats": { "type": "number" },
+            "needed": { "type": "number" },
+            "seating": { "type": "choice", "of": ["together", "each"] },
+            "decides": { "type": "choice", "of": ["enough", "all"] },
+            "next": { "type": "choice", "of": ["first", "last", "priority"] },
+            "at_once": { "type": "number" },
+            "next_after": { "type": "choice", "of": ["handed", "merged"] },
+            "review": { "type": "text", "suggests": ["std/review"] },
+            "proposal": { "type": "text", "suggests": ["std/proposal"] },
+            "pass": { "type": "text" },
+            "fail": { "type": "text" },
+            "rounds": { "type": "number" },
+            "most": { "type": "number" },
+            "merge": { "type": "flag", "takes": { "true": "projects:write" }, "stands": true },
+            "by_hand": { "type": "choice", "of": ["leave", "merge"] },
+            "merges": { "type": "text", "suggests": ["std/merge-each", "std/merge-train"], "takes": "projects:write" },
+            "into": { "type": "text", "takes": "projects:write" },
+            "routes": { "type": "text", "suggests": ["std/next-column"] },
+            "reroute": { "type": "choice", "of": ["new", "waiting", "unlanded"] },
+            "after": { "type": "text", "takes": "shell" },
+            "after_fail": { "type": "choice", "of": ["card", "revert"] },
+            "size": { "type": "number" },
+            "wait": { "type": "text" },
+            "gates": { "type": "text", "takes": "shell" },
+            "on_fail": { "type": "choice", "of": ["back", "fix"] },
+            "fixer": { "type": "text" },
+            "in_flight": { "type": "choice", "of": ["finish", "restart"] },
+            "reports": { "type": "choice", "of": ["trouble", "verdicts"] },
+            "after_restart": { "type": "choice", "of": ["again", "leave"] },
+            "restarts": { "type": "number" },
+            "refused_means": { "type": "choice", "of": ["note", "blocked"] },
+            "moved_away": { "type": "choice", "of": ["stop", "finish"] },
+            "finish": { "type": "list" },
+            "later": { "type": "list" },
+            "lasts": { "type": "text" },
+        },
+        "views": { "stages": { "kind": "table" } },
+        "history": history(true),
+    })
+}
+
+/// What more is done with a card where it is: a row is one small thing,
+/// the stage whose list it is in, and where in that list.
+pub fn segments(project: &Value) -> Value {
+    json!({
+        "name": "segments",
+        "project": project,
+        "takes": "agents:write",
+        "steers": "agents",
+        "beside": "board",
+        "fields": {
+            "title": { "type": "text", "required": true },
+            "stage": { "type": "text" },
+            "order": { "type": "number" },
+            "does": { "type": "text", "suggests": ["std/run"] },
+            "role": { "type": "text" },
+            "picks": { "type": "choice", "of": PICKS },
+            "seats": { "type": "number" },
+            "needed": { "type": "number" },
+            "ends": { "type": "list" },
+            "yes": { "type": "text" },
+            "no": { "type": "text" },
+            "rounds": { "type": "number" },
+            "command": { "type": "text", "takes": "shell", "stands": true },
+            "with": { "type": "list", "takes": ["shell", "secrets:use"], "stands": true },
+            "record_to": { "type": "text", "takes": "shell", "stands": true, "suggests": ["test-runs"] },
+            "warn_after": { "type": "text", "suggests": ["20m"] },
+            "item": { "type": "text" },
+            "labelled": { "type": "text" },
+            "part_of": { "type": "text" },
+        },
+        "views": { "segments": { "kind": "table" } },
+        "history": history(true),
+    })
+}
+
+/// What is pressed on a card in a column, as a button.
+pub fn actions(project: &Value) -> Value {
+    json!({
+        "name": "actions",
+        "project": project,
+        "model": "action",
+        "takes": "agents:write",
+        "beside": "board",
+        "about": "column",
+        "fields": {
+            "title": { "type": "text", "required": true },
+            "name": { "type": "text" },
+            "column": { "type": "text" },
+            "who": { "type": "choice", "of": ["anyone", "person"] },
+            "scope": { "type": "text" },
+            "holds": { "type": "flag" },
+            "again": { "type": "flag" },
+            "says": { "type": "text" },
+        },
+        "views": { "actions": { "kind": "table" } },
+        "history": history(false),
+    })
+}
+
+/// Who is in the fleet when it is first made: the rows the project's
+/// `agents` starts with, and what is done with a card.
+pub fn first_agents() -> Value {
+    json!([
+        {
+            "title": "architect", "role": "architect", "count": 1, "wall": "on", "listens": true, "plans": true,
+            "told": "You are an architect of this project. People talk changes over with you in its channel, and you plan them; you do not make them yourself. Ask what you need to know before you plan. Asked to put cards that are on the board already in order, add a feature that gathers them and say that you have: `mw record add <project> features title=<what they come to> status=backlog gathers=<card>,<card>`, or `labelled=<label>` in place of `gathers` for every card that carries a label. It is then put to whoever plans features, and its plan is a person's to accept: do not move it on yourself.",
+        },
+        {
+            "title": "worker", "role": "worker", "count": 1, "wall": "on", "permission": "edit",
+            "told": "You work the cards of this project's board, one at a time. Do what the card asks and no more, and say plainly what you did and what is left.",
+        },
+        {
+            "title": "reviewer", "role": "reviewer", "count": 0, "wall": "on", "permission": "read",
+            "told": "You look over work others did on the cards of this project's board. You change nothing yourself. You say what is wrong exactly enough for whoever did the work to put it right, or that nothing is.",
+        },
+    ])
+}
+
+/// What is done with a card when the fleet is first made.
+pub fn first_stages() -> Value {
+    json!([
+        { "title": "work", "column": "ready", "does": "work", "role": "worker", "pass": "review" },
+        {
+            "title": "review", "column": "review", "does": "review", "role": "reviewer", "pass": "done",
+            "fail": "doing", "rounds": 2, "merge": true, "in_flight": "finish",
+        },
+    ])
+}
+
+/// Each table a behaviour that ships declares and a project keeps, by
+/// the behaviour that declares it, with the fields it declares now: what
+/// such a table made by an earlier version is given of them as the
+/// daemon starts, where it lacks them (`setup::grown`). A table is the
+/// fleet's, or the board's, where the instance that declared it runs
+/// that behaviour; one somebody else declared under the same name is
+/// not.
+pub fn declared() -> Vec<(&'static str, &'static str, Value)> {
+    let fields = |table: Value| table["fields"].clone();
+    vec![
+        (crate::board::NAME, "board", crate::board::fields(json!(crate::board::COLUMNS))),
+        (crate::fleet::NAME, "agents", fields(agents(&Value::Null))),
+        (crate::fleet::NAME, "stages", fields(stages(&Value::Null))),
+        (crate::fleet::NAME, "segments", fields(segments(&Value::Null))),
+        (crate::fleet::NAME, "actions", fields(actions(&Value::Null))),
+    ]
+}

@@ -26,7 +26,6 @@ studio = { workspace = true }
 serde_json = { workspace = true }
 
 [dev-dependencies]
-blueprint = { workspace = true }
 talk = { workspace = true }
 tokio = { workspace = true }
 

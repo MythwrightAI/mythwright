@@ -29,7 +29,6 @@ use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex, OnceLock, RwLock, Weak};
 
 use kernel::{Error, Result};
-use runs::InstanceInfo;
 
 use crate::engine::{Engine, Inner};
 
@@ -134,12 +133,12 @@ impl Engine {
     }
 
     /// Refuses what somebody applies while nothing new is begun.
-    pub(crate) fn not_while_held(&self, blueprint: &str) -> Result<()> {
+    pub(crate) fn not_while_held(&self, behaviour: &str) -> Result<()> {
         if !self.holds_new_work() {
             return Ok(());
         }
         Err(Error::conflict(format!(
-            "`{blueprint}` was not applied: the daemon is draining to stop, and begins nothing new. Apply it again \
+            "`{behaviour}` was not applied: the daemon is draining to stop, and begins nothing new. Apply it again \
              once it is started again (`{} up`)",
             brand::CLI
         )))
@@ -263,13 +262,13 @@ impl Engine {
         false
     }
 
-    /// The blueprint an instance runs, by the name it was made with,
+    /// The behaviour an instance runs, by the name it was made with,
     /// where some conductor has it in hand: asks nothing of a database,
     /// so that what reads it as each event is heard (whose step said
     /// something of a record) costs nothing for what is under way.
     pub fn running_in_hand(&self, id: &str) -> Option<String> {
         let live = self.every().iter().find_map(|one| one.live(id))?;
-        Some(live.meta.lock().expect("live lock").blueprint.clone())
+        Some(live.meta.lock().expect("live lock").behaviour.clone())
     }
 
     /// Another conductor that keeps the instance `id`, where this one
@@ -379,15 +378,24 @@ impl Engine {
         (!Arc::ptr_eq(&keeper.inner, &self.inner)).then_some(keeper)
     }
 
-    /// Every instance that is alive, in whichever conductor's rows: for
-    /// what is tidied once for the factory as it starts, which must not
-    /// take what another conductor keeps for something that is gone.
-    pub(crate) async fn alive_everywhere(&self) -> Vec<InstanceInfo> {
-        let mut alive = self.live_instances().await;
-        for other in self.others() {
-            alive.extend(other.live_instances().await);
+    /// What an instance is called and what started it.
+    pub async fn above(&self, instance: &str) -> Option<(String, Option<String>)> {
+        if let Some(live) = self.live(instance) {
+            let meta = live.meta();
+            return Some((meta.key, meta.parent));
         }
-        alive
+        let info = match self.inner.store.instance(instance).await.ok().flatten() {
+            Some(info) => info,
+            // Another conductor's: asked of the one that keeps it.
+            None => return Box::pin(self.elsewhere(instance).await?.above(instance)).await,
+        };
+        Some((info.key, info.parent))
+    }
+
+    /// The conductor that keeps what is `project`'s, or this one where
+    /// the project has none of its own.
+    pub(crate) async fn keeper_of(&self, project: &str) -> Engine {
+        self.of(Some(project)).await.unwrap_or_else(|_| self.clone())
     }
 
     /// Lets go of every conductor beside the factory's own, each

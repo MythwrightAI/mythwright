@@ -17,13 +17,14 @@ test = false
 doctest = false
 
 [dependencies]
-blueprint = { workspace = true }
+behaviour = { workspace = true }
 kernel = { workspace = true }
 journal = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
 rusqlite = { workspace = true }
 tokio = { workspace = true }
+regex-lite = { workspace = true }
 
 [[test]]
 name = "suite"

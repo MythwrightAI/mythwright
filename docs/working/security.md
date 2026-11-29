@@ -29,6 +29,22 @@ with more authority than whoever asked for it.
     it merges for whoever moved a card).
   Something new of this kind is checked the same way and has a test that
   tries it with a key with fewer scopes (`crates/api/tests/suite/held.rs`).
+- A change is never refused once it is made. A route that changes
+  something and then reads for its answer, or makes a second change,
+  under another scope either asks everything that takes before the first
+  change (the documents a channel keeps, `routes/channeldocs.rs`; an ask
+  decided or taken back, `may_be_shown` in `routes/asked.rs`; a page
+  followed, `follows::followed`; a card passed from a told line, which is
+  approved in the one write of its move or press, after all either asks,
+  `told::press` over `Board::move_approved` and `Board::press`; a card changed and moved at
+  once, `item_change` in `routes/collab.rs`; an agent given scopes and
+  moved at once, `byhand::may_give_and_move`), or answers with what the
+  scope it changed with may know (the inbox's marks, `changed` in
+  `routes/inbox.rs`: a key with `inbox:write` alone is told the line's id,
+  `read` and `away`, and no count). Each has a test in which the second
+  part is refused (a key holding only one of the scopes, a column the
+  board has not got, work in hand) and nothing is written or said.
+  Something new that does both does one of these.
 - Every described event says who may hear it, with
   `blueprint::events::heard` at the end of its crate's `events.rs`; one
   left out is heard by `admin` only.
@@ -162,6 +178,11 @@ with more authority than whoever asked for it.
 
 ## Keys
 
+- What a key is for, how a service carries it and what each route takes
+  is written for an outside reader in [docs/api.md](../api.md) and
+  [docs/api/routes.md](../api/routes.md). A route added or changed in
+  what it takes is changed there too; the API suite's `routed.rs` fails
+  on a route served and not written down.
 - A key made with no scopes holds its maker's. A test that wants a
   member's key asks for `MEMBER_SCOPES`.
 - A withdrawn key stops what it applied (`people::keys`, then
@@ -189,6 +210,9 @@ with more authority than whoever asked for it.
   too.
 
 ## Events from outside and callers
+
+- How a service says an event, with a key or as a caller, is written for
+  it in [docs/api.md](../api.md), *Saying events from outside*.
 
 - An event emitted from outside (`api::routes::outside`) needs a key with
   `emit:<topic>`, and never one of the system's own topics. A key in an
@@ -245,7 +269,7 @@ with more authority than whoever asked for it.
   takes (`permission: full` says `takes: { full: shell }`).
 - A cell whose value lets something with more authority do more beside
   cells that say what that does says `stands` (`Field::stands`,
-  `crates/studio/src/stood.rs`): while the record says that value, adding
+  `crates/typed/src/stood.rs`): while the record says that value, adding
   it or changing any cell of it takes what the value took, checked on the
   record as written in `fields::may_set`, so every door that writes cells
   asks it. In `std/fleet`: an agent's `wall`, `permission`, `reads`,
@@ -302,7 +326,7 @@ with more authority than whoever asked for it.
   when a history is read.
 - An event a step emits itself (`emit`) carries no `through`; the history
   keeper finds the blueprint from the emitting instance (`studio::through`,
-  `Engine::running_in_hand`, else `runs::blueprint_kept`) without waiting.
+  `Engine::running_in_hand`, else `runs::behaviour_kept`) without waiting.
   Checked by `lanes.rs` and the studio suite's `stepped.rs`.
 - Where a step is told whose work it records (`wrote`, an agent's actor
   only), the event and line name the agent (`kernel::worded::from_what`).

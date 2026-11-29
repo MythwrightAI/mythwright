@@ -42,11 +42,11 @@ pub fn routes() -> Router<App> {
 /// Stops the daemon, and with it whatever is keeping it running. What it
 /// runs is left running, as when it stops for any other reason.
 ///
-/// Told a step (`at`, and `of` for the blueprint it is a step of), it
+/// Told a step (`at`, and `of` for the behaviour it is a step of), it
 /// stops when such a step next begins instead of now: the journal keeps
 /// that step's beginning and nothing said after it, so that what the
 /// daemon is started on again is what one that went at that instant would
-/// have left. That is for seeing what a blueprint does about being cut
+/// have left. That is for seeing what a behaviour does about being cut
 /// off there, in a factory to one side.
 ///
 /// It is the owner's to ask. Where nobody owns the installation yet there
@@ -111,16 +111,16 @@ async fn drain(
 }
 
 /// Has the journal shut as a step called `step` begins, of `of` if a
-/// blueprint is named and of anything if none is, and the daemon stop
+/// behaviour is named and of anything if none is, and the daemon stop
 /// once it has.
 async fn stop_at(app: &App, step: String, of: Option<String>) -> ApiResult<()> {
-    // Which blueprint each instance runs: what is alive now, and whatever
+    // Which behaviour each instance runs: what is alive now, and whatever
     // starts between now and the step.
     let mut runs = std::collections::HashMap::new();
     if of.is_some() {
         let filter = InstanceFilter { live_only: true, limit: 100_000, ..Default::default() };
         for instance in app.engine.instances(filter).await? {
-            runs.insert(instance.id, instance.blueprint);
+            runs.insert(instance.id, instance.behaviour);
         }
     }
     let runs = std::sync::Mutex::new(runs);
@@ -128,12 +128,12 @@ async fn stop_at(app: &App, step: String, of: Option<String>) -> ApiResult<()> {
         let Some(instance) = &event.source.instance else { return false };
         let mut runs = runs.lock().expect("stop lock");
         if event.topic == "instance.started" {
-            let blueprint = event.data["blueprint"].as_str().unwrap_or_default();
-            runs.insert(instance.clone(), blueprint.to_string());
+            let behaviour = event.data["behaviour"].as_str().unwrap_or_default();
+            runs.insert(instance.clone(), behaviour.to_string());
         }
         event.topic == "step.started"
             && event.source.step.as_deref() == Some(step.as_str())
-            && of.as_ref().is_none_or(|of| runs.get(instance) == Some(of))
+            && of.as_ref().is_none_or(|of| runs.get(instance).is_some_and(|runs| same_name(runs, of)))
     });
     let app = app.clone();
     tokio::spawn(async move {
@@ -141,6 +141,12 @@ async fn stop_at(app: &App, step: String, of: Option<String>) -> ApiResult<()> {
         app.stop.notify_one();
     });
     Ok(())
+}
+
+/// Whether what an instance runs is what `of` names: a text by its name,
+/// or a behaviour by its name, whichever version it is.
+fn same_name(runs: &str, of: &str) -> bool {
+    runs == of || behaviour::split(runs).is_some_and(|(named, _)| named == of)
 }
 
 /// Everything the fleet is (this device and the others, what runs, who
@@ -277,7 +283,6 @@ async fn readable(
     let reads = match hit.kind.as_str() {
         "message" => "channels:read",
         "card" => "board:read",
-        "blueprint" => "blueprints:read",
         "record" | "topic" => "records:read",
         _ => "projects:read",
     };
@@ -365,13 +370,13 @@ async fn metrics(
 }
 
 /// Series as they are handed out: each says what its values are of where
-/// its name does (`unit`: `usd`, `tokens`, ...; [`blueprint::labels::unit`]),
+/// its name does (`unit`: `usd`, `tokens`, ...; [`behaviour::labels::unit`]),
 /// so that whatever shows one adds it up and writes it as that, and
 /// nothing that shows measurements keeps a list of names. One that says
 /// nothing is a length of time, in milliseconds.
 pub(crate) fn with_units(series: Vec<journal::MetricSeries>) -> Value {
     let said = |one: journal::MetricSeries| {
-        let unit = blueprint::labels::unit(&one.name);
+        let unit = behaviour::labels::unit(&one.name);
         let mut one = json!(one);
         if let Some(unit) = unit {
             one["unit"] = json!(unit);
@@ -384,7 +389,7 @@ pub(crate) fn with_units(series: Vec<journal::MetricSeries>) -> Value {
 /// A length of time as it is written in a query, or `default`.
 fn millis(text: &Option<String>, default: u64) -> Result<u64, Error> {
     match text {
-        Some(text) => blueprint::duration::parse(text).map_err(Error::invalid),
+        Some(text) => kernel::duration::parse(text).map_err(Error::invalid),
         None => Ok(default),
     }
 }
@@ -409,7 +414,7 @@ struct LabelsQuery {
     labels: Option<String>,
 }
 
-/// The labels blueprints gave to what was measured, each with the values it
+/// The labels behaviours gave to what was measured, each with the values it
 /// has: what there is to split measurements by and to narrow them to,
 /// besides what every measurement says of itself.
 async fn metric_labels(
@@ -425,7 +430,7 @@ async fn metric_labels(
         labels: pairs(&query.labels),
         ..MetricQuery::default()
     };
-    let found = app.journal.metric_labels(asked, blueprint::labels::TAKEN).await?;
+    let found = app.journal.metric_labels(asked, behaviour::labels::TAKEN).await?;
     Ok(Json(json!({ "labels": found })))
 }
 
@@ -497,7 +502,7 @@ async fn name_remove(
     Ok(Json(json!({ "name": name, "names": app.names.told() })))
 }
 
-/// What the factory's blueprints speak as in a channel: the one bot's
+/// What the factory's behaviours speak as in a channel: the one bot's
 /// name, and what it takes when it is spoken to, for whoever shows that
 /// where it is written to.
 async fn speaker(State(app): State<App>, Auth(who): Auth) -> ApiResult<Json<Value>> {
@@ -522,7 +527,7 @@ async fn speaker_call(
     Json(body): Json<Value>,
 ) -> ApiResult<Json<Value>> {
     who.require("admin")?;
-    let name = blueprint::expr::slug(required(&body, "name")?);
+    let name = kernel::text::slug(required(&body, "name")?);
     // What is said to a name is said to one thing: an agent is spoken to
     // by its name, and the bot by its own.
     if app.agents.slots().await?.iter().any(|slot| slot.name == name) {
@@ -540,7 +545,7 @@ async fn speaker_call(
 async fn invite(State(app): State<App>, Auth(who): Auth, Json(body): Json<Value>) -> ApiResult<Json<Value>> {
     let lasts = match text(&body, "expires").filter(|said| !said.trim().is_empty()) {
         Some(said) => {
-            Some(std::time::Duration::from_millis(blueprint::duration::parse(said).map_err(|why| {
+            Some(std::time::Duration::from_millis(kernel::duration::parse(said).map_err(|why| {
                 Error::invalid(format!(
                     "`{said}` is not how long an invitation works: {why}. Say it as 2d or 12h"
                 ))
@@ -582,7 +587,7 @@ struct RevokeQuery {
 
 /// An instance a key applied, as a withdrawing says it.
 fn applied_said(one: &conductor::InstanceInfo) -> Value {
-    json!({ "id": one.id, "blueprint": one.blueprint, "key": one.key, "project": one.project })
+    json!({ "id": one.id, "behaviour": one.behaviour, "key": one.key, "project": one.project })
 }
 
 /// What withdrawing the key `id` would come to, asked first so that

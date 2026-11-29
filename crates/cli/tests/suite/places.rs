@@ -1,4 +1,4 @@
-//! Where a program reads its blueprints, packages and client from: the
+//! Where a program reads its packages and client from: the
 //! checkout it was built in while it is run from there, and never from a
 //! copy of it anywhere else.
 
@@ -139,7 +139,7 @@ pub(crate) fn copied(name: &str) -> (Folder, PathBuf) {
 async fn a_copy_of_the_program_in_a_folder_of_its_own_reads_nothing_from_the_checkout_it_was_built_in() {
     // What there is to read, or this would say nothing.
     let checkout = checkout();
-    assert!(checkout.join("blueprints/std").is_dir() && checkout.join("extensions/reserved").is_file());
+    assert!(checkout.join("extensions/reserved").is_file());
 
     let (_made, app) = copied("alone");
     let copy = Started::from(&app.join(PROGRAM)).await;
@@ -158,11 +158,11 @@ async fn a_copy_of_the_program_in_a_folder_of_its_own_reads_nothing_from_the_che
     assert!(page.contains("a copy of the program on its own"), "{page}");
 
     copy.register().await;
-    let packages = copy.run(&["extension", "list"]).await;
+    let packages = copy.run(&["package", "list"]).await;
     assert!(!packages.contains("came with this installation"), "{packages}");
     assert!(copy.run(&["status"]).await.contains("A copy on its own: it changes only when it is replaced."));
 
-    // The standard blueprints are the ones built into it.
+    // The behaviours that ship are the ones built into it.
     copy.run(&["project", "create", "--bare", "Shop"]).await;
     let made = copy.run(&["apply", "std/board", "--project", "shop"]).await;
     assert!(made.contains(" ok in "), "{made}");
@@ -197,7 +197,7 @@ async fn a_copy_serves_the_client_and_offers_the_packages_that_are_beside_it() {
     assert_eq!(meta["client_build"], "beside-1");
 
     copy.register().await;
-    let offered = copy.run(&["extension", "list"]).await;
+    let offered = copy.run(&["package", "list"]).await;
     let came = format!("came with this installation, not installed: {}  (", name(one));
     assert!(offered.contains(&came), "{offered}");
     assert!(!others.is_empty(), "the checkout has more, which a copy does not offer");
@@ -207,14 +207,13 @@ async fn a_copy_serves_the_client_and_offers_the_packages_that_are_beside_it() {
 async fn run_from_where_it_was_built_the_program_reads_its_checkout() {
     let checkout = checkout();
     let built = Started::from(Path::new(BINARY)).await;
-    let blueprints = built.line("  blueprints  ").expect("it says where the blueprints are read from");
-    assert!(blueprints.contains(checkout.join("blueprints").to_str().unwrap()), "{blueprints}");
+    assert_eq!(built.line("  blueprints  "), None, "{:?}", built.said);
     let which = built.line("  program  ").unwrap();
     assert!(which.contains(&format!("run from its checkout at {}", checkout.display())), "{which}");
     assert_eq!(built.runs_from().await, "checkout");
 
     built.register().await;
-    let packages = built.run(&["extension", "list"]).await;
+    let packages = built.run(&["package", "list"]).await;
     assert!(packages.contains("came with this installation, not installed: "), "{packages}");
     assert!(built.run(&["status"]).await.contains("Run from its checkout"));
 

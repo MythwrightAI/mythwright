@@ -55,7 +55,7 @@ on:
     steps:
       read: { do: record.get, with: { id: "${event.data.id}" } }
       said: { do: log, with: { message: "it went ${event.data.chose.went} for ${steps.read.out.data.title}" } }
-      wrong: { do: fail, allow_failure: true, with: { message: "nothing is wrong with ${steps.read.out.data.title}" } }
+      wrong: { do: record.get, allow_failure: true, with: { id: "life-moods-${steps.read.out.data.title}" } }
 "#;
 
 /// What is of the private record and nowhere else: its id, which what is
@@ -253,11 +253,6 @@ on:
       lost:
         do: fail
         with: { message: "all is lost for ${steps.read.out.data.title}" }
-        retry: { max: 1, backoff: 0s }
-        on_start:
-          - { do: log, with: { message: "beginning with ${steps.read.out.data.title}" } }
-        on_fail:
-          - { do: record.get, with: { id: "life-nowhere-${steps.read.out.data.title}" } }
   troubled:
     event: run.failed
     scope: own
@@ -402,9 +397,6 @@ async fn what_a_run_says_of_itself_is_told_only_to_whoever_may_be_told_what_set_
         ("run.started", ""),
         ("step.started", ""),
         ("log.line", "it went badly for quince"),
-        ("log.line", "beginning with quince"),
-        ("step.retrying", "all is lost for quince"),
-        ("hook.failed", "life-nowhere-quince"),
         ("step.failed", "all is lost for quince"),
         ("step.finished", ""),
         ("run.failed", "all is lost for quince"),
@@ -718,6 +710,14 @@ const READ_AND_NOT_HANDED_THERE: &[(&str, &str, usize, &str)] = &[
          why it failed, which `project.environment.ran` and the environment's page say already to them",
     ),
     (
+        "crates/api/src/routes/behaved.rs",
+        "let recent = app.engine.recent_runs(READ, Some(project.clone())).await?;",
+        1,
+        "a project's latest runs, read to be shared out among the behaviours they are runs of on its \
+         Behaviours page: each a behaviour's is handed out through `handed::runs` where it is picked, and \
+         the rest are read no further",
+    ),
+    (
         "crates/gateway/src/actions.rs",
         "finished = engine.wait_run(run) => finished?,",
         1,
@@ -778,7 +778,7 @@ const SAID_AS_TAKING_NOTHING: &[(&str, &str, usize, &str)] = &[
     ),
     (
         "crates/conductor/src/child.rs",
-        "cx.engine.way_for(&start, &cx.source(Some(&step.id)), &mut labels)",
+        "cx.engine.way_for(&start, &cx.source(Some(&step.id)), &mut labels, said)",
         1,
         "a step starting something: who asks, handed to whatever answers for comparisons, which says under it \
          only that a call went on with a kept text (`instance.call_kept`): the text's doing, and no word of a run",
@@ -821,12 +821,6 @@ const SAID_AS_TAKING_NOTHING: &[(&str, &str, usize, &str)] = &[
         "..Source::default()",
         1,
         "that an instance taken down as a conductor starts is over: the instance's own",
-    ),
-    (
-        "crates/conductor/src/taking.rs",
-        "self.emit(\"system.texts\", Source::default(), said).await;",
-        1,
-        "how the factory takes texts being changed: no instance's and no run's",
     ),
     (
         "crates/conductor/src/letgo.rs",

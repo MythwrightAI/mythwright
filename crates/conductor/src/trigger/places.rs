@@ -1,8 +1,8 @@
 //! Where a handler begins among the events: a place in each journal it
 //! hears, given when the text that brings it is taken.
 
-use blueprint::{Blueprint, TriggerSource};
 use journal::Places;
+use runs::{Shape, TriggerSource};
 
 use super::everywhere;
 use crate::engine::{Engine, Live};
@@ -34,7 +34,7 @@ pub(crate) async fn prepare(engine: &Engine, live: &Live, during: Option<u64>) -
 /// [`prepare`], from a place that was taken earlier: before the text
 /// that brings the handlers was said to be taken ([`begins`]).
 pub(crate) async fn prepare_from(engine: &Engine, live: &Live, from: &Places) {
-    for (handler, journal, seq) in places_from(engine, live, &live.blueprint(), from).await {
+    for (handler, journal, seq) in places_from(engine, live, &live.shape(), from).await {
         let _ = engine.inner.store.set_place(&live.id, &handler, &journal, seq).await;
     }
 }
@@ -53,18 +53,18 @@ pub(crate) async fn begins(engine: &Engine, during: Option<u64>) -> Places {
     from
 }
 
-/// The handlers of events `blueprint` has that have no place yet in a
+/// The handlers of events `shape` has that have no place yet in a
 /// journal they hear, each with that journal's name and its place in
 /// `from`.
 pub(crate) async fn places_from(
     engine: &Engine,
     live: &Live,
-    blueprint: &Blueprint,
+    shape: &Shape,
     from: &Places,
 ) -> Vec<(String, String, u64)> {
     let store = &engine.inner.store;
     let mut places = Vec::new();
-    for trigger in &blueprint.triggers {
+    for trigger in &shape.triggers {
         if !matches!(trigger.source, TriggerSource::Event(_)) {
             continue;
         }
@@ -77,15 +77,15 @@ pub(crate) async fn places_from(
     places
 }
 
-/// Where each handler that `blueprint` brings to an instance begins:
+/// Where each handler that `shape` brings to an instance begins:
 /// those of its handlers of events that have no place yet, each with the
 /// place [`prepare`] would give it and what the journal it is a place in
 /// is called. For whoever writes a text as taken, to write with it.
 pub(crate) async fn places(
     engine: &Engine,
     live: &Live,
-    blueprint: &Blueprint,
+    shape: &Shape,
     during: Option<u64>,
 ) -> Vec<(String, String, u64)> {
-    places_from(engine, live, blueprint, &begins(engine, during).await).await
+    places_from(engine, live, shape, &begins(engine, during).await).await
 }

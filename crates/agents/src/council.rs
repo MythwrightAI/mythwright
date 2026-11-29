@@ -67,6 +67,9 @@ struct Rules {
     needed: i64,
     yes: String,
     no: String,
+    /// Decided only once every seat has said (`decides: all`), and not as
+    /// soon as it can be.
+    all: bool,
 }
 
 /// A count the step was handed, as a whole number: a row of a table may
@@ -83,6 +86,7 @@ impl Rules {
             needed: count(args, "needed").unwrap_or(0),
             yes: text(args, "yes").unwrap_or_else(|| YES.to_string()),
             no: text(args, "no").unwrap_or_else(|| NO.to_string()),
+            all: text(args, "decides").as_deref() == Some("all"),
         };
         // What makes no sense is said now, before anybody is asked.
         rules.count(&[]).map_err(ActionError::new)?;
@@ -272,6 +276,9 @@ async fn decide(agents: &Agents, cx: &ActionCx, rules: &Rules, seats: &[Seat]) -
 /// decided it is said the same way however they came in.
 fn counted(rules: &Rules, cast: &[Cast]) -> Result<Option<Value>, ActionError> {
     let votes: Vec<Vote> = cast.iter().map(|one| one.vote.clone()).collect();
+    if rules.all && (votes.len() as i64) < rules.seats {
+        return Ok(None);
+    }
     if rules.count(&votes).map_err(ActionError::new)?.came.is_empty() {
         return Ok(None);
     }

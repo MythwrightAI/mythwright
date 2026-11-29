@@ -22,14 +22,14 @@ const TRIAL: Series[] = [
   series('agent.cost_usd', { variant: 'b' }, stats(3, 0.021)),
   series('build', { variant: 'a' }, stats(3, 90_000)),
   series('build', { variant: 'b' }, stats(3, 60_000)),
-  series('step', { blueprint: 'std/working', step: 'work', variant: 'a' }, stats(3, 120_000)),
-  series('step', { blueprint: 'std/working', step: 'work', variant: 'b' }, stats(3, 180_000, 1)),
-  series('step', { blueprint: 'std/working', step: 'claim', variant: 'a' }, stats(3, 40)),
-  series('step', { blueprint: 'std/working', step: 'claim', variant: 'b' }, stats(3, 40)),
-  series('step', { blueprint: 'trial', step: 'a' }, stats(1, 121_000)),
-  series('run', { blueprint: 'std/working', flow: 'main', variant: 'a' }, stats(3, 121_000)),
-  series('run', { blueprint: 'std/working', flow: 'main', variant: 'b' }, stats(3, 181_000, 1)),
-  series('run', { blueprint: 'std/working', flow: 'on.done', variant: 'a' }, stats(1, 500)),
+  series('step', { behaviour: 'std/working', step: 'work', variant: 'a' }, stats(3, 120_000)),
+  series('step', { behaviour: 'std/working', step: 'work', variant: 'b' }, stats(3, 180_000, 1)),
+  series('step', { behaviour: 'std/working', step: 'claim', variant: 'a' }, stats(3, 40)),
+  series('step', { behaviour: 'std/working', step: 'claim', variant: 'b' }, stats(3, 40)),
+  series('step', { behaviour: 'trial', step: 'a' }, stats(1, 121_000)),
+  series('run', { behaviour: 'std/working', flow: 'main', variant: 'a' }, stats(3, 121_000)),
+  series('run', { behaviour: 'std/working', flow: 'main', variant: 'b' }, stats(3, 181_000, 1)),
+  series('run', { behaviour: 'std/working', flow: 'on.done', variant: 'a' }, stats(1, 500)),
 ];
 
 test('each measure is a row, and each value of the label a group of columns of it', () => {
@@ -48,14 +48,14 @@ test('each measure is a row, and each value of the label a group of columns of i
       ['Steps', '', [6, 6]],
       ['Steps', 'std/working · work', [3, 3]],
       ['Steps', 'std/working · claim', [3, 3]],
-      // What a blueprint named itself comes after what everything has.
+      // What a behaviour named itself comes after what everything has.
       ['build', '', [3, 3]],
     ],
   );
 });
 
 test('a measure with a great many parts shows those that took the most time', () => {
-  const steps = Array.from({ length: 30 }, (_, index) => series('step', { blueprint: 'big', step: `s${index}`, variant: 'a' }, stats(1, index)));
+  const steps = Array.from({ length: 30 }, (_, index) => series('step', { behaviour: 'big', step: `s${index}`, variant: 'a' }, stats(1, index)));
   const { rows } = compare([series('step', { variant: 'a' }, stats(30, 14.5)), ...steps], 'variant');
   assert.equal(rows.length, 21, 'the whole, and twenty of its parts');
   assert.deepEqual([rows[0]!.of, rows[1]!.of, rows[20]!.of], ['', 'big · s29', 'big · s10']);
@@ -135,8 +135,8 @@ test('a comparison can be narrowed to one value of another label', () => {
 test('the daemon is asked for every measure by the label, for steps and runs part by part, and only for what is wanted', () => {
   assert.deepEqual(asks('variant'), [
     { name: '*', by: 'variant' },
-    { name: 'step', by: 'variant,blueprint,step' },
-    { name: 'run', by: 'variant,blueprint,flow' },
+    { name: 'step', by: 'variant,behaviour,step' },
+    { name: 'run', by: 'variant,behaviour,flow' },
   ]);
   assert.equal(narrowedTo(null, ''), undefined);
   assert.equal(narrowedTo(['shop'], ''), 'project:shop');

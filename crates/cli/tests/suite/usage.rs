@@ -1,11 +1,11 @@
 use crate::{Rig, run_in, scratch};
 
 fn fleet_file() -> String {
-    brand::blueprint_file("fleet")
+    brand::text_file("fleet")
 }
 
 #[tokio::test(flavor = "multi_thread")]
-async fn help_is_short_names_the_product_and_carries_the_blueprint_reference() {
+async fn help_is_short_names_the_product_and_says_the_blueprint_language_is_retired() {
     let dir = scratch("help");
     let overview = run_in(&dir, "http://127.0.0.1:1", &[], &["help"]).await.ok();
     assert!(overview.starts_with(&format!("{}: a software factory", brand::DISPLAY)), "{overview}");
@@ -20,12 +20,13 @@ async fn help_is_short_names_the_product_and_carries_the_blueprint_reference() {
         "no command at all is help"
     );
 
-    let reference = run_in(&dir, "http://127.0.0.1:1", &[], &["help", "blueprints"]).await.ok();
-    assert!(
-        reference.starts_with("# Blueprints")
-            && reference.contains("## Hooks")
-            && reference.contains("## Expressions")
-    );
+    // The language that was removed has no help of its own: what runs is
+    // behaviours, whose help is there.
+    let removed = run_in(&dir, "http://127.0.0.1:1", &[], &["help", "blueprints"]).await;
+    assert_eq!(removed.code, 2, "{}", removed.err);
+    assert!(removed.err.contains("there is no help on `blueprints`"), "{}", removed.err);
+    let behaviours = run_in(&dir, "http://127.0.0.1:1", &[], &["help", "behaviours"]).await.ok();
+    assert!(behaviours.contains("behaviour load"), "{behaviours}");
 
     let unknown = run_in(&dir, "http://127.0.0.1:1", &[], &["frobnicate"]).await;
     assert_eq!(unknown.code, 2);
@@ -67,35 +68,21 @@ async fn the_first_run_story_from_a_terminal() {
     assert!(created.starts_with("project `riverside-shop` created at "), "{created}");
     assert!(created.contains("docs/overview.md"));
 
+    // The fleet that ships, for the project: who works it is its rows.
     let fleet = rig.run(&["fleet", "init", "riverside-shop"]).await.ok();
     assert!(
-        fleet.starts_with(&format!("@blueprints/{} is kept for `riverside-shop`.", fleet_file()))
-            && fleet.contains(&format!("{cli} apply fleet --project riverside-shop")),
+        fleet.starts_with("`riverside-shop` has its fleet")
+            && fleet.contains(&format!("{cli} record list riverside-shop agents")),
         "it says what to do next: {fleet}"
     );
-    let file = rig.placed("riverside-shop").join(fleet_file());
-    let file = file.to_str().unwrap();
-
-    assert_eq!(
-        rig.run(&["check", file, "--project", "riverside-shop"]).await.ok().trim(),
-        format!("{file}: ok")
-    );
-    let graph = rig.run(&["graph", file]).await.ok();
-    assert!(graph.starts_with("fleet: Runs the Riverside Shop factory."), "{graph}");
-    for expected in ["steps", "  fleet  call std/fleet"] {
-        assert!(graph.contains(expected), "the graph is missing {expected:?}:\n{graph}");
-    }
-
-    let applied = rig.run(&["apply", file, "--project", "riverside-shop"]).await.ok();
-    assert!(applied.contains("started; run run_") && applied.contains(" ok in "), "{applied}");
-    let again = rig.run(&["apply", file, "--project", "riverside-shop"]).await.ok();
+    assert!(!rig.placed("riverside-shop").join(fleet_file()).exists(), "no fleet text is written");
+    let again = rig.run(&["apply", "fleet", "--project", "riverside-shop"]).await.ok();
     assert!(again.contains("is already running this; nothing to do"), "{again}");
 
-    // The project's fleet, the fleet that ships under it, and what that
-    // keeps: its roles, and the pools that say how many cards are worked
+    // The fleet that ships, and what it keeps: its roles, and the pools that say how many cards are worked
     // and reviewed at once.
     let alive = rig.run(&["instances"]).await.ok();
-    for one in ["fleet", "std/fleet", "std/arrangement", "std/role", "std/working", "std/pool"] {
+    for one in ["std/fleet@34", "std/arrangement@22", "std/role@7", "std/working@18", "std/pool@10"] {
         assert!(
             alive.lines().any(|line| line.contains(&format!("  {one} ")) && line.contains("active")),
             "{alive}"
@@ -112,11 +99,11 @@ async fn the_first_run_story_from_a_terminal() {
             && said.contains("[Ada] Morning all"),
         "{said}"
     );
-    // What the fleet says is said by the factory's bot, and which blueprint
+    // What the fleet says is said by the factory's bot, and which behaviour
     // it was is on the message for whoever asks for all of it.
     let all = rig.run(&["read", "riverside-shop", "--json"]).await.ok();
     assert!(
-        all.contains("\"blueprint\": \"std/fleet\"") && all.contains("\"author\": \"bot:conductor\""),
+        all.contains("\"behaviour\": \"std/fleet@34\"") && all.contains("\"author\": \"bot:conductor\""),
         "{all}"
     );
     let speaker = rig.run(&["channel", "speaker"]).await.ok();
@@ -149,7 +136,7 @@ async fn the_first_run_story_from_a_terminal() {
     let missing = rig.run(&["post", "riverside-shop", "nothing", "--attach", "/no/such/file"]).await;
     assert!(missing.err.contains("cannot read /no/such/file to attach it"), "{}", missing.err);
 
-    // A project has no board until a blueprint makes one, and is told how.
+    // A project has no board until a behaviour makes one, and is told how.
     let none = rig.run(&["board", "riverside-shop"]).await;
     assert!(none.err.contains("has no board yet") && none.err.contains("apply `std/board`"), "{}", none.err);
     let made = rig.run(&["apply", "std/board", "--project", "riverside-shop"]).await.ok();
@@ -206,8 +193,8 @@ async fn the_first_run_story_from_a_terminal() {
     rig.run(&["board", "move", "riverside-shop-1", "backlog"]).await.ok();
     // A card that waits its turn, or on an answer, says so where the board is read.
     // (What looks after the board's cards puts those there; here a
-    // blueprint of the test's does, as it does.)
-    let marks = rig.dir.join(brand::blueprint_file("marks"));
+    // behaviour of the test's does, as it does.)
+    let marks = rig.dir.join(brand::text_file("marks"));
     let text = "blueprint: marks\npermissions: [board]\nsteps:\n  mark:\n    do: board.update\n    with:\n      id: riverside-shop-1\n      fields: { waiting: one card is worked at a time here, question: \"Which total?\" }\n";
     std::fs::write(&marks, text).unwrap();
     rig.run(&["apply", marks.to_str().unwrap(), "--project", "riverside-shop"]).await.ok();
@@ -254,12 +241,20 @@ async fn measurements_are_split_by_a_label_a_blueprint_gave_and_narrowed_to_anot
     let none = rig.run(&["metrics", "--labels"]).await.ok();
     assert!(none.contains("nothing measured in that window carries a label"), "{none}");
 
-    let file = rig.dir.join("trial.bp");
+    // What each step starts is measured under the labels the step gives it.
+    let place = rig.dir.join("trial");
+    std::fs::create_dir_all(&place).unwrap();
+    std::fs::write(
+        place.join("work.bp"),
+        "blueprint: work\nsteps:\n  one: { do: emit, with: { topic: trial.done } }\n",
+    )
+    .unwrap();
+    let file = place.join("trial.bp");
     std::fs::write(
         &file,
-        "blueprint: trial\npermissions: []\nsteps:\n  quick:\n    labels: { variant: a }\n    task:\n      \
-         work: { do: noop }\n  slow:\n    labels: { variant: b }\n    task:\n      work: { do: noop }\n      \
-         more: { do: noop }\n",
+        "blueprint: trial\nsteps:\n  quick: { labels: { variant: a }, call: work, as: quick }\n  \
+         slow: { labels: { variant: b }, call: work, as: slow }\n  \
+         slower: { labels: { variant: b }, call: work, as: slower }\n",
     )
     .unwrap();
     let file = file.to_str().unwrap();
@@ -272,8 +267,8 @@ async fn measurements_are_split_by_a_label_a_blueprint_gave_and_narrowed_to_anot
     let cart = rig.run(&["metrics", "step", "--by", "variant", "--label", "experiment=cart"]).await.ok();
     let rows: Vec<Vec<&str>> = cart.lines().map(|line| line.split_whitespace().collect()).collect();
     assert_eq!(rows[0][..2], ["what", "count"], "{cart}");
-    // The two tasks themselves are steps of the blueprint, under no variant.
-    assert_eq!(rows[1][..2], ["step", "2"], "{cart}");
+    // The three steps that start them are the trial's own, under no variant.
+    assert_eq!(rows[1][..2], ["step", "3"], "{cart}");
     assert_eq!(rows[2][..2], ["variant=a", "1"], "{cart}");
     assert_eq!(rows[3][..2], ["variant=b", "2"], "{cart}");
     let both = rig.run(&["metrics", "step", "--by", "variant"]).await.ok();
@@ -287,52 +282,6 @@ async fn measurements_are_split_by_a_label_a_blueprint_gave_and_narrowed_to_anot
 }
 
 #[tokio::test(flavor = "multi_thread")]
-async fn check_reports_like_a_compiler_and_fails_the_command() {
-    let rig = Rig::signed_in().await;
-    let file = rig.dir.join("broken.bp");
-    std::fs::write(&file, "blueprint: broken\nsteps:\n  build: { do: shel, with: { run: make } }\n  tell: { do: channel.post }\n").unwrap();
-    let file = file.to_str().unwrap();
-
-    let ran = rig.run(&["check", file]).await;
-    assert_eq!(ran.code, 1);
-    // Problems come in the order they appear in the file.
-    let lines: Vec<&str> = ran.out.lines().collect();
-    assert!(
-        lines[0].starts_with(&format!("{file}:1:1: warning: this blueprint declares no `permissions`")),
-        "{}",
-        lines[0]
-    );
-    assert_eq!(
-        lines[1],
-        format!("{file}:3:3: error: there is no action called `shel`; did you mean `shell`?")
-    );
-    assert!(
-        lines[2].starts_with(&format!("{file}:4:3: error: `channel.post` needs `channel`")),
-        "{}",
-        lines[2]
-    );
-
-    // Applying it is refused, and says the same.
-    let applied = rig.run(&["apply", file]).await;
-    assert_eq!(applied.code, 1);
-    assert!(applied.err.contains("there is no action called `shel`"), "{}", applied.err);
-
-    // With no daemon, what can be known from the file alone is still checked.
-    let offline = run_in(&rig.dir, "http://127.0.0.1:1", &[], &["check", file]).await;
-    assert_eq!(
-        offline.code, 0,
-        "the file is well formed; the daemon is needed to know `shel` does not exist"
-    );
-    assert!(offline.err.contains("actions and permissions were not checked"), "{}", offline.err);
-    std::fs::write(rig.dir.join("worse.bp"), "blueprint: worse\nsteps: [\n").unwrap();
-    let offline =
-        run_in(&rig.dir, "http://127.0.0.1:1", &[], &["check", rig.dir.join("worse.bp").to_str().unwrap()])
-            .await;
-    assert_eq!(offline.code, 1);
-    assert!(offline.out.contains("worse.bp:3:1: error: this `[` or `{` is never closed"), "{}", offline.out);
-}
-
-#[tokio::test(flavor = "multi_thread")]
 async fn a_failed_run_is_shown_step_by_step_and_fails_the_command() {
     let rig = Rig::signed_in().await;
     let file = rig.dir.join("fails.bp");
@@ -343,8 +292,8 @@ async fn a_failed_run_is_shown_step_by_step_and_fails_the_command() {
     let ran = rig.run(&["apply", file.to_str().unwrap(), "--param", "code=7"]).await;
     assert_eq!(ran.code, 1);
     assert!(ran.out.contains(" failed in "), "{}", ran.out);
-    for expected in
-        ["  first  ok", "  bad    failed", "exited with code 7: no such table", "  never  cancelled"]
+    // Each step says the action it was decided as; what was never decided has no step.
+    for expected in ["  first  (shell)  ok", "  bad    (shell)  failed", "exited with code 7: no such table"]
     {
         assert!(ran.out.contains(expected), "missing {expected:?} in:\n{}", ran.out);
     }
@@ -426,11 +375,12 @@ async fn an_action_is_listed_with_what_is_written_inside_its_arguments() {
     assert!(!table.contains("its `type` (text, choice"), "{table}");
     let plain = rig.run(&["actions", "agent.consult"]).await.ok();
     assert!(!plain.contains("inside `"), "an action that says nothing of it lists nothing: {plain}");
-    // And where the same is read in the client is said where the command is explained.
+    // And where what one behaviour may decide is read is said where the command is explained; of a Reference, nothing.
     let help = rig.run(&["help", "actions"]).await.ok();
-    assert!(help.contains("The client's Reference shows the same on one page"), "{help}");
+    assert!(help.contains("behaviour show <name>` what one may decide"), "{help}");
+    assert!(!help.contains("Reference"), "{help}");
     assert_eq!(rig.run(&["help", "action"]).await.ok(), help);
-    assert!(rig.run(&["help", "events"]).await.ok().contains("The client's Reference lists the\nsame kinds"));
+    assert!(!rig.run(&["help", "events"]).await.ok().contains("Reference"));
 }
 
 #[tokio::test(flavor = "multi_thread")]
@@ -506,7 +456,7 @@ async fn a_second_device_is_invited_on_the_hub_and_joins_with_the_invitation() {
     assert_eq!(
         joined.lines().next().unwrap(),
         format!(
-            "joined the fleet at {} ({own}); this device now does what that hub's blueprints send it, limited to: fleet, shell",
+            "joined the fleet at {} ({own}); this device now does what that hub's behaviours send it, limited to: fleet, shell",
             hub.url
         )
     );
@@ -544,7 +494,7 @@ async fn a_second_device_is_invited_on_the_hub_and_joins_with_the_invitation() {
     )
     .unwrap();
     let applied = hub.run(&["apply", file.to_str().unwrap()]).await.ok();
-    assert!(applied.contains("  there  ok"), "{applied}");
+    assert!(applied.contains("  there  (shell)  ok"), "{applied}");
     assert!(marker.exists());
 
     hub.run(&["device", "remove", "builder-1"]).await.ok();
@@ -563,23 +513,17 @@ async fn a_blueprint_that_ships_with_the_product_is_applied_by_its_name() {
         .run(&["apply", "std/rolling", "--param", "devices=[\"local\"]", "--param", "run=echo rolled"])
         .await
         .ok();
-    assert!(applied.contains(" ok in ") && applied.contains("  each  ok"), "{applied}");
+    // It is a behaviour now: each step says the action it was decided as.
+    assert!(applied.contains(" ok in ") && applied.contains("  work-1  (shell)  ok"), "{applied}");
 
     // A name nobody has is the daemon's to refuse; a missing file is ours.
     let unknown = rig.run(&["apply", "std/no-such-thing"]).await;
     assert_eq!(unknown.code, 1);
     assert!(unknown.err.contains("std/no-such-thing"), "{}", unknown.err);
+    // A file is no name: a file is not applied.
     let missing = rig.run(&["apply", "./nowhere/thing.bp"]).await;
-    assert_eq!(missing.err.trim(), "error: cannot read ./nowhere/thing.bp");
-    // The same of a file under the name an editor takes for YAML; and one
-    // that is there is applied whichever of its names it has.
-    let missing = rig.run(&["apply", "./nowhere/thing.bp.yml"]).await;
-    assert_eq!(missing.err.trim(), "error: cannot read ./nowhere/thing.bp.yml");
-    let file = rig.dir.join("hello.bp.yml");
-    std::fs::write(&file, "blueprint: hello\nsteps:\n  said: { do: emit, with: { topic: shop.hello } }\n")
-        .unwrap();
-    let applied = rig.run(&["apply", file.to_str().unwrap()]).await.ok();
-    assert!(applied.contains(" ok in ") && applied.contains("  said  ok"), "{applied}");
+    assert_eq!(missing.code, 1);
+    assert!(missing.err.contains("is a file, and a file is not applied"), "{}", missing.err);
 }
 
 #[tokio::test(flavor = "multi_thread")]
@@ -600,8 +544,8 @@ async fn a_project_is_added_with_a_board_and_a_fleet_and_told_bare_with_neither(
     assert!(agents.contains("shop-agents-1"), "{agents}");
     let stages = rig.run(&["record", "list", "shop", "stages"]).await.ok();
     assert!(stages.contains("shop-stages-1"), "{stages}");
-    // Its fleet blueprint is a file of its own, to be read and changed.
-    assert!(rig.placed("shop").join(fleet_file()).is_file());
+    // Its fleet is the one that ships, its rows: no fleet text is written for it.
+    assert!(!rig.placed("shop").join(fleet_file()).exists());
 
     // Told `--bare`, the project is added alone, and what it lacks is said with how to give it.
     let bare = rig.run(&["project", "create", "--bare", "Depot"]).await.ok();
@@ -639,7 +583,7 @@ async fn a_project_is_added_without_what_it_is_told_to_leave_out_and_what_goes_w
     // project is made in may have `docs/` in its own path.
     assert!(!made.contains("It has a library") && !made.contains("docs/overview.md"), "{made}");
     assert!(!rig.project("ledger").join("docs").exists());
-    assert!(rig.placed("ledger").join(fleet_file()).is_file());
+    assert!(!rig.placed("ledger").join(fleet_file()).exists());
 
     // Without a board there is no fleet, which works one: said, with how to have one later.
     let made = rig.run(&["project", "create", "Shelf", "--without", "board"]).await.ok();
@@ -746,7 +690,7 @@ async fn a_channel_is_moved_to_the_trash_from_a_terminal_and_one_something_posts
     let bot = ["--param", "channel=general", "--param", "name=parrot", "--param", "run=uptime"];
     rig.run(&[&["apply", "std/bot", "--key", "bot-parrot"][..], &bot[..]].concat()).await.ok();
     let held = rig.run(&["channel", "remove", "general"]).await;
-    assert!(held.err.contains("#general is where `bot-parrot` (std/bot, "), "{}", held.err);
+    assert!(held.err.contains("#general is where `bot-parrot` (std/bot@4, "), "{}", held.err);
     assert!(
         held.err.contains(&format!("`{} stop in_", brand::CLI)) && held.err.contains("--force"),
         "{}",
@@ -933,39 +877,4 @@ async fn how_many_threads_do_the_work_is_a_number_from_one_up() {
     rig.run(&["status", "--workers", "2"]).await.ok();
     let told = rig.run_with(&[(&brand::env_var("WORKERS"), "3".to_string())], &["status"]).await;
     assert_eq!(told.code, 0, "{}", told.err);
-}
-
-#[tokio::test(flavor = "multi_thread")]
-async fn the_language_is_printed_as_a_schema_for_an_editor_and_with_no_daemon_as_far_as_can_be_known() {
-    let offered = |printed: &str| -> Vec<String> {
-        let schema: serde_json::Value =
-            serde_json::from_str(printed).expect("a schema is printed and nothing else");
-        assert_eq!(schema["required"], serde_json::json!(["blueprint"]), "{schema}");
-        let named = schema["definitions"]["an-action"]["anyOf"].as_array().unwrap().clone();
-        named.iter().filter_map(|one| one["const"].as_str().map(str::to_string)).collect()
-    };
-    // Asked of the daemon, it has the actions there are on this device.
-    let rig = Rig::signed_in().await;
-    let here = offered(&rig.run(&["schema"]).await.ok());
-    assert!(here.iter().any(|name| name == "shell") && here.iter().any(|name| name == "emit"), "{here:?}");
-
-    // With no daemon to ask it is the language alone, and it says so
-    // apart from what it prints, which is still a schema and nothing else.
-    let dir = scratch("schema");
-    let alone = run_in(&dir, "http://127.0.0.1:1", &[], &["schema"]).await;
-    assert_eq!(alone.code, 0, "{}", alone.err);
-    let known = offered(&alone.out);
-    assert!(
-        known.iter().any(|name| name == "emit") && !known.iter().any(|name| name == "shell"),
-        "{known:?}"
-    );
-    assert!(alone.err.contains("no action but those that are part of the language"), "{}", alone.err);
-
-    // What to tell an editor is in the help: the name a file may have
-    // here, and the lines themselves where the language is written up.
-    let help = run_in(&dir, "http://127.0.0.1:1", &[], &["help", "schema"]).await.ok();
-    assert!(help.contains(".bp.yml") && help.contains("help blueprints"), "{help}");
-    let written_up = run_in(&dir, "http://127.0.0.1:1", &[], &["help", "blueprints"]).await.ok();
-    assert!(written_up.contains("$schema=./blueprint.schema.json"), "the line an editor reads is there");
-    let _ = std::fs::remove_dir_all(dir);
 }

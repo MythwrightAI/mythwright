@@ -16,7 +16,7 @@ pub(crate) use crate::read::{
 };
 use crate::schema::SCHEMA;
 use crate::together::{Done, Say, said};
-use blueprint::Labels;
+use behaviour::Labels;
 use journal::{Db, Journal, Prepared, optional};
 use kernel::{Cancel, Error, Fields, Principal, Result};
 use rusqlite::{Connection, OptionalExtension, params};
@@ -85,7 +85,7 @@ impl StepStatus {
 #[derive(Clone, Debug, Serialize)]
 pub struct InstanceInfo {
     pub id: String,
-    pub blueprint: String,
+    pub behaviour: String,
     pub revision: String,
     #[serde(skip)]
     pub source: String,
@@ -93,7 +93,7 @@ pub struct InstanceInfo {
     pub state: Fields,
     pub status: InstanceStatus,
     pub parent: Option<String>,
-    /// Its name within its parent; re-applying a blueprint with the same key
+    /// Its name within its parent; re-applying a behaviour with the same key
     /// updates this instance rather than starting another.
     pub key: String,
     /// The instance this one is attached to, when it was started by `uses`.
@@ -124,7 +124,7 @@ pub struct InstanceInfo {
     pub environment: String,
 }
 
-/// A blueprint's text, the params it was applied with, and who applied it.
+/// A behaviour's text, the params it was applied with, and who applied it.
 #[derive(Clone, Debug, PartialEq, Serialize, serde::Deserialize)]
 pub struct Definition {
     pub revision: String,
@@ -204,6 +204,23 @@ fn principal_text(principal: &Principal) -> String {
 /// one being made: where the version that instance runs keeps, or names,
 /// one that keeps that very text, compared whole and not by its
 /// revision alone, this version names that one and keeps none of its own.
+/// An instance of a behaviour is called by the behaviour and its version
+/// (`std/review@12`): given another as its definition (somebody's own, or
+/// what ships again), it is called by that one from then.
+pub(crate) fn called_after(
+    connection: &rusqlite::Connection,
+    id: &str,
+    source: &str,
+) -> rusqlite::Result<()> {
+    if let Some((name, version)) = behaviour::of_source(source) {
+        connection.execute_kept(
+            "UPDATE instances SET behaviour = ?2 WHERE id = ?1",
+            params![id, behaviour::named(name, version)],
+        )?;
+    }
+    Ok(())
+}
+
 pub(crate) fn record_version(
     connection: &Connection,
     instance: &str,
@@ -276,6 +293,11 @@ pub struct StepInfo {
     pub saved: Value,
     pub started: i64,
     pub finished: Option<i64>,
+    /// What a behaviour decided the step as (its key, action and
+    /// arguments), where it was one of a behaviour's decisions (`asked`):
+    /// what it is taken up as after a stop. None for a text's step.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub decided: Option<Value>,
 }
 
 /// Which instances to list.
@@ -286,7 +308,7 @@ pub struct InstanceFilter {
     /// Only instances with no parent.
     pub roots_only: bool,
     pub project: Option<String>,
-    pub blueprint: Option<String>,
+    pub behaviour: Option<String>,
     /// Only those under this environment of their project's.
     pub environment: Option<String>,
     pub limit: usize,
@@ -294,25 +316,25 @@ pub struct InstanceFilter {
 
 /// What each reading of one instance's or run's row is measured as that
 /// is asked for want of it being in hand (its parent, whose it is, or the
-/// blueprint it runs), by what was read (`kind`: `parent`, `project`,
-/// `run`, and `blueprint`, read by the keeper of a record's history in
+/// behaviour it runs), by what was read (`kind`: `parent`, `project`,
+/// `run`, and `behaviour`, read by the keeper of a record's history in
 /// each journal in turn: `studio::through`). Whoever asks looks
 /// in hand first, so whether one is read goes by whether the instance had
 /// been let go of in that moment, as it ends: what one piece of work cost
 /// the factory is read without them (`costed.rs` in the API suite).
 pub const LOOKED_UP: &str = "instance.looked_up";
 
-/// The blueprint an instance runs, by the name it was made with, read
+/// The behaviour an instance runs, by the name it was made with, read
 /// from its row in `db`: nothing where `db` keeps no row of it, or keeps
 /// no instances at all. It makes nothing and opens no store, so that
 /// what reads it with no runner in hand (a record's history,
 /// `studio::through`) may ask it of any journal's database.
-pub async fn blueprint_kept(db: &Db, id: &str) -> Option<String> {
+pub async fn behaviour_kept(db: &Db, id: &str) -> Option<String> {
     let id = id.to_string();
     let read = db.call(move |connection| {
         optional(
             connection
-                .query_row_kept("SELECT blueprint FROM instances WHERE id = ?1", [&id], |row| row.get(0)),
+                .query_row_kept("SELECT behaviour FROM instances WHERE id = ?1", [&id], |row| row.get(0)),
         )
     });
     read.await.ok().flatten()
@@ -400,7 +422,7 @@ impl Store {
                     ),
                     params![
                         info.id,
-                        info.blueprint,
+                        info.behaviour,
                         info.revision,
                         Value::Object(info.params).to_string(),
                         Value::Object(info.state).to_string(),
@@ -610,11 +632,17 @@ impl Store {
                 if let Some(project) = filter.project {
                     bind(if alive { "alive.project =" } else { "instances.project =" }, project);
                 }
-                if let Some(blueprint) = filter.blueprint {
-                    bind("instances.blueprint =", blueprint);
-                }
                 if let Some(environment) = filter.environment {
                     bind("instances.environment =", environment);
+                }
+                // A name finds the behaviour of that name too, which an
+                // instance names with its version (`std/pipeline@5`).
+                if let Some(behaviour) = filter.behaviour {
+                    values.push(rusqlite::types::Value::Text(behaviour));
+                    let at = values.len();
+                    clauses.push(format!(
+                        "(instances.behaviour = ?{at} OR substr(instances.behaviour, 1, length(?{at}) + 1) = ?{at} || '@')"
+                    ));
                 }
                 if filter.live_only && !alive {
                     clauses.push("instances.status IN ('starting', 'active')".into());
@@ -798,6 +826,7 @@ impl Store {
                 )?;
                 if written == 1 {
                     crate::runs::carried(transaction, &id)?;
+                    called_after(transaction, &id, &definition.source)?;
                     let text = record_version(transaction, &id, None, &definition, now)?;
                     transaction
                         .execute_kept("UPDATE instances SET text = ?2 WHERE id = ?1", params![id, text])?;
@@ -906,6 +935,7 @@ pub(crate) fn end_update(
            AND version = (SELECT max(version) FROM instance_versions WHERE instance = ?1)",
         params![id],
     )?;
+    called_after(connection, id, &definition.source)?;
     // Only one that is still running goes back to running: stopped
     // meanwhile, it stays stopped.
     connection.execute_kept(
@@ -941,7 +971,7 @@ fn spans(info: &InstanceInfo, parents: &str) -> String {
         "`{}` was not started: it was asked for as something of {}, under `{}`, which is of {}. What an \
          instance starts is of its own project, so that a tree of instances is never of two; apply it for \
          that project, or by itself",
-        info.blueprint,
+        info.behaviour,
         of(info.project.as_deref()),
         info.parent.as_deref().unwrap_or_default(),
         of(Some(parents)),

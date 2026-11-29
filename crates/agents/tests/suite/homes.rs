@@ -184,7 +184,7 @@ async fn an_agent_whose_sign_in_cannot_be_told_from_what_it_is_asked_is_refused_
     std::fs::write(rig.dir.join("offered/standin/extension.yaml"), &newer).unwrap();
     let said = brought(&walled, kept).await.unwrap_err().message;
     assert!(said.contains("the one installed here is an earlier copy"), "{said}");
-    assert!(said.contains(&format!("`{cli} extension update standin` takes the one that came")), "{said}");
+    assert!(said.contains(&format!("`{cli} package update standin` takes the one that came")), "{said}");
     // Taken because somebody asked, the one that came says it and the
     // agent is brought in; and with the earlier copy installed over it
     // again the agent leaves, which is said there. What rests on what a
@@ -197,7 +197,7 @@ async fn an_agent_whose_sign_in_cannot_be_told_from_what_it_is_asked_is_refused_
     assert_eq!(rig.studio.channels.kept_with("agent:builder"), Vec::<String>::new());
     let left = noted(&walled, kept).await;
     assert!(left.contains("does not say which"), "{left}");
-    assert!(left.contains(&format!("`{cli} extension update standin` takes the one that came")), "{left}");
+    assert!(left.contains(&format!("`{cli} package update standin` takes the one that came")), "{left}");
     // The daemon's own environment naming a folder for its program is
     // the same: everything it keeps is there. (Here a variable every
     // test is started with, which the package is made to name.)

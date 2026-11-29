@@ -4,7 +4,7 @@
 //! library would cost more to compile than this file is long.
 //!
 //! A flag is taken only by a command that reads it. What a command reads
-//! is noted as it asks (`has`, `value`, `values`, `raw_of`), and a flag
+//! is noted as it asks (`has`, `value`, `values`), and a flag
 //! that was given and never asked for is refused before anything is sent
 //! (`Heed::check`, which the client asks before its first request) and,
 //! for a command that sends nothing, as it ends: a program from before a
@@ -33,10 +33,11 @@ const TAKES_VALUE: &[&str] = &[
     "out",
     "ui",
     "projects",
-    "blueprints",
     "packages",
     "device",
     "adapter",
+    "view",
+    "version",
     "path",
     "without",
     "project",
@@ -140,9 +141,6 @@ pub use manual::EVERYWHERE;
 pub struct Args {
     words: Vec<String>,
     flags: Vec<(String, Option<String>)>,
-    /// Everything as it was typed, for a command whose flags are done in
-    /// the order they stand, each with the words after it.
-    raw: Vec<String>,
     heed: Arc<Heed>,
 }
 
@@ -163,7 +161,7 @@ pub struct Heed {
 impl Args {
     pub fn parse(raw: impl IntoIterator<Item = String>) -> Result<Args, String> {
         let typed: Vec<String> = raw.into_iter().collect();
-        let mut args = Args { raw: typed.clone(), ..Args::default() };
+        let mut args = Args::default();
         let mut given = Vec::new();
         let mut raw = typed.into_iter();
         while let Some(arg) = raw.next() {
@@ -194,7 +192,7 @@ impl Args {
         }
         // The command is said by its word and the word after it where that
         // reads as one of its own (`agent add`), and not as a file, a
-        // blueprint's name or anything else it is handed (`apply std/board`).
+        // behaviour's name or anything else it is handed (`apply std/board`).
         let word = |word: &&String| word.chars().all(|letter| letter.is_ascii_lowercase() || letter == '-');
         let said: Vec<&str> = args
             .words
@@ -212,15 +210,6 @@ impl Args {
     /// sends for it is handed (`Client::new`).
     pub fn heed(&self) -> Arc<Heed> {
         Arc::clone(&self.heed)
-    }
-
-    /// Everything as it was typed, for a command that reads the flags
-    /// `names` from it itself, in the order they stand.
-    pub fn raw_of(&self, names: &[&str]) -> &[String] {
-        for name in names {
-            self.heed.note(name);
-        }
-        &self.raw
     }
 
     /// The word at `index`, counting from the command itself.

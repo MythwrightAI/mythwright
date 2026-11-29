@@ -55,7 +55,7 @@ pub struct Going {
 fn about(ask: &Ask, asking: &Asking) -> Value {
     let mut about = json!({
         "ask": ask.id, "run": ask.record, "step": ask.place["step"], "instance": asking.instance,
-        "blueprint": asking.blueprint, "environment": asking.environment, "asker": ask.asker().actor(),
+        "behaviour": asking.behaviour, "environment": asking.environment, "asker": ask.asker().actor(),
     });
     // Kept where its project's events are; one of no project's is nobody's.
     if !ask.project.is_empty() {
@@ -227,7 +227,7 @@ impl Asks {
                 // the run and not what runs, whose latest run may be another.
                 about: ask.record.clone(),
                 place: ask.record.clone(),
-                // From the factory's bot, as what a blueprint tells is: the
+                // From the factory's bot, as what a behaviour tells is: the
                 // words say whose run it is.
                 from: talk::channels::bot_actor(&self.studio.channels.speaker.name()),
                 why: format!("asked {}", ask.id),
@@ -315,14 +315,14 @@ impl Asks {
             Status::Waiting => self.may_go(who, ask, &asking).await,
             other => Err(go::decided(
                 other,
-                &asking.blueprint,
+                &asking.behaviour,
                 decided["name"].as_str().unwrap_or_default(),
                 decided["why"].as_str().unwrap_or_default(),
             )),
         };
         Ok(json!({
             "ask": ask.id, "kind": "go", "project": ask.project, "run": ask.record, "step": ask.place["step"],
-            "instance": asking.instance, "blueprint": asking.blueprint, "says": asking.says,
+            "instance": asking.instance, "behaviour": asking.behaviour, "says": asking.says,
             "environment": asking.environment, "links": asking.links, "until": asking.until,
             "asker": { "actor": ask.asker().actor(), "name": ask.asker().name },
             "status": standing.as_str(), "decided": ask.decided, "at": ask.at,

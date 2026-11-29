@@ -54,7 +54,7 @@ export function LibraryView({ project, name }: { project: string; name: string }
   if (!library) {
     return (
       <Empty title="There is no library here">
-        A project has one once a blueprint makes it one: <code>std/docs</code> does, of the Markdown files in a folder of the project.
+        A project has one once a behaviour makes it one: <code>std/docs</code> does, of the Markdown files in a folder of the project.
       </Empty>
     );
   }

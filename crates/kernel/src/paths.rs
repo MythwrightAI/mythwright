@@ -28,7 +28,6 @@ pub const RESERVED: &[&str] = &[
     "instance",
     "inbox",
     "reference",
-    "blueprint",
     "topic",
     "settings",
     "activity",
@@ -40,7 +39,7 @@ pub const RESERVED: &[&str] = &[
     "releases",
     "about",
     "profile",
-    "extensions",
+    "packages",
     "channels",
 ];
 

@@ -1,7 +1,9 @@
-//! What blueprints can do with agents: bring one in, give it work, ask it
+//! What behaviours can do with agents: bring one in, give it work, ask it
 //! to decide.
 
-use blueprint::{ActionSpec, ValueType as T};
+use behaviour::ActionSpec;
+
+use behaviour::ValueType as T;
 use conductor::{ActionCx, ActionError, ActionResult, Registry};
 use kernel::{BoxFut, Fields};
 use serde_json::{Value, json};
@@ -32,7 +34,7 @@ pub(crate) fn text(args: &Fields, key: &str) -> Option<String> {
 /// A list that was said, each of its items as text; nothing, for one that
 /// was not said at all.
 pub(crate) fn listed(args: &Fields, key: &str) -> Option<Vec<String>> {
-    args.get(key).and_then(Value::as_array).map(|items| items.iter().map(blueprint::expr::display).collect())
+    args.get(key).and_then(Value::as_array).map(|items| items.iter().map(kernel::text::display).collect())
 }
 
 /// Who the work is named for, where anyone is: whoever the step names
@@ -170,14 +172,12 @@ async fn pick(agents: &Agents, cx: &ActionCx, args: &Fields) -> Result<Option<Sl
 }
 
 /// Whoever of `could` the work goes to: the one the rule for it says
-/// (`std/dispatch`, as the step's instance may run it), and where the rule
+/// ([`dispatch::chosen`]), and where the rule
 /// says nobody, or cannot be asked, the first of them, which is who the
 /// asker's `pick` puts first. What is wrong with a rule is said in the
 /// step's log, and the work is not held up for it.
 async fn dispatched(cx: &ActionCx, args: &Fields, role: Option<&str>, could: Vec<Candidate>) -> Option<Slot> {
     let first = could.first()?.slot.clone();
-    let rule = cx.engine().text_within(cx.instance(), cx.principal(), dispatch::RULE, cx.project()).await;
-    let Some(rule) = rule else { return Some(first) };
     let asked = dispatch::Asked {
         project: cx.project().unwrap_or_default().to_string(),
         role: role.unwrap_or_default().to_string(),
@@ -185,14 +185,13 @@ async fn dispatched(cx: &ActionCx, args: &Fields, role: Option<&str>, could: Vec
         about: args.get("about").cloned().unwrap_or(Value::Null),
         agents: could.iter().map(dispatch::offered).collect(),
     };
-    match dispatch::ask(&rule, &asked) {
-        Ok(Some(name)) => could.into_iter().find(|one| one.slot.name == name).map(|one| one.slot),
-        Ok(None) => Some(first),
-        Err(why) => {
-            let rule = dispatch::RULE;
+    match dispatch::chosen(cx, &asked).await {
+        (Ok(Some(name)), _) => could.into_iter().find(|one| one.slot.name == name).map(|one| one.slot),
+        (Ok(None), _) => Some(first),
+        (Err(why), rule) => {
             cx.log(
                 'e',
-                &format!("the rule for who work goes to, `{rule}`, {why}; it went to `{}`", first.name),
+                &format!("the rule for who work goes to, {rule}, {why}; it went to `{}`", first.name),
             );
             Some(first)
         }
@@ -450,7 +449,7 @@ pub(crate) async fn ask(
             let mut under = String::new();
             while let Some(id) = above.take() {
                 let one = cx.engine().instance(&id).await?;
-                if keeps_nothing(&one.source) {
+                if keeps_nothing(cx.engine(), &one.source) {
                     names.push(one.key);
                     above = one.parent;
                 } else {
@@ -527,7 +526,7 @@ async fn task(agents: Agents, cx: ActionCx, args: Fields) -> ActionResult {
 /// How long a turn may take (`within`), where it is said.
 fn within_of(args: &Fields) -> Result<Option<i64>, ActionError> {
     let Some(said) = text(args, "within").filter(|said| !said.trim().is_empty()) else { return Ok(None) };
-    let millis = blueprint::duration::parse(said.trim()).map_err(|_| {
+    let millis = kernel::duration::parse(said.trim()).map_err(|_| {
         ActionError::new(format!("`within` is how long the turn may take, as `45m`; `{said}` is no time"))
     })?;
     Ok(Some(millis as i64))
@@ -568,7 +567,6 @@ pub(crate) fn register(registry: &mut Registry, agents: &Agents) {
         registry,
         agents,
         ActionSpec::new("agent.ensure", "Bring an agent into the fleet, or update the one with this name.")
-.example(ENSURE_ASKED)
             .making("an agent", "name")
             .required("name", T::String, "the agent's name")
             .arg("project", T::String, "the project it works in (default: this instance's)")
@@ -676,7 +674,7 @@ pub(crate) fn register(registry: &mut Registry, agents: &Agents) {
                 // saying nothing would leave it holding what it held.
                 scopes: args.get("scopes").and_then(Value::as_array).map(|scopes| match scopes.is_empty() {
                     true => kernel::principal::AGENT_SCOPES.iter().map(|scope| scope.to_string()).collect(),
-                    false => scopes.iter().map(blueprint::expr::display).collect(),
+                    false => scopes.iter().map(kernel::text::display).collect(),
                 }),
                 permission_mode: text(&args, "permission_mode"),
                 signins: listed(&args, "signins"),
@@ -691,9 +689,9 @@ pub(crate) fn register(registry: &mut Registry, agents: &Agents) {
                 outlives: crate::running::said(args.get("outlives"))?,
                 web: crate::running::said_of_the_web(args.get("web"))?,
             };
-            // One this factory does not start is nothing a blueprint
+            // One this factory does not start is nothing a behaviour
             // brings up, counts or holds: it is never a row of a fleet's.
-            let outside = agents.find(&blueprint::expr::slug(&spec.name)).await?.filter(Slot::external);
+            let outside = agents.find(&kernel::text::slug(&spec.name)).await?.filter(Slot::external);
             if let Some(outside) = outside {
                 return Err(ActionError::new(format!(
                     "`{name}` is an external agent, which this factory does not start: nothing that runs here \
@@ -718,7 +716,6 @@ pub(crate) fn register(registry: &mut Registry, agents: &Agents) {
 
     registry.add(Task {
         spec: ActionSpec::new("agent.task", "Give an agent a piece of work and wait for it to finish.")
-.example(TASK_ASKED)
             .required("prompt", T::String, "what to do")
             .arg(
                 "slot",
@@ -778,6 +775,7 @@ pub(crate) fn register(registry: &mut Registry, agents: &Agents) {
             .arg("looker", T::String, "with `seats` 1: the one agent who looks, by its name, in place of one chosen of the role")
             .arg("yes", T::String, "with `seats`: the choice counted for the work (default `approve`)")
             .arg("no", T::String, "with `seats`: the choice counted against it (default `send_back`)")
+            .arg("decides", T::String, "with `seats`: `enough` (the usual), decided as soon as it can be; `all`, decided once every seat has chosen, none called off")
             // The same done twice where it says which asking it is, and
             // refused by itself where it does not (`task`).
             .idempotent()
@@ -812,7 +810,6 @@ pub(crate) fn register(registry: &mut Registry, agents: &Agents) {
         registry,
         agents,
         ActionSpec::new("agent.consult", "Ask an agent to look at something and choose what happens next.")
-.example(CONSULT_ASKED)
             .required("prompt", T::String, "what to look at, and what the choice is about")
             .required("options", T::List, "the answers to choose between, e.g. [retry, fail]")
             .arg(
@@ -857,7 +854,7 @@ pub(crate) fn register(registry: &mut Registry, agents: &Agents) {
                 .and_then(Value::as_array)
                 .into_iter()
                 .flatten()
-                .map(blueprint::expr::display)
+                .map(kernel::text::display)
                 .collect();
             if options.is_empty() {
                 return Err(ActionError::new("`options` needs at least one answer to choose from"));
@@ -886,7 +883,6 @@ pub(crate) fn register(registry: &mut Registry, agents: &Agents) {
         registry,
         agents,
         ActionSpec::new("agent.stop", "Stop an agent: at once, or when it has finished what it has in hand.")
-            .example(STOP_ASKED)
             .required("name", T::String, "the agent's name")
             .arg(
                 "idle",
@@ -917,60 +913,17 @@ pub(crate) fn register(registry: &mut Registry, agents: &Agents) {
     );
 }
 
-/// Whether a blueprint's text says that what it is doing is not written
+/// Whether a behaviour's text says that what it is doing is not written
 /// down as it goes (`durable: false`, said at the top of the text): an
 /// instance of it that the daemon was stopped under is over, and begun
 /// again is another instance under the same name.
-pub(crate) fn keeps_nothing(source: &str) -> bool {
+pub(crate) fn keeps_nothing(engine: &conductor::Engine, source: &str) -> bool {
+    // A behaviour says so of itself.
+    if let Some(says) = engine.behaviour_keeps_nothing(source) {
+        return says;
+    }
     source.lines().filter_map(|line| line.strip_prefix("durable:")).any(|said| {
         let said = said.split('#').next().unwrap_or_default().trim();
         said.trim_matches(|quote| quote == '"' || quote == '\'') == "false"
     })
 }
-
-// What the actions here are shown by in the Reference and the editor: each a whole
-// blueprint that asks it, held to checking with no warning (the API suite's `examples.rs`).
-const ENSURE_ASKED: &str = "\
-blueprint: a-builder
-permissions: [agents:write]
-
-steps:
-  builder:
-    do: agent.ensure
-    with:
-      name: builder
-      role: worker
-      instructions: \"Build what you are asked to, and say what you did.\"
-";
-const TASK_ASKED: &str = "\
-blueprint: fix-the-build
-permissions: [agents:write]
-
-steps:
-  fixed:
-    do: agent.task
-    with: { slot: builder, prompt: The build fails. Find out why and fix it. }
-";
-const CONSULT_ASKED: &str = "\
-blueprint: ship-or-wait
-permissions: [agents:write]
-
-steps:
-  asked:
-    do: agent.consult
-    with: { slot: builder, prompt: The tests pass. Should this ship today?, options: [ship, wait] }
-
-  ship:
-    when: ${ steps.asked.out.decision == \"ship\" }
-    do: emit
-    with: { topic: release.asked }
-";
-const STOP_ASKED: &str = "\
-blueprint: builder-done
-permissions: [agents:write]
-
-steps:
-  stopped:
-    do: agent.stop
-    with: { name: builder, idle: true }
-";

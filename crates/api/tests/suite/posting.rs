@@ -6,7 +6,7 @@
 //! channel it reports in, to say there what it is asked there, and takes
 //! it out when the agent goes. A person comes into an open channel by what
 //! they say there, in the write that says it. An agent asked in a channel
-//! it is not in (named there by a person, or asked by a blueprint to say
+//! it is not in (named there by a person, or asked by a behaviour to say
 //! what it did there) is brought in by being asked, so that no answer is
 //! lost: which is also how the agents of a fleet from before come into its
 //! channel until the fleet is applied again taking what ships.

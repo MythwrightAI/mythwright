@@ -7,6 +7,20 @@ use serde_json::{Value, json};
 
 use crate::Rig;
 
+/// A text, as a test of this suite reads one, that attaches a picture to a card.
+const RECORD_ATTACH: &str = "\
+blueprint: shown-on-the-card
+permissions: [board:write, projects:read]
+
+params:
+  card: { type: string, description: The card the picture shows something of. }
+
+steps:
+  shown:
+    do: record.attach
+    with: { id: \"${params.card}\", path: shots/after.png, name: after.png }
+";
+
 /// Notes that are kept private, beside the board.
 const NOTES: &str = r#"
 blueprint: notes
@@ -215,7 +229,7 @@ async fn a_blueprints_step_attaches_a_file_of_the_project_to_a_card_as_whoever_a
     let written = json!({ "path": "shots/after.png", "content": "after" });
     let (status, _) = rig.call(Method::PUT, "/api/projects/shop/file", Some(&rig.token), Some(written)).await;
     assert_eq!(status, StatusCode::OK);
-    let source = kernel::asked::RECORD_ATTACH;
+    let source = RECORD_ATTACH;
     let body = json!({ "source": source, "project": "shop", "params": { "card": "shop-1" }, "wait": true });
     let applied = rig.send("/api/apply", body).await;
     assert_eq!(applied["finished"]["status"], "ok", "{applied}");

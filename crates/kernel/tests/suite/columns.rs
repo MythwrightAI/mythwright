@@ -1,5 +1,5 @@
 //! What a view says of its columns (`kernel::columns`): read as a
-//! blueprint writes it and as a page sends it, and held to the table it
+//! behaviour writes it and as a page sends it, and held to the table it
 //! is a view of. Functions of plain values, each with its cases.
 
 use kernel::columns::{Columns, FIGURES, NARROWEST, WIDEST, fits};
@@ -186,7 +186,7 @@ fn what_a_view_says_of_its_columns_is_held_to_the_table_as_it_is_declared_or_sav
 #[test]
 fn a_width_is_from_room_for_a_mark_and_a_few_letters_to_more_than_any_screen_and_said_so_where_it_is_described()
  {
-    // What an editor and the Reference say of a width says the same numbers as what is held.
+    // What an editor says of a width says the same numbers as what is held.
     let said = kernel::inside::VIEWS
         .iter()
         .find(|(path, _, _)| *path == "*.widths.*")

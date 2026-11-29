@@ -38,6 +38,15 @@
 //!                              this system's, or with --target another's,
 //!                              for trying there; with --nightly YYYYMMDD,
 //!                              a nightly of the commit checked out
+//! cargo xtask rate [--steps 0.35x100,3x1000] [--span 10m] [--files N]
+//!                  [--history N] [--profile NAME] [--most-gb N] [--out FILE] [--keep] [--laid N]
+//!                              the built program carrying cards through
+//!                              work, review, merge and a command after it
+//!                              at a sustained rate with so many in flight,
+//!                              stand-in agents, a factory of its own per
+//!                              step; what it cost the daemon, per step,
+//!                              kept as JSON (docs/build-times.md, *A day at
+//!                              30,000 merges*)
 //! cargo xtask notices [--check]
 //!                              make THIRD-PARTY-NOTICES.md, the notices of
 //!                              what a package bundles, after a dependency
@@ -57,7 +66,8 @@ mod install;
 mod leftover;
 mod offline;
 mod packing;
-mod portable;
+mod rating;
+mod rating_repo;
 mod rename;
 mod repo;
 mod suites;
@@ -127,13 +137,17 @@ fn main() -> ExitCode {
             Ok(()) => ExitCode::SUCCESS,
             Err(message) => fail(&message),
         },
+        Some("rate") => match rating::run(&repo, &args[1..]) {
+            Ok(()) => ExitCode::SUCCESS,
+            Err(message) => fail(&message),
+        },
         Some("notices") => match xtask::notices::run(&repo.root, &args[1..]) {
             Ok(()) => ExitCode::SUCCESS,
             Err(message) => fail(&message),
         },
         _ => {
             eprintln!(
-                "usage: cargo xtask <check [--fast] [--changed] | build-times [--clean] | rename --display NAME [--id ID] [--cli CLI] | timings | crowd CRATE TEST [--times N] [--at-once M] [--cpus K] [--limit SECONDS] | left [--none] | ways [one] [own] [gathered] [ungathered] | changes [--since <ref-or-date>] | install [--desktop] [--to DIR] [--bin DIR] [--link] [--no-build] [--profile NAME] | package [--no-build] [--profile NAME] [--out DIR] [--target TRIPLE] [--cargo-build WORD] [--no-window] [--nightly YYYYMMDD] | notices [--check]>"
+                "usage: cargo xtask <check [--fast] [--changed] | build-times [--clean] | rename --display NAME [--id ID] [--cli CLI] | timings | crowd CRATE TEST [--times N] [--at-once M] [--cpus K] [--limit SECONDS] | left [--none] | ways [one] [own] [gathered] [ungathered] | changes [--since <ref-or-date>] | install [--desktop] [--to DIR] [--bin DIR] [--link] [--no-build] [--profile NAME] | package [--no-build] [--profile NAME] [--out DIR] [--target TRIPLE] [--cargo-build WORD] [--no-window] [--nightly YYYYMMDD] | notices [--check] | rate [--steps RATExIN_FLIGHT,...] [--span 10m] [--files N] [--history N] [--profile NAME] [--most-gb N] [--out FILE] [--keep] [--laid N]>"
             );
             ExitCode::from(2)
         }

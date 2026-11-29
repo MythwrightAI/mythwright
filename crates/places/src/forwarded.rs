@@ -24,7 +24,7 @@ use conductor::{ActionError, ActionResult};
 use kernel::{Fields, git};
 use serde_json::json;
 
-use super::{Place, text};
+use super::{Place, flag, text};
 
 /// Whether `named` is a branch's name as git takes one.
 async fn a_branch(it: &Place, named: &str) -> Result<bool, ActionError> {
@@ -60,6 +60,20 @@ pub(super) async fn forward(it: &Place, args: &Fields) -> ActionResult {
     }
     let head = format!("refs/heads/{onto}");
     let was = it.ask(project, &["rev-parse", "--verify", "--quiet", &head]).await?;
+    if !was.ok() && flag(args, "make", false) {
+        // Not there yet, and to be made: it is made where the item's
+        // branch is, which is a fast-forward from nothing.
+        let _made = it.turn().await?;
+        it.does(project, &["branch", "--no-track", &onto, &theirs]).await?;
+        it.note(&format!("{onto} is made at {theirs}"));
+        let now = it.does(project, &["rev-parse", "--short", &head]).await?.out.trim().to_string();
+        let Some(remote) = text(args, "remote") else {
+            return came("forwarded", &onto, &now, false, "", "", "");
+        };
+        let to = text(args, "to").unwrap_or_else(|| onto.clone());
+        let key = send(it, &onto, &remote, &to).await?;
+        return came("forwarded", &onto, &now, true, &remote, key.as_deref().unwrap_or_default(), "");
+    }
     if !was.ok() {
         return Err(ActionError::new(format!("the repository has no branch called {onto}")));
     }

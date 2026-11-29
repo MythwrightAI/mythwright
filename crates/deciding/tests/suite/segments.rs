@@ -5,7 +5,7 @@
 
 use std::collections::BTreeSet;
 
-use blueprint::ValueType;
+use behaviour::ValueType;
 use deciding::segments::{
     Asked, Came, IN_WORDS, RAN_WORDS, Ran, Run, RunIn, Said, Usual, WORDS, coming, fitted, next, ran, run_in,
     wrong,
@@ -338,7 +338,7 @@ fn what_is_said_with_a_word_says_which_item_and_what_was_in_the_way() {
         format!(
             "shop-7: there is more to do with it in review than is gone through at once (6 things at most), and \
              Lint was not begun: it is left for a person. Take a row of `segments` away, put two of them in one \
-             blueprint, or raise how many are done: `{} record set shop-stages-2 most=7`",
+             behaviour, or raise how many are done: `{} record set shop-stages-2 most=7`",
             brand::CLI
         )
     );
@@ -549,7 +549,7 @@ fn what_with_says_is_more_of_the_rows_own_and_never_a_cell_of_its_or_what_its_st
     let stage = |name: &str| {
         format!(
             "Keyed says `{name}` in `with`, which its stage says of itself: a row says what more its own \
-             blueprint is handed, and not what its stage, or the fleet over it, says"
+             behaviour is handed, and not what its stage, or the fleet over it, says"
         )
     };
     for (with, expected) in [

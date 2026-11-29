@@ -4,14 +4,16 @@
 //! Something that has just brought agents up says so to people, and what
 //! it says is only of use if it says who is there: who can be talked to
 //! where this is said, and how many there are to do the work. Which roles
-//! those are is its blueprint's to say (it knows what its roles are for;
+//! those are is its behaviour's to say (it knows what its roles are for;
 //! nothing here does), and it hands them: the roles whose agents are
 //! named if they take part in the channel, and the roles whose agents are
 //! counted. What comes of it is [`present`], a function of the agents
-//! there are and of what was handed, which a blueprint asks as
+//! there are and of what was handed, which a behaviour asks as
 //! `agent.present` and then says its own sentences by.
 
-use blueprint::{ActionSpec, ValueType as T};
+use behaviour::ActionSpec;
+
+use behaviour::ValueType as T;
 use conductor::Registry;
 use serde_json::{Value, json};
 
@@ -39,14 +41,12 @@ pub(crate) fn register(registry: &mut Registry, agents: &Agents) {
         .output("first", "the first of them; nothing where there is none")
         .output("alone", "whether the first of them is the one agent in the channel, so that what is said there with nobody named is said to it")
         .output("count", "how many agents there are of the roles `counted`")
-        // Stood in, there are no agents to be there: nobody is.
-        .stands(serde_json::json!({ "came": "nobody", "heard": [], "first": "", "alone": false, "count": 0 }))
         .idempotent(),
         |agents, cx, args| async move {
             let project = text(&args, "project").or_else(|| cx.project().map(str::to_string));
             let roles = |key: &str| -> Vec<String> {
                 let listed = args.get(key).and_then(Value::as_array).into_iter().flatten();
-                listed.map(blueprint::expr::display).filter(|role| !role.is_empty()).collect()
+                listed.map(kernel::text::display).filter(|role| !role.is_empty()).collect()
             };
             // Who takes part in the channel, as agents are known there.
             let members: Vec<String> = match text(&args, "channel") {

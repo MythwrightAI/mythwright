@@ -24,7 +24,6 @@ pub mod allowed;
 pub mod apart;
 mod asked;
 pub mod assigned;
-pub mod brought;
 mod builtin;
 /// What the package that came differs by from an installed copy, which
 /// is `kernel::came`: a function of two manifests, with no agent in it.
@@ -80,7 +79,7 @@ use studio::Studio;
 use tokio::sync::{mpsc, oneshot};
 use tokio::task::AbortHandle;
 
-// What a fleet's blueprints ask that uses no agent (a function of plain
+// What a fleet's behaviours ask that uses no agent (a function of plain
 // values with its table of cases, and the action that asks it) is in
 // `deciding`, the crate under this one, each in a file called what it is
 // called here (`agents::work` is `deciding::work`), with its cases in that
@@ -89,6 +88,7 @@ pub use deciding::{
     begun, column, counted, decided, reviews, rounds, segments, spent, tally, turn, unkept, work,
 };
 
+pub use builtin::FleetUp;
 pub use deciding::picks::Order;
 pub use external::{Invitation, Invite, Joined, Standing};
 pub use filed::{TURN_LOOKED_UP, TURN_WAITED};
@@ -101,15 +101,19 @@ pub use turns::{TurnInfo, TurnRequest};
 // What a package says, and how a turn of its program is run, is in
 // `extensions`, the crate under this one, which asks nothing of the
 // agents. It is offered here under the names it always had; what of it
-// needs the agents (`walled`, `shown`, `brought`, `performed`) is here
+// needs the agents (`walled`, `shown`, `performed`) is here
 // beside what it offers.
 pub use extensions::{
-    Adapter, EXTERNAL, Extension, Failure, MANIFEST, Model, PERMISSIONS, Reply, Turn, adapter, declared,
-    extension, handed, program, running,
+    Adapter, EXTERNAL, Extension, Failure, MANIFEST, Model, PERMISSIONS, Reply, Turn, adapter, brought,
+    declared, extension, handed, program, running,
 };
 
 /// Where the daemon keeps what each package's program said it offers.
 const MODELS_KEPT: &str = "agent.models";
+/// Where it keeps, for each package, what of its manifest it has said is
+/// no longer run (`package.retired`), so that it is said once: a name
+/// in each factory's small durable state, which it keeps.
+const RETIRED_SAID: &str = "extension.retired";
 /// Where it keeps the model each agent's program last said it was using.
 const MODEL_REPORTED: &str = "agent.model";
 
@@ -130,7 +134,7 @@ pub struct Config {
     /// the first installed package whose program is here, else the built-in
     /// assistant.
     pub default_adapter: Option<String>,
-    /// Where extension packages are installed, a folder each.
+    /// Where packages are installed, a folder each.
     pub extensions: PathBuf,
     /// A folder of packages that came with the product and can be installed
     /// from it by name. None of them is in use until someone installs it.
@@ -186,7 +190,7 @@ pub struct Slot {
     /// by which slots that do the same kind of work are told from the rest
     /// and work is given to whichever of them is free. Nothing here knows
     /// what any role is for; what a slot does is its instructions and the
-    /// blueprints that give it work.
+    /// behaviours that give it work.
     pub role: String,
     /// How it is ranked among those of its role: a number of its fleet's
     /// own, read only where whoever gives work says to choose by it.
@@ -299,11 +303,12 @@ struct Inner {
     config: Config,
     /// The sign-ins the factory holds, and who has which.
     pool: signins::Pool,
-    /// Where the rule for choosing one is read from, once the conductor
-    /// that has the blueprints is known. Not kept alive from here: what
-    /// the installed packages bring is in it, and that is this.
-    library: OnceLock<std::sync::Weak<dyn conductor::Library>>,
+    /// The conductor, held weakly, for a rule the factory keeps as a behaviour.
+    engine: OnceLock<conductor::Downgraded>,
     adapters: Mutex<HashMap<String, Arc<dyn Adapter>>>,
+    /// What the built-in assistant gives a project its fleet by, once the
+    /// daemon has handed it in.
+    fleet_up: Arc<OnceLock<builtin::FleetUp>>,
     extensions: Mutex<BTreeMap<String, Arc<Extension>>>,
     /// The names the application's own actions are under (`board` for
     /// `board.add`), once the conductor that has them is known. A package
@@ -440,7 +445,7 @@ impl Agents {
         let (extensions, problems) = extension::load_all(&config.extensions);
         for problem in problems {
             let data = json!({ "problem": problem });
-            let _ = journal.emit("extension.broken", Source::actor("system"), data).await;
+            let _ = journal.emit("package.broken", Source::actor("system"), data).await;
         }
         let agents = Agents {
             inner: Arc::new(Inner {
@@ -449,9 +454,10 @@ impl Agents {
                 hosting: hosting.clone(),
                 config,
                 pool,
-                library: OnceLock::new(),
+                engine: OnceLock::new(),
                 environs: OnceLock::new(),
                 adapters: Mutex::default(),
+                fleet_up: Arc::default(),
                 extensions: Mutex::new(extensions.clone()),
                 taken: OnceLock::new(),
                 models: Mutex::default(),
@@ -471,8 +477,12 @@ impl Agents {
                 tasks: Mutex::default(),
             }),
         };
-        agents.add_adapter("builtin", Arc::new(builtin::Builtin::new(studio)));
-        // A package that brings only blueprints runs no agent.
+        let fleet_up = agents.inner.fleet_up.clone();
+        agents.add_adapter("builtin", Arc::new(builtin::Builtin::new(studio, fleet_up)));
+        for extension in extensions.values() {
+            agents.say_retired(extension, Source::actor("system")).await;
+        }
+        // A package that brings only behaviours runs no agent.
         for (name, extension) in extensions.into_iter().filter(|(_, extension)| extension.agent) {
             // What its program said it offers the last time it was asked is
             // still the best there is to go on, until it is asked again.
@@ -491,6 +501,13 @@ impl Agents {
             }
         }
         Ok(agents)
+    }
+
+    /// Hands the built-in assistant what gives a project the fleet that
+    /// ships, which it asks when it is asked to set one up. Only the first
+    /// is kept.
+    pub fn sets_up_fleets(&self, how: FleetUp) {
+        let _ = self.inner.fleet_up.set(how);
     }
 
     /// Makes an adapter available to slots under `name`.
@@ -570,12 +587,6 @@ impl Agents {
     /// The installed package of this name.
     pub fn extension(&self, name: &str) -> Option<Arc<Extension>> {
         self.inner.extensions.lock().expect("agents lock").get(name).cloned()
-    }
-
-    /// The blueprints the installed packages bring, as a layer of the
-    /// library: there while a package is installed, gone when it is removed.
-    pub fn library(&self) -> Arc<dyn conductor::Library> {
-        Arc::new(brought::Brought::new(self.clone()))
     }
 
     /// The actions the installed packages declare, for the conductor to ask
@@ -756,11 +767,11 @@ impl Agents {
     pub fn attach(&self, engine: &Engine) {
         // What this device's own actions are called is settled by now.
         let own = engine.registry().specs().specs().iter().map(|spec| spec.name.clone());
-        let intrinsic = blueprint::intrinsics().into_iter().map(|spec| spec.name);
+        let intrinsic = behaviour::intrinsics().into_iter().map(|spec| spec.name);
         let _ = self.inner.taken.set(
             own.chain(intrinsic).map(|name| name.split('.').next().unwrap_or_default().to_string()).collect(),
         );
-        let _ = self.inner.library.set(Arc::downgrade(engine.library()));
+        let _ = self.inner.engine.set(engine.downgrade());
         let _ = self.inner.environs.set(engine.environments().clone());
         own::install(&self.inner.studio, engine.downgrade());
         let (agents, weak) = (self.clone(), engine.downgrade());

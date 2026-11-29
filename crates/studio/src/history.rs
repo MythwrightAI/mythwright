@@ -1,6 +1,6 @@
 //! The history of a record: what happened to it, in order, and for good.
 //!
-//! A blueprint that declares a collection says which events are part of the
+//! A behaviour that declares a collection says which events are part of the
 //! history of its records, and may say how each is put into words:
 //!
 //! ```text
@@ -22,7 +22,7 @@
 //! written down against that record: when, who, and what was said of it
 //! then. That is all that is ever done to a history. A line is never
 //! changed and never taken away, not when the record is, and not when the
-//! blueprint later words the same event differently: what it said is what
+//! behaviour later words the same event differently: what it said is what
 //! was true of the record then.
 
 use journal::{EventQuery, Journal, Places};
@@ -125,7 +125,7 @@ pub async fn who(identity: &Identity, source: &Source) -> String {
         Some(("system", _)) => "the factory".to_string(),
         Some((_, name)) if !name.is_empty() => name.to_string(),
         Some((actor, _)) => actor.to_string(),
-        None if source.instance.is_some() => "a blueprint".to_string(),
+        None if source.instance.is_some() => "a behaviour".to_string(),
         None => "the factory".to_string(),
     }
 }
@@ -140,7 +140,7 @@ struct Noted {
     said: String,
     told: Value,
     source: Source,
-    /// What the event said, with which blueprint's step said it where
+    /// What the event said, with which behaviour's step said it where
     /// that was found and not said (`crate::through`).
     data: Value,
 }
@@ -195,7 +195,7 @@ impl Collections {
             lines.extend(kept);
         }
         lines.sort_by_key(|line| line.seq);
-        // What a blueprint's step did is said as the bot is called now.
+        // What a behaviour's step did is said as the bot is called now.
         if let Some(bot) = self.bot.get().map(|speaker| speaker.name()) {
             for line in &mut lines {
                 (line.who, line.said) = as_called(&line.who, &line.said, &line.data, &bot);
@@ -213,8 +213,8 @@ impl Collections {
         if not_news(collection, &event.data) {
             return None;
         }
-        // What a blueprint's step did is the factory's doing, said as its
-        // bot: the event says which blueprint, which is kept with the line,
+        // What a behaviour's step did is the factory's doing, said as its
+        // bot: the event says which behaviour, which is kept with the line,
         // and whoever applied it only lent the authority. Where the step was
         // told whose work it did it from (an agent's, `wrote`), that is said
         // after the sentence (`as_called`).
@@ -223,10 +223,10 @@ impl Collections {
         // What a step said for itself says no `through`: it is found from
         // the run that said it (`crate::through`), and kept with the line.
         let mut data = event.data.clone();
-        if let (Some(blueprint), Value::Object(said)) =
+        if let (Some(behaviour), Value::Object(said)) =
             (self.said_by.of(event, &self.factory().every()).await, &mut data)
         {
-            said.insert("through".into(), json!(blueprint));
+            said.insert("through".into(), json!(behaviour));
         }
         let who = match (kernel::worded::through(&data), kernel::worded::decided(&data)) {
             (Some(_), Some(agent)) => agent.to_string(),
@@ -333,9 +333,9 @@ impl Collections {
 
     /// What a comment on `record` is to be told as, where it names anybody:
     /// whose doing it was is asked of who said it (a key's maker). What a
-    /// blueprint's step said is the factory's doing, said by its bot, or by
+    /// behaviour's step said is the factory's doing, said by its bot, or by
     /// the agent whose words they were (`decided`), as its line of the
-    /// history says: whoever applied the blueprint only lent the authority,
+    /// history says: whoever applied the behaviour only lent the authority,
     /// and is told where it names them, as anybody is.
     async fn named(
         &self,
@@ -430,7 +430,7 @@ impl Collections {
 
     /// Who said what `event` says, as a line of it is told from (`said`,
     /// what the line of it holds), and whose doing it was: a key's maker
-    /// for a key; for a blueprint's step the bot, or the agent whose
+    /// for a key; for a behaviour's step the bot, or the agent whose
     /// words they were.
     async fn whose(&self, said: &Value, event: &Event, identity: &Identity) -> (String, String) {
         if kernel::worded::through(said).is_some() {

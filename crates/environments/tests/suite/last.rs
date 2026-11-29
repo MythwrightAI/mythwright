@@ -4,12 +4,12 @@
 use environments::last::{Last, Once, RUNS, Read, Thing, last};
 use environments::project::Ran;
 
-fn thing(id: &str, parent: Option<&str>, environment: &str, blueprint: &str, key: &str, live: bool) -> Thing {
+fn thing(id: &str, parent: Option<&str>, environment: &str, behaviour: &str, key: &str, live: bool) -> Thing {
     Thing {
         id: id.into(),
         parent: parent.map(Into::into),
         environment: environment.into(),
-        blueprint: blueprint.into(),
+        behaviour: behaviour.into(),
         key: key.into(),
         by_name: "Ada".into(),
         live,
@@ -24,7 +24,7 @@ fn ran() -> Ran {
     Ran {
         branch: "origin/dev".into(),
         commit: "abcdef0123456789".into(),
-        blueprint: "deploy".into(),
+        behaviour: "deploy".into(),
         at: 5,
         by: "user:ada".into(),
         by_name: "Ada".into(),
@@ -81,7 +81,7 @@ fn otherwise_the_latest_run_under_it_is_said_as_what_was_applied() {
     let applied = last("shop", "dev", None, None, Some(&read()));
     assert_eq!(said(&applied), ("applied", "preview as dev-preview, running, by Ada", Some(30)));
     assert_eq!((applied.run.as_deref(), applied.instance.as_deref()), (Some("run_c"), Some("in_p")));
-    // A key that is its blueprint's name is said once.
+    // A key that is its behaviour's name is said once.
     let staging = last("shop", "staging", Some("deploy"), None, Some(&read()));
     assert_eq!(said(&staging), ("applied", "smoke, went well, by Ada", Some(40)));
     // What is under no environment is nobody's last run.
@@ -112,12 +112,12 @@ fn something_running_under_it_with_no_run_read_is_said_and_never_that_it_never_r
 fn where_nothing_ran_one_that_names_no_deploy_blueprint_says_the_command_that_names_one() {
     let nothing = Read { whole: true, ..Read::default() };
     let unsaid = last("shop", "dev", None, None, Some(&nothing));
-    let command = format!("`{} project environment shop dev deploy <blueprint>`", brand::CLI);
+    let command = format!("`{} project environment shop dev deploy <behaviour>`", brand::CLI);
     assert_eq!(
         said(&unsaid),
         (
             "unsaid",
-            format!("nothing has run under it, and no blueprint loads it from a branch: {command} names one")
+            format!("nothing has run under it, and no behaviour loads it from a branch: {command} names one")
                 .as_str(),
             None
         )
@@ -126,13 +126,13 @@ fn where_nothing_ran_one_that_names_no_deploy_blueprint_says_the_command_that_na
     assert_eq!(
         last("shop", "dev", None, None, Some(&cut)).said,
         format!(
-            "nothing among the project's latest {RUNS} runs ran under it, and no blueprint loads it from a branch: {command} names one"
+            "nothing among the project's latest {RUNS} runs ran under it, and no behaviour loads it from a branch: {command} names one"
         )
     );
     // Whoever may not be told what runs is told only what the environment says of itself.
     assert_eq!(
         last("shop", "dev", None, None, None).said,
-        format!("No blueprint loads it from a branch: {command} names one")
+        format!("No behaviour loads it from a branch: {command} names one")
     );
 }
 

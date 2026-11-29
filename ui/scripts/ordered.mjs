@@ -23,12 +23,13 @@
 // panel open and folded, no card is wider than the column it is in. The
 // environment variables are those of walkthrough.mjs.
 import { execFile, spawn } from 'node:child_process';
-import { mkdir, readdir, rm, writeFile } from 'node:fs/promises';
+import { mkdir, readdir, rm } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { promisify } from 'node:util';
 import { chromium } from 'playwright-core';
 import { drawerAtRest } from './drawer.mjs';
+import { behaviour, loaded } from './behaved.mjs';
 import { endsWithThis } from './ends.mjs';
 import { litAs } from './lit.mjs';
 import { unfoldAll } from './folded.mjs';
@@ -51,17 +52,12 @@ const home = join(out, 'ordered-home');
 
 // Bigger pieces of work for cards to be part of: a table and nothing more,
 // so that nobody is asked to plan anything here.
-const FEATURES = `blueprint: pieces
-description: The bigger pieces of work a card may be part of.
-permissions: [projects, records]
-steps:
-  features:
-    do: collection.ensure
-    with:
-      name: features
-      fields:
-        title: { type: text, required: true }
-`;
+const FEATURES = behaviour({
+  name: 'pieces',
+  description: 'The bigger pieces of work a card may be part of.',
+  holds: ['projects', 'records'],
+  steps: [{ key: 'features', do: 'collection.ensure', with: { name: 'features', fields: { title: { type: 'text', required: true } } } }],
+});
 
 await mkdir(out, { recursive: true });
 for (const dir of [data, home]) await rm(dir, { recursive: true, force: true });
@@ -83,10 +79,8 @@ try {
   await cli('register', '--email', 'ada@example.com', '--name', 'Ada', '--password', 'correct horse');
   // A board as a new project has it, with no fleet to take the cards up and no library.
   await cli('project', 'create', 'Shop', '--without', 'fleet', '--without', 'docs');
-  const shop = join(data, 'projects/shop');
-  await mkdir(join(shop, 'blueprints'), { recursive: true });
-  await writeFile(join(shop, 'blueprints/pieces.bp'), FEATURES);
-  await cli('apply', join(shop, 'blueprints/pieces.bp'), '--project', 'shop');
+  await loaded(cli, home, FEATURES);
+  await cli('apply', 'pieces', '--project', 'shop');
   await cli('record', 'add', 'shop', 'features', 'title=Fit the shop out');
   await cli('record', 'add', 'shop', 'features', 'title=A basket');
 

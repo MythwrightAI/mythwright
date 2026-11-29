@@ -37,7 +37,7 @@ use serde_json::json;
 
 use crate::DATABASE_FILE;
 use crate::snapshot::{
-    self, ATTACHMENTS, BLUEPRINTS, DATABASE, EXTENSIONS, LeftOut, Manifest, Origin, PROJECTS, Removed, TRASH,
+    self, ATTACHMENTS, DATABASE, EXTENSIONS, LeftOut, Manifest, OWN, Origin, PROJECTS, Removed, TRASH,
 };
 use crate::tree::{self, Copier, Tally};
 
@@ -328,7 +328,7 @@ impl Plan {
         }
         copier.folder(&from.join(EXTENSIONS), &data.join(EXTENSIONS), EXTENSIONS, &mut tally)?;
         copier.folder(&from.join(TRASH), &data.join(TRASH), TRASH, &mut tally)?;
-        copier.folder(&from.join(BLUEPRINTS), &data.join(BLUEPRINTS), BLUEPRINTS, &mut tally)?;
+        copier.folder(&from.join(OWN), &data.join(OWN), OWN, &mut tally)?;
 
         // What a scan will compare the projects' files with is what is
         // there now; and the factory is told what it was started from.
@@ -447,9 +447,9 @@ impl Arrived {
         let was_running =
             if was_running.is_empty() { String::new() } else { format!(": {}", was_running.join(", and ")) };
         said.push(format!(
-            "Nothing is running here{was_running}. Apply again the blueprints you want running here; \
+            "Nothing is running here{was_running}. Apply again the behaviours you want running here; \
              `{cli} apply std/board --project <project>` gives a project its board again, and each unfinished \
-             card its own blueprint.",
+             card its own behaviour.",
         ));
         if !self.left_out.agents.is_empty() {
             said.push(format!(

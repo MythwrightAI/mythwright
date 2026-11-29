@@ -5,7 +5,7 @@
 //   DAEMON=../target/debug/factory node scripts/goahead.mjs [out-dir]
 //
 // Ada owns the factory; Grace is a member, who holds `blueprints:run`.
-// Ada applies, from a terminal, a text that builds, waits for a go-ahead
+// Ada applies, from a terminal, a behaviour that builds, waits for a go-ahead
 // and then ships. Grace is told by a line of her inbox, on a page opened
 // once and never read again; the line's page shows whose run of what,
 // what it says, the address to look at as a link, how long it waits, and
@@ -21,11 +21,12 @@
 // `LOOK="size=largest density=compact"` the same at that look. The
 // environment variables are those of walkthrough.mjs.
 import { execFile, spawn } from 'node:child_process';
-import { mkdir, readdir, rm, writeFile } from 'node:fs/promises';
+import { mkdir, readdir, rm } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { promisify } from 'node:util';
 import { chromium } from 'playwright-core';
+import { behaviour, loaded } from './behaved.mjs';
 import { endsWithThis } from './ends.mjs';
 import { saysWhere } from './where.ts';
 
@@ -47,20 +48,15 @@ const url = await saysWhere(daemon);
 const cli = (...args) => run(binary, [...args, '--url', url], { cwd: repo, env });
 const grace = (...args) => run(binary, [...args, '--url', url], { cwd: repo, env: { ...env, HOME: hers, XDG_CONFIG_HOME: join(hers, 'config') } });
 
-const ship = (name) => `blueprint: ${name}
-steps:
-  built:
-    do: emit
-    with: { topic: shop.built }
-  approve:
-    needs: [built]
-    do: approval.ask
-    with: { says: The build of the shop is ready to go live, links: ["https://example.com/preview"] }
-  shipped:
-    needs: [approve]
-    do: emit
-    with: { topic: shop.shipped }
-`;
+const ship = (name) =>
+  behaviour({
+    name,
+    steps: [
+      { key: 'built', do: 'emit', with: { topic: 'shop.built' } },
+      { key: 'approve', do: 'approval.ask', with: { says: 'The build of the shop is ready to go live', links: ['https://example.com/preview'] } },
+      { key: 'shipped', do: 'emit', with: { topic: 'shop.shipped' } },
+    ],
+  });
 
 let failed = null;
 try {
@@ -69,14 +65,13 @@ try {
   const code = (await cli('invite', 'grace@example.com')).stdout.split('\n')[0].replace('invitation code: ', '').trim();
   await grace('register', '--email', 'grace@example.com', '--name', 'Grace', '--password', 'correct horse', '--invite', code);
   await cli('project', 'create', '--bare', 'Shop');
-  // Ada applies a text that waits for somebody to let it go on: what it asked, once it is told.
+  // Ada applies a behaviour that waits for somebody to let it go on: what it asked, once it is told.
   const applied = async (name) => {
-    const file = join(home, `${name}.bp`);
-    await writeFile(file, ship(name));
-    await cli('apply', file, '--project', 'shop', '--no-wait');
+    await loaded(cli, home, ship(name));
+    await cli('apply', name, '--project', 'shop', '--no-wait');
     for (let tries = 0; ; tries += 1) {
       const asked = JSON.parse((await grace('asked', '--json')).stdout).asked ?? [];
-      const found = asked.find((one) => one.kind === 'go' && one.blueprint === name);
+      const found = asked.find((one) => one.kind === 'go' && one.behaviour.replace(/@[^@/]+$/, '') === name);
       if (found) return found;
       if (tries > 100) throw new Error(`Grace was never shown the run of ${name} waiting: ${JSON.stringify(asked)}`);
       await new Promise((later) => setTimeout(later, 100));

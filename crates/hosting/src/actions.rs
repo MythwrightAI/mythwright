@@ -2,7 +2,11 @@
 
 use std::time::Duration;
 
-use blueprint::{ActionSpec, ValueType as T, duration};
+use behaviour::ActionSpec;
+
+use kernel::duration;
+
+use behaviour::ValueType as T;
 use conductor::{ActionCx, ActionError, ActionResult, Registry};
 use kernel::{BoxFut, Fields};
 use serde_json::{Value, json};
@@ -35,7 +39,7 @@ fn millis(args: &Fields, key: &str, default: u64) -> Result<u64, ActionError> {
 
 /// What a service's `health` takes: the words `ServiceSpec::read` reads
 /// there, each with its sentence, which a test holds to that reading.
-pub const HEALTH: &[blueprint::inside::Row] = &[
+pub const HEALTH: &[behaviour::inside::Row] = &[
     ("tcp", "bool", "`true`: it is healthy while its port takes a connection"),
     (
         "http",
@@ -61,7 +65,6 @@ pub(crate) fn register(registry: &mut Registry, hosting: &Hosting) {
         registry,
         hosting,
         ActionSpec::new("service.start", "Start a long-lived process and keep it running.")
-.example(START_ASKED)
             .making("a service", "name")
             .runs("run")
             .runs("cmd")
@@ -146,7 +149,6 @@ pub(crate) fn register(registry: &mut Registry, hosting: &Hosting) {
         registry,
         hosting,
         ActionSpec::new("service.wait_healthy", "Wait until a service passes its health check.")
-            .example(WAIT_ASKED)
             .required("service", T::String, "which service")
             .arg("timeout", T::Duration, "how long to wait (default 60s)")
             .capability("fleet:read")
@@ -166,10 +168,12 @@ pub(crate) fn register(registry: &mut Registry, hosting: &Hosting) {
             loop {
                 let now = state.borrow_and_update().clone();
                 match now.status {
-                    Status::Healthy => {
+                    Status::Healthy if now.said => {
                         return Ok(json!({ "healthy": true, "after_ms": cx.clock().now_ms() - started }));
                     }
-                    Status::Starting | Status::Unhealthy => {}
+                    // Healthy, and yet to be said so: what is done next
+                    // comes after `service.healthy`.
+                    Status::Healthy | Status::Starting | Status::Unhealthy => {}
                     gone => {
                         let why = now.reason.unwrap_or_else(|| match now.last_exit {
                             Some(code) => format!("it exited with code {code}"),
@@ -199,7 +203,6 @@ pub(crate) fn register(registry: &mut Registry, hosting: &Hosting) {
         registry,
         hosting,
         ActionSpec::new("service.stop", "Stop a service.")
-            .example(STOP_ASKED)
             .required("service", T::String, "which service")
             .arg("missing_ok", T::Bool, "succeed if there is no such service (default true)")
             .capability("fleet:write")
@@ -222,7 +225,6 @@ pub(crate) fn register(registry: &mut Registry, hosting: &Hosting) {
         registry,
         hosting,
         ActionSpec::new("service.status", "Report on a service.")
-            .example(STATUS_ASKED)
             .required("service", T::String, "which service")
             .capability("fleet:read")
             .output("name", "the service")
@@ -252,7 +254,6 @@ pub(crate) fn register(registry: &mut Registry, hosting: &Hosting) {
         registry,
         hosting,
         ActionSpec::new("router.ensure", "Make sure a router is listening.")
-            .example(ROUTER_ASKED)
             .making("a router", "name")
             .required("name", T::String, "what to call it")
             .arg("listen", T::Int, "the port to listen on (default: a free one)")
@@ -276,7 +277,6 @@ pub(crate) fn register(registry: &mut Registry, hosting: &Hosting) {
         registry,
         hosting,
         ActionSpec::new("router.route", "Set where a router sends new connections.")
-.example(ROUTE_ASKED)
             .required("name", T::String, "which router")
             .required(
                 "backends",
@@ -300,7 +300,6 @@ pub(crate) fn register(registry: &mut Registry, hosting: &Hosting) {
         registry,
         hosting,
         ActionSpec::new("router.observe", "Watch one backend for a while and fail if it misbehaves.")
-            .example(OBSERVE_ASKED)
             .required("router", T::String, "which router")
             .required("backend", T::String, "the service (or address) to watch")
             .required("for", T::Duration, "how long to watch")
@@ -373,7 +372,6 @@ pub(crate) fn register(registry: &mut Registry, hosting: &Hosting) {
         registry,
         hosting,
         ActionSpec::new("router.remove", "Stop a router listening.")
-            .example(REMOVE_ASKED)
             .required("name", T::String, "which router")
             .capability("fleet:write")
             .output("removed", "whether there was one")
@@ -386,84 +384,3 @@ pub(crate) fn register(registry: &mut Registry, hosting: &Hosting) {
         },
     );
 }
-
-// What the actions here are shown by in the Reference and the editor: each a whole
-// blueprint that asks it, held to checking with no warning (the API suite's `examples.rs`).
-const START_ASKED: &str = "\
-blueprint: web
-permissions: [fleet:write]
-
-steps:
-  serve:
-    do: service.start
-    with: { name: web, cmd: [python3, -m, http.server, \"8080\"], port: 8080, health: { tcp: true } }
-";
-const WAIT_ASKED: &str = "\
-blueprint: web-up
-permissions: [fleet:read]
-
-steps:
-  up:
-    do: service.wait_healthy
-    with: { service: web, timeout: 1m }
-";
-const STOP_ASKED: &str = "\
-blueprint: web-down
-permissions: [fleet:write]
-
-steps:
-  down:
-    do: service.stop
-    with: { service: web, missing_ok: true }
-";
-const STATUS_ASKED: &str = "\
-blueprint: web-status
-permissions: [fleet:read]
-
-steps:
-  status:
-    do: service.status
-    with: { service: web }
-
-  said:
-    do: log
-    with: { message: \"web is ${steps.status.out.status}\" }
-";
-const ROUTER_ASKED: &str = "\
-blueprint: shop-front
-permissions: [fleet:write]
-
-steps:
-  front:
-    do: router.ensure
-    with: { name: shop, listen: 8000 }
-";
-const ROUTE_ASKED: &str = "\
-blueprint: shop-to-new
-permissions: [fleet:write]
-
-steps:
-  route:
-    do: router.route
-    with:
-      name: shop
-      backends: [{ service: shop-v2, weight: 10 }, { service: shop-v1, weight: rest }]
-";
-const OBSERVE_ASKED: &str = "\
-blueprint: shop-watched
-permissions: [fleet:read]
-
-steps:
-  watched:
-    do: router.observe
-    with: { router: shop, backend: shop-v2, for: 1m, max_fail_ratio: 0.05 }
-";
-const REMOVE_ASKED: &str = "\
-blueprint: shop-closed
-permissions: [fleet:write]
-
-steps:
-  closed:
-    do: router.remove
-    with: { name: shop }
-";

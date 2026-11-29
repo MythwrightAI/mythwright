@@ -39,7 +39,7 @@ steps:
 ";
 
 /// A project with a board, two agents that are the built-in assistant, and
-/// the two blueprints in it.
+/// the two behaviours in it.
 async fn shop(rig: &Rig) {
     rig.send("/api/projects", json!({ "name": "Shop" })).await;
     rig.board("shop").await;
@@ -47,7 +47,7 @@ async fn shop(rig: &Rig) {
         rig.send("/api/agents", json!({ "name": agent, "adapter": "builtin", "project": "shop" })).await;
     }
     for (name, content) in [("lane", LANE), ("trial", TRIAL)] {
-        let path = format!("@blueprints/{}", brand::blueprint_file(name));
+        let path = format!("@blueprints/{}", brand::text_file(name));
         let body = json!({ "path": path, "content": content });
         let (status, answer) =
             rig.call(Method::PUT, "/api/projects/shop/file", Some(&rig.token), Some(body)).await;
@@ -72,7 +72,7 @@ async fn the_turns_two_agents_take_for_the_same_work_are_measured_side_by_side()
     rig.count("agent.turn.finished", 1).await;
 
     let applied =
-        rig.send("/api/apply", json!({ "blueprint": "trial", "project": "shop", "wait": true })).await;
+        rig.send("/api/apply", json!({ "behaviour": "trial", "project": "shop", "wait": true })).await;
     assert_eq!(applied["finished"]["status"], "ok", "{}", applied["finished"]);
     let board = rig.read("/api/board/shop").await;
     assert_eq!(board["items"].as_array().unwrap().len(), 2, "each agent did the work: {board}");
@@ -83,16 +83,25 @@ async fn the_turns_two_agents_take_for_the_same_work_are_measured_side_by_side()
         counted(&turns),
         [(json!({ "slot": "ada", "variant": "a" }), 1), (json!({ "slot": "grace", "variant": "b" }), 1)]
     );
-    // So do the steps and the runs of each lane, and nothing of the blueprint that called them.
-    let steps = rig.read("/api/metrics?name=step&by=blueprint,variant&labels=experiment:cart-7").await;
+    // So do the steps and the runs of each lane, and nothing of the behaviour that called them.
+    // Each measured by what it ran, a behaviour of its own named with its version.
+    let steps = rig.read("/api/metrics?name=step&by=behaviour,variant&labels=experiment:cart-7").await;
+    let steps: Vec<(Value, u64)> = counted(&steps)
+        .into_iter()
+        .map(|(mut labels, count)| {
+            labels["behaviour"] = json!(crate::bare(labels["behaviour"].as_str().unwrap_or_default()));
+            (labels, count)
+        })
+        .collect();
     assert_eq!(
-        counted(&steps),
+        steps,
         [
-            (json!({ "blueprint": "lane", "variant": "a" }), 1),
-            (json!({ "blueprint": "lane", "variant": "b" }), 1)
+            (json!({ "behaviour": "lane", "variant": "a" }), 1),
+            (json!({ "behaviour": "lane", "variant": "b" }), 1)
         ]
     );
-    let runs = rig.read("/api/metrics?name=run&by=variant&labels=blueprint:trial").await;
+    let trial = applied["behaviour"].as_str().unwrap();
+    let runs = rig.read(&format!("/api/metrics?name=run&by=variant&labels=behaviour:{trial}")).await;
     assert_eq!(counted(&runs), [(json!({}), 1)]);
 
     // What was asked before there were labels is answered as it was.
@@ -117,10 +126,10 @@ async fn the_labels_there_are_can_be_asked_for_overall_or_for_a_project() {
         "none until a blueprint says one"
     );
 
-    rig.send("/api/apply", json!({ "blueprint": "trial", "project": "shop", "wait": true })).await;
+    rig.send("/api/apply", json!({ "behaviour": "trial", "project": "shop", "wait": true })).await;
     rig.send(
         "/api/apply",
-        json!({ "blueprint": "trial", "project": "shop", "params": { "item": 8 }, "force": true, "wait": true }),
+        json!({ "behaviour": "trial", "project": "shop", "params": { "item": 8 }, "force": true, "wait": true }),
     )
     .await;
     let all = json!({ "labels": { "experiment": ["cart-7", "cart-8"], "variant": ["a", "b"] } });
@@ -144,7 +153,7 @@ async fn a_blueprint_applied_directly_can_be_given_labels_and_a_bad_one_is_refus
     shop(&rig).await;
     let lane = |labels: Value| {
         json!({
-            "blueprint": "lane", "project": "shop", "wait": true, "labels": labels,
+            "behaviour": "lane", "project": "shop", "wait": true, "labels": labels,
             "params": { "agent": "ada", "title": "By hand" },
         })
     };
@@ -167,15 +176,19 @@ async fn a_blueprint_applied_directly_can_be_given_labels_and_a_bad_one_is_refus
 }
 
 /// The example that gives one piece of work to two agents.
-const COMPARED: &str = include_str!("../../../../examples/scenarios/compare-agents.bp");
+const COMPARED: &str = include_str!("../../../../examples/compare-agents/compare-agents.js");
 
 #[tokio::test]
 async fn the_example_that_compares_two_agents_has_each_work_a_card_of_its_own_and_measures_the_two_apart() {
     let (rig, _at) = crate::fleets::rig().await;
     let dir = crate::fleets::shop(&rig, json!({ "workers": 2, "reviewers": 0 })).await;
     let params = json!({ "project": "shop", "title": "Add a cart", "agent_a": "shop-worker-1", "agent_b": "shop-worker-2" });
+    rig.send("/api/behaviours", json!({ "source": COMPARED, "file": "compare-agents.js" })).await;
     let applied = rig
-        .send("/api/apply", json!({ "project": "shop", "source": COMPARED, "params": params, "wait": true }))
+        .send(
+            "/api/apply",
+            json!({ "project": "shop", "behaviour": "compare-agents", "params": params, "wait": true }),
+        )
         .await;
     assert_eq!(applied["finished"]["status"], "ok", "{applied}");
     let outputs = &applied["finished"]["outputs"];

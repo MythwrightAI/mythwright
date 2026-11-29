@@ -1,5 +1,5 @@
 // Extensions: what agents can run on, beyond what is built in, and the
-// actions and blueprints that set up somebody else's product.
+// actions and behaviours that set up somebody else's product.
 //
 // The application knows no agent by name, and no other product either. Each
 // comes as a package, and this is where one is found, installed and looked
@@ -29,12 +29,12 @@ function reload(): void {
   void api
     .extensions()
     .then((answer) => {
-      installed.value = answer.extensions.map(whole);
+      installed.value = answer.packages.map(whole);
       offered.value = answer.offered.map(whole);
     })
     .catch(() => {});
 }
-stream.on(['extension.added', 'extension.removed'], reload);
+stream.on(['package.added', 'package.removed'], reload);
 
 /** Reads the lists the first time anything shows them; after that the event stream keeps them current. */
 function useExtensions(): void {
@@ -54,7 +54,7 @@ async function install(what: { name: string } | { source: string }): Promise<voi
   const added = whole(answer);
   toast(
     added.available
-      ? `${titleOf(added)} is installed. ${added.agent ? 'Agents can run on it now.' : added.blueprints.length > 0 ? 'Its blueprints can be applied now.' : 'Blueprints can do its actions now.'}`
+      ? `${titleOf(added)} is installed. ${added.agent ? 'Agents can run on it now.' : (added.behaviours ?? []).length > 0 ? 'Its behaviours can be applied now.' : 'Behaviours can do its actions now.'}`
       : `${titleOf(added)} is installed, but its program, ${added.program}, is not on the daemon's device yet. ${added.install}`.trim(),
     !added.available,
   );
@@ -112,9 +112,9 @@ export function ExtensionsSide() {
     if (chosen) await install({ source: await chosen.text() });
   };
   return (
-    <nav class="sidebar" aria-label="Extensions">
+    <nav class="sidebar" aria-label="Packages">
       <div class="brand" onMouseDown={grab}>
-        <span>Extensions</span>
+        <span>Packages</span>
         <span class="brand-acts">
           {admin && (
             <>
@@ -229,8 +229,8 @@ export function ExtensionView({ name }: { name: string }) {
               <h2>Actions</h2>
               <span class="muted grow">
                 {here
-                  ? `for a blueprint to do; using them takes extensions:${extension.name}`
-                  : 'there for blueprints to do once it is installed'}
+                  ? `for a behaviour to do; using them takes extensions:${extension.name}`
+                  : 'there for behaviours to do once it is installed'}
               </span>
             </div>
             <table>
@@ -248,20 +248,18 @@ export function ExtensionView({ name }: { name: string }) {
             </table>
           </div>
         )}
-        {extension.blueprints.length > 0 && (
+        {(extension.behaviours ?? []).length > 0 && (
           <div class="panel">
             <div class="panel-head">
-              <h2>Blueprints</h2>
-              <span class="muted grow">
-                {here ? "among the factory's Blueprints, applied like any other" : 'there to be applied once it is installed'}
-              </span>
+              <h2>Behaviours</h2>
+              <span class="muted grow">{here ? 'applied to a project by name, as any other is' : 'there to be applied once it is installed'}</span>
             </div>
             <table>
               <tbody>
-                {extension.blueprints.map((blueprint) => (
-                  <tr key={blueprint}>
+                {(extension.behaviours ?? []).map((behaviour) => (
+                  <tr key={behaviour}>
                     <td>
-                      <code>{blueprint}</code>
+                      <code>{behaviour}</code>
                     </td>
                   </tr>
                 ))}

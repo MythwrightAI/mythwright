@@ -19,7 +19,9 @@
 //! nothing of what an item is beyond its id, its column and the column it
 //! was taken from.
 
-use blueprint::{ActionSpec, ValueType as T};
+use behaviour::ActionSpec;
+
+use behaviour::ValueType as T;
 use conductor::{ActionError, Registry};
 use serde_json::{Value, json};
 
@@ -93,7 +95,7 @@ pub fn ahead(asked: &Ahead) -> Result<AheadCame, String> {
     if !merged || asked.status != asked.here {
         return Ok(AheadCame::Go);
     }
-    let said = |item: &Value, key: &str| item.get(key).map(blueprint::expr::display).unwrap_or_default();
+    let said = |item: &Value, key: &str| item.get(key).map(kernel::text::display).unwrap_or_default();
     let unmerged = |status: &str| {
         status != asked.done
             && (status == asked.doing || (!asked.hands_to.is_empty() && status == asked.hands_to))
@@ -103,7 +105,7 @@ pub fn ahead(asked: &Ahead) -> Result<AheadCame, String> {
         .iter()
         .filter(|item| said(item, "id") != asked.item)
         .filter(|item| {
-            item.pointer("/more/taken").map(blueprint::expr::display).unwrap_or_default() == asked.here
+            item.pointer("/more/taken").map(kernel::text::display).unwrap_or_default() == asked.here
         })
         .filter(|item| unmerged(&said(item, "status")))
         .map(|item| said(item, "id"))
@@ -117,11 +119,8 @@ pub fn ahead(asked: &Ahead) -> Result<AheadCame, String> {
     Ok(AheadCame::Behind { ids, why, news })
 }
 
-/// Adds what is asked here to what a blueprint can do.
+/// Adds what is asked here to what a behaviour can do.
 pub fn register(registry: &mut Registry) {
-    let said = |args: &kernel::Fields, key: &str| {
-        args.get(key).and_then(Value::as_str).unwrap_or_default().to_string()
-    };
     add(
         registry,
         ActionSpec::new(
@@ -145,25 +144,31 @@ pub fn register(registry: &mut Registry) {
         .output("why", "for `behind`: why, for what is told of it")
         .output("news", "for `behind`: whether it says something else now, and is to be told")
         .idempotent(),
-        move |_, args| async move {
-            let asked = Ahead {
-                item: said(&args, "item"),
-                status: said(&args, "status"),
-                here: said(&args, "here"),
-                doing: said(&args, "doing"),
-                hands_to: said(&args, "hands_to"),
-                done: said(&args, "done"),
-                next_after: said(&args, "next_after"),
-                items: args.get("items").and_then(Value::as_array).cloned().unwrap_or_default(),
-                waiting: said(&args, "waiting"),
-            };
-            let came = ahead(&asked).map_err(ActionError::new)?;
-            Ok(match &came {
-                AheadCame::Behind { ids, why, news } => {
-                    json!({ "came": came.word(), "behind": ids, "why": why, "news": news })
-                }
-                AheadCame::Go => json!({ "came": came.word(), "behind": [], "why": "", "news": false }),
-            })
-        },
+        move |_, args| async move { aheaded(&args) },
     );
+}
+
+/// What `work.ahead` answers for what it is handed.
+pub fn aheaded(args: &kernel::Fields) -> conductor::ActionResult {
+    let said = |args: &kernel::Fields, key: &str| {
+        args.get(key).and_then(Value::as_str).unwrap_or_default().to_string()
+    };
+    let asked = Ahead {
+        item: said(args, "item"),
+        status: said(args, "status"),
+        here: said(args, "here"),
+        doing: said(args, "doing"),
+        hands_to: said(args, "hands_to"),
+        done: said(args, "done"),
+        next_after: said(args, "next_after"),
+        items: args.get("items").and_then(Value::as_array).cloned().unwrap_or_default(),
+        waiting: said(args, "waiting"),
+    };
+    let came = ahead(&asked).map_err(ActionError::new)?;
+    Ok(match &came {
+        AheadCame::Behind { ids, why, news } => {
+            json!({ "came": came.word(), "behind": ids, "why": why, "news": news })
+        }
+        AheadCame::Go => json!({ "came": came.word(), "behind": [], "why": "", "news": false }),
+    })
 }

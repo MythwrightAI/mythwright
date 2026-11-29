@@ -72,7 +72,7 @@ async fn a_card_sent_back_as_the_daemon_went_with_nobody_told_is_given_a_round_w
     // (`work.held`); this once waited the round out, since a round begun
     // again handed the card on as it had been doing and undid the move.
     // A person sends it back, and the daemon goes between writing that
-    // down and saying it: the row says doing, and no blueprint heard.
+    // down and saying it: the row says doing, and no behaviour heard.
     moved_and_not_said(&rig, &id, "doing").await;
 
     rig.restart().await;
@@ -122,7 +122,12 @@ async fn looked_again(rig: &mut Rig) -> u64 {
     come_up(rig).await;
     let before = rig.mark();
     rig.restart().await;
-    rig.event("run.finished", move |event| event.seq > before && event.data["blueprint"] == "std/owed").await;
+    rig.event("run.finished", move |event| {
+        event.seq > before
+            && event.data["behaviour"] == "std/working@18"
+            && event.data["flow"] == "on.started"
+    })
+    .await;
     before
 }
 
@@ -262,6 +267,14 @@ async fn said_moved_to(rig: &Rig, to: &str) -> Vec<serde_json::Value> {
     said.into_iter().filter(|event| event.data["to"] == to).map(|event| event.data.clone()).collect()
 }
 
+/// What a stage does as it starts, done alone: each card of the board moved
+/// with nobody told has its move said now.
+pub(crate) const SETTLE: &str = "blueprint: settled
+durable: false
+steps:
+  said: { do: board.settle, allow_failure: true, with: { project: shop } }
+";
+
 #[tokio::test]
 async fn a_move_nobody_was_told_of_is_said_however_long_the_daemon_was_away_and_a_board_is_looked_at_once_a_start()
  {
@@ -283,8 +296,8 @@ async fn a_move_nobody_was_told_of_is_said_however_long_the_daemon_was_away_and_
     clock.advance(std::time::Duration::from_secs(86_400));
     rig.start().await;
 
-    let look =
-        json!({ "blueprint": "std/owed", "project": "shop", "params": { "project": "shop" }, "wait": true });
+    // What a stage does as it starts: each card moved with nobody told has its move said.
+    let look = json!({ "source": crate::late::SETTLE, "project": "shop", "wait": true });
     let looked = rig.send("/api/apply", look.clone()).await;
     assert_eq!(looked["finished"]["status"], "ok", "{looked}");
     let said = said_moved_to(&rig, "ready").await;
@@ -440,7 +453,7 @@ async fn a_turn_that_comes_for_a_card_sent_back_before_the_move_is_heard_tells_i
     let turns = std::sync::atomic::AtomicUsize::new(0);
     rig.event("run.finished", move |event| {
         let go =
-            event.seq > again && event.data["blueprint"] == "std/working" && event.data["flow"] == "on.go";
+            event.seq > again && event.data["behaviour"] == "std/working@18" && event.data["flow"] == "on.go";
         go && turns.fetch_add(1, std::sync::atomic::Ordering::SeqCst) >= 1
     })
     .await;
@@ -452,7 +465,7 @@ async fn a_turn_that_comes_for_a_card_sent_back_before_the_move_is_heard_tells_i
 /// The flow of `std/cards` that ends, after `mark`, as `flow`.
 async fn cards_ran(rig: &Rig, mark: u64, flow: &'static str) -> u64 {
     let ran = rig.event("run.finished", move |event| {
-        event.seq > mark && event.data["blueprint"] == "std/cards" && event.data["flow"] == flow
+        event.seq > mark && event.data["behaviour"] == "std/cards@8" && event.data["flow"] == flow
     });
     ran.await.seq
 }
@@ -492,7 +505,7 @@ async fn coming_up(name: &str, store: &str) {
     let mut rig = Rig::owned(rig.await).await;
     rig.send("/api/projects", json!({ "name": "Shop" })).await;
     let params = json!({ "columns": ["draft", "ready", "doing", "review", "done"], "store": store });
-    let board = json!({ "blueprint": "std/board", "project": "shop", "params": params, "wait": true });
+    let board = json!({ "behaviour": "std/board", "project": "shop", "params": params, "wait": true });
     let applied = rig.send("/api/apply", board).await;
     assert_eq!(applied["finished"]["status"], "ok", "{applied}");
     let id = add(&rig, "Add a cart", &[]).await;
@@ -500,8 +513,10 @@ async fn coming_up(name: &str, store: &str) {
     // with a board just made, and no stage works the board.
     let live = rig.read("/api/instances?live=true&project=shop").await;
     let live = live["instances"].as_array().cloned().unwrap_or_default();
-    let cards =
-        live.iter().find(|one| one["blueprint"] == "std/cards").expect("the board's cards are looked after");
+    let cards = live
+        .iter()
+        .find(|one| one["behaviour"] == "std/cards@8")
+        .expect("the board's cards are looked after");
     rig.send(&format!("/api/instances/{}/stop", cards["id"].as_str().unwrap()), json!({})).await;
 
     // A person makes the card ready and nobody is told: written where it
@@ -523,8 +538,8 @@ async fn coming_up(name: &str, store: &str) {
         assert!(said_moved_to(&rig, "ready").await.is_empty());
     }
     let journal = rig.node().app.journal.clone();
-    journal.shut_after(|event| event.topic == "instance.started" && event.data["blueprint"] == "std/cards");
-    let apply = json!({ "blueprint": "std/cards", "project": "shop", "params": { "project": "shop" } });
+    journal.shut_after(|event| event.topic == "instance.started" && event.data["behaviour"] == "std/cards@8");
+    let apply = json!({ "behaviour": "std/cards", "project": "shop", "params": { "project": "shop" } });
     // Whoever asks anything of a journal that has shut may never be answered.
     tokio::select! {
         _ = rig.send("/api/apply", apply) => {}

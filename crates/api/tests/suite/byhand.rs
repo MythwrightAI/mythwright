@@ -28,7 +28,7 @@ async fn a_card_somebody_puts_straight_into_work_in_hand_is_theirs_and_no_agent_
     // The stage that works has heard it: what it does with a card that
     // comes to work in hand from somewhere else has run, and is over.
     rig.event("run.finished", move |event| {
-        event.seq > at_move && event.data["blueprint"] == "std/working" && event.data["flow"] == "on.back"
+        event.seq > at_move && event.data["behaviour"] == "std/working@18" && event.data["flow"] == "on.back"
     })
     .await;
 

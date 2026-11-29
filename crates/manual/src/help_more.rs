@@ -1,64 +1,7 @@
 //! What the command line says of things that each have a file of their
-//! own in the command line: a sandbox test, what a card cost, groups
-//! of people and agents, and a project's feature flags.
+//! own in the command line: what a card cost, groups of people and
+//! agents, and a project's feature flags.
 
-/// What `help sandbox` says.
-pub fn sandbox() -> String {
-    let cli = brand::CLI;
-    format!(
-        "{cli} sandbox <file|name> [--project P] [--param k=v]... [--first NAME]...
-        [--say TOPIC k=v...]... [--do ACTION k=v...]... [--advance 5m]...
-        [--tell ACTION k=v...]... [--json]
-
-Runs a blueprint in a sandbox and says what happened: a sandbox test. The
-sandbox is a factory of its own, made for this and of nothing of the one
-in use: a journal in memory, a clock only it moves, and one made-up
-project called `sandbox`. The text is applied there, what is asked after
-it is done in the order it is asked, and the sandbox is ended.
-
-  {cli} sandbox std/board
-  {cli} sandbox std/fleet --first std/board --do board.add title=\"Try it\" status=ready
-  {cli} sandbox blueprints/release.{ext} --project shop --say release.asked version=2 --advance 10m
-
-What a blueprint does to the factory's own tables is done for real, in
-the sandbox's: a table declared, a card added and moved, a row, a channel
-and what is said in it. Everything that reaches outside them is stood in:
-a command (`shell`, a service, a router), an agent asked or brought up, a
-repository, a project's file read or written, another device, a copy of
-the factory. A stand-in runs nothing. It writes down what it was asked and
-answers at once: what `--tell` said its action answers each time
-(`--tell agent.task available=true decision=done`), else what its action
-says a stand-in answers (a command ends with 0), else nothing. So a step
-that asks an agent is answered that nobody was there, unless told.
-
-  --first NAME     apply that blueprint first: what the text needs to be
-                   there before it, such as a board before a fleet
-  --say TOPIC ...  say an event, carrying what follows as `key=value`
-  --do ACTION ...  do something to the tables by hand, as a made-up person:
-                   board.add, board.move, board.update, record.add,
-                   record.update, record.remove, record.comment,
-                   channel.ensure or channel.post, each with what the
-                   action of that name takes
-  --advance 5m     move the sandbox's clock on: a `wait` goes on, a timer fires
-  --project P      read P's own blueprints, so the text may call them (and
-                   find a name among them); nothing else of P is in a sandbox
-
-A file is read where it is; anything else is a blueprint's name, found as
-an apply finds it. A text that is told which `project` it is for is told
-`sandbox`. What is printed is what happened in the order it came about:
-each run, its steps by what each says of itself, what was said and
-started, and at the foot what was stood in. --json prints all of it as
-the daemon hands it: the instances and runs as real ones are handed, every
-event, the tables with their rows, the channels, and each asking of a
-stand-in.
-
-A sandbox test shows what the text does with what it is given. It does not
-show what the things stood in would have done: nothing was built, nobody
-was asked, nothing was sent. Passing here is not passing for real. It ends
-with an error where something in it failed.",
-        ext = brand::BLUEPRINT_EXT,
-    )
-}
 /// `help cost`.
 pub fn cost() -> String {
     let cli = brand::CLI;
@@ -106,11 +49,8 @@ that a library reads and a site is written from:
   {cli} docs export site/reference
 
 writes, in that folder: every command and every topic of this help; every
-keyword of the language blueprints are written in, every action and every
-event, each with its sentence and, where it has one, a whole blueprint that
-uses it; the summary of every blueprint that ships, with what each may be
-told; what each release was; and the guides that say they are public at
-their head, which the program carries in it. `index.md`, at the top, lists
+action and every event, each with its sentence; what each release was; and
+the guides that say they are public at their head, which the program carries in it. `index.md`, at the top, lists
 and links every one of them. Each page says `public: true` and this
 program's version ({version}) at its head.
 
@@ -123,8 +63,8 @@ in it: what one wrote is listed in it (`.exported`), and a folder holding
 anything else is left as it is and the export refused. Written again with
 nothing changed, nothing is written.
 
-A blueprint does the same with the action `docs.export`, into a folder of
-the project it is applied for (`to`), as whoever applied it, who holds
+A behaviour decides the same with the action `docs.export`, into a folder of
+the project it is started for (`to`), as whoever started it, who holds
 `projects:write`: put it in a library's folder (`std/docs`) and `std/site`
 writes it out as web pages with the rest.
 
@@ -281,7 +221,7 @@ pub fn flag() -> String {
         "{cli} flag list <project>
 {cli} flag set <project> <flag> <environment> <value>
 {cli} flag unset <project> <flag> <environment>
-{cli} flag ways <project> <flag> --environment E --blueprint B --per P --param F
+{cli} flag ways <project> <flag> --environment E --behaviour B --per P --param F
 
 A feature flag is a row of a project's `flags` table: what it is called, what
 it is for, whose it is, the day it is to be taken out, and what kind of value
@@ -292,8 +232,8 @@ shop flags name=new-checkout kind=switch until=2027-01-31`).
 
 What a flag says in each environment is that environment's variable
 `FLAG_<NAME>` (`FLAG_NEW_CHECKOUT`), which an app the project deploys reads
-as it reads any setting, and a blueprint run under the environment as
-`environment.vars`: nothing is fetched and nothing is sent. Where the
+as it reads any setting, and a program a behaviour runs under the environment as the
+same variable: nothing is fetched and nothing is sent. Where the
 environment says nothing it is off. It is changed as a flag and never as a
 variable by itself, and each change is a line of the flag's row's history.
 
@@ -307,9 +247,148 @@ and asks. Turning one off, or narrower, never waits.
 A flag past its day is told to whose it is, once.
 
 `ways` starts a percentage flag as a comparison on real work: the
-blueprint started for each thing its param `--per` names, given two ways,
-`on` for the flag's part of the things in that environment and `off` for the
-rest, each handed its word as the blueprint's param `--param`. What comes
+behaviour `--behaviour` names, started for each thing its setting `--per`
+names, given two ways, `on` for the flag's part of the things in that
+environment and `off` for the rest, each handed its word as its setting
+`--param`. What comes
 of each way is counted and never scored (`help compare`)."
+    )
+}
+
+/// `help behaviour`: behaviours loaded while the daemon runs.
+pub fn behaviours() -> String {
+    let cli = brand::CLI;
+    format!(
+        "{cli} behaviour list [--project P]
+{cli} behaviour load [<name>] <file> [--project P] [--kind script|module]
+{cli} behaviour show <name> [--source] [--project P]
+{cli} behaviour cases <name>
+{cli} behaviour current <name> <version> [--project P]
+{cli} behaviour take <name> --project P
+{cli} behaviour remove <name> [--project P]
+{cli} behaviour try <name> --view <file> [--version V] [--project P]
+
+A behaviour is one function, `next(view)`, asked what is to be done next
+and answering with decisions, a wait or an end; it keeps nothing of its own
+and reaches nothing, so the same view always gives the same answer. One the
+factory keeps is written as JavaScript defining `function next(view)` and
+`var meta = {{ name: …, does: […], ends: […] }}` (a `.js` file), or as a
+WebAssembly module of its own exporting `memory`, `alloc`, `meta` and `next`
+(a `.wat` file). Nothing is installed or built: the text is loaded as it is.
+
+  load      reads the file, compiles it, checks its meta, runs its cases
+            (`meta.cases`: views and the answer each must give) and keeps it
+            as a version, made current. Its version is what its meta says,
+            or its text's hash; other text under a kept version is refused.
+            With `--project`, it is that project's own: what begins there
+            under its name from then on, and no other project's. Its name
+            may be one that ships (`std/lane-round`): it is then used in
+            place of that one there (and, with no project, everywhere).
+            The words files its meta reads (`words`) are the `.md` files of
+            `prompts/` beside it, kept with that version (and in its hash)
+  list      what the factory keeps; with `--project`, what runs there under
+            each name, the project's own or as it ships, and what still runs
+            a version it began with
+  show      its versions, which is current, and what that one says of itself:
+            what it takes, what it is begun for, what it may do and end with.
+            `--source` gives the text to begin one of your own from: the
+            JavaScript of one that ships as JavaScript (take its `version`
+            line out, or say another), or, for one that ships in Rust, what
+            it says of itself as the start of a file whose `next` is yours to
+            write, since there is no JavaScript of it to copy: one in Rust
+            is replaced by writing one in JavaScript from its interface and
+            cases, with one that ships as JavaScript (`std/told`,
+            `std/proposal-round`) to read as a model
+  cases     the cases a script is held to as it is loaded; one in Rust is
+            held to the program's own suite, and `try` asks it with any view
+  current   makes a kept version the one what begins from now on asks; a
+            running instance keeps the version it began with
+  take      applies again, by hand, everything of the name that stands in
+            the project (a stage, a pool, the fleet) and runs another version
+            than the name finds there now, so each takes it. Nothing else
+            moves what stands onto or off a project's own: whatever started
+            it, starting it again, keeps what it runs
+  remove    takes the project's own (or the factory's) away: what begins
+            there finds what ships again; what runs the version goes on with
+            it, and what stands takes what ships once taken (`take`)
+  try       asks it once with the view in the file and says its answer, or
+            why the answer is refused; nothing is done of it. One that ships
+            is asked as any other, so one of your own can be set beside it
+
+What is in hand as one is loaded or taken away ends on the version it
+began with, a card's round or review among it, a stop of the daemon in
+the middle of it or not.
+
+Every asking is a fresh instance of the engine, held to its fuel (400
+million instructions for a script), 64 MB of memory and ten seconds, with no
+file, no network, no clock (it says 0) and no chance (the same numbers each
+time). One that throws, runs out, grows past its memory or its time fails
+its asking with a sentence that says which, and nothing else is touched.
+Listing and trying need `blueprints:read`; loading, making one current,
+taking and taking away, `blueprints:run`, and loading also what the
+behaviour may use, since it runs as whoever starts what it is used in.
+
+`show` and `{cli} explain` say what a behaviour says of itself, one that
+ships (`std/review`) as well as one the factory keeps; `{cli} instance <id>`
+says it of what runs, and `{cli} run <id>` each decision a run made with the
+action it was decided as. To race one against another, name each as a way
+of a comparison (`help compare`). The guide `behaviours` (`docs/behaviours.md`,
+written out by `{cli} docs export`) says all of it with an example."
+    )
+}
+
+pub fn settings() -> String {
+    let (cli, folder) = (brand::CLI, brand::ID);
+    format!(
+        "{cli} settings list <project>
+{cli} settings show <project> <kind>
+{cli} settings versions <project> <kind>
+{cli} settings export <project> [<kind>] [--force]
+{cli} settings apply <project> [<kind>] [--from FILE] [--force]
+{cli} settings follow <project> [--off]
+
+A project's settings are rows of its tables: who is in its fleet
+(`agents`), what is done with a card in each column (`stages`), what more
+is done with one (`segments`), what is pressed on one (`actions`), who is
+told what (`tells`, `chain`), what runs its pipelines (`triggers`) and its
+flags (`flags`). Each kind of them is also a TOML file of the project's
+folder, which says the rows and nothing else:
+
+  {folder}/teams/<project>.toml       agents
+  {folder}/boards/<project>.toml      the board's columns; stages, steps (the
+                                      table `segments`), actions, tells, chain
+  {folder}/pipelines/<project>.toml   triggers
+  {folder}/hosting/<project>.toml     flags
+
+A row is `[[agents]]` and a cell a line after it, known by its title (a
+flag by its name). A cell that says nothing is left out, and so is what
+the factory keeps of a row for itself. Nothing in it is worked out.
+
+`export` writes the file from the rows, and from then on the file is kept
+with them: a row changed anywhere (the client, `{cli} record set`, a
+behaviour) has the file written again, at the next version. `apply` reads
+the file in the project's folder (or `--from FILE`, `-` for standard
+input), checks each row as a write of it would be checked, and writes
+every row it changes, adds and takes away as one write, or nothing: what
+is wrong is said with its line. A row it leaves out is taken away, into
+the Trash. A file written from an earlier version than the rows are at
+now is not applied over what changed since unless `--force` says so; nor
+is a file written over by `export` where it says what the rows do not.
+`versions` lists what changed at each of the last versions, and who
+changed it; a file refused as written from an earlier one says the same.
+
+`follow` has each file applied as it changes (an editor's save, a card's
+work merged into the project's folder), as you, with nobody running
+`apply`; never with what lets a program at this device, uses a secret or
+manages the factory (`shell`, `secrets:use`, `environments:secrets`,
+`admin`): a row that takes one of those is refused, said in the project's
+channel, and applied by hand. Whoever turns it on vouches for what lands
+in the folder within those bounds. Only a person does, as themselves.
+
+What is changed is in effect when the command answers, for the next card:
+a card already under way keeps what it began with (help record). Without
+a kind, each file kept with the rows, or every one, is exported or
+applied in turn. Applying takes what writing each row takes; exporting,
+reading the records and writing the project's files."
     )
 }

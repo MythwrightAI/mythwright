@@ -68,11 +68,14 @@ pub struct Inner {
     pub resuming: crate::resuming::Resuming,
     /// What kind of factory this is, and how it is known on this device.
     pub place: Place,
-    /// The sandbox tests under way (`crate::sandboxes`).
-    pub sandboxes: crate::sandboxes::Sandboxes,
-    /// The projects with where each keeps its own blueprints
-    /// (`crate::library`).
-    pub own: crate::library::Own,
+    /// The behaviours the factory keeps, each version loaded
+    /// (`routes::behaved`).
+    pub behaviours: Arc<modules::Kept>,
+    /// The behaviours the packages installed bring, each version kept
+    /// (`crate::packaged`).
+    pub brought: Arc<modules::Brought>,
+    /// Each project's settings files, kept with its rows (`settings`).
+    pub settings: settings::Settings,
 }
 
 /// Where a factory stands among the factories on its device.
@@ -108,10 +111,10 @@ impl App {
         addr: SocketAddr,
         names: Arc<served::Names>,
         place: Place,
-        sandboxes: crate::sandboxes::Sandboxes,
-        own: crate::library::Own,
+        (behaviours, brought): (Arc<modules::Kept>, Arc<modules::Brought>),
     ) -> App {
         let stop = tokio::sync::Notify::new();
+        let settings = settings::Settings::new(&studio).naming(&engine);
         let inner = Inner {
             journal,
             engine,
@@ -129,16 +132,11 @@ impl App {
             drain: Default::default(),
             resuming: Default::default(),
             place,
-            sandboxes,
-            own,
+            behaviours,
+            brought,
+            settings,
         };
         App { inner: Arc::new(inner) }
-    }
-
-    /// What where a text stands among those that ship is worked out from
-    /// (`crate::forked`).
-    pub(crate) fn knowing(&self) -> crate::forked::Knowing<'_> {
-        crate::forked::Knowing { engine: &self.engine, projects: &self.studio.projects, own: &self.own }
     }
 
     /// The app for as long as something else keeps it: for what the app
@@ -158,7 +156,7 @@ impl Inner {
     /// holds what reading the thing the event is about needs. A credential
     /// says what its bearer may do, and being told is one of those things:
     /// what is said in a channel is in the event that says so. The
-    /// conductor asks the same of what a blueprint's handlers hear.
+    /// conductor asks the same of what a behaviour's handlers hear.
     pub fn may_hear(&self, who: &Principal, event: &kernel::Event) -> bool {
         // And what the event itself says hearing it takes: it was said of
         // something kept from those without that.

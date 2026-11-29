@@ -1,7 +1,6 @@
 //! A comparison's figures laid beside each other: what a person decides
 //! from, on one screen. The daemon lays them out once, for the command
-//! line and the client alike, and sandbox tests played side by side are
-//! laid out the same way ([`sandboxes`]).
+//! line and the client alike.
 //!
 //! What was measured under a comparison is many series: one for each
 //! measurement, way, text, count and choice. Read as they come they are a
@@ -16,7 +15,7 @@
 //! - `chose`: a measurement taken with something chosen (an agent's turn,
 //!   by its `decision`): how many, how many failed, how long on average;
 //! - `spent`: whatever is not a length of time, as its name says
-//!   ([`blueprint::labels::unit`]): what it came to in all, and for each
+//!   ([`behaviour::labels::unit`]): what it came to in all, and for each
 //!   thing the column was given;
 //! - `accepted`, where the comparison says what of what it counts is a
 //!   thing being accepted ([`kernel::compared::accepted`]): how many of
@@ -152,7 +151,7 @@ fn row_named<'a>(name: &str, label: impl Fn(&str) -> &'a str) -> (u8, String) {
             [counted, came].iter().filter(|word| !word.is_empty()).copied().collect::<Vec<_>>().join(" "),
         );
     }
-    match (decision.is_empty(), blueprint::labels::unit(name)) {
+    match (decision.is_empty(), behaviour::labels::unit(name)) {
         (_, Some(_)) => (SPENT, name.to_string()),
         (false, None) => (1, format!("{name} {decision}")),
         (true, None) => (TOOK, name.to_string()),
@@ -275,7 +274,7 @@ fn laid(
     let written = |kind: u8, what: &str, row: &Row, by: Vec<Value>| {
         let mut laid =
             json!({ "kind": KINDS[kind as usize], "what": what, "measured": row.measured, "by": by });
-        if let Some(unit) = blueprint::labels::unit(&row.measured) {
+        if let Some(unit) = behaviour::labels::unit(&row.measured) {
             laid["unit"] = json!(unit);
         }
         laid
@@ -337,126 +336,4 @@ fn accepting(
         laid.push(written(PER_ACCEPTED, what, row, by.collect()));
     }
     laid
-}
-
-/// One text of a side by side: what it is called there, its text, and
-/// everything that came of it in its sandbox, as the sandbox hands it.
-pub struct Played<'a> {
-    pub called: &'a str,
-    pub source: &'a str,
-    pub shown: &'a Value,
-}
-
-/// What the runner says of its own work, as it does it: the same of any
-/// text, and no part of what came of one. What it measures of its own
-/// work is left out by the same words (`handler.event`, how often a
-/// handler was woken, which counts what it then passed over; how it
-/// caught up; when an instance began to listen): how often the runner
-/// was woken for a text is the machine's order and not the text's. A
-/// child's handler that began to listen before its parent said it was
-/// active was woken by that too, and one that began a moment after was
-/// not, so the same text played twice counted one or two, and side by
-/// side a column differed from itself. What ran (`run`, `step`) is the
-/// text's, and stays.
-const ITS_OWN: [&str; 6] = ["run.", "step.", "instance.", "handler.", "hook.", "system."];
-
-/// Whether a series is the runner's measure of its own work.
-fn its_own(name: &str) -> bool {
-    ITS_OWN.iter().any(|own| name.starts_with(own))
-}
-
-/// Sandbox tests side by side, laid out as a comparison is: a column for
-/// each text, each of which was given one thing (the one set of acts
-/// played against it), and a row for each thing counted, in the same
-/// four kinds. A sandbox measures nothing under a comparison, so what is
-/// laid out is what it hands:
-///
-/// - `came`: each event said in it that is not the runner's own saying
-///   of its work, by its topic: how many, and on average how long after
-///   the sandbox was made on its clock, which only the acts move;
-/// - `chose`, `spent`, `took`: what was measured of what ran, of a
-///   blueprint, by the same rule as a comparison's, and none of what
-///   the runner measures of its own work;
-/// - and, as `took`, each action that was stood in, by how many times it
-///   was asked and how many of those it was answered to fail: a stand-in
-///   measures nothing, and how often a text asks one is what came of the
-///   text.
-///
-/// Nothing here is a figure of merit, and nothing orders, marks or names
-/// a column as better: the columns are in the order they were asked for.
-pub fn sandboxes(played: &[Played]) -> Value {
-    let mut rows: BTreeMap<(u8, String), Row> = BTreeMap::new();
-    let mut add = |at: usize, kind: u8, what: String, measured: &str, count: u64, errors: u64, sum: f64| {
-        let row = rows
-            .entry((kind, what))
-            .or_insert_with(|| Row { measured: measured.to_string(), by: vec![None; played.len()] });
-        let figures = row.by[at].get_or_insert_with(Figures::default);
-        figures.add(&MetricStats {
-            count,
-            errors,
-            sum,
-            error_rate: 0.0,
-            avg: 0.0,
-            min: 0.0,
-            max: 0.0,
-            p50: 0.0,
-            p95: 0.0,
-        });
-    };
-    let list =
-        |shown: &Value, name: &str| shown.get(name).and_then(Value::as_array).cloned().unwrap_or_default();
-    let number = |value: &Value| value.as_f64().unwrap_or_default();
-    for (at, one) in played.iter().enumerate() {
-        let began = one.shown.get("began").and_then(Value::as_i64).unwrap_or_default();
-        for event in list(one.shown, "happened") {
-            let topic = event.get("topic").and_then(Value::as_str).unwrap_or_default();
-            if topic.is_empty() || its_own(topic) {
-                continue;
-            }
-            let after = event.get("ts").and_then(Value::as_i64).unwrap_or(began) - began;
-            add(at, 0, topic.to_string(), topic, 1, 0, after.max(0) as f64);
-        }
-        for series in list(one.shown, "measured") {
-            let name = series.get("name").and_then(Value::as_str).unwrap_or_default();
-            if its_own(name) {
-                continue;
-            }
-            let labels = series.get("labels").cloned().unwrap_or_default();
-            let label = |key: &str| labels.get(key).and_then(Value::as_str).unwrap_or_default().to_string();
-            let (counted, came, decision) = (label("counted"), label("came"), label("decision"));
-            let said = |key: &str| match key {
-                "counted" => counted.as_str(),
-                "came" => came.as_str(),
-                "decision" => decision.as_str(),
-                _ => "",
-            };
-            let (kind, what) = row_named(name, said);
-            let total = &series["total"];
-            add(
-                at,
-                kind,
-                what,
-                name,
-                number(&total["count"]) as u64,
-                number(&total["errors"]) as u64,
-                number(&total["sum"]),
-            );
-        }
-        for asking in list(one.shown, "asked") {
-            let action = asking.get("action").and_then(Value::as_str).unwrap_or_default();
-            let failed = asking.get("failed").is_some_and(|why| !why.is_null());
-            add(at, TOOK, format!("{action} stood in"), "stood", 1, u64::from(failed), 0.0);
-        }
-    }
-    let columns: Vec<Value> = played
-        .iter()
-        .map(|one| {
-            let revision: String = blueprint::revision(one.source).chars().take(8).collect();
-            json!({
-                "way": one.called, "text": revision, "version": blueprint::version(one.source),
-                "now": false, "given": 1, "reads": [],
-            })
-        })
-        .collect();
-    laid(columns, &vec![Some(1); played.len()], None, rows, |_| 0)
 }

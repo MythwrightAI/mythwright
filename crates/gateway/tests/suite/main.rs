@@ -9,8 +9,9 @@ mod invited;
 mod link;
 mod outage;
 mod placing;
+#[path = "../../../runs/tests/suite/plan.rs"]
+pub mod plan;
 mod sealed;
-mod standin;
 
 /// The stand-in for a program that the tests here start
 /// (`crates/hosting/standin`): this crate's own copy, built with this
@@ -23,9 +24,7 @@ use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
-use conductor::{
-    ActionError, ActionResult, Applied, Apply, Engine, MemoryLibrary, Registry, RunInfo, StepInfo,
-};
+use conductor::{ActionError, ActionResult, Applied, Apply, Engine, Registry, RunInfo, StepInfo};
 use gateway::wire::{HELLO_PATH, REPORT_PATH};
 use gateway::{Carrier, Gateway, LinkError, Shut};
 use hosting::Hosting;
@@ -61,6 +60,9 @@ pub struct Shared {
     pub cancelled: Mutex<Vec<String>>,
     /// What every device here reaches a hub by.
     pub wire: std::sync::OnceLock<Arc<Wire>>,
+    /// The behaviours of the suite's own its tests make ([`plan`]), found
+    /// on every device.
+    pub planned: Arc<plan::Planned>,
 }
 
 impl Shared {
@@ -97,7 +99,8 @@ impl Shared {
 }
 
 fn test_actions(registry: &mut Registry, shared: &Arc<Shared>) {
-    use blueprint::{ActionSpec, ValueType as T};
+    use behaviour::ActionSpec;
+    use behaviour::ValueType as T;
     registry.add_fn(
         ActionSpec::new("test.where", "Say which device this ran on.").arg("say", T::String, "a line to log"),
         |cx, args| -> BoxFut<'static, ActionResult> {
@@ -193,7 +196,6 @@ pub struct Device {
     pub engine: Engine,
     pub gateway: Gateway,
     pub dir: PathBuf,
-    library: Arc<MemoryLibrary>,
     shared: Arc<Shared>,
 }
 
@@ -218,7 +220,6 @@ async fn assemble(
     logs: &Logs,
     studio: &Studio,
     dir: &std::path::Path,
-    library: &Arc<MemoryLibrary>,
     shared: &Arc<Shared>,
 ) -> (Hosting, Gateway, Engine) {
     let hosting = Hosting::new(journal.clone(), logs.clone(), dir.join(".run")).await.unwrap();
@@ -236,7 +237,8 @@ async fn assemble(
     hosting.register(&mut registry);
     gateway.register(&mut registry);
     test_actions(&mut registry, shared);
-    let engine = Engine::new(journal.clone(), logs.clone(), registry, library.clone()).await.unwrap();
+    let engine = Engine::new(journal.clone(), logs.clone(), registry).await.unwrap();
+    engine.set_behaviours(shared.planned.clone());
     hosting.attach(&engine);
     gateway.attach(&engine);
     // Commands run in the device's own directory, as a project's would.
@@ -246,6 +248,18 @@ async fn assemble(
     // only given up on where a test says so.
     gateway.hub().set_grace(Duration::from_secs(10 * 365 * 24 * 3600));
     (hosting, gateway, engine)
+}
+
+/// What `cmd` is given for the stand-in to do `words`: the program and
+/// its arguments, as a list.
+pub fn argv(words: &[&str]) -> serde_json::Value {
+    serde_json::json!(std::iter::once(STANDIN).chain(words.iter().copied()).collect::<Vec<_>>())
+}
+
+/// What looks at the member from the hub: the one step of it, there.
+pub fn afar() -> Arc<plan::Plan> {
+    let look = plan::step("look", "system.check", serde_json::json!({})).on("builder-1");
+    plan::plan("afar", &[], vec![look], serde_json::json!({}))
 }
 
 impl Device {
@@ -263,9 +277,8 @@ impl Device {
         )
         .await
         .unwrap();
-        let library = Arc::new(conductor::standard());
-        let (hosting, gateway, engine) = assemble(&journal, &logs, &studio, &dir, &library, shared).await;
-        Device { journal, logs, studio, hosting, engine, gateway, dir, library, shared: shared.clone() }
+        let (hosting, gateway, engine) = assemble(&journal, &logs, &studio, &dir, shared).await;
+        Device { journal, logs, studio, hosting, engine, gateway, dir, shared: shared.clone() }
     }
 
     /// Stops the engine and gateway as a crash would and starts new ones on
@@ -275,42 +288,34 @@ impl Device {
         self.gateway.halt();
         self.hosting.halt();
         let (hosting, gateway, engine) =
-            assemble(&self.journal, &self.logs, &self.studio, &self.dir, &self.library, &self.shared).await;
+            assemble(&self.journal, &self.logs, &self.studio, &self.dir, &self.shared).await;
         self.hosting = hosting;
         self.gateway = gateway;
         self.engine = engine;
     }
 
-    pub async fn apply(&self, source: &str) -> Applied {
-        self.apply_under(source, None).await
+    /// Starts `plan`, a behaviour of the suite's own.
+    pub async fn apply(&self, plan: Arc<plan::Plan>) -> Applied {
+        self.apply_under(plan, None).await
     }
 
     /// The same, for `shop` under its environment where one is said.
-    pub async fn apply_under(&self, source: &str, environment: Option<&str>) -> Applied {
-        let name =
-            blueprint::check(source, &blueprint::NoCatalog).blueprint.expect("the test's blueprint").name;
+    pub async fn apply_under(&self, plan: Arc<plan::Plan>, environment: Option<&str>) -> Applied {
+        let name = plan.named();
+        self.shared.planned.add(plan);
         self.engine
             .apply(Apply {
-                blueprint: name,
-                source: Some(source.to_string()),
-                params: Default::default(),
-                key: None,
-                parent: None,
-                target: None,
                 project: environment.map(|_| "shop".to_string()),
-                principal: ada(),
-                force: false,
-                take: false,
-                labels: Default::default(),
                 environment: environment.map(str::to_string),
+                ..Apply::new(name, ada())
             })
             .await
             .unwrap()
     }
 
-    /// Applies a blueprint and waits for its run to finish.
-    pub async fn run(&self, source: &str) -> RunInfo {
-        let applied = self.apply(source).await;
+    /// Starts `plan` and waits for its run to finish.
+    pub async fn run(&self, plan: Arc<plan::Plan>) -> RunInfo {
+        let applied = self.apply(plan).await;
         self.finished(&applied).await
     }
 

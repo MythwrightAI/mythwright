@@ -9,8 +9,9 @@ each contender spent, and what the judges said, is counted under its
 name, so the same pairing can be added up over many cards.
 
 A test is set up in the card's **A/B testing** tab, a form made from what
-the test's table declares. Everything a test does is blueprints; what it
-decides is blocks with tables of cases; and it counts, never scores.
+the test's table declares. Everything a test does is behaviours written
+in JavaScript, which a team may copy and change; what it decides is blocks
+with tables of cases; and it counts, never scores.
 
 The same tooling underneath (*comparisons*: one blueprint started several
 ways, counted side by side) can also be used by itself, over many cards
@@ -58,7 +59,7 @@ mw board move shop-12 ready
 | `card` | The card. | (needed) |
 | `contenders` | Two or more, as many as you want. Each is a role of the fleet (`otter`: the role's row of `agents` says its model), an agent by name (`@shop-slate-1`), or a way of the comparison named in `compared`. | (needed) |
 | `compared` | The comparison it is counted under. | One of its own, `ab-<test id>` |
-| `judging` | The blueprint that judges: `std/judge`, `std/judge-scores`, a fork of one, or the project's own. | `std/judge` |
+| `judging` | What judges: `std/judge`, `std/judge-scores`, a copy of one, or a judge of the project's own (*A judge of your own*, below). | `std/judge` |
 | `judges` | A role, or an agent as `@` its name. | The `reviewer` role |
 | `seats` | How many judge. 1 is one judge picking. | 1 |
 | `needed` | How many judges must agree on one entry. | 0: the one picked most, alone |
@@ -267,8 +268,8 @@ mw compare show models
 mw compare end models
 ```
 
-From the client, open a blueprint's page, press **Testing**, and choose
-**Compare on real work**.
+From the client, open a blueprint's page and press **Compare…** in its
+head.
 
 - From when it is started, every start of `--of` in the project goes one
   of the ways. With `--per item` each thing (a card) goes one way and
@@ -383,19 +384,32 @@ held to the card, so the card's round does the test where it would have
 done the work, and nothing after it changes. The card itself stays a card:
 that row and its assignee are all that change.
 
-**What runs is blueprints; what decides is blocks.** `std/ab` declares the
+**What runs is behaviours; what decides is blocks.** `std/ab` declares the
 tables and lays the row; `std/contest` finds the card's next test;
 `std/contended` does it (and is what anything else that wants a card tried
-several ways can call); `std/entry` is one contender; `std/judge`,
-`std/judge-seat`, `std/judge-talk` and `std/judge-scores` judge. Which test
-is next, contenders to ways and letters, picks, scores, a talking
-council's stretch, what a judge is shown and what it all comes to are
-blocks (`contest.*` in `deciding`), each with its table of cases.
+several ways can call); `std/entry` is one contender; `std/judge` (one
+judge, a council that votes, or one that talks it over a stretch at a time)
+and `std/judge-scores` judge. Each is a behaviour that ships as JavaScript
+(`behaviours/std/`), standing in for the blueprint of the same name, which
+is reachable by its version (`std/judge@2`) until texts go. Which test is
+next, contenders to ways and letters, picks, scores, a talking council's
+stretch, what a judge is shown and what it all comes to are blocks
+(`contest.*` in `deciding`), each with its table of cases.
 
-**Any number at once.** Each contender, and each judge of a council, is
-spawned, and all are waited for together by the language's `wait` with
-`ended` (the keys of children of the instance), which gives what each
-gave. So nothing fixes how many contenders there are.
+**Any number at once.** Each contender is started, and all are waited for
+together (`wait` with `ended`, the keys of the instance's children), which
+gives what each gave; each judge of a council is an agent's turn of the
+judge's own, all in hand at once (sixteen at most). So nothing fixes how
+many contenders there are.
+
+**A judge of your own.** A judge is any behaviour that takes what the
+judges that ship take (`project`, `item`, `entries`, `judge_slot`,
+`judge_role`, `seats`, `needed`, `council`, `stretches`, `told`, `then`,
+`scale`, `blind`, `not`, `asking`) and ends saying what it `judged` (`won`,
+`person` or `undecided`), the `winner`'s way, `why`, what was `said` of each
+entry by its way, and who it was `by`. Copy `behaviours/std/judge.js`,
+change it, load it (`mw behaviour load house-judge.js`) and name it in a
+test's `judging`.
 
 **The daemon gained only general actions.** A place cut from another
 item's branch (`from` of `place.make`), a place taken by another item

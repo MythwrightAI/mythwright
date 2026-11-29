@@ -3,12 +3,14 @@
 //!
 //! What each works out is a function of plain values and is the kernel's
 //! ([`kernel::gathered`]), offered here under the names it always had;
-//! this is how a blueprint asks it.
+//! this is how a behaviour asks it.
 //!
 //! It was the studio's (`studio::gathered`), and came here with nothing of a
-//! table in it: a fleet's blueprints ask it as they ask the rest here.
+//! table in it: a fleet's behaviours ask it as they ask the rest here.
 
-use blueprint::{ActionSpec, ValueType as T};
+use behaviour::ActionSpec;
+
+use behaviour::ValueType as T;
 use conductor::{ActionError, Registry};
 use kernel::BoxFut;
 use serde_json::{Map, Value, json};

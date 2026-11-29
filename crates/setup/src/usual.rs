@@ -3,11 +3,11 @@
 //! library, its documents as pages; and, asked for, its features, its
 //! card times, A/B tests, its pipelines and its environments.
 //!
-//! None of it is listed here. Setting a project up is a blueprint,
+//! None of it is listed here. Setting a project up is a behaviour,
 //! `std/project`, applied for the project as whoever adds it, and what it
-//! starts with is its rows: each a blueprint (one that ships, a
-//! package's, or one of somebody's own) with what it is handed. What
-//! ships as the usual is that blueprint's own rows ([`shipped`]); a
+//! starts with is its rows: each a behaviour or a behaviour (one that
+//! ships, a package's, or one of somebody's own) with what it is handed.
+//! What ships as the usual is that behaviour's own rows ([`shipped`]); a
 //! factory may keep others ([`crate::setups`]), one of them its default
 //! for new projects ([`the_usual`]). Each row is applied as whoever added
 //! the project, exactly as they would apply it by hand, so there is one
@@ -18,7 +18,7 @@
 //!
 //! Whoever adds a project says what it starts with (`set_up`): `true`
 //! for the default's rows that are on, a list of their names (each with
-//! what its blueprint is handed where it says, or a row of its own), or a
+//! what its behaviour is handed where it says, or a row of its own), or a
 //! setup by its name. A request that says nothing of it adds the project
 //! alone, as it always did.
 //!
@@ -27,7 +27,7 @@
 //! where its switch is drawn and nothing more: asked for by name, any of
 //! them is given as the project is added, and any of them is given a
 //! project that is there already ([`give_later`]), which is the same
-//! asking of the same blueprint as whoever asks.
+//! asking of the same behaviour as whoever asks.
 
 use conductor::{Apply, Engine, RunStatus};
 use deciding::setups::{self, Row};
@@ -41,15 +41,11 @@ use crate::setups::{DEFAULT, one};
 /// What sets a project up.
 pub const PROJECT: &str = "std/project";
 
-/// What ships as the usual: `std/project`'s own rows, as its text says
-/// them. A text that cannot be read has none, and nothing is offered.
-pub fn shipped(engine: &Engine) -> Vec<Row> {
-    let read = engine
-        .library()
-        .load(PROJECT, None)
-        .and_then(|text| blueprint::check(&text, &blueprint::NoCatalog).blueprint);
-    let default = read.and_then(|read| read.params.into_iter().find(|param| param.name == "rows")?.default);
-    default.and_then(|rows| setups::rows(&rows).ok()).unwrap_or_default()
+/// What ships as the usual: `std/project`'s own rows, the settings a
+/// new project starts with unless the factory keeps others
+/// (`behaviours::project::rows`).
+pub fn shipped(_engine: &Engine) -> Vec<Row> {
+    setups::rows(&behaviours::project::rows()).unwrap_or_default()
 }
 
 /// What a new project is set up with where whoever adds it says nothing
@@ -99,7 +95,7 @@ pub fn lacking(rows: &[Row], project: &str, table: &str, refused: Error) -> Erro
     }
 }
 
-/// What a project still lacks of what `blueprint`, just applied for it,
+/// What a project still lacks of what `behaviour`, just applied for it,
 /// cannot do its work without, each said with why and with the command
 /// that gives it: a fleet, and no board.
 ///
@@ -110,9 +106,14 @@ pub fn lacking(rows: &[Row], project: &str, table: &str, refused: Error) -> Erro
 /// the board once that is there, and applying is the one way either comes
 /// to be, in whichever order somebody takes them: so it is said, as the
 /// project's own file passed over is said, and the apply stands.
-pub async fn lacks(engine: &Engine, studio: &Studio, blueprint: &str, project: Option<&str>) -> Vec<String> {
+pub async fn lacks(engine: &Engine, studio: &Studio, behaviour: &str, project: Option<&str>) -> Vec<String> {
     let rows = the_usual(engine).await.unwrap_or_default();
-    let (Some(id), Some(applied)) = (project, rows.iter().find(|row| row.blueprint == blueprint)) else {
+    // What was applied, by its bare name; the project's own fleet text is
+    // the fleet's row as much as the fleet that ships is.
+    let bare = behaviour.split('@').next().unwrap_or(behaviour);
+    let gives =
+        |row: &&Row| row.behaviour == bare || (bare == setups::FLEET && row.behaviour == setups::FLEET_SHIPS);
+    let (Some(id), Some(applied)) = (project, rows.iter().find(gives)) else {
         return Vec::new();
     };
     let mut said = Vec::new();
@@ -134,34 +135,34 @@ pub async fn lacks(engine: &Engine, studio: &Studio, blueprint: &str, project: O
 }
 
 /// The rows as they are handed out: to the client, which draws a switch
-/// for each where it says it is offered, and names no blueprint itself.
+/// for each where it says it is offered, and names no behaviour itself.
 pub fn listed(rows: &[Row]) -> Value {
     json!(rows.iter().map(Row::value).collect::<Vec<_>>())
 }
 
-/// What each of `rows`' blueprint may be handed as a project is set up,
-/// for whoever sets it up there: its params as its text says them (what
-/// each is, what it is unless said, the choices it has), less what it is
-/// told of the project. The fleet is a text of the project's own, which
-/// is not there before the project is: it is read from what a project's
-/// is written from. One whose text cannot be read is handed nothing to
-/// set.
+/// What each of `rows`' behaviour may be handed as a project is set up,
+/// for whoever sets it up there: its settings as its behaviour says them
+/// (what each is, what it is unless said, the choices it has), less what
+/// it is told of the project. A row of the project's own fleet text from
+/// before is the fleet that ships. One that is no behaviour is handed
+/// nothing to set.
 pub fn settings(engine: &Engine, rows: &[Row]) -> Value {
-    let library = engine.library();
     let one = |row: &Row| {
-        let text = match row.blueprint.as_str() {
-            setups::FLEET => Some(studio::projects::templates::fleet(setups::FLEET, setups::FLEET)),
-            blueprint => library.load(blueprint, None),
+        let named = match row.behaviour.as_str() {
+            setups::FLEET => setups::FLEET_SHIPS,
+            behaviour => behaviour,
         };
-        let params: Vec<Value> = text
-            .and_then(|text| blueprint::check(&text, &blueprint::NoCatalog).blueprint)
-            .map(|read| blueprint::graph(&read).params)
+        let read = engine.behaviour_meta(named).and_then(|meta| {
+            engine.behaviour_checked(&format!("{}{}", behaviour::SOURCE, meta.named()))?.ok()
+        });
+        let params: Vec<Value> = read
+            .map(|read| read.params)
             .unwrap_or_default()
-            .into_iter()
+            .iter()
             .filter(|param| !row.told.contains(&param.name))
-            .map(|param| json!(param))
+            .map(runs::Param::shown)
             .collect();
-        json!({ "name": row.name, "blueprint": row.blueprint, "params": params })
+        json!({ "name": row.name, "behaviour": row.behaviour, "params": params })
     };
     json!({ "starts": rows.iter().map(one).collect::<Vec<_>>() })
 }
@@ -200,8 +201,8 @@ pub async fn asked(engine: &Engine, body: &Value) -> Result<Option<Vec<Row>>> {
                 the_usual(engine).await?.iter().map(|row| format!("`{}`", row.name)).collect();
             Err(Error::invalid(format!(
                 "`set_up` is `true`, a list of what the project is to start with ({}): each by its name, as its \
-                 name with what its blueprint is handed (`{{ \"name\": \"board\", \"with\": {{ \"columns\": [...] }} }}`) \
-                 or a row of its own (`{{ \"name\": \"notes\", \"blueprint\": \"std/docs\" }}`); or a setup the \
+                 name with what its behaviour is handed (`{{ \"name\": \"board\", \"with\": {{ \"columns\": [...] }} }}`) \
+                 or a row of its own (`{{ \"name\": \"notes\", \"behaviour\": \"std/docs\" }}`); or a setup the \
                  factory keeps, by its name (`{{ \"setup\": \"research\" }}`)",
                 known.join(", ")
             )))
@@ -211,7 +212,7 @@ pub async fn asked(engine: &Engine, body: &Value) -> Result<Option<Vec<Row>>> {
 
 /// What a request asks a project that is there already to be given
 /// (`names`): a list of the factory's default's rows by their names, each
-/// with what its blueprint is handed where it says, and rows of its own.
+/// with what its behaviour is handed where it says, and rows of its own.
 pub async fn asked_later(engine: &Engine, body: &Value) -> Result<Vec<Row>> {
     let rows = the_usual(engine).await?;
     match body.get("names") {
@@ -230,7 +231,7 @@ pub async fn asked_later(engine: &Engine, body: &Value) -> Result<Vec<Row>> {
 /// documents: where a library was asked for, and where nothing was said,
 /// which is a project as it always was.
 pub fn documents(asked: Option<&[Row]>) -> bool {
-    asked.is_none_or(|asked| asked.iter().any(|row| row.on && row.blueprint == "std/docs"))
+    asked.is_none_or(|asked| asked.iter().any(|row| row.on && row.behaviour == "std/docs"))
 }
 
 /// Gives `project` what was `asked` as `who`, and says what it was given
@@ -241,7 +242,7 @@ pub async fn give(engine: &Engine, project: &Project, who: &Principal, asked: &[
 }
 
 /// Gives a project that is there already what was `asked`, as `who`: the
-/// same asking as when one is added, of the same blueprint, with what the
+/// same asking as when one is added, of the same behaviour, with what the
 /// project has by now counted as had. What it has already is not applied
 /// again and is said to be there (`there`, by name, each with the
 /// instance that is it); what something needs may be what the project had
@@ -272,7 +273,7 @@ async fn set_up(engine: &Engine, project: &Project, who: &Principal, rows: &[Row
     let rows: Vec<Value> = rows.iter().map(Row::value).collect();
     let params = json!({ "rows": rows, "later": later });
     let request = Apply {
-        blueprint: PROJECT.to_string(),
+        behaviour: PROJECT.to_string(),
         source: None,
         params: params.as_object().cloned().unwrap_or_default(),
         key: None,
@@ -282,7 +283,6 @@ async fn set_up(engine: &Engine, project: &Project, who: &Principal, rows: &[Row
         principal: who.clone(),
         // Asked again with the same rows, it is asked again: what is there is said to be.
         force: true,
-        take: false,
         labels: Default::default(),
         // Under no environment, as what it applies is (`given::apply`).
         environment: Some(String::new()),

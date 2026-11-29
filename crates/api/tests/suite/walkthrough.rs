@@ -1,16 +1,11 @@
 //! The product's first-run story, end to end over HTTP: sign up, open a
-//! channel, bring in an agent, have it set up a project and its fleet, open
-//! the fleet blueprint as text and as a graph, start the fleet, and move a
-//! card across the board.
+//! channel, bring in an agent, have it set up a project and its fleet, see
+//! the fleet that ships running for it, and move a card across the board.
 
 use reqwest::{Method, StatusCode};
 use serde_json::{Value, json};
 
 use crate::{Rig, soon};
-
-fn fleet_file() -> String {
-    format!("@blueprints/{}", brand::blueprint_file("fleet"))
-}
 
 /// What an agent or a person said in a channel, as `author: body`.
 async fn transcript(rig: &Rig, channel: &str) -> Vec<String> {
@@ -31,7 +26,12 @@ async fn from_signing_up_to_a_running_fleet() {
 
     // "User starts their first channel and brings in an agent."
     rig.send("/api/channels", json!({ "name": "general" })).await;
-    let brought = rig.send("/api/channels/general/agents", json!({ "name": "helper" })).await;
+    // Given what starting a fleet takes, beside what an agent holds unless
+    // somebody says otherwise: the fleet it starts runs as it.
+    let mut scopes: Vec<&str> = kernel::principal::AGENT_SCOPES.to_vec();
+    scopes.extend(["blueprints", "agents", "fleet", "shell", "emit", "inbox"]);
+    let brought =
+        rig.send("/api/channels/general/agents", json!({ "name": "helper", "scopes": scopes })).await;
     assert_eq!(
         (brought["agent"]["name"].as_str(), brought["agent"]["adapter"].as_str()),
         (Some("helper"), Some("builtin"))
@@ -59,67 +59,42 @@ async fn from_signing_up_to_a_running_fleet() {
     };
     let tree = rig.read("/api/projects/riverside-shop/tree").await;
     assert!(paths(&tree).contains(&"docs/overview.md".to_string()), "{:?}", paths(&tree));
-    let at = format!("/api/projects/riverside-shop/file?path={}", fleet_file());
-    assert_eq!(rig.call(Method::GET, &at, Some(&rig.token), None).await.0, StatusCode::NOT_FOUND);
-
-    // "You can then ask the agent to set up your fleet, which scaffolds fleet.bp under the project."
+    // "You can then ask the agent to set up your fleet": the fleet that
+    // ships, given the project as `fleet init` gives it, and no file.
     rig.send("/api/channels/general/messages", json!({ "body": "Now set up your fleet for Riverside Shop" }))
         .await;
     rig.count("agent.turn.finished", 2).await;
-    assert_eq!(rig.call(Method::GET, &at, Some(&rig.token), None).await.0, StatusCode::OK);
     let said = transcript(&rig, "general").await;
     assert!(said[1].starts_with("helper: Created the project **Riverside Shop**"), "{said:?}");
-    assert!(said[3].contains("is kept for the project now"), "{said:?}");
+    assert!(said[3].starts_with("helper: The fleet for `riverside-shop` is set up"), "{said:?}");
+    let tree = rig.read("/api/projects/riverside-shop/tree").await;
+    assert!(paths(&tree).iter().all(|path| !path.contains("fleet.")), "{:?}", paths(&tree));
 
-    // "User clicks on fleet.bp: a doc that looks like a yml file..."
-    let file = rig.read(&at).await;
-    let source = file["content"].as_str().unwrap();
-    assert!(source.contains("blueprint: fleet") && source.contains("params:") && source.contains("steps:"));
-
-    // "...and in the node view we see a DAG of the same file."
-    let checked =
-        rig.send("/api/blueprints/check", json!({ "source": source, "project": "riverside-shop" })).await;
-    assert_eq!(checked["ok"], true, "{}", checked["diagnostics"]);
+    // It runs as the behaviour that ships, told the project and its channel.
+    rig.event("instance.started", |event| event.data["behaviour"] == "std/fleet@34").await;
+    let ran = rig.read("/api/projects/riverside-shop/behaviours").await;
+    let fleet = ran["behaviours"].as_array().unwrap().iter().find(|one| one["name"] == "std/fleet").cloned();
+    let fleet = fleet.unwrap_or_else(|| panic!("the fleet is not among what the project runs: {ran}"));
+    assert_eq!((fleet["live"].as_u64(), fleet["written"].as_str()), (Some(1), Some("rust")), "{fleet}");
+    let params = &fleet["instances"][0]["params"];
     assert_eq!(
-        checked["diagnostics"],
-        json!([]),
-        "the scaffolded fleet checks clean against everything on this device"
+        (params["project"].as_str(), params["channel"].as_str()),
+        (Some("riverside-shop"), Some("riverside-shop"))
     );
-    let nodes: Vec<&str> = checked["graph"]["nodes"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .map(|node| node["id"].as_str().unwrap())
-        .collect();
-    // The file says where the fleet is, and is one step: the fleet that
-    // ships, called for the project. What that does is `std/fleet`'s own graph.
-    assert_eq!(nodes, ["main/fleet"]);
-    let first = &checked["graph"]["nodes"][0];
-    assert_eq!((first["target"].as_str(), first["kind"].as_str()), (Some("std/fleet"), Some("call")));
-    let whole = rig.read("/api/blueprints/source?name=std/fleet").await;
-    let whole = rig
-        .send("/api/blueprints/check", json!({ "source": whole["source"], "project": "riverside-shop" }))
+    assert_eq!(ran["texts"], 0, "{ran}");
+    // Asked again, it is the fleet that is there.
+    rig.send("/api/channels/general/messages", json!({ "body": "Set up the fleet for Riverside Shop" }))
         .await;
-    let steps: Vec<&str> =
-        whole["graph"]["nodes"].as_array().unwrap().iter().map(|node| node["id"].as_str().unwrap()).collect();
-    for expected in
-        ["main/check", "main/agents", "main/stages", "main/arranged", "on.changed/again", "on.trouble/run"]
-    {
-        assert!(steps.contains(&expected), "the fleet's graph has no `{expected}`: {steps:?}");
-    }
-    assert!(first["line"].as_u64().unwrap() > 1, "each node knows where it is in the text");
+    rig.count("agent.turn.finished", 3).await;
+    let said = transcript(&rig, "general").await;
+    assert!(said[5].starts_with("helper: The fleet for `riverside-shop` was set up already"), "{said:?}");
 
-    // Start the fleet.
-    let applied = rig
-        .send("/api/apply", json!({ "project": "riverside-shop", "path": fleet_file(), "wait": true }))
-        .await;
-    assert_eq!(applied["finished"]["status"], "ok", "{}", applied["finished"]);
-    let instance = rig.read(&format!("/api/instances/{}", applied["instance"].as_str().unwrap())).await;
-    assert_eq!(
-        (instance["instance"]["status"].as_str(), instance["instance"]["project"].as_str()),
-        (Some("active"), Some("riverside-shop"))
-    );
-    assert_eq!(instance["graph"]["name"], "fleet");
+    rig.event("channel.message", |event| {
+        event.data["body"]
+            .as_str()
+            .is_some_and(|body| body.starts_with("The fleet for riverside-shop is up."))
+    })
+    .await;
     let said = transcript(&rig, "riverside-shop").await;
     assert_eq!(
         said,
@@ -169,7 +144,7 @@ async fn from_signing_up_to_a_running_fleet() {
     assert_eq!((status, moved["status"].as_str()), (StatusCode::OK, Some("ready")));
     rig.event("board.item.moved", |event| event.data["to"] == "review").await;
     rig.event("run.finished", |event| {
-        event.data["blueprint"] == "std/working" && event.data["flow"] == "on.go"
+        event.data["behaviour"] == "std/working@18" && event.data["flow"] == "on.go"
     })
     .await;
 
@@ -179,8 +154,8 @@ async fn from_signing_up_to_a_running_fleet() {
     assert_eq!(board["items"][0]["status"], "review");
     let lanes = rig.read("/api/instances?live=true&project=riverside-shop").await;
     let blueprints: Vec<&str> =
-        lanes["instances"].as_array().unwrap().iter().map(|i| i["blueprint"].as_str().unwrap()).collect();
-    assert!(blueprints.contains(&"fleet"), "{blueprints:?}");
+        lanes["instances"].as_array().unwrap().iter().map(|i| i["behaviour"].as_str().unwrap()).collect();
+    assert!(blueprints.contains(&"std/fleet@34"), "{blueprints:?}");
     let for_the_card: Vec<&Value> = lanes["instances"]
         .as_array()
         .unwrap()
@@ -210,7 +185,7 @@ async fn from_signing_up_to_a_running_fleet() {
     .await;
     rig.event("card.finished", |event| event.data["stage"] == "done").await;
     rig.event("run.finished", |event| {
-        event.data["blueprint"] == "std/working" && event.data["flow"] == "on.tidied"
+        event.data["behaviour"] == "std/working@18" && event.data["flow"] == "on.tidied"
     })
     .await;
 
@@ -241,7 +216,7 @@ async fn from_signing_up_to_a_running_fleet() {
     let turns = rig.read("/api/metrics?name=agent.turn&by=slot").await;
     assert_eq!(turns["series"].as_array().unwrap().len(), 2, "both agents' turns: {turns}");
     // All of that is told apart by what each measurement says of itself.
-    // None of it is a label, which only a blueprint gives: a name that
+    // None of it is a label, which only a behaviour gives: a name that
     // turns up here is missing from the names labels may not have.
     assert_eq!(rig.read("/api/metrics/labels").await, json!({ "labels": {} }));
 
@@ -259,6 +234,29 @@ async fn from_signing_up_to_a_running_fleet() {
     assert!(!listed.is_empty(), "the project's runs are listed: {runs}");
     assert!(listed.iter().all(|run| known.contains(&run["instance"].as_str().unwrap())), "{runs}");
     assert_eq!(rig.read("/api/runs?project=nonesuch").await["runs"], json!([]));
+}
+
+#[tokio::test]
+async fn the_assistant_asked_for_a_fleet_it_may_not_start_says_what_it_lacks_and_starts_nothing() {
+    let rig = Rig::new().await;
+    rig.send("/api/channels", json!({ "name": "general" })).await;
+    rig.send("/api/channels/general/agents", json!({ "name": "helper" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.send("/api/channels/general/messages", json!({ "body": "Set up the fleet for Shop" })).await;
+    rig.count("agent.turn.finished", 1).await;
+    let said = transcript(&rig, "general").await;
+    assert_eq!(
+        said[1],
+        "helper: I could not set the fleet up: starting a fleet takes `blueprints:run`, `fleet`, `agents`, \
+         `blueprints`, `shell`, `emit`, which helper does not hold, and an agent holds only what somebody gives it. \
+         Set it up yourself with `mw fleet init shop`, or give helper those and ask again. `shop` has no board \
+         yet, and a fleet works one: give it its board first (`mw apply std/board --project shop`).",
+        "{said:?}"
+    );
+    let live = rig.read("/api/instances?live=true&project=shop").await;
+    let fleets =
+        live["instances"].as_array().unwrap().iter().filter(|one| one["behaviour"] == "std/fleet@34");
+    assert_eq!(fleets.count(), 0, "{live}");
 }
 
 #[tokio::test]
@@ -291,14 +289,14 @@ async fn a_channel_takes_people_agents_and_bots_and_a_bot_answers_when_it_is_nam
         .await;
     assert_eq!(stranger.0, 404, "{}", stranger.1);
 
-    // A bot is a blueprint applied to the channel. It joins under its name.
+    // A bot is a behaviour applied to the channel. It joins under its name.
     // Its command names a program that reads what was said from where it is handed: two variables.
     let says = crate::standin::line(&["put", "heard ", "var", "MESSAGE", "put", " from ", "var", "AUTHOR"]);
     let params = json!({ "channel": "general", "name": "Parrot", "run": says });
     let applied = rig
         .send(
             "/api/apply",
-            json!({ "blueprint": "std/bot", "key": "bot-parrot", "params": params, "wait": true }),
+            json!({ "behaviour": "std/bot", "key": "bot-parrot", "params": params, "wait": true }),
         )
         .await;
     assert_eq!(applied["finished"]["status"], "ok", "{applied}");
@@ -358,7 +356,7 @@ async fn a_bot_given_no_command_says_back_what_was_said_and_runs_nothing() {
     let applied = rig
         .send(
             "/api/apply",
-            json!({ "blueprint": "std/bot", "key": "bot-echo", "params": { "channel": "general", "name": "Echo" }, "wait": true }),
+            json!({ "behaviour": "std/bot", "key": "bot-echo", "params": { "channel": "general", "name": "Echo" }, "wait": true }),
         )
         .await;
     assert_eq!(applied["finished"]["status"], "ok", "{applied}");
@@ -367,214 +365,13 @@ async fn a_bot_given_no_command_says_back_what_was_said_and_runs_nothing() {
         .await;
     let answer = rig.event("channel.message", |event| event.data["author"] == "bot:echo").await;
     assert_eq!(answer.data["body"], "You said: @echo is $HOME anywhere; `id`?", "as it was written");
-    // The answer is the blueprint's own: no command was started for it.
+    // The answer is the behaviour's own: no command was started for it.
     // (What the runner says of steps is passed on and not kept, and is
     // read here as what was said.)
     let started = journal::EventQuery { topics: "step.started".into(), limit: 1000, ..Default::default() };
     let started = rig.said(started).await;
     let steps: Vec<&str> = started.iter().filter_map(|event| event.source.step.as_deref()).collect();
     assert!(steps.contains(&"say") && !steps.contains(&"answer"), "{steps:?}");
-}
-
-#[tokio::test]
-async fn every_blueprint_that_ships_checks_clean_against_everything_on_the_device() {
-    let rig = Rig::new().await;
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
-    rig.send("/api/projects/shop/fleet", json!({})).await;
-
-    let mut sources: Vec<(String, String)> = Vec::new();
-    for name in rig.read("/api/blueprints").await["names"].as_array().unwrap() {
-        let name = name.as_str().unwrap();
-        let source = rig.read(&format!("/api/blueprints/source?name={name}")).await["source"]
-            .as_str()
-            .unwrap()
-            .to_string();
-        sources.push((name.to_string(), source));
-    }
-    assert!(
-        sources.iter().any(|(name, _)| name == "std/slot") && sources.len() >= 3,
-        "{:?}",
-        sources.iter().map(|s| &s.0).collect::<Vec<_>>()
-    );
-    let fleet = rig.read(&format!("/api/projects/shop/file?path={}", fleet_file())).await;
-    sources.push(("the fleet template".into(), fleet["content"].as_str().unwrap().to_string()));
-    let examples = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/blueprints");
-    for entry in std::fs::read_dir(examples).unwrap().flatten() {
-        sources.push((
-            entry.file_name().to_string_lossy().into_owned(),
-            std::fs::read_to_string(entry.path()).unwrap(),
-        ));
-    }
-
-    for (name, source) in sources {
-        let checked = rig.send("/api/blueprints/check", json!({ "source": source, "project": "shop" })).await;
-        assert_eq!(checked["diagnostics"], json!([]), "`{name}` has problems");
-        // A rule is asked and never run: it has no steps to draw. There are two.
-        assert!(
-            name == agents::rule::RULE
-                || name == agents::dispatch::RULE
-                || checked["graph"]["nodes"].as_array().is_some_and(|nodes| !nodes.is_empty()),
-            "`{name}` draws nothing"
-        );
-    }
-
-    // And the catalog they were checked against describes itself.
-    let catalog = rig.read("/api/actions").await;
-    let names: Vec<&str> =
-        catalog["actions"].as_array().unwrap().iter().map(|a| a["name"].as_str().unwrap()).collect();
-    for expected in [
-        "wait",
-        "emit",
-        "shell",
-        "service.start",
-        "router.route",
-        "system.check",
-        "channel.post",
-        "board.move",
-        "fs.write",
-        "agent.consult",
-    ] {
-        assert!(names.contains(&expected), "the catalog is missing `{expected}`");
-    }
-    let shell = catalog["actions"].as_array().unwrap().iter().find(|a| a["name"] == "shell").unwrap();
-    assert_eq!(shell["capability"], "shell");
-    assert!(shell["args"].as_array().unwrap().iter().any(|arg| arg["name"] == "run"));
-}
-
-#[tokio::test]
-async fn an_editor_is_told_the_whole_language_in_one_read() {
-    let rig = Rig::new().await;
-    let language = rig.read("/api/blueprints/language").await;
-
-    // Every mapping there is, each field with what goes after it and why.
-    let shape = |name: &str| {
-        language["shapes"].as_array().unwrap().iter().find(|shape| shape["name"] == name).cloned().unwrap()
-    };
-    let field = |shape: &Value, name: &str| {
-        shape["fields"].as_array().unwrap().iter().find(|field| field["name"] == name).cloned().unwrap()
-    };
-    let step = shape("step");
-    assert_eq!(field(&step, "do")["value"], json!({ "kind": "action" }));
-    assert_eq!(field(&step, "retry")["value"], json!({ "kind": "shape", "of": "retry" }));
-    assert_eq!(field(&step, "on_start")["value"], json!({ "kind": "list_of", "of": "hook" }));
-    assert_eq!(field(&step, "on_fail")["value"], json!({ "kind": "list_of", "of": "failure_hook" }));
-    assert_eq!(shape("failure_hook")["short"], json!({ "kind": "decision" }), "which may be a decision");
-    assert_eq!(field(&step, "with")["value"], json!({ "kind": "arguments", "of": null }));
-    assert!(field(&step, "timeout")["help"].as_str().unwrap().contains("runs longer"));
-    assert_eq!(field(&shape("blueprint"), "steps")["value"], json!({ "kind": "map_of", "of": "step" }));
-    assert_eq!(shape("hook")["short"], json!({ "kind": "action" }), "a hook may be an action's bare name");
-    let scopes = field(&shape("handler"), "scope")["value"]["of"].clone();
-    // What a handler hears where it says nothing is said first.
-    let names: Vec<&str> =
-        scopes.as_array().unwrap().iter().filter_map(|scope| scope["name"].as_str()).collect();
-    assert_eq!(names, ["project", "fleet", "own", "target"]);
-
-    // What this device can do, and what an expression can say.
-    let shell = language["actions"].as_array().unwrap().iter().find(|a| a["name"] == "shell").unwrap();
-    assert!(
-        shell["args"].as_array().unwrap().iter().any(|arg| arg["name"] == "run" && arg["type"] == "string")
-    );
-    assert!(shell["outputs"].as_array().unwrap().iter().any(|output| output[0] == "code"));
-    let event = language["names"].as_array().unwrap().iter().find(|name| name["name"] == "event").unwrap();
-    assert!(event["members"].as_array().unwrap().iter().any(|member| member["name"] == "data"));
-    assert!(language["step"].as_array().unwrap().iter().any(|member| member["name"] == "out"));
-    assert!(language["functions"].as_array().unwrap().iter().any(|function| function["name"] == "slug"));
-    assert_eq!(language["decisions"], json!(["retry", "continue", "fail"]));
-}
-
-/// The client's own tests of what it colours and offers are run against a
-/// copy of the language, kept beside them. This holds the copy to what the
-/// daemon really describes, so those tests cannot pass against a language
-/// that no longer exists.
-#[tokio::test]
-async fn the_copy_of_the_language_the_client_is_tested_against_is_the_language() {
-    let rig = Rig::new().await;
-    let mut language = rig.read("/api/blueprints/language").await;
-    // Which actions and events there are depends on the device; the client's tests bring their own.
-    language.as_object_mut().unwrap().remove("actions");
-    language.as_object_mut().unwrap().remove("events");
-    let described = format!("{}\n", serde_json::to_string_pretty(&language).unwrap());
-
-    let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../../ui/src/blueprint/language.json");
-    if std::env::var_os("WRITE_LANGUAGE").is_some() {
-        std::fs::write(path, &described).unwrap();
-    }
-    let kept = std::fs::read_to_string(path).unwrap_or_default();
-    assert!(
-        kept == described,
-        "ui/src/blueprint/language.json is not the language as the daemon describes it. \
-         Write it again with `WRITE_LANGUAGE=1 cargo test -p api the_copy_of_the_language`, \
-         then run the client's tests"
-    );
-}
-
-#[tokio::test]
-async fn the_blueprints_there_are_are_listed_with_what_each_is_started_with() {
-    let rig = Rig::new().await;
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
-    let put = async |name: &str, content: &str| {
-        let path = format!("@blueprints/{}", brand::blueprint_file(name));
-        let body = json!({ "path": path, "content": content });
-        let (status, answer) =
-            rig.call(Method::PUT, "/api/projects/shop/file", Some(&rig.token), Some(body)).await;
-        assert_eq!(status, StatusCode::OK, "{answer}");
-    };
-    put(
-        "deploy",
-        "blueprint: deploy\ndescription: Put a version out.\nparams:\n  version:\n  port: 8080\nsteps:\n  go: { do: noop }\noutputs:\n  address: \"127.0.0.1:${params.port}\"\n",
-    )
-    .await;
-    put("half", "blueprint: half\nsteps: [").await;
-
-    let listed = rig.read("/api/blueprints?project=shop").await;
-    let one = |name: &str| {
-        listed["blueprints"].as_array().unwrap().iter().find(|one| one["name"] == name).cloned().unwrap()
-    };
-    let deploy = one("deploy");
-    assert_eq!(deploy["description"], "Put a version out.");
-    assert_eq!(deploy["params"][0]["name"], "version");
-    assert_eq!(deploy["params"][0]["required"], true);
-    assert_eq!(
-        deploy["params"][1],
-        json!({ "name": "port", "type": "int", "default": 8080, "required": false, "description": null, "choices": [] })
-    );
-    assert_eq!(deploy["outputs"], json!(["address"]));
-    // The project's own are files in it; the ones that ship are not.
-    assert_eq!(deploy["file"], format!("@blueprints/{}", brand::blueprint_file("deploy")));
-    assert_eq!(one("std/board")["file"], Value::Null);
-    // The ones that ship are there too, and one that does not read is
-    // listed by its name alone.
-    assert!(one("std/board")["params"].as_array().unwrap().iter().any(|param| param["name"] == "columns"));
-    assert_eq!(one("half")["params"], json!([]));
-}
-
-#[tokio::test]
-async fn a_blueprint_with_mistakes_is_refused_with_where_and_why() {
-    let rig = Rig::new().await;
-    let source = "blueprint: broken\nsteps:\n  build: { do: shel, with: { run: make } }\n  tell: { do: channel.post, with: { channel: general } }\n";
-    let checked = rig.send("/api/blueprints/check", json!({ "source": source })).await;
-    assert_eq!(checked["ok"], false);
-    let found: Vec<(u64, &str)> = checked["diagnostics"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .filter(|d| d["severity"] == "error")
-        .map(|d| (d["span"]["start"]["line"].as_u64().unwrap(), d["code"].as_str().unwrap()))
-        .collect();
-    assert_eq!(found, [(3, "unknown-action"), (4, "missing-argument")]);
-    assert!(
-        checked["graph"]["nodes"].as_array().unwrap().len() == 2,
-        "a half-right blueprint is still drawn"
-    );
-
-    let (status, error) = rig.post("/api/apply", json!({ "source": source })).await;
-    assert_eq!(status, StatusCode::BAD_REQUEST);
-    let message = error["error"]["message"].as_str().unwrap();
-    assert!(
-        message.contains("broken.bp:3:3: error: there is no action called `shel`; did you mean `shell`?"),
-        "{message}"
-    );
-    assert_eq!(rig.read("/api/instances").await["instances"], json!([]), "nothing was started");
 }
 
 #[tokio::test]
@@ -643,10 +440,9 @@ async fn the_event_stream_delivers_what_happens_and_resumes_where_it_left_off() 
 async fn a_card_that_cannot_be_done_is_reported_and_not_sent_round_again() {
     let rig = Rig::new().await;
     rig.send("/api/projects", json!({ "name": "Shop" })).await;
-    rig.send("/api/projects/shop/fleet", json!({})).await;
-    let applied =
-        rig.send("/api/apply", json!({ "project": "shop", "path": fleet_file(), "wait": true })).await;
-    assert_eq!(applied["finished"]["status"], "ok");
+    // The fleet set up by hand is the one that ships, up once this answers.
+    let applied = rig.send("/api/projects/shop/fleet", json!({})).await;
+    assert!(applied["instance"].is_string(), "{applied}");
 
     // The fleet's worker is the built-in assistant, which cannot do real work.
     rig.board("shop").await;
@@ -680,12 +476,12 @@ async fn a_card_that_cannot_be_done_is_reported_and_not_sent_round_again() {
     // for it then went on without failing in its turn, so nothing was said
     // twice, and nothing was asked for again.
     rig.event("run.finished", |event| {
-        event.data["blueprint"] == "std/working" && event.data["flow"] == "on.go"
+        event.data["behaviour"] == "std/working@18" && event.data["flow"] == "on.go"
     })
     .await;
     let rounds = rig.read("/api/instances?project=shop").await;
-    let round_count =
-        rounds["instances"].as_array().unwrap().iter().filter(|i| i["blueprint"] == "std/lane-round").count();
+    let round = |i: &&Value| i["behaviour"] == "std/lane-round@16";
+    let round_count = rounds["instances"].as_array().unwrap().iter().filter(round).count();
     assert_eq!(round_count, 1, "one attempt, not a loop");
     let said = transcript(&rig, "shop").await;
     let reports = said.iter().filter(|line| line.contains("Something in the fleet failed")).count();
@@ -699,13 +495,13 @@ async fn a_projects_board_is_what_comes_of_applying_the_blueprint_that_ships_for
     let rig = Rig::new().await;
     rig.send("/api/projects", json!({ "name": "Shop" })).await;
 
-    // A project has no board until a blueprint makes one, and says so.
+    // A project has no board until a behaviour makes one, and says so.
     let (status, none) = rig.get("/api/board/shop").await;
     assert_eq!(status, StatusCode::NOT_FOUND);
     assert!(none["error"]["message"].as_str().unwrap().contains("apply `std/board`"), "{none}");
     assert_eq!(rig.read("/api/collections?project=shop").await["collections"], json!([]));
     let apply = |params: Value| {
-        let body = json!({ "blueprint": "std/board", "project": "shop", "params": params, "wait": true });
+        let body = json!({ "behaviour": "std/board", "project": "shop", "params": params, "wait": true });
         let rig = &rig;
         async move { rig.send("/api/apply", body).await }
     };
@@ -716,15 +512,9 @@ async fn a_projects_board_is_what_comes_of_applying_the_blueprint_that_ships_for
     let board = rig.read("/api/board/shop").await;
     assert_eq!(board["columns"], json!(["backlog", "ready", "doing", "review", "done"]));
     assert_eq!(board["items"], json!([]));
-    // The blueprint says where the cards may be kept, for whoever applies it to choose from.
-    let listed = rig.read("/api/blueprints?project=shop").await;
-    let params = listed["blueprints"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .find(|one| one["name"] == "std/board")
-        .unwrap()["params"]
-        .clone();
+    // The behaviour says where the cards may be kept, for whoever applies it to choose from.
+    let listed = rig.read("/api/behaviours/std%2Fboard").await;
+    let params = listed["versions"][0]["meta"]["takes"].clone();
     let names: Vec<&str> =
         params.as_array().unwrap().iter().map(|param| param["name"].as_str().unwrap()).collect();
     assert_eq!(names, ["columns", "store", "database"]);
@@ -734,7 +524,7 @@ async fn a_projects_board_is_what_comes_of_applying_the_blueprint_that_ships_for
 
     // A card that is added is a row of the board's table, and nothing is
     // started for it. What the cards of a board can do beyond being moved
-    // is one blueprint for all of them, which the board started; what it
+    // is one behaviour for all of them, which the board started; what it
     // says of a card is in the card's history with the rest.
     let id = card["id"].as_str().unwrap().to_string();
     rig.event("collection.history", |event| event.data["record"] == id.as_str()).await;
@@ -743,12 +533,12 @@ async fn a_projects_board_is_what_comes_of_applying_the_blueprint_that_ships_for
         .as_array()
         .unwrap()
         .iter()
-        .map(|one| one["blueprint"].as_str().unwrap())
+        .map(|one| one["behaviour"].as_str().unwrap())
         .collect();
     running.sort_unstable();
     assert_eq!(
         running,
-        ["std/board", "std/cards"],
+        ["std/board@17", "std/cards@8"],
         "the board and what looks after its cards, and nothing for the card"
     );
     let said = |history: &Value| -> Vec<String> {
@@ -776,8 +566,8 @@ async fn a_projects_board_is_what_comes_of_applying_the_blueprint_that_ships_for
     assert!(lines.contains(&"it reached done".to_string()), "{lines:?}");
     rig.call(reqwest::Method::PATCH, &path, Some(&rig.token), Some(json!({ "status": "backlog" }))).await;
 
-    // It is a collection the blueprint declared, held by the instance that
-    // came of applying it, and kept where the blueprint said.
+    // It is a collection the behaviour declared, held by the instance that
+    // came of applying it, and kept where the behaviour said.
     let declared = rig.read("/api/collections?project=shop").await;
     let made = &declared["collections"][0];
     assert_eq!(
@@ -786,8 +576,8 @@ async fn a_projects_board_is_what_comes_of_applying_the_blueprint_that_ships_for
     );
     let fields: Vec<&str> =
         made["fields"].as_array().unwrap().iter().map(|f| f["name"].as_str().unwrap()).collect();
-    let declared = "after again asker assignee at body due fixes given labels moved part_of plan pressed \
-                    priority question rounds rung sent status taken title waiting";
+    let declared = "after again asker assignee at body decides due fixes given labels moved needed part_of \
+                    picks plan pressed priority question rounds rung seating seats sent status taken title waiting";
     assert_eq!(fields.join(" "), declared);
     // What is asked on a card is the board's own to keep, beyond a card's
     // six, and a change to it alone is no line of the card's history.
@@ -804,7 +594,7 @@ async fn a_projects_board_is_what_comes_of_applying_the_blueprint_that_ships_for
         ]),
         "a board starts as a board, and as its cards by what comes first; the other ways of laying it out are saved by whoever looks at it"
     );
-    // The blueprint also says what is kept of a card's journey: some events
+    // The behaviour also says what is kept of a card's journey: some events
     // in their own words, and the rest of what is said of a card as a group.
     let kept: Vec<(&str, bool)> = made["history"]
         .as_array()
@@ -853,7 +643,9 @@ async fn a_projects_board_is_what_comes_of_applying_the_blueprint_that_ships_for
     // Pressed, run long, an A/B test, asked for and declined, a number come to a word, and a later card
     // that reverted it or says it fixes it (`pressed.rs`, `slowed.rs`, `contested.rs`, `asked.rs`,
     // `prioritised.rs`, `aftermath.rs`).
-    assert_eq!(kept.len(), 37);
+    // And what its council is under as it is taken in, and each mark of it (`carded.rs`).
+    assert!(kept.contains(&("card.council", true)) && kept.contains(&("card.marked", true)), "{kept:?}");
+    assert_eq!(kept.len(), 39);
     let instance = rig.read(&format!("/api/instances/{}", applied["instance"].as_str().unwrap())).await;
     assert_eq!(instance["instance"]["holds"], json!(["collection:board"]));
 
@@ -861,7 +653,7 @@ async fn a_projects_board_is_what_comes_of_applying_the_blueprint_that_ships_for
     apply(json!({})).await;
     assert_eq!(rig.read("/api/board/shop").await["items"].as_array().unwrap().len(), 1);
 
-    // Other columns, and the board follows the blueprint; but a column
+    // Other columns, and the board follows the behaviour; but a column
     // with a card still in it is not taken away from under the card.
     let other = json!({ "columns": ["to do", "doing", "done"] });
     let refused = apply(other.clone()).await;
@@ -888,9 +680,9 @@ async fn a_projects_board_is_what_comes_of_applying_the_blueprint_that_ships_for
     assert_eq!(board["columns"], json!(["to-do", "doing", "done"]));
     assert_eq!(board["items"][0]["status"], "doing", "the card is where it was put");
 
-    // Where the cards are kept is one of the places the blueprint names.
+    // Where the cards are kept is one of the places the behaviour names.
     let nowhere =
-        json!({ "blueprint": "std/board", "project": "shop", "params": { "store": "moon" }, "wait": true });
+        json!({ "behaviour": "std/board", "project": "shop", "params": { "store": "moon" }, "wait": true });
     let (status, refused) = rig.post("/api/apply", nowhere).await;
     assert_eq!(status, StatusCode::BAD_REQUEST, "{refused}");
     let why = refused["error"]["message"].as_str().unwrap();
@@ -925,7 +717,7 @@ async fn a_projects_board_is_what_comes_of_applying_the_blueprint_that_ships_for
         (&versions[0]["by_name"], versions[0]["by"].as_str().unwrap().starts_with("user:")),
         (&json!("Ada"), true)
     );
-    assert!(versions[0]["source"].as_str().unwrap().contains("blueprint: std/board"));
+    assert!(versions[0]["source"].as_str().unwrap().contains("std/board@17"), "{history}");
     assert!(versions[0]["applied"].as_i64().unwrap() >= versions[2]["applied"].as_i64().unwrap());
     let (status, _) = rig.get("/api/instances/in_nothing/versions").await;
     assert_eq!(status, StatusCode::NOT_FOUND);
@@ -933,7 +725,7 @@ async fn a_projects_board_is_what_comes_of_applying_the_blueprint_that_ships_for
     // Kept as files instead: one file a card, in the project.
     rig.send("/api/projects", json!({ "name": "Blog" })).await;
     let body =
-        json!({ "blueprint": "std/board", "project": "blog", "params": { "store": "files" }, "wait": true });
+        json!({ "behaviour": "std/board", "project": "blog", "params": { "store": "files" }, "wait": true });
     let applied = rig.send("/api/apply", body).await;
     assert_eq!(applied["finished"]["status"], "ok", "{}", applied["finished"]);
     rig.send("/api/board/blog/items", json!({ "title": "Write the first post" })).await;
@@ -946,19 +738,17 @@ async fn a_projects_board_is_what_comes_of_applying_the_blueprint_that_ships_for
 async fn a_handler_under_the_fleet_that_fails_is_said_in_the_fleets_channel() {
     let rig = Rig::new().await;
     rig.send("/api/projects", json!({ "name": "Shop" })).await;
-    rig.send("/api/projects/shop/fleet", json!({})).await;
-    let applied =
-        rig.send("/api/apply", json!({ "project": "shop", "path": fleet_file(), "wait": true })).await;
-    assert_eq!(applied["finished"]["status"], "ok");
-    // The fleet itself is what the project's file calls: its handlers hear
-    // what happens under it.
+    // The fleet set up by hand is the one that ships, up once this answers.
+    let applied = rig.send("/api/projects/shop/fleet", json!({})).await;
+    assert!(applied["instance"].is_string(), "{applied}");
+    // The fleet's handlers hear what happens under it.
     let fleet = rig.event("instance.active", |event| event.data["outputs"].is_object()).await;
     let all = rig.read("/api/instances?live=true&project=shop").await;
     let fleet = all["instances"]
         .as_array()
         .unwrap()
         .iter()
-        .find(|one| one["blueprint"] == "std/fleet")
+        .find(|one| one["behaviour"] == "std/fleet@34")
         .map(|one| one["id"].as_str().unwrap().to_string())
         .unwrap_or_else(|| panic!("no fleet under the project's own: {all}, after {fleet:?}"));
     let fleet = fleet.as_str();
@@ -967,7 +757,7 @@ async fn a_handler_under_the_fleet_that_fails_is_said_in_the_fleets_channel() {
     // running and says nothing of it, so the fleet does: the reason, with
     // which handler of what it was kept on the message.
     let journal = &rig.node().app.journal;
-    let failed = |flow: &str| json!({ "flow": flow, "blueprint": "std/working", "error": "step `claim` failed: no", "reason": "no" });
+    let failed = |flow: &str| json!({ "flow": flow, "behaviour": "std/working", "error": "step `claim` failed: no", "reason": "no" });
     let of = |flow: &'static str| {
         move |event: &kernel::Event| {
             event.data["said_by"]["detail"].as_str().is_some_and(|detail| detail.starts_with(flow))

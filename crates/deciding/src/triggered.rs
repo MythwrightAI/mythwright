@@ -2,7 +2,7 @@
 //! something that happened, under which key and handed what; which rows
 //! go by the clock and how; and what whoever runs one by hand has to hold.
 //!
-//! A row says the pipeline it runs (`pipeline`, a blueprint of the
+//! A row says the pipeline it runs (`pipeline`, a behaviour of the
 //! project's), what runs it (`on`: `hand`, `branch`, `column`, `every`,
 //! `at`) with what that kind goes by (`branch`, `column`, `every`, `at`),
 //! the environment its runs are under (`environment`; none where it says
@@ -14,7 +14,7 @@
 //! what whoever runs it by hand says. `std/pipeline` asks these and does
 //! what it is told; nothing here starts anything.
 
-use blueprint::{ActionSpec, ValueType};
+use behaviour::{ActionSpec, ValueType};
 use conductor::{ActionError, Registry};
 use serde_json::{Map, Value, json};
 
@@ -45,7 +45,7 @@ impl Row {
     /// A row as `rows.read` hands it: a mapping of its cells.
     pub fn of(row: &Value) -> Row {
         let cell =
-            |name: &str| row.get(name).map(blueprint::expr::display).unwrap_or_default().trim().to_string();
+            |name: &str| row.get(name).map(kernel::text::display).unwrap_or_default().trim().to_string();
         Row {
             id: cell("id"),
             pipeline: cell("pipeline"),
@@ -62,7 +62,7 @@ impl Row {
                 .as_array()
                 .into_iter()
                 .flatten()
-                .map(blueprint::expr::display)
+                .map(kernel::text::display)
                 .filter(|one| !one.trim().is_empty())
                 .collect(),
         }
@@ -217,8 +217,8 @@ pub fn holds(permissions: Option<&[String]>, pipeline: &str) -> Result<Vec<Strin
     match permissions {
         Some(said) => Ok(said.to_vec()),
         None => Err(format!(
-            "`{pipeline}` says nothing of what it may use, so it is run by hand by nobody: write its `permissions`, \
-             as `permissions: [shell, projects]`, and whoever has those may run it"
+            "`{pipeline}` says nothing of what it may use, so it is run by hand by nobody: say what it holds in its \
+             meta, as `holds: [\"shell\", \"projects\"]`, and whoever holds those may run it"
         )),
     }
 }
@@ -262,7 +262,7 @@ pub fn timed(rows: &[Row]) -> Timed {
     let mut timed = Timed::default();
     for row in rows.iter().filter(|row| !row.paused && !row.pipeline.is_empty()) {
         match row.on.as_str() {
-            "every" => match blueprint::duration::parse(&row.every) {
+            "every" => match kernel::duration::parse(&row.every) {
                 Ok(ms) if ms >= MOST_OFTEN_MS => timed.every.push((row.id.clone(), row.every.clone())),
                 Ok(_) => timed.wrong.push((
                     row.id.clone(),
@@ -276,7 +276,7 @@ pub fn timed(rows: &[Row]) -> Timed {
                     format!("`every` says how long after it last ran it runs again, as `6h`: {why}"),
                 )),
             },
-            "at" => match blueprint::at::read(&row.at) {
+            "at" => match behaviour::at::read(&row.at) {
                 Ok(_) => timed.at.push((row.id.clone(), row.at.clone())),
                 Err(why) => timed.wrong.push((row.id.clone(), why)),
             },
@@ -296,7 +296,7 @@ fn rows_of(args: &kernel::Fields) -> Vec<Row> {
 }
 
 fn text(args: &kernel::Fields, name: &str) -> String {
-    args.get(name).map(blueprint::expr::display).unwrap_or_default()
+    args.get(name).map(kernel::text::display).unwrap_or_default()
 }
 
 /// The row a step names: by its id, or by the key of what goes by the
@@ -351,7 +351,7 @@ pub fn register(registry: &mut Registry) {
         .arg("row", T::String, "with `due`, the row whose time came")
         .arg("key", T::String, "with `due` and no `row`, what goes by the clock for the row was called (`every-<id>`)")
         .output("fires", "each run that is due: `row`, `pipeline`, `key`, `environment` (the one it is run under; empty for none), `with`, what it is handed, and `asks`, whether one of those the environment's rule names lets it go on first: unless whoever applied the triggers, whoever last wrote the row's environment and whoever asked by hand are each one of them")
-        .output("holds", "with `hand`, what whoever asked is to hold beside running blueprints: what the pipeline runs with")
+        .output("holds", "with `hand`, what whoever asked is to hold beside running behaviours: what the pipeline runs with")
         .output("refused", "each row that fires and cannot be run, with why (`row`, `says`): its pipeline is not there to be run here, or does not take what is handed")
         .output("says", "with `hand`, why nothing runs, where nothing does; empty otherwise")
         .output("due", "with `due`, the row whose time came, by its id; empty where the key names none")
@@ -370,14 +370,11 @@ pub fn register(registry: &mut Registry) {
             let (mut fires, mut refused, mut held) = (Vec::new(), Vec::new(), Vec::new());
             let (applier, asker) = (cx.principal().actor(), text(&args, "by"));
             for one in found {
-                // Read as whoever asks may run it: a project's own as it
-                // was vouched for, and never one nobody vouched for.
-                let text = cx.engine().text_within(cx.instance(), cx.principal(), &one.pipeline, cx.project()).await;
-                let read = text.and_then(|text| blueprint::check(&text, &blueprint::NoCatalog).blueprint);
+                let text = cx.engine().source_named(&one.pipeline, cx.project()).await;
+                let read = text.and_then(|text| cx.engine().behaviour_checked(&text)?.ok());
                 let Some(read) = read else {
                     refused.push(json!({ "row": one.row, "says": format!(
-                        "there is no pipeline called `{}` that may be run here: one of the project's own runs as it was saved through the factory",
-                        one.pipeline
+                        "there is no pipeline called `{}` that may be run here", one.pipeline
                     ) }));
                     continue;
                 };
@@ -424,7 +421,7 @@ pub fn register(registry: &mut Registry) {
         .idempotent(),
         |_, args| async move {
             let lacks: Vec<String> =
-                args.get("lacks").and_then(Value::as_array).into_iter().flatten().map(blueprint::expr::display).collect();
+                args.get("lacks").and_then(Value::as_array).into_iter().flatten().map(kernel::text::display).collect();
             Ok(json!({ "says": refusal(&text(&args, "pipeline"), &text(&args, "says"), &lacks) }))
         },
     );

@@ -17,8 +17,8 @@ test = false
 doctest = false
 
 [dependencies]
+behaviour = { workspace = true }
 brand = { workspace = true }
-blueprint = { workspace = true }
 kernel = { workspace = true }
 journal = { workspace = true }
 conductor = { workspace = true }
@@ -39,6 +39,9 @@ futures-util = { workspace = true }
 # source file, as a program of this crate, so that cargo builds it with
 # this suite and tells the suite where it is. Nothing in `src/` starts
 # it, and nothing that packages or installs copies it.
+[dev-dependencies]
+runs = { workspace = true }
+
 [[bin]]
 name = "gateway-standin"
 path = "../hosting/standin/main.rs"

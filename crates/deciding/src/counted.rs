@@ -1,22 +1,24 @@
 //! What so many agents of one name are called, and which of those there
 //! were are no longer counted.
 //!
-//! A blueprint that keeps a number of agents alike (`std/role`) is told
+//! A behaviour that keeps a number of agents alike (`std/role`) is told
 //! how many, and what they are called; it keeps how many it last brought
 //! up and under what name. Brought to another count, or another name, it
 //! brings up those that are counted and has those that no longer are
 //! leave. Which those are is [`counted`], a function of the two counts
-//! and the two names: the blueprint asks it as `agent.counted`, and then
+//! and the two names: the behaviour asks it as `agent.counted`, and then
 //! does one thing for each name it is handed.
 
-use blueprint::{ActionSpec, ValueType as T};
+use behaviour::ActionSpec;
+
+use behaviour::ValueType as T;
 use conductor::{ActionError, Registry};
 use serde_json::{Value, json};
 
 use crate::add;
 
 /// The most of one name: something to go through one by one, and what a
-/// loop of a blueprint goes to. More is a mistake in what was asked.
+/// loop of a behaviour goes to. More is a mistake in what was asked.
 const MOST: i64 = 1000;
 
 /// Those that are counted, and those that no longer are.
@@ -66,7 +68,7 @@ pub fn counted(name: &str, otherwise: &str, count: i64, had: i64, called: &str) 
     Ok(Counted { named: named.to_string(), names, past })
 }
 
-/// Adds what is asked here to what a blueprint can do.
+/// Adds what is asked here to what a behaviour can do.
 pub fn register(registry: &mut Registry) {
     add(
         registry,
@@ -84,17 +86,21 @@ pub fn register(registry: &mut Registry) {
         .output("names", "each that is counted now, from the first")
         .output("past", "each that was there and is counted no longer")
         .idempotent(),
-        |_, args| async move {
-            let text = |key: &str| args.get(key).and_then(Value::as_str).unwrap_or_default();
-            let number = |key: &str| match args.get(key) {
-                None | Some(Value::Null) => Ok(0),
-                Some(said) => said
-                    .as_i64()
-                    .ok_or_else(|| ActionError::new(format!("`{key}` is a whole number, and was given {said}"))),
-            };
-            let counted = counted(text("name"), text("role"), number("count")?, number("had")?, text("called"))
-                .map_err(ActionError::new)?;
-            Ok(json!({ "named": counted.named, "names": counted.names, "past": counted.past }))
-        },
+        |_, args| async move { counted_said(&args) },
     );
+}
+
+/// What `agent.counted` answers for `args`: a function, called by the
+/// action and by a behaviour alike (`crate::answer`).
+pub fn counted_said(args: &kernel::Fields) -> conductor::ActionResult {
+    let text = |key: &str| args.get(key).and_then(Value::as_str).unwrap_or_default();
+    let number = |key: &str| match args.get(key) {
+        None | Some(Value::Null) => Ok(0),
+        Some(said) => said
+            .as_i64()
+            .ok_or_else(|| ActionError::new(format!("`{key}` is a whole number, and was given {said}"))),
+    };
+    let counted = counted(text("name"), text("role"), number("count")?, number("had")?, text("called"))
+        .map_err(ActionError::new)?;
+    Ok(json!({ "named": counted.named, "names": counted.names, "past": counted.past }))
 }

@@ -6,13 +6,13 @@ use crate::anywhere::{Place, Play};
 
 impl Play {
     /// What began each thing that was written down and not yet begun,
-    /// since the conductor was last started: its blueprint and who came
+    /// since the conductor was last started: its behaviour and who came
     /// to it. Only a measurement says, and what was measured before a
     /// stop went with that conductor.
     pub(crate) async fn begun(&self) -> Vec<(String, String, String)> {
         let query = journal::MetricQuery {
             name: "instance.begun".into(),
-            group_by: vec!["blueprint".into(), "by".into(), "owed".into()],
+            group_by: vec!["behaviour".into(), "by".into(), "owed".into()],
             ..Default::default()
         };
         let label =
@@ -20,7 +20,7 @@ impl Play {
         let measured = self.rig.journal.query_metrics(query).await.unwrap_or_default();
         measured
             .iter()
-            .map(|series| (label(series, "blueprint"), label(series, "by"), label(series, "owed")))
+            .map(|series| (label(series, "behaviour"), label(series, "by"), label(series, "owed")))
             .collect()
     }
 

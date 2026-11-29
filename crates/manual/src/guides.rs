@@ -13,9 +13,11 @@ pub const GUIDES: &[(&str, &str)] = &[
     // What the program is for: the page the client opens from the rail's mark.
     ("about", include_str!("../../../docs/about.md")),
     ("first-run", include_str!("../../../docs/first-run.md")),
-    ("blueprints", include_str!("../../../docs/blueprints.md")),
-    // Every button the app has for blueprints, each with an example to try.
-    ("blueprint-pages", include_str!("../../../docs/blueprint-pages.md")),
+    // What decides what happens next, and the settings that name it.
+    ("behaviours", include_str!("../../../docs/behaviours.md")),
+    // A project's fleet: its agents, its stages and what more is done with
+    // a card in each column, all of them rows.
+    ("fleet", include_str!("../../../docs/fleet.md")),
     ("example-ab-service", include_str!("../../../docs/example-ab-service.md")),
     ("example-choosing-models", include_str!("../../../docs/example-choosing-models.md")),
     ("example-self-maintaining", include_str!("../../../docs/example-self-maintaining.md")),
@@ -24,6 +26,7 @@ pub const GUIDES: &[(&str, &str)] = &[
     ("extensions", include_str!("../../../docs/extensions.md")),
     ("own-agent", include_str!("../../../docs/own-agent.md")),
     ("environments", include_str!("../../../docs/environments.md")),
+    ("settings", include_str!("../../../docs/settings.md")),
     ("topics", include_str!("../../../docs/topics.md")),
     ("following", include_str!("../../../docs/following.md")),
     ("library", include_str!("../../../docs/library.md")),
@@ -31,6 +34,8 @@ pub const GUIDES: &[(&str, &str)] = &[
     ("mockups", include_str!("../../../docs/mockups.md")),
     ("profiles", include_str!("../../../docs/profiles.md")),
     ("stores", include_str!("../../../docs/stores.md")),
+    // The daemon's HTTP API, for a program that connects to it.
+    ("api", include_str!("../../../docs/api.md")),
 ];
 
 /// The guide called `name`.

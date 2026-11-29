@@ -7,7 +7,7 @@
 use axum::extract::{Path, Query, State};
 use axum::routing::{get, post};
 use axum::{Json, Router};
-use kernel::{Error, PrincipalKind};
+use kernel::{Error, Principal, PrincipalKind};
 use serde_json::{Map, Value, json};
 use told::{Asks, Came};
 
@@ -88,7 +88,18 @@ async fn ask(State(app): State<App>, Auth(who): Auth, Json(body): Json<Value>) -
     }))
 }
 
+/// Whether `who` may be shown the ask `id`, asked before anything is
+/// decided or taken back: each answer below is the ask as it is shown,
+/// so one who may decide it and not read it (`blueprints:run` without
+/// `blueprints:read`, or a key of the asker's that reads no record)
+/// would otherwise have it decided and then be refused.
+async fn may_be_shown(app: &App, who: &Principal, id: &str) -> ApiResult<()> {
+    asks(app).shown(who, id).await?;
+    Ok(())
+}
+
 async fn approve(State(app): State<App>, Auth(who): Auth, Path(id): Path<String>) -> ApiResult<Json<Value>> {
+    may_be_shown(&app, &who, &id).await?;
     asks(&app).decide(&who, &id, true, "").await?;
     Ok(Json(asks(&app).shown(&who, &id).await?))
 }
@@ -101,12 +112,14 @@ async fn decline(
     body: Option<Json<Value>>,
 ) -> ApiResult<Json<Value>> {
     let body = body.map(|Json(body)| body).unwrap_or_default();
+    may_be_shown(&app, &who, &id).await?;
     asks(&app).decide(&who, &id, false, text(&body, "why").unwrap_or_default()).await?;
     Ok(Json(asks(&app).shown(&who, &id).await?))
 }
 
 /// Taken back by whoever asked for it.
 async fn withdraw(State(app): State<App>, Auth(who): Auth, Path(id): Path<String>) -> ApiResult<Json<Value>> {
+    may_be_shown(&app, &who, &id).await?;
     asks(&app).withdraw(&who, &id).await?;
     Ok(Json(asks(&app).shown(&who, &id).await?))
 }

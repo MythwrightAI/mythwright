@@ -9,12 +9,12 @@
 // while another is shown, given back with what was being typed, and put
 // away by Escape; one made from a terminal listed with the page not read
 // again; one taken away from a terminal while its drawer is open, and
-// while its tab was away, putting the drawer away; Apply closed with why
-// in the drawer of a blueprint applied for the project until an
-// environment is chosen, and what it made said to run under it on
+// while its tab was away, putting the drawer away; an apply for the
+// project refused until it says an environment, and what it made said to
+// run under it on
 // Activity and on its own page, and the environment's last run said as
 // what was applied under it, with no Run, beside what runs under it, and
-// one with nothing under it saying the command that names the blueprint it
+// one with nothing under it saying the command that names the behaviour it
 // is loaded by; an environment with something running
 // under it not taken away, and one with nothing taken away from the foot
 // of its drawer, which goes with it; that no answer the page was handed
@@ -44,6 +44,7 @@ import { promisify } from 'node:util';
 import { chromium } from 'playwright-core';
 import { pageCrowded } from './crowded.mjs';
 import { drawerAtRest } from './drawer.mjs';
+import { behaviour, loaded } from './behaved.mjs';
 import { endsWithThis } from './ends.mjs';
 import { fillsPage } from './filled.mjs';
 import { unfoldAll } from './folded.mjs';
@@ -314,38 +315,10 @@ try {
   expect(`an agent shown the marked variable alone, got ${JSON.stringify(staging.vars)}`, JSON.stringify(Object.keys(staging.vars)) === '["region"]' && staging.vars.region.agents === true);
   expect(`an agent shown the marked secret alone, by name, got ${JSON.stringify(staging.secrets)}`, JSON.stringify(Object.keys(staging.secrets ?? {})) === '["stripe"]' && staging.secrets.stripe.agents === 'STRIPE_KEY');
 
-  // ---- an apply for the project asks which, and is closed until one is chosen -----------------
-  await toResources();
-  if ((await nav.getByText('std/board', { exact: true }).count()) === 0) {
-    await nav.getByText('Blueprints', { exact: true }).last().click();
-    await nav.getByText('std', { exact: true }).click();
-  }
-  await nav.getByText('std/board', { exact: true }).click();
-  await page.locator('.view-head').getByText('std/board', { exact: false }).first().waitFor();
-  await page.locator('.view-head').getByRole('button', { name: 'Apply', exact: true }).click();
-  const asks = drawerAtRest(page);
-  await asks.getByRole('heading', { name: /^Apply / }).waitFor();
-  expect('no environment asked before a project is chosen', (await asks.getByLabel('Environment').count()) === 0);
-  await asks.getByLabel('Project').selectOption('shop');
-  await asks.getByLabel('Environment').waitFor();
-  const offered = await asks.getByLabel('Environment').locator('option:not([disabled])').allInnerTexts();
-  expect(`the project's environments offered, got ${offered}`, JSON.stringify(offered) === '["prod","staging"]' || JSON.stringify(offered) === '["staging","prod"]');
-  const apply = asks.getByRole('button', { name: 'Apply', exact: true });
-  expect('Apply closed until an environment is chosen', await apply.isDisabled());
-  await asks.getByText('Choose the environment it runs under: this project runs everything under one of them.').waitFor();
-  await page.screenshot({ path: `${out}/projectenvs-4-apply-closed.png` });
-  for (const [width, height] of [[1280, 860], [900, 800], [640, 800], [390, 844]]) {
-    await page.setViewportSize({ width, height });
-    const wrong = await pageCrowded(page, '.drawer');
-    expect(`nothing of the drawer over anything else at ${width}: ${wrong.join('; ')}`, wrong.length === 0);
-  }
-  await page.setViewportSize({ width: 1280, height: 860 });
-  await asks.getByLabel('Environment').selectOption('staging');
-  expect('Apply open once one is chosen', !(await apply.isDisabled()));
-  const applied = page.waitForResponse((answer) => new URL(answer.url()).pathname === '/api/apply' && answer.request().method() === 'POST');
-  await apply.click();
-  expect('the board applied for the project', (await applied).ok());
-  await asks.waitFor({ state: 'detached' });
+  // ---- an apply for the project says which: refused with none, taken with one ----------------
+  const unsaid = await cli('apply', 'std/board', '--project', 'shop').then(() => null, (err) => String(err.stderr ?? err));
+  expect(`an apply that says no environment refused, saying why, got ${unsaid}`, unsaid !== null && /environment/.test(unsaid));
+  await cli('apply', 'std/board', '--project', 'shop', '--environment', 'staging');
 
   // ---- what runs says which -------------------------------------------------------------------
   await toResources();
@@ -366,9 +339,9 @@ try {
   await head.waitFor();
   await panel.locator('tr[data-environment="staging"]').getByText('2 running', { exact: true }).waitFor();
   // What it last ran is what was applied under it, with no Run: said as what was applied, beside what runs
-  // under it, and the one with nothing under it and no blueprint it is loaded by says the command that names one.
-  await panel.locator('tr[data-environment="staging"] [data-last-run]', { hasText: /^std\/board( as \S+)?, (running|went well), by Ada, / }).waitFor();
-  await panel.locator('tr[data-environment="prod"] [data-last-run]', { hasText: /^nothing has run under it, and no blueprint loads it from a branch: `\S+ project environment shop prod deploy <blueprint>` names one$/ }).waitFor();
+  // under it, and the one with nothing under it and no behaviour it is loaded by says the command that names one.
+  await panel.locator('tr[data-environment="staging"] [data-last-run]', { hasText: /^std\/board(@\d+)?( as \S+)?, (running|went well), by Ada, / }).waitFor();
+  await panel.locator('tr[data-environment="prod"] [data-last-run]', { hasText: /^nothing has run under it, and no behaviour loads it from a branch: `\S+ project environment shop prod deploy <behaviour>` names one$/ }).waitFor();
   expect('nothing said never to have run beside something running', !(await panel.innerText()).includes('never run'));
   await page.screenshot({ path: `${out}/projectenvs-7-last-run.png` });
   for (const [width, height] of [[1280, 860], [900, 800], [640, 800], [390, 844]]) {
@@ -396,7 +369,7 @@ try {
   await runsPart.locator('[data-acted]').first().waitFor();
   const first = runsPart.locator('[data-acted]').first();
   expect('the first run listed said to be its last run', (await first.innerText()).includes('its last run'));
-  expect(`the first run said as what was applied under it, got ${await first.innerText()}`, /std\/board( as \S+)?, (running|went well), by Ada, /.test(await first.innerText()));
+  expect(`the first run said as what was applied under it, got ${await first.innerText()}`, /std\/board(@\d+)?( as \S+)?, (running|went well), by Ada, /.test(await first.innerText()));
   await first.getByRole('link').click();
   await page.locator('.pipeline-run').waitFor();
   // The run of what acted under it: the board's own, or one of what it started under it.
@@ -419,9 +392,7 @@ try {
   expect(`the branches written back by spaces, got ${await branches.inputValue()}`, (await branches.inputValue()) === 'main release/*');
   await page.screenshot({ path: `${out}/projectenvs-10-rules.png` });
   // Held by the daemon: Ada, whom it does not name, is refused; Grace of a branch it does not run is refused, and of one it runs is not.
-  const { writeFile } = await import('node:fs/promises');
-  const loads = join(out, 'projectenvs-loads.bp');
-  await writeFile(loads, 'blueprint: loads\nparams:\n  branch: { type: string }\nsteps:\n  one: { do: noop }\n');
+  const loads = await loaded(cli, home, behaviour({ name: 'loads', takes: [{ name: 'branch', kind: 'text', sentence: 'The branch it is run from.' }] }));
   const refused = async (who, ...args) => who(...args).then(() => '', (err) => `${err.stdout ?? ''}${err.stderr ?? ''}`);
   const adas = await refused(cli, 'apply', loads, '--project', 'shop', '--environment', 'staging', '--param', 'branch=main');
   expect(`Ada refused, as somebody it does not name, got ${adas}`, adas.includes('and you are not one of them'));

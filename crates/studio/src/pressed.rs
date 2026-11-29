@@ -1,5 +1,5 @@
 //! The one door something a card's column offers is pressed by (a
-//! route, a command, the bot, a blueprint's step), as whoever presses,
+//! route, a command, the bot, a behaviour's step), as whoever presses,
 //! and a card said to be held for it. What a column offers is the rows of
 //! a table that is an action's (`models::ACTION`) and sits beside the
 //! board; what pressing comes to is the kernel's (`kernel::pressed`). A
@@ -10,7 +10,7 @@ use kernel::pressed::{Action, Asked, Pressed, Pressing, Refused, did, held_says,
 use kernel::{Error, Principal, Result};
 use serde_json::{Value, json};
 
-use crate::board::{Board, Item, Through, item, told};
+use crate::board::{Approval, Board, Item, Through, item, told};
 use crate::collections::{Collection, Record, Say};
 use crate::models::{ACTION, Card, Moved, PRESSED};
 
@@ -52,21 +52,27 @@ impl Board {
     }
 
     /// Presses `action` on a card, or takes a press of it back (`back`),
-    /// as `by` and through `through` where a blueprint's step does it;
+    /// as `by` and through `through` where a behaviour's step does it;
     /// `said`, the key it was done with, where somebody used one. Who may
     /// is what the action's row says, of whoever presses: never of
-    /// whoever applied what asks.
+    /// whoever applied what asks. Where the press follows the card's
+    /// being approved (`approved`: a card passed from a told line), the
+    /// approval is said in the write of the press, once everything the
+    /// press asks has been asked; and said alone where the press finds
+    /// nothing to write.
     pub async fn press(
         &self,
         id: &str,
-        action: &str,
-        back: bool,
+        (action, back): (&str, bool),
         by: &Principal,
-        (through, said): (Option<&Through>, Option<&str>),
+        (through, said, approved): (Option<&Through>, Option<&str>, Option<&Approval<'_>>),
     ) -> Result<Done> {
         by.require("board:write")?;
         let _turn = self.collections.changing(id).await;
         let (board, mut record) = self.card(id).await?;
+        if let Some(approval) = approved {
+            approval.still(&record)?;
+        }
         // A press changes a card, and of a board that steers another
         // table it is asked what any change of one is, as a move is.
         self.collections.steered(&board, by).await?;
@@ -99,6 +105,10 @@ impl Board {
         }
         let Pressing { action, now, released, waits: left } = came;
         let Some(now) = now else {
+            if let Some(approval) = approved {
+                let (source, data) = approval.told(&record, by, said);
+                self.journal.emit("card.approved", source, data).await?;
+            }
             return Ok(Done { card: item(record), done: false, released, waits: left });
         };
         record.data.insert(PRESSED.into(), json!(now.kept()));
@@ -111,7 +121,9 @@ impl Board {
                 "title": title, "coming": at, "back": back, "did": words, "released": released, "name": by.name,
                 "waits": still,
             });
-            vec![Say::new("board.item.pressed", crate::board::told_as(by, through, said, data))]
+            let pressed = Say::new("board.item.pressed", crate::board::told_as(by, through, said, data));
+            let approval = approved.map(|approval| approval.says(record, by, said));
+            approval.into_iter().chain([pressed]).collect()
         };
         let record = self.collections.put_saying(&board, record, pressed).await?;
         Ok(Done { card: item(record), done: true, released, waits: left })
@@ -151,9 +163,10 @@ impl Board {
     }
 }
 
-/// Adds what a blueprint does with what is pressed on a card.
+/// Adds what a behaviour does with what is pressed on a card.
 pub(crate) fn register(registry: &mut conductor::Registry, studio: &crate::Studio) {
-    use blueprint::{ActionSpec, ValueType as T};
+    use behaviour::ActionSpec;
+    use behaviour::ValueType as T;
 
     use crate::actions::{add, text, through};
     add(
@@ -164,7 +177,6 @@ pub(crate) fn register(registry: &mut conductor::Registry, studio: &crate::Studi
             "Press something a card's column offers on it, as a person would press its button, or take a press \
              back. Who may is what its row says, of whoever applied this.",
         )
-        .example(kernel::asked::BOARD_PRESS)
         .required("id", T::String, "the card")
         .required("action", T::String, "what is pressed: its name, or what it is called, as its row says")
         .arg("back", T::Bool, "the press is taken back, while the card is where it was pressed")
@@ -177,7 +189,7 @@ pub(crate) fn register(registry: &mut conductor::Registry, studio: &crate::Studi
             let (id, action) = (text(&args, "id").unwrap_or_default(), text(&args, "action").unwrap_or_default());
             let back = args.get("back").and_then(Value::as_bool).unwrap_or(false);
             let through = through(&cx);
-            let pressing = studio.board.press(&id, &action, back, cx.principal(), (Some(&through), None)).await?;
+            let pressing = studio.board.press(&id, (&action, back), cx.principal(), (Some(&through), None, None)).await?;
             Ok(json!({ "done": pressing.done, "released": pressing.released, "waits": pressing.waits }))
         },
     );

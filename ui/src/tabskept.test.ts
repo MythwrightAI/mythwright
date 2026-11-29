@@ -96,8 +96,8 @@ test('the tab showing in the group last used', () => {
 
 test('what is of a project that was forgotten is gone, and a channel that is listed no longer; nothing else is', () => {
   const known: Known = { projects: ['shop'], channels: ['chat'] };
-  const gone: Tab[] = [page('depot'), board('depot'), { kind: 'table', project: 'depot', name: 'stock' }, { kind: 'file', project: 'depot', path: 'a.md' }, { kind: 'repo', project: 'depot' }, { kind: 'blueprint', name: 'std/board', project: 'depot' }, channel('plans')];
-  const there: Tab[] = [HOME, page('shop'), board('shop'), channel('chat'), { kind: 'blueprint', name: 'std/board' }, { kind: 'instance', id: 'in_1' }, { kind: 'settings' }, { kind: 'extension', name: 'tools' }, { kind: 'activity' }];
+  const gone: Tab[] = [page('depot'), board('depot'), { kind: 'table', project: 'depot', name: 'stock' }, { kind: 'file', project: 'depot', path: 'a.md' }, { kind: 'repo', project: 'depot' }, { kind: 'pipelines', project: 'depot' }, channel('plans')];
+  const there: Tab[] = [HOME, page('shop'), board('shop'), channel('chat'), { kind: 'instance', id: 'in_1' }, { kind: 'settings' }, { kind: 'extension', name: 'tools' }, { kind: 'activity' }];
   for (const tab of gone) assert.equal(isGone(tab, known), true, tabKey(tab));
   for (const tab of there) assert.equal(isGone(tab, known), false, tabKey(tab));
 });

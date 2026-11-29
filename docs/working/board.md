@@ -25,8 +25,16 @@ reviews, segments and its tables) is in `fleet.md`.
   seat. `crates/api/tests/suite/rows.rs` checks that adding cards, and
   cards waiting their turn, start nothing.
 - A record the daemon's own code reads by field is a model
-  (`crates/studio/src/models.rs`). A new field of a card is one line there
+  (`crates/typed/src/models.rs`). A new field of a card is one line there
   and one in `std/board`; a test says when they disagree.
+- A card's own review policy (`seats`, `needed`, `picks`, `seating`,
+  `decides`, `models::POLICY`) is model fields that are set by name, as
+  what its board keeps beyond a card's own is (`Changes::more`, the
+  route's top-level names and `fields`, `mw board set`), with what
+  changing the card takes; unsaid is empty or 0, and read as nothing.
+  What its review is then under, field by field and whose each is, is
+  `GET /api/board/items/{id}/review` (`mw board review`, *Review:* in the
+  card's form, `ui/src/cardreview.ts`); see `fleet.md`.
 - A test that waits for a card to reach `doing` to know work began is
   waiting for its round (see `fleet.md`).
 
@@ -162,7 +170,16 @@ reviews, segments and its tables) is in `fleet.md`.
   tells of it (`held` of `std/told`). The press that frees a card emits
   `released`, which a stage hears as the card arriving (`pressed`).
 - Something new a stage begins for a card checks the hold in its block;
-  something new that presses goes through `Board::press`.
+  something new that presses goes through `Board::press`. What a press or
+  a move follows from is said in its write, never before it: a card
+  passed from a told line is approved (`card.approved`) in the write of
+  the press (`Board::press` with an `Approval`) or of the move
+  (`Board::move_approved`), or alone in its turn where nothing follows
+  (`Board::approve`); everything either asks is asked in the card's turn
+  before that write, and a card no longer where the approval saw it (in
+  another column, or moved since) is refused with nothing written
+  (`studio::board::approved`). Stopped anywhere, a card is approved and
+  pressed or moved, or neither (`passedwhole.rs` in the API suite).
 
 ## Cards moved by people
 
@@ -460,21 +477,22 @@ reviews, segments and its tables) is in `fleet.md`.
   unnoticed. A test in the API suite fails for one nothing runs
   (`examples.rs`); a new example is applied in a test that says what it
   does.
-- `examples/research` is put whole among a project's `blueprints/`, so its
-  blueprints are `research/ask` and `research/answer` and link the
-  `prompts/` beside them (`research/prompts/answer.md`); moved or renamed,
-  they lose their files. It is the first run's experiment
-  (`docs/first-run.md`, step 9, and the README).
-- A new user has a package with no `examples/` and no checkout, and only
-  the daemon knows where a project's folder is. So an example the notes
-  ask someone to try is built in (`api::examples::OFFERED`: name,
-  description and every file, checked against the folder by a test) and
-  put into a project by the daemon (`mw example add <name> --project <p>`,
-  `POST /api/projects/{id}/examples`), written through `Projects::write`
-  as the requester, who vouches for its blueprints. It is idempotent, and
-  writes nothing where a file of it exists with other content. Never tell
-  anyone to copy files into a project folder by hand. Such an example is
-  checked against the `plain` rule by a test.
+- Every example is a behaviour written as JavaScript (or a package, as
+  `examples/tracker`), and each that is not a package loads and answers
+  its own cases in a test (`examples.rs`). `examples/research` is two,
+  `research` and `research-answer`, how the agent is asked a setting of
+  the second (`words`), so that a comparison of `research-answer` gives
+  each question one way or the other (`--with careful.words=careful`). It
+  is the first run's experiment (`docs/first-run.md`, step 9, and the
+  README).
+- A new user has a package with no `examples/` and no checkout. So an
+  example the notes ask someone to try is built in
+  (`api::examples::OFFERED`: name, description, the behaviours it brings
+  and every file, checked against the folder by a test) and loaded into
+  the factory by the daemon (`mw example add <name>`, `POST
+  /api/examples/{name}`), as `behaviour load` loads one, as the
+  requester. Loaded again it keeps nothing new. Never tell anyone to copy
+  files anywhere by hand.
 - The commands the notes give for the first run's experiment are read out
   of `docs/first-run.md` and the README and run as written, by a copy of
   the program in its own folder (`crates/cli/tests/suite/written.rs`), with

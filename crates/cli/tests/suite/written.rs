@@ -120,13 +120,12 @@ async fn a_copy_of_the_program_runs_the_first_runs_experiment_as_its_commands_ar
     let commands = commands(&text_of("docs/first-run.md"), "## 9. An experiment");
     let all = run_all(&copy, &commands, &["question answered", "question unsure"]).await;
     let put = said(&all, "example add");
-    assert!(put.contains("is among `shop`'s blueprints"), "{put}");
+    assert!(put.contains("The example `research` is loaded"), "{put}");
     assert!(said(&all, "compare start").contains("It counts what comes of each thing: question."));
-    assert!(said(&all, "apply research/ask").contains(" ok in "), "{}", said(&all, "apply research/ask"));
-    // Side by side: each way with the words it read, the questions it was
-    // given, what came of them and what its agent chose.
+    assert!(said(&all, "apply research").contains(" ok in "), "{}", said(&all, "apply research"));
+    // Side by side: the questions each way was given, what came of them
+    // and what its agent chose.
     let shown = said(&all, "compare show");
-    assert_eq!(line(shown, "research/prompts/answer.md")[1], "as it is linked", "{shown}");
     assert_eq!(line(shown, "things given")[1..], ["2", "2"], "{shown}");
     assert_eq!(line(shown, "question answered")[1], "2", "{shown}");
     assert_eq!(line(shown, "question unsure")[1..3], ["-", "2"], "{shown}");
@@ -136,7 +135,7 @@ async fn a_copy_of_the_program_runs_the_first_runs_experiment_as_its_commands_ar
     assert!(said(&all, "read shop").contains("] Sales by day.\n"), "{}", said(&all, "read shop"));
     let kept = said(&all, "record list");
     assert_eq!(kept.lines().filter(|line| line.contains("tags research")).count(), 4, "{kept}");
-    // Ended saying which way goes on, and then as the example is written again.
+    // Ended saying which way goes on, and then as the setting says again.
     let ended: Vec<&str> =
         all.iter().filter(|(name, _)| name == "compare end").map(|(_, out)| &**out).collect();
     assert_eq!(ended.len(), 2, "{commands:?}");
@@ -152,7 +151,7 @@ async fn a_copy_with_only_the_assistant_that_is_built_in_runs_the_readmes_experi
     let commands = commands(&text_of("README.md"), "Next, try something two ways.");
     let all = run_all(&copy, &commands, &["question unanswered"]).await;
     assert_eq!(all.len(), 5, "the README's experiment is five commands: {commands:?}");
-    assert!(said(&all, "example add").contains("is among `shop`'s blueprints"));
+    assert!(said(&all, "example add").contains("The example `research` is loaded"));
     // Each way was given its questions; none was answered, and that is what is counted.
     let shown = said(&all, "compare show");
     assert_eq!(line(shown, "things given")[1..], ["2", "2"], "{shown}");

@@ -1,54 +1,66 @@
 //! One thing done several ways, side by side: said from outside of a
-//! blueprint by its name, and done where a step of the conductor starts it.
+//! behaviour by its name, and done where a step of the conductor starts it.
 
 use std::collections::BTreeMap;
+use std::sync::Arc;
 use std::time::Duration;
 
 use comparisons::{CAME, Compare, Counted, GIVEN, Reads, Way};
-use conductor::taking::Take;
-use conductor::{Apply, InstanceFilter, InstanceInfo};
+use conductor::{InstanceFilter, InstanceInfo};
 use journal::MetricQuery;
 use kernel::{ErrorKind, Principal, PrincipalKind, Source};
 use serde_json::json;
 
+use crate::plan::{Plan, hearing, plan_taking, step};
 use crate::{Rig, active, handled, user};
 
-/// What somebody applies: for each thing asked for it has the work done,
+/// What somebody applies: for each thing asked for it has `work` done,
 /// and then has it looked at.
-const SHOP: &str = "\
-blueprint: shop
-on:
-  asked:
-    event: test.poke
-    steps:
-      done: { call: work, as: \"work-${ event.data.id }\", with: { id: ${ event.data.id } } }
-      seen: { call: look, as: \"look-${ event.data.id }\", with: { id: ${ event.data.id } } }
-";
+fn shop_of(work: &str) -> Arc<Plan> {
+    let calls = |key: &'static str, of: &str, called: &str| {
+        let with = json!({ "behaviour": of, "as": format!("{called}-${{ event.data.id }}"), "with": { "id": "${ event.data.id }" } });
+        step(key, "call", with)
+    };
+    let steps = vec![calls("done", work, "work"), calls("seen", "test/look", "look")];
+    hearing("shop", &[], ("asked", "test.poke"), steps)
+}
+
+/// What is started as `work` and counts under the tone it is handed,
+/// with `before` before it: the work as it ships, or somebody's own.
+fn counting(name: &str, before: &str, more: bool) -> Arc<Plan> {
+    let mut steps =
+        vec![step("claim", "test.count", json!({ "key": format!("{before}${{ params.tone }}") }))];
+    if more {
+        steps.push(step("second", "test.echo", json!({})));
+    }
+    plan_taking(name, &[("id", json!(0)), ("tone", json!("plain"))], steps, json!({}))
+}
 
 /// The work as it ships: it counts under the tone it is handed.
-const WORK: &str = "\
-blueprint: work
-params: { id: 0, tone: plain }
-steps:
-  claim: { do: test.count, with: { key: \"${ params.tone }\" } }
-";
+fn work() -> Arc<Plan> {
+    counting("work", "", false)
+}
 
 /// Somebody's own way of doing the same work.
-const MINE: &str = "\
-blueprint: my-work
-params: { id: 0, tone: plain }
-steps:
-  first: { do: test.count, with: { key: \"mine-${ params.tone }\" } }
-  second: { do: test.echo }
-";
+fn mine() -> Arc<Plan> {
+    counting("my-work", "mine-", true)
+}
 
-const LOOK: &str = "blueprint: look\nparams: { id: 0 }\nsteps:\n  see: { do: test.echo }\n";
+fn look() -> Arc<Plan> {
+    plan_taking("look", &[("id", json!(0))], vec![step("see", "test.echo", json!({}))], json!({}))
+}
+
+/// What an instance of the work as it ships keeps as its source, in the
+/// few characters a comparison says it by.
+fn ran_as(plan: &Plan) -> String {
+    kernel::text::revision(&plan.source())[..8].to_string()
+}
 
 pub(crate) async fn shop(rig: &Rig) -> String {
-    for (name, text) in [("shop", SHOP), ("work", WORK), ("my-work", MINE), ("look", LOOK)] {
-        rig.library.put(name, text);
+    for one in [work(), mine(), look()] {
+        rig.plan(one);
     }
-    let applied = rig.apply(SHOP, json!({})).await;
+    let applied = rig.apply(shop_of("test/work"), json!({})).await;
     active(rig, &applied.instance).await;
     applied.instance
 }
@@ -72,7 +84,13 @@ fn handing(name: &str, tone: &str) -> Way {
 }
 
 pub(crate) fn tones(ways: Vec<Way>) -> Compare {
-    Compare { name: "tones".into(), of: "work".into(), per: Some("id".into()), ways, ..Default::default() }
+    Compare {
+        name: "tones".into(),
+        of: "test/work".into(),
+        per: Some("id".into()),
+        ways,
+        ..Default::default()
+    }
 }
 
 pub(crate) async fn child(rig: &Rig, key: &str) -> InstanceInfo {
@@ -132,7 +150,7 @@ async fn what_is_done_under_a_way_is_measured_with_it_and_so_is_what_else_is_nam
     let rig = Rig::new().await;
     shop(&rig).await;
     let asked =
-        Compare { also: vec!["look".into()], ..tones(vec![handing("loud", "loud"), way("as-written")]) };
+        Compare { also: vec!["test/look".into()], ..tones(vec![handing("loud", "loud"), way("as-written")]) };
     rig.compared.compare(asked, &user()).await.unwrap();
     ask(&rig, &[1, 2, 3], 0).await;
     // A way that says nothing is the work as it is written, and is counted beside the other.
@@ -143,71 +161,59 @@ async fn what_is_done_under_a_way_is_measured_with_it_and_so_is_what_else_is_nam
     assert_eq!(steps, BTreeMap::from([("loud".to_string(), 4), ("as-written".to_string(), 2)]));
     assert_eq!(child(&rig, "look-2").await.labels["way"], "as-written");
     // The step that started them is the shop's own, and is under no way.
-    assert!(child(&rig, "shop").await.labels.is_empty());
+    assert!(child(&rig, "test/shop").await.labels.is_empty());
 }
 
 #[tokio::test]
-async fn a_way_starts_a_text_of_ones_own_as_it_was_when_the_comparison_began() {
+async fn a_way_starts_a_behaviour_of_ones_own_at_the_version_it_found_as_the_comparison_began() {
     let rig = Rig::new().await;
     shop(&rig).await;
-    let mine = Way { blueprint: Some("my-work".into()), ..handing("mine", "kind") };
+    let mine = Way { behaviour: Some("test/my-work".into()), ..handing("mine", "kind") };
     rig.compared.compare(tones(vec![way("theirs"), mine]), &user()).await.unwrap();
     ask(&rig, &[1, 2], 0).await;
     assert_eq!((rig.shared.count("plain"), rig.shared.count("mine-kind")), (1, 1));
-    assert_eq!(child(&rig, "work-2").await.blueprint, "my-work");
+    assert_eq!(child(&rig, "work-2").await.behaviour, "test/my-work@1");
     // Their own has two steps where the one that ships has one: counted, not judged.
     let steps = counted(&rig, "tones", "step").await;
     assert_eq!(steps, BTreeMap::from([("theirs".to_string(), 1), ("mine".to_string(), 2)]));
-
-    // Written again while it is compared, it is not what the way starts:
-    // a way that changed half way would be two ways counted as one.
-    rig.library.put("my-work", &MINE.replace("mine-", "later-"));
-    ask(&rig, &[3, 4], 2).await;
-    assert_eq!((rig.shared.count("mine-kind"), rig.shared.count("later-kind")), (2, 0));
+    // Held to the version it found: a later one loaded since is not what it starts.
+    let one = rig.compared.comparison("tones").await.unwrap();
+    assert_eq!(one.ways[1].version.as_deref(), Some("1"));
 }
 
 #[tokio::test]
-async fn a_way_that_sends_its_text_starts_that_text_under_the_name_and_keeps_to_it() {
+async fn a_way_that_sends_a_text_of_its_own_is_refused_and_says_what_to_do_instead() {
     let rig = Rig::new().await;
     shop(&rig).await;
-    // A text with no name where the work is: what ships under a name a
-    // fork stands in for, or one not saved.
-    let text = WORK.replace("${ params.tone }", "sent-${ params.tone }");
-    let sent = Way { source: Some(text), ..way("sent") };
-    let one = rig.compared.compare(tones(vec![way("theirs"), sent]), &user()).await.unwrap();
-    ask(&rig, &[1, 2], 0).await;
-    assert_eq!((rig.shared.count("plain"), rig.shared.count("sent-plain")), (1, 1));
-    // Started under the name of what is compared, as the text it was sent as.
-    assert_eq!(child(&rig, "work-2").await.blueprint, "work");
-    // What is kept of the way says it was sent, and holds no text: that is kept by its revision.
-    let kept = serde_json::to_value(&one).unwrap();
-    assert_eq!(kept["ways"][1]["sent"], true, "{kept}");
-    assert_eq!(kept["ways"][1]["blueprint"], "work", "{kept}");
-    assert!(kept["ways"][1].get("source").is_none(), "{kept}");
-    assert!(kept["ways"][0].get("sent").is_none(), "{kept}");
-
-    // Whatever the file under the name comes to, the way starts what was sent.
-    rig.library.put("work", &WORK.replace("${ params.tone }", "later-${ params.tone }"));
-    ask(&rig, &[3, 4], 2).await;
-    assert_eq!(rig.shared.count("sent-plain"), 2);
+    let sent = Way { source: Some("blueprint: work\nsteps: {}\n".into()), ..way("sent") };
+    let refused = rig.compared.compare(tones(vec![way("theirs"), sent]), &user()).await.unwrap_err();
+    assert_eq!(refused.kind, ErrorKind::Invalid, "{refused}");
+    assert!(refused.message.contains("the way `sent` sends a text of its own"), "{refused}");
+    assert!(refused.message.contains("load it as one (`behaviour load`) and name it"), "{refused}");
+    assert!(rig.compared.comparisons(None).await.is_empty(), "nothing was started");
 }
 
 /// Somebody's own way that does something first and then has the work
 /// done as it ships, by calling what it stands in for.
-const AROUND: &str = "\
-blueprint: around-work
-params: { id: 0, tone: plain }
-steps:
-  first: { do: test.count, with: { key: \"around-${ params.tone }\" } }
-  then: { call: work, as: \"inner-${ params.id }\", with: { id: ${ params.id }, tone: ${ params.tone } } }
-";
+fn around() -> Arc<Plan> {
+    let then = json!({
+        "behaviour": "test/work", "as": "inner-${ params.id }",
+        "with": { "id": "${ params.id }", "tone": "${ params.tone }" },
+    });
+    let steps = vec![
+        step("first", "test.count", json!({ "key": "around-${ params.tone }" })),
+        step("then", "call", then),
+    ];
+    plan_taking("around-work", &[("id", json!(0)), ("tone", json!("plain"))], steps, json!({}))
+}
 
 #[tokio::test]
-async fn a_ways_own_text_that_calls_what_it_stands_in_for_has_the_thing_itself_started_and_counted_with_it() {
+async fn a_ways_own_behaviour_that_calls_what_it_stands_in_for_has_the_thing_itself_started_and_counted_with_it()
+ {
     let rig = Rig::new().await;
     shop(&rig).await;
-    rig.library.put("around-work", AROUND);
-    let around = Way { blueprint: Some("around-work".into()), ..handing("around", "kind") };
+    rig.plan(around());
+    let around = Way { behaviour: Some("test/around-work".into()), ..handing("around", "kind") };
     rig.compared.compare(tones(vec![way("theirs"), around]), &user()).await.unwrap();
     // Given its way again where it calls the work, the text was started
     // under itself without end, and asking never came back from here.
@@ -216,14 +222,14 @@ async fn a_ways_own_text_that_calls_what_it_stands_in_for_has_the_thing_itself_s
         (rig.shared.count("plain"), rig.shared.count("around-kind"), rig.shared.count("kind")),
         (1, 1, 1)
     );
-    assert_eq!(child(&rig, "work-2").await.blueprint, "around-work");
+    assert_eq!(child(&rig, "work-2").await.behaviour, "test/around-work@1");
     let inner = child(&rig, "inner-2").await;
-    assert_eq!(inner.blueprint, "work", "what the way's text calls is the work as it ships");
+    assert_eq!(inner.behaviour, "test/work@1", "what the way's behaviour calls is the work as it ships");
     assert_eq!(inner.labels.get("way").map(String::as_str), Some("around"), "and it is counted with its way");
     // One thing went each way, and nothing was started beside what was asked.
     assert_eq!(went(&rig, "tones").await, [("theirs".to_string(), 1), ("around".to_string(), 1)]);
     let all = rig.engine.instances(InstanceFilter::default()).await.unwrap();
-    assert_eq!(all.iter().filter(|one| one.blueprint == "around-work").count(), 1);
+    assert_eq!(all.iter().filter(|one| one.behaviour == "test/around-work@1").count(), 1);
     // The way's two steps and the work's one, beside the one of the work as it ships.
     let steps = counted(&rig, "tones", "step").await;
     assert_eq!(steps, BTreeMap::from([("theirs".to_string(), 1), ("around".to_string(), 3)]));
@@ -233,7 +239,7 @@ async fn a_ways_own_text_that_calls_what_it_stands_in_for_has_the_thing_itself_s
 async fn ending_says_which_way_everything_goes_from_then_on_and_that_can_be_said_again() {
     let rig = Rig::new().await;
     shop(&rig).await;
-    let mine = Way { blueprint: Some("my-work".into()), ..way("mine") };
+    let mine = Way { behaviour: Some("test/my-work".into()), ..way("mine") };
     rig.compared.compare(tones(vec![way("theirs"), mine]), &user()).await.unwrap();
     ask(&rig, &[1, 2], 0).await;
 
@@ -251,7 +257,7 @@ async fn ending_says_which_way_everything_goes_from_then_on_and_that_can_be_said
     assert!(!back.in_force());
     ask(&rig, &[5], 5).await;
     assert_eq!(rig.shared.count("plain"), 2);
-    assert_eq!(child(&rig, "work-5").await.blueprint, "work");
+    assert_eq!(child(&rig, "work-5").await.behaviour, "test/work@1");
     let said: Vec<_> = rig.events("system.comparison.ended").await;
     assert_eq!(said.len(), 2);
     assert_eq!((&said[0].data["goes"], &said[1].data["goes"]), (&json!("mine"), &json!(null)));
@@ -267,18 +273,18 @@ async fn a_comparison_is_refused_where_it_could_not_be_done_and_says_why() {
     };
     let nothing = refused(Compare { of: "nowhere".into(), ..tones(vec![way("a")]) }).await;
     assert_eq!(nothing.kind, ErrorKind::NotFound, "{nothing}");
-    let unknown = refused(tones(vec![Way { blueprint: Some("gone".into()), ..way("a") }])).await;
-    assert!(unknown.message.contains("the way `a` starts `gone`, and there is none"), "{unknown}");
+    let unknown = refused(tones(vec![Way { behaviour: Some("test/gone".into()), ..way("a") }])).await;
+    assert!(unknown.message.contains("the way `a` starts `test/gone`, and there is none"), "{unknown}");
     let mut hands = handing("a", "loud");
     hands.with.insert("volume".into(), json!(11));
     let untaken = refused(tones(vec![hands])).await;
-    assert!(untaken.message.contains("hands `volume`, which `work` does not take"), "{untaken}");
+    assert!(untaken.message.contains("hands `volume`, which `test/work` does not take"), "{untaken}");
     let twice = refused(tones(vec![way("a"), way("a")])).await;
     assert_eq!(twice.kind, ErrorKind::Invalid, "{twice}");
 
     rig.compared.compare(tones(vec![way("a"), way("b")]), &user()).await.unwrap();
     let second = refused(Compare { name: "others".into(), ..tones(vec![way("a")]) }).await;
-    assert!(second.message.contains("`tones` already says how `work` is started here"), "{second}");
+    assert!(second.message.contains("`tones` already says how `test/work` is started here"), "{second}");
     let no_way = rig.compared.end_comparison("tones", Some("c".into())).await.unwrap_err();
     assert!(no_way.message.contains("its ways are a, b"), "{no_way}");
     // A name is used once: what was measured under it is still there.
@@ -292,7 +298,7 @@ async fn a_comparison_started_by_somebody_who_holds_less_than_an_instance_runs_w
     let rig = Rig::new().await;
     shop(&rig).await;
     // The shop was applied by somebody who holds everything; this one may
-    // run blueprints and no more, and so may not say what the shop runs.
+    // run behaviours and no more, and so may not say what the shop runs.
     let less = Principal {
         kind: PrincipalKind::User,
         id: "bo".into(),
@@ -304,51 +310,9 @@ async fn a_comparison_started_by_somebody_who_holds_less_than_an_instance_runs_w
     ask(&rig, &[1], 0).await;
     assert_eq!((rig.shared.count("plain"), rig.shared.count("loud")), (1, 0));
     assert!(child(&rig, "work-1").await.labels.is_empty());
-    let said = rig.event("instance.call_kept", |event| event.data["blueprint"] == "work").await;
+    let said = rig.event("instance.call_kept", |event| event.data["behaviour"] == "test/work").await;
     assert!(
         said.data["error"].as_str().unwrap().contains("does not hold everything this instance runs with")
-    );
-}
-
-#[tokio::test]
-async fn where_texts_are_followed_a_way_follows_its_file_and_what_each_text_did_is_counted_apart() {
-    let rig = Rig::new().await;
-    shop(&rig).await;
-    rig.engine.set_taking(Take { come: Some("follow".into()), land: None }, &user()).await.unwrap();
-    let mine = Way { blueprint: Some("my-work".into()), ..way("mine") };
-    rig.compared.compare(tones(vec![way("theirs"), mine]), &user()).await.unwrap();
-    ask(&rig, &[1, 2], 0).await;
-    assert_eq!(rig.shared.count("mine-plain"), 1);
-
-    // Their own way is written again. Followed, it is what the way starts from now.
-    let later = MINE.replace("mine-", "later-");
-    rig.library.put("my-work", &later);
-    ask(&rig, &[3, 4], 2).await;
-    assert_eq!((rig.shared.count("mine-plain"), rig.shared.count("later-plain")), (1, 1));
-
-    // The way says each text it ran, the one it runs now last.
-    let short = |text: &str| blueprint::revision(text)[..8].to_string();
-    let one = rig.compared.comparison("tones").await.unwrap();
-    let ran = |way: usize| one.ways[way].texts.iter().map(|ran| ran.text.clone()).collect::<Vec<_>>();
-    assert_eq!((ran(0), ran(1)), (vec![short(WORK)], vec![short(MINE), short(&later)]));
-    assert_eq!(one.ways[1].texts[1].version, None, "it says no version, and is told by its revision");
-    // And what was measured under one text is never added to what was under another.
-    rig.journal.flush_metrics().await.unwrap();
-    let query = MetricQuery {
-        name: "step".into(),
-        group_by: vec!["way".into(), "text".into()],
-        labels: vec![("compared".into(), "tones".into())],
-        ..Default::default()
-    };
-    let series = rig.journal.query_metrics(query).await.unwrap();
-    let counted: BTreeMap<(String, String), u64> = series
-        .into_iter()
-        .map(|one| ((one.labels["way"].clone(), one.labels["text"].clone()), one.total.count))
-        .collect();
-    let of = |way: &str, text: &str| (way.to_string(), short(text));
-    assert_eq!(
-        counted,
-        BTreeMap::from([(of("theirs", WORK), 2), (of("mine", MINE), 2), (of("mine", &later), 2)])
     );
 }
 
@@ -444,7 +408,7 @@ async fn what_came_of_each_thing_is_counted_under_its_way_with_how_long_since_it
     .await;
     // Every thing is counted once as given to the text of its way it ran, whatever is asked to be
     // counted: what is added up under a way is divided by this.
-    let text = blueprint::revision(WORK)[..8].to_string();
+    let text = ran_as(&work());
     assert_eq!(given(&rig, "tones").await, [("a".to_string(), text.clone(), 2), ("b".to_string(), text, 2)]);
     let taken = Compare { counts: vec![count("given", "shop.finished", &[])], ..tones(vec![way("a")]) };
     let refused = rig.compared.compare(Compare { name: "other".into(), ..taken }, &user()).await.unwrap_err();
@@ -454,7 +418,7 @@ async fn what_came_of_each_thing_is_counted_under_its_way_with_how_long_since_it
     let by_text = rig.journal.query_metrics(texts).await.unwrap();
     // Four things given, and four things that came of them.
     assert_eq!((by_text.len(), by_text[0].total.count), (1, 8), "{by_text:?}");
-    assert_eq!(by_text[0].labels["text"], blueprint::revision(WORK)[..8]);
+    assert_eq!(by_text[0].labels["text"], ran_as(&work()));
 
     // Ended, it counts no more: the place it counted from is put away.
     rig.compared.end_comparison("tones", None).await.unwrap();
@@ -511,7 +475,7 @@ async fn what_is_counted_having_changed_is_taken_in_by_one_that_was_in_the_middl
     }
     let looks = Compare {
         name: "looks".into(),
-        of: "look".into(),
+        of: "test/look".into(),
         counts: vec![count("seen", "shop.seen", &[])],
         ..tones(vec![way("a")])
     };
@@ -598,7 +562,7 @@ async fn a_count_is_refused_where_it_is_not_one_or_whoever_asks_may_not_be_told_
     let no_thing = Counted { thing: String::new(), ..count("ended", "shop.finished", &[]) };
     let unsaid = rig.compared.compare(with(no_thing), &user()).await.unwrap_err();
     assert!(unsaid.message.contains("does not say which field"), "{unsaid}");
-    // Somebody who may run blueprints and may not read what runs is not counted `run.finished` for.
+    // Somebody who may run behaviours and may not read what runs is not counted `run.finished` for.
     let narrow = Principal {
         kind: PrincipalKind::User,
         id: "bo".into(),
@@ -612,49 +576,24 @@ async fn a_count_is_refused_where_it_is_not_one_or_whoever_asks_may_not_be_told_
     assert!(rig.compared.comparisons(None).await.is_empty(), "nothing was started");
 }
 
-/// The work as a later program ships it.
-const WORK_LATER: &str = "\
-blueprint: work
-version: 2
-params: { id: 0, tone: plain }
-steps:
-  claim: { do: test.count, with: { key: \"later-${ params.tone }\" } }
-";
-
 #[tokio::test]
-async fn a_way_named_by_a_version_starts_the_text_the_factory_kept_and_is_refused_where_it_kept_none() {
+async fn a_way_named_by_a_version_starts_that_version_and_is_refused_where_there_is_none() {
     let rig = Rig::new().await;
-    // What the library holds came with the program, so a running tree is held to it as it reached it.
-    rig.library.ship();
-    let first = WORK.replace("blueprint: work\n", "blueprint: work\nversion: 1\n");
-    for (name, text) in [("shop", SHOP), ("work", first.as_str()), ("my-work", MINE), ("look", LOOK)] {
-        rig.library.put(name, text);
-    }
-    let applied = rig.apply(SHOP, json!({})).await;
-    active(&rig, &applied.instance).await;
-    // A later program ships another, and somebody takes it: the tree can still be put back on the first.
-    rig.library.put("work", WORK_LATER);
-    rig.engine.apply(Apply { take: true, ..rig.request(SHOP, json!({})) }).await.unwrap();
-
-    // The one from before against the one there now, each thing one way.
+    shop(&rig).await;
     let before = Way { version: Some("1".into()), ..way("before") };
-    let started = rig.compared.compare(tones(vec![before.clone(), way("now")]), &user()).await.unwrap();
+    let started = rig.compared.compare(tones(vec![before, way("now")]), &user()).await.unwrap();
     assert_eq!(
-        (started.ways[0].blueprint.as_deref(), started.ways[0].revision.as_deref()),
-        (Some("work"), Some(blueprint::revision(&first).as_str())),
-        "it is held to the text that called itself that"
+        (started.ways[0].behaviour.as_deref(), started.ways[0].version.as_deref()),
+        (Some("test/work"), Some("1")),
+        "it is held to that version of what is compared"
     );
+    assert_eq!(started.ways[0].revision.as_deref(), Some(kernel::text::revision(&work().source()).as_str()));
     ask(&rig, &[1, 2], 0).await;
-    assert_eq!((rig.shared.count("plain"), rig.shared.count("later-plain")), (1, 1));
-    assert_eq!(child(&rig, "work-1").await.revision, blueprint::revision(&first));
-    assert_eq!(child(&rig, "work-2").await.revision, blueprint::revision(WORK_LATER));
-    // The one there now is a version too, and is found without having been kept.
+    assert_eq!(rig.shared.count("plain"), 2);
+    assert_eq!(child(&rig, "work-1").await.behaviour, "test/work@1");
     rig.compared.end_comparison("tones", None).await.unwrap();
-    let now = Way { version: Some("2".into()), ..way("same") };
-    rig.compared.compare(Compare { name: "again".into(), ..tones(vec![now]) }, &user()).await.unwrap();
-    rig.compared.end_comparison("again", None).await.unwrap();
 
-    // A version nothing running reached is not kept: refused, saying what there is and what to do.
+    // A version there is none of is refused, saying which.
     let never = Way { version: Some("7".into()), ..way("before") };
     let refused = rig
         .compared
@@ -662,23 +601,26 @@ async fn a_way_named_by_a_version_starts_the_text_the_factory_kept_and_is_refuse
         .await
         .unwrap_err();
     assert_eq!(refused.kind, ErrorKind::NotFound, "{refused}");
-    for said in [
-        "the way `before`: is `work` at version 7, and the factory has not kept that version",
-        "What is there now calls itself version 2, and what is kept besides is version 1",
-        "under a name of its own and name that as the way",
-    ] {
-        assert!(refused.message.contains(said), "{refused}");
-    }
+    assert!(
+        refused.message.contains("the way `before` starts `test/work@7`, and there is none"),
+        "{refused}"
+    );
 }
 
-/// The work, which says what a file it links says of the thing it is for.
-const TOLD: &str = "\
-blueprint: work
-params: { id: 0 }
-steps:
-  words: { do: text.put, with: { parts: [{ from: work.md, with: { id: \"${ params.id }\" } }] } }
-  say: { do: emit, with: { topic: shop.told, id: ${ params.id }, text: \"${ steps.words.out.text }\" } }
-";
+/// The work, which says what the words it names say of the thing it is
+/// for (`test/prompts/work.md`, beside it).
+fn told_work() -> Arc<Plan> {
+    let parts = json!([{ "from": "work.md", "with": { "id": "${ params.id }" } }]);
+    let said = json!({ "topic": "shop.told", "id": "${ params.id }", "text": "${ steps.words.out.text }" });
+    let steps = vec![step("words", "text.put", json!({ "parts": parts })), step("say", "emit", said)];
+    plan_taking("work", &[("id", json!(0))], steps, json!({}))
+}
+
+/// The words the work names, and the other words a way reads.
+fn words(rig: &Rig) {
+    rig.words.ship("test/prompts/work.md", "Make ${id}.\n");
+    rig.words.ship("test/prompts/other.md", "Make ${id} with care.\n");
+}
 
 /// What the work says of the thing `id`, once it is asked for.
 async fn told(rig: &Rig, id: u64) -> String {
@@ -687,21 +629,19 @@ async fn told(rig: &Rig, id: u64) -> String {
     said.data["text"].as_str().unwrap().to_string()
 }
 
-/// A way that reads `other` where the work links its file.
+/// A way that reads `other` where the work names its words.
 fn reading(name: &str, other: &str) -> Way {
     let reads = Reads { name: other.into(), ..Default::default() };
-    Way { prompts: [("prompts/work.md".to_string(), reads)].into(), ..way(name) }
+    Way { prompts: [("test/prompts/work.md".to_string(), reads)].into(), ..way(name) }
 }
 
 #[tokio::test]
-async fn a_way_reads_other_words_where_a_file_is_linked_held_or_followed_as_texts_are() {
+async fn a_way_reads_other_words_where_the_work_names_words_that_ship_as_they_were_when_it_began() {
     let rig = Rig::new().await;
-    for (name, text) in [("shop", SHOP), ("work", TOLD), ("look", LOOK)] {
-        rig.library.put(name, text);
-    }
-    rig.library.put("prompts/work.md", "Make ${id}.\n");
-    rig.library.put("prompts/other.md", "Make ${id} with care.\n");
-    let applied = rig.apply(SHOP, json!({})).await;
+    rig.plan(told_work());
+    rig.plan(look());
+    words(&rig);
+    let applied = rig.apply(shop_of("test/work"), json!({})).await;
     active(&rig, &applied.instance).await;
 
     // What is wrong with what a way is to read is said when the comparison is started.
@@ -709,29 +649,30 @@ async fn a_way_reads_other_words_where_a_file_is_linked_held_or_followed_as_text
         let wrong = rig.compared.compare(tones(vec![way]), &user()).await.unwrap_err();
         assert!(wrong.message.contains(said), "{wrong}");
     };
-    refused(reading("a", "prompts/nowhere.md"), "and there is no such file: write it as").await;
+    refused(reading("a", "test/prompts/nowhere.md"), "and there is no such file: write it as").await;
     refused(reading("a", "other"), "`other` is not the name of such a file").await;
-    let elsewhere = Reads { name: "prompts/other.md".into(), ..Default::default() };
-    let unlinked = Way { prompts: [("prompts/look.md".to_string(), elsewhere)].into(), ..way("a") };
-    refused(unlinked, "nothing this comparison starts links that file. What they link: prompts/work.md")
-        .await;
-    rig.library.put("prompts/unfit.md", "Make ${id} in ${place}.\n");
-    refused(reading("a", "prompts/unfit.md"), "its blank `${place}` is handed nothing").await;
+    let elsewhere = Reads { name: "test/prompts/other.md".into(), ..Default::default() };
+    let unlinked = Way { prompts: [("test/prompts/look.md".to_string(), elsewhere)].into(), ..way("a") };
+    refused(unlinked, "in place of `test/prompts/look.md`, and no words ship under that name").await;
+    rig.words.ship("test/prompts/unfit.md", "Make ${id} in ${place}.\n");
+    refused(reading("a", "test/prompts/unfit.md"), "its blank `${place}` is handed nothing").await;
 
     // Two prompts for one step, with nothing else changed: each thing goes one way and keeps to it.
-    let started =
-        rig.compared.compare(tones(vec![way("usual"), reading("other", "prompts/other.md")]), &user()).await;
+    let started = rig
+        .compared
+        .compare(tones(vec![way("usual"), reading("other", "test/prompts/other.md")]), &user())
+        .await;
     let started = started.unwrap();
-    let reads = &started.ways[1].prompts["prompts/work.md"];
-    assert_eq!(reads.revision.as_deref(), Some(blueprint::revision("Make ${id} with care.\n").as_str()));
+    let reads = &started.ways[1].prompts["test/prompts/work.md"];
+    assert_eq!(reads.revision.as_deref(), Some(kernel::text::revision("Make ${id} with care.\n").as_str()));
     assert_eq!(
         reads.handed,
         ["id"],
-        "what links the file hands this, which is what the other may have blanks for"
+        "the file stood in for has this blank, which is what the other may have blanks for"
     );
     assert_eq!((told(&rig, 1).await, told(&rig, 2).await), ("Make 1.".into(), "Make 2 with care.".into()));
-    // Texts are held: the words are the ones from when the comparison was started, whatever the file comes to.
-    rig.library.put("prompts/other.md", "Make ${id} twice.\n");
+    // The words are the ones from when the comparison was started, whatever the file comes to.
+    rig.words.ship("test/prompts/other.md", "Make ${id} twice.\n");
     assert_eq!((told(&rig, 3).await, told(&rig, 4).await), ("Make 3.".into(), "Make 4 with care.".into()));
     // Which words each way ran is kept with the text it ran: one column a way.
     let shown = rig.compared.comparison("tones").await.unwrap();
@@ -739,7 +680,7 @@ async fn a_way_reads_other_words_where_a_file_is_linked_held_or_followed_as_text
         one.ways[way].texts.iter().map(|ran| ran.prompts.values().cloned().collect()).collect()
     };
     assert_eq!(words(&shown, 0), [Vec::<String>::new()]);
-    assert_eq!(words(&shown, 1), [vec![blueprint::revision("Make ${id} with care.\n")]]);
+    assert_eq!(words(&shown, 1), [vec![kernel::text::revision("Make ${id} with care.\n")]]);
     assert_ne!(shown.ways[0].texts[0].text, shown.ways[1].texts[0].text, "other words are counted apart");
     // Ended saying that way goes on: everything reads the other words, uncounted.
     rig.compared.end_comparison("tones", Some("other".into())).await.unwrap();
@@ -747,41 +688,25 @@ async fn a_way_reads_other_words_where_a_file_is_linked_held_or_followed_as_text
     rig.compared.end_comparison("tones", None).await.unwrap();
     assert_eq!(told(&rig, 6).await, "Make 6.");
 
-    // Where texts are followed a way's words follow their file, and each it ran is counted apart.
-    rig.engine.set_taking(Take { come: Some("follow".into()), land: None }, &user()).await.unwrap();
-    let again =
-        Compare { name: "again".into(), ..tones(vec![way("usual"), reading("other", "prompts/other.md")]) };
-    rig.compared.compare(again, &user()).await.unwrap();
-    assert_eq!((told(&rig, 7).await, told(&rig, 8).await), ("Make 7.".into(), "Make 8 twice.".into()));
-    rig.library.put("prompts/other.md", "Make ${id} thrice.\n");
-    assert_eq!((told(&rig, 9).await, told(&rig, 10).await), ("Make 9.".into(), "Make 10 thrice.".into()));
-    // One that can no longer be filled is not taken: it goes on with the last that could.
-    rig.library.put("prompts/other.md", "Make ${id} in ${place}.\n");
-    assert_eq!((told(&rig, 11).await, told(&rig, 12).await), ("Make 11.".into(), "Make 12 thrice.".into()));
-    let shown = rig.compared.comparison("again").await.unwrap();
-    let ran = words(&shown, 1);
-    let twice_then_thrice =
-        [vec![blueprint::revision("Make ${id} twice.\n")], vec![blueprint::revision("Make ${id} thrice.\n")]];
-    assert_eq!(ran, twice_then_thrice, "a column for each of the words it ran");
     assert!(rig.events("run.failed").await.is_empty());
 }
 
 #[tokio::test]
 async fn what_a_thing_reads_under_its_way_is_read_by_what_it_starts_and_after_a_restart() {
     let mut rig = Rig::new().await;
-    // The work is a step further down: what is started for the thing starts what links the file.
-    let outer = "blueprint: outer\nparams: { id: 0 }\nsteps:\n  go: { call: work, as: inner, with: { id: ${ params.id } } }\n";
-    let shop = SHOP.replace("call: work, as: \"work-", "call: outer, as: \"work-");
-    assert_ne!(shop, SHOP);
-    for (name, text) in [("shop", shop.as_str()), ("outer", outer), ("work", TOLD), ("look", LOOK)] {
-        rig.library.put(name, text);
+    // The work is a step further down: what is started for the thing starts what names the words.
+    let go = json!({ "behaviour": "test/work", "as": "inner", "with": { "id": "${ params.id }" } });
+    let outer = plan_taking("outer", &[("id", json!(0))], vec![step("go", "call", go)], json!({}));
+    for one in [outer, told_work(), look()] {
+        rig.plan(one);
     }
-    rig.library.put("prompts/work.md", "Make ${id}.\n");
-    rig.library.put("prompts/other.md", "Make ${id} with care.\n");
-    let applied = rig.apply(&shop, json!({})).await;
+    words(&rig);
+    let applied = rig.apply(shop_of("test/outer"), json!({})).await;
     active(&rig, &applied.instance).await;
-    let asked =
-        Compare { of: "outer".into(), ..tones(vec![way("usual"), reading("other", "prompts/other.md")]) };
+    let asked = Compare {
+        of: "test/outer".into(),
+        ..tones(vec![way("usual"), reading("other", "test/prompts/other.md")])
+    };
     rig.compared.compare(asked, &user()).await.unwrap();
     assert_eq!((told(&rig, 1).await, told(&rig, 2).await), ("Make 1.".into(), "Make 2 with care.".into()));
     handled(&rig, "on.asked", 2).await;
@@ -798,10 +723,11 @@ async fn what_came_of_a_projects_things_is_counted_while_its_conductor_is_stoppe
     let rig = Rig::new().await;
     rig.journal.keeps_projects_in_memory().await.unwrap();
     let own = rig.journal.own("yard").await.unwrap();
-    for (name, text) in [("shop", SHOP), ("work", WORK), ("look", LOOK)] {
-        rig.library.put(name, text);
+    for one in [work(), look()] {
+        rig.plan(one);
     }
-    let asked = conductor::Apply { project: Some("yard".into()), ..rig.request(SHOP, json!({})) };
+    let asked =
+        conductor::Apply { project: Some("yard".into()), ..rig.request(shop_of("test/work"), json!({})) };
     rig.engine.apply(asked).await.unwrap();
     // What is said of the project is in its own journal: waited for there.
     let said = async |topic: &'static str, times: usize| {
@@ -864,12 +790,12 @@ async fn what_a_thing_of_a_project_reads_under_its_way_is_kept_in_the_projects_o
     // own: what is applied for it is kept there, with what is its.
     rig.journal.keeps_projects_in_memory().await.unwrap();
     let own = rig.journal.own("yard").await.unwrap();
-    for (name, text) in [("shop", SHOP), ("work", TOLD), ("look", LOOK)] {
-        rig.library.put(name, text);
+    for one in [told_work(), look()] {
+        rig.plan(one);
     }
-    rig.library.put("prompts/work.md", "Make ${id}.\n");
-    rig.library.put("prompts/other.md", "Make ${id} with care.\n");
-    let asked = conductor::Apply { project: Some("yard".into()), ..rig.request(SHOP, json!({})) };
+    words(&rig);
+    let asked =
+        conductor::Apply { project: Some("yard".into()), ..rig.request(shop_of("test/work"), json!({})) };
     let shop = rig.engine.apply(asked).await.unwrap().instance;
     let its = shop.clone();
     let mut active = own.follow(0, "instance.active");
@@ -892,7 +818,7 @@ async fn what_a_thing_of_a_project_reads_under_its_way_is_kept_in_the_projects_o
     };
     let asked = Compare {
         project: Some("yard".into()),
-        ..tones(vec![way("usual"), reading("other", "prompts/other.md")])
+        ..tones(vec![way("usual"), reading("other", "test/prompts/other.md")])
     };
     rig.compared.compare(asked, &user()).await.unwrap();
     assert_eq!((told(1).await, told(2).await), ("Make 1.".into(), "Make 2 with care.".into()));

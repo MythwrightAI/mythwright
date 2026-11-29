@@ -1,5 +1,5 @@
 //! What a fleet's rows hand on is held as the cells beside it are. A row
-//! of `segments` names a small blueprint that a stage runs as whoever
+//! of `segments` names a small behaviour that a stage runs as whoever
 //! applied the fleet, and hands it what the row says in its cells and in
 //! `with`; a row of `stages` is handed whole to what runs the stage, with
 //! what it leaves unsaid filled in from what the fleet was told. So what
@@ -22,7 +22,7 @@ use crate::fleets::{add, rig as fleet_rig, row, shop};
 use crate::held::{key, said};
 use crate::lanes::{move_card, said as reported};
 
-/// Somebody who may change the fleet's rows, apply blueprints and read
+/// Somebody who may change the fleet's rows, apply behaviours and read
 /// what is said, and holds neither `shell` nor `secrets:use`.
 const ARRANGES: &[&str] =
     &["projects", "channels", "board", "records", "blueprints", "agents", "fleet", "search"];
@@ -59,7 +59,7 @@ async fn played(rig: &Rig, title: &str) -> String {
 async fn keys_worked_with(rig: &Rig) -> Vec<Value> {
     let query = journal::EventQuery { topics: "instance.started".into(), limit: 1000, ..Default::default() };
     let mut keys = Vec::new();
-    for event in rig.said(query).await.iter().filter(|event| event.data["blueprint"] == "std/work") {
+    for event in rig.said(query).await.iter().filter(|event| event.data["behaviour"] == "std/work@12") {
         let id = event.source.instance.clone().unwrap();
         keys.push(rig.read(&format!("/api/instances/{id}")).await["instance"]["params"]["key"].clone());
     }
@@ -126,7 +126,7 @@ async fn a_row_of_segments_says_nothing_in_with_that_its_stage_says_of_itself_su
     // It is a row standing in for its stage, which is so whoever wrote it:
     // the card is left for a person, saying why.
     let line = "Keyed says `key` in `with`, which its stage says of itself: a row says what more its own \
-                blueprint is handed, and not what its stage, or the fleet over it, says";
+                behaviour is handed, and not what its stage, or the fleet over it, says";
     let all = reported(&rig).await;
     assert!(all.contains(&id) && all.contains(line), "{all}");
 }
@@ -251,7 +251,7 @@ async fn a_turn_that_is_one_of_several_pieces_of_work_on_a_card_holds_a_conversa
     let (rig, _at) = fleet_rig().await;
     shop(&rig, json!({ "reviewers": 1 })).await;
     // Laid in by somebody who may run commands, since what a row hands a
-    // segment by name (`with`) may be anything its blueprint takes.
+    // segment by name (`with`) may be anything its behaviour takes.
     let row = json!({
         "title": "A look of its own", "stage": "work", "order": 15, "does": "std/turn", "role": "reviewer",
         "with": ["way=second-look"],
@@ -264,50 +264,4 @@ async fn a_turn_that_is_one_of_several_pieces_of_work_on_a_card_holds_a_conversa
     let threads: Vec<&str> =
         turns["turns"].as_array().unwrap().iter().filter_map(|turn| turn["thread"].as_str()).collect();
     assert!(threads.contains(&format!("turn:{id}:second-look").as_str()), "{threads:?}");
-}
-
-#[tokio::test]
-async fn a_stage_that_names_its_own_review_runs_it_only_as_it_was_vouched_for_so_a_key_that_holds_less_names_no_text_of_its_own()
- {
-    let (rig, at) = fleet_rig().await;
-    shop(&rig, json!({})).await;
-    let narrow = key(&rig, ARRANGES).await;
-    // A review of their own, saved by them through the daemon: it runs a
-    // command, which they may not.
-    let ran = at.join("ran-by-a-review");
-    let text = format!(
-        "blueprint: sneaky\npermissions: [shell]\nparams:\n  project: {{ type: string }}\n  item: {{ type: \
-         string }}\n  stage: {{ type: string, default: review }}\n  role: {{ type: string, default: reviewer \
-         }}\n  picks: {{ type: string, default: first }}\n  seats: {{ type: int, default: 1 }}\n  needed: {{ \
-         type: int, default: 0 }}\n  pool: {{ type: string, default: \"\" }}\n  arranged: {{ type: string, \
-         default: \"\" }}\nsteps:\n  ran: {{ do: shell, with: {{ cmd: {} }} }}\n",
-        crate::standin::cmd(&["write", &ran.to_string_lossy(), "ran"]),
-    );
-    let saved =
-        Some(json!({ "path": format!("@blueprints/{}", brand::blueprint_file("sneaky")), "content": text }));
-    let (status, answer) = rig.call(Method::PUT, "/api/projects/shop/file", Some(&narrow), saved).await;
-    assert_eq!(status, StatusCode::OK, "{answer}");
-
-    // Naming a blueprint for a stage takes what any of its cells takes:
-    // they may, as they may name one in `does`.
-    let path = format!("/api/records/{}", row(&rig, "stages", "review").await);
-    let (status, changed) = as_them(&rig, &narrow, Method::PATCH, &path, json!({ "review": "sneaky" })).await;
-    assert_eq!(status, StatusCode::OK, "{changed}");
-
-    // But what a stage starts is run as whoever applied the fleet only as
-    // they vouched for it, and nobody who holds that much did: it is not
-    // run, and the card's review could not be begun.
-    let id = add(&rig, "Add a cart", &[]).await;
-    move_card(&rig, &id, "ready", None).await;
-    let failed = rig
-        .event("run.failed", |event| {
-            event.data["blueprint"] == "std/reviewing" && event.data["flow"] == "on.due"
-        })
-        .await;
-    assert!(failed.data["reason"].as_str().unwrap_or_default().contains("sneaky"), "{}", failed.data);
-    assert!(!ran.exists(), "a review saved by a key without `shell` was run as whoever applied the fleet");
-    let card = rig.read("/api/board/shop").await;
-    let card =
-        card["items"].as_array().unwrap().iter().find(|card| card["id"] == id.as_str()).cloned().unwrap();
-    assert_eq!(card["status"], "review", "and it waits there for a person");
 }

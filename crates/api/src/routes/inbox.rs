@@ -12,9 +12,10 @@
 use axum::extract::{Path, Query, State};
 use axum::routing::{get, post};
 use axum::{Json, Router};
-use kernel::Error;
+use kernel::{Error, Principal};
 use serde::Deserialize;
 use serde_json::{Value, json};
+use talk::inbox::{Line, READ};
 
 use crate::http::ApiResult;
 use crate::state::{App, Auth};
@@ -53,18 +54,30 @@ async fn line(State(app): State<App>, Auth(who): Auth, Path(id): Path<String>) -
     Ok(Json(json!(app.studio.channels.inbox_line(&who, &id).await?)))
 }
 
+/// What a change to one line is answered with. Whoever also reads the
+/// box is given the line as it now is and how many wait unread, as the
+/// client shows them; whoever may only change it (`inbox:write` alone)
+/// is given what changed and nothing that reading the box would tell,
+/// neither the line's words nor the count. The change is made before
+/// this is asked, so nothing here may refuse it.
+async fn changed(app: &App, who: &Principal, line: Line) -> ApiResult<Json<Value>> {
+    if !who.can(READ) {
+        return Ok(Json(json!({ "line": { "id": line.id, "read": line.read, "away": line.away } })));
+    }
+    let unread = app.studio.channels.inbox.unread(who).await?;
+    Ok(Json(json!({ "line": line, "unread": unread })))
+}
+
 /// Says one line that was read waits unread again.
 async fn unread(State(app): State<App>, Auth(who): Auth, Path(id): Path<String>) -> ApiResult<Json<Value>> {
-    let inbox = &app.studio.channels.inbox;
-    let line = inbox.unread_again(&who, &id).await?;
-    Ok(Json(json!({ "line": line, "unread": inbox.unread(&who).await? })))
+    let line = app.studio.channels.inbox.unread_again(&who, &id).await?;
+    changed(&app, &who, line).await
 }
 
 /// Says one line was read.
 async fn read(State(app): State<App>, Auth(who): Auth, Path(id): Path<String>) -> ApiResult<Json<Value>> {
-    let inbox = &app.studio.channels.inbox;
-    let line = inbox.read(&who, &id).await?;
-    Ok(Json(json!({ "line": line, "unread": inbox.unread(&who).await? })))
+    let line = app.studio.channels.inbox.read(&who, &id).await?;
+    changed(&app, &who, line).await
 }
 
 /// Says every line was read, or every line that opens one place
@@ -83,13 +96,15 @@ async fn read_in(
         }
     };
     let inbox = &app.studio.channels.inbox;
-    let read = inbox.read_in(&who, place).await?;
-    Ok(Json(json!({ "read": read, "unread": inbox.unread(&who).await? })))
+    let mut answer = json!({ "read": inbox.read_in(&who, place).await? });
+    if who.can(READ) {
+        answer["unread"] = json!(inbox.unread(&who).await?);
+    }
+    Ok(Json(answer))
 }
 
 /// Puts one line away.
 async fn away(State(app): State<App>, Auth(who): Auth, Path(id): Path<String>) -> ApiResult<Json<Value>> {
-    let inbox = &app.studio.channels.inbox;
-    let line = inbox.away(&who, &id).await?;
-    Ok(Json(json!({ "line": line, "unread": inbox.unread(&who).await? })))
+    let line = app.studio.channels.inbox.away(&who, &id).await?;
+    changed(&app, &who, line).await
 }

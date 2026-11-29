@@ -361,7 +361,7 @@ function PersonRow({ member }: { member: Member }) {
   );
 }
 
-/** A bot where everybody is listed: the factory's own, or a blueprint's taking part under a name of its own. */
+/** A bot where everybody is listed: the factory's own, or a behaviour's taking part under a name of its own. */
 function BotRow({ member }: { member: Member }) {
   const own = speaker.value?.name === member.actor.slice('bot:'.length);
   return (
@@ -430,7 +430,7 @@ function Plan({ channel }: { channel: Channel }) {
     contextCard.value = null;
     contextAt.value = null;
   };
-  if (!project) return <p class="faint">No project of this workspace has a board yet. A board is made by applying the `std/board` blueprint to a project.</p>;
+  if (!project) return <p class="faint">No project of this workspace has a board yet. Open a project and give it one with Give it a board.</p>;
   if (asked) {
     const item = board?.items.find((one) => one.id === asked);
     return (

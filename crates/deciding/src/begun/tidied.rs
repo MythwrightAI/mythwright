@@ -7,7 +7,9 @@
 //! not do what was asked, whoever reports the work says so in a sentence:
 //! [`tidied`] is that sentence, a function of what clearing answered.
 
-use blueprint::{ActionSpec, ValueType as T};
+use behaviour::ActionSpec;
+
+use behaviour::ValueType as T;
 use conductor::Registry;
 use serde_json::{Value, json};
 
@@ -54,7 +56,7 @@ pub fn tidied(asked: &Tidied) -> String {
     }
 }
 
-/// Adds what is asked here to what a blueprint can do.
+/// Adds what is asked here to what a behaviour can do.
 pub fn register(registry: &mut Registry) {
     add(
         registry,
@@ -72,17 +74,20 @@ pub fn register(registry: &mut Registry) {
         .arg("remote", T::String, "the remote the item's branch may have been sent to")
         .output("says", "the sentence; empty where nothing is to be said")
         .idempotent(),
-        move |_, args| async move {
-            let text = |key: &str| args.get(key).and_then(Value::as_str).unwrap_or_default().to_string();
-            let asked = Tidied {
-                item: text("item"),
-                came: text("came"),
-                why: text("why"),
-                failed: args.get("failed").and_then(Value::as_bool).unwrap_or(false),
-                error: text("error"),
-                remote: text("remote"),
-            };
-            Ok(json!({ "says": tidied(&asked) }))
-        },
+        move |_, args| async move { tidied_said(&args) },
     );
+}
+
+/// What `place.tidied` answers for what it is handed.
+pub fn tidied_said(args: &kernel::Fields) -> conductor::ActionResult {
+    let text = |key: &str| args.get(key).and_then(Value::as_str).unwrap_or_default().to_string();
+    let asked = Tidied {
+        item: text("item"),
+        came: text("came"),
+        why: text("why"),
+        failed: args.get("failed").and_then(Value::as_bool).unwrap_or(false),
+        error: text("error"),
+        remote: text("remote"),
+    };
+    Ok(json!({ "says": tidied(&asked) }))
 }

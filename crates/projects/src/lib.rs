@@ -10,7 +10,7 @@
 //! column of `talk`'s.
 //!
 //! A project is a directory. Its files are the project's resources: docs,
-//! blueprints, code. Nothing about a project lives only in the database, so
+//! behaviours, code. Nothing about a project lives only in the database, so
 //! an existing repository can be added as it stands and a project can be
 //! opened in any other tool.
 //!
@@ -32,21 +32,21 @@ use rusqlite::params;
 use serde::Serialize;
 use serde_json::json;
 
+use crate::own::PLACE;
 pub use kernel::given::{put_in_place, real, resolve};
 pub use kernel::walked::{Entry, MAX_ENTRIES};
 pub use kernel::walked::{IGNORED_DIRS, entry, stamp_now, walk};
-use texts::library::folders::PLACE;
 mod closed;
 pub mod copied;
 pub mod events;
 mod first;
 mod made;
+pub mod own;
 mod placed;
 mod renamed;
 mod roots;
 pub mod templates;
 pub mod trashed;
-mod within;
 mod writing;
 pub use closed::holds;
 pub use first::FirstCommit;
@@ -81,10 +81,10 @@ pub const SCHEMA: &[&str] = &[
 ",
 ];
 
-/// The files a project's fleet blueprint may be, at its top and in the
+/// The files a project's fleet behaviour may be, at its top and in the
 /// factory's place for its own.
 fn fleet_files() -> Vec<String> {
-    let files = brand::blueprint_files("fleet");
+    let files = brand::text_files("fleet");
     files.iter().cloned().chain(files.iter().map(|file| format!("{PLACE}/{file}"))).collect()
 }
 
@@ -104,7 +104,7 @@ pub struct Project {
     pub path: String,
     /// The directory already had files when it was added; adding it wrote nothing to it.
     pub brownfield: bool,
-    /// Its own files may stand in for the blueprints that ship. A project
+    /// Its own files may stand in for the behaviours that ship. A project
     /// made of a folder that was already there starts without this: what
     /// is in it was written by whoever wrote the folder.
     pub trusted: bool,
@@ -124,7 +124,7 @@ pub struct Project {
 /// files that were already somewhere.
 pub const GIVEN: &str = "given";
 /// A project's folder is one the factory made for it, since nobody said
-/// one: where its documents and blueprints are kept, and nothing anybody
+/// one: where its documents and behaviours are kept, and nothing anybody
 /// asked to have.
 pub const OWN: &str = "own";
 
@@ -171,8 +171,6 @@ pub struct Projects {
     /// What is written with a project's row as it is made and as it is
     /// forgotten, by what keeps where things belong.
     pub(crate) placed: placed::Placed,
-    /// Whether nothing is reached but what this was handed (`Projects::within`).
-    pub(crate) within: Arc<std::sync::atomic::AtomicBool>,
     /// Whether a new project's starting files are its first commit (`first`).
     pub(crate) commits_first: Arc<std::sync::atomic::AtomicBool>,
     /// The files being written through here, which a look leaves alone (`writing`).
@@ -218,7 +216,6 @@ impl Projects {
             data: Arc::default(),
             kept: Arc::default(),
             placed: placed::Placed::default(),
-            within: Arc::default(),
             commits_first: Arc::default(),
             writing: writing::Writing::default(),
         };
@@ -237,13 +234,13 @@ impl Projects {
         *self.data.lock().expect("projects lock") = Some(data.to_path_buf());
     }
 
-    /// Whether a project's own files may stand in for the blueprints that
+    /// Whether a project's own files may stand in for the behaviours that
     /// ship, without touching the database.
     pub fn is_trusted(&self, id: &str) -> bool {
         self.trusted.lock().expect("projects lock").contains(id)
     }
 
-    /// Says whether a project's own files may stand in for the blueprints
+    /// Says whether a project's own files may stand in for the behaviours
     /// that ship. The owner's to say, and nobody else's: from then on a
     /// file in that project called `std/board` is what `std/board` means
     /// there, with the authority of whoever applies it.
@@ -340,7 +337,7 @@ impl Projects {
     ) -> Result<(Project, Option<FirstCommit>)> {
         by.require("projects:write")?;
         let name = name.trim().to_string();
-        let id = blueprint::expr::slug(&name);
+        let id = kernel::text::slug(&name);
         if id.is_empty() {
             return Err(Error::invalid("a project needs a name with at least one letter or digit"));
         }
@@ -372,7 +369,7 @@ impl Projects {
             None => self.root.join(&id),
         };
         let (scaffold_dir, scaffold_name) = (dir.clone(), name.clone());
-        let (holdings, within, commits) = (self.holdings(), self.is_within(), self.commits_first());
+        let (holdings, commits) = (self.holdings(), self.commits_first());
         let (brownfield, first_commit) = blocking(move || {
             // Before anything is written: a directory that is refused is left as it was.
             if let Some(holdings) = holdings {
@@ -398,9 +395,6 @@ impl Projects {
             // was started with as its first commit, so that lanes can
             // branch it and merge into it (`first`). Not having git is not
             // an error.
-            if within {
-                return Ok((false, None));
-            }
             let made = kernel::git::git(&scaffold_dir)
                 .args(["init", "--quiet", "--initial-branch=main"])
                 .stdout(std::process::Stdio::null())
@@ -449,7 +443,6 @@ impl Projects {
             _ => err,
         })?;
         self.dirs.lock().expect("projects lock").insert(id.clone(), dir);
-        self.placed.said_nothing(&id);
         if project.trusted {
             self.trusted.lock().expect("projects lock").insert(id.clone());
         }
@@ -579,10 +572,9 @@ impl Projects {
             Ok(())
         });
         written.await?;
-        match &trash {
-            None => self.placed.said_nothing(id),
-            // Its own blueprints go with it, to be given back with it.
-            Some(trash) => self.carry_place(id, trash, true)?,
+        // Its own files go with it, to be given back with it.
+        if let Some(trash) = &trash {
+            self.carry_place(id, trash, true)?;
         }
         let lookup = id.to_string();
         self.files(id)
@@ -732,26 +724,7 @@ impl Projects {
         Ok(())
     }
 
-    /// Sets a project's fleet up: writes its fleet blueprint in the
-    /// factory's place for its own, unless there already is one there or
-    /// at its top, which is left alone.
-    pub async fn init_fleet(&self, id: &str, by: &Principal) -> Result<Entry> {
-        // Before anything is said of the project or of the file.
-        by.require("projects:write")?;
-        let project = self.get(id).await?;
-        // Under whichever of the names a blueprint's file may have.
-        for file in fleet_files() {
-            if let Ok(existing) = self.stat(id, &file).await
-                && !existing.dir
-            {
-                return Ok(existing);
-            }
-        }
-        let file = format!("{PLACE}/{}", brand::blueprint_file("fleet"));
-        self.write(id, &file, &templates::fleet(&project.name, &project.id), by).await
-    }
-
-    /// Whether a project's fleet blueprint is there and is word for word
+    /// Whether a project's fleet behaviour is there and is word for word
     /// what this factory writes for it: one a factory made, in a folder
     /// that was let go of and is taken up again, and nobody else's text.
     pub async fn fleet_as_written(&self, id: &str) -> Result<bool> {

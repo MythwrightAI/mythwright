@@ -13,7 +13,7 @@ import { keysOf, laidOut, usualOf } from '../outline.ts';
 import type { Laid } from '../outline.ts';
 import { outlineOf, thingShown } from '../outlined.ts';
 import { drawnFirst, filesBounded, holds, moreSaid, ofProject, shows } from '../panelsought.ts';
-import { active, collections, isBlueprint, lookAt, openTab, tabKey, trees, turn, turned, turnedTo } from '../store.ts';
+import { active, collections, lookAt, openTab, tabKey, trees, turn, turned, turnedTo } from '../store.ts';
 import type { Tab } from '../store.ts';
 import { tableCalled } from '../called.ts';
 import { titled } from '../table.ts';
@@ -22,7 +22,6 @@ import { classes, parentOf } from '../util.ts';
 import { names } from '../inplace.ts';
 import { More } from './grouped.tsx';
 import { Fold, NavItem } from './navtree.tsx';
-import { Blueprints } from './ownblueprints.tsx';
 import { drawMore, filesMost, Sought, typedIn } from './panelseek.tsx';
 import { makeLines, mayMake } from './repomade.tsx';
 import { projectMenu } from './spaces.tsx';
@@ -31,9 +30,9 @@ import { useCarried } from './outlinedrag.tsx';
 
 /**
  * A project in the sidebar: its name, which opens its own page, and under
- * it what the project has. Its board, once a blueprint has made it one,
- * and whatever else a blueprint keeps for it (tables, libraries,
- * mockups); its environments; its pipelines; the blueprints it uses, once it uses any;
+ * it what the project has. Its board, once a behaviour has made it one,
+ * and whatever else a behaviour keeps for it (tables, libraries,
+ * mockups); its environments; its pipelines; the behaviours it runs;
  * its Git page and its files where its folder is one whoever added it
  * said. Each is directly under the project, or in a folder of its
  * outline where somebody put it there. The arrow beside the name folds
@@ -122,8 +121,8 @@ function Laids({ project, laid }: { project: Project; laid: Laid[] }) {
 /** One thing of a project, by its key, drawn as it always was, with what can be done with it at its line's end for whoever may arrange the project. */
 function Thing({ project, thing }: { project: Project; thing: string }) {
   const line = <Line project={project} thing={thing} />;
-  // Blueprints and the Repo fold, and their menus are their own lines' (`more`).
-  if (thing === 'blueprints' || thing === 'repo' || !mayArrange()) return line;
+  // The Repo folds, and its menu is its own line's (`more`).
+  if (thing === 'repo' || !mayArrange()) return line;
   return <Lined project={project} thing={thing} line={line} />;
 }
 
@@ -156,21 +155,22 @@ function tableOf(project: string, name: string): string {
 
 function Line({ project, thing }: { project: Project; thing: string }) {
   const found = useContext(Sought);
-  const { id, name } = project;
+  const { id } = project;
   const shown = shows(found, ofProject.thing(id, thing));
   const [kind, called] = [thing.slice(0, thing.indexOf(':')), thing.slice(thing.indexOf(':') + 1)];
   if (thing === 'board') return shown ? <NavItem tab={{ kind: 'board', project: id }} glyph="▦" label={said(id, thing)} /> : null;
-  // Whatever else a blueprint keeps for it as a table. One that says it sits beside another is not listed: it is reached from that one's page (`sits.ts`).
+  // Whatever else a behaviour keeps for it as a table. One that says it sits beside another is not listed: it is reached from that one's page (`sits.ts`).
   if (kind === 'table') return shown ? <NavItem tab={{ kind: 'table', project: id, name: called }} glyph="▥" label={tableOf(id, called)} /> : null;
-  // What is written about it, where a blueprint has made its documents a library.
+  // What is written about it, where a behaviour has made its documents a library.
   if (kind === 'library') return shown ? <NavItem tab={{ kind: 'library', project: id, name: called }} glyph="❏" label={said(id, thing)} /> : null;
-  // Pages to try an idea with, where a blueprint has made a folder of them its mockups.
+  // Pages to try an idea with, where a behaviour has made a folder of them its mockups.
   if (kind === 'mockups') return shown ? <NavItem tab={{ kind: 'mockups', project: id, name: called }} glyph="◰" label={said(id, thing)} /> : null;
   // Its environments, where it says any: one it has none of is made from its own page.
   if (thing === 'environments') return shown ? <NavItem tab={{ kind: 'environments', project: id }} glyph="◇" label={said(id, thing)} /> : null;
   // Its pipelines, where it has any of its own: one with none is offered them from its own page's gear.
   if (thing === 'pipelines') return shown ? <NavItem tab={{ kind: 'pipelines', project: id }} glyph="▶" label={said(id, thing)} /> : null;
-  if (thing === 'blueprints') return <Blueprints project={id} place="blueprints" label={said(id, thing)} more={mayArrange() ? <More label={`${name} blueprints: more`} items={() => thingLines(project, 'blueprints')} /> : undefined} />;
+  // What runs in it: each behaviour, its settings and its runs (`behaviours.tsx`).
+  if (thing === 'behaviours') return shown ? <NavItem tab={{ kind: 'behaviours', project: id }} glyph="◈" label={said(id, thing)} /> : null;
   // Its repository, where its folder is a git repository of its own: what git says of it and what the packages installed show of it.
   if (thing === 'git') return shown ? <NavItem tab={{ kind: 'git', project: id }} glyph={GIT_GLYPH} label={said(id, thing)} /> : null;
   if (thing === 'repo') return shown ? <Repo project={project} /> : null;
@@ -191,7 +191,7 @@ function Repo({ project }: { project: Project }) {
   const text = typedIn('resources');
   // What can be made in its repo, by whoever may write its files: offered on the Repo line and on each folder's.
   const making = mayMake().length > 0;
-  const bounded = filesBounded(id, trees.value[id] ?? [], found, filesMost(id, text), drawnFirst(isBlueprint));
+  const bounded = filesBounded(id, trees.value[id] ?? [], found, filesMost(id, text), drawnFirst);
   return (
     <Fold
       at={`${key}:repo`}
@@ -220,8 +220,8 @@ function Entries({ project, entries, under, kept }: { project: string; entries: 
   const making = mayMake().length > 0;
   // While something is typed, only what was found and is within the bound is drawn (`filesBounded`).
   const here = entries.filter((entry) => parentOf(entry.path) === under && (kept ? kept.has(ofProject.entry(project, entry.path)) : shows(found, ofProject.entry(project, entry.path))));
-  // Blueprints first: they are what runs the project.
-  here.sort(drawnFirst(isBlueprint));
+  // Behaviours first: they are what runs the project.
+  here.sort(drawnFirst);
   return (
     <>
       {here.map((entry) =>
@@ -239,7 +239,7 @@ function Entries({ project, entries, under, kept }: { project: string; entries: 
           <NavItem
             key={entry.path}
             tab={{ kind: 'file', project, path: entry.path }}
-            glyph={isBlueprint(entry.path) ? '◆' : '·'}
+            glyph="·"
             label={entry.name}
           />
         ),

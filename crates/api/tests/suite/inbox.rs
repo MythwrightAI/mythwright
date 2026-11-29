@@ -472,3 +472,81 @@ async fn a_factory_from_before_starts_on_this_program_with_a_box_for_everybody_a
     let (lines, unread) = inbox(&rig, &rig.token, false).await;
     assert_eq!((words(&lines), unread), (vec!["@ada and after"], 1));
 }
+
+#[tokio::test]
+async fn a_key_that_only_changes_a_box_has_each_change_made_and_answered_and_one_that_only_reads_it_is_refused_first()
+ {
+    let rig = Rig::new().await;
+    rig.send("/api/tier", json!({ "tier": "premium" })).await;
+    let nell = person(&rig, "Nell").await;
+    let (changes, reads) =
+        (key(&rig, &nell.token, &["inbox:write"]).await, key(&rig, &nell.token, &["inbox:read"]).await);
+    let keeper = &rig.node().app.studio.channels.inbox;
+    let told = async |says: &str| {
+        let tell = studio::inbox::Tell {
+            owner: nell.actor.clone(),
+            kind: studio::inbox::Kind::Told,
+            about: says.into(),
+            place: "run_1".into(),
+            from: "bot:factory".into(),
+            why: "told".into(),
+            says: Some(format!("the {says} is in")),
+            said_by: Some(format!("run_1/{says}")),
+            parts: None,
+        };
+        keeper.tell(tell).await.unwrap().unwrap().id
+    };
+    let (medlar, sorb) = (told("medlar").await, told("sorb").await);
+    let changed = ["/read", "/unread", "/away"].map(|does| format!("/api/inbox/{medlar}{does}"));
+    let box_said = async |mark: u64| -> Vec<String> {
+        since(&rig, mark).await.into_iter().filter(|topic| topic.starts_with("inbox.")).collect()
+    };
+
+    // A key that only reads the box is refused each change before
+    // anything is changed or said: it was given no leave to change it.
+    let mark = rig.mark();
+    for path in changed.iter().map(String::as_str).chain(["/api/inbox/read"]) {
+        let (status, refused) = asked(&rig, &reads, Method::POST, path, Some(json!({}))).await;
+        assert_eq!(status, StatusCode::FORBIDDEN, "{path}: {refused}");
+        assert!(refused.contains("needs `inbox:write`"), "{path}: {refused}");
+    }
+    assert_eq!(box_said(mark).await, Vec::<String>::new());
+    let (lines, unread) = inbox(&rig, &nell.token, true).await;
+    assert!(
+        unread == 2 && lines.iter().all(|line| line["read"].is_null() && line["away"].is_null()),
+        "{lines:?}"
+    );
+
+    // A key that only changes it has each change made, and is answered
+    // with what changed, and none of what only reading the box tells:
+    // neither the line's words nor how many wait.
+    let answered = |answer: &Value, read: bool, away: bool| {
+        let line = &answer["line"];
+        assert_eq!(
+            (&line["id"], line["read"].is_i64(), line["away"].is_i64()),
+            (&json!(medlar), read, away),
+            "{answer}"
+        );
+        assert_eq!((answer.as_object().unwrap().len(), line.as_object().unwrap().len()), (1, 3), "{answer}");
+        reads_none("by a key that reads no box", &answer.to_string(), &["medlar is", "unread"]);
+    };
+    let mark = rig.mark();
+    answered(&does(&rig, &changes, &changed[0], json!({})).await, true, false);
+    assert_eq!(inbox(&rig, &nell.token, false).await.1, 1, "it was read");
+    answered(&does(&rig, &changes, &changed[1], json!({})).await, false, false);
+    assert_eq!(inbox(&rig, &nell.token, false).await.1, 2, "it waits unread again");
+    answered(&does(&rig, &changes, &changed[2], json!({})).await, false, true);
+    let (lines, unread) = inbox(&rig, &nell.token, false).await;
+    assert_eq!((unread, lines.len(), &lines[0]["id"]), (1, 1, &json!(sorb)), "it was put away");
+    assert_eq!(does(&rig, &changes, "/api/inbox/read", json!({})).await, json!({ "read": 2 }));
+    assert_eq!(inbox(&rig, &nell.token, false).await.1, 0, "every line was read");
+    assert_eq!(box_said(mark).await, ["inbox.read", "inbox.unread", "inbox.away", "inbox.read"]);
+
+    // Holding both, a key is answered as a person is: the line and what waits.
+    let both = key(&rig, &nell.token, &["inbox:read", "inbox:write"]).await;
+    let unread_again = does(&rig, &both, &format!("/api/inbox/{sorb}/unread"), json!({})).await;
+    assert_eq!(
+        (&unread_again["line"]["says"], &unread_again["unread"]),
+        (&json!("the sorb is in"), &json!(1))
+    );
+}

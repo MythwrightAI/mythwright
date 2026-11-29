@@ -8,7 +8,7 @@
 //! It counts and never scores: a run passed or failed, as the command's
 //! ending said, and nothing is made of how long it took.
 
-use blueprint::{ActionSpec, ValueType};
+use behaviour::{ActionSpec, ValueType};
 use conductor::Registry;
 use serde_json::{Map, Value, json};
 
@@ -107,7 +107,7 @@ fn last_of(asked: &Recorded) -> String {
     }
 }
 
-/// Adds what is asked here to what a blueprint can do.
+/// Adds what is asked here to what a behaviour can do.
 pub(super) fn register(registry: &mut Registry) {
     use ValueType as T;
     add(

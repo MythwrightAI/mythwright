@@ -1,30 +1,24 @@
 //! What the runner asks of comparisons.
 //!
-//! One blueprint started several ways, side by side, is said from outside
-//! and is not the runner's to know: what a comparison is, which way each
-//! thing went and what is counted of it are kept by a crate above this
-//! one (`comparisons`). The runner runs, and there are four moments in
-//! that where a comparison has a say. It asks at each, through what was
+//! One behaviour started several ways, side by side, is said from
+//! outside and is not the runner's to know: what a comparison is, which
+//! way each thing went and what is counted of it are kept by a crate above
+//! this one (`comparisons`). The runner runs, and there are three moments
+//! in that where a comparison has a say. It asks at each, through what was
 //! installed ([`Engine::set_compared`]):
 //!
-//! - what a step starts in place of the blueprint it names (`starts`), in
-//!   the one place a step starts a child ([`crate::child`]);
-//! - what an instance reads in place of a file it links (`reads`), as
-//!   `text.put` comes to the file and before it reads through the pin
-//!   ([`crate::words`]);
-//! - which kept texts are still wanted as a conductor starts (`keeps`),
-//!   where the texts nothing holds are put away ([`crate::pinned`]);
+//! - what a decision starts in place of the behaviour it names (`starts`),
+//!   in the one place a step starts a child ([`crate::child`]);
+//! - what an instance reads in place of a words file it names (`reads`),
+//!   as `text.put` comes to the file ([`crate::words`]);
 //! - and that a conductor is starting (`resumed`), before anything is
 //!   taken up, so that what was being counted goes on being counted.
 //!
 //! With nothing installed (a rig of the runner's own, a program that
 //! never compares) each is answered as it is where no comparison was ever
-//! started: a step starts what it names, a file is read through the pin,
-//! and no text is wanted.
+//! started: a step starts what it names, and a file is read as it ships.
 
-use std::collections::HashSet;
-
-use blueprint::Labels;
+use behaviour::Labels;
 use kernel::{BoxFut, Fields, Principal, Source};
 use serde_json::json;
 
@@ -43,7 +37,7 @@ pub struct Start<'a> {
 
 /// What is started in its place.
 pub struct Chosen {
-    pub blueprint: String,
+    pub behaviour: String,
     pub source: Option<String>,
     pub args: Fields,
 }
@@ -64,13 +58,9 @@ pub enum Starts {
 pub type AsksStart =
     dyn for<'a> Fn(&'a Engine, &'a Start<'a>, &'a mut Labels) -> BoxFut<'a, Starts> + Send + Sync;
 
-/// What an instance reads where it links a file, by the file's name in
-/// the library: other words, where a way gave what started it any.
+/// What an instance reads where it names a words file, by the file's name
+/// as it ships: other words, where a way gave what started it any.
 pub type AsksRead = dyn for<'a> Fn(&'a Engine, &'a str, &'a str) -> BoxFut<'a, Option<String>> + Send + Sync;
-
-/// The revisions of the kept texts still wanted as a conductor starts,
-/// told which instances are alive.
-pub type AsksKept = dyn for<'a> Fn(&'a Engine, &'a HashSet<&'a str>) -> BoxFut<'a, Vec<String>> + Send + Sync;
 
 /// That a conductor is starting.
 pub type Tells = dyn for<'a> Fn(&'a Engine) -> BoxFut<'a, ()> + Send + Sync;
@@ -80,7 +70,6 @@ pub type Tells = dyn for<'a> Fn(&'a Engine) -> BoxFut<'a, ()> + Send + Sync;
 pub struct Compared {
     pub starts: Box<AsksStart>,
     pub reads: Box<AsksRead>,
-    pub keeps: Box<AsksKept>,
     pub resumed: Box<Tells>,
     /// What answers keeps in memory, for an action of whoever installed
     /// it, which is handed an engine and nothing else, to answer from the
@@ -103,19 +92,23 @@ impl Engine {
 
     /// What a step that starts `start.name` starts instead, where a
     /// comparison says, with the labels the child is then under added to
-    /// `labels`. Nothing where no comparison is in force for it.
+    /// `labels`. Nothing where no comparison is in force for it. Where it
+    /// leaves the name as it is written, that is said, by `by`, unless
+    /// `said` says it was already: by the same step, before a stop.
     pub(crate) async fn way_for(
         &self,
         start: &Start<'_>,
         by: &Source,
         labels: &mut Labels,
+        said: impl std::future::Future<Output = bool>,
     ) -> Option<Chosen> {
         let compared = self.inner.compared.get()?;
         match (compared.starts)(self, start, labels).await {
             Starts::Way(chosen) => Some(chosen),
             Starts::Written => None,
+            Starts::Left(_) if said.await => None,
             Starts::Left(why) => {
-                let said = json!({ "blueprint": start.name, "key": start.key, "error": why, "kept": "" });
+                let said = json!({ "behaviour": start.name, "key": start.key, "error": why, "kept": "" });
                 self.emit("instance.call_kept", by.clone(), said).await;
                 None
             }
@@ -127,15 +120,6 @@ impl Engine {
     /// other words for that file.
     pub async fn read_instead(&self, instance: &str, name: &str) -> Option<String> {
         (self.inner.compared.get()?.reads)(self, instance, name).await
-    }
-
-    /// The revisions of the texts comparisons keep, which are not put
-    /// away as a conductor starts with `alive` alive.
-    pub(crate) async fn compared_keeps(&self, alive: &HashSet<&str>) -> Vec<String> {
-        match self.inner.compared.get() {
-            Some(compared) => (compared.keeps)(self, alive).await,
-            None => Vec::new(),
-        }
     }
 
     /// A comparison that counts events goes on counting from where it was.

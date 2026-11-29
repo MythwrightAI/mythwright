@@ -4,8 +4,7 @@
 // it alone, which is its article, or its article at a heading (`#s/<slug>`);
 // an inbox line of somebody
 // named in a reply, which opens its talk at that reply, marked and brought
-// into view. Said here and taken up by the page as it is drawn, as an entry
-// of the Reference is asked for (`referenced.ts`); and which tab the page
+// into view. Said here and taken up by the page as it is drawn; and which tab the page
 // shows now, which the address bar says while it shows (`address.ts`,
 // `shownNow`), as a Git page's is (`gitshown.ts`).
 

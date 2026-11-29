@@ -1,7 +1,7 @@
 // How wide the drawer is.
 //
 // The drawer floats over the right of the workbench, and whatever is in
-// it (a card, a record, a step of a graph, what a blueprint is asked) is
+// it (a card, a record, a step of a graph, what a behaviour is asked) is
 // as wide as it was last dragged to, which is kept in this browser as the
 // side panel's width is. Dragged or not, it is never too narrow to fill a
 // form in, and never wider than the workbench it lies over.
@@ -66,24 +66,4 @@ export function drawn(drawer: HTMLElement | null): void {
   const moving = typeof drawer.getAnimations === 'function' ? drawer.getAnimations() : [];
   if (moving.length === 0) rest();
   else void Promise.allSettled(moving.map((one) => one.finished)).then(rest);
-}
-
-/** The least room a page keeps for itself left of an open drawer, beyond which the drawer lies over it as on a phone, where it has the screen. */
-export const LEAST_BESIDE = 160;
-/** What a page keeps between its right edge and an open drawer. */
-export const BESIDE_GAP = 10;
-
-/**
- * How much of its right a page, from `left` to `right` across the window,
- * keeps clear for a drawer whose left edge is at `drawer` (none where no
- * drawer is open), so that nothing of it is under the drawer: as much as
- * the drawer lies over it, and the gap. Nothing where the drawer does not
- * reach it, and nothing where what would be left is less than
- * `LEAST_BESIDE`: the drawer then lies over it, as it has the screen on a
- * phone.
- */
-export function clearOfDrawer(left: number, right: number, drawer: number | null): number {
-  if (drawer === null || drawer >= right) return 0;
-  if (drawer - left - BESIDE_GAP < LEAST_BESIDE) return 0;
-  return Math.ceil(right - drawer + BESIDE_GAP);
 }

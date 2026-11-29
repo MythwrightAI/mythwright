@@ -34,7 +34,7 @@ pub struct Cell<'a> {
 
 /// A value as text, as the language writes one out: text as it is,
 /// nothing as nothing, and anything else as JSON writes it
-/// (`blueprint::expr::display`).
+/// (`kernel::text::display`).
 pub fn display(value: &Value) -> String {
     match value {
         Value::String(text) => text.clone(),
@@ -44,7 +44,7 @@ pub fn display(value: &Value) -> String {
 }
 
 /// A name as it is written: lowercase ASCII words joined by single dashes
-/// (`blueprint::expr::slug`).
+/// (`kernel::text::slug`).
 pub fn slug(text: &str) -> String {
     let mut out = String::new();
     for ch in text.chars() {
@@ -107,7 +107,7 @@ const DEEPEST: usize = 6;
 ///   that is a number above nothing: one that says nothing, or a number
 ///   not above nothing, is passed over, and where every one is, nothing.
 ///
-/// A table is what its blueprint hands: nothing here knows what any cell
+/// A table is what its behaviour hands: nothing here knows what any cell
 /// means. A form this cannot read is refused, saying which row.
 fn comes_to(
     table: &str,

@@ -89,7 +89,7 @@ impl Scenario for Climbed {
             rig.send("/api/collections/shop/chain/records", json!({ "fields": rung })).await;
             rig.event("run.finished", move |event| {
                 event.seq > before
-                    && event.data["blueprint"] == "std/chain"
+                    && event.data["behaviour"] == "std/chain@3"
                     && event.data["flow"] == "on.changed"
             })
             .await;
@@ -123,8 +123,8 @@ impl Scenario for Climbed {
     }
 
     fn heard(&self, nth: usize, play: &Play, _: &Event) -> bool {
-        let over = |blueprint: &'static str, flow: &'static str| {
-            play.times(|place| place.topic == "run.finished" && place.within(blueprint) && place.flow == flow)
+        let over = |behaviour: &'static str, flow: &'static str| {
+            play.times(|place| place.topic == "run.finished" && place.within(behaviour) && place.flow == flow)
                 > 0
         };
         match nth {
