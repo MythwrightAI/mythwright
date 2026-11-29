@@ -1096,6 +1096,168 @@ fleet up again changes neither. What a stage *is* (`std/working`,
 each card is what its row names (`review`, `proposal`, `merges`, a
 `segments` row), where a behaviour of your own goes.
 
+## How a stage merges, and where a card goes next
+
+Where a stage's row says `merge` (the review stage's does), how the cards
+it passes are put into the project's branch is a behaviour its `merges`
+cell names, and where each card goes once it is merged is a behaviour its
+`routes` cell names. What each is set to are more cells of the same row
+of `stages`, written as lines of that stage's `[[stages]]` in the board's
+file (`mythwright/boards/<project>.toml`, [settings.md](settings.md)) or
+set with `mw record set`. A row that says none of them merges each card
+as it passes onto the branch the project's folder has checked out, and
+sends it on to its `pass`, as before.
+
+| Cell | What it says | Where it says nothing |
+|---|---|---|
+| `merges` | how cards are merged: `std/merge-each`, `std/merge-train`, or a behaviour of the project's own. Takes `projects:write` | `std/merge-each` |
+| `into` | the branch merged onto; made from the project's branch where it is not there yet. Takes `projects:write` | the branch the project's folder has checked out |
+| `after` | a command run in the project's folder after each merge, handed the card as `CARD`. Takes `shell` | nothing is run |
+| `after_fail` | what a failure of `after` does: `card` or `revert` | `card` |
+| `size` | of a train: how many cards make one | 4 |
+| `wait` | of a train: how long its first card waits for more before a smaller train goes | `15m` |
+| `gates` | of a train: a command run once on the cards gathered. Takes `shell` | the train lands with nothing run |
+| `on_fail` | of a train whose gates fail: `back` or `fix` | `back` |
+| `fixer` | with `on_fail = "fix"`: the role a card to put it right is for | |
+| `routes` | the behaviour that says where a merged card goes | `std/next-column`: the row's `pass` |
+| `reroute` | what a change of `routes` does to cards it routed already: `new`, `waiting` or `unlanded` | `new` |
+
+A project made by 0.1.0 has a `stages` table without these cells, and a
+file or a `record set` that names one is refused (*`stages` has no
+column `merges`*) until the fleet is applied again: `mw apply fleet
+--project <project> --force`.
+
+### Each card as it passes: `std/merge-each`
+
+Each card's branch is merged as the card passes, one after another,
+onto `into` where the row says one. With `after` said, that command is
+run on what was merged; where it fails, `after_fail = "card"` adds a
+card, *Put right what shop-12's merge broke*, with what the command
+printed, and the merged card goes on; `after_fail = "revert"` takes the
+merge back as a commit of its own and sends the card back to whoever
+worked it with what the command printed (and adds the card where the
+merge cannot be taken back).
+
+```toml
+[[stages]]
+title = "review"
+column = "review"
+does = "review"
+merge = true
+pass = "done"
+role = "reviewer"
+merges = "std/merge-each"
+after = "cargo test"
+after_fail = "revert"
+```
+
+### A group gated once: `std/merge-train`
+
+The cards the stage passes wait for a train: once `size` of them wait,
+or the first has waited `wait`, they are gathered onto `into` in a place
+of the train's own, each card's branch after the last, and the row's
+`gates` are run once on all of them. Passed, the branch is brought
+forward to the train at once, so it holds every card of the train or
+none, and each card is said to be merged. A card whose branch does not go
+with those before it is sent back with what git said, and the rest are
+gathered again without it. Where the gates fail, `on_fail = "back"`
+finds which cards broke it by gathering again without half of them,
+sends those back with what the gates printed, and lands the rest;
+`on_fail = "fix"` adds a card for the role `fixer` names, in the column
+that role works, and the train's cards wait for the next train with it.
+
+```toml
+[[stages]]
+title = "review"
+column = "review"
+does = "review"
+merge = true
+pass = "done"
+role = "reviewer"
+merges = "std/merge-train"
+size = 4
+wait = "15m"
+gates = "cargo xtask check"
+on_fail = "back"
+```
+
+A train whose gates run is cancelled with
+
+```sh
+mw board train cancel shop review --why "main moved under it"
+```
+
+which cuts its gates off and sends its cards back to wait for the next
+train (the stage is named by its title or its column). It is refused
+where the train's gates are not running.
+
+A card moved out of the column while it waits for a train is taken out of
+the train. Switching `merges` is changing the cell: a card whose merge is
+under way, or that has joined a train, ends the way it began, and every
+card that comes after the change goes the new way.
+
+### Where a card goes next: `routes`
+
+A card that is merged goes to the row's `pass`, unless `routes` names a
+behaviour of your own that says otherwise. It is asked once for the card
+and shown the card (its `id`, `title`, `labels`, who made it as `by`,
+the `paths` its branch changed, how many lines as `size`, and what
+`after` printed as `tests`) and every stage (each one's `title`,
+`column`, `merges`, `into` and `pass`). It ends `on`, saying `to` (a
+column) or `into` (a branch: the column of the stage that merges onto
+it). This one sends a card labelled `hotfix` to the stage that merges
+onto `main-line`, one that changes anything under `core/` to the column
+`b`, and any other to the row's `pass`:
+
+```js
+var meta = {
+  name: "hotfix-first",
+  takes: [
+    { name: "project", kind: "text" }, { name: "item", kind: "text" },
+    { name: "here", kind: "text", default: "" }, { name: "pass", kind: "text", default: "" },
+    { name: "card", kind: "table" }, { name: "stages", kind: "list", default: [] }
+  ],
+  ends: ["on"]
+};
+function next(view) {
+  var card = view.about.card || {};
+  var labels = card.labels || [];
+  if (labels.indexOf("hotfix") >= 0) return { end: "on", said: { into: "main-line" } };
+  var paths = card.paths || [];
+  if (paths.some(function (path) { return path.indexOf("core/") === 0; })) return { end: "on", said: { to: "b" } };
+  return { end: "on", said: { to: view.about.pass } };
+}
+```
+
+```sh
+mw behaviour load hotfix-first.js
+mw record set shop-stages-2 routes=hotfix-first reroute=waiting   # the review stage's row (mw record list shop stages)
+```
+
+`reroute` says what a change of `routes` (or a new version of the
+behaviour it names) does to the cards the stage routed already:
+
+- `new`: nothing; only cards routed from now go by the new rule.
+- `waiting`: each card it routed that is not yet in a train is asked the
+  rule again, and is moved where it now says.
+- `unlanded`: those as well as each card in a train still gathering,
+  which is taken out of it; a card in a train whose gates run is not
+  moved while they run, and asks the rule again once its train lands or
+  is cancelled.
+
+One card is sent to another stage by hand, with who and why kept in its
+history (`card.routed`):
+
+```sh
+mw board route shop-12 hotfix --why "needed today"
+```
+
+A card waiting for a train leaves it and is moved at once; one riding a
+train whose gates run goes there once its train lands. The stage is named
+by its title or its column. Routing by hand is no way to give a card a
+council: a card in work is moved out of `doing` at once, which stops its
+round where it is.
+
 ## A card's own review policy
 
 How a card is reviewed is its column's row (`seats`, `needed`, `picks`,
