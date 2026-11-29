@@ -21,7 +21,8 @@ import { channelsUnfolded, foldedAll, ofChannels, ofTopicsPanel, resourcesFolds,
 import { foldersOf } from '../outline.ts';
 import { outlineOf } from '../outlined.ts';
 import { workspaces } from '../spaces.ts';
-import { hasLooked, projects, trees, turned, turnedTo } from '../store.ts';
+import { hasLooked, projects, projectsFolder, trees, turned, turnedTo } from '../store.ts';
+import { foldersIn, placed } from '../foldered.ts';
 import { listed as listedIn } from '../workspaces.ts';
 import { channelsDrawn } from './grouped.tsx';
 import { topicsListedNow } from './topics.tsx';
@@ -35,12 +36,13 @@ function topicsHolding(): string[] {
 }
 
 function expandAll(): void {
-  const read = listedIn(projects.value, workspaces.value, held.value).map((project) => ({
+  const listed = listedIn(projects.value, workspaces.value, held.value);
+  const read = listed.map((project) => ({
     id: project.id,
     files: project.folder !== 'own' && hasLooked(project.id) ? (trees.value[project.id] ?? null) : null,
     folders: foldersOf(outlineOf(project.id)?.items ?? []),
   }));
-  turnedTo(unfoldedAll(turned.value, resourcesFolds(read)));
+  turnedTo(unfoldedAll(turned.value, resourcesFolds(read, foldersIn(placed(listed, projectsFolder.value)))));
 }
 
 /** Collapse all and Expand all, beside the panel's name: of the Resources panel unless it is said to be of the Channels panel or the Topics panel. */

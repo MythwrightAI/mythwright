@@ -685,7 +685,8 @@ export const api = {
   /** Ends every session of whoever asks, wherever each was begun: how many, and how many of their keys go on. */
   logoutEverywhere: () => call<{ sessions: number; keys: number }>('POST', '/auth/logout', { everywhere: true }).finally(() => keepPageKey(null)),
 
-  projects: () => call<{ projects: Project[] }>('GET', '/projects').then((r) => r.projects),
+  /** The projects, with the folder the factory makes them in (`projects_folder`), as their paths begin: a daemon from before says none. */
+  projects: () => call<{ projects: Project[]; projects_folder?: string }>('GET', '/projects'),
   /** The factory's own bot: what it is called, and what it takes when it is written to. */
   speaker: () => call<Speaker>('GET', '/system/speaker'),
   /** Adds a project, with what it is to start with by name, each with what its blueprint is handed where it says, or a row of one's own (`true`: whatever the factory's default starts with unless said; `{ setup, rows }`: of a setup it keeps), each applied as whoever is signed in; what it could not be given is said in `set_up.left`. */

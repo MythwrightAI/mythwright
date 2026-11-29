@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { CHANNELS, channelsUnfolded, FACTORY_FOLDS, foldedAll, groupFoldsGone, ofChannels, ofTopicsPanel, openedByName, ofResources, projectFold, resourcesFolds, SECTIONS, startsUnfolded, STARTS_UNFOLDED, TOPICS, topicFoldsGone, topicsUnfolded, turnedNow, unfoldedAll } from './folds.ts';
+import { CHANNELS, channelsUnfolded, FACTORY_FOLDS, foldedAll, groupFoldsGone, ofChannels, ofTopicsPanel, openedByName, ofResources, projectFold, projectsFolderFold, resourcesFolds, SECTIONS, startsUnfolded, STARTS_UNFOLDED, TOPICS, topicFoldsGone, topicsUnfolded, turnedNow, unfoldedAll } from './folds.ts';
 
 test('the fold a project\'s things were gathered under is not kept, open or shut, and the rest is as it was', () => {
   const kept = ['project:shop:app', 'project:shop:repo', 'channel:ch_1'];
@@ -200,4 +200,15 @@ test("the Topics panel's one fold, its closed topics, starts folded, is told fro
 
 test('what a browser kept of the Messaging panel\'s two nodes is dropped as it is read, since neither folds anything now, and its closed topics are kept', () => {
   assert.deepEqual(turnedNow(['channels:node:folded', 'channels:topics', TOPICS.closed, CHANNELS.archived]), [TOPICS.closed, CHANNELS.archived]);
+});
+
+test('a folder the projects are in on the disk is the Resources panel\'s: unfolded by Expand all, forgotten by Collapse all, never dropped as read', () => {
+  const fold = projectsFolderFold('black-friday');
+  assert.equal(ofResources(fold), true);
+  assert.equal(ofChannels(fold), false);
+  assert.equal(startsUnfolded(fold), false);
+  assert.deepEqual(turnedNow([fold, projectsFolderFold('a/b')]), [fold, 'projects:folder:a/b']);
+  assert.ok(resourcesFolds([], ['black-friday', 'a/b']).includes(fold));
+  assert.ok(resourcesFolds([], ['black-friday', 'a/b']).includes(projectsFolderFold('a/b')));
+  assert.deepEqual(foldedAll([fold, 'channel:ch_1']), ['channel:ch_1', ...STARTS_UNFOLDED]);
 });

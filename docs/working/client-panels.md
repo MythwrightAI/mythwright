@@ -320,6 +320,33 @@ checks in `client-checks.md`.
   left, first line level with its opener, moved up to fit, and over the menu where neither side
   fits. It floats, moves nothing, is placed before it is drawn, and survives the pointer crossing
   other lines on its way (`towards`). `movedto.mjs` (run by `spaces.mjs`) checks it.
+- **Projects are listed as their folders are arranged on the disk** (`ui/src/foldered.ts`, with
+  cases; `views/foldered.tsx`): the factory follows how a person arranges their files. Projects whose
+  folders sit in a folder of the factory's place for projects (`<data>/projects/black-friday/<id>`,
+  by `mw project move` or Move folder…) are listed under a line named after that folder, and a folder
+  in a folder is a line in a line. A project directly in that place, or anywhere else on the device
+  (a checkout taken up with `--path`), is at the top as it always was. Where that place is comes
+  with the projects (`projects_folder` of `GET /api/projects`, to whoever reads their paths, in the
+  form the factory writes its own projects' paths in); `foldersOf` reads paths with either slash, in
+  any case on Windows, and in the long form. Until it is read (or from a daemon from before)
+  nothing is grouped.
+- A folder with one project in it is still a folder, as a file manager and Notion draw one: somebody
+  made it, and a second project moved in does not make the first jump. A folder stands where the
+  first project listed in it would have stood; what is in it is in the order they are listed. Only
+  the panel workspace's projects are in it, so one folder may be drawn in two workspaces.
+- **A folder's line is no project**: its arrow and its name both fold it (no page, no menu, no
+  `data-project`; `data-folder` with its path under the place, `a/b`). It starts folded and is
+  kept as the panel's folds are (`projectsFolderFold`, `projects:folder:<path>`, Resources'; Collapse
+  all forgets it, Expand all unfolds every folder drawn: `resourcesFolds` takes them). The panel's
+  box finds a folder by its name (shown as it was left) and carries its name to what is in it, so a
+  project found by its own name holds its folder open (`placedItems`, `ofFolder`). A project moved
+  (`project.moved`) is read again and drawn where its folder is now.
+- **How what a person arranged fits**: nothing in the panel orders projects by hand; what a person
+  arranges is a project's outline (folders of things under one project, kept for everybody), what
+  is pinned and recent, workspaces, and channel groups. None of it is changed by folders on the disk:
+  a project in a folder keeps its outline, its pin and its workspace, and its own fold. A folder on
+  the disk is not an outline folder and is made, renamed and emptied only by moving folders.
+  `foldered.mjs` checks it.
 - A new side panel list of projects or channels is handed `held` and counts what it leaves out with
   `unseen`. Something added from the panel is offered the workspace showing: the channel dialog asks
   the workspace above the name (never "none"), caret in the name; the project dialog asks none and

@@ -43,6 +43,12 @@ Everything goes on where it went:
   since the program would not find it there.
 - The project's channel says, once, where the folder is now.
 
+In the client's side panel, projects whose folders you put together in a
+folder of the factory's place for projects are listed under that folder
+(`black-friday` above), a folder in a folder as one in another; a project
+directly in that place, or anywhere else on your device, is listed at the
+top.
+
 On the same disk the folder is renamed, at once. To another disk it is
 copied, with every file as it was, and the old folder is removed; the
 channel says it was copied.

@@ -247,6 +247,13 @@ impl Projects {
 
     /// Whether a project's own files may stand in for the behaviours that
     /// ship, without touching the database.
+    /// The folder the factory makes projects in, as its own projects' paths
+    /// begin: a client lists the projects whose folders were put together in
+    /// a folder of it under that folder (`GET /api/projects`).
+    pub fn made_in(&self) -> &Path {
+        &self.root
+    }
+
     pub fn is_trusted(&self, id: &str) -> bool {
         self.trusted.lock().expect("projects lock").contains(id)
     }
