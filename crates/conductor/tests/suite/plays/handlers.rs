@@ -56,7 +56,7 @@ fn hears(view: &View) -> Value {
         }
         _ => standing(
             view,
-            &[vec![one("own", "call", json!({ "behaviour": "test/quick", "with": { "n": 2 } }))]],
+            &[vec![one("own", "call", json!({ "blueprint": "test/quick", "with": { "n": 2 } }))]],
         ),
     }
 }

@@ -11,13 +11,13 @@ program as an agent. For a program that has no package here,
 [own-agent.md](own-agent.md) walks through the three ways to bring it in,
 least work first.
 
-A package can also, or instead, bring **actions** and **behaviours**.
-Actions are named ways to run a product's program; behaviours, written
+A package can also, or instead, bring **actions** and **blueprints**.
+Actions are named ways to run a product's program; blueprints, written
 as JavaScript, decide what is done with that product, step by step, as
-every behaviour does ([behaviours.md](behaviours.md)). This is how the
+every blueprint does ([blueprints.md](blueprints.md)). This is how the
 application uses a product it does not know, even when no agent is
 involved. See [Actions a package brings](#actions-a-package-brings) and
-[Behaviours a package brings](#behaviours-a-package-brings).
+[Blueprints a package brings](#blueprints-a-package-brings).
 
 ## Installing and listing packages
 
@@ -43,7 +43,7 @@ mw package remove codex
 ```
 
 `mw package list` says what each package brings (`agents`, the names of
-its behaviours, or both), and under that, the actions the installed
+its blueprints, or both), and under that, the actions the installed
 packages bring, each with what it takes and gives. `mw actions` lists
 those among all other actions, and `mw actions <name>` shows one.
 
@@ -135,7 +135,7 @@ description: One line about it.
 
 install: Get it from example.com, and sign in with `example login`.   # optional: shown to someone who does not have the program
 
-agent:                      # optional: a package brings an agent, actions, behaviours, or several
+agent:                      # optional: a package brings an agent, actions, blueprints, or several
   program: example          # found on the PATH, or a path
 
   args:                     # how one turn is started
@@ -168,8 +168,8 @@ actions:                    # optional: ways its program is run, each under a na
     args: ["status", "--json"]
     ...
 
-behaviours:                 # optional: behaviours it brings, each a name and its file in the package's behaviours/
-  setup: behaviours/setup.js
+blueprints:                 # optional: blueprints it brings, each a name and its file in the package's blueprints/
+  setup: blueprints/setup.js
 
 repository:                 # optional: what it shows of a repository it serves, on a project's Git page
   serves: ${ contains(remote.url, "example.com") }
@@ -177,15 +177,16 @@ repository:                 # optional: what it shows of a repository it serves,
     - { name: open, title: Open requests, action: open, columns: [{ field: title, title: Title }], link: url }
 ```
 
-A package with none of `agent`, `actions` and `behaviours` brings
-nothing and is refused. One from before that says `blueprints:` loads,
-and they are passed over (*Behaviours a package brings*).
+A package with none of `agent`, `actions` and `blueprints` brings
+nothing and is refused. One of 0.1.0 whose `blueprints:` holds texts in
+that version's language loads, and the texts are passed over
+(*Blueprints a package brings*).
 
 A package with no agent names the program its actions run at the top
 level, `program: example`, where an agent's would be under `agent`. That
 is what is looked for on the daemon's device to tell whether the package
 can be used there, and what [the rule](#the-rule) at the end of this page
-keeps out of the application. A package whose behaviours run no program
+keeps out of the application. A package whose blueprints run no program
 need not name one.
 
 ### `args` and `input`: one turn
@@ -534,12 +535,12 @@ toolchain it builds with) is given it by its agent (`reads`,
 
 ## Actions a package brings
 
-A behaviour that works with someone's product has to run that product's
+A blueprint that works with someone's product has to run that product's
 program. It could decide `shell`, but a `shell` step is a script: it is
 written for one system's shell and tools, it reads output by searching
 text, and it needs permission to run any command at all. Instead, a
 package lists under `actions:` each way its program is run, and a
-behaviour decides one by name: `{ key: "serve", do: "example.serve", with: { port: 8443 } }`. The application runs
+blueprint decides one by name: `{ key: "serve", do: "example.serve", with: { port: 8443 } }`. The application runs
 the program itself, with the arguments the package wrote and **no
 shell**, the same on every system, and reads its output with the
 package's own expressions.
@@ -548,7 +549,7 @@ package's own expressions.
 program: example
 
 actions:
-  serve:                    # decided by a behaviour as `do: "example.serve"`
+  serve:                    # decided by a blueprint as `do: "example.serve"`
     description: Serve something on a port.   # what `mw actions` and the editor show
     makes: { what: something served on the port, named: port }   # what is there afterwards, for a summary
     with:                   # what a decision gives it, checked like any action's arguments
@@ -579,7 +580,7 @@ actions:
 | `args` | The arguments the program runs with, in the forms `agent.args` takes: a list that is always passed, or entries with `when` and `args`. Each is passed as it is: nothing splits it, expands it or treats it as more than one argument. |
 | `answer` | `json`: the program prints one JSON value, and `answer` is that value. `text`, or left out: `answer` is what it printed, as text. |
 | `fails` | A list of `when` and `says`, checked after the program has run. The first whose `when` holds is the failure. If none holds, a program that ended with a non-zero code has failed, with the last line it printed. |
-| `out` | What the step outputs: a name each, and the expression for its value. A behaviour reads it as the `output` of the decision in its view's `done`. |
+| `out` | What the step outputs: a name each, and the expression for its value. A blueprint reads it as the `output` of the decision in its view's `done`. |
 | `repeatable` | `true` if running it twice does no harm. A step interrupted by a daemon restart is then run again; otherwise it fails, saying so. |
 
 ### What its expressions can read
@@ -606,7 +607,7 @@ not take) is refused when the package is checked, with where.
   daemon's `PATH`, or by its path.
 - **With the same environment a `shell` step's command gets**:
   `FACTORY_URL`, `FACTORY_CLI`, `FACTORY_ENVIRONMENT`, and the `env` of
-  the behaviour (its meta's `env`). Its standard input is empty. It runs in the
+  the blueprint (its meta's `env`). Its standard input is empty. It runs in the
   folder of the project its instance was applied to, which is how a
   program that finds a repository from where it runs finds the
   project's.
@@ -630,7 +631,7 @@ not take) is refused when the package is checked, with where.
   in the ways the package wrote down, so it needs less. `extensions` on
   its own covers every package. People have `extensions` unless it was
   taken from them; an agent has neither unless it was given one. A
-  behaviour that does one says so among what it `holds` in its meta.
+  blueprint that does one says so among what it `holds` in its meta.
 - **The package, installed.** Its actions exist from the moment it is
   installed, in `mw actions`, and are gone the moment it is removed. A
   decision of `example.serve` where `example` came with the product but
@@ -641,18 +642,18 @@ not take) is refused when the package is checked, with where.
   after one of the device's own action groups (`board`, `agent`,
   `service`, `shell`, ...): installing it is refused.
 
-## Behaviours a package brings
+## Blueprints a package brings
 
 What a package does with somebody else's service (keep its tickets in
 step with cards, open a pull request for each branch) is what people
-change most, so it is written as JavaScript, a behaviour
+change most, so it is written as JavaScript, a blueprint
 ([working/behaviours.md](working/behaviours.md)), in the package where
 anybody can read it, copy it and load their own. The three packages that
 ship with a service of their own (`github`, `jira`, `notion-pages`) each
 do all they do this way.
 
-A behaviour is a file of the package's `behaviours/` folder, and the
-manifest names it under `behaviours:`:
+A blueprint is a file of the package's `blueprints/` folder, and the
+manifest names it under `blueprints:`:
 
 ```yaml
 extension: jira
@@ -661,16 +662,16 @@ actions:
   account: ...
   issue: ...
 
-behaviours:
-  issues: behaviours/issues.js
-  issues-timer: behaviours/issues-timer.js
+blueprints:
+  issues: blueprints/issues.js
+  issues-timer: blueprints/issues-timer.js
 ```
 
 The file defines `var meta = {…}` and `function next(view)`, as any
-behaviour does: `next` is shown what its run has done so far and answers
+blueprint does: `next` is shown what its run has done so far and answers
 what is done next (the package's actions, the factory's own, `emit`,
 `set`, `start`, `stop`, `fail`), or how the run ends. `extensions/jira/
-behaviours/issues.js` is the model: each handler's steps are decided one
+blueprints/issues.js` is the model: each handler's steps are decided one
 after another under a name of its own, so a daemon
 stopped as one begins is taken up there, and what may not be done twice
 (making an issue) is looked for before it is done again.
@@ -692,15 +693,15 @@ stopped as one begins is taken up there, and what may not be done twice
   setting and never decided from what a run heard. A decision may say
   `timeout` (`"2m"`).
 - **It goes with the package.** `mw package add <folder>` hands the
-  daemon the manifest and the files of `behaviours/`, and the daemon
+  daemon the manifest and the files of `blueprints/`, and the daemon
   keeps what the manifest names beside the manifest it installs. Each is
   loaded then: one that does not load, or calls itself by another name,
   refuses the package, and nothing is installed. Each version a package
-  has brought is kept by the factory (`behaviour.loaded`), as the
-  behaviours it loads are, so an instance started on one goes on with it
+  has brought is kept by the factory (`blueprint.loaded`), as the
+  blueprints it loads are, so an instance started on one goes on with it
   after the package is updated or removed.
 - **The words it asks in may be files beside it.** A meta that says
-  `words: ["ask.md"]` reads `behaviours/prompts/ask.md` of the package:
+  `words: ["ask.md"]` reads `blueprints/prompts/ask.md` of the package:
   it is in the view (`view.words["ask.md"]`), and `text.put` fills it
   (`{ from: "ask.md", with: { … } }`). The words go with the package and
   are kept with the version that reads them: other words under a version
@@ -710,18 +711,19 @@ stopped as one begins is taken up there, and what may not be done twice
   after what ships and before what the factory keeps.
 - **Its cases run at every load** (`meta.cases`), and the package's
   examples hold it (*Examples keep a package honest*, below).
-- **A package brings no blueprint.** A manifest written when packages
-  brought them may still say `blueprints:` (and `prompts:`, the files
-  they linked): it loads all the same, what it says there is passed over,
-  and nothing of it runs. That is said once, as it is installed or as the
-  daemon first starts with it (`package.retired`, and a line of `mw
-  package add`); its actions and behaviours are what it brings.
+- **A text of 0.1.0's language is not a blueprint.** A manifest of 0.1.0
+  says its blueprints under `blueprints:` as texts written in it (and
+  `prompts:`, the files they linked): it loads all the same, those texts
+  are passed over, and nothing of them runs. That is said once, as it is
+  installed or as the daemon first starts with it (`package.retired`, and
+  a line of `mw package add`); its actions and the `.js` files its
+  `blueprints:` names are what it brings.
 
 To change what one does for your factory, copy its file, give it a name
-of your own (`name: "our-issues"`) and load it (`mw behaviour load
+of your own (`name: "our-issues"`) and load it (`mw blueprint load
 our-issues.js`); then apply `our-issues` with the same settings.
 
-A behaviour that sets something up on the daemon's own account often
+A blueprint that sets something up on the daemon's own account often
 needs to know where the daemon is. A package's action reads it as
 `daemon.url`; a command the factory runs gets it as `FACTORY_URL`.
 
@@ -738,7 +740,7 @@ sent: `card.pushed`, with the `card`, the `project`, the `branch`, the
 
 The package in `extensions/github/` is the one for GitHub, and its
 program is that service's own command-line tool, `gh`. It declares three
-actions (`github.account`, `.find` and `.open`). Its behaviour, applied
+actions (`github.account`, `.find` and `.open`). Its blueprint, applied
 once to a project, listens for `card.pushed` for that project and opens
 a pull request for the branch, with the card's title as its title and the
 card's body and id in its description, unless the branch already has
@@ -756,14 +758,14 @@ mw apply github/pull-requests --project shop           # and each branch sent is
 
 It needs `extensions:github`, plus `board:read` to read the card and
 `channels:write` to post where the pull request is; no `shell`. Read
-`extension.yaml`, `behaviours/pull-requests.js` and the README beside
+`extension.yaml`, `blueprints/pull-requests.js` and the README beside
 them.
 
 Both act as the user who runs the daemon unless they are given a key: a
 secret the factory keeps that is a token of a bot account or an app,
 passed as `--param key=shop-bot` to each. The branch is then sent, and
 the pull request opened, by that account. A package's program is handed
-the secret as a variable its own behaviour names in `env` (`mw secret
+the secret as a variable its own blueprint names in `env` (`mw secret
 set <name> < file` keeps one); nothing in the application knows what
 that program calls it.
 
@@ -778,16 +780,16 @@ how little of that is the application's:
 - **Nothing about the service is the application's.** How an issue is
   read, created, changed and commented on, what the service says of who
   wrote it, and what counts as a trusted author, are the package's
-  actions and their expressions. The behaviour declares a table of links,
+  actions and their expressions. The blueprint declares a table of links,
   hears what happens to a card, and decides what is done.
 - **Decisions are made by a block that knows no service.** Which side of
   a ticket moved since the two last agreed, whose changes are taken, and
   what happens to a change that is held: that is `sides.cross`. Which
   comments have not crossed yet: that is `sides.owed` (`mw actions
   sides.cross` says what each takes and gives). Each is an action in
-  Rust with a table of cases; the behaviour only hands them what it read.
+  Rust with a table of cases; the blueprint only hands them what it read.
 - **The service reaches the factory as a caller**, with signed requests
-  (`mw help caller`). Where it cannot, the behaviour asks on a timer (a
+  (`mw help caller`). Where it cannot, the blueprint asks on a timer (a
   handler's `poll`). Of what a call says,
   only which issue it was about is used: the issue is read again, as it
   is now.
@@ -799,11 +801,11 @@ how little of that is the application's:
   it.
 - **Incoming text steers no agent unless asked.** Anyone who can write an
   issue is nobody the factory knows. Whose changes to a title or body are
-  taken into a card is a setting of the behaviour; a change by someone
+  taken into a card is a setting of the blueprint; a change by someone
   the service gives no standing is held until someone here says which
   side stands. A comment on an issue is posted on the card by the
-  behaviour, and so answers nothing an agent asked: what a behaviour says
-  on a card never does (`std/cards`). So a behaviour that relays words
+  blueprint, and so answers nothing an agent asked: what a blueprint says
+  on a card never does (`std/cards`). So a blueprint that relays words
   that may answer an agent asks the board itself (`board.said`), for
   those whose words it was told to take.
 
@@ -820,7 +822,7 @@ database's pages); and `examples/tracker` is the shape of one for a
 tracker nobody ships a package for (*A tracker of one's own*, below).
 Nothing in the application knows a tracker, and nothing holds the three to
 one another: each is its own manifest, with its own copy of the
-behaviour. What they have in common is this pattern, which is what a
+blueprint. What they have in common is this pattern, which is what a
 fourth is written to, with `github/issues` as the worked example and the
 other two said where they differ.
 
@@ -831,7 +833,7 @@ is (*Actions a package brings*, above):
 
 | What it does | `github` | `jira` | `notion-pages` | Done again after a stop |
 |---|---|---|---|---|
-| Says that the program is there and the service takes who it acts as, as the behaviour is applied | `account` | `account` | `account` (and that the database is shared with it) | yes |
+| Says that the program is there and the service takes who it acts as, as the blueprint is applied | `account` | `account` | `account` (and that the database is shared with it) | yes |
 | Lists what changed last, each with when it changed | `changed` | `changed` | `changed` | yes |
 | Finds the ticket made for a card, by the mark it carries | `issue-find` | `find` | `find` | yes |
 | Reads one ticket whole, as it is: its title, body, whether it is closed, when it changed, where it is read, what was said on it, and who wrote it | `issue` | `issue` | `page` (with `comments` done first) | yes |
@@ -851,7 +853,7 @@ event here that said it (`<!-- said 812 -->`, `{anchor:said-812}`,
 the option it belongs to, or inside a body of JSON after `--data-binary`,
 so that none of it can be taken for an option.
 
-What reads a ticket shapes it so that the behaviour names its parts and
+What reads a ticket shapes it so that the blueprint names its parts and
 works nothing out: `title`, `body`, `closed`, `stamp`, `url`, `said` (each
 thing said with an `id`), and where the service says who wrote it,
 `author` and whether the ticket as it stands is `trusted`. GitHub's
@@ -861,7 +863,7 @@ action's own `out` does it from what the service answers.
 ### The table of links
 
 Nothing crosses unless it is linked. A link is a row of the project's
-table `links`, which the behaviour declares as it is applied:
+table `links`, which the blueprint declares as it is applied:
 
 | Field | |
 |---|---|
@@ -893,13 +895,13 @@ only a row links.
 
 ### What crosses, and what decides it
 
-The behaviour reads the card and the ticket as they are and asks
+The blueprint reads the card and the ticket as they are and asks
 `sides.cross`, handed
 `here` and `there` (the title and the body of each), `last` (what the link
 says they agreed on), `prefer`, `takes` and, where whose changes are taken
 goes by standing, `trusted`. It answers what goes out (`sends`, `goes`),
 what comes in (`takes`, `comes`) and what the two agree on afterwards; the
-behaviour edits the ticket with what goes, updates the card with what
+blueprint edits the ticket with what goes, updates the card with what
 comes, and writes what is agreed, doing nothing it worked out itself.
 Whether it is closed is asked the same way, a card being closed by being
 in the column `closed` says (the board's last unless said). What was said
@@ -909,12 +911,12 @@ said it and where, never as public. What is said on a card goes the other
 way only where whoever said it marked it public and holds what linking
 takes. Something a person there says that may answer what an agent asked
 on the card is asked of the board (`board.said`), as a person's words on
-the card are: what a behaviour says on a card answers nothing by itself.
+the card are: what a blueprint says on a card answers nothing by itself.
 
 ### Who has standing there
 
 Whose changes of a ticket's title and body come into the card, and whose
-words may answer an agent, is the behaviour's `takes_in`, since a card's
+words may answer an agent, is the blueprint's `takes_in`, since a card's
 words are what an agent works from:
 
 | | `trusted` | `everyone` | `nobody` |
@@ -936,10 +938,10 @@ taken.
 - **As it happens**, where the service can reach the factory: its webhook
   is a caller of the factory's, which takes a call only where it is signed
   with a secret the two share (`mw caller set`), and says it as an event
-  the behaviour hears from outside (`issues.called`, `jira.called`,
+  the blueprint hears from outside (`issues.called`, `jira.called`,
   `notion.called`; a handler that says `outside: true`). A call about another repository, project or database
   is passed over.
-- **On a timer**, where it cannot: applied with `timer`, the behaviour
+- **On a timer**, where it cannot: applied with `timer`, the blueprint
   starts a small one of its own (`github/issues-timer`,
   `jira/issues-timer`, `notion-pages/pages-timer`) whose handler polls the
   action that lists what changed once a minute and has the first look
@@ -954,7 +956,7 @@ look at once (`mw emit jira.look project=shop`).
 
 A daemon that stops as the step that makes a ticket begins cannot say
 afterwards whether the program was asked, and the step is not done again
-(it says so as a failure). So the behaviour looks for the ticket by the
+(it says so as a failure). So the blueprint looks for the ticket by the
 card's mark, makes it only where it is not there, and looks again after a
 making that failed; a card has one ticket wherever the daemon stopped.
 `github/issues` looks again after every making; Jira's and Notion's look
@@ -978,7 +980,7 @@ rests on that being said: a line that cannot be posted is let be.
 A tracker nobody ships a package for is reached by a package somebody
 writes for it, in the same shape. `examples/tracker` is one: a package for
 a made-up tracker reached by a command of its owner's (`tracker`), whose
-behaviour (`behaviours/tickets.js`) keeps a ticket's title, body and
+blueprint (`blueprints/tickets.js`) keeps a ticket's title, body and
 whether it is closed in step with a linked card. It is held as the packages that ship are, by its cases
 beside a stand-in for the command, which the application's tests play.
 
@@ -987,31 +989,31 @@ beside a stand-in for the command, which the application's tests play.
    the daemon's path: the tracker's own command line, or a small one its
    owner wrote over the tracker's web API. It is run with the arguments
    written in the manifest and no shell. Where it needs a key, it reads it
-   from a variable the behaviour names in its meta's `env`
+   from a variable the blueprint names in its meta's `env`
    (`TRACKER_TOKEN: { secret: "${params.key}" }`), never from an argument.
 2. **Declare the actions** in the table above, each as the command takes
    it: `account`, `changed`, `find`, `ticket`, `open`, `edit`, `close` and
    `reopen`. Give each `args` (what a card says after the `=` of an option,
    so that none of it is taken for an option), `answer: json` where it
    prints JSON, `fails` for what an answer that is not understood comes
-   to, and `out` with the names the behaviour reads (`ticket`, `url`,
+   to, and `out` with the names the blueprint reads (`ticket`, `url`,
    `title`, `body`, `closed`, `stamp`). Say `repeatable: true` of every one
    but `open`: making a ticket carries the card it is made for (`--mark`)
    and `find` finds it by that.
-3. **Copy the behaviours and point them at those actions.**
-   `behaviours/tickets.js` (`tracker/tickets`) is `github/issues` cut to
+3. **Copy the blueprints and point them at those actions.**
+   `blueprints/tickets.js` (`tracker/tickets`) is `github/issues` cut to
    its first part: the table of links, a link made by a row, the title
    and the body crossing by `sides.cross`, whether it is closed crossing
    the same way, a look at what changed as it starts, on a timer
-   (`behaviours/tickets-timer.js`) or when a caller says
+   (`blueprints/tickets-timer.js`) or when a caller says
    `tracker.called`, and the making of a ticket looked for again after a
    stop. Each handler decides its steps one after another under names of
    their own, so that a daemon stopped as one begins takes up there. Its
    topics are its own (`tracker.out`, `tracker.due`, ...), heard only
    from its own tree where they are its own work (`scope: own`). The
-   manifest names both under `behaviours:`.
+   manifest names both under `blueprints:`.
 4. **Add the rest as the tracker has it**, a handler and an action at a
-   time, from `extensions/github/behaviours/issues.js`: a label that links, what is said crossing
+   time, from `extensions/github/blueprints/issues.js`: a label that links, what is said crossing
    both ways (`say`, `said-find`, `sides.owed`), whose changes are taken
    where the tracker says who has standing, and the words of somebody
    there that may answer an agent (`board.said`).
@@ -1112,17 +1114,17 @@ as `<cli>` and `<cli-path>`. There is a case for each mode its program
 can be held to, and the tests check every one, so a dropped or reworded
 flag shows.
 
-A package that brings behaviours shows what they do in the same folder,
+A package that brings blueprints shows what they do in the same folder,
 with two kinds of file:
 
 - **A stand-in for its program** (`stand-in.sh`): a script that answers
   as the program does, changes nothing outside its own folder, and
   records how it was called.
 - **Cases** (`<what is true>.case.json`): each a list of steps and what
-  must then hold. A step can apply a behaviour with some settings and say
+  must then hold. A step can apply a blueprint with some settings and say
   what it outputs or the sentence it is refused with; stop an instance;
   restart the daemon; run the command line (which is how a case creates
-  the project or card a behaviour needs, and emits the event a behaviour
+  the project or card a blueprint needs, and emits the event a blueprint
   waits for); and check how the program was called and what the stand-in
   is left holding.
 
@@ -1161,5 +1163,5 @@ check` fails if the name of a package here, or of the program it runs
 application but its documentation. A name shorter than four letters is
 matched as a whole word, since a two-letter program name is inside half
 the words there are; a longer one is matched anywhere. That applies to
-the tests too, which is why what a package's behaviours do is tested in
+the tests too, which is why what a package's blueprints do is tested in
 the package, not in the application's tests.

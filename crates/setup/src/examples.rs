@@ -48,7 +48,7 @@ impl Offered {
     /// As it is listed: its name, what it is, its files and its behaviours.
     pub fn listed(&self) -> Value {
         let files: Vec<&str> = self.files.iter().map(|(file, _)| *file).collect();
-        json!({ "name": self.name, "says": self.says, "files": files, "behaviours": self.behaviours })
+        json!({ "name": self.name, "says": self.says, "files": files, "blueprints": self.behaviours })
     }
 }
 

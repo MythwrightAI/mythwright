@@ -30,7 +30,7 @@ pub const VERSION: &str = "20";
 const ROW: &str = "The stage's row of the project's `stages`, as the fleet read it, with what the fleet says of \
                    every stage beside it: `column`, `role`, `agents` (how many the role has), `seated` (how \
                    many look at each card), `needed`, `pass`, `fail`, `rounds`, `merge`, `by_hand`, `picks`, \
-                   `in_flight`, `reports`, `after_restart`, `restarts`, and `review`, the behaviour that reviews \
+                   `in_flight`, `reports`, `after_restart`, `restarts`, and `review`, the blueprint that reviews \
                    one card.";
 
 fn heard_by() -> Vec<Handler> {
@@ -46,7 +46,7 @@ fn heard_by() -> Vec<Handler> {
         handler("staffed", "fleet.arranged", json!({ "project": project })),
         handler("due", "review.due", json!({ "project": project, "stage": column })).by("${event.data.card}"),
         // A new version of the router the row names: a routing rule changed.
-        handler("rule", "behaviour.current", json!({ "name": "${params.row.routes}" })),
+        handler("rule", "blueprint.current", json!({ "name": "${params.row.routes}" })),
         handler("ended", "instance.finished", json!({})).own(),
         handler("decided", "review.*", json!({ "project": project })).own().by("${event.data.card}"),
         // A card's own review policy changed, or the column's for a card
@@ -249,7 +249,7 @@ fn reroute(steps: &mut Steps, key: &str, row: &Map<String, Value>) -> Option<()>
     let column = shown(row.get("column").unwrap_or(&Value::Null));
     let with = json!({ "project": steps.text("project"), "here": column });
     let named = json!({
-        "behaviour": crate::reroute::NAME, "as": format!("reroute-{column}-{}", seq(steps)), "with": with,
+        "blueprint": crate::reroute::NAME, "as": format!("reroute-{column}-{}", seq(steps)), "with": with,
     });
     steps.must(key, "start", named)?;
     Some(())
@@ -338,7 +338,7 @@ fn came(steps: &mut Steps) -> Option<()> {
             none if none.is_empty() => "std/pass-by-hand".to_string(),
             said => said,
         };
-        let called = json!({ "behaviour": hands, "as": format!("by-hand-{}", shown(&id)), "with": with });
+        let called = json!({ "blueprint": hands, "as": format!("by-hand-{}", shown(&id)), "with": with });
         steps.step("pass", "call", called)?;
     }
     Some(())
@@ -540,7 +540,7 @@ fn due(steps: &mut Steps) -> Option<()> {
     let review = steps.step(
         "review",
         "start",
-        json!({ "behaviour": row(steps, "review"), "as": key, "with": with }),
+        json!({ "blueprint": row(steps, "review"), "as": key, "with": with }),
     )?;
     if review.failed {
         steps.must("unbegun", "drop", json!({ "from": "reviewing", "by": "card", "is": id }))?;
@@ -670,7 +670,7 @@ fn decided(steps: &mut Steps) -> Option<()> {
             with.extend(more.clone());
         }
         let called =
-            json!({ "behaviour": merges(steps), "as": format!("merge-{id}-{}", seq(steps)), "with": with });
+            json!({ "blueprint": merges(steps), "as": format!("merge-{id}-{}", seq(steps)), "with": with });
         merged = steps.must("merged", "call", called)?;
     }
     if listed.holds("/begins") {

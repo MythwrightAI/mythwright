@@ -29,7 +29,7 @@ async fn featured_with(rig: &Rig, fleet: Value, more: Value) {
     for (name, value) in more.as_object().unwrap() {
         params[name] = value.clone();
     }
-    let asked = json!({ "behaviour": "std/features", "project": "shop", "params": params, "wait": true });
+    let asked = json!({ "blueprint": "std/features", "project": "shop", "params": params, "wait": true });
     let applied = rig.send("/api/apply", asked).await;
     assert_eq!(applied["finished"]["status"], "ok", "{applied}");
 }
@@ -579,7 +579,7 @@ async fn a_plan_being_taken_up_when_the_daemon_stops_comes_to_the_same_cards_onc
         // plan up again where that could not be gone on with.
         rig.event("run.finished", move |event| {
             event.seq > from
-                && event.data["behaviour"] == "std/feature@7"
+                && event.data["blueprint"] == "std/feature@7"
                 && event.data["flow"] == "on.taken"
                 && event.data["status"] == "ok"
         })
@@ -657,7 +657,7 @@ async fn a_plan_of_a_hundred_and_fifty_tickets_written_into_the_project_is_a_car
         rig.call(Method::PUT, "/api/projects/shop/file", Some(&rig.token), Some(written)).await;
     assert_eq!(status, StatusCode::OK, "{answer}");
     let params = json!({ "project": "shop", "path": "docs/plans/long.md", "ready": false });
-    let asked = json!({ "behaviour": "std/plan", "project": "shop", "params": params, "wait": true });
+    let asked = json!({ "blueprint": "std/plan", "project": "shop", "params": params, "wait": true });
     let applied = rig.send("/api/apply", asked).await;
     assert_eq!(applied["finished"]["status"], "ok", "{applied}");
     assert_eq!(applied["finished"]["outputs"]["cards"].as_array().map(Vec::len), Some(TICKETS), "{applied}");

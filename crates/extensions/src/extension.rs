@@ -369,18 +369,27 @@ impl Extension {
         };
         let brings_agent = top.get("agent").is_some_and(|agent| !agent.is_null());
         let actions = crate::declared::read(&mut check, &name, top.get("actions"));
-        // What a package from before still says of its blueprints is passed over.
+        // What a package of 0.1.0 still says of its texts is passed over.
         let retired = crate::brought::retired(&name, top.get("blueprints"), top.get("prompts"));
-        let (behaviours, files) = crate::brought::scripts(&mut check, &name, top.get("behaviours"), beside);
+        let under = [
+            (crate::brought::BLUEPRINTS, top.get("blueprints")),
+            (crate::brought::BEHAVIOURS, top.get("behaviours")),
+        ];
+        let (behaviours, files) = crate::brought::scripts(&mut check, &name, &under, beside);
         let shows = crate::shown::read_shows(&mut check, top.get("repository"), &actions);
         let brings = |what: &str| top.get(what).is_some_and(|value| !value.is_null());
-        // One that brings only blueprints is a package from before: it
+        // One that brings only texts of 0.1.0 is a package from before: it
         // loads, runs nothing, and says so (`retired`).
-        if !brings_agent && !brings("actions") && !brings("behaviours") && retired.is_empty() {
+        if !brings_agent
+            && !brings("actions")
+            && !brings("blueprints")
+            && !brings("behaviours")
+            && retired.is_empty()
+        {
             check.problem(
                 "the manifest",
                 "brings nothing: it needs `agent`, which says how a program is run as an agent, `actions`, \
-                 `behaviours`, or more than one of them",
+                 `blueprints`, or more than one of them",
             );
         }
         // The program is said once. With an agent it is the agent's.
@@ -973,21 +982,4 @@ pub fn load_all(dir: &std::path::Path) -> (BTreeMap<String, Arc<Extension>>, Vec
     (found, problems)
 }
 
-/// The files of a package's folder that a manifest may name beside it (its
-/// behaviours, in `behaviours/`, and the words they read, in
-/// `behaviours/prompts/`), by where each is in the folder.
-pub fn beside(folder: &std::path::Path) -> BTreeMap<String, String> {
-    let mut found = BTreeMap::new();
-    let within = folder.join(crate::brought::BEHAVIOURS);
-    for entry in std::fs::read_dir(within).into_iter().flatten().flatten() {
-        let name = entry.file_name().to_string_lossy().into_owned();
-        if !crate::brought::is_script(&name) {
-            continue;
-        }
-        if let Ok(text) = std::fs::read_to_string(entry.path()) {
-            found.insert(format!("{}/{name}", crate::brought::BEHAVIOURS), text);
-        }
-    }
-    crate::brought::words_in(folder, &mut found);
-    found
-}
+pub use crate::brought::beside;

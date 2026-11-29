@@ -106,11 +106,11 @@ pub fn limited(source: &str, limits: Limits) -> Result<Arc<dyn Behaviour>, Strin
     let mut script = Script { pre, bytecode, limits, meta: Meta::default() };
     let said = script.run("meta", &Value::Null).map_err(|failed| failed.0)?;
     if said["next"] != json!(true) {
-        return Err("it does not define the function `next`, which every behaviour does".to_string());
+        return Err("it does not define the function `next`, which every blueprint does".to_string());
     }
     if said["meta"].is_null() {
         return Err(
-            "it does not say its meta (`var meta = { name: … }`), which every behaviour does".to_string()
+            "it does not say its meta (`var meta = { name: … }`), which every blueprint does".to_string()
         );
     }
     let mut meta = crate::said::meta(&said["meta"])?;

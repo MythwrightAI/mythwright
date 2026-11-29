@@ -451,7 +451,7 @@ impl Engine {
             self.teardown(&id).await;
             let now = self.inner.own.now_ms();
             // Written as stopped and said to be, and to be over: one write.
-            let stopped = json!({ "behaviour": info.behaviour, "why": why });
+            let stopped = json!({ "blueprint": info.behaviour, "why": why });
             let over = json!({ "status": "stopped", "key": info.key });
             let says = vec![
                 to_say("instance.stopped", Source::instance(&id), stopped),

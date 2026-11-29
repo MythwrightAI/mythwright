@@ -48,7 +48,7 @@ const daemon = spawn(binary, ['serve', '--data', data, '--listen', '127.0.0.1:0'
   cwd: repo,
   stdio: ['ignore', 'pipe', 'inherit'],
 });
-// The behaviour here starts services, which a daemon leaves running: cut
+// The blueprint here starts services, which a daemon leaves running: cut
 // short, the check stops what it applied before its daemon.
 // Which is said once it has said where it is: until then it has started nothing.
 endsWithThis(daemon);
@@ -58,14 +58,14 @@ endsWithThis(daemon, stopsAll(binary, url, { cwd: repo, env }));
 // The command-line client, signed in from a home of its own.
 const meta = await (await fetch(`${url}/api/meta`)).json();
 const cli = (...args) => run(binary, [...args, '--url', url], { cwd: repo, env });
-// The example behaviour that builds and hosts the cache, loaded into the factory and applied by its name.
+// The example blueprint that builds and hosts the cache, loaded into the factory and applied by its name.
 const example = 'kv-cache';
 const common = ['--param', 'build=false', '--param', `binary=${cacheProgram}`, '--param', 'observe=5s'];
 
 let failed = null;
 try {
   await cli('register', '--email', 'ada@example.com', '--name', 'Ada', '--password', 'correct horse');
-  await cli('behaviour', 'load', join(repo, 'examples/kv-cache/kv-cache.js'));
+  await cli('blueprint', 'load', join(repo, 'examples/kv-cache/kv-cache.js'));
   await cli('apply', example, ...common);
 
   const cache = join(homedir(), '.cache/ms-playwright');
@@ -122,7 +122,7 @@ try {
 } catch (err) {
   failed = err;
 } finally {
-  // Stop what the behaviour started, then the daemon.
+  // Stop what the blueprint started, then the daemon.
   const listed = await cli('instances', '--json').catch(() => ({ stdout: '{}' }));
   for (const instance of JSON.parse(listed.stdout).instances ?? []) {
     if (!instance.parent) await cli('stop', instance.id).catch(() => {});

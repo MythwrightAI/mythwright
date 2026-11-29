@@ -215,7 +215,7 @@ pub fn turn(asked: &Turn) -> Result<TurnCame, String> {
         // stage that sent it back there, it is sent back; by somebody,
         // it is taken up where it was left.
         "away" => match &moved {
-            Some(moved) if moved.by == "behaviour" => TurnCame::Round(round(false, true, &moved.said)),
+            Some(moved) if moved.by == "blueprint" => TurnCame::Round(round(false, true, &moved.said)),
             _ => TurnCame::Round(Round { resumed: true, ..round(false, false, said_of(&moved)) }),
         },
         // A row from before the row said how the item came: what a
@@ -606,7 +606,7 @@ pub fn held(asked: &Held) -> Result<HeldCame, String> {
     let moved = Moved::read(&asked.moved);
     let count = moved.as_ref().map_or(0, |moved| moved.count);
     let taken_by_a_round =
-        moved.as_ref().is_some_and(|moved| moved.from == asked.from && moved.by == "behaviour");
+        moved.as_ref().is_some_and(|moved| moved.from == asked.from && moved.by == "blueprint");
     Ok(if count == heard || (count == heard + 1 && taken_by_a_round) {
         HeldCame::Mine
     } else {

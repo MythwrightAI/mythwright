@@ -28,15 +28,15 @@ signing in
 projects
   project list | project trust|distrust <name> | project environment <project> [<env> [add|remove|set K=V...|unset K...|agents K...|deploy B|approve WHO...|branches B...|run BRANCH]] | project branches <name> [--fetch] | project git <name> [--branch B] [--parts] | flag list|set|unset|ways <project> ... | settings list|show|versions|export|apply|follow <project> [<kind>] [--from FILE] [--force] [--off]     whether its own files may stand in for what ships | where they are (help project) | its environments, as dev and prod, each loaded from a branch | the branches of its repository (help environments) | its repository as it stands, with what its packages show (help git) | its feature flags in each environment (help flag) | its team, board, pipelines and hosting as TOML files of its folder, each written from the other (help settings)
   project create <name> [--path DIR] [--workspace W] [--setup NAME] [--bare | --without board|fleet|docs | --with features|environments|flags]...   a new project with a board, a fleet and a library, or an existing directory (the owner's to adopt; not trusted at first)
-  project tree <project> | project rename <project> <name> | project outline <project> [--folder F] [--put KEY... [--in F|--top]] ... | project forget <project> | workspace list|create|rename|remove|put|take     its files | what people call it | how its things are arranged in the side panel (help project) | take it out of the factory, its files left where they are | projects that belong together (help workspace)
+  project tree <project> | project rename <project> <name> | project move <project> <dir> | project outline <project> [--folder F] [--put KEY... [--in F|--top]] ... | project forget <project> | workspace list|create|rename|remove|put|take     its files | what people call it | where its folder is | how its things are arranged in the side panel (help project) | take it out of the factory, its files left where they are | projects that belong together (help workspace)
   fleet init <project> | file write|read|remove|mkdir <project> <path> [--from FILE]     give the project the fleet that ships, which works its board | one of its files, byte for byte from standard input, to standard output, or to the Trash, or a folder made (help file)
 
 what runs
-  apply <name> [--project P [--environment E]] [--param k=v]... [--label k=v]... [--key K] [--force] [--no-wait]     start a behaviour, or apply it again (help apply)
-  instances [--all] [--limit N] | instance <id>   what is alive and the behaviour each runs | one instance, its runs and children
+  apply <name> [--project P [--environment E]] [--param k=v]... [--label k=v]... [--key K] [--force] [--no-wait]     start a blueprint, or apply it again (help apply)
+  instances [--all] [--limit N] | instance <id>   what is alive and the blueprint each runs | one instance, its runs and children
   apply --instance <id> | stop <id>   apply one again as it is | stop it and what it holds
   runs [--instance ID] | run <id> | logs <run> [step] | logs [--keep DAYS|always] [--folder DIR|usual]     a run decision by decision: what each was handed and gave (help play) | how long what was printed is kept, and where (help logs)
-  actions [name] | example list | example add <name>     what a behaviour can `do` on this device | behaviours to read and try that came with the program, and one loaded into the factory (help example)
+  actions [name] | example list | example add <name>     what a blueprint can `do` on this device | blueprints to read and try that came with the program, and one loaded into the factory (help example)
 
 working together
   channel list | channel create <name> [--project P | --workspace W] [--kept] | channel keep|open|add|leave|alone|from|archive|unarchive|rename|docs|end <channel> ... | channel belongs <name> ... | channel remove <name> [--force] | channel speaker [name]     (help channel)
@@ -50,15 +50,15 @@ working together
   agent list | agent adapters | agent try <name> [--channel C] | agent stop <name> [--idle] | agent remove <name> [--look] | agent move <name> <project>|--none | agent invite <name> | agent join --url U     try: start its program where it will work, and ask it nothing; --idle: when it has finished what it has in hand; remove: take it away for good (help agent); invite, join: an agent this factory does not start, asked as with --as <name> (help invite)
   agent add <name> [--adapter A] [--project P [--environment E]] [--channel C] [--model M] [--permission read|edit|full] [--scope S]... [--signin S]... [--secret VAR=NAME]... [--role R] [--no-wall] [--outlives] [--web] (help agent, wall, outlives, web)
   signin list | add <name> ... | remove <name> | restore <name>     what agents' programs sign in with (help signin)
-  package list | add <folder> | update <name>|--all | remove <name>     what agents can run on, and behaviours for other products
+  package list | add <folder> | update <name>|--all | remove <name>     what agents can run on, and blueprints for other products
   package models <name> [--fresh]                   the models it offers
 
 finding and measuring
   search <words...> [--kind KIND] [--project P]     everything you may read: topic, document, record, file, message, card, project, channel, person, agent, run
   events [--topics PATTERNS] [--limit N] [--follow] | events --kinds [topic] | emit <topic> [k=v]...   what happened | what can | say one
   metrics <name> [--since 1h] [--by label,label] [--label k=v]... [--project <id>] | metrics --labels   measurements | the labels runs were given, to split and narrow by
-  compare [list] | start <name> --of <name> --way <way>... | show | share | rule | end <name>   one behaviour started several ways, counted side by side (help compare)
-  behaviour list | load <file> | show <name> | current <name> <version> | try <name> --view <file>   what decides what happens next: those that ship, and your own loaded as JavaScript (help behaviour)
+  compare [list] | start <name> --of <name> --way <way>... | show | share | rule | end <name>   one blueprint started several ways, counted side by side (help compare)
+  blueprint list | load <file> | show <name> | current <name> <version> | try <name> --view <file>   what decides what happens next: those that ship, and your own loaded as JavaScript (help blueprint)
   services | secret list | set <name> | remove <name> | agents <name> VAR|--not [--project P --environment E] | caller list | set <name> ... | remove <name>   hosted | handed to programs (help secret) | let in by signature (help caller)
 
 more than one device
@@ -89,7 +89,7 @@ pub fn topic(name: &str) -> Option<String> {
         "api" | "http" => body(guide("api")).to_string(),
         "docs" | "version" => crate::help_more::docs(),
         "topic" | "topics" => crate::help_more::topics(),
-        "behaviour" | "behaviours" => crate::help_more::behaviours(),
+        "blueprint" | "blueprints" => crate::help_more::behaviours(),
         "follow" | "unfollow" | "following" => crate::help_more::following(),
         "packages" | "package" => format!(
             "{cli} package list | add <folder> | update <name>|--all | remove <name> | models <name> [--fresh]
@@ -134,12 +134,12 @@ they were first brought up: a package that was installed with its program
 there, else the built-in assistant. Installing a package later does not
 move a fleet that is up, so its rows are told.
 
-A package may bring behaviours as well as, or instead of, an agent: how
+A package may bring blueprints as well as, or instead of, an agent: how
 somebody's product is kept in step. While it is installed they are started by
 name, `{cli} apply <package>/<name>`, and `{cli} package list` says which
 there are. One of them has no more authority than whoever starts it.
 
-It may bring actions too: each a way its program is run, which a behaviour
+It may bring actions too: each a way its program is run, which a blueprint
 decides as `<package>.<name>`. The program is run directly, with no shell, and
 doing one takes `extensions:<package>` rather than `shell`. `{cli} package
 list` says which there are, and `{cli} actions <package>.<name>` shows one.
@@ -160,7 +160,7 @@ described in docs/extensions.md."
 {cli} record remove <record>
 {cli} record title <project> <collection> <words...> | --usual
 
-A project keeps the tables its behaviours declare with `collection.ensure`:
+A project keeps the tables its blueprints declare with `collection.ensure`:
 its board, and whatever else, such as its sprints. These are the records of
 anything but the board; a board's cards are read here and written with
 `{cli} board`, because moving a card is an event of its own. What a card
@@ -193,9 +193,9 @@ the card is where it was pressed. Who may is what the row says; one that
 holds keeps the card where it is until it is pressed.
 
 A table is called something for people with `title`, for everybody who
-opens it: what the behaviour that declared it calls it (`title` of `collection.ensure`)
+opens it: what the blueprint that declared it calls it (`title` of `collection.ensure`)
 until somebody calls it something else, and `--usual` goes back to that,
-or to its name. Its name is what behaviours, scripts and its address
+or to its name. Its name is what blueprints, scripts and its address
 know it by, and never changes. It takes writing the project's files, and
 changing the table; a board, a library and mockups keep their words.
 
@@ -205,7 +205,7 @@ changes nothing of the record. On a card whose agent asked something
 instead of guessing, what someone else says is the answer, and the card
 goes round again with it. What is said is private unless it is said with
 `--public`, which marks it: the mark is kept and shown in the history, and
-is what a behaviour that keeps the record somewhere outside the factory as
+is what a blueprint that keeps the record somewhere outside the factory as
 well goes by, to tell nobody there what was not marked. Words after `--`
 are words, whatever they look like. `--on <quote>` says the comment is
 about those words of a document and not the whole of it, with `--before`
@@ -241,25 +241,25 @@ record as the daemon keeps it."
         "apply" => format!(
             "{cli} apply <name> [--project P] [--param k=v]... [--label k=v]... [--key K] [--force] [--no-wait]
 
-Starts an instance of a behaviour by its name, or applies the one that
+Starts an instance of a blueprint by its name, or applies the one that
 already exists under the same key again. A name is looked up among what ships
 (`std/...`), what the packages installed bring (`<package>/...`), and the
-factory's own (`{cli} behaviour load`), by its name alone for its current
-version, or `name@version`. A file is refused: a behaviour of your own is
-loaded first (`{cli} help behaviour`), and then applied by its name.
+factory's own (`{cli} blueprint load`), by its name alone for its current
+version, or `name@version`. A file is refused: a blueprint of your own is
+loaded first (`{cli} help blueprint`), and then applied by its name.
 
   --project P     the project it belongs to (default: ${prefix}_PROJECT)
   --param k=v     a setting; the value is read as JSON if it parses, else as
                   text, so a map is given as `--param 'vars={{\"api\":\"https://api.example\"}}'`
   --label k=v     a label that everything measured under the instance carries,
                   as a decision's `labels` gives to what it calls: `--label variant=b`
-  --key K         the instance's name (default: the behaviour's); a different
+  --key K         the instance's name (default: the blueprint's); a different
                   key starts a second instance beside the first
   --force         decide again from the start even if nothing changed
   --no-wait       return as soon as it has started
 
-A behaviour runs as whoever started it, and is the version that is current as
-it starts (`{cli} behaviour show <name>`): one of yours loaded since is what
+A blueprint runs as whoever started it, and is the version that is current as
+it starts (`{cli} blueprint show <name>`): one of yours loaded since is what
 begins after, and what is running goes on with the version it began with
 until it is applied again by name.
 
@@ -342,7 +342,7 @@ takes how long and not where (`help profile`), and holds no logs."
         "down" | "drain" => format!(
             "{cli} down                          stop the daemon now
 {cli} down --drain [--within 10m]     stop it once what is in hand is done
-{cli} down --at STEP [--of BEHAVIOUR] stop it as a decision of that name begins (`help play`)
+{cli} down --at STEP [--of BLUEPRINT] stop it as a decision of that name begins (`help play`)
 
 Plain `down` stops the daemon at once. What it runs is left running, and
 `{cli} up` takes it up again: a step where it was, an agent's turn begun
@@ -366,17 +366,17 @@ does the client. `down` asked meanwhile stops it at once."
         ),
         "play" | "handed" => format!(
             "{cli} up --profile NAME --handed          a factory to one side whose steps say what they were handed
-{cli} --profile NAME apply <name>         play a behaviour in it
+{cli} --profile NAME apply <name>         play a blueprint in it
 {cli} --profile NAME runs                 its runs, the newest first
 {cli} --profile NAME logs <run> [step]    a run decision by decision
-{cli} --profile NAME down --at STEP [--of BEHAVIOUR]
+{cli} --profile NAME down --at STEP [--of BLUEPRINT]
 
-To see what a behaviour does with what it is given, play it in a factory of
+To see what a blueprint does with what it is given, play it in a factory of
 its own (`help profile`): what it does there reaches nothing of the one you work
 in. To ask it what it would decide without anything being done, `{cli}
-behaviour try <name> --view <file>`. Started with `--handed`, every decision
+blueprint try <name> --view <file>`. Started with `--handed`, every decision
 writes down what it was handed before it is done: its `with`, and for one that
-calls or starts another behaviour, which one, as what, and the settings it was
+calls or starts another blueprint, which one, as what, and the settings it was
 given. `{cli} logs <run>` then says the run decision by decision:
 
   greet (ok)
@@ -393,22 +393,22 @@ gave. A value longer than a line of a log holds is cut; a secret is never
 there, since a secret is named in `env` and is not what a `with` comes to.
 
 `down --at STEP` stops the daemon as a decision (a step) of that name next
-begins, in whichever instance, or only in an instance of the behaviour `--of`
+begins, in whichever instance, or only in an instance of the blueprint `--of`
 names. The journal keeps that step's beginning and nothing said after it,
 which is what a daemon that went at that instant would have left. `{cli} up`
 on the same factory then goes on from there, and `runs` and `logs` say how:
-the behaviour asked again and the step taken up (`step.started` says
+the blueprint asked again and the step taken up (`step.started` says
 `resumed`), or refused because what it does is not safe to do twice. A step
 that never begins stops nothing; plain `down` stops the daemon as ever."
         ),
         "actions" | "action" => format!(
             "{cli} actions [name]
 
-Lists what a behaviour can decide (`do`) on this device, each with what it
+Lists what a blueprint can decide (`do`) on this device, each with what it
 does. With a name, that one: what it takes, and under that what an argument
 says is written inside it, what it gives back and what it needs of whoever
 starts it. `{cli} events --kinds [topic]` says the same of the events a
-behaviour can hear, and `{cli} behaviour show <name>` what one may decide."
+blueprint can hear, and `{cli} blueprint show <name>` what one may decide."
         ),
         "events" => format!(
             "{cli} events [--topics PATTERNS] [--limit N] [--follow]
@@ -419,8 +419,8 @@ patterns, where `*` is one word and `**` any number: `step.*`, `board.**`.
 `--follow` keeps going as things happen.
 
 `--kinds` lists every kind of event this program emits, and with a topic what
-that one carries: the fields a behaviour's `hears` may hold equal (`where`) and reads as
-`view.heard.data.<name>`. What behaviours say to each other with `emit` is
+that one carries: the fields a blueprint's `hears` may hold equal (`where`) and reads as
+`view.heard.data.<name>`. What blueprints say to each other with `emit` is
 not listed: what such an event carries is what the `emit` decision says."
         ),
         "secret" | "secrets" => format!(
@@ -442,7 +442,7 @@ Settings, Secrets.
 
 `list --where` is the owner's: who set each, and what names it (the agents
 handed it, the services started with it, the running instances whose
-behaviours name it in an `env`), so that what would fail is seen before one is taken
+blueprints name it in an `env`), so that what would fail is seen before one is taken
 away. A name something uses and nobody has set is listed there as not set.
 `remove` says what still names what it took away.
 
@@ -455,14 +455,14 @@ variable an agent working under the environment is handed it as, and
 `--not` hands it to none, which is how each begins. A copy of the factory
 lists them and carries no value: each is set again there.
 
-A behaviour names it where a program reads it, in the environment of what it
+A blueprint names it where a program reads it, in the environment of what it
 decides (a decision's `env`, or its meta's for every decision), and lists
 `secrets` among what it `holds`:
 
   {{ key: \"serve\", do: \"service.start\", env: {{ STRIPE_KEY: {{ secret: \"stripe\" }} }},
     with: {{ name: \"checkout\", cmd: [\"./checkout\"] }} }}
 
-An agent is handed one the same way, said of the agent and not in a behaviour:
+An agent is handed one the same way, said of the agent and not in a blueprint:
 
   {cli} agent add builder --secret REMOTE_TOKEN=remote-bot     the variable its program reads, and the secret's name
 
@@ -486,7 +486,7 @@ https one. A package that acts at a hosting service takes a `key` the same way.
 The value goes from its file into that program's environment as the program is
 started, and is in no event, log, database or argument. What is kept of a
 service is the name, read again each time it is started. A secret is not
-in what a behaviour is shown, so nothing a behaviour decides can put one
+in what a blueprint is shown, so nothing a blueprint decides can put one
 anywhere else. What the program does with it is the program's: it can
 send it anywhere it can reach.
 
@@ -501,7 +501,7 @@ one a program prints changed (in base64, a letter at a time) is not known.",
         "emit" => format!(
             "{cli} emit <topic> [key=value]... [--data '{{\"key\": \"value\"}}']
 
-Says an event of a topic of your own, from outside: what a behaviour that
+Says an event of a topic of your own, from outside: what a blueprint that
 hears that topic then does, it does. What it carries is the pairs given, or the
 mapping after `--data`. A value that reads as a number, true or false is that.
 
@@ -557,7 +557,7 @@ A call that says when it was signed is refused once it is older than `--within`
 (five minutes unless said), and one that was taken is said no second time
 while it could still be sent again: it is answered as it was. A service that
 signs no time can have a call sent again by anyone who saw it pass, so what a
-behaviour does on such a call should be safe to do twice.
+blueprint does on such a call should be safe to do twice.
 
 The event says who said it: `event.source.actor` is `caller:<name>`."
         ),
@@ -567,7 +567,7 @@ The event says who said it: `event.source.actor` is `caller:<name>`."
 
 How often something happened, how often it failed, and how long it took.
 Names include `step`, `run`, `http`, `agent.turn`, `service.health`,
-`router.connection`, `store.request`, `snapshot`, and whatever a service or a behaviour measures of its
+`router.connection`, `store.request`, `snapshot`, and whatever a service or a blueprint measures of its
 own (a line `::measure {{\"name\": \"checkout.done\"}}` in a service's output, a
 `measure` decision). `--by` splits the result: `{cli} metrics step --by action`,
 `{cli} metrics http --by route,caller`. `--project` counts only what ran for
@@ -583,8 +583,8 @@ there are, with the values of each."
         ),
         "compare" | "comparisons" => format!(
             "{cli} compare [list] [--project P]
-{cli} compare start <name> --of <behaviour> [--project P] [--per <setting>] [--also <behaviour>]... [--asked]
-        --way <way>[=<behaviour>[@<version>]]... [--share <way>=<n>]... [--with <way>.<param>=<value>]...
+{cli} compare start <name> --of <blueprint> [--project P] [--per <setting>] [--also <blueprint>]... [--asked]
+        --way <way>[=<blueprint>[@<version>]]... [--share <way>=<n>]... [--with <way>.<param>=<value>]...
         [--prompt <way>.<file>=<other file>]... [--count cards | none | <name>=<topic>:<field>[:<field>+<field>[:<word>+<word>]]]...
         [--grows <way> --against <way> --holds <count>=<what it came to> [--at-least] --over <n> --step <n> --most <n> [--least <n>]]
 {cli} compare show <name>
@@ -592,22 +592,22 @@ there are, with the values of each."
 {cli} compare rule <name> --grows <way> --against <way> --holds <count>=<what it came to> [--at-least] --over <n> --step <n> --most <n> [--least <n>] | --none
 {cli} compare end <name> [--goes <way>]
 
-Has one behaviour started several ways, to see which does
+Has one blueprint started several ways, to see which does
 better. Nothing is written in any of them: from when it is started, wherever
 the project starts `--of`, the daemon starts it one of the ways.
 
   --way a             a way. Alone, it is the work as it is written
-  --way js=council    a way that starts a behaviour the factory keeps in its
+  --way js=council    a way that starts a blueprint the factory keeps in its
                       place, or one that ships by its version
                       (`std/review@12`); it takes what `--of` takes and ends
-                      as it ends (`{cli} behaviour show`)
+                      as it ends (`{cli} blueprint show`)
   --way b=my-round@<version>
                       a way that starts a version of another in its place
-                      (`{cli} behaviour show my-round` lists them): two
+                      (`{cli} blueprint show my-round` lists them): two
                       versions of yours, the one before a change and the one
                       after, raced on the same work
   --with b.role=fast  a setting a way hands, over what the start hands: two
-                      ways of one behaviour that differ in one setting
+                      ways of one blueprint that differ in one setting
   --share a=3         its part of the things, against the others' (default 1)
   --per item          the setting that says which thing a start is for. Each
                       thing goes one way and keeps to it: the way that has had
@@ -622,9 +622,9 @@ the project starts `--of`, the daemon starts it one of the ways.
   --asked             its ways are named by the start: only a start whose
                       settings say `compared: <name>` and `way: <one of its
                       ways>` is its, and goes that way whatever the shares.
-                      Any number of these may be in force for one behaviour,
-                      and a behaviour starts one itself (`compare.start`)
-  --also std/review   another behaviour that is started for the same things:
+                      Any number of these may be in force for one blueprint,
+                      and a blueprint starts one itself (`compare.start`)
+  --also std/review   another blueprint that is started for the same things:
                       started as written, and measured with the thing's way
   --count moved=board.item.moved:id:from+to
                       an event to count for each thing: what the count is
@@ -672,7 +672,7 @@ itself, as what is counted says: a gradual rollout, as a service's canary is.
 
 `end` stops it. With `--goes <way>` everything is started that way from then
 on, unmeasured, until you end it again with another way or none: that is also
-how a behaviour of your own stands in for one that ships, and how you go back.
+how a blueprint of your own stands in for one that ships, and how you go back.
 A comparison is in force for an instance only where whoever started it holds
 what that instance runs with.
 

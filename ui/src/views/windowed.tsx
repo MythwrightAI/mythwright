@@ -24,8 +24,9 @@ import { banded, headed, headings } from '../groups.ts';
 import { bandCalled } from '../ordered.ts';
 import type { Reading } from '../rowsread.ts';
 import { isScopes } from '../scopes.ts';
-import { heading, knownBy, said, sorted, titleField } from '../table.ts';
-import type { Field, Row, Sort } from '../table.ts';
+import { heading, knownBy, named, said, sorted, titleField } from '../table.ts';
+import type { Field, Named, Row, Sort } from '../table.ts';
+import { openNamed } from './relation.tsx';
 import { classes } from '../util.ts';
 import { anchorAt, drawn, keyOf, measured, paged, roomFor, rowAt, shifted, totalOf, yOf } from '../window.ts';
 import { markSaid, said as liveSaid } from '../rowslive.ts';
@@ -227,6 +228,8 @@ export function TableLayout(props: TableProps) {
                   </div>
                 )}
                 {field === title && mark && <span class="grid-live-said faint">{markSaid(mark)}</span>}
+                {/* What a relation names is opened from its cell, as a row is from its title's (`relation.tsx`). */}
+                {field.kind === 'record' && !here && props.of && <OpensNamed project={props.of.project} field={field} value={value} named={props.named ?? {}} />}
                 {field === title && !here && (
                   <button class="grid-open" aria-label={`Open ${said(value) || row.id}`} title={`Open this ${what}`} onClick={() => props.onOpen(row)}>
                     Open
@@ -617,4 +620,16 @@ function useWindowed(
 /** The band a key is of: `null` for the one band of a view gathered by no column. */
 function bandOf(key: string): string | null {
   return key.startsWith('=') ? key.slice(1) : null;
+}
+
+/** The way from a relation's cell to what it names, where it names a record that is there. */
+function OpensNamed({ project, field, value, named: others }: { project: string; field: Field; value: unknown; named: Named }) {
+  const one = named(field, value, others);
+  if (!one || one.gone) return null;
+  const of = field.of[0] ?? '';
+  return (
+    <button class="grid-open-named" aria-label={`Open ${one.words}`} title={`Open ${one.words}, of ${of}`} onClick={() => openNamed(project, of, one.id, others[of]?.rows)}>
+      Open
+    </button>
+  );
 }

@@ -29,7 +29,7 @@ import { join, resolve } from 'node:path';
 import { promisify } from 'node:util';
 import { chromium } from 'playwright-core';
 import { drawerAtRest, watchLeaving, toolsAtRest, sideSettled } from './drawer.mjs';
-import { behaviour, loaded } from './behaved.mjs';
+import { blueprint, loaded } from './behaved.mjs';
 import { endsWithThis } from './ends.mjs';
 import { pageCrowded } from './crowded.mjs';
 import { unfoldAll, unfoldChannels } from './folded.mjs';
@@ -52,7 +52,7 @@ const data = join(out, 'beside-data');
 const home = join(out, 'beside-home');
 
 /** Tables as a program from before declared a fleet's: neither says it sits beside anything. */
-const BEFORE = behaviour({
+const BEFORE = blueprint({
   name: 'before',
   holds: ['projects', 'records', 'agents'],
   steps: [
@@ -63,7 +63,7 @@ const BEFORE = behaviour({
 });
 
 /** A table of the project's own that sits beside its board, each row about a column. */
-const LIMITS = behaviour({
+const LIMITS = blueprint({
   name: 'limits',
   holds: ['projects', 'records'],
   steps: [
@@ -72,7 +72,7 @@ const LIMITS = behaviour({
 });
 
 /** A table of the project's own that sits beside one of the fleet's, which is no board. */
-const STEPS = behaviour({
+const STEPS = blueprint({
   name: 'steps',
   holds: ['projects', 'records'],
   steps: [

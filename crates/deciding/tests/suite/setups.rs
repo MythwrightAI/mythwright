@@ -7,11 +7,11 @@ use serde_json::{Value, json};
 
 fn usual() -> Vec<Row> {
     rows(&json!([
-        { "name": "board", "title": "Board", "said": "a board", "behaviour": "std/board", "table": "board" },
-        { "name": "fleet", "said": "a fleet", "behaviour": "fleet", "needs": ["board"], "why": "a fleet works a board",
+        { "name": "board", "title": "Board", "said": "a board", "blueprint": "std/board", "table": "board" },
+        { "name": "fleet", "said": "a fleet", "blueprint": "fleet", "needs": ["board"], "why": "a fleet works a board",
           "told": ["project", "channel"] },
-        { "name": "docs", "behaviour": "std/docs" },
-        { "name": "features", "behaviour": "std/features", "on": false, "needs": ["board", "fleet"],
+        { "name": "docs", "blueprint": "std/docs" },
+        { "name": "features", "blueprint": "std/features", "on": false, "needs": ["board", "fleet"],
           "told": ["project"], "offered": "board" },
     ]))
     .unwrap()
@@ -23,18 +23,18 @@ fn names(rows: &[Row]) -> Vec<(&str, bool)> {
 
 #[test]
 fn a_row_says_its_name_and_blueprint_and_the_rest_is_what_it_is_unless_said() {
-    let row = Row::read(&json!({ "name": "notes", "behaviour": "std/docs" })).unwrap();
+    let row = Row::read(&json!({ "name": "notes", "blueprint": "std/docs" })).unwrap();
     assert_eq!(
         row.value(),
         json!({
-            "name": "notes", "title": "notes", "said": "notes", "says": "", "behaviour": "std/docs", "on": true,
+            "name": "notes", "title": "notes", "said": "notes", "says": "", "blueprint": "std/docs", "on": true,
             "needs": [], "why": "", "table": "", "told": [], "offered": "adding", "with": {},
         })
     );
     // Read back as it is handed out, it is the same row.
     assert_eq!(Row::read(&row.value()).unwrap(), row);
     let titled =
-        Row::read(&json!({ "name": "notes", "title": "Field notes", "behaviour": "std/docs" })).unwrap();
+        Row::read(&json!({ "name": "notes", "title": "Field notes", "blueprint": "std/docs" })).unwrap();
     assert_eq!((titled.title.as_str(), titled.said.as_str()), ("Field notes", "field notes"));
 }
 
@@ -42,41 +42,41 @@ fn a_row_says_its_name_and_blueprint_and_the_rest_is_what_it_is_unless_said() {
 fn a_row_that_cannot_be_read_is_refused_saying_why() {
     let cases: &[(&str, Value, &str)] = &[
         ("no mapping", json!("board"), "a row is a mapping"),
-        ("no name", json!({ "behaviour": "std/board" }), "a row says its `name`"),
+        ("no name", json!({ "blueprint": "std/board" }), "a row says its `name`"),
         (
             "a name with capitals",
-            json!({ "name": "Board", "behaviour": "std/board" }),
+            json!({ "name": "Board", "blueprint": "std/board" }),
             "`Board` is no name for a row",
         ),
-        ("no behaviour", json!({ "name": "board" }), "`behaviour` of `board` is the name of the behaviour"),
+        ("no blueprint", json!({ "name": "board" }), "`blueprint` of `board` is the name of the blueprint"),
         (
-            "a behaviour with a space",
-            json!({ "name": "board", "behaviour": "std board" }),
-            "`behaviour` of `board`",
+            "a blueprint with a space",
+            json!({ "name": "board", "blueprint": "std board" }),
+            "`blueprint` of `board`",
         ),
         (
             "a word no row says",
-            json!({ "name": "board", "behaviour": "std/board", "colour": "red" }),
+            json!({ "name": "board", "blueprint": "std/board", "colour": "red" }),
             "`board` says `colour`",
         ),
         (
             "on as words",
-            json!({ "name": "board", "behaviour": "std/board", "on": "yes" }),
+            json!({ "name": "board", "blueprint": "std/board", "on": "yes" }),
             "`on` of `board` is true or false",
         ),
         (
             "needs as words",
-            json!({ "name": "board", "behaviour": "std/board", "needs": "fleet" }),
+            json!({ "name": "board", "blueprint": "std/board", "needs": "fleet" }),
             "`needs` of `board` is a list",
         ),
         (
             "with as words",
-            json!({ "name": "board", "behaviour": "std/board", "with": "x" }),
+            json!({ "name": "board", "blueprint": "std/board", "with": "x" }),
             "`with` of `board` is what",
         ),
         (
             "handed what it is told",
-            json!({ "name": "fleet", "behaviour": "fleet", "told": ["project"], "with": { "project": "x" } }),
+            json!({ "name": "fleet", "blueprint": "fleet", "told": ["project"], "with": { "project": "x" } }),
             "`project` of `fleet` is the project's",
         ),
     ];
@@ -90,17 +90,17 @@ fn a_row_that_cannot_be_read_is_refused_saying_why() {
 fn a_list_of_rows_has_no_name_twice_and_nothing_a_row_needs_after_it() {
     assert!(rows(&json!({ "name": "board" })).unwrap_err().contains("the rows are a list"));
     let twice =
-        json!([{ "name": "board", "behaviour": "std/board" }, { "name": "board", "behaviour": "std/docs" }]);
+        json!([{ "name": "board", "blueprint": "std/board" }, { "name": "board", "blueprint": "std/docs" }]);
     assert!(rows(&twice).unwrap_err().contains("`board` is the name of two rows"));
     let after = json!([
-        { "name": "fleet", "behaviour": "fleet", "needs": ["board"] },
-        { "name": "board", "behaviour": "std/board" },
+        { "name": "fleet", "blueprint": "fleet", "needs": ["board"] },
+        { "name": "board", "blueprint": "std/board" },
     ]);
     assert!(rows(&after).unwrap_err().contains("`fleet` needs `board`, which is itself or comes after it"));
-    let itself = json!([{ "name": "board", "behaviour": "std/board", "needs": ["board"] }]);
+    let itself = json!([{ "name": "board", "blueprint": "std/board", "needs": ["board"] }]);
     assert!(rows(&itself).is_err());
     // A need no row gives is what the project may have before, and is not refused.
-    let absent = json!([{ "name": "fleet", "behaviour": "fleet", "needs": ["board"] }]);
+    let absent = json!([{ "name": "fleet", "blueprint": "fleet", "needs": ["board"] }]);
     assert_eq!(rows(&absent).unwrap().len(), 1);
     assert_eq!(rows(&json!([])).unwrap(), Vec::<Row>::new());
 }
@@ -117,7 +117,7 @@ fn what_a_request_asks_for_is_on_and_the_rest_off_in_the_order_of_the_rows_and_t
         ("by names, whatever order they were named in", json!(["docs", "board"]), off(&["board", "docs"])),
         ("one that is off unless said, said", json!(["features"]), off(&["features"])),
         ("one named twice, once", json!(["board", "board"]), off(&["board"])),
-        ("a row of its own after them", json!([{ "name": "notes", "behaviour": "std/docs" }, "board"]), {
+        ("a row of its own after them", json!([{ "name": "notes", "blueprint": "std/docs" }, "board"]), {
             let mut all = off(&["board"]);
             all.push(("notes", true));
             all
@@ -150,11 +150,11 @@ fn what_a_request_cannot_ask_for_is_refused_saying_what_may_be() {
         (
             "handed what is no mapping",
             json!([{ "name": "board", "with": 3 }]),
-            "`with` of `board` is what its behaviour is handed",
+            "`with` of `board` is what its blueprint is handed",
         ),
         (
             "a row of its own called what a row is",
-            json!([{ "name": "board", "behaviour": "std/docs" }]),
+            json!([{ "name": "board", "blueprint": "std/docs" }]),
             "`board` is a row already",
         ),
     ];
@@ -218,7 +218,7 @@ fn how_a_row_is_given_by_hand_and_what_somebody_who_may_not_apply_is_told() {
     );
     assert_eq!(
         refused(&rows[..2], "Ada", "shop", "mw"),
-        "`shop` was not given a board and a fleet: each is made by applying a behaviour, which takes \
+        "`shop` was not given a board and a fleet: each is made by applying a blueprint, which takes \
          `blueprints:run`, and Ada does not hold it. Someone who does can give it them: `mw apply std/board \
          --project shop`, then `mw fleet init shop`, then `mw apply fleet --project shop`"
     );

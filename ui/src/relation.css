@@ -1,0 +1,24 @@
+/* A relation as Notion draws one (`views/relation.tsx`): what it names, each a link to it by what it is called, and
+   among a document's properties at the top of its page (`views/docprops.tsx`). */
+.relation-links { display: inline-flex; flex-wrap: wrap; gap: 4px; min-width: 0; }
+.relation-link { max-width: 100%; height: calc(22px * var(--tall)); padding: 0 6px; overflow: hidden; border: 0; border-radius: calc(4px * var(--round)); background: var(--bg3); color: var(--text); font-size: calc(13px * var(--size)); text-decoration: underline; text-decoration-color: var(--line-strong); text-underline-offset: 3px; white-space: nowrap; text-overflow: ellipsis; }
+.relation-link:hover { background: var(--bg2); text-decoration-color: currentColor; }
+/* In a record's form, beside the field's name, each a way to what it names. */
+.field-relation > .relation-links { margin-left: 8px; vertical-align: middle; }
+.field-relation .relation-link { height: calc(20px * var(--tall)); font-size: calc(12px * var(--size)); }
+.field-relation > .relation-links + .select { margin-top: 4px; }
+
+/* Over the document's text, in the same column as its blocks (`page.css`), and as wide wherever that is. */
+.page.doc-props-band { flex: none; padding: 20px 28px 0; overflow: hidden; scrollbar-gutter: stable both-edges; }
+.doc-props { display: grid; grid-template-columns: minmax(80px, max-content) minmax(0, 1fr); gap: calc(4px * var(--density)) 16px; margin: 0 auto; padding-bottom: calc(10px * var(--density)); border-bottom: 1px solid var(--line); }
+.doc-prop { display: contents; }
+.doc-prop > dt { align-self: center; font-size: calc(13px * var(--size)); }
+.doc-prop > dd { display: flex; align-items: center; min-width: 0; min-height: calc(28px * var(--tall)); margin: 0; }
+.doc-prop-relation { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0; }
+.doc-prop-change { height: calc(22px * var(--tall)); padding: 0 6px; color: var(--faint); font-size: calc(12px * var(--size)); }
+.doc-prop-change:hover:not(:disabled) { color: var(--text); }
+.doc-prop-pick { position: relative; flex: 1; min-width: 0; max-width: 420px; }
+
+/* The side panel's tree of tables that name each other (`views/relatedtree.tsx`): a line's `+` takes room only while
+   the line is pointed at or has the keyboard, so a deep line keeps its name. */
+.related-tree .nav-row:not(:hover, :focus-within) > .wiki-add { display: none; }

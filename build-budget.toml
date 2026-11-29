@@ -110,7 +110,21 @@ clean_dev_s = 300
 # and the simulation made 594 plays before and after
 # (docs/build-times.md, *Where the API's suite's time was on
 # 2026-11-26*). 200 is room for a busy machine and for what is added.
-test_run_s = 200
+#
+# Raised on 2026-11-29, from 200 to 300, at 266.3 s (the API's suite
+# 200.1 s, the command line's 26.9 s, the runner's 23.7 s), measured with
+# nothing else at work on the machine. What was added is worth having:
+# the simulation makes 1,244 plays where it made 594, for restarts held
+# at every place of what a blueprint can do (the runner's features played
+# stopped anywhere, a project's own blueprint in place of one that ships,
+# a card's own review policy changed mid-review, the carry of a version
+# beside runs taken by a key, a folder moved). The suite now waits on its
+# longest scenario (a chain of merge trains stopped at every place,
+# 119.3 s) and on turns of the simulation, eight at once, held by the
+# scenarios that begin first. What is owed: cutting the simulation's
+# wall time (the longest scenario split or its plays made shorter, more
+# turns where memory allows), and lowering this to what that says.
+test_run_s = 300
 
 # Packages in Cargo.lock. Every one is compiled by everyone on every clean
 # build, so the count is watched: the gate says it on every run. It is a

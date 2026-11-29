@@ -41,7 +41,7 @@ const THINGS: [Tab, Shown, string][] = [
   [{ kind: 'git', project: 'shop' }, {}, '/shop/git'],
   [{ kind: 'environments', project: 'shop' }, {}, '/shop/environments'],
   [{ kind: 'pipelines', project: 'shop' }, {}, '/shop/pipelines'],
-  [{ kind: 'behaviours', project: 'shop' }, {}, '/shop/behaviours'],
+  [{ kind: 'blueprints', project: 'shop' }, {}, '/shop/blueprints'],
   [{ kind: 'instance', id: 'in_4f2a' }, {}, '/instance/in_4f2a'],
   [{ kind: 'run', id: 'run_1m85442mg8j93j1c' }, {}, '/run/run_1m85442mg8j93j1c'],
   [{ kind: 'inbox', id: 'inb_01h2x' }, {}, '/inbox/inb_01h2x'],

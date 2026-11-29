@@ -42,12 +42,12 @@ async fn withdrawing_the_key_that_applied_a_fleet_stops_it_and_calls_its_turn_of
         git(&dir, args);
     }
     let columns = ["draft", "ready", "doing", "review", "done"];
-    let board = json!({ "behaviour": "std/board", "project": "shop", "params": { "columns": columns }, "wait": true });
+    let board = json!({ "blueprint": "std/board", "project": "shop", "params": { "columns": columns }, "wait": true });
     assert_eq!(rig.send("/api/apply", board).await["finished"]["status"], "ok");
     let key: Value = rig.send("/api/credentials", json!({ "name": "deploys" })).await;
     let (id, token) = (key["id"].as_str().unwrap(), key["token"].as_str().unwrap());
     let fleet =
-        json!({ "behaviour": "std/fleet", "project": "shop", "params": params(json!({})), "wait": true });
+        json!({ "blueprint": "std/fleet", "project": "shop", "params": params(json!({})), "wait": true });
     let (status, applied) = rig.call(Method::POST, "/api/apply", Some(token), Some(fleet)).await;
     assert_eq!((status, &applied["finished"]["status"]), (StatusCode::OK, &json!("ok")), "{applied}");
     let fleet_id = applied["instance"].as_str().unwrap().to_string();

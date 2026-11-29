@@ -36,7 +36,7 @@ import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { promisify } from 'node:util';
 import { chromium } from 'playwright-core';
-import { behaviour, loaded } from './behaved.mjs';
+import { blueprint, loaded } from './behaved.mjs';
 import { endsWithThis } from './ends.mjs';
 import { saysWhere } from './where.ts';
 import { unfoldAll } from './folded.mjs';
@@ -51,7 +51,7 @@ const home = join(out, 'widths-home');
 const NARROWEST = 60;
 const STEP = 16;
 
-const TABLES = behaviour({
+const TABLES = blueprint({
   name: 'stock',
   description: 'A table wide enough to be scrolled sideways, two of its columns under a heading.',
   holds: ['projects', 'board'],

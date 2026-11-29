@@ -14,7 +14,7 @@
 // cards those are, and how they are shown, is `tickets.named`'s.
 //
 // What the blueprint of the same name did (`blueprints/std/feature-round.bp`,
-// version 4), as a behaviour: its steps decided one after another under
+// version 4), as a blueprint: its steps decided one after another under
 // their names, asking in the text's words (`prompts/feature-round.md`).
 // Beside the text, its agent is asked by the word it is handed (`asking`),
 // so that a round stopped as it asks its agent finds the turn it asked

@@ -31,7 +31,7 @@ import { changeOutline, outlineOf, thingShown } from '../outlined.ts';
 import { hasPipelines } from '../pipelines.ts';
 import { collections, hasBoard, librariesOf, me, mockupsOf, projects, tablesOf, toast, turned, turnedTo, used } from '../store.ts';
 import { Modal, useFocus } from '../ui.tsx';
-import { listsRuns } from '../behaviourlist.ts';
+import { listsRuns } from '../blueprintlist.ts';
 import type { Offered } from './grouped.tsx';
 import { signs } from './signs.tsx';
 import { newTabLines } from './newtab.tsx';
@@ -51,7 +51,7 @@ export function listingOf(project: Project): Listing {
     mockups: mockupsOf(id),
     environments: namesOf(id).length > 0,
     pipelines: hasPipelines(used.value[id]),
-    behaviours: listsRuns(me.value?.principal.scopes ?? [], used.value[id]),
+    blueprints: listsRuns(me.value?.principal.scopes ?? [], used.value[id]),
     git: gitListed(project),
     // Where its folder is one whoever added it said; a daemon from before says nothing, and its files are listed.
     repo: project.folder !== 'own',
@@ -75,6 +75,7 @@ type Asking =
   | { kind: 'newTable'; drawn: Drawn; into: string | null }
   | { kind: 'refolder'; drawn: Drawn; folder: string; name: string }
   | { kind: 'project'; project: Project }
+  | { kind: 'folderOf'; project: Project }
   | { kind: 'table'; project: string; name: string }
   | { kind: 'thing'; drawn: Drawn; thing: string }
   | { kind: 'forget'; drawn: Drawn };
@@ -133,7 +134,8 @@ const newLine = (drawn: Drawn, into: string | null): Offered => {
 /**
  * What a project's own menu offers of this (its row's ⋯ and the pointer's
  * other button): a folder made at the end of its lines, the project called
- * something else, and, where it is arranged, the arrangement forgotten.
+ * something else, its folder moved on the disk, and, where it is arranged,
+ * the arrangement forgotten.
  */
 export function projectLines(project: Project): Offered[] {
   if (!mayArrange()) return [];
@@ -141,6 +143,7 @@ export function projectLines(project: Project): Offered[] {
   return [
     newLine(drawn, null),
     { label: 'Rename…', mark: signs.pencil(), act: () => (asking.value = { kind: 'project', project }) },
+    { label: 'Move folder…', mark: signs.move(), act: () => (asking.value = { kind: 'folderOf', project }) },
   ];
 }
 
@@ -186,7 +189,7 @@ export function thingLines(project: Project, thing: string): Offered[] {
   return tab ? [...lines, ...newTabLines(tab)] : lines;
 }
 
-/** What a thing of a project's outline opens, by its key: nothing for one that opens nothing of its own (Behaviours). */
+/** What a thing of a project's outline opens, by its key: nothing for one that opens nothing of its own (Blueprints). */
 function thingTab(project: string, thing: string): Tab | null {
   const [kind, name] = [thing.slice(0, thing.indexOf(':')), thing.slice(thing.indexOf(':') + 1)];
   if (kind === 'table' || kind === 'library' || kind === 'mockups') return { kind, project, name };
@@ -271,7 +274,7 @@ export function OutlineAsked() {
         title={`Rename ${called}`}
         label="Name"
         typed={called}
-        says={`What everybody reading ${drawn.project.name} sees it as. What behaviours and commands call it (${whatIs(thing)}) stays as it is; left empty, it is called ${usual} again.`}
+        says={`What everybody reading ${drawn.project.name} sees it as. What blueprints and commands call it (${whatIs(thing)}) stays as it is; left empty, it is called ${usual} again.`}
         check={(typed) => {
           const named = shownName(typed);
           return 'wrong' in named ? named.wrong : null;
@@ -282,6 +285,25 @@ export function OutlineAsked() {
           // Named as it always says is no name of anybody's: it is shown as it always was.
           const name = 'name' in named && named.name !== usual ? named.name : null;
           await changeOutline(drawn.project.id, { op: 'name', thing, name }, drawn.listed);
+        }}
+        onClose={close}
+      />
+    );
+  }
+  if (now.kind === 'folderOf') {
+    const { project } = now;
+    return (
+      <Named
+        key={`folder-of-${project.id}`}
+        title={`Move the folder of ${project.name}`}
+        label="Folder"
+        typed={project.path}
+        says="Where its folder is to be on the disk: the folder itself goes there, so say one that is not there yet or is empty. Its work goes on there."
+        check={(typed) => (typed.trim() ? null : 'Say where the folder is to go.')}
+        same={(typed) => typed.trim() === project.path}
+        save={async (typed) => {
+          const answer = await call<Project>('POST', `/projects/${encodeURIComponent(project.id)}/move`, { to: typed.trim() });
+          projects.value = projects.value.map((one) => (one.id === answer.id ? { ...one, path: answer.path, folder: answer.folder } : one));
         }}
         onClose={close}
       />
@@ -318,7 +340,7 @@ export function OutlineAsked() {
       title={`Rename ${called}`}
       label="Table name"
       typed={called}
-      says={`What everybody reads it as. Its name, ${name}, which behaviours, scripts and its address know it by, stays as it is; left empty, it is called that again.`}
+      says={`What everybody reads it as. Its name, ${name}, which blueprints, scripts and its address know it by, stays as it is; left empty, it is called that again.`}
       check={(typed) => {
         const titled = tableTitled(typed);
         return 'wrong' in titled ? titled.wrong : null;

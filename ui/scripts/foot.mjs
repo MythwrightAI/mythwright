@@ -351,7 +351,7 @@ try {
   await support.waitForLoadState();
   expect(`the address for support to be opened in a tab of its own, got ${support.url()}`, support.url() === SUPPORT);
   // Of anywhere but its daemon: the page goes on reading what its daemon
-  // says has changed (the behaviours in use, as instances come and go),
+  // says has changed (the blueprints in use, as instances come and go),
   // and one such reading fell here six times in eight once the daemon
   // answered sooner. What is held is that opening the address is the
   // browser's doing, in a tab of its own, and nothing this page fetched.

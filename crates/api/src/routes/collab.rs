@@ -656,7 +656,7 @@ fn extension_info(extension: &agents::Extension) -> Value {
         // An action is described as every action is (`/api/actions`).
         "agent": extension.agent,
         "actions": extension.actions.values().map(|action| &action.spec).collect::<Vec<_>>(),
-        "behaviours": extension.behaviours.keys().collect::<Vec<_>>(),
+        "blueprints": extension.behaviours.keys().collect::<Vec<_>>(),
         // What its manifest still says of blueprints, passed over.
         "retired": extension.retired,
     })

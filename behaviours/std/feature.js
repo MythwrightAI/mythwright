@@ -25,7 +25,7 @@
 // document has them (`std/plan`).
 //
 // What the blueprint of the same name did (`blueprints/std/feature.bp`,
-// version 5), as a behaviour: each of the text's handlers is one of what it
+// version 5), as a blueprint: each of the text's handlers is one of what it
 // hears, under the same name, and its steps are decided one after another
 // under the steps' names. What it keeps is what the text kept. Beside the
 // text, each round is handed the word of the event that brought the
@@ -121,7 +121,7 @@ var meta = {
       },
       answer: { do: [
         { key: "begun", do: "set", with: { begun: true, open: true }, must: true },
-        { key: "round", do: "call", with: { behaviour: "std/feature-round", with: {
+        { key: "round", do: "call", with: { blueprint: "std/feature-round", with: {
           project: "shop", id: "shop-features-1", role: "architect", picks: "first", channel: "", at: "backlog",
           planned: "planned", told: "Plan.", asking: "round-7",
         } } },
@@ -210,7 +210,7 @@ function round(s, about, state, heard, given) {
     planned: about.planned, told: about.told, asking: "round-" + heard.seq,
   };
   for (var name in given) asked[name] = given[name];
-  var round = s.may("round", "call", { behaviour: "std/feature-round", with: asked });
+  var round = s.may("round", "call", { blueprint: "std/feature-round", with: asked });
   return { came: round, counted: count(s, about, state, (round.output || {}).agent) };
 }
 
@@ -253,7 +253,7 @@ function changed(s, about, state, heard) {
     here: (now.data || {}).status == about.at,
   });
   if (news.came != "none") {
-    var round = s.may("round", "call", { behaviour: "std/feature-round", with: {
+    var round = s.may("round", "call", { blueprint: "std/feature-round", with: {
       project: about.project, id: about.id, agent: state.agent, role: about.role, picks: about.picks,
       channel: about.channel, at: about.at, planned: about.planned, told: about.told, why: or(news.came, null),
       asking: "round-" + heard.seq,

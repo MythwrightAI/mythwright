@@ -32,8 +32,8 @@ pub(crate) struct Read {
 /// Why a source that names no behaviour is not run.
 pub(crate) fn retired(name: &str) -> String {
     format!(
-        "`{name}` is a text of the language that was removed, and this program runs behaviours only: start the behaviour that took its \
-         place, or load one of your own (`behaviour load`)"
+        "`{name}` is a text of the language that was removed, and this program runs blueprints only: start the blueprint that took its \
+         place, or load one of your own (`blueprint load`)"
     )
 }
 
@@ -53,7 +53,7 @@ impl Engine {
             None => self
                 .source_named(name, project)
                 .await
-                .ok_or_else(|| Error::not_found(format!("there is no behaviour called `{name}`")))?,
+                .ok_or_else(|| Error::not_found(format!("there is no blueprint called `{name}`")))?,
         };
         let shape = self.compile_new(name, &source, project)?;
         // A behaviour that takes settings beside those it names is handed only those it names.

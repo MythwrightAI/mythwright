@@ -6,14 +6,16 @@
 
 import type { ComponentChildren } from 'preact';
 import { useContext } from 'preact/hooks';
-import type { Entry, Project } from '../api.ts';
+import type { Collection, Entry, Project } from '../api.ts';
 import { openedByName, outlineFold, projectFold } from '../folds.ts';
 import { GIT_GLYPH } from '../gitpage.ts';
 import { keysOf, laidOut, usualOf } from '../outline.ts';
 import type { Laid } from '../outline.ts';
 import { outlineOf, thingShown } from '../outlined.ts';
 import { drawnFirst, filesBounded, holds, moreSaid, ofProject, shows } from '../panelsought.ts';
-import { active, collections, lookAt, openTab, tabKey, trees, turn, turned, turnedTo } from '../store.ts';
+import { active, collections, listedOf, lookAt, openTab, tabKey, trees, turn, turned, turnedTo } from '../store.ts';
+import { treeCalled, underOf } from '../related.ts';
+import { RelatedTree } from './relatedtree.tsx';
 import type { Tab } from '../store.ts';
 import { tableCalled } from '../called.ts';
 import { titled } from '../table.ts';
@@ -30,9 +32,9 @@ import { useCarried } from './outlinedrag.tsx';
 
 /**
  * A project in the sidebar: its name, which opens its own page, and under
- * it what the project has. Its board, once a behaviour has made it one,
- * and whatever else a behaviour keeps for it (tables, libraries,
- * mockups); its environments; its pipelines; the behaviours it runs;
+ * it what the project has. Its board, once a blueprint has made it one,
+ * and whatever else a blueprint keeps for it (tables, libraries,
+ * mockups); its environments; its pipelines; the blueprints it runs;
  * its Git page and its files where its folder is one whoever added it
  * said. Each is directly under the project, or in a folder of its
  * outline where somebody put it there. The arrow beside the name folds
@@ -120,6 +122,12 @@ function Laids({ project, laid }: { project: Project; laid: Laid[] }) {
 
 /** One thing of a project, by its key, drawn as it always was, with what can be done with it at its line's end for whoever may arrange the project. */
 function Thing({ project, thing }: { project: Project; thing: string }) {
+  // The line of a tree of tables has its menu in its own row, over what it unfolds.
+  const tree = treeAt(project, thing);
+  if (tree) {
+    const more = mayArrange() && <More label={`${thingCalled(project, thing)}: more`} items={() => thingLines(project, thing)} />;
+    return <Tree project={project} thing={thing} tree={tree} more={more} />;
+  }
   const line = <Line project={project} thing={thing} />;
   // The Repo folds, and its menu is its own line's (`more`).
   if (thing === 'repo' || !mayArrange()) return line;
@@ -138,8 +146,28 @@ function Lined({ project, thing, line }: { project: Project; thing: string; line
   );
 }
 
+/** The table at the top of a tree of tables (`related.ts`) that the thing `thing` is the line of, where it is one. */
+function treeAt(project: Project, thing: string): Collection | null {
+  if (!thing.startsWith('table:') && !thing.startsWith('library:')) return null;
+  const name = thing.slice(thing.indexOf(':') + 1);
+  const listed = listedOf(project.id);
+  const top = listed.find((one) => one.name === name);
+  return top && underOf(name, listed).length > 0 ? top : null;
+}
+
+/** A table or library that others hang under, by what their records name: the line of their one tree, called by what keeps them together where something does. */
+function Tree({ project, thing, tree, more }: { project: Project; thing: string; tree: Collection; more: ComponentChildren }) {
+  const found = useContext(Sought);
+  if (!shows(found, ofProject.thing(project.id, thing))) return null;
+  const kind = thing.startsWith('table:') ? 'table' : 'library';
+  const label = thingShown(project.id, thing) ?? treeCalled(tree.name, listedOf(project.id)) ?? (kind === 'table' ? tableOf(project.id, tree.name) : said(project.id, thing));
+  return <RelatedTree project={project} top={tree} label={label} tab={{ kind, project: project.id, name: tree.name }} place={thing} more={more} />;
+}
+
 /** What a thing's line says, for what its menu is called: what somebody named it, else what it always said. */
 function thingCalled(project: Project, thing: string): string {
+  const tree = treeAt(project, thing);
+  if (tree) return thingShown(project.id, thing) ?? treeCalled(tree.name, listedOf(project.id)) ?? said(project.id, thing);
   if (thing.startsWith('table:')) return tableOf(project.id, thing.slice('table:'.length));
   return said(project.id, thing);
 }
@@ -159,18 +187,18 @@ function Line({ project, thing }: { project: Project; thing: string }) {
   const shown = shows(found, ofProject.thing(id, thing));
   const [kind, called] = [thing.slice(0, thing.indexOf(':')), thing.slice(thing.indexOf(':') + 1)];
   if (thing === 'board') return shown ? <NavItem tab={{ kind: 'board', project: id }} glyph="▦" label={said(id, thing)} /> : null;
-  // Whatever else a behaviour keeps for it as a table. One that says it sits beside another is not listed: it is reached from that one's page (`sits.ts`).
+  // Whatever else a blueprint keeps for it as a table. One that says it sits beside another is not listed: it is reached from that one's page (`sits.ts`).
   if (kind === 'table') return shown ? <NavItem tab={{ kind: 'table', project: id, name: called }} glyph="▥" label={tableOf(id, called)} /> : null;
-  // What is written about it, where a behaviour has made its documents a library.
+  // What is written about it, where a blueprint has made its documents a library.
   if (kind === 'library') return shown ? <NavItem tab={{ kind: 'library', project: id, name: called }} glyph="❏" label={said(id, thing)} /> : null;
-  // Pages to try an idea with, where a behaviour has made a folder of them its mockups.
+  // Pages to try an idea with, where a blueprint has made a folder of them its mockups.
   if (kind === 'mockups') return shown ? <NavItem tab={{ kind: 'mockups', project: id, name: called }} glyph="◰" label={said(id, thing)} /> : null;
   // Its environments, where it says any: one it has none of is made from its own page.
   if (thing === 'environments') return shown ? <NavItem tab={{ kind: 'environments', project: id }} glyph="◇" label={said(id, thing)} /> : null;
   // Its pipelines, where it has any of its own: one with none is offered them from its own page's gear.
   if (thing === 'pipelines') return shown ? <NavItem tab={{ kind: 'pipelines', project: id }} glyph="▶" label={said(id, thing)} /> : null;
-  // What runs in it: each behaviour, its settings and its runs (`behaviours.tsx`).
-  if (thing === 'behaviours') return shown ? <NavItem tab={{ kind: 'behaviours', project: id }} glyph="◈" label={said(id, thing)} /> : null;
+  // What runs in it: each blueprint, its settings and its runs (`blueprints.tsx`).
+  if (thing === 'blueprints') return shown ? <NavItem tab={{ kind: 'blueprints', project: id }} glyph="◈" label={said(id, thing)} /> : null;
   // Its repository, where its folder is a git repository of its own: what git says of it and what the packages installed show of it.
   if (thing === 'git') return shown ? <NavItem tab={{ kind: 'git', project: id }} glyph={GIT_GLYPH} label={said(id, thing)} /> : null;
   if (thing === 'repo') return shown ? <Repo project={project} /> : null;
@@ -220,7 +248,7 @@ function Entries({ project, entries, under, kept }: { project: string; entries: 
   const making = mayMake().length > 0;
   // While something is typed, only what was found and is within the bound is drawn (`filesBounded`).
   const here = entries.filter((entry) => parentOf(entry.path) === under && (kept ? kept.has(ofProject.entry(project, entry.path)) : shows(found, ofProject.entry(project, entry.path))));
-  // Behaviours first: they are what runs the project.
+  // Blueprints first: they are what runs the project.
   here.sort(drawnFirst);
   return (
     <>

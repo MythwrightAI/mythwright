@@ -52,7 +52,7 @@ async fn shop_with_the_experiment(rig: &Rig) {
     // into the factory by name: nothing is copied by hand.
     let offered = rig.run(&["example", "list"]).await.ok();
     assert!(offered.contains("research  Questions put to an agent of a project"), "{offered}");
-    assert!(offered.contains("its behaviours: `research-answer` and `research`"), "{offered}");
+    assert!(offered.contains("its blueprints: `research-answer` and `research`"), "{offered}");
     let put = rig.run(&["example", "add", "research"]).await.ok();
     assert!(put.contains("The example `research` is loaded: `research-answer` ("), "{put}");
     assert!(!put.contains("kept already"), "{put}");
@@ -176,7 +176,7 @@ async fn other_words_loaded_as_a_version_of_its_own_are_what_a_comparison_starte
     let changed = format!("{}{}", &changed[..cases], &changed[closed + "\n  ],\n".len()..]);
     let file = rig.dir.join("answer.js");
     std::fs::write(&file, changed).unwrap();
-    let loaded = rig.run(&["behaviour", "load", file.to_str().unwrap()]).await.ok();
+    let loaded = rig.run(&["blueprint", "load", file.to_str().unwrap()]).await.ok();
     assert!(loaded.contains("research-answer"), "{loaded}");
     // A comparison's name is its own for good: another is called something else.
     let again = started(&rig, "prompts").await;

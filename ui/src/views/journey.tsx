@@ -154,7 +154,7 @@ function Line({ line, said, bot, at }: { line: HistoryLine; said: Spoken | null;
       <span class="journey-said">
         <Speaking who={who} alone />
         <WithCode text={saidNow(line, bot)} words={(words) => paragraphsOf(words).map((one, at) => <span class="journey-para" key={at}>{one}</span>)} />
-        {/* The behaviour that did it is detail, never who did it: that is the factory's bot. */}
+        {/* The blueprint that did it is detail, never who did it: that is the factory's bot. */}
         {viaOf(line) && <span class="journey-via faint"> · via {viaOf(line)}</span>}
       </span>
     </li>

@@ -10,7 +10,7 @@
 // (`not`). Asked again after a restart, each is given the turn it had.
 //
 // What `blueprints/std/judge-scores.bp` and `std/judge-seat` did, as one
-// behaviour.
+// blueprint.
 
 var meta = {
   name: "std/judge-scores",

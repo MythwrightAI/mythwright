@@ -236,7 +236,7 @@ fn arranged(steps: &mut Steps) -> Option<Value> {
             "channel": item["hears"], "reports": steps.about("channel"), "instructions": instructions,
             "prompt": item["prompt"],
         });
-        let called = json!({ "behaviour": crate::role::NAME, "as": format!("role-{}", shown(&item["id"])), "with": with });
+        let called = json!({ "blueprint": crate::role::NAME, "as": format!("role-{}", shown(&item["id"])), "with": with });
         steps.must(&format!("roles-{nth}"), "call", called)
     })?;
     let again: Vec<String> = list(&agents, "/again")
@@ -255,7 +255,7 @@ fn arranged(steps: &mut Steps) -> Option<Value> {
     let gone = list(&agents, "/gone");
     steps.in_turn(gone.len(), |steps, nth| {
         let with = json!({ "role": "gone", "count": 0 });
-        let called = json!({ "behaviour": crate::role::NAME, "as": format!("role-{}", shown(&gone[nth])), "with": with });
+        let called = json!({ "blueprint": crate::role::NAME, "as": format!("role-{}", shown(&gone[nth])), "with": with });
         steps.step(&format!("gone-{nth}"), "call", called)
     })?;
     let segments =
@@ -267,7 +267,7 @@ fn arranged(steps: &mut Steps) -> Option<Value> {
             "name": format!("{project}/{}", shown(&item["column"])), "project": project,
             "limit": item["at_once"], "order": item["next"],
         });
-        let spawned = json!({ "behaviour": crate::pool::NAME, "as": format!("pool-{}", shown(&item["id"])), "with": with });
+        let spawned = json!({ "blueprint": crate::pool::NAME, "as": format!("pool-{}", shown(&item["id"])), "with": with });
         steps.must(&format!("pools-{nth}"), "start", spawned)
     })?;
     let named = |cell: &str| -> Vec<String> {
@@ -286,7 +286,7 @@ fn arranged(steps: &mut Steps) -> Option<Value> {
             "merged_by_hand": by_hand,
         });
         let as_ = format!("{}-{}", shown(&item["called"]), shown(&item["id"]));
-        let spawned = json!({ "behaviour": item["runs"], "as": as_, "with": with });
+        let spawned = json!({ "blueprint": item["runs"], "as": as_, "with": with });
         steps.must(&format!("staged-{nth}"), "start", spawned)
     })?;
     let unstaffed: Vec<String> = list(&stages, "/chosen")

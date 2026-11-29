@@ -66,7 +66,7 @@ try {
   await cli('register', '--email', 'ada@example.com', '--name', 'Ada', '--password', 'correct horse');
   // The owner's workspace is the usual one: Shed and its channel are in it. Then two more, each with a project and a channel.
   for (const name of ['Shop', 'Depot', 'Shed']) await cli('project', 'create', name, '--bare');
-  // Something runs in Shop, so that its Behaviours page has a behaviour to open in the drawer.
+  // Something runs in Shop, so that its Blueprints page has a blueprint to open in the drawer.
   await cli('apply', 'std/board', '--project', 'shop');
   await cli('workspace', 'create', 'Front');
   await cli('workspace', 'put', 'front', 'shop');
@@ -245,14 +245,14 @@ try {
   const firstViews = await views();
   expect(`a view for the tab showing in each group, got "${firstViews}"`, firstViews.split(' ').length === 2 && firstViews.includes('project:shop'));
   await side('Resources');
-  // A drawer: a behaviour of the project's, opened from its Behaviours page, opened by its address as a link to it opens it.
-  await page.evaluate(() => (location.hash = '/behaviours/shop'));
-  await page.locator('tr.behaviour-row[data-behaviour="std/board"] .behaviour-name button').click();
-  await drawerAtRest(page).locator('.behaviour-details').waitFor();
-  const FRONT = 'Start,Shed,Shop*,notes.md | [shop-talk,Shop behaviours*]';
-  await listed(groups, FRONT, 'the first workspace\'s tabs with a project\'s behaviours opened in the group last used');
+  // A drawer: a blueprint of the project's, opened from its Blueprints page, opened by its address as a link to it opens it.
+  await page.evaluate(() => (location.hash = '/blueprints/shop'));
+  await page.locator('tr.blueprint-row[data-blueprint="std/board"] .blueprint-name button').click();
+  await drawerAtRest(page).locator('.blueprint-details').waitFor();
+  const FRONT = 'Start,Shed,Shop*,notes.md | [shop-talk,Shop blueprints*]';
+  await listed(groups, FRONT, 'the first workspace\'s tabs with a project\'s blueprints opened in the group last used');
   await away();
-  await listed(recent, 'Shop behaviours | Shop | notes.md', 'what was opened to be what was lately opened');
+  await listed(recent, 'Shop blueprints | Shop | notes.md', 'what was opened to be what was lately opened');
   const keptLately = await kept('client.side.lately:user:');
   await page.screenshot({ path: `${out}/tabbed-01-a-drawer-open.png` });
 
@@ -297,7 +297,7 @@ try {
     expect(`the page to draw the set that was showing and then the other's, each whole and nothing between, ${where}: got ${JSON.stringify(saw)}`, saw.length === 2 && saw[0] === drawn(was, wasViews) && saw[1] === drawn(now, nowViews));
   };
   const frontViews = await views();
-  expect(`a view for the tab showing in each group, got "${frontViews}"`, frontViews === 'behaviours:shop project:shop');
+  expect(`a view for the tab showing in each group, got "${frontViews}"`, frontViews === 'blueprints:shop project:shop');
   await watch();
   const mark = asked.length;
   await toSpace(resources, 'Back');
@@ -307,7 +307,7 @@ try {
   expect('the drawer to be put away by another workspace being shown', (await page.locator('.drawer').count()) === 0);
   expect('nobody to be asked about what is not saved: nothing was closed', (await page.getByRole('dialog').count()) === 0);
   const text = await page.locator('.panes').innerText();
-  expect(`nothing of the first workspace's tabs to be on the page, got "${text.slice(0, 200)}"`, !/shop-talk|notes\.md|half a thought|Shop behaviours/.test(text));
+  expect(`nothing of the first workspace's tabs to be on the page, got "${text.slice(0, 200)}"`, !/shop-talk|notes\.md|half a thought|Shop blueprints/.test(text));
   // What was lately opened is what somebody opened: nothing is opened by a workspace being shown.
   expect(`what was lately opened to be kept as it was, got ${await kept('client.side.lately:user:')}`, (await kept('client.side.lately:user:')) === keptLately);
   // Nothing is asked of the daemon that says which workspace is looked at, or which tabs are open.
@@ -315,7 +315,7 @@ try {
   expect(`nothing but readings to be asked of the daemon as a workspace is chosen, got ${JSON.stringify(since)}`, since.every((one) => one.startsWith('GET ')));
   expect(`nothing asked to say a workspace or a tab, got ${JSON.stringify(since)}`, since.every((one) => !/back|front|workspace|tabs/i.test(one)));
   await listed(() => kept('client.workspace.held:user:'), '{"kind":"space","id":"back"}', 'the choice to be kept');
-  await listed(() => keptFor('front'), 'home project:shed project:shop file:shop:notes.md channel behaviours:shop'.replace('channel', `channel:${ids['shop-talk']}`), 'the first workspace\'s set to be kept under it');
+  await listed(() => keptFor('front'), 'home project:shed project:shop file:shop:notes.md channel blueprints:shop'.replace('channel', `channel:${ids['shop-talk']}`), 'the first workspace\'s set to be kept under it');
   await listed(() => keptFor('back'), 'home', 'the second workspace\'s set to be kept under it');
   await page.screenshot({ path: `${out}/tabbed-02-the-second-workspace-with-nothing-kept.png` });
 
@@ -327,7 +327,7 @@ try {
   await composer('yard').waitFor();
   const BACK = '[Start,Depot,depot-talk,yard*]';
   await listed(groups, BACK, 'the second workspace\'s tabs');
-  expect(`the first workspace's set to be as it was kept, got "${await keptFor('front')}"`, (await keptFor('front')).endsWith('behaviours:shop') && !(await keptFor('front')).includes('depot'));
+  expect(`the first workspace's set to be as it was kept, got "${await keptFor('front')}"`, (await keptFor('front')).endsWith('blueprints:shop') && !(await keptFor('front')).includes('depot'));
   await page.screenshot({ path: `${out}/tabbed-03-the-second-workspace.png` });
 
   // ---- back to the first, by the keyboard and under the other panel: what was open, as it was
@@ -347,7 +347,7 @@ try {
   await listed(views, frontViews, 'the views of the tabs that were showing');
   await wholly(BACK, backViews, FRONT, frontViews, 'as the first is chosen again');
   // The drawer is the tab's it was opened beside: shown again, that tab has it back as it was, simply there.
-  await drawerAtRest(page).locator('.behaviour-details').waitFor();
+  await drawerAtRest(page).locator('.blueprint-details').waitFor();
   expect('the drawer to come back with its tab and not come in again', (await page.locator('.drawer').evaluate((drawer) => drawer.getAnimations().length)) === 0);
   expect(`the other panel to be of the same workspace, got "${await showing(panel)}"`, (await showing(panel)) === 'Front');
   // What was half written is there: in the channel, and in the file, whose tab still says it is not saved.
@@ -359,7 +359,7 @@ try {
   expect('nobody to have been asked anything', (await page.getByRole('dialog').count()) === 0);
   await side('Resources');
   await away();
-  await listed(recent, 'notes.md | Shop behaviours | Shop', 'what was lately opened in the first workspace, with what was shown since');
+  await listed(recent, 'notes.md | Shop blueprints | Shop', 'what was lately opened in the first workspace, with what was shown since');
   await page.screenshot({ path: `${out}/tabbed-04-back-in-the-first.png` });
   // Closing is still closing: a tab that holds something unsaved is asked about, and what was typed goes when it is thrown away.
   await tab('notes.md').locator('.close').click();
@@ -368,7 +368,7 @@ try {
   await page.getByRole('dialog').waitFor({ state: 'detached' });
   await tab('Shop').click();
   await tab('shop-talk').click();
-  const FRONT_NOW = 'Start,Shed,Shop* | [shop-talk*,Shop behaviours]';
+  const FRONT_NOW = 'Start,Shed,Shop* | [shop-talk*,Shop blueprints]';
   await listed(groups, FRONT_NOW, 'the first workspace\'s tabs with one closed and the channel showing');
 
   // ---- the page read again, in each workspace: that workspace's set
@@ -434,21 +434,21 @@ try {
   // ---- a project forgotten, and a channel removed, from a terminal while tabs of theirs are in the set that is not showing
   // The project's page is open here too, as something of another workspace: what is on the page stays open, as it always did.
   await page.evaluate(() => (location.hash = '#/project/depot'));
-  await listed(groups, 'Start,Shed,Shop* | [shop-talk,Shop behaviours,Depot*]', 'the other workspace\'s project opened here by its address');
+  await listed(groups, 'Start,Shed,Shop* | [shop-talk,Shop blueprints,Depot*]', 'the other workspace\'s project opened here by its address');
   expect(`the other workspace's set to hold tabs of the project and the channel, got "${await keptFor('back')}"`, (await keptFor('back')).includes('project:depot') && (await keptFor('back')).includes(`channel:${ids.yard}`));
   await cli('project', 'forget', 'depot');
   await cli('channel', 'remove', 'yard');
   // A channel that is removed is known to be gone there and then: it is in nothing this browser keeps.
   await listed(async () => String(Object.values({ ...(await page.evaluate(() => ({ ...localStorage }))) }).join('\n').includes(ids.yard)), 'false', 'a removed channel to be in no set this browser keeps');
   // The page has heard that the project is gone once the tab that is open here is called by its id.
-  await listed(groups, 'Start,Shed,Shop* | [shop-talk,Shop behaviours,depot*]', 'the forgotten project\'s tab on the page to stay, called what is left of it');
+  await listed(groups, 'Start,Shed,Shop* | [shop-talk,Shop blueprints,depot*]', 'the forgotten project\'s tab on the page to stay, called what is left of it');
   await toSpace(resources, 'Back');
   await listed(groups, '[Start,depot-talk,prices.md,Shop*]', 'the tabs of what is gone to be gone from the set when it is shown, and the rest as they were');
   await listed(() => keptFor('back'), `home channel:${ids['depot-talk']} file:shop:prices.md project:shop`, 'the set to be kept without them');
   // And from the first one's, which was not showing meanwhile.
   await toSpace(resources, 'Front');
-  await listed(groups, 'Start,Shed,Shop* | [shop-talk,Shop behaviours*]', 'the forgotten project\'s tab gone from the first workspace\'s set too, once that was kept and is shown again');
-  const FRONT_LAST = 'Start,Shed,Shop* | [shop-talk,Shop behaviours*]';
+  await listed(groups, 'Start,Shed,Shop* | [shop-talk,Shop blueprints*]', 'the forgotten project\'s tab gone from the first workspace\'s set too, once that was kept and is shown again');
+  const FRONT_LAST = 'Start,Shed,Shop* | [shop-talk,Shop blueprints*]';
   await page.screenshot({ path: `${out}/tabbed-06-what-is-gone-is-gone-from-a-set.png` });
 
   // ---- a workspace taken away from a terminal: its set is forgotten, and one made under its name finds none
@@ -504,7 +504,7 @@ try {
   await page.reload();
   // One row of tabs: every tab of the set, with the one showing in the group last used.
   const one = () => page.locator('.tabs .tab').evaluateAll((all) => all.map((tab) => `${tab.querySelector('.truncate').textContent}${tab.getAttribute('aria-selected') === 'true' ? '*' : ''}`).join(','));
-  await listed(one, 'Start,Shed,Shop,shop-talk,Shop behaviours*', 'the first workspace\'s tabs in one row at a phone\'s width');
+  await listed(one, 'Start,Shed,Shop,shop-talk,Shop blueprints*', 'the first workspace\'s tabs in one row at a phone\'s width');
   await narrow();
   await page.getByRole('button', { name: 'Expand the side panel' }).click();
   await sideSettled(page);
@@ -515,15 +515,15 @@ try {
   await narrow();
   await page.screenshot({ path: `${out}/tabbed-08-another-workspace-at-390.png` });
   await toSpace(resources, 'Front');
-  await listed(one, 'Start,Shed,Shop,shop-talk,Shop behaviours*', 'the first workspace\'s tabs again at a phone\'s width');
+  await listed(one, 'Start,Shed,Shop,shop-talk,Shop blueprints*', 'the first workspace\'s tabs again at a phone\'s width');
   // Something chosen in the panel takes the panel from over the page: the tabs are under it.
   await tree('shop').locator('.nav-item').click();
   await page.locator('.sidebar').waitFor({ state: 'detached' });
-  await listed(one, 'Start,Shed,Shop*,shop-talk,Shop behaviours', 'a tab shown at a phone\'s width');
+  await listed(one, 'Start,Shed,Shop*,shop-talk,Shop blueprints', 'a tab shown at a phone\'s width');
   await narrow();
   await page.screenshot({ path: `${out}/tabbed-09-the-first-at-390.png` });
   await page.setViewportSize({ width: 1350, height: 860 });
-  await listed(groups, '[Start,Shed,Shop*] | shop-talk,Shop behaviours*', 'the groups to be as they were on a wider screen');
+  await listed(groups, '[Start,Shed,Shop*] | shop-talk,Shop blueprints*', 'the groups to be as they were on a wider screen');
 
   // ---- signing out forgets every set, as it forgot the one
   await side('Resources');

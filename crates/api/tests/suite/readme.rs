@@ -40,9 +40,9 @@ fn text_of(name: &str) -> String {
 /// Loads `source` as one of the factory's own and starts it for
 /// `project`, waiting for what it decides as it starts.
 async fn applied(rig: &Rig, source: &str, project: &str) {
-    let loaded = rig.send("/api/behaviours", json!({ "source": source, "file": "readme.js" })).await;
+    let loaded = rig.send("/api/blueprints", json!({ "source": source, "file": "readme.js" })).await;
     let name = loaded["name"].as_str().unwrap();
-    let body = json!({ "behaviour": name, "project": project, "wait": true });
+    let body = json!({ "blueprint": name, "project": project, "wait": true });
     let applied = rig.send("/api/apply", body).await;
     assert_eq!(applied["finished"]["status"], "ok", "{applied}");
 }

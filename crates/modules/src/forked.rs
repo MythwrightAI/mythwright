@@ -46,23 +46,23 @@ pub fn start(meta: &Meta, cli: &str) -> String {
     format!(
         "// `{name}` ships written in Rust, at version {version}, so there is no JavaScript of it to copy.\n\
          // What is below is what it says of itself, exactly as the program that runs it says it: what it\n\
-         // takes, what it hears, what it may decide and hold, and what it ends with. A behaviour written\n\
+         // takes, what it hears, what it may decide and hold, and what it ends with. A blueprint written\n\
          // from it is started, heard and called as the one that ships is, so whatever starts it cannot\n\
          // tell them apart.\n\
          //\n\
          // `next` is yours to write. Keep each decision's key, and each agent's asking word, as the one\n\
          // that ships has them where work in hand must be found again after a stop; and end with what\n\
          // whatever calls it reads of what it said. To set your answers beside the one that ships, ask\n\
-         // it with the same view: `{cli} behaviour try {name} --view view.json`, and see its cases with\n\
-         // `{cli} behaviour cases {name}`. Its runs show what it decided, a step a decision (`{cli} run <id>`).\n\
-         // Behaviours that ship as JavaScript are models to read: `std/told` stands and hears, as a stage\n\
+         // it with the same view: `{cli} blueprint try {name} --view view.json`, and see its cases with\n\
+         // `{cli} blueprint cases {name}`. Its runs show what it decided, a step a decision (`{cli} run <id>`).\n\
+         // Blueprints that ship as JavaScript are models to read: `std/told` stands and hears, as a stage\n\
          // does; `std/proposal-round` is started for a piece of work and asks an agent, as a round does\n\
-         // (`{cli} behaviour show std/told --source`).\n\
+         // (`{cli} blueprint show std/told --source`).\n\
          //\n\
          // Loaded for one project, it is what begins there under `{name}` from then on, and every other\n\
          // project goes on with the one that ships:\n\
-         //   {cli} behaviour load {name} this.js --project <project>\n\
-         // and `{cli} behaviour remove {name} --project <project>` gives the project the one that ships back.\n\
+         //   {cli} blueprint load {name} this.js --project <project>\n\
+         // and `{cli} blueprint remove {name} --project <project>` gives the project the one that ships back.\n\
          \n\
          var meta = {meta_text};\n\
          \n\

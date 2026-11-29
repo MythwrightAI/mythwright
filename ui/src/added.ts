@@ -10,7 +10,7 @@
 // adds may hold, where one that is inserted stands, what filling a
 // column takes of whoever fills it, and whose a column is.
 //
-// A column's name is what records, files, views and behaviours know it
+// A column's name is what records, files, views and blueprints know it
 // by, and never changes: renaming a column is choosing its label
 // (`heading` in `table.ts`).
 
@@ -202,11 +202,11 @@ export function filling(field: Field, table: Shaped, held: string[]): { needs: N
  * Whose a column is, in a sentence for the foot of its menu: somebody's
  * who looks at the table, or what declared the table's (`by`: what that
  * is called, where it is known), which reads it, so that what it holds
- * and whether it is there are said there. Either way what behaviours
+ * and whether it is there are said there. Either way what blueprints
  * and files call it is said: its name, whatever it is headed by.
  */
 export function whose(field: Field, by?: string | null): { words: string; more: string } {
-  const called = `Behaviours and files call it ${field.name}.`;
+  const called = `Blueprints and files call it ${field.name}.`;
   if (field.added) return { words: 'A column somebody added to this table', more: called };
   const reads = by ? `This column is read by ${by}, which declares it` : 'This column is read by what declares the table';
   return { words: reads, more: `What it holds, and whether it is there, are changed where the table is declared. ${called}` };

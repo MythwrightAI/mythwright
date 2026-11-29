@@ -87,6 +87,7 @@ How to read the tables:
 | `PATCH /api/projects/{id}` | `projects:write` | Renames a project (`name`); its id stays. |
 | `DELETE /api/projects/{id}` | `projects:write`; `blueprints:run` while something runs for it; `admin` and `agents:write` while it has agents | Forgets a project into the Trash, leaving its files. |
 | `POST /api/projects/{id}/trust` | `admin` | Whether the project's own files may stand in for shipped blueprints: `trusted`. |
+| `POST /api/projects/{id}/move` | `projects:write`; `admin` outside the factory's own place for projects | Moves the project's folder to `to`, a whole path that is not there or is an empty folder; refused while something works in it, naming what. Answers the project, `moved` (where it was, whether it was copied, its worktrees) and `said`. |
 | `POST /api/projects/{id}/scan` | `projects:read` | Reads the project's folder again and says what changed. |
 | `GET /api/projects/{id}/tree` | `projects:read` | The project's files and folders, less what a private table keeps. |
 | `GET /api/projects/{id}/file` | `projects:read`, and the table's own for what one keeps | A text file at `path`: its `content`; `head` for only what it is. |
@@ -102,7 +103,7 @@ How to read the tables:
 | `GET /api/projects/{id}/git/{package}/{part}` | `projects:read`, `extensions:{package}` | What an installed package shows of the repository's hosting service. |
 | `GET /api/projects/{id}/branches` | `projects:read` | The repository's branches and remotes. |
 | `POST /api/projects/{id}/branches/fetch` | `projects:write`, `shell` | Fetches from the remotes, and lists the branches again. |
-| `POST /api/examples/{name}` | `blueprints:run` | Loads an example's behaviours into the factory, each kept as a version and made current. |
+| `POST /api/examples/{name}` | `blueprints:run` | Loads an example's blueprints into the factory, each kept as a version and made current. |
 | `GET /api/examples` | signed in | The examples that come with the program. |
 | `GET /api/workspaces` | `projects:read` | Lists workspaces and what is in each, and which is `usual`. |
 | `POST /api/workspaces` | `projects:write` | Makes a workspace: `name`. |
@@ -182,11 +183,11 @@ the rows of its tables. `{kind}` is `team`, `board`, `pipelines` or
 
 | Route | Scope | What it does |
 |---|---|---|
-| `POST /api/apply` | `blueprints:run` | Starts or updates an instance of a behaviour: `blueprint` (its name, or `name@version`), `params`, `key`, `project`. A text (`source`, `path`) is refused. |
+| `POST /api/apply` | `blueprints:run` | Starts or updates an instance of a blueprint: `blueprint` (its name, or `name@version`), `params`, `key`, `project`. A text (`source`, `path`) is refused. |
 | `GET /api/actions` | `blueprints:read` | Every action, event, function and name a blueprint can use. |
 | `GET /api/instances` | `blueprints:read` | Instances, by `project`, `live`, `roots`, `parent`, `blueprint`, `environment`, `limit`. |
 | `GET /api/instances/{id}` | `blueprints:read` | One instance: what it runs, recent runs, children and graph. |
-| `POST /api/instances/{id}/apply` | `blueprints:run` | Applies a running instance again as it is now; `wait`. With `take`, by what its behaviour's name finds now for its project (a project's own loaded since, or what ships once that is taken away). |
+| `POST /api/instances/{id}/apply` | `blueprints:run` | Applies a running instance again as it is now; `wait`. With `take`, by what its blueprint's name finds now for its project (a project's own loaded since, or what ships once that is taken away). |
 | `POST /api/instances/{id}/stop` | `blueprints:run` | Stops an instance and what it started. |
 | `GET /api/instances/{id}/versions` | `blueprints:read` | Every definition the instance was applied with, latest first. |
 | `GET /api/runs` | `blueprints:read` | Recent runs, by `instance` or `project`, up to `limit`. |
@@ -207,15 +208,15 @@ the rows of its tables. `{kind}` is `team`, `board`, `pipelines` or
 | `POST /api/comparisons/{name}/shares` | `blueprints:run` | Sets what share each way gets: `shares`, `why`. |
 | `PUT /api/comparisons/{name}/rule` | `blueprints:run` | Sets or clears the `rule` the shares follow. |
 | `POST /api/comparisons/{name}/end` | `blueprints:run` | Ends a comparison, keeping the way named in `goes`. |
-| `GET /api/behaviours` | `blueprints:read` | The behaviours the factory keeps, each with its current version; with `?project=`, also what that project keeps of its own (`own`). |
-| `POST /api/behaviours` | `blueprints:run`, and what the behaviour may use | Loads `source` as a behaviour (its `kind`, or the ending of its `file`) and keeps it as a version, made current: for the factory, or with `project` for that project alone, as its own. Its name may be one that ships, which it is then used in place of (`replaces`, the version that ships); `name`, where said, is what the text must call itself. |
-| `GET /api/behaviours/{name}` | `blueprints:read` | A behaviour's versions (those kept, each with the `projects` it is the own of, and the one that ships), which is current, what each says of itself, what it is `written` in for one that ships, and `models` to read for one in Rust; with `?project=`, what begins there under the name now (`finds`: `version`, `from`). |
-| `GET /api/behaviours/{name}/source` | `blueprints:read` | What to begin one of your own from: the text of one that ships as JavaScript or that is kept (with `?project=`, the project's own), or, for one in Rust (`written: rust`), what it says of itself as the start of a file whose `next` is to be written; with a script's `cases`. |
-| `DELETE /api/behaviours/{name}` | `blueprints:run` | Takes the factory's own under the name away, or with `?project=` that project's own: what begins there finds what ships (`finds`). The versions stay kept for what runs them. |
-| `PUT /api/behaviours/{name}/current` | `blueprints:run` | Makes a kept `version` the one what begins from now on asks (with `project`, there alone). |
-| `POST /api/behaviours/{name}/try` | `blueprints:read` | Asks it once with `view` (at `version`, or what `project` finds under the name, or its current one; one that ships among them): its answer, or why it is refused or failed. Nothing is done of it. |
-| `GET /api/projects/{id}/behaviours` | `blueprints:read` | The behaviours the project runs, or has its own of: each one's `name`, the `version` its newest instance runs, what it is `written` in (`rust`, `javascript`, `typescript`, `webassembly`) and where it is `from` (`program`, `package`, `factory`, `project`), what begins there under the name now (`finds`), what it says of itself (`meta`, its settings as `takes`), how many instances are `live`, its `instances` there with their `params`, `version` and `from`, and its latest `runs`; and how many `texts` (blueprints, not behaviours) run there. |
-| `POST /api/projects/{id}/behaviours/{name}/take` | `blueprints:run` | Applies again by hand each instance of the name that stands in the project and runs another version than the name finds there now, so each takes it: what each `was` and how it `took` it. |
+| `GET /api/blueprints` | `blueprints:read` | The blueprints the factory keeps, each with its current version; with `?project=`, also what that project keeps of its own (`own`). |
+| `POST /api/blueprints` | `blueprints:run`, and what the blueprint may use | Loads `source` as a blueprint (its `kind`, or the ending of its `file`) and keeps it as a version, made current: for the factory, or with `project` for that project alone, as its own. Its name may be one that ships, which it is then used in place of (`replaces`, the version that ships); `name`, where said, is what the text must call itself. |
+| `GET /api/blueprints/{name}` | `blueprints:read` | A blueprint's versions (those kept, each with the `projects` it is the own of, and the one that ships), which is current, what each says of itself, what it is `written` in for one that ships, and `models` to read for one in Rust; with `?project=`, what begins there under the name now (`finds`: `version`, `from`). |
+| `GET /api/blueprints/{name}/source` | `blueprints:read` | What to begin one of your own from: the text of one that ships as JavaScript or that is kept (with `?project=`, the project's own), or, for one in Rust (`written: rust`), what it says of itself as the start of a file whose `next` is to be written; with a script's `cases`. |
+| `DELETE /api/blueprints/{name}` | `blueprints:run` | Takes the factory's own under the name away, or with `?project=` that project's own: what begins there finds what ships (`finds`). The versions stay kept for what runs them. |
+| `PUT /api/blueprints/{name}/current` | `blueprints:run` | Makes a kept `version` the one what begins from now on asks (with `project`, there alone). |
+| `POST /api/blueprints/{name}/try` | `blueprints:read` | Asks it once with `view` (at `version`, or what `project` finds under the name, or its current one; one that ships among them): its answer, or why it is refused or failed. Nothing is done of it. |
+| `GET /api/projects/{id}/blueprints` | `blueprints:read` | The blueprints the project runs, or has its own of: each one's `name`, the `version` its newest instance runs, what it is `written` in (`rust`, `javascript`, `typescript`, `webassembly`) and where it is `from` (`program`, `package`, `factory`, `project`), what begins there under the name now (`finds`), what it says of itself (`meta`, its settings as `takes`), how many instances are `live`, its `instances` there with their `params`, `version` and `from`, and its latest `runs`; and how many `texts` (blueprints, not blueprints) run there. |
+| `POST /api/projects/{id}/blueprints/{name}/take` | `blueprints:run` | Applies again by hand each instance of the name that stands in the project and runs another version than the name finds there now, so each takes it: what each `was` and how it `took` it. |
 
 ## Environments, deploys and flags
 

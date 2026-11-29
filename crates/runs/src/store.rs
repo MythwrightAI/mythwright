@@ -85,6 +85,7 @@ impl StepStatus {
 #[derive(Clone, Debug, Serialize)]
 pub struct InstanceInfo {
     pub id: String,
+    #[serde(rename = "blueprint")]
     pub behaviour: String,
     pub revision: String,
     #[serde(skip)]

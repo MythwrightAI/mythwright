@@ -63,7 +63,7 @@ in it: what one wrote is listed in it (`.exported`), and a folder holding
 anything else is left as it is and the export refused. Written again with
 nothing changed, nothing is written.
 
-A behaviour decides the same with the action `docs.export`, into a folder of
+A blueprint decides the same with the action `docs.export`, into a folder of
 the project it is started for (`to`), as whoever started it, who holds
 `projects:write`: put it in a library's folder (`std/docs`) and `std/site`
 writes it out as web pages with the rest.
@@ -221,7 +221,7 @@ pub fn flag() -> String {
         "{cli} flag list <project>
 {cli} flag set <project> <flag> <environment> <value>
 {cli} flag unset <project> <flag> <environment>
-{cli} flag ways <project> <flag> --environment E --behaviour B --per P --param F
+{cli} flag ways <project> <flag> --environment E --blueprint B --per P --param F
 
 A feature flag is a row of a project's `flags` table: what it is called, what
 it is for, whose it is, the day it is to be taken out, and what kind of value
@@ -232,7 +232,7 @@ shop flags name=new-checkout kind=switch until=2027-01-31`).
 
 What a flag says in each environment is that environment's variable
 `FLAG_<NAME>` (`FLAG_NEW_CHECKOUT`), which an app the project deploys reads
-as it reads any setting, and a program a behaviour runs under the environment as the
+as it reads any setting, and a program a blueprint runs under the environment as the
 same variable: nothing is fetched and nothing is sent. Where the
 environment says nothing it is off. It is changed as a flag and never as a
 variable by itself, and each change is a line of the flag's row's history.
@@ -247,7 +247,7 @@ and asks. Turning one off, or narrower, never waits.
 A flag past its day is told to whose it is, once.
 
 `ways` starts a percentage flag as a comparison on real work: the
-behaviour `--behaviour` names, started for each thing its setting `--per`
+blueprint `--blueprint` names, started for each thing its setting `--per`
 names, given two ways, `on` for the flag's part of the things in that
 environment and `off` for the rest, each handed its word as its setting
 `--param`. What comes
@@ -259,16 +259,16 @@ of each way is counted and never scored (`help compare`)."
 pub fn behaviours() -> String {
     let cli = brand::CLI;
     format!(
-        "{cli} behaviour list [--project P]
-{cli} behaviour load [<name>] <file> [--project P] [--kind script|module]
-{cli} behaviour show <name> [--source] [--project P]
-{cli} behaviour cases <name>
-{cli} behaviour current <name> <version> [--project P]
-{cli} behaviour take <name> --project P
-{cli} behaviour remove <name> [--project P]
-{cli} behaviour try <name> --view <file> [--version V] [--project P]
+        "{cli} blueprint list [--project P]
+{cli} blueprint load [<name>] <file> [--project P] [--kind script|module]
+{cli} blueprint show <name> [--source] [--project P]
+{cli} blueprint cases <name>
+{cli} blueprint current <name> <version> [--project P]
+{cli} blueprint take <name> --project P
+{cli} blueprint remove <name> [--project P]
+{cli} blueprint try <name> --view <file> [--version V] [--project P]
 
-A behaviour is one function, `next(view)`, asked what is to be done next
+A blueprint is one function, `next(view)`, asked what is to be done next
 and answering with decisions, a wait or an end; it keeps nothing of its own
 and reaches nothing, so the same view always gives the same answer. One the
 factory keeps is written as JavaScript defining `function next(view)` and
@@ -326,13 +326,13 @@ time). One that throws, runs out, grows past its memory or its time fails
 its asking with a sentence that says which, and nothing else is touched.
 Listing and trying need `blueprints:read`; loading, making one current,
 taking and taking away, `blueprints:run`, and loading also what the
-behaviour may use, since it runs as whoever starts what it is used in.
+blueprint may use, since it runs as whoever starts what it is used in.
 
-`show` and `{cli} explain` say what a behaviour says of itself, one that
+`show` and `{cli} explain` say what a blueprint says of itself, one that
 ships (`std/review`) as well as one the factory keeps; `{cli} instance <id>`
 says it of what runs, and `{cli} run <id>` each decision a run made with the
 action it was decided as. To race one against another, name each as a way
-of a comparison (`help compare`). The guide `behaviours` (`docs/behaviours.md`,
+of a comparison (`help compare`). The guide `blueprints` (`docs/blueprints.md`,
 written out by `{cli} docs export`) says all of it with an example."
     )
 }
@@ -366,7 +366,7 @@ the factory keeps of a row for itself. Nothing in it is worked out.
 
 `export` writes the file from the rows, and from then on the file is kept
 with them: a row changed anywhere (the client, `{cli} record set`, a
-behaviour) has the file written again, at the next version. `apply` reads
+blueprint) has the file written again, at the next version. `apply` reads
 the file in the project's folder (or `--from FILE`, `-` for standard
 input), checks each row as a write of it would be checked, and writes
 every row it changes, adds and takes away as one write, or nothing: what

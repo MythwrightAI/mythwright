@@ -23,7 +23,7 @@ const UNWRITTEN: &str = "function next(view) {\n  throw new Error(";
 
 /// The text `name` is begun from, as `behaviour show <name> --source` hands it.
 pub(crate) async fn begun_from(rig: &Rig, name: &str) -> Value {
-    rig.read(&format!("/api/behaviours/{}/source", name.replace('/', "%2F"))).await
+    rig.read(&format!("/api/blueprints/{}/source", name.replace('/', "%2F"))).await
 }
 
 /// A behaviour of `name` that ships in Rust, made a project's own from
@@ -38,12 +38,12 @@ pub(crate) async fn written_from(rig: &Rig, name: &str, next: &str) -> String {
 
 /// Loads `source` as `project`'s own: what the daemon answered.
 pub(crate) async fn load_for(rig: &Rig, project: &str, source: &str) -> Value {
-    rig.send("/api/behaviours", json!({ "source": source, "file": "own.js", "project": project })).await
+    rig.send("/api/blueprints", json!({ "source": source, "file": "own.js", "project": project })).await
 }
 
 /// Takes `project`'s own of `name` away: what the daemon answered.
 pub(crate) async fn remove_for(rig: &Rig, project: &str, name: &str) -> Value {
-    let path = format!("/api/behaviours/{}?project={project}", name.replace('/', "%2F"));
+    let path = format!("/api/blueprints/{}?project={project}", name.replace('/', "%2F"));
     let (status, answer) = rig.call(reqwest::Method::DELETE, &path, Some(&rig.token), None).await;
     assert_eq!(status, reqwest::StatusCode::OK, "{answer}");
     answer
@@ -51,7 +51,7 @@ pub(crate) async fn remove_for(rig: &Rig, project: &str, name: &str) -> Value {
 
 /// What begins in `project` under `name` now: its version and whose it is.
 pub(crate) async fn finds(rig: &Rig, project: &str, name: &str) -> (String, String) {
-    let shown = rig.read(&format!("/api/behaviours/{}?project={project}", name.replace('/', "%2F"))).await;
+    let shown = rig.read(&format!("/api/blueprints/{}?project={project}", name.replace('/', "%2F"))).await;
     let finds = &shown["finds"];
     (finds["version"].as_str().unwrap_or_default().into(), finds["from"].as_str().unwrap_or_default().into())
 }
@@ -61,7 +61,7 @@ pub(crate) async fn running(rig: &Rig, project: &str) -> Vec<(String, String)> {
     let all = rig.read(&format!("/api/instances?project={project}&limit=1000")).await;
     let all = all["instances"].as_array().unwrap();
     all.iter()
-        .map(|one| (one["key"].as_str().unwrap().to_string(), one["behaviour"].as_str().unwrap().to_string()))
+        .map(|one| (one["key"].as_str().unwrap().to_string(), one["blueprint"].as_str().unwrap().to_string()))
         .collect()
 }
 
@@ -75,7 +75,7 @@ pub(crate) async fn runs_under(rig: &Rig, project: &str, key: &str) -> Vec<Strin
 /// over to have been: what the daemon answered.
 pub(crate) async fn take(rig: &Rig, project: &str, name: &str) -> Value {
     let mut updated = rig.follow("instance.updated");
-    let path = format!("/api/projects/{project}/behaviours/{}/take", name.replace('/', "%2F"));
+    let path = format!("/api/projects/{project}/blueprints/{}/take", name.replace('/', "%2F"));
     let took = rig.send(&path, json!({})).await;
     let now = format!("{name}@{}", took["version"].as_str().unwrap());
     // A carry waits for what the instance has in hand, and one asked for
@@ -86,7 +86,7 @@ pub(crate) async fn take(rig: &Rig, project: &str, name: &str) -> Value {
         crate::soon(&format!("{id} to take {now}"), async {
             loop {
                 let shown = rig.read(&format!("/api/instances/{id}")).await;
-                if shown["instance"]["behaviour"] == now.as_str() {
+                if shown["instance"]["blueprint"] == now.as_str() {
                     return;
                 }
                 updated.next().await.unwrap();
@@ -110,7 +110,7 @@ function next(view) {
   if (about.channel) {
     decided.push({ key: "own", do: "channel.post", with: { channel: about.channel, body: "Shop's own round has " + about.item + "." } });
   }
-  decided.push({ key: "shipped", do: "call", with: { behaviour: "std/lane-round@16", with: about } });
+  decided.push({ key: "shipped", do: "call", with: { blueprint: "std/lane-round@16", with: about } });
   var shipped = found(view, "shipped");
   if (!shipped || shipped.status === "in hand") return { do: decided };
   if (shipped.status === "failed") return { do: decided.concat([{ key: "failed", do: "fail", with: { message: shipped.why } }]) };
@@ -125,7 +125,7 @@ function next(view) {
 pub(crate) fn doing_as_it_ships(shipped: &str) -> String {
     format!(
         r#"function next(view) {{
-  var decided = [{{ key: "shipped", do: "call", with: {{ behaviour: "{shipped}", with: view.about }} }}];
+  var decided = [{{ key: "shipped", do: "call", with: {{ blueprint: "{shipped}", with: view.about }} }}];
   var shipped = (view.done || []).filter(function (one) {{ return one.key === "shipped"; }})[0];
   if (!shipped || shipped.status === "in hand") return {{ do: decided }};
   if (shipped.status === "failed") return {{ do: decided.concat([{{ key: "failed", do: "fail", with: {{ message: shipped.why }} }}]) }};
@@ -344,9 +344,9 @@ async fn a_stage_goes_on_as_it_ships_until_it_is_applied_again_and_then_runs_the
     move_card(&rig, &second, "ready", None).await;
     moved(&rig, &second, "done", 0).await;
     assert_eq!(asked_to_review(&rig).await.len(), 1, "the shop's own stage asks nobody");
-    let listed = rig.read("/api/projects/shop/behaviours").await;
+    let listed = rig.read("/api/projects/shop/blueprints").await;
     let reviewing =
-        listed["behaviours"].as_array().unwrap().iter().find(|one| one["name"] == "std/reviewing");
+        listed["blueprints"].as_array().unwrap().iter().find(|one| one["name"] == "std/reviewing");
     let reviewing = reviewing.unwrap();
     assert_eq!((reviewing["from"].clone(), reviewing["version"].clone()), (json!("project"), json!(version)));
     assert_eq!(reviewing["finds"]["from"], "project", "{reviewing}");

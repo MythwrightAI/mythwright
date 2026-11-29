@@ -492,7 +492,7 @@ function TopicsSide() {
  * not of a kind. The factory is the whole installation: what is running on
  * it, what has happened and how it is doing, across every project (each of
  * those views can be narrowed to one). The projects are what is worked
- * on, each with what runs in it under it (its Behaviours).
+ * on, each with what runs in it under it (its Blueprints).
  */
 function ResourcesSide() {
   // What is typed in the box narrows everything listed here, to what the panel has read (`panelseek.tsx`).

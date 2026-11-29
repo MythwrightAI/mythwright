@@ -15,7 +15,8 @@
 /* What stands over the box and outside it: what is waiting to go with the message (who can be named and
    what the bot takes, offered, stand over that, though they are drawn on the page's body). It lies over
    the foot of what was said and takes no room, so that nothing moves as it comes and goes and what is
-   written keeps its room; it begins where the box does. Under the channel the line that says who is writing is between the two, so this stands over that. */
+   written keeps its room; it begins where the box does. Under the channel the line that says who is writing is inside
+   the box, at its top; over a thread's box it is between the two, so this stands over that. */
 .composer-box { position: relative; }
 .composer-over { position: absolute; left: 0; right: 0; bottom: calc(100% + 4px); z-index: 8; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; pointer-events: none; }
 .composer-over > * { pointer-events: auto; }
@@ -31,7 +32,7 @@ body > .floated { position: fixed; right: auto; bottom: auto; z-index: 30; box-s
 .composer-over > .attaching > * { flex: none; }
 /* So the last thing said can be scrolled up clear of it: room at the list's foot, which moves nothing. Not in a
    thread, whose list is as tall as what is said in it and whose box follows it: room there would move the box. */
-.messages:not(.thread > .messages):has(~ .typing-edge + .composer .composer-over > .attaching) { padding-bottom: calc(12px * var(--density) + var(--waiting, 74px)); }
+.messages:not(.thread > .messages):has(~ .composer .composer-over > .attaching) { padding-bottom: calc(12px * var(--density) + var(--waiting, 74px)); }
 /* Written at length, in the panel, it is under what is written, at the foot of the box. */
 .composer.wide .composer-over { display: contents; }
 .composer.wide .composer-over > .attaching { order: 1; height: auto; padding: 8px 8px 0 0; flex-wrap: wrap; overflow: visible; background: none; }
@@ -104,13 +105,15 @@ body > .floated { position: fixed; right: auto; bottom: auto; z-index: 30; box-s
   .typing-dots i { animation: none; opacity: 0.8; }
 }
 
-/* Who is at work for a channel and not writing in it (`WorkingLine`): an element of no height before the line of who
-   is typing, its words lying over the right of that line's room, so that it takes no room and nothing moves as it
-   comes and goes. Quieter than who is typing, and never mistaken for it: no dots, and at the other end. */
+/* Who is at work for a channel and not writing in it (`WorkingLine`): an element of no height just before the line of
+   who is typing, at the top of the box, its words lying over the right of that line's room, so that it takes no room
+   and nothing moves as it comes and goes. Quieter than who is typing, and never mistaken for it: no dots, and at the
+   other end. It takes back the gap the box puts between the two, which would push the line down. */
 .working-room { position: relative; height: 0; min-width: 0; }
-.working-line { position: absolute; top: 0; right: calc(var(--said-side) + var(--said-pad)); max-width: 48%; height: calc(16px * var(--tall)); display: flex; gap: 10px; justify-content: flex-end; overflow: hidden; font-size: calc(11.5px * var(--size)); line-height: calc(16px * var(--tall)); color: var(--faint); white-space: nowrap; z-index: 1; }
+.composer-box > .working-room { order: -4; margin-bottom: -2px; }
+.working-line { position: absolute; top: 0; right: 4px; max-width: 48%; height: calc(16px * var(--tall)); display: flex; gap: 10px; justify-content: flex-end; overflow: hidden; font-size: calc(11.5px * var(--size)); line-height: calc(16px * var(--tall)); color: var(--faint); white-space: nowrap; z-index: 1; }
 .working-on { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 button.working-on { height: calc(16px * var(--tall)); padding: 0; border: 0; background: none; color: var(--faint); font: inherit; line-height: inherit; cursor: pointer; }
 button.working-on:hover { color: var(--dim); text-decoration: underline; }
 /* While it is there, who is typing gives way before it. */
-.working-room:has(.working-line) + .typing-edge { padding-right: calc(52% + var(--said-side) + var(--said-pad)); }
+.working-room:has(.working-line) + .typing-line { padding-right: calc(52% + 4px); }

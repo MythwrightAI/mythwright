@@ -17,11 +17,11 @@ fn one(key: &str, does: &str, with: Value) -> Value {
 }
 
 fn start(key: &str, named: &str, with: Value) -> Value {
-    one(key, "start", json!({ "behaviour": named, "as": key, "with": with }))
+    one(key, "start", json!({ "blueprint": named, "as": key, "with": with }))
 }
 
 fn call(key: &str, named: &str, with: Value) -> Value {
-    one(key, "call", json!({ "behaviour": named, "with": with }))
+    one(key, "call", json!({ "blueprint": named, "with": with }))
 }
 
 /// Starts what is over at once, and goes on.
@@ -86,7 +86,7 @@ fn under(view: &View) -> Value {
     let called = gave(view, "called").map_or(Value::Null, |called| called["name"].clone());
     let stages = [
         vec![read],
-        vec![one("called", "call", json!({ "behaviour": "test/beneath", "as": "called" }))],
+        vec![one("called", "call", json!({ "blueprint": "test/beneath", "as": "called" }))],
         vec![start("kept", "test/beneath", json!({}))],
     ];
     staged(view, &stages, json!({ "end": "done", "said": { "name": env["name"], "called": called } }))
@@ -96,7 +96,7 @@ fn under(view: &View) -> Value {
 /// what it starts under the one it names.
 fn targeted(view: &View) -> Value {
     let named = |key: &str, does: &str, environment: Option<&str>| {
-        let mut with = json!({ "behaviour": "test/beneath", "as": key });
+        let mut with = json!({ "blueprint": "test/beneath", "as": key });
         if let Some(environment) = environment {
             with["environment"] = json!(environment);
         }

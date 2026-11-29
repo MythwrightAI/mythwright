@@ -8,11 +8,11 @@
 // plan is written in by an agent's own credential as its agent would
 // have left it. Accepted, the feature comes to the cards its plan lists,
 // each saying in its drawer and its history that the factory's bot added
-// it from what that agent wrote, by way of the features' behaviour, and
+// it from what that agent wrote, by way of the features' blueprint, and
 // not whoever accepted it.
 //
 // And how a project comes by its features from its board's page: a line
-// of the gear's menu there, a switch, for whoever may apply a behaviour.
+// of the gear's menu there, a switch, for whoever may apply a blueprint.
 // Works has a board and a fleet and no features: the line is off and says
 // what features are, by the boxes on the screen and moving nothing;
 // pressed, the project has them, with the menu still open and the page
@@ -67,7 +67,7 @@ try {
   await cli('agent', 'add', 'planner', '--project', 'shop', '--adapter', 'builtin');
   // An agent writes a plan when its feature asks it to, so after what looks after the feature has begun:
   // written as soon as the feature was added, under load it came before that was listening, nobody heard
-  // who wrote it, and its cards said only that the features' behaviour added them (three runs in
+  // who wrote it, and its cards said only that the features' blueprint added them (three runs in
   // thirty-two, four at once on two processors).
   const featureBegun = async () =>
     JSON.parse((await cli('instances', '--all', '--json')).stdout).instances.some(
@@ -165,8 +165,8 @@ try {
   await page.screenshot({ path: `${out}/features-3-list.png` });
 
   // A card it came to says, in its drawer and its history, that the factory's bot added it from what the agent
-  // wrote, by way of the features' behaviour, which is said after as detail: not Ada, who applied the features and
-  // accepted the plan, and lent only the authority, and not the behaviour as who did it.
+  // wrote, by way of the features' blueprint, which is said after as detail: not Ada, who applied the features and
+  // accepted the plan, and lent only the authority, and not the blueprint as who did it.
   await page.locator('.nav [data-project="shop"]').getByText('Board', { exact: true }).click();
   await page.locator('.board .card', { hasText: "The cart's model" }).click();
   const card = drawerAtRest(page);
@@ -176,8 +176,8 @@ try {
   const addedLine = card.locator('.journey li', { hasText: from });
   await addedLine.waitFor();
   const said = await addedLine.locator('.journey-said').innerText();
-  expect(`the history to say the bot did it, the behaviour after it, got "${said}"`, said === `${from} · via std/feature`);
-  expect('the behaviour to be drawn as detail', (await addedLine.locator('.journey-via.faint').innerText()).trim() === '· via std/feature');
+  expect(`the history to say the bot did it, the blueprint after it, got "${said}"`, said === `${from} · via std/feature`);
+  expect('the blueprint to be drawn as detail', (await addedLine.locator('.journey-via.faint').innerText()).trim() === '· via std/feature');
   const added = await card.locator('p.faint', { hasText: /added .* by / }).innerText();
   expect(`the drawer to say who added it, got ${added}`, added.endsWith('by conductor from what planner wrote · via std/feature'));
   expect('nobody but the bot and the agent to be said to have added it', (await card.locator('.journey li', { hasText: 'Ada added it' }).count()) === 0 && (await card.locator('.journey li', { hasText: 'std/feature added it' }).count()) === 0);
@@ -196,18 +196,18 @@ try {
   const under = (id, on = page) => on.locator(`.nav [data-project="${id}"]`);
   // Its line has its menu after it for whoever may arrange the project (`views/outline.tsx`).
   const listsFeatures = (id, on = page) => under(id, on).locator(':scope > .tree > button.nav-item, :scope > .tree > .nav-line > button.nav-item', { hasText: /Features$/ });
-  // What runs in a project, as its Behaviours page says it, in a page of its own beside the one being looked at, which
-  // follows what begins and ends there; a behaviour's state on its row.
+  // What runs in a project, as its Blueprints page says it, in a page of its own beside the one being looked at, which
+  // follows what begins and ends there; a blueprint's state on its row.
   const uses = async (id, on = page) => {
     const beside = await on.context().newPage();
-    await beside.goto(`${url}/${id}/behaviours`);
+    await beside.goto(`${url}/${id}/blueprints`);
     await beside.locator('.rail').or(beside.getByLabel('Email')).first().waitFor();
     if ((await beside.getByLabel('Email').count()) > 0) await signIn(beside);
-    const list = beside.locator(`.behaviours-page[data-project="${id}"]`);
+    const list = beside.locator(`.blueprints-page[data-project="${id}"]`);
     await list.waitFor();
     return list;
   };
-  const stateOf = (list, name) => list.locator(`tr.behaviour-row[data-behaviour="${name}"] .behaviour-state`);
+  const stateOf = (list, name) => list.locator(`tr.blueprint-row[data-blueprint="${name}"] .blueprint-state`);
   // What is drawn of the gear's menu on a page: its lines by their words, and where everything is.
   const head = (on = page) => {
     const gear = on.locator('.view-head .head-acts').getByRole('button', { name: 'More for this page', exact: true });
@@ -263,7 +263,7 @@ try {
   const SAYS = 'Work bigger than a card, and cards put in order together: an agent says how it would be done and which cards wait on which, and you accept it.';
   const ON = 'On for this project. Stopping what runs it, under Activity, ends what it does and keeps what it made.';
 
-  // Somebody who may not apply a behaviour, on a page of their own: what they hold, as the daemon says it, without that.
+  // Somebody who may not apply a blueprint, on a page of their own: what they hold, as the daemon says it, without that.
   const reader = await browser.newContext({ viewport: { width: 1500, height: 900 }, colorScheme: process.env.SCHEME ?? 'dark' });
   const lesser = await reader.newPage();
   lesser.on('pageerror', (err) => problems.push(err.message));
@@ -315,8 +315,8 @@ try {
   expect('nothing to be said to have gone wrong', (await page.locator('.toast.bad').count()) === 0);
   await framed('with the line just turned on');
   expect('nothing of the page to move for the switch being pressed', (await places()) === before);
-  const fromTerminal = JSON.parse((await cli('instances', '--project', 'works', '--json')).stdout).instances.filter((one) => one.behaviour.split('@')[0] === 'std/features');
-  expect(`one instance of the features' behaviour to be alive for Works, told where its fleet reports; got ${JSON.stringify(fromTerminal.map((one) => one.params))}`, fromTerminal.length === 1 && fromTerminal[0].params.channel === 'works' && fromTerminal[0].params.project === 'works');
+  const fromTerminal = JSON.parse((await cli('instances', '--project', 'works', '--json')).stdout).instances.filter((one) => one.blueprint.split('@')[0] === 'std/features');
+  expect(`one instance of the features' blueprint to be alive for Works, told where its fleet reports; got ${JSON.stringify(fromTerminal.map((one) => one.params))}`, fromTerminal.length === 1 && fromTerminal[0].params.channel === 'works' && fromTerminal[0].params.project === 'works');
   await page.screenshot({ path: `${out}/features-5-gear-turned-on.png` });
   // Pressed again where the menu was opened while it was off, nothing is applied: it says that it is on.
   await line.click();
@@ -339,7 +339,7 @@ try {
   await page.screenshot({ path: `${out}/features-6-gear-on.png` });
   await page.keyboard.press('Escape');
   await menu.waitFor({ state: 'detached' });
-  expect('one instance of it still, however often the line was pressed', JSON.parse((await cli('instances', '--project', 'works', '--all', '--json')).stdout).instances.filter((one) => one.behaviour.split('@')[0] === 'std/features').length === 1);
+  expect('one instance of it still, however often the line was pressed', JSON.parse((await cli('instances', '--project', 'works', '--all', '--json')).stdout).instances.filter((one) => one.blueprint.split('@')[0] === 'std/features').length === 1);
 
   // Somebody who may not apply is told that it is on, on a page that followed it, and has nothing to press.
   await listsFeatures('works', lesser).waitFor();
@@ -395,7 +395,7 @@ try {
   await page.keyboard.press('Escape');
   await menu.waitFor({ state: 'detached' });
   // Read once the answer is in and what came of it is listed: a second asking would have reached the daemon long since.
-  const alive = JSON.parse((await cli('instances', '--project', 'works', '--json')).stdout).instances.filter((one) => one.behaviour.split('@')[0] === 'std/features');
+  const alive = JSON.parse((await cli('instances', '--project', 'works', '--json')).stdout).instances.filter((one) => one.blueprint.split('@')[0] === 'std/features');
   expect(`the daemon to have been asked once for three presses, and one instance of it to be alive; asked ${asked} times, ${alive.length} alive`, asked === 1 && alive.length === 1);
   await page.unroute('**/api/projects/works/starts');
   const kept = JSON.parse((await cli('record', 'list', 'works', 'features', '--json')).stdout).records ?? [];

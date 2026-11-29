@@ -1,4 +1,4 @@
-// What a test's text says, played as a behaviour (`texted.rs`): its steps
+// What a test's text says, played as a blueprint (`texted.rs`): its steps
 // decided one after another under their names, each with what it was
 // written to be done with, its holes filled from what the run has done.
 
@@ -119,7 +119,7 @@ Reading.prototype.primary = function () {
   if (this.eat("(")) {
     var args = [];
     if (!this.eat(")")) { do { args.push(this.ternary()); } while (this.eat(",")); if (!this.eat(")")) throw new Error("a call never closed"); }
-    if (!CALLED[n]) throw new Error("`" + n + "()` is no function a behaviour of the suite's own reads");
+    if (!CALLED[n]) throw new Error("`" + n + "()` is no function a blueprint of the suite's own reads");
     return CALLED[n].apply(null, args);
   }
   var v = this.scope[n];
@@ -234,7 +234,7 @@ function next(view) {
       decision.with = render(step.with || {}, scope);
     } else {
       decision.do = step.call ? "call" : "start";
-      decision.with = { behaviour: render(step.call || step.spawn, scope), with: render(step.with || {}, scope) };
+      decision.with = { blueprint: render(step.call || step.spawn, scope), with: render(step.with || {}, scope) };
       if (step.as !== undefined) decision.with.as = render(step.as, scope);
       if (step.environment !== undefined) decision.with.environment = render(step.environment, scope);
     }

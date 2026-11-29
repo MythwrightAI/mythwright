@@ -82,7 +82,7 @@ pub(crate) fn register(registry: &mut Registry, studio: &Studio) {
         .arg(
             "asker",
             T::String,
-            "who asked: an agent by its name or its actor says it, with this behaviour after it; anybody else, or \
+            "who asked: an agent by its name or its actor says it, with this blueprint after it; anybody else, or \
              nothing, and the factory's bot says it",
         )
         .arg(

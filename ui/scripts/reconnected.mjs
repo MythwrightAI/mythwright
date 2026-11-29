@@ -1,6 +1,6 @@
 // What a page shows of a run that ended while it was not hearing the
 // daemon. What the runner says of its runs and steps is passed on as it is
-// said and kept only where a behaviour hears it, so the stream that goes on
+// said and kept only where a blueprint hears it, so the stream that goes on
 // after a reconnect cannot hand that over: it says first that it is behind
 // (`behind`, with the topics), and whatever follows one of them reads again.
 // A run of a handler is begun and shown under way on Activity, the page
@@ -17,7 +17,7 @@ import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { promisify } from 'node:util';
 import { chromium } from 'playwright-core';
-import { behaviour, loaded } from './behaved.mjs';
+import { blueprint, loaded } from './behaved.mjs';
 import { endsWithThis } from './ends.mjs';
 import { unfoldAll } from './folded.mjs';
 import { saysWhere } from './where.ts';
@@ -96,7 +96,7 @@ try {
   await cli('project', 'create', '--bare', 'Shop');
   // A handler whose run waits until it is told to go on: nothing hears what
   // the runner says of it, so all of that is passed on and kept nowhere.
-  await loaded(cli, home, behaviour({ name: 'waits', on: { begun: { hears: { on: 'go.on' }, steps: [{ key: 'hold', do: 'wait', with: { event: 'go.end' } }] } } }));
+  await loaded(cli, home, blueprint({ name: 'waits', on: { begun: { hears: { on: 'go.on' }, steps: [{ key: 'hold', do: 'wait', with: { event: 'go.end' } }] } } }));
   const applied = JSON.parse((await cli('apply', 'waits', '--key', 'waits', '--project', 'shop', '--json')).stdout);
   const runs = async () => JSON.parse((await cli('runs', '--instance', applied.instance, '--json')).stdout).runs;
 

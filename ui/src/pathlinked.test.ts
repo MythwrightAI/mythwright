@@ -94,7 +94,7 @@ test('the files a project page has read say whether a path is one, and nothing w
   assert.equal(inTree(entries, 'docs'), 'not');
   assert.equal(inTree(entries, 'docs/y.md'), 'not');
   assert.equal(inTree(undefined, 'docs/x.md'), 'unknown');
-  // What the factory keeps of a project's own behaviours is in no list of its folder.
+  // What the factory keeps of a project's own blueprints is in no list of its folder.
   assert.equal(inTree(entries, '@blueprints/fleet.bp'), 'unknown');
 });
 

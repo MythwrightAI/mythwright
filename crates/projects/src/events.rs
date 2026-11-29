@@ -39,6 +39,35 @@ pub fn events() -> Vec<EventSpec> {
         .field("was", String, "what it was called")
         .field("by", String, "who called it so, as an actor"),
         EventSpec::new(
+            "project.moving",
+            "A project's folder is to be moved, and nothing is yet: written down before anything is done, so that \
+             a daemon stopped in the middle finishes the move as it starts. Kept with its row, in the factory's own \
+             journal.",
+        )
+        .field("project", String, "its id")
+        .field("path", String, "where its folder is to go")
+        .field("was", String, "where its folder is")
+        .field("by", String, "who asked, as an actor"),
+        EventSpec::new(
+            "project.moved",
+            "A project's folder was moved, and its row says where it is now: everything that asks where the \
+             project is goes there from now on, and what follows the folder follows it there. Kept with its row.",
+        )
+        .field("project", String, "its id")
+        .field("path", String, "where its folder is now")
+        .field("was", String, "where it was")
+        .field("copied", Bool, "it went to another disk, and was copied there and the old folder removed")
+        .field("by", String, "who asked, as an actor")
+        .maybe("finished", Bool, "that a daemon stopped in the middle of the move finished it as it started"),
+        EventSpec::new(
+            "project.unmoved",
+            "A move of a project's folder that was begun could not be made: the folder is where it was, and its \
+             row says so. Kept with its row.",
+        )
+        .field("project", String, "its id")
+        .field("path", String, "where its folder is, as it was")
+        .field("why", String, "what stopped it"),
+        EventSpec::new(
             "project.trusted",
             "A project made of a folder that was there before it was trusted: its factory's owner said so.",
         )

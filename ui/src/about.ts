@@ -11,7 +11,7 @@
 //
 // A tab is known by a word, which is what the page keeps as the tab that
 // shows and what its address says after the `#` (`/about#technical`); a
-// guide read under Docs is `docs/<guide>` (`/about#docs/behaviours`).
+// guide read under Docs is `docs/<guide>` (`/about#docs/blueprints`).
 
 /** The tabs of the page, in the order they are drawn. */
 export const ABOUT_TABS = ['about', 'docs', 'technical'] as const;
@@ -51,7 +51,7 @@ export function guideShown(guides: Guide[], chosen: string | null | undefined): 
 }
 
 /**
- * The guide a link in a guide leads to (`behaviours.md`, `./views.md#a-table`):
+ * The guide a link in a guide leads to (`blueprints.md`, `./views.md#a-table`):
  * one of those listed, by its file's name; nothing for anything else
  * (`../README.md`, which no copy of the program carries).
  */

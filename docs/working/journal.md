@@ -77,6 +77,12 @@ each point and restarted, then compared with a run never stopped.
   (`Journal::write`, `journal::together`): events are emitted inside the
   write, numbered there, heard by followers once it commits. After any stop
   both exist or neither. Never write and then call `emit`.
+- What is held in memory of what a write says is changed in the write,
+  by `Writing::once_kept`: done on the database's thread once it is kept
+  and before any follower is told, not at all where it is not. Changed
+  after `write` answers, whoever heard the event and asked at once found
+  what was there before (`modules::Kept`: a project's own blueprint told
+  current and the one before it run, seen on the hosted machines).
 - The runner does this for every run, step and instance it writes as begun,
   ended, settled, stopped or carried over (`runs::together`, `to_say`).
 - Records go through `studio::whole` (`Say`, `Collections::add_saying`,

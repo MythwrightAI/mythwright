@@ -75,7 +75,7 @@ import { askRemoval, menuOpener, openHistory, openMenu } from './agentmenu.mjs';
 import { agentsPage, linesCrowded, themeHeld } from './apart.mjs';
 import { DRAWER_AT_REST, drawerAtRest, watchComing, watchLeaving, toolsAtRest } from './drawer.mjs';
 import { talliesFor, SIZES } from './agentstandin.mjs';
-import { behaviour, loaded } from './behaved.mjs';
+import { blueprint, loaded } from './behaved.mjs';
 import { endsWithThis } from './ends.mjs';
 import { litAs } from './lit.mjs';
 import { fillsPage } from './filled.mjs';
@@ -122,7 +122,7 @@ printf '{"kind":"end","text":"Counted.","cost":%s,"in":%s,"out":%s}\\n' "$cost" 
 );
 await chmod(tells, 0o755);
 // A piece of work for the one that tells what its turns took, asked by a step and by no message.
-const ASKS = behaviour({
+const ASKS = blueprint({
   name: 'asks',
   version: 1,
   description: 'Asks an agent for a piece of work.',

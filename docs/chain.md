@@ -141,7 +141,7 @@ nothing itself.
 
 ## Fleets already running
 
-A running fleet keeps the blueprint texts it was applied with until it is
+A running fleet keeps the version of each blueprint it was applied with until it is
 applied again taking what ships (`--take` of `mw apply`, or **Apply it
 again** on the fleet's page in the client, where it is said to be behind). Until then nothing of the chain applies. A board from
 before that keeps no `rung` field on its cards has a rung act and tells as

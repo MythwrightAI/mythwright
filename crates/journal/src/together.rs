@@ -64,6 +64,8 @@ pub struct Writing<'a> {
     /// this write is kept, in the order it was said, each with whether
     /// it is kept there or only passed on.
     after: Vec<(Journal, String, Source, Value, bool)>,
+    /// What is done once this write is kept ([`Writing::once_kept`]).
+    once_kept: Vec<Box<dyn FnOnce()>>,
 }
 
 impl<'a> Writing<'a> {
@@ -149,6 +151,15 @@ impl<'a> Writing<'a> {
         let seq = event.seq;
         self.said.push((event, kept));
         Ok(seq)
+    }
+
+    /// Has `effect` done once everything written here is kept, on the
+    /// database's thread, and not at all where it is not: before whoever
+    /// follows is told of anything said here. For what is held in memory
+    /// of what is written, so that whoever is told of an event finds what
+    /// it says in place, never what was there before.
+    pub fn once_kept(&mut self, effect: impl FnOnce() + 'static) {
+        self.once_kept.push(Box::new(effect));
     }
 
     /// How many events have been said here so far.
@@ -242,6 +253,7 @@ impl Journal {
                 drew: Vec::new(),
                 said: Vec::new(),
                 after: Vec::new(),
+                once_kept: Vec::new(),
             };
             let did = match work(&mut writing) {
                 Ok(did) => did,
@@ -250,7 +262,8 @@ impl Journal {
                     return Err(err);
                 }
             };
-            let (said, run, drew, after) = (writing.said, writing.run, writing.drew, writing.after);
+            let (said, run, drew, after, once_kept) =
+                (writing.said, writing.run, writing.drew, writing.after, writing.once_kept);
             // Said after the place the journal shut at: it is no part of
             // what happened, and neither is what was written with it.
             if !(said.is_empty() && after.is_empty()) && inner.shut.is() {
@@ -259,6 +272,14 @@ impl Journal {
             }
             transaction.commit()?;
             inner.put_back(before, run, drew);
+            // Asked for before the events' own, so done before anybody is told.
+            for effect in once_kept {
+                crate::gather::then(move |kept| {
+                    if kept {
+                        effect();
+                    }
+                });
+            }
             // Each asked whether it is the place, though the first may
             // be: they are kept together, and are all before it.
             let mut kept = Vec::with_capacity(said.len());

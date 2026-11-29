@@ -1,4 +1,4 @@
-/* What is asked in the drawer beside a behaviour's text: the ways its
+/* What is asked in the drawer beside a blueprint's text: the ways its
    starting is compared by, and what it is applied with. Each thing asked is
    a label, the box under it and what it means under that, and takes the
    width it is given and no more: a select is as wide as its longest
@@ -27,7 +27,7 @@
   position: sticky; bottom: -14px; z-index: 1; display: flex; justify-content: flex-end; gap: 8px;
   margin: 0 -14px -14px; padding: 12px 14px 14px; background: var(--bg1); border-top: 1px solid var(--line);
 }
-/* What a behaviour is applied with. One of two is pressed, and is as wide as its words. */
+/* What a blueprint is applied with. One of two is pressed, and is as wide as its words. */
 .applying-choice { justify-self: start; }
 .applying .comparing-said > :first-child { margin-top: 0; }
 /* A rule its shares grow by: a part of its own, under the ways. */

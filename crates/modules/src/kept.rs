@@ -160,7 +160,10 @@ pub struct Kept {
     /// What ships, by name: a name with a `/` is kept only as one of them
     /// is called, and never at a version one of them has.
     ships: OnceLock<Arc<dyn Behaviours>>,
-    rows: Mutex<Rows>,
+    /// What is kept, as it is: changed by a write once it is kept and
+    /// before whoever follows hears of it ([`journal::Writing::once_kept`]),
+    /// so that whoever is told a version is current finds it current.
+    rows: Arc<Mutex<Rows>>,
     /// Those compiled since the start, by `name@version`.
     compiled: Mutex<HashMap<String, Arc<dyn Behaviour>>>,
     /// Held from reading the rows to writing them, by each change: two
@@ -213,7 +216,7 @@ impl Kept {
             journal,
             loads,
             ships: OnceLock::new(),
-            rows: Mutex::new(Rows { versions, current, own }),
+            rows: Arc::new(Mutex::new(Rows { versions, current, own })),
             compiled: Mutex::new(warmed),
             changing: tokio::sync::Mutex::default(),
         })
@@ -265,8 +268,8 @@ impl Kept {
         let text = source.to_string();
         let behaviour = tokio::task::spawn_blocking(move || loads.load(kind, &text))
             .await
-            .map_err(|_| Error::internal("loading the behaviour stopped before it was done"))?
-            .map_err(|why| Error::invalid(format!("the behaviour was not loaded: {why}")))?;
+            .map_err(|_| Error::internal("loading the blueprint stopped before it was done"))?
+            .map_err(|why| Error::invalid(format!("the blueprint was not loaded: {why}")))?;
         let mut meta = behaviour.meta().clone();
         let words = read_words(&meta, handed)?;
         // A version its meta did not say is the hash of what it is: its
@@ -289,7 +292,7 @@ impl Kept {
         let replaces = self.shipped(&meta.name);
         if meta.name.contains('/') && replaces.is_none() {
             return Err(Error::invalid(format!(
-                "`{}` is no behaviour that ships here: a behaviour of the factory's own or a project's own is \
+                "`{}` is no blueprint that ships here: a blueprint of the factory's own or a project's own is \
                  called by a name with no `/`, or by the name of one that ships (`std/…`), which it is then used \
                  in place of",
                 meta.name
@@ -349,11 +352,21 @@ impl Kept {
                 json!({ "name": name, "version": version, "was": was, "by": row.by, "project": project });
             let (at2, source) = (at.clone(), Source::actor(by.actor()));
             let project = project.map(str::to_string);
+            let rows = self.rows.clone();
             self.journal
                 .write(move |writing| {
+                    let (at, owner, named, to) =
+                        (at2.clone(), project.clone(), name.clone(), version.clone());
+                    writing.once_kept(move || {
+                        let mut rows = rows.lock().expect("behaviours lock");
+                        rows.versions.entry(at).or_insert(row);
+                        if current {
+                            point(&mut rows, owner.as_deref(), &named, Some(to));
+                        }
+                    });
                     if new {
                         writing.keep(VERSIONS, &at2, &kept)?;
-                        writing.say("behaviour.loaded", source.clone(), loaded)?;
+                        writing.say("blueprint.loaded", source.clone(), loaded)?;
                     }
                     if current {
                         let pointer = json!({ "version": version, "project": project, "name": name });
@@ -361,18 +374,12 @@ impl Kept {
                             Some(project) => writing.keep(OWN, &own_key(project, &name), &pointer)?,
                             None => writing.keep(CURRENT, &name, &json!({ "version": version }))?,
                         }
-                        writing.say("behaviour.current", source, said)?;
+                        writing.say("blueprint.current", source, said)?;
                     }
                     Ok(())
                 })
                 .await?;
         }
-        let mut rows = self.rows.lock().expect("behaviours lock");
-        rows.versions.entry(at.clone()).or_insert(row);
-        match project {
-            Some(project) => rows.own.insert((project.to_string(), meta.name.clone()), meta.version.clone()),
-            None => rows.current.insert(meta.name.clone(), meta.version.clone()),
-        };
         let behaviour = versioned(behaviour, &meta.version);
         self.compiled.lock().expect("behaviours lock").insert(at, behaviour);
         Ok(Loaded {
@@ -419,21 +426,21 @@ impl Kept {
             json!({ "name": name, "version": version, "was": was, "by": by_actor, "project": project });
         let (name2, version2, source) = (name.to_string(), version.to_string(), Source::actor(by_actor));
         let project2 = project.map(str::to_string);
+        let rows = self.rows.clone();
         self.journal
             .write(move |writing| {
+                let (owner, named, to) = (project2.clone(), name2.clone(), version2.clone());
+                writing.once_kept(move || {
+                    point(&mut rows.lock().expect("behaviours lock"), owner.as_deref(), &named, Some(to));
+                });
                 let pointer = json!({ "version": version2, "project": project2, "name": name2 });
                 match &project2 {
                     Some(project) => writing.keep(OWN, &own_key(project, &name2), &pointer)?,
                     None => writing.keep(CURRENT, &name2, &json!({ "version": version2 }))?,
                 }
-                writing.say("behaviour.current", source, said).map(|_| ())
+                writing.say("blueprint.current", source, said).map(|_| ())
             })
             .await?;
-        let mut rows = self.rows.lock().expect("behaviours lock");
-        match project {
-            Some(project) => rows.own.insert((project.to_string(), name.to_string()), version.to_string()),
-            None => rows.current.insert(name.to_string(), version.to_string()),
-        };
         Ok(())
     }
 
@@ -452,8 +459,8 @@ impl Kept {
         };
         let Some(was) = was else {
             return Err(Error::not_found(match project {
-                Some(project) => format!("`{project}` has no behaviour of its own called `{name}`"),
-                None => format!("the factory keeps no behaviour called `{name}` that is current"),
+                Some(project) => format!("`{project}` has no blueprint of its own called `{name}`"),
+                None => format!("the factory keeps no blueprint called `{name}` that is current"),
             }));
         };
         let after = match project {
@@ -465,20 +472,20 @@ impl Kept {
         let said = json!({ "name": name, "version": was, "project": project, "by": by_actor, "now": after });
         let (name2, source, project2) =
             (name.to_string(), Source::actor(by_actor), project.map(str::to_string));
+        let rows = self.rows.clone();
         self.journal
             .write(move |writing| {
+                let (owner, named) = (project2.clone(), name2.clone());
+                writing.once_kept(move || {
+                    point(&mut rows.lock().expect("behaviours lock"), owner.as_deref(), &named, None);
+                });
                 match &project2 {
                     Some(project) => writing.forget(OWN, &own_key(project, &name2))?,
                     None => writing.forget(CURRENT, &name2)?,
                 }
-                writing.say("behaviour.removed", source, said).map(|_| ())
+                writing.say("blueprint.removed", source, said).map(|_| ())
             })
             .await?;
-        let mut rows = self.rows.lock().expect("behaviours lock");
-        match project {
-            Some(project) => rows.own.remove(&(project.to_string(), name.to_string())),
-            None => rows.current.remove(name),
-        };
         Ok(was)
     }
 
@@ -608,7 +615,7 @@ pub async fn asked(behaviour: Arc<dyn Behaviour>, view: &Value) -> Result<Value>
         (behaviour, answer)
     })
     .await
-    .map_err(|_| Error::internal("asking the behaviour stopped before it was done"))?;
+    .map_err(|_| Error::internal("asking the blueprint stopped before it was done"))?;
     let (behaviour, answer) = came;
     let meta = behaviour.meta();
     Ok(match answer {
@@ -661,13 +668,13 @@ fn read_words(meta: &behaviour::Meta, handed: &BTreeMap<String, String>) -> Resu
         let Some(text) = handed.get(name) else {
             return Err(Error::invalid(format!(
                 "`{}` reads the words file `{name}`, which was not handed with it: put it in `prompts/` beside the \
-                 behaviour's file, where `behaviour load` finds it",
+                 blueprint's file, where `blueprint load` finds it",
                 meta.name
             )));
         };
         if text.len() > MOST_WORDS {
             return Err(Error::invalid(format!(
-                "the words file `{name}` is {} bytes, and one handed with a behaviour is at most {MOST_WORDS}",
+                "the words file `{name}` is {} bytes, and one handed with a blueprint is at most {MOST_WORDS}",
                 text.len()
             )));
         }
@@ -681,15 +688,26 @@ fn unkept(rows: &HashMap<String, Version>, name: &str, version: Option<&str>) ->
         rows.values().filter(|one| one.name == name).map(|one| one.version.as_str()).collect();
     match (version, has.is_empty()) {
         (_, true) => {
-            format!("no behaviour called `{name}` is kept here: load one with `mw behaviour load <file>`")
+            format!("no blueprint called `{name}` is kept here: load one with `mw blueprint load <file>`")
         }
         (Some(version), false) => {
             format!("`{name}` has no version {version} kept; it has {}", has.join(", "))
         }
         // Kept for a project alone, or taken away: nothing is current for
         // the factory, which is as though nothing were kept of it here.
-        (None, false) => format!("no behaviour called `{name}` is current for the factory here"),
+        (None, false) => format!("no blueprint called `{name}` is current for the factory here"),
     }
+}
+
+/// Has `project` (none: the factory) run `version` of `name` from now, or
+/// nothing of its own (`None`).
+fn point(rows: &mut Rows, project: Option<&str>, name: &str, version: Option<String>) {
+    match (project, version) {
+        (Some(project), Some(version)) => rows.own.insert((project.to_string(), name.to_string()), version),
+        (Some(project), None) => rows.own.remove(&(project.to_string(), name.to_string())),
+        (None, Some(version)) => rows.current.insert(name.to_string(), version),
+        (None, None) => rows.current.remove(name),
+    };
 }
 
 impl Behaviours for Kept {

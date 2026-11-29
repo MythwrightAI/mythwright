@@ -8,7 +8,7 @@ do better told something else. A benchmark answers that for somebody
 else's work. This answers it for yours: two setups side by side, each
 given a share of the cards that come to be worked, everything each spends
 and comes to counted under its name, and the numbers laid out together for
-you to read. Nothing is written in any behaviour for it, and nothing is
+you to read. Nothing is written in any blueprint for it, and nothing is
 scored: Mythwright counts, and which setup did better is yours to say.
 
 ## 1. Two setups, as two rows

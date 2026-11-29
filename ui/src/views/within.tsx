@@ -42,7 +42,7 @@ export function rowsOf(project: string, name: string): Kept {
 }
 
 /** Opens a record of any table: a document as its file, anything else as the table it is a row of. */
-function open(project: string, table: Collection, row: Row): void {
+export function open(project: string, table: Collection, row: Row): void {
   if (table.store === 'documents') openTab({ kind: 'file', project, path: fileOf(table, row) });
   else if (table.store === 'mockups') openTab({ kind: 'mockups', project, name: table.name });
   else openTab({ kind: 'table', project, name: table.name });
@@ -54,14 +54,15 @@ function one(name: string): string {
 }
 
 /**
- * Makes a record of `table` that names the record `id` by `field`, called
- * `title`: a quarter of this year, written from under the year. A document
- * is a file where its title says, as one made from its library is.
+ * Makes a record of `table` that names the record `id` by `field`
+ * (`names`; nothing, for one that names nothing), called `title`: a
+ * quarter of this year, written from under the year. A document is a file
+ * where its title says, as one made from its library is.
  */
-async function add(project: string, table: Collection, field: string, id: string, title: string): Promise<Row | undefined> {
+export async function add(project: string, table: Collection, names: { field: string; id: string } | null, title: string): Promise<Row | undefined> {
   const called = titleField(table.fields)?.name ?? 'title';
-  const several = table.fields.find((each) => each.name === field)?.kind === 'records';
-  const fields: Record<string, unknown> = { [called]: title, [field]: several ? [id] : id };
+  const fields: Record<string, unknown> = { [called]: title };
+  if (names) fields[names.field] = table.fields.find((each) => each.name === names.field)?.kind === 'records' ? [names.id] : names.id;
   const place = table.store === 'documents' && table.fields.some((each) => each.name === 'path') ? placeFor(title, '') : null;
   if (place) fields.path = place;
   return attempt(() => api.addRecord(project, table.name, fields));
@@ -97,7 +98,7 @@ function Naming({ project, table, field, id, alone }: { project: string; table: 
   if (rows === null) return <div class="within-none faint">Reading {table.name}</div>;
   const mine = naming(rows, field, id);
   const deeper = opensInto(project, table.name);
-  // What is said of each beside what it is called: the day it is of, where it has one.
+  // What is said of each beside what it is called: the day it is of, where it has one and is not called by it.
   const day = table.fields.find((each) => each.kind === 'date');
   return (
     <section class="within-table" aria-label={table.name}>
@@ -128,7 +129,7 @@ function Naming({ project, table, field, id, alone }: { project: string; table: 
               <button class="within-name truncate" title={`Open this one of ${table.name}`} onClick={() => open(project, table, row)}>
                 {words}
               </button>
-              {day && said(row.data[day.name]) && <span class="faint">{said(row.data[day.name])}</span>}
+              {day && said(row.data[day.name]) && !words.includes(said(row.data[day.name])) && <span class="faint">{said(row.data[day.name])}</span>}
               <span class="within-of faint">{table.name}</span>
             </div>
             {isOpen && <Within project={project} name={table.name} id={row.id} />}
@@ -147,7 +148,7 @@ function Naming({ project, table, field, id, alone }: { project: string; table: 
             const title = writing.trim();
             if (title === '') return setWriting(null);
             setWriting(null);
-            if (await add(project, table, field, id, title)) held.read();
+            if (await add(project, table, { field, id }, title)) held.read();
           }}
         >
           <span class="within-turn" aria-hidden="true" />

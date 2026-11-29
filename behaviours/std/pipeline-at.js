@@ -2,7 +2,7 @@
 // the time of day it says with its zone (`02:00 Europe/Zagreb`). Started
 // for each such row by `std/pipeline`, which hears it and runs the row's
 // pipeline. A time that came while the factory was stopped is said once,
-// as it is back. What `blueprints/std/pipeline-at.bp` did, as a behaviour.
+// as it is back. What `blueprints/std/pipeline-at.bp` did, as a blueprint.
 
 var meta = {
   name: "std/pipeline-at",

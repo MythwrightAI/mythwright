@@ -111,8 +111,8 @@ export interface ProjectHas {
   tables: Named[];
   libraries: Named[];
   mockups: Named[];
-  /** Whether its Behaviours line is listed: for whoever may read what runs. */
-  behaviours?: boolean;
+  /** Whether its Blueprints line is listed: for whoever may read what runs. */
+  blueprints?: boolean;
   /** Its files where its Repo line is listed, as far as they were read; nothing where it has no such line. */
   files: Filed[] | null;
   /** The names of its environments, where it has any. */
@@ -132,7 +132,7 @@ export const ofProject = {
   table: (id: string, name: string) => `project:${id}:table:${name}`,
   library: (id: string, name: string) => `project:${id}:library:${name}`,
   mockups: (id: string, name: string) => `project:${id}:mockups:${name}`,
-  behaviours: (id: string) => `project:${id}:behaviours`,
+  blueprints: (id: string) => `project:${id}:blueprints`,
   files: (id: string) => `project:${id}:repo`,
   git: (id: string) => `project:${id}:git`,
   environments: (id: string) => `project:${id}:environments`,
@@ -175,7 +175,7 @@ export function projectItem(has: ProjectHas): Item {
     lines.set('environments', { id: ofProject.environments(id), says: ['Environments', ...has.environments] });
   }
   if (has.pipelines) lines.set('pipelines', { id: ofProject.pipelines(id), says: ['Pipelines'] });
-  if (has.behaviours) lines.set('behaviours', { id: ofProject.behaviours(id), says: ['Behaviours'] });
+  if (has.blueprints) lines.set('blueprints', { id: ofProject.blueprints(id), says: ['Blueprints'] });
   if (has.git) lines.set('git', { id: ofProject.git(id), says: ['Git'] });
   if (has.files) lines.set('repo', { id: ofProject.files(id), says: ['Repo'], under: filesUnder(id, has.files, '') });
   const listed = keysOf({
@@ -185,7 +185,7 @@ export function projectItem(has: ProjectHas): Item {
     mockups: has.mockups.map((one) => one.name),
     environments: lines.has('environments'),
     pipelines: lines.has('pipelines'),
-    behaviours: lines.has('behaviours'),
+    blueprints: lines.has('blueprints'),
     git: lines.has('git'),
     repo: lines.has('repo'),
   });

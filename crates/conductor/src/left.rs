@@ -65,7 +65,7 @@ impl Engine {
         let error = why;
         let ended = json!({
             "flow": whole.flow,
-            "behaviour": behaviour,
+            "blueprint": behaviour,
             "status": RunStatus::Cancelled.as_str(),
             "duration_ms": now - whole.started,
             "error": error,
@@ -96,8 +96,8 @@ fn kept_nothing(info: &crate::InstanceInfo) -> String {
     let cli = brand::CLI;
     if behaviour::of_source(&info.source).is_none() && behaviour::split(&info.behaviour).is_none() {
         return format!(
-            "it ran a text of the language that was removed, which this program does not run: a behaviour does \
-             what it did (`{cli} behaviour list`), or one of your own written in its place (`{cli} behaviour load`)"
+            "it ran a text of the language that was removed, which this program does not run: a blueprint does \
+             what it did (`{cli} blueprint list`), or one of your own written in its place (`{cli} blueprint load`)"
         );
     }
     match &info.parent {
@@ -148,7 +148,7 @@ impl Engine {
             };
             let ended = json!({
                 "flow": run.flow,
-                "behaviour": info.behaviour,
+                "blueprint": info.behaviour,
                 "status": RunStatus::Cancelled.as_str(),
                 "duration_ms": now - run.started,
                 "error": kept_nothing(info),
@@ -156,7 +156,7 @@ impl Engine {
             runs.push((run.id, to_say("run.finished", source, ended)));
         }
         let ids: Vec<String> = runs.iter().map(|(id, _)| id.clone()).collect();
-        let stopped = json!({ "behaviour": info.behaviour, "why": "restarted" });
+        let stopped = json!({ "blueprint": info.behaviour, "why": "restarted" });
         let over = json!({ "status": "stopped", "key": info.key });
         let says = vec![
             to_say("instance.stopped", Source::instance(&info.id), stopped),

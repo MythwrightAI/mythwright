@@ -2,7 +2,7 @@
 //
 // A project is not assumed to be a repository. Added with nothing said of
 // a folder, the factory keeps what the project has (its documents, its
-// behaviours) in a folder of its own making, and no Repo is listed
+// blueprints) in a folder of its own making, and no Repo is listed
 // under the project: nobody asked for any. Somebody who has a repository,
 // or files that are already somewhere, says where, and the project is
 // that folder: its files are then listed under it.

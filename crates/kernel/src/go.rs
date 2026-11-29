@@ -37,7 +37,7 @@ impl Asking {
     /// As an ask keeps it (its `cells`).
     pub fn kept(&self) -> Value {
         json!({
-            "says": self.says, "behaviour": self.behaviour, "instance": self.instance,
+            "says": self.says, "blueprint": self.behaviour, "instance": self.instance,
             "environment": self.environment, "links": self.links, "until": self.until,
         })
     }
@@ -47,7 +47,7 @@ impl Asking {
         let text = |key: &str| kept[key].as_str().unwrap_or_default().to_string();
         Asking {
             says: text("says"),
-            behaviour: text("behaviour"),
+            behaviour: text("blueprint"),
             instance: text("instance"),
             environment: text("environment"),
             links: kept["links"]

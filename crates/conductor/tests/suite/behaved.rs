@@ -117,7 +117,7 @@ fn calls(view: &View) -> Value {
     match gave(view, "child") {
         Some(out) => json!({ "end": "done", "said": { "child": out } }),
         None => {
-            let with = json!({ "behaviour": "test/instant", "as": "kid" });
+            let with = json!({ "blueprint": "test/instant", "as": "kid" });
             json!({ "do": [{ "key": "child", "do": "call", "with": with }] })
         }
     }
@@ -312,7 +312,7 @@ pub fn behaviours() -> Shipped {
 /// Adds the behaviour `meta` says, whose `next` is `next`, to `shipped`.
 pub(crate) fn add(shipped: &mut Shipped, meta: Meta, next: fn(&View) -> Value) {
     let named = meta.named();
-    assert!(!shipped.all().any(|one| one.meta().named() == named), "two behaviours of the suite are {named}");
+    assert!(!shipped.all().any(|one| one.meta().named() == named), "two blueprints of the suite are {named}");
     shipped.add(Arc::new(Rule { meta, next }));
 }
 
@@ -349,8 +349,8 @@ async fn a_call_that_names_no_behaviour_is_refused_saying_so_and_what_a_decision
     let run = rig.run(&source("test/calls-nothing"), json!({})).await;
     assert_eq!(run.status, RunStatus::Ok, "{:?}", run.error);
     let why = run.outputs["why"].as_str().unwrap_or_default();
-    assert!(why.contains("`child` names no behaviour to call") && why.contains("\"behaviour\""), "{why}");
-    assert!(!why.contains("there is no behaviour called"), "{why}");
+    assert!(why.contains("`child` names no blueprint to call") && why.contains("\"blueprint\""), "{why}");
+    assert!(!why.contains("there is no blueprint called"), "{why}");
 }
 
 #[tokio::test]
@@ -398,7 +398,7 @@ async fn an_asking_that_throws_panics_or_answers_nonsense_fails_the_run_with_the
 async fn a_behaviour_that_is_not_there_cannot_be_applied_and_says_so() {
     let rig = Rig::new().await;
     let refused = rig.engine.apply(rig.request(&source("test/gone"), json!({}))).await.err().unwrap();
-    assert!(refused.message.contains("there is no behaviour called `test/gone`"), "{}", refused.message);
+    assert!(refused.message.contains("there is no blueprint called `test/gone`"), "{}", refused.message);
 }
 
 #[tokio::test]

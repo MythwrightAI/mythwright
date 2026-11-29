@@ -40,14 +40,14 @@ fn message(refused: &Value) -> String {
 }
 
 fn paced(params: Value) -> Value {
-    json!({ "behaviour": "paced", "key": "paced", "params": params, "wait": true })
+    json!({ "blueprint": "paced", "key": "paced", "params": params, "wait": true })
 }
 
 #[tokio::test]
 async fn a_script_says_what_it_is_for_and_settings_of_a_few_values_whole_numbers_and_lengths_of_time() {
     let rig = Rig::new().await;
-    rig.send("/api/behaviours", json!({ "source": PACED, "file": "paced.js" })).await;
-    let shown = rig.read("/api/behaviours/paced").await;
+    rig.send("/api/blueprints", json!({ "source": PACED, "file": "paced.js" })).await;
+    let shown = rig.read("/api/blueprints/paced").await;
     let meta = &shown["versions"][0]["meta"];
     assert_eq!(meta["description"], "Says how something is paced.", "{shown}");
     assert_eq!(meta["takes"][0]["choices"], json!(["slow", "fast"]), "{shown}");
@@ -98,7 +98,7 @@ async fn what_a_script_says_of_itself_wrongly_is_refused_as_it_is_loaded_with_a_
         ),
     ] {
         let (status, refused) =
-            rig.post("/api/behaviours", json!({ "source": wrong, "file": "paced.js" })).await;
+            rig.post("/api/blueprints", json!({ "source": wrong, "file": "paced.js" })).await;
         assert_eq!(status, StatusCode::BAD_REQUEST, "{refused}");
         assert!(message(&refused).contains(says), "{says}: {refused}");
     }
@@ -144,10 +144,10 @@ async fn a_script_that_says_carried_takes_its_settings_changed_where_it_stands_a
  {
     let rig = Rig::new().await;
     for (name, carried) in [("tally", true), ("recount", false)] {
-        rig.send("/api/behaviours", json!({ "source": tally(name, carried), "file": format!("{name}.js") }))
+        rig.send("/api/blueprints", json!({ "source": tally(name, carried), "file": format!("{name}.js") }))
             .await;
         let apply =
-            |step: i64| json!({ "behaviour": name, "key": name, "params": { "step": step }, "wait": true });
+            |step: i64| json!({ "blueprint": name, "key": name, "params": { "step": step }, "wait": true });
         let first = rig.send("/api/apply", apply(1)).await;
         assert_eq!(first["finished"]["status"], "ok", "{first}");
         rig.send(&format!("/api/emit/{name}.add"), json!({})).await;
@@ -164,7 +164,7 @@ async fn a_script_that_says_carried_takes_its_settings_changed_where_it_stands_a
             false => assert_eq!(begun, 2, "not carried, its main run is asked again"),
         }
     }
-    let shown = rig.read("/api/behaviours/tally").await;
+    let shown = rig.read("/api/blueprints/tally").await;
     assert_eq!(shown["versions"][0]["meta"]["carried"], json!(true), "{shown}");
 }
 
@@ -195,26 +195,26 @@ fn asking(words: &str) -> Value {
 #[tokio::test]
 async fn a_script_loaded_with_its_words_files_reads_them_in_its_view_and_by_text_put_held_to_its_version() {
     let mut rig = Rig::new().await;
-    let (status, refused) = rig.post("/api/behaviours", json!({ "source": ASKER, "file": "asker.js" })).await;
+    let (status, refused) = rig.post("/api/blueprints", json!({ "source": ASKER, "file": "asker.js" })).await;
     assert_eq!(status, StatusCode::BAD_REQUEST, "{refused}");
     assert!(
         message(&refused).contains("`asker` reads the words file `ask.md`, which was not handed with it"),
         "{refused}"
     );
 
-    let first = rig.send("/api/behaviours", asking("Look at ${item} closely.")).await;
-    let second = rig.send("/api/behaviours", asking("Look at ${item} again.")).await;
+    let first = rig.send("/api/blueprints", asking("Look at ${item} closely.")).await;
+    let second = rig.send("/api/blueprints", asking("Look at ${item} again.")).await;
     assert_ne!(first["version"], second["version"], "other words are another version");
-    let again = rig.send("/api/behaviours", asking("Look at ${item} again.")).await;
+    let again = rig.send("/api/blueprints", asking("Look at ${item} again.")).await;
     assert_eq!((&again["version"], &again["new"]), (&second["version"], &json!(false)));
-    let shown = rig.read("/api/behaviours/asker").await;
+    let shown = rig.read("/api/blueprints/asker").await;
     assert_eq!(
         shown["versions"][0]["meta"]["words"],
         json!(["ask.md"]),
         "only what it reads is kept: {shown}"
     );
 
-    let ask = |named: String, key: &str| json!({ "behaviour": named, "key": key, "wait": true });
+    let ask = |named: String, key: &str| json!({ "blueprint": named, "key": key, "wait": true });
     let applied = rig.send("/api/apply", ask("asker".to_string(), "asker")).await;
     assert_eq!(applied["finished"]["status"], "ok", "{applied}");
     let said = rig.event("asker.said", |_| true).await;
@@ -246,7 +246,7 @@ function next(view) { return { end: "said", said: { words: view.words["hello.md"
 /// Applies `greet` in the shop, and gives back what it said.
 async fn greeted(rig: &Rig) -> Value {
     let applied =
-        rig.send("/api/apply", json!({ "behaviour": "greet", "project": "shop", "wait": true })).await;
+        rig.send("/api/apply", json!({ "blueprint": "greet", "project": "shop", "wait": true })).await;
     assert_eq!(applied["finished"]["status"], "ok", "{applied}");
     applied["finished"]["outputs"]["words"].clone()
 }
@@ -269,30 +269,30 @@ async fn a_behaviour_saved_in_a_followed_projects_folder_runs_there_and_one_save
     assert_eq!(status, StatusCode::OK, "{said}");
 
     // Saved as an editor saves it, with nobody loading it.
-    let folder = dir.join(brand::ID).join("behaviours");
+    let folder = dir.join(brand::ID).join("blueprints");
     std::fs::create_dir_all(folder.join("prompts")).unwrap();
     std::fs::write(folder.join("prompts").join("hello.md"), "Hello from the folder.").unwrap();
     let before = rig.mark();
     std::fs::write(folder.join("greet.js"), GREETER).unwrap();
     let loaded =
-        rig.event("behaviour.loaded", |event| event.seq > before && event.data["name"] == "greet").await;
+        rig.event("blueprint.loaded", |event| event.seq > before && event.data["name"] == "greet").await;
     assert_eq!(loaded.data["project"], "shop", "{}", loaded.data);
     assert_eq!(greeted(&rig).await, json!("Hello from the folder."));
 
     // Saved broken: nothing changes, and why is said where the project talks.
     let before = rig.mark();
     std::fs::write(folder.join("greet.js"), "var meta = { name: \"greet\" }; function next(").unwrap();
-    let refused = rig.event("behaviour.refused", |event| event.seq > before).await;
+    let refused = rig.event("blueprint.refused", |event| event.seq > before).await;
     let why = refused.data["why"].as_str().unwrap_or_default();
     assert!(why.contains("it is not JavaScript the engine reads"), "{}", refused.data);
-    assert_eq!(refused.data["path"], format!("{}/behaviours/greet.js", brand::ID));
+    assert_eq!(refused.data["path"], format!("{}/blueprints/greet.js", brand::ID));
     // The shop has no channel the bot speaks in, so whoever follows its files is told.
     let told =
         rig.event("inbox.told", |event| event.data["kind"] == "told" && event.data["about"] == "shop").await;
     let lines = rig.read("/api/inbox?all=true").await;
     let line = lines["lines"].as_array().unwrap().iter().find(|line| line["id"] == told.data["line"]);
     let says = line.map(|line| line.to_string()).unwrap_or_default();
-    assert!(says.contains("was not loaded as this project's own behaviour"), "{} / {lines}", told.data);
+    assert!(says.contains("was not loaded as this project's own blueprint"), "{} / {lines}", told.data);
     assert_eq!(greeted(&rig).await, json!("Hello from the folder."), "the last good one runs still");
 
     // Put right, with other words beside it, it is loaded again.
@@ -300,13 +300,13 @@ async fn a_behaviour_saved_in_a_followed_projects_folder_runs_there_and_one_save
     std::fs::write(folder.join("prompts").join("hello.md"), "Hello again.").unwrap();
     std::fs::write(folder.join("greet.js"), GREETER).unwrap();
     let again =
-        rig.event("behaviour.current", |event| event.seq > before && event.data["name"] == "greet").await;
+        rig.event("blueprint.current", |event| event.seq > before && event.data["name"] == "greet").await;
     assert_eq!(greeted(&rig).await, json!("Hello again."));
 
     // Saved while the daemon was away, it is loaded as the daemon starts.
     rig.stop().await;
     std::fs::write(folder.join("prompts").join("hello.md"), "Hello after a start.").unwrap();
     rig.start().await;
-    rig.event("behaviour.current", |event| event.data["was"] == again.data["version"]).await;
+    rig.event("blueprint.current", |event| event.data["was"] == again.data["version"]).await;
     assert_eq!(greeted(&rig).await, json!("Hello after a start."));
 }

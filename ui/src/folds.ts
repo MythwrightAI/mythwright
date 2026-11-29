@@ -20,10 +20,10 @@ const FOLDED_BEFORE = /^project:[^:]+$/;
  */
 const BRANCH_FOLDED_BEFORE = /^(group|project-channels):/;
 /**
- * The folds of the behaviours, which the panel listed until it listed a
- * project's behaviours instead: the Behaviours part (kept where it was
+ * The folds of the blueprints, which the panel listed until it listed a
+ * project's blueprints instead: the Blueprints part (kept where it was
  * folded), each family of the factory's, the parts of each and the
- * behaviours a project used. Nothing folds by them now, so each is dropped
+ * blueprints a project used. Nothing folds by them now, so each is dropped
  * as it is read.
  */
 const BLUEPRINTS_BEFORE = /^(section:blueprints:folded|blueprints:.*|parts:.*|project:[^:]+:blueprints)$/;

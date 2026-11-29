@@ -2,7 +2,7 @@
 // Jira project kept in step with it, a ticket at a time.
 //
 // What the blueprint of the same name did (version 1, in the manifest), as
-// a behaviour, its handlers and their steps under the text's names. It is
+// a blueprint, its handlers and their steps under the text's names. It is
 // `github/issues` done for Jira: the same table of links, the same blocks
 // that say what crosses (`sides.cross`, `sides.owed`), and the same care
 // where the daemon is stopped in the middle of something that cannot be
@@ -48,7 +48,7 @@ var NAME = "jira/issues";
 
 var meta = {
   name: NAME,
-  version: "3",
+  version: "4",
   takes: [
     { name: "site", kind: "text", sentence: "The address of the Jira site, as https://acme.atlassian.net." },
     { name: "jira_project", kind: "text", sentence: "The key of the Jira project whose issues are kept in step with this project's cards, as SHOP." },
@@ -125,7 +125,7 @@ var meta = {
     },
     {
       name: "a card this moved is not looked at again",
-      view: { by: "moved", instance: { project: "shop" }, kept: { closed: "done" }, heard: { data: { id: "shop-1", to: "done", through: "jira/issues@3" } } },
+      view: { by: "moved", instance: { project: "shop" }, kept: { closed: "done" }, heard: { data: { id: "shop-1", to: "done", through: "jira/issues@4" } } },
       answer: { end: "done", said: {} },
     },
   ],
@@ -319,7 +319,7 @@ function applied(run, view, p) {
   });
   // Asked on a timer, for a factory Jira cannot reach.
   run.step("asks", "start", {
-    behaviour: "jira/issues-timer", as: "timer", with: { site: p.site, jira_project: p.jira_project, key: p.key },
+    blueprint: "jira/issues-timer", as: "timer", with: { site: p.site, jira_project: p.jira_project, key: p.key },
   }, { when: p.timer === true });
   run.step("asks_not", "stop", { instance: "timer", missing_ok: true }, { when: p.timer !== true });
 }
@@ -409,7 +409,7 @@ HANDLERS.labelled = function (run, view, p, data) {
   }, { may: true, when: run.out("may", "holds") === false });
 };
 
-// Something was said on a card and marked public, by somebody and not by a behaviour.
+// Something was said on a card and marked public, by somebody and not by a blueprint.
 HANDLERS.said = function (run, view, p, data) {
   if (!(data.public === true && data.through == null)) throw END;
   var heard = view.heard || {};

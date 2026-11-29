@@ -72,7 +72,7 @@ import { Home } from './views/home.tsx';
 import { InstanceView } from './views/instance.tsx';
 import { PipelineRun } from './views/pipelinerun.tsx';
 import { PipelinesView } from './views/pipelines.tsx';
-import { BehavioursView } from './views/behaviours.tsx';
+import { BlueprintsView } from './views/blueprints.tsx';
 import { runTitle } from './runread.ts';
 import { Metrics } from './views/metrics.tsx';
 import { ProjectHome } from './views/project.tsx';
@@ -544,8 +544,8 @@ function View({ tab }: { tab: Tab }) {
       return <PipelineRun id={tab.id} />;
     case 'pipelines':
       return <PipelinesView project={tab.project} />;
-    case 'behaviours':
-      return <BehavioursView project={tab.project} />;
+    case 'blueprints':
+      return <BlueprintsView project={tab.project} />;
     case 'activity':
       return <Activity />;
     case 'metrics':
@@ -612,8 +612,8 @@ export function tabTitle(tab: Tab): { glyph: ComponentChildren; title: string } 
     case 'run':
       // What it is a run of, once its page has read it: the id alone says nothing.
       return { glyph: '▷', title: runTitle(tab.id) };
-    case 'behaviours':
-      return { glyph: '◈', title: `${projects.value.find((p) => p.id === tab.project)?.name ?? tab.project} ${headWord(tab.project, 'behaviours', 'behaviours')}` };
+    case 'blueprints':
+      return { glyph: '◈', title: `${projects.value.find((p) => p.id === tab.project)?.name ?? tab.project} ${headWord(tab.project, 'blueprints', 'blueprints')}` };
     case 'pipelines':
       return { glyph: '▶', title: `${projects.value.find((p) => p.id === tab.project)?.name ?? tab.project} ${headWord(tab.project, 'pipelines', 'pipelines')}` };
     case 'activity':

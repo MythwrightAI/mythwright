@@ -290,7 +290,7 @@ function SetSecret(props: { base: string; name: string; replaces: boolean; onClo
 
 /** Where a secret is named, as phrases: what would fail for want of it. */
 interface Named {
-  instances: { key: string; behaviour: string }[];
+  instances: { key: string; blueprint: string }[];
   services: { name: string; variable: string }[];
   agents: { name: string; variable: string }[];
 }
@@ -308,7 +308,7 @@ function TakeSecret(props: { base: string; name: string; onClose: () => void; on
     ? [
         ...named.agents.map((agent) => `the agent ${agent.name}, as ${agent.variable}`),
         ...named.services.map((service) => `the service ${service.name}, as ${service.variable}`),
-        ...named.instances.map((instance) => `${nameOf(instance.behaviour)} (${instance.key}), which is running`),
+        ...named.instances.map((instance) => `${nameOf(instance.blueprint)} (${instance.key}), which is running`),
       ]
     : [];
   const take = async () => {

@@ -2,23 +2,23 @@
 //! they are saved, as a project's own behaviour was run as its file was
 //! saved.
 //!
-//! A behaviour's file is `<project>/<product>/behaviours/<name>.js` (the
+//! A behaviour's file is `<project>/<product>/blueprints/<name>.js` (the
 //! folder named after the product, beside the settings files), and one
 //! under a name with a `/` is in a folder of that name
-//! (`behaviours/std/lane-round.js`). The words files it reads are the
+//! (`blueprints/std/lane-round.js`). The words files it reads are the
 //! `.md` files of `prompts/` beside it. Where the project's files are
-//! followed (`settings following`), each saved is loaded as `behaviour
+//! followed (`settings following`), each saved is loaded as `blueprint
 //! load <name> <file> --project <project>` loads it: as whoever follows
 //! the files, with no more than a file heard changed is ever applied with
 //! (`settings::followed`), held to holding what the behaviour may use;
 //! kept as a version, made the project's current, and running for what
 //! begins there from then on, with no restart. One that does not load
 //! changes nothing: what was current is current still, and why is said
-//! once, as `behaviour.refused` and in the project's channel.
+//! once, as `blueprint.refused` and in the project's channel.
 //!
 //! A file is loaded once for each text it is saved with (and the words
 //! beside it), so a version made current by hand since is not undone by a
-//! start. A file taken away takes nothing away: `behaviour remove` does.
+//! start. A file taken away takes nothing away: `blueprint remove` does.
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
@@ -29,7 +29,7 @@ use serde_json::Value;
 use crate::state::App;
 
 /// The folder of a project's settings files that its own behaviours are in.
-pub const FOLDER: &str = "behaviours";
+pub const FOLDER: &str = "blueprints";
 
 /// How deep a behaviour's file may be under it: `std/lane-round.js`, and a
 /// package's name besides.
@@ -39,14 +39,29 @@ const DEEPEST: usize = 3;
 /// followed, for as long as the daemon runs: each saved is looked at, and
 /// all of them as it starts, for what was saved while it was away.
 pub(crate) async fn follow(app: App) {
-    let mut heard = app.journal.follow_every(app.journal.now(), "project.file.changed,settings.followed");
+    let mut heard =
+        app.journal.follow_every(app.journal.now(), "project.file.changed,settings.followed,project.moved");
     let mut due = followed(&app).await;
+    // The same changes all the while, made to follow the folders named
+    // each time: what is saved while anything else is heard or looked at
+    // is told after it, where changes asked for again would have lost it.
+    let mut changes = app.hosting.watch().within(&[]);
     loop {
         // Told of first, then looked at: what is saved between the two is
-        // seen by the look, and what is saved after it is told of.
+        // seen by the look, and what is saved after it is told of. A folder
+        // followed for the first time is looked at for what was saved
+        // before it was.
         let folders = folders(&app).await;
         let named: Vec<&Path> = folders.iter().map(|(_, folder)| folder.as_path()).collect();
-        let mut changes = app.hosting.watch().within(&named);
+        let new = app.hosting.watch().within_now(&mut changes, &named);
+        due.extend(
+            folders
+                .iter()
+                .filter(|(_, folder)| new.contains(&folder.as_path()))
+                .map(|(project, _)| project.clone()),
+        );
+        due.sort();
+        due.dedup();
         for project in due.drain(..) {
             look(&app, &project).await;
         }
@@ -60,7 +75,8 @@ pub(crate) async fn follow(app: App) {
                 let Some(project) = event.data["project"].as_str() else { continue };
                 let ours = format!("{}/{FOLDER}/", settings::file::folder());
                 let saved = event.data["path"].as_str().is_some_and(|path| path.starts_with(&ours));
-                if event.topic == "settings.followed" || saved {
+                // A folder moved is followed where it went, and looked at there.
+                if event.topic == "settings.followed" || event.topic == "project.moved" || saved {
                     due.push(project.to_string());
                 }
             }
@@ -212,7 +228,7 @@ pub(crate) async fn look(app: &App, project: &str) {
 async fn said(app: &App, project: &str, path: &str, why: &str, by: &kernel::Principal) {
     let channels = &app.studio.channels;
     let body = format!(
-        "`{path}` was not loaded as this project's own behaviour: {why}\nWhat ran before runs still; the file is \
+        "`{path}` was not loaded as this project's own blueprint: {why}\nWhat ran before runs still; the file is \
          loaded once it is saved put right."
     );
     if let Ok(reader) = channels.may_find(project, &kernel::Principal::system()).await {

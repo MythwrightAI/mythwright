@@ -236,7 +236,7 @@ async fn act(args: &Args) -> ExitCode {
         "emit" => collab::emit(&client, args).await,
         "metrics" => collab::metrics(&client, args).await,
         "compare" | "comparisons" => compare::compare(&client, args).await,
-        "behaviour" | "behaviours" => behaved::behaviour(&client, args).await,
+        "blueprint" | "blueprints" => behaved::behaviour(&client, args).await,
         "example" | "examples" => examples::example(&client, args).await,
         "services" => collab::services(&client).await,
         "device" | "devices" => devices::device(&client, args).await,

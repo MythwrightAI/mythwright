@@ -546,7 +546,7 @@ impl Taken {
             ("db_work_by_kind", "db.work", "kind"),
             ("db_work_by_caller", "db.work", "caller"),
             ("steps_by_action", "step", "action"),
-            ("runs_by_behaviour", "run", "behaviour,flow"),
+            ("runs_by_behaviour", "run", "blueprint,flow"),
         ]
         .map(|(key, name, by)| {
             let said = taken.cli(&["metrics", name, "--since", &since, "--by", by]);

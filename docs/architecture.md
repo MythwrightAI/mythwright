@@ -572,7 +572,7 @@ shipped blueprint is replaced in and what each step built are in
   twice. Rust for the core everyone uses (the card's round, merging,
   reviews, the stages: the `behaviours` crate); JavaScript for the rest
   and for whatever a team or an agent makes its own (`behaviours/std/`,
-  and a factory's own loaded with `mw behaviour load`), run by the
+  and a factory's own loaded with `mw blueprint load`), run by the
   WebAssembly host (`modules`), each asking a fresh instance held to its
   fuel, memory and time. A setting names a behaviour where one is chosen
   (a stage's review, a step's `does`, how work merges).
@@ -4642,7 +4642,15 @@ doing anything; that is the shape of what hammered the old hub.
   inotify on Linux, FSEvents on macOS, ReadDirectoryChangesW on Windows). One
   watcher serves the whole daemon. A service that prints nothing costs
   nothing; one that prints without pause is read at most twenty times a
-  second.
+  second. What follows folders that change as it goes (a project's
+  settings files and its own behaviours' files, which are watched once
+  following is turned on, a first file is written, or the folder moves)
+  keeps the same `Changes` all the while and has it follow the new set
+  (`Watch::within_now`), then reads once each folder it follows anew: a
+  file saved before its folder was watched, or while what follows was busy
+  with something else, is not missed. Asked for afresh each time, the old
+  changes and what they had been told went with them, and a person's edit
+  saved in that moment was never applied.
 - **A process the daemon started** is waited on, and the system says when it
   ends.
 - **A process it inherited** from the daemon before it is nobody's child
@@ -4689,6 +4697,7 @@ What still runs on a timer, in full:
 | A behaviour's asking held to its time on the world's clock (`modules::held`: one thread for the program, made at the first asking, waiting only while a call is in hand and only until the earliest deadline among those, told of each call as it begins and ends; at a deadline it moves the engine's epoch and the call past it is stopped) | once a call, at its deadline, 10 s unless its limits say | nothing: calls past their time |
 | A row of a table that steers or is steered, written through the API, waiting for what hears it to have taken it (`api::taken`, on the conductor's clock; what it waits for is told when each handler is done, never looked at) | once, 10 s at most, per such write | nothing |
 | Git that a stopping daemon waits for | once, 10 s at most, as the daemon stops | nothing |
+| A move of a project's folder, for what is over in a moment there (git asked for a card, a file written through the factory, a look over the files) to be over (`projects::using`: woken as each use of the folder is given back, never looked at) | once, 30 s at most, per move | nothing |
 | A daemon draining to stop (`mw down --drain`, `api::drain`): the bound it stops at whatever is still in hand; what it waits for is looked at again only when a turn or a run is said to have ended | once, ten minutes unless `--within` says, a day at most | nothing |
 | Letting go of what runs' steps printed and what was said of them, older than the factory's owner said (`api::letgo`, `conductor::letgo`) | once as the daemon starts, then once an hour; where no number of days is said it reads that and does nothing more | nothing |
 | A digest of what changed in something somebody follows hourly or daily (`api::followers::digests`, on the daemon's clock: it sleeps until the first digest that is due, the next whole hour or time of day after a change came to wait, and is woken as one comes; a digest due while the daemon was away is told as it is back, once) | once an hour or a day for each thing followed so in which something changed, and never where nothing did | things followed hourly or daily that changed |
@@ -5000,7 +5009,7 @@ Linux's setting, which nobody set. There the app asks Windows.
   with no further work.
 - A new **behaviour**: Rust in the `behaviours` crate for the core, a
   JavaScript file under `behaviours/std/` for the rest, or a factory's own
-  loaded while it runs (`mw behaviour load`). A setting names it.
+  loaded while it runs (`mw blueprint load`). A setting names it.
 - A new **agent**: an extension package, with no code at all; or
   `--command name=program` for something that only reads and prints.
 - **Somebody else's product, set up on this device**: an extension package

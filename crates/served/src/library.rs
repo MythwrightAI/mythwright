@@ -79,11 +79,13 @@ fn root_of(studio: &Studio, collection: &Collection) -> Result<PathBuf> {
 /// Follows the folders of every library for as long as the daemon runs.
 ///
 /// Which folders those are changes: a library is declared, a folder is
-/// made inside one. So they are named again each time anything is heard,
+/// made inside one, a project's folder is moved. So they are named again
+/// each time anything is heard,
 /// and the project's files are looked over once then, which is also what
 /// finds whatever changed before anyone was listening.
 pub async fn follow(studio: &Studio, journal: &Journal, files: &Watch) {
-    let mut declared = journal.follow_every(journal.now(), "collection.ensured,project.removed");
+    let mut declared =
+        journal.follow_every(journal.now(), "collection.ensured,project.removed,project.moved");
     loop {
         let libraries = libraries(studio).await;
         let roots: Vec<PathBuf> = libraries.iter().map(|(_, root)| root.clone()).collect();

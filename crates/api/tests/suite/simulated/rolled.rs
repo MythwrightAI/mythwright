@@ -59,7 +59,7 @@ impl Scenario for RolledOut {
     async fn stage(&self) -> Play {
         let (rig, at) = node_with_stand_ins("api-simulated").await;
         let (one, two) = (version("one").await, version("two").await);
-        let first = json!({ "behaviour": "std/slot", "params": slot(one), "wait": true });
+        let first = json!({ "blueprint": "std/slot", "params": slot(one), "wait": true });
         let applied = rig.send("/api/apply", first).await;
         assert_eq!(applied["finished"]["status"], "ok", "{applied}");
         let mut play = Play::on(rig, &at).await;
@@ -75,7 +75,7 @@ impl Scenario for RolledOut {
         if answers(play.note("at").parse().unwrap()).await != "two" {
             let two: u64 = play.note("two").parse().unwrap();
             play.rig
-                .send("/api/apply", json!({ "behaviour": "std/slot", "params": slot(two), "wait": false }))
+                .send("/api/apply", json!({ "blueprint": "std/slot", "params": slot(two), "wait": false }))
                 .await;
         }
     }

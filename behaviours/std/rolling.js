@@ -10,7 +10,7 @@
 //       --param check="wget -qO- localhost:8080/health"
 //
 // What `blueprints/std/rolling.bp` and `std/rolling-step` did, as one
-// behaviour. Stopped part way, it carries on from the step it was at:
+// blueprint. Stopped part way, it carries on from the step it was at:
 // each device's work, each try of its check and each wait between are
 // steps of their own, keyed by the device's place in the list.
 

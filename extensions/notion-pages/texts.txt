@@ -1,0 +1,15 @@
+# Blueprints that ship and are kept by the version their meta says: here
+# a package's, in its folder, or in contract/texts.txt an example's built
+# into the program that says a version. Each line is a name, a version,
+# and what the text comes to with the words files it reads.
+# A factory keeps a version it was given as one text, and refuses
+# another under it, so a version here stays this text.
+# Written by a test, never by hand. After giving a text a new version:
+#   WRITE_TEXTS=1 cargo test -p api the_texts
+# writes its line. Commit it with the text. A line is never changed,
+# and stays when its version no longer ships.
+
+notion-pages/pages 3 67e35c09a899cb0f
+notion-pages/pages 4 0e1e340ca1691e1a
+notion-pages/pages-timer 2 fa7988b106d47fa7
+notion-pages/pages-timer 3 a102de9fa4403798

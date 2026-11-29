@@ -18,6 +18,7 @@ pub fn routes() -> Router<App> {
         .route("/projects", get(projects).post(project_create))
         .route("/projects/{id}", get(project).patch(project_rename).delete(project_forget))
         .route("/projects/{id}/trust", post(project_trust))
+        .route("/projects/{id}/move", post(project_move))
         .route("/projects/{id}/fleet", post(fleet_init))
         .route("/projects/{id}/starts", post(project_starts))
         .route("/starts", get(starts_settings))
@@ -115,6 +116,25 @@ async fn project_trust(
     Ok(Json(json!(app.studio.projects.trust(&id, trusted, &who).await?)))
 }
 
+/// Moves a project's folder: `{ "to": "/a/whole/path" }`, a folder that
+/// is not there or is empty. What came of it (`projects::Moved`).
+async fn project_move(
+    State(app): State<App>,
+    Auth(who): Auth,
+    Path(id): Path<String>,
+    Json(body): Json<Value>,
+) -> ApiResult<Json<Value>> {
+    let to = text(&body, "to").ok_or_else(|| Error::invalid("`to` is needed: where the folder is to go"))?;
+    let movers =
+        folders::project_folder::Movers { studio: &app.studio, agents: &app.agents, hosting: &app.hosting };
+    let moved =
+        folders::project_folder::move_folder(&movers, &id, std::path::Path::new(to), &who, None).await?;
+    let mut answer = json!(app.studio.projects.get(&id).await?);
+    answer["moved"] = json!(moved);
+    answer["said"] = json!(moved.sentence());
+    Ok(Json(answer))
+}
+
 async fn project_forget(
     State(app): State<App>,
     Auth(who): Auth,
@@ -171,7 +191,7 @@ async fn still_running(app: &App, project: &str, who: &kernel::Principal) -> Val
             ..InstanceFilter::default()
         };
         let applied = app.engine.instances(filter).await.unwrap_or_default();
-        let one = |one: &conductor::InstanceInfo| json!({ "id": one.id, "behaviour": one.behaviour, "key": one.key });
+        let one = |one: &conductor::InstanceInfo| json!({ "id": one.id, "blueprint": one.behaviour, "key": one.key });
         still["instances"] = json!(applied.iter().map(one).collect::<Vec<_>>());
     }
     if who.can("agents:read") {
@@ -280,14 +300,14 @@ async fn apply(State(app): State<App>, Auth(who): Auth, Json(body): Json<Value>)
     // text, or a file of a project's, is refused as one this runs no more.
     if text(&body, "path").is_some() || body.get("source").is_some_and(|source| !source.is_null()) {
         return Err(Error::invalid(format!(
-            "a text or a file is not applied: this program runs behaviours only. Give the name of one \
-             (`{} behaviour list`), or load your own as JavaScript (`behaviour load`)",
+            "a text or a file is not applied: this program runs blueprints only. Give the name of one \
+             (`{} blueprint list`), or load your own as JavaScript (`blueprint load`)",
             brand::CLI
         ))
         .into());
     }
-    let name = text(&body, "behaviour")
-        .ok_or_else(|| Error::invalid("give `behaviour`, the name of a behaviour"))?;
+    let name = text(&body, "blueprint")
+        .ok_or_else(|| Error::invalid("give `blueprint`, the name of a blueprint"))?;
     // Said by whoever applies it, of everything measured under it: what a
     // behaviour that called this one would say with `labels:`.
     let labels = match body.get("labels") {
@@ -323,7 +343,7 @@ async fn apply(State(app): State<App>, Auth(who): Auth, Json(body): Json<Value>)
         // the behaviour it runs and its key. The id alone says nothing, and
         // whoever applied a text that was there already was told so of a
         // name they had not got (`null is already running this`).
-        (answer["behaviour"], answer["key"]) = (json!(instance.behaviour), json!(instance.key));
+        (answer["blueprint"], answer["key"]) = (json!(instance.behaviour), json!(instance.key));
         // What the project has not got that this cannot work without: a
         // fleet applied for a project with no board.
         let said =
@@ -350,6 +370,7 @@ struct InstancesQuery {
     roots: Option<bool>,
     /// Only those of this behaviour (what a project's pipeline ran as),
     /// and only those under this environment of their project's.
+    #[serde(rename = "blueprint")]
     behaviour: Option<String>,
     environment: Option<String>,
     limit: Option<usize>,
@@ -429,7 +450,7 @@ async fn instance(State(app): State<App>, Auth(who): Auth, Path(id): Path<String
     let behaviour =
         info.source.starts_with(behaviour::SOURCE).then(|| app.engine.behaviour_meta(&info.source));
     Ok(Json(json!({
-        "behaviour": behaviour.flatten().as_ref().map(super::behaved::shown),
+        "blueprint": behaviour.flatten().as_ref().map(super::behaved::shown),
         "source": info.source,
         "instance": app.engine.shown(vec![info]).pop(),
         "runs": handed::runs(&app, &who, app.engine.runs(&id, 20).await?),

@@ -27,43 +27,43 @@ fn voted(first: bool, second: bool) -> serde_json::Value {
 #[tokio::test]
 async fn a_behaviour_loaded_through_the_api_is_kept_listed_asked_and_made_current_by_version() {
     let rig = Rig::new().await;
-    let loaded = rig.send("/api/behaviours", json!({ "source": COUNCIL, "file": "council.js" })).await;
+    let loaded = rig.send("/api/blueprints", json!({ "source": COUNCIL, "file": "council.js" })).await;
     assert_eq!(
         (&loaded["name"], &loaded["kind"], &loaded["new"]),
         (&json!("council"), &json!("script"), &json!(true))
     );
     let first = loaded["version"].as_str().unwrap().to_string();
-    rig.event("behaviour.loaded", |event| event.data["version"] == json!(first)).await;
+    rig.event("blueprint.loaded", |event| event.data["version"] == json!(first)).await;
 
-    let listed = rig.read("/api/behaviours").await;
-    assert_eq!(listed["behaviours"][0]["current"], json!(first));
-    let asked = rig.send("/api/behaviours/council/try", json!({ "view": {} })).await;
+    let listed = rig.read("/api/blueprints").await;
+    assert_eq!(listed["blueprints"][0]["current"], json!(first));
+    let asked = rig.send("/api/blueprints/council/try", json!({ "view": {} })).await;
     assert_eq!(asked["answer"]["do"][1]["key"], json!("seat-2"), "{asked}");
-    let asked = rig.send("/api/behaviours/council/try", json!({ "view": voted(true, true) })).await;
+    let asked = rig.send("/api/blueprints/council/try", json!({ "view": voted(true, true) })).await;
     assert_eq!(asked["answer"], json!({ "end": "passed", "said": { "yes": 2 } }));
 
     let stricter = COUNCIL.replace("yes === 2 ?", "yes === 3 ?");
-    let second = rig.send("/api/behaviours", json!({ "source": stricter, "kind": "script" })).await;
-    let asked = rig.send("/api/behaviours/council/try", json!({ "view": voted(true, true) })).await;
+    let second = rig.send("/api/blueprints", json!({ "source": stricter, "kind": "script" })).await;
+    let asked = rig.send("/api/blueprints/council/try", json!({ "view": voted(true, true) })).await;
     assert_eq!(asked["answer"]["end"], json!("failed"), "the second is current");
-    let shown = rig.read("/api/behaviours/council").await;
+    let shown = rig.read("/api/blueprints/council").await;
     assert_eq!(shown["versions"].as_array().unwrap().len(), 2);
     assert_eq!(shown["versions"][1]["version"], second["version"]);
 
     let (status, made) = rig
         .call(
             Method::PUT,
-            "/api/behaviours/council/current",
+            "/api/blueprints/council/current",
             Some(&rig.token),
             Some(json!({ "version": first })),
         )
         .await;
     assert_eq!(status, StatusCode::OK, "{made}");
-    let asked = rig.send("/api/behaviours/council/try", json!({ "view": voted(true, true) })).await;
+    let asked = rig.send("/api/blueprints/council/try", json!({ "view": voted(true, true) })).await;
     assert_eq!(asked["answer"]["end"], json!("passed"), "the first is current again");
     let asked = rig
         .send(
-            "/api/behaviours/council/try",
+            "/api/blueprints/council/try",
             json!({ "view": voted(true, true), "version": second["version"] }),
         )
         .await;
@@ -74,26 +74,26 @@ async fn a_behaviour_loaded_through_the_api_is_kept_listed_asked_and_made_curren
 async fn what_cannot_be_loaded_or_asked_is_refused_with_a_sentence() {
     let rig = Rig::new().await;
     let (status, refused) =
-        rig.post("/api/behaviours", json!({ "source": "function next(", "file": "x.js" })).await;
+        rig.post("/api/blueprints", json!({ "source": "function next(", "file": "x.js" })).await;
     assert_eq!(status, StatusCode::BAD_REQUEST, "{refused}");
     assert!(refused.to_string().contains("it is not JavaScript the engine reads"), "{refused}");
     let (status, refused) =
-        rig.post("/api/behaviours", json!({ "source": COUNCIL, "file": "council.py" })).await;
+        rig.post("/api/blueprints", json!({ "source": COUNCIL, "file": "council.py" })).await;
     assert_eq!(status, StatusCode::BAD_REQUEST);
-    assert!(refused.to_string().contains("a behaviour is a `.js` or a `.wat` file"), "{refused}");
-    let (status, refused) = rig.get("/api/behaviours/nobody").await;
+    assert!(refused.to_string().contains("a blueprint is a `.js` or a `.wat` file"), "{refused}");
+    let (status, refused) = rig.get("/api/blueprints/nobody").await;
     assert_eq!(status, StatusCode::NOT_FOUND);
-    assert!(refused.to_string().contains("no behaviour called `nobody` is kept here"), "{refused}");
+    assert!(refused.to_string().contains("no blueprint called `nobody` is kept here"), "{refused}");
 
     let spins = COUNCIL.replace("function next(view) {", "function next(view) { for (;;) {}");
-    rig.send("/api/behaviours", json!({ "source": spins })).await;
-    let asked = rig.send("/api/behaviours/council/try", json!({ "view": {} })).await;
+    rig.send("/api/blueprints", json!({ "source": spins })).await;
+    let asked = rig.send("/api/blueprints/council/try", json!({ "view": {} })).await;
     assert_eq!(
         asked["failed"],
         json!("its `next` ran out of fuel (400,000,000 instructions) and was stopped")
     );
-    let (status, _) = rig.get("/api/behaviours").await;
-    assert_eq!(status, StatusCode::OK, "the daemon goes on after a behaviour that ran away");
+    let (status, _) = rig.get("/api/blueprints").await;
+    assert_eq!(status, StatusCode::OK, "the daemon goes on after a blueprint that ran away");
 }
 
 /// A script that keeps what it will need as it fails, and then fails; what
@@ -120,9 +120,9 @@ function next(view) {
 async fn a_script_whose_run_fails_does_what_its_on_fail_says_and_one_that_ends_well_does_not() {
     let rig = Rig::new().await;
     rig.send("/api/projects", json!({ "name": "Shop" })).await;
-    let loaded = rig.send("/api/behaviours", json!({ "source": KEEPER, "file": "keeper.js" })).await;
+    let loaded = rig.send("/api/blueprints", json!({ "source": KEEPER, "file": "keeper.js" })).await;
     assert_eq!(loaded["name"], "keeper", "{loaded}");
-    let apply = |item: &str| json!({ "behaviour": "keeper", "key": item, "project": "shop", "params": { "item": item }, "wait": true });
+    let apply = |item: &str| json!({ "blueprint": "keeper", "key": item, "project": "shop", "params": { "item": item }, "wait": true });
     let applied = rig.send("/api/apply", apply("shop-1")).await;
     assert_eq!(applied["finished"]["status"], "failed", "{applied}");
     let failed = rig.event("keeper.failed", |_| true).await;

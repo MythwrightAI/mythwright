@@ -113,7 +113,7 @@ async fn named(app: &App) -> kernel::Result<BTreeMap<String, Places>> {
             // A service the instance started is said as the service: once is enough.
             let places = all.entry(name).or_default();
             places.instances.push(json!({
-                "id": instance.id, "behaviour": instance.behaviour, "key": instance.key, "project": instance.project,
+                "id": instance.id, "blueprint": instance.behaviour, "key": instance.key, "project": instance.project,
             }));
         }
     }

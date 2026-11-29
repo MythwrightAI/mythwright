@@ -84,7 +84,7 @@ pub use action::{
 };
 pub use comparing::{Chosen, Compared, Start, Starts};
 pub use downgraded::Downgraded;
-pub use engine::{Applied, Apply, Engine, Remote, StopHook, Workdirs};
+pub use engine::{Applied, Apply, Engine, Remote, StopHook, WorkdirUse, WorkdirUses, Workdirs};
 pub use owed::{Keeping, OWN as PASSED_ON};
 pub use runs::delivery::PLACES_KEPT;
 pub use runs::held::{BESIDE as WRITTEN_BESIDE, Quiet, holds};

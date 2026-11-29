@@ -136,7 +136,7 @@ fn given(run: runs::RunInfo, instance: &str) -> std::result::Result<Done, Action
             output.insert("instance".into(), instance.into());
             Ok(Done::Out(Value::Object(output)))
         }
-        _ => Err(ActionError::new(run.error.unwrap_or_else(|| "the called behaviour did not finish".into()))),
+        _ => Err(ActionError::new(run.error.unwrap_or_else(|| "the called blueprint did not finish".into()))),
     }
 }
 
@@ -304,15 +304,15 @@ pub(crate) async fn start(
     // Where what this step saves is written, when it is one of a loop.
     let element = each.as_ref().map(|each| Element { items: each.items.clone(), at: each.index });
     let name = holes::render(&Value::String(name.to_string()), scope)
-        .map_err(|err| format!("behaviour name: {err}"))?
+        .map_err(|err| format!("blueprint name: {err}"))?
         .as_str()
         .unwrap_or_default()
         .to_string();
     if name.trim().is_empty() {
         let does = if step.kind.verb() == "spawn" { "start" } else { "call" };
         return Err(ActionError::new(format!(
-            "`{}` names no behaviour to {does}: a decision `{does}` says which in its `behaviour`, such as \
-             `{{ \"key\": \"{}\", \"do\": \"{does}\", \"with\": {{ \"behaviour\": \"std/turn\" }} }}`",
+            "`{}` names no blueprint to {does}: a decision `{does}` says which in its `blueprint`, such as \
+             `{{ \"key\": \"{}\", \"do\": \"{does}\", \"with\": {{ \"blueprint\": \"std/turn\" }} }}`",
             step.id, step.id
         )));
     }

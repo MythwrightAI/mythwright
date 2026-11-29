@@ -43,7 +43,7 @@ import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { promisify } from 'node:util';
 import { chromium } from 'playwright-core';
-import { behaviour, loaded } from './behaved.mjs';
+import { blueprint, loaded } from './behaved.mjs';
 import { endsWithThis } from './ends.mjs';
 import { fillsPage } from './filled.mjs';
 import { unfoldAll } from './folded.mjs';
@@ -219,7 +219,7 @@ try {
   await loaded(
     cli,
     home,
-    behaviour({
+    blueprint({
       name: 'nightly',
       description: 'Says how the night went, when it is asked.',
       steps: [{ key: 'told', do: 'emit', with: { topic: 'night.told', said: 'The night went well.' } }],

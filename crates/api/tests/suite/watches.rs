@@ -29,7 +29,7 @@ async fn move_to(rig: &Rig, id: &str, column: &str) {
 }
 
 async fn watch(rig: &Rig, project: Option<&str>, key: &str, params: Value) {
-    let mut asked = json!({ "behaviour": "std/watch", "key": key, "params": params, "wait": true });
+    let mut asked = json!({ "blueprint": "std/watch", "key": key, "params": params, "wait": true });
     if let Some(project) = project {
         asked["project"] = json!(project);
     }
@@ -107,7 +107,7 @@ async fn a_watch_of_a_kind_says_what_happens_to_every_one_of_them_in_its_project
         .as_array()
         .unwrap()
         .iter()
-        .find(|instance| instance["behaviour"].as_str().is_some_and(|of| of.starts_with("std/watch")))
+        .find(|instance| instance["blueprint"].as_str().is_some_and(|of| of.starts_with("std/watch")))
         .unwrap_or_else(|| panic!("no watch among {live}"))["id"]
         .as_str()
         .unwrap()
@@ -131,7 +131,7 @@ async fn handed(rig: &Rig) -> Vec<(String, String, u64)> {
     let query = journal::MetricQuery {
         name: "handler.event".into(),
         group_by: vec!["handler".into(), "project".into()],
-        labels: vec![("behaviour".into(), WATCH.into())],
+        labels: vec![("blueprint".into(), WATCH.into())],
         ..Default::default()
     };
     let mut handed: Vec<(String, String, u64)> = rig

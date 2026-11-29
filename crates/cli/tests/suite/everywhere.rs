@@ -18,7 +18,7 @@ pub async fn places(stage: &Stage, at: &str) -> Vec<String> {
     let package = format!("{}/", stage.package);
     let mut found: Option<(i64, Vec<String>)> = None;
     for instance in instances["instances"].as_array().into_iter().flatten() {
-        if !instance["behaviour"].as_str().is_some_and(|named| named.starts_with(&package)) {
+        if !instance["blueprint"].as_str().is_some_and(|named| named.starts_with(&package)) {
             continue;
         }
         let id = instance["id"].as_str().unwrap_or_default();

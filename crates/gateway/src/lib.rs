@@ -691,7 +691,7 @@ impl Gateway {
                     .map(|one| format!(
                         "{} ({})",
                         one["id"].as_str().unwrap_or_default(),
-                        one["behaviour"].as_str().unwrap_or_default()
+                        one["blueprint"].as_str().unwrap_or_default()
                     ))
                     .collect::<Vec<_>>()
                     .join(", "),
@@ -728,7 +728,7 @@ impl Gateway {
         let mut started = Vec::new();
         for (instance, _) in kept {
             if let Some(one) = alive.iter().find(|one| one.id == instance) {
-                started.push(json!({ "id": one.id, "behaviour": one.behaviour, "key": one.key }));
+                started.push(json!({ "id": one.id, "blueprint": one.behaviour, "key": one.key }));
             }
             let _ = self.inner.journal.kv_set(copy::STARTED, &instance, &serde_json::Value::Null).await;
         }

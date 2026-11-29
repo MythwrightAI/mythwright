@@ -6,7 +6,7 @@
 // Ada owns the factory, Grace is a member, and a project Shop has a board
 // whose `staging` holds a card, a table a script keeps its runs in, which
 // says its rows are not written by hand, a table kept private, and a deploy
-// applied three times under one key. A behaviour tells both of them with
+// applied three times under one key. A blueprint tells both of them with
 // the cards in staging in a tab `To test`, the deploy's runs in
 // `Deployment`, the runs of two commits and the deploy's measurements in
 // `Insights` with the private table's rows beside them, and a link in
@@ -30,7 +30,7 @@ import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { promisify } from 'node:util';
 import { chromium } from 'playwright-core';
-import { behaviour, loaded } from './behaved.mjs';
+import { blueprint, loaded } from './behaved.mjs';
 import { pageCrowded } from './crowded.mjs';
 import { drawerAtRest, sideSettled } from './drawer.mjs';
 import { endsWithThis } from './ends.mjs';
@@ -54,7 +54,7 @@ const url = await saysWhere(daemon);
 const cli = (...args) => run(binary, [...args, '--url', url], { cwd: repo, env });
 const grace = (...args) => run(binary, [...args, '--url', url], { cwd: repo, env: { ...env, HOME: hers, XDG_CONFIG_HOME: join(hers, 'config') } });
 
-const TABLES = behaviour({
+const TABLES = blueprint({
   name: 'kept-runs',
   holds: ['records', 'projects:write'],
   steps: [
@@ -77,8 +77,8 @@ const TABLES = behaviour({
   ],
 });
 // Its runs are measured under its name and version, which is what its measurements are asked by.
-const DEPLOY = behaviour({ name: 'deploy', version: 1, steps: [{ key: 'loaded', do: 'emit', with: { topic: 'shop.loaded' } }] });
-const TOLD = behaviour({
+const DEPLOY = blueprint({ name: 'deploy', version: 1, steps: [{ key: 'loaded', do: 'emit', with: { topic: 'shop.loaded' } }] });
+const TOLD = blueprint({
   name: 'preview-tabs',
   holds: ['inbox'],
   steps: [
@@ -95,14 +95,14 @@ const TOLD = behaviour({
           { kind: 'runs', key: 'deploy-dev', tab: 'Deployment' },
           { kind: 'rows', table: 'test-runs', saying: { commit: { in: ['a1b2c3d4', 'e5f6a7b8'] } }, columns: ['title', 'result', 'seconds', 'commit'], tab: 'Insights' },
           { kind: 'rows', table: 'notes', saying: {}, tab: 'Insights' },
-          { kind: 'measures', measures: ['run'], labels: { behaviour: 'deploy@1' }, last: 5, tab: 'Insights' },
+          { kind: 'measures', measures: ['run'], labels: { blueprint: 'deploy@1' }, last: 5, tab: 'Insights' },
           { kind: 'links', links: ['http://127.0.0.1:7760/'], tab: 'Links' },
         ],
       },
     },
   ],
 });
-const PLAIN = behaviour({
+const PLAIN = blueprint({
   name: 'preview-plain',
   holds: ['inbox'],
   steps: [{ key: 'told', do: 'inbox.tell', with: { to: 'applier', says: 'Nothing in tabs here.', why: 'plain', parts: [{ kind: 'links', links: ['http://127.0.0.1:7760/'] }] } }],

@@ -182,6 +182,7 @@ impl Projects {
     /// was begun and finishes it ([`Trash::settle`]).
     pub async fn trash_path(&self, id: &str, path: &str, by: &Principal) -> Result<Option<Trashed>> {
         by.require("projects:write")?;
+        let _use = self.briefly(id, format!("a file of it put in the Trash ({path})")).await;
         self.may_read_path(id, path, by).await?;
         if let Some(inside) = self.kept_from(id, by).iter().find(|kept| crate::closed::holds(path, kept)) {
             return Err(Error::denied(format!(
@@ -243,6 +244,9 @@ impl Projects {
         collections: &impl KnownAt,
     ) -> Result<String> {
         by.require("projects:write")?;
+        let _use = self
+            .briefly(&entry.project, format!("a file of it given back from the Trash ({})", entry.thing))
+            .await;
         self.may_read_path(&entry.project, &entry.thing, by).await?;
         let dir = self.roots(&entry.project)?;
         let folder = self.trash_folder().ok_or_else(|| Error::internal("the factory has no Trash here"))?;

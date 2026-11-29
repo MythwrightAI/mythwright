@@ -164,7 +164,7 @@ pub(super) async fn chained_shop(stages: Value) -> Play {
     git(&dir, &["config", "user.email", "ada@example.com"]);
     git(&dir, &["commit", "--quiet", "--allow-empty", "-m", "first"]);
     let columns = ["draft", "ready", "doing", "c", "b", "a", "done"];
-    let board = json!({ "behaviour": "std/board", "project": "shop", "params": { "columns": columns }, "wait": true });
+    let board = json!({ "blueprint": "std/board", "project": "shop", "params": { "columns": columns }, "wait": true });
     let applied = rig.send("/api/apply", board).await;
     assert_eq!(applied["finished"]["status"], "ok", "{applied}");
     crate::fleets::fleet(&rig, json!({ "workers": 1, "reviewers": 1, "stages": stages })).await;

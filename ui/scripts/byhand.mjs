@@ -1,10 +1,10 @@
 // A table whose rows are not written by hand: one that the commands and
-// behaviours that keep it fill (a row for each heavy run of a script),
+// blueprints that keep it fill (a row for each heavy run of a script),
 // read in the client and written there by nobody.
 //
 //   DAEMON=../target/debug/factory node scripts/byhand.mjs [out-dir]
 //
-// A project has a table of runs whose behaviour says `by_hand: false`,
+// A project has a table of runs whose blueprint says `by_hand: false`,
 // filled from a terminal, and beside it a table of notes that says
 // nothing. Held here, by what the page shows and by the boxes:
 //
@@ -39,7 +39,7 @@ import { promisify } from 'node:util';
 import { chromium } from 'playwright-core';
 import { pageCrowded } from './crowded.mjs';
 import { drawerAtRest, sideSettled } from './drawer.mjs';
-import { behaviour, loaded } from './behaved.mjs';
+import { blueprint, loaded } from './behaved.mjs';
 import { endsWithThis } from './ends.mjs';
 import { unfoldAll } from './folded.mjs';
 import { linesOf, menuOf, openGear } from './gear.mjs';
@@ -75,7 +75,7 @@ async function spaced(page, where) {
   }
 }
 
-const TABLES = behaviour({
+const TABLES = blueprint({
   name: 'kept',
   description: 'A table of runs that what keeps it fills, and a table of notes people write in.',
   holds: ['projects'],
@@ -116,7 +116,7 @@ let lastPage = null;
 try {
   await cli('register', '--email', 'ada@example.com', '--name', 'Ada', '--password', 'correct horse');
   await cli('project', 'create', '--bare', 'Shop');
-  // A behaviour of the factory's own, loaded and applied for the project.
+  // A blueprint of the factory's own, loaded and applied for the project.
   await loaded(cli, home, TABLES);
   await cli('apply', 'kept', '--project', 'shop');
   // What a script's command adds, a row a run.
@@ -221,7 +221,7 @@ try {
   await show(page, 'runs');
   await kept(page).waitFor();
   expect(`the runs' head saying ${WORDS}`, (await kept(page).innerText()).trim() === WORDS);
-  expect('why, where those words are pointed at', /commands and behaviours that keep it/.test((await kept(page).getAttribute('title')) ?? ''));
+  expect('why, where those words are pointed at', /commands and blueprints that keep it/.test((await kept(page).getAttribute('title')) ?? ''));
   expect('no button that adds a run', (await page.locator('.view-head').getByRole('button', { name: 'Add a run', exact: true }).count()) === 0);
   expect('no + New at the foot', (await page.locator('.grid-new').count()) === 0);
   expect('the count still at the foot', /^3 runs$/.test((await grid(page).locator('.grid-count').innerText()).trim()));
@@ -273,7 +273,7 @@ try {
   const drawer = drawerAtRest(page);
   await drawer.waitFor();
   expect('every field of the form closed', (await drawer.locator('fieldset.field-closed[disabled]').count()) === 5);
-  expect('why, under the form', /commands and behaviours that keep it/.test(await drawer.locator('.row-closed').innerText()));
+  expect('why, under the form', /commands and blueprints that keep it/.test(await drawer.locator('.row-closed').innerText()));
   expect('no Save', (await drawer.getByRole('button', { name: 'Save', exact: true }).count()) === 0);
   await crowdedAt(page, 'of the drawer', '.drawer');
   await spaced(page, 'in the drawer');

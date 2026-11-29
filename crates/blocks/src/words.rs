@@ -20,7 +20,7 @@ pub fn register(registry: &mut Registry) {
             "parts",
             ValueType::List,
             "what is said, in order: words; or `{ say: ... }` (words, or parts of its own) or `{ from: <file>, \
-             with: { ... } }` (a file of `prompts/` beside the behaviour, and what fills its blanks) or `{ own: \
+             with: { ... } }` (a file of `prompts/` beside the blueprint, and what fills its blanks) or `{ own: \
              <file> }` (a file of the `prompts/` of the project's own words in the factory's place for it), with \
              `if: ...` beside it where it is only sometimes said, and `else: ...` for what is said where it is \
              not",

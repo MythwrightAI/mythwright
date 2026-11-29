@@ -33,7 +33,7 @@ export function drainSaid(draining: Draining, setting: Setting): string {
 export function waitsSaid(standing: unknown): string[] {
   const read = (standing ?? {}) as { turns?: Waited[]; runs?: Waited[] };
   const turns = (read.turns ?? []).map((one) => `${one.slot ?? 'An agent'}'s turn: if it is cut off, ${one.becomes ?? 'the next start takes it up'}.`);
-  const runs = (read.runs ?? []).map((one) => `A run of ${one.of ?? 'a behaviour'} (${one.flow ?? 'main'}): if it is cut off, ${one.becomes ?? 'the next start takes it up'}.`);
+  const runs = (read.runs ?? []).map((one) => `A run of ${one.of ?? 'a blueprint'} (${one.flow ?? 'main'}): if it is cut off, ${one.becomes ?? 'the next start takes it up'}.`);
   const all = [...turns, ...runs];
   return all.length ? all : ['Nothing is in hand.'];
 }

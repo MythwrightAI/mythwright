@@ -288,7 +288,7 @@ pub(crate) fn route_with(
         "" => format!("route-{item}"),
         tag => format!("route-{tag}"),
     };
-    let asked = json!({ "behaviour": merging.routes, "as": named, "with": view });
+    let asked = json!({ "blueprint": merging.routes, "as": named, "with": view });
     let routed = match plan.tried(&keyed("route"), "call", asked)? {
         Ok(out) => out.clone(),
         Err(_) => return Some(None),

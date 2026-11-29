@@ -9,7 +9,7 @@
 // on in a paragraph under it, which is no block of code, with a block
 // inside an item and one after the list; in a thread under the
 // first; on a card, as a comment; and in lines of her inbox that a
-// behaviour told her, one of which begins with a block, each page and
+// blueprint told her, one of which begins with a block, each page and
 // tab called by its words and never by its code. Each block has a
 // button at its top right, called Copy code, and code in a sentence has
 // none. On a page with a pointer
@@ -31,7 +31,7 @@ import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { promisify } from 'node:util';
 import { chromium } from 'playwright-core';
-import { behaviour, loaded } from './behaved.mjs';
+import { blueprint, loaded } from './behaved.mjs';
 import { drawerAtRest, sideSettled } from './drawer.mjs';
 import { endsWithThis } from './ends.mjs';
 import { saysWhere } from './where.ts';
@@ -67,7 +67,7 @@ const LISTED = `Two ways on:\n\n- ask the worker\n\n    the helper works the app
 const COMMENTED = 'SELECT total FROM receipts\nWHERE tax = 1;';
 const TOLD_CODE = 'mw apply std/board\n  --project preview';
 const RELEASED = 'make release';
-const TOLD = behaviour({
+const TOLD = blueprint({
   name: 'told',
   holds: ['inbox'],
   takes: [{ name: 'says', kind: 'text', sentence: 'What whoever applied it is told.' }],

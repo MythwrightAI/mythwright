@@ -137,7 +137,7 @@ async fn a_train_of_four_lands_on_the_projects_branch_at_once_and_each_card_is_d
         .filter(|one| one["key"] == "train-review")
         .collect();
     assert_eq!(keepers.len(), 1, "{instances}");
-    assert_eq!(keepers[0]["behaviour"], "std/merge-train-keeper@1");
+    assert_eq!(keepers[0]["blueprint"], "std/merge-train-keeper@1");
 }
 
 #[tokio::test]
@@ -203,7 +203,7 @@ function next(view) {
 #[tokio::test]
 async fn a_router_the_team_wrote_in_javascript_sends_each_card_where_it_says_and_a_card_is_routed_once() {
     let (rig, _) = rig().await;
-    let loaded = rig.send("/api/behaviours", json!({ "source": ROUTER, "file": "hotfix-first.js" })).await;
+    let loaded = rig.send("/api/blueprints", json!({ "source": ROUTER, "file": "hotfix-first.js" })).await;
     assert_eq!(loaded["name"], "hotfix-first", "{loaded}");
     let each = |into: &str| json!({ "merges": "std/merge-each", "into": into });
     let mut first = each("train/c");
@@ -291,7 +291,7 @@ function next(view) {
 async fn a_merge_the_team_wrote_in_javascript_merges_the_cards_its_row_names_it_for() {
     let (rig, _) = rig().await;
     let loaded =
-        rig.send("/api/behaviours", json!({ "source": OWN_MERGE, "file": "merge-quietly.js" })).await;
+        rig.send("/api/blueprints", json!({ "source": OWN_MERGE, "file": "merge-quietly.js" })).await;
     assert_eq!(loaded["name"], "merge-quietly", "{loaded}");
     let stages = json!([work("review"), stage("review", "done", json!({ "merges": "merge-quietly" }))]);
     let dir = chain(&rig, &["draft", "ready", "doing", "review", "done"], stages).await;
@@ -333,7 +333,7 @@ async fn a_card_under_way_in_a_train_ends_in_it_when_the_stage_is_switched_to_ea
             .unwrap()
             .iter()
             .find(|one| one["key"].as_str().unwrap_or_default().starts_with(&format!("merge-{id}-")))
-            .map(|one| one["behaviour"].clone())
+            .map(|one| one["blueprint"].clone())
     };
     assert_eq!(
         (ran(&first), ran(&second)),
@@ -357,8 +357,8 @@ async fn each_and_train_raced_on_one_project_each_card_comes_once_under_the_way_
     let race = json!({
         "name": "merging", "project": "shop", "of": "std/merge-each", "per": "item", "counts": "cards",
         "ways": [
-            { "name": "each", "behaviour": "std/merge-each@1" },
-            { "name": "train", "behaviour": "std/merge-train@1" },
+            { "name": "each", "blueprint": "std/merge-each@1" },
+            { "name": "train", "blueprint": "std/merge-train@1" },
         ],
     });
     rig.send("/api/comparisons", race).await;
@@ -399,7 +399,7 @@ async fn each_and_train_raced_on_one_project_each_card_comes_once_under_the_way_
             .unwrap()
             .iter()
             .find(|one| one["key"].as_str().unwrap_or_default().starts_with(&format!("merge-{id}-")))
-            .map(|one| one["behaviour"].as_str().unwrap_or_default().to_string())
+            .map(|one| one["blueprint"].as_str().unwrap_or_default().to_string())
             .unwrap_or_default()
     };
     let mut came: std::collections::BTreeMap<String, std::collections::BTreeMap<String, u64>> =
@@ -591,7 +591,7 @@ pub(crate) fn moves() -> journal::EventQuery {
 #[tokio::test]
 async fn a_chain_fans_out_by_a_router_and_gathers_two_stages_into_one_train_that_lands_both_at_once() {
     let (rig, _) = rig().await;
-    rig.send("/api/behaviours", json!({ "source": ROUTER, "file": "hotfix-first.js" })).await;
+    rig.send("/api/blueprints", json!({ "source": ROUTER, "file": "hotfix-first.js" })).await;
     let train = json!({ "merges": "std/merge-train", "size": 2, "wait": "1h", "into": "main-line" });
     let stages = json!([
         work("c"),

@@ -59,7 +59,7 @@ input:focus, textarea:focus, select:focus { outline: none; border-color: var(--d
 textarea { resize: vertical; min-height: 64px; }
 label { display: grid; gap: 4px; font-size: calc(12px * var(--size)); color: var(--dim); }
 
-/* Pills that do not fit the room they are given go on to another line, and are never cut off: a behaviour's views at a phone's width. */
+/* Pills that do not fit the room they are given go on to another line, and are never cut off: a blueprint's views at a phone's width. */
 .pills { display: inline-flex; flex-wrap: wrap; max-width: 100%; padding: 2px; gap: 2px; border-radius: calc(8px * var(--round)); background: var(--bg2); border: 1px solid var(--line); }
 /* Gone on to another line, a head's views each take a share of what is left of theirs, so that both lines end together. */
 .view-head > .pills button { flex: 1 0 auto; }
@@ -113,7 +113,7 @@ label { display: grid; gap: 4px; font-size: calc(12px * var(--size)); color: var
 .badge.ok, .badge.healthy, .badge.active, .badge.done { background: var(--ok-soft); color: var(--ok); }
 .badge.failed, .badge.unhealthy, .badge.error { background: var(--bad-soft); color: var(--bad); }
 .badge.running, .badge.starting, .badge.queued { background: var(--info-soft); color: var(--info); }
-/* Where a behaviour's head says how its text checks: as wide whichever it says, so that nothing after it moves as the answer comes. */
+/* Where a blueprint's head says how its text checks: as wide whichever it says, so that nothing after it moves as the answer comes. */
 .check-slot { display: inline-flex; min-width: calc(76px * var(--size)); }
 .badge.running::before, .badge.starting::before { animation: pulse 1.2s ease-in-out infinite; }
 .badge.warning, .badge.cancelled { background: var(--accent-soft); color: var(--accent); }
@@ -394,7 +394,7 @@ code .path-link, .code-block-text .path-link { color: inherit; text-decoration: 
 .view { position: absolute; overflow: auto; background: var(--bg0); }
 .view-head { display: flex; align-items: center; gap: 10px; padding: calc(14px * var(--density)) 20px calc(10px * var(--density)); flex-wrap: wrap; }
 .view-body { padding: 4px 20px 24px; }
-/* What a table is for, as its behaviour says: a line of its own at the foot of its head. */
+/* What a table is for, as its blueprint says: a line of its own at the foot of its head. */
 .view-head > .table-said { flex: 1 0 100%; order: 99; margin: 0; color: var(--dim); font-size: calc(13px * var(--size)); overflow-wrap: anywhere; }
 .split { display: grid; grid-template-rows: auto 1fr; height: 100%; min-height: 0; }
 
@@ -425,7 +425,7 @@ code .path-link, .code-block-text .path-link { color: inherit; text-decoration: 
 .modal { width: min(420px, 92vw); background: var(--bg1); border: 1px solid var(--line-strong); border-radius: calc(12px * var(--round)); box-shadow: var(--shadow); padding: 22px; display: grid; gap: 14px; }
 .modal.wide { width: min(620px, 94vw); padding: 0; gap: 0; overflow: hidden; }
 /* A dialog is never taller than the window it is over: one that asks many
-   things (a behaviour with many settings) is gone through by scrolling, and what it is
+   things (a blueprint with many settings) is gone through by scrolling, and what it is
    left by stays in reach at its foot. */
 .modal:not(.wide):has(.modal-foot) { max-height: calc(100vh - 12vh - 24px); overflow-y: auto; }
 .modal-foot { position: sticky; bottom: -22px; margin: 0 -22px -22px; padding: 12px 22px 22px; background: var(--bg1); border-top: 1px solid var(--line); justify-content: flex-end; }
@@ -700,11 +700,12 @@ textarea.mono { font-family: var(--mono, ui-monospace, monospace); font-size: ca
 /* Who is typing: small and quiet, at the top of where one writes, starting where what is written does.
    It has its line whether or not anybody is typing, so that nothing moves when somebody begins or stops. */
 .typing-line { flex: none; height: calc(16px * var(--tall)); min-width: 0; padding: 0 4px 0 9px; font-size: calc(11.5px * var(--size)); line-height: calc(16px * var(--tall)); color: var(--faint); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-/* Over what is waiting to go and the tools, which are over what is written. */
-.composer-box > .typing-line { order: -4; margin-bottom: 2px; }
-/* Under the channel and a thread: its words begin where the names of whoever said something do, beside their pictures
-   (the four measures a message is laid out by), and end as far in as a message does, whatever the box under it. */
-.typing-line.typing-edge { padding: 0 calc(var(--said-side) + var(--said-pad)) 0 calc(var(--said-side) + var(--said-pad) + var(--said-face) + var(--said-gap)); margin: 0 0 4px; }
+/* At the top of the box, over the tools, which are over what is written. It is as wide as the box and never makes it
+   wider: under the channel the box is as wide as its tools, and a long name is cut short instead. */
+.composer-box > .typing-line { order: -4; margin-bottom: 2px; contain: inline-size; }
+/* Over a thread's box: as far in as the box under it (the composer's margin there, `.thread .composer`), and its words
+   beginning where what is written does (the box's padding and the field's). */
+.typing-line.typing-edge { margin: 0 16px 4px; padding: 0 14px; }
 
 /* ---- board ------------------------------------------------------------- */
 

@@ -66,7 +66,7 @@ pub fn limited(bytes: &[u8], limits: Limits) -> Result<Arc<dyn Behaviour>, Strin
     let module = crate::compiled(bytes)?;
     for export in ["memory", "alloc", "meta", "next"] {
         if module.get_export(export).is_none() {
-            return Err(format!("it does not export `{export}`, which every behaviour does"));
+            return Err(format!("it does not export `{export}`, which every blueprint does"));
         }
     }
     let linker = linker().map_err(|error| format!("{error:#}"))?;

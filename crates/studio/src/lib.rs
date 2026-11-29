@@ -227,6 +227,18 @@ impl Studio {
     pub fn attach(&self, engine: &Engine) {
         let projects = self.projects.clone();
         engine.set_workdirs(Arc::new(move |project| project.and_then(|id| projects.dir_of(id))));
+        // And what a step does there holds a use of it, so that it is not moved from under the step.
+        let held = self.projects.clone();
+        engine.set_workdir_uses(Arc::new(move |project, what, brief| {
+            let (projects, project) = (held.clone(), project.to_string());
+            Box::pin(async move {
+                let used = match brief {
+                    true => projects.briefly(&project, what).await,
+                    false => projects.using(&project, what).await,
+                };
+                Box::new(used) as conductor::WorkdirUse
+            })
+        }));
         self.collections.said_by.attach(engine);
     }
 

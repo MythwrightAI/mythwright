@@ -2,7 +2,7 @@
 // of variables and secrets of its own (`dev`, `prod`), each made with no
 // variables; one the project has already is left as it is, so applying
 // it again is applying it once (docs/environments.md). What
-// `blueprints/std/environments.bp` did, as a behaviour.
+// `blueprints/std/environments.bp` did, as a blueprint.
 
 var meta = {
   name: "std/environments",

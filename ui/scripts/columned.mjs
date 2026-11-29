@@ -4,7 +4,7 @@
 //
 //   DAEMON=../target/debug/factory node scripts/columned.mjs [out-dir]
 //
-// A project has a board with a fleet, a table of stock a behaviour of its own
+// A project has a board with a fleet, a table of stock a blueprint of its own
 // declares, and a ledger only the factory's owner may change. Held here:
 //
 //   - a column is added from the `+` after the last head and from Insert
@@ -23,7 +23,7 @@
 //   - a column is copied beside itself without what its rows say, and is
 //     taken away behind a question that says what goes;
 //   - a declared column says what reads it, offers no change of type and
-//     no delete, and opens what runs the behaviour;
+//     no delete, and opens what runs the blueprint;
 //   - what filling a column takes is said, with whether whoever looks may;
 //   - somebody who may not is offered none of it and is refused by the
 //     routes: a table they may not change, and a credential that lacks the
@@ -39,7 +39,7 @@ import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { promisify } from 'node:util';
 import { chromium } from 'playwright-core';
-import { behaviour, loaded } from './behaved.mjs';
+import { blueprint, loaded } from './behaved.mjs';
 import { endsWithThis } from './ends.mjs';
 import { unfoldAll } from './folded.mjs';
 import { gearLine } from './gear.mjs';
@@ -54,7 +54,7 @@ const repo = resolve('..');
 const data = join(out, 'columned-data');
 const home = join(out, 'columned-home');
 
-const TABLES = behaviour({
+const TABLES = blueprint({
   name: 'stock',
   description: "A table of the project's own, and one only the owner may change.",
   holds: ['projects', 'board'],
@@ -90,7 +90,7 @@ try {
   await cli('apply', 'std/board', '--project', 'shop');
   await cli('fleet', 'init', 'shop');
   await cli('apply', 'fleet', '--project', 'shop');
-  // A behaviour of the factory's own, loaded and applied for the project.
+  // A blueprint of the factory's own, loaded and applied for the project.
   await loaded(cli, home, TABLES);
   await cli('apply', 'stock', '--project', 'shop');
   for (const [title, status, points] of [['Basket', 'todo', 3], ['Crate', 'doing', 5], ['Shelf', 'done', 8]]) await cli('record', 'add', 'shop', 'stock', `title=${title}`, `status=${status}`, `points=${points}`);
@@ -259,7 +259,7 @@ try {
   });
   const notReadAgain = async (what) => expect(`the other page not to have been read again ${what}`, await beside.evaluate(() => window.readOnce === true));
   const STOOD = ['Title', 'Status', 'Points'];
-  expect(`the columns to stand as the behaviour declared them, got ${(await columns(page)).join(' | ')}`, (await columns(page)).join(' | ') === STOOD.join(' | '));
+  expect(`the columns to stand as the blueprint declared them, got ${(await columns(page)).join(' | ')}`, (await columns(page)).join(' | ') === STOOD.join(' | '));
 
   // ---- a column added from the `+` after the last head
   const plus = page.getByRole('button', { name: 'Add a column', exact: true });
@@ -335,7 +335,7 @@ try {
   await open(page, 'Notes');
   const name = menu(page).getByLabel('Name of Notes');
   expect('the name to be a box with what the column is called in it', (await name.inputValue()) === 'Notes');
-  await menu(page).getByText('Behaviours and files call it notes.').waitFor();
+  await menu(page).getByText('Blueprints and files call it notes.').waitFor();
   await menu(page).getByText('A column somebody added to this table', { exact: true }).waitFor();
   expect(`the lines of the menu of a column somebody added, got ${(await said(page)).join(' | ')}`, (await said(page)).join(' | ') === 'Change type | Filter | Sort ascending | Sort descending | Calculate | Freeze up to here | Hide | Move left | Insert left | Insert right | Duplicate column | Delete column | What filling it takes');
   await laidOut(page, '.headmenu', 'the menu of a column somebody added');
@@ -366,7 +366,7 @@ try {
   await standsAs(beside, CALLED.map((one) => (one === 'Points' ? 'Score' : one)));
   expect('a declared column to keep its name', (await fieldOf(page, 'points'))?.label_chosen === 'Score');
   await open(page, 'Score');
-  await menu(page).getByText('Behaviours and files call it points.').waitFor();
+  await menu(page).getByText('Blueprints and files call it points.').waitFor();
   await menu(page).getByLabel('Name of Score').fill('Points');
   // The caret leaving the box is the answer too.
   await line(page, 'Sort ascending').focus();
@@ -477,7 +477,7 @@ try {
   await open(page, 'Points');
   const declared = await said(page);
   expect(`a declared column to offer no change of type and no delete, got ${declared.join(' | ')}`, !declared.includes('Change type') && !declared.includes('Delete column') && declared.includes('This column is read by stock, which declares it'));
-  await menu(page).getByText('What it holds, and whether it is there, are changed where the table is declared. Behaviours and files call it points.').waitFor();
+  await menu(page).getByText('What it holds, and whether it is there, are changed where the table is declared. Blueprints and files call it points.').waitFor();
   await laidOut(page, '.headmenu', 'the menu of a declared column');
   await page.screenshot({ path: `${out}/columned-05-a-declared-column.png` });
   // What filling it takes, read from what the table says, with whether whoever looks may.
@@ -492,9 +492,9 @@ try {
     const refused = await ask(page, method, '/api/collections/shop/stock/fields/points', body);
     expect(`a declared column not to be retyped or taken away by ${method}, got ${refused.status} ${refused.said}`, refused.status === 409 && refused.said.includes('is declared with the table'));
   }
-  // What declares it is opened from there: the page of what runs the behaviour, which says what it is.
+  // What declares it is opened from there: the page of what runs the blueprint, which says what it is.
   await line(page, /^This column is read by stock/).click();
-  await page.locator('.behaviour-page[data-behaviour^="stock"]').waitFor();
+  await page.locator('.blueprint-page[data-blueprint^="stock"]').waitFor();
   await show(page, 'stock');
   await page.locator('tr[data-row="shop-stock-4"]').waitFor();
 

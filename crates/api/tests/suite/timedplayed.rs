@@ -87,7 +87,7 @@ impl Scenario for Timed {
         let cards = board["items"].as_array().cloned().unwrap_or_default();
         match nth {
             0 => {
-                let asked = json!({ "behaviour": "std/timed", "project": "shop", "params": { "project": "shop" }, "wait": true });
+                let asked = json!({ "blueprint": "std/timed", "project": "shop", "params": { "project": "shop" }, "wait": true });
                 applied(play, asked).await;
                 play.notes.insert("applied", "yes".into());
             }
@@ -155,7 +155,7 @@ impl Scenario for Declared {
             _ => json!({}),
         };
         let asked =
-            json!({ "behaviour": behaviour, "key": key, "project": "shop", "params": params, "wait": true });
+            json!({ "blueprint": behaviour, "key": key, "project": "shop", "params": params, "wait": true });
         applied(play, asked).await;
         play.notes.insert(key, "applied".into());
     }

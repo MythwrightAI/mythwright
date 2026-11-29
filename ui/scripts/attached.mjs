@@ -27,7 +27,7 @@ import { promisify } from 'node:util';
 import { chromium } from 'playwright-core';
 import { pageCrowded } from './crowded.mjs';
 import { drawerAtRest } from './drawer.mjs';
-import { behaviour, loaded } from './behaved.mjs';
+import { blueprint, loaded } from './behaved.mjs';
 import { endsWithThis } from './ends.mjs';
 import { unfoldAll } from './folded.mjs';
 import { saysWhere } from './where.ts';
@@ -42,7 +42,7 @@ const looked = process.env.LOOK ? '-looked' : '';
 
 /** A picture a pixel across, which a browser draws. */
 /** A table of the project's own, whose rows carry what is attached as a card does. */
-const NOTES = behaviour({
+const NOTES = blueprint({
   name: 'notes',
   holds: ['projects', 'records'],
   steps: [{ key: 'notes', do: 'collection.ensure', with: { name: 'notes', fields: { title: { type: 'text', required: true }, done: { type: 'flag' } } } }],

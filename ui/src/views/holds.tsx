@@ -8,7 +8,7 @@
 //
 // Which areas there are, and what can be done in each, is the daemon's
 // to say (`scopes` of `/api/meta`); what is held of them is worked out
-// in `holds.ts`. Nothing here knows a board from a behaviour.
+// in `holds.ts`. Nothing here knows a board from a blueprint.
 
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import { api, type Slot } from '../api.ts';

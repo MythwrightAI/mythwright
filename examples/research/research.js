@@ -9,8 +9,8 @@
 //
 // Load both, and ask:
 //
-//   mw behaviour load examples/research/answer.js
-//   mw behaviour load examples/research/research.js
+//   mw blueprint load examples/research/answer.js
+//   mw blueprint load examples/research/research.js
 //   mw apply research --project shop --param project=shop \
 //     --param 'questions=["What should a small shop measure first?"]'
 //
@@ -41,8 +41,8 @@ var meta = {
         done: [{ key: "question-1", do: "call", status: "ended", output: { came: "answered", document: "shop-docs:why" } }],
       },
       answer: { do: [
-        { key: "question-1", do: "call", with: { behaviour: "research-answer", with: { project: "shop", question: "Why?", role: "", channel: "desk" } } },
-        { key: "question-2", do: "call", with: { behaviour: "research-answer", with: { project: "shop", question: "How?", role: "", channel: "desk" } } },
+        { key: "question-1", do: "call", with: { blueprint: "research-answer", with: { project: "shop", question: "Why?", role: "", channel: "desk" } } },
+        { key: "question-2", do: "call", with: { blueprint: "research-answer", with: { project: "shop", question: "How?", role: "", channel: "desk" } } },
       ] },
     },
   ],
@@ -56,7 +56,7 @@ function next(view) {
   var came = [];
   for (var at = 0; at < about.questions.length; at++) {
     var key = "question-" + (at + 1);
-    decided.push({ key: key, do: "call", with: { behaviour: "research-answer", with: {
+    decided.push({ key: key, do: "call", with: { blueprint: "research-answer", with: {
       project: about.project, question: about.questions[at], role: about.role, channel: about.channel,
     } } });
     var asked = done[key];

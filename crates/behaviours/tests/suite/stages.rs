@@ -254,7 +254,7 @@ fn a_cards_turn_begins_its_round_and_what_the_round_came_to_is_done_here() {
     let (decided, answer) = go().answer();
     assert_eq!(decided, ["card board.get", "mine board.update", "round call"]);
     let round = &answer["do"][2]["with"];
-    assert_eq!((&round["behaviour"], &round["as"]), (&json!("std/lane-round"), &json!("round-shop-1")));
+    assert_eq!((&round["blueprint"], &round["as"]), (&json!("std/lane-round"), &json!("round-shop-1")));
     assert_eq!(round["with"]["from"], "ready");
     assert_eq!(round["with"]["asking"], "41", "{round}");
     // Its agent asked: that is said of the card, here and once.
@@ -337,7 +337,7 @@ fn a_card_due_a_review_is_kept_before_its_review_is_begun_and_one_sent_back_too_
     let (decided, answer) = due().done(vec![card.clone(), owed("review"), begun]).answer();
     assert_eq!(decided.last().unwrap(), "review start");
     let review = &answer["do"][3]["with"];
-    assert_eq!((&review["behaviour"], &review["as"]), (&json!("std/review"), &json!("review-shop-1-41")));
+    assert_eq!((&review["blueprint"], &review["as"]), (&json!("std/review"), &json!("review-shop-1-41")));
     assert_eq!(
         (&review["with"]["seats"], &review["with"]["arranged"]),
         (&json!(1), &json!("std/review/0/0"))
@@ -412,7 +412,7 @@ fn a_card_due_where_it_is_planned_is_put_to_an_agent_and_handed_on_after() {
     let (decided, answer) = due().done(done).answer();
     assert_eq!(decided.last().unwrap(), "proposal start");
     let started = &answer["do"][3]["with"];
-    assert_eq!((&started["behaviour"], &started["as"]), (&json!("std/proposal"), &json!("proposal-shop-1")));
+    assert_eq!((&started["blueprint"], &started["as"]), (&json!("std/proposal"), &json!("proposal-shop-1")));
     assert_eq!((&started["with"]["role"], &started["with"]["rounds"]), (&json!("worker"), &json!(8)));
     // What was started hands the card back: it goes on, as `std/onward` did.
     let hands = json!({ "card": "shop-1", "stage": "ready", "hands": true, "segment": "", "came": "on", "says": "Planned." });

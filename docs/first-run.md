@@ -78,7 +78,7 @@ With the board and the fleet left on, the next two sections are already
 done: read them for what was made and how to change it.
 
 A project an agent adds is added alone, because an agent may not start a
-behaviour unless its settings allow it. What an agent may do is shown
+blueprint unless its settings allow it. What an agent may do is shown
 under its name in the tools panel beside a channel, an area per line,
 and changed there (`mw help agent`).
 
@@ -90,8 +90,8 @@ page, or `mw project trust <name>`).
 ## 4. Its board
 
 How work goes in a factory is said in settings (rows of the project's
-tables, which are also TOML files of its folder) and behaviours (what
-decides what happens next: [behaviours.md](behaviours.md)). A project
+tables, which are also TOML files of its folder) and blueprints (what
+decides what happens next: [blueprints.md](blueprints.md)). A project
 added by hand has its board already; one the agent added has none until
 it is given one. The Setup Guide's **Give it a board** gives it the board
 that ships (`std/board`), with the usual columns, and **Board** appears
@@ -101,7 +101,7 @@ under the project, empty:
 mw apply std/board --project shop
 ```
 
-Something runs in the project now, so it has a **Behaviours** line: what
+Something runs in the project now, so it has a **Blueprints** line: what
 runs there, each with its version, its settings and its runs. Pressing
 `std/board` there opens it at the side: what it says of itself, its
 instance and its runs. **Settings…** on its instance shows what it was
@@ -117,7 +117,7 @@ so only where its slot holds what starting a fleet takes (starting
 things, bringing agents up, running commands), which an agent is given
 only when somebody says so; where it does not, it says what it lacks, and
 `mw fleet init shop` does it as you. Nothing is written into the
-project's folder: the fleet is a behaviour, and the project's Behaviours
+project's folder: the fleet is a blueprint, and the project's Blueprints
 page lists it once it runs.
 
 A fleet gives work to agents: who works the project's board, and how.
@@ -201,7 +201,7 @@ opens a lane for it and hands it to a worker.
   branch when the work is on the remote or in the project's own branch.
 - **Pull requests.** To have one opened for each branch that is sent,
   install the package for the service that hosts the repository and start
-  its behaviour for the project once (`mw package add github`, then `mw
+  its blueprint for the project once (`mw package add github`, then `mw
   apply github/pull-requests --project <project>`;
   [extensions.md](extensions.md)).
 
@@ -215,30 +215,30 @@ that file is applied with `mw settings apply shop board`
 
 ## 8. What is running
 
-**Activity**, under **Factory**, lists every instance (a behaviour that
-was started) and every run. An instance opens on what the behaviour says
+**Activity**, under **Factory**, lists every instance (a blueprint that
+was started) and every run. An instance opens on what the blueprint says
 of itself (what it takes, what it is begun for, what it may do and end
 with) and on what its runs decided, a step a decision. Like
 **Measurements** beside it, and the agents on the **Agents** tab of
 **Members**, it shows the workspace the side panel shows; the choice in
 its head narrows it to one project, or widens it to **All workspaces**,
 which adds what was started for no project and the factory's own log. A
-project's **Behaviours** page lists what runs in that project alone.
+project's **Blueprints** page lists what runs in that project alone.
 `mw instances` says the same.
 
 ## 9. An experiment: two ways of asking
 
 An agent is told words, and whether other words would do better is
 something to try, not to argue about. The program comes with an example
-that is not code work, `research` (`mw example list`): two behaviours
+that is not code work, `research` (`mw example list`): two blueprints
 written as JavaScript. `research` puts some questions to an agent of a
 project, one after another, and `research-answer` asks one question and
 keeps the answer as a document of the project's library. How the agent
 is asked is one of `research-answer`'s settings, `words`: `brief` asks
 for five lines from what it already knows, and `careful` asks it to say
 first what it would need to check, and to mark what it is unsure of. The
-first command below loads the two into the factory, as `mw behaviour
-load` loads one of yours; `mw behaviour show research-answer` says what
+first command below loads the two into the factory, as `mw blueprint
+load` loads one of yours; `mw blueprint show research-answer` says what
 it takes, and in the repository they are `examples/research`. They are
 short.
 
@@ -248,7 +248,7 @@ std/docs --project shop`), from wherever the program is, a package you
 unpacked included:
 
 ```sh
-# 1. The example's behaviours are loaded into the factory. Nothing is
+# 1. The example's blueprints are loaded into the factory. Nothing is
 #    copied by hand.
 mw example add research
 
@@ -315,24 +315,24 @@ What you see depends on what the project's agents run on.
   Four questions take as long as four turns of that agent.
 
 To try words of your own, copy `examples/research/answer.js` (or `mw
-behaviour show research-answer --json` has its text), change the words
-in it, load it (`mw behaviour load answer.js`, a version of its own) and
+blueprint show research-answer --json` has its text), change the words
+in it, load it (`mw blueprint load answer.js`, a version of its own) and
 start another comparison, under a name of its own, between the version
 before and yours (`--way before=research-answer@<v1> --way mine=research-answer@<v2>`,
-as `mw behaviour show research-answer` lists them): what
+as `mw blueprint show research-answer` lists them): what
 was measured under a name is kept, so a name is used once. To ask
 something else, change the questions. Nothing is rebuilt and nothing is
 restarted for either.
 
 ### Two ways of working a card
 
-What works a card is a behaviour (`std/lane-round`, which a stage starts
+What works a card is a blueprint (`std/lane-round`, which a stage starts
 for each card that is made ready: what it decided for each card is kept,
 `mw instances`, then `mw instance <id>`), and who works it
 is a row, so two ways of working the board's own cards are set side by
 side the same way, on the cards you would have added anyway. A way may
-also name a behaviour of your own that takes what the round takes
-([behaviours.md](behaviours.md), *Racing two ways on real work*). Here the two ways differ
+also name a blueprint of your own that takes what the round takes
+([blueprints.md](blueprints.md), *Racing two ways on real work*). Here the two ways differ
 in who is given a card: the row of workers the project started with, or a
 second row that is told something more. That second row is where another
 model would be said (the row's `model`), or another agent package (its
@@ -474,13 +474,13 @@ mw channel create plans --workspace shop-front
 # version: 10%, 50%, 100% of traffic, watched at each stage, rolled back if
 # it misbehaves. Watch it in the client's Activity, with All workspaces
 # chosen in its head: it is started for no project, so it is no
-# workspace's. (From a checkout: the example program and its behaviour are
+# workspace's. (From a checkout: the example program and its blueprint are
 # there, `examples/kv-cache/`.) A
 # version is judged by what it was sent: rolled out with nothing
 # connecting, it is promoted and the slot says nothing was learnt of it
 # (`slot.unwatched`).
 cargo build -p kv-cache
-mw behaviour load examples/kv-cache/kv-cache.js
+mw blueprint load examples/kv-cache/kv-cache.js
 mw apply kv-cache --key kv-cache --param build=false --param binary=$PWD/target/debug/kv-cache
 mw apply kv-cache --key kv-cache --param build=false --param binary=$PWD/target/debug/kv-cache --param version=v2
 mw apply kv-cache --key kv-cache --param build=false --param binary=$PWD/target/debug/kv-cache --param version=v3 --param fault=refuse   # rolls back
@@ -490,7 +490,7 @@ mw apply kv-cache --key kv-cache --param build=false --param binary=$PWD/target/
 mw metrics step --by blueprint,step
 mw metrics router.connection --by backend
 
-# A database of the project's own, made and hosted by a behaviour, and a
+# A database of the project's own, made and hosted by a blueprint, and a
 # board whose cards are kept in it instead of in the installation
 # (stores.md).
 mw apply std/store --project shop      # its outputs say the url it answers at

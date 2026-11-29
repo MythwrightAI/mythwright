@@ -713,8 +713,8 @@ const READ_AND_NOT_HANDED_THERE: &[(&str, &str, usize, &str)] = &[
         "crates/api/src/routes/behaved.rs",
         "let recent = app.engine.recent_runs(READ, Some(project.clone())).await?;",
         1,
-        "a project's latest runs, read to be shared out among the behaviours they are runs of on its \
-         Behaviours page: each a behaviour's is handed out through `handed::runs` where it is picked, and \
+        "a project's latest runs, read to be shared out among the blueprints they are runs of on its \
+         Blueprints page: each a blueprint's is handed out through `handed::runs` where it is picked, and \
          the rest are read no further",
     ),
     (

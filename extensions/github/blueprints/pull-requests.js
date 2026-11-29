@@ -4,7 +4,7 @@
 // keeps it.
 //
 // What the blueprint of the same name did (version 3, in the manifest), as
-// a behaviour, its steps under the text's names. Apply it once to a
+// a blueprint, its steps under the text's names. Apply it once to a
 // project whose fleet was started with `push`. It then lives for as long
 // as pull requests are wanted, and stopping it is how that ends. A branch
 // that already has a pull request is not given another: a card sent back
@@ -15,7 +15,7 @@ var NAME = "github/pull-requests";
 
 var meta = {
   name: NAME,
-  version: "4",
+  version: "5",
   takes: [
     { name: "channel", kind: "text", default: "", sentence: "Where to say that a pull request was opened, or could not be. Left empty, the channel called what the project is, which is the one its fleet reports in." },
     { name: "base", kind: "text", default: "", sentence: "The branch each pull request asks to be merged into. Left empty, the repository's default branch." },

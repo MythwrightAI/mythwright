@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { decidedAs, saidOf } from './behaving.ts';
 
-test('what a behaviour says of itself is said a part a label, leaving out what it says nothing of', () => {
+test('what a blueprint says of itself is said a part a label, leaving out what it says nothing of', () => {
   const said = saidOf({
     name: 'std/flags',
     version: '3',
@@ -33,11 +33,11 @@ test('what a behaviour says of itself is said a part a label, leaving out what i
   ]);
 });
 
-test('a behaviour that says only its name and version has nothing more said of it', () => {
+test('a blueprint that says only its name and version has nothing more said of it', () => {
   assert.deepEqual(saidOf({ name: 'council', version: '4a1c' }), []);
 });
 
-test('a step says the action a behaviour decided it as, and a text step says none', () => {
+test('a step says the action a blueprint decided it as, and a text step says none', () => {
   assert.equal(decidedAs({ decided: { do: 'agent.task' } }), 'agent.task');
   assert.equal(decidedAs({ decided: null }), '');
   assert.equal(decidedAs({}), '');

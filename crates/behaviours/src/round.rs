@@ -244,7 +244,7 @@ fn called(steps: &mut Steps, key: &str, answer: &Value) -> Option<Value> {
     }
     let nth = number(&answer["nth"]);
     let decided = json!({
-        "behaviour": shown(&answer["name"]), "as": format!("segment-{item}-{nth}"), "with": with,
+        "blueprint": shown(&answer["name"]), "as": format!("segment-{item}-{nth}"), "with": with,
     });
     Some(steps.must(key, "call", decided)?.out)
 }

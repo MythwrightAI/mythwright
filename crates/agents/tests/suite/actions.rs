@@ -306,7 +306,7 @@ async fn the_program_is_told_what_a_command_a_behaviour_runs_is_told() {
     assert_eq!(
         run.outputs["lines"],
         json!(["http://127.0.0.1:7700", "its own program", "unset", "port 8443"]),
-        "where the daemon is, where the product's own program is, and what the behaviour's `env` says"
+        "where the daemon is, where the product's own program is, and what the blueprint's `env` says"
     );
 }
 

@@ -238,11 +238,11 @@ try {
       await page.locator('.tab[aria-selected="true"]', { hasText: line }).waitFor();
     }
     // And what runs in Shop, by its address, as a link to it opens it.
-    await page.evaluate(() => (location.hash = '/behaviours/shop'));
-    await page.locator('.tab[aria-selected="true"]', { hasText: 'Shop behaviours' }).waitFor();
+    await page.evaluate(() => (location.hash = '/blueprints/shop'));
+    await page.locator('.tab[aria-selected="true"]', { hasText: 'Shop blueprints' }).waitFor();
     // They were opened in the group last used, which is the narrower of two here.
-    await tab('Shop behaviours').click();
-    const strip = page.locator('.tabs', { has: tab('Shop behaviours') });
+    await tab('Shop blueprints').click();
+    const strip = page.locator('.tabs', { has: tab('Shop blueprints') });
     const split = strip.getByRole('button', { name: 'Split', exact: true });
     const sizes = () => strip.evaluate((row) => ({ scroll: row.scrollLeft, wide: row.scrollWidth, room: row.clientWidth }));
     const { wide, room } = await sizes();
@@ -251,7 +251,7 @@ try {
       const [box, edge] = [await tab(name).boundingBox(), await split.boundingBox()];
       return box.x + box.width <= edge.x + 0.5 && box.x >= (await strip.boundingBox()).x - 0.5;
     };
-    expect('the tab showing, the last opened, whole and clear of Split', await clear('Shop behaviours'));
+    expect('the tab showing, the last opened, whole and clear of Split', await clear('Shop blueprints'));
     await page.screenshot({ path: `${out}/panes-9-many-tabs.png` });
     await tab('Settings').click();
     expect('Settings, the first of them opened, chosen and brought back into view', await clear('Settings'));
@@ -262,7 +262,7 @@ try {
     await strip.evaluate((row, was) => new Promise((done) => { const look = () => (row.scrollLeft > was ? done() : requestAnimationFrame(look)); look(); }), before);
     const after = await sizes();
     expect(`a wheel to scroll the row as far as it goes (${after.scroll} of ${after.wide - after.room})`, Math.abs(after.scroll - (after.wide - after.room)) <= 1);
-    expect('the last tab clear of Split with the row scrolled to its end', await clear('Shop behaviours'));
+    expect('the last tab clear of Split with the row scrolled to its end', await clear('Shop blueprints'));
     await page.screenshot({ path: `${out}/panes-10-scrolled.png` });
     await page.setViewportSize({ width: 1280, height: 860 });
   }

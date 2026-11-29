@@ -13,7 +13,7 @@ project holds it: it is files, kept and carried as the project's files are.
 
 ## Giving a project its mockups
 
-A project has none until a behaviour makes a folder of it theirs.
+A project has none until a blueprint makes a folder of it theirs.
 `std/mockups` does:
 
 ```sh
@@ -26,7 +26,7 @@ its Board and its Docs, there is then **Mockups**.
 
 What it decides is this much, and a project that wants other stages, or
 more kept about each mockup, declares its own the same way, in a
-behaviour of its own:
+blueprint of its own:
 
 ```js
 { key: "mockups", do: "collection.ensure", with: {
@@ -117,7 +117,7 @@ What another program does to its files is not: nobody saw who did it. A
 mockup can be watched from a channel as anything with a history can
 (`std/watch`).
 
-From a terminal, or a behaviour, a mockup is a record like any other:
+From a terminal, or a blueprint, a mockup is a record like any other:
 
 ```sh
 mw record list shop mockups

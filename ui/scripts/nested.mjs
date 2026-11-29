@@ -5,7 +5,7 @@
 //
 //   DAEMON=../target/debug/factory node scripts/nested.mjs [out-dir]
 //
-// The project is made by the example behaviour `period-notes`
+// The project is made by the example blueprint `period-notes`
 // (`examples/period-notes/period-notes.js`, loaded into the factory), which keeps
 // the days private; a key that holds what an agent holds is then shown
 // that there are no days. The environment variables are those of
@@ -16,9 +16,9 @@ import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { promisify } from 'node:util';
 import { chromium } from 'playwright-core';
-import { behaviour, loaded } from './behaved.mjs';
+import { blueprint, loaded } from './behaved.mjs';
 import { endsWithThis } from './ends.mjs';
-import { unfoldAll } from './folded.mjs';
+import { unfold, unfoldAll } from './folded.mjs';
 import { saysWhere } from './where.ts';
 
 /** Turns the side panel to a view on the rail, unless it is showing already: Resources with what it has read unfolded, as everything there starts folded (`folded.mjs`). */
@@ -54,7 +54,7 @@ let failed = null;
 try {
   await cli('register', '--email', 'ada@example.com', '--name', 'Ada', '--password', 'correct horse');
   await cli('project', 'create', '--bare', 'Life');
-  await cli('behaviour', 'load', join(repo, 'examples/period-notes/period-notes.js'));
+  await cli('blueprint', 'load', join(repo, 'examples/period-notes/period-notes.js'));
   await cli('apply', 'period-notes', '--project', 'life');
   const add = (table, ...fields) => cli('record', 'add', 'life', table, ...fields);
   await add('years', 'title=2025', 'path=2025');
@@ -90,8 +90,17 @@ try {
   const nav = page.locator('.nav');
   const project = nav.locator(':scope > .tree > [data-project]', { has: page.locator(':scope > .nav-row', { hasText: 'Life' }) });
 
+  // The five tables are one tree in the side panel (`notestree.mjs`), called by the folder they are kept in until a
+  // table of the database names the years too, and then by its top; each table is a line of the tree's own tables.
+  const table = async (name) => {
+    const tree = project.locator('[data-related="years"]');
+    await unfold(page, tree.locator(':scope > .nav-row > .nav-twist'));
+    await unfold(page, tree.getByRole('button', { name: 'Its tables', exact: true }));
+    await tree.getByRole('button', { name: new RegExp(` ${name}$`) }).click();
+  };
+
   // The years, as a table: a row a year, and each can be opened.
-  await project.getByRole('button', { name: / Years$/ }).click();
+  await table('Years');
   await page.getByRole('heading', { name: 'Life years', level: 1 }).waitFor();
   const grid = page.locator('table.grid');
   await grid.locator('tbody tr[data-row]').nth(1).waitFor();
@@ -141,7 +150,7 @@ try {
   expect(`the new quarter to name its year, got ${written}`, JSON.parse(written).data.year === 'life-years:2025');
 
   // A table whose records name several: a goal that spans two years is under each of them.
-  const goals = behaviour({
+  const goals = blueprint({
     name: 'goals',
     holds: ['projects'],
     steps: [{ key: 'goals', do: 'collection.ensure', with: { name: 'goals', fields: { title: { type: 'text', required: true }, spans: { type: 'records', of: 'years' } } } }],
@@ -154,7 +163,8 @@ try {
   await page.screenshot({ path: `${out}/nested-3-several.png` });
 
   // In its own table it says each it names, by what that is called, and is changed by choosing among them.
-  await project.getByRole('button', { name: / Goals$/ }).click();
+  // A goal names the years, so its table is of their tree.
+  await table('Goals');
   await page.getByRole('heading', { name: 'Life goals', level: 1 }).waitFor();
   const spans = page.locator('tr[data-row="life-goals-1"] td').nth(1);
   await spans.locator('.cell-names').nth(1).waitFor();

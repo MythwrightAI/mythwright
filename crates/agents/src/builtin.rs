@@ -128,7 +128,7 @@ impl Builtin {
                          the channel `{project}`, where its architect answers, and its worker takes each card \
                          moved to ready when its turn comes. Who is in it is the project's `agents` table, and \
                          what is done with a card in each column its `stages` table: change a row of either and \
-                         the fleet follows. The project's Behaviours page shows what runs and its settings.{board}"
+                         the fleet follows. The project's Blueprints page shows what runs and its settings.{board}"
                     )
                 }
                 Err(why) => format!("I could not set the fleet up: {why}.{board}"),

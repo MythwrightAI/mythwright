@@ -1,32 +1,577 @@
-# Blueprints
+<!-- public -->
 
-**The blueprint language has been removed.** How work goes is said in
-settings (rows of a project's tables, and the TOML files that mirror
-them: [settings.md](settings.md)) and behaviours (what decides what
-happens next, in Rust for what ships and in JavaScript for anything of
-your own: [behaviours.md](behaviours.md)).
+# Blueprints and settings
 
-A blueprint was a text in a language of the product's own: steps,
-handlers, expressions and templates, read and checked by the daemon and
-run by its conductor. Each one that shipped was replaced by a behaviour of
-the same name, and then the language went, with what was made for it: the
-checker and its schema, the formatter, summaries, pins, vouching,
-following, forks, `mw fmt` and applying a file.
+How work goes in a factory is said in two kinds of thing:
 
-What it means for a factory:
+- **Settings**: rows of a project's tables, for what exists and who does
+  what. Who is on the team, what is done with a card in each column, what
+  runs a pipeline, which flags there are. Each kind is also a plain TOML
+  file in the project's folder ([settings.md](settings.md)).
+- **Blueprints**: what decides what happens next. How a card's round
+  goes, what a review comes to, when a pipeline runs, what a bot says.
 
-- **What ran on a text goes on.** As a factory from before starts, each
-  instance that ran a text that shipped is carried to the behaviour of its
-  name, and goes on where it was.
-- **A project's own text is retired.** It is not run, and the factory says
-  so once, with what to do: load a behaviour of your own (`mw behaviour
-  load`), or change a row of settings.
-- **Applying is by name.** `mw apply <name>` starts a behaviour (`mw
-  behaviour list` says which there are); a file is refused, saying so.
-- **Old runs are still read** as they were: `mw runs`, `mw run <id>` and
-  `mw logs <id>`.
+A setting names a blueprint where one is chosen (a stage's review, a step
+laid into a column), and a blueprint reads its settings. Neither is a
+program you build: a setting is a row, and a blueprint of your own is a
+JavaScript file the factory loads while it runs.
 
-The words a step was handed (`text.put`'s prompts) are files: those that
-ship come with the program, and a project's own are kept in the factory's
-place for the project (`@blueprints/` among its files, `mw file read
-<project> @blueprints/prompts/<name>.md`).
+A blueprint is JavaScript, run in a sandbox with nothing to build or
+install. Those that ship at the core everyone uses (the card's round,
+merging, reviews, the stages) are written in Rust to the same interface,
+and are read, listed, raced and stood in for as any other.
+
+## What a blueprint is
+
+A blueprint is one function, `next(view)`, and a little it says of
+itself (its *meta*). The factory asks it what is to be done next, does
+what it answers, records each thing it did, and asks again when anything
+it was waiting for has come back.
+
+- **The view** is everything it is shown: the settings it was started
+  with (`about`), the event it was begun for, if any (`heard`), what its
+  instance keeps (`kept`), and every decision of this run so far with
+  how it went (`done`: each one's key, its action, and `in hand`,
+  `ended` with what it gave, or `failed` with why).
+- **The answer** is one of three: decisions (`{ do: [ … ] }`, each an
+  action with its arguments under a key of its own), nothing new while
+  something is in hand, or the end (`{ end: "on", said: { … } }`).
+- **It keeps nothing of its own and reaches nothing.** No clock, no
+  random number, no file, no network. So the same view always gives the
+  same answer, and a factory stopped in the middle of a run simply asks
+  again when it starts: what was done is in the view, and is not done
+  twice.
+
+The core that everyone uses ships as Rust, built into the program: a
+card's review (`std/review`), and a card's round with what it does in
+turn (`std/lane-round`, `std/work`, `std/turn`, `std/keep`, `std/send`,
+`std/run`). The rest ships as JavaScript (`behaviours/std/` in the
+repository, built into the program as text): the pipelines, flags,
+hosting, bots, discussions, watches, A/B tests and their judges, told
+lines, chains, plans, proposals and features, a project's tables and
+documents. A blueprint of your own is JavaScript, run in a sandbox held
+to its fuel, memory and time.
+
+Who is in a project's fleet, what is done with a card in each column and
+anything more done with one there are rows ([fleet.md](fleet.md)); what
+a project starts with, its board's columns, its pipelines and its flags
+are rows too ([settings.md](settings.md)).
+
+## Seeing what one does
+
+What runs is listed as instances. An instance of a blueprint is named by
+the blueprint and its version (`std/review@12`); one started for a piece
+of work, as a card's review, is keyed by that card.
+
+```sh
+mw instances                           # what runs, each by its blueprint
+mw instance <id>                       # what the blueprint says of itself: what it takes, hears, may do and ends with
+mw runs --instance <id>                # each of its runs
+mw run <run>                           # what that run decided, a step a decision, with the action each was
+mw logs <run>                          # what each decision printed and gave
+mw blueprint show std/review           # its versions, and what the current one says of itself
+```
+
+In the client, **Activity** under **Factory** lists the same. An instance
+of a blueprint opens on a page that says what the blueprint says of
+itself, what its newest run decided, and its runs, each of which opens
+with all its steps.
+
+Under each project in which something runs, **Blueprints** lists what
+runs there: a row a blueprint, with its version, what it is written in
+(Rust, JavaScript) and where it is from (the program, a package, the
+factory's own), its settings as the project has them and its latest
+runs. Pressing a name opens it at the side, with what it says of itself,
+its instances and its runs, each opening its own page. There:
+
+- **Settings…** on an instance shows what it was started with, as a form
+  drawn from what the blueprint takes, and starts it again by its name
+  with what the form says: the same instance, told otherwise, as `mw
+  apply <name> --key <key> --param ...` does. A project's own tables
+  (its team, its board's stages and steps) are changed where tables are
+  changed, or in its settings files (below).
+- **Compare…** on a blueprint starts a comparison of it with another way
+  (another version, another blueprint that takes what it takes, or the
+  same with one setting changed), as `mw compare start` does (*Racing two
+  ways on real work*, below).
+
+To ask one of your own what it would do without anything being done,
+write a view as JSON and try it: `mw blueprint try <name> --view
+view.json` prints its answer, or why the answer is refused.
+
+## Writing your own
+
+A blueprint of your own is a `.js` file defining `var meta = { … }` and
+`function next(view)`. Nothing is installed or built. This one gives a
+card a second look by one reviewer, and passes it or sends it back with
+what the reviewer said:
+
+```js
+var meta = {
+  name: "second-look",
+  takes: [
+    { name: "project", kind: "text", sentence: "The project it works in." },
+    { name: "item", kind: "text", sentence: "The card." },
+    { name: "asking", kind: "text", default: "", sentence: "The word of this asking." },
+  ],
+  does: ["board.get", "agent.task"],
+  ends: ["on", "back", "left"],
+};
+
+function found(view, key) {
+  return (view.done || []).filter(function (one) { return one.key === key; })[0];
+}
+
+function waiting(one) {
+  return !one || one.status === "in hand";
+}
+
+function next(view) {
+  var item = view.about.item;
+  var decided = [{ key: "card", do: "board.get", with: { id: item } }];
+  var card = found(view, "card");
+  if (waiting(card)) return { do: decided };
+  if (card.status === "failed") return { end: "left", said: { came: "left", says: card.why } };
+  decided.push({ key: "look", do: "agent.task", with: {
+    role: "reviewer",
+    thread: "second-look:" + item,
+    options: ["approve", "send_back"],
+    asking: view.about.asking + "-look",
+    prompt: "Look at the card " + item + ", " + card.output.title + ", and the work done on it. " +
+      "Approve it, or send it back saying what is to be put right.",
+  } });
+  var look = found(view, "look");
+  if (waiting(look)) return { do: decided };
+  if (look.status === "failed") return { end: "left", said: { came: "left", says: look.why } };
+  var came = look.output.decision === "approve" ? "on" : "back";
+  return { end: came, said: { came: came, says: look.output.reply } };
+}
+```
+
+Each answer names everything decided so far; only what is new is begun,
+and a decision already done is in the view with what it gave. That is
+what lets the factory stop at any moment and take up where it was.
+
+A run decides at most 256 things, and has at most 16 in hand at once.
+What is done for each of a list, however long it is, is one decision:
+
+```js
+{ key: "due", do: "emit", with: { topic: "shop.due" }, each: [{ card: "shop-1" }, { card: "shop-2" }] }
+{ key: "hear", do: "each", each: [
+  [{ key: "said", do: "record.comment", with: { id: "shop-1", body: "…" } }, { key: "kept", do: "record.update", with: { … } }],
+  [{ key: "said", do: "record.comment", with: { id: "shop-1", body: "…" } }],
+] }
+```
+
+The first does `emit` once for each, one after another, with what each
+says said over `with`, and gives the list of what each gave. The second
+does each item's decisions one after another, a key the item leaves out
+passed over for it, and gives for each item what each of its decisions
+gave. Its items are recorded as they are done, so a factory stopped in
+the middle of the list goes on at the item it was at. What is done for
+an item is an action (or `emit`, `set`, `keep`, `drop`, `measure`,
+`log`), never `start`, `call`, `wait`, `stop` or `fail`; one decision
+does at most 100,000 things.
+
+A `start` or a `call` is the run's own, and never one of a list. To start
+more than sixteen things, decide a new one only while fewer than sixteen
+of the run's decisions are in hand, and leave the rest undecided: the run
+is asked again as each in hand ends, and the next is decided then.
+`std/pipeline` begins what goes by the clock for each of its rows so.
+
+A `cases` list in the meta (views, and the answer each must give) is run
+every time the file is loaded, and a load whose cases do not hold is
+refused, saying which.
+
+### What a meta says
+
+| Field | What it says |
+|---|---|
+| `name` | What it is called, and named by: a word with no `/`, or the name of one that ships (`std/lane-round`), which it is then used in place of (*Making one that ships your own*). |
+| `version` | Which meaning this is; the hash of its text where it says none. |
+| `description` | What it is for, in a sentence: `mw blueprint show` says it first. |
+| `takes` | Its settings, each `{ name, kind, default, sentence }`: `kind` is `text`, `number`, `flag`, `list`, `table`, `any`, `int` or `duration`, and one with no `default` must be given (or says `optional: true`); `choices` lists the values it may be. What it was started with is `view.about`. |
+| `hears` | For one that stands and waits: what it is begun for, each `{ name, on, where }`, the event's topic and plain equalities on its fields (`where: { project: "shop" }`); or `at` a time of day, or a `poll`; with `scope` (`project`, `fleet`, `own`, `target`), `turn` and `outside` where it says them. The event is `view.heard`, and which of these it was `view.by`. |
+| `does` | The actions it may decide, by name (`mw actions` lists them). The runner's own (`emit`, `set`, `keep`, `drop`, `wait`, `start`, `call`, `stop`, `measure`, `log`, `fail`, `each`) need no listing. |
+| `holds` | What it needs whoever starts it to hold (`board`, `agents`, `shell`): it is refused to somebody who does not. |
+| `ends` | The words it may end with (`on`, `back`, `left`, `done`). |
+| `uses` | What is attached to its instance and started beside it, each `{ key, blueprint, with }`, as a log feed is attached to a service (`examples/kv-cache/logged-service.js`). |
+| `env` | What every program it runs is handed, a secret named by a setting (`{ secret: "${params.key}" }`). |
+| `stops` | What is done as its instance is stopped, each an action of `does`. |
+| `carried` | `true`: applied again with other settings, it takes them where it stands, keeping what it keeps and its runs, and is not begun again. |
+| `cases` | Views and the answer each must give, run as it is loaded. |
+| `words` | Words files it reads, by name (`["ask.md"]`): the `.md` files of `prompts/` beside its file, handed with it by `mw blueprint load` and kept with its version (a package's are in its `blueprints/prompts/`). Each is `view.words["ask.md"]`, and `text.put` fills one: `{ from: "ask.md", with: { item: … } }`. |
+
+A decision is `{ key, do, with }`, and may say besides: `must: true` (the
+run fails if it does; otherwise a failed one is in the next view with
+`why`), `timeout` (`2m`), `env`, `device` (another device of the
+factory's), `labels` (what everything measured under it says, as
+`{ variant: "a" }`, so that two ways are told apart in Measurements), and
+`each` (above). Its key is a word unique in the run. To start another
+blueprint and wait for what it ends with: `{ key: "ask", do: "call",
+with: { blueprint: "research-answer", with: { … } } }`; `start` begins
+one and does not wait.
+
+### Starting one by hand
+
+Something started for one piece of work, rather than standing and
+waiting, is started by its name, with its settings:
+
+```sh
+mw apply research --project shop --param project=shop --param 'questions=["Which shelf sells most?"]'
+```
+
+Started again under the same key (`--key`), it is the same instance told
+otherwise: a service in a slot rolled out to its next version, say.
+
+### Examples
+
+The repository's `examples/` holds blueprints of the kind people write,
+each with its cases:
+
+| Example | What it does |
+|---|---|
+| `research/` | Questions put to an agent of a project, each answer kept as a document, with two ways of asking (`words`) to compare. Built into the program: `mw example add research` loads it, and `mw help example` walks through comparing the two ways. |
+| `compare-agents/` | The same work given to two agents, each on a card of its own, and measured side by side by variant. |
+| `kv-cache/` | A small cache built, hosted behind a stable address and rolled out to each new version as a canary, by the slot that ships (`kv-cache.js`); and a service with a log feed attached (`logged-service.js`). |
+| `period-notes/` | A person's notes by year, quarter, month, week and day, five tables each naming the one it is in, the days kept private. |
+| `councils/` | Ways of reviewing a card by several agents (a debate, a critic, a relay, a moderated panel), each a segment of the review column. |
+
+### Loading it
+
+```sh
+mw blueprint load second-look.js       # checked, its cases run, kept as a version and made current
+mw blueprint list                      # what the factory keeps, each at its current version
+mw blueprint show second-look          # its versions, and what the current one says of itself
+mw blueprint current second-look <version>   # another kept version, for what begins from now on
+```
+
+Its version is what its meta says, or the hash of its text. Loading
+other text under a version that is kept is refused. What is already
+running keeps the version it began with; what begins after a load uses
+the new one. Nothing is restarted.
+
+**Saved in a project's folder.** Where a project's files are followed
+(`mw settings follow <project>`, as for its settings files), a blueprint
+saved as `mythwright/blueprints/<name>.js` in the project's folder is
+loaded as `mw blueprint load <name> <file> --project <project>` loads it,
+with no command: as whoever follows the files, and never with what a file
+heard changed is not applied with (`shell`, secrets, managing the
+factory). One under a name with a `/` is in a folder of that name
+(`mythwright/blueprints/std/lane-round.js`), and the words it reads are
+in `prompts/` beside it. Saved so that it does not load, nothing changes:
+what ran there runs still, and why is said in the project's channel, or
+in the inbox of whoever follows the files where the project has none
+(`blueprint.refused`). A file is loaded once for each text it is saved
+with, so a version made current by hand stays current until the file is
+saved again; a file taken away takes nothing away (`mw blueprint remove`
+does).
+
+### Naming it where it is used
+
+A setting names it. To give every card in `review` this look in place of
+the usual review, add a step to that column:
+
+```sh
+mw record add shop segments title=Second stage=review order=10 does=second-look
+```
+
+or write the same row in the board's file (`[[steps]]` in
+`mythwright/boards/shop.toml`) and apply it. A row at another `order`
+lays it before or after what the column usually does
+([fleet.md](fleet.md), *Something more done with a card where it is*,
+has what each order means, and what a segment of your own is handed and
+ends with).
+
+## Making one that ships your own
+
+Any blueprint that ships can be replaced in one project by one of your
+own of the same name, while the factory runs: the card's round
+(`std/lane-round`), its review (`std/review`), a stage (`std/working`,
+`std/reviewing`, `std/planning`), the fleet and the board, and every one
+that ships as JavaScript. Other projects go on with what ships.
+
+```sh
+mw blueprint show std/lane-round --source > round.js   # what to begin from
+mw blueprint load std/lane-round round.js --project shop
+mw blueprint list --project shop                        # what runs there: its own, or as it ships
+mw blueprint take std/reviewing --project shop          # what stands takes it now
+mw blueprint remove std/lane-round --project shop       # what ships, again
+```
+
+- **What to begin from.** For one that ships as JavaScript, `--source` is
+  its text: copy it, change it, and take its `version` line out (or say
+  another), since a version is one text. One that ships in Rust (the round
+  and what it calls, the review, the stages, the merges, the pool, the
+  fleet and the board) has no JavaScript to copy, and none ships: it is
+  replaced by writing a blueprint in JavaScript from its interface and its
+  cases, as `mw blueprint show <name>` says of it. `--source` gives its
+  interface, exactly as the program says it (what it takes, hears, may
+  decide and hold, and what it ends with), as the start of a file whose
+  `next` is yours to write; `mw blueprint cases <name>` says how to hold
+  yours to it. Written from it, yours is started, heard and called as the
+  one that ships is. For a model, read one that ships as JavaScript:
+  `std/told` stands and hears, as a stage does, and `std/proposal-round`
+  is started for a piece of work and asks an agent, as a round or a
+  review does (`mw blueprint show std/told --source`). Keep each decision's key and each agent's asking word as the
+  one that ships has them where work in hand must be found again after a
+  stop. `mw blueprint try std/lane-round --view view.json` asks the one
+  that ships with any view, and `--project shop` asks yours, so the two
+  can be set side by side; `mw run <id>` shows what a run of the one that
+  ships decided, step by step. A blueprint of yours may also do what ships
+  and something more: a round of your own that says something in the
+  channel and then calls `std/lane-round@16` (the one that ships, by its
+  version) with what it was given, and ends with what that said.
+- **What is in hand** as yours is loaded finishes on the version it began
+  with: a card being worked, a review in session, a stop of the daemon in
+  the middle of either. **What begins after** runs yours: the next card's
+  round, the next review.
+- **What stands** (a stage, a pool, the fleet) goes on with the version it
+  runs until it is applied again by hand: `mw blueprint take <name>
+  --project <project>` applies again each of that name there that runs
+  another version, and `mw apply --instance <id> --take` one. Nothing else
+  moves it, a change of the project's rows included.
+- **Taken away** (`mw blueprint remove`), what begins in the project finds
+  what ships again; what stands keeps yours until it is taken.
+- Loaded with no `--project`, it is the factory's, for every project that
+  has none of its own of the name.
+
+Loading one needs what it may use besides `blueprints:run`, since it runs
+as whoever started what it is used in (the person who applied the fleet).
+The project's **Blueprints** page says of each whether it is the project's
+own or as it ships, with its version, and what new work there runs.
+
+## Racing two ways on real work
+
+Whether a change does better is something to try on real work, not to
+argue. A comparison gives each card one of the ways and counts what each
+came to, side by side. Here two versions of the blueprint above, the one
+loaded first and one whose words were changed and loaded after it, each
+named by its version (`<v1>` and `<v2>`, as `mw blueprint show
+second-look` lists them):
+
+```sh
+mw compare start looks --project shop --of second-look --per item \
+    --way first=second-look@<v1> \
+    --way careful=second-look@<v2>
+mw compare show looks                  # how many cards each way had, and what came of them
+mw compare end looks --goes careful    # from now on every card goes the way you chose
+mw compare end looks                   # or as the setting names it
+```
+
+A blueprint of your own races one that ships the same way, where it can
+stand in for it: it takes what the shipped one takes and ends with what
+it ends with (`mw blueprint show std/review` says both). Then
+`--of std/review --way usual --way mine=my-review` gives half the cards
+to each. Nothing is scored: which way is better is yours to say
+([first-run.md](first-run.md), *Two ways of working a card*, walks one
+through).
+
+## The settings files
+
+```sh
+mw settings export shop                # the project's team, board, pipelines and hosting written as TOML files
+mw settings show shop board            # one, as the rows say it now
+mw settings apply shop board           # the file applied to the rows, as one write, or nothing with why
+mw settings versions shop board        # what changed at each version, and who changed it
+mw settings follow shop                # each file applied as it is saved
+```
+
+The rows are what the factory goes by; the file says them, and changing
+either changes the other. [settings.md](settings.md) has the files, what
+is checked as one is applied, and what following them may and may not do.
+
+## What an action reads of its arguments
+
+### What is written inside an argument
+
+An argument is often a mapping with words of its own: the `fields` of a
+table, each by a name with its `type` and whether it is `quiet`; a
+service's `health`, which is `tcp`, `http` or `cmd`. The action reads
+those words. So an action says what it reads there: each key with a
+sentence, the few words a key may be, and what a key holds in turn. It is
+said once, where the action is declared, and everything that shows it is
+made from that: `mw actions <name>` lists it under the action's arguments,
+`/api/actions` hands it out, and this table is held to it by a test.
+
+It describes and never decides. A key that is not here is one its action
+says nothing of, and whether it is taken is the action's to say when the
+decision is done.
+
+How to read the table:
+
+- **Written** is a path from the argument down, its parts joined by
+  dots: a key by its name, and `*` for a thing known by a name of your
+  own choosing (a field, a view, a cell).
+- **Is** is the kind of value a key takes, or one of two words: `each`,
+  of a path that ends in `*`, whose sentence says what each such thing
+  is; and `word`, one of the few words the key before it may be
+  (`fields.*.type.list`), or that each thing of the `*` before it is
+  (`views.*.figures.*.sum`).
+- A list of mappings is described as one of its mappings is.
+
+| Action | Written | Is | What it is |
+|---|---|---|---|
+| `wait` | `say.topic` | string | where it is published; whatever else is written is what the event carries |
+| `inbox.tell` | `parts.kind` | string | what the part is |
+| `inbox.tell` | `parts.kind.links` | word | addresses, each shown as a link |
+| `inbox.tell` | `parts.kind.cards` | word | the cards of a board in one column as it is told, each listed where it is when it is read, or the cards holding one label; each to be passed or failed where it is read while it is where the part says |
+| `inbox.tell` | `parts.kind.message` | word | one message of a channel, opened where it was said: in its thread where it is in one |
+| `inbox.tell` | `parts.kind.rows` | word | rows of a table of a project's, by their ids or by what a cell says, with the columns named, each drawn as its table draws it, as whoever reads the line may read the table |
+| `inbox.tell` | `parts.kind.runs` | word | the runs of an instance, of what ran under a key, or of what ran under an environment: what each is a run of, how it went, when and how long, each opening its run's page |
+| `inbox.tell` | `parts.kind.measures` | word | measurements by their names and labels, each its latest value beside the median of its last few |
+| `inbox.tell` | `parts.tab` | string | the tab of the line's page it is in, by its name; the parts that say none are on a first tab with no name |
+| `inbox.tell` | `parts.links` | list | of `links`: the addresses, each a page on the web (http or https) |
+| `inbox.tell` | `parts.channel` | string | of `message`: the channel's id |
+| `inbox.tell` | `parts.message` | string | of `message`: the message's id |
+| `inbox.tell` | `parts.project` | string | of `cards`, `rows` and `runs`: whose board, table or runs; the project the blueprint is applied for where it says none |
+| `inbox.tell` | `parts.table` | string | of `rows`: the table, by its name |
+| `inbox.tell` | `parts.ids` | list | of `rows`: the rows, each by its id, in the order listed; or say `saying` |
+| `inbox.tell` | `parts.saying` | object | of `rows`: what a row is to say, by cell, to be listed, as `rows.read`'s `saying` is written; or say `ids` |
+| `inbox.tell` | `parts.columns` | list | of `rows`: the columns shown, in order, each by its name (default: the table's own) |
+| `inbox.tell` | `parts.instance` | string | of `runs`: the instance whose runs are listed, by its id; or say `key` or `environment` |
+| `inbox.tell` | `parts.key` | string | of `runs`: the key whose instances' runs are listed, of the project: a pipeline's, applied again and again |
+| `inbox.tell` | `parts.environment` | string | of `runs`: the environment of the project whose runs are listed |
+| `inbox.tell` | `parts.most` | int | of `runs`: how many of the latest are listed (default 10, at most 50) |
+| `inbox.tell` | `parts.measures` | list | of `measures`: the measurements, each by its name |
+| `inbox.tell` | `parts.labels` | object | of `measures`: the labels each is to be measured by, each with its value as a word |
+| `inbox.tell` | `parts.last` | int | of `measures`: how many of each's latest values its median is of (default 10, at most 100) |
+| `inbox.tell` | `parts.column` | string | of `cards`: the column whose cards are listed; or say `label` |
+| `inbox.tell` | `parts.label` | string | of `cards`: the label the cards listed hold; or say `column` |
+| `inbox.tell` | `parts.fail_to` | string | of `cards`: the column a card that fails is moved to, with why (default `ready`) |
+| `inbox.tell` | `parts.pass_to` | string | of `cards`: the column a card that passes is moved to, once it is approved; or say `pass_press`, or neither, and it stays |
+| `inbox.tell` | `parts.pass_press` | string | of `cards`: what its column offers to be pressed that is pressed on a card that passes, once it is approved |
+| `inbox.tell` | `parts.reason` | bool | of `cards`: a card is failed only with why (default true) |
+| `service.start` | `health.tcp` | bool | `true`: it is healthy while its port takes a connection |
+| `service.start` | `health.http` | string | a path, such as `/health`: it is healthy while asking for that on its port is answered well |
+| `service.start` | `health.cmd` | string | a command your shell reads: it is healthy while the command ends well |
+| `service.start` | `health.interval` | duration | how often it is asked (default 2s, and never more often than every 100ms) |
+| `service.start` | `health.timeout` | duration | how long an answer is waited for before the asking counts as failed (default 2s) |
+| `service.start` | `health.unhealthy_after` | int | how many askings in a row fail before a healthy service is said to be unhealthy (default 3) |
+| `rows.read` | `fill.*` | each | a cell, with what it is given: a value, or a form that says how the value is come by |
+| `rows.read` | `fill.*.like` | string | another cell of the row: what that one says |
+| `rows.read` | `fill.*.else` | any | with `like`, what is given where that cell says nothing, or a number not above nothing: a value or a form |
+| `rows.read` | `fill.*.slug_of` | string | another cell of the row: what that one says, as a name is written |
+| `rows.read` | `fill.*.by` | string | another cell of the row: the form written beside what that one says is taken, as in `{ by: does, review: 3, otherwise: 1 }` |
+| `rows.read` | `fill.*.otherwise` | any | with `by`, the form taken where nothing is written beside what the cell says |
+| `rows.read` | `fill.*.share` | any | with `each`, how many times the one goes into the other, never fewer than one: what is shared out, a value or a form |
+| `rows.read` | `fill.*.each` | any | with `share`, what each is given of it: a value or a form |
+| `rows.read` | `fill.*.least` | list | forms, the least of whose numbers is given: one that says nothing, or a number not above nothing, is passed over |
+| `rows.read` | `counting.*` | each | a figure over the rows of another list, by the name each row is given it under |
+| `rows.read` | `counting.*.of` | list | the rows it is worked out over |
+| `rows.read` | `counting.*.by` | string | the cell in which those rows say what the row says: it is worked out over those that say the same there |
+| `rows.read` | `counting.*.sum` | string | the cell of those rows whose numbers are added up; how many of them there are, where it is not said |
+| `rows.read` | `counting.*.unless` | string | a cell of those rows: one in which it is so is left out |
+| `rows.read` | `giving.*` | each | a cell, with what it is given: a value, or a form that says how the value is come by |
+| `rows.read` | `giving.*.like` | string | another cell of the row: what that one says |
+| `rows.read` | `giving.*.else` | any | with `like`, what is given where that cell says nothing, or a number not above nothing: a value or a form |
+| `rows.read` | `giving.*.slug_of` | string | another cell of the row: what that one says, as a name is written |
+| `rows.read` | `giving.*.by` | string | another cell of the row: the form written beside what that one says is taken, as in `{ by: does, review: 3, otherwise: 1 }` |
+| `rows.read` | `giving.*.otherwise` | any | with `by`, the form taken where nothing is written beside what the cell says |
+| `rows.read` | `giving.*.share` | any | with `each`, how many times the one goes into the other, never fewer than one: what is shared out, a value or a form |
+| `rows.read` | `giving.*.each` | any | with `share`, what each is given of it: a value or a form |
+| `rows.read` | `giving.*.least` | list | forms, the least of whose numbers is given: one that says nothing, or a number not above nothing, is passed over |
+| `rows.read` | `gathering.*` | each | a list of what one cell says, by the name it is given out under |
+| `rows.read` | `gathering.*.of` | string | the cell |
+| `rows.read` | `gathering.*.saying` | object | what a row is to say to be in it, by cell, as `saying` is written; every row, where it is not said |
+| `rows.read` | `saying.*` | each | a cell, with what a row is to say in it: a value for exactly that, or a form |
+| `rows.read` | `saying.*.not` | any | anything but this value |
+| `rows.read` | `saying.*.in` | list | any one of these values |
+| `rows.read` | `saying.*.said` | bool | `true` for something, `false` for nothing |
+| `collection.ensure` | `fields.*` | each | a field of the collection, by its name |
+| `collection.ensure` | `fields.*.type` | string | what it holds: `text` where it is not said |
+| `collection.ensure` | `fields.*.type.text` | word | words |
+| `collection.ensure` | `fields.*.type.choice` | word | one of the words `of` says can be chosen |
+| `collection.ensure` | `fields.*.type.actor` | word | somebody: a person or an agent, as in `agent:builder` |
+| `collection.ensure` | `fields.*.type.list` | word | several words |
+| `collection.ensure` | `fields.*.type.number` | word | a number |
+| `collection.ensure` | `fields.*.type.flag` | word | true or false |
+| `collection.ensure` | `fields.*.type.date` | word | a day, written `2026-11-30` |
+| `collection.ensure` | `fields.*.type.record` | word | a record of the collection `of` names, by its id |
+| `collection.ensure` | `fields.*.type.records` | word | several records of the one collection `of` names, by their ids |
+| `collection.ensure` | `fields.*.type.document` | word | a document: its Markdown, kept in the row, as a topic's body is |
+| `collection.ensure` | `fields.*.required` | bool | a record cannot be without it |
+| `collection.ensure` | `fields.*.of` | any | for a choice what can be chosen, in order; for a record or records the collection whose records it names |
+| `collection.ensure` | `fields.*.quiet` | bool | its changes are not news: no line of a record's history is written for a change to it alone |
+| `collection.ensure` | `fields.*.hidden` | bool | it is left out of a view of the collection until somebody shows it there |
+| `collection.ensure` | `fields.*.said` | bool | every event about a record of the collection carries what it holds, under `fields` of the event's data, so that a handler is chosen by it with nothing run: a text longer than a kilobyte cut there, and anything else that long left out. Not of a field that is quiet or says what giving it a value takes |
+| `collection.ensure` | `fields.*.indexed` | bool | its column is kept in order by an index from the first row, so that a table of many rows is sorted and held by it at once: any column of a large table is indexed when it is first sorted by, and this says it of one before anybody asks. Not of a field that holds several things |
+| `collection.ensure` | `fields.*.suggests` | list | for a text that takes any word, the usual ones, which are offered to whoever fills it |
+| `collection.ensure` | `fields.*.zoned` | bool | for words that are a time of day with the zone it is in after it (`02:00 Europe/Zagreb`): whoever writes one with no zone is given their own |
+| `collection.ensure` | `fields.*.calls` | number | where it is among the fields a record is called by, from 1, wherever the record is named: an attempt called by its card and its contender, where its title is what something else knows it by |
+| `collection.ensure` | `fields.*.writer_of` | string | another field of the table, whose writer it keeps: the factory writes into it who wrote that field each time it is written, and nobody writes it themselves |
+| `collection.ensure` | `fields.*.icon` | string | the name of the icon its column is drawn with, until somebody who looks at the table chooses another |
+| `collection.ensure` | `fields.*.takes` | any | what giving it a value takes beside what changing the record does: a scope, or a list of scopes every one of which is asked, or for a choice or a flag the scopes of each value that takes any, or `each` for a list of scopes that the record gives somebody, where adding the record or changing anything of it takes holding each scope it then says |
+| `collection.ensure` | `fields.*.unsaid` | any | with `takes: each`, the scopes such a list stands for where a record leaves it empty; of a choice, the one word of `of` nothing chosen stands for, which is where nothing ranks and what a number written before the field was a choice is counted from |
+| `collection.ensure` | `fields.*.stands` | bool | with `takes`, what giving it its value took is asked again of whoever adds the record or changes any cell of it, for as long as it says that value: for a cell that lets something with more authority do more, beside cells that say what that does |
+| `collection.ensure` | `fields.*.takes.*` | each | a value of the field as it is written, with the scope, or the list of scopes, giving the field that value takes |
+| `collection.ensure` | `views.*` | each | a way of looking at the collection, by its name |
+| `collection.ensure` | `views.*.kind` | string | how its records are laid out: `table` where it is not said |
+| `collection.ensure` | `views.*.kind.table` | word | rows and columns |
+| `collection.ensure` | `views.*.kind.board` | word | a column for each thing the choice `by` names can be |
+| `collection.ensure` | `views.*.kind.list` | word | a line for each record |
+| `collection.ensure` | `views.*.kind.gallery` | word | a tile for each record |
+| `collection.ensure` | `views.*.kind.calendar` | word | each record on its day: the date field `by` names, or `created` or `updated`, and when it was made where none is said |
+| `collection.ensure` | `views.*.kind.order` | word | its records by what comes first: what can be begun now, what waits only on those, and so on |
+| `collection.ensure` | `views.*.by` | string | what it goes by: for a board the choice field its columns come from, for a calendar the date its records are put on the days of, for an order the field in which a record says which others come before it |
+| `collection.ensure` | `views.*.hides` | list | the fields it leaves out |
+| `collection.ensure` | `views.*.done` | string | for an order, the choice whose last value says a record is done: the collection's first choice where none is said |
+| `collection.ensure` | `views.*.group` | string | for a board, an order or a table, the field its records are gathered by |
+| `collection.ensure` | `views.*.only` | object | what it is held to: a map from a field to the things a record has to hold one of there to be shown |
+| `collection.ensure` | `views.*.columns` | list | its columns in the order they stand |
+| `collection.ensure` | `views.*.freezes` | string | for a table, the column it is frozen up to |
+| `collection.ensure` | `views.*.figures` | object | for a table, a map from a column to the figure at its foot |
+| `collection.ensure` | `views.*.widths` | object | for a table, a map from a column to how wide it is |
+| `collection.ensure` | `views.*.only.*` | each | a field, with the things a record has to hold one of there: a list, or one alone |
+| `collection.ensure` | `views.*.figures.*` | each | a column, with the figure at its foot |
+| `collection.ensure` | `views.*.figures.*.filled` | word | how many rows say something there |
+| `collection.ensure` | `views.*.figures.*.empty` | word | how many rows say nothing there |
+| `collection.ensure` | `views.*.figures.*.sum` | word | what a number's rows add up to |
+| `collection.ensure` | `views.*.figures.*.mean` | word | what a number's rows come to on average |
+| `collection.ensure` | `views.*.figures.*.least` | word | the least a number's rows say |
+| `collection.ensure` | `views.*.figures.*.greatest` | word | the greatest a number's rows say |
+| `collection.ensure` | `views.*.figures.*.ticked` | word | how many rows a flag is ticked in |
+| `collection.ensure` | `views.*.figures.*.different` | word | how many different things are said, of what is neither a number nor a flag |
+| `collection.ensure` | `views.*.widths.*` | each | a column, with how wide it is: whole pixels at the usual size of text, from 60 to 2000 |
+| `record.add` | `declaring.*` | each | a field of the collection, by its name |
+| `record.add` | `declaring.*.type` | string | what it holds: `text` where it is not said |
+| `record.add` | `declaring.*.type.text` | word | words |
+| `record.add` | `declaring.*.type.choice` | word | one of the words `of` says can be chosen |
+| `record.add` | `declaring.*.type.actor` | word | somebody: a person or an agent, as in `agent:builder` |
+| `record.add` | `declaring.*.type.list` | word | several words |
+| `record.add` | `declaring.*.type.number` | word | a number |
+| `record.add` | `declaring.*.type.flag` | word | true or false |
+| `record.add` | `declaring.*.type.date` | word | a day, written `2026-11-30` |
+| `record.add` | `declaring.*.type.record` | word | a record of the collection `of` names, by its id |
+| `record.add` | `declaring.*.type.records` | word | several records of the one collection `of` names, by their ids |
+| `record.add` | `declaring.*.type.document` | word | a document: its Markdown, kept in the row, as a topic's body is |
+| `record.add` | `declaring.*.required` | bool | a record cannot be without it |
+| `record.add` | `declaring.*.of` | any | for a choice what can be chosen, in order; for a record or records the collection whose records it names |
+| `record.add` | `declaring.*.quiet` | bool | its changes are not news: no line of a record's history is written for a change to it alone |
+| `record.add` | `declaring.*.hidden` | bool | it is left out of a view of the collection until somebody shows it there |
+| `record.add` | `declaring.*.said` | bool | every event about a record of the collection carries what it holds, under `fields` of the event's data, so that a handler is chosen by it with nothing run: a text longer than a kilobyte cut there, and anything else that long left out. Not of a field that is quiet or says what giving it a value takes |
+| `record.add` | `declaring.*.indexed` | bool | its column is kept in order by an index from the first row, so that a table of many rows is sorted and held by it at once: any column of a large table is indexed when it is first sorted by, and this says it of one before anybody asks. Not of a field that holds several things |
+| `record.add` | `declaring.*.suggests` | list | for a text that takes any word, the usual ones, which are offered to whoever fills it |
+| `record.add` | `declaring.*.zoned` | bool | for words that are a time of day with the zone it is in after it (`02:00 Europe/Zagreb`): whoever writes one with no zone is given their own |
+| `record.add` | `declaring.*.calls` | number | where it is among the fields a record is called by, from 1, wherever the record is named: an attempt called by its card and its contender, where its title is what something else knows it by |
+| `record.add` | `declaring.*.writer_of` | string | another field of the table, whose writer it keeps: the factory writes into it who wrote that field each time it is written, and nobody writes it themselves |
+| `record.add` | `declaring.*.icon` | string | the name of the icon its column is drawn with, until somebody who looks at the table chooses another |
+| `record.add` | `declaring.*.takes` | any | what giving it a value takes beside what changing the record does: a scope, or a list of scopes every one of which is asked, or for a choice or a flag the scopes of each value that takes any, or `each` for a list of scopes that the record gives somebody, where adding the record or changing anything of it takes holding each scope it then says |
+| `record.add` | `declaring.*.unsaid` | any | with `takes: each`, the scopes such a list stands for where a record leaves it empty; of a choice, the one word of `of` nothing chosen stands for, which is where nothing ranks and what a number written before the field was a choice is counted from |
+| `record.add` | `declaring.*.stands` | bool | with `takes`, what giving it its value took is asked again of whoever adds the record or changes any cell of it, for as long as it says that value: for a cell that lets something with more authority do more, beside cells that say what that does |
+| `record.add` | `declaring.*.takes.*` | each | a value of the field as it is written, with the scope, or the list of scopes, giving the field that value takes |
+| `compare.start` | `ways.name` | string | what the way is called: a word, such as `otter`, which a start names as its `way` |
+| `compare.start` | `ways.share` | int | its part of the things where they are shared out; a start that names its way is given it whatever the shares (default 1) |
+| `compare.start` | `ways.blueprint` | string | a blueprint started in place of the one compared |
+| `compare.start` | `ways.version` | string | the version of what it starts that it is held to |
+| `compare.start` | `ways.with` | object | what it hands, over what the start hands |
+| `compare.start` | `ways.prompts` | object | for a file a step links, by its name in the library, the file it reads instead |
+| `compare.start` | `counts.name` | string | what the count is called: a lowercase word, such as `judged` |
+| `compare.start` | `counts.topic` | string | the event's topic, whole |
+| `compare.start` | `counts.thing` | string | the field of the event that says which thing it is about; a dotted path reads within it |
+| `compare.start` | `counts.by` | list | the fields whose values say what it came to, each read as `thing` is; the last word of the topic where none |
+| `compare.start` | `counts.accepts` | list | what it came to that says the thing was accepted (the last of several fields where several say); a thing is counted as accepted once |
+| `record.comment` | `anchor.quote` | string | the words commented on, as they read in the document, on one line |
+| `record.comment` | `anchor.before` | string | a few words just before them in the same block, so that the same words said twice are told apart |
+| `record.comment` | `anchor.after` | string | a few words just after them in the same block |
+| `record.comment` | `anchor.under` | list | the headings the block stands under, outermost first, so that words that moved are looked for there first |

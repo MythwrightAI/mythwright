@@ -2,7 +2,7 @@
 // added by whoever looks at it.
 //
 // What the blueprint of the same name did (`blueprints/std/table.bp`,
-// version 1), as a behaviour of one decision: the table is declared, as a
+// version 1), as a blueprint of one decision: the table is declared, as a
 // row of the project's tables (`collection.ensure`), from what is said
 // below. It is what New… and then Table in the side panel applies for a
 // project, as whoever asked, under the key `table-<name>`. It never
