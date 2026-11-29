@@ -6,7 +6,7 @@ Mythwright is a software factory you run yourself, for small teams to
 build and maintain large projects with agents. People and agents talk in
 channels, work from a board, and hand work to one another. What exists
 and who does what are **settings**, rows that are also plain files; what
-happens next to each piece of work is decided by **behaviours**, which
+happens next to each piece of work is decided by **blueprints**, which
 the factory runs, keeps running across restarts, and takes new versions
 of while it runs.
 
@@ -24,7 +24,7 @@ of while it runs.
   how a winner is chosen are settings you can change, and a person can
   always decide instead.
 - **Changing how it works while it runs.** A setting is a row, or a line
-  of a TOML file in the project's folder; a behaviour of your own is a
+  of a TOML file in the project's folder; a blueprint of your own is a
   short JavaScript file, loaded and raced against the one that ships on
   real work before it is trusted. Nothing is rebuilt for either.
 - **A place for what the work needs.** Tables, documents, mockups, a
@@ -52,7 +52,7 @@ fetched to show it.
 This is a preview. Linux is the one system it is tested on, on every
 change; Windows has been tried by hand, and macOS not at all. The program
 should still compile on each platform, and your own agent can likely fix
-any small problems. There is no promise yet that data, or behaviours you
+any small problems. There is no promise yet that data, or blueprints you
 write, will carry over from one version to the next. The release notes,
 under What's new in Help, list what has changed. Where it is going, what
 will be paid hosted services and what stays free to run yourself are

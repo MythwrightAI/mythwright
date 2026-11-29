@@ -72,13 +72,11 @@ Read this before running it anywhere that matters.
   it. Where the factory keeps nothing that is deleted (`mw trash --keep
   0`) it goes at once. What an agent's program remembers for itself, a
   copy made before, and whoever had read it are not reached.
-- **A project made of a folder that was already there is not trusted.**
-  None of its files is read as a blueprint of its own unless you say a
-  folder of it is (`mw project blueprints <name> <folder>`), and even
-  then a file there with the name of a blueprint that ships (`std/board`,
-  say) is not used in place of the one that ships until you say so:
-  Trust this project… in the gear of its page, or `mw project trust
-  <name>`; Stop trusting… there takes it back. Read what somebody else's
+- **A project made of a folder that was already there is not trusted**
+  until you say so: Trust this project… in the gear of its page, or `mw
+  project trust <name>`; Stop trusting… there takes it back. A blueprint
+  saved in its folder is loaded only where its files are followed (`mw
+  settings follow`), and only as whoever turned that on. Read what somebody else's
   repository carries before you do. What the factory keeps for it (a
   fork you made) is used either way: only you wrote it.
 - **An agent's program works behind a wall, on Linux.** What an agent asks

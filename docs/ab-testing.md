@@ -9,7 +9,7 @@ each contender spent, and what the judges said, is counted under its
 name, so the same pairing can be added up over many cards.
 
 A test is set up in the card's **A/B testing** tab, a form made from what
-the test's table declares. Everything a test does is behaviours written
+the test's table declares. Everything a test does is blueprints written
 in JavaScript, which a team may copy and change; what it decides is blocks
 with tables of cases; and it counts, never scores.
 
@@ -384,14 +384,13 @@ held to the card, so the card's round does the test where it would have
 done the work, and nothing after it changes. The card itself stays a card:
 that row and its assignee are all that change.
 
-**What runs is behaviours; what decides is blocks.** `std/ab` declares the
+**What runs is blueprints; what decides is blocks.** `std/ab` declares the
 tables and lays the row; `std/contest` finds the card's next test;
 `std/contended` does it (and is what anything else that wants a card tried
 several ways can call); `std/entry` is one contender; `std/judge` (one
 judge, a council that votes, or one that talks it over a stretch at a time)
-and `std/judge-scores` judge. Each is a behaviour that ships as JavaScript
-(`behaviours/std/`), standing in for the blueprint of the same name, which
-is reachable by its version (`std/judge@2`) until texts go. Which test is
+and `std/judge-scores` judge. Each is a blueprint that ships as JavaScript
+(`behaviours/std/` in the repository). Which test is
 next, contenders to ways and letters, picks, scores, a talking council's
 stretch, what a judge is shown and what it all comes to are blocks
 (`contest.*` in `deciding`), each with its table of cases.
@@ -402,13 +401,13 @@ gives what each gave; each judge of a council is an agent's turn of the
 judge's own, all in hand at once (sixteen at most). So nothing fixes how
 many contenders there are.
 
-**A judge of your own.** A judge is any behaviour that takes what the
+**A judge of your own.** A judge is any blueprint that takes what the
 judges that ship take (`project`, `item`, `entries`, `judge_slot`,
 `judge_role`, `seats`, `needed`, `council`, `stretches`, `told`, `then`,
 `scale`, `blind`, `not`, `asking`) and ends saying what it `judged` (`won`,
 `person` or `undecided`), the `winner`'s way, `why`, what was `said` of each
 entry by its way, and who it was `by`. Copy `behaviours/std/judge.js`,
-change it, load it (`mw behaviour load house-judge.js`) and name it in a
+change it, load it (`mw blueprint load house-judge.js`) and name it in a
 test's `judging`.
 
 **The daemon gained only general actions.** A place cut from another

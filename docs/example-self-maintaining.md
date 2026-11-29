@@ -11,7 +11,7 @@ finds becomes a card, agents work the cards and a council of agents reviews
 them, what passes is merged, and in the morning the project's channel says
 what happened and your inbox holds only what needs you.
 
-Each part is a behaviour or a row of a table, and you can read and change
+Each part is a blueprint or a row of a table, and you can read and change
 every one of them.
 
 ## What is yours, and what is the factory's
@@ -49,7 +49,7 @@ example as `scripts/nightly-check`.
 
 ## 2. The pipeline
 
-A pipeline is a behaviour that a row of `triggers` names. This one runs
+A pipeline is a blueprint that a row of `triggers` names. This one runs
 your check, adds a card for each line where the board has none of that
 title yet (so that a thing found again tomorrow is not a second card),
 and says in the project's channel what it found:
@@ -105,11 +105,11 @@ function next(view) {
 ```
 
 Load it into the factory from a terminal, and ask it what it would do
-with nothing done (a view of your own, `mw behaviour try`):
+with nothing done (a view of your own, `mw blueprint try`):
 
 ```sh
-mw behaviour load nightly.js
-mw behaviour show nightly
+mw blueprint load nightly.js
+mw blueprint show nightly
 ```
 
 ## 3. Run it at two in the morning

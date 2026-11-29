@@ -6,7 +6,7 @@ Say you run an inventory service for a shop, and you have a change to how
 restocking works. You want to try it on part of the traffic, see how it
 does against what runs now, and then roll it out or roll it back. This is
 how Mythwright carries that from the change itself to the decision. Each
-part is a behaviour or a setting you can read and change.
+part is a blueprint or a setting you can read and change.
 
 ## 1. Build the change, or two versions of it
 
@@ -60,7 +60,7 @@ can also be started as a comparison, so that each order (or whatever your
 service handles) is counted under the side of the flag it fell on:
 
 ```sh
-mw flag ways shop restock-v2 --environment prod --behaviour restock --per order --param restock
+mw flag ways shop restock-v2 --environment prod --blueprint restock --per order --param restock
 mw compare show restock-v2
 ```
 

@@ -177,8 +177,8 @@ checks in `client-checks.md`.
 
 - Everything the Resources panel lists folds. Parts are under headings in a fixed order: Pinned,
   Recents, Projects, Factory (`SECTIONS`; `Section` in `ui/src/views/navtree.tsx`).
-  Pinned and Recents are drawn only when non-empty. What runs in a project is its Behaviours line
-  (*A project's Behaviours page*, below), a page and no fold; the Blueprints part and a project's
+  Pinned and Recents are drawn only when non-empty. What runs in a project is its Blueprints line
+  (*A project's Blueprints page*, below), a page and no fold; the Blueprints part and a project's
   Blueprints fold are gone, and what a browser kept of their folds is dropped as it is read
   (`BLUEPRINTS_BEFORE`).
 - In a browser that kept nothing, Projects and Factory start unfolded; everything under
@@ -376,7 +376,7 @@ checks in `client-checks.md`.
 - Each panel that lists things (Resources, Channels, Topics, inbox) has one box under its head
   (`PanelSeek` in `ui/src/views/panelseek.tsx`) that narrows everything the panel lists: in
   Resources pinned and recents, the Factory lines and Members, and each project with its contents
-  (its Behaviours line among them) and files as far as read; in Channels
+  (its Blueprints line among them) and files as far as read; in Channels
   each channel by name (`calledOf`, `hashed`), with groups, pinned and project branches; in Topics
   each topic by title, summary's first line, status and project (`topicsFound`); in the inbox each
   line by sender, place and words.
@@ -523,7 +523,7 @@ checks in `client-checks.md`.
 - **A thing's address is a path**, with how it is shown after the `#`: `/shop/test-runs#newest`. One
   grammar of plain values with cases (`addressOf` and `tabAt` in `ui/src/tab.ts`, `tab.test.ts`).
 - The path uses names people know: `/<project>` its page, and under it `board`, `repo` and
-  `repo/<path>`, `git`, `environments`, `pipelines`, `behaviours`, `<table>` (a table, library or
+  `repo/<path>`, `git`, `environments`, `pipelines`, `blueprints`, `<table>` (a table, library or
   mockups by name; `tables/<table>` for one named like a reserved word) and `<library>/<path>` (a
   document). Not of a project: `run/<id>`, `instance/<id>`, `inbox/<line>`. (`reference` and
   `blueprint` stay words no project takes, and `blueprints` a word under a project that is no
@@ -560,7 +560,7 @@ checks in `client-checks.md`.
 ## A project's Repo
 
 - A project is not assumed to be software. What it has is listed directly under it (`ProjectTree`:
-  board, tables except those beside another, libraries, mockups, its Behaviours, and its
+  board, tables except those beside another, libraries, mockups, its Blueprints, and its
   files where its folder was given), with no word for what kind of project it is. Its folder is its
   Repo: a page of the folder as it is, saying nothing of source control (line `Shop repo`, `Its
   repo` on the project's page).
@@ -635,17 +635,17 @@ checks in `client-checks.md`.
   over `cardtabs.ts` (`aboutCards`, `rowsAbout`, `cellsOf`). It is applied by hand. `gitpage.mjs`
   and `gitwork.mjs` check it.
 
-## A project's Behaviours page
+## A project's Blueprints page
 
-- What runs in a project is its **Behaviours** page (`views/behaviours.tsx`, `behaviourlist.ts`,
-  `GET /api/projects/{id}/behaviours`): a row a behaviour the project runs, with its version, what
+- What runs in a project is its **Blueprints** page (`views/blueprints.tsx`, `blueprintlist.ts`,
+  `GET /api/projects/{id}/blueprints`): a row a behaviour the project runs, with its version, what
   it is written in, its settings as the project has them (those of its running instances, or of
   its newest where none runs) and its latest run. It is read once and follows `/api/events`
   (instances of the project beginning, ending or changing, their runs, a behaviour loaded or made
   current). Its line is under a project in the side panel for whoever may read what runs, where
-  something runs in the project (`listsRuns`); its outline key is `behaviours`, and `blueprints`,
-  the line it replaced, is still read and names nothing drawn. A blueprint applied as a text is no
-  behaviour and is not listed: the page says how many run so (`texts`).
+  something runs in the project (`listsRuns`); its outline key is `blueprints` (as 0.1.0's line was), and
+  `behaviours`, what it was keyed for a while, is still read and names nothing drawn. A text of
+  0.1.0 applied is no blueprint and is not listed: the page says how many run so (`texts`).
 - **One opened in the drawer** says what it says of itself, its settings, its instances and its
   latest runs (each opening the run's page). It is where a person does what made sense on a
   blueprint's page before:
@@ -657,12 +657,12 @@ checks in `client-checks.md`.
     is changed in those tables or their files (`mw settings`), which the drawer says.
   - **Compare…** opens the comparison drawer (`views/compared.tsx`, `compareWays`): a way starts
     the behaviour as it is, another version of it (`name@version`) or another behaviour the factory
-    keeps (`behaviourread.ts`), each handed what it is handed; what it is compared by and what is
+    keeps (`blueprintread.ts`), each handed what it is handed; what it is compared by and what is
     counted are as a comparison's always were. Comparisons are then read where the measurements
     are.
   - Its runs open on their own page (`views/pipelinerun.tsx`), by their steps; there is no graph.
 - An instance's own page (`views/behaving.tsx`) says the same of one instance, with what its newest
   run decided. One of a blueprint from before says it runs a text that is no longer shown, and
   lists its runs.
-- `ui/scripts/behaviours.mjs` checks it.
+- `ui/scripts/blueprints.mjs` checks it.
 

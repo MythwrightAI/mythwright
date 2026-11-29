@@ -12,7 +12,22 @@ across, what each step's tests are, and what it all costs, measured. Read
 it before working on anything that runs a behaviour. Sections 1 to 8 are the design as written before anything
 was built (the trial that measured the costs was thrown away, *What it
 costs*); what was built, and where it departs, is in the *As built*
-sections after them. The people's guide is [../behaviours.md](../behaviours.md).
+sections after them. The people's guide is [../blueprints.md](../blueprints.md).
+
+**What people see says blueprint.** A behaviour is called a blueprint
+wherever a person or a script sees it: the commands (`mw blueprint`,
+`mw help blueprints`), the routes (`/api/blueprints`,
+`/api/projects/{id}/blueprints`), every field of the API that names one
+(`blueprint`, and a `call` or `start` decision's argument), the events
+(`blueprint.loaded`, `blueprint.current`, `blueprint.refused`,
+`blueprint.removed`), the measurement `blueprint.asked` and its label, a
+package's `blueprints:` and its `blueprints/` folder, a project's
+`mythwright/blueprints/`, and the client's Blueprints. The code keeps
+`behaviour`: the trait, the crates `behaviour` and `behaviours`, module,
+type and field names, the database's columns and kept namespaces, and an
+instance's source (`behaviour:<name>@<version>`). A decision's
+`behaviour`, as one loaded before said it, and a package's `behaviours:`,
+as a build before installed it, are still read.
 
 It was written from the application at `67fab12b`, from earlier
 prototypes of a runner of durable actors with behaviour modules in
@@ -74,7 +89,7 @@ version:
 | `cases` | Optional: views and the answer each must give | Each is run at load; one that differs refuses the load, with the case named |
 
 A behaviour of the program's own (Rust) gives the same meta, so the
-client (a project's Behaviours page, an instance's page) and `mw behaviour show` read every behaviour alike.
+client (a project's Behaviours page, an instance's page) and `mw blueprint show` read every behaviour alike.
 
 **Beside these, what a text could say of itself**, each done
 as a text's was:
@@ -268,7 +283,7 @@ thread for the program (`modules::held`) waits only while a call is in
 hand, and only until the earliest deadline of those in hand, being told of
 each call as it begins and ends; a program that asks no behaviour has no
 such thread (a row in *Being told, not looking*, `docs/architecture.md`).
-Every asking is measured (`behaviour.asked`: how long, how much fuel,
+Every asking is measured (`blueprint.asked`: how long, how much fuel,
 which version, under which way) so a slow one shows. A call runs on a
 blocking thread (`spawn_blocking`), never on the conductor's tasks, so a
 slow behaviour holds up only its own run.
@@ -294,7 +309,7 @@ at every start wore OTP's restart intensity out in milliseconds) without countin
 lives in memory, which a crashing daemon forgets.
 
 **A version that fails often** is not taken out of use by the runner (each
-card's failure is its own, and leaves only that card); `mw behaviour show
+card's failure is its own, and leaves only that card); `mw blueprint show
 <name>` lists each version with how many runs it ended, failed and why,
 and a comparison counts a failed run under its way (`came: failed`).
 
@@ -368,14 +383,14 @@ trait implemented is `behaviour::Behaviour`.
 | `behaviours` | `fn register(into: &mut Shipped)`, one module a behaviour (`review.rs` for `std/review`, …), each `impl Behaviour` with `meta()` and `next()` | What ships, in Rust |
 | `settings` | `enum Kind { Team, Board, Hosting, Pipelines, Bots }`, `struct Definition { kind, name, version, rows }`, `fn export(&Definition) -> String`, `fn parse(kind, text) -> Result<Definition, Vec<Refused>>`, `fn diff(&Definition, &Definition) -> Vec<Change>`, `struct Refused { line, cell, sentence }` | Section 4 |
 
-Events: `behaviour.loaded` (name, version, kind, by), `behaviour.current`
+Events: `blueprint.loaded` (name, version, kind, by), `blueprint.current`
 (name, version), each in `modules`' and `settings`' own `events.rs` as
 every event is; `definition.applied` (kind, name, version, by, changes).
-Measurements: `behaviour.asked` (took, fuel, version, way). Routes:
-`/api/behaviours` (`GET`, `POST` to load), `/api/behaviours/{name}`,
-`/api/behaviours/{name}/current`, `/api/behaviours/{name}/try`;
+Measurements: `blueprint.asked` (took, fuel, version, way). Routes:
+`/api/blueprints` (`GET`, `POST` to load), `/api/blueprints/{name}`,
+`/api/blueprints/{name}/current`, `/api/blueprints/{name}/try`;
 `/api/projects/{id}/definitions/{kind}` (`GET` export, `PUT` apply,
-`POST …/diff`). Commands: `mw behaviour load|list|show|versions|current|try|types`,
+`POST …/diff`). Commands: `mw blueprint load|list|show|versions|current|try|types`,
 `mw board|team|hosting|pipelines|bots export|diff|apply|versions`.
 
 ### TypeScript
@@ -389,7 +404,7 @@ declarations), which refuses what it cannot strip plainly (`enum`,
 line. There is no compiler to install and nothing is built: the stripped
 text is JavaScript the engine reads. A declaration file of the view, the
 answer and every action's arguments is written from the meta and the
-registry (`mw behaviour types`), for an editor; nothing checks types at
+registry (`mw blueprint types`), for an editor; nothing checks types at
 run time but `behaviour::read`.
 
 ## 2. Where it sits in the layers
@@ -509,7 +524,7 @@ The layers, with them (the new crates in bold):
 
 ### Loading live
 
-- `mw behaviour load <name> <file> [--project P]` (or saving the file in
+- `mw blueprint load <name> <file> [--project P]` (or saving the file in
   the project's folder, followed as project files are): the text is
   stripped where TypeScript, compiled to the engine's bytecode, probed for
   `next` and its meta, its `does` checked against the actions and against
@@ -523,9 +538,9 @@ The layers, with them (the new crates in bold):
   first load pays it. Whether to keep the compiled engine in the data
   folder between starts (`Module::serialize`, a few milliseconds to read
   back) is measured below and left until a start time asks for it.
-- `mw behaviour list | show <name> | versions <name> | current <name>
-  <version> | cases <name>`, and `mw behaviour try <name> --view <file>`
-  (one asking, nothing done), each a route under `/api/behaviours`.
+- `mw blueprint list | show <name> | versions <name> | current <name>
+  <version> | cases <name>`, and `mw blueprint try <name> --view <file>`
+  (one asking, nothing done), each a route under `/api/blueprints`.
 
 ### Racing two versions (A/B)
 
@@ -710,7 +725,7 @@ in `std/merge`'s text today (which word a merge result comes to, which is
 **As built.** Merging is the core everyone uses, so the two
 strategies ship in Rust (`crates/behaviours`: `merge_each.rs`,
 `merge_train.rs`, what both share in `merging.rs`); a team's own is
-JavaScript, loaded with `mw behaviour load` and named in the same cell.
+JavaScript, loaded with `mw blueprint load` and named in the same cell.
 
 - **The cells.** `stages` gains `merges` (default `std/merge-each`, filled
   by `std/arrangement`), `into`, `routes`, `after`, `after_fail`, `size`,
@@ -779,7 +794,7 @@ JavaScript, loaded with `mw behaviour load` and named in the same cell.
   waiting for a train in the column it leaves is taken out of the train.
 - **A routing rule changed for cards already routed**: the
   row's `reroute` says what a change of its `routes`, or a new version of
-  the router it names (`behaviour.current`), does to the cards the stage
+  the router it names (`blueprint.current`), does to the cards the stage
   routed already. `new` (where nothing is said): nothing; only cards
   routed from now follow the new rule. `waiting`: each such card in no
   train is asked the rule again and, where it now says another stage,
@@ -1037,7 +1052,7 @@ touches `crates/`. What each step adds:
 |---|---|---|---|
 | The WebAssembly host (`behaviour`, `modules`) | `layers` (no crate below `api` takes `modules`), `manifests`, `general` for both crates; `cargo xtask notices`, with `notices.rs` given the list of what is built in from outside (the engine; *Notices*, section 8); `budget`: `packages` raised from 419 to 474 with the reason, the build figures measured again | None yet: no run asks. The `modules` suite: a script's answer for a view; fresh calls share nothing; fuel, memory, a throw, an answer not JSON, each a sentence; the TypeScript stripper's cases; the system calls answer nothing of the machine's | None |
 | A stage's work decided by a behaviour | `general` on `runs::asked` and `conductor/src/asked.rs`; `size` (the pins moved to `texts` first); `costed.rs`: a card whose review is the Rust `std/review` is held to `plain_*` and should come under it; the contract (`offered.txt`) gains the behaviours' routes; `the_steps` for `runs.asked_again` | The conductor's `anywhere` plays get scenarios of asked runs with behaviours written in Rust in the suite: one decision, several in hand, a wait, a child called, an end, a failure, a run taken up three times; stopped after every event, two ways, and `played.txt` written. The simulation (`SIMULATE=everything`): the card plays with the review a behaviour | A whole factory's work played with `review = "std/review"` naming the behaviour, and its load measured against the figures before |
-| The council as JS, raced | The `modules` suite: `council.js`'s cases; `costed.rs` `council_*` | The simulation's council play with the council a script: stopped at every place, comes out as one never stopped; a script that throws, runs out of fuel, grows, answers nonsense, each leaves its card with the sentence and the next card is reviewed (four cases, as an earlier prototype had them) | The four council arrangements (argue, critic, relay, panel) as `module` ways (each a script loaded with `mw behaviour load`, and rows), restarts at every turn; the A/B race (below) |
+| The council as JS, raced | The `modules` suite: `council.js`'s cases; `costed.rs` `council_*` | The simulation's council play with the council a script: stopped at every place, comes out as one never stopped; a script that throws, runs out of fuel, grows, answers nonsense, each leaves its card with the sentence and the next card is reviewed (four cases, as an earlier prototype had them) | The four council arrangements (argue, critic, relay, panel) as `module` ways (each a script loaded with `mw blueprint load`, and rows), restarts at every turn; the A/B race (below) |
 | Settings files | `settings`' suite: export is canonical (export, apply, export gives the same bytes), each refusal's sentence, apply is one write, `--over`; `the_schema_kept` for `definition_versions` | A file applied, stopped after every event: all of it or none | Each kind of change to how work goes, with each `setting` way written as a file; the client's checks for the board's and team's pages (`docs/working/client-checks.md`), and one for a refused file |
 | The merges | `places`' suite: `place.revert`'s cases; `general` (no merge word below `behaviours`) | A card merged each way and a train of four, stopped at every place (gathered, gates begun and ended, halved, forwarded, sent): every card merged once or sent back once, never both, the project's branch never holding part of a train; the setting changed with a card under way each way: each ends under the strategy it began | A change "merge as a train" (a row's cell) and its check; the race of the two strategies on one project (`compare show`), with stand-ins whose gates fail on a known card |
 | Each replacement | `contract/lines.txt` loses the texts' lines (`WRITE_LINES=1`; nothing grows); `contract/versions.txt` keeps the texts' last lines and gains the behaviours'; the count of lines by kind before and after | Each replaced text's plays and the simulation's scenarios for it run against the behaviour, at every place, and hold as before (no list of places allowed to differ); the upgrade play | A whole factory's work, the councils, each kind of change, and the cost of 20, 100 and 200 cards (card cost and elapsed against the blueprint's); the client's checks that read runs (`ui/scripts/`, the Activity and run pages show asked steps by key) |
@@ -1294,9 +1309,9 @@ departs from above, and why:
   `vouched.rs` in the conductor keep only what asks which conductor
   keeps what or reads what is in its hand. That made 135 lines of room;
   with the door in, the conductor is at 14,638 of 15,000.
-- **Not built here:** the `/api/behaviours` routes and `mw behaviour`
-  (a loaded script is the host's and the race's to name), `behaviour.loaded`
-  and `behaviour.current` (`modules`' and `settings`' events), words
+- **Not built here:** the `/api/blueprints` routes and `mw blueprint`
+  (a loaded script is the host's and the race's to name), `blueprint.loaded`
+  and `blueprint.current` (`modules`' and `settings`' events), words
   files for a Rust behaviour (`meta.words` is read into the view, but
   `std/review` asks with `text.put` of the text's own files, so its
   prompts are the text's word for word), and a behaviour's `cases` run
@@ -1386,7 +1401,7 @@ So the behaviour took the bare name:
 lines), each `next(view)` deciding `agent.task`s and the rest, each
 played as a table of cases in the `modules` suite (`councils.rs`), and
 found by the runner after what ships among what the factory keeps
-(`behaviour::Among`, installed by `api`), loaded with `mw behaviour
+(`behaviour::Among`, installed by `api`), loaded with `mw blueprint
 load` and named by a `segments` row (`does=argue`). Two changes made
 them possible: a failed decision shows what its step said as it failed
 (`runs::asked::view`), so a relay can ask another editor than the one
@@ -1584,7 +1599,7 @@ before what the factory keeps: `Among([shipped, scripts, kept])`), so a
 program that runs none pays nothing. Each says its version in its meta
 (the one after its text's last) and carries its cases, which run at every
 load. A team copies one, changes it and loads it under a name of its own
-(`mw behaviour load`).
+(`mw blueprint load`).
 
 | Behaviour | Stands in for | Lines (with cases) | Texts' lines |
 |---|---|---:|---:|
@@ -1764,7 +1779,7 @@ longest ago, or wait), and the texts are no longer read for it. A rule of
 somebody's own is, first, a text of that name other than the one that
 ships, as before (the project's own, vouched for where work is given, or
 one put in the shipped one's place); and else a behaviour the factory
-keeps called `dispatch` or `signin` (JavaScript, `mw behaviour load`),
+keeps called `dispatch` or `signin` (JavaScript, `mw blueprint load`),
 asked once by `Engine::ask_once` with what the text was handed as its
 `about` and answering with an `end` whose `said` is what the text's
 `outputs` were (`take`; `take`, `wait`, `says`). It is shown the project,
@@ -1835,7 +1850,7 @@ beside two contenders' turns and a judge's.
 - **What the text does not let fail, the behaviour decides as `must`**,
   so it fails with the text's words; what it lets fail (`compare.went`,
   a place cleared, a comparison ended) is tolerated.
-- **A judge of a project's own** is a script it loads (`mw behaviour
+- **A judge of a project's own** is a script it loads (`mw blueprint
   load house-judge.js`) and names in a test's `judging`. It takes what the
   judges that ship take and ends with what they said (`judged`, `winner`,
   `why`, `said`, `question`, `by`); the API suite's `ownjudge.rs` has one
@@ -1988,7 +2003,7 @@ and the daemon keeps beside the manifest it installs
 (`extensions::brought::scripts`, `agents::Agents::add_package`). They
 are loaded as the package is installed, and each version is kept as the
 factory's own are (`modules::Brought`, rows of `behaviours.brought`, said
-by `behaviour.loaded`): one that does not load refuses the package, a
+by `blueprint.loaded`): one that does not load refuses the package, a
 version brought again with another text is refused, and an instance
 started on a version goes on with it after the package changes or is
 removed. The runner finds them after what ships and before what the
@@ -2754,10 +2769,10 @@ already went through, asks `find_for` with the project: so a stage's
 round, a review, a stage started by the arrangement, a stage row's cell
 and a comparison's way all find the project's own first.
 
-**Loading.** `mw behaviour load [<name>] <file> --project <p>` (`POST
-/api/behaviours` with `project`, and `name`, which the text must call
+**Loading.** `mw blueprint load [<name>] <file> --project <p>` (`POST
+/api/blueprints` with `project`, and `name`, which the text must call
 itself) keeps the version and makes it the project's current, said as
-`behaviour.loaded` and `behaviour.current` with `project` (and
+`blueprint.loaded` and `blueprint.current` with `project` (and
 `replaces`, the version that ships, where one does). With no project it is
 the factory's, for every project with none of its own. A name with a `/`
 is kept only where something ships under it (`Kept::ships`, told what
@@ -2766,7 +2781,7 @@ refused by name. The loader holds what the behaviour may use
 (`Engine::needs_of`: its actions' scopes and its `holds`, an area held by
 holding what there is of it), since it runs as whoever started what it is
 used in, as a project's own text ran only as somebody vouched for it.
-`mw behaviour current <name> <version> --project <p>` makes another kept
+`mw blueprint current <name> <version> --project <p>` makes another kept
 version the project's.
 
 **What is in hand keeps its version.** A run asks the version its flow was
@@ -2794,7 +2809,7 @@ before. What became of `take`: `mw apply --instance <id> --take`
 (`POST /api/instances/{id}/apply` with `take`) applies the instance by
 its bare name, so it takes what the name finds for its project; and `mw
 behaviour take <name> --project <p>` (`POST
-/api/projects/{id}/behaviours/{name}/take`) does that for every instance
+/api/projects/{id}/blueprints/{name}/take`) does that for every instance
 of the name there that stands (its meta hears something) and runs
 another version. Something started for one piece of work is left with
 what it began with. An instance given another behaviour as its definition
@@ -2802,20 +2817,20 @@ is called by that behaviour and its version from then (`runs::called_after`
 in each write of a definition, and `Live::redefine`), so `mw instances`,
 a run's `blueprint` and the plays say which runs.
 
-**Removing.** `mw behaviour remove <name> --project <p>` (`DELETE
-/api/behaviours/{name}?project=p`) takes the project's pointer away in one
-write with `behaviour.removed` (`now`: what is found from then): new work
+**Removing.** `mw blueprint remove <name> --project <p>` (`DELETE
+/api/blueprints/{name}?project=p`) takes the project's pointer away in one
+write with `blueprint.removed` (`now`: what is found from then): new work
 finds the factory's or what ships; the versions stay kept for what runs
 them; what stands keeps the project's own until it is taken, the same way.
 
-**Saying which runs.** `mw behaviour list --project <p>` lists each name
+**Saying which runs.** `mw blueprint list --project <p>` lists each name
 the project runs or has its own of: what begins there now (its own, the
 factory's, or as it ships, with the version) and what still runs another
-version, by key. `GET /api/projects/{id}/behaviours` gives each behaviour
+version, by key. `GET /api/projects/{id}/blueprints` gives each behaviour
 `from` (`program`, `package`, `factory` or `project`) and `finds`, and
 each instance its version and `from`; the client's Behaviours page says
 "This project's own" beside the version and, where new work runs another
-than what runs now, which. `GET /api/behaviours/{name}?project=p` says
+than what runs now, which. `GET /api/blueprints/{name}?project=p` says
 `finds` too, and each kept version the projects that run it.
 
 **Forking a behaviour that ships in Rust: no JavaScript copy** (core
@@ -2829,22 +2844,22 @@ equal to the first, every change made twice and raced, and a copy that
 drifted would be a fork that did not do what it seemed to. So a Rust
 behaviour is replaced by writing one from its interface and cases, and
 the program hands out exactly what that needs, read from the code that
-runs (it cannot drift): `mw behaviour show <name> --source` (`GET
-/api/behaviours/{name}/source`) gives a JavaScript file whose `var meta`
+runs (it cannot drift): `mw blueprint show <name> --source` (`GET
+/api/blueprints/{name}/source`) gives a JavaScript file whose `var meta`
 is what the behaviour says of itself (`modules::forked::start`: takes,
 hears with their names, does, holds, ends, `on_fail`, `stops`, `uses`,
 `carried`, `keeps_nothing`, `one_at_a_time`) and whose `next` is to be
-written, with a header that says so and how to load it; `mw behaviour try
+written, with a header that says so and how to load it; `mw blueprint try
 <name> --view v.json` now asks one that ships too (it asked only the
 factory's before), so a person's answer can be set beside the shipped
-one's on the same view; and `mw behaviour cases <name>` gives a script's
+one's on the same view; and `mw blueprint cases <name>` gives a script's
 cases and says for a Rust one that its cases are the program's suite.
-`mw behaviour show <name>` of one in Rust says it is replaced by writing
+`mw blueprint show <name>` of one in Rust says it is replaced by writing
 a JavaScript behaviour from its interface and cases, and names two that
 ship as JavaScript to read as models: `std/told`, which stands and hears
 as a stage does, and `std/proposal-round`, started for a piece of work
 and asking an agent as a round or a review does (`models` in `GET
-/api/behaviours/{name}`).
+/api/blueprints/{name}`).
 For a JavaScript one, `--source` is its text, which loads as a project's
 own once its `version` line is taken out. So that such a file can say
 everything a Rust meta says, a script's meta may now say `carried`, a
@@ -2903,7 +2918,7 @@ with what it was given, and their work does the same of `std/work@12`.
   the other.
 
 **Left as it is:** the reviewing stage's `rule` handler hears
-`behaviour.current` of the router its row names whatever project it was
+`blueprint.current` of the router its row names whatever project it was
 said for, so a project's own router loaded for another project asks the
 stage's rule again, which finds the same and moves nothing. A carry says
 `instance.updated` with the name the instance had (`blueprint`), not the
@@ -2940,8 +2955,8 @@ is in scope.
 
 | A blueprint could | A behaviour now | |
 |---|---|---|
-| Be named, with a version of its own (`blueprint`, `version`) | Meta `name`, `version` (or its text's hash); `mw behaviour load`, `show`, `list` | same |
-| Say what it is for (`description`) | Meta `description`, shown by `mw behaviour show` and `GET /api/behaviours/{name}` | closed by 7d05f011 |
+| Be named, with a version of its own (`blueprint`, `version`) | Meta `name`, `version` (or its text's hash); `mw blueprint load`, `show`, `list` | same |
+| Say what it is for (`description`) | Meta `description`, shown by `mw blueprint show` and `GET /api/blueprints/{name}` | closed by 7d05f011 |
 | Take params, each with a type, a default, `required` and a `description` | Meta `takes`: `{ name, kind, default, optional, sentence }`; `mw apply --param`, the client's Settings…, a definition's file where a row names it | same |
 | A param that is one of a few values (`enum`) | `takes[].choices`, refused as it is applied; a default or a choice that does not fit the kind refused at load | closed by 75c7a644 for scripts, the refusals at load by 7d05f011 (Rust had it, 503e) |
 | A param of type `int` or `duration` | `kind: "int"`, `kind: "duration"` (any kind the runner reads), checked as a default at load and as a value when applied | closed by 75c7a644 for scripts (Rust had it) |
@@ -3041,18 +3056,18 @@ is in scope.
 
 | A blueprint could | A behaviour now | |
 |---|---|---|
-| Ask an agent in words from a file beside it, linked and held to its version (`text.put` `from:`) | Meta `words`; the `.md` files of `prompts/` beside the file are handed with it by `mw behaviour load` (`words` of `POST /api/behaviours`), kept with that version and in its hash; in `view.words` and read by `text.put` `from:` | closed by b983f49f |
+| Ask an agent in words from a file beside it, linked and held to its version (`text.put` `from:`) | Meta `words`; the `.md` files of `prompts/` beside the file are handed with it by `mw blueprint load` (`words` of `POST /api/blueprints`), kept with that version and in its hash; in `view.words` and read by `text.put` `from:` | closed by b983f49f |
 | A project's own words (`text.put` `own:`, a role's prompt) | The same | same |
 | A comparison's way reading other words (`--prompt`) | The same | same |
 | A package bringing texts (`blueprints:`) | `behaviours:` in its manifest (`<package>/<name>`), each version kept | same |
 | A package bringing the words its texts link (`prompts:`) | The `.md` files of the package's `behaviours/prompts/`, kept with the version that reads them; one a meta names that the package has not refuses the package | closed by 5e986a75 |
 | A version of its own, held: other text under a kept version refused | The same, for a script and a package's behaviour, and for other words under a version | same |
-| A running instance on the text it was applied with (pins), moved on with `take` | An instance names its version and keeps it whatever is loaded since; what stands, started or called again by what is above it, is held to its version where a project's own is in play (`Engine::held_to`); `mw apply --instance <id> --take`, and `mw behaviour take <name> --project P` for all that stands of the name | closed by 6cb9dbf6 and 2b7f40f8 |
-| Go back to an earlier text | `mw behaviour current` an earlier version (`--project P` for a project's), apply `name@version`, or `mw behaviour remove <name> --project P` to go back to what ships | same (`remove` by 75c7a644) |
+| A running instance on the text it was applied with (pins), moved on with `take` | An instance names its version and keeps it whatever is loaded since; what stands, started or called again by what is above it, is held to its version where a project's own is in play (`Engine::held_to`); `mw apply --instance <id> --take`, and `mw blueprint take <name> --project P` for all that stands of the name | closed by 6cb9dbf6 and 2b7f40f8 |
+| Go back to an earlier text | `mw blueprint current` an earlier version (`--project P` for a project's), apply `name@version`, or `mw blueprint remove <name> --project P` to go back to what ships | same (`remove` by 75c7a644) |
 | The history of what an instance was given | `GET /api/instances/{id}/versions` | same |
 | Trust and vouching: a project's own text written by somebody who may not run it does not run until somebody who may vouches | A behaviour runs only once somebody holding `blueprints:run` loads it, and the loader must hold what it may use (its actions' scopes and `holds`, `Engine::needs_of`), since it runs as whoever starts what it is used in; nothing in a project's folder runs by being written there | closed by 2b7f40f8 |
-| A project's own texts (`@blueprints/`, in the project's repository, taking effect live) | `mw behaviour load [<name>] <file> --project P`: kept as the project's own versions, found for that project first, live with no restart; `mw behaviour list --project P` says which runs where. Where the project's files are followed (`mw settings follow`), a file saved as `<product>/behaviours/<name>.js` of its folder is loaded so as it is saved, as whoever follows them; one that does not load changes nothing and is said in the project's channel or the follower's inbox (`behaviour.refused`) | closed by 75c7a644 and 2b7f40f8, saved files by add01f97 |
-| Fork a shipped text in a project, the fork running in its place there | A project's own behaviour under any name that ships, found for that project first; work in hand finishes on what it began with; `mw behaviour show <name> --source` hands out a starting file (a Rust one's meta, its `next` to write) | closed by 75c7a644 and 7377a9fa |
+| A project's own texts (`@blueprints/`, in the project's repository, taking effect live) | `mw blueprint load [<name>] <file> --project P`: kept as the project's own versions, found for that project first, live with no restart; `mw blueprint list --project P` says which runs where. Where the project's files are followed (`mw settings follow`), a file saved as `<product>/behaviours/<name>.js` of its folder is loaded so as it is saved, as whoever follows them; one that does not load changes nothing and is said in the project's channel or the follower's inbox (`blueprint.refused`) | closed by 75c7a644 and 2b7f40f8, saved files by add01f97 |
+| Fork a shipped text in a project, the fork running in its place there | A project's own behaviour under any name that ships, found for that project first; work in hand finishes on what it began with; `mw blueprint show <name> --source` hands out a starting file (a Rust one's meta, its `next` to write) | closed by 75c7a644 and 7377a9fa |
 | An example put into a project | `mw example add <name>` loads its behaviours | same |
 
 ### Settings, comparisons, devices and secrets
@@ -3098,7 +3113,7 @@ What each closing holds:
   loaded with `prompts/ask.md` reads it in its view and fills it by
   `text.put`, other words are another version, and the older version
   still reads its own words.
-- `crates/cli/tests/suite/behaved.rs`: `mw behaviour load` hands the
+- `crates/cli/tests/suite/behaved.rs`: `mw blueprint load` hands the
   `.md` files of `prompts/` beside the file, refuses one whose meta
   names a words file not there, and loads other words as another
   version.

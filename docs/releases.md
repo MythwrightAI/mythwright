@@ -12,21 +12,24 @@ those headings.
 What is on the line since 0.2.0 and in no release yet. It becomes the
 next release's notes when that is made.
 
-## 0.2.0: behaviours in place of blueprints
+## 0.2.0: blueprints in JavaScript
 
 The second version, and still a preview. How work goes is said in two
 kinds of thing now. **Settings** are rows of a project's tables, which
 can also be plain TOML files in its folder, for what exists and who does
-what. **Behaviours** decide what happens next. The blueprint language is
-gone. Each blueprint that shipped is a behaviour of its name now, or was
-folded into the one that called it: in Rust for the core (a card's
-round, its review, the stages, merging, the fleet and the board) and in
-JavaScript for the rest. What you write of your own is a behaviour in
-JavaScript, loaded while the factory runs.
+what. **Blueprints** decide what happens next, and are written in
+JavaScript: one function, `next(view)`, run in a sandbox and loaded while
+the factory runs, with nothing to build or install. The language of
+0.1.0's blueprints, and its `.bp` texts, are gone. Each blueprint that
+ships has its name still, or was folded into the one that called it: in
+Rust for the core (a card's round, its review, the stages, merging, the
+fleet and the board) and in JavaScript for the rest. What you write of
+your own is a blueprint in JavaScript, a `.js` file.
 
 A factory 0.1.0 made is taken up by this version with its projects,
 cards, documents, channels and settings, and work in hand goes on. A
-blueprint you wrote yourself is not run any more. *Upgrading from 0.1.0*,
+`.bp` text you wrote yourself is not run any more: you write that
+blueprint again in JavaScript. *Upgrading from 0.1.0*,
 below, says what carries and what does not. As before, nothing is
 promised yet about carrying data from this version to the next.
 
@@ -49,7 +52,7 @@ a package of its own, each bringing a blueprint, and start one of each.
   them, people and their accounts, and the rows of a project's tables,
   the fleet's `agents` and `stages` among them, as they were set.
 - **Work in hand goes on.** Each instance of a blueprint that shipped is
-  carried, as the daemon starts, to the behaviour of its name, where it
+  carried, as the daemon starts, to the blueprint of its name, where it
   was. An agent's turn that 0.1.0 ended as it stopped is asked again
   once, and each card is worked, reviewed and merged as it would have
   been: in the play all five came to done and were merged into the
@@ -64,74 +67,75 @@ a package of its own, each bringing a blueprint, and start one of each.
   board), keeping every row, value and column you added, and the
   project's channel says which. Nothing is to be applied: in the play a
   train of two cards was then set and landed.
-- **A blueprint you wrote is not run.** What you applied from a text of
+- **A `.bp` text you wrote is not run.** What you applied from a text of
   your own (`mw apply orders.bp`) is ended as the daemon starts: it is
   listed as stopped (`mw instances --all`), and from then it hears
   nothing and does nothing. Nothing says so in a channel. Its runs are
   still read (`mw runs`, `mw run <id>`, `mw logs <id>`), and applying a
-  file is refused, saying what to do instead. Write it again as a
-  behaviour: a JavaScript file, loaded with `mw behaviour load` and started
-  with `mw apply <name>` ([docs/behaviours.md](behaviours.md), *Writing
-  your own*). The README's examples and `examples/` are behaviours to
+  file is refused, saying what to do instead. Write the blueprint again in
+  JavaScript: a `.js` file, loaded with `mw blueprint load` and started
+  with `mw apply <name>` ([docs/blueprints.md](blueprints.md), *Writing
+  your own*). The README's examples and `examples/` are blueprints to
   copy from.
-- **A fork of a blueprint that ships** (`mw own`) is not run either: the
-  behaviour that ships is. One that differs from the text as it shipped is
+- **A fork of a text that shipped** (`mw own`) is not run either: the
+  blueprint of its name that ships is. One that differs from the text as it shipped is
   said once in the project's channel as the daemon starts, and its file is
   left where it was (`@blueprints/` among the project's files). To change
   what one that ships does for a project, change a row of its settings,
-  or load a behaviour of the project's own under its name (*Behaviours*,
+  or load a blueprint of the project's own under its name (*Blueprints*,
   below).
 - **A package 0.1.0 installed** stays the copy it was, and `mw package
-  list` says it is *not the one that came with this*. What it says under
-  `blueprints:` is passed over (said once as the daemon first starts with
-  it, as `package.retired`), and what was started from one of those
-  blueprints is ended as the daemon starts, as a blueprint of your own is:
-  even `github/pull-requests`, whose name a behaviour of the package that
+  list` says it is *not the one that came with this*. The texts it says
+  under `blueprints:`, in 0.1.0's language, are passed over (said once as
+  the daemon first starts with it, as `package.retired`), and what was
+  started from one of those texts is ended as the daemon starts, as a text of your own is:
+  even `github/pull-requests`, whose name a blueprint of the package that
   ships has, since the copy installed brings none. `mw package update
   <name>` takes the one that came, keeping the copy beside it, and then
-  `mw apply github/pull-requests --project <project>` starts its behaviour
-  afresh. A package of your own that brought blueprints is to be written
-  again with behaviours (`behaviours:`, [docs/extensions.md](extensions.md)).
+  `mw apply github/pull-requests --project <project>` starts its blueprint
+  afresh. A package of your own that brought texts is to be written again
+  with blueprints in JavaScript (`blueprints:`, each naming a `.js` file of
+  its `blueprints/` folder, [docs/extensions.md](extensions.md)).
 
-### Behaviours
+### Blueprints
 
-- A behaviour is one function, `next(view)`, and what it says of itself
+- A blueprint is one function, `next(view)`, and what it says of itself
   (its *meta*). It is shown what it was started with, the event it was
   begun for and everything it has decided so far with how each went, and
   answers with decisions (each an action), nothing while something is in
   hand, or its end. It reaches no clock, file or network of its own, so a
   factory stopped in the middle of a run asks it again as it starts, and
   nothing is done twice.
-- One of your own is a `.js` file: `mw behaviour load` checks it, runs
+- One of your own is a `.js` file: `mw blueprint load` checks it, runs
   the cases its meta gives (views and the answer each must give),
   refusing it where one does not hold, and keeps it as a version, made
-  current. `mw behaviour list`, `show`, `current` and `try` (an answer
+  current. `mw blueprint list`, `show`, `current` and `try` (an answer
   to a view written as JSON, with nothing done) are the rest. What is
   running keeps the version it began with, and what begins after a load
   uses the new one; nothing is restarted. A WebAssembly module of your
   own (`.wat`) loads the same way.
-- A behaviour of a project's own is loaded for that project alone
+- A blueprint of a project's own is loaded for that project alone
   (`--project`), and may have the name of one that ships: the card's
   round (`std/lane-round`), its review (`std/review`), a stage, the fleet,
   the board, or any that ships as JavaScript. From then what begins in
   that project runs yours, and other projects go on with what ships. What
   was in hand as it was loaded finishes on the version it began with;
   what stands (a stage, a pool, the fleet) goes on with its version until
-  `mw behaviour take <name> --project <project>`; and `mw behaviour
-  remove` gives back what ships. `mw behaviour show <name> --source` is
+  `mw blueprint take <name> --project <project>`; and `mw blueprint
+  remove` gives back what ships. `mw blueprint show <name> --source` is
   the text to begin from: the JavaScript of one that ships as JavaScript,
   and for one in Rust what it takes, hears, may decide and ends with, as
-  the start of a file whose `next` is yours, and `mw behaviour cases
+  the start of a file whose `next` is yours, and `mw blueprint cases
   <name>` says how to hold yours to its cases. Loaded with no project, it
   is the factory's, for every project that has none of its own of the
   name.
-- A behaviour reads words files (`prompts/` beside it, named in its
+- A blueprint reads words files (`prompts/` beside it, named in its
   meta), kept with its version and read again by it after a restart.
-- Saved in a project's folder as `mythwright/behaviours/<name>.js` where
-  the project's files are followed (`mw settings follow`), a behaviour is
+- Saved in a project's folder as `mythwright/blueprints/<name>.js` where
+  the project's files are followed (`mw settings follow`), a blueprint is
   loaded as the project's own as it is saved. One that does not load
   changes nothing, and why is said in the project's channel.
-- Everything a blueprint's steps and texts could say, a behaviour can:
+- Everything the steps of a 0.1.0 text could say, a blueprint can:
   what is done as a decision's step starts, goes well, fails, runs out of
   time or ends, retries, conditions, measurements, rules on what a step
   prints, a wait that begins just after what an earlier one heard, a child
@@ -139,37 +143,37 @@ a package of its own, each bringing a blueprint, and start one of each.
   instance is carried over or stopped, and a handler's timer, condition
   and quiet. Each is played with the daemon stopped at every place it
   passes, and comes out as one never stopped; a table in
-  `docs/working/restarts.md` names each with how a behaviour says it.
+  `docs/working/restarts.md` names each with how a blueprint says it.
 - What is done for each of a list is one decision, however long the list
   (`each`), so that a stage looks at a column of a thousand cards, three
   hundred things said on an issue are each said on its card, and a plan
   of a hundred and fifty tickets makes a hundred and fifty cards. A stop
   in the middle of one goes on at the item it was at.
-- Under each project where something runs, **Behaviours** lists what
-  runs there: each behaviour with its version, what it is written in,
+- Under each project where something runs, **Blueprints** lists what
+  runs there: each blueprint with its version, what it is written in,
   where it is from (the program, a package, the factory's own, the
   project's own), its settings and its latest runs. **Settings…** on an
   instance starts it again with what its form says, and **Compare…** on
-  a behaviour starts a comparison of it with another way. An instance
-  opens on what its behaviour says of itself, what its newest run decided,
+  a blueprint starts a comparison of it with another way. An instance
+  opens on what its blueprint says of itself, what its newest run decided,
   and its runs.
-- A comparison's way may be another version of a behaviour
-  (`second-look@<version>`) or another behaviour that takes what it takes
+- A comparison's way may be another version of a blueprint
+  (`second-look@<version>`) or another blueprint that takes what it takes
   and ends as it ends: `mw compare start … --of std/review --way usual
   --way mine=my-review` gives half the cards to yours.
 - Who is given a piece of work is the program's own rule, the first that
-  could take it in the order the stage's `picks` says, or a behaviour of
+  could take it in the order the stage's `picks` says, or a blueprint of
   the factory's called `dispatch`, asked once with the work and who could
   take it ([docs/fleet.md](fleet.md)).
-- The examples are behaviours, each with its cases: `research` (`mw
+- The examples are blueprints, each with its cases: `research` (`mw
   example add research` loads it, with two ways of asking to compare),
   `compare-agents`, `kv-cache`, `period-notes`, and the councils, four
   ways of reviewing a card by several agents, each a step of the review
   column.
-- A package brings behaviours (`behaviours:` in its manifest, the files
-  in its `behaviours/` folder, with their words), loaded and kept by
+- A package brings blueprints (`blueprints:` in its manifest, the files
+  in its `blueprints/` folder, with their words), loaded and kept by
   version as it is installed, and refused where one does not load. The
-  GitHub, Jira and Notion packages are their actions and behaviours, and
+  GitHub, Jira and Notion packages are their actions and blueprints, and
   `examples/tracker` is a tracker of your own written so.
 
 ### Settings as rows and files
@@ -231,7 +235,7 @@ a package of its own, each bringing a blueprint, and start one of each.
   what was merged (`after`), and where that fails add a card saying what
   broke (`after_fail = "card"`, as usual) or take the merge back as a
   commit of its own and send the card back (`"revert"`).
-- Where a merged card goes next is a behaviour the row's `routes` names,
+- Where a merged card goes next is a blueprint the row's `routes` names,
   `std/next-column` (its `pass`) unless one of yours is: a router is
   shown the card and every stage and says where. `reroute` says what a
   change of the rule does to cards it already routed (`new`, `waiting`,
@@ -303,31 +307,31 @@ a package of its own, each bringing a blueprint, and start one of each.
 
 ### Taken out with the language
 
-What was made for writing and checking blueprints went with the
+What was made for writing and checking 0.1.0's texts went with their
 language:
 
-- The client's blueprint page and its editor: the text with what could go
+- The client's page of a text and its editor: the text with what could go
   where, the graph, the Summary, forks and the band under the graph. A
-  project's **Behaviours** page is where what runs there is read, set and
+  project's **Blueprints** page is where what runs there is read, set and
   compared.
 - The Reference, the page of every word of the language, action and
   event. `mw actions <name>` still says what an action takes, inside its
   arguments too.
-- Testing a blueprint in a sandbox, Preview and side by side, in the
-  client and as `mw sandbox`. A behaviour of your own is held to its
-  cases as it is loaded, and asked what it would do with `mw behaviour
+- Testing a text in a sandbox, Preview and side by side, in the
+  client and as `mw sandbox`. A blueprint of your own is held to its
+  cases as it is loaded, and asked what it would do with `mw blueprint
   try`.
 - `mw check`, `mw explain`, `mw fmt`, `mw graph`, `mw schema`, `mw texts`
   and `mw own`, and applying a file (`mw apply <file>`, which says so).
-- What a project's own blueprints were read through: trusting a project
-  to stand in for what ships, following its blueprint files, pins and
+- What a project's own texts were read through: trusting a project
+  to stand in for what ships, following its `.bp` files, pins and
   vouching. `mw project trust` still says whether a project made of a
   folder that was there already is trusted.
 
 ### Renamed
 
-The words left from the language say package, behaviour and settings
-now:
+The words left from the language say package, blueprint and settings
+now, and a blueprint is the JavaScript that decides:
 
 - `mw package` is what `mw extension` was: `list`, `add`, `update`,
   `remove` and `models`, and the API's `/api/packages` is what
@@ -335,19 +339,33 @@ now:
   `package.broken`, `package.removed` and `package.retired`, which were
   `extension.*`, and those of a project's settings are `settings.*`,
   which were `definition.*`.
-- A behaviour starts, reads and stops another with the actions
+- `mw blueprint` loads, lists, shows, makes current, tries and takes a
+  blueprint (`load`, `list`, `show`, `versions`, `current`, `try`,
+  `types`, `take`, `remove` and `cases`; `mw help blueprints`), through
+  the API's `/api/blueprints` and a project's
+  `/api/projects/{id}/blueprints`, which lists what runs there (in 0.1.0
+  it said where the project's own texts were kept). What is said of one
+  is `blueprint.loaded`, `blueprint.current`, `blueprint.refused` and
+  `blueprint.removed`, and asking one is measured as `blueprint.asked`.
+- A blueprint starts, reads and stops another with the actions
   `instance.start`, `instance.live` and `instance.stop`, which were
   `blueprint.apply`, `blueprint.live` and `blueprint.stop`, and names
-  the behaviour a `call` or `start` decision begins as `behaviour`.
-- What the API says of an instance, a run, a comparison's way and what a
-  meta attaches (`uses`) names its behaviour as `behaviour`, where it said
-  `blueprint`.
+  the blueprint a `call` or `start` decision begins as `blueprint`.
+- What the API says of an instance, a run, a comparison's way, a setup's
+  rows, an environment's last run, a go-ahead asked and who said a
+  message, and what a meta attaches (`uses`), names its blueprint as
+  `blueprint`, as 0.1.0 named the text it ran.
+- A package's manifest names its blueprints under `blueprints:`, each a
+  `.js` file of its `blueprints/` folder, and their words are in
+  `blueprints/prompts/`; what a manifest of 0.1.0 said there, texts in its
+  language, is passed over. A project's own saved in its followed folder
+  is `mythwright/blueprints/<name>.js`.
 - What a factory keeps is carried to the new words as it first starts:
   work in hand, what a stage keeps, kept comparisons and metrics.
 
 ### Known limits
 
-- A behaviour of your own is written in JavaScript (or as a WebAssembly
+- A blueprint of your own is written in JavaScript (or as a WebAssembly
   module). One written as TypeScript is refused, saying to write it as
   JavaScript, which is TypeScript with its types left out.
 - A merge train, a router and a card's own review are played by the

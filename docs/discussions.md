@@ -40,9 +40,9 @@ word in a thread that waits lets the discussion go on
 (`channel.discussion.resumed`).
 
 `std/discuss` hears those and starts one `std/discussion` for the
-stretch, keyed by the thread and the stretch. Both are behaviours that
-ship as JavaScript (`behaviours/std/discuss.js`, `discussion.js`), where
-they were blueprints. A stretch takes its turns one after another, each a
+stretch, keyed by the thread and the stretch. Both are blueprints that
+ship as JavaScript (`behaviours/std/discuss.js`, `discussion.js` in the
+repository). A stretch takes its turns one after another, each a
 decision of its own keyed by which turn it is, until it ends or the cap
 is reached. Each turn asks:
 
