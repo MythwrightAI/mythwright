@@ -367,7 +367,9 @@ the rows of its tables. `{kind}` is `team`, `board`, `pipelines` or
 | `GET /api/metrics` | `fleet:read` | Measurements: `name`, `since`, `by`, `step`, `labels`. |
 | `GET /api/metrics/labels` | `fleet:read` | The labels measurements have, and their values. |
 | `GET /api/services/{name}/log` | `fleet:read` | What a service printed: `after`, `tail`. |
-| `GET /api/search` | `search` (each thing found as it reads) | Searches names and text: `q`, `kind`, `project`, `limit`. |
+| `GET /api/search` | `search` (each thing found as it reads) | Searches names and text: `q` (words, `"phrases"`, `-words`, and `kind:`, `project:`, `by:`, `label:`, `before:`, `after:`, `field:value`), `kind`, `project`, `here` (the project looked at, which counts for more), `limit`. Says `instead` where words that found nothing were tried as the index's nearest, and `unread` for filters passed over. |
+| `GET /api/search/settings` | `search` | The search's settings, each with its value, default, kind and sentence, and the index kept. |
+| `PUT /api/search/settings` | `admin` | Changes settings by name (nothing puts one back to its default); `search.tuned`. |
 | `GET /api/search/status` | `search` | How far the search's index is. |
 | `POST /api/search/reindex` | `search` | Reads everything for the search again; `search.progress` says how far. |
 | `GET /api/system/names` | `fleet:read` | The names the daemon answers to, and its address. |

@@ -133,6 +133,9 @@ page actions/router.route.md
 page actions/rows.defaults.md
 page actions/rows.read.md
 page actions/rows.start.md
+page actions/search.drop.md
+page actions/search.find.md
+page actions/search.put.md
 page actions/segments.next.md
 page actions/segments.ran.md
 page actions/segments.recorded.md
@@ -413,8 +416,12 @@ page events/run.failed.md
 page events/run.finished.md
 page events/run.resumed.md
 page events/run.started.md
+page events/search.dropped.md
 page events/search.indexed.md
 page events/search.progress.md
+page events/search.put.md
+page events/search.searched.md
+page events/search.tuned.md
 page events/secret.removed.md
 page events/secret.set.md
 page events/service.exited.md
