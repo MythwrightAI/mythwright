@@ -17,7 +17,7 @@ var NAME = "tracker/tickets";
 
 var meta = {
   name: NAME,
-  version: "2",
+  version: "3",
   takes: [
     { name: "key", kind: "text", default: "", sentence: "A secret the factory keeps that our tracker's command acts as. Left empty, it acts as whoever runs the daemon." },
     { name: "channel", kind: "text", default: "", sentence: "Where to say what could not be done. Left empty, the channel called what the project is." },
@@ -76,7 +76,7 @@ var meta = {
     },
     {
       name: "a card this moved is not looked at again",
-      view: { by: "moved", instance: { project: "shop" }, kept: { closed: "done" }, heard: { data: { id: "shop-1", to: "done", through: "tracker/tickets@2" } } },
+      view: { by: "moved", instance: { project: "shop" }, kept: { closed: "done" }, heard: { data: { id: "shop-1", to: "done", through: "tracker/tickets@3" } } },
       answer: { end: "done", said: {} },
     },
   ],

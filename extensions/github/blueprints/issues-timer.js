@@ -9,7 +9,7 @@
 
 var meta = {
   name: "github/issues-timer",
-  version: "2",
+  version: "3",
   takes: [
     { name: "key", kind: "text", default: "", sentence: "A secret the factory keeps that the program acts as at GitHub. Left empty, the program acts as whoever is signed in to it on this device." },
   ],

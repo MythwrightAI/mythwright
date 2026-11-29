@@ -15,7 +15,7 @@ var NAME = "github/pull-requests";
 
 var meta = {
   name: NAME,
-  version: "4",
+  version: "5",
   takes: [
     { name: "channel", kind: "text", default: "", sentence: "Where to say that a pull request was opened, or could not be. Left empty, the channel called what the project is, which is the one its fleet reports in." },
     { name: "base", kind: "text", default: "", sentence: "The branch each pull request asks to be merged into. Left empty, the repository's default branch." },
