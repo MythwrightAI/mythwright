@@ -117,7 +117,7 @@ impl Scenario for Slowing {
             // the clock was moved: so it is moved again each time another
             // begins, until the card is said to be slow. Said before the
             // daemon was stopped, it is not said again by the command begun
-            // again (card 63), and is the one waited for.
+            // again, and is the one waited for.
             1 => {
                 let at = PathBuf::from(play.note("at"));
                 let clock = clocks().lock().unwrap()[play.note("dir")].clone();

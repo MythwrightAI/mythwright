@@ -25,7 +25,7 @@ what a behaviour is, is the `behaviour` crate, which knows nothing of
 WebAssembly; those that ship in Rust are the `behaviours` crate, which
 also carries the texts of those that ship as JavaScript; `modules` hosts a
 script; and the conductor asks whichever is found by a name. The
-blueprint language it ran before was removed (card 526): what a factory
+blueprint language it ran before was removed: what a factory
 from before left running on a text is carried to the behaviour of its
 name as a conductor starts (`crates/conductor/src/upgraded.rs`).
 
@@ -82,7 +82,7 @@ suite of `blocks`, on a small rig of its own.
 Which text something running goes on with was the fourth, and came out
 downwards as `texts` (the library a name was looked for in, what a text
 reaches, pins, vouching, how a changed text was come by, whether an
-instance was behind). It went with the language (card 526): a behaviour
+instance was behind). It went with the language: a behaviour
 is found by name and version among the program's, its packages' and the
 factory's own (`behaviour::Among`), and an instance keeps the version it
 was started with.
@@ -552,7 +552,7 @@ what was said on it goes there with it, in the write that gives it back.
 
 Changing how work gets done must never mean rebuilding the product. That
 was the reason for blueprints, and it is kept; the language is not
-(it was removed in card 526). How
+(it was removed). How
 work goes is said in two kinds of thing, and the design, the order every
 shipped blueprint is replaced in and what each step built are in
 [working/behaviours.md](working/behaviours.md):
@@ -591,7 +591,7 @@ never a card.
 A blueprint was a file in a language of the product's own, and it was the
 unit of iteration before settings and behaviours. Each shipped blueprint
 was replaced by a behaviour once a race against it held, and then the
-language was removed in one landing (card 526) with the tooling made for
+language was removed in one landing with the tooling made for
 it: the reader, the checker and its schema, the formatter, summaries,
 pins, vouching, following, forks, the `/api/blueprints` routes and `mw
 fmt`. What it gave the runner is kept as the runner's own: the model of
@@ -604,7 +604,7 @@ rows. What it was is in [working/blueprints.md](working/blueprints.md).
 
 ## Instances and runs
 
-*Read with card 526 in mind.* Much below was written while an instance ran
+*Read with the removal of the language in mind.* Much below was written while an instance ran
 a blueprint text. It holds for the definition an instance is given now,
 made from what its behaviour says of itself (`runs::model`). Where it
 speaks of pins, vouching, following, forks, a project's own texts, the

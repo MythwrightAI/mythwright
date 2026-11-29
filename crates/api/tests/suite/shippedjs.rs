@@ -1,7 +1,7 @@
-//! The behaviours of card 503's f, h, i, l and m groups that ship written as
-//! JavaScript (`behaviours/std/`): each loads as the host loads any
-//! script, says the version it ships as, and holds to every case its
-//! meta carries, which loading runs.
+//! The behaviours of plans, features, told lines, chains, bots, tables and
+//! the rest that ship written as JavaScript (`behaviours/std/`): each
+//! loads as the host loads any script, says the version it ships as, and
+//! holds to every case its meta carries, which loading runs.
 
 use std::sync::Arc;
 

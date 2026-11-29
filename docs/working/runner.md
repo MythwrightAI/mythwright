@@ -7,8 +7,8 @@ and runs, where words are found, and how comparisons plug in. Read it
 before changing anything in `crates/conductor` or `crates/runs`, or before
 writing a behaviour whose handlers must behave in a particular order.
 
-**What an instance runs is a behaviour's definition.** Since card 526 the
-runner runs no blueprint text: an instance keeps a source that names a
+**What an instance runs is a behaviour's definition.** Since the
+language was removed the runner runs no blueprint text: an instance keeps a source that names a
 behaviour and its version (`behaviour:std/review@12`), and is given the
 definition `runs::asked::shape_of` makes of what the behaviour says
 of itself (`runs::model`, which keeps the shape texts had: flows, steps,
@@ -16,7 +16,7 @@ handlers, hooks). Where this file says *text*, read the definition an
 instance is given. A source that names no behaviour is refused
 (`reach::retired`); what a factory from before left running on a text is
 carried to its behaviour, or ended, as a conductor starts
-(`crates/conductor/src/upgraded.rs`, *As built: card 526* in
+(`crates/conductor/src/upgraded.rs`, *As built: the language removed* in
 `behaviours.md`). Holes (`${params.x}`, `${event.data.card}`,
 `${state.n + 1}`) and conditions (a `wait`'s `where`, a decision's or a
 handler's `when`) are filled by `runs::holes` in the expression language
@@ -24,8 +24,8 @@ a text's holes were written in (`runs::expr`: paths, words, arithmetic,
 comparisons, `a ? b : c`, `??`, lists and pure functions). What a
 behaviour decides is handed on as decided unless it says `holes`; what
 is done around a step, as a run ends or an instance stops, and what a
-rule that watches a step does, is filled where it is done (card 532,
-`behaviours.md` section 1). The overall model (instances,
+rule that watches a step does, is filled where it is done (`behaviours.md`
+section 1). The overall model (instances,
 runs, generations, the three ways a text is taken) is in
 `docs/architecture.md`, *Instances and runs*; it is not repeated here. What
 happens when the daemon stops in the middle of any of this is in
@@ -209,8 +209,8 @@ happens when the daemon stops in the middle of any of this is in
   having decided nothing (`Engine::passes_by`), are asked once the run
   before it has let the turn go (`Handler::wants` leaves it to
   `Handler::begin`). Judged as the event came, it passed by what the run
-  ahead was about to change (card 530; `std/merge_train`'s keeper saw a
-  card still riding). Played by `plays::turns`. Any other handler is
+  ahead was about to change (`std/merge_train`'s keeper saw a card
+  still riding). Played by `plays::turns`. Any other handler is
   judged as the event comes. A handler that only removes something from
   a list says in its guard that the list is not empty: a run that finds
   nothing to do still costs a run.

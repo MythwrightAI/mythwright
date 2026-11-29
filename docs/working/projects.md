@@ -99,7 +99,8 @@ environment holds.
   fleet that ships as this row does, and writes nothing; `mw apply fleet`
   for a project is `std/fleet` told its project and channel
   (`given::named`). A project's own fleet text from before is no longer
-  run (*As built: card 522*, `behaviours.md`).
+  run (*As built: nothing runs a text by default, and an upgrade
+  carries what runs*, `behaviours.md`).
 - `std/project` applies each row as whoever asked and makes nothing itself.
   Somebody who may not apply a blueprint is given the project alone and told
   why. A row left out for lack of what it needs (a fleet with no board) is
@@ -204,8 +205,8 @@ environment holds.
 
 - What runs a project's pipelines, and its flags, are behaviours that ship
   as JavaScript (`behaviours/std/pipeline.js`, `pipeline-at.js`,
-  `flags.js`; `docs/working/behaviours.md`, *As built: cards 503j and
-  503k*), standing in for the texts of the same names, which are kept by
+  `flags.js`; `docs/working/behaviours.md`, *As built: hosting, flags
+  and pipelines*), standing in for the texts of the same names, which are kept by
   their versions until texts go. Their handlers are heard in the order
   their meta says them (`on.heard-1`, …): a run's turn is `on.heard-9` of
   `std/pipeline@5`. What is said below of a text's steps is what the

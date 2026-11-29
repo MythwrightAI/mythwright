@@ -1608,10 +1608,10 @@ metrics`): its databases' writes and reads a card, its steps' time by
 action, its runs' time by handler. **`/proc/<pid>/io` also holds what every
 program the daemon started wrote once it ended**, git and the agents'
 programs among them, so it is kept beside the daemon's own as "with git";
-the figures of `compare/SCALE-2026-11-27.md` said to be the daemon's are
-the two together. A step held when merges kept within a twentieth of the
+figures first given as the daemon's alone were the two
+together. A step held when merges kept within a twentieth of the
 rate, nothing piled up in flight, and no card waited for a worker. All of
-it is kept in `compare/target/measured/rate-<commit>.json`, with a sample
+it is kept in `target/rate/rate-<commit>.json` (or where `--out` says), with a sample
 every ten seconds of what was in flight, waiting and merged.
 
 **The baseline**, release `67fab12b` (the program; the tool was at
@@ -1684,7 +1684,7 @@ same processors. Memory grows with the cards in flight, not with the cards done:
 card in flight (76 MB with none, 206 MB at 100, 795 MB at 500, 1.33 GB at
 900), so a thousand agents at work is a daemon of about 1.5 GB.
 
-**A column of a thousand** (card 518, 2026-11-27): `--laid N` lays N
+**A column of a thousand** (2026-11-27): `--laid N` lays N
 cards ready before the workers' role has anybody, then gives it its
 workers, so the working stage looks at a column of N whole. At `1x1000`
 (`--span 17m`, the least a step holding its agents 900 s takes) with

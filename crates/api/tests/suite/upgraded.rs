@@ -5,9 +5,9 @@
 //!
 //! What is upgraded is a factory the program installed before behaviours
 //! (`67fab12b`) made and left, as it left it (`fixtures/upgraded`, written
-//! by the upgrade play of `docs/working/behaviours.md`, *As built: card
-//! 526*): a project made with `project create`, which wrote its own fleet
-//! text, two workers and two reviewers on stand-ins, and five cards, one
+//! by the upgrade play of `docs/working/behaviours.md`, *As built: the
+//! language removed*): a project made with `project create`, which wrote
+//! its own fleet text, two workers and two reviewers on stand-ins, and five cards, one
 //! merged, two with a worker's turn in hand, one with its review's seats
 //! looking and one waiting its turn, stopped with `down`. Its databases are
 //! the program's own, as it wrote them; only where the project's folder is

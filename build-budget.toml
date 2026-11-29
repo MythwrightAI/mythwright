@@ -186,7 +186,7 @@ test_run_s = 200
 #
 # Raised from 420 on 2026-11-27, at 479: one crate of our own for the behaviours that
 # ship in Rust (`behaviours`, `std/review` the first), and for the WebAssembly host for
-# behaviours, the owner's decision (docs/working/behaviours.md): one crate
+# behaviours, as the design in docs/working/behaviours.md has it: one crate
 # of our own (`modules`) and `wasmtime` 51 with Cranelift, the runtime and
 # the text of WebAssembly read (`wat`), which bring 57 names to the lock.
 # Most are Cranelift's and the runtime's own (`cranelift-*` and
@@ -200,7 +200,7 @@ test_run_s = 200
 #
 # Raised from 479 on 2026-11-27, at 480, for one crate of our own and no
 # new package: a project's settings as TOML files beside its rows
-# (`settings`, card 502), read with `toml`, which was in the lock already
+# (`settings`), read with `toml`, which was in the lock already
 # for the desktop window's build.
 #
 # Lowered from 480 on 2026-11-28, at 479: the `sandbox` crate went with the
@@ -208,7 +208,7 @@ test_run_s = 200
 # everything it was built with is used elsewhere.
 #
 # Lowered from 479 on 2026-11-28, at 474, by what went with the blueprint
-# language (card 526): its three crates (`reader`, `blueprint`, `texts`),
+# language: its three crates (`reader`, `blueprint`, `texts`),
 # and the reader of YAML that was not ours that one test held every
 # shipped text to (`yaml-rust2`, with `arraydeque`).
 packages = 474
@@ -326,7 +326,7 @@ council_done = 892
 council_writes = 311
 council_commits = 311
 council_frames = 1394
-# A card reviewed by the behaviour `std/review@12` (Rust, card 500) in
+# A card reviewed by the behaviour `std/review@12` (Rust) in
 # place of the text `std/review`, measured last in the test, after the
 # other three: a card that late writes more pages whatever reviews it, so
 # the test also measures one reviewed by the text right after it and

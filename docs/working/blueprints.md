@@ -14,8 +14,8 @@ From 27 November 2026 the language was replaced, one shipped text at a
 time, by **behaviours** (a pure `next(view)`, in Rust or JavaScript) and
 **settings** (rows, mirrored by TOML files), each raced against the text
 it replaced on the same work before it took the text's name. The design
-and what each step built are in [behaviours.md](behaviours.md). Card 526
-took the language out of the daemon: the three crates, the shipped texts,
+and what each step built are in [behaviours.md](behaviours.md). Then one
+change took the language out of the daemon: the three crates, the shipped texts,
 the routes and commands that read, checked, laid out or applied a text,
 the gates that held shipped texts to plain words and portable commands,
 the lines, versions and contract kept of them, and the races.

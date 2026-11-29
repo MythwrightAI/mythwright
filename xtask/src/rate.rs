@@ -456,7 +456,8 @@ fn number(value: f64, places: usize) -> String {
 }
 
 impl Summary {
-    /// The summary as a JSON object, for `compare/target/measured`.
+    /// The summary as a JSON object, for what a rate writes out
+    /// (`target/rate/rate-<commit>.json`, or `--out`).
     pub fn json(&self) -> String {
         let pair =
             |(a, b): (f64, f64), places: usize| format!("[{}, {}]", number(a, places), number(b, places));
