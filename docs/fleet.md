@@ -1420,7 +1420,8 @@ assistant said: Looks right. I moved the card on to review.
 ```
 
 Once anybody but the worker (a person, or any agent) says something on
-the card, or the card moves on from where it was (passed by a reviewer,
+the card, on the card itself or in a reply under any comment there, or
+the card moves on from where it was (passed by a reviewer,
 merged, moved by a person or by the fleet), nothing more goes: it was
 acted on. An answer to a question is the answer, and
 the card's round goes on with it as with any answer. Where nobody says

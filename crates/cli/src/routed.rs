@@ -32,8 +32,12 @@ pub async fn train(client: &Client, args: &Args) -> Result<(), String> {
 }
 
 /// `board review`: what a card's review is under, a field at a line, each
-/// with where it comes from: the card's own, its column's, or the default.
+/// with where it comes from: the card's own, its column's, or the default;
+/// and `board asks`, the same of where what its worker asks goes.
 pub async fn review(client: &Client, args: &Args) -> Result<(), String> {
+    if args.word(1) == Some("asks") {
+        return asks(client, args).await;
+    }
     let id = args.need(2, "the card")?;
     let laid = client.get(&format!("/api/board/items/{}/review", encode(id))).await?;
     show(client, &laid, || {
@@ -59,7 +63,7 @@ pub async fn review(client: &Client, args: &Args) -> Result<(), String> {
 /// `board asks`: where what a card's worker asks or reports for a person
 /// goes, a field at a line, each with where it comes from, and who leads
 /// the card now.
-pub async fn asks(client: &Client, args: &Args) -> Result<(), String> {
+async fn asks(client: &Client, args: &Args) -> Result<(), String> {
     let id = args.need(2, "the card")?;
     let laid = client.get(&format!("/api/board/items/{}/asks", encode(id))).await?;
     show(client, &laid, || {
