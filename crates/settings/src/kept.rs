@@ -539,27 +539,31 @@ impl Settings {
     pub async fn follow(self, mut heard: journal::FollowEvery, files: hosting::Watch) {
         // Which folders are watched is asked again only where that may
         // have changed: following turned on or off, or a file written
-        // (which may be the first, and its folder new).
+        // (which may be the first, and its folder new). The same changes
+        // follow them all the while, so that what is written while
+        // anything else is heard or looked at is told after it; and a
+        // folder is looked at once after it is watched, for what was
+        // written before (a person's edit just after following began,
+        // after a start or after the folder moved, was never applied).
         let mut folders = self.folders().await;
+        let named: Vec<&std::path::Path> = folders.iter().map(|(_, folder)| folder.as_path()).collect();
+        let mut changes = files.within(&named);
+        self.look_at(folders.iter().map(|(project, _)| project)).await;
         loop {
-            let named: Vec<&std::path::Path> = folders.iter().map(|(_, folder)| folder.as_path()).collect();
-            let mut changes = files.within(&named);
-            let watching = !named.is_empty();
             tokio::select! {
-                () = changes.next(), if watching => {
-                    let mut projects: Vec<&String> = folders.iter().map(|(project, _)| project).collect();
-                    projects.dedup();
-                    for project in projects {
-                        for kind in file::KINDS {
-                            let _ = self.look(project, kind).await;
-                        }
-                    }
+                () = changes.next(), if !folders.is_empty() => {
+                    self.look_at(folders.iter().map(|(project, _)| project)).await;
                 }
                 event = heard.next() => {
                     let Ok(event) = event else { return };
                     // And where a project's folder went, its files are followed there.
                     if event.topic.starts_with("settings.") || event.topic == "project.moved" {
                         folders = self.folders().await;
+                        let named: Vec<&std::path::Path> =
+                            folders.iter().map(|(_, folder)| folder.as_path()).collect();
+                        let new = files.within_now(&mut changes, &named);
+                        let anew = folders.iter().filter(|(_, folder)| new.contains(&folder.as_path()));
+                        self.look_at(anew.map(|(project, _)| project)).await;
                         continue;
                     }
                     let Some(project) = event.data["project"].as_str() else { continue };
@@ -578,6 +582,18 @@ impl Settings {
                         let _ = self.look_after(project, kind, event.source.actor.as_deref()).await;
                     }
                 }
+            }
+        }
+    }
+
+    /// Looks at every file of each of these projects, once each.
+    async fn look_at(&self, projects: impl Iterator<Item = &String>) {
+        let mut projects: Vec<&String> = projects.collect();
+        projects.sort();
+        projects.dedup();
+        for project in projects {
+            for kind in file::KINDS {
+                let _ = self.look(project, kind).await;
             }
         }
     }

@@ -42,12 +42,26 @@ pub(crate) async fn follow(app: App) {
     let mut heard =
         app.journal.follow_every(app.journal.now(), "project.file.changed,settings.followed,project.moved");
     let mut due = followed(&app).await;
+    // The same changes all the while, made to follow the folders named
+    // each time: what is saved while anything else is heard or looked at
+    // is told after it, where changes asked for again would have lost it.
+    let mut changes = app.hosting.watch().within(&[]);
     loop {
         // Told of first, then looked at: what is saved between the two is
-        // seen by the look, and what is saved after it is told of.
+        // seen by the look, and what is saved after it is told of. A folder
+        // followed for the first time is looked at for what was saved
+        // before it was.
         let folders = folders(&app).await;
         let named: Vec<&Path> = folders.iter().map(|(_, folder)| folder.as_path()).collect();
-        let mut changes = app.hosting.watch().within(&named);
+        let new = app.hosting.watch().within_now(&mut changes, &named);
+        due.extend(
+            folders
+                .iter()
+                .filter(|(_, folder)| new.contains(&folder.as_path()))
+                .map(|(project, _)| project.clone()),
+        );
+        due.sort();
+        due.dedup();
         for project in due.drain(..) {
             look(&app, &project).await;
         }
