@@ -35,10 +35,14 @@ pub async fn search(client: &Client, args: &Args) -> Result<(), String> {
         return Err("missing what to search for".into());
     }
     let mut path = format!("/api/search?q={}", encode(&words));
-    for filter in ["kind", "project", "here", "limit"] {
+    for filter in ["kind", "project", "limit"] {
         if let Some(value) = args.value(filter) {
             path.push_str(&format!("&{filter}={}", encode(value)));
         }
+    }
+    // The project being looked at, whose things count for more.
+    if let Some(project) = args.value("in") {
+        path.push_str(&format!("&here={}", encode(project)));
     }
     let found = client.get(&path).await?;
     show(client, &found, || {

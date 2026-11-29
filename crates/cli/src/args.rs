@@ -126,7 +126,6 @@ const TAKES_VALUE: &[&str] = &[
     "in",
     "rename",
     "set",
-    "here",
     "remove",
     "follows",
     "may",
