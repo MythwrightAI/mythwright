@@ -145,6 +145,39 @@ way: years, quarters, months, weeks and days, a library each
 (`mw blueprint load examples/period-notes/period-notes.js`, then `mw
 apply period-notes --project life`).
 
+### One tree in the side panel
+
+Tables that name one another are one line of their project in the side
+panel, as Notion shows sub-pages: the five tables of notes by period are
+**Notes**, which unfolds into the years, a year into the quarters that
+name it, and so on down to the days. A table is drawn under the table
+its first field that names records (`record` or `records`) names, so
+any tables linked that way are a tree: projects, their milestones and
+those milestones' tasks the same as periods. The line is called by the
+folder its tables keep their files in together (`notes/years`,
+`notes/days`: Notes), or else by its top table, and can be renamed like
+any line of the side panel. Its name opens the top table; **Its tables**,
+at the end of the tree, opens each of the others.
+
+Each line's name opens the record: a document as its file. The `+` at a
+line's end writes a record under it that names it, as **+ New** does
+under an opened row: a week under a month. Nothing moves on disk for any
+of it; each table keeps its own folder.
+
+### Relations on a document
+
+A field that names a record is a relation. Wherever it is shown, it says
+what it names by its title and opens it when pressed; wherever it is
+changed, it is chosen from that table by typing some of the title, not
+by writing an id. At the top of a document's page, in **Write**, are its
+properties: the fields its library declares, a day's **Week** among
+them. Choosing another week there writes `week: "life-weeks:2026-w47"`
+into the file's settings, and the day is under that week from then on.
+A property cannot be changed while the document has unsaved changes.
+
+A library kept private keeps its records out of the tree too: whoever
+may not read the days sees the tree end at the weeks.
+
 ## Kept private
 
 A library may say who reads it, with `reads: private:journal` on its

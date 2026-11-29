@@ -53,7 +53,7 @@
 .cell-edit .select-menu { position: static; min-width: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; }
 /* What opens a record, at the end of what it is known by, when its row is pointed at. */
 .grid-open { position: absolute; right: 6px; top: 6px; display: none; height: calc(22px * var(--tall)); padding: 0 7px; font-size: calc(11px * var(--size)); font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--dim); background: var(--bg2); }
-.grid tr:hover .grid-open, .grid-open:focus-visible { display: inline-flex; }
+.grid tr:hover .grid-open:not(.grid-open-named), .grid td:hover > .grid-open-named, .grid-open:focus-visible { display: inline-flex; }
 /* What turns a row open into the rows of the tables that name it, before what it is known by. */
 .grid-turn { position: absolute; left: 3px; top: 5px; z-index: 1; width: 22px; height: calc(23px * var(--tall)); padding: 0; border: 0; background: transparent; color: var(--dim); font-size: calc(11px * var(--size)); }
 .grid-turn:hover { background: var(--bg2); color: var(--text); }

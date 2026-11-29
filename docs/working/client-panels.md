@@ -153,6 +153,42 @@ checks in `client-checks.md`.
   table for somebody passes `anew`. Where the project runs under environments, the environment is
   asked. API suite `tablemade.rs` and `tablemade.mjs` check it.
 
+## Tables that name one another
+
+- Tables whose records name each other's are drawn as one tree under their project, as Notion
+  draws sub-pages (`ui/src/related.ts` with cases, `views/relatedtree.tsx`). Nothing is
+  declared for it but the fields that name, and nothing on disk changes: each table keeps its
+  own folder.
+- **How the panel knows the tree.** Of the tables the panel lists (`listedOf` in the store: the
+  libraries, and the other tables but the board, mockups and those that sit beside another), a
+  table hangs under the table its first `record` or `records` field names (`upOf`). So each
+  table is in one place: a day naming its week and its month by two fields is under the week. A
+  table naming one the panel does not list (the board) is at the top as before; tables that name
+  each other in a ring are each at the top. Any tables linked so are a tree: years, quarters,
+  months, weeks and days (`examples/period-notes/period-notes.js`), or projects, milestones and
+  tasks.
+- A table that something hangs under is the tree's one line where the table's would be
+  (`librariesOf` and `tablesOf` leave out the tables under it), its own outline key as before.
+  It is called by the folder its tables' files are kept in together, where each is kept in a
+  folder of its own inside one (`notes/years` … `notes/days`: Notes; `treeCalled`), else by its
+  top table; what somebody named the line in the outline stands over both. Its name opens the
+  top table; its arrow unfolds the top table's rows, and each row that a table hangs under folds
+  into the rows of that table that name it (`naming`), down to rows nothing names. A row's name
+  opens it (a document as its file, any other row in its form). At the tree's end, **Its tables**
+  folds the tree's tables themselves, each opened as its page.
+- Rows are read the first time their level is unfolded (`rowsOf`, shared with the table view)
+  and again as they change; Expand all leaves the tree's folds as they are, since unfolding one
+  reads rows. Folds are kept as the panel's are (`nodeFold`: `related:<project>:<top>[:<id>]`).
+- For whoever may write the table (`records:write` and what it `takes`; not one written only by
+  what keeps it), a line has a `+` at its end, shown while the line is pointed at or has the
+  keyboard: it writes a record of the table under it naming that row (`add` in `within.tsx`), its
+  title written in a field in place (Enter writes it, Escape lets it be). The tree's own line's
+  `+` writes a row of its top table.
+- A table kept from the reader (`reads`) is not among the tables they are given, so nothing of
+  it is drawn or read: to them the tree ends above it (API suite `related.rs`).
+- A line deep in the tree has room for its name and little else: the day a row is of is said
+  where it is pointed at. `notestree.mjs` checks the tree, its boxes and its `+`.
+
 ## Display names of projects and tables
 
 - What everything else knows a project or table by never changes. A project's display name

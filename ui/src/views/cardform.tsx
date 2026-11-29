@@ -309,6 +309,7 @@ export function CardForm({ item, about, at, onChanged, onDone }: { item: Item; a
         <fieldset key={field.name} class="card-fields" disabled={!mayGive(field)}>
         <FieldInput
           key={field.name}
+          project={item.project}
           field={field}
           value={field.name in more ? more[field.name] : (item.more?.[field.name] ?? ownCell(item, field.name))}
           people={about.people}

@@ -28,6 +28,7 @@ import { gone } from './kept.ts';
 import { spendOnce } from './opened.ts';
 import { sendsOn } from './senton.ts';
 import { isLibrary } from './library.ts';
+import { isUnder } from './related.ts';
 import { isMockups } from './mockups.ts';
 import { sitsBeside } from './sits.ts';
 import { reportedNow } from './modelsaid.ts';
@@ -80,14 +81,25 @@ export const collections = signal<Record<string, Collection[]>>({});
 export function hasBoard(project: string): boolean {
   return (collections.value[project] ?? []).some((one) => one.name === 'board');
 }
-/** A project's libraries, by name: the collections whose records are documents. None has one until a blueprint makes it one. */
-export function librariesOf(project: string): string[] {
-  return (collections.value[project] ?? []).filter(isLibrary).map((one) => one.name);
-}
-/** A project's other tables, by name: what a blueprint declared that is neither its board, a library nor its mockups, nor sits beside another table, whose page it is reached from (`sits.ts`). */
-export function tablesOf(project: string): string[] {
+/**
+ * What the side panel lists of a project's tables, before any of them is
+ * drawn under another (`related.ts`): its libraries, and what else a
+ * blueprint declared that is neither its board nor its mockups, nor sits
+ * beside another table, whose page it is reached from (`sits.ts`).
+ */
+export function listedOf(project: string): Collection[] {
   const all = collections.value[project] ?? [];
-  return all.filter((one) => one.name !== 'board' && !isLibrary(one) && !isMockups(one) && !sitsBeside(one, all)).map((one) => one.name);
+  return all.filter((one) => isLibrary(one) || (one.name !== 'board' && !isMockups(one) && !sitsBeside(one, all)));
+}
+/** A project's libraries, by name: the collections whose records are documents, but for one drawn under another in its tree (`related.ts`). None has one until a blueprint makes it one. */
+export function librariesOf(project: string): string[] {
+  const listed = listedOf(project);
+  return listed.filter((one) => isLibrary(one) && !isUnder(one, listed)).map((one) => one.name);
+}
+/** A project's other tables, by name, as the side panel lists them (`listedOf`), but for one drawn under another in its tree. */
+export function tablesOf(project: string): string[] {
+  const listed = listedOf(project);
+  return listed.filter((one) => !isLibrary(one) && !isUnder(one, listed)).map((one) => one.name);
 }
 /** A project's mockups, by the collection's name: the collections whose records are folders that hold a page. */
 export function mockupsOf(project: string): string[] {

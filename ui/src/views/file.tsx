@@ -30,6 +30,7 @@ import { useSlid } from './toolsslide.ts';
 import { Titled } from './pagehead.tsx';
 import { useKept } from './returned.tsx';
 import { Appearance } from './appearance.tsx';
+import { DocProps } from './docprops.tsx';
 
 export function FileView({ project, path }: { project: string; path: string }) {
   // A picture is shown, not read.
@@ -338,6 +339,8 @@ function TextFile({ project, path }: { project: string; path: string }) {
             This document has {unkept}, which writing in blocks cannot keep as it is yet, so it is shown as its source.
           </p>
         )}
+        {/* Its properties at its top, where it is a document of a library that declares any (`docprops.tsx`). */}
+        {shown === 'write' && of && <DocProps project={project} library={of.library} record={of.record} dirty={dirty} />}
         {shown === 'write' ? (
           <Writer
             key={`${project}:${path}:${loaded}`}

@@ -68,6 +68,7 @@ import './boxes.css';
 import './prosetables.css';
 import './mentioned.css';
 import './wikis.css';
+import './relation.css';
 import './direct.css';
 import './members.css';
 import './agenthistory.css';

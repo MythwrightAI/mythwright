@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { add, asItems, begin, colour, COLOURS, making, matching, move, only, toggle, value } from './pills.ts';
+import { add, asItems, begin, colour, COLOURS, making, matching, move, offeredNow, only, toggle, value } from './pills.ts';
 
 const COLUMNS = ['backlog', 'ready', 'doing', 'review', 'done'];
 
@@ -157,4 +157,13 @@ test('a word on its tag is read in every theme, light and dark, and the tags are
       for (const [other, next] of tags.entries()) if (nth > 0 && other > nth) assert.ok(far(tag, next) >= 32, `tags ${nth} and ${other} in ${name} are near one colour: ${tag}, ${next}`);
     }
   }
+});
+
+test('what is offered while the field is open comes in after the rest, and what is chosen stays chosen', () => {
+  const was = toggle(begin([], ['November', 'December']), 'December');
+  const now = offeredNow(was, ['December', 'January']);
+  assert.deepEqual(now.options, ['December', 'January']);
+  assert.deepEqual(value(now), ['December']);
+  // One chosen that is no longer offered is still chosen, where it was.
+  assert.deepEqual(offeredNow(was, ['November']).options, ['November', 'December']);
 });

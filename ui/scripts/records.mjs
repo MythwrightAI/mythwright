@@ -143,24 +143,40 @@ try {
   );
   const line = page.locator('.grid tbody tr', { hasText: 'Checkout' });
   const cell = (name) => line.getByRole('button', { name: new RegExp(`^${name} of`) });
+  // What a relation names is chosen in a picker (`src/views/relation.tsx`): typing narrows what it offers, one press chooses.
   const choice = (name) => line.getByRole('combobox', { name, exact: true });
-  const offered = async (name) => (await choice(name).locator('option').allInnerTexts()).map((one) => one.trim());
+  const options = (name) => line.getByRole('listbox', { name: `${name} options`, exact: true }).getByRole('option');
+  const offered = async (name) => (await options(name).allInnerTexts()).map((one) => one.replace('✓', '').trim());
+  const pick = async (name, called) => {
+    await choice(name).fill(called.slice(0, 3));
+    await options(name).filter({ hasText: called }).first().click();
+  };
 
   // A sprint is chosen from the sprints there are, each by its title.
   await cell('Sprint').click();
   await choice('Sprint').waitFor();
-  expect(`the sprints to be offered by their titles, got ${await offered('Sprint')}`, (await offered('Sprint')).join() === 'nothing,November,December');
+  await options('Sprint').first().waitFor();
+  expect(`the sprints to be offered by their titles, got ${await offered('Sprint')}`, (await offered('Sprint')).join() === 'November,December');
   await page.screenshot({ path: `${out}/records-0-choosing.png` });
-  await choice('Sprint').selectOption({ label: 'November' });
+  await pick('Sprint', 'November');
   await line.locator('.cell-names', { hasText: 'November' }).waitFor();
 
   // Another card is chosen from the other cards: a card does not come after itself.
   await cell('After').click();
   await choice('After').waitFor();
-  expect(`the other card to be offered and not itself, got ${await offered('After')}`, (await offered('After')).join() === 'nothing,Basket');
-  await choice('After').selectOption({ label: 'Basket' });
+  await options('After').first().waitFor();
+  expect(`the other card to be offered and not itself, got ${await offered('After')}`, (await offered('After')).join() === 'Basket');
+  await pick('After', 'Basket');
   await line.locator('.cell-names', { hasText: 'Basket' }).waitFor();
   await page.screenshot({ path: `${out}/records-1-named.png` });
+  // What a cell names is opened from the cell, as a row is from its title: a card on its board.
+  const after = line.locator('td').filter({ has: page.getByRole('button', { name: /^After of/ }) });
+  await after.hover();
+  await after.getByRole('button', { name: 'Open Basket', exact: true }).click();
+  await drawerAtRest(page).getByText('shop-1', { exact: true }).waitFor();
+  expect('the card it names to be the one opened', (await drawerAtRest(page).getByLabel('Title', { exact: true }).inputValue()) === 'Basket');
+  await page.keyboard.press('Escape');
+  await drawerAtRest(page).waitFor({ state: 'detached' });
 
   // It was kept, and not only drawn: the page read again says the same.
   await page.reload();
@@ -185,8 +201,9 @@ try {
   // Left alone it stays as it is; it can be given another, or nothing.
   await cell('Sprint').click();
   await choice('Sprint').waitFor();
-  expect(`what is gone to stay among the choices, got ${await offered('Sprint')}`, (await offered('Sprint')).join() === 'nothing,shop-sprints-1, which is no longer there,December');
-  await choice('Sprint').selectOption({ label: 'December' });
+  await options('Sprint').first().waitFor();
+  expect(`what is gone to stay among the choices, got ${await offered('Sprint')}`, (await offered('Sprint')).join() === 'shop-sprints-1, which is no longer there,December');
+  await pick('Sprint', 'December');
   await line.locator('.cell-names', { hasText: 'December' }).waitFor();
   expect('nothing to be said to be gone any more', (await line.locator('.cell-names.gone').count()) === 0);
 
@@ -194,9 +211,9 @@ try {
   // is told, and offers it without being read again.
   await cli('record', 'add', 'shop', 'releases', 'title=Spring');
   await cell('Release').click();
-  await choice('Release').locator('option', { hasText: 'Spring' }).waitFor({ state: 'attached' });
-  expect(`the release made a moment ago to be offered, got ${await offered('Release')}`, (await offered('Release')).join() === 'nothing,Spring');
-  await choice('Release').selectOption({ label: 'Spring' });
+  await options('Release').filter({ hasText: 'Spring' }).waitFor();
+  expect(`the release made a moment ago to be offered, got ${await offered('Release')}`, (await offered('Release')).join() === 'Spring');
+  await pick('Release', 'Spring');
   await line.locator('.cell-names', { hasText: 'Spring' }).waitFor();
   // Renamed, the card says its new name; taken away, that it is gone.
   await cli('record', 'set', 'shop-releases-1', 'title=Summer');
@@ -218,11 +235,15 @@ try {
   const shown = [];
   for (const name of ['After', 'Release', 'Sprint', 'Points', 'Blocked']) shown.push((await field(name).count()) === 1);
   expect(`a place in the form for each of After, Release, Sprint, Points and Blocked, got ${shown.join()}`, shown.every(Boolean));
-  expect(`the sprint the card is in to be the one chosen, got "${await field('Sprint').inputValue()}"`, (await field('Sprint').inputValue()) === 'shop-sprints-2');
-  expect(`the card it comes after to be the one chosen, got "${await field('After').inputValue()}"`, (await field('After').inputValue()) === 'shop-1');
+  // A relation says what it names, each a way to it, and is chosen by its title.
+  const relation = (name) => drawer.locator('.field-relation', { has: page.getByRole('combobox', { name, exact: true }) });
+  const chosenIn = async (name) => (await relation(name).locator('.select-field .tag').allInnerTexts()).map((one) => one.replace('×', '').trim()).join();
+  expect(`the sprint the card is in to be the one chosen, got "${await chosenIn('Sprint')}"`, (await chosenIn('Sprint')) === 'December');
+  expect(`the card it comes after to be the one chosen, got "${await chosenIn('After')}"`, (await chosenIn('After')) === 'Basket');
+  expect('the card it comes after to be a way to it', (await relation('After').getByRole('button', { name: 'Open Basket', exact: true }).count()) === 1);
   await field('Points').fill('5');
   await field('Blocked').check();
-  await field('Sprint').selectOption({ label: 'nothing' });
+  await relation('Sprint').getByRole('button', { name: 'Remove December', exact: true }).click();
   // The switch moves over a moment; the picture is of where it ends.
   await page.screenshot({ path: `${out}/records-4-in-the-form.png`, animations: 'disabled' });
   await drawer.getByRole('button', { name: 'Save', exact: true }).click();
