@@ -216,6 +216,7 @@ mod settled;
 mod setups;
 mod several;
 mod shells;
+mod shifted;
 mod shippedjs;
 mod shown;
 mod shutting;

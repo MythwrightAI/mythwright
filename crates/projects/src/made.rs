@@ -14,6 +14,7 @@ impl Projects {
     /// refused.
     pub async fn make_folder(&self, id: &str, path: &str, by: &Principal) -> Result<Entry> {
         by.require("projects:write")?;
+        let _use = self.briefly(id, format!("a folder of it made through the factory ({path})")).await;
         // A folder made where a table keeps its records private is not made by whoever may not read them.
         self.may_read_path(id, path, by).await?;
         let (dir, relative) = (self.roots(id)?, path.to_string());
@@ -44,6 +45,7 @@ impl Projects {
         by: &Principal,
     ) -> Result<Entry> {
         by.require("projects:write")?;
+        let _use = self.briefly(id, format!("a file of it written through the factory ({path})")).await;
         self.may_read_path(id, path, by).await?;
         if body.as_ref().len() as u64 > MAX_RAW_BYTES {
             return Err(Error::invalid("that is too much to write to one file here"));

@@ -57,7 +57,9 @@ use tokio::task::AbortHandle;
 
 // What works on the data folder as files is `folders`', offered here
 // under the names it always had.
-pub use folders::{across, arrival, folder, moved, place, profile, registry, repack, restarting, snapshot};
+pub use folders::{
+    across, arrival, folder, moved, place, profile, project_folder, registry, repack, restarting, snapshot,
+};
 pub use hosting::Walls;
 // A caller that signs what it sends is a kind of credential, which is `people`'s.
 pub use people::callers;
@@ -799,6 +801,9 @@ impl Drop for Serving {
 /// has come as it goes (`resuming`): how many instances it took up.
 async fn take_up(app: &App) -> Result<usize> {
     use resuming::Doing;
+    // A project's folder a stop cut off in the middle of moving is where
+    // it is going before anything that works in it is begun.
+    folders::project_folder::take_up(&app.studio).await;
     // What was running is found before anything is resumed, so resumed
     // steps find their services where they left them.
     app.resuming.now(Doing::Services);

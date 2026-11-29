@@ -157,6 +157,12 @@ the stand-in program (`crates/hosting/standin`).
   whoever runs the daemon, in place, never copied. Only an agent whose sign-in
   cannot be told apart (`kept::Theirs`, also used by `unparted`) is shown what
   its program keeps whole. Never name a program's file in a crate for this.
+- A turn holds a use of its project's folder from before it begins until
+  it ends (`projects::using`, in `Agents::run`), so a move of the folder is
+  refused while it works there and a turn begun during a move waits for
+  it, then works (and is walled) where the folder went. A conversation
+  its program kept is kept with the folder it was held in, and one held
+  elsewhere is begun again (`agents::remembered`).
 - What an agent is told about itself (`Agents::preamble`) is written before
   each turn into the file its package names as standing instructions
   (`agent.wall.instructions`), only where that file is in the agent's own home

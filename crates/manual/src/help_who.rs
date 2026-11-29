@@ -799,6 +799,7 @@ repository's settings may name a program git starts to reach a remote."
 {cli} project create <name> [--path DIR] [--workspace W] [--setup NAME] [--bare | --without <name> | --with <name>]...
 {cli} project trust <name> | project distrust <name>
 {cli} project rename <project> <name>
+{cli} project move <project> <dir>
 {cli} project outline <project> [--folder <path>] [--put <thing>... [--in <path> | --top]] [--before <thing>]
 {cli} project outline <project> --rename <path> --to <name> | --remove <path> | --forget
 {cli} project outline <project> --name <thing> --to <name>
@@ -859,6 +860,16 @@ not. A project's own words (a role's prompt, what `text.put` names with
 everybody who reads it: what it is called, and not its id, which
 everything knows it by and which stays as it was. It is refused where
 another project is called the same. It takes writing the project's files.
+
+`project move <project> <dir>` moves the project's folder to `<dir>`: the
+folder itself, which becomes `<dir>`, so `<dir>` is not there yet or is
+empty. Everything goes on there: its cards' worktrees and its repository
+are told where they are, and the project's channel says so. On one disk
+it is renamed; to another it is copied and the old one removed. It is
+refused while something works in the folder (an agent's turn, a running
+service, a step's program), saying what, and inside the factory's own
+data. It takes writing the project, and `admin` outside the factory's own
+place for projects.
 
 `project outline <project>` says how the project's things are arranged in
 the side panel, for everybody who reads it: folders of the arrangement's

@@ -130,7 +130,8 @@ impl Held {
 /// keeps everything else said of the project; and so, the same way, is
 /// how its things are arranged in the side panel (`project.arranged`),
 /// kept in the factory's own small durable state; and what a project is called (`project.renamed`), said with
-/// its row. And so is what is said of
+/// its row, and where its folder is (`project.moving`, `project.moved`,
+/// `project.unmoved`), said with its row too. And so is what is said of
 /// somebody's inbox (`inbox.`): a line of one is a row of the factory's
 /// own, written with what it is of (something said in a channel), and
 /// names no project. And what is said of somebody's themes (`theme.`):
@@ -146,6 +147,9 @@ pub const HERE: &[&str] = &[
     "project.placed",
     "project.arranged",
     "project.renamed",
+    "project.moving",
+    "project.moved",
+    "project.unmoved",
     "project.setup.",
     "inbox.",
     "theme.",

@@ -51,6 +51,16 @@ pub trait Remote: Send + Sync + 'static {
 /// Says where a project's files are. Installed by whoever owns projects.
 pub type Workdirs = Arc<dyn Fn(Option<&str>) -> Option<std::path::PathBuf> + Send + Sync>;
 
+/// A use of a project's files held while something works in them, given
+/// back when it is dropped (`Engine::set_workdir_uses`).
+pub type WorkdirUse = Box<dyn std::any::Any + Send + Sync>;
+
+/// Holds a use of a project's files for `what` is at work there, waiting
+/// first while they are being moved; `true` for what is over in a moment,
+/// which a move waits for, where it refuses for anything else. Installed
+/// by whoever owns projects.
+pub type WorkdirUses = Arc<dyn Fn(&str, String, bool) -> BoxFut<'static, WorkdirUse> + Send + Sync>;
+
 /// Called when an instance stops, so whoever gave it something to hold
 /// (services, slots) can take it back.
 pub type StopHook = Arc<dyn Fn(InstanceInfo) -> BoxFut<'static, ()> + Send + Sync>;
@@ -88,6 +98,7 @@ pub(crate) struct Inner {
     stop_hooks: Arc<Mutex<Vec<StopHook>>>,
     remote: Arc<Mutex<Option<Arc<dyn Remote>>>>,
     workdirs: Arc<Mutex<Option<Workdirs>>>,
+    workdir_uses: Arc<Mutex<Option<WorkdirUses>>>,
     tasks: Mutex<Vec<AbortHandle>>,
     halting: AtomicBool,
     /// Held while an instance is looked for by its key and, when there is
@@ -266,6 +277,7 @@ impl Engine {
                 stop_hooks: Arc::default(),
                 remote: Arc::default(),
                 workdirs: Arc::default(),
+                workdir_uses: Arc::default(),
                 tasks: Mutex::default(),
                 halting: AtomicBool::new(false),
                 making: tokio::sync::Mutex::new(()),
@@ -303,6 +315,7 @@ impl Engine {
                 stop_hooks: inner.stop_hooks.clone(),
                 remote: inner.remote.clone(),
                 workdirs: inner.workdirs.clone(),
+                workdir_uses: inner.workdir_uses.clone(),
                 tasks: Mutex::default(),
                 halting: AtomicBool::new(inner.halting.load(Ordering::SeqCst)),
                 making: tokio::sync::Mutex::new(()),
@@ -357,6 +370,24 @@ impl Engine {
     /// Installs the way to find a project's directory.
     pub fn set_workdirs(&self, workdirs: Workdirs) {
         *self.inner.workdirs.lock().expect("engine lock") = Some(workdirs);
+    }
+
+    /// Installs the way to hold a use of a project's files while
+    /// something works in them.
+    pub fn set_workdir_uses(&self, uses: WorkdirUses) {
+        *self.inner.workdir_uses.lock().expect("engine lock") = Some(uses);
+    }
+
+    /// A use of `project`'s files for `what`, held until it is dropped:
+    /// waited for while they are being moved, after which
+    /// [`Engine::workdir`] says where they went. Nothing is held where
+    /// nothing was installed.
+    pub async fn workdir_in_use(&self, project: &str, what: String, brief: bool) -> WorkdirUse {
+        let uses = self.inner.workdir_uses.lock().expect("engine lock").clone();
+        match uses {
+            Some(uses) => uses(project, what, brief).await,
+            None => Box::new(()),
+        }
     }
 
     /// The directory work for `project` happens in: the project's own, or

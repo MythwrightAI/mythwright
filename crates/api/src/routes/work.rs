@@ -18,6 +18,7 @@ pub fn routes() -> Router<App> {
         .route("/projects", get(projects).post(project_create))
         .route("/projects/{id}", get(project).patch(project_rename).delete(project_forget))
         .route("/projects/{id}/trust", post(project_trust))
+        .route("/projects/{id}/move", post(project_move))
         .route("/projects/{id}/fleet", post(fleet_init))
         .route("/projects/{id}/starts", post(project_starts))
         .route("/starts", get(starts_settings))
@@ -113,6 +114,25 @@ async fn project_trust(
         .and_then(Value::as_bool)
         .ok_or_else(|| Error::invalid("`trusted` is needed: true, or false to take it back"))?;
     Ok(Json(json!(app.studio.projects.trust(&id, trusted, &who).await?)))
+}
+
+/// Moves a project's folder: `{ "to": "/a/whole/path" }`, a folder that
+/// is not there or is empty. What came of it (`projects::Moved`).
+async fn project_move(
+    State(app): State<App>,
+    Auth(who): Auth,
+    Path(id): Path<String>,
+    Json(body): Json<Value>,
+) -> ApiResult<Json<Value>> {
+    let to = text(&body, "to").ok_or_else(|| Error::invalid("`to` is needed: where the folder is to go"))?;
+    let movers =
+        folders::project_folder::Movers { studio: &app.studio, agents: &app.agents, hosting: &app.hosting };
+    let moved =
+        folders::project_folder::move_folder(&movers, &id, std::path::Path::new(to), &who, None).await?;
+    let mut answer = json!(app.studio.projects.get(&id).await?);
+    answer["moved"] = json!(moved);
+    answer["said"] = json!(moved.sentence());
+    Ok(Json(answer))
 }
 
 async fn project_forget(

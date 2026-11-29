@@ -75,6 +75,7 @@ type Asking =
   | { kind: 'newTable'; drawn: Drawn; into: string | null }
   | { kind: 'refolder'; drawn: Drawn; folder: string; name: string }
   | { kind: 'project'; project: Project }
+  | { kind: 'folderOf'; project: Project }
   | { kind: 'table'; project: string; name: string }
   | { kind: 'thing'; drawn: Drawn; thing: string }
   | { kind: 'forget'; drawn: Drawn };
@@ -133,7 +134,8 @@ const newLine = (drawn: Drawn, into: string | null): Offered => {
 /**
  * What a project's own menu offers of this (its row's ⋯ and the pointer's
  * other button): a folder made at the end of its lines, the project called
- * something else, and, where it is arranged, the arrangement forgotten.
+ * something else, its folder moved on the disk, and, where it is arranged,
+ * the arrangement forgotten.
  */
 export function projectLines(project: Project): Offered[] {
   if (!mayArrange()) return [];
@@ -141,6 +143,7 @@ export function projectLines(project: Project): Offered[] {
   return [
     newLine(drawn, null),
     { label: 'Rename…', mark: signs.pencil(), act: () => (asking.value = { kind: 'project', project }) },
+    { label: 'Move folder…', mark: signs.move(), act: () => (asking.value = { kind: 'folderOf', project }) },
   ];
 }
 
@@ -282,6 +285,25 @@ export function OutlineAsked() {
           // Named as it always says is no name of anybody's: it is shown as it always was.
           const name = 'name' in named && named.name !== usual ? named.name : null;
           await changeOutline(drawn.project.id, { op: 'name', thing, name }, drawn.listed);
+        }}
+        onClose={close}
+      />
+    );
+  }
+  if (now.kind === 'folderOf') {
+    const { project } = now;
+    return (
+      <Named
+        key={`folder-of-${project.id}`}
+        title={`Move the folder of ${project.name}`}
+        label="Folder"
+        typed={project.path}
+        says="Where its folder is to be on the disk: the folder itself goes there, so say one that is not there yet or is empty. Its work goes on there."
+        check={(typed) => (typed.trim() ? null : 'Say where the folder is to go.')}
+        same={(typed) => typed.trim() === project.path}
+        save={async (typed) => {
+          const answer = await call<Project>('POST', `/projects/${encodeURIComponent(project.id)}/move`, { to: typed.trim() });
+          projects.value = projects.value.map((one) => (one.id === answer.id ? { ...one, path: answer.path, folder: answer.folder } : one));
         }}
         onClose={close}
       />

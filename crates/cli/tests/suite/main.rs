@@ -49,6 +49,7 @@ mod renamed;
 mod researched;
 mod restarted;
 mod session_kept;
+mod shifted;
 mod signins;
 mod spaces;
 mod standin;

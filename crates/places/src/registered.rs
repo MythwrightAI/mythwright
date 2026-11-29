@@ -19,11 +19,11 @@ where
     F: Fn(Place, Fields) -> Fut + Send + Sync + 'static,
     Fut: Future<Output = ActionResult> + Send + 'static,
 {
-    let places = places.clone();
+    let (places, action) = (places.clone(), spec.name.clone());
     let run = std::sync::Arc::new(run);
     registry.add_fn(spec, move |cx, args| -> BoxFut<'static, ActionResult> {
-        let (places, run) = (places.clone(), run.clone());
-        Box::pin(async move { run(Place::of(&places, cx, &args)?, args).await })
+        let (places, run, action) = (places.clone(), run.clone(), action.clone());
+        Box::pin(async move { run(Place::of(&places, cx, &args, &action).await?, args).await })
     });
 }
 
