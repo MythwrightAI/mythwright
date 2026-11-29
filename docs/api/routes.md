@@ -93,8 +93,9 @@ How to read the tables:
 | `GET /api/projects/{id}/file` | `projects:read`, and the table's own for what one keeps | A text file at `path`: its `content`; `head` for only what it is. |
 | `PUT /api/projects/{id}/file` | `projects:write`, and the table's own | Writes `content` at `path`; `new` refuses to write over a file. |
 | `DELETE /api/projects/{id}/file` | `projects:write`, and the table's own | Puts the file or folder at `path` in the Trash. |
-| `GET /api/projects/{id}/raw` | `projects:read`, and the table's own | A file's bytes at `path`, such as a picture. |
+| `GET /api/projects/{id}/raw` | `projects:read`, and the table's own | A file's bytes at `path`, such as a picture, as the kind its name says; a part of it where a `Range` asks. |
 | `PUT /api/projects/{id}/raw` | `projects:write`, and the table's own | Writes the request's bytes as the file at `path`. |
+| `POST /api/projects/{id}/files` | `projects:write`, and the table's own | Puts the request's bytes in `folder` under `name` made safe, numbered where it is taken, never over anything; answers its `path`, `name`, `size`, `media` and how it is `shown`. At most `most_file_bytes` of `/api/meta`. |
 | `POST /api/projects/{id}/folders` | `projects:write` | Makes a folder at `path`, with what it is in. |
 | `GET /api/projects/{id}/outline` | `projects:read` (what one may see) | How the project's things are arranged in the side panel. |
 | `POST /api/projects/{id}/outline` | `projects:write` | One change of that arrangement: `op`. |
