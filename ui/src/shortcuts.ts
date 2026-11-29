@@ -42,6 +42,7 @@ export const SHORTCUTS: Section[] = [
       { does: 'Mention someone', keys: ['@'] },
       { does: 'Mark another of the names offered', keys: ['↑ ↓'] },
       { does: 'Take the name that is marked', keys: ['Tab'] },
+      { does: 'Back to what the Tools panel showed before something in it was pressed', keys: ['Alt', '←'] },
     ],
   },
   {

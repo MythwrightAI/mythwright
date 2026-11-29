@@ -59,9 +59,17 @@ const within = (root: Element): Element[] => [root, ...root.querySelectorAll('*'
 const sign = (one: Element): string => signOf(one.tagName, one.classList);
 
 /** Where a part that was scrolled is, among what is found now. */
-function partAt(root: Element, kept: Scrolled): Element | null {
+export function partAt(root: Element, kept: Scrolled): Element | null {
   if (kept.nth < 0) return root;
   return within(root).filter((one) => sign(one) === kept.sign)[kept.nth] ?? null;
+}
+
+/** Where each part of what is found is scrolled now, as it is kept here: those scrolled at all, but for what `skip` says. */
+export function scrollsIn(root: Element, skip: (part: Element) => boolean = () => false): Scrolled[] {
+  const all = within(root);
+  return all
+    .filter((one) => (one.scrollTop !== 0 || one.scrollLeft !== 0) && !skip(one))
+    .map((part) => ({ sign: part === root ? '' : sign(part), nth: part === root ? -1 : all.filter((one) => sign(one) === sign(part)).indexOf(part), top: Math.round(part.scrollTop), left: Math.round(part.scrollLeft) }));
 }
 
 /**

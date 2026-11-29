@@ -21,6 +21,7 @@ import { close, dock, fresh, group, groups, holding, move, resize, show } from '
 import type { Layout, Zone } from './panes.ts';
 import type { Standing } from './standing.ts';
 import { frontOf, keptOf, MEMBERS, tabNow, tabsOf, widthOf } from './context.ts';
+import { toolsKeeper } from './toolsback.ts';
 import { tabKey } from './tab.ts';
 import type { Tab } from './tab.ts';
 import { loadedFrom, verdict } from './update.ts';
@@ -183,10 +184,13 @@ export function showAgent(slot: string): void {
  */
 export function showMember(actor: string): void {
   if (!active.value.startsWith('channel:')) return;
+  // What the panel showed is a step back from here, where this was pressed in it (`toolsback.ts`).
+  toolsKeeper.leaving();
   contextMember.value = actor;
   contextFront.value = null;
   if (!contextTabs.value.includes(MEMBERS)) setContextTabs([...contextTabs.value, MEMBERS]);
   showContextTab(MEMBERS);
+  toolsKeeper.came();
   clearSide();
   if (!contextOpen.value) foldContext();
 }
@@ -216,11 +220,13 @@ export function showCard(card: string, project: string, at?: number): void {
     openTab({ kind: 'board', project }, at === undefined ? { item: card } : { item: card, at });
     return;
   }
+  toolsKeeper.leaving();
   contextAt.value = at ?? null;
   contextCard.value = card;
   contextFront.value = null;
   if (!contextTabs.value.includes('board')) setContextTabs([...contextTabs.value, 'board']);
   showContextTab('board');
+  toolsKeeper.came();
   if (!contextOpen.value) foldContext();
 }
 export function foldContext(): void {

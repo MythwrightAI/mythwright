@@ -10,7 +10,7 @@
 // reader's tabs, and is not kept.
 
 import type { ComponentChildren } from 'preact';
-import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { api } from '../api.ts';
 import type { Attachment, Board, Channel, Member, Message } from '../api.ts';
 import { addable, boardsShown, DEFAULT_WIDTH, firstOf, mediaKind, MEMBERS, PANELS, shown } from '../context.ts';
@@ -39,6 +39,7 @@ import { AgentSeen, atWork, BotSeen, PersonSeen } from './seen.tsx';
 import { isExternal, standingOf } from '../external.ts';
 import { CardForm, useAbout } from './cardform.tsx';
 import { forgetPart, Part, useScope } from './returned.tsx';
+import { BackLine, useSteps } from './toolsback.tsx';
 
 interface ContextProps {
   channel: Channel;
@@ -100,9 +101,16 @@ export function Context({ channel, messages, thread, onCloseThread, writing, onC
     told.observe(at);
     return () => told.disconnect();
   }, []);
+  // What was opened from inside the panel has the way back to what showed before (`toolsback.tsx`).
+  const aside = useRef<HTMLElement | null>(null);
+  const placed = useCallback((at: HTMLElement | null) => {
+    aside.current = at;
+    drawn(at);
+  }, []);
+  useSteps(() => aside.current);
   return (
     // It says when it is where it will be, as the drawer does: at once where nothing slides it in.
-    <aside class={coming ? `context ${TOOLS_COMING}` : 'context'} aria-label="Tools" ref={drawn}>
+    <aside class={coming ? `context ${TOOLS_COMING}` : 'context'} aria-label="Tools" ref={placed}>
       <Edge what="tools panel" usual={DEFAULT_WIDTH} onWidth={setContextWidth} />
       <div class="context-tabs tabs-ruled">
         {/* On a phone the panel is over the channel, and over the button that opened it: the way back is at its own head. */}
@@ -202,6 +210,7 @@ export function Context({ channel, messages, thread, onCloseThread, writing, onC
           </div>
         )}
       </div>
+      <BackLine front={reading ? 'thread' : drafting ? 'write' : null} />
       {reading && (
         <div class="context-thread" role="tabpanel" aria-label="Thread">
           {thread}
