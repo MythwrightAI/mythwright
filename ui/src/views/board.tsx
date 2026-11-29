@@ -156,10 +156,11 @@ export function BoardView({ project }: { project: string }) {
   // What is pressed on a card is taken in from what is said of it, with nothing read again.
   useEvents(PRESSES, (event) => event.data?.project === project && setBoard((was) => was && { ...was, items: was.items.map((item) => (item.id === event.data.id ? taken(item, event.topic, event.data, event.ts) : item)) }), [project]);
 
-  // Who has each card just now, as the fleet's agents work them (`holding.ts`).
-  const holding = useHolding(project);
-  // Who said something on each card, whose faces it shows (`present.ts`).
-  const talked = useTalked(project);
+  // Who has each card just now, as the fleet's agents work them (`holding.ts`), and who said something on each card,
+  // whose faces it shows (`present.ts`): asked once the board is read, never of a project that has none.
+  const boarded = board !== null && !none;
+  const holding = useHolding(project, boarded);
+  const talked = useTalked(project, boarded);
   // What the cards name, where the board's blueprint gave them a field that names a record of another collection (`cardform.tsx`).
   const others = useOthers(project, table?.fields ?? [], 'board.others');
   // What the project's fleet does with the cards of each column, where it has one: a card is sent back where its stage says.
