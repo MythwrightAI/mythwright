@@ -14,7 +14,7 @@ import type { Holding, Only } from '../ordered.ts';
 import { heading, LAYOUTS, titled } from '../table.ts';
 import type { Field, Layout, View } from '../table.ts';
 import { stroke } from './mark.tsx';
-import { sideways } from './sideways.ts';
+import { reveal, sideways } from './sideways.ts';
 import { Tag, worded } from './tag.tsx';
 
 /** The views saved of a table, a tab each, and a way to save another. */
@@ -33,9 +33,42 @@ export function ViewTabs({ views, current, ways, onSelect, onAdd }: { views: Vie
       window.removeEventListener('keydown', away);
     };
   }, [adding]);
+  // With more views than the row is wide, the one being looked at is kept in sight: as the page opens, at once; as
+  // another is chosen or one is added (which is then looked at), gliding there; and as the row is made narrower or
+  // wider (the views going under a board's actions, the window, the size of text), at once. A tab's own width is
+  // followed too: the one chosen is drawn bolder, and where less motion is asked for every change of style is made
+  // over 0.01ms (`style.css`), so it is bolder only a frame after it was measured, and the row was left short of it by
+  // the difference. Measured as the views are drawn, before the page is.
+  const list = useRef<HTMLDivElement>(null);
+  const drawn = useRef(false);
+  const told = useRef<ResizeObserver | null>(null);
+  const followed = useRef(new WeakSet<Element>());
+  useLayoutEffect(() => {
+    reveal(list.current, { smoothly: drawn.current });
+    drawn.current = true;
+  }, [current, views.length]);
+  useEffect(() => {
+    const at = list.current;
+    if (!at || typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver((seen) => reveal(at, { smoothly: !seen.some((one) => one.target === at) }));
+    observer.observe(at);
+    told.current = observer;
+    return () => observer.disconnect();
+  }, []);
+  // Each tab as it comes, once (after the observer above is made, effects running in turn): following one again would
+  // say its size again, and move the row for nothing.
+  useEffect(() => {
+    const [at, observer] = [list.current, told.current];
+    if (!at || !observer) return;
+    for (const tab of at.children) {
+      if (followed.current.has(tab)) continue;
+      followed.current.add(tab);
+      observer.observe(tab);
+    }
+  }, [views.length]);
   return (
     <div class="view-tabs">
-      <div role="tablist" aria-label="Views" class="view-tabs-list" onWheel={sideways}>
+      <div role="tablist" aria-label="Views" class="view-tabs-list" ref={list} onWheel={sideways}>
         {views.map((view) => (
           <button key={view.name} role="tab" class="view-tab" aria-selected={view.name === current} onClick={() => onSelect(view.name)}>
             <LayoutMark kind={LAYOUTS.find((layout) => layout.kind === view.kind)?.kind ?? 'table'} />

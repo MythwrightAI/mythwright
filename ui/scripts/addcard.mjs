@@ -8,7 +8,10 @@
 // the views go under it on a line of their own, as wide as the row, and Add
 // card is where it was, to the pixel; the views' tabs scroll sideways there,
 // by a wheel and by a trackpad, with the button that adds a view in sight at
-// their end. On a phone's width the views are under it however few they are.
+// their end, and the view being looked at is kept in sight there: when the
+// board opens, when another is chosen and when one is added (gliding there,
+// at once where less motion is asked for), with nothing but the row moving.
+// On a phone's width the views are under it however few they are.
 // A picture of the head is taken each way (`addcard-few.png`,
 // `addcard-many.png`), and of the form filled in (`addcard-form.png`). Pressed, it opens a new card's form in the drawer,
 // standing in the board's first column with its title having the keyboard;
@@ -135,6 +138,15 @@ try {
     await page.getByRole('menu').getByRole('menuitem', { name: new RegExp(`^${ways[n % ways.length]}`) }).click();
     await page.waitForFunction((had) => document.querySelectorAll('.view-head .view-tabs-list [role="tab"]').length > had, had);
   }
+  // The view just added, which is then looked at, is in sight in the row, at its end.
+  const inSight = () =>
+    page.waitForFunction(() => {
+      const row = document.querySelector('.view-head .view-tabs-list');
+      const [tab, frame] = [row.querySelector('[aria-selected="true"]').getBoundingClientRect(), row.getBoundingClientRect()];
+      return tab.left >= frame.left - 1 && tab.right <= frame.right + 1;
+    });
+  await inSight();
+  expect('the view just added to be the one looked at', (await list.getByRole('tab').last().getAttribute('aria-selected')) === 'true');
   const many = await boxes();
   const scrolls = await list.evaluate((one) => ({ wide: one.scrollWidth, shown: one.clientWidth }));
   expect(`the views not to fit on the row with ${await list.getByRole('tab').count()} of them: ${said(scrolls)}`, scrolls.wide > scrolls.shown);
@@ -154,6 +166,80 @@ try {
   await list.evaluate((one) => (one.scrollLeft = 0));
   expect(`the tabs to scroll by touch too: overflow-x ${await list.evaluate((one) => getComputedStyle(one).overflowX)}`, ['auto', 'scroll'].includes(await list.evaluate((one) => getComputedStyle(one).overflowX)));
   await pictured('addcard-many.png');
+
+  // ---- the view being looked at is kept in sight in the row ---------------------------------
+  // Each place the row is at, frame by frame, from now until the chosen view's tab is whole in it and the row has held
+  // still for three frames; and where everything that holds the row, and the page, is scrolled meanwhile.
+  const followRow = () =>
+    page.evaluate(() => {
+      const row = document.querySelector('.view-head .view-tabs-list');
+      const holders = () => {
+        const all = [document.scrollingElement.scrollLeft, document.scrollingElement.scrollTop];
+        for (let at = row.parentElement; at; at = at.parentElement) all.push(at.scrollLeft, at.scrollTop);
+        return all.join(',');
+      };
+      window.row = { at: [row.scrollLeft], held: holders(), moved: false, done: false };
+      let still = 0;
+      const step = () => {
+        const now = row.scrollLeft;
+        if (now === window.row.at.at(-1)) still += 1;
+        else [still, window.row.at] = [0, [...window.row.at, now]];
+        if (holders() !== window.row.held) window.row.moved = true;
+        const [tab, frame] = [row.querySelector('[aria-selected="true"]').getBoundingClientRect(), row.getBoundingClientRect()];
+        if (tab.left >= frame.left - 1 && tab.right <= frame.right + 1 && still >= 3) window.row.done = true;
+        else requestAnimationFrame(step);
+      };
+      requestAnimationFrame(step);
+    });
+  const rowFollowed = async (what) => {
+    const done = await page.waitForFunction(() => window.row.done, null, { timeout: 10000 }).then(() => true, () => false);
+    const row = await page.evaluate(() => window.row);
+    const sizes = await list.evaluate((one) => ({ left: one.scrollLeft, wide: one.scrollWidth, shown: one.clientWidth }));
+    if (!done) throw new Error(`expected the row to come to rest with the chosen view in sight ${what}, got ${said(row)} with ${said(await chosenInRow())}, ${said(sizes)}, ${await list.locator('[aria-selected="true"]').textContent()} chosen`);
+    return row;
+  };
+  const chosenInRow = async () => {
+    const [tab, row] = [round(await list.locator('[aria-selected="true"]').boundingBox()), round(await list.boundingBox())];
+    return { tab, row, whole: tab.x >= row.x - 1 && right(tab) <= right(row) + 1 };
+  };
+  // Chosen while the row is moved back to its start: the row glides on to it, and nothing else moves.
+  const choose = async (nth, what) => {
+    await list.evaluate((one) => (one.scrollLeft = 0));
+    await followRow();
+    // Pressed where it is, out of sight: a press by the page's own means would bring it into sight first.
+    await list.getByRole('tab').nth(nth).evaluate((one) => one.click());
+    return rowFollowed(what);
+  };
+  // The first looked at, the row at its start; then the last chosen.
+  await list.getByRole('tab').first().evaluate((one) => one.click());
+  await page.waitForFunction(() => document.querySelector('.view-head .view-tabs-list [role="tab"]').getAttribute('aria-selected') === 'true');
+  const glided = await choose(-1, 'gliding');
+  expect(`the last view, chosen while out of sight, to be brought into sight by gliding there, the page not moving: ${said(glided)}`, glided.at.length >= 3 && glided.at[0] === 0 && !glided.moved && (await chosenInRow()).whole);
+  // Where less motion is asked for, at once.
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await list.getByRole('tab').first().evaluate((one) => one.click());
+  await page.waitForFunction(() => document.querySelector('.view-head .view-tabs-list [role="tab"]').getAttribute('aria-selected') === 'true');
+  const atOnce = await choose(-1, 'at once');
+  // At once, never part of the way: where less motion is asked for, every change of style is made over 0.01ms
+  // (`style.css`), so the tab chosen is drawn bolder a frame after it was measured, and the row is put a few pixels on
+  // then, with nothing in between.
+  const settled = atOnce.at.at(-1);
+  expect(`where less motion is asked for, the chosen view to be brought into sight at once: ${said(atOnce)}`, atOnce.at[0] === 0 && settled > 100 && atOnce.at.slice(1).every((one) => Math.abs(one - settled) <= 8) && !atOnce.moved);
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  // One more view added, which is then looked at, at the very end.
+  const tabsHad = await list.getByRole('tab').count();
+  await list.evaluate((one) => (one.scrollLeft = 0));
+  await followRow();
+  await addView.click();
+  await page.getByRole('menu').getByRole('menuitem', { name: /^Table/ }).click();
+  await page.waitForFunction((had) => document.querySelectorAll('.view-head .view-tabs-list [role="tab"]').length > had, tabsHad);
+  const addedTo = await rowFollowed('as a view is added');
+  expect(`a view added past the end, and looked at, to be brought into sight, the page not moving: ${said(addedTo)} ${said(await chosenInRow())}`, (await list.getByRole('tab').last().getAttribute('aria-selected')) === 'true' && !addedTo.moved && (await chosenInRow()).whole);
+  // A board opened at a view far along its row has it in sight.
+  await page.reload();
+  await list.locator('[aria-selected="true"]').waitFor();
+  await inSight();
+  expect(`the board opened at its last view to have it in sight: ${said(await chosenInRow())}`, (await list.getByRole('tab').last().getAttribute('aria-selected')) === 'true' && (await chosenInRow()).whole && (await page.evaluate(() => document.scrollingElement.scrollTop + document.scrollingElement.scrollLeft)) === 0);
 
   await list.getByRole('tab', { name: 'Board', exact: true }).click();
   await page.locator('.board [data-card]').first().waitFor();
