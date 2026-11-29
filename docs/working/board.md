@@ -232,7 +232,12 @@ reviews, segments and its tables) is in `fleet.md`.
   which wraps upward: with more views than fit beside the actions, the
   views take a whole line under them and the row of tabs scrolls
   sideways there (wheel, trackpad, touch), the button that adds a view
-  at its end; the actions do not move. On a phone the views are always
+  at its end; the actions do not move. The view being looked at is kept in
+  sight in that row (`reveal` in `views/sideways.ts`, called by
+  `ViewTabs`): as the page opens and as the row changes width, at once;
+  as a tab changes width (the one chosen drawn bolder), on to it;
+  as another is chosen or one is added, gliding there where motion is not
+  asked to be less. Only the row moves. On a phone the views are always
   under the actions.
 - The form's inputs are a card's own form's, one component
   (`ui/src/views/cardinputs.tsx`), so a field a card's form gains is

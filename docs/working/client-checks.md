@@ -206,7 +206,9 @@ part of itself; that one is not run alone.
   from Ready at once lands in Ready and then slides on to Doing, read frame by frame; when nothing slides.
 - `addcard.mjs`: a board's Add card at the right of its views' row: on their line while they fit,
   with more views than fit the views under it on a line of their own, scrolling sideways by wheel
-  and trackpad with Add a view in sight, Add card not moved a pixel; the same on a phone's width
+  and trackpad with Add a view in sight, Add card not moved a pixel; the view looked at kept in
+  sight in that row as the board opens, as one is chosen and as one is added (gliding there, at
+  once with less motion asked for, nothing but the row moving); the same on a phone's width
   with one view and with many; pictures of the head each way (`addcard-few.png`,
   `addcard-many.png`). The new card's form in the drawer in the first column, filled in and added
   to another column at its foot, drawn before the board is read again, then sliding when moved;

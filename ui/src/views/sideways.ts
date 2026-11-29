@@ -11,15 +11,36 @@ export function sideways(event: WheelEvent): void {
   event.preventDefault();
 }
 
+/** Where a tab and its row are drawn, across. */
+export interface Across {
+  left: number;
+  right: number;
+}
+
+/**
+ * How far a row is to be moved to have `tab` whole in sight within `frame`: back where it begins before the row's
+ * start, on where it ends past the row's end, nothing where it is in sight. By whole pixels past that, so that a tab
+ * that begins between two pixels is whole in sight and not short of its edge by part of one.
+ */
+export function shownBy(tab: Across, frame: Across): number {
+  if (tab.left < frame.left) return -Math.ceil(frame.left - tab.left);
+  if (tab.right > frame.right) return Math.ceil(tab.right - frame.right);
+  return 0;
+}
+
+const stillAsked = (): boolean => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+
 /**
  * Brings the tab that is showing into sight in its row, if the row has been moved off it or it was added past the
- * end. Measured by where each is drawn, and moved by whole pixels past that, so that a tab that begins between two
- * pixels is whole in sight and not short of its edge by part of one.
+ * end. Measured by where each is drawn. Only the row is moved, never the page or what holds the row. `smoothly`
+ * glides it there where motion is not asked to be less, for a tab chosen or added while the row is in sight; it is
+ * at once otherwise, and where the row is first drawn or changes width.
  */
-export function reveal(row: HTMLElement | null): void {
+export function reveal(row: HTMLElement | null, { smoothly = false }: { smoothly?: boolean } = {}): void {
   const chosen = row?.querySelector<HTMLElement>('[aria-selected="true"]');
   if (!row || !chosen) return;
-  const [tab, frame] = [chosen.getBoundingClientRect(), row.getBoundingClientRect()];
-  if (tab.left < frame.left) row.scrollLeft -= Math.ceil(frame.left - tab.left);
-  else if (tab.right > frame.right) row.scrollLeft += Math.ceil(tab.right - frame.right);
+  const by = shownBy(chosen.getBoundingClientRect(), row.getBoundingClientRect());
+  if (by === 0) return;
+  if (smoothly && !stillAsked()) row.scrollTo({ left: row.scrollLeft + by, behavior: 'smooth' });
+  else row.scrollLeft += by;
 }
