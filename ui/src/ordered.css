@@ -35,10 +35,16 @@
    where it has not the kind goes onto the next, the name whole (cut short it was a letter or two in a column's width). */
 .card > .row > .card-assigned { flex: none; width: 100%; min-width: 0; font-size: calc(12px * var(--size)); line-height: 1.35; overflow-wrap: anywhere; }
 .card-assigned > .faint { white-space: nowrap; }
-/* Who is here on a card, its faces alone and small, a line of their own over its labels. */
-.card > .row > .card-faces { flex: none; width: 100%; display: flex; align-items: center; min-width: 0; }
-.card-faces .avatar.face { width: calc(16px * var(--tall)); height: calc(16px * var(--tall)); font-size: calc(7.5px * var(--size)); }
-.card-faces-more { margin-left: 4px; font-size: calc(11px * var(--size)); }
+/* Who is on a card on that line: the assignee's face first, then whom it is assigned to in words, then whoever else is
+   here, their faces small; a face is pressed to open them, and is no larger than it looks. */
+/* Read as a line of words with the faces in it, so that a narrow card wraps the words and not the faces apart. */
+.card-here-line { display: block; }
+.card-face { display: inline-flex; height: auto; margin-right: 5px; padding: 0; border: 0; border-radius: 50%; background: transparent; vertical-align: middle; cursor: pointer; }
+.card-assigned-said + .card-faces, .card-assigned-said + .card-face { margin-left: 5px; }
+.card-here-line .avatar.face { width: calc(16px * var(--tall)); height: calc(16px * var(--tall)); font-size: calc(7.5px * var(--size)); }
+.card-faces { display: inline-flex; align-items: center; vertical-align: middle; }
+.card-faces > .card-face { margin-right: 0; }
+.card-faces-more { font-size: calc(11px * var(--size)); }
 /* A tag among other marks in a line (a card's labels, what a view is held to): the same tag, the line's height, cut short where it has no room. */
 .tag-small { display: inline-block; height: calc(18px * var(--tall)); padding: 0 6px; font-size: calc(11.5px * var(--size)); line-height: calc(18px * var(--tall)); vertical-align: middle; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .card .id { overflow-wrap: anywhere; }

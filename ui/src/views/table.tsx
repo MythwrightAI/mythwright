@@ -15,7 +15,7 @@ import { isScopes } from '../scopes.ts';
 import { Select } from '../select.tsx';
 import { choosable, dayOf, dayString, heading, idsOf, named, namedAll, nothingSaid, offeredBy, said, sorted, titleField, weeksOf } from '../table.ts';
 import type { Field, Group, Named, Row } from '../table.ts';
-import { classes } from '../util.ts';
+import { actorKind, classes, initials } from '../util.ts';
 import { worn } from '../clock.ts';
 import { zoned } from '../zoned.ts';
 import { Scopes } from './scopes.tsx';
@@ -91,7 +91,14 @@ export function Shown({ field, value, people, others }: { field: Field; value: u
   if (field.kind === 'actor') {
     const words = String(value);
     const known = people.find((person) => person.value === words);
-    return <span class={classes('cell-who', words.startsWith('agent:') && 'agent')}>{known?.name ?? words.slice(words.indexOf(':') + 1)}</span>;
+    const name = known?.name ?? words.slice(words.indexOf(':') + 1);
+    // Their face first, as on a card's face: the same somebody looks the same in every view of the board.
+    return (
+      <span class={classes('cell-who', words.startsWith('agent:') && 'agent')}>
+        <span class={classes('avatar', 'face', actorKind(words))} data-letters={initials(name)} aria-hidden="true" />
+        {name}
+      </span>
+    );
   }
   if (field.kind === 'date') return <>{dayWritten(String(value))}</>;
   return <>{said(value)}</>;
