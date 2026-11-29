@@ -77,6 +77,10 @@ pub const WORDS: &[(&str, &str)] = &[
     ),
     ("std/prompts/lane-round/new.md", include_str!("../../../behaviours/std/prompts/lane-round/new.md")),
     (
+        "std/prompts/lane-round/on-card.md",
+        include_str!("../../../behaviours/std/prompts/lane-round/on-card.md"),
+    ),
+    (
         "std/prompts/lane-round/planned.md",
         include_str!("../../../behaviours/std/prompts/lane-round/planned.md"),
     ),

@@ -453,7 +453,7 @@ async fn a_project_that_is_there_is_given_what_it_may_start_with_and_asked_again
     assert_eq!(again["there"], json!(["board", "features"]), "in the list's order: {again}");
     assert!(again["left"].is_null(), "{again}");
     assert_eq!(ever(&rig, "shop", "std/features@5").await, [instance.as_str()]);
-    assert_eq!(ever(&rig, "shop", "std/board@17").await.len(), 1);
+    assert_eq!(ever(&rig, "shop", "std/board@18").await.len(), 1);
     assert_eq!(steps_run(&rig, &instance).await, 1, "its steps were not run again for being asked again");
 
     // What looks after the features is stopped where what runs is: the table and what is in it stay,

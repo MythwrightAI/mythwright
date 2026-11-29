@@ -3189,6 +3189,35 @@ policy*).
   column's policies changed between marks, stopped at each place of the
   council), the CLI suite's `board review`, and `ui/src/cardreview.test.ts`.
 
+## As built: where a worker's questions and reports go
+
+The case: a worker's report that its change was written but not run went
+to the project's channel, while the person worked from the card with an
+agent following it there, and was never seen. What a worker has for a
+person is now said on the card first, naming the card's lead, and in the
+channel only where nobody answers on the card within a wait (`docs/fleet.md`,
+*Where a worker's questions and reports go*).
+
+- **Versions.** `std/working` 19 (18 kept) works out where it goes and
+  starts `std/asks` 1 (new) once the round has ended; `std/lane-round` 17
+  (16 kept) and `std/work` 13 (12 kept) take `posts` and then say nothing
+  of it themselves; `std/board` 18 (16 and 17 kept) declares a card's four
+  fields; `std/told` 7 (6 kept, `WAS`) hands `naming` on. Each earlier
+  version is the same behaviour under its old number. A round asked for
+  without `posts` (by a stage or a project's own text from before) says
+  what it always said, where it always said it.
+- **Settings.** Four cells of `stages` (`asks_first`, `asks_wait`,
+  `asks_then`, `asks_lead`, grown into older tables as the daemon starts)
+  and the same four fields of a card (`typed::models::ASKS`), read by
+  `deciding::asks` with cases in the `deciding` suite; shown by `GET
+  /api/board/items/{id}/asks` and `mw board asks`.
+- **The timer** is the runner's own `wait` (an event with `timeout`, kept
+  in the step's checkpoint), a row of *Being told, not looking*.
+- **Held by** the API suite's `leads.rs` (followed and answered, nobody
+  answering with and without a lead, a question answered by the lead,
+  each setting by the row and by the card, what is shown) and
+  `asksplayed.rs` (stopped at each place of the saying and the wait).
+
 ## As built: every feature of the runner reached and played
 
 The removal of the language took the runner's plays with it: what they played

@@ -47,6 +47,7 @@ pub mod holding;
 mod installed;
 mod kept;
 pub mod keys;
+pub mod lead;
 mod letgo;
 pub mod moved;
 mod moving;
@@ -759,6 +760,7 @@ impl Agents {
     pub fn register(&self, registry: &mut Registry) {
         actions::register(registry, self);
         letgo::register(registry, self);
+        lead::register(registry, self);
         places::register(registry, &self.inner.places);
         deciding::register(registry, |registry| present::register(registry, self));
         deciding::timed::register_reading(registry, &self.inner.studio);

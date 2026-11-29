@@ -114,6 +114,7 @@ page actions/record.change.md
 page actions/record.comment.md
 page actions/record.get.md
 page actions/record.keep.md
+page actions/record.lead.md
 page actions/record.list.md
 page actions/record.remove.md
 page actions/record.said.md

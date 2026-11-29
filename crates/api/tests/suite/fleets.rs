@@ -88,8 +88,15 @@ pub(crate) fn params(more: Value) -> Value {
             "adapter": "critic", "permission": "read",
         },
     ]);
+    // What its worker says for a person is said in the channel, as it was
+    // before a card was where it went first: what these play is not that
+    // (`leads.rs` is), and a saying waiting an hour on a card for an answer
+    // is something under way at the end of every play.
     let stages = json!([
-        { "title": "work", "column": "ready", "does": "work", "role": "worker", "pass": "review" },
+        {
+            "title": "work", "column": "ready", "does": "work", "role": "worker", "pass": "review",
+            "asks_first": said("asks_first", json!("channel")),
+        },
         {
             "title": "review", "column": "review", "does": "review", "role": "reviewer",
             "seats": said("seats", json!(0)), "needed": said("needed", json!(0)),
@@ -279,7 +286,7 @@ async fn a_card_goes_between_a_worker_and_a_reviewer_and_passed_is_merged_and_do
     assert_eq!(git(&dir, &["log", "-1", "--format=%s"]), format!("{id}: Add a cart"));
     // The stage that worked it tidied up after it: the worktree is gone, and the branch with it.
     rig.event("run.finished", |event| {
-        event.data["blueprint"] == "std/working@18" && event.data["flow"] == "on.tidied"
+        event.data["blueprint"] == "std/working@19" && event.data["flow"] == "on.tidied"
     })
     .await;
     assert!(!dir.join(".lanes").join(&id).exists());

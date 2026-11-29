@@ -13,7 +13,7 @@ use serde_json::{Value, json};
 use crate::stepped::{Stands, Steps, ended, meta, one_of, takes};
 
 pub const NAME: &str = "std/board";
-pub const VERSION: &str = "17";
+pub const VERSION: &str = "18";
 
 /// The columns a board starts with, left to right.
 pub const COLUMNS: [&str; 5] = ["backlog", "ready", "doing", "review", "done"];
@@ -35,12 +35,15 @@ pub fn behaviour() -> Stands {
     Stands { meta, next }
 }
 
-/// The same under the version before it declared a card's own review
-/// policy (16): a board applied under it goes on under what it is now.
-pub fn was() -> Stands {
-    let mut was = behaviour();
-    was.meta.version = "16".into();
-    was
+/// The same under the versions before it declared a card's own review
+/// policy (16) and where what its worker asks goes (17): a board applied
+/// under either goes on under what it is now.
+pub fn was() -> [Stands; 2] {
+    ["16", "17"].map(|version| {
+        let mut was = behaviour();
+        was.meta.version = version.into();
+        was
+    })
 }
 
 /// What is next for `view`.
@@ -99,6 +102,12 @@ pub fn fields(columns: Value) -> Value {
         "picks": { "type": "text", "suggests": ["first", "turn", "least", "rank"] },
         "seating": { "type": "text", "suggests": ["together", "each"] },
         "decides": { "type": "text", "suggests": ["all", "enough"] },
+        // Where what its worker asks or reports for a person goes, over its
+        // column's, a field at a time (`deciding::asks`).
+        "asks_first": { "type": "text", "suggests": ["card", "channel"] },
+        "asks_wait": { "type": "text", "suggests": ["1h", "never"] },
+        "asks_then": { "type": "text", "suggests": ["channel", "nowhere"] },
+        "asks_lead": { "type": "text", "suggests": ["on", "off"] },
         "question": { "type": "text", "quiet": true },
         "asker": { "type": "text", "quiet": true, "hidden": true },
         "plan": { "type": "text", "quiet": true },

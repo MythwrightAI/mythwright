@@ -73,7 +73,7 @@ async fn a_message_that_names_the_bot_is_one_of_the_command_lines_commands_and_i
     assert!(how.data["by"].as_str().unwrap().starts_with("user:"), "{}", how.data);
     assert!(asked(&rig, &rig.token, "@conductor status").await.contains("is running. "));
     let alive = asked(&rig, &rig.token, "@conductor instances").await;
-    assert!(alive.contains("std/board@17 as ") && alive.contains(": active"), "{alive}");
+    assert!(alive.contains("std/board@18 as ") && alive.contains(": active"), "{alive}");
     assert_eq!(asked(&rig, &rig.token, "@conductor agent list").await, "There are no agents.");
     let help = asked(&rig, &rig.token, "@conductor help").await;
     assert!(help.contains("`board move <card> <column> [--note TEXT] [--give N]`"), "{help}");

@@ -191,3 +191,30 @@ fn a_reply_is_in_the_thread_of_the_comment_its_chain_begins_with() {
     let said = [(1, None), (2, Some(1)), (3, Some(2)), (4, None), (5, Some(9)), (6, Some(4))];
     assert_eq!(tops(&said), vec![1, 1, 1, 4, 5, 4], "one answering what is not there begins its own");
 }
+
+fn asking(worker: &str, named: &[&str]) -> Said {
+    Said { by: Speaker::Asking(worker.into()), ..person(named) }
+}
+
+#[test]
+fn a_worker_asking_its_cards_lead_asks_it_however_lately_it_answered_and_it_still_follows() {
+    // The assistant answered since the last person's comment, and is asked all the same.
+    let said = [person(&["assistant"]), agent("assistant", &[]), asking("shop-worker-1", &["assistant"])];
+    assert_eq!(talk(&said, true, false), came(&["assistant"], &["assistant"]));
+    // Not the worker itself, and nobody where it names nobody.
+    assert_eq!(talk(&[asking("shop-worker-1", &["shop-worker-1"])], true, false), came(&[], &[]));
+    let said = [person(&["assistant"]), agent("assistant", &[]), asking("shop-worker-1", &[])];
+    assert_eq!(talk(&said, true, false), came(&[], &["assistant"]), "the follower stays");
+}
+
+#[test]
+fn after_a_worker_asks_agents_naming_each_other_are_each_asked_once_until_a_person_speaks() {
+    let mut said = vec![asking("shop-worker-1", &["helper"])];
+    assert_eq!(talk(&said, true, false), came(&["helper"], &["helper"]), "an agent it names is handed it");
+    said.push(agent("helper", &["scout"]));
+    assert_eq!(talk(&said, true, false).asked, names(&["scout"]));
+    said.push(agent("scout", &["helper"]));
+    assert_eq!(talk(&said, true, false).asked, names(&[]), "helper was asked already");
+    // With following off it asks whom it names, and nobody follows.
+    assert_eq!(talk(&said[..1], false, false), came(&["helper"], &[]));
+}

@@ -500,7 +500,8 @@ async fn item_change(
             .into_iter()
             .flatten()
             .filter(|(name, _)| {
-                let policy = studio::models::POLICY.contains(&name.as_str());
+                let policy = studio::models::POLICY.contains(&name.as_str())
+                    || studio::models::ASKS.contains(&name.as_str());
                 (policy || !studio::models::CARD.has(name)) && !MOVING.contains(&name.as_str())
             })
             .chain(body.get("fields").and_then(Value::as_object).into_iter().flatten())

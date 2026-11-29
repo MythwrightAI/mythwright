@@ -443,6 +443,28 @@ the simulation, stopped at each point and restarted.
   (`work.ended` gives `asks`, `asker`, `question`). What a round still
   emits itself (`card.worked`, `card.pushed`, `card.unkept`, posts) may be
   repeated after a restart, and nothing acts on it.
+- **What a worker has for a person is said where its row and card say**
+  (`docs/fleet.md`, *Where a worker's questions and reports go*). Which
+  of `asks_first`, `asks_wait`, `asks_then`, `asks_lead` applies is pure:
+  `deciding::asks` (the card's own over the row's, a field at a time, as
+  `deciding::policy` is), worked out in `go` of `std/working` (19, 18
+  kept) from the row and the card as the round is begun, and handed to
+  the round as `posts` (`card` or `channel`). `std/lane-round` (17, 16
+  kept) then posts nothing of a card left for a person, and hands `posts`
+  to `std/work` (13, 12 kept), whose turn then posts its agent's answer
+  nowhere (its prompt says where it goes, `lane-round/on-card.md`); the
+  round gives out `posts`, `by`, `reply` and `says`. `go`, which is kept,
+  asks who leads the card (`record.lead`, `agents::lead`: the agent that
+  follows its comments, else an agent it is given to, never the worker),
+  names it in `card.asked` (`naming`, which `std/told` 7 hands to
+  `record.ask`), and starts `std/asks` (`asks-<card>-<seq>`), which keeps
+  what it does: it says it on the card as the worker's (`record.ask` with
+  `asker` and `naming`; a question is said there by `std/told` already,
+  `posted`), waits for anybody but the worker to say something there
+  (`wait` on `record.commented`, `after` the saying, `timeout` the
+  wait), and where nobody did, posts where the fleet reports. A round
+  from before (`posts` unsaid) said it as before, and nothing is started.
+  Held by the API suite's `leads.rs`, and across stops by `asksplayed.rs`.
 - **Work that could not be committed does not go on to review**
   (`std/keep`, which calls `place.keep` to answer rather than fail,
   `unkept_ok`, and ends in `back` or `left`). Where the agent can fix it,

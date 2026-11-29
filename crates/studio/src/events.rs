@@ -207,6 +207,11 @@ pub fn events() -> Vec<EventSpec> {
             .maybe("doing", String, doing)
             .maybe("asker", String, "who asked a question a blueprint said: an agent's name, or a record that asks, which the bot speaks for")
             .maybe(
+                "naming",
+                List,
+                "the agents a blueprint named, saying it for the agent whose words it is, to ask them (`record.ask` with `naming`): on a card each is asked there, as a person naming it would",
+            )
+            .maybe(
                 "parent",
                 Int,
                 "what it answers: the number something said on the same record was said at, a reply being put beside the one it answers where replies would go deeper than eight; left out, it answers nothing",

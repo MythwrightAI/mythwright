@@ -192,6 +192,10 @@ row:
 | `reports` | what the stage says where the fleet reports, beyond what goes wrong: `trouble` (default), nothing more; `verdicts`, also what each review of a card came to, with who looked and what each said |
 | `after_restart` | what happens to what an agent had in hand here when the daemon is stopped and started again: `again` (default), it carries on; `leave`, it is left for a person, and the channel is told why. Work whose program kept going by itself but was killed together with what kept it is cut off after all, and is begun again or left as this says |
 | `restarts` | how many times the daemon may restart in the middle of the same piece of work before it is left for a person, whatever `after_restart` says: 3 by default |
+| `asks_first` | where what an agent working a card here asks or reports for a person is said first (its question, why the card is left for a person, what it did): `card` (default), on the card as the agent's own comment; `channel`, where the fleet reports. A card may say it for itself (*Where a worker's questions and reports go*, below) |
+| `asks_wait` | said on the card first, how long it waits there for anybody but the worker to say something before it goes where `asks_then` says: a time, `1h` by default; `never`, it waits for good |
+| `asks_then` | where it goes once nobody has answered on the card within `asks_wait`: `channel` (default), where the fleet reports, with a link to the card; `nowhere` |
+| `asks_lead` | `on` (default) or `off`: whether the card's lead is named where it is said, on the card and in the channel: the agent that follows what is said on the card, else an agent the card is given to; nobody where there is neither |
 | `moved_away` | where cards are worked, what happens to a card's round when somebody moves the card out of `doing` while its agent is at it (back to waiting, further back, on, or to done). `stop` (default): the round is stopped and the agent's turn called off, which is not a failure. What it changed is left where it was, committed by nobody, and the card records that it was taken out of its agent's hands (`again: [away, <column>]`). Put back, it is taken up where it was left, and its agent is told so and what was said as it came back. `finish`: the round runs to its end and hands nothing on, and a card put back is worked again as new. A move a blueprint made (a round handing its card on) stops nothing |
 
 **Priority.** With `next: priority`, a card's `priority` is a word of the
@@ -1391,6 +1395,92 @@ gives it work, and nobody gets by an agent what they do not hold. The
 factory says on the card why one named was not asked. What it is told is
 the words that ship, `std/prompts/card.md`, or a project's own
 `prompts/card.md` beside its other words.
+
+## Where a worker's questions and reports go
+
+What an agent working a card has for a person is said on the card first:
+its question (`ask`), why the round left the card for a person (`blocked`,
+a check that failed, its rounds used up) and what it reports of the work
+it did. It is said there as the agent's own comment, naming the card's
+**lead**: the agent that follows what is said on the card (*Talking a
+card over with an agent*, above), else an agent the card is given to (`mw
+board give`), and nobody where there is neither. Being named, the lead is
+asked on the card as card talk asks it, however lately it answered there,
+and what it answers is said there.
+
+```sh
+mw record comment shop-12 @assistant keep an eye on this one
+mw board move shop-12 ready
+mw board history shop-12
+```
+
+```
+shop-worker-1 said: @assistant I changed the till's rounding; the tests pass.
+assistant said: Looks right. I moved the card on to review.
+```
+
+Once anybody but the worker (a person, or any agent) says something on
+the card, nothing more goes. An answer to a question is the answer, and
+the card's round goes on with it as with any answer. Where nobody says
+anything there within the wait (an hour), it is said where the fleet
+reports, with a link to the card, naming the lead, or nobody where there
+is none:
+
+```
+@assistant shop-worker-1 reported on shop-12 (on the card, where nobody has answered in 1h):
+
+I changed the till's rounding; the tests pass.
+```
+
+All of it is the stage's row (`asks_first`, `asks_wait`, `asks_then`,
+`asks_lead`, in the table above), and a card may say any of it for
+itself, a field at a time, over its column's, as a card's own review
+policy is taken. What neither says is the default.
+
+```sh
+mw record set shop-stages-1 asks_wait=4h          # every card worked here waits four hours
+mw board set shop-12 asks_first=channel           # this one says it in the channel at once
+mw board set shop-13 asks_wait=never              # this one waits on the card for good
+mw board set shop-14 asks_then=nowhere asks_lead=off
+mw board asks shop-12
+```
+
+```
+what shop-12's worker asks or reports for a person (worked in work):
+  asks_first  channel  this card's
+  asks_wait   4h       its column's
+  asks_then   channel  the default
+  asks_lead   on       the default
+  its lead is assistant, which follows its comments
+```
+
+`board asks` (`GET /api/board/items/<card>/asks`) says what applies to a
+card, where each field came from, and who leads it now. A word a field
+cannot be (`asks_wait=soon`) is passed over for the next one down, and is
+said there to be wrong. The row's and the card's are read as the card's
+round begins.
+
+- A question is said on the card by the fleet's telling, which names whom
+  `tells` gives too (*A card that asks is told by naming*,
+  [docs/chain.md](chain.md)); naming its lead first is what is added. A
+  question asked of nobody is still said where the fleet reports at once,
+  as it was.
+- In the channel first, it is said there at once, as it always was: by
+  the worker itself, and by the stage where the card is left for a
+  person; the lead is named under it (*shop-worker-1 reported on
+  shop-12, as said here.*), and that is all. A question is still put on
+  the card, where the answer is taken.
+- The wait is the runner's (a `wait` for what is said on the card, with a
+  time, on the conductor's clock) and is kept: a daemon stopped while it
+  waits takes it up where it was, hears what was said on the card while
+  it was away, and says what it says once (`std/asks`).
+- A stage applied before this (`std/working@18`) goes on under what it is
+  now. A round in hand as the program was upgraded says what it said as
+  before, in the channel.
+- What is said is what the agent that worked the card ended with
+  (`std/work`). Another agent's turn a row of `segments` lays in the
+  round (`std/turn`) still says its answer where the fleet reports, as
+  it did; a question it asks goes to the card as any question does.
 
 ## When the daemon is stopped in the middle
 

@@ -559,6 +559,16 @@ member views. Channels themselves are in `docs/working/channels.md`.
   or a behaviour's step says (`through`, as `record.ask` does) asks nobody.
   Nothing is kept for following: it is read from the comments each time
   (`GET /api/board/items/{id}/talking`, `mw board talking`).
+- **A worker asking its card's lead.** What a behaviour's step says on a
+  card for an agent (`record.ask` with `asker` an agent) naming agents to
+  ask (`naming`, kept on the comment, `studio::records::NAMING`) is
+  `Speaker::Asking`: it asks each it names but itself however lately they
+  were asked or heard from (it clears who was, as a person's comment
+  does), and hands them the conversation as an agent's does; only the
+  names it keeps ask, not other `@` in its words. The lead it names is
+  asked on the leave of whoever the step runs as (the comment's source
+  actor: whoever applied the fleet), not the worker's, since the fleet
+  gave it the work. Who the lead is, `record.lead` (`agents::lead`).
 - **Who may.** Whoever may comment on the card names; an agent is asked only
   where it may read the card (`Collection::may_read`, so a board kept
   private needs its `reads` given to the agent), and only by whoever holds
@@ -747,6 +757,9 @@ member views. Channels themselves are in `docs/working/channels.md`.
   (`Channels::whom`, `people::handle` or agent name). The speaker is the bot or
   the agent, never whoever applied the fleet, who is told where named. The step
   records its asking (`once`) and posts once even after a stop.
+  The card's lead is named first where its stage names one (`naming` of
+  `card.asked`, which `std/told` 7 hands to `record.ask`), which asks it
+  there (*A worker asking its card's lead*, above).
 - No told line is emitted for it: being named is the telling, limited to
   whoever may read the card. Asked of nobody, it says so (`otherwise`,
   `unasked`) and where the fleet reports (`untold`).

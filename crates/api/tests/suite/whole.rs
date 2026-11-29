@@ -222,7 +222,7 @@ async fn a_project_is_moved_with_its_cards_their_history_and_its_agents_turns_fr
     git(&dir, &["commit", "--quiet", "-m", "first"]);
     rig.board("shop").await;
     let stages = json!([
-        { "title": "work", "column": "ready", "does": "work", "role": "worker", "pass": "review", "picks": "least" },
+        { "title": "work", "column": "ready", "does": "work", "asks_first": "channel", "role": "worker", "pass": "review", "picks": "least" },
         {
             "title": "review", "column": "review", "does": "review", "role": "reviewer", "seats": 0,
             "needed": 0, "pass": "done", "fail": "doing", "rounds": 2, "merge": true, "in_flight": "finish",

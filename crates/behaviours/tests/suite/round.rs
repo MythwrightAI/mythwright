@@ -70,7 +70,9 @@ fn each_of_the_round_is_found_by_its_name_and_the_version_after_its_texts_last()
     let shipped = behaviours::shipped();
     for (name, version) in [
         ("std/lane-round", "16"),
+        ("std/lane-round", "17"),
         ("std/work", "12"),
+        ("std/work", "13"),
         ("std/turn", "9"),
         ("std/keep", "3"),
         ("std/send", "3"),
@@ -318,7 +320,7 @@ fn a_card_moved_away_before_its_turn_is_not_taken_and_the_round_gives_what_the_t
     assert_eq!(decided, ["end on"]);
     let said = json!({
         "available": null, "asked": false, "asker": "", "question": "", "again": false, "why": "",
-        "back": false, "left": false, "leaves": "", "left_as": "",
+        "back": false, "left": false, "leaves": "", "left_as": "", "says": "", "by": "", "reply": "",
     });
     assert_eq!(answer["said"], said);
 }
@@ -338,4 +340,67 @@ fn a_round_waits_for_the_cards_it_is_after_and_for_its_place_before_it_takes_its
         answer["do"][1]["with"]["say"],
         json!({ "topic": "pool.asked", "pool": "p", "about": "shop-1" })
     );
+}
+
+/// What a card's worker asks or reports for a person (`std/asks`), as its
+/// stage starts it, with `over` said.
+fn asks(over: Value, done: Vec<Done>) -> (Vec<String>, Value) {
+    let mut said =
+        json!({ "by": "shop-worker-1", "says": "I changed a file.", "channel": "shop", "asking": "7" });
+    said.as_object_mut().unwrap().extend(over.as_object().cloned().unwrap_or_default());
+    answered("std/asks", said, done)
+}
+
+#[test]
+fn a_workers_report_is_said_on_the_card_naming_its_lead_and_waits_there_an_hour_before_the_channel() {
+    let (decided, answer) = asks(json!({ "lead": "assistant" }), vec![]);
+    assert_eq!(decided, ["said record.ask"]);
+    let asked = &answer["do"][0]["with"];
+    assert_eq!(
+        (&asked["asker"], &asked["naming"], &asked["once"]),
+        (&json!("shop-worker-1"), &json!(["assistant"]), &json!("asks 7"))
+    );
+    let said = ended("said", "record.ask", json!({ "at": 41 }));
+    let (decided, answer) = asks(json!({ "lead": "assistant" }), vec![said.clone()]);
+    assert_eq!(decided.last().unwrap(), "answered wait");
+    let wait = &answer["do"][1]["with"];
+    assert_eq!(
+        (&wait["event"], &wait["after"], &wait["timeout"]),
+        (&json!("record.commented"), &json!(41), &json!("1h"))
+    );
+    assert!(wait["where"].as_str().unwrap().contains("!= \"agent:shop-worker-1\""), "{wait}");
+
+    // Answered on the card, nothing more.
+    let heard = ended("answered", "wait", json!({ "timed_out": false, "event": {} }));
+    let (decided, _) = asks(json!({ "lead": "assistant" }), vec![said.clone(), heard]);
+    assert_eq!(decided, ["end on"]);
+    // Nobody answered: said where the fleet reports, naming the lead, with a link to the card.
+    let quiet = ended("answered", "wait", json!({ "timed_out": true, "event": null }));
+    let (decided, answer) = asks(json!({ "lead": "assistant" }), vec![said.clone(), quiet.clone()]);
+    assert_eq!(decided.last().unwrap(), "told channel.post");
+    assert_eq!(
+        answer["do"][2]["with"]["body"],
+        "@assistant shop-worker-1 reported on [shop-1](/shop/board#shop-1) (on the card, where nobody has answered in 1h):\n\nI changed a file."
+    );
+    // Or nowhere more.
+    let (decided, _) = asks(json!({ "then": "nowhere" }), vec![said, quiet]);
+    assert_eq!(decided, ["end on"]);
+}
+
+#[test]
+fn a_question_said_on_the_card_already_is_waited_on_from_where_it_was_asked_and_one_for_the_channel_goes_there_at_once()
+ {
+    let (decided, answer) = asks(json!({ "kind": "asked", "posted": true, "after": 40 }), vec![]);
+    assert_eq!(decided, ["answered wait"]);
+    assert_eq!(answer["do"][0]["with"]["after"], 40);
+    let (decided, answer) = asks(json!({ "first": "channel", "lead": "assistant" }), vec![]);
+    assert_eq!(decided, ["told channel.post"]);
+    assert_eq!(
+        answer["do"][0]["with"]["body"],
+        "@assistant shop-worker-1 reported on [shop-1](/shop/board#shop-1), as said here."
+    );
+    // Waiting for good, it is said on the card and nothing waits.
+    let said = ended("said", "record.ask", json!({ "at": 41 }));
+    let (decided, _) = asks(json!({ "wait": "" }), vec![said]);
+    assert_eq!(decided, ["end on"]);
 }

@@ -127,6 +127,13 @@ pub const CARD: Model = Model {
         Has { name: "picks", kind: "text", required: false, own: false },
         Has { name: "seating", kind: "text", required: false, own: false },
         Has { name: "decides", kind: "text", required: false, own: false },
+        // Where what its worker asks or reports for a person goes, where
+        // that is not as its column says, a field at a time, over the
+        // stage's row (`deciding::asks`). Unsaid (empty) is the column's.
+        Has { name: "asks_first", kind: "text", required: false, own: false },
+        Has { name: "asks_wait", kind: "text", required: false, own: false },
+        Has { name: "asks_then", kind: "text", required: false, own: false },
+        Has { name: "asks_lead", kind: "text", required: false, own: false },
     ],
     home: Some("board"),
     doors: "the board, as a card is moved and pressed",
@@ -146,6 +153,11 @@ pub const GIVEN: &str = "given";
 /// The fields of a card that are its own review policy, which whoever may
 /// change the card sets by name, as any field its board keeps.
 pub const POLICY: [&str; 5] = ["seats", "needed", "picks", "seating", "decides"];
+
+/// The fields of a card that say where what its worker asks or reports
+/// for a person goes, over its column's (`deciding::asks`), which whoever
+/// may change the card sets by name.
+pub const ASKS: [&str; 4] = ["asks_first", "asks_wait", "asks_then", "asks_lead"];
 
 /// What can be pressed on a card in a column (`kernel::pressed::Action`
 /// reads a row of one): a table that says it is one of these, and sits
@@ -356,6 +368,18 @@ pub struct Card {
     pub seating: Option<String>,
     #[serde(default, deserialize_with = "some_text")]
     pub decides: Option<String>,
+    /// Where what its worker asks or reports for a person goes, each where
+    /// it says one and nothing where the column's is to be taken (`ASKS`):
+    /// on the card or in the channel first, how long it waits there for an
+    /// answer, where it goes then, and whether the card's lead is named.
+    #[serde(default, deserialize_with = "some_text")]
+    pub asks_first: Option<String>,
+    #[serde(default, deserialize_with = "some_text")]
+    pub asks_wait: Option<String>,
+    #[serde(default, deserialize_with = "some_text")]
+    pub asks_then: Option<String>,
+    #[serde(default, deserialize_with = "some_text")]
+    pub asks_lead: Option<String>,
     /// What else its board keeps of it: the fields the board's behaviour
     /// declared beyond a card's own, each by its name, where it has one.
     /// Nothing here reads them; they are carried.

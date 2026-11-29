@@ -280,6 +280,31 @@ async fn a_cards_own_review_policy_is_set_from_the_terminal_and_said_a_field_at_
 }
 
 #[tokio::test]
+async fn where_a_cards_worker_asks_is_set_from_the_terminal_and_said_a_field_at_a_time_with_where_each_came_from()
+ {
+    let rig = Rig::signed_in().await;
+    rig.run(&["project", "create", "Shop"]).await.ok();
+    rig.run(&["board", "add", "shop", "A", "till"]).await.ok();
+    let changed = rig.run(&["board", "set", "shop-1", "asks_wait=never", "asks_lead=off"]).await.ok();
+    assert_eq!(changed.trim(), "changed shop-1");
+    let said = rig.run(&["board", "asks", "shop-1"]).await.ok();
+    let lines: Vec<Vec<&str>> = said.lines().map(|line| line.split_whitespace().collect()).collect();
+    assert_eq!(
+        lines[1..].to_vec(),
+        [
+            vec!["asks_first", "card", "the", "default"],
+            vec!["asks_wait", "never", "this", "card's"],
+            vec!["asks_then", "channel", "the", "default"],
+            vec!["asks_lead", "off", "this", "card's"],
+            vec!["its", "lead", "is", "nobody"],
+        ],
+        "{said}"
+    );
+    let help = rig.run(&["help", "record"]).await.ok();
+    assert!(help.contains("board asks <card>") || help.contains("asks_first=channel"), "{help}");
+}
+
+#[tokio::test]
 async fn what_a_card_waits_on_and_fixes_are_set_from_the_terminal_by_the_ids_of_cards_and_a_card_not_there_is_refused()
  {
     let rig = Rig::signed_in().await;
