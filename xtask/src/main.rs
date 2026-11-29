@@ -66,7 +66,11 @@ mod install;
 mod leftover;
 mod offline;
 mod packing;
+// What `rate` does starts the daemon in a process group of its own and reads
+// a folder's blocks, which only a Unix has: elsewhere it says so.
+#[cfg(unix)]
 mod rating;
+#[cfg(unix)]
 mod rating_repo;
 mod rename;
 mod repo;
@@ -137,10 +141,15 @@ fn main() -> ExitCode {
             Ok(()) => ExitCode::SUCCESS,
             Err(message) => fail(&message),
         },
+        #[cfg(unix)]
         Some("rate") => match rating::run(&repo, &args[1..]) {
             Ok(()) => ExitCode::SUCCESS,
             Err(message) => fail(&message),
         },
+        #[cfg(not(unix))]
+        Some("rate") => fail(
+            "`cargo xtask rate` runs on Linux only: it starts the daemon in a process group of its own and counts a folder by the blocks its files hold",
+        ),
         Some("notices") => match xtask::notices::run(&repo.root, &args[1..]) {
             Ok(()) => ExitCode::SUCCESS,
             Err(message) => fail(&message),

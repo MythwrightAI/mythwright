@@ -105,6 +105,9 @@ part of itself; that one is not run alone.
   parts); `TRIAL=1`, `ONLY=board`.
 - `spaces.mjs`: workspaces in the side panel foot, moving projects and channels, renaming and
   removing; runs `movedto.mjs`, `spacepart.mjs`.
+- `foldered.mjs`: projects listed under the folders they were moved into on the disk (`project
+  move`): a folder of them, folded, kept, found by the panel's box, a folder in it, one moved back
+  out, at a phone's width.
 - `narrowed.mjs`: Activity, Measurements and Agents narrowed to the panel's workspace or one
   project.
 - `folding.mjs`: folds of the Resources and Channels panels, Collapse all and Expand all; uses

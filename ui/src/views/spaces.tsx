@@ -25,7 +25,7 @@ import { held, hold } from '../chosen.ts';
 import { hashed } from '../kept.ts';
 import { covers } from '../holds.ts';
 import { pinning } from '../latelykept.ts';
-import { me, projects, toast, turn, turned, unread } from '../store.ts';
+import { me, projects, projectsFolder, toast, turn, turned, unread } from '../store.ts';
 import { Modal, Twist, useFocus } from '../ui.tsx';
 import { forgetWorkspaces, readWorkspaces, spaces, workspaces } from '../spaces.ts';
 import { gathered, listed, removeClosed, spaceOf, usualOf } from '../workspaces.ts';
@@ -39,6 +39,9 @@ import { newTabLines } from './newtab.tsx';
 import { Turning } from './turning.tsx';
 import { CHANNELS } from '../folds.ts';
 import { TrashProject } from './trash.tsx';
+import { placed } from '../foldered.ts';
+import type { Placed } from '../foldered.ts';
+import { ProjectsFolder } from './foldered.tsx';
 import { forgetLine, projectLines } from './outline.tsx';
 import { holds as heldBy, ofChannels, shows } from '../panelsought.ts';
 import type { Found } from '../panelsought.ts';
@@ -188,15 +191,26 @@ function Branch(props: { at: string; name: string; said: string; waiting: number
 /**
  * The projects the side panel is of: those of the workspace it is of
  * (every one, until the workspaces are read), each as a project always
- * was listed. `tree` draws one project,
+ * was listed, in the folders they are in on the disk. `tree` draws one project,
  * with what it is handed at the end of its row.
  */
 export function ProjectsListed(props: { tree: (project: Project, more: ComponentChildren) => ComponentChildren }) {
   const now = held.value;
   const shown = listed(projects.value, workspaces.value, now);
+  // Under the folders they are in on the disk, where they were put together in one (`foldered.ts`).
+  const drawn = (laid: Placed<Project>[]): ComponentChildren =>
+    laid.map((one) =>
+      'folder' in one ? (
+        <ProjectsFolder key={`folder:${one.folder}`} folder={one.folder} name={one.name} written={one.written}>
+          {drawn(one.under)}
+        </ProjectsFolder>
+      ) : (
+        props.tree(one.project, <More label={`More for ${one.project.name}`} items={() => forProject(one.project)} />)
+      ),
+    );
   return (
     <>
-      {shown.map((project) => props.tree(project, <More label={`More for ${project.name}`} items={() => forProject(project)} />))}
+      {drawn(placed(shown, projectsFolder.value))}
       {now.kind === 'space' && shown.length === 0 && <span class="nav-who faint">no project in this workspace yet</span>}
     </>
   );
