@@ -123,6 +123,15 @@ fn calls(view: &View) -> Value {
     }
 }
 
+/// Calls without naming what, and ends with why that did not go.
+fn calls_nothing(view: &View) -> Value {
+    match view.done("child") {
+        None => json!({ "do": [{ "key": "child", "do": "call", "with": { "as": "kid" } }] }),
+        Some(done) if done.status == behaviour::DoneStatus::InHand => json!({ "do": [] }),
+        Some(done) => json!({ "end": "done", "said": { "why": done.why.clone() } }),
+    }
+}
+
 /// Echoes once and ends with what it echoed: what `test/calls` calls.
 fn instant(view: &View) -> Value {
     match gave(view, "one") {
@@ -263,6 +272,7 @@ pub fn behaviours() -> Shipped {
     said(meta("test/several", &["test.mark"], &["done"]), several);
     said(meta("test/waits", &[], &["done"]), waits);
     said(meta("test/calls", &[], &["done"]), calls);
+    said(meta("test/calls-nothing", &[], &["done"]), calls_nothing);
     said(meta("test/instant", &["test.echo"], &["done"]), instant);
     let mut standing = meta("test/stands", &[], &["done"]);
     standing.takes = vec![setting("to", "text", json!("me"))];
@@ -331,6 +341,16 @@ async fn a_behaviour_is_asked_what_is_next_and_its_decision_is_done_as_a_step_ke
     assert_eq!(mark.decided, Some(json!({ "key": "mark", "do": "test.mark" })));
     let ended = rig.events("run.finished").await;
     assert!(ended.iter().any(|event| event.data["ended"] == "done"), "{ended:?}");
+}
+
+#[tokio::test]
+async fn a_call_that_names_no_behaviour_is_refused_saying_so_and_what_a_decision_says_instead() {
+    let rig = Rig::new().await;
+    let run = rig.run(&source("test/calls-nothing"), json!({})).await;
+    assert_eq!(run.status, RunStatus::Ok, "{:?}", run.error);
+    let why = run.outputs["why"].as_str().unwrap_or_default();
+    assert!(why.contains("`child` names no behaviour to call") && why.contains("\"behaviour\""), "{why}");
+    assert!(!why.contains("there is no behaviour called"), "{why}");
 }
 
 #[tokio::test]

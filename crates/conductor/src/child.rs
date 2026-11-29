@@ -308,6 +308,14 @@ pub(crate) async fn start(
         .as_str()
         .unwrap_or_default()
         .to_string();
+    if name.trim().is_empty() {
+        let does = if step.kind.verb() == "spawn" { "start" } else { "call" };
+        return Err(ActionError::new(format!(
+            "`{}` names no behaviour to {does}: a decision `{does}` says which in its `behaviour`, such as \
+             `{{ \"key\": \"{}\", \"do\": \"{does}\", \"with\": {{ \"behaviour\": \"std/turn\" }} }}`",
+            step.id, step.id
+        )));
+    }
     let key = match (&step.key, &each) {
         (Some(key), each) => {
             let key = holes::render(&Value::String(key.clone()), scope)
