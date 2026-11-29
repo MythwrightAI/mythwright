@@ -35,7 +35,7 @@ named by its file under
   same (`api`: `listening.rs`); one sent back to the column its stage
   says, where that is not where cards are in hand, is counted and given
   to its worker again (`api`: `sentback.rs`); and a stage that starts a
-  blueprint of the project's for each card starts it once for each time
+  behaviour of the project's for each card starts it once for each time
   a card comes, and for none that is not there (`api`: `comings.rs`);
   a stage takes its cards in the order its row says, the highest
   priority first where it says so, as many at once as it says and
@@ -52,7 +52,7 @@ named by its file under
   (`tidied.rs`), and where cards are reviewed something run once a
   card is approved, a second review with seats of its own, a review for
   the cards of a label and a person's sign-off, and where they are
-  planned or handed to a blueprint of the row's naming something before
+  planned or handed to a behaviour of the row's naming something before
   that and after it; and a fleet that somebody stops and applies again,
   with a card in hand and another being reviewed, gives the one to its
   agent again and reviews the other again, each once, whichever of its
@@ -240,7 +240,7 @@ named by its file under
   package keeps a Git table beside a project's board, a row for each card
   whose branch reached the remote with its pull request, checks, reviews
   and the issues it closes, read as it is and again as GitHub says it
-  changed, written only by the package's blueprint, refused with how to
+  changed, written only by the package's behaviour, refused with how to
   sign in where its program is not (`cli`: `packages.rs`, its cases in
   `extensions/github/`); a card says its row in its Details, looked at by
   a check run by hand (`ui/scripts/gitwork.mjs`; the client's
@@ -418,7 +418,7 @@ named by its file under
   of its own slot, by its route or by the row that brings it up, even
   within what it holds, and is told so in its brief with what it may do
   (`api`: `slotted.rs`; `agents`: `briefed.rs`); what a row of `segments`
-  hands its blueprint beside its cells takes `shell` as a command does,
+  hands its behaviour beside its cells takes `shell` as a command does,
   and `secrets:use` as naming a secret does, and says nothing its stage
   says of itself, such as the secret a remote is asked with (`api`: `steering.rs`; `deciding`: `segments.rs`);
   a stage's own review or plan, named in its row, is run only as it
@@ -428,7 +428,7 @@ named by its file under
   every one, and is told which they lack (`studio`: `takes.rs`); a
   table's columns are added to, retyped and taken away only by whoever
   holds `columns` beside what changing the table takes, never of a
-  column a blueprint declares, and a column somebody adds gives, guards
+  column a behaviour declares, and a column somebody adds gives, guards
   and steers nothing: it is never what a fleet takes a row to say
   (`api`: `added.rs`, `steering.rs`; `studio`: `added.rs`, `rows.rs`;
   `kernel`: `added.rs`);
@@ -466,7 +466,7 @@ named by its file under
   with what its agents were asked there, somebody is added by a member
   and leaves by asking, the last person in it not, whether its agents
   are asked nowhere else is said afterwards too, only the factory's
-  owner opens it again, and a blueprint that asks for a kept channel
+  owner opens it again, and a behaviour that asks for a kept channel
   finds the one it made (`api`: `kept_door.rs`; `talk`: `door.rs`;
   `agents`: `door.rs`; `cli`: `kept.rs`). An agent in it is no way out
   of it:
@@ -489,7 +489,7 @@ named by its file under
   unarchive`; Archive in its row's menu in the client), by whoever may
   write in it: it is read, listed and searched by whoever read it as
   before, and stays private where it was, and nobody says anything
-  there (a person, an agent, the bot and a blueprint's step are each
+  there (a person, an agent, the bot and a behaviour's decision are each
   refused in a sentence that says how it is given back, and a step that
   says `allow_failure` lets it be), no agent is asked there, and nothing
   of it is counted as unread, in the side panel or the inbox. It is
@@ -550,9 +550,9 @@ named by its file under
   terminal (`mw project outline`), from the side panel's menus (a folder
   made, called something else, removed with Undo, and things moved in and
   out of one by Move to…, and a thing renamed for everybody by Rename…,
-  its key and what blueprints call it unchanged;
+  its key and what behaviours call it unchanged;
   `scripts/arranged-tree.mjs`), and by a
-  blueprint, which shows a thing in a folder of its path as the same done
+  behaviour, which shows a thing in a folder of its path as the same done
   twice (`outline.put`; `api`: `outlined.rs`); by dragging is not built
   yet.
 - A project, and a table, may be called something else for people by
@@ -560,7 +560,7 @@ named by its file under
   gear, from a terminal (`mw project rename`, `mw record title`) or a
   route, each said to every page in the write that keeps it; what
   everything else knows it by (a project's id, a table's name) never
-  changes. A table's blueprint
+  changes. What declares a table
   may say what it is called (`title`), and what somebody calls it stands
   over that when it is declared again (`studio`: `shown.rs`; `api`:
   `retitled.rs`; `cli`: `outlined.rs`; the client: `called.test.ts`,
@@ -617,7 +617,7 @@ named by its file under
   that names a person with `@`, by the same word a channel goes by, or
   an agent the factory does not start by its name, puts a line in their
   box, by every door that says something on a record (the route,
-  `mw record comment`, a blueprint's `record.comment`), where they may
+  `mw record comment`, a behaviour's `record.comment`), where they may
   read the record as things stand and never whoever said it; an agent
   the factory starts is given nothing. It is told once however often the
   comment is heard, keeps no words and is shown with them from the
@@ -649,8 +649,8 @@ named by its file under
   `kernel`: `discussed.rs`).
 - **What runs in a channel, set from the channel**: under the Channel
   tab of the Tools panel, each thing applied whose `channel` names it (a
-  discussion, a bot, a project's own status updates), its params a form
-  made from its blueprint and applied again, and stopped behind a
+  discussion, a bot, a project's own status updates), its settings a form
+  made from what its behaviour takes and applied again, and stopped behind a
   question, for whoever may apply, and told to whoever reads the channel
   and what is applied (`api`: `running.rs`; the client:
   `runsin.test.ts`, `scripts/runsin.mjs`).
@@ -700,10 +700,10 @@ named by its file under
   two), and for whoever may, what they hold, or the lines an agent's menu
   has on the Agents page; looked at by a check that is run by hand
   (`ui/scripts/members.mjs`; the client's `direct.test.ts`).
-- **A blueprint tells somebody, and a fleet tells whoever applied it of
+- **A behaviour tells somebody, and a fleet tells whoever applied it of
   what waits for a person.** A step puts a line in the inbox of whoever
-  it names (`inbox.tell`: whoever applied the text, an actor, a handle,
-  or a list of those), in the blueprint's own words and from the
+  it names (`inbox.tell`: whoever applied it, an actor, a handle,
+  or a list of those), in the behaviour's own words and from the
   factory's bot, taking `inbox:write` of whoever applied it. The same
   step done again where the daemon stopped tells nothing twice; told
   again of the same thing for the same reason, the line there is is
@@ -746,7 +746,7 @@ named by its file under
   its row names; one that holds keeps a card there until it is pressed,
   for good or for each time the card comes. Pressing is one door, as
   whoever presses: the route, `mw board press`, the factory's bot and a
-  blueprint's step (`board.press`), the press and what is said of it
+  behaviour's decision (`board.press`), the press and what is said of it
   one write on the card's row. A held card asks for no place and has
   nothing started, says once each time it comes that it waits and who
   may press, is told of where the fleet tells what waits for a person,
@@ -764,7 +764,7 @@ named by its file under
   made on a first day (`api`: `refused.rs`).
 - **What is attached to a card, or any record** (a picture, a video, a
   log): added by whoever may change the record, by the route, `mw record
-  attach` and a blueprint's `record.attach`, listed and read by whoever
+  attach` and a behaviour's `record.attach`, listed and read by whoever
   may read it and by nobody else where its table is kept private; taken
   away into the Trash and given back, kept with its record while that is
   in the Trash, and gone with its record, its file, its folder or its
@@ -858,9 +858,9 @@ named by its file under
   asked for, each empty, with nothing else it starts with run under one;
   and a project says whose its folder is, one that was said for it or
   one the factory made (`api`: `usual.rs`; `cli`: `usage.rs`). Setting
-  a project up is a blueprint, `std/project`, applied as whoever adds
+  a project up is a behaviour, `std/project`, applied as whoever adds
   it, whose rows are what it starts with: a row of somebody's own
-  blueprint is added beside them, the rows are saved as a setup with a
+  behaviour is added beside them, the rows are saved as a setup with a
   name, and a setup is made the factory's default for new projects, each
   by whoever may (`api`: `setups.rs`; `deciding`: `setups.rs`). In the client the
   dialog that adds a project is a table of those rows, each with a
@@ -945,10 +945,10 @@ named by its file under
   `opened.rs`, `profiles.rs`; `desktop`: `asked.rs`; the client's
   `firstrun.mjs`, `walkthrough.mjs`).
 - **The program writes out what it says of itself.** `mw docs export
-  <folder>`, with no daemon, and a blueprint's `docs.export`, into a
+  <folder>`, with no daemon, and a behaviour's `docs.export`, into a
   folder of its project, write the same pages of Markdown, each saying
   `public: true` and the version: every command and topic of the help,
-  every keyword, action and event, each blueprint that ships, the release
+  every action and event, the release
   notes and the guides that say they are public, with an index of all of
   it, and replace a folder only where an export wrote what is in it.
   Which pages there are is kept (`contract/docs.txt`). `mw help --json`
@@ -1045,7 +1045,7 @@ factory's, or from every one, with a place in each, a journal made
 while a handler listens or has something in hand among them
 (`conductor`: `plays/whose.rs`, `plays/waits.rs`). An id is a name and nothing is read out of one,
 a record's excepted (`shop-12`). How the data folder is laid out is the
-program's own. [docs/blueprints.md](blueprints.md) (*Events*) and
+program's own. [docs/working/journal.md](working/journal.md) and
 [docs/architecture.md](architecture.md) (*A journal for each
 project*) say the whole of it.
 
@@ -1147,7 +1147,7 @@ form (*Stopped anywhere, and started again*, and at the end of *Identity*).
   else has (`port: 8080`) cannot listen, ends and is started again as
   often as it may be, and is said to be healthy meanwhile, and sent what
   a router has for it, because the other program answers there.
-- A package's blueprint that keeps cards in step with a service's
+- A package's behaviour that keeps cards in step with a service's
   tickets (GitHub's issues, Jira's, a Notion database's pages) adds a
   card for a ticket by a step that is the same done twice, so a daemon
   stopped as that step begins has one card for the ticket when it is
@@ -1164,13 +1164,13 @@ form (*Stopped anywhere, and started again*, and at the end of *Identity*).
   yet against the services (`cli`: `packages.rs`, their cases in
   `extensions/jira/` and `extensions/notion-pages/`).
 - Two stops of one instance asked in the same moment can both do what
-  its text says is done as it stops.
+  its behaviour says is done as it stops (`stops` of its meta).
 - A rule that watches a step finds what it said before a stop by topic,
   step and run after the place it kept: where the step's own action says
   the same topic while the rule is between keeping its place and saying,
   and the daemon stops there, the rule takes the action's event for its
   own and its event is lost. Telling the two apart exactly needs a mark
-  on the event that blueprints would see.
+  on the event that behaviours would see.
 - A step that was passed over, in a run the daemon was stopped in and that
   is ended at the start, can read as cancelled where it was skipped. And
   after such a start, an instance that fails may not say which call was
@@ -1201,14 +1201,14 @@ form (*Stopped anywhere, and started again*, and at the end of *Identity*).
   write; stopped between the two, it is written when the daemon is back.
 - **The inbox** holds four kinds of line: somebody named in a
   channel, somebody named on a record, a conversation, and something a
-  blueprint told. An agent
+  behaviour told. An agent
   the factory starts has no
   inbox: it holds no `inbox` scope and is given a turn by what names
-  it, and no line; told by a blueprint, it is passed over. Giving it one is a word added to what an agent
+  it, and no line; told by a behaviour, it is passed over. Giving it one is a word added to what an agent
   usually holds (`kernel::principal::AGENT_SCOPES`), which is also what
   a row of a fleet's `agents` that says nothing gives: so the same word
-  in `std/fleet`'s list (`unsaid` of `holds`), a new version of that
-  text, and the contract files with it; and from then a key or an agent
+  in `std/fleet`'s list (`unsaid` of `holds`), and a new version of
+  it; and from then a key or an agent
   made before, which holds no `inbox`, is refused changing such a row
   and adding an agent with the usual scopes until it is given the
   scope. A key and an agent's slot made before there was an inbox hold
@@ -1249,7 +1249,7 @@ form (*Stopped anywhere, and started again*, and at the end of *Identity*).
   column, so it comes about only where a card is back before its stage
   has heard it go. A card that could not be taken at all (its board
   keeps no `taken`) is said where the fleet reports and by no event.
-- What a blueprint tells is its own words, said as whoever applied it:
+- What a behaviour tells is its own words, said as whoever applied it:
   whoever a row of `tells` names is told a card's question whether or
   not they may read that card's board, as they would be told it in a
   channel they read. The line opens only what they may read. A line
@@ -1266,9 +1266,7 @@ form (*Stopped anywhere, and started again*, and at the end of *Identity*).
   and carries no words.
 - A card given to such an agent while it is in a column a fleet works
   is taken into work in hand by the fleet's round and left there for
-  it, said once where the fleet reports; a fleet that was started by a
-  program from before this, and goes on with the blueprints it had,
-  says of it what it says of an agent that is not up. Where cards are
+  it, said once where the fleet reports. Where cards are
   planned, a card given to one stays where it is and the fleet says
   that nobody of the role is free, which is so and is not why.
 - What such an agent has in hand is read by the client from the board
@@ -1283,11 +1281,11 @@ form (*Stopped anywhere, and started again*, and at the end of *Identity*).
   the fleet. Its row is written only by somebody who holds what the
   fleet's agents hold; where those were all given less than moving a
   card takes, it can be written by somebody who may not move one.
-- A blueprint that hears of something kept private does so as whoever
+- A behaviour that hears of something kept private does so as whoever
   applied it, and what it then makes of that is read as anything of a
-  blueprint's is: what its instance keeps and why its instance failed,
+  behaviour's is: what its instance keeps and why its instance failed,
   what it starts and with what, the events it says itself (an `emit`
-  step, and what an action it asks says, an agent's turn among them)
+  decision, and what an action it asks says, an agent's turn among them)
   and what it posts. What the run itself kept of the event and of what
   its steps gave, and what is said of the run as it goes (each line a
   step prints, why a step or the run failed), is for whoever may be
@@ -1298,7 +1296,7 @@ form (*Stopped anywhere, and started again*, and at the end of *Identity*).
 - A channel kept to its members (`mw help channel`; Private in the
   client) is held at every way the daemon hands a channel's words to
   somebody: the routes, a search, the stream of events, a handler and
-  a step that waits, a blueprint's own actions, and an agent that is
+  a `wait`, a behaviour's own actions, and an agent that is
   in it. What is not, of one that was open before it was kept:
   - What was said in it while it was open was said to everybody, and
     stays so wherever it was kept as it was said: the events of that
@@ -1311,7 +1309,7 @@ form (*Stopped anywhere, and started again*, and at the end of *Identity*).
   - That it was kept is told to whoever may read channels, with what
     it was called until then: whoever is not in it has to stop showing
     it. From there what it is called is its members'.
-  - A blueprint that names it by the name it had (`channel: shop`)
+  - A behaviour that names it by the name it had (`channel: "shop"`)
     finds no channel once it is kept, and what it posts there fails: a
     kept channel is named by its id. The fleet that ships posts by id,
     and its channel is found again when it is applied again, as the
@@ -1325,7 +1323,7 @@ form (*Stopped anywhere, and started again*, and at the end of *Identity*).
   - Nobody takes a person out of a kept channel but that person. Its
     last person does not leave it; the factory's owner, who reads every
     one for now, can add themselves, open it again or remove it.
-  - A blueprint whose applier has left its kept channel is refused
+  - A behaviour whose applier has left its kept channel is refused
     there as anybody outside it is, and `channel.ensure` then makes it
     another of the same name.
 
@@ -1368,9 +1366,9 @@ form (*Stopped anywhere, and started again*, and at the end of *Identity*).
     where an agent is not brought in for it, that the agent is held to
     another channel, and not which.
 
-  And of the rest: what a member's own blueprint says itself of what
-  it heard (an `emit` step, what an action it asks says: each line its
-  steps print and why one failed is for the members, as what is said
+  And of the rest: what a member's own behaviour says itself of what
+  it heard (an `emit` decision, what an action it asks says: each line its
+  decisions print and why one failed is for the members, as what is said
   of any run is for whoever may be told what set it off); the
   database, the search index and the attached files, to
   whoever has the machine or a copy of the factory, or runs an agent
@@ -1401,12 +1399,12 @@ form (*Stopped anywhere, and started again*, and at the end of *Identity*).
   whose instance is written after what it applied was looked for, goes
   on.
 - An agent's program reaches the network from behind its wall, and a
-  command a blueprint runs, or a service it hosts, has no wall.
+  command a behaviour runs, or a service it hosts, has no wall.
 - An agent that is taken away (`mw agent remove`) is named as text by
   what it left, and whatever reads such a name as "whoever is called
   that now" takes a later agent of the name for it: a card given to the
   first is the later one's to work, what the first one did is answered
-  for by what the later one holds where a blueprint asks, and what is
+  for by what the later one holds where a behaviour asks, and what is
   measured of both is under the one name. What the first one was asked
   is kept, and once the name is somebody's again no command lists it.
   What its program kept of its own outside the folder the factory gave
@@ -1416,69 +1414,63 @@ form (*Stopped anywhere, and started again*, and at the end of *Identity*).
   told apart, once it is gone, as nobody's, or as the project's of a
   later agent of its name.
 
-**Blueprints and their refusals**
+**Behaviours and their refusals**
 
-- A run that is cut because its instance is applied over may still be
-  ending while the handlers started once the steps have run again
-  handle what was said next: a `call` it was in the middle of stops
-  the child it made, with whatever that child does as it stops. Its
-  steps are over by then and it does nothing more, but for that while
-  two runs of one handler read as under way.
+- A run that is cut because its instance is applied again may still be
+  ending while the runs begun once it was applied take what was said
+  next: a `call` it was in the middle of stops the child it made, with
+  whatever that child does as it stops (`stops` of its meta). It decides
+  nothing more by then, but for that while two runs of one handler read
+  as under way.
 - An action that asks several things one after another, and is looked
   at with its run cut, asks the next of them before it is cut, as it
   would have a moment before the cut.
-- A fork of a blueprint that ships takes nothing of what a later
-  version of the program brings for its default, and nothing merges the
-  two: its Summary says what moved in the default since, and the text
-  is the project's to change by hand. What it is said to differ from is
-  the text it was first forked from, for as long as it is a fork. A
-  fork an earlier version of the program made, and a file somebody put
-  under a shipped name by hand, has nothing kept of where it came from
-  and says only what its texts show.
-- A number param written alone in quotes where an action takes text
-  (`message: "${params.count}"`) passes `mw check` and fails when it runs.
-- A `call` of a blueprint that is not there is a warning, with nothing
-  offered in its place; applied, the instance starts and its run fails.
-- A stage whose row says `does` with a word that is no blueprint says
-  nothing when the row is written. When a card comes, the channel says
-  that no blueprint is called that, and does not name the row.
-- A blank handed to a linked prompt that the prompt has not got is taken
-  silently.
-- A handler that listens by something its instance is handed (a `for:`
-  over a param) and is then handed something else goes on from where it
-  had last been handed anything, and so is handed what there was for
-  the new value from before it listened for it. What a fleet's stage
-  does with a card that comes to its column asks the card's row first
-  and is not misled. A stage that merges what a person passes by hand
-  (`by_hand: merge`, as any stage that merges does unless its row says
-  `leave`), given another column, may still merge the branch
-  of a card somebody passed from that column before the row said so.
-- These words of the language are used by nothing that ships and may be
-  taken out after the preview; do not build on them. The functions
-  `ends_with`, `upper`, `int`, `float`, `keys`, `min`, `max`, `where`,
-  `sort`, `without`, `range`, `pluck`, `at`, `from_json` and `sum`; the
-  operators `-`, `*`, `/` and `%`; `max_parallel` of a blueprint,
-  `if_fail_ask_agent` of a step, `debounce` of a handler, and
-  `max_backoff` of `retry`. Everything else stays: from the preview on,
-  nothing is taken out of the language.
+- A behaviour is checked as it is loaded by what it says of itself and
+  by its cases, and not by what it decides elsewhere. A `call` or a
+  `start` of a behaviour that is not there is loaded without a word, and
+  the decision fails when it is done, saying *there is no behaviour
+  called* that, for the run to read as any failed decision
+  (`conductor`: `reach.rs`). A row of `segments` whose `does` names no
+  behaviour is taken as it is written; when a card comes, the card is
+  left for a person and the project's channel says that the row was not
+  run and why (`deciding`: `segments.rs`). And a behaviour that hears
+  nothing because of where it was applied (a `where` that names another
+  project) is applied without a warning, and hears nothing.
+- A name handed to a words file (`text.put`'s `with`) that the file has
+  no blank for is taken silently; a blank the file has and is handed
+  nothing for is refused (`blocks`: `parts.rs`, `filled`).
+- A handler that hears by something its instance is handed (a `where`
+  filled from a setting, `{ project: "${params.project}" }`) and is then
+  applied again with something else goes on from where it had last
+  heard anything, and so hears what there was for the new value from
+  before it listened for it. What a fleet's stage does with a card that
+  comes to its column asks the card's row first and is not misled. A
+  stage that merges what a person passes by hand (`by_hand: merge`, as
+  any stage that merges does unless its row says `leave`), given another
+  column, may still merge the branch of a card somebody passed from that
+  column before the row said so.
+- Of what fills a hole (`runs::expr`), nothing that ships uses the
+  functions `ends_with`, `upper`, `int`, `float`, `keys`, `min`, `max`,
+  `sort`, `without`, `range`, `at`, `from_json` and `sum`, or the
+  operators `-`, `*`, `/` and `%`; nor a handler's
+  `debounce` (`hears[].debounce`) or `max_backoff` of a decision's
+  `retry`. They may be taken out after the preview; do not build on
+  them.
 - An apply that comes to something while it is being stopped waits
   for the stop and is then an apply where nothing is running, and is
   refused, saying why, where it is asked by what the stop itself does
-  or by a step of what is being stopped. Two things about it are not
+  or by a decision of what is being stopped. Two things about it are not
   held. What something does as it stops may wait for something outside
   it that hears of that by an event and then applies the thing being
   stopped: nothing ties the two together, and each waits for the other
-  until the step's own time runs out, if it says one. And where an
-  instance takes a text by its steps running again while one of its
-  handlers has a run under way, and the daemon stops between the text
+  until the decision's own time runs out, if it says one. And where an
+  instance takes another version where it stands while one of its
+  handlers has a run under way, and the daemon stops between the version
   being written as taken and that run being cut, the run is taken up
   when the daemon is back and ends well, where with no stop it is
   cancelled (found by the runner's play of a stop whose asker is cut
-  short, `meets.rs`, which is not stopped at that one place).
-- A tree put back on the texts it had by its instance (`mw apply
-  --instance <id> --back`) is asked with the params the instance had
-  when the asking began: given other params by something else in that
-  moment, it is put back with the earlier ones.
+  short, `conductor`: `plays/meets.rs`, which is not stopped at that one
+  place).
 - An agent that somebody stops by itself under a card in hand fails the
   card's round: a step is told of a turn somebody called off what it is
   told of one that failed. The fleet, which is running, says so where
@@ -1495,15 +1487,6 @@ form (*Stopped anywhere, and started again*, and at the end of *Identity*).
   measured they are counted with the rest, and nothing there says how
   a run ended (`--by` a label nothing has is passed over and says
   nothing). A step that was cut short is in no count at all.
-- A blueprint's summary is of one text. What the blueprints it starts
-  do, make and may do is said in their own: `std/fleet`'s says that it
-  runs `std/arrangement`, and no more of it. And what a blueprint's
-  runs have cost is said under its Summary from what was measured under
-  its name, which is its runs and what it measures itself: an agent's
-  turn is measured under the labels its step carries and not under the
-  name of the blueprint that asked for it, so the tokens and money an
-  agent spent for a blueprint are not said there. They are under
-  Measurements, by agent.
 - A rollout's rule reads a thing once it is counted, so a thing given
   the new setup is read when its count says something of it (a review),
   whatever came of things still under way; and an event a stopped daemon
@@ -1512,16 +1495,12 @@ form (*Stopped anywhere, and started again*, and at the end of *Identity*).
 - A comparison's name is used once: what was measured under it is kept.
   What was spent shows in a comparison only where an agent's package
   reports it.
-- A handler or a `wait` that will hear nothing because of where its
-  text was applied is said by the apply, as a warning; a check that is
-  told no project says nothing of it, and neither says anything of a
-  topic or a project that is filled in when the blueprint runs.
 - A project's `segments` are run where cards are worked, among the
   things a round does; where they are reviewed, about the review and
-  the merge; and where they are planned, or handed to a blueprint of
+  the merge; and where they are planned, or handed to a behaviour of
   the row's naming, before that one thing and after it. What is laid
-  after a blueprint of the project's own is done only where that
-  blueprint says what it came to and moves nothing itself; one that
+  after a behaviour of the project's own is done only where that
+  behaviour says what it came to and moves nothing itself; one that
   hands its card on has done with it. Nothing is sent back from a
   column where cards are planned: a thing that says so leaves the card
   for a person. With nobody in a reviewing
@@ -1538,12 +1517,6 @@ form (*Stopped anywhere, and started again*, and at the end of *Identity*).
   setting typed wrongly in a row is found when a card reaches it, which
   is then left for a person with the sentence, and not as the row is
   written.
-- A project that keeps a copy of the round from when a round was one
-  text (`blueprints/std/lane-round.bp` of its own) is handed what the
-  round is handed now, which that copy does not take: the fleet's apply
-  says so. The copy is kept under another name and named in a row of
-  `segments` at the place of the work, or its change is made a row.
-
 **Logs**
 
 - What a service prints (`logs/services/`) is not let go by days: it is
@@ -1648,8 +1621,8 @@ form (*Stopped anywhere, and started again*, and at the end of *Identity*).
   the three connections that meet the dead one); one sent to a service
   that ended badly may reach it started again, a second later; and a
   command that finds no daemon says so after two seconds.
-- On Windows a command of your own that a blueprint hands a variable
-  (`run:`, a bot's command, a row's command for a card) is read by that
+- On Windows a command of your own that a behaviour hands a variable
+  (the `run` of a decision's action, a bot's command, a row's command for a card) is read by that
   system's shell, which puts what a `%NAME%` holds into its line before
   it reads the line: a bot whose command is `echo %MESSAGE%` runs what
   is said to it, and a row's `echo %CARD_TITLE%` what a card is called. Name a
@@ -1710,7 +1683,7 @@ form (*Stopped anywhere, and started again*, and at the end of *Identity*).
   held to the form a zone's name has, and looks up no zone but the one
   a handler's time of day says it fires in (`at: 02:00 Europe/Zagreb`). Every time is
   written by the client, by what its browser knows. So nothing a
-  blueprint says (a channel's post, a line of somebody's inbox) can
+  behaviour says (a channel's post, a line of somebody's inbox) can
   write a time in its reader's zone yet; that is later work, and brings
   a list of zones into the program. And a zone's short name is the one
   the browser has for it in English: a zone of the United States has
@@ -1739,8 +1712,8 @@ form (*Stopped anywhere, and started again*, and at the end of *Identity*).
   chose it has to be changed first. A row written in the instant a
   column is retyped or one of its options taken away may hold what the
   column no longer takes, and is then refused until that cell is
-  changed: the same is so where a blueprint declares a table again.
-  What columns a board has is still its blueprint's and its page's
+  changed: the same is so where a behaviour declares a table again.
+  What columns a board has is still its behaviour's and its page's
   (Arrange the columns, in the gear of its head): a column added there
   goes when `std/board` is
   applied again without it. Search goes on finding a renamed option by
