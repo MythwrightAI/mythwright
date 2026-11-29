@@ -172,6 +172,32 @@ async function published({ metafile, outputFiles }) {
 // that does not change: the pages that use it are written by other hands.
 const CHARTS = 'node_modules/chart.js';
 
+// The decoders of compressed glTF that three ships, served beside the
+// client for the model viewer (`src/model/drawing.ts`), which reads them
+// from here and runs each in a worker: nothing of a model is fetched from
+// anywhere else. Meshopt's is a module, built into the viewer's part. Read
+// by no bundler, they are said in the notices here (`decodersSaid`).
+const THREE = 'node_modules/three';
+const DECODERS = [
+  { to: 'draco', from: 'examples/jsm/libs/draco/gltf', files: ['draco_wasm_wrapper.js', 'draco_decoder.wasm'], notice: 'examples/jsm/libs/draco/README.md' },
+  { to: 'basis', from: 'examples/jsm/libs/basis', files: ['basis_transcoder.js', 'basis_transcoder.wasm'], notice: 'examples/jsm/libs/basis/README.md' },
+];
+
+/**
+ * What three says of the decoders it carries besides its own licence:
+ * Draco's and Basis Universal's are under the Apache License 2.0 (whose
+ * text is in the notices, for the packages under it), as each one's README
+ * says; meshoptimizer's under the MIT licence, as its file's head says.
+ */
+async function decodersSaid() {
+  const { version } = JSON.parse(await readFile(`${THREE}/package.json`, 'utf8'));
+  const said = (file, text) => ['%%besides%% ' + file, `%%library%% three ${version}`, '%%text%%', text.trim(), '%%end%%'].join('\n') + '\n';
+  const meshopt = 'examples/jsm/libs/meshopt_decoder.module.js';
+  const lines = (await readFile(`${THREE}/${meshopt}`, 'utf8')).split('\n');
+  const head = lines.slice(0, lines.findIndex((line) => !line.startsWith('//'))).join('\n');
+  return [...(await Promise.all(DECODERS.map(async ({ notice }) => said(notice, await readFile(`${THREE}/${notice}`, 'utf8'))))), said(meshopt, head)].join('');
+}
+
 // Whose work is in what is served, by the folder of each package: what the
 // bundler took a file of that is in what it wrote, and the two this build
 // puts there itself, one as its authors built it and one read by the
@@ -183,7 +209,8 @@ const bundled = async (metafile) => [...new Set([...drawnIn(metafile), ...(await
 // for it to read. Nothing is built into dist/ and nothing is served anew.
 if (process.argv.includes('--notices')) {
   const result = await build({ ...options, logLevel: 'silent' });
-  const said = await records(await bundled(result.metafile), await readFile('../about.toml', 'utf8'));
+  const folders = await bundled(result.metafile);
+  const said = (await records(folders, await readFile('../about.toml', 'utf8'))) + (folders.includes(THREE) ? await decodersSaid() : '');
   // All of it is handed over before this ends: what reads it reads a pipe.
   await new Promise((written) => process.stdout.write(said, written));
   process.exit(0);
@@ -191,6 +218,10 @@ if (process.argv.includes('--notices')) {
 
 await mkdir('dist/lib', { recursive: true });
 await replace('dist/lib/chart.js', await readFile(`${CHARTS}/dist/chart.umd.min.js`));
+for (const { to, from, files } of DECODERS) {
+  await mkdir(`dist/lib/${to}`, { recursive: true });
+  for (const file of files) await replace(`dist/lib/${to}/${file}`, await readFile(`${THREE}/${from}/${file}`));
+}
 
 await mkdir('dist/assets', { recursive: true });
 if (watch) {

@@ -8,14 +8,15 @@
 // text. What was said is read there, on the document's own page. Beside
 // the documents are the library's other files (pictures and anything
 // brought into a document or dropped on a folder, `brought.ts`): a folder
-// can be looked at alone, as its files or as a gallery of its pictures,
+// can be looked at alone, as its files or as a gallery of its pictures
+// (and its 3D models),
 // and files dropped on a folder go in it.
 
 import { Fragment } from 'preact';
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import { api } from '../api.ts';
 import { coalesce } from '../events.ts';
-import { isPictureFile, picturesIn, shownOf } from '../brought.ts';
+import { galleryIn, isGalleryFile, shownOf } from '../brought.ts';
 import type { Shown } from '../brought.ts';
 import { CHANGES, changes, fileOf, folderOf, isLibrary, pathOf, placeFor, placeOf, shelves, titleOf } from '../library.ts';
 import type { Kept, Shelf } from '../library.ts';
@@ -41,7 +42,7 @@ import { headWord, ThingWas } from './thingwas.tsx';
 type Look = 'files' | 'gallery';
 
 /** What a file of a library is marked with, by how it is shown. */
-const KIND_MARK: Record<Shown, string> = { picture: '▣', video: '▶', sound: '♪', pdf: '▤', text: '≡', file: '◫' };
+const KIND_MARK: Record<Shown, string> = { picture: '▣', video: '▶', sound: '♪', pdf: '▤', model: '⬡', text: '≡', file: '◫' };
 
 export function LibraryView({ project, name }: { project: string; name: string }) {
   const library = (collections.value[project] ?? []).find((one) => one.name === name && isLibrary(one));
@@ -98,7 +99,7 @@ export function LibraryView({ project, name }: { project: string; name: string }
     setLook(how);
   };
   const shelfOf = (shelf: Shelf) => {
-    const pictures = shelf.files.filter((one) => isPictureFile(one.path)).length;
+    const pictures = shelf.files.filter((one) => isGalleryFile(one.path)).length;
     return (
       <section key={shelf.folder} class={classes('library-shelf', dropping.over === shelf.folder && 'dropping')} aria-label={shelf.folder || titled(name)} {...dropping.on(shelf.folder)}>
         {shelf.folder && (
@@ -174,7 +175,7 @@ export function LibraryView({ project, name }: { project: string; name: string }
         </div>
       )}
       {at !== null && looked === 'gallery' ? (
-        <Gallery project={project} pictures={picturesIn(tree, placeOf(library, at)).map((one) => one.path)} label={`The pictures of ${at ? `${at}/` : 'the library'}`} />
+        <Gallery project={project} pictures={galleryIn(tree, placeOf(library, at)).map((one) => one.path)} label={`The pictures of ${at ? `${at}/` : 'the library'}`} />
       ) : (
         <>
           {rows?.length === 0 && all.length === 0 && (

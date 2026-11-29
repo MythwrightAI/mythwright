@@ -218,6 +218,16 @@ part of itself; that one is not run alone.
   in Page too; two files dropped on a library's folder, a large one's progress and one too large
   refused before it is sent; a picture opened full size and stepped to the next; a folder's
   gallery and a picture opened over it; a document's Pictures; a PDF in the browser's viewer.
+- `models.mjs`: 3D models made in the check (a binary glTF with its picture in it, an OBJ, an
+  STL, dropped on a library's folder, and a glTF with its buffer and picture beside it and its
+  indices in a `data:` address) each opened, drawn on its canvas (read back) and its size and
+  triangles said; turned by a drag, zoomed, Reset view, Fit, the floor hidden, drawn again in
+  the light; a glTF naming a file elsewhere, one naming a file not there and a file that is no
+  model each saying why with Download; the folder's gallery with a tile for each model, one
+  opened over the page and stepped to the next; no WebGL 2, a sentence and Download. Nothing
+  fetched elsewhere and nothing refused by the page's policy. WebGL is drawn in software
+  (SwiftShader, its flags given by the check); where even that is missing, it says so and holds
+  the sentence instead.
 - `pathlinks.mjs`: a project's file named in somebody's words becoming a link.
 - `copied.mjs`: code blocks in messages and their Copy button.
 

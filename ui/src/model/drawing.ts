@@ -1,0 +1,310 @@
+// A 3D model drawn on a canvas, to be turned about, zoomed and moved:
+// three.js and its loaders, in a part of the client of its own that is
+// loaded only when a model is first opened (`views/modelview.tsx` imports
+// it with `import()`), so nothing else grows by it.
+//
+// It draws when something changes and at no other time: a turn, a zoom, a
+// move, the room changing size, the light or dark changing. Nothing runs
+// while it is only looked at.
+//
+// **Nothing from anywhere else.** A glTF's files beside it are read from
+// the daemon by the address `beside` gives for each (`known.ts` says which
+// are refused before this is asked); one held in its address (`data:`), or
+// a picture a `.glb` holds, which the loader hands itself as a `blob:`, is
+// read from there. Every other address is handed nothing. The decoders of
+// compressed glTF (Draco, meshopt, KTX2), which three ships, are part of
+// the client: meshopt's is built into this part, and the Draco and Basis
+// decoders are served beside the client (`/lib/draco/`, `/lib/basis/`,
+// put there by `build.mjs`), each run in a worker made from what was read.
+
+import {
+  Color,
+  DirectionalLight,
+  DoubleSide,
+  GridHelper,
+  Group,
+  HemisphereLight,
+  LoadingManager,
+  Mesh,
+  MeshStandardMaterial,
+  NeutralToneMapping,
+  Object3D,
+  PerspectiveCamera,
+  PMREMGenerator,
+  Scene,
+  Sphere,
+  Box3,
+  Vector3,
+  WebGLRenderer,
+} from 'three';
+import type { BufferGeometry } from 'three';
+import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+import { DRACOLoader } from 'three/examples/jsm/loaders/DRACOLoader.js';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { KTX2Loader } from 'three/examples/jsm/loaders/KTX2Loader.js';
+import { OBJLoader } from 'three/examples/jsm/loaders/OBJLoader.js';
+import { STLLoader } from 'three/examples/jsm/loaders/STLLoader.js';
+import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
+import type { Measured, ModelKind } from './known.ts';
+import { Unread } from './known.ts';
+import { measured } from './measure.ts';
+
+/** Where the decoders three ships are served, beside the client. */
+const DRACO = '/lib/draco/';
+const BASIS = '/lib/basis/';
+/** What a glTF's own addresses are read against, so that each comes to `beside` and to nothing else. */
+const BESIDE = 'beside:';
+/** What an address that leads nowhere this reads is handed: nothing. */
+const NOWHERE = 'data:application/octet-stream,';
+
+/** The colours a model is drawn among: the page's, as the browser computes its tokens. */
+export interface Look {
+  background: string;
+  grid: string;
+  gridCentre: string;
+}
+
+/** What a model is to be drawn from. */
+export interface Model {
+  bytes: ArrayBuffer;
+  kind: ModelKind;
+  /** The address on the daemon of a file a glTF names (as it writes it), or nothing where it is not read. */
+  beside: (uri: string) => string | null;
+  name: string;
+}
+
+/** A model being drawn, and what can be done to how it is seen. */
+export interface Drawn {
+  measured: Measured;
+  /** Seen from where it was first seen. */
+  reset(): void;
+  /** Fitted to the room again, from where it is seen now. */
+  fit(): void;
+  floor(shown: boolean): void;
+  look(look: Look): void;
+  dispose(): void;
+}
+
+/** Whether this browser can draw here at all: three draws with WebGL 2. */
+export function canDraw(): boolean {
+  try {
+    const probe = document.createElement('canvas');
+    const context = probe.getContext('webgl2');
+    context?.getExtension('WEBGL_lose_context')?.loseContext();
+    return context !== null;
+  } catch {
+    return false;
+  }
+}
+
+/** The direction a model is first seen from: from the front, a little to its right and above it. */
+const FIRST = new Vector3(0.55, 0.42, 1).normalize();
+
+function loadGltf(model: Model, renderer: WebGLRenderer): Promise<Object3D> {
+  const manager = new LoadingManager();
+  manager.setURLModifier((url) => {
+    if (url.startsWith(BESIDE)) return model.beside(url.slice(BESIDE.length)) ?? NOWHERE;
+    return /^(data|blob):/i.test(url) ? url : NOWHERE;
+  });
+  const draco = new DRACOLoader().setDecoderPath(DRACO);
+  const ktx2 = new KTX2Loader().setTranscoderPath(BASIS).detectSupport(renderer);
+  const loader = new GLTFLoader(manager).setDRACOLoader(draco).setKTX2Loader(ktx2).setMeshoptDecoder(MeshoptDecoder);
+  return new Promise<Object3D>((done, failed) => {
+    loader.parse(
+      model.bytes,
+      BESIDE,
+      (gltf) => {
+        const scene = gltf.scene ?? gltf.scenes?.[0];
+        if (scene) done(scene);
+        else failed(new Unread(`${model.name} holds no scene to draw.`));
+      },
+      (err) => failed(err),
+    );
+  }).finally(() => {
+    // Each made a worker that is not needed once the model is read.
+    draco.dispose();
+    ktx2.dispose();
+  });
+}
+
+/**
+ * What an OBJ or an STL is drawn in, which say nothing of what they are
+ * made of (an OBJ's materials file is not read): one grey, each face flat
+ * as it is, from either side, since such files often say nothing of which
+ * way a face looks (an STL's normals are often nothing) or say it wrongly.
+ */
+const plain = (coloured: boolean) => new MeshStandardMaterial({ color: coloured ? 0xffffff : 0xb4b8bf, vertexColors: coloured, roughness: 0.6, metalness: 0.05, flatShading: true, side: DoubleSide });
+
+function loadStl(model: Model): Object3D {
+  const geometry: BufferGeometry = new STLLoader().parse(model.bytes);
+  return new Mesh(geometry, plain(Boolean((geometry as { hasColors?: boolean }).hasColors)));
+}
+
+function loadObj(model: Model): Object3D {
+  const group = new OBJLoader().parse(new TextDecoder().decode(model.bytes));
+  group.traverse((one) => {
+    if (!one.isMesh || !one.material) return;
+    const coloured = Boolean(one.geometry?.attributes.color);
+    for (const material of Array.isArray(one.material) ? one.material : [one.material]) material.dispose();
+    one.material = plain(coloured);
+  });
+  return group;
+}
+
+async function loaded(model: Model, renderer: WebGLRenderer): Promise<Object3D> {
+  if (model.kind === 'glb' || model.kind === 'gltf') return loadGltf(model, renderer);
+  if (model.kind === 'obj') return loadObj(model);
+  return loadStl(model);
+}
+
+/** Lets go of what the graphics hold for everything under `root`. */
+function letGo(root: Object3D) {
+  root.traverse((one) => {
+    one.geometry?.dispose();
+    for (const material of Array.isArray(one.material) ? one.material : one.material ? [one.material] : []) {
+      // Its pictures are what of it the graphics hold most of.
+      for (const value of Object.values(material) as ({ isTexture?: boolean; dispose?: () => void } | null)[]) {
+        if (value?.isTexture) value.dispose?.();
+      }
+      material.dispose();
+    }
+  });
+}
+
+/** Draws `model` on `canvas`, filling the canvas's parent, among `look`'s colours. Throws where it cannot be read. */
+export async function draw(canvas: HTMLCanvasElement, model: Model, look: Look): Promise<Drawn> {
+  // The drawing is kept so that what is drawn can be read back (a check reads it).
+  const renderer = new WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.toneMapping = NeutralToneMapping;
+  const scene = new Scene();
+  const environment = new PMREMGenerator(renderer);
+  const room = new RoomEnvironment();
+  scene.environment = environment.fromScene(room, 0.04).texture;
+  scene.environmentIntensity = 0.85;
+  room.dispose?.();
+  environment.dispose();
+  const camera = new PerspectiveCamera(40, 1, 0.01, 1000);
+  // A light set that takes no side: a plain room all round (above), a
+  // little of the sky and the ground a little apart for what takes no
+  // room's light, and a light from where it is seen, so that its shape shows.
+  scene.add(new HemisphereLight(0xffffff, 0x8a8a8a, 0.3));
+  const key = new DirectionalLight(0xffffff, 0.7);
+  key.position.set(0.4, 0.6, 1);
+  const ahead = new Object3D();
+  ahead.position.set(0, 0, -1);
+  key.target = ahead;
+  camera.add(key, ahead);
+  scene.add(camera);
+
+  let object: Object3D;
+  try {
+    object = await loaded(model, renderer);
+  } catch (err) {
+    renderer.dispose();
+    renderer.forceContextLoss();
+    throw err;
+  }
+  const said = measured(object);
+  if (said.triangles === 0) {
+    let other = false;
+    object.traverse((one) => {
+      other ||= Boolean(one.isLine || one.isPoints);
+    });
+    if (!other) {
+      letGo(object);
+      renderer.dispose();
+      renderer.forceContextLoss();
+      throw new Unread(`${model.name} has nothing in it to draw.`);
+    }
+  }
+  // An STL stands on its Z as a printer's model does; three stands on its Y.
+  const held = new Group();
+  if (model.kind === 'stl') held.rotation.x = -Math.PI / 2;
+  held.add(object);
+  scene.add(held);
+  held.updateMatrixWorld(true);
+  const box = new Box3().setFromObject(held, true);
+  const sphere = box.getBoundingSphere(new Sphere());
+  const radius = sphere.radius > 0 ? sphere.radius : 1;
+  camera.near = radius / 200;
+  camera.far = radius * 400;
+  camera.updateProjectionMatrix();
+
+  let grid: GridHelper | null = null;
+  let floorShown = true;
+  const lay = (colours: Look) => {
+    scene.background = new Color(colours.background);
+    if (grid) {
+      scene.remove(grid);
+      grid.dispose();
+    }
+    // A floor under it, as wide as a round number of its lines, its middle under its middle.
+    const across = Math.max(box.max.x - box.min.x, box.max.z - box.min.z, radius);
+    const step = 10 ** Math.floor(Math.log10(across / 5));
+    const lines = Math.min(200, Math.ceil((across * 2) / step / 2) * 2);
+    grid = new GridHelper(lines * step, lines, new Color(colours.gridCentre), new Color(colours.grid));
+    grid.position.set(sphere.center.x, box.min.y, sphere.center.z);
+    grid.visible = floorShown;
+    scene.add(grid);
+  };
+  lay(look);
+
+  const controls = new OrbitControls(camera, canvas);
+  const render = () => renderer.render(scene, camera);
+  controls.addEventListener('change', render);
+
+  const fitFrom = (direction: Vector3) => {
+    const aspect = camera.aspect || 1;
+    const half = (camera.fov * Math.PI) / 360;
+    // As far off as keeps the whole of it in the narrower of the two ways the room is.
+    const narrow = aspect < 1 ? Math.atan(Math.tan(half) * aspect) : half;
+    const distance = (radius / Math.sin(narrow)) * 1.08;
+    controls.target.copy(sphere.center);
+    camera.position.copy(sphere.center).addScaledVector(direction.clone().normalize(), distance);
+    controls.minDistance = radius / 50;
+    controls.maxDistance = distance * 20;
+    controls.update();
+    render();
+  };
+
+  const parent = canvas.parentElement ?? canvas;
+  const resize = () => {
+    const width = Math.max(1, parent.clientWidth);
+    const height = Math.max(1, parent.clientHeight);
+    renderer.setSize(width, height, false);
+    camera.aspect = width / height;
+    camera.updateProjectionMatrix();
+    render();
+  };
+  const watching = new ResizeObserver(resize);
+  watching.observe(parent);
+  resize();
+  fitFrom(FIRST);
+
+  return {
+    measured: said,
+    reset: () => fitFrom(FIRST),
+    fit: () => fitFrom(camera.position.clone().sub(controls.target).lengthSq() > 0 ? camera.position.clone().sub(controls.target) : FIRST),
+    floor: (shown) => {
+      floorShown = shown;
+      if (grid) grid.visible = shown;
+      render();
+    },
+    look: (colours) => {
+      lay(colours);
+      render();
+    },
+    dispose: () => {
+      watching.disconnect();
+      controls.removeEventListener('change', render);
+      controls.dispose();
+      grid?.dispose();
+      letGo(object);
+      scene.environment?.dispose();
+      renderer.dispose();
+      renderer.forceContextLoss();
+    },
+  };
+}

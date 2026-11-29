@@ -56,3 +56,15 @@ a.file-download:hover { background: var(--bg2); }
 /* A file on its way, among the toasts. */
 .toast.bringing { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 10px; align-items: center; min-width: min(320px, calc(100vw - 56px)); }
 .toast.bringing progress { grid-column: 1 / -1; grid-row: 2; width: 100%; height: 6px; accent-color: var(--accent); }
+
+/* A 3D model drawn to fill its room, and what is said in its place where it cannot be (`views/modelview.tsx`). */
+.model-room { position: relative; flex: 1; min-height: 0; overflow: hidden; background: var(--bg0); }
+.model-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; outline: none; }
+.model-canvas:active { cursor: grabbing; }
+.model-room[data-state='reading'] .model-canvas { visibility: hidden; }
+.model-said { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 10px; padding: 20px; text-align: center; }
+.model-why { margin: 0; max-width: 34rem; color: var(--dim); }
+.picture-stage-bar button:disabled { opacity: 0.45; cursor: default; }
+.gallery-tile .model-mark { display: grid; place-content: center; justify-items: center; gap: 6px; width: 100%; aspect-ratio: 4 / 3; border-radius: calc(5px * var(--round)); background: var(--bg0); color: var(--dim); }
+.gallery-tile .model-mark span { font-size: calc(11px * var(--size)); letter-spacing: 0.04em; text-transform: uppercase; color: var(--faint); }
+.viewer .model-stage { flex: 1; }

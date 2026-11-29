@@ -198,6 +198,25 @@ its own tab:
 - **A PDF** in the browser's own viewer.
 - **A video or a sound** in the browser's own player, which can start
   anywhere in it.
+- **A 3D model** (`.glb`, `.gltf`, `.obj`, `.stl`) drawn, to be looked at
+  from any side: drag to turn it, the wheel (or a pinch) to come nearer,
+  and drag with the right button (or two fingers) to move it. **Reset
+  view** (or `0`) sees it again from where it was first seen, **Fit** fits
+  the whole of it to the room it has from where it is seen now, and
+  **Floor** shows or hides the floor under it. A line says how large it is
+  along its own axes and how many triangles it has
+  (`2 × 1 × 0.5 m · 12 triangles`): a glTF is in metres by its standard,
+  and an OBJ or an STL, which say nothing of their units, in units. It is
+  drawn among the page's own colours, dark or light, in a light set that
+  takes no side. A `.gltf` reads its buffers and pictures from beside it, by
+  the addresses it names them by (`ship.bin`, `textures/hull.png`), as a
+  document names its files; one that names a file at an address elsewhere,
+  or one that is not there, is not drawn, and says which. Compressed glTF
+  (Draco, meshopt, KTX2) is drawn too, decoded by decoders that are part
+  of the client. An OBJ is drawn in one grey: its materials file is not
+  read. An STL stands on its Z, as a model to be printed does. A model that
+  cannot be read says why, and one this browser cannot draw (no WebGL 2)
+  says so; each offers **Download**.
 - **Anything else** by its name and size, with **Download**.
 
 A text file opens to be read as before. Nothing a file holds runs on the
@@ -207,11 +226,13 @@ a PDF, which the browser's viewer opens apart from the page) sandboxed.
 
 ### Galleries
 
-A folder with pictures has **Gallery** under its files. It opens the
-folder by itself, with **Files** and **Gallery** at its head: the gallery
-is every picture of the folder as a large thumbnail, by name, and pressing
+A folder with pictures or 3D models has **Gallery** under its files. It
+opens the folder by itself, with **Files** and **Gallery** at its head: the
+gallery is every picture of the folder as a large thumbnail and every model
+as a tile with its name and what kind of model it is, by name, and pressing
 one opens it over the page as large as it can be, with the same ways to
-look at it and to step to the others. Its folder's name at the head of
+look at it and to step to the others. A model's tile is a mark, never a
+drawing of it: nothing is drawn of a model until it is opened. Its folder's name at the head of
 its files opens the folder by itself the same way, and **Every folder**
 goes back to the whole library.
 
@@ -221,6 +242,10 @@ the same gallery, of the pictures it uses, in the order it uses them.
 Thumbnails are the pictures themselves drawn small by the browser, so a
 folder of very large pictures fetches each whole as it comes into view;
 nothing is made smaller on the daemon.
+
+What draws a model (three.js and its loaders) is a part of the client of
+its own, fetched from the daemon the first time a model is opened, so a
+page that opens none never loads it.
 
 ### Kept private with the library
 
