@@ -162,8 +162,8 @@ part of itself; that one is not run alone.
 - `behaving.mjs`: an instance of a behaviour, shown by what it says of itself, what its newest
   run decided (each decision with its action) and its runs.
 - `blueprints.mjs`: a project's Blueprints page, opened from its line in the side panel: a row a
-  behaviour with its version, what it is written in, its settings as the project has them and its
-  latest run; one applied from a terminal listed as it begins, by what the page is told; one in
+  behaviour with its version, its settings as the project has them and its latest run (what it is
+  written in is said in its details, not a column); one applied from a terminal listed as it begins, by what the page is told; one in
   the drawer with its settings, what it says of itself, its instances and its runs, a run opening
   its page; an instance's Settings… changing what it is set to, which its row then says; Compare…
   beginning a comparison of it with another way, kept by the factory; a project that runs nothing

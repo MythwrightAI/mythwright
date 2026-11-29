@@ -78,10 +78,10 @@ itself, what its newest run decided, and its runs, each of which opens
 with all its steps.
 
 Under each project in which something runs, **Blueprints** lists what
-runs there: a row a blueprint, with its version, what it is written in
-(Rust, JavaScript) and where it is from (the program, a package, the
-factory's own), its settings as the project has them and its latest
-runs. Pressing a name opens it at the side, with what it says of itself,
+runs there: a row a blueprint, with its version, its settings as the
+project has them and its latest runs. Pressing a name opens it at the
+side, with what it is written in (Rust, JavaScript) and where it is from
+(the program, a package, the factory's own), what it says of itself,
 its instances and its runs, each opening its own page. There:
 
 - **Settings…** on an instance shows what it was started with, as a form

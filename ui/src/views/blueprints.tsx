@@ -1,5 +1,5 @@
 // A project's Blueprints page: what runs in it, a row a blueprint, with
-// its version, what it is written in, its settings and its latest run,
+// its version, its settings and its latest run,
 // as a list in Notion is a row a page with its properties. Pressing a
 // row's name opens it in the drawer: what it says of itself, each of its
 // settings as the project has it, its instances (each opening its page,
@@ -96,7 +96,7 @@ export function BlueprintsView({ project }: { project: string }) {
         <PageActs tab={{ kind: 'blueprints', project }} last />
       </div>
       <div class="view-body stack blueprints-body">
-        <p class="muted blueprints-says">What runs in {name}: each blueprint, what it is written in, its settings as {name} has them, and its latest run. Press a name for all of it.</p>
+        <p class="muted blueprints-says">What runs in {name}: each blueprint, its version, its settings as {name} has them, and its latest run. Press a name for all of it.</p>
         {wrong && !listed ? (
           <Empty title="The blueprints could not be read">
             <p class="muted">{wrong.replaceAll('`', '')}</p>
@@ -118,7 +118,6 @@ export function BlueprintsView({ project }: { project: string }) {
                 <tr>
                   <th scope="col">Name</th>
                   <th scope="col">Version</th>
-                  <th scope="col">Written in</th>
                   <th scope="col">Settings</th>
                   <th scope="col">Latest run</th>
                 </tr>
@@ -155,9 +154,6 @@ function Row({ one, open }: { one: Listed; open: () => void }) {
         <code>{one.version ?? '—'}</code>
         {one.from === 'project' && <span class="blueprint-own faint"> This project's own</span>}
         {newWorkSaid(one) && <div class="blueprint-new faint">{newWorkSaid(one)}</div>}
-      </td>
-      <td data-label="Written in" title={fromSaid(one)}>
-        {writtenIn(one)}
       </td>
       <td class="blueprint-settings" data-label="Settings">
         {settingsLine(one)}
