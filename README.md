@@ -456,7 +456,7 @@ read, but there are no promised response times or release dates.
 
 ## Status
 
-This is version 0.1.0, a preview. Every change passes the gate
+This is version 0.2.0, a preview. Every change passes the gate
 (`cargo xtask check`): the static rules, every test suite, and a run of
 the whole product with the network cut off. The suites play whole
 journeys through the real daemon (a card planned, worked, reviewed and

@@ -3,14 +3,14 @@
 What this preview holds, and what each claim rests on. The README says it
 in short; this is the whole of it.
 
-Version 0.1.0. It is early, and this is what that means.
+Version 0.2.0. It is early, and this is what that means.
 
 | | |
 |---|---|
-| **Works, and is tested on every change** | Linux on x86_64: the daemon, the command line and the client's own logic (the desktop window's own is tested by the hosted run, when that is asked for, and not by the gate). A card taken by an agent, worked on a branch of its own, sent back from review and merged. An agent's program behind a wall. A daemon stopped while agents have cards and started again, held place by place. A running tree kept to the blueprints it reached, taken forward and put back when asked. One blueprint started several ways and counted side by side, an agent's words among them. No blueprint that ships works anything out for itself, and each is said in plain words from its text. What holds each is listed below the table, by the test that does. |
+| **Works, and is tested on every change** | Linux on x86_64: the daemon, the command line and the client's own logic (the desktop window's own is tested by the hosted run, when that is asked for, and not by the gate). A card taken by an agent, worked on a branch of its own, sent back from review and merged. An agent's program behind a wall. A daemon stopped while agents have cards and started again, held place by place. Every behaviour that ships, in Rust and in JavaScript, each held to its cases; one of your own loaded while the factory runs, for the factory or one project, under a name that ships too, with what is in hand finishing on the version it began with. Every feature of the runner reached from a behaviour and played stopped at every place. A factory a program that ran blueprints left, carried to behaviours as it starts. A project's settings as rows and as files, each written from the other. One behaviour started several ways and counted side by side, an agent's words among them. What holds each is listed below the table, by the test that does. |
 | **Played with stand-ins, and in daily use** | The whole loop (a card planned, worked, reviewed, sent back and merged; several agents; councils; a restart in the middle of work; comparisons) is played end to end on every change by the test suites, with stand-in programs in place of the agents' own, and the daemon stopped and started at every step of it. The project's own work is tracked and worked through a factory every day: an agent from outside working cards on its board, with a person reviewing. What is not yet shown: agents' real programs left to run many cards unattended over a long stretch, and many agents at once at volume. Nor has a real agent's program been left at work while the daemon was down, and a program kept going that way has not been run behind a wall the system really holds (the test of it tells a stand-in for the wall what to show). The packages for Codex and Kimi have answered in channels and have not taken a card end to end. The GitHub package is played with a stand-in for its program, written from that program's documentation. The Jira and Notion packages are played the same way, with a stand-in for curl answering as each service's web API is documented to, and neither has been run against its service. Issues kept in step with cards have also been tried by hand against GitHub itself, on 2026-11-24, on one private repository with a factory made for it: issues linked out and in by a label each, what is not linked kept on its own side, a title and a body changed both ways, an issue closed and opened again both ways, things said both ways with what was said on a card and not marked public kept on the card, a label given later bringing an issue in, and an issue made on GitHub coming in by the timer within a minute. Not run against GitHub: the signed call GitHub sends (its webhook), pull requests, the Git page's parts and the Git table, a repository with many issues, and what GitHub says of an author's standing in a repository, which so far only the stand-in has said. Claude Code, Codex and Kimi behind a wall: each has been started behind one and has answered which models it offers (`mw agent try`); none has yet done a piece of work behind one. The client is looked at by driving it in a headless browser (`ui/scripts`), by hand and not on every change, and the desktop window has only been looked at on Linux. On Windows, by hand, once, on one machine, with the program built for it on Linux and stand-ins for agents' programs: the daemon started, stopped and started again with what it kept; a project with its board, fleet and library; a card worked, committed, reviewed and merged; a step's program, a script of that system's shell, a service and an agent's program started and stopped, each with what it had started; and a service and an agent's kept program going on without the daemon and found again by the next. No real agent's program and no wall has been run there. The window's program has been built there by that system's own toolchain and run where it opens no window (on 2026-11-21): asked what it takes, and told to start nothing at an address where nothing answered, which it said in a sentence before it ended; no window of it has been seen there. The suites have been built and run there too, by hand, on that machine and by that system's own toolchain, on 2026-11-19 and again on 2026-11-20: that second day every one of the 2,047 tests compiled for Windows passed, among them the runner's whole suite and nearly all of the API suite's, with a card worked, reviewed and merged by a fleet and the daemon stopped and started in the middle of each, its agents' programs a stand-in that is a program on every system. 218 fewer tests are compiled there than the 2,265 that run on Linux: what needs a wall, the tests of packages and of sign-ins whose stand-ins are files of a Unix shell, the command line's tests that start the real program as a daemon of its own and stop it with a signal, and three modules of the tooling's ([docs/build-times.md](build-times.md), *Run on Windows*, has each crate and each reason). No gate runs anything there, so that says what held on those days. The suites played the other ways they are to hold (every project in the factory's own journal, as a factory an earlier program made keeps them; each play of the runner's suite a project's with a journal of its own; whatever waits for a database kept by one commit; and the journal's own suite with every piece of work kept by a commit of its own): by `cargo xtask ways`, which is asked for before a change to where anything is kept and by the hosted run after its gate. No gate plays them: the gates play every suite as a daemon is, a project that is added having a journal of its own. |
 | **Written for, and never run** | macOS, and on Windows everything the row above does not name. The code avoids what is particular to one system; the workflow that would build and test it on either has never been run, and no test has been run on macOS. That the application and its tests would compile for both is checked from Linux, by hand, which says nothing of what any of it does there ([docs/build-times.md](build-times.md), *Checked for other systems, from this one*). A package for each: what one is called, what is in it and what its page says on each system are functions played on Linux (`xtask/tests/suite/systems.rs`, `package.rs`, `zip.rs`, `sha256.rs`; that it carries the notices of the libraries it is built from, made from what is locked now, `notices.rs` and `noticed.rs`), and one for Windows has been made on Linux and read back there; none has been made on Windows or on macOS, the workflow that would make and release them has never been run, and macOS's own `tar` has never been asked what the tooling asks it. What starts a program for the factory, waits for it and says how it ended is the program itself on every system, with no shell. Stopping a program and everything it started on Windows is a job object, held by what started the program, and a stop is an ending: nothing is asked first ([below](#what-is-not-held-yet), *Systems*). |
-| **Not built** | An installer for any system, and anything signed: a package is a folder to unpack, and Windows and macOS each ask before they start a program from one. An application for macOS (a bundle, with its icon): the window there is a plain program started from a terminal. The icon in the Windows programs. Asking a program to stop on Windows, before it is ended. A wall on macOS or Windows, and one around anything but an agent's program: a command a blueprint runs, or a service, runs as you ([protected.md](protected.md)). Hosting a library of documents on the web (it is written out as pages for a host of your own). Comparing two running services request by request. [docs/roadmap.md](roadmap.md) has all of it. |
+| **Not built** | An installer for any system, and anything signed: a package is a folder to unpack, and Windows and macOS each ask before they start a program from one. An application for macOS (a bundle, with its icon): the window there is a plain program started from a terminal. The icon in the Windows programs. Asking a program to stop on Windows, before it is ended. A wall on macOS or Windows, and one around anything but an agent's program: a command a behaviour runs, or a service, runs as you ([protected.md](protected.md)). Hosting a library of documents on the web (it is written out as pages for a host of your own). Comparing two running services request by request. [docs/roadmap.md](roadmap.md) has all of it. |
 
 What the first row rests on. Each is a test of the gate
 (`cargo xtask check`, which every change passes before it is landed),
@@ -40,8 +40,8 @@ named by its file under
   a stage takes its cards in the order its row says, the highest
   priority first where it says so, as many at once as it says and
   never more than its agents can take, and reviews them with a
-  blueprint of its own while another stage has the fleet's (`api`:
-  `pooled.rs`, `councils.rs`; `blocks`: `ranked.rs`; `studio`:
+  behaviour of its own while another stage has the fleet's (`api`:
+  `pooled.rs`, `councils.rs`; `studio`:
   `rows.rs`);
   and what a project's `segments` lays into a round or about a review
   is done there, a command before the commit and a label's cards to one
@@ -143,81 +143,80 @@ named by its file under
   worked with each of its agents asked once whichever turn is in hand,
   of a round of seven things stopped wherever its fifth level is, and of
   a rollout through
-  a slot, against the fleet (`api`: `simulated.rs`, `seated.rs`, `segmented.rs`, `rounded.rs`); and the runner by itself, a small blueprint
-  for each way a run can go, stopped at every place it passes, two ways,
-  and a second time (`conductor`: `anywhere.rs`, with the plays in
-  `plays.rs`, `begun.rs`, `below.rs` and `answered.rs`; `waited.rs`).
-  Among them: an apply that comes to something while it is being
-  stopped (by a call or a spawn of what started it, a step of another
-  tree, and somebody asking) waits for the stop and starts it anew; and
-  something stopped with others under it has all of them called off
-  before any is taken down (`conductor`: `meets.rs`, `cut_first.rs`);
-  and what is ended begins nothing more, so that an event waiting
-  behind a run an apply cuts is handled once the steps have run again,
-  and a step whose action had ended as its run was cut is written as
-  it ended, while one cut before its action began does not begin it
-  (`conductor`: `called_off.rs`); and what is applied over something
-  running is the text as it was read where that had its turn, so that
-  a step asking for its child, the look below and somebody asking by
-  name do not take it back from a text applied in that moment
-  (`conductor`: `in_turn.rs`).
-  Every word of the language is
-  in a case that is read, laid out and refused written wrongly, and in a
-  blueprint that is played and stopped (`blueprint` and `conductor`:
-  `held.rs`). A step whose journal shut as it asked something of it
-  writes no failure of its own in its log (`conductor`: `refused.rs`).
-- **One bot** says what the factory's blueprints say, a failure is said
+  a slot, against the fleet (`api`: `simulated.rs`, `seated.rs`, `segmented.rs`, `rounded.rs`); and the runner by itself, a small behaviour
+  of the suite's own for each feature it has, each reached from a
+  decision, a decision's field or a meta field, stopped at every place it
+  passes, two ways (`conductor`: `anywhere.rs`, with the plays in
+  `plays/`; the table of features is in `docs/working/restarts.md`).
+  Among them: what asks for something while it is being stopped (a call
+  or a start of the parent that stopped it, a step of another tree,
+  somebody asking) waits for the stop and starts it anew (`plays/`
+  `meets.rs`); what a decision leaves behind, and what takes in nothing
+  once it was called off (`left.rs`); and runs that take turns, each
+  judging an event when its turn comes (`turns.rs`). A run a behaviour
+  decides is begun, shown and ended as its answer says, and an answer
+  that cannot be read is refused with why (`conductor`: `behaved.rs`;
+  `behaviour`: `read.rs`).
+- **One bot** says what the factory's behaviours say, a failure is said
   there once, and its commands are done as whoever asked and refused a
   key that holds less (`api`: `commanded.rs`, `spoken.rs`).
-- **Versions.** Each blueprint that ships says its version, and a version
-  is one meaning (`api`: `versions.rs`), and is held to the lines it has, so
-  that none grows back into what the fleet was cut out of (`api`: `lines.rs`). A running tree goes on with what
-  it reached until somebody applies saying `--take`, and is put back with
-  `--back` (`cli`: `moved.rs`). Whether what is
-  running holds its blueprints or follows them is a setting of the
-  factory, and a blueprint that ships is made a project's own with
-  `mw own` (`api` and `cli`: `texts.rs`).
-- **Forks.** A project's own copy of a blueprint that ships is a fork
-  of it, and what it was forked from is kept as it is made: which
-  blueprint, the version, that text to the letter, who and when; said
-  as it is made and as it is taken away; still read after the program
-  brings another version and the daemon is started again; never made
-  up for a fork an earlier program made; gone with the fork, wherever
-  a daemon is stopped as one is taken away; handed to nobody who may
-  not read the project's files (`api`: `forked.rs`; `conductor`:
-  `forked.rs`). It goes into a copy of the factory and with a project
-  moved to a journal of its own (`api`: `forked.rs`, `moved.rs`;
-  `runs`: `moved.rs`). A fork's summary says what it was forked from,
-  where it differs by param, step and handler, and how the default has
-  moved since, the same for a fork laid out another way, and one that
-  ships says how what it does is changed (`blueprint`: `forked.rs`,
-  `differs.rs`; `api`: `summarised.rs`); `mw explain` and `mw own
-  --say` print the same parts (`cli`: `texts.rs`). In the client,
-  forking from a blueprint's page and going back behind a question are
-  looked at by a check that is run by hand (`ui/scripts/forked.mjs`;
-  the client's `forked.test.ts`).
-- **A project's own blueprints are kept by the factory**, in its own
-  data folder and never in the project's: a fork, the fleet's blueprint
-  and an example are written there, read, followed and vouched for as
-  files of the project's named `@blueprints/...`, and a project that says
-  nothing reads none of its repository's files as its own, a project
-  from before among them; a folder of the repository is read too, before
-  it, where the project says so, and a name in both is read from neither
-  (`api`: `blueprinted.rs`, `named.rs`, `forked.rs`, `texts.rs`;
-  `texts`: `folders.rs`). It goes into a copy of the factory, into the
-  Trash with its project and back, and away with it for good; a
-  project moved to a journal of its own reads it where it was; what a
-  folder of a repository holds is moved in by one asking, with what each
-  fork was forked from (`api`: `blueprinted.rs`, `environs.rs`,
-  `moved.rs`); what was vouched for of a folder a project from before
-  read is let go once, with the note an instance had of it gone in that
-  start (`api`: `blueprinted.rs`). In the client, where a project keeps
-  them is said and chosen from the gear of its page, and moved in from
-  there; its own are listed under its Blueprints in the side panel with
-  what each links, a new one is made from there and from the gear, and
-  where one is said leads back to that list, looked at by checks run by
-  hand (`ui/scripts/blueprinted.mjs`, `lists.mjs`, `forked.mjs`; the
-  client's `blueprinted.test.ts`, `ownmade.test.ts`).
+- **Behaviours that ship.** The core in Rust, each case by case: the
+  card's round and what it calls, the review, the three stages, the
+  merges and the router, rerouting, and the board, the fleet and a
+  project's setting up (`behaviours`: `round.rs`, `review.rs`,
+  `stages.rs`, `merged.rs`, `rerouting.rs`, `fleeted.rs`), each found by
+  its name and version (`behaviour`: `shipped.rs`); the rest written as
+  JavaScript, each loading and holding its cases under the name of the
+  blueprint it took the place of (`api`: `hostscripts.rs`,
+  `shippedjs.rs`; `modules`: `scripts.rs`). A new factory's project given
+  everything it may start with runs no blueprint through a card worked,
+  reviewed and merged (`api`: `setups.rs`).
+- **A behaviour of your own**, written as JavaScript or as a WebAssembly
+  module: loaded with its meta checked and its cases run, refused with a
+  sentence for each fault, kept as a version and made current, listed,
+  shown and asked once with a view (`modules`: `said.rs`, `kept.rs`,
+  `modules_own.rs`; `api`: `scripted.rs`; `cli`: `behaved.rs`); held to
+  its fuel, memory and time, and reaching no file, network, clock or
+  chance of the machine's (`modules`: `sandboxed.rs`); saying everything
+  a blueprint could say of itself (`api`: `ownscript.rs`); and brought by
+  a package, kept by the version it was installed with (`modules`:
+  `brought.rs`). One saved in a followed project's folder is loaded as
+  the project's own, and one saved so that it does not load leaves the
+  last that did (`api`: `ownscript.rs`). A judge a project writes
+  itself, and the councils written as JavaScript, are played as the
+  runner plays any (`api`: `ownjudge.rs`; `modules`: `councils.rs`).
+- **One that ships made a project's own.** Each name a project could fork
+  as a blueprint, given a behaviour of the project's own while the
+  factory runs: what is in hand finishes as it began, what stands keeps
+  its version until it is taken, and what ships is given back (`api`:
+  `replacing.rs`, `replaced.rs`); the round, its work, the review and a
+  stage replaced while a card is under way come out the same wherever
+  the daemon is stopped (`api`: `simulated/replaced.rs`).
+- **An upgrade from a program that ran blueprints.** A factory the
+  program before this left, with its databases, the files of the turns
+  it cut and its project's repository, is carried as this program starts
+  to the behaviours of each name; the project's own fleet blueprint
+  hands up what it started; every card is worked, reviewed and merged
+  with nothing failed; and a project's own text under a behaviour's name
+  is said once to be run no longer (`api`: `upgraded.rs`). It was also
+  played by hand on the data of 0.1.0 itself, for this release
+  ([docs/upgrading.md](upgrading.md)).
+- **A project's settings as files**: written in one order, read strictly
+  with each refusal naming its line (`settings`: `file.rs`); written from
+  the rows and applied to them as one write, followed as they are saved,
+  and held through a stop at every place of an apply (`api`:
+  `mirrored.rs`, `simulated/applied.rs`; `cli`: `mirrored.rs`).
+- **A card's own review policy**, over its column's a field at a time,
+  taken up as it changes, and set by whoever may change the card
+  (`deciding`: `policy.rs`; `api`: `carded.rs`), with a council given to a
+  card in work and changed between marks played stopped anywhere (`api`:
+  `simulated/policied.rs`).
+- **How a stage merges.** Each card as it passes or a train gated once,
+  a card routed by hand, a train cancelled, a merge taken back, and a
+  routing rule changed under each `reroute` (`api`: `merging.rs`,
+  `reverted.rs`, `rerouted.rs`; `behaviours`: `merged.rs`), and the
+  trains and reroutes played stopped at every place (`api`:
+  `simulated/trained.rs`, `simulated/rerouted.rs`).
 - **A project's Git page.** A project whose folder is a git repository
   of its own is said to be one, and its repository is handed to whoever
   may read the project: the branch its folder is on and how it stands
@@ -313,8 +312,8 @@ named by its file under
   them beside the environments, and each in an environment's drawer, are
   looked at by a check that is run by hand (`ui/scripts/flags.mjs`; the
   client's `flags.test.ts`).
-- **A project's pipelines.** A project's own blueprints under
-  `pipelines/` run as the rows of its `triggers` table say: by hand, as a
+- **A project's pipelines.** What the rows of a project's `triggers`
+  table name runs as they say: by hand, as a
   card comes to a column, as a branch moves, so long after the last run
   and at a time of day; one asked for under a key another runs under
   waits for that one; somebody who asks by hand runs one only where they
@@ -325,8 +324,8 @@ named by its file under
   whoever wrote the row is not one the rule names (`api`:
   `pipelines.rs`, `pipelined.rs`; `deciding`: `triggered.rs`); one asked
   for by hand and stopped anywhere runs once (`api`: `triggering.rs`).
-  Every run has a page of its own with an address, its stages in the
-  order of its blueprint's graph, and a project's pipelines a page with
+  Every run has a page of its own with an address and its steps, and a
+  project's pipelines a page with
   Run and their latest runs, looked at by a check that is run by hand
   (`ui/scripts/pipelines.mjs`; the client's `staged.test.ts`,
   `pipelines.test.ts`).
@@ -348,11 +347,10 @@ named by its file under
   Decline, and a run that waits has them on its own page too, looked at
   by checks that are run by hand (`ui/scripts/asked.mjs`, `goahead.mjs`;
   the client's `asked.test.ts`, `goasked.test.ts`).
-- **Comparing.** One blueprint started several ways, each thing kept to
+- **Comparing.** One behaviour started several ways, each thing kept to
   its way, and what came of it counted by the way (`api` and `cli`:
   `compared.rs`); a way held to an earlier version (`comparisons`:
-  `compared.rs`); a way that reads other words where a file is linked
-  (`api`: `prompted.rs`); a gradual rollout, a new setup's share of the
+  `compared.rs`); a gradual rollout, a new setup's share of the
   cards grown by a rule of its user's while its cards are sent back no
   more often than the usual one's and held where they are, said each time
   with why, and stopped anywhere (`kernel`: `rolled.rs`; `comparisons`:
@@ -360,62 +358,35 @@ named by its file under
   is run as it is written here, on the built-in assistant and with a
   stand-in agent (`cli`: `written.rs`, `researched.rs`; `api`:
   `examples.rs`).
-- **Plain blueprints.** No expression in a blueprint that ships calls a
-  function, does arithmetic or chooses: what is decided is a building
-  block in Rust with a table of cases (the gate `plain`; `conductor`:
-  `plainly.rs`). A list a blueprint keeps is changed an entry at a time
-  (`keep`, `drop`; `conductor`: `state.rs`).
 - **By project.** A handler or a `wait` that says no `scope` hears its
   own project's events and the factory's own, and every project's only
   by saying `scope: fleet`, stopped at every place and started again
   (`conductor`: `whose.rs`); everything said of a card taken to done, a
   feature planned and accepted, an agent answering in a project's
-  channel and a comparison counting is that project's, and an apply
-  warns of a handler that will hear nothing and goes ahead (`api`:
-  `whose.rs`; `cli`: `heard.rs`). Where somebody has read to among the
+  channel and a comparison counting is that project's (`api`:
+  `whose.rs`). Where somebody has read to among the
   events is text handed out and taken back as it was (`api`:
   `followed.rs`).
-- **In an editor of your own.** A file called `<name>.bp.yml` and the
-  schema `mw schema` prints, which every blueprint that ships fits
-  (`api`: `schema.rs`).
 - **Inside an argument.** An action says what is written inside one of
   its arguments, each key and each of a key's few words with a
-  sentence, and what the editor explains and offers there, `mw actions`,
-  the schema and the notes' table are made from that; nothing is
-  checked by it. What a table's declaration, a reading of its rows and
-  a service's health check say is held, word for word, to the code that
-  reads those words (`blueprint`: `inside.rs`; `studio`: `inside.rs`;
-  `hosting`: `services.rs`; `api`: `inside.rs`, `contract.rs`; `cli`:
+  sentence, and `mw actions` and the guide's table are made from that;
+  nothing is checked by it. What a table's declaration, a reading of its
+  rows and a service's health check say is held, word for word, to the
+  code that reads those words (`behaviour`: `inside.rs`; `studio`: `inside.rs`;
+  `hosting`: `services.rs`; `api`: `inside.rs`; `cli`:
   `usage.rs`; the client's `within.test.ts`). In the client it is looked
   at by a check that is run by hand (`ui/scripts/within.mjs`).
-- **Examples.** Every word says what it is for and every word, and
-  every action a person writes, is shown by a whole blueprint that
-  reads, is laid out as the formatter lays it out and checks with no
-  warning (`blueprint`: `shown.rs`; `api`: `exampled.rs`); the editor's
-  card about a word pointed at shows it (the client's `within.test.ts`).
-  The Reference, a page of all of it, was taken out with the other tools
-  made for blueprints.
+- **Examples.** Every behaviour of an example loads and answers its own
+  cases, and each does what its guide says (`api`: `examples.rs`); the
+  README's behaviours are loaded and played as it says (`api`:
+  `readme.rs`).
 - **A project's behaviours.** What runs in a project is one list, a
   behaviour a row with its version, what it is written in, its settings
   as the project has them, its instances and its latest runs, and how
-  many blueprints run there as texts (`api`: `ran.rs`); in the client a
+  many blueprints from before run there still (`api`: `ran.rs`); in the client a
   project's Behaviours page that follows what begins and ends there (the
   client's `behaviourlist.test.ts`; `ui/scripts/behaviours.mjs`, run by
   hand).
-- **In plain words.** A blueprint is said for somebody who does not
-  write them, by one function of its text and of what each action and
-  event says of itself: what it is, makes, does, hears and may do, with
-  a command it runs and a secret it reaches marked, the same for a text
-  laid out another way (`blueprint`: `summary.rs`, with a case for each
-  part; the client's `summary.test.ts`). Every blueprint that ships
-  comes to one with no blank, no action's name and no value as its text
-  writes it; it is handed to whoever may read blueprints and nobody
-  else, for a text that is sent and for a blueprint by name, and making
-  one says and changes nothing (`api`: `summarised.rs`). `mw explain`
-  prints it, and says a file from its text alone where there is no
-  daemon (`cli`: `explained.rs`). In the client it is a blueprint's
-  Summary, looked at by a check that is run by hand
-  (`ui/scripts/summary.mjs`).
 - **A tab shown again.** A tab that another was shown over is drawn
   again as it was left, from what it last read and read again behind:
   scrolled where it was, the same view of it, what was unfolded, and
@@ -439,19 +410,6 @@ named by its file under
   whoever may read them, and where the factory keeps its data to whoever
   manages it and nobody else (`api`: `about.rs`; the client's
   `about.test.ts`; `ui/scripts/about.mjs`, run by hand).
-- **Which runs which.** The blueprints that ship are listed as what
-  somebody applies and, under each, its parts: which is which is worked
-  out from the texts and from what each action says it reaches, by one
-  function with its cases (`blueprint`: `names.rs`; `texts`:
-  `listed.rs`), and nothing is renamed or moved. Every blueprint that
-  ships, with what the packages bring, is one somebody applies or a
-  part of one, and those applied are the ones meant, each said with
-  why; the list of blueprints hands what each runs, and a part's
-  summary says what it is a part of (`api`: `listed.rs`; `cli`:
-  `explained.rs`). The client's list, its counts and what its box finds
-  are the same functions, held with the daemon's to one table of cases
-  (the client's `blueprintlist.test.ts`), and are looked at by a check
-  that is run by hand (`ui/scripts/lists.mjs`).
 - **Who may do what.** A credential does only what it holds, by each way
   in (`api`: `held.rs`, `access.rs`, `authority.rs`); a fleet's row gives
   an agent nothing that whoever wrote the row does not hold, and a stage
@@ -549,8 +507,7 @@ named by its file under
   its people's groups and pins, a copy and the Trash go on with it as it
   is called now. It is refused while it is archived, while something
   running finds it by its name, and while an agent is asked something
-  in an open one; the rename and its saying are one write (`talk`:
-  `renamed.rs`; `api`: `renamed.rs`; `cli`: `renamed.rs`; the client:
+  in an open one; the rename and its saying are one write (`api`: `renamed.rs`; `cli`: `renamed.rs`; the client:
   `renamed.test.ts`, `scripts/renamed.mjs`).
   A channel's details (what it is called and what it says it is for,
   under its head) are the first part of its Channel tab in the Tools
@@ -804,8 +761,7 @@ named by its file under
   may press it, or as pressed, by whom and when, following each press
   with nothing read again (`cardactions.test.ts`, `scripts/pressed.mjs`).
 - **A mistake is answered with where and what was meant**, for the ones
-  made on a first day (`blueprint`: `check.rs`, `placed.rs`; `api`:
-  `refused.rs`).
+  made on a first day (`api`: `refused.rs`).
 - **What is attached to a card, or any record** (a picture, a video, a
   log): added by whoever may change the record, by the route, `mw record
   attach` and a blueprint's `record.attach`, listed and read by whoever
@@ -854,7 +810,7 @@ named by its file under
   fleet's `agents` row names it (`prompt`), read as it was vouched for: a
   change written through the factory taken up, one written outside it
   not, and one the project has none of refused saying where it is
-  written (`api`: `ownprompt.rs`; `conductor`: `linked.rs`).
+  written (`api`: `ownprompt.rs`).
 - **An agent moved to another project**, or to none, from its line on
   the Agents page or with `mw agent move`, by whoever may change agents
   and holds what it holds: nothing else of it changes (one stopped stays
@@ -944,7 +900,7 @@ named by its file under
   other side by side. A plan that does not fit the board is refused
   whole, an agent's moving it on accepts nothing, and one being taken up
   when the daemon stops comes to the same cards once (`api`:
-  `featured.rs`; `studio`: `gathered.rs`). The step of the first run
+  `featured.rs`; `deciding`: `gathered.rs`). The step of the first run
   that does it is run as it is written, with a stand-in that plans
   (`cli`: `written.rs`).
 - **The notes of each release** come with the program, as one file
@@ -1032,7 +988,7 @@ is never given; `journal`: `given.rs`), and the numbers of two projects'
 events say nothing of their order. What is kept for what runs already says
 whose it is, project by project, in the one file it is all kept in, and a
 handler's place says which journal it is a place in (`runs`: `apart.rs`,
-`places.rs`, `before.rs`; `conductor`: `costs.rs`). A project that is
+`places.rs`, `before.rs`). A project that is
 added has a journal of its own beside the factory's, a file with a
 thread of its own, which a copy of the factory takes with it, every
 file as it was at one moment whatever was being written
@@ -1044,11 +1000,10 @@ does not hold another up (`api`:
 `apart.rs`; the runner's plays are played for a project with a journal
 of its own where that is asked for, `conductor`: `anywhere.rs` by
 `cargo xtask ways own`, which no gate runs).
-What that conductor keeps beside its rows (which texts its trees are
-held to, what was vouched for them, what a handler last read on a timer)
-is in the project's file too, and what a program from before kept in the
-factory's for it is brought over once (`conductor`: `beside.rs`; `api`:
-`apart.rs`; `comparisons`: `compared.rs`). A
+What that conductor keeps beside its rows (what a handler last read on a
+timer) is in the project's file too, and what a program from before kept
+in the factory's for it is brought over once (`api`: `apart.rs`;
+`comparisons`: `compared.rs`). A
 project of a factory from before stays in the factory's file until its
 owner has it moved apart (`mw apart`, asked of a factory that is
 stopped): what is kept of what was run for it goes to a file of its own,
@@ -1063,10 +1018,10 @@ same asking (`runs`: `moved.rs`; `studio`: `moved.rs`; `agents`:
 `moved.rs`; `api`: `moved.rs`, `whole.rs`; `journal`: `every.rs`). What one conductor asks of
 another waits until that one has taken up what it keeps, and one can be
 stopped and started while the others run, though nothing asks for that
-yet (`conductor`: `alone.rs`; `comparisons`: `compared.rs`). An event
+yet (`conductor`: `plays/alone.rs`; `comparisons`: `compared.rs`). An event
 an instance of one project says naming another is kept in that other's
 journal and said once wherever the daemon is stopped (`conductor`:
-`elsewhere.rs`). What a project's service and router say of themselves
+`plays/whose.rs`). What a project's service and router say of themselves
 is kept with what else is said of the project, in one order, and what is
 only passed on goes out with what is kept of the same thing (`hosting`:
 `services.rs`; `journal`: `every.rs`). A project
@@ -1088,7 +1043,7 @@ text to hand back (`journal`: `every.rs`; `api`: `journals.rs`). A
 handler and a `wait` hear from their own project's journal and the
 factory's, or from every one, with a place in each, a journal made
 while a handler listens or has something in hand among them
-(`conductor`: `several.rs`). An id is a name and nothing is read out of one,
+(`conductor`: `plays/whose.rs`, `plays/waits.rs`). An id is a name and nothing is read out of one,
 a record's excepted (`shop-12`). How the data folder is laid out is the
 program's own. [docs/blueprints.md](blueprints.md) (*Events*) and
 [docs/architecture.md](architecture.md) (*A journal for each
@@ -1109,10 +1064,12 @@ project*) say the whole of it.
   `letgo.rs`; `cli`: `kept_logs.rs`; the client: `logskept.test.ts`,
   `gave.test.ts`, `scripts/logs.mjs`).
 
-Nothing is promised yet about carrying data, or blueprints you write, from
-one version to the next. What a blueprint can depend on is written down in
-[contract/offered.txt](../contract/offered.txt), and every time that is broken
-it is recorded, with the reason, in [contract/broken.txt](../contract/broken.txt).
+Nothing is promised yet about carrying data, or behaviours you write, from
+one version to the next. A factory 0.1.0 made is carried to this one, and
+what does not carry is said in [docs/upgrading.md](upgrading.md). The pages
+the program writes of itself are held to [contract/docs.txt](../contract/docs.txt),
+and every one taken away is recorded, with the reason, in
+[contract/docs-broken.txt](../contract/docs-broken.txt).
 The steps each database's tables are made by are held to what they were
 the same way ([contract/steps.txt](../contract/steps.txt)): one is only ever
 added after the last, and a factory handed a program whose steps are not
