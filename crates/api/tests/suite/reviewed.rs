@@ -28,7 +28,7 @@ steps:
 pub(crate) fn fleet() -> Value {
     json!({
         "agents": [{ "title": "worker", "role": "worker", "count": 1, "adapter": "writer" }],
-        "stages": [{ "title": "work", "column": "ready", "does": "work", "role": "worker", "pass": "staging" }],
+        "stages": [{ "title": "work", "column": "ready", "does": "work", "asks_first": "channel", "role": "worker", "pass": "staging" }],
     })
 }
 

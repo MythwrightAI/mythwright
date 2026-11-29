@@ -6,7 +6,7 @@ use serde_json::{Map, Value, json};
 
 use super::{Board, COLUMN, Item, Through, item, own_among, told_as};
 use crate::collections::{Record, Say};
-use crate::models::{CARD, Card, POLICY};
+use crate::models::{ASKS, CARD, Card, POLICY};
 
 /// Fields of a card that can be changed without moving it.
 #[derive(Clone, Debug, Default)]
@@ -143,8 +143,9 @@ impl Board {
         let mut held = Map::new();
         let had = card.data();
         for (name, value) in changes.more {
-            // Its own review policy is set by name, as what its board keeps beyond a card's own is.
-            let policy = POLICY.contains(&name.as_str());
+            // Its own review policy, and where what its worker asks goes, are
+            // set by name, as what its board keeps beyond a card's own is.
+            let policy = POLICY.contains(&name.as_str()) || ASKS.contains(&name.as_str());
             if CARD.has(&name) && !policy {
                 let how = if name == COLUMN { "move the card to change it" } else { "change it by its name" };
                 return Err(Error::invalid(own_among(&name, "changed", how)));

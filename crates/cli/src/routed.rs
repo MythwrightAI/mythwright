@@ -56,6 +56,35 @@ pub async fn review(client: &Client, args: &Args) -> Result<(), String> {
     Ok(())
 }
 
+/// `board asks`: where what a card's worker asks or reports for a person
+/// goes, a field at a line, each with where it comes from, and who leads
+/// the card now.
+pub async fn asks(client: &Client, args: &Args) -> Result<(), String> {
+    let id = args.need(2, "the card")?;
+    let laid = client.get(&format!("/api/board/items/{}/asks", encode(id))).await?;
+    show(client, &laid, || {
+        let stage = laid["stage"].as_str().map(|stage| format!(" (worked in {stage})")).unwrap_or_default();
+        let mut lines = vec![format!("what {id}'s worker asks or reports for a person{stage}:")];
+        for cell in laid["cells"].as_array().into_iter().flatten() {
+            let from = match cell["from"].as_str() {
+                Some("card") => "this card's",
+                Some("column") => "its column's",
+                _ => "the default",
+            };
+            let wrong = cell["wrong"].as_str().map(|why| format!(" ({why})")).unwrap_or_default();
+            lines.push(format!("  {:<11} {:<8} {from}{wrong}", text(cell, "name"), text(cell, "value")));
+        }
+        let lead = match (laid["lead"].as_str(), laid["lead_is"].as_str()) {
+            (Some(lead), Some("follows")) => format!("{lead}, which follows its comments"),
+            (Some(lead), _) => format!("{lead}, which it is given to"),
+            (None, _) => "nobody".to_string(),
+        };
+        lines.push(format!("  its lead is {lead}"));
+        lines.join("\n")
+    });
+    Ok(())
+}
+
 /// `board diff <card> [--whole]`: what a card's work changed on its own
 /// branch, its commits and git's summary, and with `--whole` the change
 /// itself; `board talking <card>`: which agents follow what is said on it;

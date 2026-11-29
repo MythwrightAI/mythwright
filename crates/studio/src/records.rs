@@ -68,7 +68,15 @@ pub(crate) struct Saying<'a> {
     /// for it ([`Records::answer`]): who it is said by is not asked
     /// whether they may change the record.
     pub answered: bool,
+    /// The agents it asks by naming them, where a behaviour's step says it
+    /// for an agent (`record.ask` with `naming`): kept with it, so that
+    /// what is said on a card asks them (`kernel::talked::Speaker::Asking`).
+    pub naming: &'a [String],
 }
+
+/// What something said on a record keeps of the agents it asks by naming
+/// them ([`Saying::naming`]).
+pub const NAMING: &str = "naming";
 
 /// The most that is said on a record at once.
 const MAX_SAID: usize = 16 * 1024;
@@ -371,7 +379,16 @@ impl Records {
     ) -> Result<(Record, u64)> {
         self.say_on(
             id,
-            Saying { body, public: false, anchor: None, once: None, asker: None, parent, answered: false },
+            Saying {
+                body,
+                public: false,
+                anchor: None,
+                once: None,
+                asker: None,
+                parent,
+                answered: false,
+                naming: &[],
+            },
             by,
             through,
         )
@@ -396,7 +413,16 @@ impl Records {
         Ok(self
             .say_on(
                 id,
-                Saying { body, public, anchor, once: None, asker: None, parent: None, answered: false },
+                Saying {
+                    body,
+                    public,
+                    anchor,
+                    once: None,
+                    asker: None,
+                    parent: None,
+                    answered: false,
+                    naming: &[],
+                },
                 by,
                 through,
             )
@@ -418,14 +444,15 @@ impl Records {
         by: &Principal,
         through: Option<&Through>,
     ) -> Result<(Record, u64)> {
-        let saying = Saying { body, public, anchor, once: None, asker: None, parent, answered: false };
+        let saying =
+            Saying { body, public, anchor, once: None, asker: None, parent, answered: false, naming: &[] };
         self.say_on(id, saying, by, through).await
     }
 
     /// What every way of saying something on a record comes to, of what
     /// [`Saying`] says: what a behaviour's step that says which saying it is
     /// (`once`) says is kept with that, so that the step done again finds it
-    /// ([`Records::said_once`]). What is said, and the number it was said at.
+    /// ([`Records::once_at`]). What is said, and the number it was said at.
     pub(crate) async fn say_on(
         &self,
         id: &str,
@@ -433,7 +460,7 @@ impl Records {
         by: &Principal,
         through: Option<&Through>,
     ) -> Result<(Record, u64)> {
-        let Saying { body, public, anchor, once, asker, parent, answered } = saying;
+        let Saying { body, public, anchor, once, asker, parent, answered, naming } = saying;
         let (collection, record) = match self.collections.record(id).await {
             Ok(found) => found,
             // Whoever may change neither kind of record is not told
@@ -483,6 +510,9 @@ impl Records {
         if let Some(asker) = asker.filter(|asker| !asker.is_empty()) {
             data["asker"] = json!(asker);
         }
+        if !naming.is_empty() {
+            data[NAMING] = json!(naming);
+        }
         if let Some(parent) = parent {
             data[crate::replied::PARENT] = json!(self.placed_under(&record, parent).await?);
         }
@@ -503,12 +533,12 @@ impl Records {
         Ok((record, said.seq))
     }
 
-    /// Whether something said on `record` already says it is the saying
-    /// `once` names: a step done again after a stop looks here before it
-    /// says it a second time. Of what was said in its project lately, the
-    /// newest first: a step under way when the daemon stopped said what it
-    /// said a moment before.
-    pub(crate) async fn said_once(&self, record: &str, once: &str) -> Result<bool> {
+    /// The number of what was said on `record` that already says it is the
+    /// saying `once` names, where something does: a step done again after
+    /// a stop looks here before it says it a second time. Of what was said
+    /// in its project lately, the newest first: a step under way when the
+    /// daemon stopped said what it said a moment before.
+    pub(crate) async fn once_at(&self, record: &str, once: &str) -> Result<Option<u64>> {
         let project = self.collections.record(record).await?.1.project;
         let lately = journal::EventQuery {
             topics: COMMENTED.into(),
@@ -517,10 +547,13 @@ impl Records {
             ..Default::default()
         };
         let said = self.journal.of(Some(&project)).read(lately).await?;
-        Ok(said.iter().any(|event| {
-            event.data.get("id").and_then(Value::as_str) == Some(record)
-                && event.data.get(ONCE).and_then(Value::as_str) == Some(once)
-        }))
+        Ok(said
+            .iter()
+            .find(|event| {
+                event.data.get("id").and_then(Value::as_str) == Some(record)
+                    && event.data.get(ONCE).and_then(Value::as_str) == Some(once)
+            })
+            .map(|event| event.seq))
     }
 
     /// One record, by its id.

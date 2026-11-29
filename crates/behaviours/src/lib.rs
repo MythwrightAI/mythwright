@@ -31,6 +31,7 @@
 
 pub mod agent;
 pub mod arrangement;
+pub mod asks;
 pub mod board;
 pub mod cards;
 pub mod councils;
@@ -112,19 +113,23 @@ pub const SCRIPTS: &[(&str, &str)] = &[
 /// an instance begun under one goes on, with what it keeps. Each began
 /// what it said for each of a list as a decision of its own (`fire-1`, …),
 /// which a run begun so goes on with.
-pub const WAS: &[(&str, &str)] = &[("std/pipeline", "5"), ("std/plan", "5"), ("std/feature", "6")];
+pub const WAS: &[(&str, &str)] =
+    &[("std/pipeline", "5"), ("std/plan", "5"), ("std/feature", "6"), ("std/told", "6")];
 
 /// Adds every behaviour that ships in Rust to `into`.
 pub fn register(into: &mut Shipped) {
     into.add(Arc::new(review::Review::default()));
     into.add(Arc::new(review::Review::was()));
     into.add(Arc::new(round::behaviour()));
+    into.add(Arc::new(round::was()));
     into.add(Arc::new(work::behaviour()));
+    into.add(Arc::new(work::was()));
     into.add(Arc::new(turn::behaviour()));
     into.add(Arc::new(keep::behaviour()));
     into.add(Arc::new(send::behaviour()));
     into.add(Arc::new(run::behaviour()));
     into.add(Arc::new(working::behaviour()));
+    into.add(Arc::new(working::was()));
     into.add(Arc::new(reviewing::behaviour()));
     for was in reviewing::was() {
         into.add(Arc::new(was));
@@ -148,9 +153,12 @@ pub fn register(into: &mut Shipped) {
     into.add(Arc::new(arrangement::behaviour()));
     into.add(Arc::new(fleet::behaviour()));
     into.add(Arc::new(board::behaviour()));
-    into.add(Arc::new(board::was()));
+    for was in board::was() {
+        into.add(Arc::new(was));
+    }
     into.add(Arc::new(project::behaviour()));
     into.add(Arc::new(later::behaviour()));
+    into.add(Arc::new(asks::behaviour()));
 }
 
 /// Every behaviour that ships.

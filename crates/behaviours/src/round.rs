@@ -26,7 +26,7 @@ use serde_json::{Map, Value, json};
 use crate::stepped::{Did, Stands, Steps, ended, meta, number, shown, takes, truthy};
 
 pub const NAME: &str = "std/lane-round";
-pub const VERSION: &str = "16";
+pub const VERSION: &str = "17";
 
 pub fn behaviour() -> Stands {
     let (text, int, flag) = (
@@ -39,6 +39,14 @@ pub fn behaviour() -> Stands {
         ("project", "text", None, "The project it works in."),
         ("item", "text", None, "The card's id."),
         ("channel", "text", text(""), "Where to report; nowhere if empty."),
+        (
+            "posts",
+            "text",
+            text("turn"),
+            "Who says what its agent ends with and what the round leaves for a person: `turn`, its agent's \
+             turn and the round, in `channel`, as always; `card` or `channel`, whatever asked for the round, \
+             on the card first or in the channel first, from what the round gives out.",
+        ),
         ("agent", "text", text(""), "Which agent; whoever the card's conversation was held with, if empty."),
         ("role", "text", text(""), "With no `agent` named: the role the card is worked by."),
         (
@@ -112,6 +120,14 @@ pub fn behaviour() -> Stands {
     let left = json!({ "again": ["left", "${ run.error ?? 'its round failed' }"] });
     meta.on_fail = vec![json!({ "do": "board.update", "with": { "id": "${params.item}", "fields": left } })];
     Stands { meta, next }
+}
+
+/// The same under the version before whatever asks for a round could say
+/// what its agent ends with itself (16): asked for under it, it is as now.
+pub fn was() -> Stands {
+    let mut was = behaviour();
+    was.meta.version = "16".into();
+    was
 }
 
 /// What is next for `view`.
@@ -204,7 +220,10 @@ fn round(steps: &mut Steps) -> Option<Value> {
     )?;
     let came = last.text_or("/came", "");
     let says = last.text_or("/says", "");
-    if came == "left" && !channel.is_empty() && !says.is_empty() {
+    // Where whatever asked for the round says it, the round says nothing.
+    let posts = steps.text("posts");
+    let posted = !matches!(posts.as_str(), "card" | "channel");
+    if came == "left" && posted && !channel.is_empty() && !says.is_empty() {
         steps.step("told", "channel.post", json!({ "channel": channel, "body": says }))?;
     }
     // The card as it is when it is to be handed on, and whether it is still
@@ -228,7 +247,9 @@ fn round(steps: &mut Steps) -> Option<Value> {
         steps.step("waits", "board.update", fields(json!({ "again": ["asked", ""] })))?;
         steps.step("asked_at", "board.update", fields(json!({ "at": last.at("/at") })))?;
     }
-    Some(said(&last))
+    let mut gave = said(&last);
+    gave["posts"] = json!(if posted { "turn".to_string() } else { posts });
+    Some(gave)
 }
 
 /// Calls the thing `answer` says is next for the card, under the name the
@@ -279,6 +300,7 @@ fn first_asked(steps: &Steps, card: &Did) -> Value {
         "most_done": about("most_done"),
         "most_of": steps.text("most_of"),
         "own": {
+            "posts": steps.text("posts"),
             "role": steps.text("role"),
             "picks": steps.text("picks"),
             "after_restart": steps.text("after_restart"),
@@ -331,5 +353,12 @@ fn said(last: &Did) -> Value {
         "left": came == "left",
         "leaves": last.text_or("/why", ""),
         "left_as": last.text_or("/journey/left_as", ""),
+        // What is said of it for a person, for whatever says it: the
+        // sentence for where the work is reported, and who worked it and
+        // what its agent ended with (`report`, which `std/work` gives and
+        // a turn after it does not).
+        "says": last.text_or("/says", ""),
+        "by": last.text_or("/journey/by", ""),
+        "reply": last.text_or("/journey/report", ""),
     })
 }

@@ -110,7 +110,7 @@ function next(view) {
   if (about.channel) {
     decided.push({ key: "own", do: "channel.post", with: { channel: about.channel, body: "Shop's own round has " + about.item + "." } });
   }
-  decided.push({ key: "shipped", do: "call", with: { blueprint: "std/lane-round@16", with: about } });
+  decided.push({ key: "shipped", do: "call", with: { blueprint: "std/lane-round@17", with: about } });
   var shipped = found(view, "shipped");
   if (!shipped || shipped.status === "in hand") return { do: decided };
   if (shipped.status === "failed") return { do: decided.concat([{ key: "failed", do: "fail", with: { message: shipped.why } }]) };
@@ -120,7 +120,7 @@ function next(view) {
 }"#;
 
 /// A `next` written as a project's own that does what ships, by its
-/// version (`std/work@12`), with what it was given, and says what that
+/// version (`std/work@13`), with what it was given, and says what that
 /// said: the start of one that does something more.
 pub(crate) fn doing_as_it_ships(shipped: &str) -> String {
     format!(
@@ -175,10 +175,10 @@ async fn a_projects_own_round_loaded_while_a_card_is_worked_is_what_the_next_car
     // Loaded with no restart, for the shop alone, in place of what ships.
     let own = written_from(&rig, "std/lane-round", ROUND).await;
     let loaded = load_for(&rig, "shop", &own).await;
-    assert_eq!((loaded["name"].clone(), loaded["replaces"].clone()), (json!("std/lane-round"), json!("16")));
+    assert_eq!((loaded["name"].clone(), loaded["replaces"].clone()), (json!("std/lane-round"), json!("17")));
     let version = loaded["version"].as_str().unwrap().to_string();
     assert_eq!(finds(&rig, "shop", "std/lane-round").await, (version.clone(), "project".into()));
-    assert_eq!(finds(&rig, "till", "std/lane-round").await, ("16".into(), "program".into()));
+    assert_eq!(finds(&rig, "till", "std/lane-round").await, ("17".into(), "program".into()));
     let second = add(&rig, "Add a till", &[]).await;
     move_card(&rig, &second, "ready", None).await;
 
@@ -190,7 +190,7 @@ async fn a_projects_own_round_loaded_while_a_card_is_worked_is_what_the_next_car
     let told = said(&rig).await;
     assert!(told.contains(&format!("Shop's own round has {second}.")), "{told}");
     assert!(!told.contains(&format!("Shop's own round has {first}.")), "{told}");
-    assert_eq!(runs_under(&rig, "shop", &format!("round-{first}")).await, ["std/lane-round@16"]);
+    assert_eq!(runs_under(&rig, "shop", &format!("round-{first}")).await, ["std/lane-round@17"]);
     assert_eq!(
         runs_under(&rig, "shop", &format!("round-{second}")).await,
         [format!("std/lane-round@{version}")]
@@ -199,14 +199,14 @@ async fn a_projects_own_round_loaded_while_a_card_is_worked_is_what_the_next_car
 
     // Taken away, the next card is worked by what ships again.
     let removed = remove_for(&rig, "shop", "std/lane-round").await;
-    assert_eq!(removed["finds"]["version"], "16", "{removed}");
-    assert_eq!(finds(&rig, "shop", "std/lane-round").await, ("16".into(), "program".into()));
+    assert_eq!(removed["finds"]["version"], "17", "{removed}");
+    assert_eq!(finds(&rig, "shop", "std/lane-round").await, ("17".into(), "program".into()));
     let third = add(&rig, "Add a shelf", &[]).await;
     move_card(&rig, &third, "ready", None).await;
     crate::pass(&hold, 1);
     moved(&rig, &third, "review", 0).await;
     assert!(!said(&rig).await.contains(&format!("Shop's own round has {third}.")));
-    assert_eq!(runs_under(&rig, "shop", &format!("round-{third}")).await, ["std/lane-round@16"]);
+    assert_eq!(runs_under(&rig, "shop", &format!("round-{third}")).await, ["std/lane-round@17"]);
 }
 
 /// The review's `next`, written as a project's own: the card is looked at

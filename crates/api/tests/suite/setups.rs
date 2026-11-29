@@ -205,7 +205,7 @@ async fn a_project_made_with_what_ships_runs_no_text_and_writes_no_fleet_text_in
     assert!(texts.is_empty(), "texts run in a new project: {texts:?} of {named:?}");
     for ships in [
         "std/project@3",
-        "std/board@17",
+        "std/board@18",
         "std/cards@8",
         "std/fleet@34",
         "std/arrangement@22",

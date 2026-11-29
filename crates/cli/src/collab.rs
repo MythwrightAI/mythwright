@@ -182,6 +182,7 @@ pub async fn board(client: &Client, args: &Args) -> Result<(), String> {
         Some("route") => crate::routed::route(client, args).await?,
         Some("review") => crate::routed::review(client, args).await?,
         Some("diff" | "talking" | "holding") => crate::routed::talked(client, args).await?,
+        Some("asks") => crate::routed::asks(client, args).await?,
         Some("train") => crate::routed::train(client, args).await?,
         Some("press") => {
             let (id, action) =

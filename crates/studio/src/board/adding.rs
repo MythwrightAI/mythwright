@@ -6,7 +6,7 @@ use serde_json::{Map, Value, json};
 
 use super::{Board, Item, Through, check_status, columns_of, item, lowest, own_among, told_as};
 use crate::collections::{Record, Say};
-use crate::models::{CARD, Card, POLICY};
+use crate::models::{ASKS, CARD, Card, POLICY};
 
 /// A card as it is added.
 #[derive(Clone, Debug, Default)]
@@ -97,7 +97,10 @@ impl Board {
         };
         // The bottom of its column, asked of the column alone.
         let position = lowest(self.collections.highest_in(&board, &status, None, None).await?);
-        if let Some(own) = more.keys().find(|name| CARD.has(name) && !POLICY.contains(&name.as_str())) {
+        if let Some(own) = more
+            .keys()
+            .find(|name| CARD.has(name) && !POLICY.contains(&name.as_str()) && !ASKS.contains(&name.as_str()))
+        {
             return Err(Error::invalid(own_among(own, "written", "give it by its name")));
         }
         // Its own review policy is given by name as the rest is, and read

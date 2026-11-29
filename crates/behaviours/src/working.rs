@@ -24,10 +24,10 @@ use serde_json::{Value, json};
 use crate::stage::{
     self, Handler, handler, heard, heard_or, heard_text, is, its_own, kept, over, row, row_or, row_text,
 };
-use crate::stepped::{Did, Stands, Steps, ended, truthy};
+use crate::stepped::{Did, Stands, Steps, ended, shown, truthy};
 
 pub const NAME: &str = "std/working";
-pub const VERSION: &str = "18";
+pub const VERSION: &str = "19";
 
 const ROW: &str = "The stage's row of the project's `stages`, as the fleet read it, with what the fleet says of \
                    every stage beside it: `column`, `role`, `agents` (how many the role has), `pass` (and \
@@ -75,8 +75,17 @@ fn heard_by() -> Vec<Handler> {
 
 pub fn behaviour() -> Stands {
     let mut does = stage::DOES.to_vec();
-    does.extend(["board.settle", "rows.read", "agent.let_go", "place.clear"]);
+    does.extend(["board.settle", "rows.read", "agent.let_go", "place.clear", "record.lead"]);
     Stands { meta: stage::meta(NAME, VERSION, ROW, &heard_by(), &does), next }
+}
+
+/// The same under the version before what a card's worker asks or reports
+/// for a person went where its row and the card say (18): a stage begun
+/// under it goes on, with what it keeps, under what it is now.
+pub fn was() -> Stands {
+    let mut was = behaviour();
+    was.meta.version = "18".into();
+    was
 }
 
 /// What is next for `view`.
@@ -458,9 +467,20 @@ fn go(steps: &mut Steps) -> Option<()> {
     if round_due && !mine {
         steps.step("told", "board.update", json!({ "id": id, "fields": { "again": turn.at("/again") } }))?;
     }
+    // Where what its worker asks or reports for a person goes, as the
+    // row and the card say when its round is begun.
+    let asks = deciding::asks::of(
+        &steps.about("row").as_object().cloned().unwrap_or_default(),
+        &card.out.as_object().cloned().unwrap_or_default(),
+    );
     let mut round = Did::skipped();
     if round_due && !taken.failed {
-        round = steps.step("round", "call", round_of(steps, &id, &card, &turn))?;
+        let mut called = round_of(steps, &id, &card, &turn);
+        // On the card first, the round leaves saying it to this; in the
+        // channel first, its agent's turn and the round say it there, as
+        // they always did.
+        called["with"]["posts"] = json!(if asks.first == "card" { "card" } else { "turn" });
+        round = steps.step("round", "call", called)?;
     }
     if !round_due {
         return Some(());
@@ -480,12 +500,55 @@ fn go(steps: &mut Steps) -> Option<()> {
         "heard": turn.at("/heard"),
     });
     let came = steps.decided("ended", "work.ended", asked)?;
+    // What its worker asks or reports for a person, where the round left
+    // that to this: who leads the card, to be named, first.
+    let on_card = round.text_or("/posts", "turn") == "card";
+    let in_channel = asks.first == "channel";
+    let mut saying = if on_card || in_channel { saying(&came, &round) } else { None };
+    // Left with nobody's words, as where there was nobody to give it to, it
+    // is said where the fleet reports, as the round said it.
+    if let Some(("left", says, by)) = &saying
+        && by.is_empty()
+    {
+        if on_card && !channel.is_empty() {
+            steps.step("told", "channel.post", json!({ "channel": channel, "body": says }))?;
+        }
+        saying = None;
+    }
+    let mut lead = Did::skipped();
+    if let Some((_, _, by)) = saying.as_ref().filter(|_| asks.lead) {
+        lead = steps.must("lead", "record.lead", json!({ "id": id, "not": by }))?;
+    }
+    let lead = lead.text_or("/lead", "");
+    // Said in the channel by its agent and the round, there is only the
+    // lead to name there, where there is one.
+    if in_channel && lead.is_empty() {
+        saying = None;
+    }
+    let mut asked_at = Value::Null;
     if came.holds("/asks") {
-        let said = json!({
+        let mut said = json!({
             "topic": "card.asked", "card": id, "project": project, "asker": came.at("/asker"),
             "question": came.at("/question"),
         });
-        steps.must("asked", "emit", said)?;
+        // Said on the card first, the question names the card's lead there.
+        if saying.is_some() && asks.first == "card" && !lead.is_empty() {
+            said["naming"] = json!([lead]);
+        }
+        asked_at = steps.must("asked", "emit", said)?.at("/seq").clone();
+    }
+    if let Some((kind, says, by)) = saying {
+        let with = json!({
+            "project": project, "item": id, "by": by, "kind": kind, "says": says,
+            "channel": channel, "first": asks.first, "wait": asks.wait.clone().unwrap_or_default(),
+            "then": asks.then, "lead": lead, "posted": kind == "asked",
+            "after": if asked_at.is_null() { json!(0) } else { asked_at },
+            "asking": shown(heard(steps, "/seq")),
+        });
+        let started = json!({
+            "blueprint": crate::asks::NAME, "as": format!("asks-{id}-{}", shown(heard(steps, "/seq"))), "with": with,
+        });
+        steps.must("asks", "start", started)?;
     }
     if came.holds("/left") {
         let said = json!({
@@ -511,6 +574,30 @@ fn go(steps: &mut Steps) -> Option<()> {
         steps.must("freed", "emit", json!({ "topic": "pool.released", "pool": pool, "as": id }))?;
     }
     Some(())
+}
+
+/// What its worker asks or reports for a person, of what its round came
+/// to: what it is (`asked`, `left`, `report`), what is said, and whose
+/// words it is. Its question; why it is left for a person; or what it did,
+/// where it was handed on and said something. Nothing where a round from
+/// before gave none of it.
+fn saying(came: &Did, round: &Did) -> Option<(&'static str, String, String)> {
+    if round.failed {
+        return None;
+    }
+    let by = round.text_or("/by", "");
+    let (kind, said, by) = if came.holds("/asks") {
+        let asker = came.text_or("/asker", "");
+        ("asked", came.text_or("/question", ""), if by.is_empty() { asker } else { by })
+    } else if came.holds("/left") {
+        let says = round.text_or("/says", "");
+        ("left", if says.trim().is_empty() { came.text_or("/leaves", "") } else { says }, by)
+    } else if came.text_or("/came", "") == "done" && round.at("/again") != &json!(true) {
+        ("report", round.text_or("/reply", ""), by)
+    } else {
+        return None;
+    };
+    (!said.trim().is_empty()).then_some((kind, said, by))
 }
 
 /// What the round of a card is called with: the row's say of how it is

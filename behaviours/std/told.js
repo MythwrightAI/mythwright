@@ -26,7 +26,7 @@
 
 var meta = {
   name: "std/told",
-  version: 6,
+  version: 7,
   takes: [
     { name: "project", kind: "text", sentence: "The project whose fleet this is attached to." },
     { name: "channel", kind: "text", default: "", sentence: "Where the fleet reports; the project's own name, if empty." },
@@ -211,10 +211,12 @@ function told(s, view, about, heard) {
   var whom = s.need("whom", "tells.whom", asked);
   if (view.by === "asked") {
     // The question is said on the card by whoever asked it, naming whom it
-    // is put to; asked of nobody, it says so, and where the fleet reports.
+    // is put to, and first the card's lead where its stage names one
+    // (`naming`), which asks it there; asked of nobody, it says so, and
+    // where the fleet reports.
     var put = s.need("put", "record.ask", {
       id: or(whom.about, null), says: or(whom.asks, null), to: or(whom.to, null), asker: or(data.asker, ""),
-      otherwise: or(whom.unasked, null), once: "asked " + heard.seq,
+      otherwise: or(whom.unasked, null), once: "asked " + heard.seq, naming: or(data.naming, []),
     });
     if (truthy(put.nobody)) {
       var reports = s.need("reports", "channel.ensure", { name: about.channel, otherwise: about.project, project: about.project });

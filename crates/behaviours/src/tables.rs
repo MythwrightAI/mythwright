@@ -118,6 +118,12 @@ pub fn stages(project: &Value) -> Value {
             "after_restart": { "type": "choice", "of": ["again", "leave"] },
             "restarts": { "type": "number" },
             "refused_means": { "type": "choice", "of": ["note", "blocked"] },
+            // Where what a worker asks or reports for a person goes
+            // (`deciding::asks`): a card may say each for itself.
+            "asks_first": { "type": "choice", "of": ["card", "channel"] },
+            "asks_wait": { "type": "text", "suggests": ["1h", "never"] },
+            "asks_then": { "type": "choice", "of": ["channel", "nowhere"] },
+            "asks_lead": { "type": "choice", "of": ["on", "off"] },
             "moved_away": { "type": "choice", "of": ["stop", "finish"] },
             "finish": { "type": "list" },
             "later": { "type": "list" },

@@ -81,6 +81,9 @@ pub(crate) struct Comment {
     pub through: bool,
     /// What it answers, where it is a reply: the number that was said at.
     pub parent: Option<u64>,
+    /// The agents a behaviour's step named, saying it for the agent whose
+    /// words it is, to ask them (`record.ask` with `naming`).
+    pub naming: Vec<String>,
 }
 
 impl Comment {
@@ -89,19 +92,37 @@ impl Comment {
         let by =
             Some(text("by")).filter(|by| !by.is_empty()).or(actor.map(str::to_string)).unwrap_or_default();
         let parent = data.get(studio::PARENT).and_then(Value::as_u64);
-        Comment { seq, by, who, body: text("body"), through: !text("through").is_empty(), parent }
+        let naming = match data.get(studio::records::NAMING) {
+            Some(Value::Array(names)) => names.iter().filter_map(Value::as_str).map(str::to_string).collect(),
+            _ => Vec::new(),
+        };
+        Comment { seq, by, who, body: text("body"), through: !text("through").is_empty(), parent, naming }
     }
 
     fn person(&self) -> bool {
         Speaker::of(&self.by, self.through) == Speaker::Person
     }
 
+    /// Who said it, as the rules read it: what a behaviour's step said for
+    /// an agent, naming whom it asks, is that agent asking them.
+    fn speaker(&self) -> Speaker {
+        match self.by.strip_prefix("agent:") {
+            Some(name) if self.through && !self.naming.is_empty() => Speaker::Asking(name.to_string()),
+            _ => Speaker::of(&self.by, self.through),
+        }
+    }
+
     fn said(&self, can_be_asked: &[String]) -> Said {
-        let named = studio::channels::mentions(&self.body)
-            .into_iter()
-            .filter(|name| can_be_asked.contains(name))
-            .collect();
-        Said { by: Speaker::of(&self.by, self.through), named, stop: says_stop(&self.body) }
+        let named = match self.speaker() {
+            Speaker::Asking(_) => {
+                self.naming.iter().filter(|name| can_be_asked.contains(name)).cloned().collect()
+            }
+            _ => studio::channels::mentions(&self.body)
+                .into_iter()
+                .filter(|name| can_be_asked.contains(name))
+                .collect(),
+        };
+        Said { by: self.speaker(), named, stop: says_stop(&self.body) }
     }
 }
 
@@ -133,7 +154,7 @@ impl Agents {
         // What the factory or a behaviour's step says asks nobody: worked
         // out before anything is read, since most of what is said on cards is that.
         // So does an agent's that names nobody.
-        let speaker = Speaker::of(&newest.by, newest.through);
+        let speaker = newest.speaker();
         let names_somebody = !studio::channels::mentions(&newest.body).is_empty();
         if speaker == Speaker::Factory || (matches!(speaker, Speaker::Agent(_)) && !names_somebody) {
             return;
@@ -157,7 +178,13 @@ impl Agents {
             return;
         }
         let asked = (event.seq, under);
-        let Some(asker) = self.inner.studio.identity.holder(&newest.by).await.ok().flatten() else { return };
+        // A worker asking its card's lead asks it on the leave of whoever
+        // the step that says it runs as: the fleet's, which gave it the work.
+        let asking = match speaker {
+            Speaker::Asking(_) => event.source.actor.clone().unwrap_or_default(),
+            _ => newest.by.clone(),
+        };
+        let Some(asker) = self.inner.studio.identity.holder(&asking).await.ok().flatten() else { return };
         let reply_to = format!("{id}#{}", event.seq);
         let mut prompt: Option<Map<String, Value>> = None;
         for name in &came.asked {

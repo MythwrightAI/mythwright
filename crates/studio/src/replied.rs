@@ -42,6 +42,7 @@ impl Records {
             asker: None,
             parent: Some(parent),
             answered: true,
+            naming: &[],
         };
         self.say_on(id, saying, agent, None).await
     }

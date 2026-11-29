@@ -44,7 +44,7 @@ working together
   post <channel> <message...> [--thread <message> | --top] [--attach FILE]... [--copy] | attachment <id> [--out FILE]     say it, under a message or in the channel itself; a project's file attached is posted as that file (help channel) | what is attached to a message or a record, as you may read it
   board <project> | board columns <project> [<column>...] | board add <project> <title...> [--body TEXT] [--status COLUMN] [--label L]... [--field name=value]...
   board move <card> <column> [--note TEXT] [--give N]   with what is said as it is moved; from review to doing sends it back; --give: N more rounds than its stage allows (help record)
-  board give <card> <agent>|<person>|nobody | board route <card> <stage> [--why W] | board train cancel <project> <stage> [--why W] | board set <card> <field=value>... | board history <card> | board press <card> <action> [--back] | board cost <card> | board review <card> | board diff <card> [--whole] | board talking <card> | board holding <project>     who works a card; what it holds; what has happened to it; what its column offers, pressed (help record); what each round of it cost (help cost); what its review is under; what its work changed on its branch; which agents follow what is said on it (help record); who has each card just now
+  board give <card> <agent>|<person>|nobody | board route <card> <stage> [--why W] | board train cancel <project> <stage> [--why W] | board set <card> <field=value>... | board history <card> | board press <card> <action> [--back] | board cost <card> | board review <card> | board asks <card> | board diff <card> [--whole] | board talking <card> | board holding <project>     who works a card; what it holds; what has happened to it; what its column offers, pressed (help record); what each round of it cost (help cost); what its review is under; where what its worker asks goes; what its work changed on its branch; which agents follow what is said on it (help record); who has each card just now
   record list <project> <collection> | add ... | show <record> | set ... | remove <record> | title <project> <collection> <words>|--usual | trash [restore <id> [--beside] | forget <id>] [--keep DAYS|always]     what else a project keeps, and what a table is called for people (help record) | what was deleted, given back or deleted for good, and how long it is kept (help trash)
   record comment <record> <words...> | attach <record> <file>... | attachments <record> | detach <record> <id> | ask <record> <field=value>... [--to WHO] [--why W] | asked [<ask>] | approve <ask> | decline <ask> [--why W]     say something on a record or a card; on a card that asks something, the answer | what is attached to it (help record) | a change you may not make, asked of whoever could (help ask)
   agent list | agent adapters | agent try <name> [--channel C] | agent stop <name> [--idle] | agent remove <name> [--look] | agent move <name> <project>|--none | agent invite <name> | agent join --url U     try: start its program where it will work, and ask it nothing; --idle: when it has finished what it has in hand; remove: take it away for good (help agent); invite, join: an agent this factory does not start, asked as with --as <name> (help invite)
@@ -177,6 +177,18 @@ its column's row says; any field it leaves out is the column's (`seats`,
 `all`). It may be set at any time, in work or in review, and is taken from
 then. `{cli} board review <card>` says what its review is under and where
 each field comes from.
+
+What a card's worker asks or reports for a person (its question, why the
+card is left for a person, what it did) is said on the card first, as the
+worker's comment naming the card's lead (the agent that follows its
+comments, else an agent it is given to), and where nobody answers there
+within an hour, where the fleet reports with a link to the card. Its
+column's row says otherwise for every card there, and a card for itself,
+a field at a time: `{cli} board set <card> asks_first=channel` (`card` or
+`channel`), `asks_wait=2h` (a time, or `never`), `asks_then=nowhere`
+(`channel` or `nowhere`), `asks_lead=off` (`on` or `off`). `{cli} board
+asks <card>` says what applies to it, where each field comes from, and
+who leads it now.
 
 A card's `after` is the cards it waits on (Waits on, in the client), and
 its `fixes` the cards it is a fix for: each takes the ids of cards of the

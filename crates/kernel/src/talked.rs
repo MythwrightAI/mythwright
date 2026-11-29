@@ -29,6 +29,14 @@
 //!   whoever followed the card then follows the thread, and who is named,
 //!   handed it, told to stop or asked by agents there goes for that thread
 //!   alone. What answers a comment is said in its thread.
+//! - **A worker asks its card's lead.** What a behaviour's step says on a
+//!   card for an agent that worked it, naming whom it asks (a fleet's
+//!   worker's question or report, naming the card's lead), begins
+//!   something new for them: it asks each it names but the worker, as a
+//!   person's comment would, however lately they were asked or heard
+//!   from, and hands them the conversation as an agent's comment does.
+//!   What agents say after it is held to once each until the next
+//!   person's comment, as after a person's.
 
 /// Who said something, as far as asking agents goes.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -39,6 +47,9 @@ pub enum Speaker {
     Agent(String),
     /// The factory, its bot, or a behaviour's step: it asks nobody.
     Factory,
+    /// A behaviour's step saying something for the agent of this name,
+    /// naming whom it asks: a fleet's worker asking its card's lead.
+    Asking(String),
 }
 
 impl Speaker {
@@ -130,6 +141,17 @@ pub fn talk(said: &[Said], follows: bool, done: bool) -> Talk {
                         following.retain(|one| one != name && !others.contains(one));
                         following.extend(others);
                     }
+                }
+            }
+            Speaker::Asking(name) => {
+                since.clear();
+                since.push(name.clone());
+                let others: Vec<String> = one.named.iter().filter(|other| *other != name).cloned().collect();
+                asked = others.clone();
+                since.extend(others.iter().cloned());
+                if follows && !others.is_empty() {
+                    following.retain(|one| one != name && !others.contains(one));
+                    following.extend(others);
                 }
             }
             Speaker::Factory => {}

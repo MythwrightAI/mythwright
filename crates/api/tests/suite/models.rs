@@ -90,8 +90,26 @@ async fn a_board_whose_blueprint_leaves_out_what_a_card_can_do_without_has_it_al
         assert_eq!(
             names(&is),
             [
-                "size", "status", "title", "body", "assignee", "labels", "due", "moved", "pressed", "sent",
-                "given", "seats", "needed", "picks", "seating", "decides"
+                "size",
+                "status",
+                "title",
+                "body",
+                "assignee",
+                "labels",
+                "due",
+                "moved",
+                "pressed",
+                "sent",
+                "given",
+                "seats",
+                "needed",
+                "picks",
+                "seating",
+                "decides",
+                "asks_first",
+                "asks_wait",
+                "asks_then",
+                "asks_lead"
             ],
             "{store}"
         );
@@ -172,9 +190,38 @@ async fn a_board_whose_blueprint_was_written_before_one_could_name_a_model_works
     assert_eq!(
         names(&is),
         [
-            "after", "again", "asker", "assignee", "at", "body", "decides", "due", "fixes", "given",
-            "labels", "moved", "needed", "part_of", "picks", "plan", "pressed", "priority", "question",
-            "rounds", "rung", "seating", "seats", "sent", "status", "taken", "title", "waiting"
+            "after",
+            "again",
+            "asker",
+            "asks_first",
+            "asks_lead",
+            "asks_then",
+            "asks_wait",
+            "assignee",
+            "at",
+            "body",
+            "decides",
+            "due",
+            "fixes",
+            "given",
+            "labels",
+            "moved",
+            "needed",
+            "part_of",
+            "picks",
+            "plan",
+            "pressed",
+            "priority",
+            "question",
+            "rounds",
+            "rung",
+            "seating",
+            "seats",
+            "sent",
+            "status",
+            "taken",
+            "title",
+            "waiting"
         ]
     );
 }

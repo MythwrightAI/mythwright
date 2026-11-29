@@ -15,7 +15,7 @@ use serde_json::{Value, json};
 use crate::stepped::{Did, Stands, Steps, ended, meta, takes};
 
 pub const NAME: &str = "std/work";
-pub const VERSION: &str = "12";
+pub const VERSION: &str = "13";
 
 pub fn behaviour() -> Stands {
     let (text, int, flag) = (
@@ -28,6 +28,14 @@ pub fn behaviour() -> Stands {
         ("project", "text", None, "The project it works in."),
         ("item", "text", None, "The card."),
         ("channel", "text", text(""), "Where it reports; nowhere if empty."),
+        (
+            "posts",
+            "text",
+            text("turn"),
+            "Who says what its agent ends with: `turn`, its turn posts it in `channel`, as always; `card` or \
+             `channel`, whatever asked for the round says it, on the card first or in the channel first, and \
+             its turn posts it nowhere.",
+        ),
         ("agent", "text", text(""), "Which agent; whoever the card's conversation was held with, if empty."),
         ("role", "text", text(""), "The role the card is worked by."),
         ("picks", "text", text("first"), "Which of the role's agents takes a card the first time."),
@@ -88,6 +96,14 @@ pub fn behaviour() -> Stands {
     Stands { meta, next }
 }
 
+/// The same under the version before whatever asks for a round could say
+/// what its agent ends with itself (12): asked for under it, it is as now.
+pub fn was() -> Stands {
+    let mut was = behaviour();
+    was.meta.version = "12".into();
+    was
+}
+
 /// What is next for `view`.
 pub fn next(view: &View) -> Value {
     let mut steps = Steps::new(view);
@@ -134,10 +150,16 @@ fn worked(steps: &mut Steps) -> Option<Value> {
     let since = json!({ "id": item, "since": ["card.worked", "card.asked"], "leaving": steps.text("note") });
     let discussed = steps.step("discussed", "record.said", since)?;
     let asks = steps.must("asks", "text.put", asked(steps, &card, &made, &discussed))?;
+    // Where whatever asked for the round says what its agent ends with, its
+    // turn posts it nowhere.
+    let posted = match steps.text("posts").as_str() {
+        "card" | "channel" => String::new(),
+        _ => channel.clone(),
+    };
     let with = json!({
         "project": project,
         "item": item,
-        "channel": channel,
+        "channel": posted,
         "agent": steps.text("agent"),
         "role": steps.text("role"),
         "picks": steps.text("picks"),
@@ -214,6 +236,9 @@ fn worked(steps: &mut Steps) -> Option<Value> {
         "by": work.text_or("/slot", ""),
         "available": work.at("/there"),
         "reply": work.text_or("/reply", ""),
+        // What its agent ended with, for whatever says it for a person:
+        // its own, which a turn after it in the round does not hand on.
+        "report": work.text_or("/reply", ""),
         "unhidden": work.or("/unhidden", json!(false)),
         "dir": made.text_or("/dir", ""),
     }))
@@ -227,6 +252,7 @@ fn asked(steps: &Steps, card: &Did, made: &Did, discussed: &Did) -> Value {
     let (back, resumed, unkept, answer) =
         (steps.flag("back"), steps.flag("resumed"), steps.flag("unkept"), steps.flag("answer"));
     let (note, item, channel) = (steps.text("note"), steps.text("item"), steps.text("channel"));
+    let posts = steps.text("posts");
     let said = !note.is_empty();
     let talk = discussed.or("/text", json!(""));
     let plan = card.at("/more/plan").clone();
@@ -268,10 +294,16 @@ fn asked(steps: &Steps, card: &Did, made: &Did, discussed: &Did) -> Value {
                     { "if": dir, "from": "lane-round/in-worktree.md", "with": { "dir": dir } },
                     { "if": made.text_or("/dir", "").is_empty(), "from": "lane-round/in-project.md" },
                 ],
-                "posted": [{
-                    "if": channel,
-                    "say": [" ", { "from": "lane-round/posted.md", "with": { "channel": channel, "item": item } }],
-                }],
+                "posted": [
+                    {
+                        "if": !channel.is_empty() && posts != "card",
+                        "say": [" ", { "from": "lane-round/posted.md", "with": { "channel": channel, "item": item } }],
+                    },
+                    {
+                        "if": posts == "card",
+                        "say": [" ", { "from": "lane-round/on-card.md", "with": { "item": item } }],
+                    },
+                ],
             },
         },
         // What it may say where something it needed was refused it.
