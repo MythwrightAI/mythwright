@@ -735,9 +735,9 @@ checks in `client-checks.md`.
 ## A project's Blueprints page
 
 - What runs in a project is its **Blueprints** page (`views/blueprints.tsx`, `blueprintlist.ts`,
-  `GET /api/projects/{id}/blueprints`): a row a behaviour the project runs, with its version, what
-  it is written in, its settings as the project has them (those of its running instances, or of
-  its newest where none runs) and its latest run. It is read once and follows `/api/events`
+  `GET /api/projects/{id}/blueprints`): a row a behaviour the project runs, with its version, its
+  settings as the project has them (those of its running instances, or of its newest where none
+  runs) and its latest run; what it is written in and where it is from are said in its details. It is read once and follows `/api/events`
   (instances of the project beginning, ending or changing, their runs, a behaviour loaded or made
   current). Its line is under a project in the side panel for whoever may read what runs, where
   something runs in the project (`listsRuns`); its outline key is `blueprints` (as 0.1.0's line was), and
