@@ -344,7 +344,8 @@ try {
     return (slot.includes('board:read') && !slot.includes('board')) || slot;
   });
   await until('the page to say what its row says', async () => (await lines()).board === 'read' || (await lines()).board);
-  expect(`it to say that its row says so, got "${await panel.locator('.holds-where').innerText()}"`, /As its row in the fleet's agents says/.test(await panel.locator('.holds-where').innerText()));
+  // The agent can be seen to follow its row before the row is read again: what the page says of where that comes from is waited for.
+  await until('it to say that its row says so', async () => /As its row in the fleet's agents says/.test(await panel.locator('.holds-where').innerText()) || (await panel.locator('.holds-where').innerText()));
   const made = JSON.parse((await cli('board', 'add', PROJECT, 'A shelf to put up', '--json')).stdout);
   const item = made.id ?? made.item?.id;
   const token = (await readFile(await found(data, ARCHITECT, 'token'), 'utf8')).trim();

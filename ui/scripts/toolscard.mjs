@@ -100,7 +100,7 @@ export async function toolsCard({ page, out, expect, cli, url, until, title, sig
   const here = await parts(panel);
   const { details, comments } = here;
   expect(`one row of tabs, Details, Comments and History first, got ${JSON.stringify(here.row)}`, here.row.slice(0, 3).join('|') === 'Details|Comments|History');
-  for (const label of ['Title', 'Details', 'Column', 'Assigned to', 'Due', 'After', 'Priority', 'Part of']) expect(`the card's ${label} to be offered in the panel, got ${details.controls.join(' | ')}`, details.controls.some((one) => !one.startsWith('button:') && one.includes(`:${label}`)));
+  for (const label of ['Title', 'Details', 'Column', 'Assigned to', 'Due', 'Waits on', 'Priority', 'Part of']) expect(`the card's ${label} to be offered in the panel, got ${details.controls.join(' | ')}`, details.controls.some((one) => !one.startsWith('button:') && one.includes(`:${label}`)));
   expect(`its labels, Delete and Save under Details, got ${JSON.stringify(details)}`, details.said.includes('Labels') && details.controls.includes('button:Delete') && details.controls.includes('button:Save') && details.where);
   expect(`what was said, Say and Public under Comments, got ${JSON.stringify(comments)}`, comments.said.includes('history') && comments.controls.includes('textarea:Say something on this card') && comments.controls.includes('input:Public'));
   // And the drawer beside its board draws the same parts.
