@@ -81,7 +81,9 @@ the stand-in program (`crates/hosting/standin`).
 
 - An agent's answer is posted where it was asked, by the daemon
   (`turns.rs`), as the agent and on the leave of whoever asked it there:
-  `Channels::post_answer` in a channel, `Records::answer` in a topic. The
+  `Channels::post_answer` in a channel, `Records::answer` in a topic and on
+  a card (`agents::carded`; `docs/working/inbox.md`, *An agent talked with on
+  a card*). The
   agent's own scopes are not asked (one with no `channels:write` or
   `records:write` still answers), and it is given nothing: what it posts with
   its own credential is asked of it as ever. An answer that cannot be said

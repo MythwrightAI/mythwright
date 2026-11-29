@@ -57,6 +57,7 @@ mod settled;
 mod setups;
 mod signins;
 mod talk;
+mod talked;
 mod themes;
 pub(crate) mod topics;
 mod work;
@@ -97,6 +98,7 @@ pub fn router(app: App) -> Router {
         .merge(files::routes())
         .merge(collab::routes())
         .merge(routed::routes())
+        .merge(talked::routes())
         .merge(rows::routes())
         .merge(talk::routes())
         .merge(posted::routes())

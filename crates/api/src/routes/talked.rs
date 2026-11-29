@@ -1,0 +1,64 @@
+//! A card's conversation with agents (`agents::carded`): who follows what
+//! is said on it, for whoever may read the board; and what its work
+//! changed on its own branch, for whoever may read the board and the
+//! project's files, which an agent asked on the card is pointed to.
+
+use axum::extract::{Path, Query, State};
+use axum::routing::get;
+use axum::{Json, Router};
+use serde_json::{Value, json};
+
+use crate::http::ApiResult;
+use crate::state::{App, Auth};
+
+pub fn routes() -> Router<App> {
+    Router::new().route("/board/items/{id}/talking", get(talking)).route("/board/items/{id}/diff", get(diff))
+}
+
+/// Who follows the card's comments, and what its board says of following.
+async fn talking(State(app): State<App>, Auth(who): Auth, Path(id): Path<String>) -> ApiResult<Json<Value>> {
+    who.require("board:read")?;
+    let card = app.studio.board.get(&id).await?;
+    app.studio.collections.get(&card.project, studio::board::BOARD).await?.may_read(&who)?;
+    let (talk, followed) = app.agents.following(&card).await;
+    Ok(Json(json!({
+        "card": id,
+        "following": talk.following,
+        "follows": followed.follows,
+        "done": card.status == followed.done,
+        "finished_in": followed.done,
+    })))
+}
+
+#[derive(serde::Deserialize)]
+struct Whole {
+    #[serde(default)]
+    whole: bool,
+}
+
+/// What the card's work changed on its branch: its commits, git's summary,
+/// and with `whole` the change itself.
+async fn diff(
+    State(app): State<App>,
+    Auth(who): Auth,
+    Path(id): Path<String>,
+    Query(asked): Query<Whole>,
+) -> ApiResult<Json<Value>> {
+    who.require("board:read")?;
+    who.require("projects:read")?;
+    let card = app.studio.board.get(&id).await?;
+    app.studio.collections.get(&card.project, studio::board::BOARD).await?.may_read(&who)?;
+    let dir = app.studio.projects.dir_of(&card.project);
+    let worked = match dir {
+        Some(dir) => places::worked::worked(&dir, &card.id, asked.whole).await?,
+        None => None,
+    };
+    Ok(Json(match worked {
+        Some(worked) => json!({ "card": id, "worked": worked }),
+        None => json!({
+            "card": id,
+            "worked": null,
+            "said": format!("`{id}` has no branch of its own in its project's repository: nothing has been worked on it apart"),
+        }),
+    }))
+}

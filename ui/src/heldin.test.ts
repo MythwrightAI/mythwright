@@ -5,6 +5,7 @@ import { heldIn } from './heldin.ts';
 test('what an agent has in hand is told from the conversation its turn is part of', () => {
   assert.deepEqual(heldIn('lane:shop-4'), { card: 'shop-4', how: 'works' });
   assert.deepEqual(heldIn('plan:shop-4'), { card: 'shop-4', how: 'plans' });
+  assert.deepEqual(heldIn('card:shop-4'), { card: 'shop-4', how: 'talks' });
   assert.deepEqual(heldIn('review:shop-4:1'), { card: 'shop-4', how: 'reviews' });
   assert.deepEqual(heldIn('chain:shop-4'), { card: 'shop-4', how: 'reviews' });
   // One of several pieces of work on it at once works it; its judges look at it, alone or seated.

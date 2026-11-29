@@ -23,6 +23,7 @@ brand = { workspace = true }
 kernel = { workspace = true }
 journal = { workspace = true }
 conductor = { workspace = true }
+blocks = { workspace = true }
 environments = { workspace = true }
 hosting = { workspace = true }
 link = { workspace = true }
@@ -38,7 +39,6 @@ tokio = { workspace = true }
 rusqlite = { workspace = true }
 
 [dev-dependencies]
-blocks = { workspace = true }
 # Whether a program a test started is still there, asked of the system
 # where it keeps no file that says (the suite alone asks).
 sysinfo = { workspace = true }

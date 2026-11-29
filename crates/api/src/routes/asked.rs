@@ -76,6 +76,11 @@ async fn ask(State(app): State<App>, Auth(who): Auth, Json(body): Json<Value>) -
         };
         let found = app.studio.channels.get(&reader, &channel).await?;
         place = json!({ "channel": found.id, "thread": thread });
+    } else if who.kind == PrincipalKind::Agent
+        && let Some(card) = app.agents.card_in_hand(&who.id).await
+    {
+        // Asked while it answers on a card: what comes of it is said on that card.
+        place = json!({ "card": card });
     }
     let why = text(&body, "why").unwrap_or_default();
     let came = asks(&app).ask(&who, record, set, why, text(&body, "to"), place).await?;

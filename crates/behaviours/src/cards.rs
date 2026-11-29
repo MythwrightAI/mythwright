@@ -15,7 +15,7 @@ use behaviour::{Meta, View};
 use serde_json::{Value, json};
 
 use crate::stage::{Handler, handler, heard, heard_or, heard_text, its_own};
-use crate::stepped::{Did, Stands, Steps, ended, shown, takes};
+use crate::stepped::{Did, Stands, Steps, ended, one_of, shown, takes};
 
 pub const NAME: &str = "std/cards";
 pub const VERSION: &str = "8";
@@ -41,7 +41,16 @@ pub fn behaviour() -> Stands {
     let takes = takes(&[
         ("project", "text", None, "The project it works in."),
         ("done", "text", Some(json!("done")), "The column a card is finished in."),
+        (
+            "follows",
+            "text",
+            Some(json!("on")),
+            "Whether an agent named in what is said on a card answers what people say there after it without being \
+             named again, until the card is in `done`, somebody tells it to stop (`@<agent> stop`) or another agent \
+             is named there: `on` or `off`.",
+        ),
     ]);
+    let takes = one_of(takes, "follows", &["on", "off"]);
     let does = [
         "board.came",
         "board.update",

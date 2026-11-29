@@ -23,7 +23,8 @@ with more authority than whoever asked for it.
   - an event is emitted with `emit:<topic>`, from a step as from outside;
   - a handler that counts what its own children emit says `scope: own`;
   - giving an agent work takes holding what it holds
-    (`agents::actions::pick`);
+    (`agents::actions::pick`), naming one on a card among it
+    (`agents::carded`, `Agents::not_asked`);
   - a blueprint that acts for whoever did something else calls
     `actor.holds` on the event's `source.actor` (`std/pass-by-hand` before
     it merges for whoever moved a card).
@@ -159,7 +160,7 @@ with more authority than whoever asked for it.
   scope.
 - An agent holds no `blueprints:run` unless its slot says so
   (`AGENT_SCOPES`). A test that has an agent apply gives it `blueprints`.
-- An agent's answer to what it was asked in a channel or a topic is said
+- An agent's answer to what it was asked in a channel, a topic or on a card is said
   by the daemon as the agent, on the leave of whoever asked it there
   (`Channels::post_answer`, `Records::answer`): its own scopes are not
   asked and nothing is given to it. Nothing an agent does with its own

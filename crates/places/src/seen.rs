@@ -68,7 +68,7 @@ pub fn is_repository(dir: &Path) -> bool {
 }
 
 /// What git said, or why it could not be asked.
-async fn asked(dir: &Path, what: &[&str], more: &[&str]) -> Result<(bool, String, String), Error> {
+pub(crate) async fn asked(dir: &Path, what: &[&str], more: &[&str]) -> Result<(bool, String, String), Error> {
     let mut command = tokio::process::Command::from(git::git(dir));
     command.args(what).args(more).kill_on_drop(true);
     match tokio::time::timeout(ASKING, command.output()).await {
@@ -89,7 +89,7 @@ async fn asked(dir: &Path, what: &[&str], more: &[&str]) -> Result<(bool, String
 }
 
 /// What git said, where it said it without failing; why not, in its last words.
-async fn answered(dir: &Path, what: &[&str], more: &[&str]) -> Result<String, Error> {
+pub(crate) async fn answered(dir: &Path, what: &[&str], more: &[&str]) -> Result<String, Error> {
     let (ok, out, err) = asked(dir, what, more).await?;
     if ok {
         return Ok(out);

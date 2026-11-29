@@ -1,0 +1,1 @@
+You follow this card's comments from here on: what a person says on it next is said to you as well, without naming you, until the card is finished, somebody says `@${agent} stop`, or another agent is named there.

@@ -475,7 +475,8 @@ member views. Channels themselves are in `docs/working/channels.md`.
   `people::handle`, external agents by name (`Memory::outside`), each only
   where what they hold covers reading the record (`Collection::reading`:
   `board:read` or `records:read`, plus the table's `reads`); never the author
-  or a key's maker. Agents the factory starts get no line and no turn.
+  or a key's maker. Agents the factory starts get no line; named on a card
+  they are asked there (*An agent talked with on a card*, below).
 - Shown and skipped through `Inbox::records_with` (`commented::OnRecords`):
   current read requirements from the tables held in memory
   (`named::Declared`), so a line of a table made private since, or of an
@@ -510,6 +511,70 @@ member views. Channels themselves are in `docs/working/channels.md`.
   (`mentioned.css`) and is a `Who`: pointed at or focused it shows their
   card, and its name says who it is (`whoIs`); pressed it shows them only
   beside a channel (`still` elsewhere). A name of nobody stays plain.
+
+## An agent talked with on a card
+
+- A comment on a card naming an agent the factory starts gives it a turn on
+  the card (`agents::carded`, called by the agents' listener beside
+  `topical`, from the same cursor): `kind: message`, no channel,
+  conversation `card:<card>`, answering `<card>#<the comment's number>`,
+  labelled `card`. Its answer is said on the card under that comment once,
+  even after a stop (`say_on_card`, `unless_said`), as the agent, by
+  `Records::answer` (the daemon on the asker's leave, as in a topic); what
+  its program said it was refused is added to it (`Refused as it
+  worked: …`). An error, no answer or an answer that cannot be said is said
+  there by the factory (`… could not answer`, `… gave no answer.`), counted
+  as `agent.card.answer`. A turn already queued for that comment is never
+  queued again (`has_turn_for`), so a comment heard again after a stop is
+  answered once (the simulation in the API suite's `talkedon.rs`, stopped
+  at every comment, history line and turn event).
+- **Who is asked** is `kernel::talked::talk`, a function of the card's
+  comments in order (its history, and what the keeper has not come to yet,
+  read from the journal: `Agents::comments`), with cases in the kernel
+  suite's `talked.rs`. A person's (a user's or a key's) comment naming
+  agents asks them and hands them the conversation; naming none, it asks
+  whoever follows, where the board says agents follow (`follows` of its
+  `std/cards`, `on` by default) and the card is not in its finished column
+  (`done` of the same); naming agents with only a word of stopping
+  (`kernel::talked::STOPS`: `@helper stop`) asks nobody and those follow no
+  more. An agent's comment naming others hands them the conversation and
+  asks each not asked or heard from since the last person's comment, so
+  between two people's comments each agent is asked at most once by agents
+  and a ring stops; naming nobody it asks nobody. What the factory, its bot
+  or a behaviour's step says (`through`, as `record.ask` does) asks nobody.
+  Nothing is kept for following: it is read from the comments each time
+  (`GET /api/board/items/{id}/talking`, `mw board talking`).
+- **Who may.** Whoever may comment on the card names; an agent is asked only
+  where it may read the card (`Collection::may_read`, so a board kept
+  private needs its `reads` given to the agent), and only by whoever holds
+  every scope it holds, its groups' included (`Agents::not_asked`, the same
+  rule as `external::may_give`): otherwise the factory says on the card
+  `<agent> was not asked: …` once, and nothing is queued. An agent acts on
+  the card with its own credential, as itself (the history line is its own),
+  never with the asker's; the factory's `assistant`, of no project, holds
+  `AGENT_SCOPES` by default, which reads and changes any open board's
+  cards.
+- **What it is shown** is the words `std/prompts/card.md` (a project's own
+  `prompts/card.md` first), with `card/acts.md` where it holds
+  `board:write` (the commands: `board move`, `board set` with the review
+  policy, `board give`, `board add` split off, naming another agent, `board
+  diff --whole`) or `card/reads.md` where it does not (it is told to say it
+  may not), and `card/follows.md` or `card/once.md`. The blanks are filled by
+  `blocks::parts::filled`, so an unknown blank in a project's own words is
+  refused there and nothing is asked. A branch's work is
+  `places::worked` (`lane/<card>` against `HEAD`: commits, `diff --stat`,
+  the patch on asking through `GET /api/board/items/{id}/diff`).
+- **While it answers**, what it says on the card itself is a comment like
+  any; an ask it makes (`POST /api/asked`, no channel said) is placed on
+  the card its turn is on (`Agents::card_in_hand`) and told back there by
+  the factory, naming it, once (`Asks::told_on_card`).
+- Client: the card's Comments box offers every agent (`among: 'card'`,
+  `topical`), those the factory starts said to answer when named; under the
+  box `CardTalk` (`views/cardtalk.tsx`, `ui/src/cardtalk.ts`) draws the
+  typing line of agents whose turn is `card:<card>` and who follows, with
+  *Stop <agent>*, which says `@<agent> stop` on the card. The Agents tab says
+  such a turn is `answering on <card>` (`heldIn`'s `talks`). Checked by
+  `ui/scripts/cardtalk.mjs`.
 
 ## Somebody who follows a page
 

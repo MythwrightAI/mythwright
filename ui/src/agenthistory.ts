@@ -61,7 +61,7 @@ export function endedAs(turn: Pick<Turn, 'status' | 'error'>): Ended {
 /** What is said where a turn's place would be, of one whose words are kept from whoever looks. */
 export const KEPT = 'asked in a channel kept to its members';
 
-const DID = { works: 'worked', plans: 'planned', reviews: 'reviewed' } as const;
+const DID = { works: 'worked', plans: 'planned', reviews: 'reviewed', talks: 'answered on' } as const;
 
 /**
  * Where a turn was asked, in a few words: the card its conversation

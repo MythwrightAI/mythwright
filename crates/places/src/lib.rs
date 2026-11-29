@@ -69,6 +69,7 @@ mod registered;
 mod reverted;
 pub mod seen;
 mod taken;
+pub mod worked;
 
 use asking::Asking;
 pub use registered::register;

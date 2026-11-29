@@ -44,7 +44,7 @@ working together
   post <channel> <message...> [--thread <message> | --top] [--attach FILE]... [--copy] | attachment <id> [--out FILE]     say it, under a message or in the channel itself; a project's file attached is posted as that file (help channel) | what is attached to a message or a record, as you may read it
   board <project> | board columns <project> [<column>...] | board add <project> <title...> [--body TEXT] [--status COLUMN] [--label L]... [--field name=value]...
   board move <card> <column> [--note TEXT] [--give N]   with what is said as it is moved; from review to doing sends it back; --give: N more rounds than its stage allows (help record)
-  board give <card> <agent>|<person>|nobody | board route <card> <stage> [--why W] | board train cancel <project> <stage> [--why W] | board set <card> <field=value>... | board history <card> | board press <card> <action> [--back] | board cost <card> | board review <card>     who works a card; what it holds; what has happened to it; what its column offers, pressed (help record); what each round of it cost (help cost); what its review is under
+  board give <card> <agent>|<person>|nobody | board route <card> <stage> [--why W] | board train cancel <project> <stage> [--why W] | board set <card> <field=value>... | board history <card> | board press <card> <action> [--back] | board cost <card> | board review <card> | board diff <card> [--whole] | board talking <card>     who works a card; what it holds; what has happened to it; what its column offers, pressed (help record); what each round of it cost (help cost); what its review is under; what its work changed on its branch; which agents follow what is said on it (help record)
   record list <project> <collection> | add ... | show <record> | set ... | remove <record> | title <project> <collection> <words>|--usual | trash [restore <id> [--beside] | forget <id>] [--keep DAYS|always]     what else a project keeps, and what a table is called for people (help record) | what was deleted, given back or deleted for good, and how long it is kept (help trash)
   record comment <record> <words...> | attach <record> <file>... | attachments <record> | detach <record> <id> | ask <record> <field=value>... [--to WHO] [--why W] | asked [<ask>] | approve <ask> | decline <ask> [--why W]     say something on a record or a card; on a card that asks something, the answer | what is attached to it (help record) | a change you may not make, asked of whoever could (help ask)
   agent list | agent adapters | agent try <name> [--channel C] | agent stop <name> [--idle] | agent remove <name> [--look] | agent move <name> <project>|--none | agent invite <name> | agent join --url U     try: start its program where it will work, and ask it nothing; --idle: when it has finished what it has in hand; remove: take it away for good (help agent); invite, join: an agent this factory does not start, asked as with --as <name> (help invite)
@@ -212,6 +212,20 @@ about those words of a document and not the whole of it, with `--before`
 and `--after` the few words either side of them and `--under` each heading
 over them, the outermost first: the document's page marks them where it
 finds them, and where they are no longer there, says what it was about.
+
+Naming an agent the factory starts in a comment on a card (`@assistant
+what is left here?`) asks it there: it is given the card, what happened
+to it, what was said on it and what its work changed on its branch, and
+its answer is said on the card as its comment. From then it follows what
+people say on the card without being named again, until the card is
+finished, somebody says `@<agent> stop`, or another agent is named there
+(`follows` of the board's `std/cards`: `on`, or `off` for agents that
+answer only where named). It changes the card with this command as
+itself, as far as it may, and says what it may not: each change is its
+own in the card's history. It is asked only where it may read the card,
+and only by whoever holds what it holds. `{cli} board talking <card>`
+says which agents follow a card; `{cli} board diff <card> [--whole]` shows
+what its work changed on its branch.
 
 A file is attached to any record, a card included, with `attach`, by
 whoever may change it: a screenshot, a short video or a log that shows

@@ -25,6 +25,7 @@ pub mod apart;
 mod asked;
 pub mod assigned;
 mod builtin;
+pub mod carded;
 /// What the package that came differs by from an installed copy, which
 /// is `kernel::came`: a function of two manifests, with no agent in it.
 pub use kernel::came;
