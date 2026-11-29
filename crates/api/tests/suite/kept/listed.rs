@@ -57,11 +57,11 @@ pub(super) const READS_AS_THE_DAEMON: &[(&str, &str, usize, &str)] = &[
          to its members only an agent that is in it says anything (`joined::comes_in`)",
     ),
     (
-        "crates/search/src/lib.rs",
+        "crates/search/src/said.rs",
         "Channels::daemon(INDEXING)",
-        3,
+        2,
         "the search index (row 45): everything said is read into it, and what a search finds there is held to \
-         what its asker reads as it is answered (`Search::readable`, row 18). Not held: the index is a file",
+         what its asker reads as it is answered (the messages' `Source::readable`, row 18). Not held: the index is a file",
     ),
     (
         "crates/agents/src/heard.rs",
