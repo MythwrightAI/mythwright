@@ -248,7 +248,7 @@ fn found_of(row: &rusqlite::Row<'_>, snippet: String, score: f64) -> rusqlite::R
 }
 
 /// A passage of `text` around the first of `words` it says, each marked.
-pub(crate) fn passage(text: &str, words: &[String]) -> String {
+pub fn passage(text: &str, words: &[String]) -> String {
     let small = text.to_lowercase();
     let at = words.iter().filter_map(|word| small.find(&word.to_lowercase())).min();
     let chars: Vec<char> = text.chars().collect();

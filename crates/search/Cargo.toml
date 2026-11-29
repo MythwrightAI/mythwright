@@ -29,3 +29,7 @@ serde = { workspace = true }
 serde_json = { workspace = true }
 tokio = { workspace = true }
 rusqlite = { workspace = true }
+
+[[test]]
+name = "suite"
+path = "tests/suite/main.rs"
