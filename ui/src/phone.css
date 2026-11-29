@@ -38,7 +38,7 @@
   .message-actions svg { width: calc(18px * var(--tall)); height: calc(18px * var(--tall)); }
 
   /* What opens a row of a table is there without the row being pointed at. */
-  .grid-open { display: inline-flex; height: calc(26px * var(--tall)); }
+  .grid-open, .grid-open-named { display: inline-flex; height: calc(26px * var(--tall)); }
 
   .select-option { height: calc(40px * var(--tall)); }
   .tag-x { width: calc(22px * var(--tall)); height: calc(22px * var(--tall)); font-size: calc(16px * var(--size)); }
