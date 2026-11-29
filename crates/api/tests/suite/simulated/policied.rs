@@ -61,11 +61,19 @@ async fn set(play: &Play, id: &str, fields: Value) {
     assert_eq!(status, reqwest::StatusCode::OK, "{answer}");
 }
 
+/// Whether the stage has weighed the column's policy changed for the
+/// card under review: counted among the places, as `tidied` is.
+fn policy_weighed(play: &Play) -> bool {
+    play.times(|place| {
+        place.topic == "run.finished" && place.within("std/reviewing") && place.flow == "on.policy"
+    }) >= 1
+}
+
 #[derive(Clone)]
 pub(crate) struct Policied;
 
 impl Scenario for Policied {
-    const ACTS: usize = 3;
+    const ACTS: usize = 4;
 
     async fn stage(&self) -> Play {
         let (rig, at) = node("api-simulated").await;
@@ -102,7 +110,7 @@ impl Scenario for Policied {
             }
             // Between the first mark and the second: two of the three to
             // approve, and a column of two seats, which the card says itself.
-            _ => {
+            2 => {
                 let id = play.note("card").to_string();
                 set(play, &id, json!({ "needed": 2 })).await;
                 let rows = play.rig.read("/api/collections/shop/stages/records").await;
@@ -111,6 +119,9 @@ impl Scenario for Policied {
                 if review.is_some_and(|row| row["data"]["seats"] != 2) {
                     crate::fleets::change(&play.rig, "stages", "review", json!({ "seats": 2 })).await;
                 }
+            }
+            // Once the stage has taken both in, the other two mark.
+            _ => {
                 open(&at, "shop-reviewer-2");
                 open(&at, "shop-reviewer-3");
             }
@@ -121,6 +132,10 @@ impl Scenario for Policied {
         match nth {
             0 => event.topic == "agent.turn.started" && event.data["slot"] == "shop-worker-1",
             1 => event.topic == "card.marked" && event.data["by"] == "shop-reviewer-1",
+            // The column's change comes to the card's review in the card's
+            // turn, after the card's own: let go before then, the marks
+            // would race it, and the card be decided first or after.
+            2 => policy_weighed(play),
             _ => tidied(play) == 1,
         }
     }
