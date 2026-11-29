@@ -37,3 +37,18 @@ test('a reading asked before a word that came since leaves the card where the wo
   // The word is the reading's from then on: a later reading is taken as it says.
   assert.deepEqual(where(moves.over([card('a', 'review', 1)], before)), { review: ['a'] });
 });
+
+test('a card drawn before any reading has it is put where a word since has moved it, and the word stays for the reading', () => {
+  const moves = new Moves();
+  const before = moves.asked();
+  moves.took('b', 'doing');
+  // Added in Ready, and taken on to Doing before what adding answered was drawn.
+  assert.deepEqual(where(moves.placed([card('a', 'ready', 1), card('b', 'ready', 2)])), { ready: ['a'], doing: ['b'] });
+  // Nothing moved since, or already where the word put it: the same cards, not a copy.
+  const still = [card('b', 'ready', 2)];
+  assert.equal(new Moves().placed(still), still);
+  const there = [card('b', 'doing', 2)];
+  assert.equal(moves.placed(there), there);
+  // A reading asked before the word still has it put where the word says.
+  assert.deepEqual(where(moves.over([card('b', 'ready', 2)], before)), { doing: ['b'] });
+});

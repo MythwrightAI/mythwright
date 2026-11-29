@@ -147,7 +147,10 @@ part of itself; that one is not run alone.
 ### Page heads
 
 - `head.mjs`: the right of a page's head on every kind of page, the gear, pin, address, CSV
-  export/import; runs `headgear.mjs`, `headaddress.mjs`.
+  export/import; runs `headgear.mjs`, `headaddress.mjs`. `headgear.mjs` also holds a card
+  being added: no `+` on any column, the board's Add card at the right of its views' row, the
+  new card's form in the drawer from it and from the gear with the first column chosen and the
+  title having the keyboard, and Escape and Cancel adding nothing.
 - `trusted.mjs`: trusting a project made from an existing folder, from its page's gear.
 - `features.mjs`: a project's features board, and features given from the board's gear.
 ### Blueprints and runs
@@ -201,6 +204,14 @@ part of itself; that one is not run alone.
   moving it to another; no days for a key kept from them.
 - `slid.mjs`: a card moved from a terminal slides to its column; one a stand-in fleet takes on
   from Ready at once lands in Ready and then slides on to Doing, read frame by frame; when nothing slides.
+- `addcard.mjs`: a board's Add card at the right of its views' row: on their line while they fit,
+  with more views than fit the views under it on a line of their own, scrolling sideways by wheel
+  and trackpad with Add a view in sight, Add card not moved a pixel; the same on a phone's width
+  with one view and with many; pictures of the head each way (`addcard-few.png`,
+  `addcard-many.png`). The new card's form in the drawer in the first column, filled in and added
+  to another column at its foot, drawn before the board is read again, then sliding when moved;
+  added to Ready where a stand-in fleet takes it on at once, drawn in Ready and sliding on to
+  Doing; the gear's line and Cancel; nobody without `board:write` offered it.
 - `review.mjs`: a card sent back from review; who said each thing with their picture; the drawer
   edge; one sent back as often as its stage allows given one more round.
 - `cardcost.mjs`: what a card cost by round, in its drawer.

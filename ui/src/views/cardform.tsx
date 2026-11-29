@@ -8,12 +8,9 @@ import { api } from '../api.ts';
 import type { Board, Item } from '../api.ts';
 import { coalesce } from '../events.ts';
 import { covers } from '../holds.ts';
-import { placesFor } from '../phone.ts';
-import { Select } from '../select.tsx';
 import { agents, attempt, draftOf, keepDraft, me, speaker } from '../store.ts';
-import { givable } from '../givable.ts';
-import { workspaces } from '../spaces.ts';
 import { leftFor } from '../left.ts';
+import type { Filled } from '../newcard.ts';
 import { RENAMING, asks, extras, flagColumn, inUse, names, planned, renames, sentBack, waitsFor } from '../table.ts';
 import type { Collection } from '../api.ts';
 import type { Field, Named, Row } from '../table.ts';
@@ -24,14 +21,11 @@ import { addedBy, asker, questionOf, waitingOn } from '../journey.ts';
 import { CardCost } from './cardcost.tsx';
 import { CardReview, useReview } from './cardreview.tsx';
 import { POLICY } from '../cardreview.ts';
-import { asShown, placeholderOf, saysOf } from '../cardfields.ts';
 import { CardRows } from './cardrows.tsx';
 import { CardTabs } from './cardtabs.tsx';
 import { CardTalk } from './cardtalk.tsx';
 import { answerIn } from '../cardasked.ts';
-import { assignedTo } from '../assigned.ts';
-import { usePeople } from '../peopleknown.ts';
-import { assignedWords } from './assignee.tsx';
+import { CardInputs } from './cardinputs.tsx';
 import { HeldNow } from './holding.tsx';
 import { CardHere } from './present.tsx';
 import { useJourney } from './journey.tsx';
@@ -41,7 +35,6 @@ import { among } from '../cardactions.ts';
 import type { Action } from '../cardactions.ts';
 import { CardActions } from './cardactions.tsx';
 import { useBeside } from './sits.tsx';
-import { FieldInput } from './table.tsx';
 import { useKept } from './returned.tsx';
 
 /** What a card holds of its own review policy, which is its own and not among what else its board keeps. */
@@ -123,11 +116,6 @@ export function CardForm({ item, about, at, onChanged, onDone }: { item: Item; a
   const { columns, dated } = about;
   const held = me.value?.principal.scopes ?? [];
   const changes = covers(held, 'board:write');
-  // A field of what else the board keeps may take more than changing the card does.
-  // Whom each it may be given to is, said as a card says it wherever it is drawn (`assigned.ts`): never by an account's id.
-  const people = usePeople();
-  const whoIs = (assignee: string) => assignedWords(assignedTo(assignee, agents.value, me.value ? { actor: me.value.actor, name: me.value.account?.name ?? null } : null, people), false);
-  const mayGive = (field: Field) => changes && [field.takes ?? []].flat().every((scope) => covers(held, scope));
   // What is written in the form is kept by the tab it was opened beside, with the drawer: given back, it is as it was left.
   const [due, setDue] = useKept(`card.due:${item.id}`, item.due ?? '');
   // Where it stands. A card is carried from column to column with a mouse;
@@ -141,6 +129,16 @@ export function CardForm({ item, about, at, onChanged, onDone }: { item: Item; a
   // saving the form says nothing of a field nobody touched.
   const [more, setMore] = useKept<Record<string, unknown>>(`card.more:${item.id}`, {});
   const [assignee, setAssignee] = useKept(`card.assignee:${item.id}`, item.assignee ?? '');
+  // What its inputs say back, a change at a time (`cardinputs.tsx`): each is kept under its own name.
+  const fill = (change: Partial<Filled>) => {
+    if (change.title !== undefined) setTitle(change.title);
+    if (change.body !== undefined) setBody(change.body);
+    if (change.labels !== undefined) setLabels(change.labels);
+    if (change.status !== undefined) setStatus(change.status);
+    if (change.assignee !== undefined) setAssignee(change.assignee);
+    if (change.due !== undefined) setDue(change.due);
+    if (change.more !== undefined) setMore(change.more);
+  };
   // What has happened to the card and what was said on it; and what it
   // is waiting on an answer to, if anything, which the card says itself
   // and its history says whose.
@@ -268,70 +266,21 @@ export function CardForm({ item, about, at, onChanged, onDone }: { item: Item; a
       {/* A card that is being looked over can be sent back to whoever worked on it, saying what is wrong: where to is its stage's to say. */}
       <CardActions item={item} actions={about.actions} />
       {changes && <SendBack item={item} columns={columns} stages={about.stages} onSent={sent} />}
-      {/* What it holds, shown and closed to whoever may not change a card. */}
-      <fieldset class="card-fields" disabled={!changes}>
-      <label>
-        Title
-        <input required value={title} onInput={(event) => setTitle(event.currentTarget.value)} />
-      </label>
-      <label>
-        Details
-        <textarea rows={8} value={body} onInput={(event) => setBody(event.currentTarget.value)} />
-      </label>
-      <div class="field-many">
-        <span>Labels</span>
-        <Select label="Labels" chosen={labels} options={about.labels} many makes onChange={(next) => setLabels(next.map(String))} />
-      </div>
-      <label>
-        Column
-        <select value={status} onChange={(event) => setStatus(event.currentTarget.value)}>
-          {placesFor(columns, item.status).map((column) => (
-            <option key={column} value={column}>
-              {column}
-            </option>
-          ))}
-        </select>
-      </label>
-      <label>
-        Assigned to
-        <select value={assignee} onChange={(event) => setAssignee(event.currentTarget.value)}>
-          <option value="">nobody</option>
-          {item.assignee && !agents.value.some((slot) => `agent:${slot.name}` === item.assignee) && (
-            <option value={item.assignee}>{whoIs(item.assignee)}</option>
-          )}
-          {/* The agents of its project, of its workspace and of the factory: never those of another workspace's projects. */}
-          {givable(agents.value, item.project, workspaces.value, item.assignee).map((slot) => (
-            <option key={slot.name} value={`agent:${slot.name}`}>
-              {whoIs(`agent:${slot.name}`)}
-            </option>
-          ))}
-        </select>
-      </label>
-      <HeldNow project={item.project} card={item.id} />
-      {dated && (
-        <label>
-          Due
-          <input type="date" value={due} onInput={(event) => setDue(event.currentTarget.value)} />
-        </label>
-      )}
-      {/* What else this board keeps of a card, as its blueprint declared it. */}
-      {about.extras.map((field) => (
-        <fieldset key={field.name} class="card-fields" disabled={!mayGive(field)}>
-        <FieldInput
-          key={field.name}
-          project={item.project}
-          field={asShown(field)}
-          value={field.name in more ? more[field.name] : (item.more?.[field.name] ?? ownCell(item, field.name))}
-          people={about.people}
-          others={about.others}
-          self={item.id}
-          placeholder={placeholderOf(field, review)}
-          says={saysOf(field)}
-          onChange={(next) => setMore({ ...more, [field.name]: next })}
-        />
-        </fieldset>
-      ))}
-      </fieldset>
+      {/* What it holds, shown and closed to whoever may not change a card: the inputs a card being added has too (`cardinputs.tsx`). */}
+      <CardInputs
+        project={item.project}
+        about={about}
+        changes={changes}
+        filled={{ title, body, labels, status, assignee, due, more }}
+        onFill={fill}
+        stands={item.status}
+        has={item.assignee}
+        kept={(name) => item.more?.[name] ?? ownCell(item, name)}
+        self={item.id}
+        review={review}
+      >
+        <HeldNow project={item.project} card={item.id} />
+      </CardInputs>
       <p class="faint">
         {/* By whoever its history says added it: the factory's bot where a blueprint did, the blueprint after it, and never whoever applied it. */}
         In {item.status} · added {ago(item.created)} by {added?.who ?? item.created_by.split(':')[0]}

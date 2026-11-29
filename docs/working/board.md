@@ -214,6 +214,49 @@ reviews, segments and its tables) is in `fleet.md`.
   (`studio::board::approved`). Stopped anywhere, a card is approved and
   pressed or moved, or neither (`passedwhole.rs` in the API suite).
 
+## Cards added in the client
+
+- No column has a `+`. Adding a card is the board's own action: *Add
+  card*, in a group at the right of the row the board's views are on
+  (`.board-acts` in `board.tsx`), where whatever else a board comes to
+  offer goes beside it. It opens a new card's form in the drawer
+  (`ui/src/views/newcard.tsx`), standing in the board's first column
+  until another is chosen there. There is no setting for it and nothing
+  is written in a column itself: a project that wants a `+`
+  on its columns or another way of adding has its code changed.
+- The gear's *Add a card* opens the same form where the view is laid
+  out as a board. Laid out as a table, list, gallery or order it still
+  writes a title in place (`NewCard` in `board.tsx`, `onAdd` of the
+  table).
+- The views and the actions share one row (`.view-bar` in `table.css`),
+  which wraps upward: with more views than fit beside the actions, the
+  views take a whole line under them and the row of tabs scrolls
+  sideways there (wheel, trackpad, touch), the button that adds a view
+  at its end; the actions do not move. On a phone the views are always
+  under the actions.
+- The form's inputs are a card's own form's, one component
+  (`ui/src/views/cardinputs.tsx`), so a field a card's form gains is
+  there for a card being added too. What it sends is worked out in
+  `ui/src/newcard.ts`, with cases.
+- Nothing is said to the board until Add is pressed: Cancel, Escape and
+  the drawer's button add nothing. What is written is kept with the
+  drawer by its tab (`useKept`), so it is back when the tab is; a form put
+  away by itself keeps nothing.
+- Adding takes the title, details, column, labels and what else the board
+  keeps of a card (`fields`); the assignee and the day are a card's own,
+  which `POST /board/<project>/items` takes none of, so they are given
+  the card in a change right after. A refused assignee is said and the
+  card is there all the same.
+- An added card is drawn at the foot of its column from what adding
+  answered, before the board is read again. A word that it moved that came
+  before the answer (a fleet takes a card on from Ready within a few
+  milliseconds) is put on it only once it has been seen where it was
+  added, so that it slides on from there (`placed` in
+  `ui/src/cardsmoved.ts`) and never appears where it was taken.
+  `addcard.mjs` checks both, and the head with few views and with many.
+- Whoever does not hold `board:write` is not offered *Add card*, and the
+  form, reached from the gear, is closed and says what adding takes.
+
 ## Cards moved by people
 
 - A card somebody puts straight into `doing` is theirs: the working stage

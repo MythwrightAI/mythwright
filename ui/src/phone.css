@@ -158,6 +158,9 @@
   .view-head { padding: calc(10px * var(--density)) 12px calc(8px * var(--density)); gap: 8px; }
   .view-head > * { max-width: 100%; }
   .view-tabs { min-width: 0; }
+  /* A board's actions stay at the top right, and its views always have the row under them, however few they are. */
+  .view-bar > .view-tabs { flex-basis: 100%; }
+  .board-act { height: calc(38px * var(--tall)); }
   .view-body { padding: 4px 12px 20px; }
   .empty { padding: 32px 16px; }
 
