@@ -52,6 +52,7 @@ mod restarted;
 mod session_kept;
 mod shifted;
 mod signins;
+mod sought;
 mod spaces;
 mod standin;
 mod stores;

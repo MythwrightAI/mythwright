@@ -337,6 +337,56 @@ written out by `{cli} docs export`) says all of it with an example."
     )
 }
 
+pub fn search() -> String {
+    let cli = brand::CLI;
+    format!(
+        "{cli} search <words...> [--kind KIND] [--project P] [--here P] [--limit N]
+{cli} search --settings
+{cli} search --set NAME=VALUE [--set NAME=VALUE]...
+
+Searches everything you may read, on this machine: files, documents of a
+library, messages, cards, rows of every table, topics and what was said on
+them, what a blueprint put in of its own, and projects, channels, people,
+agents and runs by what they are called. Every word must be found; the last
+may be the beginning of one. What you may not read is never shown, and you
+are handed as many as there are that you may, up to the limit.
+
+What is typed may say more than words:
+
+  \"reserves stock\"     a phrase, as written
+  -stock               nothing that says it
+  kind:card            of a kind: file, document, message, card, row, topic,
+                       project, channel, person, agent, run, or a blueprint's own
+  project:shop         of a project
+  by:ada               written by somebody: their name, handle or actor
+  label:ui             carrying a label
+  after:2026-11-01     changed since a day, or a time before now
+  before:7d            (today, yesterday, 7d, 2w)
+  status:doing         any other field it says (a card's status, a row's
+  path:docs/*          choice, a file's path); `*` at the end for a beginning
+
+A word that finds nothing is tried as the index's word nearest it (a letter
+or two away), and the answer says what was searched instead: `Showing
+results for ...`. `--here` names the project you are looking at, whose
+things count for more.
+
+`--settings` lists the search's settings, each with what it is now, its
+default and what it is for; `--set` changes one (that takes `admin`), and
+`--set NAME=default` puts it back. They say which index is kept (`index`),
+how words are split (`analysis`: `words` or `stems`, and `parts` for parts
+of words and Chinese, Japanese and Korean), what a word in a title counts
+against one in a body (`weight.title`, `weight.body`), what each kind
+counts (`kind.card`, ...), what the project looked at counts
+(`weight.here`), how much more what changed lately counts
+(`recent.weight`, `recent.half_life`), whether words typed wrong are tried
+as near ones (`typos`), and how far a search reads to fill a page for
+somebody who may read little (`most_read`).
+
+  {cli} search checkout kind:card label:ui
+  {cli} search --set weight.title=8 --set kind.message=0.5"
+    )
+}
+
 pub fn settings() -> String {
     let (cli, folder) = (brand::CLI, brand::ID);
     format!(
