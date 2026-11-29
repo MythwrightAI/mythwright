@@ -37,6 +37,8 @@ This was played on a factory made by 0.1.0 with a project, five cards
 document, a channel with something said in it, settings changed, a
 blueprint of its own and a changed fork of one that ships. 0.1.0 was
 stopped with the work in hand, and this version was started on its data.
+A second play had 0.1.0 install the GitHub package that came with it and
+a package of its own, each bringing a blueprint, and start one of each.
 
 - **Copy the data folder first**, with the daemon stopped. Once this
   version has started on a factory, 0.1.0 refuses it (`the conductor
@@ -55,6 +57,13 @@ stopped with the work in hand, and this version was started on its data.
 - A project's own fleet blueprint (the `fleet.bp` that 0.1.0 wrote for a
   project, which started the fleet that ships) is no longer run: the
   fleet it started goes on as the project's own.
+- **A project's `stages` table is as 0.1.0 made it**, without the cells
+  new in this version (`merges`, `into`, `after`, `routes`, `reroute`,
+  a train's `size`, `wait`, `gates`, `on_fail` and `fixer`, `next_after`,
+  `seating`, `decides`): a file or a `record set` that names one is
+  refused, saying the table has no such column. `mw apply fleet --project
+  <project> --force` gives the table its new cells and keeps its rows; in
+  the play a train of two cards was then set and landed.
 - **A blueprint you wrote is not run.** What you applied from a text of
   your own (`mw apply orders.bp`) is ended as the daemon starts: it is
   listed as stopped (`mw instances --all`), and from then it hears
@@ -72,11 +81,17 @@ stopped with the work in hand, and this version was started on its data.
   what one that ships does for a project, change a row of its settings,
   or load a behaviour of the project's own under its name (*Behaviours*,
   below).
-- A package 0.1.0 installed stays the copy it was. What it says under
-  `blueprints:` is passed over, which is said once as the daemon first
-  starts with it, and nothing of it runs. `mw package update <name>` takes
-  the one that came with this version, which brings behaviours in their
-  place.
+- **A package 0.1.0 installed** stays the copy it was, and `mw package
+  list` says it is *not the one that came with this*. What it says under
+  `blueprints:` is passed over (said once as the daemon first starts with
+  it, as `extension.retired`), and what was started from one of those
+  blueprints is ended as the daemon starts, as a blueprint of your own is:
+  even `github/pull-requests`, whose name a behaviour of the package that
+  ships has, since the copy installed brings none. `mw package update
+  <name>` takes the one that came, keeping the copy beside it, and then
+  `mw apply github/pull-requests --project <project>` starts its behaviour
+  afresh. A package of your own that brought blueprints is to be written
+  again with behaviours (`behaviours:`, [docs/extensions.md](extensions.md)).
 
 ### Behaviours
 
@@ -222,7 +237,9 @@ stopped with the work in hand, and this version was started on its data.
   change of the rule does to cards it already routed (`new`, `waiting`,
   `unlanded`), and `mw board route <card> <stage>` routes one by hand:
   one waiting for a train leaves it at once, and one riding a train
-  whose gates run goes there once its train lands.
+  whose gates run goes there once its train lands. *How a stage merges,
+  and where a card goes next* in [docs/fleet.md](fleet.md) says each
+  cell, with examples.
 - A stage where cards are worked can take the next card only once no card
   it worked waits unmerged (`next_after: merged` of its row in `stages`):
   one card at a time, through review and merge, so each card is begun
