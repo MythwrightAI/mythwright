@@ -43,14 +43,19 @@ export function CardHere({ card, lines }: { card: string; lines: HistoryLine[] |
   return <FacesMenu people={here.map((one) => ({ actor: one.actor, name: one.name, kind: kindOf(one) }))} after={hereAfter} label="Members here" class="card-here" />;
 }
 
-/** Who said something on each card of `project`'s board, by the card: read once, and again as something said is written on one of them. */
-export function useTalked(project: string): Record<string, Talker[]> {
+/**
+ * Who said something on each card of `project`'s board, by the card: read once, and again as something said is written on one of them.
+ * Nothing is asked while `there` says the project has no board: nothing was said on a card it does not have.
+ */
+export function useTalked(project: string, there = true): Record<string, Talker[]> {
   const [talked, setTalked] = useState<Record<string, Talker[]>>({});
   const latest = useRef(new Latest()).current;
   const reload = useMemo(() => {
     const read = () => call<{ talked: Record<string, Talker[]> }>('GET', `/collections/${encodeURIComponent(project)}/board/talked`);
-    return coalesce(() => void latest.read(read).then((got) => got && setTalked(got.read.talked), () => {}), 100);
-  }, [project]);
+    return coalesce(() => {
+      if (there) void latest.read(read).then((got) => got && setTalked(got.read.talked), () => {});
+    }, 100);
+  }, [project, there]);
   useEffect(reload, [reload]);
   useEvents([WRITTEN], (event) => commentedOn(event, project, 'board') && reload(), [project], reload);
   return talked;

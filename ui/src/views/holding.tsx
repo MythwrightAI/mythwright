@@ -14,8 +14,12 @@ import { classes } from '../util.ts';
 const TURNS = ['agent.turn.queued', 'agent.turn.started', 'agent.turn.finished'];
 const WORK = ['instance.started', 'instance.finished'];
 
-/** Who has each card of `project`'s board: read once, again when the stream was lost or work that is no agent's begins or ends, and followed. */
-export function useHolding(project: string): Holding {
+/**
+ * Who has each card of `project`'s board: read once, again when the stream was lost or work that is no agent's begins or ends, and followed.
+ * Nothing is asked while `there` says the project has no board (it has nobody on a card, and the daemon has no board to answer for);
+ * it is read as soon as it has one.
+ */
+export function useHolding(project: string, there = true): Holding {
   const [now, setNow] = useState<Holding>(NOBODY);
   const latest = useRef(now);
   latest.current = now;
@@ -23,13 +27,14 @@ export function useHolding(project: string): Holding {
   const read = useMemo(() => {
     let left = false;
     const again = coalesce(() => {
+      if (!there) return;
       void arriving
         .during(project, () => api.holding(project))
         .then(([read, arrived]) => !left && setNow(holdingFrom(read, arrived)))
         .catch(() => undefined);
     }, 50);
     return { again, leave: () => (left = true) };
-  }, [project]);
+  }, [project, there]);
   useEffect(() => {
     read.again();
     return read.leave;
