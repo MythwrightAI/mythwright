@@ -97,6 +97,7 @@ mod documented;
 mod dropped;
 mod edited;
 mod either;
+mod emitted;
 mod environs;
 mod envrules;
 mod experiments;

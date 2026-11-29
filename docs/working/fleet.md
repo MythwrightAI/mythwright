@@ -461,8 +461,14 @@ the simulation, stopped at each point and restarted.
   what it does: it says it on the card as the worker's (`record.ask` with
   `asker` and `naming`; a question is said there by `std/told` already,
   `posted`), waits for anybody but the worker to say something there
-  (`wait` on `record.commented`, `after` the saying, `timeout` the
-  wait), and where nobody did, posts where the fleet reports. A round
+  (`wait` on `record.commented` and `board.item.moved`, `after` the
+  saying, `timeout` the wait; a card moved on before the wait listens is
+  found so by a look at its `moved` first), and where nobody did and the
+  card did not move on, posts where the fleet reports. Another agent's
+  turn a `segments` row lays in the round (`std/turn` 10, 9 kept) is
+  handed `posts` too, posts nothing and gives out `reported` (by whom,
+  what), which `segments.next` gathers over the round
+  (`deciding::segments::REPORTED`) and `go` says one `std/asks` each. A round
   from before (`posts` unsaid) said it as before, and nothing is started.
   Held by the API suite's `leads.rs`, and across stops by `asksplayed.rs`.
 - **Work that could not be committed does not go on to review**

@@ -116,7 +116,9 @@ try {
     { title: 'reviewer', role: 'reviewer', count: 1, adapter: 'critic', permission: 'read' },
   ];
   const stages = [
-    { title: 'work', column: 'ready', does: 'work', role: 'worker', pass: 'review' },
+    // What its worker reports goes to the channel, as it did before the card was where it went first: who is
+    // here on a card is what this looks at, and the worker is here once it is asked there, not before.
+    { title: 'work', column: 'ready', does: 'work', role: 'worker', pass: 'review', asks_first: 'channel' },
     { title: 'review', column: 'review', does: 'review', role: 'reviewer', pass: 'done', fail: 'doing', rounds: 2, merge: true },
   ];
   await cli('apply', 'std/fleet', '--project', 'shop', '--param', 'project=shop', '--param', `agents=${JSON.stringify(agents)}`, '--param', `stages=${JSON.stringify(stages)}`, '--param', 'push=false');

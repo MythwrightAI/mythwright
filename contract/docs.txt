@@ -278,6 +278,7 @@ page events/board.item.updated.md
 page events/caller.removed.md
 page events/caller.set.md
 page events/card.approved.md
+page events/card.asked.md
 page events/card.routed.md
 page events/channel.archived.md
 page events/channel.attachment.placed.md

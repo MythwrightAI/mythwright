@@ -35,6 +35,7 @@ pub mod asks;
 pub mod board;
 pub mod cards;
 pub mod councils;
+pub mod events;
 pub mod fleet;
 pub mod gating;
 pub mod going;
@@ -125,6 +126,7 @@ pub fn register(into: &mut Shipped) {
     into.add(Arc::new(work::behaviour()));
     into.add(Arc::new(work::was()));
     into.add(Arc::new(turn::behaviour()));
+    into.add(Arc::new(turn::was()));
     into.add(Arc::new(keep::behaviour()));
     into.add(Arc::new(send::behaviour()));
     into.add(Arc::new(run::behaviour()));

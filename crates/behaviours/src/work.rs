@@ -205,7 +205,11 @@ fn worked(steps: &mut Steps) -> Option<Value> {
         }
         steps.must("worked", "emit", said)?;
     }
-    if let Some(refused) = refused.filter(|_| !channel.is_empty()) {
+    // Said on the card first by whatever asked for the round, it goes with
+    // what its agent reports; else where the work is reported, as always.
+    let on_card = steps.text("posts") == "card";
+    let mut refused_said = String::new();
+    if let Some(refused) = refused.filter(|_| !channel.is_empty() || on_card) {
         let started = match refused.permission.as_str() {
             "" => String::new(),
             permission => format!(", started as `{permission}`. {}", refused.change),
@@ -215,7 +219,12 @@ fn worked(steps: &mut Steps) -> Option<Value> {
             agent = work.text_or("/slot", ""),
             tools = refused.tools,
         );
-        steps.must("refused", "channel.post", json!({ "channel": channel, "body": body }))?;
+        match on_card {
+            true => refused_said = body,
+            false => {
+                steps.must("refused", "channel.post", json!({ "channel": channel, "body": body }))?;
+            }
+        }
     }
     if work.holds("/there") && crate::stepped::number(work.at("/restarted")) > 0 {
         let said = json!({
@@ -238,7 +247,10 @@ fn worked(steps: &mut Steps) -> Option<Value> {
         "reply": work.text_or("/reply", ""),
         // What its agent ended with, for whatever says it for a person:
         // its own, which a turn after it in the round does not hand on.
-        "report": work.text_or("/reply", ""),
+        "report": match refused_said.is_empty() {
+            true => work.text_or("/reply", ""),
+            false => format!("{}\n\n{refused_said}", work.text_or("/reply", "")).trim().to_string(),
+        },
         "unhidden": work.or("/unhidden", json!(false)),
         "dir": made.text_or("/dir", ""),
     }))

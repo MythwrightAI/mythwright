@@ -360,5 +360,7 @@ fn said(last: &Did) -> Value {
         "says": last.text_or("/says", ""),
         "by": last.text_or("/journey/by", ""),
         "reply": last.text_or("/journey/report", ""),
+        // And what other agents' turns in the list reported, each its own.
+        "reported": last.or("/journey/reported", json!([])),
     })
 }

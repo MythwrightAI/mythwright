@@ -57,6 +57,10 @@ mod wrong;
 
 pub use fitted::{COUNCIL, NOT_HANDED, as_kind, coming, council, fitted};
 use gave::WORDS_GIVEN;
+
+/// What a thing done with an item gives out of what was said for a person,
+/// gathered over the whole going through the list (`std/turn` with `posts`).
+pub const REPORTED: &str = "reported";
 pub use gave::{Gave, RAN_WORDS, Ran, gave, ran};
 pub use most::beyond;
 pub use recorded::{LAST_LINES, MOST_PRINTED, RESULTS, Recorded, recorded};
@@ -665,6 +669,14 @@ pub fn register(registry: &mut Registry) {
             for (name, value) in out {
                 let says = !matches!(&value, Value::Null) && value.as_str() != Some("");
                 if says && !WORDS_GIVEN.contains(&name.as_str()) {
+                    // What each thing reported for a person is gathered, the
+                    // first first: each is said where its round's asker says.
+                    if let (REPORTED, Value::Array(more)) = (name.as_str(), &value) {
+                        let mut all = journey.get(REPORTED).and_then(Value::as_array).cloned().unwrap_or_default();
+                        all.extend(more.iter().cloned());
+                        journey.insert(name, Value::Array(all));
+                        continue;
+                    }
                     journey.insert(name, value);
                 }
             }
