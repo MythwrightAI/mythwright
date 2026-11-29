@@ -233,6 +233,20 @@ impl Collections {
             (Some(_), None) => bot.clone(),
             (None, _) => who(identity, &event.source).await,
         };
+        // A change says what each field it changed was and came to, where
+        // its event says; the words every table that shipped said one in
+        // before it could are read as the words it is said in now.
+        let worded =
+            self.became(collection, event, identity).await.map(|words| crate::became::saying(event, words));
+        let now_said;
+        let rule = match (rule.says.as_deref(), &worded) {
+            (Some(kernel::became::BEFORE), Some(_)) => {
+                now_said = Rule { topic: rule.topic.clone(), says: Some(kernel::became::NOW_SAID.into()) };
+                &now_said
+            }
+            _ => rule,
+        };
+        let worded = worded.as_ref().unwrap_or(event);
         let said = match event.data.get("restored").and_then(Value::as_bool) == Some(true) {
             // Given back from the Trash, and not added: in the words a table
             // gives that (`<topic>.restored`), else in the usual ones.
@@ -242,7 +256,7 @@ impl Collections {
                     None => format!("{who} gave it back from the Trash"),
                 }
             }
-            false => marked(said(rule, event, &who), rule, event),
+            false => marked(said(rule, worded, &who), rule, event),
         };
         let (who, mut said) = as_called(&who, &said, &data, &bot);
         // A change somebody asked for and another approved says who approved it.

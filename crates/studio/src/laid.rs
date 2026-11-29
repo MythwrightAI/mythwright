@@ -163,7 +163,7 @@ impl Records {
 
     /// A change every check has passed, as [`Records::write`] writes one.
     async fn changing(&self, checked: crate::records::Checked, by: &Principal, now: i64) -> Result<Ready> {
-        let (collection, mut record, changed) = checked.parts();
+        let (collection, mut record, changed, was) = checked.parts();
         plain(&collection, "changed")?;
         self.kept_plainly(&collection, "changed")?;
         record.data = crate::fields::check(&collection, record.data)?;
@@ -171,6 +171,7 @@ impl Records {
         record.updated = now;
         let mut data = Self::about(&record);
         now_says(&collection, &changed, &record.data, &mut data);
+        crate::became::carry(&collection, &changed, &was, &record.data, &mut data);
         data["changed"] = json!(changed);
         let (source, data) = said_of(&collection, by, None, data);
         let source = match &by.key {

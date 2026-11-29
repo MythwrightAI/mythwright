@@ -98,6 +98,40 @@ record, or anything that deletes.
 - `rows.read`'s `count` is how many rows the table has, whatever `saying`
   asked. Whether any row matched is `steps.<id>.out.those[0] == null`.
 
+## What a change's line of history says
+
+- A line of a record's history for a change of its fields says what each
+  field changed from and to, in the words the client shows each value in
+  (`kernel::became`, worded in `studio::became` as the line is written): a
+  person or an agent by name (`history::who`), a record named by what it
+  is called (`calls`, else its title), a day as `30 Nov 2026`, nothing as
+  `nothing` (`nobody` for a person, `nothing (normal)` for a choice whose
+  nothing stands for a word). A list says what came into it and went
+  (`added the label ui`, `took away the label board`); a long text (over
+  80 characters, more than one line, a document) says only `changed its
+  body`. Several fields are one line naming each.
+- It is said from what the event carries, never from the record as it is
+  when the line is written, which may have changed again since:
+  `record.updated` and `board.item.updated` carry `was` and `now` of each
+  changed field whose values are both short and which an event may carry
+  (not `quiet`, and saying nothing of what giving it a value takes), put
+  in the write by `became::carry`. Something new that writes a change of a
+  record's fields calls it beside `now_says`. A field the event does not
+  carry is said only to have changed, as a line written before this was.
+- A table's history may say `{changes}`, `{was}`, `{now}`, `{was.<field>}`
+  and `{now.<field>}`, and a field's own words under `<topic>.<field>`, or
+  of a list `<topic>.<field>.added` and `.taken` (the board's `after`:
+  `now waits on {added}`). The sentence the shipped tables said a change in
+  before (`{actor} changed its {changed}`, `became::BEFORE`) is said as
+  `{actor} {changes}` wherever the event says which fields changed, so a
+  table declared by an earlier version says it too; any other sentence a
+  table declares is said as written. A line written is never said again.
+- The earlier text of a long field is not kept by the history: a card's
+  body is in the record as it is now, and no more. Keeping it would be a
+  table of a record's earlier long values (as `topic_revisions` is of a
+  wiki's pages), written in the write of the change, with the line
+  pointing at its row.
+
 ## Fields that name records
 
 - A field names one record (`record`) or several of one collection

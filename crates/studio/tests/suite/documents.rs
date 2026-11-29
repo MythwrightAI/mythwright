@@ -179,7 +179,7 @@ async fn a_document_is_written_changed_and_taken_away_through_the_library_and_it
         said,
         [
             "ada wrote it",
-            "ada changed its body, readers, tags",
+            "ada changed its body, changed its readers from nothing to 3 and took away the tag how-to",
             "ada said: Does this cover Windows?",
             "ada took it away"
         ]
@@ -279,7 +279,10 @@ async fn a_file_written_through_the_daemon_is_said_of_the_document_it_is_and_one
 
     let history = rig.studio.collections.history("shop-docs:welcome").await.unwrap();
     let said: Vec<&str> = history.iter().map(|line| line.said.as_str()).collect();
-    assert_eq!(said, ["ada wrote it", "ada changed its title", "ada took it away"]);
+    assert_eq!(
+        said,
+        ["ada wrote it", "ada changed its title from Welcome to Welcome back", "ada took it away"]
+    );
     assert_eq!(rig.topics("record.*").await.len(), 3, "and nothing was said of anything else");
     let _ = dir;
 }

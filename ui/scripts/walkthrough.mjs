@@ -567,7 +567,8 @@ await page.locator('.column', { hasText: 'backlog' }).locator('.card', { hasText
   await beside.getByRole('tab', { name: /^History/ }).click();
   await beside.locator('.journey li', { hasText: 'moved it from backlog to doing' }).waitFor();
   const journey = (await beside.locator('.journey .journey-said').allInnerTexts()).map((one) => one.trim());
-  if (journey[0] !== 'Ada added it to backlog' || !journey.includes('Ada changed its labels') || !journey.includes('Ada changed its due')) problems.push(`the card's history is ${journey.join(' | ')}`);
+  // A change says what each field was and came to: a label by what came into its labels, a day as it is written.
+  if (journey[0] !== 'Ada added it to backlog' || !journey.includes('Ada added the label shop') || !journey.some((one) => one.startsWith('Ada changed its due date from nothing to 15 '))) problems.push(`the card's history is ${journey.join(' | ')}`);
   await shot('card-from-a-message');
   // From there, back to the board in the panel, where every card is pressed the same way.
   await beside.getByRole('button', { name: 'Back to the board' }).click();

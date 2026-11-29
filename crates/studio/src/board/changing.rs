@@ -104,6 +104,8 @@ impl Board {
     pub async fn change(&self, id: &str, changes: Changes, doing: Doing<'_>) -> Result<Option<Item>> {
         let Doing { by, said_as, through, said, also, dry } = doing;
         let (board, mut record) = self.card(id).await?;
+        // What every cell held before, for the event to say what each it changes was.
+        let before = record.data.clone();
         let was = item(record.clone());
         let mut card = was.card.clone();
         // What the event says changed: each field by the name it is known by.
@@ -179,7 +181,7 @@ impl Board {
         let (more, also) = also.map_or((Value::Null, None), |(more, also)| (more, Some(also)));
         let updated = |record: &Record| {
             let item = item(record.clone());
-            let data = json!({
+            let mut data = json!({
                 "id": item.id, "project": item.project, "title": item.title, "status": item.status,
                 "assignee": item.assignee, "changed": changed,
                 // What a card asks is its title and its body: whatever plans
@@ -187,6 +189,7 @@ impl Board {
                 // through the names.
                 "reworded": changed.iter().any(|name| name == "title" || name == "body"),
             });
+            crate::became::carry(&board, &changed, &before, &record.data, &mut data);
             let (source, mut data) = told_as(said_as, through, said, data);
             for (key, value) in more.as_object().into_iter().flatten() {
                 data[key] = value.clone();

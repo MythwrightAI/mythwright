@@ -166,7 +166,7 @@ async fn a_mockup_is_made_spoken_on_and_moved_on_and_its_history_says_so() {
         history["history"].as_array().unwrap().iter().filter_map(|line| line["said"].as_str()).collect();
     assert_eq!(
         lines,
-        ["Ada made it", "Ada said: The button is too small.", "Ada changed its status"],
+        ["Ada made it", "Ada said: The button is too small.", "Ada changed its status from draft to review"],
         "{history}"
     );
 

@@ -11,6 +11,7 @@ pub mod anchor;
 pub mod answered;
 pub mod approvals;
 pub mod asking;
+pub mod became;
 pub mod brought;
 pub mod came;
 pub mod cancel;
