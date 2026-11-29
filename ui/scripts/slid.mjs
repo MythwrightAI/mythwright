@@ -15,7 +15,14 @@
 // copy left. At three widths and a phone's, where a column scrolled out of
 // sight has the card go at once; and nothing slides under the pointer,
 // for a card carried by hand and let go, nor where less movement is asked
-// for. A row of a table laid out in columns slides the same way. Plainly,
+// for. A row of a table laid out in columns slides the same way. And on a
+// board whose stand-in fleet takes a card on to Doing the moment it comes
+// to Ready, where the card is seen is read every frame, nothing held: let
+// go by hand in Ready, the hand resting where it let go, it is seen in
+// Ready and then on its way to Doing; moved to Ready from a terminal, the
+// pointer resting where it comes in Doing, it is flown to Ready, lands
+// there and is flown on, the second flight after the first and at the foot
+// of Doing; let go where the fleet takes nothing, nothing slides. Plainly,
 // and with `LOOK="size=largest density=compact"`.
 import { execFile, spawn } from 'node:child_process';
 import { mkdir, readdir, rm } from 'node:fs/promises';
@@ -92,12 +99,14 @@ try {
         const frames = one.effect.getKeyframes();
         const target = one.effect.target;
         window.held.push({
+          at: performance.now(),
           id: target.dataset.slides ?? target.dataset.of,
           flying: target.classList.contains('card-flying'),
           took: timing.duration,
           eased: frames[0]?.easing ?? '',
           moved: [...new Set(frames.flatMap((frame) => Object.keys(frame)))].filter((key) => !['offset', 'computedOffset', 'easing', 'composite'].includes(key)).sort(),
         });
+        if (window.holding === false) continue;
         one.pause();
         one.currentTime = timing.duration / 2;
       }
@@ -271,6 +280,129 @@ try {
   );
   await page.screenshot({ path: `${out}/slid-6-table-on-its-way.png` });
   await played();
+
+  // ---- a fleet that takes a card on from Ready at once: it is seen to go on, never to appear --
+  // A board whose stand-in fleet moves a card to Doing the moment it comes to Ready, as the
+  // standard fleet does within a few milliseconds. Nothing is held here: where the card is seen
+  // (its copy where one flies, the card where it is in sight) is read every frame until it is at
+  // rest in Doing.
+  await loaded(
+    cli,
+    home,
+    blueprint({
+      name: 'taker',
+      description: 'Takes a card on to doing the moment it comes to ready.',
+      holds: ['projects', 'board'],
+      on: {
+        readied: {
+          hears: { on: 'board.item.moved' },
+          steps: [{ key: 'take', do: 'board.move', when: ({ heard }) => heard.data.to === 'ready', with: ({ heard }) => ({ id: heard.data.id, to: 'doing' }) }],
+        },
+      },
+    }),
+  );
+  await cli('project', 'create', '--bare', 'Depot');
+  await cli('apply', 'std/board', '--project', 'depot');
+  await cli('apply', 'taker', '--project', 'depot');
+  for (let n = 1; n <= 4; n += 1) await cli('board', 'add', 'depot', `Crate number ${n}`, '--status', 'backlog');
+  await page.setViewportSize({ width: sized(1280), height: 900 });
+  await page.evaluate(() => (location.hash = '#/board/depot'));
+  await card('depot-4').waitFor();
+  await page.evaluate(() => (window.holding = false));
+  /** Where `id` is seen each frame from now until it is at rest in `column`, as `window.followed`. */
+  const follow = (id, column) =>
+    page.evaluate(
+      ({ id, column }) => {
+        window.followed = [];
+        const step = () => {
+          const one = document.querySelector(`.board [data-card="${id}"]`);
+          const copy = document.querySelector(`.card-flying[data-of="${id}"]`);
+          const seen = copy ?? (one && getComputedStyle(one).visibility !== 'hidden' ? one : null);
+          const box = seen?.getBoundingClientRect();
+          window.followed.push(box ? { x: Math.round(box.x), y: Math.round(box.y), copy: copy !== null } : null);
+          const rests = one && !copy && one.closest('[data-column]')?.dataset.column === column && one.getAnimations().length === 0 && !one.classList.contains('card-landing');
+          if (!rests) requestAnimationFrame(step);
+        };
+        requestAnimationFrame(step);
+      },
+      { id, column },
+    );
+  const followed = async (id, column) => {
+    await page.waitForFunction(({ id, column }) => {
+      const one = document.querySelector(`.board [data-card="${id}"]`);
+      return one?.closest('[data-column]')?.dataset.column === column && !document.querySelector(`.card-flying[data-of="${id}"]`) && one.getAnimations().length === 0 && !one.classList.contains('card-landing');
+    }, { id, column });
+    await page.evaluate(() => new Promise((drawn) => requestAnimationFrame(() => requestAnimationFrame(drawn))));
+    return page.evaluate(() => window.followed);
+  };
+  /** The frames in which it was seen strictly between `from` and `to`, left to right, each a place of its own. */
+  const on = (frames, from, to) => [...new Set(frames.filter((one) => one && one.x > from + 2 && one.x < to - 2).map((one) => one.x))];
+  // Where a card stands across a column's list, as one in Backlog stands across it.
+  const inset = (await card('depot-4').boundingBox()).x - (await column('backlog').locator('.cards').boundingBox()).x;
+  const xOf = async (name) => Math.round((await column(name).locator('.cards').boundingBox()).x + inset);
+  const [backlogX, readyX, doingX] = [await xOf('backlog'), await xOf('ready'), await xOf('doing')];
+  const flightsOf = (id) => held().then((all) => all.filter((one) => one.id === id && one.flying));
+
+  // Let go by hand in Ready, the hand resting where it let it go: the fleet's move of it slides from there to Doing.
+  await page.mouse.move(2, 2);
+  await forget();
+  const dropped = 'depot-1';
+  const readyList = await column('ready').locator('.cards').boundingBox();
+  const at = { x: readyList.x + readyList.width / 2, y: readyList.y + 30 };
+  const start = await card(dropped).boundingBox();
+  await follow(dropped, 'doing');
+  await page.mouse.move(start.x + start.width / 2, start.y + start.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(at.x, at.y, { steps: 8 });
+  // A hand that lets go stays where it let go, which a carry's own events do not tell the page.
+  await page.evaluate((at) => document.dispatchEvent(new PointerEvent('pointermove', { clientX: at.x, clientY: at.y, bubbles: true })), at);
+  await page.mouse.up();
+  const handFrames = await followed(dropped, 'doing');
+  const handFlights = await flightsOf(dropped);
+  const handWay = on(handFrames, readyX, doingX);
+  expect(
+    `a card let go in Ready and taken on by the fleet at once to be seen in Ready and then on its way to Doing, by one flight, got ${JSON.stringify(handFrames)} and ${JSON.stringify(handFlights)}`,
+    handFrames.some((one) => one && Math.abs(one.x - readyX) <= 2) && handWay.length >= 3 && handFlights.length === 1 && on(handFrames, backlogX, readyX).length === 0,
+  );
+
+  // Moved to Ready from a terminal, the pointer resting where it comes in Doing: it lands in Ready, and then goes on.
+  const sent = 'depot-2';
+  const doingList = await column('doing').locator('.cards').boundingBox();
+  await page.mouse.move(doingList.x + doingList.width / 2, doingList.y + 100);
+  await forget();
+  await follow(sent, 'doing');
+  await cli('board', 'move', sent, 'ready');
+  const sentFrames = await followed(sent, 'doing');
+  const sentFlights = await flightsOf(sent);
+  const toReady = on(sentFrames, backlogX, readyX);
+  const toDoing = on(sentFrames, readyX, doingX);
+  const landedAt = sentFrames.findIndex((one) => one && Math.abs(one.x - readyX) <= 2);
+  const firstOn = sentFrames.findIndex((one) => one && one.x > readyX + 2);
+  expect(
+    `a card moved to Ready from a terminal and taken on at once to be flown to Ready, to land there and then be flown on to Doing, the second flight after the first, got ${JSON.stringify(sentFrames)} and ${JSON.stringify(sentFlights)}`,
+    toReady.length >= 3 &&
+      toDoing.length >= 3 &&
+      landedAt >= 0 &&
+      firstOn > landedAt &&
+      sentFlights.length === 2 &&
+      sentFlights.every((one) => one.took >= 240 && one.took <= 280) &&
+      sentFlights[1].at >= sentFlights[0].at + sentFlights[0].took - 20,
+  );
+  expect('it to be at the foot of Doing', (await column('doing').locator('[data-card]').last().getAttribute('data-card')) === sent);
+
+  // Let go by hand where the fleet takes nothing: it is where it was let go, with nothing sliding.
+  await forget();
+  const kept = 'depot-3';
+  const keptAt = await card(kept).boundingBox();
+  const reviewList = await column('review').locator('.cards').boundingBox();
+  await page.mouse.move(keptAt.x + keptAt.width / 2, keptAt.y + keptAt.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(reviewList.x + reviewList.width / 2, reviewList.y + 30, { steps: 8 });
+  await page.mouse.up();
+  await column('review').locator(`[data-card="${kept}"]`).waitFor();
+  await page.waitForFunction((id) => !document.querySelector(`.board [data-card="${id}"].card-landing`), kept);
+  expect(`a card let go by hand where nothing takes it on to land with no slide, got ${JSON.stringify(await held())}`, !(await held()).some((one) => one.id === kept));
+  await page.evaluate(() => (window.holding = true));
 
   // ---- where less movement is asked for, nothing slides -----------------------------------
   await page.setViewportSize({ width: sized(1280), height: 900 });

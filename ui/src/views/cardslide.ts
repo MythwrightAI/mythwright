@@ -17,14 +17,26 @@
 // (`still.ts`) from where it was to where it is, the card itself waiting
 // out of sight in its place until the copy is there, when the copy goes.
 //
-// Nothing slides under the pointer, nor while somebody carries a card,
+// A card moved again while its copy is on its way is let land first: the
+// copy goes on to where it was going, and once it is there (its animation
+// over, which is the only time waited on) the card is asked where it is
+// drawn now and, where that is elsewhere, flown on from there. So a card
+// put in Ready and taken on to Doing by the fleet in the same moment is
+// seen to come to Ready and then go to Doing, each in the drawer's time.
+// Whatever draws the card again on its way (its face changed) has it kept
+// out of sight in its place until its copy is there.
+//
+// Nothing that only closes up or opens in its own column slides under the
+// pointer; a card that went to another column slides wherever the pointer
+// is (`moved` in `slid.ts`). Nothing slides while somebody carries a card,
 // nor for a change somebody made by hand (a card let go where the pointer
-// left it is there already): whoever draws the cards says so (`quiet`).
+// left it is there already): whoever draws the cards says so (`quiet`, and
+// `byHand` for the one card the next drawing puts where it was let go).
 // Where less movement is asked for nothing slides. Several cards moved at
 // once (a fleet taking ten) are one drawing, and slide together.
 
 import { useLayoutEffect, useRef } from 'preact/hooks';
-import { leaves, moved } from '../slid.ts';
+import { goesOn, leaves, moved, slidNow } from '../slid.ts';
 import type { Box } from '../slid.ts';
 import { stillOf } from '../still.ts';
 
@@ -51,7 +63,7 @@ const boxOf = (one: Element): Box => {
   return { left, top, width, height };
 };
 
-/** The copies flying now, by card, so that one moved again on its way goes on from where its copy is. */
+/** The copies flying now, by card: one moved again on its way lands, and is then sent on. */
 const flying = new Map<string, HTMLElement>();
 
 /** The cards under `root`, each by what it is: one drawn twice (in two bands) is neither. */
@@ -67,9 +79,16 @@ function cardsOf(root: HTMLElement): Map<string, HTMLElement> {
   return cards;
 }
 
-/** Where each card is seen now: a card waiting for its copy is where its copy is. */
-function seen(root: HTMLElement): Map<string, Box> {
-  return new Map([...cardsOf(root)].map(([id, one]) => [id, boxOf(flying.get(id) ?? one)]));
+/** Where each card is seen now, and the list it is drawn in: a card waiting for its copy is where its copy is. */
+function seen(root: HTMLElement): { boxes: Map<string, Box>; lists: Map<string, Element | null> } {
+  const cards = [...cardsOf(root)];
+  return { boxes: new Map(cards.map(([id, one]) => [id, boxOf(flying.get(id) ?? one)])), lists: new Map(cards.map(([id, one]) => [id, one.parentElement])) };
+}
+
+/** What of the board is in sight, its box held to the window. */
+function inSightOf(root: HTMLElement): Box {
+  const view = boxOf(root);
+  return { left: Math.max(0, view.left), top: Math.max(0, view.top), width: Math.min(innerWidth, view.left + view.width) - Math.max(0, view.left), height: Math.min(innerHeight, view.top + view.height) - Math.max(0, view.top) };
 }
 
 function slide(card: HTMLElement, x: number, y: number): void {
@@ -78,7 +97,14 @@ function slide(card: HTMLElement, x: number, y: number): void {
   card.classList.add(SLIDING);
 }
 
-function fly(id: string, card: HTMLElement, x: number, y: number): void {
+/** Moves `card` from `from` to where it is, by `x` and `y`: within its list by itself, from outside it as a copy flown over the page. */
+function send(root: HTMLElement, id: string, card: HTMLElement, from: Box, x: number, y: number): void {
+  const list = card.parentElement;
+  if (list && leaves(from, boxOf(list))) fly(root, id, card, x, y);
+  else slide(card, x, y);
+}
+
+function fly(root: HTMLElement, id: string, card: HTMLElement, x: number, y: number): void {
   const at = boxOf(card);
   const copy = stillOf(card, { called: FLYING, of: id, whole: true });
   Object.assign(copy.style, { left: `${at.left}px`, top: `${at.top}px`, width: `${at.width}px`, height: `${at.height}px` });
@@ -89,11 +115,17 @@ function fly(id: string, card: HTMLElement, x: number, y: number): void {
   flying.set(id, copy);
   const moving = copy.getAnimations();
   const landed = () => {
+    if (flying.get(id) !== copy) return void copy.remove();
+    flying.delete(id);
+    // The card as it is drawn now, which may be in another column since it set out.
+    const now = root.isConnected ? cardsOf(root).get(id) : undefined;
+    const on = now && !stillAsked() ? goesOn(id, at, boxOf(now), inSightOf(root)) : null;
+    if (now && on) {
+      now.classList.remove(LANDING);
+      send(root, id, now, at, on.x, on.y);
+    } else now?.classList.remove(LANDING);
+    // Taken off once what goes on from it is on the page, so that nothing is seen between.
     copy.remove();
-    if (flying.get(id) === copy) {
-      flying.delete(id);
-      card.classList.remove(LANDING);
-    }
   };
   if (moving.length === 0) landed();
   else void Promise.allSettled(moving.map((one) => one.finished)).then(landed);
@@ -106,7 +138,7 @@ function fly(id: string, card: HTMLElement, x: number, y: number): void {
  */
 export function useCardSlide(root: { current: HTMLElement | null }, arrangement: string, quiet: boolean, byHand?: { current: string | null }): void {
   const last = useRef<string | null>(null);
-  const before = useRef<Map<string, Box> | null>(null);
+  const before = useRef<ReturnType<typeof seen> | null>(null);
   // A card let go by hand is where the pointer left it: the drawing that puts it there does not slide it.
   const left = useRef<string | null>(null);
   // What is on the page now is what was drawn last: its boxes are noted before this drawing reaches it.
@@ -121,25 +153,17 @@ export function useCardSlide(root: { current: HTMLElement | null }, arrangement:
     const was = before.current;
     before.current = null;
     const box = root.current;
-    if (!was || !box) return;
+    if (!box) return;
+    // A card whose copy is on its way waits out of sight for it, however it was drawn again meanwhile.
+    if (flying.size > 0) for (const [id, one] of cardsOf(box)) if (flying.has(id)) one.classList.add(LANDING);
+    if (!was) return;
     const cards = cardsOf(box);
-    // Where each is now with nothing moving it: what slid or flew before is over.
-    for (const [id, one] of cards) {
-      one.classList.remove(SLIDING, LANDING);
-      flying.get(id)?.remove();
-      flying.delete(id);
-    }
+    // Where each is now with nothing moving it: what slid before is over, and what flies lands first.
+    for (const [id, one] of cards) if (!flying.has(id)) one.classList.remove(SLIDING, LANDING);
     const now = new Map([...cards].map(([id, one]) => [id, boxOf(one)]));
-    const view = boxOf(box);
-    const inSight: Box = { left: Math.max(0, view.left), top: Math.max(0, view.top), width: Math.min(innerWidth, view.left + view.width) - Math.max(0, view.left), height: Math.min(innerHeight, view.top + view.height) - Math.max(0, view.top) };
-    for (const { id, x, y } of moved(was, now, inSight, pointer)) {
-      if (id === left.current) continue;
-      const card = cards.get(id)!;
-      const list = card.parentElement;
-      const from = was.get(id)!;
-      if (list && leaves(from, boxOf(list))) fly(id, card, x, y);
-      else slide(card, x, y);
-    }
+    const elsewhere = new Set([...cards].filter(([id, one]) => was.lists.has(id) && was.lists.get(id) !== one.parentElement).map(([id]) => id));
+    const all = moved(was.boxes, now, inSightOf(box), pointer, elsewhere).filter(({ id }) => id !== left.current);
+    for (const { id, x, y } of slidNow(all, new Set(flying.keys()))) send(box, id, cards.get(id)!, was.boxes.get(id)!, x, y);
   });
 
   // A card that has slid is where it always is, with nothing on it.

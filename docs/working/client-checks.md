@@ -192,7 +192,8 @@ part of itself; that one is not run alone.
 - `notestree.mjs`: the same notes as one Notes tree in the side panel, opened down to a day, its
   boxes; a week written under a month with its `+`; a day's properties opening its week and
   moving it to another; no days for a key kept from them.
-- `slid.mjs`: a card moved from a terminal slides to its column; when nothing slides.
+- `slid.mjs`: a card moved from a terminal slides to its column; one a stand-in fleet takes on
+  from Ready at once lands in Ready and then slides on to Doing, read frame by frame; when nothing slides.
 - `review.mjs`: a card sent back from review; who said each thing with their picture; the drawer
   edge; one sent back as often as its stage allows given one more round.
 - `cardcost.mjs`: what a card cost by round, in its drawer.

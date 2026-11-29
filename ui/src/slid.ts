@@ -9,8 +9,18 @@
 // What moved, and by how much, is a function of the two sets of boxes,
 // with its cases (`slid.test.ts`): nothing that is not on the page both
 // times (a column folded, a view held to fewer), nothing out of sight
-// either time (a column scrolled far), and nothing under the pointer,
-// which goes where it goes at once.
+// either time (a column scrolled far), and nothing that only closes up or
+// opens in its own column under the pointer, which goes where it goes at
+// once. A card that went to another column slides however the pointer
+// stands: somebody else moved it (a card let go by hand is not slid, and
+// is left out before this is asked), and the pointer resting where a card
+// was let go, or where one comes, had the fleet's move of it, a moment
+// after, drawn as a flash.
+//
+// A card still on its way when it is moved again lands first, and goes on
+// from where it landed (`goesOn`): a card put in Ready and taken to Doing
+// by the fleet in the same moment is seen to come to Ready and then go on,
+// each in the drawer's time.
 
 /** A card's box on the page, as the browser says it. */
 export interface Box {
@@ -36,9 +46,16 @@ const holds = (one: Box, at: { x: number; y: number }): boolean => at.x >= one.l
  * The cards that moved between `before` and `after`, each by how far it
  * was from where it is now: those in both, a pixel or more away, each box
  * meeting `view` (what is in sight of the board) both times where one is
- * said, and neither holding the `pointer` where one is said.
+ * said, and, unless it went to another column (`elsewhere`), neither
+ * holding the `pointer` where one is said.
  */
-export function moved(before: ReadonlyMap<string, Box>, after: ReadonlyMap<string, Box>, view?: Box | null, pointer?: { x: number; y: number } | null): Moved[] {
+export function moved(
+  before: ReadonlyMap<string, Box>,
+  after: ReadonlyMap<string, Box>,
+  view?: Box | null,
+  pointer?: { x: number; y: number } | null,
+  elsewhere?: ReadonlySet<string>,
+): Moved[] {
   const all: Moved[] = [];
   for (const [id, now] of after) {
     const was = before.get(id);
@@ -47,10 +64,28 @@ export function moved(before: ReadonlyMap<string, Box>, after: ReadonlyMap<strin
     const y = was.top - now.top;
     if (Math.abs(x) < 1 && Math.abs(y) < 1) continue;
     if (view && !(meets(was, view) && meets(now, view))) continue;
-    if (pointer && (holds(was, pointer) || holds(now, pointer))) continue;
+    if (pointer && !elsewhere?.has(id) && (holds(was, pointer) || holds(now, pointer))) continue;
     all.push({ id, x: Math.round(x), y: Math.round(y) });
   }
   return all;
+}
+
+/**
+ * What a drawing slides, of the cards it `moved`: each now, but for those
+ * still on their way from a drawing before (`onItsWay`), which are let
+ * land first and are then asked again where they are (`goesOn`).
+ */
+export function slidNow(all: readonly Moved[], onItsWay: ReadonlySet<string>): Moved[] {
+  return all.filter((one) => !onItsWay.has(one.id));
+}
+
+/**
+ * Where a card that has just landed at `landed` goes on to, being drawn at
+ * `now` since it set out: by how far it is from there, or nothing where it
+ * is there (a pixel or less) or either place is out of `view`.
+ */
+export function goesOn(id: string, landed: Box, now: Box, view?: Box | null): Moved | null {
+  return moved(new Map([[id, landed]]), new Map([[id, now]]), view)[0] ?? null;
 }
 
 /** What the cards of a set of columns are, in order, as one word: a drawing that changes it may have moved some. */

@@ -53,6 +53,7 @@ import type { About } from './cardform.tsx';
 import { goneBy } from '../drawerkept.ts';
 import { showView, viewShown } from '../viewshown.ts';
 import { arrangementOf } from '../slid.ts';
+import { Moves, movedTo } from '../cardsmoved.ts';
 import { useCardSlide } from './cardslide.ts';
 import { headWord, ThingWas } from './thingwas.tsx';
 
@@ -108,17 +109,20 @@ export function BoardView({ project }: { project: string }) {
   const [lines, setLines] = useState(() => kept('client.table.lines') !== 'no');
   const [wrap, setWrap] = useState(() => kept('client.table.wrap') === 'yes');
 
+  // The words that cards moved, each drawn as it comes, which a reading asked before one of them does not undo (`cardsmoved.ts`).
+  const moves = useMemo(() => new Moves(), [project]);
   const reload: () => void = useMemo(
     () =>
       coalesce(() => {
         const asked = views.asked();
+        const at = moves.asked();
         void api
           .boardIfAny(project)
           .then((found) => {
             setNone(found === null);
             setMissing('');
             if (found) {
-              setBoard(found.board);
+              setBoard({ ...found.board, items: moves.over(found.board.items, at) });
               setStore(found.store);
               // A reading that a change to the views overtook says how
               // they were before it: it is not kept, and is taken again.
@@ -133,6 +137,22 @@ export function BoardView({ project }: { project: string }) {
   useEffect(reload, [reload]);
   // A card changed, or the board itself was made or changed by a blueprint.
   useEvents(['board.**', 'collection.ensured', 'collection.views', 'collection.icon', 'collection.fields'], (event) => event.data?.project === project && !PRESSES.includes(event.topic) && reload(), [project]);
+  // A card that went to another column is drawn there as the word comes, at its foot, before the board is read again:
+  // a card the fleet takes on from Ready a moment after it came there is seen in Ready first.
+  useEvents(
+    ['board.item.moved'],
+    (event) => {
+      const { project: of, id, to } = event.data ?? {};
+      if (of !== project || typeof id !== 'string' || typeof to !== 'string') return;
+      moves.took(id, to);
+      setBoard((was) => {
+        if (!was) return was;
+        const items = movedTo(was.items, id, to);
+        return items === was.items ? was : { ...was, items };
+      });
+    },
+    [project],
+  );
   // What is pressed on a card is taken in from what is said of it, with nothing read again.
   useEvents(PRESSES, (event) => event.data?.project === project && setBoard((was) => was && { ...was, items: was.items.map((item) => (item.id === event.data.id ? taken(item, event.topic, event.data, event.ts) : item)) }), [project]);
 
@@ -158,7 +178,8 @@ export function BoardView({ project }: { project: string }) {
     if (hint?.column) document.querySelector(`.board > .column[data-column="${CSS.escape(hint.column)}"]`)?.scrollIntoView({ block: 'nearest', inline: 'start' });
   }, [board === null || stages === undefined, named]);
 
-  // A card moved to another column, by whoever moved it, slides there (`cardslide.ts`); not while one is carried, nor the one let go by hand.
+  // A card moved to another column, by whoever moved it, slides there (`cardslide.ts`); not while one is carried, nor the one let go by hand,
+  // which is where it was let go: a move of it after that, by anyone, slides.
   const slid = useRef<HTMLDivElement>(null);
   const byHand = useRef<string | null>(null);
   const arrangement = board ? arrangementOf(board.columns.map((column) => [column, board.items.filter((item) => item.status === column).sort((a, b) => a.position - b.position).map((item) => item.id)])) : '';

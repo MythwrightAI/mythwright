@@ -608,9 +608,18 @@ that is not a single page. The side panel and page heads are in `client-panels.m
   read after, and each moved card slides by `transform` (`card-slid` in `drawer.css`). A card
   whose start is outside its column's clipped list flies over the page as a still copy
   (`card-flying`).
-- Nothing slides under the pointer, during a carry, for the card let go by hand (`byHand`), for
-  one out of sight, or with reduced motion. A card opts in with `data-slides`; new code that
-  draws cards in columns sets it and calls `useCardSlide`. `slid.mjs` checks it.
+- A card moved again while its copy is on its way lands first and is then flown on from there
+  (`goesOn`), waiting on nothing but the copy's animation. The board draws each word that a card
+  went to another column as it comes, at the foot of that column (`cardsmoved.ts`), before it
+  reads itself again: a card put in Ready and taken to Doing by the fleet within the same moment
+  was otherwise read once, in Doing, and never seen in Ready. A reading asked before such a word
+  does not undo it.
+- Nothing that only closes up or opens in its own column slides under the pointer; a card that
+  went to another column slides wherever the pointer is (the pointer resting where a card was let
+  go had the fleet's move of it, a moment later, drawn as a flash). Nothing slides during a
+  carry, for the card let go by hand (`byHand`, the one drawing that puts it where it was let
+  go), for one out of sight, or with reduced motion. A card opts in with `data-slides`; new code
+  that draws cards in columns sets it and calls `useCardSlide`. `slid.mjs` checks it.
 
 ## The card form and record forms
 
