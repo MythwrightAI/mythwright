@@ -15,7 +15,8 @@ import { attempt, working } from '../store.ts';
 import { useEvents } from '../ui.tsx';
 import { Typing } from './typing.tsx';
 
-export function CardTalk({ id, may, onSaid }: { id: string; may: boolean; onSaid: () => void }) {
+/** What the daemon says of a card's conversation: read when it opens, and again as a line of its history is written or it moves, the last reading asked for being the one kept. */
+export function useTalking(id: string): Talking | null {
   const [talking, setTalking] = useState<Talking | null>(null);
   const asked = useRef(0);
   const read = useMemo(() => {
@@ -29,7 +30,12 @@ export function CardTalk({ id, may, onSaid }: { id: string; may: boolean; onSaid
     return { now, soon: coalesce(now, 200) };
   }, [id]);
   useEffect(() => read.now(), [read]);
-  useEvents(['collection.history', 'board.item.moved'], (event) => (event.data?.record === id || event.data?.id === id) && read.soon(), [id, read]);
+  useEvents(['collection.history', 'board.item.moved'], (event) => (event.data?.record === id || event.data?.id === id) && read.soon(), [id, read], read.soon);
+  return talking;
+}
+
+export function CardTalk({ id, may, onSaid }: { id: string; may: boolean; onSaid: () => void }) {
+  const talking = useTalking(id);
   const says = followLine(talking);
   const stop = async (agent: string) => {
     if (await attempt(() => api.say(id, stopping(agent), false))) onSaid();

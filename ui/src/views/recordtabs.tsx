@@ -41,9 +41,10 @@ export interface MoreTab {
  * of tabs is said to be of, for whoever hears it read out. `project` says
  * which project the words said on it are of, where whoever draws it knows;
  * otherwise it is read from the record's id. `empty` is what History says
- * where nothing has been kept of it.
+ * where nothing has been kept of it. `head` stands at the top of Comments
+ * (who is here, on a card).
  */
-export function RecordTabs({ record, kept, of, lines, box, at, may = false, project, empty, more = [], class: also, children }: { record: string; kept: string; of: string; lines: HistoryLine[] | null; box?: ComponentChildren; at?: number | null; may?: boolean; project?: string; empty?: string; more?: MoreTab[]; class?: string; children: ComponentChildren }) {
+export function RecordTabs({ record, kept, of, lines, box, head, at, may = false, project, empty, more = [], class: also, children }: { record: string; kept: string; of: string; lines: HistoryLine[] | null; box?: ComponentChildren; head?: ComponentChildren; at?: number | null; may?: boolean; project?: string; empty?: string; more?: MoreTab[]; class?: string; children: ComponentChildren }) {
   const [shown, show] = useKept<string>(kept, DETAILS);
   // The comment asked for is shown until another tab is chosen.
   const [held, setHeld] = useState<number | null>(at ?? null);
@@ -97,7 +98,12 @@ export function RecordTabs({ record, kept, of, lines, box, at, may = false, proj
       <div hidden={current !== DETAILS} role="tabpanel" aria-label="Details">
         {children}
       </div>
-      {current === COMMENTS && <div class="journey talked">{said(<SaidPanel lines={lines} box={box} at={held} />)}</div>}
+      {current === COMMENTS && (
+        <div class="journey talked">
+          {head}
+          {said(<SaidPanel lines={lines} box={box} at={held} />)}
+        </div>
+      )}
       {current === HISTORY && (
         <div class="journey talked">
           <HappenedPanel lines={lines} empty={empty} />

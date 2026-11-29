@@ -22,7 +22,9 @@
    every card with it. What a card says in a line goes onto the next. */
 .cards { grid-template-columns: minmax(0, 1fr); }
 .card { min-width: 0; }
-.card > .row { flex-wrap: wrap; row-gap: 4px; min-width: 0; }
+/* The lines of a card's foot (whom it is given to, who has it now, who talks on it, its labels) stand the same
+   way apart, by the density as the board's other spacing is: at 4px whom it was given to and its labels all but touched. */
+.card > .row { flex-wrap: wrap; row-gap: calc(6px * var(--density)); min-width: 0; }
 /* A card with nothing to say under its title keeps no line for it. */
 .card > .row:not(:has(> :not(.grow))) { display: none; }
 .card > .row > .badge { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -33,6 +35,10 @@
    where it has not the kind goes onto the next, the name whole (cut short it was a letter or two in a column's width). */
 .card > .row > .card-assigned { flex: none; width: 100%; min-width: 0; font-size: calc(12px * var(--size)); line-height: 1.35; overflow-wrap: anywhere; }
 .card-assigned > .faint { white-space: nowrap; }
+/* Who is here on a card, its faces alone and small, a line of their own over its labels. */
+.card > .row > .card-faces { flex: none; width: 100%; display: flex; align-items: center; min-width: 0; }
+.card-faces .avatar.face { width: calc(16px * var(--tall)); height: calc(16px * var(--tall)); font-size: calc(7.5px * var(--size)); }
+.card-faces-more { margin-left: 4px; font-size: calc(11px * var(--size)); }
 /* A tag among other marks in a line (a card's labels, what a view is held to): the same tag, the line's height, cut short where it has no room. */
 .tag-small { display: inline-block; height: calc(18px * var(--tall)); padding: 0 6px; font-size: calc(11.5px * var(--size)); line-height: calc(18px * var(--tall)); vertical-align: middle; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .card .id { overflow-wrap: anywhere; }
