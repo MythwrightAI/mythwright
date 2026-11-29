@@ -7,7 +7,7 @@
 // and is written only from here: nobody fills it by hand.
 //
 // What the blueprint of the same name did (version 1, in the manifest), as
-// a behaviour, its handlers and their steps under the text's names.
+// a blueprint, its handlers and their steps under the text's names.
 //
 // A row is made when a card's branch reaches the remote (`card.pushed`,
 // said by the round that sends it), and is read again as it is then:

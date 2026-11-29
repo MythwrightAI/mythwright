@@ -89,7 +89,7 @@ async fn a_board_from_before_takes_the_numbers_its_cards_hold_as_words_once_each
         // The board that ships, applied over them: each number is the
         // word as far from `normal` as it was from nought, the first or
         // the last where it went past them.
-        let board = json!({ "behaviour": "std/board", "project": "shop", "params": { "store": store }, "wait": true });
+        let board = json!({ "blueprint": "std/board", "project": "shop", "params": { "store": store }, "wait": true });
         applied(&rig, board.clone()).await;
         let words = [json!("urgent"), json!("low"), json!("normal"), json!("high")];
         let mut meant: Vec<(String, Value)> = ids.iter().cloned().zip(words).collect();
@@ -142,7 +142,7 @@ async fn a_board_from_before_takes_the_numbers_its_cards_hold_as_words_once_each
 async fn a_cards_priority_ranks_by_where_its_word_stands_among_what_the_board_offers_as_they_stand_now() {
     let rig = Rig::new().await;
     rig.send("/api/projects", json!({ "name": "Shop" })).await;
-    applied(&rig, json!({ "behaviour": "std/board", "project": "shop", "wait": true })).await;
+    applied(&rig, json!({ "blueprint": "std/board", "project": "shop", "wait": true })).await;
     let mut ids = Vec::new();
     for priority in [json!("urgent"), json!("low"), Value::Null] {
         let card = rig

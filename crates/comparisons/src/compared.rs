@@ -253,7 +253,7 @@ impl Comparisons {
             )));
         }
         let Some(written) = self.engine.source_named(&of, seen).await else {
-            return Err(Error::not_found(format!("there is no behaviour called `{of}` to compare ways of")));
+            return Err(Error::not_found(format!("there is no blueprint called `{of}` to compare ways of")));
         };
         if ways.is_empty() {
             return Err(Error::invalid(
@@ -284,8 +284,8 @@ impl Comparisons {
             }
             if way.source.take().is_some() {
                 return Err(Error::invalid(format!(
-                    "the way `{}` sends a text of its own, and this program runs behaviours only: load it as \
-                     one (`behaviour load`) and name it",
+                    "the way `{}` sends a text of its own, and this program runs blueprints only: load it as \
+                     one (`blueprint load`) and name it",
                     way.name
                 )));
             }

@@ -209,7 +209,7 @@ pub async fn secret(client: &Client, args: &Args) -> Result<(), String> {
             let path = format!("/api/secrets/{}", crate::client::encode(name));
             client.call(reqwest::Method::PUT, &path, Some(body)).await?;
             println!(
-                "{name} is set. A behaviour names it where a program it runs reads it, in its meta: `env: {{ KEY: {{ secret: \"{name}\" }} }}`"
+                "{name} is set. A blueprint names it where a program it runs reads it, in its meta: `env: {{ KEY: {{ secret: \"{name}\" }} }}`"
             );
             Ok(())
         }
@@ -334,8 +334,8 @@ fn named_by(named: &Value) -> Option<String> {
     let mut by = of("agents", &|one| format!("agent {} ({})", text(one, "name"), text(one, "variable")));
     by.extend(of("services", &|one| format!("service {} ({})", text(one, "name"), text(one, "variable"))));
     by.extend(of("instances", &|one| match text(one, "key") {
-        "" => format!("instance {}", text(one, "behaviour")),
-        key => format!("instance {} ({key})", text(one, "behaviour")),
+        "" => format!("instance {}", text(one, "blueprint")),
+        key => format!("instance {} ({key})", text(one, "blueprint")),
     }));
     (!by.is_empty()).then(|| by.join(", "))
 }

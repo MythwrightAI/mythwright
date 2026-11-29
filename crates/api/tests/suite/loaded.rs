@@ -55,7 +55,7 @@ async fn shop(rig: &Rig) {
     assert_eq!(status, StatusCode::OK, "{answer}");
     let base = "/api/projects/shop/environments";
     rig.send(base, json!({ "name": "dev" })).await;
-    let said = json!({ "behaviour": "live" });
+    let said = json!({ "blueprint": "live" });
     let (status, set) =
         rig.call(Method::PUT, &format!("{base}/dev/deploy"), Some(&rig.token), Some(said)).await;
     assert_eq!(status, StatusCode::OK, "{set}");

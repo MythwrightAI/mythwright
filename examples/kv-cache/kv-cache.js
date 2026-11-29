@@ -11,7 +11,7 @@
 // beforehand, it is given the program and told not to build:
 //
 //   cargo build -p kv-cache
-//   mw behaviour load examples/kv-cache/kv-cache.js
+//   mw blueprint load examples/kv-cache/kv-cache.js
 //   mw apply kv-cache --key kv-cache --param build=false --param binary=$PWD/target/debug/kv-cache
 //   mw apply kv-cache --key kv-cache --param build=false --param binary=$PWD/target/debug/kv-cache --param version=v2
 
@@ -41,7 +41,7 @@ var meta = {
       answer: { do: [
         { key: "check", do: "system.check", with: { min_free_mem_mb: 128, min_free_disk_mb: 128 } },
         { key: "build", do: "shell", with: { cmd: ["cargo", "build", "-p", "kv-cache"] }, timeout: "30m" },
-        { key: "host", do: "call", with: { behaviour: "std/slot", as: "slot", with: {
+        { key: "host", do: "call", with: { blueprint: "std/slot", as: "slot", with: {
           name: "kv-cache", listen: 0, observe: "20s",
           service: { cmd: ["target/debug/kv-cache"], env: { KV_VERSION: "v2", KV_FAULT: "" }, health: { tcp: true, interval: "200ms" } },
         } } },
@@ -74,7 +74,7 @@ function next(view) {
     if (!build) return { do: decided };
     if (build.status === "failed") return { do: decided.concat([{ key: "build-failed", do: "fail", with: { message: build.why } }]) };
   }
-  var host = needed(view, decided, { key: "host", do: "call", with: { behaviour: "std/slot", as: "slot", with: {
+  var host = needed(view, decided, { key: "host", do: "call", with: { blueprint: "std/slot", as: "slot", with: {
     name: "kv-cache",
     listen: about.port,
     observe: about.observe,

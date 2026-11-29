@@ -31,7 +31,7 @@ async fn what_a_blueprint_says_is_said_by_the_factorys_bot_and_which_blueprint_i
     let up = said.iter().find(|message| message["body"].as_str().unwrap().contains("is up")).unwrap();
     assert_eq!(up["author"], "bot:conductor", "{up}");
     assert_eq!(up["author_name"], "conductor", "{up}");
-    assert_eq!(up["said_by"]["behaviour"], "std/fleet@34", "{up}");
+    assert_eq!(up["said_by"]["blueprint"], "std/fleet@34", "{up}");
     assert_eq!(up["said_by"]["step"], "up", "{up}");
     for part in ["instance", "run"] {
         assert!(up["said_by"][part].as_str().is_some_and(|id| !id.is_empty()), "{up}");
@@ -116,7 +116,7 @@ async fn a_factory_from_before_speaks_as_the_bot_with_nothing_applied_again_and_
         })
         .await;
     assert_eq!(now.data["author"], "bot:conductor", "{}", now.data);
-    assert_eq!(now.data["said_by"]["behaviour"], "std/arrangement@22", "{}", now.data);
+    assert_eq!(now.data["said_by"]["blueprint"], "std/arrangement@22", "{}", now.data);
     let said = messages(&rig).await;
     let old = said.iter().find(|message| message["body"] == "The fleet is as it was.").unwrap();
     assert_eq!((old["author"].as_str(), old["author_name"].as_str()), (Some("system"), Some("std/fleet")));
@@ -249,7 +249,7 @@ async fn a_fleet_that_is_first_there_says_who_is_in_it_what_to_do_next_and_how_i
     // Applied again with its steps run again, it is not said a second time.
     let params = crate::fleets::params(json!({ "reviewers": 0 }));
     let again =
-        json!({ "behaviour": "std/fleet", "project": "shop", "params": params, "wait": true, "force": true });
+        json!({ "blueprint": "std/fleet", "project": "shop", "params": params, "wait": true, "force": true });
     assert_eq!(one.send("/api/apply", again).await["finished"]["status"], "ok");
     greeting(&one).await;
 
@@ -280,7 +280,7 @@ async fn how_many_cards_are_worked_at_once_is_said_when_it_changes_and_not_each_
     // upgrade may: nothing about the fleet has changed.
     let params = crate::fleets::params(json!({ "reviewers": 0 }));
     let again =
-        json!({ "behaviour": "std/fleet", "project": "shop", "params": params, "wait": true, "force": true });
+        json!({ "blueprint": "std/fleet", "project": "shop", "params": params, "wait": true, "force": true });
     assert_eq!(rig.send("/api/apply", again).await["finished"]["status"], "ok");
     // Then a second worker: two cards at once from now, which is said.
     change(&rig, "agents", "worker", json!({ "count": 2 })).await;

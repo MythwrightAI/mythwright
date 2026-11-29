@@ -52,8 +52,8 @@ async fn a_copy_is_taken_without_the_database_thread_and_what_is_removed_from_it
     let connection = journal::copy::open(&copy).unwrap();
     // (What the journal was first made of, what hearing an event takes,
     // one event in many in the index of when, which projects have a
-    // journal of their own, and what it keeps in the words of now.)
-    assert_eq!(journal::copy::versions(&connection).unwrap(), [("journal".to_string(), 6)]);
+    // journal of their own, and what it keeps in the words of now, twice.)
+    assert_eq!(journal::copy::versions(&connection).unwrap(), [("journal".to_string(), 7)]);
     // (The database's own work is measured too, beside what was built.)
     assert!(journal::copy::leave_out(&connection).unwrap() >= 1);
     assert_eq!(journal::copy::forget(&connection, "forgotten").unwrap(), 1);

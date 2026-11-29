@@ -111,7 +111,7 @@ pub(super) const READS_WHAT_WAS_SAID: &[(&str, &str, usize, &str)] = &[
         "crates/api/src/filed.rs",
         "let mut heard = app.journal.follow_every(app.journal.now(), \"project.file.changed,settings.followed\");",
         1,
-        "what loads a project's own behaviour saved in its folder (`api::filed`): it reads only which project \
+        "what loads a project's own blueprint saved in its folder (`api::filed`): it reads only which project \
          and which file, to look at that project's files, and hands no event on",
     ),
     (

@@ -89,7 +89,7 @@ impl Scenario for Climbed {
             rig.send("/api/collections/shop/chain/records", json!({ "fields": rung })).await;
             rig.event("run.finished", move |event| {
                 event.seq > before
-                    && event.data["behaviour"] == "std/chain@3"
+                    && event.data["blueprint"] == "std/chain@3"
                     && event.data["flow"] == "on.changed"
             })
             .await;

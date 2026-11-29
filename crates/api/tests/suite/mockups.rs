@@ -23,7 +23,7 @@ fn write(dir: &Path, path: &str, text: &str) {
 /// A project `shop` with its mockups made, and where its folder is.
 async fn shop(rig: &Rig) -> PathBuf {
     rig.send("/api/projects", json!({ "name": "Shop" })).await;
-    let asked = json!({ "behaviour": "std/mockups", "project": "shop", "wait": true });
+    let asked = json!({ "blueprint": "std/mockups", "project": "shop", "wait": true });
     let applied = rig.send("/api/apply", asked).await;
     assert_eq!(applied["finished"]["status"], "ok", "{applied}");
     rig.node().app.studio.projects.dir_of("shop").unwrap()

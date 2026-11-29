@@ -3,7 +3,7 @@
 #
 # Nothing in the application knows this service or how it is reached.
 # Everything about it is in this package: its actions here, and its
-# behaviours in `behaviours/`. It is `github/issues` of the
+# blueprints in `blueprints/`. It is `github/issues` of the
 # package beside this one, done for a Notion database: the same table of
 # links, the same blocks that say what crosses (`sides.cross`,
 # `sides.owed`), and the same care where the daemon is stopped in the
@@ -27,7 +27,7 @@ install: "Install curl 8.3 or later (https://curl.se). Make an integration in No
 # Each way the program is run, with no shell. What is written on a card
 # reaches Notion inside the body of a request, as JSON the program is
 # handed as one argument after `--data-binary`. The names of the
-# database's properties are said by whoever applies the behaviour, and
+# database's properties are said by whoever applies the blueprint, and
 # reach Notion the same way.
 actions:
   account:
@@ -348,11 +348,11 @@ actions:
       id: ${ answer.id }
 
 # What keeps the cards in step with the pages, written as JavaScript in
-# this package's `behaviours/` folder: each `next(view)` decides the
+# this package's `blueprints/` folder: each `next(view)` decides the
 # actions above and the factory's own, a step at a time, and is what is
 # applied by the name (`notion-pages/pages`). Read one, copy it and load
-# your own under a name of yours (`mw behaviour load`) to have it do
+# your own under a name of yours (`mw blueprint load`) to have it do
 # otherwise.
-behaviours:
-  pages: behaviours/pages.js
-  pages-timer: behaviours/pages-timer.js
+blueprints:
+  pages: blueprints/pages.js
+  pages-timer: blueprints/pages-timer.js

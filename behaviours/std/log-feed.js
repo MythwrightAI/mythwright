@@ -2,14 +2,14 @@
 // log feed, a small component of its own that follows the service's log
 // and ships it somewhere.
 //
-//   uses: [{ key: "logs", behaviour: "std/log-feed" }]
+//   uses: [{ key: "logs", blueprint: "std/log-feed" }]
 //   // or, to send it somewhere:
-//   uses: [{ key: "logs", behaviour: "std/log-feed", with: { to: "nc logs.internal 5140" } }]
+//   uses: [{ key: "logs", blueprint: "std/log-feed", with: { to: "nc logs.internal 5140" } }]
 //
 // The feed is a service in a slot of its own, so changing how logs are
 // shipped (applying again with another `to`) replaces the feed and
 // nothing else: the service it follows is never touched. What
-// `blueprints/std/log-feed.bp` did, as a behaviour; following a file as it
+// `blueprints/std/log-feed.bp` did, as a blueprint; following a file as it
 // grows has no program that is on every system, so the feed is a line of
 // the system's shell, as the text's was.
 
@@ -70,7 +70,7 @@ function next(view) {
   var log = (source.output || {}).log;
   var follows = "tail -n +1 -F '" + log + "'";
   var run = about.to ? follows + " | " + about.to : follows + " >> " + service + ".feed.log";
-  decided.push({ key: "feed", do: "call", with: { behaviour: "std/slot", as: "feed-" + service, with: {
+  decided.push({ key: "feed", do: "call", with: { blueprint: "std/slot", as: "feed-" + service, with: {
     name: service + "-feed", expose: false, rollout: "replace", service: { run: run, restart: "always" },
   } } });
   var feed = settled("feed");

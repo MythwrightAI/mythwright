@@ -59,7 +59,7 @@ async fn a_package_from_before_that_still_says_blueprints_is_installed_and_says_
     );
     assert_eq!(added["actions"][0]["name"], "reach.knock", "what it brings besides is installed as before");
     // Nothing of what it says of them is run, or found by its name.
-    let (status, _) = rig.post("/api/apply", json!({ "behaviour": "reach/open", "wait": true })).await;
+    let (status, _) = rig.post("/api/apply", json!({ "blueprint": "reach/open", "wait": true })).await;
     assert_eq!(status, StatusCode::NOT_FOUND);
     let once = json!({ "extension": "reach", "retired": ["reach/open", "reach/prompts/ask.md"] });
     assert_eq!(retired(&rig).await, std::slice::from_ref(&once));
@@ -97,7 +97,7 @@ async fn a_package_that_brings_nothing_or_is_called_what_is_kept_for_the_factory
 
 /// A package that brings one behaviour, which reads a words file of the
 /// package's and ends saying it.
-const GREETS: &str = "extension: reach\ntitle: Reach\ndescription: Not a real product.\nbehaviours:\n  greet: behaviours/greet.js\n";
+const GREETS: &str = "extension: reach\ntitle: Reach\ndescription: Not a real product.\nblueprints:\n  greet: blueprints/greet.js\n";
 
 const GREET: &str = r#"
 var meta = { name: "reach/greet", version: "1", words: ["hello.md"], ends: ["said"] };
@@ -105,9 +105,9 @@ function next(view) { return { end: "said", said: { words: view.words["hello.md"
 "#;
 
 fn greets(words: Option<&str>) -> serde_json::Value {
-    let mut files = json!({ "behaviours/greet.js": GREET });
+    let mut files = json!({ "blueprints/greet.js": GREET });
     if let Some(words) = words {
-        files["behaviours/prompts/hello.md"] = json!(words);
+        files["blueprints/prompts/hello.md"] = json!(words);
     }
     json!({ "source": GREETS, "files": files })
 }
@@ -121,7 +121,7 @@ async fn a_packages_behaviour_reads_the_words_files_beside_it_held_to_its_versio
     assert!(said.contains("reads the words file `hello.md`, which the package has not"), "{refused}");
 
     rig.send("/api/packages", greets(Some("Hello, shop."))).await;
-    let greet = json!({ "behaviour": "reach/greet", "key": "greet", "wait": true });
+    let greet = json!({ "blueprint": "reach/greet", "key": "greet", "wait": true });
     let applied = rig.send("/api/apply", greet.clone()).await;
     assert_eq!(applied["finished"]["status"], "ok", "{applied}");
     assert!(applied.to_string().contains("Hello, shop."), "{applied}");

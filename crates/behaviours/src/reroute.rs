@@ -150,7 +150,7 @@ fn one(
         .filter_map(|one| one.as_str().map(str::to_string))
         .collect();
     let [from, by, said, _] = moved.as_slice() else { return Some(None) };
-    let ours = by == "behaviour" && (from == here || marked(said, here));
+    let ours = by == "blueprint" && (from == here || marked(said, here));
     if !ours {
         return Some(None);
     }
@@ -168,7 +168,7 @@ fn one(
         .and_then(Value::as_array)
         .into_iter()
         .flatten()
-        .map(|one| text_at(one, "/behaviour").to_string())
+        .map(|one| text_at(one, "/blueprint").to_string())
         .collect();
     let train = format!("train-{status}");
     let in_train = merges.iter().any(|one| one.starts_with(crate::merge_train::NAME));

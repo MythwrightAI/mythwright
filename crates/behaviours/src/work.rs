@@ -156,7 +156,7 @@ fn worked(steps: &mut Steps) -> Option<Value> {
         "prompt": asks.at("/text"),
         "stays": "in doing",
     });
-    let turn = json!({ "behaviour": crate::turn::NAME,
+    let turn = json!({ "blueprint": crate::turn::NAME,
         "as": format!("turn-{item}"), "with": with });
     let work = steps.must("work", "call", turn)?;
     // The place that was taken for the card by its id is given back as

@@ -162,7 +162,7 @@ pub fn settings(engine: &Engine, rows: &[Row]) -> Value {
             .filter(|param| !row.told.contains(&param.name))
             .map(runs::Param::shown)
             .collect();
-        json!({ "name": row.name, "behaviour": row.behaviour, "params": params })
+        json!({ "name": row.name, "blueprint": row.behaviour, "params": params })
     };
     json!({ "starts": rows.iter().map(one).collect::<Vec<_>>() })
 }
@@ -201,8 +201,8 @@ pub async fn asked(engine: &Engine, body: &Value) -> Result<Option<Vec<Row>>> {
                 the_usual(engine).await?.iter().map(|row| format!("`{}`", row.name)).collect();
             Err(Error::invalid(format!(
                 "`set_up` is `true`, a list of what the project is to start with ({}): each by its name, as its \
-                 name with what its behaviour is handed (`{{ \"name\": \"board\", \"with\": {{ \"columns\": [...] }} }}`) \
-                 or a row of its own (`{{ \"name\": \"notes\", \"behaviour\": \"std/docs\" }}`); or a setup the \
+                 name with what its blueprint is handed (`{{ \"name\": \"board\", \"with\": {{ \"columns\": [...] }} }}`) \
+                 or a row of its own (`{{ \"name\": \"notes\", \"blueprint\": \"std/docs\" }}`); or a setup the \
                  factory keeps, by its name (`{{ \"setup\": \"research\" }}`)",
                 known.join(", ")
             )))

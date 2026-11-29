@@ -92,10 +92,10 @@ pub(crate) fn register(registry: &mut Registry, gateway: Gateway) {
     registry.add_fn(
         ActionSpec::new(
             "instance.start",
-            "Start a behaviour as an instance of its own, or apply again the one it started before.",
+            "Start a blueprint as an instance of its own, or apply again the one it started before.",
         )
-        .making("an instance of its own of the behaviour", "behaviour")
-        .required("behaviour", T::String, "the behaviour's name, as known on the device this runs on")
+        .making("an instance of its own of the blueprint", "blueprint")
+        .required("blueprint", T::String, "the blueprint's name, as known on the device this runs on")
         .arg("params", T::Object, "its parameters")
         .arg("key", T::String, "which instance this is; applying again with the same key updates it")
         .arg("wait", T::Bool, "wait for its steps to finish (default: true)")
@@ -107,8 +107,8 @@ pub(crate) fn register(registry: &mut Registry, gateway: Gateway) {
         |cx, args| {
             Box::pin(async move {
                 let text = |key: &str| args.get(key).and_then(Value::as_str).filter(|text| !text.is_empty());
-                let name = text("behaviour")
-                    .ok_or_else(|| ActionError::new("give `behaviour`, the name of the behaviour to start"))?
+                let name = text("blueprint")
+                    .ok_or_else(|| ActionError::new("give `blueprint`, the name of the blueprint to start"))?
                     .to_string();
                 let engine = cx.engine().clone();
                 // A step asks, and nobody: a text of the project's own is
@@ -202,7 +202,7 @@ pub(crate) fn register(registry: &mut Registry, gateway: Gateway) {
         )
         .required("key", T::String, "what their keys begin with")
         .capability("blueprints:read")
-        .output("instances", "each with `key`, `behaviour` and `kept`, what it keeps")
+        .output("instances", "each with `key`, `blueprint` and `kept`, what it keeps")
         .output("count", "how many there are")
         .idempotent(),
         |cx, args| {
@@ -222,7 +222,7 @@ pub(crate) fn register(registry: &mut Registry, gateway: Gateway) {
                     .await?
                     .into_iter()
                     .filter(|instance| instance.key.starts_with(&key))
-                    .map(|instance| json!({ "key": instance.key, "behaviour": instance.behaviour, "kept": instance.state }))
+                    .map(|instance| json!({ "key": instance.key, "blueprint": instance.behaviour, "kept": instance.state }))
                     .collect();
                 // In one order however they were read: what is decided by it is the same asked again.
                 found.sort_by(|one, other| one["key"].as_str().cmp(&other["key"].as_str()));

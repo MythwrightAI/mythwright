@@ -186,7 +186,7 @@ impl Engine {
         let now = self.inner.own.now_ms();
         // The text is written as taken and said to be, as one write.
         let said = json!({
-            "behaviour": instance.behaviour,
+            "blueprint": instance.behaviour,
             "revision": definition.revision,
             "from": instance.revision,
             "in_place": true,

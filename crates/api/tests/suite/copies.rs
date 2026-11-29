@@ -107,7 +107,7 @@ async fn a_board_kept_by_a_store_service_has_no_store_in_a_copy_and_never_the_ot
     prod.send("/api/projects", json!({ "name": "Shop" })).await;
     let params =
         json!({ "store": "service", "database": store.url(), "columns": ["backlog", "doing", "done"] });
-    let board = json!({ "behaviour": "std/board", "project": "shop", "params": params, "wait": true });
+    let board = json!({ "blueprint": "std/board", "project": "shop", "params": params, "wait": true });
     assert_eq!(prod.send("/api/apply", board.clone()).await["finished"]["status"], "ok");
     prod.send("/api/board/shop/items", json!({ "title": "Sell mugs" })).await;
 
@@ -139,7 +139,7 @@ async fn a_board_kept_by_a_store_service_has_no_store_in_a_copy_and_never_the_ot
     let applied = dev
         .send(
             "/api/apply",
-            json!({ "behaviour": "std/board", "project": "shop", "params": again, "wait": true }),
+            json!({ "blueprint": "std/board", "project": "shop", "params": again, "wait": true }),
         )
         .await;
     assert_eq!(applied["finished"]["status"], "failed", "{applied}");
@@ -158,7 +158,7 @@ async fn a_board_kept_by_a_store_service_has_no_store_in_a_copy_and_never_the_ot
     let applied = dev
         .send(
             "/api/apply",
-            json!({ "behaviour": "std/board", "project": "shop", "params": params, "wait": true }),
+            json!({ "blueprint": "std/board", "project": "shop", "params": params, "wait": true }),
         )
         .await;
     assert_eq!(applied["finished"]["status"], "ok", "{applied}");
@@ -183,7 +183,7 @@ async fn a_project_in_a_directory_outside_the_factory_arrives_empty_and_is_named
     prod.send("/api/projects", json!({ "name": "Site", "path": site })).await;
     // Its board is kept as files, in that directory.
     let params = json!({ "store": "files", "columns": ["backlog", "done"] });
-    let board = json!({ "behaviour": "std/board", "project": "site", "params": params, "wait": true });
+    let board = json!({ "blueprint": "std/board", "project": "site", "params": params, "wait": true });
     assert_eq!(prod.send("/api/apply", board).await["finished"]["status"], "ok");
     prod.send("/api/board/site/items", json!({ "title": "Redo the front page" })).await;
     assert!(site.join("board/1.md").is_file());

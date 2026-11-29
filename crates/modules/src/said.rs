@@ -64,7 +64,7 @@ pub fn kind_of(word: &str) -> Result<Kind, String> {
         "typescript" | "ts" => Ok(Kind::TypeScript),
         "module" | "wat" | "wasm" => Ok(Kind::Module),
         other => {
-            Err(format!("`{other}` is no kind of behaviour; a behaviour is a script, typescript or a module"))
+            Err(format!("`{other}` is no kind of blueprint; a blueprint is a script, typescript or a module"))
         }
     }
 }
@@ -345,7 +345,7 @@ fn attached(value: Option<&Value>) -> Result<Value, String> {
     let mut read = Vec::new();
     for one in list("uses", value)? {
         let key = name_of("key of what it uses", &one["key"])?;
-        let behaviour = name_of("behaviour it uses", &one["behaviour"])?;
+        let behaviour = name_of("blueprint it uses", &one["blueprint"])?;
         let with = match one.get("with") {
             None | Some(Value::Null) => json!({}),
             Some(Value::Object(with)) => Value::Object(with.clone()),
@@ -356,7 +356,7 @@ fn attached(value: Option<&Value>) -> Result<Value, String> {
         if !keys.insert(key.clone()) {
             return Err(format!("it uses two things under the key `{key}`"));
         }
-        read.push(json!({ "key": key, "behaviour": behaviour, "with": with }));
+        read.push(json!({ "key": key, "blueprint": behaviour, "with": with }));
     }
     Ok(Value::Array(read))
 }

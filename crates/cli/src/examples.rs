@@ -35,12 +35,12 @@ pub async fn example(client: &Client, args: &Args) -> Result<(), String> {
             show(client, &found, || {
                 let mut lines = Vec::new();
                 for one in list(&found) {
-                    let behaviours = names(one, "behaviours");
+                    let behaviours = names(one, "blueprints");
                     let behaviours: Vec<&str> = behaviours.iter().map(String::as_str).collect();
                     lines.push(format!("{}  {}", text(one, "name"), text(one, "says")));
-                    lines.push(format!("    its behaviours: {}", named(&behaviours)));
+                    lines.push(format!("    its blueprints: {}", named(&behaviours)));
                 }
-                lines.push(format!("`{cli} example add <name>` loads one's behaviours into the factory."));
+                lines.push(format!("`{cli} example add <name>` loads one's blueprints into the factory."));
                 lines.join("\n")
             });
             Ok(())
@@ -49,7 +49,7 @@ pub async fn example(client: &Client, args: &Args) -> Result<(), String> {
             let name = args.need(2, "the example to load; `example list` says which there are")?;
             let done = client.post(&format!("/api/examples/{}", encode(name)), serde_json::json!({})).await?;
             show(client, &done, || {
-                let loaded: Vec<String> = list(&done["behaviours"])
+                let loaded: Vec<String> = list(&done["blueprints"])
                     .iter()
                     .map(|one| {
                         let was = if one["new"] == true { "" } else { ", kept already" };
@@ -59,8 +59,8 @@ pub async fn example(client: &Client, args: &Args) -> Result<(), String> {
                 let loaded: Vec<&str> = loaded.iter().map(String::as_str).collect();
                 format!(
                     "The example `{name}` is loaded: {}, each the factory's own and current. Read one with `{cli} \
-                     behaviour show <name>`, start one with `{cli} apply <name> --project <project>`, and change \
-                     one by loading another text under its name (`{cli} behaviour load <file>`); `{cli} help \
+                     blueprint show <name>`, start one with `{cli} apply <name> --project <project>`, and change \
+                     one by loading another text under its name (`{cli} blueprint load <file>`); `{cli} help \
                      example` says how it is tried.",
                     loaded.join(", ")
                 )

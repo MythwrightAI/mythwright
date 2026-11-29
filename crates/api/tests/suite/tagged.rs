@@ -85,7 +85,7 @@ async fn somebody_named_on_a_record_they_may_read_is_told_in_their_box_by_every_
     let (mira, nell) = (person(&rig, "Mira").await, person(&rig, "Nell").await);
     rig.send("/api/projects", json!({ "name": "Shop" })).await;
     for asked in [
-        json!({ "behaviour": "std/board", "project": "shop", "wait": true }),
+        json!({ "blueprint": "std/board", "project": "shop", "wait": true }),
         json!({ "source": NOTES, "project": "shop", "wait": true }),
     ] {
         let applied = rig.send("/api/apply", asked).await;

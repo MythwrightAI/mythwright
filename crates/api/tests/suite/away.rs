@@ -214,7 +214,7 @@ async fn an_agent_with_work_in_hand_or_that_a_fleet_counts_is_not_taken_away() {
     // Two that a role counts are changed where they are counted.
     let role = |count: i64| {
         json!({
-            "behaviour": "std/role", "project": "shop", "key": "workers", "wait": true,
+            "blueprint": "std/role", "project": "shop", "key": "workers", "wait": true,
             "params": { "role": "worker", "name": "shop-worker", "count": count, "adapter": "echo" },
         })
     };

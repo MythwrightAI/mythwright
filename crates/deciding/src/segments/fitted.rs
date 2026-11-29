@@ -100,7 +100,7 @@ pub fn fitted(
         if in_with && own.contains_key(&name) && !NOT_HANDED.contains(&name.as_str()) {
             return Err(format!(
                 "{title} says `{name}` in `with`, which its stage says of itself: a row says what more its own \
-                 behaviour is handed, and not what its stage, or the fleet over it, says"
+                 blueprint is handed, and not what its stage, or the fleet over it, says"
             ));
         }
         if TIMES.contains(&name.as_str()) {

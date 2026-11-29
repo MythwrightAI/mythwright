@@ -48,7 +48,7 @@ async fn channel(rig: &Rig, name: &str, agents: &[&str]) -> String {
 async fn offer(rig: &Rig, channel: &str, params: Value) -> String {
     let mut params = params;
     params["channel"] = json!(channel);
-    let applied = json!({ "behaviour": "std/discuss", "key": format!("discuss-{channel}"), "params": params, "wait": true });
+    let applied = json!({ "blueprint": "std/discuss", "key": format!("discuss-{channel}"), "params": params, "wait": true });
     rig.send("/api/apply", applied).await["instance"].as_str().unwrap().to_string()
 }
 
@@ -261,7 +261,7 @@ async fn with_a_lead_an_advisor_and_an_agent_that_only_reports_a_person_talks_to
     let id = channel(&rig, "design", &["helper", "architect"]).await;
     // Brought up as a fleet brings up its agents, reporting in the channel.
     let worker = json!({
-        "behaviour": "std/agent", "key": "worker", "wait": true,
+        "blueprint": "std/agent", "key": "worker", "wait": true,
         "params": { "name": "worker", "adapter": "worker", "role": "worker", "reports": "design" },
     });
     let applied = rig.send("/api/apply", worker).await;
@@ -389,7 +389,7 @@ async fn a_channel_offers_discussions_only_between_its_own_agents_and_only_as_so
     let apply = |params: Value| {
         let mut params = params;
         params["channel"] = json!("design");
-        json!({ "behaviour": "std/discuss", "key": "discuss-design", "params": params, "wait": true })
+        json!({ "blueprint": "std/discuss", "key": "discuss-design", "params": params, "wait": true })
     };
     let refused = |said: &Value| said.to_string();
     // Somebody not in the channel takes no part.
@@ -501,7 +501,7 @@ async fn a_person_ends_a_discussion_that_is_going_and_its_agent_s_turn_is_called
     rig.event("agent.turn.finished", move |event| event.seq > after && event.data["slot"] == "bo").await;
     // The stretch is the behaviour `std/discussion`, at its version.
     rig.event("instance.stopped", move |event| {
-        let of = event.data["behaviour"].as_str().unwrap_or_default();
+        let of = event.data["blueprint"].as_str().unwrap_or_default();
         event.seq > after && (of == "std/discussion" || of.starts_with("std/discussion@"))
     })
     .await;

@@ -228,7 +228,7 @@ steps:
         .as_array()
         .unwrap()
         .iter()
-        .map(|one| crate::bare(one["behaviour"].as_str().unwrap()))
+        .map(|one| crate::bare(one["blueprint"].as_str().unwrap()))
         .collect();
     texts.sort_unstable();
     assert_eq!(texts, ["checkout", "nightly"], "{stripe}");

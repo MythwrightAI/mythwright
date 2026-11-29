@@ -32,13 +32,13 @@ use crate::state::{App, Auth};
 
 pub fn routes() -> Router<App> {
     Router::new()
-        .route("/behaviours", get(list).post(load))
-        .route("/behaviours/{name}", get(show).delete(removed))
-        .route("/behaviours/{name}/current", put(current))
-        .route("/behaviours/{name}/try", post(tried))
-        .route("/behaviours/{name}/source", get(source))
-        .route("/projects/{id}/behaviours", get(ran))
-        .route("/projects/{id}/behaviours/{name}/take", post(take))
+        .route("/blueprints", get(list).post(load))
+        .route("/blueprints/{name}", get(show).delete(removed))
+        .route("/blueprints/{name}/current", put(current))
+        .route("/blueprints/{name}/try", post(tried))
+        .route("/blueprints/{name}/source", get(source))
+        .route("/projects/{id}/blueprints", get(ran))
+        .route("/projects/{id}/blueprints/{name}/take", post(take))
 }
 
 /// Which project a request is for, where it is for one.
@@ -56,7 +56,7 @@ impl For {
 
 async fn list(State(app): State<App>, Auth(who): Auth, Query(asked): Query<For>) -> ApiResult<Json<Value>> {
     who.require("blueprints:read")?;
-    let mut listed = json!({ "behaviours": app.behaviours.list() });
+    let mut listed = json!({ "blueprints": app.behaviours.list() });
     if let Some(project) = asked.of() {
         app.studio.projects.get(project).await?;
         listed["project"] = json!(project);
@@ -123,7 +123,7 @@ async fn load(State(app): State<App>, Auth(who): Auth, Json(asked): Json<Load>) 
         (Some(word), _) => modules::kind_of(word).map_err(Error::invalid)?,
         (None, Some(file)) => modules::kind_of_file(file).ok_or_else(|| {
             Error::invalid(format!(
-                "`{file}` does not say what it is written as: a behaviour is a `.js` or a `.wat` file, or say its \
+                "`{file}` does not say what it is written as: a blueprint is a `.js` or a `.wat` file, or say its \
                  kind"
             ))
         })?,
@@ -527,5 +527,5 @@ async fn ran(State(app): State<App>, Auth(who): Auth, Path(project): Path<String
             "runs": runs,
         }));
     }
-    Ok(Json(json!({ "project": project, "behaviours": listed, "texts": texts })))
+    Ok(Json(json!({ "project": project, "blueprints": listed, "texts": texts })))
 }

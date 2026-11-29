@@ -70,7 +70,7 @@ fn entries(node: &Node) -> Vec<(&str, &Node)> {
 fn refused(where_: &str, known: &[&str], node: &Node) -> Result<(), String> {
     for (key, _) in entries(node) {
         if !known.contains(&key) {
-            return Err(format!("{where_} says `{key}`, which a behaviour of the suite's own does not do"));
+            return Err(format!("{where_} says `{key}`, which a blueprint of the suite's own does not do"));
         }
     }
     Ok(())
@@ -108,7 +108,7 @@ fn uses(node: Option<&Node>) -> Value {
             other => (other["blueprint"].as_str().unwrap_or_default().to_string(), other["with"].clone()),
         };
         let with = if with.is_object() { with } else { json!({}) };
-        all.push(json!({ "key": key, "behaviour": behaviour, "with": with }));
+        all.push(json!({ "key": key, "blueprint": behaviour, "with": with }));
     }
     Value::Array(all)
 }
@@ -173,7 +173,7 @@ pub fn script(text: &str) -> Result<(String, String), String> {
         match (word("event"), word("at")) {
             (Some(topic), _) => heard["on"] = topic,
             (None, Some(at)) => heard["at"] = at,
-            _ => return Err(format!("the handler `{handler}` hears no event, and is no behaviour's")),
+            _ => return Err(format!("the handler `{handler}` hears no event, and is no blueprint's")),
         }
         for (from, to) in [("for", "where"), ("turn", "turn"), ("scope", "scope"), ("outside", "outside")] {
             if let Some(value) = word(from) {
@@ -196,7 +196,7 @@ pub fn script(text: &str) -> Result<(String, String), String> {
             for (key, _) in &words {
                 if !HANDLER.contains(key) {
                     return Err(format!(
-                        "the handler `{handler}` says `{key}`, which a behaviour of the suite's own does not do"
+                        "the handler `{handler}` says `{key}`, which a blueprint of the suite's own does not do"
                     ));
                 }
             }

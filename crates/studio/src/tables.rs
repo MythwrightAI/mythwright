@@ -214,6 +214,13 @@ pub(crate) const COLLECTIONS: &[&str] = &[
     UPDATE records SET data = json_replace(data, '$.moved[1]', 'behaviour')
     WHERE json_extract(data, '$.moved[1]') = 'blueprint';
 ",
+    "
+    -- A card moved by a step says so as `blueprint` again, now the word for
+    -- what decides in JavaScript, where a build of 0.2.0 before this said
+    -- `behaviour`. Reads every record once and rewrites only those.
+    UPDATE records SET data = json_replace(data, '$.moved[1]', 'blueprint')
+    WHERE json_extract(data, '$.moved[1]') = 'behaviour';
+",
 ];
 
 /// What a scan last saw of a project's files, as it is made in the file

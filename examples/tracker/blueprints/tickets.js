@@ -230,7 +230,7 @@ function applied(run, view, p) {
     },
   });
   // Asked on a timer.
-  run.step("asks", "start", { behaviour: "tracker/tickets-timer", as: "timer", with: { key: p.key } }, { when: p.timer === true });
+  run.step("asks", "start", { blueprint: "tracker/tickets-timer", as: "timer", with: { key: p.key } }, { when: p.timer === true });
   run.step("asks_not", "stop", { instance: "timer", missing_ok: true }, { when: p.timer !== true });
 }
 

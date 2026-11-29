@@ -32,7 +32,7 @@ const WAYS: &[Row] = &[
         "int",
         "its part of the things where they are shared out; a start that names its way is given it whatever the shares (default 1)",
     ),
-    ("behaviour", "string", "a behaviour started in place of the one compared"),
+    ("blueprint", "string", "a blueprint started in place of the one compared"),
     ("version", "string", "the version of what it starts that it is held to"),
     ("with", "object", "what it hands, over what the start hands"),
     ("prompts", "object", "for a file a step links, by its name in the library, the file it reads instead"),
@@ -69,7 +69,7 @@ pub(crate) fn register(registry: &mut Registry) {
          that way and is measured with it.",
     )
     .required("name", T::String, "what the comparison is called: a word, such as `models`")
-    .required("of", T::String, "the behaviour whose starts name it")
+    .required("of", T::String, "the blueprint whose starts name it")
     .required(
         "ways",
         T::List,
@@ -77,7 +77,7 @@ pub(crate) fn register(registry: &mut Registry) {
     )
     .within("ways", WAYS)
     .arg("per", T::String, "the param that says which thing a start is for; else its place in the tree")
-    .arg("also", T::List, "behaviours started for the same things that are measured with each thing's way")
+    .arg("also", T::List, "blueprints started for the same things that are measured with each thing's way")
     .arg(
         "also_per",
         T::String,
@@ -137,14 +137,14 @@ pub(crate) fn register(registry: &mut Registry) {
             if !one.asked || !here {
                 return Err(Error::invalid(format!(
                     "`{name}` is not a comparison whose ways are named by the start in this project, and a \
-                     behaviour ends only one of those; `compare end {name}` ends any"
+                     blueprint ends only one of those; `compare end {name}` ends any"
                 ))
                 .into());
             }
             if one.ended.is_none() && !covers(&cx.principal().scopes, &one.held) {
                 return Err(Error::denied(format!(
                     "{} started `{name}` holding more than whoever applied this does, so it is not this \
-                     behaviour's to end",
+                     blueprint's to end",
                     one.by
                 ))
                 .into());
@@ -203,7 +203,7 @@ pub(crate) fn register(registry: &mut Registry) {
             let one = compared.comparison(&name).await?;
             if one.asked || one.project.as_deref() != cx.project() {
                 return Err(Error::invalid(format!(
-                    "`{name}` is not a comparison in this project that shares its things out, and a behaviour \
+                    "`{name}` is not a comparison in this project that shares its things out, and a blueprint \
                      changes the shares only of one of those; `compare share {name}` changes any"
                 ))
                 .into());

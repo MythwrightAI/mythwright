@@ -1,6 +1,6 @@
 // std/snapshot: a copy of this factory, written to a folder, to start
 // another factory from (`mw up --profile dev2 --from <folder>`). What
-// `blueprints/std/snapshot.bp` did, as a behaviour. The folder holds the
+// `blueprints/std/snapshot.bp` did, as a blueprint. The folder holds the
 // database as it was at one moment, what was attached to messages, the
 // installed extensions and the projects' files, and `snapshot.json`;
 // nothing in it is signed in and nothing in it is running

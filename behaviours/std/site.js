@@ -10,7 +10,7 @@
 //   mw apply std/site --project shop
 //   mw apply std/site --project shop --param publish=all --param to=public
 //
-// What `blueprints/std/site.bp` did, as a behaviour.
+// What `blueprints/std/site.bp` did, as a blueprint.
 
 var meta = {
   name: "std/site",

@@ -14,10 +14,10 @@
 // stage that saw fewer fails and the new version is rolled back.
 //
 // What `blueprints/std/slot.bp` and `std/canary-stage` did, as one
-// behaviour. Each thing it does is a step of its own, so a rollout stopped
+// blueprint. Each thing it does is a step of its own, so a rollout stopped
 // part way carries on from the step it was at. To roll out differently,
 // copy this file, change it and load it under a name of your own
-// (`mw behaviour load`).
+// (`mw blueprint load`).
 
 var meta = {
   name: "std/slot",

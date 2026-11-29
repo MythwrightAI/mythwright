@@ -323,7 +323,7 @@ async fn ran(rig: &Rig, said: &[kernel::Event]) -> Vec<Ran> {
     let mut ran = Vec::new();
     for event in said.iter().filter(|event| event.topic == "run.started") {
         let (behaviour, flow) =
-            (event.data["behaviour"].as_str().unwrap_or("?"), event.data["flow"].as_str().unwrap_or("?"));
+            (event.data["blueprint"].as_str().unwrap_or("?"), event.data["flow"].as_str().unwrap_or("?"));
         let run = event.source.run.clone().unwrap_or_default();
         let info = rig.node().app.engine.run(&run).await.ok();
         let by = info.as_ref().map(|info| info.event.clone()).unwrap_or(Value::Null);
@@ -697,7 +697,7 @@ async fn what_a_card_costs_the_factory_is_held_to_its_budget() {
     change(&rig, "stages", "review", json!({ "review": "std/review@12" })).await;
     watching.rested(&rig).await;
     let behaved = card(&rig, &mut watching, "Add a shelf").await;
-    costs.push(("behaved", "reviewed by the behaviour `std/review@12`", behaved));
+    costs.push(("behaved", "reviewed by the blueprint `std/review@12`", behaved));
 
     let allowed = budget();
     let mut over = Vec::new();

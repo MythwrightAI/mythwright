@@ -76,8 +76,8 @@ async fn a_log_feed_that_ships_as_javascript_follows_each_service_the_instance_i
     rig.event("service.healthy", |event| event.data["service"] == "said-g1-feed-g1").await;
     let instances = rig.read("/api/instances?limit=100").await;
     let attached =
-        instances["instances"].as_array().unwrap().iter().any(|one| one["behaviour"] == "std/log-feed@3");
-    assert!(attached, "what is attached is the behaviour: {instances}");
+        instances["instances"].as_array().unwrap().iter().any(|one| one["blueprint"] == "std/log-feed@3");
+    assert!(attached, "what is attached is the blueprint: {instances}");
     let log = dir.join("said-g1.feed.log");
     crate::soon("the feed to have the service's line", async {
         while !std::fs::read_to_string(&log).unwrap_or_default().contains("a line of its log") {

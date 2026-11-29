@@ -84,7 +84,7 @@ impl Agents {
                 running.iter().map(|one| format!("{} as `{}`", one.behaviour, one.key)).collect();
             return Err(Error::denied(format!(
                 "deleting `{project}` for good stops what runs for it ({}), and stopping that is for whoever \
-                 may run behaviours (`blueprints:run`), which {} does not hold: somebody who does may delete it, \
+                 may run blueprints (`blueprints:run`), which {} does not hold: somebody who does may delete it, \
                  or stop those first",
                 what.join(", "),
                 by.name

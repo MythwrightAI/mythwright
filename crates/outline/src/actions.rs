@@ -37,7 +37,7 @@ pub fn register(registry: &mut Registry, outlines: Outlines) {
             "things",
             T::List,
             "what is put, each by its key as `project outline` lists it: `board`, `table:<name>`, `library:<name>`, \
-             `mockups:<name>`, `environments`, `pipelines`, `behaviours`, `git` or `repo`",
+             `mockups:<name>`, `environments`, `pipelines`, `blueprints`, `git` or `repo`",
         )
         .arg(
             "folder",
@@ -59,7 +59,7 @@ pub fn register(registry: &mut Registry, outlines: Outlines) {
                 let project = match args.get("project").and_then(Value::as_str) {
                     Some(project) => project.to_string(),
                     None => cx.project().map(str::to_string).ok_or_else(|| {
-                        ActionError::new("which project? give `project`, or apply this behaviour within one")
+                        ActionError::new("which project? give `project`, or apply this blueprint within one")
                     })?,
                 };
                 let path = args

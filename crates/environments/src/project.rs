@@ -100,6 +100,7 @@ pub struct Ran {
     /// The commit the branch was at when it was run, whole.
     pub commit: String,
     /// The behaviour that was run, as the environment said it then.
+    #[serde(rename = "blueprint", alias = "behaviour")]
     pub behaviour: String,
     /// When, in milliseconds, and by whom, as an actor and by name.
     pub at: i64,
@@ -605,7 +606,7 @@ pub fn deploy_refused(name: &str) -> Option<String> {
         && name.chars().all(|ch| ch.is_ascii_alphanumeric() || matches!(ch, '-' | '_' | '.' | '/'));
     (!shaped).then(|| {
         format!(
-            "`{name}` cannot be the name of a behaviour: a name is letters, digits, `-`, `_` and `.`, in parts \
+            "`{name}` cannot be the name of a blueprint: a name is letters, digits, `-`, `_` and `.`, in parts \
              joined by `/`, such as `deploy` or `site/deploy`"
         )
     })
@@ -630,7 +631,7 @@ fn check_var(name: &str, value: &Value) -> Result<()> {
     if !is_name(name) {
         return Err(Error::invalid(format!(
             "`{name}` cannot be the name of a variable. A name is letters, digits and `_`, and does not start \
-             with a digit, so that a behaviour can read it as `environment.vars.<name>`"
+             with a digit, so that a blueprint can read it as `environment.vars.<name>`"
         )));
     }
     let kind = match value {
@@ -641,7 +642,7 @@ fn check_var(name: &str, value: &Value) -> Result<()> {
     };
     Err(Error::invalid(format!(
         "the variable `{name}` is {kind}, and a variable is plain: text, a number, or true or false. Write \
-         anything larger as text, for the behaviour that reads it to take apart"
+         anything larger as text, for the blueprint that reads it to take apart"
     )))
 }
 

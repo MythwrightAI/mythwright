@@ -198,7 +198,7 @@ fn topic_text(names: &[&str], said: &str) -> String {
 fn action_text(action: &ActionSpec) -> String {
     let mut text = format!("{}# `{}`\n\n{}\n\n", head(), action.name, action.summary);
     if let Some(needs) = &action.capability {
-        text.push_str(&format!("A behaviour that decides it holds `{needs}`.\n\n"));
+        text.push_str(&format!("A blueprint that decides it holds `{needs}`.\n\n"));
     }
     if let Some(makes) = &action.makes {
         text.push_str(&format!("It makes {}, called by `{}`.\n\n", makes.what, makes.named));

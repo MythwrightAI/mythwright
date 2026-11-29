@@ -2,23 +2,23 @@
 //! they are saved, as a project's own behaviour was run as its file was
 //! saved.
 //!
-//! A behaviour's file is `<project>/<product>/behaviours/<name>.js` (the
+//! A behaviour's file is `<project>/<product>/blueprints/<name>.js` (the
 //! folder named after the product, beside the settings files), and one
 //! under a name with a `/` is in a folder of that name
-//! (`behaviours/std/lane-round.js`). The words files it reads are the
+//! (`blueprints/std/lane-round.js`). The words files it reads are the
 //! `.md` files of `prompts/` beside it. Where the project's files are
-//! followed (`settings following`), each saved is loaded as `behaviour
+//! followed (`settings following`), each saved is loaded as `blueprint
 //! load <name> <file> --project <project>` loads it: as whoever follows
 //! the files, with no more than a file heard changed is ever applied with
 //! (`settings::followed`), held to holding what the behaviour may use;
 //! kept as a version, made the project's current, and running for what
 //! begins there from then on, with no restart. One that does not load
 //! changes nothing: what was current is current still, and why is said
-//! once, as `behaviour.refused` and in the project's channel.
+//! once, as `blueprint.refused` and in the project's channel.
 //!
 //! A file is loaded once for each text it is saved with (and the words
 //! beside it), so a version made current by hand since is not undone by a
-//! start. A file taken away takes nothing away: `behaviour remove` does.
+//! start. A file taken away takes nothing away: `blueprint remove` does.
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
@@ -29,7 +29,7 @@ use serde_json::Value;
 use crate::state::App;
 
 /// The folder of a project's settings files that its own behaviours are in.
-pub const FOLDER: &str = "behaviours";
+pub const FOLDER: &str = "blueprints";
 
 /// How deep a behaviour's file may be under it: `std/lane-round.js`, and a
 /// package's name besides.
@@ -212,7 +212,7 @@ pub(crate) async fn look(app: &App, project: &str) {
 async fn said(app: &App, project: &str, path: &str, why: &str, by: &kernel::Principal) {
     let channels = &app.studio.channels;
     let body = format!(
-        "`{path}` was not loaded as this project's own behaviour: {why}\nWhat ran before runs still; the file is \
+        "`{path}` was not loaded as this project's own blueprint: {why}\nWhat ran before runs still; the file is \
          loaded once it is saved put right."
     );
     if let Ok(reader) = channels.may_find(project, &kernel::Principal::system()).await {

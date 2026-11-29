@@ -472,7 +472,7 @@ async fn a_log_feed_is_a_component_of_its_own_that_changes_without_touching_the_
     // attachment under a handler still at work stops what it was building,
     // which is a different story from the one told here.
     rig.event("run.finished", |event| {
-        event.data["behaviour"].as_str().is_some_and(|named| named.starts_with("std/log-feed@"))
+        event.data["blueprint"].as_str().is_some_and(|named| named.starts_with("std/log-feed@"))
             && event.data["flow"] == "on.started"
     })
     .await;

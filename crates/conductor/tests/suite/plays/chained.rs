@@ -43,7 +43,7 @@ fn chain(view: &View) -> Value {
             let told = gave(view, "which").cloned().unwrap_or_default();
             let mut with = told["with"].as_object().cloned().unwrap_or_default();
             with.insert("item".into(), item.clone());
-            let named = json!({ "behaviour": told["name"], "as": format!("does-{}", kernel::text::display(&item)), "with": with });
+            let named = json!({ "blueprint": told["name"], "as": format!("does-{}", kernel::text::display(&item)), "with": with });
             let came = gave(view, "does").map_or(Value::Null, |does| does["came"].clone());
             let stages = [
                 vec![which],
@@ -88,7 +88,7 @@ fn asks(view: &View) -> Value {
     let item = kernel::text::display(&view.heard["data"]["item"]);
     let v = gave(view, "tells").map_or(Value::Null, |tells| tells["v"].clone());
     let stages = [
-        vec![one("tells", "call", json!({ "behaviour": "test/tells", "as": format!("tells-{item}") }))],
+        vec![one("tells", "call", json!({ "blueprint": "test/tells", "as": format!("tells-{item}") }))],
         vec![one("came", "emit", json!({ "topic": "thing.came", "item": item, "v": v }))],
     ];
     staged(view, &stages, json!({ "end": "done" }))
@@ -101,10 +101,10 @@ fn tells(view: &View) -> Value {
     let stages = [
         vec![one("said", "emit", json!({ "topic": "thing.told", "v": 1 }))],
         vec![
-            one("beside", "start", json!({ "behaviour": "test/tells-beside" })),
+            one("beside", "start", json!({ "blueprint": "test/tells-beside" })),
             one("nap", "test.sleep", json!({ "for": "1m" })),
         ],
-        vec![one("under", "call", json!({ "behaviour": "test/tells-under" }))],
+        vec![one("under", "call", json!({ "blueprint": "test/tells-under" }))],
         vec![one("after", "emit", json!({ "topic": "thing.told_after", "v": v }))],
     ];
     staged(view, &stages, json!({ "end": "done", "said": { "v": v } }))

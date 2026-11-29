@@ -3,9 +3,9 @@
 #
 # Nothing in the application knows this service or how it is reached.
 # Everything about it is in this package: the actions below say each way
-# the program is run, the behaviours after them (in `behaviours/`) do those
+# the program is run, the blueprints after them (in `blueprints/`) do those
 # actions, and the application is told only that a package brought
-# actions and behaviours.
+# actions and blueprints.
 # It is `github/issues` of the package beside this one, done for Jira:
 # the same table of links, the same blocks that say what crosses
 # (`sides.cross`, `sides.owed`), and the same care where the daemon is
@@ -30,7 +30,7 @@ install: "Install curl 8.3 or later (https://curl.se), and hand it a key the fac
 # arguments and no shell. What is written on a card reaches Jira inside the
 # body of a request, as JSON the program is handed as one argument after
 # `--data-binary`, so that none of it can be taken for an option. The key
-# is read from the variable `JIRA_KEY`, which the behaviour fills from a
+# is read from the variable `JIRA_KEY`, which the blueprint fills from a
 # secret the factory keeps, and is in no argument.
 actions:
   account:
@@ -353,10 +353,10 @@ actions:
       url: ${ with.site + "/browse/" + with.issue + "?focusedCommentId=" + string(answer.id) }
 
 # What keeps the cards in step with the issues, written as JavaScript in
-# this package's `behaviours/` folder: each `next(view)` decides the
+# this package's `blueprints/` folder: each `next(view)` decides the
 # actions above and the factory's own, a step at a time, and is what is
 # applied by the name (`jira/issues`). Read one, copy it and load your own
-# under a name of yours (`mw behaviour load`) to have it do otherwise.
-behaviours:
-  issues: behaviours/issues.js
-  issues-timer: behaviours/issues-timer.js
+# under a name of yours (`mw blueprint load`) to have it do otherwise.
+blueprints:
+  issues: blueprints/issues.js
+  issues-timer: blueprints/issues-timer.js

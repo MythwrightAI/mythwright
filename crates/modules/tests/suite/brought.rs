@@ -56,10 +56,10 @@ async fn a_version_a_package_brought_is_found_by_its_version_after_the_package_b
     *now.lock().unwrap() = None;
     let again = Brought::open(journal.clone(), Arc::new(Loader::new()), texts).await.unwrap();
     let gone = again.find("reach/open", None).err().unwrap();
-    assert!(gone.contains("there is no behaviour called `reach/open`"), "{gone}");
+    assert!(gone.contains("there is no blueprint called `reach/open`"), "{gone}");
     assert_eq!(again.find("reach/open", Some("3")).unwrap().meta().version, "3", "what runs on it goes on");
 
-    let query = EventQuery { topics: "behaviour.loaded".into(), ..Default::default() };
+    let query = EventQuery { topics: "blueprint.loaded".into(), ..Default::default() };
     let said: Vec<_> =
         journal.read(query).await.unwrap().into_iter().map(|event| event.data["version"].clone()).collect();
     assert_eq!(said, ["2", "3"], "each version is said once, as it is kept");
@@ -85,10 +85,10 @@ async fn a_package_whose_behaviour_cannot_be_kept_is_refused_with_a_sentence() {
         .await
         .unwrap_err()
         .to_string();
-    assert!(named.contains("the package's behaviour `reach/shut` calls itself `reach/open`"), "{named}");
+    assert!(named.contains("the package's blueprint `reach/shut` calls itself `reach/open`"), "{named}");
     let broken = brought
         .keep(&[("reach/open".into(), "var meta = ".into())], &Default::default(), Some(&who))
         .await
         .unwrap_err();
-    assert!(broken.to_string().contains("the package's behaviour `reach/open` does not load"), "{broken}");
+    assert!(broken.to_string().contains("the package's blueprint `reach/open` does not load"), "{broken}");
 }

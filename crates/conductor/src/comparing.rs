@@ -108,7 +108,7 @@ impl Engine {
             Starts::Written => None,
             Starts::Left(_) if said.await => None,
             Starts::Left(why) => {
-                let said = json!({ "behaviour": start.name, "key": start.key, "error": why, "kept": "" });
+                let said = json!({ "blueprint": start.name, "key": start.key, "error": why, "kept": "" });
                 self.emit("instance.call_kept", by.clone(), said).await;
                 None
             }

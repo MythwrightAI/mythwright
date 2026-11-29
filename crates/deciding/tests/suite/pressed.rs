@@ -31,7 +31,7 @@ fn asked(here: &str, pressed: &[&str], moved: &[&str]) -> Held {
 #[test]
 fn an_item_is_held_while_what_holds_in_its_column_stands_unpressed_at_this_coming() {
     let moved = ["backlog", "user", "", "3"];
-    let back = ["doing", "behaviour", "Not yet.", "5"];
+    let back = ["doing", "blueprint", "Not yet.", "5"];
     let cases: Vec<(&str, Held, Option<Vec<String>>)> = vec![
         ("with no row, nothing holds it", Held { actions: vec![], ..asked("ready", &[], &moved) }, None),
         ("in a column no row is of", asked("doing", &[], &moved), None),

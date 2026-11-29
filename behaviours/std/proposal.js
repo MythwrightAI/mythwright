@@ -17,7 +17,7 @@
 // the card and whether it may be put to them again is `agent.round`'s.
 //
 // What the blueprint of the same name did (`blueprints/std/proposal.bp`,
-// version 5), as a behaviour: each of the text's handlers is one of what it
+// version 5), as a blueprint: each of the text's handlers is one of what it
 // hears, under the same name, and its steps are decided one after another
 // under the steps' names. What it keeps is what the text kept.
 
@@ -154,7 +154,7 @@ function round(s, about, state, heard, given, counts) {
     hands: about.hands, told: about.told, asking: "round-" + heard.seq, why: given.why,
   };
   if (given.note !== undefined) asked.note = given.note;
-  var came = s.may("round", "call", { behaviour: "std/proposal-round", with: asked });
+  var came = s.may("round", "call", { blueprint: "std/proposal-round", with: asked });
   if (!counts && came.status !== "ended") return;
   var counted = s.need("counted", "agent.round", {
     had: state.rounds, most: about.rounds, took: or((came.output || {}).agent, null), has: state.agent, named: about.agent,

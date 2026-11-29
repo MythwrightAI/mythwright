@@ -50,8 +50,8 @@ fn one(key: &str, does: &str, with: Value) -> Value {
 /// written, and says what each gave.
 fn compares(view: &View) -> Value {
     let stages = [
-        vec![one("way", "call", json!({ "behaviour": COMPARED, "as": "way", "with": { "n": 3 } }))],
-        vec![one("left", "call", json!({ "behaviour": LEFT, "as": "left" }))],
+        vec![one("way", "call", json!({ "blueprint": COMPARED, "as": "way", "with": { "n": 3 } }))],
+        vec![one("left", "call", json!({ "blueprint": LEFT, "as": "left" }))],
     ];
     let way = gave(view, "way").map_or(Value::Null, |way| way["doubled"].clone());
     let left = gave(view, "left").map_or(Value::Null, |left| left["v"].clone());

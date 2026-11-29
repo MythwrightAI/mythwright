@@ -3,7 +3,7 @@
 // back what was said when it is given none.
 //
 // What the blueprint of the same name did (`blueprints/std/bot.bp`,
-// version 3), as a behaviour. A bot of your own is any behaviour that
+// version 3), as a blueprint. A bot of your own is any blueprint that
 // joins a channel, hears `channel.message`, and posts `as`
 // its name.
 //

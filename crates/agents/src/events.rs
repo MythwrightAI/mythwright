@@ -96,12 +96,12 @@ pub fn events() -> Vec<EventSpec> {
             .field("package", String, "the package's name")
             .maybe("program", String, "the program it runs")
             .field("actions", List, "the actions it brings")
-            .maybe("behaviours", List, "the behaviours it brings, written as JavaScript"),
+            .maybe("blueprints", List, "the blueprints it brings, written as JavaScript"),
         EventSpec::new(
             "package.retired",
-            "A package's manifest still says blueprints, which are no longer run: they are passed over, and its \
-             behaviours and actions are what it brings. Said once, as the daemon starts with it or as it is \
-             installed.",
+            "A package's manifest still says texts in the language of 0.1.0's blueprints, which are no longer \
+             run: they are passed over, and its blueprints in JavaScript and its actions are what it brings. \
+             Said once, as the daemon starts with it or as it is installed.",
         )
         .field("package", String, "the package's name")
         .field("retired", List, "what is passed over: each text by its name, and each file they linked"),

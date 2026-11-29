@@ -6,7 +6,7 @@
 // After four rounds with no two agreeing, it is left for a person.
 //
 // It stands in for the usual review, as a row of `segments` at 10 where
-// cards are reviewed (`does=argue`), once loaded (`mw behaviour load
+// cards are reviewed (`does=argue`), once loaded (`mw blueprint load
 // argue.js`). It keeps nothing: everything it knows is what it decided
 // and what each decision came to, so a daemon stopped anywhere asks it
 // again and it asks nobody twice. Each seat's turn says a word of its own

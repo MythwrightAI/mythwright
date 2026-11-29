@@ -225,7 +225,7 @@ function next(view) {
   return { end: "said", said: free.length ? { take: "second" } : { wait: true } };
 }
 "#;
-    let loaded = rig.send("/api/behaviours", json!({ "source": rule, "file": "signin.js" })).await;
+    let loaded = rig.send("/api/blueprints", json!({ "source": rule, "file": "signin.js" })).await;
     assert_eq!(loaded["name"], "signin", "{loaded}");
     for _ in 0..2 {
         assert_eq!(work(&rig, "outside").await["status"], "ok");

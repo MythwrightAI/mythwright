@@ -155,7 +155,7 @@ pub fn events() -> Vec<EventSpec> {
             .maybe(
                 "said_by",
                 Object,
-                "for one a behaviour's step said: its `behaviour`, `instance`, `run` and `step`, and any `detail`",
+                "for one a blueprint's step said: its `blueprint`, `instance`, `run` and `step`, and any `detail`",
             ),
         EventSpec::new(
             "inbox.told",
@@ -164,12 +164,12 @@ pub fn events() -> Vec<EventSpec> {
         .field("owner", String, "whose inbox, as an actor")
         .field("line", String, "the line")
         .field("kind", String, "what kind of line: `named`, `message`, `told`, `commented` or `followed`")
-        .field("place", String, "what opens it: a channel's id, the record something was said on, or what a behaviour that told it said opens it")
+        .field("place", String, "what opens it: a channel's id, the record something was said on, or what a blueprint that told it said opens it")
         .field(
             "about",
             String,
             "what it is about: for somebody named, the message; for somebody named on a record, the comment by \
-             its number in the journal; for what a behaviour told, the id it said, or nothing",
+             its number in the journal; for what a blueprint told, the id it said, or nothing",
         )
         .field("count", Int, "how many times the line has been told")
         .field("unread", Int, "how many lines now wait unread in that inbox"),

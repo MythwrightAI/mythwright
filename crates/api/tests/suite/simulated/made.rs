@@ -31,7 +31,7 @@ fn fleet() -> Value {
 async fn begun(play: &Play) -> bool {
     let all = play.rig.read("/api/instances?project=shop").await;
     all["instances"].as_array().is_some_and(|all| {
-        all.iter().any(|one| one["behaviour"].as_str().is_some_and(|name| name.starts_with("std/project")))
+        all.iter().any(|one| one["blueprint"].as_str().is_some_and(|name| name.starts_with("std/project")))
     })
 }
 
@@ -43,8 +43,8 @@ async fn texts(play: &Play) -> Value {
         .as_array()
         .into_iter()
         .flatten()
-        .filter(|one| one["behaviour"].as_str().is_some_and(|name| !name.contains('@')))
-        .map(|one| one["behaviour"].clone())
+        .filter(|one| one["blueprint"].as_str().is_some_and(|name| !name.contains('@')))
+        .map(|one| one["blueprint"].clone())
         .collect();
     json!(texts)
 }
@@ -107,7 +107,7 @@ impl Scenario for Made {
         match nth {
             0 => {
                 event.topic == "run.finished"
-                    && event.data["behaviour"].as_str().is_some_and(|name| name.starts_with("std/project@"))
+                    && event.data["blueprint"].as_str().is_some_and(|name| name.starts_with("std/project@"))
                     && event.data["flow"] == "main"
                     && event.data["status"] == "ok"
             }

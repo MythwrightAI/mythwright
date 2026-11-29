@@ -208,6 +208,7 @@ impl Agents {
         std::fs::write(dir.join(MANIFEST), source)?;
         // What is beside it is what this package names, and nothing an
         // earlier one of its name left.
+        let _ = std::fs::remove_dir_all(dir.join(extensions::brought::BLUEPRINTS));
         let _ = std::fs::remove_dir_all(dir.join(extensions::brought::BEHAVIOURS));
         for (file, text) in &extension.files {
             let path = dir.join(file);
@@ -230,7 +231,7 @@ impl Agents {
         let actions: Vec<&String> = extension.actions.values().map(|action| &action.spec.name).collect();
         let data = json!({
             "package": name, "program": extension.program, "actions": actions,
-            "behaviours": behaviours,
+            "blueprints": behaviours,
         });
         let _ = self.inner.journal.emit("package.added", Source::actor(by.actor()), data).await;
         self.say_retired(&extension, Source::actor(by.actor())).await;

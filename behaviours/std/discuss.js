@@ -2,7 +2,7 @@
 // its threads, and bring a person in only for what a person must decide.
 //
 // What the blueprint of the same name did (`blueprints/std/discuss.bp`,
-// version 1), as a behaviour: the channel offers its agents discussions as
+// version 1), as a blueprint: the channel offers its agents discussions as
 // its settings say (`discussion.offer`), and each stretch of one, begun or
 // taken up again after a person answered, is held by `std/discussion`,
 // started under the same key the text started it under.
@@ -110,7 +110,7 @@ function next(view) {
     // The discussion is held in its thread, a stretch at a time; or a
     // person answered it, and it goes on in another stretch.
     s.need("stretch", "start", {
-      behaviour: "std/discussion",
+      blueprint: "std/discussion",
       as: "discussion-" + data.root + "-" + data.stretch,
       with: stretch(view.heard, kept),
     });

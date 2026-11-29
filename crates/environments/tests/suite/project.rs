@@ -168,7 +168,7 @@ fn an_environment_says_the_blueprint_it_is_loaded_by_and_a_name_that_cannot_be_o
         let refused = environment.say_deploy(Some(wrong)).unwrap_err();
         assert_eq!(refused.kind, ErrorKind::Invalid, "{wrong}");
         assert!(
-            refused.message.contains("cannot be the name of a behaviour"),
+            refused.message.contains("cannot be the name of a blueprint"),
             "{wrong}: {}",
             refused.message
         );

@@ -74,7 +74,7 @@ pub async fn down(client: &Client, args: &Args) -> Result<(), String> {
     let at = json!({ "at": args.value("at"), "of": args.value("of") });
     let (drain, within) = (args.has("drain"), args.value("within"));
     if args.value("of").is_some() && args.value("at").is_none() {
-        return Err("`--of` says which behaviour the step of `--at` is a step of: name the step too".into());
+        return Err("`--of` says which blueprint the step of `--at` is a step of: name the step too".into());
     }
     match (drain, within.is_some(), args.value("at").is_some()) {
         (true, _, true) => {
@@ -537,7 +537,7 @@ pub async fn apply(client: &Client, args: &Args) -> Result<(), String> {
         let applied = client.post(&format!("/api/instances/{}/apply", encode(instance)), body).await?;
         return crate::applied::applied_as(client, &applied);
     }
-    let target = args.need(1, "the name of a behaviour, or `--instance <id>`")?;
+    let target = args.need(1, "the name of a blueprint, or `--instance <id>`")?;
     let mut params = serde_json::Map::new();
     for pair in args.values("param") {
         let (key, value) =
@@ -561,13 +561,13 @@ pub async fn apply(client: &Client, args: &Args) -> Result<(), String> {
         "environment": args.value("environment"),
         "force": args.has("force"),
         "wait": !args.has("no-wait"),
-        "behaviour": target,
+        "blueprint": target,
     });
     // A file is no behaviour: one of your own is loaded first, then applied by its name.
     if brand::is_text_path(target) || target.starts_with(['.', '/', '~']) || target.contains('\\') {
         return Err(format!(
-            "`{target}` is a file, and a file is not applied: name a behaviour (`{} behaviour \
-             list`), or load one of your own as JavaScript (`{} behaviour load`)",
+            "`{target}` is a file, and a file is not applied: name a blueprint (`{} blueprint \
+             list`), or load one of your own as JavaScript (`{} blueprint load`)",
             brand::CLI,
             brand::CLI
         ));
@@ -617,7 +617,7 @@ pub async fn instances(client: &Client, args: &Args) -> Result<(), String> {
                 };
                 vec![
                     text(i, "id").into(),
-                    text(i, "behaviour").into(),
+                    text(i, "blueprint").into(),
                     text(i, "key").into(),
                     text(i, "status").into(),
                     text_of(i),
@@ -646,14 +646,14 @@ pub async fn instance(client: &Client, args: &Args) -> Result<(), String> {
         let mut lines = vec![format!(
             "{} {} ({}) {}",
             text(i, "id"),
-            text(i, "behaviour"),
+            text(i, "blueprint"),
             text(i, "key"),
             text(i, "status")
         )];
         // An instance of a behaviour says what the behaviour does, where a
         // text's says which text it runs.
-        match found["behaviour"].is_object() {
-            true => lines.extend(crate::behaved::said_of(&found["behaviour"])),
+        match found["blueprint"].is_object() {
+            true => lines.extend(crate::behaved::said_of(&found["blueprint"])),
             false => lines.push(format!("  text {}", text_of(i))),
         }
         lines.extend(said_under(i));
@@ -668,7 +668,7 @@ pub async fn instance(client: &Client, args: &Args) -> Result<(), String> {
             lines.push(format!(
                 "  child {} {} {}",
                 text(child, "id"),
-                text(child, "behaviour"),
+                text(child, "blueprint"),
                 text(child, "status")
             ));
         }

@@ -336,12 +336,12 @@ pub async fn run_in(dir: &std::path::Path, url: &str, env: &[(&str, String)], ar
             }
             let written = format!("{path}.js");
             std::fs::write(&written, script).unwrap();
-            Box::pin(run_in(dir, url, env, &["behaviour", "load", &written, "--json"])).await;
+            Box::pin(run_in(dir, url, env, &["blueprint", "load", &written, "--json"])).await;
         }
         let (name, script) = texted::script(&text).unwrap_or_else(|why| panic!("{why}:\n{text}"));
         let written = format!("{file}.js");
         std::fs::write(&written, script).unwrap();
-        let loaded = Box::pin(run_in(dir, url, env, &["behaviour", "load", &written, "--json"])).await;
+        let loaded = Box::pin(run_in(dir, url, env, &["blueprint", "load", &written, "--json"])).await;
         let version: serde_json::Value = serde_json::from_str(&loaded.out).unwrap_or_default();
         let Some(version) = version["version"].as_str() else { return loaded };
         args[at + 1] = format!("{name}@{version}");

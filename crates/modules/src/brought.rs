@@ -117,16 +117,16 @@ impl Brought {
                 .collect::<Vec<_>>()
         })
         .await
-        .map_err(|_| Error::internal("loading the package's behaviours stopped before it was done"))?;
+        .map_err(|_| Error::internal("loading the package's blueprints stopped before it was done"))?;
         let mut rows = Vec::new();
         for (name, text, loaded) in loaded {
             let behaviour = loaded.map_err(|why| {
-                Error::invalid(format!("the package's behaviour `{name}` does not load: {why}"))
+                Error::invalid(format!("the package's blueprint `{name}` does not load: {why}"))
             })?;
             let meta = behaviour.meta();
             if meta.name != name {
                 return Err(Error::invalid(format!(
-                    "the package's behaviour `{name}` calls itself `{}`, and a behaviour is called what the package \
+                    "the package's blueprint `{name}` calls itself `{}`, and a blueprint is called what the package \
                      names it",
                     meta.name
                 )));
@@ -135,8 +135,8 @@ impl Brought {
             for file in &meta.words {
                 let Some(said) = words.get(file) else {
                     return Err(Error::invalid(format!(
-                        "the package's behaviour `{name}` reads the words file `{file}`, which the package has \
-                         not: it is a file of its `behaviours/prompts/`"
+                        "the package's blueprint `{name}` reads the words file `{file}`, which the package has \
+                         not: it is a file of its `blueprints/prompts/`"
                     )));
                 };
                 read.insert(file.clone(), said.clone());
@@ -169,7 +169,7 @@ impl Brought {
                     });
                     writing.keep(BROUGHT, at, &row)?;
                     let said = json!({ "name": name, "version": version, "kind": kind_word(Kind::Script), "by": by_said });
-                    writing.say("behaviour.loaded", source.clone(), said)?;
+                    writing.say("blueprint.loaded", source.clone(), said)?;
                 }
                 Ok(())
             })
@@ -206,7 +206,7 @@ impl Brought {
         let loaded = self.loads.load(Kind::Script, text)?;
         if loaded.meta().name != name {
             return Err(format!(
-                "the package's behaviour `{name}` calls itself `{}`, and a behaviour is called what the package names \
+                "the package's blueprint `{name}` calls itself `{}`, and a blueprint is called what the package names \
                  it",
                 loaded.meta().name
             ));
@@ -226,7 +226,7 @@ impl Behaviours for Brought {
                 return Ok(found);
             }
         }
-        let Some(asked) = version else { return Err(format!("there is no behaviour called `{name}`")) };
+        let Some(asked) = version else { return Err(format!("there is no blueprint called `{name}`")) };
         let at = key(name, asked);
         if let Some(found) = self.compiled.lock().expect("brought lock").get(&at) {
             return Ok(found.clone());
@@ -235,9 +235,9 @@ impl Behaviours for Brought {
         match (kept, now) {
             (Some(text), _) => self.compiled(name, &text),
             (None, Some(_)) => {
-                Err(format!("there is no version {asked} of the behaviour `{name}` its package brought"))
+                Err(format!("there is no version {asked} of the blueprint `{name}` its package brought"))
             }
-            (None, None) => Err(format!("there is no behaviour called `{name}`")),
+            (None, None) => Err(format!("there is no blueprint called `{name}`")),
         }
     }
 }

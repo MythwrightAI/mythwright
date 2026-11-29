@@ -659,7 +659,7 @@ impl Rig {
     pub fn request(&self, source: &str, params: Value) -> Apply {
         // What names a behaviour is applied under the behaviour's name.
         let Some((name, version)) = behaviour::of_source(source) else {
-            panic!("the rig applies behaviours only, and was handed {source}")
+            panic!("the rig applies blueprints only, and was handed {source}")
         };
         let name = behaviour::named(name, version);
         // The project's, where the rig applies for one.

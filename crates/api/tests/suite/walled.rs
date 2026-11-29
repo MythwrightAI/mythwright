@@ -117,7 +117,7 @@ fn git_is_asked_in_one_place_and_by_nothing_that_ships() {
     assert!(looked > 100, "looked at only {looked} files: is this still where they are?");
     assert!(
         wrong.is_empty(),
-        "asked of git a way of their own; ask it through `kernel::git`, and from a behaviour with an action that does:\n{}",
+        "asked of git a way of their own; ask it through `kernel::git`, and from a blueprint with an action that does:\n{}",
         wrong.join("\n")
     );
 }

@@ -60,7 +60,7 @@ pub struct Row {
 
 /// The words a row may say, each read by [`Row::read`].
 const WORDS: &[&str] =
-    &["name", "title", "said", "says", "behaviour", "on", "needs", "why", "table", "told", "offered", "with"];
+    &["name", "title", "said", "says", "blueprint", "on", "needs", "why", "table", "told", "offered", "with"];
 
 impl Row {
     /// One row as it is written, or why it cannot be read. Only `name`
@@ -70,7 +70,7 @@ impl Row {
     pub fn read(value: &Value) -> Result<Row, String> {
         let Value::Object(row) = value else {
             return Err(format!(
-                "a row is a mapping with at least its `name` and its `behaviour`, and not {value}"
+                "a row is a mapping with at least its `name` and its `blueprint`, and not {value}"
             ));
         };
         let name = row
@@ -91,9 +91,9 @@ impl Row {
             ));
         }
         let wrong = |word: &str, what: &str| format!("`{word}` of `{name}` is {what}");
-        let behaviour = text(row, "behaviour", "")
+        let behaviour = text(row, "blueprint", "")
             .filter(|behaviour| !behaviour.trim().is_empty() && !behaviour.contains(char::is_whitespace))
-            .ok_or_else(|| wrong("behaviour", "the name of the behaviour applied for it, and is needed"))?;
+            .ok_or_else(|| wrong("blueprint", "the name of the blueprint applied for it, and is needed"))?;
         let title = text(row, "title", &name).ok_or_else(|| wrong("title", "words"))?;
         let said = text(row, "said", &title.to_lowercase()).ok_or_else(|| wrong("said", "words"))?;
         let on = match row.get("on") {
@@ -116,7 +116,7 @@ impl Row {
         let with = match row.get("with") {
             None | Some(Value::Null) => Map::new(),
             Some(Value::Object(with)) => with.clone(),
-            Some(_) => return Err(wrong("with", "what its behaviour is handed, each param by its name")),
+            Some(_) => return Err(wrong("with", "what its blueprint is handed, each param by its name")),
         };
         let told = names("told")?;
         if let Some(told) = told.iter().find(|told| with.contains_key(told.as_str())) {
@@ -144,7 +144,7 @@ impl Row {
     pub fn value(&self) -> Value {
         json!({
             "name": self.name, "title": self.title, "said": self.said, "says": self.says,
-            "behaviour": self.behaviour, "on": self.on, "needs": self.needs, "why": self.why,
+            "blueprint": self.behaviour, "on": self.on, "needs": self.needs, "why": self.why,
             "table": self.table, "told": self.told, "offered": self.offered, "with": self.with,
         })
     }
@@ -167,7 +167,7 @@ fn text(row: &Map<String, Value>, word: &str, or: &str) -> Option<String> {
 pub fn rows(value: &Value) -> Result<Vec<Row>, String> {
     let Value::Array(items) = value else {
         return Err(format!(
-            "the rows are a list, each a mapping with its `name` and `behaviour`, and not {value}"
+            "the rows are a list, each a mapping with its `name` and `blueprint`, and not {value}"
         ));
     };
     let mut rows: Vec<Row> = Vec::new();
@@ -205,7 +205,7 @@ pub fn chosen(rows: &[Row], word: &str, asked: &[Value]) -> Result<Vec<Row>, Str
     let mut own: Vec<Row> = Vec::new();
     for item in asked {
         let (said, with) = match item {
-            Value::Object(one) if one.contains_key("behaviour") => {
+            Value::Object(one) if one.contains_key("blueprint") => {
                 let row = Row { on: true, ..Row::read(item)? };
                 if rows.iter().any(|one| one.name == row.name) {
                     return Err(format!(
@@ -243,7 +243,7 @@ pub fn chosen(rows: &[Row], word: &str, asked: &[Value]) -> Result<Vec<Row>, Str
             }
             Some(other) => {
                 return Err(format!(
-                    "`with` of `{}` is what its behaviour is handed, each param by its name, and not {other}",
+                    "`with` of `{}` is what its blueprint is handed, each param by its name, and not {other}",
                     row.name
                 ));
             }
@@ -330,7 +330,7 @@ pub fn refused(rows: &[Row], who: &str, project: &str, cli: &str) -> String {
     let said: Vec<String> = rows.iter().map(|row| row.said.clone()).collect();
     let hands: Vec<String> = rows.iter().map(|row| by_hand(row, project, cli)).collect();
     format!(
-        "`{project}` was not given {}: each is made by applying a behaviour, which takes `blueprints:run`, and {who} \
+        "`{project}` was not given {}: each is made by applying a blueprint, which takes `blueprints:run`, and {who} \
          does not hold it. Someone who does can give it them: {}",
         said_together(&said),
         hands.join(", then "),
