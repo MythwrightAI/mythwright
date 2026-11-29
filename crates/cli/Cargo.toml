@@ -26,6 +26,7 @@ api = { workspace = true }
 hosting = { workspace = true }
 agents = { workspace = true }
 manual = { workspace = true }
+search = { workspace = true }
 serde_json = { workspace = true }
 tokio = { workspace = true }
 reqwest = { workspace = true }
