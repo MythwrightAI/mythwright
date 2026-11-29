@@ -327,6 +327,11 @@ pub(crate) async fn answered(agents: &Agents, cx: &ActionCx, finished: TurnInfo)
     let Some(error) = &finished.error else {
         let mut said = report(&finished);
         said["unhidden"] = json!(agents.unhidden(&finished).await);
+        // How freely its program was started, which is what its slot says
+        // (`Agents::would_be` keeps that to what brings it up).
+        if let Ok(Some(slot)) = agents.find(&finished.slot).await {
+            said["permission"] = json!(slot.permission_mode);
+        }
         return Ok(said);
     };
     let why = match agents.find(&finished.slot).await {
@@ -789,6 +794,7 @@ pub(crate) fn register(registry: &mut Registry, agents: &Agents) {
             .output("unhidden", "with `hidden`: that its program was shown them all the same, having no wall to hide them")
             .output("cost_usd", "what the turn cost, where the adapter reports it")
             .output("refused", "what the agent's program said it was refused as it went, each by a word, where its package says how it tells; none where it said nothing")
+            .output("permission", "how much its program was let do unasked, as its agent's slot says: `read`, `edit` or `full`")
             .output("again", "how many times the daemon was stopped in the middle of it and started again; 0 where it never was")
             .output("cut", "with `within`: its time ran out and its program was stopped, saying nothing")
             .output("duration_ms", "how long the turn took")

@@ -59,6 +59,16 @@ impl Agents {
         self.said(spec, by, standing).await.map(drop)
     }
 
+    /// What `spec` would make of the slot that is there, held to what `by`
+    /// holds as `ensure` holds it, with nothing written; nothing, of one
+    /// this factory does not start.
+    pub async fn would_be(&self, spec: SlotSpec, by: &Principal) -> Result<Option<Slot>> {
+        Ok(match self.said(spec, by, true).await? {
+            Ready::Slot(said) => Some(said.slot),
+            Ready::Outside(..) => None,
+        })
+    }
+
     /// The agents a migration noted as owed a text of their own, which a
     /// start looks at once (`api::adopted`).
     pub async fn owed_texts(&self) -> Result<Vec<String>> {

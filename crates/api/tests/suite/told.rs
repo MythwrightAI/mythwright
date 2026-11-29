@@ -718,6 +718,13 @@ const READ_AND_NOT_HANDED_THERE: &[(&str, &str, usize, &str)] = &[
          the rest are read no further",
     ),
     (
+        "crates/setup/src/followed.rs",
+        "Some(run) => engine.wait_run(&run).await.map(|run| run.status.as_str().to_string()),",
+        1,
+        "a slot set again by its own instance as the daemon starts: read for how that run ended, which \
+         `agent.slot.set_again` says as a word and nothing else of",
+    ),
+    (
         "crates/gateway/src/actions.rs",
         "finished = engine.wait_run(run) => finished?,",
         1,

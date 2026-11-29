@@ -137,6 +137,21 @@ line per area with what is held there and what is not, as anybody's
 scopes are shown. The cell says `the usual` where the row says nothing,
 which is what `unsaid` lists.
 
+What a row says of its agents' programs is what each turn is started
+with: `permission` is put to the program by its package (`turn.permission`;
+for one package `read` is a mode that changes nothing, `edit` one that
+asks before running a command, `full` one that asks nothing), and each
+turn says which it began with (`permission` of `agent.turn.started`, and
+of what `agent.task` gives). A slot that came to say otherwise of
+`permission`, `wall`, `reads`, `changes`, `git`, `outlives` or `web`
+than its row does (something else applied beside the fleet set it over)
+is set again by the fleet's own as the daemon starts, which says so
+(`agent.slot.set_again`). A turn whose program said it was refused
+something says so on its card as it ends, and where the fleet reports:
+which tools, how often, as what permission, and what to change in the
+row; the card goes on as its agent said (*`refused_means`*, under
+`stages`).
+
 A role with a count, and one agent with a program and a model of its
 own, are both rows. A role may be made of several rows: three
 reviewers on three models are three rows of one role. A cell left empty

@@ -254,6 +254,7 @@ page events/agent.slot.invited.md
 page events/agent.slot.joined.md
 page events/agent.slot.leaving.md
 page events/agent.slot.removed.md
+page events/agent.slot.set_again.md
 page events/agent.slot.stopped.md
 page events/agent.slot.unjoined.md
 page events/agent.slot.updated.md

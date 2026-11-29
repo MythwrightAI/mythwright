@@ -568,6 +568,10 @@ impl Agents {
         let mut about = json!({
             "slot": turn.slot, "turn": turn.id, "kind": turn.kind, "channel": turn.channel, "thread": turn.thread,
         });
+        // How freely its program is started: what its slot says now.
+        if let Ok(Some(slot)) = self.find(&turn.slot).await {
+            about["permission"] = json!(slot.permission_mode);
+        }
         if cut_off {
             about["again"] = json!(turn.restarts);
             about["taken_up"] = json!(goes_on);
