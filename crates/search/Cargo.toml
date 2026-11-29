@@ -11,13 +11,16 @@ license.workspace = true
 workspace = true
 
 [lib]
-# Its tests are the studio's suite (`search.rs`), which opens it as the
-# studio does, and the API suite's.
+# Its own suite holds each part to its cases (the indexes against one
+# interface, the query, near words, the settings, ranking); the studio's
+# (`search.rs`) opens it as the studio does, and the API's asks it over HTTP.
 test = false
 doctest = false
 
 [dependencies]
+behaviour = { workspace = true }
 brand = { workspace = true }
+conductor = { workspace = true }
 journal = { workspace = true }
 kernel = { workspace = true }
 pages = { workspace = true }

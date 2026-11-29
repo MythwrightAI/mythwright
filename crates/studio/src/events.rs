@@ -305,16 +305,6 @@ pub fn events() -> Vec<EventSpec> {
         .field("project", String, "the project")
         .field("name", String, "the collection")
         .field("store", String, "where its records were kept: `local`, `files` or `service`; files and a service keep theirs"),
-        EventSpec::new("search.indexed", "What can be searched was brought up to date.")
-            .field("docs", Int, "how many things can be searched")
-            .field("written", Int, "how many were read again")
-            .field("took_ms", Int, "how long it took"),
-        EventSpec::new("search.progress", "How far reading for the search has got.")
-            .field("phase", String, "`idle`, `scanning` or `indexing`")
-            .field("done", Int, "how many are read")
-            .field("total", Int, "how many there are to read")
-            .field("docs", Int, "how many things can be searched")
-            .passing(),
     ];
     // Who may be told of each: whoever may read what it is about.
     let mut all = behaviour::events::heard(
@@ -327,9 +317,10 @@ pub fn events() -> Vec<EventSpec> {
             ("card", "board:read"),
             ("record", "records:read"),
             ("collection", "records:read"),
-            ("search", "search"),
         ],
     );
+    // And what the search says, described where it is said (`search`).
+    all.extend(search::events::events());
     // What is said of accounts and keys, and of channels, is described
     // where each is said (`people`, `talk`), and is handed out with these
     // where it always was.
