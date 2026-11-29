@@ -550,6 +550,7 @@ page help/project.md
 page help/record.md
 page help/register.md
 page help/repack.md
+page help/search.md
 page help/secret.md
 page help/settings.md
 page help/signin.md

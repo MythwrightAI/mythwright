@@ -340,7 +340,7 @@ written out by `{cli} docs export`) says all of it with an example."
 pub fn search() -> String {
     let cli = brand::CLI;
     format!(
-        "{cli} search <words...> [--kind KIND] [--project P] [--here P] [--limit N]
+        "{cli} search <words...> [--kind KIND] [--project P] [--in P] [--limit N]
 {cli} search --settings
 {cli} search --set NAME=VALUE [--set NAME=VALUE]...
 
@@ -367,7 +367,7 @@ What is typed may say more than words:
 
 A word that finds nothing is tried as the index's word nearest it (a letter
 or two away), and the answer says what was searched instead: `Showing
-results for ...`. `--here` names the project you are looking at, whose
+results for ...`. `--in` names the project you are working in, whose
 things count for more.
 
 `--settings` lists the search's settings, each with what it is now, its

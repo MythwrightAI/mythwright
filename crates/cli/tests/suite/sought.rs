@@ -22,6 +22,8 @@ async fn a_search_from_the_terminal_says_its_filters_its_near_words_and_its_sett
     let near = rig.run(&["search", "chekout ", "kind:card"]).await.ok();
     assert!(near.starts_with("Showing results for checkout\n"), "{near}");
     assert!(near.contains("Checkout page") && near.contains("Refund checkout"), "{near}");
+    let within = rig.run(&["search", "checkout", "--in", "shop", "--kind", "card"]).await.ok();
+    assert!(within.contains("Checkout page") && within.contains("Refund checkout"), "{within}");
     let none = rig.run(&["search", "zzzqqq"]).await.ok();
     assert_eq!(none.trim(), "nothing found");
     let passed = rig.run(&["search", "checkout", "before:soon"]).await.ok();
