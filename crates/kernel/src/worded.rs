@@ -241,3 +241,18 @@ pub fn as_called(who: &str, said: &str, data: &Value, bot: &str) -> (String, Str
     }
     (bot.to_string(), said)
 }
+
+/// A line of something said on a record that is a reply, in words: the
+/// usual `<who> said: <words>` said as `<who> replied to <them>: <words>`,
+/// whoever said what it answers (`to`), and a table's own words for it
+/// with who it answers after them. Where who that was is not known, it
+/// says that it replied.
+pub fn replied(line: &str, who: &str, to: Option<&str>) -> String {
+    let usual = format!("{who} said: ");
+    match (line.strip_prefix(&usual), to) {
+        (Some(words), Some(to)) => format!("{who} replied to {to}: {words}"),
+        (Some(words), None) => format!("{who} replied: {words}"),
+        (None, Some(to)) => format!("{line} (replying to {to})"),
+        (None, None) => format!("{line} (a reply)"),
+    }
+}

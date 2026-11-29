@@ -482,6 +482,11 @@ member views. Channels themselves are in `docs/working/channels.md`.
   (`named::Declared`), so a line of a table made private since, or of an
   unowned record, is not listed or counted; words read from the history as the
   reader may read the record (`on_record`). The line stores no words.
+- A reply names whom it answers: `OnRecord::replied` (who said the comment it
+  answers, as the history has them) and `parent`, read from the history in
+  `studio::named`; the client says `on <record>, in reply to <who>`
+  (`whereOf`) and opens at the reply itself, its thread unfolded (`folded` in
+  `ui/src/threads.ts`). Checked by the API suite's `replied.rs`.
 - Client: it opens the record at the comment (`opensRecord` in
   `ui/src/inbox.ts`): a card in the Tools panel beside a channel the reader is
   in (`showCard` with `at`, `contextAt`) or on its board; a row in its form
@@ -518,7 +523,9 @@ member views. Channels themselves are in `docs/working/channels.md`.
   the card (`agents::carded`, called by the agents' listener beside
   `topical`, from the same cursor): `kind: message`, no channel,
   conversation `card:<card>`, answering `<card>#<the comment's number>`,
-  labelled `card`. Its answer is said on the card under that comment once,
+  labelled `card`. Its answer is said on the card in that comment's thread
+  once: under the comment, or where it is a reply under the comment its thread
+  begins with (`Agents::thread_of`), so a thread stays flat,
   even after a stop (`say_on_card`, `unless_said`), as the agent, by
   `Records::answer` (the daemon on the asker's leave, as in a topic); what
   its program said it was refused is added to it (`Refused as it
@@ -531,7 +538,15 @@ member views. Channels themselves are in `docs/working/channels.md`.
 - **Who is asked** is `kernel::talked::talk`, a function of the card's
   comments in order (its history, and what the keeper has not come to yet,
   read from the journal: `Agents::comments`), with cases in the kernel
-  suite's `talked.rs`. A person's (a user's or a key's) comment naming
+  suite's `talked.rs`. Which comments those are is the asking comment's
+  conversation (`kernel::talked::heard`, over `Placed` and `tops`): the card's
+  own (`card`: every comment but those of a thread a person replied in, from
+  that reply on, so an agent's answers under a comment are the card's until
+  then), or for a reply in such a thread the card's as far as the thread's
+  first comment and then the thread. So whoever followed the card as a thread
+  began follows it there, and naming, stopping, handing on and the ring rule
+  below hold for that thread alone; the card's following
+  (`GET .../talking`) is its own conversation's. A person's (a user's or a key's) comment naming
   agents asks them and hands them the conversation; naming none, it asks
   whoever follows, where the board says agents follow (`follows` of its
   `std/cards`, `on` by default) and the card is not in its finished column

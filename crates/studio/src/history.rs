@@ -259,6 +259,14 @@ impl Collections {
             false => marked(said(rule, worded, &who), rule, event),
         };
         let (who, mut said) = as_called(&who, &said, &data, &bot);
+        // A reply says whom it answers, by their name as the line of what it answers has it.
+        if let Some(parent) = (event.topic == crate::records::COMMENTED)
+            .then(|| event.data.get(crate::replied::PARENT).and_then(Value::as_u64))
+            .flatten()
+        {
+            let to = self.who_said(&collection.project, &record, parent).await;
+            said = kernel::worded::replied(&said, &who, to.as_deref());
+        }
         // A change somebody asked for and another approved says who approved it.
         if let Some(by) = event.data.get("approved_by").and_then(Value::as_str) {
             let by = self::who(identity, &Source::actor(by.to_string())).await;
@@ -275,6 +283,19 @@ impl Collections {
         // read the table, as the event was, and by nobody else.
         let source = Source::actor("system").taking(collection.reads.as_deref());
         Some(Noted { project: collection.project.clone(), record, who, said, told, source, data })
+    }
+
+    /// Who did what is the line of `record`'s history at `seq`, by name as
+    /// the line has them: nothing where there is no such line.
+    async fn who_said(&self, project: &str, record: &str, seq: u64) -> Option<String> {
+        let record = record.to_string();
+        let found = self.rows(project).db().call(move |connection| {
+            let mut asked =
+                connection.prepare("SELECT who FROM record_history WHERE record = ?1 AND seq = ?2")?;
+            let mut rows = asked.query_map(params![record, seq as i64], |row| row.get::<_, String>(0))?;
+            rows.next().transpose()
+        });
+        found.await.ok().flatten()
     }
 
     /// Writes the lines an event came to, each against its record, once:

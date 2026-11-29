@@ -1,7 +1,7 @@
 //! Agents talked with on a card: who the newest comment asks and who
 //! follows the card after it, from what was said there in order.
 
-use kernel::talked::{Said, Speaker, Talk, says_stop, talk};
+use kernel::talked::{Placed, Said, Speaker, Talk, card, heard, says_stop, talk, tops};
 
 fn person(named: &[&str]) -> Said {
     Said { by: Speaker::Person, named: named.iter().map(|one| one.to_string()).collect(), stop: false }
@@ -117,4 +117,77 @@ fn stopping_is_a_word_of_stopping_beside_the_names_and_nothing_else() {
     for said in ["@helper stop the build", "@helper what stops it?", "@helper"] {
         assert!(!says_stop(said), "{said}");
     }
+}
+
+/// A comment by a person (`p`) or an agent (`a`), at `seq`, in the thread `top` begins.
+fn at(seq: u64, top: u64, by: char) -> Placed {
+    Placed { seq, top, person: by == 'p' }
+}
+
+#[test]
+fn a_comment_that_answers_nothing_is_heard_with_the_cards_conversation_and_an_agents_answers_are_part_of_it()
+{
+    // A person names an agent (1), which answers under it (2); a person says something on the card (3).
+    let said = [at(1, 1, 'p'), at(2, 1, 'a'), at(3, 3, 'p')];
+    assert_eq!(heard(&said), vec![0, 1, 2]);
+    assert_eq!(card(&said), vec![0, 1, 2]);
+}
+
+#[test]
+fn a_reply_by_a_person_begins_a_conversation_of_its_thread_from_the_card_as_it_was_at_its_first_comment() {
+    // 1 and 3 on the card, 2 the agent's answer to 1, 4 a person's reply to 1, 5 an agent's in that thread.
+    let said = [at(1, 1, 'p'), at(2, 1, 'a'), at(3, 3, 'p'), at(4, 1, 'p'), at(5, 1, 'a')];
+    assert_eq!(heard(&said[..4]), vec![0, 1, 3], "the card up to 1, and 1's thread; not 3");
+    assert_eq!(heard(&said), vec![0, 1, 3, 4]);
+    assert_eq!(card(&said), vec![0, 1, 2], "the card's own leaves the thread out from the reply on");
+    // A comment on the card after it is heard without the thread.
+    let more = [&said[..], &[at(6, 6, 'p')]].concat();
+    assert_eq!(heard(&more), vec![0, 1, 2, 5]);
+}
+
+#[test]
+fn following_and_stopping_hold_for_a_thread_alone() {
+    // Ada names helper on the card (1, answered at 2); in 1's thread she names scout (3, answered at 4).
+    let placed = [at(1, 1, 'p'), at(2, 1, 'a'), at(3, 1, 'p'), at(4, 1, 'a')];
+    let said = [person(&["helper"]), agent("helper", &[]), person(&["scout"]), agent("scout", &[])];
+    let read = |placed: &[Placed], said: &[Said]| -> Talk {
+        let heard: Vec<Said> = heard(placed).into_iter().map(|at| said[at].clone()).collect();
+        talk(&heard, true, false)
+    };
+    // In the thread, naming nobody asks scout; on the card, helper.
+    let in_thread = [&placed[..], &[at(5, 1, 'p')]].concat();
+    let on_card = [&placed[..], &[at(5, 5, 'p')]].concat();
+    let then = [&said[..], &[person(&[])]].concat();
+    assert_eq!(read(&in_thread, &then), came(&["scout"], &["scout"]));
+    assert_eq!(read(&on_card, &then), came(&["helper"], &["helper"]));
+    // Told to stop in the thread, helper still follows the card.
+    let placed = [at(1, 1, 'p'), at(2, 1, 'a'), at(3, 1, 'p'), at(4, 4, 'p')];
+    let said = [person(&["helper"]), agent("helper", &[]), stop(&["helper"]), person(&[])];
+    assert_eq!(read(&placed, &said), came(&["helper"], &["helper"]));
+    assert_eq!(read(&placed[..3], &said[..3]).following, names(&[]));
+}
+
+#[test]
+fn two_agents_naming_each_other_in_a_thread_are_each_asked_once_there() {
+    let placed = [at(1, 1, 'p'), at(2, 1, 'p'), at(3, 1, 'a'), at(4, 1, 'a'), at(5, 1, 'a')];
+    let said = [
+        person(&[]),
+        person(&["helper"]),
+        agent("helper", &["scout"]),
+        agent("scout", &["helper"]),
+        agent("helper", &["scout"]),
+    ];
+    let asked = |upto: usize| -> Vec<String> {
+        let heard: Vec<Said> = heard(&placed[..upto]).into_iter().map(|at| said[at].clone()).collect();
+        talk(&heard, true, false).asked
+    };
+    assert_eq!(asked(3), names(&["scout"]));
+    assert_eq!(asked(4), names(&[]), "helper was asked already in this thread");
+    assert_eq!(asked(5), names(&[]));
+}
+
+#[test]
+fn a_reply_is_in_the_thread_of_the_comment_its_chain_begins_with() {
+    let said = [(1, None), (2, Some(1)), (3, Some(2)), (4, None), (5, Some(9)), (6, Some(4))];
+    assert_eq!(tops(&said), vec![1, 1, 1, 4, 5, 4], "one answering what is not there begins its own");
 }

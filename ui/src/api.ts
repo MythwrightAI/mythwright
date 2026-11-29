@@ -855,8 +855,9 @@ export const api = {
   way: (mockup: string) => call<{ path: string; address: string; expires: number }>('POST', '/mockups/way', { id: mockup }),
   /** Says something on a record, a card included. It is kept in the record's history; what follows from it is its blueprint's to say. */
   /** `open` marks what is said public; without it, it is private. `on` is the few words of a document it is about (`anchors.ts`). */
-  say: (record: string, body: string, open = false, on?: object) =>
-    call<Row>('POST', `/records/${id(record)}/comments`, { body, ...(open ? { public: true } : {}), ...(on ? { anchor: on } : {}) }),
+  /** `parent` makes it a reply to the comment said at that number, in its thread (`threads.ts`). */
+  say: (record: string, body: string, open = false, on?: object, parent?: number) =>
+    call<Row>('POST', `/records/${id(record)}/comments`, { body, ...(open ? { public: true } : {}), ...(on ? { anchor: on } : {}), ...(parent !== undefined ? { parent } : {}) }),
   removeItem: (item: string) => call<unknown>('DELETE', `/board/items/${id(item)}`),
 
   agents: () =>

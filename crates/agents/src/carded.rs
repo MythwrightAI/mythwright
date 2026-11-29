@@ -5,7 +5,11 @@
 //! happened to it, what was said on it, and what its work changed where
 //! it has a branch) in words that ship (`std/prompts/card.md`) or a
 //! project's own (`prompts/card.md`), and what it answers is said on the
-//! card as a comment by it, under the one that asked it.
+//! card as a comment by it, in the thread of the one that asked it: under
+//! that one where it answers nothing, else under what its thread begins
+//! with. Who is asked by a reply is read from that thread's conversation
+//! (`kernel::talked::heard`), so following, handing on and the rule
+//! against agents asking each other in a ring hold for each thread.
 //!
 //! A turn on a card is a turn as any message's is (`kind: message`), with
 //! no channel: its conversation is the card's (`card:<card>`), and what it
@@ -19,7 +23,7 @@
 
 use behaviour::Labels;
 use conductor::InstanceFilter;
-use kernel::talked::{Said, Speaker, Talk, says_stop, talk};
+use kernel::talked::{Placed, Said, Speaker, Talk, says_stop, talk};
 use kernel::{Event, Principal, PrincipalKind};
 use serde_json::{Map, Value, json};
 use studio::models::POLICY;
@@ -75,6 +79,8 @@ pub(crate) struct Comment {
     pub body: String,
     /// Said through a behaviour's step.
     pub through: bool,
+    /// What it answers, where it is a reply: the number that was said at.
+    pub parent: Option<u64>,
 }
 
 impl Comment {
@@ -82,7 +88,12 @@ impl Comment {
         let text = |key: &str| data.get(key).and_then(Value::as_str).unwrap_or_default().to_string();
         let by =
             Some(text("by")).filter(|by| !by.is_empty()).or(actor.map(str::to_string)).unwrap_or_default();
-        Comment { seq, by, who, body: text("body"), through: !text("through").is_empty() }
+        let parent = data.get(studio::PARENT).and_then(Value::as_u64);
+        Comment { seq, by, who, body: text("body"), through: !text("through").is_empty(), parent }
+    }
+
+    fn person(&self) -> bool {
+        Speaker::of(&self.by, self.through) == Speaker::Person
     }
 
     fn said(&self, can_be_asked: &[String]) -> Said {
@@ -92,6 +103,13 @@ impl Comment {
             .collect();
         Said { by: Speaker::of(&self.by, self.through), named, stop: says_stop(&self.body) }
     }
+}
+
+/// Where each of `said` (oldest first) is as threads go.
+fn placed(said: &[Comment]) -> Vec<Placed> {
+    let answers: Vec<(u64, Option<u64>)> = said.iter().map(|one| (one.seq, one.parent)).collect();
+    let tops = kernel::talked::tops(&answers);
+    said.iter().zip(tops).map(|(one, top)| Placed { seq: one.seq, top, person: one.person() }).collect()
 }
 
 /// What a project's board says of agents talked with on its cards.
@@ -129,11 +147,16 @@ impl Agents {
         let mut all = said.clone();
         all.push(newest.clone());
         let followed = self.followed(&card.project).await;
-        let read: Vec<Said> = all.iter().map(|one| one.said(&names)).collect();
+        // What the newest is heard with: the card's conversation, or its thread's.
+        let placed = placed(&all);
+        let under = placed.last().map_or(event.seq, |newest| newest.top);
+        let read: Vec<Said> =
+            kernel::talked::heard(&placed).into_iter().map(|at| all[at].said(&names)).collect();
         let came = talk(&read, followed.follows, card.status == followed.done);
         if came.asked.is_empty() {
             return;
         }
+        let asked = (event.seq, under);
         let Some(asker) = self.inner.studio.identity.holder(&newest.by).await.ok().flatten() else { return };
         let reply_to = format!("{id}#{}", event.seq);
         let mut prompt: Option<Map<String, Value>> = None;
@@ -146,7 +169,7 @@ impl Agents {
             let agent = self.holding_now(slot).await;
             if let Some(why) = self.not_asked(&card.project, &agent, &asker).await {
                 let note = format!("{name} was not asked: {why}");
-                let _ = self.say_on_card_once(&id, event.seq, &Principal::system(), &note, true).await;
+                let _ = self.say_on_card_once(&id, asked, &Principal::system(), &note, true).await;
                 continue;
             }
             let shown = match &prompt {
@@ -161,7 +184,7 @@ impl Agents {
                 Ok(words) => words,
                 Err(why) => {
                     let note = format!("{name} was not asked: {why}");
-                    let _ = self.say_on_card_once(&id, event.seq, &Principal::system(), &note, true).await;
+                    let _ = self.say_on_card_once(&id, asked, &Principal::system(), &note, true).await;
                     continue;
                 }
             };
@@ -184,7 +207,7 @@ impl Agents {
             };
             if let Err(refused) = self.enqueue(request).await {
                 let note = format!("{name} was not asked: {}", refused.message);
-                let _ = self.say_on_card_once(&id, event.seq, &Principal::system(), &note, true).await;
+                let _ = self.say_on_card_once(&id, asked, &Principal::system(), &note, true).await;
             }
         }
     }
@@ -302,7 +325,9 @@ impl Agents {
             .collect();
         let said = self.comments(&card.id, &card.project, u64::MAX).await;
         let followed = self.followed(&card.project).await;
-        let read: Vec<Said> = said.iter().map(|one| one.said(&names)).collect();
+        // The card's own conversation: a thread a person replied in is that thread's.
+        let read: Vec<Said> =
+            kernel::talked::card(&placed(&said)).into_iter().map(|at| said[at].said(&names)).collect();
         // Read as one more said by nobody: who follows after the last.
         let mut read = read;
         read.push(Said { by: Speaker::Factory, named: Vec::new(), stop: false });
@@ -310,14 +335,15 @@ impl Agents {
     }
 
     /// Says an agent's answer on the card it was asked on, as the agent,
-    /// under the comment that asked it: the factory says it for the agent
+    /// in the thread of the comment that asked it: the factory says it for the agent
     /// it started, on the leave of whoever asked it there, as in a topic
     /// ([`studio::Records::answer`]). Where it could not answer, gave no
     /// answer, or its answer could not be said there, the factory says so
     /// there instead. With `unless_said`, each only where it is not there.
     pub(crate) async fn say_on_card(&self, turn: &TurnInfo, answer: &Answer, unless_said: bool) {
-        let Some((card, parent)) = card_of(turn) else { return };
+        let Some((card, asking)) = card_of(turn) else { return };
         let began = self.inner.journal.now_ms();
+        let parent = (asking, self.thread_of(&card, asking).await);
         let name = &turn.slot;
         let note = match &answer.error {
             Some(message) => format!("{name} could not answer: {message}"),
@@ -352,13 +378,23 @@ impl Agents {
         self.counted(name, began, said.is_ok());
     }
 
-    /// Says `words` on `card` under `parent`, as `by`: an agent's answer as
-    /// the factory says one, anything else as `by` may say it. With
-    /// `unless_said`, nothing where `by` said the same there already.
+    /// The comment the thread of what was said on `card` at `seq` begins
+    /// with: itself, where it answers nothing.
+    async fn thread_of(&self, card: &str, seq: u64) -> u64 {
+        let Ok(found) = self.inner.studio.board.get(card).await else { return seq };
+        let said = self.comments(card, &found.project, u64::MAX).await;
+        let placed = placed(&said);
+        placed.iter().find(|one| one.seq == seq).map_or(seq, |one| one.top)
+    }
+
+    /// Says `words` on `card` in the thread `under` begins, of what was said
+    /// at `asking`, as `by`: an agent's answer as the factory says one,
+    /// anything else as `by` may say it. With `unless_said`, nothing where
+    /// `by` said the same there since `asking` already.
     async fn say_on_card_once(
         &self,
         card: &str,
-        parent: u64,
+        (asking, under): (u64, u64),
         by: &Principal,
         words: &str,
         unless_said: bool,
@@ -370,14 +406,14 @@ impl Agents {
                 .comments(card, &project, u64::MAX)
                 .await
                 .iter()
-                .any(|one| one.seq > parent && one.by == by.actor() && one.body.trim() == words.trim());
+                .any(|one| one.seq > asking && one.by == by.actor() && one.body.trim() == words.trim());
             if there {
                 return Ok(());
             }
         }
         match by.kind {
-            PrincipalKind::Agent => records.answer(card, words, parent, by).await?,
-            _ => records.reply(card, words, Some(parent), by, None).await?,
+            PrincipalKind::Agent => records.answer(card, words, under, by).await?,
+            _ => records.reply(card, words, Some(under), by, None).await?,
         };
         Ok(())
     }

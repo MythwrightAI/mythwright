@@ -228,6 +228,17 @@ pub async fn record(client: &Client, args: &Args) -> Result<(), String> {
             // About a few words of a document (`--on`), with what is either side of them and the headings over
             // them, which the daemon checks; without, it is about the whole record.
             let mut asked = json!({ "body": said, "public": public });
+            // A reply to a comment of the record, by its number (`seq`, which `board history` says):
+            // put in that comment's thread.
+            let reply_to = match args.value("reply-to") {
+                Some(seq) => Some(seq.trim_start_matches('#').parse::<u64>().map_err(|_| {
+                    format!("`--reply-to` takes the number of the comment it answers (its `seq` in the record's history), not `{seq}`")
+                })?),
+                None => None,
+            };
+            if let Some(seq) = reply_to {
+                asked["parent"] = json!(seq);
+            }
             if let Some(quote) = args.value("on") {
                 let (before, after) = (args.value("before").unwrap_or(""), args.value("after").unwrap_or(""));
                 let under = args.values("under");
@@ -235,8 +246,13 @@ pub async fn record(client: &Client, args: &Args) -> Result<(), String> {
             }
             let path = format!("/api/records/{}/comments", encode(id));
             let on = client.post(&path, asked).await?;
-            show(client, &on, || {
-                format!("said {}on {}", if public { "publicly " } else { "" }, text(&on, "id"))
+            show(client, &on, || match reply_to {
+                Some(seq) => format!(
+                    "replied {}to {seq} on {}",
+                    if public { "publicly " } else { "" },
+                    text(&on, "id")
+                ),
+                None => format!("said {}on {}", if public { "publicly " } else { "" }, text(&on, "id")),
             });
         }
         Some("title") => {

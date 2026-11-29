@@ -52,6 +52,8 @@ impl OnRecords for Records {
                 did: None,
                 seq,
                 created: 1,
+                replied: None,
+                parent: None,
             })
         })
     }

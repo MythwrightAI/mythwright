@@ -404,6 +404,24 @@ impl Records {
             .0)
     }
 
+    /// Says something on a record as [`Records::comment_on`] does, in reply
+    /// to what was said there at `parent` where that is one
+    /// (`crate::replied`): what is said, and the number it was said at.
+    /// `marked` is whether it is public and what words of a document it is
+    /// about, as there.
+    pub async fn comment_under(
+        &self,
+        id: &str,
+        body: &str,
+        (public, anchor): (bool, Option<&kernel::anchor::Anchor>),
+        parent: Option<u64>,
+        by: &Principal,
+        through: Option<&Through>,
+    ) -> Result<(Record, u64)> {
+        let saying = Saying { body, public, anchor, once: None, asker: None, parent, answered: false };
+        self.say_on(id, saying, by, through).await
+    }
+
     /// What every way of saying something on a record comes to, of what
     /// [`Saying`] says: what a behaviour's step that says which saying it is
     /// (`once`) says is kept with that, so that the step done again finds it

@@ -427,6 +427,18 @@ document comment panel. General client rules are in `client.md`; the side panel 
   matching the daemon (`Collections::document_at`). A file that is no document gets none of
   this. What is being typed is kept in the store under the record (`say:<record>`).
   `library.mjs` checks the panel.
+- **A record's Comments are drawn by thread**, as Notion keeps a discussion (`SaidPanel` in
+  `ui/src/views/journey.tsx`, over `threadsOf` and `folded` in `ui/src/threads.ts`, with cases):
+  each comment that answers nothing, then the replies whose chain begins with it, flat and oldest
+  first, ruled at the left (`.comment-replies`), each saying `replied`. Past three (`SHOWN`) the
+  earlier replies fold behind `N more replies` (`moreCalled`), so that the newest stay in view; a
+  thread holding the comment a line of the inbox opened at is unfolded. Where the form hands
+  `reply` (a card's to whoever may change it, a row's always), Reply sits under each thread and
+  opens a box of its own (`ReplyBox` in `views/replybox.tsx`: `TagBox` with the record's `among`,
+  given the keyboard, Ctrl and Enter to send, Escape to put it away, draft kept as
+  `reply:<record>:<comment>`), which says what it writes as a reply to the thread's first comment
+  (`api.say` with `parent`). No line of the panel is an `li` but a comment's, so a check counting
+  `.talked-panel li` counts comments. Checked by `ui/scripts/cardtalk.mjs`.
 - A thing with no client page of its own (a mockup, whose page is its author's scripts) has
   comments in the drawer before its history (`Commented`); nothing is drawn into a mockup's
   page. A new place that shows what was said on a record uses one of these, and says Comment and

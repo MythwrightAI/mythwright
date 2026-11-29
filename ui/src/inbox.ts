@@ -68,6 +68,9 @@ export interface OnRecord {
   topic?: string;
   /** What that change did, in a few words, where it is no comment (`Revised the page`): said in place of words. */
   did?: string;
+  /** Where it is a reply: who said the comment it answers, and that comment's place in the history (`threads.ts`). */
+  replied?: string;
+  parent?: number;
 }
 
 /** One line of the box, as it was read. */
@@ -124,10 +127,10 @@ export function ofConversation(line: Line): boolean {
   return line.said?.conversation === true;
 }
 
-/** Where a line is of, in a few words: its channel as it is called, with that it is a thread where it is one; a conversation by what it is about and who else is in it. */
+/** Where a line is of, in a few words: its channel as it is called, with that it is a thread where it is one; a conversation by what it is about and who else is in it; a record by what it is called, with whom a reply answers. */
 export function whereOf(line: Line): string {
   const on = line.on_record;
-  if (on) return `on ${[...(on.path ?? []), on.title ?? on.record].join(' › ')}`;
+  if (on) return `on ${[...(on.path ?? []), on.title ?? on.record].join(' › ')}${on.replied ? `, in reply to ${on.replied}` : ''}`;
   const said = line.said;
   if (!said) return '';
   if (said.conversation) return `${said.channel_title ?? ''} · with ${withOf(said.members ?? [], line.owner)}`;

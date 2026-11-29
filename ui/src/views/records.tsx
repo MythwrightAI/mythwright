@@ -406,7 +406,7 @@ function Whole(props: { project: string; row: Row; fields: Field[]; groups?: Gro
   return (
     // One row of tabs at the top, as a card's form has them: Details, which is the form and what takes the row away;
     // what was said on it, with the box to say more, apart from what happened to it; and what is attached to it.
-    <RecordTabs record={row.id} kept={`row-tab:${row.id}`} of={`What is kept of this ${what}`} lines={lines} box={box} at={props.at} may={!closed} empty="Nothing has been kept of it yet.">
+    <RecordTabs record={row.id} kept={`row-tab:${row.id}`} of={`What is kept of this ${what}`} lines={lines} box={box} at={props.at} may={!closed} reply={{ record: row.id, among: 'record' }} empty="Nothing has been kept of it yet.">
       <div class="form" style={flagColumn(fields) ? { '--flag-column': flagColumn(fields) } : undefined}>
         {/* What its table says is kept on a record for whatever looks after it is nobody's to fill in. Where the
             table says its columns in groups, the form has a section under each heading, in the same order. */}

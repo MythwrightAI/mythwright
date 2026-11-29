@@ -243,6 +243,13 @@ test('a line of something said on a record that names its owner says who said it
   assert.equal(lineCalled(onPage), 'Unread: Mira on Handbook › Deploying › Rolling back: @nell the login fails');
 });
 
+test('a line of a reply on a record says whom it answers and opens at the reply', () => {
+  const reply = { ...onCard, on_record: { ...onCard.on_record!, seq: 420, parent: 412, replied: 'Ada' } };
+  assert.equal(whereOf(reply), 'on Fix the login, in reply to Ada');
+  assert.equal(lineCalled(reply), 'Unread: Mira on Fix the login, in reply to Ada: @nell the login fails');
+  assert.deepEqual(opensRecord(reply), { project: 'shop', table: 'board', record: 'shop-4', at: 420 });
+});
+
 test('a line of something said on a record opens the record at the comment, and opens no channel and no page of its own', () => {
   assert.deepEqual(opensRecord(onCard), { project: 'shop', table: 'board', record: 'shop-4', at: 412 });
   assert.equal(opens(onCard), null);

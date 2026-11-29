@@ -113,6 +113,12 @@ pub struct OnRecord {
     /// The comment's place in the record's history.
     pub seq: u64,
     pub created: i64,
+    /// Where it is a reply: who said what it answers, by name as the
+    /// history has them, and that comment's place in the history.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub replied: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub parent: Option<u64>,
 }
 
 /// What keeps records answers for a line of something said on one: said
