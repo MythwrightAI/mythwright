@@ -58,7 +58,6 @@ unasked, since the copy may be one you changed, and nothing tells such a
 copy from an earlier one (`agents`: `came.rs`; `api`: `updated.rs`;
 `cli`: `updated.rs`).
 
-<<<<<<< HEAD
 **A project's fleet and board tables an earlier program made** are
 given, as the daemon starts, the fields this program declares of them
 and they lack (such as how a stage merges: `merges`, `size`, `gates`, …),
@@ -66,14 +65,6 @@ with nothing in them; every row, value and view, and every column you
 added, is as it was. It is said once in the project's channel, and
 nothing is to be applied for it.
 
-**A fleet an earlier program started** goes on with the blueprints it
-had until you say otherwise (`mw apply fleet --project <project>
---take`). One from before the fleet had a blueprint for each kind of
-column (`std/working`, `std/reviewing`, `std/planning`) had one for
-every column, `std/stage`, which was taken out before anything was
-released: it is not brought to the new ones by taking them, and is
-stopped and applied again.
-=======
 **A fleet an earlier program started** goes on as the project's own: as
 the daemon starts, what ran on a blueprint that shipped is carried to the
 behaviour of its name, and a project's own fleet blueprint (the
@@ -105,15 +96,17 @@ changed, was stopped with `mw down` and started by 0.2.0 on the same data.
   agents' programs) is asked again once, and a review in session is
   taken up. All five cards came to done, each worked once and merged into
   the project's branch.
-- **The fleet's `stages` table keeps the cells 0.1.0 gave it.** Those new
-  in 0.2.0 (`merges`, `into`, `after`, `after_fail`, `routes`, `reroute`,
-  `size`, `wait`, `gates`, `on_fail`, `fixer`, `next_after`, `seating`,
-  `decides`) are not there: `mw settings apply` of a board file that says
-  one, and `mw record set` of one, are refused (*`stages` has no column
-  `merges`*). `mw apply fleet --project <project> --force` declares the
-  table again with them and leaves its rows as they were. In the play the
-  review stage was then set to `merges=std/merge-train size=2
-  gates=true`, and two cards were gathered, gated and landed together.
+- **The fleet's tables are given the cells new in 0.2.0** as the daemon
+  first starts (`merges`, `into`, `after`, `after_fail`, `routes`,
+  `reroute`, `size`, `wait`, `gates`, `on_fail`, `fixer`, `next_after`,
+  `seating`, `decides` on `stages`, and a card's own review on the
+  board), with nothing in them; every row, value and view, and any column
+  you added, is as it was, and the project's channel says which were
+  given. Nothing is to be applied for it: in the play the review stage was
+  then set to `merges=std/merge-train size=2 gates=true`, and two cards
+  were gathered, gated and landed together. A cell 0.1.0 already had is
+  left as it was, even where 0.2.0 declares it differently; `mw apply
+  fleet --project <project> --force` declares the tables again whole.
 - **A blueprint you wrote is not run.** An instance of a text of your own
   (`mw apply orders.bp` in 0.1.0) is ended as the daemon starts: `mw
   instances --all` lists it as stopped, the event it heard does nothing
@@ -160,4 +153,3 @@ changed, was stopped with `mw down` and started by 0.2.0 on the same data.
 If something you rely on did not carry, keep 0.1.0 with the copy of the
 data folder made before 0.2.0 first ran, or start 0.2.0 on a new data
 folder (`mw up --profile <name>`) beside it.
->>>>>>> 1bcc9931 (The notes of 0.2.0 say what it is (behaviours in place of blueprints, settings as rows and files, a card's own review, how a stage merges, the trackers, what went with the language) and what carries from 0.1.0, as played on a factory 0.1.0 made; upgrading.md says it too)

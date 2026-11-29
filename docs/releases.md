@@ -57,13 +57,13 @@ a package of its own, each bringing a blueprint, and start one of each.
 - A project's own fleet blueprint (the `fleet.bp` that 0.1.0 wrote for a
   project, which started the fleet that ships) is no longer run: the
   fleet it started goes on as the project's own.
-- **A project's `stages` table is as 0.1.0 made it**, without the cells
-  new in this version (`merges`, `into`, `after`, `routes`, `reroute`,
-  a train's `size`, `wait`, `gates`, `on_fail` and `fixer`, `next_after`,
-  `seating`, `decides`): a file or a `record set` that names one is
-  refused, saying the table has no such column. `mw apply fleet --project
-  <project> --force` gives the table its new cells and keeps its rows; in
-  the play a train of two cards was then set and landed.
+- **A project's fleet tables are given the cells new in this version** as
+  the daemon first starts (`merges`, `into`, `after`, `routes`,
+  `reroute`, a train's `size`, `wait`, `gates`, `on_fail` and `fixer`,
+  `next_after`, `seating`, `decides`, and a card's own review on the
+  board), keeping every row, value and column you added, and the
+  project's channel says which. Nothing is to be applied: in the play a
+  train of two cards was then set and landed.
 - **A blueprint you wrote is not run.** What you applied from a text of
   your own (`mw apply orders.bp`) is ended as the daemon starts: it is
   listed as stopped (`mw instances --all`), and from then it hears
