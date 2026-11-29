@@ -58,6 +58,7 @@ unasked, since the copy may be one you changed, and nothing tells such a
 copy from an earlier one (`agents`: `came.rs`; `api`: `updated.rs`;
 `cli`: `updated.rs`).
 
+<<<<<<< HEAD
 **A project's fleet and board tables an earlier program made** are
 given, as the daemon starts, the fields this program declares of them
 and they lack (such as how a stage merges: `merges`, `size`, `gates`, …),
@@ -72,3 +73,63 @@ column (`std/working`, `std/reviewing`, `std/planning`) had one for
 every column, `std/stage`, which was taken out before anything was
 released: it is not brought to the new ones by taking them, and is
 stopped and applied again.
+=======
+**A fleet an earlier program started** goes on as the project's own: as
+the daemon starts, what ran on a blueprint that shipped is carried to the
+behaviour of its name, and a project's own fleet blueprint (the
+`fleet.bp` 0.1.0 wrote) hands the fleet it started up to the project and
+ends. Nothing is to be applied again.
+
+## From 0.1.0 to 0.2.0
+
+0.2.0 runs behaviours and no blueprints. What carries was found by
+playing it: a factory made by 0.1.0, with a project whose fleet had two
+workers and two reviewers on stand-ins for agents' programs, five cards
+(one done, two being worked, one in review and one waiting its turn), a
+document of its library, a channel with something said in it, a stage's
+row changed, a blueprint of its own applied and a fork of one that ships
+changed, was stopped with `mw down` and started by 0.2.0 on the same data.
+
+- **Before anything, copy the data folder** with the daemon stopped. Once
+  0.2.0 has started on it, 0.1.0 refuses it (`the conductor tables are at
+  version 22, newer than this build understands (20)`), and the copy is
+  the only way back.
+- **What carries as it was**: the projects, the board and its columns,
+  every card where it was with its history, the library's documents, the
+  channels and what was said in them, people and their accounts, and the
+  rows of the project's tables (the fleet's `agents` and `stages` with
+  what had been changed in them).
+- **Work in hand goes on.** Each instance of a blueprint that shipped is
+  carried to the behaviour of its name, where it was, and nothing failed.
+  An agent's turn that 0.1.0 ended as it stopped (its `down` ends the
+  agents' programs) is asked again once, and a review in session is
+  taken up. All five cards came to done, each worked once and merged into
+  the project's branch.
+- **A blueprint you wrote is not run.** An instance of a text of your own
+  (`mw apply orders.bp` in 0.1.0) is ended as the daemon starts: `mw
+  instances --all` lists it as stopped, the event it heard does nothing
+  any more, and nothing says so in a channel. Its runs are still read
+  (`mw runs --instance <id>`, `mw run <id>`), and `mw apply <file>` is
+  refused, saying to load a behaviour. Write what it did as a behaviour:
+  a JavaScript file with a `meta` and a `next(view)`, loaded with `mw
+  behaviour load <file>` and started with `mw apply <name> --project
+  <project>` ([behaviours.md](behaviours.md), *Writing your own*; the
+  README's examples are behaviours to begin from).
+- **A fork of a blueprint that ships** (`mw own`) is not run: the
+  behaviour of its name is. One changed from the text it was forked from
+  is said once in the project's channel as the daemon starts (`shop`'s
+  own `@blueprints/std/docs.bp` *is a blueprint text, and is no longer
+  run*), and the file is left where it was. To change what one that ships
+  does for a project, change a row of its settings, or load a behaviour
+  of the project's own under the name ([behaviours.md](behaviours.md),
+  *Making one that ships your own*).
+- **A package installed by 0.1.0** stays the copy it was, as any
+  installed package does. What its manifest says under `blueprints:` is
+  passed over, and that is said once as the daemon first starts with it;
+  `mw package update <name>` takes the one that came with 0.2.0, whose
+  behaviours stand in for those blueprints. This part was not played.
+
+If something you rely on did not carry, keep 0.1.0 with the copy of the
+data folder made before 0.2.0 first ran, or start 0.2.0 on a new data
+folder (`mw up --profile <name>`) beside it.
+>>>>>>> 1bcc9931 (The notes of 0.2.0 say what it is (behaviours in place of blueprints, settings as rows and files, a card's own review, how a stage merges, the trackers, what went with the language) and what carries from 0.1.0, as played on a factory 0.1.0 made; upgrading.md says it too)
