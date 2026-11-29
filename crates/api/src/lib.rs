@@ -820,9 +820,17 @@ async fn take_up(app: &App) -> Result<usize> {
     // than what brings it up is set again by that ([`setup::followed`]).
     setup::followed::take_up(&app.engine, &app.agents, &app.journal).await;
     setup::retired::take_up(&app.engine, &app.studio, &app.journal).await;
+    // A board made by an earlier version is given the table of its
+    // kinds ([`setup::kinds`]), and a project's features become cards of
+    // its board ([`setup::featured`]), before the board is grown: a card's
+    // kind names a row of that table, and the cards a feature made name
+    // the card it became.
+    setup::kinds::take_up(&app.engine, &app.studio).await;
+    setup::featured::take_up(&app.engine, &app.studio).await;
     // A project's fleet and board made by an earlier version are given
     // the fields they now declare, once ([`setup::grown`]).
     setup::grown::take_up(&app.engine, &app.studio, &app.journal).await;
+    setup::featured::kinded(&app.engine, &app.studio).await;
     // Last: resumed steps for other devices are waiting by the time the
     // links come back, and this device's own hub finds it ready.
     app.gateway.start().await?;

@@ -156,9 +156,9 @@ part of itself; that one is not run alone.
   new card's form in the drawer from it and from the gear with the first column chosen and the
   title having the keyboard, and Escape and Cancel adding nothing.
 - `trusted.mjs`: trusting a project made from an existing folder, from its page's gear.
-- `features.mjs`: a project's features board, and features given from the board's gear.
-### Blueprints and runs
-
+- `gearswitch.mjs`: what a project is given from its board's gear (A/B testing): the switch off, pressed,
+  on, stopped and given again once however often pressed, closed with why where the fleet is lacking, told
+  to whoever may not apply; and no Features switch.
 - `behaving.mjs`: an instance of a behaviour, shown by what it says of itself, what its newest
   run decided (each decision with its action) and its runs.
 - `blueprints.mjs`: a project's Blueprints page, opened from its line in the side panel: a row a

@@ -129,11 +129,11 @@ async fn a_factory_the_program_from_before_left_with_work_in_hand_carries_what_i
     let expected: BTreeMap<String, usize> = [
         ("std/agent@3", 5),
         ("std/arrangement@22", 1),
-        ("std/board@18", 1),
+        ("std/board@19", 1),
         ("std/cards@8", 1),
         ("std/chain@3", 1),
         ("std/docs@2", 1),
-        ("std/fleet@34", 1),
+        ("std/fleet@35", 1),
         ("std/lane-round@17", 2),
         ("std/pool@10", 2),
         ("std/review@13", 1),

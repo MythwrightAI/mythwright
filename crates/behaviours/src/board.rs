@@ -4,8 +4,11 @@
 //!
 //! A board is a table, `board`, declared here as a plain value word for
 //! word what the text declared, its columns the board's settings
-//! (`columns`, which the board's settings file says); and one thing that
-//! looks after all its cards (`std/cards`), started once for the board.
+//! (`columns`, which the board's settings file says); the kinds a card
+//! may be, a table that sits beside the board (`kinds`), given the kinds
+//! that ship once and the people's after that (`rows.defaults`); and one
+//! thing that looks after all its cards (`std/cards`), started once for
+//! the board.
 
 use behaviour::View;
 use serde_json::{Value, json};
@@ -13,10 +16,31 @@ use serde_json::{Value, json};
 use crate::stepped::{Stands, Steps, ended, meta, one_of, takes};
 
 pub const NAME: &str = "std/board";
-pub const VERSION: &str = "18";
+pub const VERSION: &str = "19";
 
 /// The columns a board starts with, left to right.
 pub const COLUMNS: [&str; 5] = ["backlog", "ready", "doing", "review", "done"];
+
+/// The table of the kinds a card of the board may be.
+pub const KINDS: &str = "kinds";
+
+/// The colours a kind may be drawn in, by name.
+pub const COLOURS: [&str; 9] = ["grey", "accent", "amber", "green", "blue", "red", "purple", "rose", "olive"];
+
+/// The kinds a board is given as it is made, each a row of its `kinds`
+/// with the word it ships as (`shipped`), which a person does not change:
+/// so that one taken away or called something else is never given again,
+/// and one a later version adds is offered to a board that was given
+/// these and not added to it (`studio::defaults`). Nothing reads what a
+/// kind is: a kind is what people make of it.
+pub fn kinds() -> Value {
+    json!([
+        { "title": "Feature", "colour": "purple", "shipped": "feature" },
+        { "title": "Task", "colour": "blue", "shipped": "task" },
+        { "title": "Bug", "colour": "red", "shipped": "bug" },
+        { "title": "Issue", "colour": "amber", "shipped": "issue" },
+    ])
+}
 
 pub fn behaviour() -> Stands {
     let takes = takes(&[
@@ -28,18 +52,32 @@ pub fn behaviour() -> Stands {
             "Where the cards are kept: `local`, `files`, or `service`, a store service at `database`.",
         ),
         ("database", "text", Some(json!("")), "For `store: service`, the address of the store service."),
+        (
+            "kinds",
+            "list",
+            Some(kinds()),
+            "The kinds a card may be that a board made now is given, each a row of its `kinds`; a board that was given kinds before is given none of these, and is offered those it has not had.",
+        ),
     ]);
     let takes = one_of(takes, "store", &["local", "files", "service"]);
-    let mut meta = meta(NAME, VERSION, takes, &["collection.ensure"], &["projects", "board", "blueprints"]);
+    let mut meta = meta(
+        NAME,
+        VERSION,
+        takes,
+        &["collection.ensure", "rows.defaults"],
+        &["projects", "board", "records", "blueprints"],
+    );
     meta.keeps_nothing = false;
     Stands { meta, next }
 }
 
-/// The same under the versions before it declared a card's own review
-/// policy (16) and where what its worker asks goes (17): a board applied
-/// under either goes on under what it is now.
-pub fn was() -> [Stands; 2] {
-    ["16", "17"].map(|version| {
+/// The same under the versions before it: before it declared a card's
+/// own review policy (16), before where what its worker asks goes (17),
+/// and before a card had a kind and a card it is part of (18). A board
+/// applied under one goes on under what it is now: what it lacks is given
+/// it as the daemon starts (`setup::kinds`, `setup::grown`).
+pub fn was() -> [Stands; 3] {
+    ["16", "17", "18"].map(|version| {
         let mut was = behaviour();
         was.meta.version = version.into();
         was
@@ -56,8 +94,12 @@ pub fn next(view: &View) -> Value {
 }
 
 fn made(steps: &mut Steps) -> Option<Value> {
-    let board = steps.must("board", "collection.ensure", declared(steps))?;
     let project = steps.view.instance.get("project").cloned().unwrap_or(Value::Null);
+    // The kinds first: a card's kind names one of them.
+    steps.must("kinds", "collection.ensure", kinds_table())?;
+    let board = steps.must("board", "collection.ensure", declared(steps))?;
+    let given = json!({ "collection": KINDS, "rows": steps.about("kinds") });
+    steps.must("kinds_given", "rows.defaults", given)?;
     let cards = json!({ "blueprint": crate::cards::NAME, "as": "cards", "with": { "project": project } });
     steps.must("cards", "start", cards)?;
     Some(
@@ -78,6 +120,35 @@ fn declared(steps: &Steps) -> Value {
             "order": { "kind": "order", "by": "after", "done": "status", "group": "part_of" },
         },
         "history": history(),
+    })
+}
+
+/// The table of the kinds a card may be: what each is called, the colour
+/// and icon it is drawn with, and the word it shipped as, which is the
+/// factory's. It is a setting of the board, kept in the journal wherever
+/// the cards are kept, so that the board's settings file says it.
+pub fn kinds_table() -> Value {
+    json!({
+        "name": KINDS,
+        "title": "Kinds",
+        "beside": "board",
+        "fields": kind_fields(),
+        "views": { "kinds": { "kind": "table" } },
+        "history": {
+            "record.created": "{actor} added it",
+            "record.updated": "{actor} {changes}",
+            "record.removed": "{actor} took it away",
+        },
+    })
+}
+
+/// What a kind is made of.
+pub fn kind_fields() -> Value {
+    json!({
+        "title": { "type": "text", "required": true },
+        "colour": { "type": "choice", "of": COLOURS },
+        "icon": { "type": "text" },
+        "shipped": { "type": "text", "quiet": true, "hidden": true },
     })
 }
 
@@ -115,7 +186,10 @@ pub fn fields(columns: Value) -> Value {
         "question": { "type": "text", "quiet": true },
         "asker": { "type": "text", "quiet": true, "hidden": true },
         "plan": { "type": "text", "quiet": true },
-        "part_of": { "type": "text", "quiet": true },
+        // What kind of card it is, of the board's own kinds; and the card
+        // it is part of, any card of the board, whose parts it is among.
+        "kind": { "type": "record", "of": KINDS },
+        "part_of": { "type": "record", "of": "board" },
         "waiting": { "type": "text", "quiet": true },
         "rung": hidden(),
         "rounds": { "type": "number", "quiet": true },

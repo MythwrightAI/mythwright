@@ -6,10 +6,10 @@
 // board holds a chain of four cards, a diamond of four, two that wait on
 // nothing, two that wait on each other and one that waits on a card since
 // taken off the board; some are done, one is being worked, the chain is part of
-// one feature and the diamond of another. The order shows them in columns
+// one card of kind Feature and the diamond of another, both done. The order shows them in columns
 // by what can be begun now and what waits on what, with what is done
-// folded away and what waits in a ring set apart; in bands by the feature
-// each is part of, called what the feature is called; and ungrouped. A
+// folded away and what waits in a ring set apart; in bands by the card
+// each is part of, called what that card is called; and ungrouped. A
 // card pointed at marks what it waits on and what waits on it, and pressed
 // it opens as it does on the board. The board's own view is gathered in
 // the same bands. At a phone's width the columns scroll inside the view
@@ -29,7 +29,6 @@ import { join, resolve } from 'node:path';
 import { promisify } from 'node:util';
 import { chromium } from 'playwright-core';
 import { drawerAtRest } from './drawer.mjs';
-import { blueprint, loaded } from './behaved.mjs';
 import { endsWithThis } from './ends.mjs';
 import { litAs } from './lit.mjs';
 import { unfoldAll } from './folded.mjs';
@@ -49,15 +48,6 @@ const binary = resolve(process.env.DAEMON ?? '../target/debug/factory');
 const repo = resolve('..');
 const data = join(out, 'ordered-data');
 const home = join(out, 'ordered-home');
-
-// Bigger pieces of work for cards to be part of: a table and nothing more,
-// so that nobody is asked to plan anything here.
-const FEATURES = blueprint({
-  name: 'pieces',
-  description: 'The bigger pieces of work a card may be part of.',
-  holds: ['projects', 'records'],
-  steps: [{ key: 'features', do: 'collection.ensure', with: { name: 'features', fields: { title: { type: 'text', required: true } } } }],
-});
 
 await mkdir(out, { recursive: true });
 for (const dir of [data, home]) await rm(dir, { recursive: true, force: true });
@@ -79,10 +69,6 @@ try {
   await cli('register', '--email', 'ada@example.com', '--name', 'Ada', '--password', 'correct horse');
   // A board as a new project has it, with no fleet to take the cards up and no library.
   await cli('project', 'create', 'Shop', '--without', 'fleet', '--without', 'docs');
-  await loaded(cli, home, FEATURES);
-  await cli('apply', 'pieces', '--project', 'shop');
-  await cli('record', 'add', 'shop', 'features', 'title=Fit the shop out');
-  await cli('record', 'add', 'shop', 'features', 'title=A basket');
 
   // The cards, each with what it waits on, where it is and what it is part of.
   const cards = [
@@ -102,8 +88,10 @@ try {
     ['Take the old lights down', [], 'backlog', 0],
   ];
   for (const [title, , status] of cards) await cli('board', 'add', 'shop', title, '--status', status);
+  // The bigger pieces of work they are part of are cards of kind Feature, done here so that the order folds them away.
+  for (const title of ['Fit the shop out', 'A basket']) await cli('board', 'add', 'shop', title, '--status', 'done', '--field', 'kind=Feature');
   for (const [nth, [, after, , part]] of cards.entries()) {
-    const set = [...(after.length ? [`after=${after.map((one) => `shop-${one}`).join(',')}`] : []), ...(part ? [`part_of=shop-features-${part}`] : [])];
+    const set = [...(after.length ? [`after=${after.map((one) => `shop-${one}`).join(',')}`] : []), ...(part ? [`part_of=shop-${cards.length + part}`] : [])];
     if (set.length) await cli('board', 'set', `shop-${nth + 1}`, ...set);
   }
 
@@ -217,7 +205,7 @@ try {
   expect(`the two that wait on each other to be set apart, got ${await inLane(loose, 'Waits in a ring')}`, (await inLane(loose, 'Waits in a ring')).join() === 'Which came first,The other one');
   expect('each of them to be marked as in a ring', (await lane(loose, 'Waits in a ring').locator('.badge', { hasText: 'in a ring' }).count()) === 2);
   const sum = (await page.locator('.ordered-sum').innerText()).trim();
-  expect(`what is said above them to count what can be begun, got "${sum}"`, sum === '3 cards can be begun now, side by side · 2 more under way · 2 steps after them · 1 done · 2 waiting in a ring');
+  expect(`what is said above them to count what can be begun, got "${sum}"`, sum === '3 cards can be begun now, side by side · 2 more under way · 2 steps after them · 3 done · 2 waiting in a ring');
   expect(`twelve cards to be drawn, got ${await apart('in the order, in bands')}`, (await apart('in the order, in bands')) === 12);
   await still('with the order in bands');
   await page.screenshot({ path: `${out}/ordered-0-in-bands.png` });
@@ -299,7 +287,7 @@ try {
   await band('A basket').waitFor();
   expect(`the board's bands to be the same, got ${await page.locator('.bands-band').evaluateAll((every) => every.map((one) => one.getAttribute('aria-label')).join('|'))}`, (await page.locator('.bands-band').count()) === 3);
   expect('a band of the board to hold its own cards in their columns', (await band('A basket').locator('.column').filter({ has: page.locator('.column-head', { hasText: 'doing' }) }).locator('.card').innerText()).includes('Draw the basket'));
-  expect(`every card to be on the board once, got ${await apart('on the board in bands')}`, (await apart('on the board in bands')) === 13);
+  expect(`every card to be on the board once, got ${await apart('on the board in bands')}`, (await apart('on the board in bands')) === 15);
   await still('with the board in bands');
   await page.screenshot({ path: `${out}/ordered-7-the-board-in-bands.png` });
   // And a card is still carried from one column to another there, within its band.
@@ -319,7 +307,7 @@ try {
   const byLabel = await page.locator('.bands-band').evaluateAll((every) => every.map((one) => one.getAttribute('aria-label')).join('|'));
   expect(`the bands to be the labels by name and those with none, got ${byLabel}`, byLabel === 'before-preview|in-progress|landed|Ungrouped');
   expect('the card that holds two labels to be in both bands', (await band('before-preview').locator('[data-card="shop-2"]').count()) === 1 && (await band('in-progress').locator('[data-card="shop-2"]').count()) === 1);
-  expect(`every card to be drawn once for each label it holds, got ${await apart('on the board by label')}`, (await apart('on the board by label')) === 14);
+  expect(`every card to be drawn once for each label it holds, got ${await apart('on the board by label')}`, (await apart('on the board by label')) === 16);
   await still('with the board by label');
   await page.screenshot({ path: `${out}/ordered-11-the-board-by-label.png` });
   // It is one card: carried to another column in one band, it is there in the other too, and holds what it held.
@@ -344,18 +332,18 @@ try {
   const counted = async () => (await page.locator('.column-head').evaluateAll((heads) => heads.map((head) => Number(head.querySelector('.faint')?.textContent ?? 0)))).reduce((sum, one) => sum + one, 0);
   await only('before-preview', true);
   await held.waitFor();
-  expect(`the head to say what the view is held to, got "${await said()}"`, (await said()) === 'Showing only cards with labels before-preview: 3 of 13.');
+  expect(`the head to say what the view is held to, got "${await said()}"`, (await said()) === 'Showing only cards with labels before-preview: 3 of 15.');
   expect('only the cards that hold the label to be drawn', (await page.locator('.board .card').count()) === 3 && (await page.locator('[data-card="shop-1"]').count()) === 0);
   expect(`the columns to count what is shown, got ${await counted()}`, (await counted()) === 3);
-  expect('the head of the page to count them too', (await page.locator('.view-head .muted').first().innerText()).trim() === '3 of 13 cards');
+  expect('the head of the page to count them too', (await page.locator('.view-head .muted').first().innerText()).trim() === '3 of 15 cards');
   await page.screenshot({ path: `${out}/ordered-12-held-to-a-label.png` });
   await only('in-progress', true);
   await page.locator('[data-card="shop-5"]').waitFor();
-  expect(`two labels to show the cards that hold either, got "${await said()}"`, (await said()) === 'Showing only cards with labels before-preview or in-progress: 4 of 13.' && (await page.locator('.board .card').count()) === 4);
+  expect(`two labels to show the cards that hold either, got "${await said()}"`, (await said()) === 'Showing only cards with labels before-preview or in-progress: 4 of 15.' && (await page.locator('.board .card').count()) === 4);
   await held.getByRole('button', { name: 'Show all' }).click();
   await held.waitFor({ state: 'detached' });
   await page.locator('[data-card="shop-1"]').waitFor();
-  expect('every card to be back', (await page.locator('.board .card').count()) === 13);
+  expect('every card to be back', (await page.locator('.board .card').count()) === 15);
 
   // A view held to a label is a tab of its own, and is held still when the page is read again.
   await page.getByRole('button', { name: 'Add a view' }).click();
@@ -372,7 +360,7 @@ try {
   await page.reload();
   await views.getByRole('tab', { name: 'Before preview', exact: true, selected: true }).waitFor();
   await held.waitFor();
-  expect(`the saved view to be held still, got "${await said()}"`, (await said()) === 'Showing only cards with labels before-preview: 3 of 13.' && (await page.locator('.board .card').count()) === 3);
+  expect(`the saved view to be held still, got "${await said()}"`, (await said()) === 'Showing only cards with labels before-preview: 3 of 15.' && (await page.locator('.board .card').count()) === 3);
   const tabsNow = (await views.getByRole('tab').allInnerTexts()).map((one) => one.trim()).join();
   expect(`the view held to a label to be a tab beside the board and the order, got ${tabsNow}`, tabsNow === 'Board,Order,Before preview');
   await apart('held to a label');
@@ -439,7 +427,7 @@ try {
   await offered.waitFor({ state: 'detached' });
   await held.waitFor();
   await same('.held', inOrder, ['urgent']);
-  expect(`what the view is held to to be said in words still, got "${await said()}"`, (await said()) === 'Showing only cards with labels urgent: 2 of 13.');
+  expect(`what the view is held to to be said in words still, got "${await said()}"`, (await said()) === 'Showing only cards with labels urgent: 2 of 15.');
   await held.getByRole('button', { name: 'Show all' }).click();
   await held.waitFor({ state: 'detached' });
   // A card's labels are picked from those its board's cards already hold, not typed again for each card.

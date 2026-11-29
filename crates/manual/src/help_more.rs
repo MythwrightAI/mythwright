@@ -1,6 +1,6 @@
 //! What the command line says of things that each have a file of their
 //! own in the command line: what a card cost, groups of people and
-//! agents, and a project's feature flags.
+//! agents, a project's feature flags, and a board's kinds.
 
 /// `help cost`.
 pub fn cost() -> String {
@@ -390,5 +390,37 @@ a card already under way keeps what it began with (help record). Without
 a kind, each file kept with the rows, or every one, is exported or
 applied in turn. Applying takes what writing each row takes; exporting,
 reading the records and writing the project's files."
+    )
+}
+
+/// `help kinds`.
+pub fn kinds() -> String {
+    let cli = brand::CLI;
+    format!(
+        "{cli} board kinds <project> | kinds add <project> <name> [--colour C] [--icon I] | kinds take|decline <project> <name>...
+{cli} board parts <card>
+
+What kind a card is, and what it is part of. A board keeps its own kinds
+of card, rows of the table beside it called `kinds` (each a name, and a
+colour and an icon to draw it with), changed as any rows are and said in
+the board's settings file. A board made now starts with Feature, Task, Bug
+and Issue. A card's `kind` is one of them, or none, and nothing is done
+differently for any kind: it is what the board's people make of it.
+
+A kind that ships is given to a board once. One taken away or called
+something else is never given again, and one a later version ships is not
+added to a board made before it: it is offered, here and on the board's
+settings, and taken with `take` (or `add` by its name). A kind given and
+taken away is offered back the same way, and `decline` says not to offer
+it again. A board made before kinds shipped is given none of them, and is
+offered all four.
+
+A card is part of another by its `part_of`, any card of the same board:
+`{cli} board add <project> <title> --field part_of=<card> --field after=<card>`
+adds one that is part of a card and waits on another, and
+`{cli} board set <card> kind=Bug part_of=<card>` sets what it is and what it
+is part of (a kind by its name or its id). `board parts` says what a card
+is part of and its parts, with how many of them are in the board's last
+column (\"1 of 2 done\")."
     )
 }

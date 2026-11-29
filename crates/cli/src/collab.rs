@@ -31,26 +31,11 @@ pub async fn board(client: &Client, args: &Args) -> Result<(), String> {
             });
         }
         Some("cost") => return crate::spent::cost(client, args).await,
+        Some("kinds") => return crate::kinded::kinds(client, args).await,
+        Some("parts") => return crate::kinded::parts(client, args).await,
         // A board's columns, or them set in the order given: the same the
         // client's layout of a board's columns asks for.
-        Some("columns") => {
-            let project = args.need(2, "the project")?;
-            let mut columns = Vec::new();
-            while let Some(column) = args.word(3 + columns.len()) {
-                columns.push(column);
-            }
-            let found = match columns.is_empty() {
-                true => client.get(&format!("/api/board/{}", encode(project))).await?,
-                false => {
-                    let path = format!("/api/board/{}/columns", encode(project));
-                    client.post(&path, json!({ "columns": columns })).await?
-                }
-            };
-            show(client, &found, || {
-                let named: Vec<&str> = list(&found["columns"]).iter().filter_map(Value::as_str).collect();
-                named.join(" ")
-            });
-        }
+        Some("columns") => return crate::kinded::columns(client, args).await,
         Some("history") => {
             let id = args.need(2, "the card")?;
             let kept = client.get(&format!("/api/records/{id}/history")).await?;

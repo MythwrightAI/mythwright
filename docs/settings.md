@@ -21,7 +21,7 @@ Each kind of setting is a file of the project's folder, under
 | File | Its rows |
 |---|---|
 | `mythwright/teams/shop.toml` | `agents`: who works the board, a row so many agents of one role |
-| `mythwright/boards/shop.toml` | the board's `columns`; `stages`, `steps` (the table `segments`), `actions`, `tells`, `chain`: how work goes on the board |
+| `mythwright/boards/shop.toml` | the board's `columns` and `kinds` (each a `[[kinds]]` row: `title`, `colour`, `icon`); `stages`, `steps` (the table `segments`), `actions`, `tells`, `chain`: how work goes on the board |
 | `mythwright/pipelines/shop.toml` | `triggers`: what runs the project's pipelines, and when |
 | `mythwright/hosting/shop.toml` | `flags`: the project's feature flags (what one says in an environment is kept there) |
 
@@ -161,6 +161,6 @@ starts: nothing is half applied, and nothing is lost.
 ## What is not a file
 
 What the work writes is never in a file: cards, an A/B test of a card,
-features, what a flag says in each environment, secrets' values, and
+what a flag says in each environment, secrets' values, and
 comparisons under way. A project's environments are not in a file yet:
 they are changed as `mw project environment` says.

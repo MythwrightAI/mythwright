@@ -71,7 +71,7 @@ async fn from_signing_up_to_a_running_fleet() {
     assert!(paths(&tree).iter().all(|path| !path.contains("fleet.")), "{:?}", paths(&tree));
 
     // It runs as the behaviour that ships, told the project and its channel.
-    rig.event("instance.started", |event| event.data["blueprint"] == "std/fleet@34").await;
+    rig.event("instance.started", |event| event.data["blueprint"] == "std/fleet@35").await;
     let ran = rig.read("/api/projects/riverside-shop/blueprints").await;
     let fleet = ran["blueprints"].as_array().unwrap().iter().find(|one| one["name"] == "std/fleet").cloned();
     let fleet = fleet.unwrap_or_else(|| panic!("the fleet is not among what the project runs: {ran}"));
@@ -155,7 +155,7 @@ async fn from_signing_up_to_a_running_fleet() {
     let lanes = rig.read("/api/instances?live=true&project=riverside-shop").await;
     let blueprints: Vec<&str> =
         lanes["instances"].as_array().unwrap().iter().map(|i| i["blueprint"].as_str().unwrap()).collect();
-    assert!(blueprints.contains(&"std/fleet@34"), "{blueprints:?}");
+    assert!(blueprints.contains(&"std/fleet@35"), "{blueprints:?}");
     let for_the_card: Vec<&Value> = lanes["instances"]
         .as_array()
         .unwrap()
@@ -263,7 +263,7 @@ async fn the_assistant_asked_for_a_fleet_it_may_not_start_says_what_it_lacks_and
     );
     let live = rig.read("/api/instances?live=true&project=shop").await;
     let fleets =
-        live["instances"].as_array().unwrap().iter().filter(|one| one["blueprint"] == "std/fleet@34");
+        live["instances"].as_array().unwrap().iter().filter(|one| one["blueprint"] == "std/fleet@35");
     assert_eq!(fleets.count(), 0, "{live}");
 }
 
@@ -525,7 +525,7 @@ async fn a_projects_board_is_what_comes_of_applying_the_blueprint_that_ships_for
     let params = listed["versions"][0]["meta"]["takes"].clone();
     let names: Vec<&str> =
         params.as_array().unwrap().iter().map(|param| param["name"].as_str().unwrap()).collect();
-    assert_eq!(names, ["columns", "store", "database"]);
+    assert_eq!(names, ["columns", "store", "database", "kinds"]);
     assert_eq!(params[1]["choices"], json!(["local", "files", "service"]));
     let card = rig.send("/api/board/shop/items", json!({ "title": "Sell mugs" })).await;
     assert_eq!(card["status"], "backlog", "a card starts in the first column");
@@ -546,7 +546,7 @@ async fn a_projects_board_is_what_comes_of_applying_the_blueprint_that_ships_for
     running.sort_unstable();
     assert_eq!(
         running,
-        ["std/board@18", "std/cards@8"],
+        ["std/board@19", "std/cards@8"],
         "the board and what looks after its cards, and nothing for the card"
     );
     let said = |history: &Value| -> Vec<String> {
@@ -585,7 +585,7 @@ async fn a_projects_board_is_what_comes_of_applying_the_blueprint_that_ships_for
     let fields: Vec<&str> =
         made["fields"].as_array().unwrap().iter().map(|f| f["name"].as_str().unwrap()).collect();
     let declared = "after again asker asks_first asks_lead asks_then asks_wait assignee at body decides due \
-                    fixes given labels members moved needed part_of picks plan pressed priority question rounds rung \
+                    fixes given kind labels members moved needed part_of picks plan pressed priority question rounds rung \
                     seating seats sent status taken title waiting";
     assert_eq!(fields.join(" "), declared);
     // What is asked on a card is the board's own to keep, beyond a card's
@@ -665,7 +665,7 @@ async fn a_projects_board_is_what_comes_of_applying_the_blueprint_that_ships_for
     assert!(fields.iter().all(|topic| kept.contains(&(*topic, true))), "{kept:?}");
     assert_eq!(kept.len(), 44);
     let instance = rig.read(&format!("/api/instances/{}", applied["instance"].as_str().unwrap())).await;
-    assert_eq!(instance["instance"]["holds"], json!(["collection:board"]));
+    assert_eq!(instance["instance"]["holds"], json!(["collection:kinds", "collection:board"]));
 
     // The same again changes nothing, and the card is where it was.
     apply(json!({})).await;
@@ -735,7 +735,7 @@ async fn a_projects_board_is_what_comes_of_applying_the_blueprint_that_ships_for
         (&versions[0]["by_name"], versions[0]["by"].as_str().unwrap().starts_with("user:")),
         (&json!("Ada"), true)
     );
-    assert!(versions[0]["source"].as_str().unwrap().contains("std/board@18"), "{history}");
+    assert!(versions[0]["source"].as_str().unwrap().contains("std/board@19"), "{history}");
     assert!(versions[0]["applied"].as_i64().unwrap() >= versions[2]["applied"].as_i64().unwrap());
     let (status, _) = rig.get("/api/instances/in_nothing/versions").await;
     assert_eq!(status, StatusCode::NOT_FOUND);
@@ -766,7 +766,7 @@ async fn a_handler_under_the_fleet_that_fails_is_said_in_the_fleets_channel() {
         .as_array()
         .unwrap()
         .iter()
-        .find(|one| one["blueprint"] == "std/fleet@34")
+        .find(|one| one["blueprint"] == "std/fleet@35")
         .map(|one| one["id"].as_str().unwrap().to_string())
         .unwrap_or_else(|| panic!("no fleet under the project's own: {all}, after {fleet:?}"));
     let fleet = fleet.as_str();

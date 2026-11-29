@@ -92,7 +92,7 @@ pub fn events() -> Vec<EventSpec> {
         instance("instance.stopped", "An instance was stopped.").field("blueprint", String, "the blueprint").field(
             "why",
             String,
-            "`asked`, by somebody or by a step that says so; `parent`, what it was started under ended; `restarted`, it keeps nothing as it goes and the conductor was started again; `retired`, it is a project's own text that is no longer run, and what it started went on as the project's own; `withdrawn`, the key it was applied with was withdrawn",
+            "`asked`, by somebody or by a step that says so; `parent`, what it was started under ended; `restarted`, it keeps nothing as it goes and the conductor was started again; `retired`, it is a project's own text that is no longer run, and what it started went on as the project's own, or a blueprint that is retired, whose work was carried to what stands in its place; `withdrawn`, the key it was applied with was withdrawn",
         ),
         instance("instance.updated", "An instance came to run another text, or other params. Nothing said after this is handled by the text from before.")
             .field("blueprint", String, "the blueprint")

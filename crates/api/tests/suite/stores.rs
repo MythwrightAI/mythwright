@@ -61,11 +61,15 @@ fn in_the_file(rig: &Rig, project: &str) -> Vec<(String, String, String)> {
 
 /// How many records the installation's own databases hold, of anything:
 /// the factory's, and each project's that keeps its records.
+/// How many cards the installation's own databases hold: the board's kinds
+/// are its settings, kept there wherever its cards are.
 async fn in_the_installation(rig: &Rig) -> i64 {
     let mut held = 0;
     for journal in rig.node().app.journal.every_records() {
         let count = |database: &mut rusqlite::Connection| {
-            database.query_row("SELECT count(*) FROM records", [], |row| row.get::<_, i64>(0))
+            database.query_row("SELECT count(*) FROM records WHERE collection = 'board'", [], |row| {
+                row.get::<_, i64>(0)
+            })
         };
         held += journal.db().call(count).await.unwrap();
     }
@@ -245,7 +249,11 @@ async fn when_the_store_service_is_not_answering_the_board_says_so_and_works_aga
         "{}",
         unmade["finished"]
     );
-    assert_eq!(rig.read("/api/collections?project=blog").await["collections"], json!([]));
+    // Nothing of the board is declared but the table of its kinds, declared before it, with none in it.
+    let declared = rig.read("/api/collections?project=blog").await["collections"].clone();
+    let names: Vec<&str> =
+        declared.as_array().unwrap().iter().map(|one| one["name"].as_str().unwrap()).collect();
+    assert_eq!(names, ["kinds"], "{declared}");
 
     // Back where it was, with what it had, and the board is as it was left.
     let store = StoreServer::start(&file(&rig), address).await.unwrap();

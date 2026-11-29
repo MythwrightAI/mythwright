@@ -6,6 +6,7 @@
 //! an action registered here.
 
 mod actions;
+pub use actions::declared;
 pub mod added;
 pub mod apart;
 pub mod attaching;
@@ -20,6 +21,7 @@ mod commented;
 pub mod copy;
 mod counted;
 mod declared;
+pub mod defaults;
 pub mod documents;
 pub mod done;
 pub mod events;

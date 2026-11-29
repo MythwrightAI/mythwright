@@ -173,27 +173,27 @@ async fn what_a_new_project_may_start_with_is_one_list_that_the_daemon_hands_out
     let names: Vec<&str> = starts.iter().map(|start| start["name"].as_str().unwrap()).collect();
     assert_eq!(
         names,
-        ["board", "fleet", "docs", "features", "timed", "ab", "pipelines", "environments", "flags"],
+        ["board", "fleet", "docs", "timed", "ab", "pipelines", "environments", "flags"],
         "{meta}"
     );
     for start in &starts {
         // Each says what it is called, what it is and which behaviour it is; and all but
-        // features, card times, A/B testing, pipelines, environments and flags, which are given where they are asked for,
+        // card times, A/B testing, pipelines, environments and flags, which are given where they are asked for,
         // are on unless said.
         for word in ["title", "said", "says", "blueprint"] {
             assert!(start[word].as_str().is_some_and(|said| !said.is_empty()), "{word} of {start}");
         }
-        let asked_for = ["features", "timed", "ab", "pipelines", "environments", "flags"]
-            .contains(&start["name"].as_str().unwrap());
+        let asked_for =
+            ["timed", "ab", "pipelines", "environments", "flags"].contains(&start["name"].as_str().unwrap());
         assert_eq!(start["on"], !asked_for, "{start}");
-        let on_the_board = ["features", "timed", "ab"].contains(&start["name"].as_str().unwrap());
+        let on_the_board = ["timed", "ab"].contains(&start["name"].as_str().unwrap());
         // What it needs is something of the list, and it says why it needs it.
         for need in start["needs"].as_array().unwrap() {
             assert!(names.contains(&need.as_str().unwrap()), "{start}");
             assert!(start["why"].as_str().is_some_and(|why| !why.is_empty()), "{start}");
         }
         // Where a person is offered it: as the project is added, or on the page of something it needs.
-        // Features, card times and A/B testing are offered on the board's; the rest as the project is added.
+        // Card times and A/B testing are offered on the board's; the rest as the project is added.
         let offered = start["offered"].as_str().expect("where it is offered");
         assert_eq!(offered, if on_the_board { "board" } else { "adding" }, "{start}");
         assert!(
@@ -207,7 +207,7 @@ async fn what_a_new_project_may_start_with_is_one_list_that_the_daemon_hands_out
     let yes = rig.send("/api/projects", json!({ "name": "Yes", "set_up": true })).await;
     for name in &names {
         assert!(all["set_up"][name].is_string(), "{all}");
-        let asked_for = ["features", "timed", "ab", "pipelines", "environments", "flags"].contains(name);
+        let asked_for = ["timed", "ab", "pipelines", "environments", "flags"].contains(name);
         assert_eq!(yes["set_up"][name].is_string(), !asked_for, "{yes}");
     }
     assert!(all["set_up"]["left"].is_null(), "{all}");
@@ -216,8 +216,7 @@ async fn what_a_new_project_may_start_with_is_one_list_that_the_daemon_hands_out
             .into_iter()
             // What card times run (its table declared again as the board is) is theirs too.
             .filter(|behaviour| {
-                behaviour != "std/features"
-                    && !behaviour.starts_with("std/ab")
+                !behaviour.starts_with("std/ab")
                     && !behaviour.starts_with("std/timed")
                     && !behaviour.starts_with("std/pipeline")
                     && behaviour != "std/environments"
@@ -226,39 +225,34 @@ async fn what_a_new_project_may_start_with_is_one_list_that_the_daemon_hands_out
             .collect()
     };
     assert_eq!(without(running(&rig, "every").await), running(&rig, "yes").await);
-    assert!(running(&rig, "every").await.contains(&"std/features".to_string()));
-    assert_eq!(starts[3]["needs"], json!(["board", "fleet"]), "{meta}");
+    assert!(running(&rig, "every").await.contains(&"std/ab".to_string()));
+    assert_eq!(starts[4]["needs"], json!(["board", "fleet"]), "{meta}");
 }
 
 #[tokio::test]
-async fn features_are_given_where_they_are_asked_for_and_whoever_asks_for_one_without_them_is_told_how() {
+async fn ab_testing_is_given_where_it_is_asked_for_and_whoever_asks_for_a_test_without_it_is_told_how() {
     let rig = Rig::new().await;
-    // Asked for with what they need, a project has the table, and what
-    // becomes of a feature is said where its fleet reports.
-    let made =
-        rig.send("/api/projects", json!({ "name": "Shop", "set_up": ["board", "fleet", "features"] })).await;
-    assert!(made["set_up"]["features"].is_string() && made["set_up"]["left"].is_null(), "{made}");
-    assert!(tables(&rig, "shop").await.contains(&"features".to_string()));
-    let instance =
-        rig.read(&format!("/api/instances/{}", made["set_up"]["features"].as_str().unwrap())).await;
-    assert_eq!(instance["instance"]["params"]["channel"], "shop", "{instance}");
+    // Asked for with what it needs, a project has the table.
+    let made = rig.send("/api/projects", json!({ "name": "Shop", "set_up": ["board", "fleet", "ab"] })).await;
+    assert!(made["set_up"]["ab"].is_string() && made["set_up"]["left"].is_null(), "{made}");
+    assert!(tables(&rig, "shop").await.contains(&"contests".to_string()));
+    let instance = rig.read(&format!("/api/instances/{}", made["set_up"]["ab"].as_str().unwrap())).await;
+    assert_eq!(instance["instance"]["params"]["project"], "shop", "{instance}");
     // Without a fleet they are left out, saying why and how they are given.
-    let made = rig.send("/api/projects", json!({ "name": "Ledger", "set_up": ["board", "features"] })).await;
+    let made = rig.send("/api/projects", json!({ "name": "Ledger", "set_up": ["board", "ab"] })).await;
     let left = made["set_up"]["left"][0].as_str().unwrap();
     assert!(
-        left.starts_with("`ledger` was not given features: a feature is planned by one of the fleet")
-            && left.ends_with(&format!(
-                "`{} apply std/features --project ledger --param project=ledger --param channel=ledger`",
-                brand::CLI
-            )),
+        left.starts_with("`ledger` was not given A/B testing: a test's contenders are the fleet's agents")
+            && left
+                .ends_with(&format!("`{} apply std/ab --project ledger --param project=ledger`", brand::CLI)),
         "{left}"
     );
-    // Somebody who asks for a feature there is told the one command that gives the project its features.
+    // Somebody who asks for a test there is told the one command that gives the project its tests.
     let asked = json!({ "fields": { "title": "Open the shop", "status": "backlog" } });
     let (status, refused) = rig
         .call(
             axum::http::Method::POST,
-            "/api/collections/ledger/features/records",
+            "/api/collections/ledger/contests/records",
             Some(&rig.token),
             Some(asked),
         )
@@ -267,14 +261,14 @@ async fn features_are_given_where_they_are_asked_for_and_whoever_asks_for_one_wi
     assert_eq!(
         refused["error"]["message"],
         format!(
-            "the project `ledger` has no collection called `features`. It is given them by `{} apply std/features --project ledger --param project=ledger --param channel=ledger`",
+            "the project `ledger` has no collection called `contests`. It is given them by `{} apply std/ab --project ledger --param project=ledger`",
             brand::CLI
         )
     );
     // So is somebody who asks what it has of them, and what a library holds
     // of a project that was given none: the same refusal, and the command.
     for (table, gives) in [
-        ("features", "apply std/features --project ledger --param project=ledger --param channel=ledger"),
+        ("contests", "apply std/ab --project ledger --param project=ledger"),
         ("docs", "apply std/docs --project ledger"),
     ] {
         let (status, refused) = rig.get(&format!("/api/collections/ledger/{table}/records")).await;
@@ -434,41 +428,41 @@ async fn steps_run(rig: &Rig, instance: &str) -> usize {
 async fn a_project_that_is_there_is_given_what_it_may_start_with_and_asked_again_is_told_it_is_there() {
     let rig = Rig::new().await;
     rig.send("/api/projects", json!({ "name": "Shop", "set_up": ["board", "fleet"] })).await;
-    assert!(!tables(&rig, "shop").await.contains(&"features".to_string()));
+    assert!(!tables(&rig, "shop").await.contains(&"contests".to_string()));
 
     // Given what it was not added with: what it needs is what it has had since it was added.
-    let given = rig.send("/api/projects/shop/starts", json!({ "names": ["features"] })).await;
-    let instance = given["features"].as_str().expect("its instance").to_string();
+    let given = rig.send("/api/projects/shop/starts", json!({ "names": ["ab"] })).await;
+    let instance = given["ab"].as_str().expect("its instance").to_string();
     assert!(given["left"].is_null() && given["there"].is_null(), "{given}");
-    assert!(tables(&rig, "shop").await.contains(&"features".to_string()));
-    // It is told what it is told when a project is added with it: where its fleet reports.
+    assert!(tables(&rig, "shop").await.contains(&"contests".to_string()));
+    // It is told what it is told when a project is added with it: its project.
     let told = rig.read(&format!("/api/instances/{instance}")).await;
-    assert_eq!(told["instance"]["params"]["channel"], "shop", "{told}");
     assert_eq!(told["instance"]["params"]["project"], "shop", "{told}");
 
     // Asked again, nothing is applied: it is said to be there, by the instance that is it.
     assert_eq!(steps_run(&rig, &instance).await, 1);
-    let again = rig.send("/api/projects/shop/starts", json!({ "names": ["features", "board"] })).await;
-    assert_eq!(again["features"], instance.as_str(), "{again}");
-    assert_eq!(again["there"], json!(["board", "features"]), "in the list's order: {again}");
+    let again = rig.send("/api/projects/shop/starts", json!({ "names": ["ab", "board"] })).await;
+    assert_eq!(again["ab"], instance.as_str(), "{again}");
+    assert_eq!(again["there"], json!(["board", "ab"]), "in the list's order: {again}");
     assert!(again["left"].is_null(), "{again}");
-    assert_eq!(ever(&rig, "shop", "std/features@5").await, [instance.as_str()]);
-    assert_eq!(ever(&rig, "shop", "std/board@18").await.len(), 1);
+    assert_eq!(ever(&rig, "shop", "std/ab@6").await, [instance.as_str()]);
+    assert_eq!(ever(&rig, "shop", "std/board@19").await.len(), 1);
     assert_eq!(steps_run(&rig, &instance).await, 1, "its steps were not run again for being asked again");
 
-    // What looks after the features is stopped where what runs is: the table and what is in it stay,
+    // What looks after the tests is stopped where what runs is: the table and what is in it stay,
     // and asked for again the project is given it anew, over what it kept.
-    let feature = json!({ "fields": { "title": "Open the shop", "status": "building" } });
-    let kept = rig.send("/api/collections/shop/features/records", feature).await["id"].clone();
+    let card = rig.send("/api/board/shop/items", json!({ "title": "Open the shop" })).await["id"].clone();
+    let test = json!({ "fields": { "card": card, "contenders": ["worker", "reviewer"] } });
+    let kept = rig.send("/api/collections/shop/contests/records", test).await["id"].clone();
     rig.send(&format!("/api/instances/{instance}/stop"), json!({})).await;
-    assert!(!running(&rig, "shop").await.contains(&"std/features".to_string()));
-    let records = rig.read("/api/collections/shop/features/records").await;
+    assert!(!running(&rig, "shop").await.contains(&"std/ab".to_string()));
+    let records = rig.read("/api/collections/shop/contests/records").await;
     assert_eq!(records["records"][0]["id"], kept, "{records}");
-    let anew = rig.send("/api/projects/shop/starts", json!({ "names": ["features"] })).await;
-    assert!(anew["features"].is_string() && anew["features"] != instance.as_str(), "{anew}");
+    let anew = rig.send("/api/projects/shop/starts", json!({ "names": ["ab"] })).await;
+    assert!(anew["ab"].is_string() && anew["ab"] != instance.as_str(), "{anew}");
     assert!(anew["there"].is_null() && anew["left"].is_null(), "{anew}");
-    assert!(running(&rig, "shop").await.contains(&"std/features".to_string()));
-    let records = rig.read("/api/collections/shop/features/records").await;
+    assert!(running(&rig, "shop").await.contains(&"std/ab".to_string()));
+    let records = rig.read("/api/collections/shop/contests/records").await;
     assert_eq!(records["records"].as_array().map(Vec::len), Some(1), "{records}");
     assert_eq!(records["records"][0]["id"], kept, "{records}");
 }
@@ -477,32 +471,29 @@ async fn a_project_that_is_there_is_given_what_it_may_start_with_and_asked_again
 async fn what_a_project_is_given_later_is_left_out_for_the_lack_of_what_it_needs_unless_that_is_given_with_it()
  {
     let rig = Rig::new().await;
-    // A board and no fleet: features are left out, saying why and how they are given, as when a project is added.
+    // A board and no fleet: A/B testing is left out, saying why and how they are given, as when a project is added.
     rig.send("/api/projects", json!({ "name": "Ledger", "set_up": ["board"] })).await;
-    let given = rig.send("/api/projects/ledger/starts", json!({ "names": ["features"] })).await;
-    assert!(given["features"].is_null(), "{given}");
+    let given = rig.send("/api/projects/ledger/starts", json!({ "names": ["ab"] })).await;
+    assert!(given["ab"].is_null(), "{given}");
     let left = given["left"][0].as_str().unwrap_or_default();
     assert!(
-        left.starts_with("`ledger` was not given features: a feature is planned by one of the fleet")
+        left.starts_with("`ledger` was not given A/B testing: a test's contenders are the fleet's agents")
             && left.contains("it has not got a fleet")
-            && left.ends_with(&format!(
-                "`{} apply std/features --project ledger --param project=ledger --param channel=ledger`",
-                brand::CLI
-            )),
+            && left
+                .ends_with(&format!("`{} apply std/ab --project ledger --param project=ledger`", brand::CLI)),
         "{given}"
     );
     assert_eq!(given["left"].as_array().map(Vec::len), Some(1), "{given}");
-    assert!(!tables(&rig, "ledger").await.contains(&"features".to_string()));
-    assert_eq!(ever(&rig, "ledger", "std/features@5").await, Vec::<String>::new());
+    assert!(!tables(&rig, "ledger").await.contains(&"contests".to_string()));
+    assert_eq!(ever(&rig, "ledger", "std/ab@6").await, Vec::<String>::new());
 
     // Named with what it needs, in any order, each is given in the list's order: the board is
-    // there, the fleet is given now, and the features after it.
-    let given =
-        rig.send("/api/projects/ledger/starts", json!({ "names": ["features", "fleet", "board"] })).await;
-    assert!(given["fleet"].is_string() && given["features"].is_string(), "{given}");
+    // there, the fleet is given now, and A/B testing after it.
+    let given = rig.send("/api/projects/ledger/starts", json!({ "names": ["ab", "fleet", "board"] })).await;
+    assert!(given["fleet"].is_string() && given["ab"].is_string(), "{given}");
     assert_eq!(given["there"], json!(["board"]), "{given}");
     assert!(given["left"].is_null(), "{given}");
-    assert!(ledger_has(&rig, &["agents", "board", "features", "stages"]).await);
+    assert!(ledger_has(&rig, &["agents", "board", "contests", "stages"]).await);
 
     // A project added alone is given all of it the same way.
     rig.send("/api/projects", json!({ "name": "Depot" })).await;
@@ -532,7 +523,7 @@ async fn giving_a_project_something_later_is_applying_and_is_refused_whoever_may
         .map(|scope| if *scope == "blueprints" { "blueprints:read" } else { scope })
         .collect();
     let narrow = crate::held::key(&rig, &less).await;
-    let asked = Some(json!({ "names": ["features"] }));
+    let asked = Some(json!({ "names": ["ab"] }));
     let (status, refused) = rig.call(Method::POST, "/api/projects/shop/starts", Some(&narrow), asked).await;
     assert_eq!(status, StatusCode::FORBIDDEN, "{refused}");
     assert_eq!(
@@ -541,23 +532,22 @@ async fn giving_a_project_something_later_is_applying_and_is_refused_whoever_may
     );
     // Refused before anything is said of the project or of what was named: one that is not there,
     // and a name that is nothing, are answered the same.
-    for (path, names) in [
-        ("/api/projects/nowhere/starts", json!(["features"])),
-        ("/api/projects/shop/starts", json!(["garden"])),
-    ] {
+    for (path, names) in
+        [("/api/projects/nowhere/starts", json!(["ab"])), ("/api/projects/shop/starts", json!(["garden"]))]
+    {
         let (status, refused) =
             rig.call(Method::POST, path, Some(&narrow), Some(json!({ "names": names }))).await;
         assert_eq!(status, StatusCode::FORBIDDEN, "{refused}");
     }
     // Nothing was applied for them.
     assert_eq!((running(&rig, "shop").await, tables(&rig, "shop").await), before);
-    assert_eq!(ever(&rig, "shop", "std/features@5").await, Vec::<String>::new());
+    assert_eq!(ever(&rig, "shop", "std/ab@6").await, Vec::<String>::new());
     // What a member holds does give it.
     let member = crate::held::key(&rig, kernel::principal::MEMBER_SCOPES).await;
-    let asked = Some(json!({ "names": ["features"] }));
+    let asked = Some(json!({ "names": ["ab"] }));
     let (status, given) = rig.call(Method::POST, "/api/projects/shop/starts", Some(&member), asked).await;
     assert_eq!(status, StatusCode::OK, "{given}");
-    assert!(given["features"].is_string() && given["left"].is_null(), "{given}");
+    assert!(given["ab"].is_string() && given["left"].is_null(), "{given}");
 }
 
 #[tokio::test]
@@ -566,22 +556,22 @@ async fn what_a_project_is_given_later_is_applied_as_whoever_asked_and_does_no_m
     rig.send("/api/projects", json!({ "name": "Shop", "set_up": ["board", "fleet"] })).await;
     let before = (running(&rig, "shop").await, tables(&rig, "shop").await);
     // Somebody who may apply a behaviour and may not write a project: declaring a table for one takes that,
-    // and the features' behaviour is applied as them, so it is refused where it declares its table.
+    // and A/B testing's behaviour is applied as them, so it is refused where it declares its table.
     let narrow =
         crate::held::key(&rig, &["projects:read", "records", "board", "channels", "agents", "blueprints"])
             .await;
-    let asked = json!({ "names": ["features"] });
+    let asked = json!({ "names": ["ab"] });
     let (status, given) =
         rig.call(Method::POST, "/api/projects/shop/starts", Some(&narrow), Some(asked.clone())).await;
     // The asking was theirs to make, and what came of it is said, with why and how it is given by hand.
     assert_eq!(status, StatusCode::OK, "{given}");
-    assert!(given["features"].is_null() && given["there"].is_null(), "{given}");
+    assert!(given["ab"].is_null() && given["there"].is_null(), "{given}");
     let left = given["left"][0].as_str().unwrap_or_default();
     assert!(
-        left.starts_with("`shop` was not given features: ")
+        left.starts_with("`shop` was not given A/B testing: ")
             && left.contains("narrow may not use `projects:write`")
             && left.ends_with(&format!(
-                "By hand: `{} apply std/features --project shop --param project=shop --param channel=shop`",
+                "By hand: `{} apply std/ab --project shop --param project=shop`",
                 brand::CLI
             )),
         "{given}"
@@ -591,8 +581,8 @@ async fn what_a_project_is_given_later_is_applied_as_whoever_asked_and_does_no_m
     assert_eq!((running(&rig, "shop").await, tables(&rig, "shop").await), before);
     // What they began is in nobody's way: somebody who may is given it.
     let given = rig.send("/api/projects/shop/starts", asked).await;
-    assert!(given["features"].is_string() && given["left"].is_null() && given["there"].is_null(), "{given}");
-    assert!(tables(&rig, "shop").await.contains(&"features".to_string()));
+    assert!(given["ab"].is_string() && given["left"].is_null() && given["there"].is_null(), "{given}");
+    assert!(tables(&rig, "shop").await.contains(&"contests".to_string()));
 }
 
 #[tokio::test]
@@ -609,7 +599,7 @@ async fn a_project_that_is_not_there_is_given_nothing_and_neither_is_one_asked_f
     assert_eq!(status, StatusCode::BAD_REQUEST, "{wrong}");
     assert_eq!(
         wrong["error"]["message"],
-        "`names` names \"garden\", which is nothing a project starts with. It may name: board, fleet, docs, features, timed, ab, pipelines, environments, flags"
+        "`names` names \"garden\", which is nothing a project starts with. It may name: board, fleet, docs, timed, ab, pipelines, environments, flags"
     );
     // Said some other way than as a list of names, it is told what is asked.
     for body in [json!({}), json!({ "names": "board" }), json!({ "names": true })] {
@@ -617,7 +607,7 @@ async fn a_project_that_is_not_there_is_given_nothing_and_neither_is_one_asked_f
         assert_eq!(status, StatusCode::BAD_REQUEST, "{wrong}");
         assert_eq!(
             wrong["error"]["message"],
-            "`names` is needed: a list of what the project is to be given (`board`, `fleet`, `docs`, `features`, `timed`, `ab`, `pipelines`, `environments`, `flags`)"
+            "`names` is needed: a list of what the project is to be given (`board`, `fleet`, `docs`, `timed`, `ab`, `pipelines`, `environments`, `flags`)"
         );
     }
     // Nothing was given it, the board named before what was wrong included.
@@ -910,14 +900,14 @@ async fn what_a_project_starts_with_is_set_up_as_it_is_added_by_what_each_bluepr
             .map(|param| param["name"].as_str().unwrap().to_string())
             .collect()
     };
-    assert_eq!(of("board"), ["columns", "store", "database"], "{settings}");
+    assert_eq!(of("board"), ["columns", "store", "database", "kinds"], "{settings}");
     assert_eq!(of("docs"), ["folder"], "{settings}");
     assert_eq!(of("environments"), ["names"], "{settings}");
     // The fleet's is the text a project's own is written from, and says its project and its channel itself.
     let fleet = of("fleet");
     assert!(fleet.contains(&"planned".to_string()) && fleet.contains(&"push".to_string()), "{fleet:?}");
     assert!(!fleet.contains(&"project".to_string()) && !fleet.contains(&"channel".to_string()), "{fleet:?}");
-    assert!(!of("features").contains(&"project".to_string()), "{settings}");
+    assert!(!of("ab").contains(&"project".to_string()), "{settings}");
     let board = &settings["starts"][0]["params"][0];
     assert_eq!(board["default"], json!(["backlog", "ready", "doing", "review", "done"]), "{board}");
 
@@ -942,10 +932,10 @@ async fn what_a_project_starts_with_is_set_up_as_it_is_added_by_what_each_bluepr
     assert_eq!(read["environments"][0]["name"], "staging", "{read}");
 
     // What it is told of the project is not said here, and nothing is added for asking.
-    let body = json!({ "name": "Depot", "set_up": [{ "name": "features", "with": { "project": "shop" } }] });
+    let body = json!({ "name": "Depot", "set_up": [{ "name": "ab", "with": { "project": "shop" } }] });
     let (status, refused) = rig.post("/api/projects", body).await;
     assert_eq!(status, StatusCode::BAD_REQUEST, "{refused}");
-    assert!(refused.to_string().contains("`project` of `features` is the project's"), "{refused}");
+    assert!(refused.to_string().contains("`project` of `ab` is the project's"), "{refused}");
     let (_, listed) = rig.call(Method::GET, "/api/projects/depot", Some(&rig.token), None).await;
     assert!(listed["error"].is_object(), "{listed}");
     // A param its behaviour does not take is its apply's to refuse: it is left out, saying so, and the rest is given.

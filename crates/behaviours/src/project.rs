@@ -18,7 +18,7 @@ use serde_json::{Value, json};
 use crate::stepped::{Stands, Steps, ended, meta, takes};
 
 pub const NAME: &str = "std/project";
-pub const VERSION: &str = "3";
+pub const VERSION: &str = "4";
 
 /// What a project is set up with unless somebody says, a row for each
 /// thing, given in order: what ships as the usual.
@@ -39,13 +39,6 @@ pub fn rows() -> Value {
             "name": "docs", "title": "Docs", "said": "docs",
             "says": "A library of the project's documents: the Markdown files of its docs folder as pages, with two to begin with.",
             "blueprint": "std/docs", "table": "docs",
-        },
-        {
-            "name": "features", "title": "Features", "said": "features",
-            "says": "Work bigger than a card, and cards put in order together: an agent says how it would be done and which cards wait on which, and you accept it.",
-            "blueprint": "std/features", "on": false, "needs": ["board", "fleet"],
-            "why": "a feature is planned by one of the fleet and comes to cards of the board",
-            "table": "features", "told": ["project", "channel"], "offered": "board",
         },
         {
             "name": "timed", "title": "Card times", "said": "card times",
@@ -100,6 +93,15 @@ pub fn behaviour() -> Stands {
     // the way, as the text's step was taken up.
     meta.keeps_nothing = false;
     Stands { meta, next }
+}
+
+/// The same under the version before it, whose rows offered a
+/// project's features, which are cards of its board now (`setup::featured`):
+/// a project set up under it goes on under what it is now.
+pub fn was() -> Stands {
+    let mut was = behaviour();
+    was.meta.version = "3".into();
+    was
 }
 
 /// What is next for `view`.

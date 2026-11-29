@@ -14,7 +14,7 @@ use kernel::Source;
 use serde_json::json;
 
 use crate::Rig;
-use crate::fleets::{add, add_row, rig, says, shop};
+use crate::fleets::{add, rig, shop};
 use crate::lanes::{move_card, moved};
 
 /// What is said in a factory with one project and is no project's: what
@@ -125,39 +125,17 @@ async fn everything_said_and_kept_of_a_card_from_added_to_done_is_its_projects()
 }
 
 #[tokio::test]
-async fn everything_said_of_a_feature_planned_and_accepted_is_its_projects() {
-    let (rig, at) = rig().await;
+async fn everything_said_of_a_boards_kinds_and_a_cards_parts_is_its_projects() {
+    let (rig, _) = rig().await;
     shop(&rig, json!({})).await;
-    let architect =
-        json!({ "title": "architect", "role": "architect", "adapter": "critic", "permission": "read" });
-    add_row(&rig, "agents", architect).await;
-    let asked = json!({ "blueprint": "std/features", "project": "shop", "params": { "project": "shop" }, "wait": true });
-    assert_eq!(rig.send("/api/apply", asked).await["finished"]["status"], "ok");
-    let plan = "First what a cart holds.\n\n```tickets\n[\n  { \"title\": \"The cart's model\" },\n  { \"title\": \"The cart's page\", \"after\": [1] }\n]\n```";
-    says(&at, "shop-architect-1", plan, "propose");
-    let fields = json!({ "fields": { "title": "A shopping cart", "body": "More than one thing.", "status": "backlog" } });
-    let feature =
-        rig.send("/api/collections/shop/features/records", fields).await["id"].as_str().unwrap().to_string();
-    let of = feature.clone();
-    rig.event("feature.planned", move |event| event.data["record"] == of.as_str()).await;
-    let accepted = Some(json!({ "fields": { "status": "building" } }));
-    let (status, answer) = rig
-        .call(reqwest::Method::PATCH, &format!("/api/records/{feature}"), Some(&rig.token), accepted)
-        .await;
-    assert_eq!(status, reqwest::StatusCode::OK, "{answer}");
-    let of = feature.clone();
-    rig.event("feature.accepted", move |event| event.data["record"] == of.as_str()).await;
+    rig.send("/api/board/shop/kinds", json!({ "add": "Epic" })).await;
+    let cart = rig.send("/api/board/shop/items", json!({ "title": "A cart" })).await["id"].clone();
+    let model = json!({ "title": "The cart's model", "fields": { "part_of": cart } });
+    let model = rig.send("/api/board/shop/items", model).await["id"].as_str().unwrap().to_string();
+    let change = Some(json!({ "fields": { "part_of": null } }));
+    rig.call(reqwest::Method::PATCH, &format!("/api/board/items/{model}"), Some(&rig.token), change).await;
     let shops = the_shops(&rig).await;
-    said(
-        &shops,
-        &[
-            "feature.planned",
-            "feature.accepted",
-            "record.created",
-            "agent.turn.finished",
-            "board.item.created",
-        ],
-    );
+    said(&shops, &["record.created", "board.item.created", "board.item.updated"]);
 }
 
 #[tokio::test]
