@@ -217,8 +217,8 @@ part of itself; that one is not run alone.
 - `recalled.mjs`: Up in a channel's box brings back what the reader sent, like a terminal's
   history.
 - `modelled.mjs`: which model wrote an agent's messages, by the provider's name for it.
-- `carried.mjs`: who is writing and which agent is working, above the box; runs `offered.mjs`,
-  `threadstep.mjs`.
+- `carried.mjs`: who is writing and which agent is working, at the top of the box (over the box
+  in a thread); runs `offered.mjs`, `threadstep.mjs`.
 - `tools.mjs`: the Tools panel beside a channel, its edge dragged fast; runs `toolsslid.mjs`,
   `toolscard.mjs`.
 - `docsed.mjs`: the documents a channel keeps to hand, in the Docs tab.
