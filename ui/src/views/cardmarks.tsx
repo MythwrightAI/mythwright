@@ -2,17 +2,19 @@
 // board in its column, and in the order by what comes first.
 
 import type { Item } from '../api.ts';
+import type { Hold } from '../holding.ts';
 import { asks, waitsFor } from '../table.ts';
 import { Assignee } from './assignee.tsx';
+import { Holds } from './holding.tsx';
 import { Tag } from './tag.tsx';
 
 /** Whether a card has anything to say under its title: where it has not, no line is kept for it. */
-export function hasMarks(item: Item): boolean {
-  return Boolean(asks(item.more) || waitsFor(item.more) || item.labels.length > 0 || item.assignee);
+export function hasMarks(item: Item, holds: Hold[] = []): boolean {
+  return Boolean(asks(item.more) || waitsFor(item.more) || item.labels.length > 0 || item.assignee || holds.length > 0);
 }
 
-/** A card's marks: that something is asked on it, that it waits its turn, whose it is, and its labels. */
-export function CardMarks({ item }: { item: Item }) {
+/** A card's marks: that something is asked on it, that it waits its turn, whose it is, who has it now, and its labels. */
+export function CardMarks({ item, holds = [] }: { item: Item; holds?: Hold[] }) {
   return (
     <>
       {/* A card waiting on an answer says so where it will be seen. */}
@@ -31,6 +33,8 @@ export function CardMarks({ item }: { item: Item }) {
       {/* Whom it is assigned to, a line of its own as a property: where the card is too narrow
           for one line the words go onto the next, and the name is never cut short. */}
       {item.assignee && <Assignee assignee={item.assignee} said class="card-assigned" />}
+      {/* Who has it now, as the fleet's agents work it: beside whom it is given to, never in its place. */}
+      <Holds holds={holds} class="card-assigned" />
       {/* Each label in the colour its name comes to, the same on every card, on a line of their own
           under the card's id: beside the id, a card with three read as a line of four things. */}
       {item.labels.length > 0 && (

@@ -40,6 +40,7 @@ mod fleet;
 pub(crate) mod follows;
 pub mod git;
 mod grouped;
+mod holding;
 mod inbox;
 mod kept;
 mod outlined;
@@ -99,6 +100,7 @@ pub fn router(app: App) -> Router {
         .merge(collab::routes())
         .merge(routed::routes())
         .merge(talked::routes())
+        .merge(holding::routes())
         .merge(rows::routes())
         .merge(talk::routes())
         .merge(posted::routes())

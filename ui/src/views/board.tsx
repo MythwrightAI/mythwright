@@ -29,6 +29,8 @@ import type { Change, Layout, Row, View } from '../table.ts';
 import { Empty, Modal, useEvents, useFocus } from '../ui.tsx';
 import { classes } from '../util.ts';
 import { CardMarks, hasMarks } from './cardmarks.tsx';
+import { useHolding } from './holding.tsx';
+import { holdsOf } from '../holding.ts';
 import { Held } from './held.tsx';
 import { Bands, OrderLayout } from './ordered.tsx';
 import { useStages } from './sendback.tsx';
@@ -133,6 +135,8 @@ export function BoardView({ project }: { project: string }) {
   // What is pressed on a card is taken in from what is said of it, with nothing read again.
   useEvents(PRESSES, (event) => event.data?.project === project && setBoard((was) => was && { ...was, items: was.items.map((item) => (item.id === event.data.id ? taken(item, event.topic, event.data, event.ts) : item)) }), [project]);
 
+  // Who has each card just now, as the fleet's agents work them (`holding.ts`).
+  const holding = useHolding(project);
   // What the cards name, where the board's blueprint gave them a field that names a record of another collection (`cardform.tsx`).
   const others = useOthers(project, table?.fields ?? [], 'board.others');
   // What the project's fleet does with the cards of each column, where it has one: a card is sent back where its stage says.
@@ -358,7 +362,7 @@ export function BoardView({ project }: { project: string }) {
         </div>
       )}
       {layout === 'order' && (
-        <OrderLayout fields={table.fields} rows={rows} every={every} named={laid.named} by={view.by} doneBy={view.done ?? null} group={banded?.name ?? null} at={at} what="card" onOpen={open} above={adding !== null && <NewCard onDone={addFirst} />} marks={(row) => <CardMarks item={board.items.find((item) => item.id === row.id)!} />} />
+        <OrderLayout fields={table.fields} rows={rows} every={every} named={laid.named} by={view.by} doneBy={view.done ?? null} group={banded?.name ?? null} at={at} what="card" onOpen={open} above={adding !== null && <NewCard onDone={addFirst} />} marks={(row) => <CardMarks item={board.items.find((item) => item.id === row.id)!} holds={holdsOf(holding, row.id)} />} />
       )}
       {layout === 'board' && <Bands rows={rows} by={banded} named={laid.named} at={at} each={(only, first) => <div class="board">
         {board.columns.map((column) => {
@@ -425,9 +429,9 @@ export function BoardView({ project }: { project: string }) {
                     <span class="id">{item.id}</span>
                     <span class="card-name">{item.title}</span>
                     <Waiting item={item} actions={about.actions} />
-                    {hasMarks(item) && (
+                    {hasMarks(item, holdsOf(holding, item.id)) && (
                       <span class="row">
-                        <CardMarks item={item} />
+                        <CardMarks item={item} holds={holdsOf(holding, item.id)} />
                       </span>
                     )}
                   </article>
