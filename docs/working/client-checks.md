@@ -126,6 +126,13 @@ part of itself; that one is not run alone.
   restored.
 - `sideslid.mjs`: the side panel sliding away and back by every way of folding it, laid out once
   each way.
+- `sideedge.mjs`: the side panel's edge beside a channel with a thousand things said: lit when
+  pointed at; held, following the pointer within a pixel each frame in small moves, in many
+  quick ones (never back, never past) and in one big one, clamped, the pointer's shape kept,
+  no `iframe` taking it, its width not handed down to the page, the channel not drawn again and
+  each frame to a budget; kept after a reload, reset by pressing it twice, and moved by the
+  keyboard. `MEASURE=1` says only what a quick drag cost; `THROTTLE=<n>` slows the browser n
+  times.
 - `outlined.mjs`: a project's things in folders of its outline, as made from a terminal.
 - `arranged-tree.mjs`: the outline arranged from side panel menus: folders, Move to…, rename, the
   board shown as Roadmap (panel, head, tab, kept, cleared),
