@@ -202,7 +202,7 @@ try {
   // ---- things opened, as a person opens them: listed the latest first
   // What is pressed in the panel, by what it says: a line under Factory, a family of blueprints and one of them, and what a project has.
   const says = (words) => page.getByText(words, { exact: true });
-  const factory = (name) => resources.locator('.nav > .tree > button.nav-item', { has: says(name) });
+  const factory = (name) => resources.locator('.nav > .tree > button.nav-item, .nav > .tree > div > .nav-row > button.nav-item', { has: says(name) });
   const has = (id, name) => resources.locator(`[data-project="${id}"] .tree button.nav-item`, { has: says(name) });
   const readme = async (id, name) => {
     const fold = resources.getByRole('button', { name: `Unfold ${name} repo`, exact: true });

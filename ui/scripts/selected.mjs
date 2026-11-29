@@ -103,7 +103,7 @@ try {
   const resources = page.getByRole('button', { name: 'Resources', exact: true });
   if ((await resources.getAttribute('aria-pressed')) !== 'true') await resources.click();
   await unfoldAll(page);
-  await page.locator('.nav').getByRole('button', { name: /(^|\s)Docs$/ }).click();
+  await page.locator('.nav').getByRole('button', { name: 'Docs', exact: true }).click();
   await page.locator('.library-line', { hasText: 'Installing it' }).click();
   const doc = page.locator('.writer .ProseMirror');
   await doc.locator('h1', { hasText: 'Installing it' }).waitFor();

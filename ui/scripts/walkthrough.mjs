@@ -129,8 +129,8 @@ await page.locator('.messages .avatar.agent').first().waitFor();
 await shot('project-scaffolded');
 
 // The project's name opens its own page. An agent adds a project alone, and nobody said a folder for
-// it: nothing is listed under it yet, no Repo that nobody asked for among them, and there is no
-// arrow that would unfold nothing.
+// it: nothing is listed under it yet, no Repo that nobody asked for among them. It has its toggle all
+// the same, as every page of a tree does, and unfolded it says that nothing is inside.
 await page.locator('.nav').getByText('Riverside Shop', { exact: true }).click();
 await page.getByRole('heading', { name: 'Riverside Shop', level: 1 }).waitFor();
 await page.locator('.tile', { hasText: 'Board' }).waitFor();
@@ -141,7 +141,13 @@ const nav = page.locator('.nav');
 const theirs = nav.locator('[data-project="riverside-shop"]');
 if ((await nav.getByText('Repo', { exact: true }).count()) !== 0) problems.push('a project nobody said a folder for has a Repo listed under it');
 if ((await theirs.locator(':scope > .tree > *').count()) !== 0) problems.push('a project that was added alone has something listed under it');
-if ((await page.getByRole('button', { name: /^(Fold|Unfold) Riverside Shop$/ }).count()) !== 0) problems.push('a project with nothing under it has an arrow that would unfold nothing');
+const toggle = page.getByRole('button', { name: 'Unfold Riverside Shop', exact: true });
+if ((await toggle.count()) !== 1) problems.push('a project with nothing under it has no toggle, as every line of the tree has');
+else {
+  await toggle.click();
+  await theirs.locator(':scope > .tree > .nav-note', { hasText: 'Nothing inside' }).waitFor();
+  await page.getByRole('button', { name: 'Fold Riverside Shop', exact: true }).click();
+}
 // Nothing stands between a project and what it has: no line there says what kind of project it is.
 if ((await nav.getByText('App', { exact: true }).count()) !== 0) problems.push('a project is said to have an app');
 

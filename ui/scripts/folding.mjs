@@ -130,7 +130,7 @@ try {
   // What the panel draws, a line a thing in order: a heading with + or − as it is unfolded or folded, a line by its words.
   const drawn = () =>
     panel.locator('.nav').evaluate((nav) =>
-      [...nav.querySelectorAll('h3 .section-fold, .nav-item, .nav-twist')]
+      [...nav.querySelectorAll('h3 .section-fold, .nav-item, button.nav-twist')]
         .filter((one) => one.getBoundingClientRect().height > 0)
         .map((one) => {
           if (one.matches('.section-fold')) return `${one.getAttribute('aria-expanded') === 'true' ? '−' : '+'}${one.textContent.trim()}`;
@@ -223,7 +223,7 @@ try {
   // has comes under it.
   const shopRow = panel.locator('[data-project="shop"] > .nav-row');
   const shopName = shopRow.locator('.nav-item');
-  const unfolded = '−Projects − Shop Board Blueprints + Repo −Factory Activity Measurements + Members Trash';
+  const unfolded = '−Projects − Shop + Board + Blueprints + Repo −Factory Activity Measurements + Members Trash';
   await rowStill(shopRow, () => shopName.click(), "Shop's name is pressed");
   await page.locator('.view-head h1', { hasText: /^Shop$/ }).waitFor();
   await until(drawn, unfolded, 'Shop unfolded by its name, its page shown, its files folded');
@@ -272,7 +272,7 @@ try {
   await press('Unfold Pinned');
   await panel.locator('.lately-pinned .lately-line').waitFor();
   await press('Fold Factory');
-  await until(drawn, '−Pinned Shop board −Projects − Shop Board Blueprints + Repo +Factory', 'Factory folded again by its press');
+  await until(drawn, '−Pinned Shop board −Projects − Shop + Board + Blueprints + Repo +Factory', 'Factory folded again by its press');
 
   // ---- Collapse all and Expand all
   await press('Collapse all');
@@ -282,10 +282,11 @@ try {
   const readsBefore = fileReads.length;
   await press('Expand all');
   // Everything is unfolded but the project's files, whose folder was never looked at.
-  const everything = '−Pinned Shop board −Projects − Shop Board Blueprints + Repo −Factory Activity Measurements − Members Ada Trash';
+  // The board's cards were never read, and what runs in it is a page that holds nothing: both are left folded.
+  const everything = '−Pinned Shop board −Projects − Shop + Board + Blueprints + Repo −Factory Activity Measurements − Members Ada Trash';
   await until(drawn, everything, 'everything that was read unfolded by Expand all');
   const shut = (await drawn()).split(' ').filter((one) => one.startsWith('+'));
-  expect(`nothing folded but the files that were not looked at, got ${JSON.stringify(shut)}`, shut.length === 1);
+  expect(`nothing folded but the board's cards and the files that were not read, and the page that holds nothing, got ${JSON.stringify(shut)}`, shut.length === 3);
   expect(`Expand all to ask the daemon for no project's files, and it asked ${fileReads.length - readsBefore} times`, fileReads.length === readsBefore);
   await page.screenshot({ path: `${out}/folding-2-expanded.png` });
   // The files read, by their own arrow: Expand all then unfolds them and their folders too.
@@ -296,7 +297,7 @@ try {
   await press('Expand all');
   await panel.locator('[data-project="shop"] .nav-item', { hasText: 'notes.md' }).waitFor();
   const expanded = await drawn();
-  expect(`the files and their folders unfolded once they were read, got "${expanded}"`, expanded.includes('− Repo −docs −old notes.md README.md'));
+  expect(`the files and their folders unfolded once they were read, got "${expanded}"`, expanded.includes('− Repo − −docs − −old notes.md README.md'));
 
   // ---- kept when the page is read again
   await press('Fold Factory');
@@ -312,7 +313,7 @@ try {
   await until(drawn, '+Pinned +Projects +Factory', 'everything folded before typing');
   const box = panel.getByRole('searchbox').or(panel.locator('.panel-seek input')).first();
   await box.fill('notes');
-  await until(drawn, '−Projects − Shop − Repo −docs −old notes.md', 'what was found held open, folded though everything was');
+  await until(drawn, '−Projects − Shop − Repo − −docs − −old notes.md', 'what was found held open, folded though everything was');
   await box.fill('activity');
   await until(drawn, '−Factory Activity', 'a line of the factory found, its part held open');
   await box.press('Escape');
@@ -333,7 +334,7 @@ try {
   // name, with how many wait unread in brackets and the few faint words of a folded part in square ones.
   const listed = () =>
     channelsPanel.locator('.nav').evaluate((nav) =>
-      [...nav.querySelectorAll('.nav-twist, .nav-item')]
+      [...nav.querySelectorAll('button.nav-twist, .nav-item')]
         .filter((one) => one.getBoundingClientRect().height > 0)
         .map((one) => {
           if (one.matches('.nav-twist')) return one.getAttribute('aria-expanded') === 'true' ? '−' : '+';
@@ -476,7 +477,7 @@ try {
   };
   const wikis = () =>
     topicsPanel.locator('.nav').evaluate((nav) =>
-      [...nav.querySelectorAll('.nav-item, .nav-twist')]
+      [...nav.querySelectorAll('.nav-item, button.nav-twist')]
         .filter((one) => one.getBoundingClientRect().height > 0)
         .map((one) => (one.matches('.nav-twist') ? (one.getAttribute('aria-expanded') === 'true' ? '−' : '+') : (one.querySelector('.truncate')?.textContent.trim() ?? '')))
         .join(' '),

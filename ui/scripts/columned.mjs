@@ -151,7 +151,7 @@ try {
     const twist = nav.getByRole('button', { name: 'Unfold Shop', exact: true });
     if (await twist.count()) await press(twist);
     const called = table.charAt(0).toUpperCase() + table.slice(1);
-    await press(nav.locator('[data-project="shop"]').getByRole('button', { name: new RegExp(`${called}$`) }).first());
+    await press(nav.locator('[data-project="shop"]').getByRole('button', { name: called, exact: true }).first());
     if (table !== 'board') await page.getByRole('heading', { name: `Shop ${table}`, level: 1 }).waitFor();
   };
   const grid = (page, within = '') => page.locator(`${within} table.grid`.trim());

@@ -226,12 +226,15 @@ checks in `client-checks.md`.
   `unfoldedAll`, never adds its name. Old names that no longer mean anything are dropped as they are
   read (`turnedNow`); a fold that is taken away is removed too.
 - A project's name opens its page and unfolds it (`openedByName`); pressing it again does not fold
-  it (its arrow does). Repo and Members under Factory open their page only. Opening a channel
+  it (its arrow does). One that lists nothing is only opened; its toggle unfolds it to say Nothing
+  inside. Repo and Members under Factory open their page only. Opening a channel
   unfolds nothing.
 - At the panel's head, Collapse all forgets every fold of that panel (`foldedAll`; the other panels'
   folds are kept) and Expand all unfolds every fold of what was read (`resourcesFolds`; drawn by
-  `views/folding.tsx`): the parts, each listed project, and a project's files only where its folder
-  was already looked at on this page (`hasLooked`). It asks the daemon for nothing.
+  `views/folding.tsx`): the parts, each listed project, a project's files only where its folder
+  was already looked at on this page (`hasLooked`), and a thing's rows only where they were read on
+  this page and are some (`thingsUnfolded`); a page that holds nothing (Environments, Git) stays
+  folded. It asks the daemon for nothing.
 - The panel's search box holds open a part where it finds something (`held`); emptied, folds are as
   they were.
 - **The Channels panel folds the same way** (`CHANNELS` in `folds.ts`, `views/grouped.tsx`): its
@@ -255,6 +258,37 @@ checks in `client-checks.md`.
   `.sidebar`). So what is under a heading is `.nav > .tree > …`; a check finds a project by `:scope
   > .tree > [data-project]`. Something new that folds draws its mark where the others do.
   `joined.mjs` checks it.
+
+## A line's toggle and mark
+
+- **Every line of a project's tree in Resources has a toggle and a mark**, each in a column of its
+  own, then its name (`Line` in `views/navtree.tsx`, what each line is in `ui/src/linemarks.ts` with
+  cases), as every page of Notion's sidebar has: a project, a folder of its outline, a folder of
+  projects on the disk, each thing a project lists (Board, a table, a library, mockups,
+  Environments, Pipelines, Blueprints, Git, Repo), a folder of its files, a tree of tables and its
+  rows, and the Factory's lines.
+- A line that can hold anything folds, whether or not it holds anything now; unfolded with nothing
+  in it, it says **Nothing inside** in the panel's quiet note (`NOTHING_INSIDE`), where the mark of
+  what would be in it would stand. A board, a table, a library and mockups unfold into their first
+  rows (`views/thingrows.tsx`: a window of `FIRST_ROWS`, read the first time the line is unfolded and
+  again as the table's records change while it is, `More…` opening the page that holds the rest);
+  a row opens as it does elsewhere (a card on its board, a document as its file, any other row its
+  form over its table). The Repo unfolds into its files, read as before. Environments, Pipelines,
+  Blueprints and Git are pages and hold nothing.
+- A line nothing can be in (a file, a row nothing names, Activity) has no toggle and keeps its
+  room (`span.nav-twist`), so that every mark and every name stands under those of the lines over
+  it; the tree's line across stops where a toggle would be.
+- A line with no mark of its own is drawn with its kind's (`MARKS`), the letter its tab is drawn
+  with: a project the product's mark (a project has no picture of its own; its tab is drawn with
+  the same), a folder a drawn folder (`signs.folder`), a table `▥`, a file `≡`, a row `▭`.
+- A thing's fold is kept as `project:<id>:thing:<key>` (`thingFold`; the Repo's keeps
+  `project:<id>:repo`), Resources' as the other folds are. Left and Right on a line that has the
+  keyboard unfold and fold it, and Left on one folded goes up to the line it is under
+  (`foldKeyed`, handed to the panel's list); with Alt they are a carry's.
+- The toggle's column is `--mark-in` plus a toggle and a gap wide (`.nav-row.marked` in
+  `folding.css`), giving way as the panel is dragged narrow; on a phone it is finger-wide, drawn back
+  as the arrows above it are (`phone.css`). Something new drawn under a project is a `Line`.
+  `marked.mjs` checks it by boxes.
 
 ## Workspaces in the side panel
 

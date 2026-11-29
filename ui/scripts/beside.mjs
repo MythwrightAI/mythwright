@@ -145,7 +145,7 @@ try {
   await nav.getByText('Shop', { exact: true }).waitFor();
   // What is listed under a project, by what each line says.
   const lines = async (project) => (await under(project).locator('.tree > .nav-item, .tree > .nav-line > .nav-item, .tree > div > .nav-row .nav-item').allInnerTexts()).map((one) => one.trim().replace(/^\S\s+/, ''));
-  const line = (project, name) => under(project).getByRole('button', { name: new RegExp(`${name}$`) }).first();
+  const line = (project, name) => under(project).getByRole('button', { name, exact: true }).first();
 
   // The fleet's three tables are no lines of their own under the project.
   for (const project of ['Shop', 'Plain', 'Old']) {
@@ -792,7 +792,7 @@ try {
   const unfolds = other.locator('.nav').getByRole('button', { name: 'Unfold Shop', exact: true });
   await other.locator('.nav').getByText('Shop', { exact: true }).waitFor();
   if (await unfolds.count()) await unfolds.click();
-  await other.locator('.nav [data-project="shop"]').getByRole('button', { name: /Board$/ }).first().click();
+  await other.locator('.nav [data-project="shop"]').getByRole('button', { name: 'Board', exact: true }).first().click();
   await gearLine(other, /^Agents/);
   const beside = drawerAtRest(other).locator('.sits-table');
   await beside.locator('tr[data-row="shop-agents-2"]').waitFor();
@@ -864,7 +864,7 @@ try {
   await listing.getByText('Shop', { exact: true }).waitFor();
   const unfold = listing.getByRole('button', { name: 'Unfold Shop', exact: true });
   if (await unfold.count()) await unfold.tap();
-  await listing.locator('[data-project="shop"]').getByRole('button', { name: /Board$/ }).first().tap();
+  await listing.locator('[data-project="shop"]').getByRole('button', { name: 'Board', exact: true }).first().tap();
   await small.locator('.sidebar').waitFor({ state: 'detached' });
   await small.locator('.board .column-set').first().waitFor();
   // The same question of a phone's page: what lies over what, and what scrolls sideways.

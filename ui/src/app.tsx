@@ -69,7 +69,7 @@ import { SpaceFoot } from './views/chosen.tsx';
 import { readsInbox } from './inboxed.ts';
 import { InboxRail, InboxSide } from './views/inbox.tsx';
 import { Lately, overPanel } from './views/lately.tsx';
-import { Fold, NavItem, Section } from './views/navtree.tsx';
+import { Fold, foldKeyed, Line, Section } from './views/navtree.tsx';
 import { FoldAll } from './views/folding.tsx';
 import { SECTIONS } from './folds.ts';
 import { FACTORY, NothingFound, PanelSeek, resourcesFound, Sought, typedIn } from './views/panelseek.tsx';
@@ -91,7 +91,7 @@ import { Where } from './views/where.tsx';
 import { Across } from './views/across.tsx';
 import { Arriving } from './views/bringing.tsx';
 import { asksForComposer, asksForSearch, asksForShortcuts, foldsSide, railView, tabAfter, turnsTabs } from './shortcuts.ts';
-import { tabTitle, Workbench } from './workbench.tsx';
+import { Workbench } from './workbench.tsx';
 
 export function App() {
   useEffect(() => {
@@ -518,7 +518,8 @@ function ResourcesSide() {
         </span>
       </div>
       <PanelSeek panel="resources" />
-      <div class="nav" {...overPanel}>
+      {/* Left and Right fold and unfold the line that has the keyboard (`foldKeyed`). */}
+      <div class="nav" {...overPanel} onKeyDown={foldKeyed}>
         <Sought.Provider value={found}>
           {/* What whoever is signed in keeps to hand: what they pinned, and what they lately opened. Neither is drawn while it is empty. */}
           <Lately />
@@ -546,13 +547,14 @@ function ResourcesSide() {
           )}
           {some(FACTORY.activity, FACTORY.metrics, ofMembers.part, FACTORY.trash) && (
             <Section at={SECTIONS.factory} label="Factory" held={searching}>
-              {some(FACTORY.activity) && <NavItem tab={{ kind: 'activity' }} glyph="↻" label="Activity" />}
-              {some(FACTORY.metrics) && <NavItem tab={{ kind: 'metrics' }} glyph="◔" label="Measurements" />}
+              {/* Drawn as a project's lines are, a mark where theirs are, and the toggle's room kept: nothing is in them. */}
+              {some(FACTORY.activity) && <Line tab={{ kind: 'activity' }} mark={{ glyph: '↻' }} label="Activity" />}
+              {some(FACTORY.metrics) && <Line tab={{ kind: 'metrics' }} mark={{ glyph: '◔' }} label="Measurements" />}
               {/* Everybody here and the agents of the workspace: the name opens the Members page, the people and the agents a tab
                   each (`members.tsx`); the arrow lists them, each pressed for what can be done with them (`direct.tsx`). */}
               <MembersFold found={found} />
               {/* What was deleted, to be given back: the factory's, whatever workspace the panel is of. */}
-              {some(FACTORY.trash) && <NavItem tab={{ kind: 'trash' }} glyph={tabTitle({ kind: 'trash' }).glyph} label="Trash" />}
+              {some(FACTORY.trash) && <Line tab={{ kind: 'trash' }} mark={{ sign: 'bin' }} label="Trash" />}
             </Section>
           )}
           {!any && <NothingFound text={text} files />}

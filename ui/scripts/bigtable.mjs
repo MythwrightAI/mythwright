@@ -163,7 +163,7 @@ try {
     await nav.getByText('Shop', { exact: true }).waitFor();
     const twist = nav.getByRole('button', { name: 'Unfold Shop', exact: true });
     if (await twist.count()) await press(twist);
-    await press(nav.locator('[data-project="shop"]').getByRole('button', { name: /Runs$/ }).first());
+    await press(nav.locator('[data-project="shop"]').getByRole('button', { name: 'Runs', exact: true }).first());
     await page.getByRole('heading', { name: 'Shop runs', level: 1 }).waitFor();
     await page.locator('table.grid tbody tr[data-row]').first().waitFor();
   };

@@ -35,6 +35,19 @@
 .tree > *:last-child::before { bottom: auto; height: var(--row-half, 13.5px); }
 .tree > *::after { content: ""; position: absolute; left: calc(-1 * var(--tree-in, 7px)); top: var(--row-half, 13.5px); width: calc(var(--tree-in, 7px) + var(--mark-in, 8px) - 2px); border-top: 1px solid var(--line-strong); }
 
+/* A line of a project's tree in the Resources panel (`Line` in views/navtree.tsx): its toggle and its mark, each in a
+   column of its own, then its name, so that at every depth the marks stand one under the other and so do the names.
+   The toggle is where every row's mark is (`--mark-in` from the row's left), so the tree's lines meet it as they meet
+   any; a line nothing can be in keeps the toggle's room, and the line across stops where a toggle would be. Dragged
+   narrow, the room between toggle, mark and name gives way with the room before the toggle, before a name is cut. */
+.nav-row.marked > .nav-twist { width: calc(var(--mark-in, 8px) * 1.625 + 14px); margin-left: 0; padding-left: var(--mark-in, 8px); }
+.nav-row.marked > .nav-item, .nav-row.marked > .nav-item:hover, .nav-row.marked > .nav-item[aria-current="true"] { padding-left: 0; gap: calc(var(--mark-in, 8px) / 2 + 3px); }
+.nav-row.marked > .nav-item > .glyph { display: inline-grid; place-items: center; height: 14px; line-height: 1; }
+.nav-row.marked > .nav-item > .glyph > svg { display: block; }
+.nav-item .project-name { font-weight: 600; color: var(--text); }
+/* What a line unfolded with nothing in it says, quietly, where the mark of something in it would stand. */
+.tree > .nav-note.inside { padding-left: calc(var(--mark-in, 8px) * 1.625 + 14px); }
+
 /* A line of a tree carried to another place (`views/treedrag.tsx`, a project's by `views/outlinedrag.tsx`): drawn fainter where it stands,
    with what is under it, and nothing of the tree moved; what says where it would land lies over the page, out of
    the flow: a line between two lines, or a folder's line outlined, which is landed in at its end. */

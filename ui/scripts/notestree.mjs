@@ -84,7 +84,7 @@ try {
   // One line for the five tables, called by the folder they are kept in together, and none of its own for each.
   const tree = project.locator('[data-related="years"]');
   await tree.waitFor();
-  const lines = async () => (await project.locator(':scope > .tree > .nav-line > .nav-item .truncate, :scope > .tree > .related-tree > .nav-row > .nav-item .truncate, :scope > .tree > .nav-item .truncate').allInnerTexts()).map((one) => one.trim());
+  const lines = async () => (await project.locator(':scope > .tree > .nav-line > .nav-item .truncate, :scope > .tree > div > .nav-row > .nav-item .truncate, :scope > .tree > .nav-item .truncate').allInnerTexts()).map((one) => one.trim());
   const top = await lines();
   expect(`one Notes line under the project and no line of a period, got ${top}`, top.includes('Notes') && !top.some((one) => /Years|Quarters|Months|Weeks|Days/.test(one)));
 
@@ -100,7 +100,8 @@ try {
   const sunday = row('Sunday');
   await sunday.waitFor();
   expect('the day to say the day it is of where it is pointed at', (await sunday.locator('.nav-item').getAttribute('title')) === 'Sunday · 2026-11-29');
-  expect('nothing to unfold under a day', (await sunday.locator('.nav-twist').count()) === 0);
+  // Its toggle's room is kept, so that its mark and name stand under those of the lines over it, and there is nothing to press.
+  expect('nothing to unfold under a day', (await sunday.locator('button.nav-twist').count()) === 0);
 
   // Each level is a step further in than the one it is under, and no line overlaps the next or leaves the panel.
   // Where each line's name begins, after its arrow or its mark.

@@ -114,7 +114,7 @@ try {
   const nav = page.locator('.nav');
   const twist = nav.getByRole('button', { name: 'Unfold Shop', exact: true });
   if (await twist.count()) await twist.click();
-  await nav.getByRole('button', { name: /Features$/ }).click();
+  await nav.getByRole('button', { name: 'Features', exact: true }).click();
 
   // The features are a board of their own: a column for what becomes of one.
   const columns = page.locator('.board .column');
@@ -195,7 +195,7 @@ try {
   };
   const under = (id, on = page) => on.locator(`.nav [data-project="${id}"]`);
   // Its line has its menu after it for whoever may arrange the project (`views/outline.tsx`).
-  const listsFeatures = (id, on = page) => under(id, on).locator(':scope > .tree > button.nav-item, :scope > .tree > .nav-line > button.nav-item', { hasText: /Features$/ });
+  const listsFeatures = (id, on = page) => under(id, on).locator(':scope > .tree > button.nav-item, :scope > .tree > .nav-line > button.nav-item, :scope > .tree > div > .nav-row > button.nav-item', { hasText: /Features$/ });
   // What runs in a project, as its Blueprints page says it, in a page of its own beside the one being looked at, which
   // follows what begins and ends there; a blueprint's state on its row.
   const uses = async (id, on = page) => {

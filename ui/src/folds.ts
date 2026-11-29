@@ -166,6 +166,8 @@ export interface Read {
   files: { path: string; dir: boolean }[] | null;
   /** The folders of its outline, by id, where somebody arranged it. */
   folders?: string[];
+  /** The folds of its things whose rows were read on this page and are some (`thingsUnfolded`): what is unfolded of those, so that nothing is asked. */
+  things?: string[];
 }
 
 /**
@@ -183,6 +185,7 @@ export function resourcesFolds(projects: Read[], folders: string[] = []): string
     ...projects.flatMap((project) => [
       projectFold(project.id),
       ...(project.folders ?? []).map((folder) => outlineFold(project.id, folder)),
+      ...(project.things ?? []),
       ...(project.files ? [`project:${project.id}:repo`, ...project.files.filter((one) => one.dir).map((one) => `project:${project.id}:folder:${one.path}`)] : []),
     ]),
   ];
