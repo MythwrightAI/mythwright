@@ -6,14 +6,16 @@
 
 import type { ComponentChildren } from 'preact';
 import { useContext } from 'preact/hooks';
-import type { Entry, Project } from '../api.ts';
+import type { Collection, Entry, Project } from '../api.ts';
 import { openedByName, outlineFold, projectFold } from '../folds.ts';
 import { GIT_GLYPH } from '../gitpage.ts';
 import { keysOf, laidOut, usualOf } from '../outline.ts';
 import type { Laid } from '../outline.ts';
 import { outlineOf, thingShown } from '../outlined.ts';
 import { drawnFirst, filesBounded, holds, moreSaid, ofProject, shows } from '../panelsought.ts';
-import { active, collections, lookAt, openTab, tabKey, trees, turn, turned, turnedTo } from '../store.ts';
+import { active, collections, listedOf, lookAt, openTab, tabKey, trees, turn, turned, turnedTo } from '../store.ts';
+import { treeCalled, underOf } from '../related.ts';
+import { RelatedTree } from './relatedtree.tsx';
 import type { Tab } from '../store.ts';
 import { tableCalled } from '../called.ts';
 import { titled } from '../table.ts';
@@ -120,6 +122,12 @@ function Laids({ project, laid }: { project: Project; laid: Laid[] }) {
 
 /** One thing of a project, by its key, drawn as it always was, with what can be done with it at its line's end for whoever may arrange the project. */
 function Thing({ project, thing }: { project: Project; thing: string }) {
+  // The line of a tree of tables has its menu in its own row, over what it unfolds.
+  const tree = treeAt(project, thing);
+  if (tree) {
+    const more = mayArrange() && <More label={`${thingCalled(project, thing)}: more`} items={() => thingLines(project, thing)} />;
+    return <Tree project={project} thing={thing} tree={tree} more={more} />;
+  }
   const line = <Line project={project} thing={thing} />;
   // The Repo folds, and its menu is its own line's (`more`).
   if (thing === 'repo' || !mayArrange()) return line;
@@ -138,8 +146,28 @@ function Lined({ project, thing, line }: { project: Project; thing: string; line
   );
 }
 
+/** The table at the top of a tree of tables (`related.ts`) that the thing `thing` is the line of, where it is one. */
+function treeAt(project: Project, thing: string): Collection | null {
+  if (!thing.startsWith('table:') && !thing.startsWith('library:')) return null;
+  const name = thing.slice(thing.indexOf(':') + 1);
+  const listed = listedOf(project.id);
+  const top = listed.find((one) => one.name === name);
+  return top && underOf(name, listed).length > 0 ? top : null;
+}
+
+/** A table or library that others hang under, by what their records name: the line of their one tree, called by what keeps them together where something does. */
+function Tree({ project, thing, tree, more }: { project: Project; thing: string; tree: Collection; more: ComponentChildren }) {
+  const found = useContext(Sought);
+  if (!shows(found, ofProject.thing(project.id, thing))) return null;
+  const kind = thing.startsWith('table:') ? 'table' : 'library';
+  const label = thingShown(project.id, thing) ?? treeCalled(tree.name, listedOf(project.id)) ?? (kind === 'table' ? tableOf(project.id, tree.name) : said(project.id, thing));
+  return <RelatedTree project={project} top={tree} label={label} tab={{ kind, project: project.id, name: tree.name }} place={thing} more={more} />;
+}
+
 /** What a thing's line says, for what its menu is called: what somebody named it, else what it always said. */
 function thingCalled(project: Project, thing: string): string {
+  const tree = treeAt(project, thing);
+  if (tree) return thingShown(project.id, thing) ?? treeCalled(tree.name, listedOf(project.id)) ?? said(project.id, thing);
   if (thing.startsWith('table:')) return tableOf(project.id, thing.slice('table:'.length));
   return said(project.id, thing);
 }

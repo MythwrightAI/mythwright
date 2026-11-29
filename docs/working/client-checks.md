@@ -167,7 +167,8 @@ part of itself; that one is not run alone.
 
 ### Tables, board and records
 
-- `records.mjs`: a card naming a record of another table; a tick cell's width.
+- `records.mjs`: a card naming a record of another table, chosen in the picker and opened from
+  its cell; a tick cell's width.
 - `icons.mjs`: choosing a table column's icon, kept for everybody.
 - `headed.mjs`: a column head's one button and menu: hold, gather, figures, freeze, hide, move,
   sort; runs `widths.mjs`.
@@ -182,6 +183,9 @@ part of itself; that one is not run alone.
 - `ordered.mjs`: a board's cards by what comes first, bands by feature and label, labels'
   colours, a label picked in a card's drawer from those already on the board's cards.
 - `nested.mjs`: notes by period, each table naming the one above; private days.
+- `notestree.mjs`: the same notes as one Notes tree in the side panel, opened down to a day, its
+  boxes; a week written under a month with its `+`; a day's properties opening its week and
+  moving it to another; no days for a key kept from them.
 - `slid.mjs`: a card moved from a terminal slides to its column; when nothing slides.
 - `review.mjs`: a card sent back from review; who said each thing with their picture; the drawer
   edge; one sent back as often as its stage allows given one more round.

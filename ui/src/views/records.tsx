@@ -121,7 +121,7 @@ export function One({ project, name, row, back, closed, closedFor, at }: { proje
         {/* A document and a mockup have addresses of their own, as files; a card is its board's. */}
         {table.store !== 'documents' && table.store !== 'mockups' && name !== 'board' && <RowLink project={project} name={name} id={row.id} />}
       </div>
-      <Whole row={row} fields={columnsOf(table.fields)} groups={table.groups} people={people} named={named} what={rowWords(table).one} onDone={back ?? (() => (drawer.value = null))} closed={closed} closedFor={closedFor} kept={closedWhy(table)} at={at} />
+      <Whole project={project} row={row} fields={columnsOf(table.fields)} groups={table.groups} people={people} named={named} what={rowWords(table).one} onDone={back ?? (() => (drawer.value = null))} closed={closed} closedFor={closedFor} kept={closedWhy(table)} at={at} />
     </>
   );
 }
@@ -242,6 +242,7 @@ export function RecordsView({ project, name, aside }: { project: string; name: s
           </div>
           <Whole
             key={row.id}
+            project={project}
             row={row}
             fields={fields}
             groups={table.groups}
@@ -363,8 +364,8 @@ export function RecordsView({ project, name, aside }: { project: string; name: s
  * table, and would follow every letter. What is shown once it is saved
  * or taken away is whoever opened it to say (`onDone`).
  */
-function Whole(props: { row: Row; fields: Field[]; groups?: Group[] | null; people: Person[]; named: Named; what: string; onDone: () => void; closed?: string | null; closedFor?: (field: Field) => string | null; kept?: string | null; at?: number }) {
-  const { row, fields, groups, people, named, what, onDone, closed, closedFor } = props;
+function Whole(props: { project: string; row: Row; fields: Field[]; groups?: Group[] | null; people: Person[]; named: Named; what: string; onDone: () => void; closed?: string | null; closedFor?: (field: Field) => string | null; kept?: string | null; at?: number }) {
+  const { project, row, fields, groups, people, named, what, onDone, closed, closedFor } = props;
   // Where its table's rows are written only by what keeps it (`byhand.ts`), every field is read and none is changed
   // here, and it is still taken away by whoever may: that is tidying, not writing.
   const kept = props.kept ?? null;
@@ -417,6 +418,7 @@ function Whole(props: { row: Row; fields: Field[]; groups?: Group[] | null; peop
               const input = (
                 <FieldInput
                   key={field.name}
+                  project={project}
                   field={field}
                   value={field.name in changed ? changed[field.name] : row.data[field.name]}
                   people={people}

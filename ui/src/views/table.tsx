@@ -13,13 +13,14 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { touched } from '../phone.ts';
 import { isScopes } from '../scopes.ts';
 import { Select } from '../select.tsx';
-import { choosable, dayOf, dayString, heading, idsOf, nameable, named, namedAll, nothingSaid, offeredBy, said, sorted, titleField, weeksOf } from '../table.ts';
+import { choosable, dayOf, dayString, heading, idsOf, named, namedAll, nothingSaid, offeredBy, said, sorted, titleField, weeksOf } from '../table.ts';
 import type { Field, Group, Named, Row } from '../table.ts';
 import { classes } from '../util.ts';
 import { worn } from '../clock.ts';
 import { zoned } from '../zoned.ts';
 import { Scopes } from './scopes.tsx';
 import { Tag } from './tag.tsx';
+import { RelationLinks, RelationPick } from './relation.tsx';
 
 /** Someone an `actor` field can hold: what is kept, and what they are called. */
 export interface Person {
@@ -214,16 +215,26 @@ export function Editing({ field, value, people, others, self, onDone }: { field:
     );
   }
   if (field.kind === 'record') {
+    // Chosen by typing some of what it is called (`relation.tsx`): one press, then away.
     return (
-      <div class="cell-edit" ref={box}>
-        <select value={said(value)} aria-label={heading(field)} onChange={(event) => done(event.currentTarget.value || null)} onBlur={() => done()} onKeyDown={(event) => event.key === 'Escape' && done()}>
-          <option value="">nothing</option>
-          {nameable(field, value, others ?? {}, self).map((one) => (
-            <option key={one.value} value={one.value}>
-              {one.name}
-            </option>
-          ))}
-        </select>
+      <div
+        class="cell-edit"
+        ref={box}
+        onFocusOut={(event) => {
+          if (!box.current?.contains(event.relatedTarget as Node | null)) done(kept.current);
+        }}
+      >
+        <RelationPick
+          field={field}
+          value={value}
+          others={others ?? {}}
+          self={self}
+          label={heading(field)}
+          focused
+          onChange={(next) => {
+            kept.current = next;
+          }}
+        />
       </div>
     );
   }
@@ -269,7 +280,7 @@ export function Editing({ field, value, people, others, self, onDone }: { field:
  * is pressed and then left, this stays open among the others until the
  * form is saved, and says each change as it is made.
  */
-export function FieldInput({ field, value, people, others, self, onChange }: { field: Field; value: unknown; people: Person[]; others?: Named; self?: string; onChange: (next: unknown) => void }) {
+export function FieldInput({ project, field, value, people, others, self, onChange }: { project?: string; field: Field; value: unknown; people: Person[]; others?: Named; self?: string; onChange: (next: unknown) => void }) {
   const name = heading(field);
   if (isScopes(field)) {
     // A list of scopes is read and filled by area, as it is in a table's cell.
@@ -290,10 +301,19 @@ export function FieldInput({ field, value, people, others, self, onChange }: { f
       </label>
     );
   }
-  if (field.kind === 'choice' || field.kind === 'actor' || field.kind === 'record') {
+  if (field.kind === 'record' || field.kind === 'records') {
+    // What it names, each opening what it names, and chosen from that table by typing (`relation.tsx`).
+    return (
+      <div class="field-many field-relation">
+        <span>{name}</span>
+        {project && <RelationLinks project={project} field={field} value={value} others={others ?? {}} there />}
+        <RelationPick field={field} value={value} others={others ?? {}} self={self} label={name} onChange={onChange} />
+      </div>
+    );
+  }
+  if (field.kind === 'choice' || field.kind === 'actor') {
     const now = value ? String(value) : '';
-    const options: { value: string; name: string }[] =
-      field.kind === 'choice' ? field.of.map((one) => ({ value: one, name: one })) : field.kind === 'actor' ? people : nameable(field, value, others ?? {}, self);
+    const options: { value: string; name: string }[] = field.kind === 'choice' ? field.of.map((one) => ({ value: one, name: one })) : people;
     return (
       <label>
         {name}
@@ -315,22 +335,6 @@ export function FieldInput({ field, value, people, others, self, onChange }: { f
       <div class="field-many">
         <span>{name}</span>
         <Select label={name} chosen={now ? [now] : []} options={offeredBy(field)} makes clears onChange={(next) => onChange(next[0] === undefined ? '' : String(next[0]))} />
-      </div>
-    );
-  }
-  if (field.kind === 'records') {
-    const from = choosable(field, value, others ?? {}, self);
-    const held = idsOf(value);
-    return (
-      <div class="field-many">
-        <span>{name}</span>
-        <Select
-          label={name}
-          chosen={from.filter((one) => held.includes(one.id)).map((one) => one.name)}
-          options={from.map((one) => one.name)}
-          many
-          onChange={(next) => onChange(from.filter((one) => next.map(String).includes(one.name)).map((one) => one.id))}
-        />
       </div>
     );
   }

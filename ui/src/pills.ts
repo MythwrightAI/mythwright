@@ -31,6 +31,17 @@ export function begin(chosen: Item[], others: Item[] = []): Picked {
   return { options: [...chosen, ...others.filter((one) => !has(chosen, one))], chosen: [...chosen] };
 }
 
+/**
+ * The options as they are offered now, where what is offered changed while
+ * the field is open (a record of the table a relation names written
+ * meanwhile): one new is put after the rest, one no longer offered is let
+ * go unless it is chosen, and what was chosen, and the order, stay.
+ */
+export function offeredNow(picked: Picked, others: Item[]): Picked {
+  const kept = picked.options.filter((one) => has(picked.chosen, one) || has(others, one));
+  return { options: [...kept, ...others.filter((one) => !has(kept, one))], chosen: picked.chosen };
+}
+
 /** What is chosen, in the order of the options. */
 export function value(picked: Picked): Item[] {
   return picked.options.filter((one) => has(picked.chosen, one));
