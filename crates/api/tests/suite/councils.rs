@@ -68,8 +68,8 @@ async fn what_a_row_lays_after_the_review_is_done_once_the_card_is_approved_befo
     // goes through itself, each thing called once.
     assert!(kept(&rig, "stage.came").await.is_empty());
     let lists = kept(&rig, "instance.started").await;
-    assert_eq!(lists.iter().filter(|event| event.data["behaviour"] == "std/segments").count(), 0);
-    let things = |name: &str| lists.iter().filter(|event| event.data["behaviour"] == name).count();
+    assert_eq!(lists.iter().filter(|event| event.data["blueprint"] == "std/segments").count(), 0);
+    let things = |name: &str| lists.iter().filter(|event| event.data["blueprint"] == name).count();
     assert_eq!(things("std/run@9"), 2, "{lists:?}");
 }
 
@@ -203,7 +203,7 @@ async fn a_persons_sign_off_is_a_row_that_names_a_blueprint_of_the_projects_own_
     // Approved, it waits where it is for a person, and nothing is merged.
     rig.event("instance.started", move |event| {
         event.seq > reviewed
-            && crate::bare(event.data["behaviour"].as_str().unwrap_or_default()) == "sign-off"
+            && crate::bare(event.data["blueprint"].as_str().unwrap_or_default()) == "sign-off"
     })
     .await;
     assert_eq!(given(&rig, "shop-reviewer-1").await.len(), 1);
@@ -257,7 +257,7 @@ async fn a_stage_that_names_its_own_review_has_its_cards_reviewed_by_that_while_
                 .clone();
             reviews.push(format!(
                 "{} in {}",
-                crate::bare(one["behaviour"].as_str().unwrap()),
+                crate::bare(one["blueprint"].as_str().unwrap()),
                 one["params"]["stage"]
             ));
         }

@@ -192,8 +192,8 @@ fn what_the_daemon_measured_of_itself_is_counted_a_card_leaving_out_what_waits_o
     summary.merge_rate = 1.0;
     let runs = Json::read(
         r#"{"series": [
-            {"labels": {"behaviour": "std/pool", "flow": "asked"}, "total": {"sum": 60000, "count": 240, "avg": 250}},
-            {"labels": {"behaviour": "std/working", "flow": "begun"}, "total": {"sum": 108000, "count": 120, "avg": 900}}
+            {"labels": {"blueprint": "std/pool", "flow": "asked"}, "total": {"sum": 60000, "count": 240, "avg": 250}},
+            {"labels": {"blueprint": "std/working", "flow": "begun"}, "total": {"sum": 108000, "count": 120, "avg": 900}}
         ]}"#,
     )
     .unwrap();

@@ -1,7 +1,7 @@
 // std/mockups: a project's mockups, pages made to try an idea with.
 //
 // What the blueprint of the same name did (`blueprints/std/mockups.bp`,
-// version 1), as a behaviour of one decision: the mockups are declared, as
+// version 1), as a blueprint of one decision: the mockups are declared, as
 // a row of the project's tables (`collection.ensure`), from what is said
 // below. A mockup is a folder of plain web files in the folder said
 // (`mockups`, unless another is said): it is one for holding a file called

@@ -11,7 +11,7 @@
 // It keeps nothing as it goes: begun again, it finds its place there, its
 // agent's turn by its asking, and what was committed committed.
 //
-// What `blueprints/std/entry.bp` did, as a behaviour.
+// What `blueprints/std/entry.bp` did, as a blueprint.
 
 var meta = {
   name: "std/entry",
@@ -107,7 +107,7 @@ function next(view) {
   };
   var finishing = about.finishing || {};
   for (var name in finishing) given[name] = finishing[name];
-  var work = steps.need("work", "call", { behaviour: "std/work", as: "work-" + about.way, with: given });
+  var work = steps.need("work", "call", { blueprint: "std/work", as: "work-" + about.way, with: given });
   if (!work) return failed(steps);
   var kept = steps.need("kept", "place.keep", {
     item: about.key, dir: made.dir, by: or(work.by, ""), message: about.item + ": " + about.way, unkept_ok: true,

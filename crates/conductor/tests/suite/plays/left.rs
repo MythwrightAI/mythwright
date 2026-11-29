@@ -150,7 +150,7 @@ fn tree(view: &View, older_hears: bool) -> Value {
         return json!({ "end": "done" });
     }
     let start =
-        |named: &str| one(named, "start", json!({ "behaviour": format!("test/{named}"), "as": named }));
+        |named: &str| one(named, "start", json!({ "blueprint": format!("test/{named}"), "as": named }));
     let (first, second) = if older_hears { ("tree-hears", "tree-says") } else { ("tree-says", "tree-hears") };
     staged(view, &[vec![start(first)], vec![start(second)]], json!({ "end": "done" }))
 }

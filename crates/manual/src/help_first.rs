@@ -119,7 +119,7 @@ runs for themselves, here or on another machine, that works with this
 command. It has a slot like any agent: a name, listed with the others, a
 project, what it may ask. So what it does says `agent:<name>` did it, and a
 card can be given to it. The factory starts nothing for it and gives it no
-work: nothing is asked of it by a behaviour, a role or a message that names
+work: nothing is asked of it by a blueprint, a role or a message that names
 it. What names it, and a conversation written to it, is put in its inbox
 (`{cli} help inbox`), and in a channel kept to its members it is as a
 person is: it reads what it is in. It takes work up itself:

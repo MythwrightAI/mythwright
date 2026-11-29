@@ -189,7 +189,7 @@ pub async fn device(client: &Client, args: &Args) -> Result<(), String> {
             show(client, &joined, || {
                 let hub = &joined["hub"];
                 format!(
-                    "joined the fleet at {} ({}); this device now does what that hub's behaviours send it{}\n\
+                    "joined the fleet at {} ({}); this device now does what that hub's blueprints send it{}\n\
                      What crosses between the two is sealed, and this device holds the hub to that key from now on.",
                     text(hub, "url"),
                     text(hub, "id"),

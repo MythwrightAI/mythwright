@@ -23,7 +23,7 @@ async fn rig() -> Rig {
 /// `std/role` applied for reviewers, so many of them.
 fn reviewers(count: i64) -> Value {
     json!({
-        "behaviour": "std/role", "project": "shop", "key": "reviewers", "wait": true,
+        "blueprint": "std/role", "project": "shop", "key": "reviewers", "wait": true,
         "params": {
             "role": "reviewer", "count": count, "adapter": "echo", "permission": "read",
             "instructions": "You review changes. You change nothing yourself.",
@@ -105,7 +105,7 @@ async fn work_is_given_to_a_role_and_goes_to_one_of_its_agents_and_a_role_nobody
     rig.send("/api/apply", reviewers(2)).await;
     // Another role beside it, and an agent in none.
     let workers = json!({
-        "behaviour": "std/role", "project": "shop", "key": "workers", "wait": true,
+        "blueprint": "std/role", "project": "shop", "key": "workers", "wait": true,
         "params": { "role": "worker", "count": 1, "adapter": "echo" },
     });
     rig.send("/api/apply", workers).await;

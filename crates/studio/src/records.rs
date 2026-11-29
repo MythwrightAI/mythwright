@@ -686,12 +686,12 @@ fn unkept(collection: &Collection) -> String {
     let (name, project) = (&collection.name, &collection.project);
     let how = if collection.name == BOARD {
         format!(
-            "This board was made before cards could be spoken on: apply its behaviour again (`{} apply std/board --project {project}`, or the project's own)",
+            "This board was made before cards could be spoken on: apply its blueprint again (`{} apply std/board --project {project}`, or the project's own)",
             brand::CLI
         )
     } else {
         format!(
-            "The behaviour that declares `{name}` must count `{COMMENTED}` in its `history` (`{COMMENTED}: \"{{actor}} said: {{body}}\"`), and be applied again"
+            "The blueprint that declares `{name}` must count `{COMMENTED}` in its `history` (`{COMMENTED}: \"{{actor}} said: {{body}}\"`), and be applied again"
         )
     };
     format!(

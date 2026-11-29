@@ -87,7 +87,7 @@ impl Scenario for RuleChanged {
         let gate = at.join("hold-gates");
         crate::hold(&gate);
         let router = crate::rerouted::router("to-done", "done");
-        let loaded = rig.send("/api/behaviours", json!({ "source": router, "file": "to-done.js" })).await;
+        let loaded = rig.send("/api/blueprints", json!({ "source": router, "file": "to-done.js" })).await;
         assert_eq!(loaded["name"], "to-done", "{loaded}");
         let project = rig.send("/api/projects", json!({ "name": "Shop" })).await;
         let dir = PathBuf::from(project["path"].as_str().unwrap());
@@ -96,7 +96,7 @@ impl Scenario for RuleChanged {
         crate::lanes::git(&dir, &["config", "user.email", "ada@example.com"]);
         crate::lanes::git(&dir, &["commit", "--quiet", "--allow-empty", "-m", "first"]);
         let columns = ["draft", "ready", "doing", "c", "b", "a", "done"];
-        let board = json!({ "behaviour": "std/board", "project": "shop", "params": { "columns": columns }, "wait": true });
+        let board = json!({ "blueprint": "std/board", "project": "shop", "params": { "columns": columns }, "wait": true });
         let applied = rig.send("/api/apply", board).await;
         assert_eq!(applied["finished"]["status"], "ok", "{applied}");
         let stages = self.rows(&crate::rerouted::held_gates(&gate));
@@ -149,7 +149,7 @@ impl Scenario for RuleChanged {
             (1, Held::Kept) => event.topic == "stage.taken" && event.data["stage"] == "c",
             (1, _) => {
                 event.topic == "run.finished"
-                    && event.data["behaviour"].as_str().is_some_and(|one| one.starts_with("std/reroute@"))
+                    && event.data["blueprint"].as_str().is_some_and(|one| one.starts_with("std/reroute@"))
             }
             (_, Held::Kept) => true,
             (_, _) => tidied(play) == 1,

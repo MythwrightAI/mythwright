@@ -66,7 +66,7 @@ async fn write(journal: &Journal, at: String, kept: Value, said: Value, source: 
     journal
         .write(move |writing| {
             writing.keep(FILES, &at, &kept)?;
-            writing.say("behaviour.refused", source, said).map(|_| ())
+            writing.say("blueprint.refused", source, said).map(|_| ())
         })
         .await
         .map(|_| ())

@@ -59,7 +59,7 @@ async fn played(rig: &Rig, title: &str) -> String {
 async fn keys_worked_with(rig: &Rig) -> Vec<Value> {
     let query = journal::EventQuery { topics: "instance.started".into(), limit: 1000, ..Default::default() };
     let mut keys = Vec::new();
-    for event in rig.said(query).await.iter().filter(|event| event.data["behaviour"] == "std/work@12") {
+    for event in rig.said(query).await.iter().filter(|event| event.data["blueprint"] == "std/work@12") {
         let id = event.source.instance.clone().unwrap();
         keys.push(rig.read(&format!("/api/instances/{id}")).await["instance"]["params"]["key"].clone());
     }
@@ -126,7 +126,7 @@ async fn a_row_of_segments_says_nothing_in_with_that_its_stage_says_of_itself_su
     // It is a row standing in for its stage, which is so whoever wrote it:
     // the card is left for a person, saying why.
     let line = "Keyed says `key` in `with`, which its stage says of itself: a row says what more its own \
-                behaviour is handed, and not what its stage, or the fleet over it, says";
+                blueprint is handed, and not what its stage, or the fleet over it, says";
     let all = reported(&rig).await;
     assert!(all.contains(&id) && all.contains(line), "{all}");
 }

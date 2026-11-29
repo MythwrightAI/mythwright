@@ -45,7 +45,7 @@ async fn segments_of(rig: &Rig, id: &str) -> Vec<(String, String)> {
         .filter(|event| event.data["key"].as_str().is_some_and(|key| key.starts_with(&its)))
         .map(|event| {
             let text = |name: &str| event.data[name].as_str().unwrap().to_string();
-            (text("key"), text("behaviour"))
+            (text("key"), text("blueprint"))
         })
         .collect()
 }

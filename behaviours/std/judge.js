@@ -17,7 +17,7 @@
 // enough. Asked again after a restart, each is given the turn it had.
 //
 // What `blueprints/std/judge.bp`, `std/judge-seat` and `std/judge-talk`
-// did, as one behaviour.
+// did, as one blueprint.
 
 var meta = {
   name: "std/judge",

@@ -45,6 +45,7 @@ pub const DEFAULT: &str = "conductor";
 /// Which step of which behaviour said a message, for one a behaviour said.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct SaidBy {
+    #[serde(rename = "blueprint", alias = "behaviour")]
     pub behaviour: String,
     pub instance: String,
     pub run: String,

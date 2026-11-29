@@ -4,14 +4,14 @@
 #
 # Nothing in the application knows this service or its program. Everything
 # about them is in this package: the actions below say each way the program
-# is run, the behaviours after them (in `behaviours/`) do those actions,
+# is run, the blueprints after them (in `blueprints/`) do those actions,
 # and the application is told only that a package brought actions and
-# behaviours.
+# blueprints.
 #
 # The application's side is general. A lane that has sent its branch to the
 # repository's remote says so, as an event of its card (`card.pushed`, with
 # the card, the project, the branch, the remote and the card's title). The
-# behaviour here hears that for one project, and opens a pull request for
+# blueprint here hears that for one project, and opens a pull request for
 # the branch unless it has one. A card that is sent back from review and
 # pushed again needs nothing done: what is pushed to a branch is in its
 # pull request already.
@@ -22,7 +22,7 @@ description: Open a pull request on GitHub for each branch a project's lanes sen
 # The program its actions run: GitHub's own command-line tool. It has to be
 # installed on the daemon's device, and to act as somebody at GitHub: as
 # whoever runs the daemon, signed in there, or as a key the factory keeps
-# (`key` of the behaviours below), which is a bot's account or an
+# (`key` of the blueprints below), which is a bot's account or an
 # application's and says what it may do.
 program: gh
 install: "Get it from https://cli.github.com, and sign in with `gh auth login`, as whoever runs the daemon; or hand it a key the factory keeps (`key`)."
@@ -96,7 +96,7 @@ actions:
     out:
       url: ${ trim(answer) }
 
-  # Issues: what the behaviour `issues` below asks of the program, each a
+  # Issues: what the blueprint `issues` below asks of the program, each a
   # way it is run. What is read of an issue is read whole each time, as it
   # is at that moment, and never taken from what a call said of it.
   repository:
@@ -425,7 +425,7 @@ actions:
       rows: ${ answer }
     repeatable: true
 
-  # What a project's Git table holds of a piece of work (the behaviour
+  # What a project's Git table holds of a piece of work (the blueprint
   # `work`, below): the pull request of one branch as it stands, with its
   # commits, its checks, what was decided of it and the issues it closes.
   # Nothing is changed by it.
@@ -508,12 +508,12 @@ repository:
 
 # What opens the pull requests, keeps the cards in step with the issues and
 # keeps the Git table, written as JavaScript in this package's
-# `behaviours/` folder: each `next(view)` decides the actions above and the
+# `blueprints/` folder: each `next(view)` decides the actions above and the
 # factory's own, a step at a time, and is what is applied by the name
 # (`github/issues`). Read one, copy it and load your own under a name of
-# yours (`mw behaviour load`) to have it do otherwise.
-behaviours:
-  pull-requests: behaviours/pull-requests.js
-  issues: behaviours/issues.js
-  issues-timer: behaviours/issues-timer.js
-  work: behaviours/work.js
+# yours (`mw blueprint load`) to have it do otherwise.
+blueprints:
+  pull-requests: blueprints/pull-requests.js
+  issues: blueprints/issues.js
+  issues-timer: blueprints/issues-timer.js
+  work: blueprints/work.js

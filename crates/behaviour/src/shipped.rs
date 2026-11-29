@@ -35,7 +35,7 @@ impl Behaviours for Shipped {
     /// latest, by number where versions are numbers.
     fn find(&self, name: &str, version: Option<&str>) -> Result<Arc<dyn Behaviour>, String> {
         let Some(versions) = self.by_name.get(name) else {
-            return Err(format!("there is no behaviour called `{name}`"));
+            return Err(format!("there is no blueprint called `{name}`"));
         };
         let found = match version {
             Some(version) => versions.get(version),
@@ -47,7 +47,7 @@ impl Behaviours for Shipped {
         found.cloned().ok_or_else(|| {
             let there: Vec<&str> = versions.keys().map(String::as_str).collect();
             format!(
-                "there is no version {} of the behaviour `{name}`; there is {}",
+                "there is no version {} of the blueprint `{name}`; there is {}",
                 version.unwrap_or_default(),
                 there.join(", ")
             )
@@ -76,13 +76,13 @@ impl Among {
         for one in &self.0 {
             match found(one.as_ref()) {
                 Ok(found) => return Ok(found),
-                Err(said) if !said.contains("no behaviour called") => why = Some(said),
+                Err(said) if !said.contains("no blueprint called") => why = Some(said),
                 Err(said) => {
                     why.get_or_insert(said);
                 }
             }
         }
-        Err(why.unwrap_or_else(|| format!("there is no behaviour called `{name}`")))
+        Err(why.unwrap_or_else(|| format!("there is no blueprint called `{name}`")))
     }
 }
 

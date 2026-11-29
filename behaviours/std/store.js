@@ -3,12 +3,12 @@
 // is the SQLite case: the database is one file, made if it is not there
 // (`store init`), served by the product's own command line (`store
 // serve`) in a slot of its own (`std/slot`, replaced at once: a new
-// version serves the same file). Another database is another behaviour
+// version serves the same file). Another database is another blueprint
 // of this shape, and nothing in the application changes for it: copy
 // this file and change what it does. Stopping it stops the service; the
 // file, and what is in it, stays.
 //
-// What `blueprints/std/store.bp` did, as a behaviour.
+// What `blueprints/std/store.bp` did, as a blueprint.
 
 var meta = {
   name: "std/store",
@@ -69,7 +69,7 @@ function next(view) {
   // The database, made if it is not there. The file is one argument of
   // the command and no part of it, so that no name anyone gives it is run.
   if (!steps.need("create", "shell", { cli: ["store", "init", "--db", file] })) return steps.answer();
-  var hosted = steps.need("host", "call", { behaviour: "std/slot", as: "slot", with: {
+  var hosted = steps.need("host", "call", { blueprint: "std/slot", as: "slot", with: {
     name: service,
     listen: about.port,
     rollout: "replace",

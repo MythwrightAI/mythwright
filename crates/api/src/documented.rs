@@ -157,7 +157,7 @@ pub(crate) fn register(registry: &mut Registry, studio: Studio) {
                 .filter(|project| !project.is_empty())
                 .or_else(|| cx.project().map(str::to_string))
                 .ok_or_else(|| {
-                    Error::invalid("which project? give `project`, or apply this behaviour within one")
+                    Error::invalid("which project? give `project`, or apply this blueprint within one")
                 })?;
             let to = said("to").unwrap_or_default();
             Ok(export(&studio, cx.engine().registry(), &project, &to, cx.principal()).await?)

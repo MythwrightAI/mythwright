@@ -94,7 +94,7 @@ async fn handed_rows(rig: &crate::Rig, rows: usize) {
             let all = listed["instances"].as_array().cloned().unwrap_or_default();
             let of_stages: Vec<&serde_json::Value> = all
                 .iter()
-                .filter(|one| stages.contains(&one["behaviour"].as_str().unwrap_or_default()))
+                .filter(|one| stages.contains(&one["blueprint"].as_str().unwrap_or_default()))
                 .collect();
             let handed =
                 |one: &&serde_json::Value| one["params"]["segments"].as_array().map_or(0, Vec::len) == rows;

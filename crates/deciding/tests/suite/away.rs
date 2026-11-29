@@ -138,7 +138,7 @@ fn an_item_taken_out_of_its_agents_hands_is_taken_up_where_it_was_left_when_it_c
     let again = round(back_in("doing", &["backlog", "user", "", "8"]));
     assert_eq!((again.resumed, again.back, again.note.as_str()), (true, false, ""));
     // Put back in hand by a stage that looked at it and sent it back: it is sent back, with what was said.
-    let again = round(back_in("doing", &["review", "behaviour", "The total is wrong.", "9"]));
+    let again = round(back_in("doing", &["review", "blueprint", "The total is wrong.", "9"]));
     assert_eq!((again.resumed, again.back, again.note.as_str()), (false, true, "The total is wrong."));
     // Still away: nothing.
     assert_eq!(turn(&back_in("backlog", &["doing", "user", "", "6"])).unwrap(), TurnCame::Gone);
@@ -171,7 +171,7 @@ fn whether_somebody_moved_an_item_since_its_round_was_told_of_it_is_said_by_its_
         heard: Some(4),
     };
     let cases = [
-        ("in hand as the round took it", at("doing", &["ready", "behaviour", "", "5"]), false),
+        ("in hand as the round took it", at("doing", &["ready", "blueprint", "", "5"]), false),
         ("moved away by somebody", at("draft", &["doing", "user", "", "6"]), true),
         ("moved to done", at("done", &["doing", "user", "", "6"]), true),
         ("moved back to where it waits", at("ready", &["doing", "user", "", "6"]), true),

@@ -204,12 +204,12 @@ async fn say_deploy(
 ) -> ApiResult<Json<Value>> {
     super::environments::may_change(&who)?;
     app.studio.projects.get(&id).await?;
-    let behaviour = match body.get("behaviour") {
-        None => return Err(Error::invalid("`behaviour` is needed: its name, or null for none").into()),
+    let behaviour = match body.get("blueprint") {
+        None => return Err(Error::invalid("`blueprint` is needed: its name, or null for none").into()),
         Some(Value::Null) => None,
         Some(Value::String(said)) if said.trim().is_empty() => None,
         Some(Value::String(said)) => Some(said.trim().to_string()),
-        Some(_) => return Err(Error::invalid("`behaviour` is a behaviour's name, or null for none").into()),
+        Some(_) => return Err(Error::invalid("`blueprint` is a blueprint's name, or null for none").into()),
     };
     if let Some(behaviour) = &behaviour {
         if let Some(why) = conductor::environs::deploy_refused(behaviour) {
@@ -217,7 +217,7 @@ async fn say_deploy(
         }
         if app.engine.behaviour_params(behaviour).is_none() {
             return Err(Error::not_found(format!(
-                "there is no behaviour `{behaviour}` for `{id}`: load one of your own (`{} behaviour load`), \
+                "there is no blueprint `{behaviour}` for `{id}`: load one of your own (`{} blueprint load`), \
                  or name one that ships",
                 brand::CLI
             ))
@@ -248,8 +248,8 @@ async fn run(
     let environment = app.engine.environment_of(&id, &name).await?.ok_or_else(|| missing(&id, &name))?;
     let Some(behaviour) = environment.deploy.clone() else {
         return Err(Error::invalid(format!(
-            "`{name}` says no behaviour it is loaded by, so there is nothing to run: `{} project environment {id} \
-             {name} deploy <behaviour>` says one",
+            "`{name}` says no blueprint it is loaded by, so there is nothing to run: `{} project environment {id} \
+             {name} deploy <blueprint>` says one",
             brand::CLI
         ))
         .into());
@@ -272,8 +272,8 @@ async fn run(
         .behaviour_params(&behaviour)
         .ok_or_else(|| {
             Error::not_found(format!(
-                "there is no behaviour `{behaviour}` for `{id}` any more, which `{name}` says it is loaded by: \
-                 load it again, or say another (`{} project environment {id} {name} deploy <behaviour>`)",
+                "there is no blueprint `{behaviour}` for `{id}` any more, which `{name}` says it is loaded by: \
+                 load it again, or say another (`{} project environment {id} {name} deploy <blueprint>`)",
                 brand::CLI
             ))
         })?
@@ -320,7 +320,7 @@ async fn run(
     let shown = with_ran(&app, &who, &id, under.as_ref(), shown).await;
     // Which instance that is, as everything that names one says it.
     let mut applied = json!(applied);
-    (applied["behaviour"], applied["key"]) = (json!(environment.deploy), json!(key));
+    (applied["blueprint"], applied["key"]) = (json!(environment.deploy), json!(key));
     Ok(Json(json!({ "applied": applied, "environment": shown })))
 }
 
@@ -416,7 +416,7 @@ async fn newer_than_kept(app: &App, project: &str, shown: &Value) -> Option<Valu
     let key = key_of(shown["name"].as_str()?);
     let kept = &shown["ran"];
     let mut names: Vec<&str> =
-        [shown["deploy"].as_str(), kept["behaviour"].as_str()].into_iter().flatten().collect();
+        [shown["deploy"].as_str(), kept["blueprint"].as_str()].into_iter().flatten().collect();
     names.dedup();
     let mut newest: Option<conductor::InstanceInfo> = None;
     for behaviour in names {
@@ -446,7 +446,7 @@ async fn newer_than_kept(app: &App, project: &str, shown: &Value) -> Option<Valu
     Some(json!({
         "branch": param("branch"),
         "commit": param("commit"),
-        "behaviour": instance.behaviour,
+        "blueprint": instance.behaviour,
         "at": run.started,
         "by": instance.principal.actor(),
         "by_name": instance.principal.name,

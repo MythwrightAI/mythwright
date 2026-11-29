@@ -35,7 +35,7 @@ async fn store_at(rig: &Rig, port: &crate::ports::Port) -> StoreServer {
 /// Applies `std/board` to a project, as kept by the store at `database`.
 async fn board_at(rig: &Rig, project: &str, database: &str, columns: &[&str]) -> Value {
     let params = json!({ "store": "service", "database": database, "columns": columns });
-    let body = json!({ "behaviour": "std/board", "project": project, "params": params, "wait": true });
+    let body = json!({ "blueprint": "std/board", "project": project, "params": params, "wait": true });
     rig.send("/api/apply", body).await
 }
 
@@ -183,7 +183,7 @@ async fn applying_the_boards_blueprint_again_keeps_the_cards_and_does_not_move_a
     assert_eq!(in_the_file(&rig, "blog"), [], "and nothing of it went to the store");
     // Nor the other way.
     let params = json!({ "store": "local", "columns": COLUMNS });
-    let body = json!({ "behaviour": "std/board", "project": "shop", "params": params, "wait": true });
+    let body = json!({ "blueprint": "std/board", "project": "shop", "params": params, "wait": true });
     let refused = rig.send("/api/apply", body).await;
     assert!(
         refused["finished"]["error"]
@@ -285,7 +285,7 @@ async fn a_store_that_is_started_somewhere_else_is_found_by_saying_its_address_a
 
     // An address is of a store service, and is not said of a board kept elsewhere.
     let params = json!({ "store": "service", "database": "cards.db", "columns": COLUMNS });
-    let body = json!({ "behaviour": "std/board", "project": "shop", "params": params, "wait": true });
+    let body = json!({ "blueprint": "std/board", "project": "shop", "params": params, "wait": true });
     let refused = rig.send("/api/apply", body).await;
     assert!(
         refused["finished"]["error"]
@@ -297,7 +297,7 @@ async fn a_store_that_is_started_somewhere_else_is_found_by_saying_its_address_a
     );
     rig.send("/api/projects", json!({ "name": "Blog" })).await;
     let params = json!({ "database": store.url() });
-    let body = json!({ "behaviour": "std/board", "project": "blog", "params": params, "wait": true });
+    let body = json!({ "blueprint": "std/board", "project": "blog", "params": params, "wait": true });
     let refused = rig.send("/api/apply", body).await;
     assert!(
         refused["finished"]["error"].as_str().unwrap().contains("say `store: service`, or leave `at` out"),

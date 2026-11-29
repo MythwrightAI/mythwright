@@ -173,7 +173,7 @@ fn the_watch() -> &'static Watch {
         std::thread::Builder::new()
             .name("behaviours' time".into())
             .spawn(|| watching(the_watch()))
-            .expect("a thread for the behaviours' time");
+            .expect("a thread for the blueprints' time");
         watch
     })
 }

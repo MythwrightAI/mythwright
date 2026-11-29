@@ -106,9 +106,9 @@ pub async fn run(client: &Client, args: &Args) -> Result<(), String> {
             let behaviour = match (args.word(5), none) {
                 (Some(behaviour), false) => json!(behaviour),
                 (None, true) => Value::Null,
-                _ => return Err("say the behaviour it is loaded by, or `--none` for none".to_string()),
+                _ => return Err("say the blueprint it is loaded by, or `--none` for none".to_string()),
             };
-            let body = json!({ "behaviour": behaviour });
+            let body = json!({ "blueprint": behaviour });
             client.call(Method::PUT, &format!("{at}/deploy"), Some(body)).await?["environment"].clone()
         }
         Some("approve") => {
@@ -139,7 +139,7 @@ pub async fn run(client: &Client, args: &Args) -> Result<(), String> {
                 format!(
                     "`{name}` is being loaded from `{}` ({commit}) by `{}`: its run is {} (`{} logs {}`)",
                     text(last, "branch"),
-                    text(last, "behaviour"),
+                    text(last, "blueprint"),
                     text(last, "run"),
                     brand::CLI,
                     text(last, "run"),

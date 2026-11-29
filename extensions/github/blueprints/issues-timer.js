@@ -4,7 +4,7 @@
 // `timer`, and stopped by it where it was not.
 //
 // What the blueprint of the same name did (version 1, in the manifest), as
-// a behaviour: the asking is the runner's, on a timer, and what it hears
+// a blueprint: the asking is the runner's, on a timer, and what it hears
 // when the answer is another is said to what keeps the issues in step.
 
 var meta = {

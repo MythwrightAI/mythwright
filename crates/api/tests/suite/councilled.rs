@@ -18,7 +18,7 @@ async fn argued(source: &str) -> (Rig, std::path::PathBuf) {
     let (rig, at) = rig().await;
     shop(&rig, json!({ "reviewers": 3 })).await;
     // mw behaviour load argue.js
-    let loaded = rig.send("/api/behaviours", json!({ "source": source, "file": "argue.js" })).await;
+    let loaded = rig.send("/api/blueprints", json!({ "source": source, "file": "argue.js" })).await;
     assert_eq!(loaded["name"], "argue", "{loaded}");
     let row = json!({ "title": "Argue", "stage": "review", "order": 10, "does": "argue" });
     add_row(&rig, "segments", row).await;
@@ -82,7 +82,7 @@ async fn a_council_that_throws_leaves_its_card_for_a_person_and_the_version_load
     assert_eq!(card(&rig, &id).await["status"], "review", "left where it was");
 
     // Loaded again as it should be: what begins from now on asks that.
-    rig.send("/api/behaviours", json!({ "source": ARGUE, "file": "argue.js" })).await;
+    rig.send("/api/blueprints", json!({ "source": ARGUE, "file": "argue.js" })).await;
     let next = add(&rig, "Add a shelf", &[]).await;
     move_card(&rig, &next, "ready", None).await;
     moved(&rig, &next, "done", 0).await;

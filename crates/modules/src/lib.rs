@@ -180,7 +180,7 @@ impl Loads for Loader {
             // TypeScript is read once a behaviour is written in it (the
             // design's question 3, `docs/working/behaviours.md`): until
             // then it is refused plainly.
-            Kind::TypeScript => Err("a behaviour written as TypeScript is not read here yet: write it as \
+            Kind::TypeScript => Err("a blueprint written as TypeScript is not read here yet: write it as \
                                      JavaScript, which is TypeScript with its types left out"
                 .to_string()),
             Kind::Module => abi::limited(source.as_bytes(), self.module),

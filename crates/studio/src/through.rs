@@ -71,7 +71,7 @@ impl SaidBy {
                     let began = std::time::Instant::now();
                     found = conductor::behaviour_kept(journal.db(), instance).await;
                     let took = began.elapsed().as_secs_f64() * 1000.0;
-                    journal.measure(conductor::LOOKED_UP, &[("kind", "behaviour")], took, true);
+                    journal.measure(conductor::LOOKED_UP, &[("kind", "blueprint")], took, true);
                     if found.is_some() {
                         break;
                     }

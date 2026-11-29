@@ -286,6 +286,19 @@ const SCHEMA: &[&str] = &[
     UPDATE metrics SET labels = replace(labels, 'blueprint=', 'behaviour=')
     WHERE labels LIKE '%blueprint=%';
 ",
+    "
+    -- What the factory keeps of its own in the word that says blueprint
+    -- again, now of one written in JavaScript: a value of its small
+    -- durable state that says `behaviour` (a comparison's ways, what an
+    -- environment last ran, a blueprint's meta, a setup's rows), the
+    -- label things were measured with, and what asking one was measured
+    -- as. A row that would land on one there already is left as it was.
+    UPDATE kv SET value = replace(replace(replace(replace(replace(value, '\"behaviour.loaded\"', '\"blueprint.loaded\"'), '\"behaviour.current\"', '\"blueprint.current\"'), '\"behaviour.refused\"', '\"blueprint.refused\"'), '\"behaviour.removed\"', '\"blueprint.removed\"'), '\"behaviour\"', '\"blueprint\"')
+    WHERE value LIKE '%\"behaviour%';
+    UPDATE OR IGNORE metrics SET labels = replace(labels, 'behaviour=', 'blueprint=')
+    WHERE labels LIKE '%behaviour=%';
+    UPDATE OR IGNORE metrics SET name = 'blueprint.asked' WHERE name = 'behaviour.asked';
+",
 ];
 
 /// Which of the journal's steps makes the index of when anew.

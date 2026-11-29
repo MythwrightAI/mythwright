@@ -334,7 +334,7 @@ fn what_was_left_in_hand_is_what_a_round_was_begun_for_and_said_nothing_more_of(
 
 #[test]
 fn what_was_found_left_in_hand_and_is_asked_again_is_left_only_where_nobody_has_moved_it_since() {
-    let taken = json!(["ready", "behaviour", "", "2"]);
+    let taken = json!(["ready", "blueprint", "", "2"]);
     let row = |moved: &Value, seen: Option<&Value>| {
         let mut row = json!({ "id": "shop-1", "status": "doing", "taken": "ready", "again": ["heard", "1"], "moved": moved });
         if let Some(seen) = seen {

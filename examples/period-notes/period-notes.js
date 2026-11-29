@@ -15,7 +15,7 @@
 // not as files, not found by searching, and not behind its wall. Say
 // another word with `private`, or nothing to keep them from nobody.
 //
-//   mw behaviour load examples/period-notes/period-notes.js
+//   mw blueprint load examples/period-notes/period-notes.js
 //   mw apply period-notes --project life
 //   mw record add life years title=2026 path=2026
 //   mw record add life quarters "title=2026 Q4" path=2026-q4 year=life-years:2026

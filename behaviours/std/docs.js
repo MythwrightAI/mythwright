@@ -2,7 +2,7 @@
 // a folder.
 //
 // What the blueprint of the same name did (`blueprints/std/docs.bp`,
-// version 1), as a behaviour of one decision: the library is declared, as
+// version 1), as a blueprint of one decision: the library is declared, as
 // a row of the project's tables (`collection.ensure`), from what is said
 // below. The documents are the files that end in `.md` in the folder said
 // (`docs`, unless another is said) and in the folders under it, as they

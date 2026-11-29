@@ -20,7 +20,7 @@ async fn library(rig: &Rig) {
     std::fs::create_dir_all(dir.join("docs/guides")).unwrap();
     std::fs::write(dir.join("docs/guides/install.md"), TEXT).unwrap();
     let applied =
-        rig.send("/api/apply", json!({ "behaviour": "std/docs", "project": "shop", "wait": true })).await;
+        rig.send("/api/apply", json!({ "blueprint": "std/docs", "project": "shop", "wait": true })).await;
     assert_eq!(applied["finished"]["status"], "ok", "{applied}");
 }
 

@@ -82,7 +82,7 @@ pub fn still_running(running: &Value) -> Vec<String> {
         lines.push(format!(
             "what was applied for it is still running, each with whatever it started; `{cli} stop <id>` stops one:"
         ));
-        lines.extend(applied.iter().map(|one| format!("  {}  {}", text(one, "id"), text(one, "behaviour"))));
+        lines.extend(applied.iter().map(|one| format!("  {}  {}", text(one, "id"), text(one, "blueprint"))));
     }
     match names("agents").as_slice() {
         [] => {}

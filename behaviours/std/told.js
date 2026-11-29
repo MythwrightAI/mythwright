@@ -20,7 +20,7 @@
 // inbox: then this says so once where the fleet reports, and stops.
 //
 // What the blueprint of the same name did (`blueprints/std/told.bp`,
-// version 5), as a behaviour: each of the text's handlers is one of what it
+// version 5), as a blueprint: each of the text's handlers is one of what it
 // hears, under the same name, and its steps are decided one after another
 // under the steps' names.
 

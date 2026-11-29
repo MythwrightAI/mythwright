@@ -158,7 +158,7 @@ function next(view) {{
 
 /// The version what ships under `name` is at.
 async fn shipped(rig: &Rig, name: &str) -> String {
-    let shown = rig.read(&format!("/api/behaviours/{}", name.replace('/', "%2F"))).await;
+    let shown = rig.read(&format!("/api/blueprints/{}", name.replace('/', "%2F"))).await;
     let versions = shown["versions"].as_array().unwrap();
     let ships = versions.iter().find(|one| one["shipped"] == true);
     ships.unwrap_or_else(|| panic!("nothing ships as {name}: {shown}"))["version"].as_str().unwrap().into()
@@ -193,10 +193,10 @@ async fn poked(rig: &Rig, tag: &str) -> String {
 /// Starts `name` by its name in the shop, tagged `tag`: what it runs.
 async fn begun(rig: &Rig, name: &str, tag: &str) -> String {
     let asked =
-        json!({ "behaviour": name, "project": "shop", "key": tag, "params": { "tag": tag }, "wait": false });
+        json!({ "blueprint": name, "project": "shop", "key": tag, "params": { "tag": tag }, "wait": false });
     let applied = rig.send("/api/apply", asked).await;
     let id = applied["instance"].as_str().unwrap_or_else(|| panic!("{applied}"));
-    rig.read(&format!("/api/instances/{id}")).await["instance"]["behaviour"].as_str().unwrap().to_string()
+    rig.read(&format!("/api/instances/{id}")).await["instance"]["blueprint"].as_str().unwrap().to_string()
 }
 
 /// A factory with a project `shop` and another, `till`.
@@ -245,8 +245,8 @@ async fn replaced(rig: &Rig, name: &str) {
     assert_eq!(removed["finds"]["version"], ships.as_str(), "{name}: {removed}");
     assert_eq!(finds(rig, "shop", name).await, (ships.clone(), "program".into()), "{name}");
     assert_eq!(poked(rig, "standing").await, second, "{name}");
-    let listed = rig.read("/api/projects/shop/behaviours").await;
-    let listed = listed["behaviours"].as_array().unwrap().iter().find(|one| one["name"] == name).cloned();
+    let listed = rig.read("/api/projects/shop/blueprints").await;
+    let listed = listed["blueprints"].as_array().unwrap().iter().find(|one| one["name"] == name).cloned();
     let listed = listed.unwrap_or_else(|| panic!("{name} is not listed as running in the shop"));
     assert_eq!(listed["finds"]["from"], "program", "{name}: {listed}");
     assert_eq!(listed["from"], "project", "{name}: what runs is the shop's own still: {listed}");
@@ -318,13 +318,13 @@ async fn a_text_that_shipped_and_is_no_behaviour_now_is_no_name_a_projects_own_c
         let (status, refused) = rig
             .call(
                 reqwest::Method::POST,
-                "/api/behaviours",
+                "/api/blueprints",
                 Some(&rig.token),
                 Some(json!({ "source": own(name, "own-1"), "file": "own.js", "project": "shop" })),
             )
             .await;
         assert_eq!(status, reqwest::StatusCode::BAD_REQUEST, "{name}: {refused}");
         let said = refused["error"]["message"].as_str().unwrap();
-        assert!(said.contains(&format!("`{name}` is no behaviour that ships here")), "{said}");
+        assert!(said.contains(&format!("`{name}` is no blueprint that ships here")), "{said}");
     }
 }

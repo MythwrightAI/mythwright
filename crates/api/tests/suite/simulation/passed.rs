@@ -65,7 +65,7 @@ impl Passed {
         }
         let text = |value: &Value| value.as_str().unwrap_or_default().to_string();
         if let (Some(instance), "instance.started") = (&event.source.instance, event.topic.as_str()) {
-            self.instances.insert(instance.clone(), text(&event.data["behaviour"]));
+            self.instances.insert(instance.clone(), text(&event.data["blueprint"]));
         }
         if let (Some(run), "run.started" | "run.resumed") = (&event.source.run, event.topic.as_str()) {
             self.runs.insert(run.clone(), text(&event.data["flow"]));
@@ -139,7 +139,7 @@ fn a_run_that_ends_while_a_daemon_started_again_is_caught_up_with_is_placed_as_t
         ts: 0,
         topic: topic.to_string(),
         source: kernel::Source { run: Some("run_1".into()), ..kernel::Source::instance("in_1") },
-        data: serde_json::json!({ "behaviour": "std/told", "flow": "on.waited" }),
+        data: serde_json::json!({ "blueprint": "std/told", "flow": "on.waited" }),
     };
     let mut passed = Passed::default();
     passed.instances.insert("in_1".into(), "std/told".into());

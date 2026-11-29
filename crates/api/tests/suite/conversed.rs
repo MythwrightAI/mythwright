@@ -480,9 +480,9 @@ async fn a_factory_from_before_starts_on_this_program_with_its_channels_as_they_
     // As a program from before left it: no column that says a channel is
     // a conversation, nor one that says it is archived, no documents kept
     // to hand, no mark on a message nor discussions, no word of whether
-    // a member listens or manages, and the channels' steps seven fewer
-    // (the last of them rewrites what a message from before said, which
-    // finds nothing to do again).
+    // a member listens or manages, and the channels' steps eight fewer
+    // (the last two of them rewrite what a message from before said, which
+    // find nothing to do again).
     let file = rig.dir.join("data/journal.db");
     let database = rusqlite::Connection::open(&file).unwrap();
     let steps: i64 = database
@@ -499,7 +499,7 @@ async fn a_factory_from_before_starts_on_this_program_with_its_channels_as_they_
              ALTER TABLE channels DROP COLUMN archived;
              ALTER TABLE channels DROP COLUMN conversation;
              UPDATE schema_versions SET version = {} WHERE namespace = 'channels';",
-            steps - 7
+            steps - 8
         ))
         .unwrap();
     let said = |database: &rusqlite::Connection| -> i64 {

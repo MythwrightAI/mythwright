@@ -13,7 +13,7 @@
 // test that came to a winner has its row of the list do the card's work by
 // the winner's agent.
 //
-// What `blueprints/std/ab.bp` did, as a behaviour.
+// What `blueprints/std/ab.bp` did, as a blueprint.
 
 var meta = {
   name: "std/ab",

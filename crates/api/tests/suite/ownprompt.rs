@@ -19,7 +19,7 @@ async fn write(rig: &Rig, file: &str, text: &str) {
 /// names one, and then `told`.
 async fn role(rig: &Rig, prompt: &str) -> Value {
     let role = json!({
-        "behaviour": "std/role", "project": "shop", "key": "reviewers", "wait": true, "force": true,
+        "blueprint": "std/role", "project": "shop", "key": "reviewers", "wait": true, "force": true,
         "params": {
             "role": "reviewer", "name": "shop-reviewer", "count": 1,
             "instructions": "Say what is wrong.", "prompt": prompt,

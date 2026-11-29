@@ -104,7 +104,7 @@ fn waited(play: &Play) -> usize {
 /// and taking it: what the gate stops at.
 pub(crate) fn own_or_loading(place: &Place) -> bool {
     let own = place.behaviour.split_once('@').is_some_and(|(_, version)| version.parse::<u64>().is_err());
-    own || place.topic.starts_with("behaviour.")
+    own || place.topic.starts_with("blueprint.")
         || (place.topic == "instance.updated" && place.behaviour.is_empty())
 }
 
@@ -139,14 +139,14 @@ impl Scenario for Replaced {
             // Loaded for the shop, while the first card is in hand.
             1 => {
                 let body = json!({ "source": play.note("own"), "file": "own.js", "project": "shop" });
-                asked(play, Method::POST, "/api/behaviours", body).await;
+                asked(play, Method::POST, "/api/blueprints", body).await;
                 play.notes.insert("loaded", "yes".into());
             }
             // The stage is applied again by hand once the first is through;
             // what is replaced otherwise is in effect for what begins.
             2 => {
                 if self.0 == Which::Stage {
-                    let path = "/api/projects/shop/behaviours/std%2Freviewing/take";
+                    let path = "/api/projects/shop/blueprints/std%2Freviewing/take";
                     asked(play, Method::POST, path, json!({})).await;
                 }
                 let id = ready(play, "Add a till").await;
@@ -164,7 +164,7 @@ impl Scenario for Replaced {
     fn heard(&self, nth: usize, play: &Play, event: &Event) -> bool {
         let reviewed = self.reviewed();
         match nth {
-            0 => event.topic == "run.started" && event.data["behaviour"] == self.0.in_hand(),
+            0 => event.topic == "run.started" && event.data["blueprint"] == self.0.in_hand(),
             1 if self.0 == Which::Stage => play.notes.contains_key("loaded") && tidied(play) >= 1,
             1 => play.notes.contains_key("loaded"),
             2 if reviewed => tidied(play) >= 2,
@@ -194,7 +194,7 @@ impl Scenario for Replaced {
             .into_iter()
             .flatten()
             .filter_map(|one| {
-                let (named, version) = one["behaviour"].as_str()?.split_once('@')?;
+                let (named, version) = one["blueprint"].as_str()?.split_once('@')?;
                 let whose = if version.parse::<u64>().is_ok() { version } else { "the shop's own" };
                 // A card's round or review is keyed by the card; the stage by its row.
                 let key = one["key"].as_str()?;

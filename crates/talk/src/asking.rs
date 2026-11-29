@@ -49,7 +49,7 @@ pub(crate) async fn run(
             let children = list(&found["children"]).len();
             format!(
                 "`{id}` runs {} as {}: {}{}.",
-                text(one, "behaviour"),
+                text(one, "blueprint"),
                 text(one, "key"),
                 text(one, "status"),
                 match children {
@@ -71,7 +71,7 @@ pub(crate) async fn run(
             // A behaviour by its name: a file on the device is nothing a channel can name.
             let name = said.word("name");
             if brand::is_text_path(name) || name.starts_with(['.', '/', '~']) || name.contains('\\') {
-                return Err(format!("`{name}` is a file: here a behaviour is named, as `std/board`."));
+                return Err(format!("`{name}` is a file: here a blueprint is named, as `std/board`."));
             }
             let mut params = Map::new();
             for pair in said.every("param") {
@@ -81,7 +81,7 @@ pub(crate) async fn run(
                 params.insert(key.to_string(), value_of(value));
             }
             let body = json!({
-                "behaviour": name, "project": project(said, within)?, "environment": said.flag("environment"),
+                "blueprint": name, "project": project(said, within)?, "environment": said.flag("environment"),
                 "params": params, "wait": true,
             });
             let applied = ask(routes, who, Verb::Post, "/api/apply".into(), Some(body)).await?;
@@ -288,7 +288,7 @@ pub(crate) async fn run(
             format!(
                 "`{environment}` is being loaded from `{}` by `{}`: its run is `{}`.",
                 text(last, "branch"),
-                text(last, "behaviour"),
+                text(last, "blueprint"),
                 text(last, "run")
             )
         }

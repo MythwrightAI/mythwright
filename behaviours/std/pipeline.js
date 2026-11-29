@@ -1,5 +1,5 @@
 // std/pipeline: what runs a project's pipelines, the rows of its
-// `triggers`, each a pipeline (a behaviour of the project's,
+// `triggers`, each a pipeline (a blueprint of the project's,
 // `pipelines/<name>`) and what runs it: somebody asking (`hand`), a branch
 // of its repository moving (`branch`), a card coming to a column
 // (`column`), so long after it last ran (`every`), or a time of day with
@@ -19,7 +19,7 @@
 // the time of day for each row of `at` (`std/pipeline-at`).
 //
 // What `blueprints/std/pipeline.bp` and `std/pipeline-timed` did, as one
-// behaviour. Its handlers take turns, but for a run's, which take turns
+// blueprint. Its handlers take turns, but for a run's, which take turns
 // by key.
 //
 // What is said for each of the rows is one decision over them (`fire`,
@@ -34,7 +34,7 @@ var EVERY = [];
 for (var row = 1; row <= 20; row++) EVERY.push({ id: "r" + row, after: "1h" });
 function later(one, n) {
   return { key: "t-every-" + (n + 1), do: "start", with: {
-    behaviour: "std/later", as: "every-" + one.id, with: { after: one.after, about: one.id },
+    blueprint: "std/later", as: "every-" + one.id, with: { after: one.after, about: one.id },
   } };
 }
 
@@ -283,7 +283,7 @@ function set_up(steps, about) {
   };
   if (!steps.need("table", "collection.ensure", table)) return steps.answer();
   var pool = { name: about.project + "/pipelines", project: about.project, limit: about.at_once };
-  if (!steps.need("pool", "call", { behaviour: "std/pool", as: "pool", with: pool })) return steps.answer();
+  if (!steps.need("pool", "call", { blueprint: "std/pool", as: "pool", with: pool })) return steps.answer();
   return ended();
 }
 
@@ -303,12 +303,12 @@ function timed(steps, project, row, at) {
   if (timed.follows) each(at + "-followed", "branches.follow", {});
   (timed.every || []).forEach(function (one, n) {
     each(at + "-every-" + (n + 1), "start", {
-      behaviour: "std/later", as: "every-" + one.id, with: { after: one.after, about: one.id },
+      blueprint: "std/later", as: "every-" + one.id, with: { after: one.after, about: one.id },
     });
   });
   (timed.at || []).forEach(function (one, n) {
     each(at + "-at-" + (n + 1), "start", {
-      behaviour: "std/pipeline-at", as: "at-" + one.id, with: { project: project, row: one.id, at: one.at },
+      blueprint: "std/pipeline-at", as: "at-" + one.id, with: { project: project, row: one.id, at: one.at },
     });
   });
   if (row && !timed.row_every) each(at + "-unwaited", "stop", { instance: "every-" + row, missing_ok: true });
@@ -429,7 +429,7 @@ function go(steps, project, data) {
     if (!approved) return steps.answer();
   }
   if (approved === null || approved.status === "ended") {
-    var call = { behaviour: data.pipeline, as: data.key, with: data.with || {} };
+    var call = { blueprint: data.pipeline, as: data.key, with: data.with || {} };
     if (data.environment) call.environment = data.environment;
     if (!steps.decide("ran", "call", call)) return steps.answer();
   }

@@ -103,7 +103,7 @@ fn go_printed(ask: &Value) -> String {
         text(ask, "ask"),
         text(ask, "status"),
         text(ask, "run"),
-        text(ask, "behaviour"),
+        text(ask, "blueprint"),
         text(&ask["asker"], "name")
     )
 }

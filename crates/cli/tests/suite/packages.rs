@@ -367,7 +367,7 @@ impl Stage {
                 let frame: String = buffer.drain(..end + 2).collect();
                 let Some(data) = frame.lines().find_map(|line| line.strip_prefix("data:")) else { continue };
                 let Ok(event) = serde_json::from_str::<Value>(data.trim()) else { continue };
-                let of = step["in"].as_str().is_none_or(|of| runs_as(&event["data"]["behaviour"], of));
+                let of = step["in"].as_str().is_none_or(|of| runs_as(&event["data"]["blueprint"], of));
                 if event["data"]["flow"] == handler.as_str() && of {
                     let run = event["source"]["run"].as_str().unwrap_or_default();
                     if self.set_off_after(run, place).await {
@@ -404,7 +404,7 @@ impl Stage {
             if let Some(of) = step["in"].as_str() {
                 let instance = run["instance"].as_str().unwrap_or_default();
                 let shown = self.read(&format!("/api/instances/{instance}"), &[]).await;
-                if !runs_as(&shown["instance"]["behaviour"], of) {
+                if !runs_as(&shown["instance"]["blueprint"], of) {
                     continue;
                 }
             }
@@ -427,7 +427,7 @@ impl Stage {
     /// the run of the handler that follows.
     async fn stopped_at(&mut self, step: &Value) {
         let (case, at) = (self.case.clone(), step["stopped_at"].as_str().unwrap());
-        let of = format!("{}/{}", self.package, step["of"].as_str().expect("the step's behaviour, as `of`"));
+        let of = format!("{}/{}", self.package, step["of"].as_str().expect("the step's blueprint, as `of`"));
         let place = self.now().await;
         self.daemon.run(&["down", "--at", at, "--of", &of]).await.ok();
         // Whoever brings the step about may get no answer: the daemon is
@@ -727,7 +727,7 @@ pub(crate) async fn play_case(package: &Path, case: Value, said: String) -> Play
     let added = daemon.run(&["package", "add", package.to_str().unwrap(), "--json"]).await.ok();
     let added: Value = serde_json::from_str(&added).unwrap();
     let program = added["program"].as_str().unwrap();
-    assert!(!program.is_empty(), "{said}: the package names the program its behaviours run");
+    assert!(!program.is_empty(), "{said}: the package names the program its blueprints run");
     // A case may be about the program not being there at all.
     if case["program"] != false {
         let placed = standin.join(program);
@@ -794,7 +794,7 @@ pub(crate) async fn play_case(package: &Path, case: Value, said: String) -> Play
 #[tokio::test(flavor = "multi_thread")]
 async fn every_package_here_that_brings_behaviours_does_what_its_cases_say() {
     let cases = cases();
-    assert!(!cases.is_empty(), "there are packages whose behaviours are held to their word");
+    assert!(!cases.is_empty(), "there are packages whose blueprints are held to their word");
     // Each has a daemon of its own, so they do not wait for one another,
     // but only as many are played at once as there are processors: every
     // one of them started together, forty daemons on four processors, a

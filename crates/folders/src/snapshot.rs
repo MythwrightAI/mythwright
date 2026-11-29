@@ -104,7 +104,7 @@ const NEVER: &[&str] = &[
     "the credentials of agents, devices and scripts, and invitations",
     "the folder of agents' slots: each agent's credential, and whatever an agent with no project wrote in its own",
     "the sign-ins the factory holds for its agents' programs (keys, tokens, and where a provider's program keeps its own): their values, which there are, who held which and what was set aside. An agent that draws one says so until the new factory is given its own",
-    "the secrets behaviours hand to the programs they run: a behaviour that names one fails, saying which, until the new factory is given its own",
+    "the secrets blueprints hand to the programs they run: a blueprint that names one fails, saying which, until the new factory is given its own",
     "the link to a hub, and the devices that had joined this one",
     "measurements",
     "the logs of runs and services, and where runs' steps write where a folder was said for them: two factories never write in one, so a factory started from it writes in its own data folder until its owner says otherwise. How long they are kept goes",

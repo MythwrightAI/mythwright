@@ -149,7 +149,7 @@ function next(view) {
 async fn who_a_card_goes_to_may_be_the_factory_s_own_rule_in_javascript() {
     let (rig, _at) = rig().await;
     shop(&rig, json!({ "workers": 2, "reviewers": 0 })).await;
-    let loaded = rig.send("/api/behaviours", json!({ "source": DISPATCH, "file": "dispatch.js" })).await;
+    let loaded = rig.send("/api/blueprints", json!({ "source": DISPATCH, "file": "dispatch.js" })).await;
     assert_eq!(loaded["name"], "dispatch", "{loaded}");
     worked(&rig, "Add a till").await;
     assert_eq!(each(&rig).await, (0, 1));
@@ -158,7 +158,7 @@ async fn who_a_card_goes_to_may_be_the_factory_s_own_rule_in_javascript() {
 
     // One that answers nonsense has said nothing: the card goes as the row says.
     let wrong = DISPATCH.replace("shop-worker-2", "shop-worker-9").replace("version: 1", "version: 2");
-    rig.send("/api/behaviours", json!({ "source": wrong, "file": "dispatch.js" })).await;
+    rig.send("/api/blueprints", json!({ "source": wrong, "file": "dispatch.js" })).await;
     worked(&rig, "Mend the till").await;
     assert_eq!(each(&rig).await, (2, 1));
 }

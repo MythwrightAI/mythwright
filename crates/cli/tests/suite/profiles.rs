@@ -91,7 +91,7 @@ impl Home {
             let written = format!("{file}.js");
             std::fs::write(&written, script).unwrap();
             let mut load: Vec<&str> = args[..at].iter().map(String::as_str).collect();
-            load.extend(["behaviour", "load", &written, "--json"]);
+            load.extend(["blueprint", "load", &written, "--json"]);
             let loaded = Box::pin(self.run_with(env, &load)).await;
             let version: serde_json::Value = serde_json::from_str(&loaded.out).unwrap_or_default();
             let Some(version) = version["version"].as_str() else { return loaded };

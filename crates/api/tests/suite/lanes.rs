@@ -85,7 +85,7 @@ pub(crate) async fn fleet(rig: &Rig, params: Value) {
             start[name] = value.clone();
         }
     }
-    let fleet = json!({ "behaviour": "std/fleet", "project": "shop", "params": start, "wait": true });
+    let fleet = json!({ "blueprint": "std/fleet", "project": "shop", "params": start, "wait": true });
     let applied = rig.send("/api/apply", fleet).await;
     assert_eq!(applied["finished"]["status"], "ok", "{applied}");
 }

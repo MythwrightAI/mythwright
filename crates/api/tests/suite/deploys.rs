@@ -86,16 +86,16 @@ async fn an_environment_is_loaded_from_a_branch_by_the_blueprint_it_says_and_say
     // misspelt is said now, and one that cannot be a name refused.
     let deploy = format!("{base}/dev/deploy");
     let (status, refused) =
-        rig.call(Method::PUT, &deploy, Some(&rig.token), Some(json!({ "behaviour": "deploy" }))).await;
+        rig.call(Method::PUT, &deploy, Some(&rig.token), Some(json!({ "blueprint": "deploy" }))).await;
     assert_eq!(status, StatusCode::NOT_FOUND, "{refused}");
-    assert!(said(&refused).contains("there is no behaviour `deploy` for `shop`"), "{refused}");
+    assert!(said(&refused).contains("there is no blueprint `deploy` for `shop`"), "{refused}");
     let (status, refused) =
-        rig.call(Method::PUT, &deploy, Some(&rig.token), Some(json!({ "behaviour": "../up" }))).await;
+        rig.call(Method::PUT, &deploy, Some(&rig.token), Some(json!({ "blueprint": "../up" }))).await;
     assert_eq!(status, StatusCode::BAD_REQUEST, "{refused}");
     write(&rig, "deploy", DEPLOY).await;
     write(&rig, "plain", PLAIN).await;
     let (status, set) =
-        rig.call(Method::PUT, &deploy, Some(&rig.token), Some(json!({ "behaviour": "deploy" }))).await;
+        rig.call(Method::PUT, &deploy, Some(&rig.token), Some(json!({ "blueprint": "deploy" }))).await;
     assert_eq!(status, StatusCode::OK, "{set}");
     assert_eq!((&set["environment"]["deploy"], &set["changed"]["deploy"]), (&json!("deploy"), &json!(true)));
     let changed = rig.event("project.environment.changed", |event| event.data["deploy"] == true).await;
@@ -162,7 +162,7 @@ async fn an_environment_is_loaded_from_a_branch_by_the_blueprint_it_says_and_say
     let commit = commit_of(&dir, "origin/dev");
     let last = &ran["environment"]["ran"];
     assert_eq!(
-        (&last["branch"], &last["commit"], &last["behaviour"]),
+        (&last["branch"], &last["commit"], &last["blueprint"]),
         (&json!("origin/dev"), &json!(commit), &json!("deploy"))
     );
     assert_eq!(last["run"], json!(run_id));
@@ -195,7 +195,7 @@ async fn an_environment_is_loaded_from_a_branch_by_the_blueprint_it_says_and_say
     // its run is newer than what the environment keeps, and is what is shown.
     let main = commit_of(&dir, "main");
     let by_hand = json!({
-        "behaviour": "deploy", "project": "shop", "environment": "dev", "key": "deploy-dev", "force": true,
+        "blueprint": "deploy", "project": "shop", "environment": "dev", "key": "deploy-dev", "force": true,
         "params": { "branch": "main", "commit": main },
     });
     let applied = rig.send("/api/apply", by_hand).await;
@@ -225,17 +225,17 @@ async fn an_environment_is_loaded_from_a_branch_by_the_blueprint_it_says_and_say
     assert_eq!((&dev["ran"]["branch"], &dev["ran"]["status"]), (&json!("broken"), &json!("failed")), "{dev}");
 
     // A behaviour that does not take a branch is not handed one.
-    rig.call(Method::PUT, &deploy, Some(&rig.token), Some(json!({ "behaviour": "plain" }))).await;
+    rig.call(Method::PUT, &deploy, Some(&rig.token), Some(json!({ "blueprint": "plain" }))).await;
     let (status, refused) = rig.post(&run, json!({ "branch": "main" })).await;
     assert_eq!(status, StatusCode::BAD_REQUEST, "{refused}");
     assert!(said(&refused).contains("`plain` does not take a setting `branch`"), "{refused}");
     // And one that says none has nothing to run.
     let (_, unset) =
-        rig.call(Method::PUT, &deploy, Some(&rig.token), Some(json!({ "behaviour": null }))).await;
+        rig.call(Method::PUT, &deploy, Some(&rig.token), Some(json!({ "blueprint": null }))).await;
     assert_eq!(unset["environment"]["deploy"], Value::Null, "{unset}");
     let (status, refused) = rig.post(&run, json!({ "branch": "main" })).await;
     assert_eq!(status, StatusCode::BAD_REQUEST, "{refused}");
-    assert!(said(&refused).contains("says no behaviour it is loaded by"), "{refused}");
+    assert!(said(&refused).contains("says no blueprint it is loaded by"), "{refused}");
 }
 
 #[tokio::test]
@@ -257,7 +257,7 @@ async fn running_an_environment_takes_what_applying_takes_and_fetching_takes_wri
         Method::PUT,
         &format!("{base}/dev/deploy"),
         Some(&rig.token),
-        Some(json!({ "behaviour": "deploy" })),
+        Some(json!({ "blueprint": "deploy" })),
     )
     .await;
 
@@ -280,7 +280,7 @@ async fn running_an_environment_takes_what_applying_takes_and_fetching_takes_wri
     // Saying how it is loaded takes what changing an environment takes.
     let writer = key(&rig, &["projects"]).await;
     let (status, refused) = rig
-        .call(Method::PUT, &format!("{base}/dev/deploy"), Some(&writer), Some(json!({ "behaviour": null })))
+        .call(Method::PUT, &format!("{base}/dev/deploy"), Some(&writer), Some(json!({ "blueprint": null })))
         .await;
     assert_eq!(status, StatusCode::FORBIDDEN, "{refused}");
 
@@ -313,16 +313,16 @@ async fn an_environments_last_run_says_what_ran_under_it_however_it_was_started_
     // Nothing has run, and it names no behaviour it is loaded by: said, with the command that names one.
     let dev = rig.read(&format!("{base}/dev")).await;
     assert_eq!(last(&dev)["kind"], "unsaid", "{dev}");
-    let command = format!("`{} project environment shop dev deploy <behaviour>`", brand::CLI);
+    let command = format!("`{} project environment shop dev deploy <blueprint>`", brand::CLI);
     assert_eq!(
         last(&dev)["said"],
-        format!("nothing has run under it, and no behaviour loads it from a branch: {command} names one")
+        format!("nothing has run under it, and no blueprint loads it from a branch: {command} names one")
     );
 
     // Something applied under it by its own key, and not through Run: its run is what it last ran.
     write(&rig, "plain", PLAIN).await;
     let preview =
-        json!({ "behaviour": "plain", "project": "shop", "environment": "dev", "key": "dev-preview" });
+        json!({ "blueprint": "plain", "project": "shop", "environment": "dev", "key": "dev-preview" });
     let applied = rig.send("/api/apply", preview).await;
     let run = applied["run"].as_str().unwrap().to_string();
     ended(&rig, &run).await;
@@ -342,7 +342,7 @@ async fn an_environments_last_run_says_what_ran_under_it_however_it_was_started_
     assert_eq!(status, StatusCode::OK, "{read}");
     assert_eq!(
         last(&read)["said"],
-        format!("No behaviour loads it from a branch: {command} names one"),
+        format!("No blueprint loads it from a branch: {command} names one"),
         "{read}"
     );
     assert!(last(&read)["run"].is_null(), "{read}");
@@ -351,7 +351,7 @@ async fn an_environments_last_run_says_what_ran_under_it_however_it_was_started_
     write(&rig, "deploy", DEPLOY).await;
     let deploy = format!("{base}/dev/deploy");
     let (_, set) =
-        rig.call(Method::PUT, &deploy, Some(&rig.token), Some(json!({ "behaviour": "deploy" }))).await;
+        rig.call(Method::PUT, &deploy, Some(&rig.token), Some(json!({ "blueprint": "deploy" }))).await;
     assert_eq!(last(&set["environment"])["kind"], "applied", "{set}");
 
     // Another environment, named and with nothing under it, never ran.
@@ -360,7 +360,7 @@ async fn an_environments_last_run_says_what_ran_under_it_however_it_was_started_
         Method::PUT,
         &format!("{base}/staging/deploy"),
         Some(&rig.token),
-        Some(json!({ "behaviour": "deploy" })),
+        Some(json!({ "blueprint": "deploy" })),
     )
     .await;
     let staging = rig.read(&format!("{base}/staging")).await;

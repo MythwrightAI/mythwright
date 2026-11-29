@@ -68,7 +68,7 @@ async fn say_owed(engine: &Engine, studio: &Studio, project: &str) {
             .map(|one| format!("`{one}`"))
             .collect();
         let body = format!(
-            "`{project}`'s `{name}` was made by an earlier version, and was given what its behaviour now declares \
+            "`{project}`'s `{name}` was made by an earlier version, and was given what its blueprint now declares \
              of it: {}, with nothing in them. Every row, value and view, and every column somebody added, is as \
              it was.",
             listed(&fields)

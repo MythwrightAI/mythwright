@@ -12,7 +12,7 @@
 // came to a winner (sent back from its review) is worked by the winner's
 // agent, whether or not the card's list says so yet.
 //
-// What `blueprints/std/contest.bp` did, as a behaviour.
+// What `blueprints/std/contest.bp` did, as a blueprint.
 
 var meta = {
   name: "std/contest",
@@ -67,7 +67,7 @@ var meta = {
           },
         } },
         { key: "next", must: true, do: "contest.pending", with: { item: "shop-1", contests: [{ id: "t1", card: "shop-1" }] } },
-        { key: "done", must: true, do: "call", with: { behaviour: "std/contended", as: "contended-shop-1", with: {
+        { key: "done", must: true, do: "call", with: { blueprint: "std/contended", as: "contended-shop-1", with: {
           project: "shop", item: "shop-1", test: { id: "t1", card: "shop-1" }, asking: "r1", answer: false,
           note: "", channel: "shop", finish: [], later: [], lasts: "",
         } } },
@@ -110,7 +110,7 @@ function next(view) {
   var done = null;
   var again = null;
   if (pending.came === "next") {
-    done = steps.need("done", "call", { behaviour: "std/contended", as: "contended-" + about.item, with: {
+    done = steps.need("done", "call", { blueprint: "std/contended", as: "contended-" + about.item, with: {
       project: about.project, item: about.item, test: pending.contest, asking: about.asking,
       answer: about.answer, note: about.note, channel: about.channel, finish: about.finish,
       later: about.later, lasts: about.lasts,
@@ -124,7 +124,7 @@ function next(view) {
     var handed = { topic: "contest.handed", test: pending.id, project: about.project };
     if (!steps.need("handed", "emit", handed)) return steps.answer();
     if (about.back) {
-      again = steps.need("again", "call", { behaviour: "std/work", as: "again-" + about.item, with: {
+      again = steps.need("again", "call", { blueprint: "std/work", as: "again-" + about.item, with: {
         project: about.project, item: about.item, channel: about.channel, agent: pending.agent, back: true,
         note: about.note, answer: about.answer, asking: about.asking, finish: about.finish,
         later: about.later, lasts: about.lasts,

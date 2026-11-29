@@ -105,7 +105,7 @@ fn a_move_said_by_a_rerouting_is_known_again_as_that_stages_and_no_other_stages(
 
 #[test]
 fn with_new_nothing_is_read_of_the_board_and_nothing_is_asked() {
-    let cards = [card("shop-1", "b", ["c", "behaviour", "", "4"])];
+    let cards = [card("shop-1", "b", ["c", "blueprint", "", "4"])];
     let (said, did) = play("new", &cards, world(json!({})));
     assert_eq!(said, json!({ "cards": [] }));
     assert_eq!(did, ["row record.list"]);
@@ -115,14 +115,14 @@ fn with_new_nothing_is_read_of_the_board_and_nothing_is_asked() {
 fn only_the_stages_own_cards_are_asked_again_and_each_is_sent_where_the_rule_now_says() {
     let cards = [
         // Routed by the stage, and in no train: asked, and moved.
-        card("shop-1", "b", ["c", "behaviour", "merged", "4"]),
+        card("shop-1", "b", ["c", "blueprint", "merged", "4"]),
         // Moved there by somebody, sent back, still here, or nowhere a stage is: none of the stage's.
         card("shop-2", "b", ["c", "user", "", "4"]),
-        card("shop-3", "draft", ["c", "behaviour", "", "4"]),
-        card("shop-4", "c", ["doing", "behaviour", "", "3"]),
-        card("shop-5", "done", ["c", "behaviour", "", "4"]),
+        card("shop-3", "draft", ["c", "blueprint", "", "4"]),
+        card("shop-4", "c", ["doing", "blueprint", "", "3"]),
+        card("shop-5", "done", ["c", "blueprint", "", "4"]),
         // Sent on by an earlier change of this rule: still the stage's.
-        card("shop-6", "a", ["b", "behaviour", "routed to a: the rule of c changed", "5"]),
+        card("shop-6", "a", ["b", "blueprint", "routed to a: the rule of c changed", "5"]),
     ];
     let live = json!({ "merge-shop-1-": none(), "merge-shop-6-": none() });
     let (said, did) = play("waiting", &cards, world(live));
@@ -139,10 +139,10 @@ fn only_the_stages_own_cards_are_asked_again_and_each_is_sent_where_the_rule_now
 #[test]
 fn a_card_in_a_train_is_left_with_waiting_taken_out_with_unlanded_and_one_whose_gates_run_only_told() {
     let train = |list: &str| {
-        json!({ "merge-shop-1-": { "instances": [{ "key": "merge-shop-1-9", "behaviour": "std/merge-train@1", "kept": {} }] },
-        "train-b": { "instances": [{ "key": "train-b", "behaviour": "std/merge-train-keeper@1", "kept": { list: [{ "card": "shop-1" }] } }] } })
+        json!({ "merge-shop-1-": { "instances": [{ "key": "merge-shop-1-9", "blueprint": "std/merge-train@1", "kept": {} }] },
+        "train-b": { "instances": [{ "key": "train-b", "blueprint": "std/merge-train-keeper@1", "kept": { list: [{ "card": "shop-1" }] } }] } })
     };
-    let cards = [card("shop-1", "b", ["c", "behaviour", "", "4"])];
+    let cards = [card("shop-1", "b", ["c", "blueprint", "", "4"])];
     let cases = [
         ("waiting", "waiting", "in a train", false, false),
         ("unlanded", "waiting", "moved", true, true),
@@ -156,7 +156,7 @@ fn a_card_in_a_train_is_left_with_waiting_taken_out_with_unlanded_and_one_whose_
         assert_eq!(did.contains(&"moved-shop-1 board.move".to_string()), moves, "{mode}, {list}: {did:?}");
     }
     // Being merged by itself there, it is not moved under its merge.
-    let merging = json!({ "merge-shop-1-": { "instances": [{ "key": "merge-shop-1-9", "behaviour": "std/merge-each@1", "kept": {} }] } });
+    let merging = json!({ "merge-shop-1-": { "instances": [{ "key": "merge-shop-1-9", "blueprint": "std/merge-each@1", "kept": {} }] } });
     let (said, _) = play("unlanded", &cards, world(merging));
     assert_eq!(said["cards"][0]["came"], "merging", "{said}");
 }
@@ -192,11 +192,11 @@ fn a_card_told_the_rule_changed_while_it_rides_asks_that_rule_once_its_train_lan
         "{answer}"
     );
     done.push(ended("rows-landed", "record.list", rows("unlanded")));
-    done.push(ended("card-landed", "board.get", card("shop-1", "b", ["c", "behaviour", "", "4"])));
+    done.push(ended("card-landed", "board.get", card("shop-1", "b", ["c", "blueprint", "", "4"])));
     done.push(ended("shown-landed", "place.changed", json!({ "changed": "" })));
     let answer = asked(&train, &view(&done));
     let last = answer["do"].as_array().unwrap().last().unwrap().clone();
-    assert_eq!(last["with"]["behaviour"], "hotfix-first", "the rule of c, asked again: {answer}");
+    assert_eq!(last["with"]["blueprint"], "hotfix-first", "the rule of c, asked again: {answer}");
     assert_eq!(last["with"]["with"]["here"], "c", "{answer}");
     done.push(ended("route-landed", "call", json!({ "to": "done" })));
     let answer = asked(&train, &view(&done));

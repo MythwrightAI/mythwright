@@ -166,6 +166,8 @@ pub(crate) const SCHEMA: &[&str] = &[
     UPDATE messages SET said_by = replace(said_by, '\"blueprint\":', '\"behaviour\":')
     WHERE said_by LIKE '%\"blueprint\":%';
 ",
+    // What a program from before said names its blueprint `behaviour`: it is `blueprint` again.
+    "UPDATE messages SET said_by = replace(said_by, '\"behaviour\":', '\"blueprint\":') WHERE said_by LIKE '%\"behaviour\":%';",
 ];
 
 /// The longest message that can be posted.
@@ -196,8 +198,7 @@ pub struct Channel {
     /// that is listed in its members' inboxes and not among the channels.
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub conversation: bool,
-    /// When it was archived and by whom, where it is ([`crate::archived`]):
-    /// read as it always was, and written in by nobody.
+    /// When it was archived and by whom, where it is ([`crate::archived`]): read as it always was.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub archived: Option<crate::archived::Archived>,
 }
@@ -213,8 +214,7 @@ pub struct Member {
     /// by its name. Said only where it is not so.
     #[serde(skip_serializing_if = "listens")]
     pub listens: bool,
-    /// Whether they manage the channel ([`crate::managed`]): only a
-    /// person does. Said only where it is so.
+    /// Whether they manage the channel ([`crate::managed`]): only a person does. Said if so.
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub manages: bool,
 }
@@ -266,9 +266,8 @@ pub struct Message {
     /// on it is the bot's it was said as; this is what was speaking.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub said_by: Option<SaidBy>,
-    /// What its author marked it as, of the marks there are
-    /// (`kernel::discussed::MARKS`: a plan, something to discuss), which
-    /// nothing reads from its words.
+    /// What its author marked it as, of the marks there are (`kernel::discussed::MARKS`: a plan,
+    /// something to discuss), which nothing reads from its words.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub mark: Option<String>,
     pub created: i64,

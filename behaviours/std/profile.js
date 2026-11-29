@@ -1,6 +1,6 @@
 // std/profile: the variables of this factory's profile, what its owner
 // says is true of it, for everything here to read (`profile.vars`). What
-// `blueprints/std/profile.bp` did, as a behaviour. The set is replaced
+// `blueprints/std/profile.bp` did, as a blueprint. The set is replaced
 // whole: applied with none, there are none. They are not for secrets.
 // Only the owner can apply it: it takes `admin`.
 

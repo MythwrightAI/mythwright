@@ -11,7 +11,7 @@ pub fn events() -> Vec<EventSpec> {
     let run = |topic: &str, summary: &str| {
         EventSpec::new(topic, summary)
             .field("flow", String, "which flow: `main`, or a handler as `on.<name>`")
-            .field("behaviour", String, "the behaviour whose flow it is")
+            .field("blueprint", String, "the blueprint whose flow it is")
     };
     let step = |topic: &str, summary: &str| EventSpec::new(topic, summary);
     let instance = |topic: &str, summary: &str| EventSpec::new(topic, summary);
@@ -26,11 +26,11 @@ pub fn events() -> Vec<EventSpec> {
             .field("status", String, "`ok`, `failed` or `cancelled`")
             .maybe("duration_ms", Int, "how long it ran")
             .maybe("error", String, "why, when it did not end well")
-            .maybe("ended", String, "the outcome a behaviour ended it with, where one decided it"),
+            .maybe("ended", String, "the outcome a blueprint ended it with, where one decided it"),
         step("step.started", "A step began, or began again. Passed on as it is said, and kept in the journal only while some instance's text hears it or waits for it.")
             .field("attempt", Int, "which try this is, from 1")
             .field("verb", String, "`do`, `call`, `spawn` or `task`")
-            .field("target", String, "the action or behaviour it names")
+            .field("target", String, "the action or blueprint it names")
             .field("resumed", Bool, "taken up again after the conductor stopped"),
         step("step.finished", "A step that began has ended, however it went. Said after `step.failed` or `step.cancelled`. Passed on as it is said, and kept in the journal only while some instance's text hears it or waits for it.")
             .field("attempt", Int, "which try it was")
@@ -63,8 +63,8 @@ pub fn events() -> Vec<EventSpec> {
             .maybe("event", String, "the topic it waits for")
             .maybe("ended", List, "the keys of the children it waits to have ended")
             .maybe("until", Int, "when it gives up, in milliseconds since 1970"),
-        instance("instance.started", "A behaviour was applied and an instance of it began.")
-            .field("behaviour", String, "the behaviour")
+        instance("instance.started", "A blueprint was applied and an instance of it began.")
+            .field("blueprint", String, "the blueprint")
             .field("key", String, "its name within its project or its parent")
             .maybe("parent", String, "the instance that called or spawned it")
             .maybe("project", String, "the project it is in")
@@ -72,7 +72,7 @@ pub fn events() -> Vec<EventSpec> {
         instance("instance.active", "An instance's steps ended well and it stays, listening.").field(
             "outputs",
             Object,
-            "what its behaviour gives out",
+            "what its blueprint gives out",
         ),
         instance(
             "instance.finished",
@@ -81,7 +81,7 @@ pub fn events() -> Vec<EventSpec> {
         )
         .field("status", String, "`done`, `failed` or `stopped`")
         .maybe("key", String, "what it was called by whatever started it: for a child, what its step said with `as`")
-        .maybe("outputs", Object, "what its behaviour gives out, when its steps went well")
+        .maybe("outputs", Object, "what its blueprint gives out, when its steps went well")
         .maybe("error", String, "why, when it failed"),
         instance("instance.failed", "An instance's first run failed, or it could not be taken up again.")
             .field("error", String, "why, with each step it came up through named before it")
@@ -89,23 +89,23 @@ pub fn events() -> Vec<EventSpec> {
             .maybe("called_by", String, "the instance whose step called it and is waiting: its failure is that step's too")
             .maybe("let_be", Bool, "the step that called it lets it fail (`allow_failure`) or may (`on_fail`), so it may go no further up")
             .maybe("run", String, "the run whose steps failed, where it was one"),
-        instance("instance.stopped", "An instance was stopped.").field("behaviour", String, "the behaviour").field(
+        instance("instance.stopped", "An instance was stopped.").field("blueprint", String, "the blueprint").field(
             "why",
             String,
             "`asked`, by somebody or by a step that says so; `parent`, what it was started under ended; `restarted`, it keeps nothing as it goes and the conductor was started again; `retired`, it is a project's own text that is no longer run, and what it started went on as the project's own; `withdrawn`, the key it was applied with was withdrawn",
         ),
         instance("instance.updated", "An instance came to run another text, or other params. Nothing said after this is handled by the text from before.")
-            .field("behaviour", String, "the behaviour")
+            .field("blueprint", String, "the blueprint")
             .field("revision", String, "the text it runs now")
             .field("from", String, "the text it ran before")
             .maybe("in_place", Bool, "it took the text where it was; nothing ran again")
             .maybe("carried", Bool, "it was carried over by the text's `on_update`")
-            .maybe("upgraded", Bool, "it was carried over, as the conductor started, to the behaviour that took its text's place"),
+            .maybe("upgraded", Bool, "it was carried over, as the conductor started, to the blueprint that took its text's place"),
         instance("instance.update_failed", "An instance could not take what was applied over it.")
             .field("error", String, "why")
             .field("kept", String, "the text it goes on running"),
-        instance("instance.call_kept", "A step went on with another text of a behaviour than the one now there.")
-            .field("behaviour", String, "the behaviour that was called")
+        instance("instance.call_kept", "A step went on with another text of a blueprint than the one now there.")
+            .field("blueprint", String, "the blueprint that was called")
             .field("key", String, "the child's name")
             .field("error", String, "why: what is wrong with the text there now, or that nobody vouched for it")
             .field("kept", String, "the text that was used"),

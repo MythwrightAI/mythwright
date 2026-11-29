@@ -55,7 +55,7 @@ pub(crate) fn register(registry: &mut Registry, channels: &Channels) {
             .capability("channels:write")
             .output("id", "the channel's id")
             .output("name", "its name: for one kept to its members, its own id")
-            .output("speaker", "what the factory's bot is called now: the name what a behaviour says there is said under, and by which it is written to")
+            .output("speaker", "what the factory's bot is called now: the name what a blueprint says there is said under, and by which it is written to")
             .output(
                 "archived",
                 "whether the channel there is archived: it is found and not made again, nor given back, and nothing \
@@ -91,7 +91,7 @@ pub(crate) fn register(registry: &mut Registry, channels: &Channels) {
             .arg(
                 "as",
                 T::String,
-                "the bot to speak as (default: the factory's own, with this behaviour as what said it)",
+                "the bot to speak as (default: the factory's own, with this blueprint as what said it)",
             )
             .arg("reply_to", T::String, "the id of the message this answers")
             .arg("thread", T::String, "the id of a message to say it under, in that message's thread")
@@ -232,7 +232,7 @@ pub(crate) fn register(registry: &mut Registry, channels: &Channels) {
                  names. One that names nobody, and a bot, are refused, and nobody is then told",
             )
             .required("says", T::String, "the words")
-            .arg("why", T::String, "why, in one word of the behaviour's own, such as `asked` (default: `told`)")
+            .arg("why", T::String, "why, in one word of the blueprint's own, such as `asked` (default: `told`)")
             .arg(
                 "about",
                 T::String,
@@ -244,7 +244,7 @@ pub(crate) fn register(registry: &mut Registry, channels: &Channels) {
             .arg(
                 "once",
                 T::String,
-                "which telling this is, in words of the behaviour's own: told again with the same words, of the \
+                "which telling this is, in words of the blueprint's own: told again with the same words, of the \
                  same thing for the same `why`, by any run, nobody is told twice. Where it is not said, the same \
                  step done again is what tells nothing",
             )

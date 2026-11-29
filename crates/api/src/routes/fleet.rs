@@ -128,7 +128,7 @@ async fn stop_at(app: &App, step: String, of: Option<String>) -> ApiResult<()> {
         let Some(instance) = &event.source.instance else { return false };
         let mut runs = runs.lock().expect("stop lock");
         if event.topic == "instance.started" {
-            let behaviour = event.data["behaviour"].as_str().unwrap_or_default();
+            let behaviour = event.data["blueprint"].as_str().unwrap_or_default();
             runs.insert(instance.clone(), behaviour.to_string());
         }
         event.topic == "step.started"
@@ -587,7 +587,7 @@ struct RevokeQuery {
 
 /// An instance a key applied, as a withdrawing says it.
 fn applied_said(one: &conductor::InstanceInfo) -> Value {
-    json!({ "id": one.id, "behaviour": one.behaviour, "key": one.key, "project": one.project })
+    json!({ "id": one.id, "blueprint": one.behaviour, "key": one.key, "project": one.project })
 }
 
 /// What withdrawing the key `id` would come to, asked first so that

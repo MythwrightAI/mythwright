@@ -71,12 +71,12 @@ async fn census(rig: &Rig) -> BTreeMap<String, usize> {
     let mut counted = BTreeMap::new();
     for one in all["instances"].as_array().unwrap() {
         // An instance of a behaviour is called by its name and version.
-        let runs = match one["behaviour"].as_str().unwrap_or_default().contains('@') {
-            true => "behaviour",
+        let runs = match one["blueprint"].as_str().unwrap_or_default().contains('@') {
+            true => "blueprint",
             false => "text",
         };
         let key =
-            format!("{} {} {runs}", one["behaviour"].as_str().unwrap(), one["status"].as_str().unwrap());
+            format!("{} {} {runs}", one["blueprint"].as_str().unwrap(), one["status"].as_str().unwrap());
         *counted.entry(key).or_default() += 1;
     }
     counted
@@ -124,7 +124,7 @@ async fn a_factory_the_program_from_before_left_with_work_in_hand_carries_what_i
         .collect();
     let mut by_name: BTreeMap<String, usize> = BTreeMap::new();
     for one in &carried {
-        *by_name.entry(one["behaviour"].as_str().unwrap().to_string()).or_default() += 1;
+        *by_name.entry(one["blueprint"].as_str().unwrap().to_string()).or_default() += 1;
     }
     let expected: BTreeMap<String, usize> = [
         ("std/agent@3", 5),
@@ -151,7 +151,7 @@ async fn a_factory_the_program_from_before_left_with_work_in_hand_carries_what_i
     let retired = rig
         .event("instance.stopped", move |event| event.seq > started && event.data["why"] == "retired")
         .await;
-    assert_eq!(retired.data["behaviour"], "fleet", "the project's own fleet text hands up and ends");
+    assert_eq!(retired.data["blueprint"], "fleet", "the project's own fleet text hands up and ends");
     // Its stages and its board, made before what they now declare of how
     // a stage merges and of a card's own review, are given it.
     for (name, since) in SINCE {
@@ -208,7 +208,7 @@ async fn a_projects_own_text_under_a_behaviours_name_is_not_run_and_is_said_once
     // the project reports.
     rig.restart().await;
     let said = rig.event("project.text_retired", |_| true).await;
-    assert_eq!(said.data["behaviour"], "std/arrangement", "{said:?}");
+    assert_eq!(said.data["blueprint"], "std/arrangement", "{said:?}");
     let body = said.data["says"].as_str().unwrap().to_string();
     assert!(body.contains("is no longer run") && body.contains("The file is left where it is"), "{body}");
     crate::soon("the sentence in the project's channel", async {

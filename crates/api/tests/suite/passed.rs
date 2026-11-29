@@ -67,7 +67,7 @@ async fn heard_leaving(rig: &Rig, id: &str, after: u64) {
     let moves = rig.said(query).await.iter().filter(here).count();
     let finished = AtomicUsize::new(0);
     rig.event("run.finished", move |event| {
-        event.data["behaviour"] == "std/reviewing@20"
+        event.data["blueprint"] == "std/reviewing@20"
             && event.data["flow"] == "on.came"
             && finished.fetch_add(1, Ordering::SeqCst) + 1 >= moves
     })
@@ -78,7 +78,7 @@ async fn heard_leaving(rig: &Rig, id: &str, after: u64) {
 async fn started(rig: &Rig, behaviour: &'static str) -> usize {
     let all = journal::EventQuery { topics: "instance.started".into(), limit: 1000, ..Default::default() };
     let named = |event: &&kernel::Event| {
-        let of = event.data["behaviour"].as_str().unwrap_or_default();
+        let of = event.data["blueprint"].as_str().unwrap_or_default();
         of == behaviour || of.strip_prefix(behaviour).is_some_and(|version| version.starts_with('@'))
     };
     rig.said(all).await.iter().filter(named).count()

@@ -4,7 +4,7 @@
 // keeps it.
 //
 // What the blueprint of the same name did (version 3, in the manifest), as
-// a behaviour, its steps under the text's names. Apply it once to a
+// a blueprint, its steps under the text's names. Apply it once to a
 // project whose fleet was started with `push`. It then lives for as long
 // as pull requests are wanted, and stopping it is how that ends. A branch
 // that already has a pull request is not given another: a card sent back

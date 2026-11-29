@@ -14,7 +14,7 @@ pub const GUIDES: &[(&str, &str)] = &[
     ("about", include_str!("../../../docs/about.md")),
     ("first-run", include_str!("../../../docs/first-run.md")),
     // What decides what happens next, and the settings that name it.
-    ("behaviours", include_str!("../../../docs/behaviours.md")),
+    ("blueprints", include_str!("../../../docs/blueprints.md")),
     // A project's fleet: its agents, its stages and what more is done with
     // a card in each column, all of them rows.
     ("fleet", include_str!("../../../docs/fleet.md")),

@@ -55,7 +55,7 @@ pub fn next(view: &View) -> Value {
 fn made(steps: &mut Steps) -> Option<Value> {
     let board = steps.must("board", "collection.ensure", declared(steps))?;
     let project = steps.view.instance.get("project").cloned().unwrap_or(Value::Null);
-    let cards = json!({ "behaviour": crate::cards::NAME, "as": "cards", "with": { "project": project } });
+    let cards = json!({ "blueprint": crate::cards::NAME, "as": "cards", "with": { "project": project } });
     steps.must("cards", "start", cards)?;
     Some(
         json!({ "columns": steps.about("columns"), "store": board.at("/store"), "database": board.at("/at") }),

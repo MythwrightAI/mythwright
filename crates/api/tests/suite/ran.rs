@@ -17,24 +17,24 @@ function next(view) { return { end: "said" }; }
 "#;
 
 fn named<'a>(listed: &'a Value, name: &str) -> Option<&'a Value> {
-    listed["behaviours"].as_array().unwrap().iter().find(|one| one["name"] == name)
+    listed["blueprints"].as_array().unwrap().iter().find(|one| one["name"] == name)
 }
 
 #[tokio::test]
 async fn a_project_lists_the_behaviours_it_runs_with_what_each_is_written_in_its_settings_and_its_runs() {
     let rig = Rig::new().await;
     rig.send("/api/projects", json!({ "name": "Shop" })).await;
-    let none = rig.read("/api/projects/shop/behaviours").await;
-    assert_eq!(none["behaviours"], json!([]), "a project that runs nothing lists nothing: {none}");
-    rig.send("/api/behaviours", json!({ "source": GREETER, "file": "greeter.js" })).await;
+    let none = rig.read("/api/projects/shop/blueprints").await;
+    assert_eq!(none["blueprints"], json!([]), "a project that runs nothing lists nothing: {none}");
+    rig.send("/api/blueprints", json!({ "source": GREETER, "file": "greeter.js" })).await;
     let applied = rig
         .send(
             "/api/apply",
-            json!({ "behaviour": "greeter", "project": "shop", "params": { "greeting": "hi" }, "wait": true }),
+            json!({ "blueprint": "greeter", "project": "shop", "params": { "greeting": "hi" }, "wait": true }),
         )
         .await;
     assert_eq!(applied["finished"]["status"], "ok", "{applied}");
-    let listed = rig.read("/api/projects/shop/behaviours").await;
+    let listed = rig.read("/api/projects/shop/blueprints").await;
     let greeter = named(&listed, "greeter").unwrap_or_else(|| panic!("{listed}"));
     assert_eq!(
         (&greeter["written"], &greeter["from"]),

@@ -118,7 +118,7 @@ impl Engine {
     ) -> Result<Arc<dyn Behaviour>, String> {
         match self.inner.behaviours.get() {
             Some(behaviours) => behaviours.find_for(project, name, version),
-            None => Err(format!("no behaviours are installed here, so `{name}` cannot be asked")),
+            None => Err(format!("no blueprints are installed here, so `{name}` cannot be asked")),
         }
     }
 
@@ -562,8 +562,8 @@ fn ask(cx: &RunCx, behaviour: &dyn Behaviour, view: &behaviour::View) -> Result<
     // Said by what it is said of everywhere else (`behaviour`), with its
     // version, so that what is measured has no label a behaviour could give.
     let named = behaviour.meta().named();
-    let of = [("behaviour", named.as_str())];
-    cx.engine.own().measure("behaviour.asked", &crate::labels::beside(&of, &cx.labels), took, read.is_ok());
+    let of = [("blueprint", named.as_str())];
+    cx.engine.own().measure("blueprint.asked", &crate::labels::beside(&of, &cx.labels), took, read.is_ok());
     read
 }
 
