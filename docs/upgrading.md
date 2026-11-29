@@ -105,6 +105,15 @@ changed, was stopped with `mw down` and started by 0.2.0 on the same data.
   agents' programs) is asked again once, and a review in session is
   taken up. All five cards came to done, each worked once and merged into
   the project's branch.
+- **The fleet's `stages` table keeps the cells 0.1.0 gave it.** Those new
+  in 0.2.0 (`merges`, `into`, `after`, `after_fail`, `routes`, `reroute`,
+  `size`, `wait`, `gates`, `on_fail`, `fixer`, `next_after`, `seating`,
+  `decides`) are not there: `mw settings apply` of a board file that says
+  one, and `mw record set` of one, are refused (*`stages` has no column
+  `merges`*). `mw apply fleet --project <project> --force` declares the
+  table again with them and leaves its rows as they were. In the play the
+  review stage was then set to `merges=std/merge-train size=2
+  gates=true`, and two cards were gathered, gated and landed together.
 - **A blueprint you wrote is not run.** An instance of a text of your own
   (`mw apply orders.bp` in 0.1.0) is ended as the daemon starts: `mw
   instances --all` lists it as stopped, the event it heard does nothing
@@ -124,10 +133,29 @@ changed, was stopped with `mw down` and started by 0.2.0 on the same data.
   of the project's own under the name ([behaviours.md](behaviours.md),
   *Making one that ships your own*).
 - **A package installed by 0.1.0** stays the copy it was, as any
-  installed package does. What its manifest says under `blueprints:` is
-  passed over, and that is said once as the daemon first starts with it;
-  `mw package update <name>` takes the one that came with 0.2.0, whose
-  behaviours stand in for those blueprints. This part was not played.
+  installed package does. This was played too: 0.1.0 installed the GitHub
+  package that came with it and a package of the play's own, each
+  bringing blueprints, and started `github/pull-requests` and the other's
+  one blueprint for the project. As 0.2.0 started:
+  - Each instance started from a package's blueprint was ended (stopped,
+    `why: restarted`), as a blueprint of your own is, and the event the
+    package's own heard did nothing any more. That is so of
+    `github/pull-requests` too, though the GitHub package that comes with
+    0.2.0 has a behaviour of that name: the copy installed brings none.
+  - What each manifest says under `blueprints:` was passed over, said once
+    as `extension.retired` with the names it passed over. `mw package
+    list` lists both packages as ready, names no blueprints of either, and
+    says of the GitHub one *not the one that came with this*.
+  - `mw package update github` took the one that came, keeping the copy
+    beside it (`extension.was.yaml`), and said that it brings `behaviours`
+    and no `blueprints`. The list then names its behaviours, and `mw apply
+    github/pull-requests --project <project>` started the behaviour, a new
+    instance beside the one that was ended. Do the same for each package
+    that came with the program and that you had started something from.
+  - A package of your own that brought blueprints loads, with nothing of
+    them run, and `mw apply` of one of them is refused (*there is no
+    behaviour called …*): write it again with behaviours
+    (`behaviours:` in its manifest, [extensions.md](extensions.md)).
 
 If something you rely on did not carry, keep 0.1.0 with the copy of the
 data folder made before 0.2.0 first ran, or start 0.2.0 on a new data
