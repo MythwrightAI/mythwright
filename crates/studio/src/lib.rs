@@ -42,6 +42,7 @@ pub mod named;
 // out as pages and a document and a mockup as files (`pages`), and is
 // offered under the name it had here.
 pub use ::pages::made as pages;
+pub use commented::Talker;
 pub mod pressed;
 mod questioned;
 pub mod records;

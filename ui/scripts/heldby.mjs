@@ -1,5 +1,7 @@
-// Who has a card while the fleet's agents work it (`views/holding.tsx`
-// over `ui/src/holding.ts`, `GET /api/board/{project}/holding`).
+// Who has a card while the fleet's agents work it, and who is here on it
+// (`views/holding.tsx` over `ui/src/holding.ts`, `GET
+// /api/board/{project}/holding`; `views/present.tsx` over
+// `ui/src/present.ts`).
 //
 //   DAEMON=../target/debug/factory node scripts/heldby.mjs [out-dir]
 //
@@ -11,7 +13,14 @@
 // after a reload as well, and its form says it under Assigned to; handed
 // on, "Its command is running" while the review's stage runs a command
 // for it, then "In review with shop-reviewer-1"; approved and done,
-// neither. The environment variables are those of walkthrough.mjs;
+// neither. Then she names the worker on it in its Comments, and it answers:
+// the card's face has two faces, and its Comments say "2 members are here",
+// which opens to Ada (said something) and the worker (said something,
+// follows). A second card, given to the worker, with a label and a
+// comment, being worked: its face's foot, whom it is assigned to, who has
+// it, the faces and its labels, each line the same way apart, at the usual
+// density, compact and roomy, and at a phone's width, nothing of it over
+// anything else. The environment variables are those of walkthrough.mjs;
 // `SHOTS_TO` copies the pictures there.
 import { execFile, spawn } from 'node:child_process';
 import { access, chmod, copyFile, mkdir, readdir, rm, writeFile } from 'node:fs/promises';
@@ -194,6 +203,89 @@ try {
   reviewer.write('go\n');
   await restsIn('shop-1', 'done');
   await heldOn('shop-1').first().waitFor({ state: 'detached' });
+
+  // ── Named on it, the worker answers: who is here ─────────────────────────
+  await face('shop-1').click();
+  const tabOf = (name) => drawer.getByRole('tab', { name: new RegExp(`^${name}`) });
+  await tabOf('Comments').click();
+  expect('nobody said to be here before anybody said anything', (await drawer.locator('.card-here').count()) === 0);
+  await drawer.getByLabel('Say something on this card').fill('@shop-worker-1 is anything left to do here?');
+  await drawer.getByRole('button', { name: 'Say', exact: true }).click();
+  const answering = await work.next('the worker to be asked on the card');
+  // Answering, the worker is here already, beside Ada.
+  await drawer.locator('.card-here .participants[aria-label="2 members are here"]').waitFor();
+  answering.write('go\n');
+  await drawer.locator('.journey-spoken', { hasText: 'I changed it.' }).waitFor();
+  const here = drawer.locator('.card-here .participants[aria-label="2 members are here"]');
+  await here.waitFor();
+  const words = (await here.locator(':scope > span').last().innerText()).replace(/\s+/g, ' ').trim();
+  expect(`the words "2 members are here" beside two faces, got "${words}"`, words === '2 members are here' && (await here.locator('.faces .avatar').count()) === 2);
+  await here.click();
+  const list = drawer.getByRole('menu', { name: 'Members here' });
+  await list.waitFor();
+  const people = (await list.locator('.person .person-said').allInnerTexts()).map((one) => one.replace(/\s+/g, ' ').trim());
+  expect(`Ada and the worker listed, each marked as which, got ${JSON.stringify(people)}`, people.length === 2 && people[0] === 'Ada human · you · said something' && people[1].startsWith('shop-worker-1 agent · said something · follows'));
+  const wrong = await pageCrowded(page, '.drawer');
+  expect(`nothing of the drawer over anything else, got ${wrong.join('; ')}`, wrong.length === 0);
+  await shoot(drawer, '3-members');
+  await page.keyboard.press('Escape');
+  await list.waitFor({ state: 'detached' });
+  await page.keyboard.press('Escape');
+  // Gone whole, slid away and not only no longer at rest, before the card under it is looked at.
+  await page.locator('.drawer').waitFor({ state: 'detached' });
+  await page.waitForFunction(() => document.getAnimations().every((one) => one.playState !== 'running'));
+  const faces = face('shop-1').locator('.card-faces');
+  await faces.waitFor();
+  expect(`two faces on its face, got ${await faces.getAttribute('data-here')}`, (await faces.getAttribute('data-here')) === '2' && (await faces.locator('.avatar').count()) === 2);
+  await shoot(face('shop-1'), '4-faces');
+
+  // ── A face's foot: whom it is given to, who has it, who talks, its labels ─
+  await cli('board', 'add', 'shop', 'Add a till', '--label', 'checkout');
+  await cli('board', 'give', 'shop-2', 'shop-worker-1');
+  await cli('record', 'comment', 'shop-2', 'The till takes cards as well as cash.');
+  await cli('board', 'move', 'shop-2', 'ready');
+  const till = await work.next('the worker to be given the second card');
+  await restsIn('shop-2', 'doing');
+  const foot = face('shop-2');
+  await foot.locator('.card-held', { hasText: 'Being worked by shop-worker-1' }).waitFor();
+  await foot.locator('.card-faces').waitFor();
+  await foot.locator('.card-assigned', { hasText: 'Assigned to' }).first().waitFor();
+  await foot.locator('.card-tags').waitFor();
+  /** The gaps between the lines of the face's foot, top to bottom, in pixels. */
+  const gaps = () =>
+    foot.evaluate((card) => {
+      const lines = [...card.querySelectorAll(':scope > .row > .assigned, :scope > .row > .card-held, :scope > .row > .card-faces, :scope > .row > .card-tags')];
+      const boxes = lines.map((line) => line.getBoundingClientRect());
+      return boxes.slice(1).map((box, at) => Math.round((box.top - boxes[at].bottom) * 10) / 10);
+    });
+  for (const [density, called] of [
+    ['1', 'usual'],
+    ['0.8', 'compact'],
+    ['1.25', 'roomy'],
+  ]) {
+    await page.evaluate((value) => document.documentElement.style.setProperty('--density', value), density);
+    const between = await gaps();
+    const want = 6 * Number(density);
+    expect(`four lines in the foot at ${called} density, each ${want}px apart, got ${JSON.stringify(between)}`, between.length === 3 && between.every((gap) => Math.abs(gap - want) <= 1));
+    const crowded = await pageCrowded(page, `.board .card[data-card="shop-2"]`);
+    expect(`nothing of the card over anything else at ${called} density, got ${crowded.join('; ')}`, crowded.length === 0);
+    await shoot(foot, `5-foot-${called}`);
+  }
+  await page.evaluate(() => document.documentElement.style.removeProperty('--density'));
+
+  // ── At a phone's width ───────────────────────────────────────────────────
+  const small = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2, colorScheme: process.env.SCHEME ?? 'dark' });
+  const phone = await signIn(small);
+  const onPhone = phone.locator('.board .card[data-card="shop-2"]');
+  await onPhone.locator('.card-held', { hasText: 'Being worked by shop-worker-1' }).waitFor();
+  await onPhone.scrollIntoViewIfNeeded();
+  const box = await onPhone.boundingBox();
+  expect(`the card within the phone's width, at ${JSON.stringify(box)}`, box && box.x >= 0 && box.x + box.width <= 390.5);
+  const crowded = await pageCrowded(phone, `.board .card[data-card="shop-2"]`);
+  expect(`nothing of the card over anything else on a phone, got ${crowded.join('; ')}`, crowded.length === 0);
+  await onPhone.screenshot({ path: `${out}/heldby-6-phone.png` });
+  shots.push(`${out}/heldby-6-phone.png`);
+  till.write('go\n');
 
   await browser.close();
   if (problems.length) throw new Error(`errors in the page:\n${problems.join('\n')}`);

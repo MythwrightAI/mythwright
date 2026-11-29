@@ -144,6 +144,7 @@ routes.
 | `GET /api/collections/{project}/{name}/rows` | `records:read` (`board:read` for the board), the table's own | One window of a table's rows: `view`, `sort`, `after`, `before`, `around`, `find`, `limit`, `ids`. |
 | `GET /api/collections/{project}/{name}/rows/counted` | as the rows | How many rows a view has, by band, with `figures` such as `points:sum`. |
 | `GET /api/collections/{project}/{name}/commented` | as the rows | How many comments each record has, by its id. |
+| `GET /api/collections/{project}/{name}/talked` | as the rows | Who said something on each record, by its id: each once, by `actor` and the name they said it under (`who`), in the order they first did. |
 | `POST /api/collections/{project}/{name}/fields` | `records:write` (`board:write` for the board), `columns`, the table's own | Adds a column: `label`, `kind`, `of`, `like`, `place`. |
 | `PATCH /api/collections/{project}/{name}/fields/{field}` | as adding one; `columns` for `kind`, `rename` or what `of` offers | Changes one thing of a column: `label`, `kind`, `of`, `rename`. |
 | `DELETE /api/collections/{project}/{name}/fields/{field}` | as adding one | Takes away a column somebody added, and what rows held in it. |

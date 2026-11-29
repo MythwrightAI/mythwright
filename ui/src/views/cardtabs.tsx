@@ -39,11 +39,11 @@ import { rowsOf } from './within.tsx';
  * asker's row is marked in its table's tab. Which tab shows is kept by the
  * tab the drawer is beside, as what is typed in the form is.
  */
-export function CardTabs({ project, card, lines, box, at, asking = null, may = false, children }: { project: string; card: string; lines: HistoryLine[] | null; box?: ComponentChildren; at?: number | null; asking?: Question | null; may?: boolean; children: ComponentChildren }) {
+export function CardTabs({ project, card, lines, box, head, at, asking = null, may = false, children }: { project: string; card: string; lines: HistoryLine[] | null; box?: ComponentChildren; head?: ComponentChildren; at?: number | null; asking?: Question | null; may?: boolean; children: ComponentChildren }) {
   const tables = aboutCards('board', collections.value[project] ?? []);
   const more: MoreTab[] = tables.map((table) => ({ which: table.name, label: tabOf(table), table: table.name, panel: () => <AboutCard project={project} table={table} card={card} asking={asking} /> }));
   return (
-    <RecordTabs record={card} kept={`card-tab:${card}`} of="What is kept of this card" lines={lines} box={box} at={at} may={may} project={project} more={more} class="card-tabs">
+    <RecordTabs record={card} kept={`card-tab:${card}`} of="What is kept of this card" lines={lines} box={box} head={head} at={at} may={may} project={project} more={more} class="card-tabs">
       {children}
     </RecordTabs>
   );

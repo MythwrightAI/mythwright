@@ -324,7 +324,7 @@ reviews, segments and its tables) is in `fleet.md`.
   the same function; something new that gives a card to somebody goes
   through the board (`crates/api/tests/suite/assigned.rs`).
 
-## Who has a card
+## Who has a card, and who is here
 
 - A card's face and form say who has it now beside whom it is assigned
   to, never in its place: the assignee is who a person gave it to, which
@@ -346,6 +346,12 @@ reviews, segments and its tables) is in `fleet.md`.
   for the card (a case of `heldIn` and of `agents::holding::card_in`), and
   is then said on the card with nothing more; something new done for a
   card that is no agent's is a line of `WORK` in `api::routes::holding`.
+- Who is here on a card (`ui/src/present.ts`) is whoever said something
+  on it, the agents following its conversation (`talking`) and whoever is
+  answering on it now, each once and marked as which: in its Comments as a
+  channel's head shows its participants (`FacesMenu`), and on its face the
+  faces alone where somebody has said something, from who said something
+  on each card of the board (`GET /api/collections/{project}/board/talked`).
 
 ## Features
 

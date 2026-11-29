@@ -1,5 +1,7 @@
 //! A card's conversation with agents (`agents::carded`): who follows what
-//! is said on it, for whoever may read the board; and what its work
+//! is said on it, for whoever may read the board; who has said something
+//! on each record of a table, for whoever may read its records, which a
+//! card's face shows as faces; and what its work
 //! changed on its own branch, for whoever may read the board and the
 //! project's files, which an agent asked on the card is pointed to.
 
@@ -12,7 +14,10 @@ use crate::http::ApiResult;
 use crate::state::{App, Auth};
 
 pub fn routes() -> Router<App> {
-    Router::new().route("/board/items/{id}/talking", get(talking)).route("/board/items/{id}/diff", get(diff))
+    Router::new()
+        .route("/board/items/{id}/talking", get(talking))
+        .route("/board/items/{id}/diff", get(diff))
+        .route("/collections/{project}/{name}/talked", get(talked))
 }
 
 /// Who follows the card's comments, and what its board says of following.
@@ -28,6 +33,17 @@ async fn talking(State(app): State<App>, Auth(who): Auth, Path(id): Path<String>
         "done": card.status == followed.done,
         "finished_in": followed.done,
     })))
+}
+
+/// Who said something on each record of a table, by the record's id: each
+/// once, by actor and the name they said it under, in the order they first
+/// did, with nothing for a record nothing was said on.
+async fn talked(
+    State(app): State<App>,
+    Auth(who): Auth,
+    Path((project, name)): Path<(String, String)>,
+) -> ApiResult<Json<Value>> {
+    Ok(Json(json!({ "talked": app.studio.records.talked(&project, &name, &who).await? })))
 }
 
 #[derive(serde::Deserialize)]

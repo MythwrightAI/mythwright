@@ -539,6 +539,22 @@ impl Records {
         self.collections.commented(&collection).await
     }
 
+    /// Who said something on each record of a collection, for whoever may
+    /// read its records: what a card's face shows of who talks on it.
+    pub async fn talked(
+        &self,
+        project: &str,
+        collection: &str,
+        by: &Principal,
+    ) -> Result<std::collections::BTreeMap<String, Vec<crate::commented::Talker>>> {
+        if !by.can("board:read") {
+            by.require("records:read")?;
+        }
+        let collection = self.collections.get(project, &kernel::text::slug(collection)).await?;
+        collection.may_read(by)?;
+        self.collections.talked(&collection).await
+    }
+
     /// Takes a record away, into the Trash where the factory keeps what
     /// is deleted (`crate::trash`). What named it goes on saying what it
     /// named, and its history is kept.

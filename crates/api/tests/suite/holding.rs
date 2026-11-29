@@ -2,7 +2,9 @@
 //! agent whose turn on it is not over, while its worker works it and its
 //! reviewer looks at it; the command its stage runs for it, which is no
 //! agent's; and nobody once it is done. A daemon started again while the
-//! worker has the card says the same. Played with stand-ins, each held where the test says.
+//! worker has the card says the same. And who has said something on each
+//! card (`GET /api/collections/{project}/board/talked`), which its face
+//! shows. Played with stand-ins, each held where the test says.
 
 use std::path::{Path, PathBuf};
 
@@ -140,4 +142,30 @@ async fn a_card_says_who_has_it_at_each_step_of_the_fleet_and_nobody_once_it_is_
         }
         rig.event("instance.finished", move |event| event.seq > mark).await;
     }
+}
+
+#[tokio::test]
+async fn who_said_something_on_each_card_is_said_once_each_in_the_order_they_first_did() {
+    let (rig, _) = rig().await;
+    shop(&rig, json!({})).await;
+    let (talked, quiet) = (add(&rig, "Add a cart", &[]).await, add(&rig, "Add a till", &[]).await);
+    for words in ["Is this the cart for the shop?", "It is."] {
+        rig.send(&format!("/api/records/{talked}/comments"), json!({ "body": words })).await;
+    }
+    // The line of what was said is written just after it is said: it is waited for.
+    let answer = loop {
+        let mark = rig.mark();
+        let answer = rig.read("/api/collections/shop/board/talked").await;
+        if !answer["talked"][&talked].is_null() {
+            break answer;
+        }
+        rig.event("collection.history", move |event| event.seq > mark).await;
+    };
+    let me = rig.read("/api/me").await;
+    assert_eq!(
+        answer["talked"][&talked],
+        json!([{ "actor": me["actor"], "who": answer["talked"][&talked][0]["who"] }])
+    );
+    assert!(answer["talked"][&talked][0]["who"].as_str().is_some_and(|who| !who.is_empty()));
+    assert!(answer["talked"][&quiet].is_null(), "a card nothing was said on is not listed: {answer}");
 }
