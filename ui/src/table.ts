@@ -1,6 +1,6 @@
 // A table: records with fields, and the ways it is laid out.
 //
-// What a project keeps (its board's cards, and whatever else a behaviour
+// What a project keeps (its board's cards, and whatever else a blueprint
 // declares) is a table underneath: a row a record, a column a field. A
 // board, a list and a gallery are the same rows laid out another way, and
 // which is looked at is the reader's choice, not a different thing. This
@@ -33,7 +33,7 @@ export interface Field {
   /** What giving it a value takes beside what changing the record does, and what giving it one of its values takes, as its table says (`added.ts` says both to whoever asks): one scope as a word, several, every one of which is asked, as a list. */
   takes?: string | string[] | null;
   takes_of?: Record<string, string | string[]>;
-  /** Somebody who looks at the table added it: it is the table's and no behaviour's (`added.ts`). */
+  /** Somebody who looks at the table added it: it is the table's and no blueprint's (`added.ts`). */
   added?: boolean;
   /** What somebody called its column, which stands over its name where the column is headed and nowhere else. */
   label_chosen?: string | null;
@@ -41,7 +41,7 @@ export interface Field {
   calls?: number | null;
 }
 
-/** What a table says of how it is shown, as its behaviour declared it (`sits.ts`). */
+/** What a table says of how it is shown, as its blueprint declared it (`sits.ts`). */
 export interface Sits {
   /** The table of the same project it sits beside. */
   beside?: string | null;
@@ -49,9 +49,9 @@ export interface Sits {
   about?: string | null;
   /** Its columns in groups: headings in the order they are drawn, each with the fields under it in order (`groups.ts`). */
   groups?: Group[] | null;
-  /** `false` where its rows are written only by the commands and behaviours that keep it (`byhand.ts`). */
+  /** `false` where its rows are written only by the commands and blueprints that keep it (`byhand.ts`). */
   by_hand?: boolean | null;
-  /** What it is called for people, as its behaviour declared it, and what somebody called it, which stands over that (`called.ts`). */
+  /** What it is called for people, as its blueprint declared it, and what somebody called it, which stands over that (`called.ts`). */
   title?: string | null;
   title_chosen?: string | null;
   /** What it is for, in a sentence, said under its head. */
@@ -117,7 +117,7 @@ export interface Layout {
  * Where a table is kept, said in a few words at the head of its page, with
  * a sentence for whoever points at them. Nothing is said of one kept in
  * the installation's own database: that is where anything is, unless its
- * behaviour chose otherwise.
+ * blueprint chose otherwise.
  */
 export function keptIn(table: { name: string; store: string; at?: string | null }, what = 'record'): { words: string; more: string } | null {
   if (table.store === 'files') {
@@ -127,7 +127,7 @@ export function keptIn(table: { name: string; store: string; at?: string | null 
     const at = table.at ?? '';
     return {
       words: `kept in a database at ${at.replace(/^https?:\/\//, '') || 'an address that is not known'}`,
-      more: `The ${what}s are kept by a store service: a database that a behaviour made and hosts${at ? `, at ${at}` : ''}`,
+      more: `The ${what}s are kept by a store service: a database that a blueprint made and hosts${at ? `, at ${at}` : ''}`,
     };
   }
   return null;
@@ -154,7 +154,7 @@ const ORDER = ['choice', 'actor', 'record', 'records', 'list', 'date', 'number',
 
 /**
  * The columns of a table: what a record is known by first, then the rest
- * by kind. A behaviour's fields are a map, which has no order of its own.
+ * by kind. A blueprint's fields are a map, which has no order of its own.
  */
 export function columns(fields: Field[]): Field[] {
   const title = titleField(fields);
@@ -224,7 +224,7 @@ export const WAITING = 'waiting';
 export const ROUNDS = 'rounds';
 
 /**
- * What the behaviours that look after a card keep on it for themselves:
+ * What the blueprints that look after a card keep on it for themselves:
  * who asked what is asked on it, the column it was taken from to be
  * worked, and what its agent is next to be told. Nobody writes them, and a
  * card's form has no place for them.
@@ -263,7 +263,7 @@ export function filled(fields: Field[]): Field[] {
 
 /**
  * What a board keeps of a card beyond a card's own, in the order a table
- * shows them: the fields its behaviour declared besides, each of which the
+ * shows them: the fields its blueprint declared besides, each of which the
  * card's form has a place for, by its kind. What its table says is kept
  * for whatever looks after the cards has none, whatever it is called; the
  * names are for a board declared before a table could say so.
@@ -515,7 +515,7 @@ export function leftOutAtFirst(fields: Field[]): string[] {
 /**
  * The fields a view leaves out, by name. It says which, or it says
  * nothing: then it leaves out what the table's fields say is left out to
- * begin with, whether it is the behaviour's own view or one somebody
+ * begin with, whether it is the blueprint's own view or one somebody
  * saved before a view could say. Nobody who saved such a view chose to
  * see what a table has since come to keep for itself; one who wants it
  * turns it on, and the view then says so. What a record is known by is

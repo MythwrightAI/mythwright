@@ -1,5 +1,5 @@
 // A project's Pipelines page (`pipelines.ts`): each of its pipelines (a
-// behaviour of its own that has run there, or one its triggers name) a
+// blueprint of its own that has run there, or one its triggers name) a
 // row, with its latest runs as a strip of marks (each
 // opening that run's page) and Run; under them, folded, everything else
 // that has run for the project with its latest runs, so that the fleet's
@@ -9,7 +9,7 @@
 // Run applies the pipeline by its name as whoever presses it, through the
 // apply route, with `force` so that it runs again: asked first in the
 // drawer where it takes settings or the project runs under an environment
-// (`Applying`, the form of a behaviour's settings), and its run's page
+// (`Applying`, the form of a blueprint's settings), and its run's page
 // opened once it began. Where the project's triggers are kept
 // (`std/pipeline`), Run asks them instead (`pipeline.asked`, said as
 // whoever presses): they run it as a row that runs it by hand says, under
@@ -25,8 +25,8 @@ import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { api, call } from '../api.ts';
 import type { Fields, Instance } from '../api.ts';
 import { paramsOf } from '../behaving.ts';
-import type { Listed } from '../behaviourlist.ts';
-import { metaOf } from '../behaviourread.ts';
+import type { Listed } from '../blueprintlist.ts';
+import { metaOf } from '../blueprintread.ts';
 import { covers } from '../holds.ts';
 import { namesOf } from '../envsheld.ts';
 import { asked as environmentsAsked } from '../projectenvs.ts';
@@ -69,7 +69,7 @@ export function PipelinesView({ project }: { project: string }) {
   const name = projects.value.find((one) => one.id === project)?.name ?? project;
   // The names of what has run here, read as runs begin: what is listed is what has run.
   const [ran, setRan] = useKept<string[]>('pipelines.ran', []);
-  // What its triggers name, and its own behaviours: its pipelines whatever they are called.
+  // What its triggers name, and its own blueprints: its pipelines whatever they are called.
   const [own, setOwn] = useKept<string[]>('pipelines.own', []);
   const pipelines = pipelinesOf(ran, own);
   const others = othersOf(ran, own);
@@ -90,11 +90,11 @@ export function PipelinesView({ project }: { project: string }) {
       coalesce(() => {
         // What has run there, and what its triggers name, which is listed before it has run.
         const named = api.records(project, TRIGGERS_TABLE).then(triggered, () => [] as string[]);
-        const listed = call<{ behaviours: Pick<Listed, 'name' | 'from'>[] }>('GET', `/projects/${encodeURIComponent(project)}/behaviours`);
+        const listed = call<{ blueprints: Pick<Listed, 'name' | 'from'>[] }>('GET', `/projects/${encodeURIComponent(project)}/blueprints`);
         void Promise.all([listed, named])
-          .then(([{ behaviours }, rows]) => {
-            setRan([...rows, ...behaviours.map((one) => one.name)]);
-            setOwn([...rows, ...behaviours.filter((one) => one.from === 'project').map((one) => one.name)]);
+          .then(([{ blueprints }, rows]) => {
+            setRan([...rows, ...blueprints.map((one) => one.name)]);
+            setOwn([...rows, ...blueprints.filter((one) => one.from === 'project').map((one) => one.name)]);
           })
           .catch(() => {});
       }, 120),
@@ -134,7 +134,7 @@ export function PipelinesView({ project }: { project: string }) {
           {pipelines.length === 0 ? (
             <Empty title="No pipelines yet">
               <p class="muted">
-                A pipeline is a behaviour of the project's own that has run here, or one a row of the project's triggers names. Each of its runs has a page of its own, and the triggers say what starts one.
+                A pipeline is a blueprint of the project's own that has run here, or one a row of the project's triggers names. Each of its runs has a page of its own, and the triggers say what starts one.
               </p>
             </Empty>
           ) : (
@@ -160,7 +160,7 @@ export function PipelinesView({ project }: { project: string }) {
             {othersOpen && (
               <ul class="pipelines-list">
                 {others.slice(0, OTHERS).map((other) => (
-                  <li key={other} class="pipeline-row" data-behaviour={other}>
+                  <li key={other} class="pipeline-row" data-blueprint={other}>
                     <div class="pipeline-what">
                       <span class="pipeline-name">{other}</span>
                     </div>
@@ -244,7 +244,7 @@ function RunButton({ project, name }: { project: string; name: string }) {
       toast(`Asked for a run of ${shortName(name)}; its page opens once it begins.`);
       return true;
     }
-    const applied = await attempt(() => api.apply({ project, behaviour: name, params: values, environment: under, force: true }));
+    const applied = await attempt(() => api.apply({ project, blueprint: name, params: values, environment: under, force: true }));
     setBusy(false);
     if (!applied) return false;
     for (const line of applied.said ?? []) toast(line, true);

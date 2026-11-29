@@ -58,7 +58,7 @@ export function spoken(line: HistoryLine): Spoken | null {
 }
 
 /**
- * Whether a line is a question a behaviour's step said on the record
+ * Whether a line is a question a blueprint's step said on the record
  * (`record.ask`): said there by whoever asked, naming whom it is put to,
  * and kept with which asking it is.
  */
@@ -174,13 +174,13 @@ export function asker(lines: HistoryLine[]): string | null {
   return null;
 }
 
-/** The behaviour whose step did what a line is about, which is said after the line as detail (`via`) and never as who did it; nothing for anybody else's doing. */
+/** The blueprint whose step did what a line is about, which is said after the line as detail (`via`) and never as who did it; nothing for anybody else's doing. */
 export function viaOf(line: HistoryLine): string | null {
   const through = line.data?.through;
   return typeof through === 'string' && through !== '' ? through : null;
 }
 
-/** Whose work a behaviour's step was told it did what a line is about from, as the line says it after its sentence: ` from what shop-architect-1 wrote`. */
+/** Whose work a blueprint's step was told it did what a line is about from, as the line says it after its sentence: ` from what shop-architect-1 wrote`. */
 export function fromWhat(line: HistoryLine): string {
   const wrote = text(line.data?.wrote);
   return wrote.startsWith('agent:') && wrote.length > 6 ? ` from what ${wrote.slice(6)} wrote` : '';
@@ -188,7 +188,7 @@ export function fromWhat(line: HistoryLine): string {
 
 /**
  * Who a line says did what it is about, as it is read now: what a
- * behaviour's step did is the factory's doing, said as its bot by the name
+ * blueprint's step did is the factory's doing, said as its bot by the name
  * it has now (`bot`, which the page has from the daemon), whatever it was
  * called when the line was written. Anybody else's is as it was written.
  */
@@ -197,13 +197,13 @@ export function whoNow(line: HistoryLine, bot: string | null): string {
   return viaOf(line) && bot ? bot : line.who;
 }
 
-/** The agent whose decision what a behaviour's step did was (a rung of a project's chain), by its name: such a line is that agent's, with the behaviour after it as detail. */
+/** The agent whose decision what a blueprint's step did was (a rung of a project's chain), by its name: such a line is that agent's, with the blueprint after it as detail. */
 export function decidedBy(line: HistoryLine): string | null {
   const decided = text(line.data?.decided);
   return decided.startsWith('agent:') && decided.length > 6 ? decided.slice(6) : null;
 }
 
-/** A line's sentence as it is read now: of what a behaviour's step did, with the bot by the name it has now in place of the one it was written with. */
+/** A line's sentence as it is read now: of what a blueprint's step did, with the bot by the name it has now in place of the one it was written with. */
 export function saidNow(line: HistoryLine, bot: string | null): string {
   const who = whoNow(line, bot);
   return who === line.who || line.who === '' ? line.said : line.said.replace(line.who, who);
@@ -225,18 +225,18 @@ export function paragraphsOf(words: string): string[] {
 // What says a record was added: of a card, and of any other record.
 const ADDED = ['board.item.created', 'record.created'];
 
-/** Who added a record, as its history says it, and the behaviour whose step did where one did. */
+/** Who added a record, as its history says it, and the blueprint whose step did where one did. */
 export interface Added {
   /** In the history's own words: a person's name, an agent's, or the factory's bot with whose work it was added from (`conductor from what shop-architect-1 wrote`). */
   who: string;
-  /** The behaviour whose step added it, whoever lent it the authority: said after, as detail. */
+  /** The blueprint whose step added it, whoever lent it the authority: said after, as detail. */
   via: string | null;
 }
 
 /**
  * Who added a record, from the line of its history that says so, which
- * says the factory's bot as it is called now (`bot`) where a behaviour's
- * step did and never whoever applied that behaviour; nothing where the
+ * says the factory's bot as it is called now (`bot`) where a blueprint's
+ * step did and never whoever applied that blueprint; nothing where the
  * history does not say (it is being read, or was kept before the record's
  * table kept one). A record given back from the Trash was added before that.
  */
@@ -271,7 +271,7 @@ const readable = (actor: string | null | undefined): string | null => (actor && 
 /**
  * Whoever a line of a record's history is of, as it is drawn: of what was
  * said, whoever said or asked it; of what happened, whoever did it, which
- * is the factory's bot where a behaviour's step did (`whoNow`). An asker
+ * is the factory's bot where a blueprint's step did (`whoNow`). An asker
  * that is an agent is that agent; one that is a record (an A/B test asks
  * on its card) is drawn as the bot that speaks for it, with the record
  * after. `agents` is the names of the agents there are, `tables` the

@@ -76,7 +76,7 @@ import './cardtabs.css';
 import './recordfiles.css';
 import './runs.css';
 import './pipelines.css';
-import './behaviours.css';
+import './blueprints.css';
 import './activity.css';
 import './icons.css';
 import './heads.css';

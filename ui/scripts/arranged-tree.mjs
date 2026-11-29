@@ -36,7 +36,7 @@ import { promisify } from 'node:util';
 import { chromium } from 'playwright-core';
 import { pageCrowded } from './crowded.mjs';
 import { sideSettled } from './drawer.mjs';
-import { behaviour, loaded } from './behaved.mjs';
+import { blueprint, loaded } from './behaved.mjs';
 import { endsWithThis } from './ends.mjs';
 import { resourcesOf, unfold, unfoldAll } from './folded.mjs';
 import { openGear } from './gear.mjs';
@@ -52,7 +52,7 @@ const home = join(out, 'arranged-tree-home');
 await mkdir(out, { recursive: true });
 for (const dir of [data, home]) await rm(dir, { recursive: true, force: true });
 await mkdir(home, { recursive: true });
-const TABLES = behaviour({
+const TABLES = blueprint({
   name: 'shop-tables',
   holds: ['projects'],
   steps: [['test-runs', { title: 'Test runs' }], ['deployments'], ['notes']].map(([name, more]) => ({ key: name, do: 'collection.ensure', with: { name, ...more, fields: { title: { type: 'text', required: true } } } })),
@@ -212,8 +212,8 @@ try {
 
   // ── Nobody arranged it ──────────────────────────────────────────────────
   const page = await signedIn();
-  const usual = ['Board', 'Deployments', 'Notes', 'Test runs', 'Behaviours'];
-  await drawn(page, usual, 'Shop as nobody arranged it, the runs by what their behaviour calls them');
+  const usual = ['Board', 'Deployments', 'Notes', 'Test runs', 'Blueprints'];
+  await drawn(page, usual, 'Shop as nobody arranged it, the runs by what their blueprint calls them');
   const second = await signedIn();
 
   // ── A folder made from Shop's row, unfolded as it is made ─────────────────
@@ -236,9 +236,9 @@ try {
   const places = await moveTo(page, 'Test runs: more', 'Insights', 'b-move-to');
   expect(`Move to… to offer the top and Insights, got ${places.join(', ')}`, JSON.stringify(places) === JSON.stringify(['Shop', 'Insights']));
   await moveTo(page, 'Deployments: more', 'Insights');
-  await drawn(page, ['Board', 'Notes', 'Behaviours', 'Insights/', 'Insights/Test runs', 'Insights/Deployments'], 'the two tables in Insights');
+  await drawn(page, ['Board', 'Notes', 'Blueprints', 'Insights/', 'Insights/Test runs', 'Insights/Deployments'], 'the two tables in Insights');
   await unfoldFolder(second, 'Insights');
-  await drawn(second, ['Board', 'Notes', 'Behaviours', 'Insights/', 'Insights/Test runs', 'Insights/Deployments'], 'the same on the page never read again');
+  await drawn(second, ['Board', 'Notes', 'Blueprints', 'Insights/', 'Insights/Test runs', 'Insights/Deployments'], 'the same on the page never read again');
   await page.screenshot({ path: `${out}/arranged-tree-c-moved.png` });
 
   // ── A folder in it, called something else and moved to the top ───────────
@@ -248,7 +248,7 @@ try {
   await newFolder(page);
   await named(page, 'Runs');
   await page.locator('.modal').waitFor({ state: 'detached' });
-  await drawn(page, ['Board', 'Notes', 'Behaviours', 'Insights/', 'Insights/Test runs', 'Insights/Deployments', 'Insights/Runs/'], 'Runs made in Insights');
+  await drawn(page, ['Board', 'Notes', 'Blueprints', 'Insights/', 'Insights/Test runs', 'Insights/Deployments', 'Insights/Runs/'], 'Runs made in Insights');
   await menuOf(page, 'Runs: more');
   await press(page, line(page, 'Rename…'));
   // Called what a folder beside it is called, it is refused before anything is asked.
@@ -256,20 +256,20 @@ try {
   await page.locator('.modal').getByRole('button', { name: 'Save' }).isDisabled();
   await named(page, 'Older runs', 'c-rename-folder');
   await page.locator('.modal').waitFor({ state: 'detached' });
-  await drawn(second, ['Board', 'Notes', 'Behaviours', 'Insights/', 'Insights/Test runs', 'Insights/Deployments', 'Insights/Older runs/'], 'the folder called something else on the page never read again');
+  await drawn(second, ['Board', 'Notes', 'Blueprints', 'Insights/', 'Insights/Test runs', 'Insights/Deployments', 'Insights/Older runs/'], 'the folder called something else on the page never read again');
   await moveTo(page, 'Older runs: more', 'Shop');
-  await drawn(page, ['Board', 'Notes', 'Behaviours', 'Insights/', 'Insights/Test runs', 'Insights/Deployments', 'Older runs/'], 'Older runs at the top');
+  await drawn(page, ['Board', 'Notes', 'Blueprints', 'Insights/', 'Insights/Test runs', 'Insights/Deployments', 'Older runs/'], 'Older runs at the top');
 
   // ── A folder removed, what was in it where it was, and Undo ─────────────
   await menuOf(page, 'Insights: more');
   await press(page, line(page, 'Remove folder'));
-  await drawn(page, ['Board', 'Notes', 'Behaviours', 'Test runs', 'Deployments', 'Older runs/'], 'what was in Insights where it was');
+  await drawn(page, ['Board', 'Notes', 'Blueprints', 'Test runs', 'Deployments', 'Older runs/'], 'what was in Insights where it was');
   await page.getByRole('button', { name: 'Undo' }).click();
-  await drawn(page, ['Board', 'Notes', 'Behaviours', 'Insights/', 'Insights/Test runs', 'Insights/Deployments', 'Older runs/'], 'Insights given back by Undo, unfolded as it was');
+  await drawn(page, ['Board', 'Notes', 'Blueprints', 'Insights/', 'Insights/Test runs', 'Insights/Deployments', 'Older runs/'], 'Insights given back by Undo, unfolded as it was');
   // On the page never read again its fold went with it, and it is given back folded.
-  await drawn(second, ['Board', 'Notes', 'Behaviours', 'Insights/', 'Older runs/'], 'Insights given back on the page never read again');
+  await drawn(second, ['Board', 'Notes', 'Blueprints', 'Insights/', 'Older runs/'], 'Insights given back on the page never read again');
   await unfoldFolder(second, 'Insights');
-  await drawn(second, ['Board', 'Notes', 'Behaviours', 'Insights/', 'Insights/Test runs', 'Insights/Deployments', 'Older runs/'], 'what was in it in it again');
+  await drawn(second, ['Board', 'Notes', 'Blueprints', 'Insights/', 'Insights/Test runs', 'Insights/Deployments', 'Older runs/'], 'what was in it in it again');
 
   // ── The project called something else ────────────────────────────────────
   await menuOf(page, 'More for Shop');
@@ -291,7 +291,7 @@ try {
   await press(page, line(page, 'Rename…'));
   await named(page, 'Field notes', 'e-rename-table');
   await page.locator('.modal').waitFor({ state: 'detached' });
-  await drawn(second, ['Board', 'Field notes', 'Behaviours', 'Insights/', 'Insights/Test runs', 'Insights/Deployments', 'Older runs/'], 'the table called something else on the page never read again');
+  await drawn(second, ['Board', 'Field notes', 'Blueprints', 'Insights/', 'Insights/Test runs', 'Insights/Deployments', 'Older runs/'], 'the table called something else on the page never read again');
   await shop(second).locator('.nav-item', { hasText: 'Field notes' }).click();
   await second.locator('.view-head h1', { hasText: 'Field notes' }).waitFor();
   expect('its tab to say what it is called', (await second.locator('.tab', { hasText: 'Field notes' }).count()) > 0);
@@ -301,11 +301,11 @@ try {
   await second.locator('.row-menu').getByRole('menuitem', { name: 'Rename…', exact: true }).click();
   await named(second, '');
   await second.locator('.modal').waitFor({ state: 'detached' });
-  await drawn(page, ['Board', 'Notes', 'Behaviours', 'Insights/', 'Insights/Test runs', 'Insights/Deployments', 'Older runs/'], 'the table called by its name again from its page');
+  await drawn(page, ['Board', 'Notes', 'Blueprints', 'Insights/', 'Insights/Test runs', 'Insights/Deployments', 'Older runs/'], 'the table called by its name again from its page');
   await second.locator('.view-head h1', { hasText: /notes$/ }).waitFor();
 
   // ── The board shown as something else for everybody, kept, and as it was again ──
-  const arranged = ['Notes', 'Behaviours', 'Insights/', 'Insights/Test runs', 'Insights/Deployments', 'Older runs/'];
+  const arranged = ['Notes', 'Blueprints', 'Insights/', 'Insights/Test runs', 'Insights/Deployments', 'Older runs/'];
   await menuOf(page, 'Board: more');
   const ofBoard = await lines(page);
   expect(`the board's menu to offer Rename… above Move to…, got ${ofBoard.join(', ')}`, ofBoard.includes('Rename…') && ofBoard.indexOf('Rename…') < ofBoard.indexOf('Move to…'));
@@ -377,7 +377,7 @@ try {
   await unfoldFolder(phone, 'Insights');
   await crowded(phone, "the side panel at a phone's width");
   await moveTo(phone, 'Deployments: more', 'Shop front', 'h-phone');
-  await drawn(phone, ['Board', 'Notes', 'Behaviours', 'Insights/', 'Insights/Test runs', 'Older runs/', 'Deployments'], 'Deployments moved to the end of the top by touch');
+  await drawn(phone, ['Board', 'Notes', 'Blueprints', 'Insights/', 'Insights/Test runs', 'Older runs/', 'Deployments'], 'Deployments moved to the end of the top by touch');
 
   // ── Forgotten behind a question ────────────────────────────────────────────
   await menuOf(page, 'More for Shop front');
@@ -388,7 +388,7 @@ try {
   await page.screenshot({ path: `${out}/arranged-tree-i-forget.png` });
   await question.getByRole('button', { name: 'Forget it' }).click();
   await question.waitFor({ state: 'detached' });
-  await drawn(second, ['Board', 'Deployments', 'Notes', 'Test runs', 'Behaviours'], 'Shop as it was before anybody arranged it');
+  await drawn(second, ['Board', 'Deployments', 'Notes', 'Test runs', 'Blueprints'], 'Shop as it was before anybody arranged it');
 
   // ── Somebody who may not: offered none of it, and refused by the routes ───
   const lacking = await signedIn({ lacking: true });

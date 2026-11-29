@@ -14,7 +14,7 @@
 // run under it on
 // Activity and on its own page, and the environment's last run said as
 // what was applied under it, with no Run, beside what runs under it, and
-// one with nothing under it saying the command that names the behaviour it
+// one with nothing under it saying the command that names the blueprint it
 // is loaded by; an environment with something running
 // under it not taken away, and one with nothing taken away from the foot
 // of its drawer, which goes with it; that no answer the page was handed
@@ -44,7 +44,7 @@ import { promisify } from 'node:util';
 import { chromium } from 'playwright-core';
 import { pageCrowded } from './crowded.mjs';
 import { drawerAtRest } from './drawer.mjs';
-import { behaviour, loaded } from './behaved.mjs';
+import { blueprint, loaded } from './behaved.mjs';
 import { endsWithThis } from './ends.mjs';
 import { fillsPage } from './filled.mjs';
 import { unfoldAll } from './folded.mjs';
@@ -339,9 +339,9 @@ try {
   await head.waitFor();
   await panel.locator('tr[data-environment="staging"]').getByText('2 running', { exact: true }).waitFor();
   // What it last ran is what was applied under it, with no Run: said as what was applied, beside what runs
-  // under it, and the one with nothing under it and no behaviour it is loaded by says the command that names one.
+  // under it, and the one with nothing under it and no blueprint it is loaded by says the command that names one.
   await panel.locator('tr[data-environment="staging"] [data-last-run]', { hasText: /^std\/board(@\d+)?( as \S+)?, (running|went well), by Ada, / }).waitFor();
-  await panel.locator('tr[data-environment="prod"] [data-last-run]', { hasText: /^nothing has run under it, and no behaviour loads it from a branch: `\S+ project environment shop prod deploy <behaviour>` names one$/ }).waitFor();
+  await panel.locator('tr[data-environment="prod"] [data-last-run]', { hasText: /^nothing has run under it, and no blueprint loads it from a branch: `\S+ project environment shop prod deploy <blueprint>` names one$/ }).waitFor();
   expect('nothing said never to have run beside something running', !(await panel.innerText()).includes('never run'));
   await page.screenshot({ path: `${out}/projectenvs-7-last-run.png` });
   for (const [width, height] of [[1280, 860], [900, 800], [640, 800], [390, 844]]) {
@@ -392,7 +392,7 @@ try {
   expect(`the branches written back by spaces, got ${await branches.inputValue()}`, (await branches.inputValue()) === 'main release/*');
   await page.screenshot({ path: `${out}/projectenvs-10-rules.png` });
   // Held by the daemon: Ada, whom it does not name, is refused; Grace of a branch it does not run is refused, and of one it runs is not.
-  const loads = await loaded(cli, home, behaviour({ name: 'loads', takes: [{ name: 'branch', kind: 'text', sentence: 'The branch it is run from.' }] }));
+  const loads = await loaded(cli, home, blueprint({ name: 'loads', takes: [{ name: 'branch', kind: 'text', sentence: 'The branch it is run from.' }] }));
   const refused = async (who, ...args) => who(...args).then(() => '', (err) => `${err.stdout ?? ''}${err.stderr ?? ''}`);
   const adas = await refused(cli, 'apply', loads, '--project', 'shop', '--environment', 'staging', '--param', 'branch=main');
   expect(`Ada refused, as somebody it does not name, got ${adas}`, adas.includes('and you are not one of them'));

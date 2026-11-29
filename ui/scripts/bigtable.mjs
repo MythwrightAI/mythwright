@@ -49,7 +49,7 @@ import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { promisify } from 'node:util';
 import { chromium } from 'playwright-core';
-import { behaviour, loaded } from './behaved.mjs';
+import { blueprint, loaded } from './behaved.mjs';
 import { pageCrowded } from './crowded.mjs';
 import { sideSettled } from './drawer.mjs';
 import { endsWithThis } from './ends.mjs';
@@ -67,7 +67,7 @@ const data = join(out, `${own}-data`);
 const home = join(out, `${own}-home`);
 const looked = process.env.LOOK ? '-looked' : '';
 
-const TABLES = behaviour({
+const TABLES = blueprint({
   name: 'runs',
   description: "A table of runs, a row for each, as a script's command keeps them.",
   holds: ['projects'],

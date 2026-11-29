@@ -1,0 +1,36 @@
+/* A project's Blueprints page (`views/blueprints.tsx`): a row a blueprint, and one in the drawer. */
+.blueprints-body { gap: calc(14px * var(--density)); min-width: 0; }
+.blueprints-says, .blueprints-texts { margin: 0; }
+.blueprints-panel { overflow-x: auto; }
+.blueprints-table { width: 100%; border-collapse: collapse; font-size: calc(13px * var(--size)); }
+.blueprints-table th { text-align: left; font-weight: 500; color: var(--faint); padding: calc(6px * var(--density)) 12px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+.blueprints-table td { padding: calc(8px * var(--density)) 12px; border-top: 1px solid var(--line); vertical-align: top; min-width: 0; overflow-wrap: anywhere; }
+.blueprints-table tbody tr:first-child td { border-top: 0; }
+.blueprint-named { display: grid; gap: 2px; }
+.blueprint-name button.link { height: auto; padding: 0; font-weight: 600; text-align: left; overflow-wrap: anywhere; }
+.blueprint-state { font-size: calc(12px * var(--size)); }
+.blueprint-state.running { color: var(--ok); }
+.blueprint-settings { color: var(--dim); }
+a.blueprint-run { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; color: inherit; text-decoration: none; }
+a.blueprint-run:hover .badge, a.blueprint-run:focus-visible .badge { text-decoration: underline; }
+.blueprint-details { gap: calc(14px * var(--density)); min-width: 0; }
+.blueprint-details h3 { margin: 0; font-size: calc(13px * var(--size)); }
+.blueprint-details p { margin: 0; }
+.blueprint-settings-table { width: 100%; border-collapse: collapse; font-size: calc(12.5px * var(--size)); }
+.blueprint-settings-table th { text-align: left; font-weight: 500; color: var(--faint); padding: 4px 8px 4px 0; border-bottom: 1px solid var(--line); }
+.blueprint-settings-table td { padding: 5px 8px 5px 0; border-top: 1px solid var(--line); vertical-align: top; overflow-wrap: anywhere; }
+.blueprint-instances, .blueprint-runs { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; font-size: calc(12.5px * var(--size)); }
+.blueprint-run-error { color: var(--bad); overflow-wrap: anywhere; }
+
+/* At a phone's width each row is a card of its fields, each said by its column's name. */
+@media (max-width: 640px) {
+  .blueprints-table thead { display: none; }
+  .blueprints-table, .blueprints-table tbody, .blueprints-table tr, .blueprints-table td { display: block; width: 100%; min-width: 0; box-sizing: border-box; }
+  /* A table of four columns or more is held wide on a phone, to be scrolled (`phone.css`): this one is not, its rows being cards. */
+  .panel.blueprints-panel > table.blueprints-table.blueprints-table { min-width: 0; }
+  .blueprints-table tr { padding: calc(8px * var(--density)) 12px; border-top: 1px solid var(--line); }
+  .blueprints-table tbody tr:first-child { border-top: 0; }
+  .blueprints-table td { padding: 2px 0; border: 0; }
+  .blueprint-named { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
+  .blueprints-table td:not(.blueprint-name)::before { content: attr(data-label) ': '; color: var(--faint); }
+}

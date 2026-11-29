@@ -1,5 +1,5 @@
 // Search across everything its reader may read: what is written in files,
-// documents, behaviours, messages, cards, rows and topics (with what was
+// documents, blueprints, messages, cards, rows and topics (with what was
 // said on them), and projects, channels, people, agents and runs by what
 // they are called. Opened by Ctrl and K, and by Ctrl, Shift and F.
 //

@@ -6,7 +6,7 @@
 // A watcher stands, hearing what is said in a channel, and keeps nothing
 // across a restart: the daemon started again, it is over, and its row says
 // so, a warning on an instance that was stopped and did not fail. Beside it
-// a behaviour whose one step fails, which says why, a failure. With
+// a blueprint whose one step fails, which says why, a failure. With
 // neither, no column is drawn. Each note
 // is one line cut where its column ends, red only for the failure and the
 // other in the colour a warning is drawn in, and the status stands alone
@@ -23,7 +23,7 @@ import { join, resolve } from 'node:path';
 import { promisify } from 'node:util';
 import { chromium } from 'playwright-core';
 import { pageCrowded } from './crowded.mjs';
-import { behaviour, loaded } from './behaved.mjs';
+import { blueprint, loaded } from './behaved.mjs';
 import { drawerAtRest } from './drawer.mjs';
 import { endsWithThis } from './ends.mjs';
 import { unfoldAll } from './folded.mjs';
@@ -44,14 +44,14 @@ const data = join(out, 'noted-data');
 const home = join(out, 'noted-home');
 
 // A watcher that stands, hearing what is said in a channel, and keeps nothing across a restart.
-const WATCHER = behaviour({
+const WATCHER = blueprint({
   name: 'watcher',
   description: 'Says that something was said, and keeps nothing across a restart.',
   keeps_nothing: true,
   on: { said: { hears: { on: 'channel.message' }, steps: [{ key: 'go', do: 'emit', with: { topic: 'shop.heard' } }] } },
 });
-const WORKER = behaviour({ name: 'worker', steps: [{ key: 'note', do: 'emit', with: { topic: 'shop.worked' } }] });
-const BROKEN = behaviour({ name: 'broken', description: 'Fails at its one step.', holds: ['shell'], steps: [{ key: 'build', do: 'shell', with: { cmd: ['sh', '-c', 'exit 3'] } }] });
+const WORKER = blueprint({ name: 'worker', steps: [{ key: 'note', do: 'emit', with: { topic: 'shop.worked' } }] });
+const BROKEN = blueprint({ name: 'broken', description: 'Fails at its one step.', holds: ['shell'], steps: [{ key: 'build', do: 'shell', with: { cmd: ['sh', '-c', 'exit 3'] } }] });
 
 await mkdir(out, { recursive: true });
 for (const dir of [data, home]) await rm(dir, { recursive: true, force: true });
@@ -115,7 +115,7 @@ try {
   await row('watcher').locator('.badge.active').waitFor();
   expect('no column for notes while no row has one', (await instances.locator('th', { hasText: /^Note$/i }).count()) === 0);
 
-  // ---- a behaviour that fails; and the daemon started again, where the watcher, which keeps nothing across a restart, is over and says so
+  // ---- a blueprint that fails; and the daemon started again, where the watcher, which keeps nothing across a restart, is over and says so
   await cli('apply', 'broken', '--project', 'shop').catch(() => {});
   await page.close();
   daemon.kill('SIGTERM');

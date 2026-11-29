@@ -177,7 +177,7 @@ try {
   const dialog = page.getByRole('dialog');
   await dialog.getByRole('heading', { name: 'Trust Shop?' }).waitFor();
   const asked = (await dialog.innerText()).replace(/\s+/g, ' ');
-  expect(`the question to say what trusting does, got "${asked}"`, asked.includes('It says that whoever wrote its folder is trusted here.') && asked.includes('what runs is behaviours'));
+  expect(`the question to say what trusting does, got "${asked}"`, asked.includes('It says that whoever wrote its folder is trusted here.') && asked.includes('what runs is blueprints'));
   expect('the question to be answered by Trust it or Cancel', (await dialog.getByRole('button', { name: 'Trust it', exact: true }).count()) === 1 && (await dialog.getByRole('button', { name: 'Cancel', exact: true }).count()) === 1);
   for (const width of WIDTHS) {
     await page.setViewportSize({ width, height: 860 });

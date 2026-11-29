@@ -1,7 +1,7 @@
 // What runs in a channel, under its settings in the Channel tab of the
 // Tools panel: each thing applied for it (a discussion, a project's own
 // status updates), opened by its name, with Settings… for its settings as
-// a form made from what its behaviour says it takes, and
+// a form made from what its blueprint says it takes, and
 // Stop… behind a question. What is worked out is `runsin.ts`; which
 // things run here is the daemon's to say, read once for the channel and
 // read again as something is applied, changed or ended (nothing polls),
@@ -11,7 +11,7 @@ import { signal } from '@preact/signals';
 import { useEffect, useState } from 'preact/hooks';
 import { api, call } from '../api.ts';
 import { paramsOf } from '../behaving.ts';
-import { metaOf } from '../behaviourread.ts';
+import { metaOf } from '../blueprintread.ts';
 import type { Channel, Fields, Instance } from '../api.ts';
 import { covers } from '../holds.ts';
 import { hashed } from '../kept.ts';
@@ -45,18 +45,18 @@ async function read(channel: string): Promise<void> {
 /** What is said of the daemon's refusal on a page: without the marks a terminal reads commands by. */
 const said = (refused: unknown) => (refused instanceof Error ? refused.message : String(refused)).replaceAll('`', '');
 
-/** Opens the form of what `instance` is applied with, made from what its behaviour says it takes now, in the drawer. */
+/** Opens the form of what `instance` is applied with, made from what its blueprint says it takes now, in the drawer. */
 async function openSettings(instance: Instance, channel: Channel): Promise<void> {
-  // A behaviour runs by its name and version (`std/bot@4`), and takes what its current version takes.
-  const meta = await metaOf(instance.behaviour);
+  // A blueprint runs by its name and version (`std/bot@4`), and takes what its current version takes.
+  const meta = await metaOf(instance.blueprint);
   if (!meta) {
-    toast(`${instance.behaviour} is no behaviour here, so its settings are not offered: stop it, or apply what stands in for it.`, true);
+    toast(`${instance.blueprint} is no blueprint here, so its settings are not offered: stop it, or apply what stands in for it.`, true);
     return;
   }
   const { asked, kept } = askedOf(paramsOf(meta.takes ?? []), instance, channel);
   const key = `runsin:${instance.id}`;
   const mine: Drawer = {
-    title: `Settings of ${instance.behaviour} in ${hashed(channel)}`,
+    title: `Settings of ${instance.blueprint} in ${hashed(channel)}`,
     body: () => (
       <Applying
         key={key}
@@ -67,7 +67,7 @@ async function openSettings(instance: Instance, channel: Channel): Promise<void>
         onApply={async (values: Fields) => {
           const applied = await attempt(() => api.apply(againOf(instance, values, kept)));
           if (!applied) return false;
-          toast(applied.changed ? `${instance.behaviour} goes by its new settings from now.` : `${instance.behaviour} was applied with these already; nothing changed.`);
+          toast(applied.changed ? `${instance.blueprint} goes by its new settings from now.` : `${instance.blueprint} was applied with these already; nothing changed.`);
           void read(channel.id);
           return true;
         }}
@@ -87,7 +87,7 @@ function AskStop({ instance, channel, onClose }: { instance: Instance; channel: 
     setWrong(null);
     try {
       await api.stopInstance(instance.id);
-      toast(`Stopped ${instance.behaviour}.`);
+      toast(`Stopped ${instance.blueprint}.`);
       void read(channel.id);
       onClose();
     } catch (refused) {
@@ -126,19 +126,19 @@ function Line({ instance, channel, scopes }: { instance: Instance; channel: Chan
   const under = saidOf(instance);
   return (
     <div class="runsin-line" data-instance={instance.id}>
-      <button type="button" class="runsin-name" title={`Open ${instance.behaviour}`} onClick={() => openTab({ kind: 'instance', id: instance.id })}>
-        <span class="truncate">{instance.behaviour}</span>
+      <button type="button" class="runsin-name" title={`Open ${instance.blueprint}`} onClick={() => openTab({ kind: 'instance', id: instance.id })}>
+        <span class="truncate">{instance.blueprint}</span>
         {under && <span class="faint truncate runsin-said">{under}</span>}
       </button>
       {(offered.change || offered.stop) && (
         <span class="runsin-acts">
           {offered.change && (
-            <button type="button" class="ghost" aria-label={`Settings of ${instance.behaviour}`} onClick={() => void openSettings(instance, channel)}>
+            <button type="button" class="ghost" aria-label={`Settings of ${instance.blueprint}`} onClick={() => void openSettings(instance, channel)}>
               Settings…
             </button>
           )}
           {offered.stop && (
-            <button type="button" class="ghost" aria-label={`Stop ${instance.behaviour}`} onClick={() => setStopping(true)}>
+            <button type="button" class="ghost" aria-label={`Stop ${instance.blueprint}`} onClick={() => setStopping(true)}>
               Stop…
             </button>
           )}

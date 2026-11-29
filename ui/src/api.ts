@@ -82,7 +82,7 @@ export interface Project {
   name: string;
   path: string;
   brownfield: boolean;
-  /** Whether a file of its own may stand in for a behaviour that ships. One made of a folder that was already there is not, until the factory's owner says so. */
+  /** Whether a file of its own may stand in for a blueprint that ships. One made of a folder that was already there is not, until the factory's owner says so. */
   trusted: boolean;
   created: number;
   /** Whose its folder is: one whoever added it said, or one the factory made for it since nobody said one. A daemon from before says nothing of it. */
@@ -145,8 +145,8 @@ export interface Message {
   replies?: number;
   /** What is attached to it. */
   attachments?: Attachment[];
-  /** For one a behaviour's step said: which, and in which run. The name on it is the bot's it was said as. */
-  said_by?: { behaviour: string; instance: string; run: string; step: string; detail?: string; about_run?: string } | null;
+  /** For one a blueprint's step said: which, and in which run. The name on it is the bot's it was said as. */
+  said_by?: { blueprint: string; instance: string; run: string; step: string; detail?: string; about_run?: string } | null;
   /** What its author marked it as: a plan, or something for agents to discuss (`kernel::discussed::MARKS`). */
   mark?: string | null;
   created: number;
@@ -172,7 +172,7 @@ export interface Item {
   picks?: string | null;
   seating?: string | null;
   decides?: string | null;
-  /** What else its board keeps of it: the fields its behaviour declared beyond a card's own, where the card has one. */
+  /** What else its board keeps of it: the fields its blueprint declared beyond a card's own, where the card has one. */
   more?: Record<string, unknown>;
   position: number;
   created_by: string;
@@ -197,18 +197,18 @@ export interface Board {
   columns: string[];
   items: Item[];
 }
-/** Records a behaviour declared for a project: what they are made of and where they are kept. */
+/** Records a blueprint declared for a project: what they are made of and where they are kept. */
 export interface Collection extends Sits, Guarded {
   project: string;
   name: string;
   fields: Field[];
-  /** The ways it is laid out, each under a name: the behaviour's, and the ones people `saved`; and for each the fields it leaves out, where it says. */
+  /** The ways it is laid out, each under a name: the blueprint's, and the ones people `saved`; and for each the fields it leaves out, where it says. */
   views: View[];
-  /** `local`: this installation's database. `files`: one file a record, in the project. `service`: a store service a behaviour hosts, at `at`. `documents`: the Markdown files of the folder `at` of the project, as they are. */
+  /** `local`: this installation's database. `files`: one file a record, in the project. `service`: a store service a blueprint hosts, at `at`. `documents`: the Markdown files of the folder `at` of the project, as they are. */
   store: 'local' | 'files' | 'service' | 'documents' | 'mockups';
   /** For one kept by a store service: the address the service answers at. For a library: the folder its documents are in. */
   at?: string | null;
-  /** The instance whose behaviour declared it. */
+  /** The instance whose blueprint declared it. */
   owner: string | null;
 }
 export interface Slot {
@@ -267,7 +267,7 @@ export interface Secret {
   named: {
     agents: { name: string; project: string | null; variable: string; active: boolean }[];
     services: { name: string; instance: string; project: string | null; variable: string }[];
-    instances: { id: string; behaviour: string; key: string | null; project: string | null }[];
+    instances: { id: string; blueprint: string; key: string | null; project: string | null }[];
   };
 }
 
@@ -284,8 +284,8 @@ export interface Extension {
   agent: boolean;
   /** The actions it brings, each a way its program is run, described as every action is. */
   actions: ActionSpec[];
-  /** The behaviours it brings, each by the name it is found by (`<package>/<name>`); none from a daemon from before. */
-  behaviours?: string[];
+  /** The blueprints it brings, each by the name it is found by (`<package>/<name>`); none from a daemon from before. */
+  blueprints?: string[];
   /** Installed, and not the one of its name that came with this version; `differs` says where (`came.ts`). */
   behind?: boolean;
   differs?: { words: string };
@@ -309,7 +309,7 @@ export interface ActionSpec {
 }
 /** The text an instance is behind, and how it would come to run it. */
 export interface Behind {
-  /** The revision of the text now there for its behaviour. */
+  /** The revision of the text now there for its blueprint. */
   revision: string;
   /** What that text calls its own version, where it says. */
   version: string | null;
@@ -322,12 +322,12 @@ export interface Behind {
 }
 export interface Instance {
   id: string;
-  behaviour: string;
+  blueprint: string;
   /** Which text it runs. */
   revision: string;
   /** What that text calls its own version, where it says. */
   version?: string | null;
-  /** Said of one that is alive when the text now there for its behaviour is not the one it runs. */
+  /** Said of one that is alive when the text now there for its blueprint is not the one it runs. */
   behind?: Behind | null;
   params: Fields;
   state: Fields;
@@ -350,13 +350,13 @@ export interface InstanceDetail {
   runs: Run[];
   children: Instance[];
   graph: Graph | null;
-  /** What the behaviour it runs says of itself, for one that runs a behaviour; none for a text's. */
-  behaviour?: import('./behaving.ts').Meta | null;
+  /** What the blueprint it runs says of itself, for one that runs a blueprint; none for a text's. */
+  blueprint?: import('./behaving.ts').Meta | null;
 }
 export interface Applied {
   instance: string;
-  /** Which instance that is, as everything that names one says it: the behaviour it runs and its key. A daemon from before says neither. */
-  behaviour?: string; key?: string;
+  /** Which instance that is, as everything that names one says it: the blueprint it runs and its key. A daemon from before says neither. */
+  blueprint?: string; key?: string;
   run: string | null;
   created: boolean;
   changed: boolean;
@@ -364,7 +364,7 @@ export interface Applied {
   took?: 'again' | 'carried' | 'in_place';
   /** How the run it started went, when it was waited for. */
   finished?: { status: string; error: string | null } | null;
-  /** What became of the behaviours that ship among those it reaches, where they are other than it was applied with: left as they were, or taken. */
+  /** What became of the blueprints that ship among those it reaches, where they are other than it was applied with: left as they were, or taken. */
   reached?: { taken: Moved[]; left: Moved[] };
   /** What the daemon had to say of the apply beside its outcome: a file of the project's own passed over, or what the project lacks that this cannot work without (a fleet, and no board), with the command that gives it. */
   said?: string[];
@@ -467,7 +467,7 @@ export interface Hit {
    * What opens it: a file's or a document's `path` (a document's with the `line` and the words of the heading nearest
    * what matched),
    * a message's `channel` and `id`, a card's `id`, a row's `id`, `at` and `table` (and `reply`, the number something
-   * said on a topic was said at), a project's `id`, a channel's `channel`, somebody's `actor` and `name`, a behaviour
+   * said on a topic was said at), a project's `id`, a channel's `channel`, somebody's `actor` and `name`, a blueprint
    * applied's `instance` and a run's `run`.
    */
   link: { path?: string; line?: number; heading?: string | null; channel?: string; id?: string; at?: string; table?: string; reply?: number; actor?: string; name?: string; instance?: string; run?: string };
@@ -688,7 +688,7 @@ export const api = {
   projects: () => call<{ projects: Project[] }>('GET', '/projects').then((r) => r.projects),
   /** The factory's own bot: what it is called, and what it takes when it is written to. */
   speaker: () => call<Speaker>('GET', '/system/speaker'),
-  /** Adds a project, with what it is to start with by name, each with what its behaviour is handed where it says, or a row of one's own (`true`: whatever the factory's default starts with unless said; `{ setup, rows }`: of a setup it keeps), each applied as whoever is signed in; what it could not be given is said in `set_up.left`. */
+  /** Adds a project, with what it is to start with by name, each with what its blueprint is handed where it says, or a row of one's own (`true`: whatever the factory's default starts with unless said; `{ setup, rows }`: of a setup it keeps), each applied as whoever is signed in; what it could not be given is said in `set_up.left`. */
   createProject: (name: string, setUp: unknown[] | { setup: string; rows: unknown[] } | boolean, workspace?: string, path?: string) =>
     call<Project & { set_up?: { left?: string[] } & Record<string, string | string[] | undefined> }>('POST', '/projects', { name, set_up: setUp, workspace, path }),
   tree: (project: string) => call<{ entries: Entry[] }>('GET', `/projects/${id(project)}/tree`).then((r) => r.entries),
@@ -708,7 +708,7 @@ export const api = {
     call<unknown>('DELETE', `/projects/${id(project)}/file${query({ path })}`),
   initFleet: (project: string) => call<unknown>('POST', `/projects/${id(project)}/fleet`, {}),
 
-  apply: (body: { project?: string | null; environment?: string; path?: string; source?: string; behaviour?: string; key?: string; params?: Fields; labels?: Record<string, string>; force?: boolean; take?: boolean; wait?: boolean }) =>
+  apply: (body: { project?: string | null; environment?: string; path?: string; source?: string; blueprint?: string; key?: string; params?: Fields; labels?: Record<string, string>; force?: boolean; take?: boolean; wait?: boolean }) =>
     call<Applied>('POST', '/apply', body),
   instances: (params: { live?: boolean; project?: string | string[]; limit?: number } = {}) =>
     call<{ instances: Instance[] }>('GET', `/instances${query(params)}`).then((r) => r.instances),
@@ -719,7 +719,7 @@ export const api = {
     call<{ comparisons: Comparison[] }>('GET', `/comparisons${query({ project })}`).then((answer) => answer.comparisons),
   /** One comparison, and every measurement taken under it by the way it was taken under. */
   comparison: (name: string) => call<{ comparison: Comparison; measured: Series[]; beside: Beside }>('GET', `/comparisons/${id(name)}`),
-  compare: (asked: { name: string; project?: string | null; of: string; per?: string; also?: string[]; counts?: Counts; ways: { name: string; share?: number; behaviour?: string; source?: string; with?: Fields; prompts?: Record<string, string> }[] }) =>
+  compare: (asked: { name: string; project?: string | null; of: string; per?: string; also?: string[]; counts?: Counts; ways: { name: string; share?: number; blueprint?: string; source?: string; with?: Fields; prompts?: Record<string, string> }[] }) =>
     call<Comparison>('POST', '/comparisons', asked),
   /** Ends one; `goes` is the way everything goes from then on, as it is written where none. */
   endComparison: (name: string, goes?: string) => call<Comparison>('POST', `/comparisons/${id(name)}/end`, { goes: goes ?? null }),
@@ -766,11 +766,11 @@ export const api = {
     call<{ agent: Slot; channel: Channel }>('POST', `/channels/${id(channel)}/agents`, body),
 
   board: (project: string) => call<Board>('GET', `/board/${id(project)}`),
-  /** A board's columns arranged, left to right: kept as the board's own through its behaviour applied again. */
+  /** A board's columns arranged, left to right: kept as the board's own through its blueprint applied again. */
   boardColumns: (project: string, columns: string[]) => call<{ columns: string[] }>('POST', `/board/${id(project)}/columns`, { columns }),
   /**
    * A project's board and where its cards are kept, or `null` when no
-   * behaviour has made it one. What the project has is asked first, so that
+   * blueprint has made it one. What the project has is asked first, so that
    * having no board, which is how every project starts, is not an error.
    */
   boardIfAny: async (project: string): Promise<{ board: Board; store: Collection['store']; table: Collection } | null> => {
@@ -812,7 +812,7 @@ export const api = {
    * folder for a while and is no credential. `address` is where the mockup is opened outside the client.
    */
   way: (mockup: string) => call<{ path: string; address: string; expires: number }>('POST', '/mockups/way', { id: mockup }),
-  /** Says something on a record, a card included. It is kept in the record's history; what follows from it is its behaviour's to say. */
+  /** Says something on a record, a card included. It is kept in the record's history; what follows from it is its blueprint's to say. */
   /** `open` marks what is said public; without it, it is private. `on` is the few words of a document it is about (`anchors.ts`). */
   say: (record: string, body: string, open = false, on?: object) =>
     call<Row>('POST', `/records/${id(record)}/comments`, { body, ...(open ? { public: true } : {}), ...(on ? { anchor: on } : {}) }),
@@ -860,8 +860,8 @@ export const api = {
   metricLabels: (params: { since?: string; labels?: string }) =>
     call<{ labels: Record<string, string[]> }>('GET', `/metrics/labels${query(params)}`).then((r) => r.labels),
 
-  /** Loads an example that came with the program into the factory, its behaviours each as a version made current; the same asked twice. */
-  addExample: (example: string) => call<{ example: string; behaviours: { name: string; version: string; new: boolean }[] }>('POST', `/examples/${id(example)}`, {}),
+  /** Loads an example that came with the program into the factory, its blueprints each as a version made current; the same asked twice. */
+  addExample: (example: string) => call<{ example: string; blueprints: { name: string; version: string; new: boolean }[] }>('POST', `/examples/${id(example)}`, {}),
   devices: () => call<{ this: string; id: string; devices: Device[]; hub: HubLink | null }>('GET', '/devices'),
   inviteDevice: (name: string, at?: string) =>
     call<{ name: string; invitation: string; expires: number; join: string; note: string | null }>('POST', '/devices', at ? { name, at } : { name }),

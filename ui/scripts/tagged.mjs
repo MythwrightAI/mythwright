@@ -44,7 +44,7 @@ import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { promisify } from 'node:util';
 import { chromium } from 'playwright-core';
-import { behaviour, loaded } from './behaved.mjs';
+import { blueprint, loaded } from './behaved.mjs';
 import { pageCrowded } from './crowded.mjs';
 import { drawerAtRest, toolsAtRest } from './drawer.mjs';
 import { endsWithThis } from './ends.mjs';
@@ -60,7 +60,7 @@ const hers = join(out, 'tagged-home-nell');
 const looked = process.env.LOOK ? '-looked' : '';
 
 /** What a fleet attaches does when a card's agent asks: the question said on the card, put to Nell. */
-const ASK = behaviour({
+const ASK = blueprint({
   name: 'ask',
   holds: ['board', 'inbox'],
   steps: [
@@ -70,7 +70,7 @@ const ASK = behaviour({
 });
 
 /** Sprints, whose rows keep what is said on them, and notes kept private. */
-const PLAN = behaviour({
+const PLAN = blueprint({
   name: 'plan',
   holds: ['projects', 'records'],
   steps: [
@@ -177,7 +177,7 @@ try {
   await crowded(page, 'on History at 1280');
   await page.screenshot({ path: `${out}/tagged-1-history${looked}.png` });
   // Kept by the tab the drawer is beside: another tab shown and the board again, it is back on History.
-  await at(page, '#/behaviours/shop');
+  await at(page, '#/blueprints/shop');
   await page.locator('.drawer').waitFor({ state: 'detached' });
   await page.locator('.tab[data-key="board:shop"]').click();
   await drawerAtRest(page).waitFor();

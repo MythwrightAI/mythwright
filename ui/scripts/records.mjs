@@ -3,7 +3,7 @@
 //
 //   DAEMON=../target/debug/factory node scripts/records.mjs [out-dir]
 //
-// A behaviour gives a board two such fields. In the board's table each is
+// A blueprint gives a board two such fields. In the board's table each is
 // a column: a cell says what the record it names is known by, is changed
 // by choosing among the records there are, and goes on saying what it
 // named, as gone, when that record is taken away.
@@ -21,7 +21,7 @@ import { join, resolve } from 'node:path';
 import { promisify } from 'node:util';
 import { chromium } from 'playwright-core';
 import { drawerAtRest } from './drawer.mjs';
-import { behaviour, loaded } from './behaved.mjs';
+import { blueprint, loaded } from './behaved.mjs';
 import { endsWithThis } from './ends.mjs';
 import { unfoldAll } from './folded.mjs';
 import { saysWhere } from './where.ts';
@@ -40,7 +40,7 @@ const repo = resolve('..');
 const data = join(out, 'records-data');
 const home = join(out, 'records-home');
 
-const PLAN = behaviour({
+const PLAN = blueprint({
   name: 'plan',
   description: 'Sprints, releases, and a board whose cards may each be in one of each and come after another.',
   holds: ['projects', 'board'],
@@ -126,9 +126,9 @@ try {
   await page.locator('.card', { hasText: 'Checkout' }).waitFor();
 
   // The board's table has a column for each: what a card names comes with who has it.
-  // The behaviour above declares no `due`, nor a card's own review policy (`needed`, `seats`,
+  // The blueprint above declares no `due`, nor a card's own review policy (`needed`, `seats`,
   // `decides`, `picks`, `seating`); a board's cards have them all the same, because a card is a
-  // model and what the behaviour leaves out of it is given.
+  // model and what the blueprint leaves out of it is given.
   const views = page.getByRole('tablist', { name: 'Views' });
   const addView = async (name) => {
     await page.getByRole('button', { name: 'Add a view' }).click();
@@ -207,7 +207,7 @@ try {
 
   // ---- what else a board keeps of a card, in the card's own form ------------
   // Opened, the card's form has a place for each field its board's
-  // behaviour declared beyond a card's own, each changed by what its kind
+  // blueprint declared beyond a card's own, each changed by what its kind
   // is changed with in the table: a choice of records, a number, a tick.
   await line.hover();
   await line.getByRole('button', { name: 'Open Checkout', exact: true }).click();

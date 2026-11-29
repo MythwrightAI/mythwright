@@ -29,7 +29,7 @@ import { join, resolve } from 'node:path';
 import { promisify } from 'node:util';
 import { chromium } from 'playwright-core';
 import { drawerAtRest } from './drawer.mjs';
-import { behaviour, loaded } from './behaved.mjs';
+import { blueprint, loaded } from './behaved.mjs';
 import { endsWithThis } from './ends.mjs';
 import { litAs } from './lit.mjs';
 import { unfoldAll } from './folded.mjs';
@@ -52,7 +52,7 @@ const home = join(out, 'ordered-home');
 
 // Bigger pieces of work for cards to be part of: a table and nothing more,
 // so that nobody is asked to plan anything here.
-const FEATURES = behaviour({
+const FEATURES = blueprint({
   name: 'pieces',
   description: 'The bigger pieces of work a card may be part of.',
   holds: ['projects', 'records'],

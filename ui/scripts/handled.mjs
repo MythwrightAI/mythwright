@@ -90,7 +90,7 @@ try {
   if ((await resources.getAttribute('aria-pressed')) !== 'true') await resources.click();
   // Everything the Resources panel lists starts folded (`folded.mjs`).
   await unfoldAll(page);
-  // The project's library, and not the behaviour that gives one, which Expand all lists too.
+  // The project's library, and not the blueprint that gives one, which Expand all lists too.
   await page.locator('.nav').getByRole('button', { name: /(^|\s)Docs$/ }).click();
   await page.locator('.library-line', { hasText: 'Riverside Shop' }).click();
 

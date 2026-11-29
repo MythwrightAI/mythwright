@@ -37,7 +37,7 @@ export function RunApproval({ run }: { run: string }) {
       const read = await call<{ asked: unknown }>('GET', `/asked?run=${at(run)}`);
       if (mine === asked.current) setAsks(runAsks(read));
     } catch {
-      // Somebody who may not read behaviours is shown nothing of it.
+      // Somebody who may not read blueprints is shown nothing of it.
       if (mine === asked.current) setAsks([]);
     }
   };

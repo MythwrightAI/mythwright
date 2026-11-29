@@ -20,7 +20,7 @@ import { join, resolve } from 'node:path';
 import { promisify } from 'node:util';
 import { chromium } from 'playwright-core';
 import { pageCrowded } from './crowded.mjs';
-import { behaviour, loaded } from './behaved.mjs';
+import { blueprint, loaded } from './behaved.mjs';
 import { endsWithThis } from './ends.mjs';
 import { saysWhere } from './where.ts';
 
@@ -56,9 +56,9 @@ const made = async (name) => {
   const listed = JSON.parse((await cli('keys', '--json')).stdout);
   return { id: listed.credentials.find((one) => one.name === name).id, token };
 };
-/** Applies a behaviour called `name` that stays, hearing what is said in a channel, as `token`: the instance. */
+/** Applies a blueprint called `name` that stays, hearing what is said in a channel, as `token`: the instance. */
 const applied = async (token, name) => {
-  await loaded(cli, home, behaviour({ name, on: { heard: { hears: { on: 'channel.message' }, steps: [{ key: 'again', do: 'emit', with: { topic: `${name}.heard` } }] } } }));
+  await loaded(cli, home, blueprint({ name, on: { heard: { hears: { on: 'channel.message' }, steps: [{ key: 'again', do: 'emit', with: { topic: `${name}.heard` } }] } } }));
   const before = await alive();
   await cli('apply', name, '--token', token);
   return (await alive()).find((one) => !before.includes(one));

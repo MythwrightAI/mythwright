@@ -8,7 +8,7 @@
 /* One that cannot be had as things are: said to be so, in words, under what it is. */
 .start-with.lacking { color: var(--faint); }
 .start-with .start-why { font-weight: 400; font-size: calc(12.5px * var(--size)); color: var(--dim); }
-/* A table of them: a row a thing, a line between rows, its switch and the button that unfolds what it is set up with in two columns at its right, and under the row, folded until asked for, its behaviour's settings side by side as the room allows. The dialog is as wide as that needs. */
+/* A table of them: a row a thing, a line between rows, its switch and the button that unfolds what it is set up with in two columns at its right, and under the row, folded until asked for, its blueprint's settings side by side as the room allows. The dialog is as wide as that needs. */
 .modal.setting-up { width: min(680px, 94vw); }
 /* Its foot stays over the rows that scroll under it, whose fold marks are drawn a level up. */
 .modal.setting-up .modal-foot { z-index: 2; }
@@ -20,7 +20,7 @@
 .setup-changed { font-size: calc(11.5px * var(--size)); color: var(--dim); white-space: nowrap; }
 /* A row of somebody's own is taken away by words under it, small, which stand where its meaning does. */
 .setup-drop { justify-self: start; padding: 0; min-height: 0; font-size: calc(12px * var(--size)); color: var(--dim); }
-/* Under the table, a behaviour of one's own is named and added as a row; and the table is saved as a setup over the
+/* Under the table, a blueprint of one's own is named and added as a row; and the table is saved as a setup over the
    foot: each a field that gives way and its button at its right, going under it where there is no room. */
 .setup-kept { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; min-width: 0; }
 .setup-saved { font-size: calc(12.5px * var(--size)); overflow-wrap: anywhere; min-width: 0; }

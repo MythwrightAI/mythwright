@@ -31,7 +31,7 @@ import { changeOutline, outlineOf, thingShown } from '../outlined.ts';
 import { hasPipelines } from '../pipelines.ts';
 import { collections, hasBoard, librariesOf, me, mockupsOf, projects, tablesOf, toast, turned, turnedTo, used } from '../store.ts';
 import { Modal, useFocus } from '../ui.tsx';
-import { listsRuns } from '../behaviourlist.ts';
+import { listsRuns } from '../blueprintlist.ts';
 import type { Offered } from './grouped.tsx';
 import { signs } from './signs.tsx';
 import { newTabLines } from './newtab.tsx';
@@ -51,7 +51,7 @@ export function listingOf(project: Project): Listing {
     mockups: mockupsOf(id),
     environments: namesOf(id).length > 0,
     pipelines: hasPipelines(used.value[id]),
-    behaviours: listsRuns(me.value?.principal.scopes ?? [], used.value[id]),
+    blueprints: listsRuns(me.value?.principal.scopes ?? [], used.value[id]),
     git: gitListed(project),
     // Where its folder is one whoever added it said; a daemon from before says nothing, and its files are listed.
     repo: project.folder !== 'own',
@@ -186,7 +186,7 @@ export function thingLines(project: Project, thing: string): Offered[] {
   return tab ? [...lines, ...newTabLines(tab)] : lines;
 }
 
-/** What a thing of a project's outline opens, by its key: nothing for one that opens nothing of its own (Behaviours). */
+/** What a thing of a project's outline opens, by its key: nothing for one that opens nothing of its own (Blueprints). */
 function thingTab(project: string, thing: string): Tab | null {
   const [kind, name] = [thing.slice(0, thing.indexOf(':')), thing.slice(thing.indexOf(':') + 1)];
   if (kind === 'table' || kind === 'library' || kind === 'mockups') return { kind, project, name };
@@ -271,7 +271,7 @@ export function OutlineAsked() {
         title={`Rename ${called}`}
         label="Name"
         typed={called}
-        says={`What everybody reading ${drawn.project.name} sees it as. What behaviours and commands call it (${whatIs(thing)}) stays as it is; left empty, it is called ${usual} again.`}
+        says={`What everybody reading ${drawn.project.name} sees it as. What blueprints and commands call it (${whatIs(thing)}) stays as it is; left empty, it is called ${usual} again.`}
         check={(typed) => {
           const named = shownName(typed);
           return 'wrong' in named ? named.wrong : null;
@@ -318,7 +318,7 @@ export function OutlineAsked() {
       title={`Rename ${called}`}
       label="Table name"
       typed={called}
-      says={`What everybody reads it as. Its name, ${name}, which behaviours, scripts and its address know it by, stays as it is; left empty, it is called that again.`}
+      says={`What everybody reads it as. Its name, ${name}, which blueprints, scripts and its address know it by, stays as it is; left empty, it is called that again.`}
       check={(typed) => {
         const titled = tableTitled(typed);
         return 'wrong' in titled ? titled.wrong : null;

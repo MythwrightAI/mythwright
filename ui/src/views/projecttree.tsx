@@ -30,9 +30,9 @@ import { useCarried } from './outlinedrag.tsx';
 
 /**
  * A project in the sidebar: its name, which opens its own page, and under
- * it what the project has. Its board, once a behaviour has made it one,
- * and whatever else a behaviour keeps for it (tables, libraries,
- * mockups); its environments; its pipelines; the behaviours it runs;
+ * it what the project has. Its board, once a blueprint has made it one,
+ * and whatever else a blueprint keeps for it (tables, libraries,
+ * mockups); its environments; its pipelines; the blueprints it runs;
  * its Git page and its files where its folder is one whoever added it
  * said. Each is directly under the project, or in a folder of its
  * outline where somebody put it there. The arrow beside the name folds
@@ -159,18 +159,18 @@ function Line({ project, thing }: { project: Project; thing: string }) {
   const shown = shows(found, ofProject.thing(id, thing));
   const [kind, called] = [thing.slice(0, thing.indexOf(':')), thing.slice(thing.indexOf(':') + 1)];
   if (thing === 'board') return shown ? <NavItem tab={{ kind: 'board', project: id }} glyph="▦" label={said(id, thing)} /> : null;
-  // Whatever else a behaviour keeps for it as a table. One that says it sits beside another is not listed: it is reached from that one's page (`sits.ts`).
+  // Whatever else a blueprint keeps for it as a table. One that says it sits beside another is not listed: it is reached from that one's page (`sits.ts`).
   if (kind === 'table') return shown ? <NavItem tab={{ kind: 'table', project: id, name: called }} glyph="▥" label={tableOf(id, called)} /> : null;
-  // What is written about it, where a behaviour has made its documents a library.
+  // What is written about it, where a blueprint has made its documents a library.
   if (kind === 'library') return shown ? <NavItem tab={{ kind: 'library', project: id, name: called }} glyph="❏" label={said(id, thing)} /> : null;
-  // Pages to try an idea with, where a behaviour has made a folder of them its mockups.
+  // Pages to try an idea with, where a blueprint has made a folder of them its mockups.
   if (kind === 'mockups') return shown ? <NavItem tab={{ kind: 'mockups', project: id, name: called }} glyph="◰" label={said(id, thing)} /> : null;
   // Its environments, where it says any: one it has none of is made from its own page.
   if (thing === 'environments') return shown ? <NavItem tab={{ kind: 'environments', project: id }} glyph="◇" label={said(id, thing)} /> : null;
   // Its pipelines, where it has any of its own: one with none is offered them from its own page's gear.
   if (thing === 'pipelines') return shown ? <NavItem tab={{ kind: 'pipelines', project: id }} glyph="▶" label={said(id, thing)} /> : null;
-  // What runs in it: each behaviour, its settings and its runs (`behaviours.tsx`).
-  if (thing === 'behaviours') return shown ? <NavItem tab={{ kind: 'behaviours', project: id }} glyph="◈" label={said(id, thing)} /> : null;
+  // What runs in it: each blueprint, its settings and its runs (`blueprints.tsx`).
+  if (thing === 'blueprints') return shown ? <NavItem tab={{ kind: 'blueprints', project: id }} glyph="◈" label={said(id, thing)} /> : null;
   // Its repository, where its folder is a git repository of its own: what git says of it and what the packages installed show of it.
   if (thing === 'git') return shown ? <NavItem tab={{ kind: 'git', project: id }} glyph={GIT_GLYPH} label={said(id, thing)} /> : null;
   if (thing === 'repo') return shown ? <Repo project={project} /> : null;
@@ -220,7 +220,7 @@ function Entries({ project, entries, under, kept }: { project: string; entries: 
   const making = mayMake().length > 0;
   // While something is typed, only what was found and is within the bound is drawn (`filesBounded`).
   const here = entries.filter((entry) => parentOf(entry.path) === under && (kept ? kept.has(ofProject.entry(project, entry.path)) : shows(found, ofProject.entry(project, entry.path))));
-  // Behaviours first: they are what runs the project.
+  // Blueprints first: they are what runs the project.
   here.sort(drawnFirst);
   return (
     <>

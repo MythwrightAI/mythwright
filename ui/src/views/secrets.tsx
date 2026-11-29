@@ -26,7 +26,7 @@ function namedBy(secret: Secret): string[] {
   return [
     ...agents.map((agent) => `the agent ${agent.name}, as ${agent.variable}`),
     ...services.map((service) => `the service ${service.name}, as ${service.variable}`),
-    ...instances.map((instance) => `${nameOf(instance.behaviour)}${instance.project ? ` in ${instance.project}` : ''}, which is running`),
+    ...instances.map((instance) => `${nameOf(instance.blueprint)}${instance.project ? ` in ${instance.project}` : ''}, which is running`),
   ];
 }
 
@@ -101,7 +101,7 @@ export function Secrets() {
           {secrets && secrets.length === 0 && (
             <Empty title="No secrets yet">
               <p class="muted">
-                Add one, then name it where a program reads it: <code>{'env: { STRIPE_KEY: { secret: stripe } }'}</code> in a behaviour's meta, or the{' '}
+                Add one, then name it where a program reads it: <code>{'env: { STRIPE_KEY: { secret: stripe } }'}</code> in a blueprint's meta, or the{' '}
                 <code>secrets</code> cell of an agent's row.
               </p>
             </Empty>
@@ -154,7 +154,7 @@ export function Secrets() {
                       <li key={`instance:${instance.id}`}>
                         <span class="faint">running</span>{' '}
                         <button class="link" onClick={() => openTab({ kind: 'instance', id: instance.id })}>
-                          {nameOf(instance.behaviour)}
+                          {nameOf(instance.blueprint)}
                         </button>{' '}
                         <span class="muted">
                           names it in an <code>env</code>
@@ -230,7 +230,7 @@ function SetSecret(props: { name: string; replaces: boolean; onClose: () => void
           />
           {props.name === '' && (
             <span class="faint">
-              Lowercase letters, digits, <code>-</code>, <code>_</code> and <code>.</code>: what a behaviour or an agent's row names it by.
+              Lowercase letters, digits, <code>-</code>, <code>_</code> and <code>.</code>: what a blueprint or an agent's row names it by.
             </span>
           )}
         </label>

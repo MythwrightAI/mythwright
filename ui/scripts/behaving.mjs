@@ -1,10 +1,10 @@
-// The page of an instance that runs a behaviour.
+// The page of an instance that runs a blueprint.
 //
 //   DAEMON=../target/debug/factory node scripts/behaving.mjs [out-dir]
 //
-// The bot that ships is a behaviour (`std/bot`), applied from a terminal
+// The bot that ships is a blueprint (`std/bot`), applied from a terminal
 // for a channel and asked once there, so that it has a run. Its instance's
-// page has no text, graph or summary: it says what the behaviour says of
+// page has no text, graph or summary: it says what the blueprint says of
 // itself (what it takes, what it is begun for, what it may do, what it
 // ends with), what its newest run decided, a step a decision with the
 // action each was decided as, and its runs, each opening as a page of its
@@ -72,10 +72,10 @@ try {
   await page.goto(`${url}/#/instance/${bot.id}`);
 
   // ── What it says of itself, in place of a text ─────────────────────────────────────────────────────
-  const shown = page.locator('.behaviour-page[data-behaviour="std/bot"]');
+  const shown = page.locator('.blueprint-page[data-blueprint="std/bot"]');
   await shown.waitFor();
   expect('no text, graph or summary of a blueprint', (await page.locator('.cm-editor, .graph, .summary').count()) === 0);
-  const meta = shown.locator('.behaviour-meta');
+  const meta = shown.locator('.blueprint-meta');
   for (const label of ['Takes', 'Begun for', 'May do', 'Ends with']) {
     expect(`the part ${label}`, (await meta.locator('.field > span', { hasText: new RegExp(`^${label}$`) }).count()) === 1);
   }
@@ -84,18 +84,18 @@ try {
   expect('what it may do', (await meta.textContent()).includes('channel.answer'));
 
   // ── What its newest run decided, and its runs ──────────────────────────────────────────────────────
-  const decided = shown.locator('.behaviour-decided tbody tr');
+  const decided = shown.locator('.blueprint-decided tbody tr');
   await decided.first().waitFor();
-  const actions = await shown.locator('.behaviour-decided tbody td:nth-child(2) code').allTextContents();
+  const actions = await shown.locator('.blueprint-decided tbody td:nth-child(2) code').allTextContents();
   expect(`each decision with the action it was decided as, got ${actions.join(', ')}`, actions.length > 0 && actions.every((one) => /^[a-z]+\.[a-z_]+$/.test(one)));
-  const runs = shown.locator('.behaviour-runs tbody tr[data-run]');
+  const runs = shown.locator('.blueprint-runs tbody tr[data-run]');
   await runs.first().waitFor();
   await page.screenshot({ path: `${out}/behaving-1-page.png` });
 
   // ── By the boxes, at a desk's width and a phone's ──────────────────────────────────────────────────
   for (const width of [1280, 390]) {
     await page.setViewportSize({ width, height: 860 });
-    const crowded = await pageCrowded(page, '.behaviour-page');
+    const crowded = await pageCrowded(page, '.blueprint-page');
     expect(`at ${width} wide, nothing of the page over anything else, got ${crowded.join('; ')}`, crowded.length === 0);
     const sideways = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
     expect(`at ${width} wide, nothing scrolling sideways, got ${sideways}px`, sideways <= 0);
@@ -109,7 +109,7 @@ try {
   await page.locator('.pipeline-run').waitFor();
   expect(`the run's own page, at its address, got ${page.url()}`, page.url().includes(first));
 
-  console.log('behaving: an instance of a behaviour shown by what it says of itself, what its newest run decided and its runs');
+  console.log('behaving: an instance of a blueprint shown by what it says of itself, what its newest run decided and its runs');
   await browser.close();
   if (problems.length) throw new Error(`errors in the page:\n${problems.join('\n')}`);
 } catch (err) {

@@ -1,6 +1,6 @@
 // An environment loaded from a branch, in its drawer: a project that is a
 // repository with branches of its own and a remote beside it with one
-// more, made by the check; the behaviour it is loaded by (the factory's
+// more, made by the check; the blueprint it is loaded by (the factory's
 // own) said in the drawer, a name the daemon refuses said in its sentence; the branches
 // offered, the remote's come by only once Fetch is pressed and said by
 // what came; a branch chosen and Run, the deploy's stages appearing and
@@ -9,7 +9,7 @@
 // said in the environments' table; run again for a branch whose build
 // fails, the step that failed shown with what it said and the table
 // saying so, with no head of the table broken inside a word beside the
-// open drawer; an environment that names no behaviour it is loaded by
+// open drawer; an environment that names no blueprint it is loaded by
 // saying so with the command that names one, and once something is
 // applied under it from a terminal by a key of its own, with no Run, its
 // last run being that, said as what was applied, beside what runs under it
@@ -33,7 +33,7 @@ import { promisify } from 'node:util';
 import { chromium } from 'playwright-core';
 import { pageCrowded } from './crowded.mjs';
 import { drawerAtRest } from './drawer.mjs';
-import { behaviour, loaded as load } from './behaved.mjs';
+import { blueprint, loaded as load } from './behaved.mjs';
 import { endsWithThis } from './ends.mjs';
 import { unfoldAll } from './folded.mjs';
 import { headsBroken } from './heads.mjs';
@@ -52,7 +52,7 @@ const plain = join(out, 'deployed-plain');
 
 /** The project's own deploy: a few seconds over several steps, and a build that fails for the branch called `broken`. */
 /** The deploy: a few seconds over several steps, and a build that fails for the branch called `broken`. */
-const DEPLOY = behaviour({
+const DEPLOY = blueprint({
   name: 'deploy',
   description: 'Build the branch it is handed and serve it.',
   takes: [
@@ -69,7 +69,7 @@ const DEPLOY = behaviour({
 });
 
 /** Serve the branch as it is, for a look; it stands, hearing a poke. */
-const PREVIEW = behaviour({
+const PREVIEW = blueprint({
   name: 'preview',
   description: 'Serve the branch as it is, for a look.',
   steps: [{ key: 'served', do: 'wait', with: { for: '1s' } }],
@@ -159,13 +159,13 @@ try {
   await unfoldAll(page);
   let readsAfterSignIn = reads;
 
-  // ---- the environment opened, and the behaviour it is loaded by said there ------------------
+  // ---- the environment opened, and the blueprint it is loaded by said there ------------------
   await nav.locator('[data-project="shop"]').getByText('Environments', { exact: true }).click();
   await page.getByRole('heading', { name: 'Shop environments', level: 1 }).waitFor();
   const panel = page.locator('.envs-page');
   const row = panel.locator('tr[data-environment="dev"]');
-  // Nothing has run under it and it names no behaviour it is loaded by: said, with the command that names one.
-  const unsaid = /^nothing has run under it, and no behaviour loads it from a branch: `\S+ project environment shop dev deploy <behaviour>` names one$/;
+  // Nothing has run under it and it names no blueprint it is loaded by: said, with the command that names one.
+  const unsaid = /^nothing has run under it, and no blueprint loads it from a branch: `\S+ project environment shop dev deploy <blueprint>` names one$/;
   await row.locator('[data-last-run]', { hasText: unsaid }).waitFor();
   await row.click();
   const drawer = drawerAtRest(page);
@@ -173,12 +173,12 @@ try {
   const loaded = opened.locator('.envs-loaded');
   await loaded.waitFor();
   const runButton = loaded.getByRole('button', { name: 'Run', exact: true });
-  await loaded.getByText('Say the behaviour it is loaded by first.').waitFor();
+  await loaded.getByText('Say the blueprint it is loaded by first.').waitFor();
   expect('Run closed until it says a blueprint', await runButton.isDisabled());
-  const field = loaded.getByLabel('The behaviour it is loaded by');
+  const field = loaded.getByLabel('The blueprint it is loaded by');
   await field.fill('nowhere');
   await field.press('Enter');
-  await page.getByText('there is no behaviour `nowhere` for `shop`', { exact: false }).first().waitFor();
+  await page.getByText('there is no blueprint `nowhere` for `shop`', { exact: false }).first().waitFor();
   await field.fill('deploy');
   const said = page.waitForResponse((answer) => answer.url().endsWith('/environments/dev/deploy') && answer.request().method() === 'PUT' && answer.ok());
   await field.press('Enter');
@@ -288,7 +288,7 @@ try {
 
   // ---- something applied under an environment from a terminal, by a key of its own and no Run -----
   const plainRow = page.locator('.envs-page tr[data-environment="dev"]');
-  await plainRow.locator('[data-last-run]', { hasText: /^nothing has run under it, and no behaviour loads it from a branch/ }).waitFor();
+  await plainRow.locator('[data-last-run]', { hasText: /^nothing has run under it, and no blueprint loads it from a branch/ }).waitFor();
   await load(cli, home, PREVIEW, '--project', 'plain');
   await cli('apply', 'preview', '--project', 'plain', '--environment', 'dev', '--key', 'dev-preview');
   // Followed with the page not read again: what ran under it, said as what was applied, and never "never run" beside it.
@@ -312,8 +312,8 @@ try {
   await page.locator('.envs-page tr[data-environment="dev"]').click();
   const bare = drawerAtRest(page).locator('[data-opened="dev"] .envs-loaded');
   await bare.waitFor();
-  await bare.getByLabel('The behaviour it is loaded by').fill('std/board');
-  await bare.getByLabel('The behaviour it is loaded by').press('Enter');
+  await bare.getByLabel('The blueprint it is loaded by').fill('std/board');
+  await bare.getByLabel('The blueprint it is loaded by').press('Enter');
   await bare.getByText('`plain` is no repository', { exact: false }).waitFor();
   expect('no Run for a project that is no repository', await bare.getByRole('button', { name: 'Run', exact: true }).isDisabled());
   expect('no Fetch for a project that is no repository', (await bare.getByRole('button', { name: 'Fetch', exact: true }).count()) === 0);

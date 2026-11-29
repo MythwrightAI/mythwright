@@ -2,12 +2,12 @@
 //
 // Share is drawn only where something is behind it. A library is read as
 // pages by whoever is signed in and may read its project, and is written
-// out as pages anything can serve by a behaviour that ships (`std/site`),
+// out as pages anything can serve by a blueprint that ships (`std/site`),
 // which stays and writes it out again as its documents change. A document
 // says whether it is among what is written out by a mark of its own
 // (`public`, a line at the head of its file, which the daemon writes when
 // the record is changed). A table has nothing of the kind: who reads it is
-// said by its behaviour, and nothing here shares or unshares one.
+// said by its blueprint, and nothing here shares or unshares one.
 //
 // What is offered is read when Share is pressed, and is what there was
 // then: nothing is followed for it while the page is only being looked at.
@@ -22,7 +22,7 @@ import { copy, glyph, note } from './pagehead.tsx';
 import type { Lines } from './pagehead.tsx';
 import { signs } from './signs.tsx';
 
-/** The behaviour that writes a library out, and what it does where its params say nothing. */
+/** The blueprint that writes a library out, and what it does where its params say nothing. */
 const WRITES = 'std/site';
 const USUAL = { library: 'docs', to: 'site', publish: 'marked' };
 
@@ -39,7 +39,7 @@ export function marksPublic(library: Collection): boolean {
 export async function libraryShare(project: string, library: Collection): Promise<Lines> {
   const pages = pagesOf(project, library.name);
   const running = await api.instances({ live: true, project }).catch(() => []);
-  const writes = running.find((one) => nameOf(one.behaviour) === WRITES && String(one.params.library ?? USUAL.library) === library.name);
+  const writes = running.find((one) => nameOf(one.blueprint) === WRITES && String(one.params.library ?? USUAL.library) === library.name);
   const lines: Lines = [
     { label: 'Read as pages', mark: signs.out(), act: () => unfolded(shown(pages)) },
     { label: "Copy the pages' address", mark: signs.link(), act: () => void copy(`${location.origin}${pages}`, `Copied. ${READ_BY}`) },
@@ -53,13 +53,13 @@ export async function libraryShare(project: string, library: Collection): Promis
     return lines;
   }
   const out = async () => {
-    const applied = await attempt(() => api.apply({ project, behaviour: WRITES, params: { library: library.name }, wait: true }));
+    const applied = await attempt(() => api.apply({ project, blueprint: WRITES, params: { library: library.name }, wait: true }));
     if (!applied) return;
     if (applied.finished && applied.finished.status !== 'ok') toast(applied.finished.error ?? 'It could not be written out.', true);
     else toast(`Written out to ${USUAL.to}/ in the project, and again whenever a document changes.`);
   };
   lines.push(
-    { label: 'Write it out as pages', mark: signs.sheets(), apart: true, closed: holds('blueprints:run') ? undefined : 'Writing it out is applying a behaviour, which takes blueprints:run.', act: () => void out() },
+    { label: 'Write it out as pages', mark: signs.sheets(), apart: true, closed: holds('blueprints:run') ? undefined : 'Writing it out is applying a blueprint, which takes blueprints:run.', act: () => void out() },
     note(`Writes the documents marked public to ${USUAL.to}/ in the project, as pages anything can serve, and again whenever one changes.`),
   );
   return lines;

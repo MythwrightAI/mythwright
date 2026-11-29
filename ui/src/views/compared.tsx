@@ -4,7 +4,7 @@
 // given, and under it what came of them, what was chosen, what was added
 // up (in all, and for each thing) and what else was measured. One is ended
 // here, saying which way everything goes from then on; one is started
-// from a behaviour's drawer on a project's Behaviours page.
+// from a blueprint's drawer on a project's Blueprints page.
 //
 // The figures are counts, times and amounts as the daemon measured and
 // laid them out. No way is marked, ordered or coloured as the better one.
@@ -13,7 +13,7 @@ import { useEffect, useMemo, useState } from 'preact/hooks';
 import { api, call } from '../api.ts';
 import type { Beside, Comparison, Counts } from '../api.ts';
 import type { Setting } from '../behaving.ts';
-import { keptBehaviours, metaOf, versionsOf } from '../behaviourread.ts';
+import { keptBlueprints, metaOf, versionsOf } from '../blueprintread.ts';
 import { asked, byKind, counted, counting, does, figures, inForce, KINDS, mayRule, readsOf, rolledOf, ruleAsked, ruleWritten, saidOf, stands, thing, unmeasured, unruled } from '../compared.ts';
 import type { Written, WrittenRule } from '../compared.ts';
 import type { Rule } from '../comparing.ts';
@@ -369,7 +369,7 @@ function End({ one, onClose }: { one: Comparison; onClose: () => void }) {
 }
 
 /**
- * Opens the drawer on the ways a behaviour's starting is to be compared by.
+ * Opens the drawer on the ways a blueprint's starting is to be compared by.
  * What was written there before and not started is there again.
  */
 export function compareWays(of: string, project: string | null): void {
@@ -380,11 +380,11 @@ export function compareWays(of: string, project: string | null): void {
 }
 
 /**
- * Starting one, for the behaviour whose starting is compared. It is asked
+ * Starting one, for the blueprint whose starting is compared. It is asked
  * in the drawer, beside the page it was asked from; each thing asked has
  * its label above it and what it means under it, and each way is a block
- * of its own. A way starts the behaviour as it is, another version of it
- * (`name@version`) or another behaviour the factory keeps.
+ * of its own. A way starts the blueprint as it is, another version of it
+ * (`name@version`) or another blueprint the factory keeps.
  */
 export function Compare(props: { of: string; project: string | null; onClose: () => void }) {
   const key = askingKey(props.of, props.project);
@@ -395,7 +395,7 @@ export function Compare(props: { of: string; project: string | null; onClose: ()
   useEffect(() => {
     let gone = false;
     void metaOf(props.of).then((meta) => !gone && setParams(meta?.takes ?? []));
-    void Promise.all([versionsOf(props.of), keptBehaviours()]).then(([versions, kept]) => {
+    void Promise.all([versionsOf(props.of), keptBlueprints()]).then(([versions, kept]) => {
       if (gone) return;
       const named = props.of.replace(/@[^@/]+$/, '');
       setOthers([...versions.map((one) => `${named}@${one.version}`), ...kept.map((one) => one.name).filter((one) => one !== named)]);
@@ -449,7 +449,7 @@ export function Compare(props: { of: string; project: string | null; onClose: ()
     >
       <p class="muted comparing-about">
         From when this is started, wherever a step{props.project ? ` in ${props.project}` : ''} calls or spawns {props.of}, it is started one of these ways. Each thing goes one way and
-        keeps to it, and everything under a way is measured with it. Nothing is written in any behaviour, and what is counted is shown side by side: which is better is yours to say.
+        keeps to it, and everything under a way is measured with it. Nothing is written in any blueprint, and what is counted is shown side by side: which is better is yours to say.
       </p>
       <div class="comparing-pair">
         <label class="comparing-field">
@@ -481,7 +481,7 @@ export function Compare(props: { of: string; project: string | null; onClose: ()
       <label class="comparing-field">
         <span class="comparing-label">Also counted with a thing's way</span>
         <input aria-label="Also counted" value={also} placeholder="std/review" onInput={(event) => write({ ...form, also: event.currentTarget.value })} />
-        <span class="comparing-said">Behaviours started for the same things.</span>
+        <span class="comparing-said">Blueprints started for the same things.</span>
       </label>
       <label class="comparing-field">
         <span class="comparing-label">Counted of each thing</span>
@@ -520,7 +520,7 @@ export function Compare(props: { of: string; project: string | null; onClose: ()
             </label>
             <label class="comparing-field comparing-way-starts">
               <span class="comparing-label">Starts</span>
-              <select aria-label={`What way ${index + 1} starts`} value={one.behaviour} onChange={(event) => change(index, 'behaviour', event.currentTarget.value)}>
+              <select aria-label={`What way ${index + 1} starts`} value={one.blueprint} onChange={(event) => change(index, 'blueprint', event.currentTarget.value)}>
                 <option value="">{props.of}, as it is</option>
                 {others.map((other) => (
                   <option key={other} value={other}>

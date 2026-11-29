@@ -2,7 +2,7 @@
 // before it does.
 //
 // A project made of a folder that was already there is not trusted: a file
-// of its own called after a behaviour that ships is passed over for the
+// of its own called after a blueprint that ships is passed over for the
 // one that ships (*Identity* in `docs/architecture.md`). Trusting it, and
 // taking that back, is the daemon's to do (`POST /api/projects/{id}/trust`)
 // for whoever manages the factory (`admin`). This is the line the gear of
@@ -42,7 +42,7 @@ export function trusting(project: { name: string; trusted?: boolean }, scopes: r
       to: true,
       line: 'Trust this project…',
       asks: `Trust ${name}?`,
-      says: `It says that whoever wrote its folder is trusted here. Nothing of its folder is run for it: what runs is behaviours, loaded by somebody who may load them.`,
+      says: `It says that whoever wrote its folder is trusted here. Nothing of its folder is run for it: what runs is blueprints, loaded by somebody who may load them.`,
       button: 'Trust it',
       done: `${name} is trusted.`,
     };

@@ -18,7 +18,7 @@ import { promisify } from 'node:util';
 import { chromium } from 'playwright-core';
 import { agentsPage, linesCrowded, themeCrowded } from './apart.mjs';
 import { drawerAtRest, toolsAtRest, sideSettled } from './drawer.mjs';
-import { behaviour } from './behaved.mjs';
+import { blueprint } from './behaved.mjs';
 import { endsWithThis } from './ends.mjs';
 import { gearLine, menuOf, openGear } from './gear.mjs';
 import { saysWhere } from './where.ts';
@@ -33,7 +33,7 @@ const home = join(out, 'phone-home');
 const shop = join(out, 'phone-shop');
 
 /** The same work done two ways, each measured as it settles under the way it is. */
-const TRIAL = behaviour({
+const TRIAL = blueprint({
   name: 'trial',
   description: 'The same work done two ways, to see which is better.',
   // It decides only what the runner does itself, which it does not list.
@@ -58,7 +58,7 @@ async function furnish(page) {
     // More agents than fit across a phone, so that their row has to cope.
     for (const name of ['builder', 'reviewer', 'planner', 'tester', 'writer']) await ask('POST', `/channels/${channel.id}/agents`, { name, adapter: 'builtin', model: name === 'reviewer' ? 'careful-1' : undefined });
 
-    const applied = await ask('POST', '/apply', { project, behaviour: 'std/board', wait: true });
+    const applied = await ask('POST', '/apply', { project, blueprint: 'std/board', wait: true });
     if (applied.finished?.status !== 'ok') throw new Error(`the board was not made: ${JSON.stringify(applied)}`);
     const today = new Date();
     const day = (after) => {
@@ -120,9 +120,9 @@ async function furnish(page) {
     // An agent answers when it is named; its message says what wrote it.
     await say('@reviewer does the checkout look right to you?');
 
-    // The same work done two ways, so that there are measurements to set side by side: a behaviour of the project's own.
-    await ask('POST', '/behaviours', { source: trial, file: 'trial.js', project });
-    const tried = await ask('POST', '/apply', { behaviour: 'trial', project, key: 'trial', wait: true });
+    // The same work done two ways, so that there are measurements to set side by side: a blueprint of the project's own.
+    await ask('POST', '/blueprints', { source: trial, file: 'trial.js', project });
+    const tried = await ask('POST', '/apply', { blueprint: 'trial', project, key: 'trial', wait: true });
     if (tried.finished?.status !== 'ok') throw new Error(`the trial did not run: ${JSON.stringify(tried)}`);
   }, TRIAL);
 }
@@ -702,8 +702,8 @@ async function walk(browser, url, width, whole, problems) {
     await page.locator('.tab[aria-selected="true"]', { hasText: '◈' }).waitFor();
     await page.waitForTimeout(500);
     await seen('instance');
-    // The board is a behaviour: its page says what it says of itself and lists its runs, with no text to have views of.
-    await page.locator('.behaviour-runs tbody tr').first().scrollIntoViewIfNeeded();
+    // The board is a blueprint: its page says what it says of itself and lists its runs, with no text to have views of.
+    await page.locator('.blueprint-runs tbody tr').first().scrollIntoViewIfNeeded();
     await seen('instance-runs');
     await resources();
     await nav.getByText('Shop', { exact: true }).tap();
@@ -712,18 +712,18 @@ async function walk(browser, url, width, whole, problems) {
     await page.locator('.view').evaluate((all) => (all.scrollTop = all.scrollHeight));
     await seen('project-foot');
 
-    // What a behaviour is set to is asked in the drawer, which has the screen here: it fits, and its buttons are reached.
-    await page.evaluate(() => (location.hash = '/behaviours/shop'));
-    await page.locator('tr.behaviour-row[data-behaviour="std/board"]').waitFor();
-    await seen('behaviours');
-    await page.locator('tr.behaviour-row[data-behaviour="std/board"] .behaviour-name button').tap();
-    const about = drawerAtRest(page).locator('.behaviour-details');
+    // What a blueprint is set to is asked in the drawer, which has the screen here: it fits, and its buttons are reached.
+    await page.evaluate(() => (location.hash = '/blueprints/shop'));
+    await page.locator('tr.blueprint-row[data-blueprint="std/board"]').waitFor();
+    await seen('blueprints');
+    await page.locator('tr.blueprint-row[data-blueprint="std/board"] .blueprint-name button').tap();
+    const about = drawerAtRest(page).locator('.blueprint-details');
     await about.waitFor();
-    await seen('drawer-behaviour');
+    await seen('drawer-blueprint');
     await about.getByRole('button', { name: /^Settings of / }).first().tap();
     const applying = drawerAtRest(page);
     await applying.locator('.applying').waitFor();
-    await onScreen(applying, 'the drawer that asks what a behaviour is set to');
+    await onScreen(applying, 'the drawer that asks what a blueprint is set to');
     await seen('drawer-settings');
     for (const name of ['Not now', 'Apply']) {
       await applying.getByRole('button', { name, exact: true }).scrollIntoViewIfNeeded();
@@ -731,8 +731,8 @@ async function walk(browser, url, width, whole, problems) {
     }
     await applying.getByRole('button', { name: 'Not now', exact: true }).tap();
     await applying.locator('.applying').waitFor({ state: 'detached' });
-    // Put away, the drawer is the behaviour's again, which is closed as any drawer is.
-    await drawerAtRest(page).locator('.behaviour-details').waitFor();
+    // Put away, the drawer is the blueprint's again, which is closed as any drawer is.
+    await drawerAtRest(page).locator('.blueprint-details').waitFor();
     await drawerAtRest(page).getByRole('button', { name: 'Close', exact: true }).tap();
     await page.locator('.drawer').waitFor({ state: 'detached' });
 

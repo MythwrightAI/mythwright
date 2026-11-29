@@ -4,8 +4,8 @@
 // opened in a tab of the browser's own (`address.ts`).
 //
 // They are apart from the frame (`app.tsx`) because more than one part of
-// the panel draws them: a project's tree, and the factory's behaviours
-// (`views/behaviours.tsx`).
+// the panel draws them: a project's tree, and the factory's blueprints
+// (`views/blueprints.tsx`).
 
 import type { ComponentChildren, HTMLAttributes } from 'preact';
 import { useEffect } from 'preact/hooks';
@@ -139,7 +139,7 @@ export function Section(props: {
   under?: Omit<HTMLAttributes<HTMLDivElement>, 'class'> & { class?: string };
   children?: ComponentChildren;
 }) {
-  // Kept is that it was turned from how it starts: Projects, Factory and Behaviours start unfolded (`folds.ts`).
+  // Kept is that it was turned from how it starts: Projects, Factory and Blueprints start unfolded (`folds.ts`).
   const open = props.held || turned.value.has(props.at) !== startsUnfolded(props.at);
   return (
     <>

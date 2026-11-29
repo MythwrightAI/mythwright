@@ -119,7 +119,7 @@ test('what a table called something for people counts its rows by is the last wo
   assert.equal(counted(attempts, rows(1)), '1 attempt');
   assert.equal(counted(attempts, []), 'no attempts yet');
   assert.equal(counted({ name: 'contests', title: 'A/B tests' }, rows(1)), '1 test');
-  // Somebody's word stands over the behaviour's; a title that ends in one is made plural; one that is no word goes by the name.
+  // Somebody's word stands over the blueprint's; a title that ends in one is made plural; one that is no word goes by the name.
   assert.equal(counted({ ...attempts, title_chosen: 'Tries' }, rows(2)), '2 tries');
   assert.equal(counted({ name: 'test-runs', title: 'Test run' }, rows(2)), '2 runs');
   assert.equal(counted({ name: 'boxes', title: 'Lunch box' }, rows(3)), '3 boxes');

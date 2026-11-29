@@ -98,7 +98,7 @@ test('restoring a revision sets its title, article and summary back, all three',
   assert.deepEqual(restoring(revision(1, { summary: '' })), { title: 'Rolling back', body: 'Roll back by the tag.', summary: '' });
 });
 
-test('the door is said only where a behaviour made the change', () => {
+test('the door is said only where a blueprint made the change', () => {
   assert.equal(doorSaid({ through: null }), null);
-  assert.equal(doorSaid({ through: 'inst-1' }), 'through a behaviour');
+  assert.equal(doorSaid({ through: 'inst-1' }), 'through a blueprint');
 });

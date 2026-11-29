@@ -1,7 +1,7 @@
 // How a project's things are arranged in the side panel: its outline, as
 // plain values. A thing is one line the panel draws for a project, named
 // by a key (`board`, `table:<name>`, `library:<name>`, `mockups:<name>`,
-// `environments`, `pipelines`, `behaviours`, `git`, `repo`, and later
+// `environments`, `pipelines`, `blueprints`, `git`, `repo`, and later
 // `entry:<path>`);
 // a folder is the outline's own, an id the factory gives it, a name and
 // what is in it. A thing may be shown as something else for everybody
@@ -41,8 +41,8 @@ export const LONGEST_KEY = 2048;
 export const DEEPEST = 12;
 export const MOST_NODES = 2000;
 export const MOST_FOLDERS = 500;
-// `blueprints` is where a project's blueprints were listed before its behaviours were: still read, it names nothing drawn.
-const KEYS = ['board', 'environments', 'pipelines', 'behaviours', 'blueprints', 'git', 'repo'];
+// `behaviours` is where a project's blueprints were listed for a while before they were called blueprints again: still read, it names nothing drawn.
+const KEYS = ['board', 'environments', 'pipelines', 'blueprints', 'behaviours', 'git', 'repo'];
 const NAMED = ['table:', 'library:', 'mockups:', 'entry:'];
 
 const CONTROL = /[\u0000-\u001f\u007f-\u009f]/;
@@ -63,7 +63,7 @@ export function unfitKey(key: unknown): string | null {
   if (CONTROL.test(key)) return "A thing's key is one line of text.";
   if (letters(key) > LONGEST_KEY) return `A thing's key is ${LONGEST_KEY} letters at most, and this one is ${letters(key)}.`;
   if (KEYS.includes(key) || NAMED.some((begins) => key.length > begins.length && key.startsWith(begins))) return null;
-  return `\`${key}\` is no thing of a project: a thing is \`board\`, \`table:<name>\`, \`library:<name>\`, \`mockups:<name>\`, \`environments\`, \`pipelines\`, \`behaviours\`, \`git\`, \`repo\` or \`entry:<path>\`.`;
+  return `\`${key}\` is no thing of a project: a thing is \`board\`, \`table:<name>\`, \`library:<name>\`, \`mockups:<name>\`, \`environments\`, \`pipelines\`, \`blueprints\`, \`git\`, \`repo\` or \`entry:<path>\`.`;
 }
 
 /** What a folder is called, trimmed, or why `name` is not that. */
@@ -424,8 +424,8 @@ export interface Listing {
   mockups: string[];
   environments: boolean;
   pipelines: boolean;
-  /** Whether the reader may read what runs, and so has a line for the behaviours the project runs. */
-  behaviours: boolean;
+  /** Whether the reader may read what runs, and so has a line for the blueprints the project runs. */
+  blueprints: boolean;
   git: boolean;
   repo: boolean;
 }
@@ -439,7 +439,7 @@ export function keysOf(listing: Listing): string[] {
     ...listing.mockups.map((name) => `mockups:${name}`),
     ...(listing.environments ? ['environments'] : []),
     ...(listing.pipelines ? ['pipelines'] : []),
-    ...(listing.behaviours ? ['behaviours'] : []),
+    ...(listing.blueprints ? ['blueprints'] : []),
     ...(listing.git ? ['git'] : []),
     ...(listing.repo ? ['repo'] : []),
   ];

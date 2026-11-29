@@ -21,7 +21,7 @@ export interface Step {
   error: string | null;
   started: number;
   finished: number | null;
-  /** What a behaviour decided it as, where it was one of a behaviour's decisions. */
+  /** What a blueprint decided it as, where it was one of a blueprint's decisions. */
   decided?: { do?: string } | null;
 }
 /** A run, as the daemon hands it. */

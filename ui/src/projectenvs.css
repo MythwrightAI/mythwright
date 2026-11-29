@@ -40,7 +40,7 @@
 .envs-opened .envs-var-name { grid-column: 1 / -1; min-width: 0; }
 .envs-opened .envs-new { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
 .envs-opened .envs-new > button { grid-column: 1 / -1; justify-self: start; }
-/* Loaded from a branch: its behaviour, a branch with Fetch and Run beside it that go under it where there is no room, and the run. */
+/* Loaded from a branch: its blueprint, a branch with Fetch and Run beside it that go under it where there is no room, and the run. */
 .envs-loaded .envs-field > input, .envs-loaded .envs-field > select { max-width: none; }
 .envs-branch { display: flex; flex-wrap: wrap; align-items: end; gap: 8px; min-width: 0; }
 .envs-branch > .envs-field { flex: 1 1 14em; }

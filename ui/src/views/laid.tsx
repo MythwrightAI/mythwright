@@ -2,7 +2,7 @@
 // same ways of laying its records out, kept with the table the same way.
 //
 // A page of a table (a library's documents, a fleet's agents, anything a
-// behaviour declared) has a look of its own, which is the first of its
+// blueprint declared) has a look of its own, which is the first of its
 // views. Whoever looks at it can save others beside it: the same records
 // as a table, a list, a gallery, on the days of a calendar, or in columns
 // by a choice. A view is the table's (`collection.ensure` declares some,
@@ -85,7 +85,7 @@ export interface Views {
 
 /**
  * The views of `table`, where `first` is how its page looks when its
- * behaviour declared none. Saved with the table; chosen in this browser.
+ * blueprint declared none. Saved with the table; chosen in this browser.
  */
 export function useViews(project: string, given: Collection | undefined, name: string, first: Layout['kind']): Views {
   // A page asks before it knows there is such a table: then there is nothing to lay out.

@@ -1,5 +1,5 @@
 // What a bot says again and again in a channel, folded under the latest of
-// it (`src/folded.ts`), which `channel.mjs` runs: a behaviour's
+// it (`src/folded.ts`), which `channel.mjs` runs: a blueprint's
 // status applied from a terminal five times is one message with "4 earlier
 // updates" under it; one that names somebody stands by itself and ends the
 // run before it; what comes after folds again; pressed, the earlier ones
@@ -8,14 +8,14 @@
 // else of the message at three widths and a phone's. And the status's ✅
 // and ❌ drawn in letters that have them (`EMOJI` in `src/looks.ts`), a
 // look a browser kept from before them worn with them at once.
-import { behaviour, loaded } from './behaved.mjs';
+import { blueprint, loaded } from './behaved.mjs';
 
 export async function updates({ page, out, expect, cli, inChannel }) {
-  // A status said each time it is asked, as one said every ten minutes is: one step of one running behaviour, again and again.
+  // A status said each time it is asked, as one said every ten minutes is: one step of one running blueprint, again and again.
   await loaded(
     cli,
     out,
-    behaviour({
+    blueprint({
       name: 'status',
       description: 'Says how the work stands each time it is asked.',
       holds: ['channels'],

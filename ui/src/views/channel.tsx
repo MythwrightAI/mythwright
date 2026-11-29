@@ -432,7 +432,7 @@ function MessageRow(props: { message: Message; follows?: Message; flash: boolean
   const { message, follows, flash, onThread } = props;
   const replies = message.replies ?? 0;
   const kind = actorKind(message.author);
-  // What the factory's bot says is the bot's, as anybody's message is theirs: which behaviour's step
+  // What the factory's bot says is the bot's, as anybody's message is theirs: which blueprint's step
   // had it said is kept with the message for whoever reads the journal, and is no part of the channel.
   // One that keeps more than it says (the whole of an error) has that opened under it.
   const more = message.said_by?.detail ? message.said_by : null;

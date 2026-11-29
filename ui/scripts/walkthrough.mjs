@@ -20,7 +20,7 @@ import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { promisify } from 'node:util';
 import { chromium } from 'playwright-core';
-import { behaviour } from './behaved.mjs';
+import { blueprint } from './behaved.mjs';
 import { drawerAtRest, toolsAtRest } from './drawer.mjs';
 import { endsWithThis } from './ends.mjs';
 import { openAdding } from './adding.mjs';
@@ -162,7 +162,7 @@ if ((await nav.getByText('Repo', { exact: true }).count()) !== 0) problems.push(
 // The board, by hand. The panel lists the projects and then the
 // factory's, and nothing of what runs: the board is given from where the
 // project says it has none, and what it is set to is its settings, on the
-// project's Behaviours page.
+// project's Blueprints page.
 if ((await nav.getByText('Blueprints', { exact: true }).count()) !== 0) problems.push('the side panel lists blueprints');
 const factoryNames = await page.locator('.nav > h3, .nav > .tree > *').evaluateAll((all) => all.map((one) => (one.querySelector('.truncate') ?? one.firstChild ?? one).textContent.trim()));
 // The projects come first, then the factory's, whose last line is its Trash (`SECTIONS`).
@@ -175,16 +175,16 @@ await page.getByRole('button', { name: 'Give it a board', exact: true }).click()
 await page.getByText('Riverside Shop has its board.').waitFor();
 await page.locator('.column', { hasText: 'review' }).waitFor();
 await shot('board-given');
-// What runs in the project: its Behaviours page, under it in the side panel now that something runs.
+// What runs in the project: its Blueprints page, under it in the side panel now that something runs.
 await side(page, 'Resources');
-await nav.locator('[data-project] .tree button.nav-item', { hasText: 'Behaviours' }).click();
-const behaviours = page.locator('.behaviours-page[data-project="riverside-shop"]');
-const boardRow = behaviours.locator('tr.behaviour-row[data-behaviour="std/board"]');
+await nav.locator('[data-project] .tree button.nav-item', { hasText: 'Blueprints' }).click();
+const blueprints = page.locator('.blueprints-page[data-project="riverside-shop"]');
+const boardRow = blueprints.locator('tr.blueprint-row[data-blueprint="std/board"]');
 await boardRow.waitFor();
-await shot('behaviours-a-project-runs');
+await shot('blueprints-a-project-runs');
 // The board in the drawer: what it is set to, and Settings… for what it is set to from now.
-await boardRow.locator('.behaviour-name button').click();
-const about = drawerAtRest(page).locator('.behaviour-details[data-behaviour="std/board"]');
+await boardRow.locator('.blueprint-name button').click();
+const about = drawerAtRest(page).locator('.blueprint-details[data-blueprint="std/board"]');
 await about.waitFor();
 await about.getByRole('button', { name: /^Settings of / }).first().click();
 const asks = drawerAtRest(page);
@@ -306,19 +306,19 @@ await page.locator('.nav button', { hasText: /^#\s*riverside-shop/ }).first().cl
 await page.getByText('The fleet for riverside-shop is up.', { exact: false }).first().waitFor();
 await shot('fleet-is-up');
 
-// 12. What runs: the fleet is listed on the project's Behaviours page, with its settings and its runs.
+// 12. What runs: the fleet is listed on the project's Blueprints page, with its settings and its runs.
 await side(page, 'Resources');
-await nav.locator('[data-project] .tree button.nav-item', { hasText: 'Behaviours' }).click();
-const fleetRow = behaviours.locator('tr.behaviour-row[data-behaviour="std/fleet"]');
+await nav.locator('[data-project] .tree button.nav-item', { hasText: 'Blueprints' }).click();
+const fleetRow = blueprints.locator('tr.blueprint-row[data-blueprint="std/fleet"]');
 await fleetRow.waitFor();
-await fleetRow.locator('.behaviour-name button').click();
-const fleet = drawerAtRest(page).locator('.behaviour-details[data-behaviour="std/fleet"]');
+await fleetRow.locator('.blueprint-name button').click();
+const fleet = drawerAtRest(page).locator('.blueprint-details[data-blueprint="std/fleet"]');
 await fleet.locator('tr[data-setting="planned"]').waitFor();
 if ((await fleet.locator('tr[data-setting="reviewers"]').count()) !== 0) problems.push('the fleet says how many review as a setting, which is a row of its table');
-await fleet.locator('.behaviour-runs a.behaviour-run').first().waitFor();
-await shot('fleet-behaviour');
+await fleet.locator('.blueprint-runs a.blueprint-run').first().waitFor();
+await shot('fleet-blueprint');
 // A run of it opens as a page of its own: what each of its steps did.
-await fleet.locator('.behaviour-runs a.behaviour-run').first().click();
+await fleet.locator('.blueprint-runs a.blueprint-run').first().click();
 await page.locator('.pipeline-run').waitFor();
 await shot('runs-and-logs');
 
@@ -347,7 +347,7 @@ await whatNext.locator('[data-next="card"] button').click();
 await page.locator('.view-head h1', { hasText: /board$/ }).waitFor();
 await gearOf(page).waitFor();
 await backToGuide();
-// The experiment: the example's behaviours loaded into the factory by the daemon, which says which; asked again it is the same.
+// The experiment: the example's blueprints loaded into the factory by the daemon, which says which; asked again it is the same.
 await whatNext.locator('[data-next="experiment"] button').click();
 await page.locator('.toast', { hasText: /^(research and research-answer|research-answer and research) are loaded into the factory/ }).waitFor();
 await whatNext.locator('[data-next="experiment"] button').click();
@@ -592,7 +592,7 @@ if ((await page.locator('.card', { hasText: 'Add a shopping cart' }).count()) !=
     const holder = (tables.collections ?? tables).find((one) => one.name === 'board').owner;
     const held = await read(`/api/instances/${encodeURIComponent(holder)}`);
     const params = { ...held.instance.params, columns: ['backlog', 'ready', 'doing', 'review', 'done', 'blocked'] };
-    const body = { project: 'riverside-shop', behaviour: 'std/board', key: held.instance.key, params, wait: true };
+    const body = { project: 'riverside-shop', blueprint: 'std/board', key: held.instance.key, params, wait: true };
     return (await fetch('/api/apply', { method: 'POST', headers, body: JSON.stringify(body) })).json();
   });
   if (again.finished?.status !== 'ok') problems.push(`the board could not be applied again: ${JSON.stringify(again)}`);
@@ -601,10 +601,10 @@ if ((await page.locator('.card', { hasText: 'Add a shopping cart' }).count()) !=
 }
 await tool('Arrange the columns');
 await page.getByRole('dialog').getByRole('button', { name: 'What runs it, and its runs' }).click();
-// A behaviour: its page says what it says of itself, what its newest run decided and its runs, applied twice now.
-const holderPage = page.locator('.behaviour-page[data-behaviour="std/board"]');
-await holderPage.locator('.behaviour-runs tbody tr[data-run]').nth(1).waitFor();
-await shot('board-behaviour');
+// A blueprint: its page says what it says of itself, what its newest run decided and its runs, applied twice now.
+const holderPage = page.locator('.blueprint-page[data-blueprint="std/board"]');
+await holderPage.locator('.blueprint-runs tbody tr[data-run]').nth(1).waitFor();
+await shot('board-blueprint');
 
 await side(page, 'Resources');
 await page.locator('.nav').getByText('Activity').click();
@@ -645,9 +645,9 @@ await page.locator('.tile', { hasText: 'Requests' }).first().waitFor();
   // that ran, so there is nothing to compare by and nothing is offered.
   if ((await page.getByLabel('Compare by').count()) !== 0) problems.push('a comparison is offered though nothing has been labelled');
   // The same work done two ways, each said to be a variant, for two experiments: a
-  // behaviour of the project's own that calls one way of it twice, each labelled, so
+  // blueprint of the project's own that calls one way of it twice, each labelled, so
   // that everything done under each call is measured as its variant.
-  const way = behaviour({
+  const way = blueprint({
     name: 'trial-way',
     description: 'One way of doing the work, measured as it settles.',
     takes: [
@@ -665,27 +665,27 @@ await page.locator('.tile', { hasText: 'Requests' }).first().waitFor();
       { key: 'checked', do: 'measure', when: ({ about }) => about.checked, with: { name: 'check', ok: false } },
     ],
   });
-  const trial = behaviour({
+  const trial = blueprint({
     name: 'trial',
     description: 'The same work done two ways, to see which is better.',
     takes: [{ name: 'experiment', kind: 'text', default: 'cart', sentence: 'What is being tried.' }],
     holds: ['agents'],
     steps: [
-      { key: 'a', do: 'call', labels: ({ about }) => ({ experiment: about.experiment, variant: 'a' }), with: ({ about, instance }) => ({ behaviour: 'trial-way', as: `${instance.key}-a`, with: { experiment: about.experiment, prompt: `add a card Try the ${about.experiment} one way`, settle: 300 } }) },
-      { key: 'b', do: 'call', labels: ({ about }) => ({ experiment: about.experiment, variant: 'b' }), with: ({ about, instance }) => ({ behaviour: 'trial-way', as: `${instance.key}-b`, with: { experiment: about.experiment, prompt: `add a card Try the ${about.experiment} another way`, settle: 900, checked: true } }) },
+      { key: 'a', do: 'call', labels: ({ about }) => ({ experiment: about.experiment, variant: 'a' }), with: ({ about, instance }) => ({ blueprint: 'trial-way', as: `${instance.key}-a`, with: { experiment: about.experiment, prompt: `add a card Try the ${about.experiment} one way`, settle: 300 } }) },
+      { key: 'b', do: 'call', labels: ({ about }) => ({ experiment: about.experiment, variant: 'b' }), with: ({ about, instance }) => ({ blueprint: 'trial-way', as: `${instance.key}-b`, with: { experiment: about.experiment, prompt: `add a card Try the ${about.experiment} another way`, settle: 900, checked: true } }) },
     ],
   });
   for (const source of [way, trial]) {
     const loaded = await page.evaluate(
-      async (body) => (await fetch('/api/behaviours', { method: 'POST', headers: { ...{ 'x-page-key': localStorage.getItem('page-key') ?? '' }, 'content-type': 'application/json' }, body: JSON.stringify(body) })).json(),
+      async (body) => (await fetch('/api/blueprints', { method: 'POST', headers: { ...{ 'x-page-key': localStorage.getItem('page-key') ?? '' }, 'content-type': 'application/json' }, body: JSON.stringify(body) })).json(),
       { source, file: 'trial.js', project: 'riverside-shop' },
     );
-    if (loaded.error) problems.push(`the trial's behaviour was not loaded: ${JSON.stringify(loaded)}`);
+    if (loaded.error) problems.push(`the trial's blueprint was not loaded: ${JSON.stringify(loaded)}`);
   }
   for (const experiment of ['cart', 'search']) {
     const applied = await page.evaluate(
       async (body) => (await fetch('/api/apply', { method: 'POST', headers: { ...{ 'x-page-key': localStorage.getItem('page-key') ?? '' }, 'content-type': 'application/json' }, body: JSON.stringify(body) })).json(),
-      { behaviour: 'trial', project: 'riverside-shop', key: `trial-${experiment}`, params: { experiment }, wait: true },
+      { blueprint: 'trial', project: 'riverside-shop', key: `trial-${experiment}`, params: { experiment }, wait: true },
     );
     if (applied.finished?.status !== 'ok') problems.push(`the trial of ${experiment} did not run: ${JSON.stringify(applied)}`);
   }

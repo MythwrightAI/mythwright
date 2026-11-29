@@ -11,7 +11,7 @@
 //
 // A tip that says only the start of what it is about says, in a last faint
 // line, where the rest is (`data-tip-more`): a line of the inbox that a
-// behaviour told may be thousands of letters, and said whole its tip was
+// blueprint told may be thousands of letters, and said whole its tip was
 // taller than half the window.
 //
 // A control that is to say nothing as it is pointed at says so

@@ -25,7 +25,7 @@ test('a project that is not trusted is offered trusting, and one that is, taking
   assert.equal(trust.asks, 'Trust Shop?');
   assert.equal(trust.button, 'Trust it');
   assert.match(trust.says, /whoever wrote its folder is trusted here/);
-  assert.match(trust.says, /what runs is behaviours/);
+  assert.match(trust.says, /what runs is blueprints/);
   const back = trusting(shop(true), ['admin'])!;
   assert.equal(back.to, false);
   assert.equal(back.line, 'Stop trusting…');

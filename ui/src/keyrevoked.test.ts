@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { type Revoking, goesWith, revokedSaid } from './keyrevoked.ts';
 
 const found = (more: Partial<Revoking>): Revoking => ({ name: 'ci', keys: [], running: [], ...more });
-const fleet = { id: 'in_1', behaviour: 'std/fleet', key: 'fleet', project: 'shop' };
+const fleet = { id: 'in_1', blueprint: 'std/fleet', key: 'fleet', project: 'shop' };
 
 test('what goes with a key is each key made with it and what it applied, stopped or left running', () => {
   const cases: [Revoking, boolean, string[]][] = [

@@ -48,7 +48,7 @@ export function Home() {
     {
       done: runs.has('std/fleet'),
       title: 'Ask the agent to set up the fleet',
-      detail: `For example: "set up the fleet for ${firstProject?.name ?? 'Shop'}". The fleet is an architect to talk a change over with in the project's channel and an agent that works the cards. It starts at once, and the project's Behaviours page shows it running.`,
+      detail: `For example: "set up the fleet for ${firstProject?.name ?? 'Shop'}". The fleet is an architect to talk a change over with in the project's channel and an agent that works the cards. It starts at once, and the project's Blueprints page shows it running.`,
       go: firstChannel && (() => openTab({ kind: 'channel', id: firstChannel.id })),
       action: 'Open the channel',
     },
@@ -77,7 +77,7 @@ export function Home() {
     else if (line.done) showAbout('docs/first-run');
     else
       void api.addExample('research').then(
-        (loaded) => toast(`${loaded.behaviours.map((one) => one.name).join(' and ')} are loaded into the factory. Ask its questions with research, applied to ${firstProject.name}: ${cli} help example says how.`),
+        (loaded) => toast(`${loaded.blueprints.map((one) => one.name).join(' and ')} are loaded into the factory. Ask its questions with research, applied to ${firstProject.name}: ${cli} help example says how.`),
         (refused: Error) => toast(refused.message, true),
       );
   };

@@ -3,13 +3,13 @@
 //   DAEMON=../target/debug/factory node scripts/botdone.mjs [out-dir]
 //
 // Two people, each on a page of their own: Ada, who owns the factory, and
-// Nell, who registered by an invitation. A behaviour of Ada's adds a card
+// Nell, who registered by an invitation. A blueprint of Ada's adds a card
 // and moves it, adds a row of a table kept private, and has the bot say
 // something in `general` and in a channel kept to Ada. Pressed by its
 // picture, the bot is read about under Channel members in the Tools
 // panel, and says what it did lately, newest first under a heading for
 // the day: each line in the words the card's history uses with the record
-// in the place of `it` and the behaviour after it, faint (`moved shop-1
+// in the place of `it` and the blueprint after it, faint (`moved shop-1
 // from backlog to ready · via does`); a line pressed opens the card, and one
 // of what it said opens the channel at the message. Nell is shown nothing
 // of the private table or of the channel kept from her. Called something
@@ -30,7 +30,7 @@ import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { promisify } from 'node:util';
 import { chromium } from 'playwright-core';
-import { behaviour, loaded } from './behaved.mjs';
+import { blueprint, loaded } from './behaved.mjs';
 import { drawerAtRest, toolsAtRest, sideSettled } from './drawer.mjs';
 import { endsWithThis } from './ends.mjs';
 import { saysWhere } from './where.ts';
@@ -55,7 +55,7 @@ const url = await saysWhere(daemon);
 const cli = (...args) => run(binary, [...args, '--url', url], { cwd: repo, env: as(home) });
 const nell = (...args) => run(binary, [...args, '--url', url], { cwd: repo, env: as(hers) });
 
-const DOES = behaviour({
+const DOES = blueprint({
   name: 'does',
   holds: ['board', 'records', 'projects', 'channels'],
   takes: [{ name: 'kept', kind: 'text', sentence: 'The channel kept to Ada that it says something in.' }],
@@ -68,7 +68,7 @@ const DOES = behaviour({
     { key: 'among', do: 'channel.post', with: ({ about }) => ({ channel: about.kept, body: 'Between us.' }) },
   ],
 });
-const SAYS = behaviour({ name: 'says', holds: ['channels'], steps: [{ key: 'say', do: 'channel.post', with: { channel: 'general', body: 'Under another name.' } }] });
+const SAYS = blueprint({ name: 'says', holds: ['channels'], steps: [{ key: 'say', do: 'channel.post', with: { channel: 'general', body: 'Under another name.' } }] });
 
 let failed = null;
 try {
@@ -151,7 +151,7 @@ try {
   }
   expect(`the private table's row to be among what Ada reads, got ${adas}`, /shop-notes-1: created/.test(adas));
   expect(`the newest first, got ${adas}`, adas.indexOf('Between us.') < adas.indexOf('moved shop-1'));
-  expect('the behaviour to be faint, after the words', (await panel.locator('.bot-done-line .bot-done-words .faint').first().innerText()).trim().startsWith('· via'));
+  expect('the blueprint to be faint, after the words', (await panel.locator('.bot-done-line .bot-done-words .faint').first().innerText()).trim().startsWith('· via'));
   await page.screenshot({ path: `${out}/botdone-1-ada.png` });
   for (const width of [1280, 1000, 800]) {
     await page.setViewportSize({ width, height: 860 });
