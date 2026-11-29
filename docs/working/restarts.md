@@ -317,6 +317,13 @@ ordered and `max_parallel` held, it orders and holds by what it decides.
   cancelled. Steps inside a task are not read this way; they may be cancelled
   by a sibling failing.
 
+- A project's folder a stop cut off in the middle of moving is moved the
+  rest of the way first thing in `take_up`, before services, instances or
+  agents are taken up (`Projects::finish_moves`, from the note written
+  before anything was moved; `docs/working/projects.md`, *A project's
+  folder moved*). Checked stopped at each place by the API suite's
+  `shifted.rs`.
+
 - A node answers before it takes up (`Node::start`, `api::resuming`):
   reads at once, and every request but a read held at the door
   (`resuming::holds`) until `system.started` has been emitted, so what

@@ -125,7 +125,7 @@ export function movedTo(had) {
     await more(tree('shop'), 'More for Shop');
     await rowMenu().waitFor();
     // Beside a folder made in it and it called something else (`views/outline.tsx`), which no workspace is.
-    expect(`a project's menu to have one line that moves it and no workspace of its own, got "${await lines(rowMenu())}"`, (await lines(rowMenu())) === 'Pin to the top | New… | Rename… | Move to… | Move to Trash…');
+    expect(`a project's menu to have one line that moves it and no workspace of its own, got "${await lines(rowMenu())}"`, (await lines(rowMenu())) === 'Pin to the top | New… | Rename… | Move folder… | Move to… | Move to Trash…');
     expect('the line to say it opens a menu', (await moveLine().getAttribute('aria-haspopup')) === 'menu' && (await moveLine().getAttribute('aria-expanded')) === 'false');
     // Rested on, it opens what it holds beside it.
     await moveLine().hover();

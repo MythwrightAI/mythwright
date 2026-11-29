@@ -39,7 +39,8 @@ const DEEPEST: usize = 3;
 /// followed, for as long as the daemon runs: each saved is looked at, and
 /// all of them as it starts, for what was saved while it was away.
 pub(crate) async fn follow(app: App) {
-    let mut heard = app.journal.follow_every(app.journal.now(), "project.file.changed,settings.followed");
+    let mut heard =
+        app.journal.follow_every(app.journal.now(), "project.file.changed,settings.followed,project.moved");
     let mut due = followed(&app).await;
     loop {
         // Told of first, then looked at: what is saved between the two is
@@ -60,7 +61,8 @@ pub(crate) async fn follow(app: App) {
                 let Some(project) = event.data["project"].as_str() else { continue };
                 let ours = format!("{}/{FOLDER}/", settings::file::folder());
                 let saved = event.data["path"].as_str().is_some_and(|path| path.starts_with(&ours));
-                if event.topic == "settings.followed" || saved {
+                // A folder moved is followed where it went, and looked at there.
+                if event.topic == "settings.followed" || event.topic == "project.moved" || saved {
                     due.push(project.to_string());
                 }
             }

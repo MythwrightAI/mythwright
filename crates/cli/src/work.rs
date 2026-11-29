@@ -422,6 +422,15 @@ pub async fn project(client: &Client, args: &Args) -> Result<(), String> {
                 format!("`{id}` is called {} now; its id is as it was", text(&project, "name"))
             });
         }
+        Some("move") => {
+            let id = args.need(2, "which project")?;
+            let to = args.need(3, "where its folder is to go")?;
+            let to = whole_from_here(to)?;
+            let moved = client
+                .post(&format!("/api/projects/{id}/move"), json!({ "to": to.to_string_lossy() }))
+                .await?;
+            show(client, &moved, || text(&moved, "said").to_string());
+        }
         Some("outline") => crate::outlined::outline(client, args).await?,
         Some("tree") => {
             let tree = client.get(&format!("/api/projects/{}/tree", args.need(2, "the project")?)).await?;
@@ -468,11 +477,31 @@ pub async fn project(client: &Client, args: &Args) -> Result<(), String> {
         }
         Some(other) => {
             return Err(format!(
-                "`project {other}` is not a command; try list, create, tree, scan or forget"
+                "`project {other}` is not a command; try list, create, tree, scan, move or forget"
             ));
         }
     }
     Ok(())
+}
+
+/// A folder said on the command line, as a whole path: from where this
+/// is run, where it is said from there, with `.` and `..` worked out as
+/// they are written, since what is there is the daemon's to look at.
+fn whole_from_here(said: &str) -> Result<std::path::PathBuf, String> {
+    use std::path::Component;
+    let here =
+        std::env::current_dir().map_err(|err| format!("where this is run from is not known: {err}"))?;
+    let mut whole = std::path::PathBuf::new();
+    for part in here.join(said).components() {
+        match part {
+            Component::ParentDir => {
+                whole.pop();
+            }
+            Component::CurDir => {}
+            other => whole.push(other),
+        }
+    }
+    Ok(whole)
 }
 
 pub async fn fleet(client: &Client, args: &Args) -> Result<(), String> {

@@ -87,6 +87,7 @@ How to read the tables:
 | `PATCH /api/projects/{id}` | `projects:write` | Renames a project (`name`); its id stays. |
 | `DELETE /api/projects/{id}` | `projects:write`; `blueprints:run` while something runs for it; `admin` and `agents:write` while it has agents | Forgets a project into the Trash, leaving its files. |
 | `POST /api/projects/{id}/trust` | `admin` | Whether the project's own files may stand in for shipped blueprints: `trusted`. |
+| `POST /api/projects/{id}/move` | `projects:write`; `admin` outside the factory's own place for projects | Moves the project's folder to `to`, a whole path that is not there or is an empty folder; refused while something works in it, naming what. Answers the project, `moved` (where it was, whether it was copied, its worktrees) and `said`. |
 | `POST /api/projects/{id}/scan` | `projects:read` | Reads the project's folder again and says what changed. |
 | `GET /api/projects/{id}/tree` | `projects:read` | The project's files and folders, less what a private table keeps. |
 | `GET /api/projects/{id}/file` | `projects:read`, and the table's own for what one keeps | A text file at `path`: its `content`; `head` for only what it is. |

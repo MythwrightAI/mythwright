@@ -526,7 +526,7 @@ impl Settings {
     /// [`Settings::look_everywhere`] at a start, so that nothing written
     /// between is missed.
     pub fn hear(journal: &journal::Journal) -> journal::FollowEvery {
-        const HEARD: &str = "record.created,record.updated,record.removed,collection.ensured,project.file.changed,settings.followed,settings.written";
+        const HEARD: &str = "record.created,record.updated,record.removed,collection.ensured,project.file.changed,settings.followed,settings.written,project.moved";
         journal.follow_every(journal.now(), HEARD)
     }
 
@@ -557,7 +557,8 @@ impl Settings {
                 }
                 event = heard.next() => {
                     let Ok(event) = event else { return };
-                    if event.topic.starts_with("settings.") {
+                    // And where a project's folder went, its files are followed there.
+                    if event.topic.starts_with("settings.") || event.topic == "project.moved" {
                         folders = self.folders().await;
                         continue;
                     }

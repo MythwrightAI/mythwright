@@ -132,9 +132,12 @@ pub(crate) fn register(registry: &mut Registry, hosting: &Hosting) {
             for (key, value) in cx.env() {
                 spec.env.entry(key.clone()).or_insert_with(|| value.clone());
             }
+            // Its folder is not moved while it is being started; once it is
+            // running, a move asks the services there.
+            let (workdir, _use) = cx.workdir_briefly("service.start").await;
             let cwd = match merged.get("cwd").and_then(Value::as_str) {
-                Some(relative) => cx.workdir().join(relative),
-                None => cx.workdir(),
+                Some(relative) => workdir.join(relative),
+                None => workdir,
             };
             let service = hosting.start_service(&name, cx.instance(), cx.project(), spec, cwd).await?;
             cx.hold(&format!("service:{name}")).await?;

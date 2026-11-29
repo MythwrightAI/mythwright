@@ -22,6 +22,7 @@ pub mod folder;
 pub mod moved;
 pub mod place;
 pub mod profile;
+pub mod project_folder;
 pub mod registry;
 pub mod repack;
 pub mod restarting;

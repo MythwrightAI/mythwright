@@ -690,8 +690,8 @@ stream.on('instance.*', (event) => {
   if (changesUse(event.topic)) usedChanged();
 });
 
-// Trusting a project changes which of its own blueprints are its own, and so does where it keeps them.
-stream.on(['project.created', 'project.removed', 'project.trusted', 'project.untrusted'], (event) => {
+// Trusting a project changes which of its own blueprints are its own, and so does where it keeps them; and where its folder is moved its files are listed from there.
+stream.on(['project.created', 'project.removed', 'project.trusted', 'project.untrusted', 'project.moved'], (event) => {
   projectsChanged();
   usedChanged();
   if (event.topic === 'project.removed') {

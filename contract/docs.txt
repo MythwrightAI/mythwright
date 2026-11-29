@@ -379,6 +379,8 @@ page events/project.flag.changed.md
 page events/project.flag.unchanged.md
 page events/project.folder.made.md
 page events/project.git.changed.md
+page events/project.moved.md
+page events/project.moving.md
 page events/project.placed.md
 page events/project.removed.md
 page events/project.renamed.md
@@ -387,6 +389,7 @@ page events/project.setup.removed.md
 page events/project.setup.saved.md
 page events/project.text_retired.md
 page events/project.trusted.md
+page events/project.unmoved.md
 page events/project.untrusted.md
 page events/record.ask.approved.md
 page events/record.ask.decided.md
@@ -492,6 +495,7 @@ page guides/library.md
 page guides/mockups.md
 page guides/own-agent.md
 page guides/profiles.md
+page guides/projects.md
 page guides/settings.md
 page guides/stores.md
 page guides/topics.md

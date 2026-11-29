@@ -13,6 +13,8 @@ pub const GUIDES: &[(&str, &str)] = &[
     // What the program is for: the page the client opens from the rail's mark.
     ("about", include_str!("../../../docs/about.md")),
     ("first-run", include_str!("../../../docs/first-run.md")),
+    // A project's folder: where it is, and moving it.
+    ("projects", include_str!("../../../docs/projects.md")),
     // What decides what happens next, and the settings that name it.
     ("blueprints", include_str!("../../../docs/blueprints.md")),
     // A project's fleet: its agents, its stages and what more is done with

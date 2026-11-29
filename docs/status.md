@@ -206,6 +206,14 @@ named by its file under
   the rows and applied to them as one write, followed as they are saved,
   and held through a stop at every place of an apply (`api`:
   `mirrored.rs`, `simulated/applied.rs`; `cli`: `mirrored.rs`).
+- **A project's folder moved** on the disk: renamed, or copied to another
+  disk with every file as it was, its repository and every card's
+  worktree told where they are, its settings files followed there, a card
+  in a lane merged there and the next worked there; refused while a turn,
+  a service or a step's program works in it, and finished by the next
+  start wherever the daemon stopped in the middle (`api`: `shifted.rs`;
+  `projects`: `shifted.rs`; `cli`: `shifted.rs`). Copying to another disk
+  is played as if it were one; Windows has not run it.
 - **A card's own review policy**, over its column's a field at a time,
   taken up as it changes, and set by whoever may change the card
   (`deciding`: `policy.rs`; `api`: `carded.rs`), with a council given to a

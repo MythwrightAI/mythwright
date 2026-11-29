@@ -5,3 +5,4 @@
 //! opens the projects (the studio suite's `projects.rs`, `trashed.rs`).
 
 mod paths;
+mod shifted;

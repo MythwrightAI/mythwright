@@ -338,6 +338,32 @@ impl ActionCx {
         self.inner.engine.workdir(self.project())
     }
 
+    /// The same, with a use of it held for as long as what is returned
+    /// is kept: for an action that works in it (a program it starts, git),
+    /// so that the project's folder is not moved from under it. Waits
+    /// first while the folder is being moved, and then says where it went.
+    /// `action` is what the step does, said where a move is refused for it.
+    pub async fn workdir_in_use(&self, action: &str) -> (std::path::PathBuf, crate::WorkdirUse) {
+        self.workdir_held(action, false).await
+    }
+
+    /// The same, for an action that is over in a moment (git asked one
+    /// thing): a move waits for it to be over, rather than refusing.
+    pub async fn workdir_briefly(&self, action: &str) -> (std::path::PathBuf, crate::WorkdirUse) {
+        self.workdir_held(action, true).await
+    }
+
+    async fn workdir_held(&self, action: &str, brief: bool) -> (std::path::PathBuf, crate::WorkdirUse) {
+        let held: crate::WorkdirUse = match self.project() {
+            Some(project) => {
+                let what = format!("the step `{}` of run {} (`{action}`)", self.step(), self.run());
+                self.inner.engine.workdir_in_use(project, what, brief).await
+            }
+            None => Box::new(()),
+        };
+        (self.workdir(), held)
+    }
+
     pub fn clock(&self) -> &Arc<dyn Clock> {
         self.inner.engine.own().clock()
     }
