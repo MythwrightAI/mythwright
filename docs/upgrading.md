@@ -143,7 +143,7 @@ changed, was stopped with `mw down` and started by 0.2.0 on the same data.
     `github/pull-requests` too, though the GitHub package that comes with
     0.2.0 has a behaviour of that name: the copy installed brings none.
   - What each manifest says under `blueprints:` was passed over, said once
-    as `extension.retired` with the names it passed over. `mw package
+    as `package.retired` with the names it passed over. `mw package
     list` lists both packages as ready, names no blueprints of either, and
     says of the GitHub one *not the one that came with this*.
   - `mw package update github` took the one that came, keeping the copy

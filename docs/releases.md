@@ -84,7 +84,7 @@ a package of its own, each bringing a blueprint, and start one of each.
 - **A package 0.1.0 installed** stays the copy it was, and `mw package
   list` says it is *not the one that came with this*. What it says under
   `blueprints:` is passed over (said once as the daemon first starts with
-  it, as `extension.retired`), and what was started from one of those
+  it, as `package.retired`), and what was started from one of those
   blueprints is ended as the daemon starts, as a blueprint of your own is:
   even `github/pull-requests`, whose name a behaviour of the package that
   ships has, since the copy installed brings none. `mw package update
@@ -324,21 +324,26 @@ language:
   vouching. `mw project trust` still says whether a project made of a
   folder that was there already is trusted.
 
-<!-- rename: check this part against the rename once rebased, then take this line and the one after the list out -->
 ### Renamed
 
 The words left from the language say package, behaviour and settings
 now:
 
 - `mw package` is what `mw extension` was: `list`, `add`, `update`,
-  `remove` and `models`.
+  `remove` and `models`, and the API's `/api/packages` is what
+  `/api/extensions` was. The events of a package are `package.added`,
+  `package.broken`, `package.removed` and `package.retired`, which were
+  `extension.*`, and those of a project's settings are `settings.*`,
+  which were `definition.*`.
 - A behaviour starts, reads and stops another with the actions
   `instance.start`, `instance.live` and `instance.stop`, which were
-  `blueprint.apply`, `blueprint.live` and `blueprint.stop`.
+  `blueprint.apply`, `blueprint.live` and `blueprint.stop`, and names
+  the behaviour a `call` or `start` decision begins as `behaviour`.
 - What the API says of an instance, a run, a comparison's way and what a
   meta attaches (`uses`) names its behaviour as `behaviour`, where it said
-  `blueprint`, and what it was started with as `settings`.
-<!-- rename: end -->
+  `blueprint`.
+- What a factory keeps is carried to the new words as it first starts:
+  work in hand, what a stage keeps, kept comparisons and metrics.
 
 ### Known limits
 
