@@ -15,7 +15,7 @@ import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { promisify } from 'node:util';
 import { chromium } from 'playwright-core';
-import { beginsWithNames, boxes, DOT, over, paste, standOneOverAnother } from './attaching.mjs';
+import { beginsWhereWritten, boxes, DOT, over, paste, standOneOverAnother } from './attaching.mjs';
 import { toolsAtRest } from './drawer.mjs';
 import { endsWithThis } from './ends.mjs';
 import { offeredWhole, toolMenuWhole } from './offered.mjs';
@@ -76,16 +76,15 @@ try {
   await page.getByRole('button', { name: 'Sign in', exact: true }).last().click();
   await page.locator('.rail').waitFor();
   // While an agent is writing in a channel, the channel says so in a line
-  // over where one writes, beginning where the names of whoever said
-  // something begin, beside their pictures (the box one writes in is
-  // narrower and centred), whose room is there whether or not anybody is
+  // at the top of the box one writes in, over its tools, beginning where
+  // what is written begins, whose room is there whether or not anybody is
   // writing, so that nothing moves as it comes and goes.
   const channels = page.getByRole('button', { name: 'Channels', exact: true });
   if ((await channels.getAttribute('aria-pressed')) !== 'true') await channels.click();
   // Every branch of the channels starts folded (`folded.mjs`): the project's, which holds `shop`, is unfolded as a person would.
   await unfoldChannels(page);
   await page.locator('.nav').getByText('shop', { exact: true }).first().click();
-  const line = page.locator('.typing-edge');
+  const line = page.locator('.channel > .split .typing-line');
   await line.waitFor({ state: 'attached' });
   const box = page.getByLabel('Message');
   const placed = async () => {
@@ -158,12 +157,12 @@ try {
   expect(`the line's room to be there with nobody writing, ${sixteen} tall, got ${JSON.stringify(quiet.said)}`, quiet.said.height === sixteen);
   expect('no such line among what was said', (await page.locator('.messages .typing-line').count()) === 0);
   await cli('post', 'shop', '@shop-architect-1 what goes in the cart?');
-  await page.waitForFunction(() => /is typing/.test(document.querySelector('.typing-edge')?.textContent ?? ''), null, { timeout: 15000 });
+  await page.waitForFunction(() => /is typing/.test(document.querySelector('.channel > .split .typing-line')?.textContent ?? ''), null, { timeout: 15000 });
   expect(`the line to say who is writing, got "${await line.innerText()}"`, (await line.innerText()).trim() === 'shop-architect-1 is typing…');
   const busy = await placed();
   // Where the words begin (the dots before them), against where the name of whoever said something does, by the boxes.
   expect(`the line to be over where one writes: it is at ${JSON.stringify(busy.said)}, what is written at ${JSON.stringify(busy.written)}`, busy.said.y + busy.said.height <= busy.written.y);
-  await beginsWithNames(page, expect, '.channel > .split', 'while somebody is writing in the channel');
+  await beginsWhereWritten(page, expect, '.channel > .split', 'while somebody is writing in the channel');
   expect(
     `nothing to have moved as somebody began to write: the box was at ${quiet.written.y} and is at ${busy.written.y}, the line at ${quiet.said.y} and ${busy.said.y}, the list ${quiet.list.height} and ${busy.list.height} tall`,
     quiet.written.y === busy.written.y && quiet.said.y === busy.said.y && quiet.list.height === busy.list.height,
@@ -195,7 +194,7 @@ try {
   // they are seen to move while everything else stays where it is.
   const dots = () =>
     page.evaluate(() => {
-      const line = document.querySelector('.typing-edge');
+      const line = document.querySelector('.channel > .split .typing-line');
       const all = [...line.querySelectorAll('.typing-dots i')];
       const within = line.getBoundingClientRect();
       const accent = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim();
@@ -223,7 +222,7 @@ try {
   expect(`the dots to move, got ${first.moving.join()}`, first.running && first.moving.every((name) => name === 'typing-dot'));
   expect('the dots to be in the theme\'s own colour', first.themed);
   expect(`the dots to say nothing of their own, got "${first.said}"`, first.said.trim() === 'shop-architect-1 is typing…');
-  await page.waitForFunction((was) => [...document.querySelectorAll('.typing-edge .typing-dots i')].map((dot) => `${getComputedStyle(dot).opacity} ${getComputedStyle(dot).transform}`).join('|') !== was, first.looks, { timeout: 3000 });
+  await page.waitForFunction((was) => [...document.querySelectorAll('.channel > .split .typing-line .typing-dots i')].map((dot) => `${getComputedStyle(dot).opacity} ${getComputedStyle(dot).transform}`).join('|') !== was, first.looks, { timeout: 3000 });
   const moved = await placed();
   expect(
     `nothing else to move while the dots do: the box was at ${busy.written.y} and is at ${moved.written.y}, the line at ${busy.said.y} and ${moved.said.y}, ${busy.said.height} and ${moved.said.height} tall`,
@@ -238,17 +237,17 @@ try {
   await page.screenshot({ path: `${out}/carried-6-typing-still.png`, clip: { x: near.x, y: near.y - 40, width: Math.min(near.width, 640), height: near.height + 40 } });
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   // And nothing moves when it has stopped.
-  await page.waitForFunction(() => (document.querySelector('.typing-edge')?.textContent ?? '').trim() === '', null, { timeout: 20000 });
+  await page.waitForFunction(() => (document.querySelector('.channel > .split .typing-line')?.textContent ?? '').trim() === '', null, { timeout: 20000 });
   const after = await placed();
   expect(`nothing to move as the writing stops: the box was at ${busy.written.y} and is at ${after.written.y}`, after.written.y === busy.written.y && after.said.y === busy.said.y);
-  expect('the dots to be gone with the words', (await page.locator('.typing-edge .typing-dots').count()) === 0);
-  // And so at three widths and a phone's: the line's words begin where the names do, whoever is writing.
+  expect('the dots to be gone with the words', (await page.locator('.channel > .split .typing-line .typing-dots').count()) === 0);
+  // And so at three widths and a phone's: the line's words begin where what is written does, whoever is writing.
   const usual = page.viewportSize();
   const across = async (scope, said) => {
     for (const width of [1100, 880, 390]) {
       await page.setViewportSize({ width, height: usual.height });
       await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
-      await beginsWithNames(page, expect, scope, `${said} at ${width} wide`);
+      await beginsWhereWritten(page, expect, scope, `${said} at ${width} wide`);
     }
     await page.setViewportSize(usual);
     await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
@@ -280,8 +279,7 @@ try {
   await page.getByRole('button', { name: 'Write under the channel again' }).click();
   await page.locator('.context-write').waitFor({ state: 'detached' });
 
-  // A thread says who is writing in it the same way: over its box, beginning where the names of whoever said something
-  // in it begin. The architect is asked there, and takes its time answering.
+  // A thread says who is writing in it in a line over its box, beginning where what is written in it begins. The architect is asked there, and takes its time answering.
   const root = page.locator('.channel > .split .messages .message').last();
   await root.hover();
   await root.getByRole('button', { name: 'Reply in thread' }).click();
@@ -293,7 +291,7 @@ try {
   const inThread = { box: '.thread .composer-box', written: '.thread .composer-box textarea', typing: '.thread .typing-edge', list: '.thread .messages' };
   const threadQuiet = await boxes(page, inThread);
   expect(`the thread's line to be there with nobody writing in it, ${sixteen} tall, over its box, got ${JSON.stringify(threadQuiet.typing)} over ${JSON.stringify(threadQuiet.box)}`, !!threadQuiet.typing && Math.abs(threadQuiet.typing.height - sixteen) <= 0.1 && threadQuiet.typing.bottom <= threadQuiet.box.y + 0.5);
-  await beginsWithNames(page, expect, '.thread', 'in a thread with nobody writing');
+  await beginsWhereWritten(page, expect, '.thread', 'in a thread with nobody writing');
   const rootId = await root.getAttribute('data-id');
   await cli('post', 'shop', '@shop-architect-1 what comes after the cart?', '--thread', rootId);
   await page.waitForFunction(() => /is typing/.test(document.querySelector('.thread .typing-edge')?.textContent ?? ''), null, { timeout: 30000 });
@@ -301,11 +299,11 @@ try {
   expect(`the thread's line to say who is writing there, got "${await threadLine.innerText()}"`, (await threadLine.innerText()).trim() === 'shop-architect-1 is typing…');
   // Said once, where it writes: the channel's own line does not name whoever is writing in a thread of it.
   {
-    const there = await page.locator('.channel > .split .typing-edge').innerText();
+    const there = await page.locator('.channel > .split .typing-line').innerText();
     expect(`the channel's line not to name who is writing in a thread, got "${there}"`, !there.includes('shop-architect-1'));
   }
   const threadBusy = await boxes(page, inThread);
-  await beginsWithNames(page, expect, '.thread', 'while somebody is writing in a thread');
+  await beginsWhereWritten(page, expect, '.thread', 'while somebody is writing in a thread');
   // What was asked is said in the thread too, which is taller by it, and where one writes follows it down: the line
   // keeps its place over the box and its size, and moves nothing of the box.
   const kept = (one) => ({ over: Math.round((one.box.y - one.typing.bottom) * 10) / 10, line: [one.typing.x, one.typing.width, one.typing.height], box: [one.box.x, one.box.width, one.box.height] });
@@ -318,7 +316,7 @@ try {
     // On a phone's width, while it still says so.
     await page.setViewportSize({ width: 390, height: usual.height });
     await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
-    await beginsWithNames(page, expect, '.thread', 'in a thread on a phone');
+    await beginsWhereWritten(page, expect, '.thread', 'in a thread on a phone');
     await page.screenshot({ path: `${out}/carried-8-typing-thread-phone.png` });
     await page.setViewportSize(usual);
   }

@@ -700,11 +700,12 @@ textarea.mono { font-family: var(--mono, ui-monospace, monospace); font-size: ca
 /* Who is typing: small and quiet, at the top of where one writes, starting where what is written does.
    It has its line whether or not anybody is typing, so that nothing moves when somebody begins or stops. */
 .typing-line { flex: none; height: calc(16px * var(--tall)); min-width: 0; padding: 0 4px 0 9px; font-size: calc(11.5px * var(--size)); line-height: calc(16px * var(--tall)); color: var(--faint); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-/* Over what is waiting to go and the tools, which are over what is written. */
-.composer-box > .typing-line { order: -4; margin-bottom: 2px; }
-/* Under the channel and a thread: its words begin where the names of whoever said something do, beside their pictures
-   (the four measures a message is laid out by), and end as far in as a message does, whatever the box under it. */
-.typing-line.typing-edge { padding: 0 calc(var(--said-side) + var(--said-pad)) 0 calc(var(--said-side) + var(--said-pad) + var(--said-face) + var(--said-gap)); margin: 0 0 4px; }
+/* At the top of the box, over the tools, which are over what is written. It is as wide as the box and never makes it
+   wider: under the channel the box is as wide as its tools, and a long name is cut short instead. */
+.composer-box > .typing-line { order: -4; margin-bottom: 2px; contain: inline-size; }
+/* Over a thread's box: as far in as the box under it (the composer's margin there, `.thread .composer`), and its words
+   beginning where what is written does (the box's padding and the field's). */
+.typing-line.typing-edge { margin: 0 16px 4px; padding: 0 14px; }
 
 /* ---- board ------------------------------------------------------------- */
 

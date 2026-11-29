@@ -17,11 +17,12 @@
 // address somewhere else is fetched by nobody and said, in a line under the
 // box that goes with the next key, not to have been on the clipboard; so
 // is a paste that brought nothing. With what the bot takes offered and what
-// waits over the box, the two and the line that says who is writing stand
-// one over another, none over another, at three widths and a phone's, and
-// the line begins where the names of whoever said something do. The same
-// over a thread's box, which has such a line too. Sent, they are part of the message; and a
-// message that is only a picture is sent.
+// waits over the box, the two and the box stand one over another, none over
+// another, at three widths and a phone's; the line that says who is writing
+// is inside the box, at its top over its tools, and begins where what is
+// written does. A thread's box has such a line over it, beginning where what
+// is written in it does, and what waits there stands over that line. Sent,
+// they are part of the message; and a message that is only a picture is sent.
 
 import { toolsAtRest } from './drawer.mjs';
 
@@ -70,7 +71,8 @@ const WHERE = {
   written: '.channel > .split .composer-box textarea',
   strip: '.channel > .split .composer-over > .attaching',
   offered: '.mentions.offered',
-  typing: '.channel > .split .typing-edge',
+  typing: '.channel > .split .typing-line',
+  foot: '.channel > .split .composer-foot',
   list: '.channel > .split .messages',
   last: '.channel > .split .messages > .message:last-child',
   note: '.channel > .split .composer-note',
@@ -78,48 +80,79 @@ const WHERE = {
 
 /**
  * Where the words of the line that says who is writing begin in `scope` (the channel's own part, or a thread), and
- * where the name of whoever said something begins there: the line's own left with its padding, the first of its dots
- * where it has any, and the first author's name in its list. Nothing where either is not there.
+ * where what is written there begins: the line's own left with its padding, the first of its dots where it has any,
+ * and the left of the box one writes in with its padding. With them, whether the line is inside the composer's box,
+ * and the line, the box and the box's tools as boxes. Nothing where either is not there.
  */
 export const typingBegins = (page, scope) =>
   page.evaluate((scope) => {
-    const line = document.querySelector(`${scope} .typing-edge`);
-    const name = document.querySelector(`${scope} .messages .message .who`);
-    if (!line || !name) return null;
-    const box = line.getBoundingClientRect();
-    const style = getComputedStyle(line);
+    const line = document.querySelector(`${scope} .typing-line`);
+    const area = document.querySelector(`${scope} .composer-box textarea`);
+    if (!line || !area) return null;
+    const begin = (one) => {
+      const style = getComputedStyle(one);
+      return one.getBoundingClientRect().left + parseFloat(style.borderLeftWidth) + parseFloat(style.paddingLeft);
+    };
+    const placed = (one) => {
+      const box = one?.getBoundingClientRect();
+      return box ? { x: box.left, y: box.top, right: box.right, bottom: box.bottom } : null;
+    };
+    const holder = area.closest('.composer-box');
     return {
-      begins: box.left + parseFloat(style.borderLeftWidth) + parseFloat(style.paddingLeft),
+      begins: begin(line),
       dots: line.querySelector('.typing-dots')?.getBoundingClientRect().left ?? null,
-      name: name.getBoundingClientRect().left,
+      written: begin(area),
+      inside: holder.contains(line),
+      line: placed(line),
+      box: placed(holder),
+      foot: placed(holder.querySelector('.composer-foot')),
     };
   }, scope);
 
-/** That the line of who is writing in `scope` begins where the names of whoever said something there do, to a pixel. */
-export async function beginsWithNames(page, expect, scope, said) {
+/**
+ * That the line of who is writing in `scope` begins where what is written there does, to a pixel; and that under the
+ * channel it is inside the composer's box, at its top over its tools, and over a thread's box (`.thread`) a line of
+ * its own over the box.
+ */
+export async function beginsWhereWritten(page, expect, scope, said) {
   const at = await typingBegins(page, scope);
   expect(
-    `${said}: the line of who is writing to begin where a name of whoever said something does, got ${JSON.stringify(at)}`,
-    !!at && Math.abs(at.begins - at.name) <= 1 && (at.dots === null || Math.abs(at.dots - at.name) <= 1),
+    `${said}: the line of who is writing to begin where what is written does, got ${JSON.stringify(at)}`,
+    !!at && Math.abs(at.begins - at.written) <= 1 && (at.dots === null || Math.abs(at.dots - at.written) <= 1),
   );
+  if (scope.startsWith('.thread'))
+    expect(`${said}: the line of who is writing in a thread to be over its box, got ${JSON.stringify(at)}`, !at.inside && at.line.bottom <= at.box.y + 0.5);
+  else
+    expect(
+      `${said}: the line of who is writing to be inside the box, over its tools, got ${JSON.stringify(at)}`,
+      at.inside && at.line.y >= at.box.y - 0.5 && at.line.right <= at.box.right + 0.5 && at.line.x >= at.box.x - 0.5 && at.line.bottom <= at.foot.y + 0.5,
+    );
   return at;
 }
 
-/** That what waits stands over the box, outside it and flush with its left edge, and that it, the bot's list and the line of who is writing lie over nothing of each other's or of the box. */
+/**
+ * That what waits stands over the box, outside it and flush with its left edge; that it, the bot's list, the box and
+ * the line a paste said lie over nothing of each other's; and that the line of who is writing is inside the box, over
+ * its tools, where nothing of those lies over it.
+ */
 export async function standOneOverAnother(page, expect, said) {
   const at = await boxes(page, WHERE);
   const { width } = page.viewportSize();
   expect(`${said}: what waits to be over the box and outside it, got ${JSON.stringify(at.strip)} over ${JSON.stringify(at.box)}`, at.strip && at.strip.bottom <= at.box.y + 0.5);
   expect(`${said}: what waits to begin where the box does, got ${at.strip?.x} and ${at.box.x}`, Math.abs(at.strip.x - at.box.x) <= 0.5);
   expect(`${said}: what waits to be in the window, got ${JSON.stringify(at.strip)}`, at.strip.x >= 0 && at.strip.right <= width + 0.5 && at.strip.y >= 0);
-  expect(`${said}: the line of who is writing to be between what waits and the box, got ${JSON.stringify(at.typing)}`, at.strip.bottom <= at.typing.y + 0.5 && at.typing.bottom <= at.box.y + 0.5);
+  expect(
+    `${said}: the line of who is writing to be inside the box, under what waits and over the tools, got ${JSON.stringify(at.typing)} in ${JSON.stringify(at.box)} over ${JSON.stringify(at.foot)}`,
+    at.strip.bottom <= at.typing.y + 0.5 && at.typing.y >= at.box.y - 0.5 && at.typing.bottom <= at.foot.y + 0.5,
+  );
   const named = ['box', 'strip', 'offered', 'typing', 'note'].filter((name) => at[name]);
-  for (const a of named) for (const b of named) if (a < b) expect(`${said}: ${a} and ${b} not to lie over each other, got ${JSON.stringify(at[a])} and ${JSON.stringify(at[b])}`, !over(at[a], at[b]));
+  // The line is inside the box; it is kept from all the rest.
+  for (const a of named) for (const b of named) if (a < b && !(a === 'box' && b === 'typing')) expect(`${said}: ${a} and ${b} not to lie over each other, got ${JSON.stringify(at[a])} and ${JSON.stringify(at[b])}`, !over(at[a], at[b]));
   // Nothing in the strip over anything else in it.
   const parts = await page.locator(`${WHERE.strip} > *`).evaluateAll((all) => all.map((one) => one.getBoundingClientRect()).map((b) => ({ x: b.left, y: b.top, right: b.right, bottom: b.bottom })));
   for (let i = 0; i < parts.length; i++) for (let j = i + 1; j < parts.length; j++) expect(`${said}: two of what waits not to lie over each other`, !over(parts[i], parts[j]));
   expect(`${said}: the page not to scroll sideways`, await page.evaluate(() => document.scrollingElement.scrollWidth <= document.scrollingElement.clientWidth));
-  await beginsWithNames(page, expect, '.channel > .split', said);
+  await beginsWhereWritten(page, expect, '.channel > .split', said);
   return at;
 }
 
@@ -242,9 +275,9 @@ export async function attaching({ page, out, expect, composer, inChannel, asked 
     // The panel the thread is read in comes in from the channel's edge as it is opened: measured once it is at rest.
     await toolsAtRest(page).waitFor();
     const before = await boxes(page, { box: '.thread .composer-box', written: '.thread .composer-box textarea', typing: '.thread .typing-edge' });
-    // The thread says who is writing in it as the channel does: a line over its box, beginning where the names do.
+    // The thread says who is writing in it in a line over its box, beginning where what is written in it does.
     expect(`the line of who is writing in the thread to be over its box, got ${JSON.stringify(before.typing)} over ${JSON.stringify(before.box)}`, !!before.typing && before.typing.bottom <= before.box.y + 0.5);
-    await beginsWithNames(page, expect, '.thread', 'in a thread');
+    await beginsWhereWritten(page, expect, '.thread', 'in a thread');
     await paste(reply, { files: [{ name: 'image.png', type: 'image/png', base64: DOT }] });
     await thread.locator('.attaching-picture').waitFor();
     const at = await boxes(page, { box: '.thread .composer-box', written: '.thread .composer-box textarea', typing: '.thread .typing-edge', strip: '.thread .composer-over > .attaching', pane: '.thread' });
