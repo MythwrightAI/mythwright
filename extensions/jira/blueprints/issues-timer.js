@@ -9,7 +9,7 @@
 
 var meta = {
   name: "jira/issues-timer",
-  version: "2",
+  version: "3",
   takes: [
     { name: "site", kind: "text", sentence: "The address of the Jira site." },
     { name: "jira_project", kind: "text", sentence: "The key of the Jira project." },

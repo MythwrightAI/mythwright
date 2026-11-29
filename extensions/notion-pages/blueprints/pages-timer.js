@@ -9,7 +9,7 @@
 
 var meta = {
   name: "notion-pages/pages-timer",
-  version: "2",
+  version: "3",
   takes: [
     { name: "database", kind: "text", sentence: "The id of the database." },
     { name: "key", kind: "text", sentence: "A secret the factory keeps that the program acts as in Notion." },

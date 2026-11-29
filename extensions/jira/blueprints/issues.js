@@ -48,7 +48,7 @@ var NAME = "jira/issues";
 
 var meta = {
   name: NAME,
-  version: "3",
+  version: "4",
   takes: [
     { name: "site", kind: "text", sentence: "The address of the Jira site, as https://acme.atlassian.net." },
     { name: "jira_project", kind: "text", sentence: "The key of the Jira project whose issues are kept in step with this project's cards, as SHOP." },
@@ -125,7 +125,7 @@ var meta = {
     },
     {
       name: "a card this moved is not looked at again",
-      view: { by: "moved", instance: { project: "shop" }, kept: { closed: "done" }, heard: { data: { id: "shop-1", to: "done", through: "jira/issues@3" } } },
+      view: { by: "moved", instance: { project: "shop" }, kept: { closed: "done" }, heard: { data: { id: "shop-1", to: "done", through: "jira/issues@4" } } },
       answer: { end: "done", said: {} },
     },
   ],

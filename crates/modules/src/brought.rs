@@ -1,5 +1,5 @@
 //! The behaviours that packages bring, written as JavaScript in the
-//! package (`behaviours/<name>.js`, named in its manifest), found under the
+//! package (`blueprints/<name>.js`, named in its manifest), found under the
 //! package's name (`<package>/<name>`) while the package is installed.
 //!
 //! What a package does with somebody else's service is what people are
@@ -36,7 +36,7 @@ pub struct Brought {
     /// Every version kept, its text by `name@version`.
     kept: Mutex<HashMap<String, String>>,
     /// The words files each version reads (its meta's `words`), by
-    /// `name@version`, from the package's `behaviours/prompts/`.
+    /// `name@version`, from the package's `blueprints/prompts/`.
     words: Mutex<HashMap<String, BTreeMap<String, String>>>,
     /// Those compiled since the start, by `name@version`.
     compiled: Mutex<HashMap<String, Arc<dyn Behaviour>>>,

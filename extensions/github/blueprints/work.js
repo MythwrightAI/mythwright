@@ -26,7 +26,7 @@ var NAME = "github/work";
 
 var meta = {
   name: NAME,
-  version: "3",
+  version: "4",
   takes: [
     { name: "key", kind: "text", default: "", sentence: "A secret the factory keeps that the program acts as at GitHub: a token of a bot's account or an application's, with leave to read this repository's pull requests. Left empty, the program acts as whoever is signed in to it on this device." },
   ],
