@@ -48,7 +48,7 @@ export interface AtWork {
   words: string;
 }
 
-const HOW = { works: 'working on', plans: 'planning', reviews: 'reviewing' } as const;
+const HOW = { works: 'working on', plans: 'planning', reviews: 'reviewing', talks: 'answering on' } as const;
 
 /** The agents at work for `channel` and not writing in it, by name, each with what it is doing in the words the Agents tab says it in. */
 export function workingIn(working: Working, channel: string): AtWork[] {

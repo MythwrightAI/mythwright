@@ -3,8 +3,9 @@
 //
 // Who is offered is whom being named tells (`taggable` in `mentions.ts`):
 // each person with an account and each agent the factory does not start;
-// in a topic's reply boxes (`among: 'topic'`, `topical`) every agent as
-// well, those the factory starts said to answer when named.
+// in a topic's reply boxes (`among: 'topic'`, `topical`) and a card's
+// (`among: 'card'`) every agent as well, those the factory starts said to
+// answer when named.
 // The daemon decides who a name is and whether they are told (only where
 // they may read the record): this is only the typing of one. The list lies
 // under the box, over what is under it, or over the box where the window
@@ -32,8 +33,8 @@ import { reads, runsOn } from './who.tsx';
 
 const GLYPH = { agent: '◈', bot: '⚙', user: '●', system: '◆' };
 
-/** What is said under somebody offered: on a record what being named does there, in a topic how each agent stands and what it runs on. */
-function underOf(one: Mentionable, among: 'record' | 'topic'): string {
+/** What is said under somebody offered: on a record what being named does there, in a topic and on a card how each agent stands and what it runs on. */
+function underOf(one: Mentionable, among: 'record' | 'topic' | 'card'): string {
   if (among === 'record') return one.kind === 'agent' ? 'agent (external)' : one.name;
   if (one.kind !== 'agent') return offeredUnder(one);
   const outside = reads(one.handle);
@@ -57,7 +58,7 @@ export function TagBox({
   label: string;
   placeholder: string;
   rows: number;
-  among?: 'record' | 'topic';
+  among?: 'record' | 'topic' | 'card';
   /** In a topic's box, the topic: pages are offered as `[[` is typed, and it is not among them. */
   page?: string | null;
   /** A key the list did not take, while nobody is offered (Ctrl and Enter to send, say). */
@@ -73,7 +74,7 @@ export function TagBox({
   useEffect(() => {
     if (pages) wantTopics();
   }, [pages]);
-  const offered: Mentionable[] = at ? matching(among === 'topic' ? topical(people, agents.value, writer) : taggable(people, agents.value, writer), at.typed).slice(0, 8) : [];
+  const offered: Mentionable[] = at ? matching(among === 'record' ? taggable(people, agents.value, writer) : topical(people, agents.value, writer), at.typed).slice(0, 8) : [];
   const pagesShown: Offered[] = linking ? pagesOffered(topics.value, treeOfLines(topics.value), linking.typed, page) : [];
   const look = (area: HTMLTextAreaElement) => {
     const caret = area.selectionStart;

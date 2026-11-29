@@ -267,6 +267,7 @@ part of itself; that one is not run alone.
 - `toldtabs.mjs`: a told line's page in tabs: runs, rows, measurements.
 - `asked.mjs`: a change an agent asks for and may not make, approved or declined.
 - `goahead.mjs`: a run waiting for a person to let it go on, approved or declined.
+- `cardtalk.mjs`: the factory's assistant named on a card in its Comments, offered as answering when named; its typing line while it works, its answer as its comment, said to follow the card; answered without naming, it moves the card with the factory's command and says so, the card in doing and its History saying the assistant moved it; Stop says `@assistant stop` and nobody follows.
 - `tagged.mjs`: somebody named with @ on a card, a record or in a topic's reply, told in their inbox; a name drawn as a mention, with who it is on hover and focus; a page somebody follows, changed, as one line of their inbox.
 - `conversed.mjs`: a conversation to people and agents, in the inbox, opened as a channel.
 - `topics.mjs`: the Topics panel on the rail, its list, search, folds, New topic; a status chosen and taken away at a page's head; a thread, a summary added and emptied, Write an article bringing the tabs.

@@ -45,6 +45,11 @@ reviews, segments and its tables) is in `fleet.md`.
   (declared by `std/board`, not the model; `quiet`, so setting it is not a
   history line). The daemon only knows that something was said on a record
   (`Records::comment`).
+- Talking a card over with an agent named in its comments is not a handler:
+  the agents' listener asks it (`agents::carded`; `inbox.md`, *An agent
+  talked with on a card*), reading two of `std/cards`' params, `follows`
+  (whether an agent named follows the card, `on` by default) and `done`.
+  Changing them is applying `std/cards` again with them.
 - A new thing a card can do starts as a handler in `std/cards` that says
   `turn` by the card. What the handler decides is a block
   (`studio::cards`: `board.came`, `board.said`, `board.waits`,

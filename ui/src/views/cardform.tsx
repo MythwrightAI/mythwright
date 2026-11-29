@@ -26,6 +26,7 @@ import { CardReview } from './cardreview.tsx';
 import { POLICY } from '../cardreview.ts';
 import { CardRows } from './cardrows.tsx';
 import { CardTabs } from './cardtabs.tsx';
+import { CardTalk } from './cardtalk.tsx';
 import { answerIn } from '../cardasked.ts';
 import { assignedTo } from '../assigned.ts';
 import { usePeople } from '../peopleknown.ts';
@@ -178,10 +179,11 @@ export function CardForm({ item, about, at, onChanged, onDone }: { item: Item; a
     <div class={asked ? 'card-say card-answering' : 'card-say'}>
       {/* Somebody named with @ is told in their box, where they may read the card (`tagbox.tsx`). */}
       <TagBox
+        among="card"
         rows={asked ? 3 : 2}
         value={saying}
         label={asked ? 'Your answer' : 'Say something on this card'}
-        placeholder={asked ? `What ${asked.who ?? 'whoever asked'} needs to know. It is given the card again with what you say.` : 'Say something on this card. Name somebody with @ and they are told in their inbox.'}
+        placeholder={asked ? `What ${asked.who ?? 'whoever asked'} needs to know. It is given the card again with what you say.` : 'Say something on this card. Name somebody with @ and they are told in their inbox; name an agent and it answers here.'}
         onInput={write}
       />
       <div class="row">
@@ -194,6 +196,8 @@ export function CardForm({ item, about, at, onChanged, onDone }: { item: Item; a
           {asked ? 'Answer' : 'Say'}
         </button>
       </div>
+      {/* Who is writing an answer here, and which agents follow what is said (`cardtalk.tsx`). */}
+      <CardTalk id={item.id} may onSaid={onChanged} />
     </div>
   );
   const sent = () => {
@@ -226,7 +230,7 @@ export function CardForm({ item, about, at, onChanged, onDone }: { item: Item; a
     // One row of tabs: Details, which is this form; what was said on it, with the box to say more, apart from what
     // happened to it; and a tab for each table whose rows are about a card (a card's
     // A/B tests): `cardtabs.tsx`.
-    <CardTabs project={item.project} card={item.id} lines={lines} box={changes && sayBox} at={at} asking={asked && lines ? questionOf(lines) : null} may={changes}>
+    <CardTabs project={item.project} card={item.id} lines={lines} box={changes ? sayBox : <CardTalk id={item.id} may={false} onSaid={onChanged} />} at={at} asking={asked && lines ? questionOf(lines) : null} may={changes}>
     <form class="stack card-form" onSubmit={save} style={flagColumn(about.extras) ? { '--flag-column': flagColumn(about.extras) } : undefined}>
       {asked && (
         // The question is in Comments, said there by whoever asked and naming whom it was put to; it is answered

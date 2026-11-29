@@ -7,6 +7,12 @@
 
 /// Every file of words that ships, by its name.
 pub const WORDS: &[(&str, &str)] = &[
+    // What an agent is asked on a card in, read by the agents (`agents::carded`) and by no behaviour.
+    ("std/prompts/card.md", include_str!("../../../behaviours/std/prompts/card.md")),
+    ("std/prompts/card/acts.md", include_str!("../../../behaviours/std/prompts/card/acts.md")),
+    ("std/prompts/card/follows.md", include_str!("../../../behaviours/std/prompts/card/follows.md")),
+    ("std/prompts/card/once.md", include_str!("../../../behaviours/std/prompts/card/once.md")),
+    ("std/prompts/card/reads.md", include_str!("../../../behaviours/std/prompts/card/reads.md")),
     ("std/prompts/chain.md", include_str!("../../../behaviours/std/prompts/chain.md")),
     ("std/prompts/chain/answer.md", include_str!("../../../behaviours/std/prompts/chain/answer.md")),
     ("std/prompts/feature-round.md", include_str!("../../../behaviours/std/prompts/feature-round.md")),

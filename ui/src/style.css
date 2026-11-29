@@ -330,6 +330,9 @@ code .path-link, .code-block-text .path-link { color: inherit; text-decoration: 
 .card-fields { display: contents; }
 .card-say { display: grid; gap: 6px; }
 .card-say textarea { resize: vertical; }
+/* A card's conversation with agents under its box: who is writing an answer, and who follows it (`cardtalk.tsx`). */
+.card-talk { display: grid; gap: 2px; }
+.card-following { margin: 0; font-size: calc(12px * var(--size)); display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
 .say-public { display: inline-flex; align-items: center; gap: 5px; font-size: calc(12px * var(--size)); color: var(--faint); cursor: pointer; }
 .say-public input { margin: 0; }
 .journey-public { margin-left: 6px; padding: 0 5px; border: 1px solid var(--accent); border-radius: calc(8px * var(--round)); color: var(--accent); font-size: calc(10px * var(--size)); }

@@ -125,6 +125,8 @@ How to read the tables:
 | `POST /api/board/{project}/trains/{stage}/cancel` | `board:write` | Cancels the train of a stage (by its title or column) while its gates run (`why`): the gates are cut off and its cards go back to gathering (`train.cancel`, then `train.back` for each). Refused where its gates are not running, or were cancelled already and are still ending. |
 | `GET /api/board/items/{id}/cost` | `board:read` | What a card cost, round by round: turns, what agents said they used. |
 | `GET /api/board/items/{id}/review` | `board:read` | What a card's review is under (`seats`, `needed`, `picks`, `seating`, `decides`), each field with where it came from: the card's own, its column's, or the default. |
+| `GET /api/board/items/{id}/talking` | `board:read` | Which agents follow what is said on the card (`following`), whether its board has an agent named on a card follow it (`follows`), and whether it is in its finished column (`done`, `finished_in`). |
+| `GET /api/board/items/{id}/diff` | `board:read`, `projects:read` | What the card's work changed on its own branch (`lane/<card>`): its commits the project's branch has not, git's summary (`stat`), and with `?whole=true` the change itself (`patch`, at most a megabyte, `cut` where longer); `worked` is null with `said` where it has no branch. |
 | `POST /api/board/{project}/columns` | `board:write` | Sets a board's `columns`; a column that still has cards stays. |
 
 ## Tables and records

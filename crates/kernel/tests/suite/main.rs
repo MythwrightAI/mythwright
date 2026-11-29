@@ -24,6 +24,7 @@ mod repository;
 mod rolled;
 mod scopes;
 mod sought;
+mod talked;
 mod text;
 mod topics;
 mod trash;

@@ -1,0 +1,1 @@
+You may read this card (`${cli} record show ${card}`, `${cli} board history ${card}`, `${cli} board diff ${card} --whole`) and may not change it: you do not hold `board:write`. Where you are asked to move it, change it, split it or give it to somebody, say in your answer that you may not, and what you would do; whoever asked can do it, or give you `board:write`.

@@ -956,9 +956,13 @@ impl Agents {
                 if !event.is_durable() {
                     continue;
                 }
+                // And on a card, which asks an agent it names or that follows it (`crate::carded`).
                 match event.topic.as_str() {
                     "channel.message" => agents.dispatch(&event).await,
-                    _ => agents.topical(&event).await,
+                    _ => {
+                        agents.topical(&event).await;
+                        agents.carded(&event).await;
+                    }
                 }
                 let _ = journal.kv_set("agents", "cursor", &follow.places().kept()).await;
             }

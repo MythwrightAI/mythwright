@@ -279,6 +279,10 @@ impl Agents {
         if crate::topical::topic_of(turn).is_some() {
             return self.say_in_topic(turn, answer, unless_said).await;
         }
+        // Asked on a card: said there, as a comment under the one that asked it.
+        if crate::carded::card_of(turn).is_some() {
+            return self.say_on_card(turn, answer, unless_said).await;
+        }
         let Some(channel) = &turn.channel else { return };
         let channels = &self.inner.studio.channels;
         // The daemon's own: where a turn was asked is read to say its
@@ -390,10 +394,10 @@ impl Agents {
 
     /// Whether a turn that came out as `answer` has something to say in
     /// a channel before it is said to have ended.
-    /// In a topic that is always so: one that gave no answer is said there
-    /// by the factory to have given none.
+    /// In a topic and on a card that is always so: one that gave no answer
+    /// is said there by the factory to have given none.
     pub(crate) fn says_in_a_channel(turn: &TurnInfo, answer: &Answer) -> bool {
-        let topic = crate::topical::topic_of(turn).is_some();
+        let topic = crate::topical::topic_of(turn).is_some() || crate::carded::card_of(turn).is_some();
         (turn.channel.is_some() || topic)
             && match &answer.error {
                 None => topic || !answer.reply.text.trim().is_empty(),

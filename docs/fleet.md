@@ -1327,6 +1327,55 @@ Routing a card to another review stage by hand (`mw board route`) is no
 way to give it a council: a card in work is moved there at once, out of
 `doing`, which stops its round where it is.
 
+## Talking a card over with an agent
+
+A card can be where a feature is talked over: write it, then name an
+agent in its comments, in the client's Comments box or with
+
+```sh
+mw record comment shop-12 @assistant what is left to decide here?
+```
+
+An agent the factory starts that is named there is asked on the card. It
+is given the card (its title and words, its column, whose it is, its
+labels and its own review policy), what happened to it, what was said on
+it, and what its work changed where it has a branch of its own (its
+commits and git's summary; `mw board diff shop-12 --whole` shows the
+whole change). Its answer is said on the card as its own comment, under
+the one that asked it, and while it works the Comments say it is typing.
+The factory's own agents, those of no project such as an `assistant`
+added with `mw agent add assistant`, are named on any project's card the
+same way.
+
+From then it follows what people say on the card: a comment that names
+nobody is said to it as well, until the card is in its finished column,
+somebody says `@assistant stop` (the Comments' *Stop assistant* says it),
+or another agent is named there, which is handed the conversation. `mw
+board talking shop-12` says who follows a card. Whether an agent named
+on a card follows it is the board's to say: `follows` of its
+`std/cards`, `on` unless it is set `off`:
+
+```sh
+mw apply std/cards --project shop --param project=shop --param follows=off
+```
+
+What an agent says never starts a ring of agents: an agent that names
+another hands the card to it, and between two comments by people each
+agent is asked at most once by what agents say.
+
+The agent acts on the card with this command, as itself and as far as
+what it holds lets it: `board move`, `board set` (its review policy
+among it), `board give`, `board add` for a card it splits off, and naming
+another agent. Each change is its own in the card's history. Where it may
+not do something it is asked to, it is told so and says so in its answer;
+a change it asks for instead (`mw ask`) is told back on the card
+once somebody decides it. An agent is asked only where it may read the
+card, and only by whoever holds everything it holds: naming an agent
+gives it work, and nobody gets by an agent what they do not hold. The
+factory says on the card why one named was not asked. What it is told is
+the words that ship, `std/prompts/card.md`, or a project's own
+`prompts/card.md` beside its other words.
+
 ## When the daemon is stopped in the middle
 
 A daemon stopped while agents have cards (by `down`, by an upgrade, by
