@@ -213,6 +213,23 @@ record, or anything that deletes.
   table is tried over the table as it was (`staged.rs`).
 - A collection that is a model's has the model's fields whatever its
   blueprint wrote: one left out is added when declared and again when read.
+- A table a behaviour that ships declares, made by an earlier version, is
+  given as the daemon starts each field the behaviour now declares and the
+  table's row says nothing of (`Collections::grow`, in `studio::grown`),
+  asked by `setup::grown` for the tables `behaviours::tables::declared`
+  lists (the fleet's and the board) where the instance that declared the
+  table runs that behaviour. Only what is missing by name is added, with
+  what the declaration says of it; nothing the table has is changed or
+  taken away, and a column somebody added under a name the behaviour came
+  to declare stays theirs. The fields, `collection.grown` and a note owed
+  to the project (`studio::grown::OWED`) are one write; the note is said
+  in the project's channel and taken away, and a start stopped between the
+  two says it at the next. A field newly needed over rows that have none,
+  or one that names a table the project lacks, is refused as declaring it
+  would be, and said once there. So a field added to a fleet's table
+  reaches every project an earlier version made with no apply; a table of
+  something new that ships is a line of `declared`
+  (`crates/api/tests/suite/upgraded.rs`).
 - Views of a table are shown in name order, whatever order the blueprint
   wrote them in.
 

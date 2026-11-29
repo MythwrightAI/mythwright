@@ -216,3 +216,21 @@ pub fn first_stages() -> Value {
         },
     ])
 }
+
+/// Each table a behaviour that ships declares and a project keeps, by
+/// the behaviour that declares it, with the fields it declares now: what
+/// such a table made by an earlier version is given of them as the
+/// daemon starts, where it lacks them (`setup::grown`). A table is the
+/// fleet's, or the board's, where the instance that declared it runs
+/// that behaviour; one somebody else declared under the same name is
+/// not.
+pub fn declared() -> Vec<(&'static str, &'static str, Value)> {
+    let fields = |table: Value| table["fields"].clone();
+    vec![
+        (crate::board::NAME, "board", crate::board::fields(json!(crate::board::COLUMNS))),
+        (crate::fleet::NAME, "agents", fields(agents(&Value::Null))),
+        (crate::fleet::NAME, "stages", fields(stages(&Value::Null))),
+        (crate::fleet::NAME, "segments", fields(segments(&Value::Null))),
+        (crate::fleet::NAME, "actions", fields(actions(&Value::Null))),
+    ]
+}

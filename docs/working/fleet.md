@@ -75,6 +75,13 @@ the simulation, stopped at each point and restarted.
 
 ## Filling the tables
 
+- A field added to one of the fleet's tables (`behaviours::tables`) or to
+  the board's (`behaviours::board::fields`) reaches a project an earlier
+  version made as the daemon starts (`setup::grown`, `data.md`, *Declaring
+  tables again*): the table is given the fields it lacks and nothing else
+  of the declaration, so nothing new of a field that is there (another
+  kind, what a choice offers) reaches it that way: that still takes the
+  fleet applied again (`mw apply fleet --project <p> --force`).
 - A table's first rows are added by one idempotent action, `rows.start`
   (`studio::first`: a row is added unless the table has one of that name,
   as many per name as the list has), never by `record.add` per row. It

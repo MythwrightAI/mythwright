@@ -64,48 +64,54 @@ fn made(steps: &mut Steps) -> Option<Value> {
 
 /// The table a card is a row of, and the ways it is laid out.
 fn declared(steps: &Steps) -> Value {
-    let hidden = || json!({ "type": "list", "quiet": true, "hidden": true });
     json!({
         "name": "board",
         "store": steps.about("store"),
         "at": steps.about("database"),
         "model": "card",
-        "fields": {
-            "title": { "type": "text", "required": true },
-            "body": { "type": "text" },
-            "status": { "type": "choice", "of": steps.about("columns"), "required": true },
-            "assignee": { "type": "actor" },
-            "labels": { "type": "list" },
-            "due": { "type": "date" },
-            "moved": hidden(),
-            "pressed": hidden(),
-            "sent": { "type": "text", "quiet": true, "hidden": true },
-            "given": { "type": "number", "quiet": true, "hidden": true },
-            // Its own review policy, over its column's, a field at a time.
-            "seats": { "type": "number" },
-            "needed": { "type": "number" },
-            "picks": { "type": "text", "suggests": ["first", "turn", "least", "rank"] },
-            "seating": { "type": "text", "suggests": ["together", "each"] },
-            "decides": { "type": "text", "suggests": ["all", "enough"] },
-            "question": { "type": "text", "quiet": true },
-            "asker": { "type": "text", "quiet": true, "hidden": true },
-            "plan": { "type": "text", "quiet": true },
-            "part_of": { "type": "text", "quiet": true },
-            "waiting": { "type": "text", "quiet": true },
-            "rung": hidden(),
-            "rounds": { "type": "number", "quiet": true },
-            "taken": { "type": "text", "quiet": true, "hidden": true },
-            "again": hidden(),
-            "at": hidden(),
-            "after": { "type": "list" },
-            "priority": { "type": "choice", "of": ["urgent", "high", "normal", "low"], "unsaid": "normal" },
-            "fixes": { "type": "list" },
-        },
+        "fields": fields(steps.about("columns")),
         "views": {
             "board": { "kind": "board", "by": "status" },
             "order": { "kind": "order", "by": "after", "done": "status", "group": "part_of" },
         },
         "history": history(),
+    })
+}
+
+/// What a card is made of, on a board of these `columns`, as
+/// `collection.ensure` takes its fields.
+pub fn fields(columns: Value) -> Value {
+    let hidden = || json!({ "type": "list", "quiet": true, "hidden": true });
+    json!({
+        "title": { "type": "text", "required": true },
+        "body": { "type": "text" },
+        "status": { "type": "choice", "of": columns, "required": true },
+        "assignee": { "type": "actor" },
+        "labels": { "type": "list" },
+        "due": { "type": "date" },
+        "moved": hidden(),
+        "pressed": hidden(),
+        "sent": { "type": "text", "quiet": true, "hidden": true },
+        "given": { "type": "number", "quiet": true, "hidden": true },
+        // Its own review policy, over its column's, a field at a time.
+        "seats": { "type": "number" },
+        "needed": { "type": "number" },
+        "picks": { "type": "text", "suggests": ["first", "turn", "least", "rank"] },
+        "seating": { "type": "text", "suggests": ["together", "each"] },
+        "decides": { "type": "text", "suggests": ["all", "enough"] },
+        "question": { "type": "text", "quiet": true },
+        "asker": { "type": "text", "quiet": true, "hidden": true },
+        "plan": { "type": "text", "quiet": true },
+        "part_of": { "type": "text", "quiet": true },
+        "waiting": { "type": "text", "quiet": true },
+        "rung": hidden(),
+        "rounds": { "type": "number", "quiet": true },
+        "taken": { "type": "text", "quiet": true, "hidden": true },
+        "again": hidden(),
+        "at": hidden(),
+        "after": { "type": "list" },
+        "priority": { "type": "choice", "of": ["urgent", "high", "normal", "low"], "unsaid": "normal" },
+        "fixes": { "type": "list" },
     })
 }
 
