@@ -388,3 +388,24 @@ record, or anything that deletes.
   Undo where it deletes, never "Delete forever".
 - A channel is trashed through `trash::Trash::delete_channel`. A table cannot
   be deleted this way: only a blueprint declares one.
+
+## Comments and replies
+
+- A comment on a record is a `record.commented` event and a line of the
+  record's history; nothing of the record changes (`Records::say_on`). A reply
+  says what it answers: `parent`, the number that comment was said at in the
+  record's project's journal, which is its line's `seq` (`Records::comment_under`,
+  `POST /api/records/{id}/comments` with `parent`, `mw record comment
+  --reply-to <seq>`; `board history` numbers what was said). It is checked to
+  be something said on that record and put under it where it is no deeper
+  than replies go, else beside the deepest (`studio::replied`,
+  `kernel::topics::placed_under`). A comment from before replies says no
+  `parent` and is read as answering nothing; nothing kept was changed.
+- Its line says whom it replied to (`kernel::worded::replied`, called from
+  `history::line` with the name on the line of what it answers): the usual
+  `<who> said: <words>` becomes `<who> replied to <them>: <words>`, a table's
+  own words gain `(replying to <them>)`. An agent's answer on a card or in a
+  topic is a reply and is said so.
+- A reply is read and told as every comment of its record is: a private
+  table's replies by whoever holds its `reads`, and nobody else is told of
+  one (API suite `replied.rs`).

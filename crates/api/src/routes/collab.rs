@@ -167,7 +167,8 @@ async fn record_remove(
 /// mark that is neither yes nor no is refused, since what was meant to be
 /// kept in must not go out on a guess, nor the other way. `anchor` says
 /// which words of a document it is about (`kernel::anchor`); without it,
-/// it is about the whole record.
+/// it is about the whole record. `parent` makes it a reply to what was
+/// said on the record at that number, put in that comment's thread.
 async fn record_comment(
     State(app): State<App>,
     Auth(who): Auth,
@@ -186,9 +187,16 @@ async fn record_comment(
     };
     // What it is about, where it is a few words of a document: each part checked here, before anything is kept.
     let anchor = kernel::anchor::read(body.get("anchor"))?;
-    let said =
-        app.studio.records.comment_on(&id, required(&body, "body")?, public, anchor.as_ref(), &who, None);
-    Ok(Json(json!(said.await?)))
+    // What it answers, where it is a reply: the number that was said at (`seq` of its line of the history).
+    let parent = match body.get("parent") {
+        None | Some(Value::Null) => None,
+        Some(parent) => Some(parent.as_u64().or_else(|| parent.as_str().and_then(|said| said.parse().ok())).ok_or_else(
+            || Error::invalid("`parent` is the number what the reply answers was said at, its `seq` in the record's history"),
+        )?),
+    };
+    let marked = (public, anchor.as_ref());
+    let said = app.studio.records.comment_under(&id, required(&body, "body")?, marked, parent, &who, None);
+    Ok(Json(json!(said.await?.0)))
 }
 
 /// What has happened to a record, oldest first. It is there whether or not the record still is.

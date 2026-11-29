@@ -15,8 +15,12 @@
 // She answers without naming it, asking it to move the card on: it is
 // typing again, answers that it moved the card, and the card is in doing
 // on the board, its History saying the assistant moved it. Stop presses
-// `@assistant stop` on the card, and nobody follows it then. Nothing of
-// the drawer lies over anything else. The environment variables are those
+// `@assistant stop` on the card, and nobody follows it then. The
+// assistant's first answer is under what asked it; Ada says something
+// more and replies to it under it (Reply opens a box of its own), names
+// the assistant in a reply and sees its answer in that thread, tells it to
+// stop there, and with five replies the earlier two fold behind `2 more
+// replies`, which unfolds them. Nothing of the drawer lies over anything else. The environment variables are those
 // of walkthrough.mjs; `SHOTS_TO` copies the picture of the Comments there.
 import { execFile, spawn } from 'node:child_process';
 import { chmod, copyFile, mkdir, readdir, rm, writeFile } from 'node:fs/promises';
@@ -184,6 +188,59 @@ try {
   await drawer.locator('.journey-spoken', { hasText: '@assistant stop' }).waitFor();
   await follows.waitFor({ state: 'detached' });
   await page.screenshot({ path: `${out}/cardtalk-4-stopped.png` });
+
+  // ── Replies: under their comment, the assistant answering in the thread, folded past three ──
+  const threadOf = (words) => drawer.locator('.comment-thread', { has: page.locator(':scope > ol .journey-spoken', { hasText: words }) });
+  const first = threadOf('what is left to decide here?');
+  expect('the assistant\'s answer under what asked it', (await first.locator('.comment-replies .journey-spoken', { hasText: 'Two things are left' }).count()) === 1);
+  await box.fill('The mugs need a box.');
+  await drawer.getByRole('button', { name: 'Say', exact: true }).click();
+  const boxed = threadOf('The mugs need a box.');
+  await boxed.waitFor();
+  const reply = async (words, named) => {
+    await boxed.getByRole('button', { name: 'Reply to Ada' }).click();
+    const replyBox = boxed.getByRole('textbox', { name: 'Reply to Ada' });
+    await replyBox.waitFor();
+    // Given the keyboard once it is drawn.
+    await page.waitForFunction(() => document.activeElement?.matches('.reply-say textarea'));
+    if (named) {
+      await page.keyboard.type('@assi');
+      await page.locator('.tag-offered').waitFor();
+      await page.keyboard.press('Enter');
+      await page.locator('.tag-offered').waitFor({ state: 'detached' });
+    }
+    if (named) await page.keyboard.type(words);
+    else await replyBox.fill(words);
+    await boxed.getByRole('button', { name: 'Reply', exact: true }).click();
+    await replyBox.waitFor({ state: 'detached' });
+    await boxed.locator('.comment-replies .journey-spoken', { hasText: words }).waitFor();
+  };
+  await reply('Cardboard or tin?');
+  expect('a reply under its comment, said to be a reply', (await boxed.locator('.comment-replies .journey-spoken', { hasText: 'Cardboard or tin?' }).innerText()).includes('Ada replied'));
+  expect('nothing of it on the card besides', (await drawer.locator('.journey-spoken', { hasText: 'Cardboard or tin?' }).count()) === 1);
+  // Named in a reply, the assistant answers in that thread.
+  await reply('which box is best?', true);
+  await typing.waitFor();
+  await writeFile(gate, '');
+  await boxed.locator('.comment-replies .journey-spoken', { hasText: 'Two things are left' }).waitFor();
+  await typing.waitFor({ state: 'detached' });
+  expect('its answer in the thread and nowhere else', (await drawer.locator('.journey-spoken', { hasText: 'Two things are left' }).count()) === 2);
+  // Told to stop in the thread, it answers nothing more there; past three replies, the earlier fold behind a line
+  // saying how many.
+  await reply('@assistant stop');
+  await reply('With a lid.');
+  const more = boxed.getByRole('button', { name: '2 more replies' });
+  await more.waitFor();
+  expect('three replies shown and two folded', (await boxed.locator('.comment-replies .journey-spoken').count()) === 3);
+  await page.waitForFunction(() => document.getAnimations().every((one) => one.playState !== 'running'));
+  await crowded('with a thread folded');
+  const threadShot = `${out}/cardtalk-5-thread.png`;
+  await drawer.screenshot({ path: threadShot });
+  if (process.env.SHOTS_TO) await copyFile(threadShot, join(process.env.SHOTS_TO, 'cardtalk-thread.png'));
+  await more.click();
+  await more.waitFor({ state: 'detached' });
+  expect('all five replies shown once unfolded, oldest first', JSON.stringify(await boxed.locator('.comment-replies .journey-words').allInnerTexts()) === JSON.stringify(['Cardboard or tin?', '@assistant which box is best?', 'Two things are left: the price and the colour.', '@assistant stop', 'With a lid.']));
+  await page.screenshot({ path: `${out}/cardtalk-6-unfolded.png` });
 
   await browser.close();
   if (problems.length) throw new Error(`errors in the page:\n${problems.join('\n')}`);

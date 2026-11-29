@@ -20,6 +20,8 @@ import type { Speaker, Spoken } from '../journey.ts';
 import { coalesce } from '../events.ts';
 import { comments, drawn, happened, paragraphsOf, saidNow, speakerOf, viaOf } from '../journey.ts';
 import { oneOf } from '../sits.ts';
+import { folded, moreCalled, parentOf, threadsOf } from '../threads.ts';
+import type { Thread } from '../threads.ts';
 import { aboutCards, tabOf } from '../cardtabs.ts';
 import { showCardTab } from '../cardasked.ts';
 import { agents, collections, speaker } from '../store.ts';
@@ -31,6 +33,8 @@ import { WithCode } from './codeblock.tsx';
 import { PathsIn } from './pathlink.tsx';
 import { openRow } from './records.tsx';
 import { readAbout } from './seen.tsx';
+import { ReplyBox } from './replybox.tsx';
+import type { Replying } from './replybox.tsx';
 
 /** What a history says where nothing of it has been kept. */
 const UNKEPT = "Nothing has been kept of this yet. A board keeps its cards' history once what keeps the board says what that is; apply it again and what has already happened is filled in.";
@@ -135,7 +139,7 @@ function Line({ line, said, bot, at }: { line: HistoryLine; said: Spoken | null;
   return said ? (
     <li key={line.seq} data-seq={line.seq} class={classes('journey-spoken', said.asks && 'asks', at && 'journey-at')}>
       <span class="journey-when faint">
-        <Speaking who={who} /> {said.asks ? 'asked' : said.answers ? 'answered' : 'said'} · {when(line.ts)}
+        <Speaking who={who} /> {said.asks ? 'asked' : said.answers ? 'answered' : parentOf(line) !== null ? 'replied' : 'said'} · {when(line.ts)}
         {said.public && (
           <span class="journey-public" title="Marked public by whoever said it: it may be told outside the factory. What is not marked stays here.">
             public
@@ -184,16 +188,20 @@ export function Lines({ lines, children, empty }: { lines: HistoryLine[] | null;
 /**
  * What was said on a record, as a tab's panel: the box something is said
  * in (`box`) and every line of its history that is something said
- * (`comments` in `journey.ts`). `at` is the comment a line of somebody's
- * inbox opened, by its place in the history: marked, and brought into view
- * once it is drawn, once only for each asking (a comment asked for while the
- * history is still being read again, one said a moment ago, is brought into
- * view when it comes).
+ * (`comments` in `journey.ts`), by its threads (`threads.ts`): each comment
+ * that answers nothing with its replies under it, the earlier of more than
+ * three folded, and where `reply` says where, Reply under each, which opens
+ * a box of its own (`replybox.tsx`). `at` is the comment a line of somebody's
+ * inbox opened, by its place in the history: marked, its thread unfolded,
+ * and brought into view once it is drawn, once only for each asking (a
+ * comment asked for while the history is still being read again, one said a
+ * moment ago, is brought into view when it comes).
  */
-export function SaidPanel({ lines, box, at }: { lines: HistoryLine[] | null; box?: ComponentChildren; at?: number | null }) {
+export function SaidPanel({ lines, box, at, reply }: { lines: HistoryLine[] | null; box?: ComponentChildren; at?: number | null; reply?: Replying | null }) {
   const bot = speaker.value?.name ?? null;
   const said = lines && comments(lines);
-  const list = useRef<HTMLOListElement>(null);
+  const threads = said ? threadsOf(said) : null;
+  const list = useRef<HTMLDivElement>(null);
   const there = at != null && (said ?? []).some(({ line }) => line.seq === at);
   useEffect(() => {
     if (there) list.current?.querySelector(`[data-seq="${at}"]`)?.scrollIntoView({ block: 'center' });
@@ -203,13 +211,50 @@ export function SaidPanel({ lines, box, at }: { lines: HistoryLine[] | null; box
       {box}
       {lines === null && <p class="faint">Reading</p>}
       {said?.length === 0 && <p class="faint">Nothing has been said on it yet.</p>}
-      {said && said.length > 0 && (
-        <ol ref={list}>
-          {said.map(({ line, said: spoken }) => (
-            <Line key={line.seq} line={line} said={spoken} bot={bot} at={line.seq === at} />
+      {threads && threads.length > 0 && (
+        <div class="comment-threads" ref={list}>
+          {threads.map((thread) => (
+            <ThreadOf key={thread.top.line.seq} thread={thread} bot={bot} at={at ?? null} reply={reply ?? null} />
           ))}
-        </ol>
+        </div>
       )}
+    </div>
+  );
+}
+
+/** One comment and the replies under it, with Reply under them where replies may be written. */
+function ThreadOf({ thread, bot, at, reply }: { thread: Thread; bot: string | null; at: number | null; reply: Replying | null }) {
+  const [open, setOpen] = useState(false);
+  const [writing, setWriting] = useState(false);
+  const { hidden, shown } = folded(thread.replies, open, at);
+  const top = thread.top;
+  return (
+    <div class="comment-thread" data-thread={top.line.seq}>
+      <ol>
+        <Line line={top.line} said={top.said} bot={bot} at={top.line.seq === at} />
+      </ol>
+      {thread.replies.length > 0 && (
+        <div class="comment-replies" aria-label={`Replies to ${top.said.who}`} role="group">
+          {hidden > 0 && (
+            <button type="button" class="ghost link replies-more" aria-expanded="false" onClick={() => setOpen(true)}>
+              {moreCalled(hidden)}
+            </button>
+          )}
+          <ol>
+            {shown.map(({ line, said: spoken }) => (
+              <Line key={line.seq} line={line} said={spoken} bot={bot} at={line.seq === at} />
+            ))}
+          </ol>
+        </div>
+      )}
+      {reply &&
+        (writing ? (
+          <ReplyBox reply={reply} parent={top.line.seq} who={top.said.who} onDone={() => setWriting(false)} />
+        ) : (
+          <button type="button" class="ghost link reply-open" aria-label={`Reply to ${top.said.who}`} onClick={() => setWriting(true)}>
+            Reply
+          </button>
+        ))}
     </div>
   );
 }

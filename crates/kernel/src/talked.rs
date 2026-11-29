@@ -21,6 +21,14 @@
 //!   what agents say, and two agents that name each other stop there. An
 //!   agent's comment that names nobody asks nobody; nor does anything the
 //!   factory or a behaviour's step says.
+//! - **Each thread its own.** A comment answers what was said on the card
+//!   itself or a comment there (a reply, in that comment's thread). The
+//!   card's conversation is every comment but those of a thread a person
+//!   has replied in, from that reply on ([`card`]). A thread's is the
+//!   card's as far as its first comment, then the thread ([`heard`]): so
+//!   whoever followed the card then follows the thread, and who is named,
+//!   handed it, told to stop or asked by agents there goes for that thread
+//!   alone. What answers a comment is said in its thread.
 
 /// Who said something, as far as asking agents goes.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -131,4 +139,71 @@ pub fn talk(said: &[Said], follows: bool, done: bool) -> Talk {
         }
     }
     came
+}
+
+/// One comment of a card as threads go: the number it was said at, the
+/// comment its thread begins with (its own number, where it answers
+/// nothing on the card), and whether a person said it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Placed {
+    pub seq: u64,
+    pub top: u64,
+    pub person: bool,
+}
+
+/// Whether each of `placed` is talk of its thread alone: a reply said
+/// once a person has replied in that thread, that reply included.
+fn apart(placed: &[Placed]) -> Vec<bool> {
+    placed
+        .iter()
+        .map(|one| {
+            one.top != one.seq
+                && placed
+                    .iter()
+                    .any(|by| by.person && by.top == one.top && by.top != by.seq && by.seq <= one.seq)
+        })
+        .collect()
+}
+
+/// Which of `placed` (oldest first) are the card's own conversation, in
+/// order: what a comment that answers nothing is read with, and who follows
+/// the card is read from.
+pub fn card(placed: &[Placed]) -> Vec<usize> {
+    apart(placed).iter().enumerate().filter(|(_, apart)| !**apart).map(|(at, _)| at).collect()
+}
+
+/// Which of `placed` (oldest first) the conversation of the last of them is,
+/// in order: the card's, where it is part of that; otherwise the card's as
+/// far as the comment its thread begins with, and then that thread.
+pub fn heard(placed: &[Placed]) -> Vec<usize> {
+    let Some(last) = placed.last() else { return Vec::new() };
+    let apart = apart(placed);
+    if !apart[placed.len() - 1] {
+        return card(placed);
+    }
+    let top = last.top;
+    (0..placed.len()).filter(|at| (!apart[*at] && placed[*at].seq <= top) || placed[*at].top == top).collect()
+}
+
+/// The comment each of `said` (its number and the one it answers, where
+/// it answers one) begins the thread of: itself, where it answers nothing
+/// or what it answers is not among them.
+pub fn tops(said: &[(u64, Option<u64>)]) -> Vec<u64> {
+    let answers: Vec<(u64, Option<u64>)> =
+        said.iter().filter(|(_, parent)| parent.is_some()).copied().collect();
+    said.iter()
+        .map(|(seq, parent)| match parent {
+            None => *seq,
+            Some(_) => {
+                let chain = crate::topics::chain(&answers, *seq);
+                let first = chain.first().copied().unwrap_or(*seq);
+                answers
+                    .iter()
+                    .find(|(one, _)| *one == first)
+                    .and_then(|(_, above)| *above)
+                    .filter(|above| said.iter().any(|(one, _)| one == above))
+                    .unwrap_or(first)
+            }
+        })
+        .collect()
 }

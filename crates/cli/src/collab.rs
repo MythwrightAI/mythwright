@@ -58,12 +58,14 @@ pub async fn board(client: &Client, args: &Args) -> Result<(), String> {
                 let lines: Vec<String> = list(&kept["history"])
                     .iter()
                     .map(|line| {
-                        // What a behaviour's step did is the factory's bot's doing,
-                        // and the behaviour is said after it, as detail.
+                        // What a behaviour's step did is the factory's bot's doing, and the behaviour is said after
+                        // it, as detail; something said is numbered, as `record comment --reply-to` takes it.
                         let via = kernel::worded::through(&line["data"])
                             .map(|behaviour| format!(" · via {behaviour}"));
+                        let said = line["topic"] == "record.commented";
+                        let number = if said { format!("#{}", line["seq"]) } else { String::new() };
                         format!(
-                            "{}  {}{}",
+                            "{}{number}  {}{}",
                             kernel::clock::rfc3339(line["ts"].as_i64().unwrap_or(0)),
                             text(line, "said"),
                             via.unwrap_or_default()

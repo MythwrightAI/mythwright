@@ -155,7 +155,7 @@ async fn records_are_listed_added_shown_changed_and_taken_away_from_the_terminal
         "{kept}"
     );
     assert!(rig.run(&["help", "record"]).await.ok().contains(
-        "record comment <record> [--public] [--on <quote> [--before W] [--after W] [--under H]...] <words...>"
+        "record comment <record> [--public] [--reply-to <seq>] [--on <quote> [--before W] [--after W] [--under H]...] <words...>"
     ));
     // Said with a key somebody made, it is the key that said it: the
     // history names whose key and which, in words.
@@ -506,4 +506,56 @@ async fn what_is_attached_to_a_message_is_read_through_the_command_as_whoever_ma
     let key = key.split_whitespace().find(|word| word.starts_with("key_")).unwrap().to_string();
     let refused = rig.run_with(&[(brand::env_var("TOKEN").as_str(), key)], &["attachment", &id]).await;
     assert!(refused.code != 0 && refused.err.contains("channels:read"), "{}", refused.err);
+}
+
+#[tokio::test]
+async fn a_comment_is_replied_to_by_its_number_and_the_history_says_whom_the_reply_answers() {
+    let rig = Rig::signed_in().await;
+    rig.run(&["project", "create", "--bare", "Shop"]).await.ok();
+    let file = rig.dir.join("plan.bp");
+    std::fs::write(&file, PLAN).unwrap();
+    rig.run(&["apply", file.to_str().unwrap(), "--project", "shop"]).await.ok();
+    rig.run(&["record", "add", "shop", "sprints", "title=November"]).await.ok();
+    let mut written =
+        rig.node.as_ref().unwrap().app.journal.follow_every(Default::default(), "collection.history");
+    rig.run(&["record", "comment", "shop-sprints-1", "Two", "weeks?"]).await.ok();
+    // Its number is said in the history, after when it was said and before what was said.
+    let number = crate::soon("what was said to be in the sprint's history", async {
+        loop {
+            let kept = rig.run(&["board", "history", "shop-sprints-1"]).await.ok();
+            if let Some(line) = kept.lines().find(|line| line.ends_with("Ada said: Two weeks?")) {
+                let (head, _) = line.split_once("  ").unwrap();
+                return head.rsplit_once('#').unwrap().1.to_string();
+            }
+            written.next().await.unwrap();
+        }
+    })
+    .await;
+    let replied = rig.run(&["record", "comment", "shop-sprints-1", "--reply-to", &number, "Three."]).await;
+    assert_eq!(replied.ok().trim(), format!("replied to {number} on shop-sprints-1"));
+    crate::soon("the reply to be in the sprint's history", async {
+        while !rig
+            .run(&["board", "history", "shop-sprints-1"])
+            .await
+            .ok()
+            .trim_end()
+            .ends_with("Ada replied to Ada: Three.")
+        {
+            written.next().await.unwrap();
+        }
+    })
+    .await;
+    let kept = rig.run(&["board", "history", "shop-sprints-1", "--json"]).await.ok();
+    let kept: serde_json::Value = serde_json::from_str(&kept).unwrap();
+    let reply = kept["history"].as_array().unwrap().last().unwrap().clone();
+    assert_eq!(reply["data"]["parent"].as_u64().map(|parent| parent.to_string()), Some(number), "{reply}");
+    // A number of nothing said there is refused, saying so.
+    let none = rig.run(&["record", "comment", "shop-sprints-1", "--reply-to", "999999", "Hm."]).await;
+    assert!(
+        none.code != 0 && none.err.contains("nothing was said on `shop-sprints-1` at 999999"),
+        "{}",
+        none.err
+    );
+    let word = rig.run(&["record", "comment", "shop-sprints-1", "--reply-to", "first", "Hm."]).await;
+    assert!(word.code != 0 && word.err.contains("`--reply-to` takes the number"), "{}", word.err);
 }

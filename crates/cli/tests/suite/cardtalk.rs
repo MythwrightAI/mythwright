@@ -44,11 +44,14 @@ async fn an_agent_named_on_a_card_moves_it_as_itself_and_one_that_may_not_says_s
     .await;
 
     let history = rig.run(&["board", "history", "shop-1"]).await.ok();
-    assert!(history.contains("looker said: I may not move shop-1:"), "refused, it says so: {history}");
+    assert!(
+        history.contains("looker replied to Ada: I may not move shop-1:"),
+        "refused, it says so: {history}"
+    );
     assert!(history.contains("board:write"), "with what it lacks: {history}");
     assert!(history.contains("triager moved it from"), "the move is its own: {history}");
     assert!(history.contains("to doing, saying: Taking it on."), "{history}");
-    assert!(history.contains("triager said: Moved shop-1 to doing."), "{history}");
+    assert!(history.contains("triager replied to Ada: Moved shop-1 to doing."), "{history}");
     let following = rig.run(&["board", "talking", "shop-1"]).await.ok();
     assert_eq!(following.trim(), "triager follows what is said on shop-1", "{following}");
 }

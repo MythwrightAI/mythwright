@@ -233,7 +233,7 @@ export function CardForm({ item, about, at, onChanged, onDone }: { item: Item; a
     // One row of tabs: Details, which is this form; what was said on it, with the box to say more, apart from what
     // happened to it; and a tab for each table whose rows are about a card (a card's
     // A/B tests): `cardtabs.tsx`.
-    <CardTabs project={item.project} card={item.id} lines={lines} head={<CardHere card={item.id} lines={lines} />} box={changes ? sayBox : <CardTalk id={item.id} may={false} onSaid={onChanged} />} at={at} asking={asked && lines ? questionOf(lines) : null} may={changes}>
+    <CardTabs project={item.project} card={item.id} lines={lines} head={<CardHere card={item.id} lines={lines} />} box={changes ? sayBox : <CardTalk id={item.id} may={false} onSaid={onChanged} />} at={at} asking={asked && lines ? questionOf(lines) : null} may={changes} reply={changes ? { record: item.id, among: 'card', onSaid: onChanged } : null}>
     <form class="stack card-form" onSubmit={save} style={flagColumn(about.extras) ? { '--flag-column': flagColumn(about.extras) } : undefined}>
       {asked && (
         // The question is in Comments, said there by whoever asked and naming whom it was put to; it is answered

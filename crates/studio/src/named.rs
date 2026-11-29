@@ -141,7 +141,13 @@ impl talk::commented::OnRecords for OnRecords {
         Box::pin(async move {
             let (collections, table) = (collections?, table?);
             table.may_read(&by).ok()?;
-            let line = collections.history(&record).await.ok()?.into_iter().find(|line| line.seq == seq)?;
+            let lines = collections.history(&record).await.ok()?;
+            let line = lines.iter().find(|line| line.seq == seq)?.clone();
+            // A reply says whose comment it answers.
+            let parent = line.data.get(crate::replied::PARENT).and_then(Value::as_u64);
+            let replied = parent
+                .and_then(|parent| lines.iter().find(|one| one.seq == parent))
+                .map(|one| one.who.clone());
             // A change that is no comment (of a page somebody follows) says no words.
             let body = line.data.get("body").and_then(Value::as_str).unwrap_or_default().to_string();
             // What it is called, where it is still there and says.
@@ -172,6 +178,8 @@ impl talk::commented::OnRecords for OnRecords {
                 topic: line.topic,
                 seq,
                 created: line.ts,
+                replied,
+                parent,
             })
         })
     }

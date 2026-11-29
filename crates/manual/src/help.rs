@@ -152,7 +152,7 @@ described in docs/extensions.md."
 {cli} record add <project> <collection> <field=value>...
 {cli} record show <record>
 {cli} record set <record> <field=value>...
-{cli} record comment <record> [--public] [--on <quote> [--before W] [--after W] [--under H]...] <words...>
+{cli} record comment <record> [--public] [--reply-to <seq>] [--on <quote> [--before W] [--after W] [--under H]...] <words...>
 {cli} record attach <record> <file>...
 {cli} record attachments <record>
 {cli} record detach <record> <id>
@@ -221,15 +221,22 @@ about those words of a document and not the whole of it, with `--before`
 and `--after` the few words either side of them and `--under` each heading
 over them, the outermost first: the document's page marks them where it
 finds them, and where they are no longer there, says what it was about.
+`--reply-to <seq>` replies to the comment said at that number (`{cli}
+board history` says it after the time each thing was said, `...Z#41`): it
+is kept under that comment, in its thread, and the history says whom it
+replied to.
 
 Naming an agent the factory starts in a comment on a card (`@assistant
 what is left here?`) asks it there: it is given the card, what happened
 to it, what was said on it and what its work changed on its branch, and
-its answer is said on the card as its comment. From then it follows what
+its answer is said on the card under the comment that asked it, or in its
+thread where that is a reply. From then it follows what
 people say on the card without being named again, until the card is
 finished, somebody says `@<agent> stop`, or another agent is named there
 (`follows` of the board's `std/cards`: `on`, or `off` for agents that
-answer only where named). It changes the card with this command as
+answer only where named). Each thread is a conversation of its own: one
+named, told to stop or handed on in a reply is so in that thread, which
+whoever followed the card as it began follows too. It changes the card with this command as
 itself, as far as it may, and says what it may not: each change is its
 own in the card's history. It is asked only where it may read the card,
 and only by whoever holds what it holds. `{cli} board talking <card>`

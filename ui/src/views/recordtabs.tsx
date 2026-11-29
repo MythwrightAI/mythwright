@@ -15,6 +15,7 @@ import { tabCalled } from '../recordfiles.ts';
 import { HappenedPanel, SaidPanel } from './journey.tsx';
 import { OfRecord, WordsOf } from './pathlink.tsx';
 import { AttachedPanel, useAttached } from './recordfiles.tsx';
+import type { Replying } from './replybox.tsx';
 import { useKept } from './returned.tsx';
 
 /** The tabs every record has, by what is kept of which shows: a tab handed in is kept by its own word, which none of these is. */
@@ -42,9 +43,10 @@ export interface MoreTab {
  * which project the words said on it are of, where whoever draws it knows;
  * otherwise it is read from the record's id. `empty` is what History says
  * where nothing has been kept of it. `head` stands at the top of Comments
- * (who is here, on a card).
+ * (who is here, on a card). `reply` says where a reply to a comment is
+ * written, and that one may be: Reply is offered under each thread.
  */
-export function RecordTabs({ record, kept, of, lines, box, head, at, may = false, project, empty, more = [], class: also, children }: { record: string; kept: string; of: string; lines: HistoryLine[] | null; box?: ComponentChildren; head?: ComponentChildren; at?: number | null; may?: boolean; project?: string; empty?: string; more?: MoreTab[]; class?: string; children: ComponentChildren }) {
+export function RecordTabs({ record, kept, of, lines, box, head, at, may = false, reply = null, project, empty, more = [], class: also, children }: { record: string; kept: string; of: string; lines: HistoryLine[] | null; box?: ComponentChildren; head?: ComponentChildren; at?: number | null; may?: boolean; reply?: Replying | null; project?: string; empty?: string; more?: MoreTab[]; class?: string; children: ComponentChildren }) {
   const [shown, show] = useKept<string>(kept, DETAILS);
   // The comment asked for is shown until another tab is chosen.
   const [held, setHeld] = useState<number | null>(at ?? null);
@@ -101,7 +103,7 @@ export function RecordTabs({ record, kept, of, lines, box, head, at, may = false
       {current === COMMENTS && (
         <div class="journey talked">
           {head}
-          {said(<SaidPanel lines={lines} box={box} at={held} />)}
+          {said(<SaidPanel lines={lines} box={box} at={held} reply={reply} />)}
         </div>
       )}
       {current === HISTORY && (
