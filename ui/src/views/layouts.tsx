@@ -9,10 +9,10 @@
 
 import type { Ref } from 'preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
-import { holding } from '../ordered.ts';
+import { bandCalled, holding } from '../ordered.ts';
 import type { Holding, Only } from '../ordered.ts';
 import { heading, LAYOUTS, titled } from '../table.ts';
-import type { Field, Layout, View } from '../table.ts';
+import type { Field, Layout, Named, View } from '../table.ts';
 import { stroke } from './mark.tsx';
 import { reveal, sideways } from './sideways.ts';
 import { Tag, worded } from './tag.tsx';
@@ -252,6 +252,8 @@ export interface LayoutMenuProps {
   holdings?: Holding[];
   only?: Only | null;
   onOnly?: (next: Only | null) => void;
+  /** The records the fields name, each called what it is known by where it is held to one (a card's kind, its parent). */
+  named?: Named;
   /** What the view being laid out is called, and what calls it something else. */
   name: string;
   onRename: (name: string) => void;
@@ -259,11 +261,16 @@ export interface LayoutMenuProps {
   onRemove?: () => void;
 }
 
+/** A thing a view may be held to as it is said: a record a field names by what it is known by, anything else as it is. */
+export function calledIn(thing: string, field: Field, named: Named | undefined): string {
+  return named && (field.kind === 'record' || field.kind === 'records') ? bandCalled(thing, field, named).name : thing;
+}
+
 /**
  * How a view is laid out: the ways there are, and what can be said about
  * the one in use. Drawn in the menu of whatever opens it.
  */
-export function LayoutPanel({ layouts, layout, onLayout, options, columns, onColumn, onMove, groups, group, onGroup, holdings, only, onOnly, name, onRename, onRemove, onClose, box }: LayoutMenuProps & { onClose: () => void; box?: Ref<HTMLDivElement> }) {
+export function LayoutPanel({ layouts, layout, onLayout, options, columns, onColumn, onMove, groups, group, onGroup, holdings, only, onOnly, named, name, onRename, onRemove, onClose, box }: LayoutMenuProps & { onClose: () => void; box?: Ref<HTMLDivElement> }) {
   const now = layouts.find((one) => one.kind === layout) ?? layouts[0]!;
   return (
     <div class="layout-menu" role="dialog" aria-label="Layout" ref={box}>
@@ -319,12 +326,12 @@ export function LayoutPanel({ layouts, layout, onLayout, options, columns, onCol
                 <div class="faint layout-only">{heading(field)}</div>
                 {things.map((thing) => (
                   <label key={thing} class="layout-option">
-                    <span class="grow truncate">{worded(field) ? <Tag of={thing} small /> : thing}</span>
+                    <span class="grow truncate">{worded(field) ? <Tag of={thing} small /> : calledIn(thing, field, named)}</span>
                     <input
                       type="checkbox"
                       role="switch"
                       class="switch"
-                      aria-label={`Only ${heading(field)} ${thing}`}
+                      aria-label={`Only ${heading(field)} ${calledIn(thing, field, named)}`}
                       checked={(only?.[field.name] ?? []).includes(thing)}
                       onChange={(event) => onOnly(holding(only, field.name, thing, event.currentTarget.checked))}
                     />

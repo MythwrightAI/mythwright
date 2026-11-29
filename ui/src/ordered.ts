@@ -198,7 +198,8 @@ function shared(field: Field, rows: Row[]): boolean {
 
 /**
  * The fields a view of this table can gather its records by, as its
- * layout offers them: one that names a record of another table, a choice
+ * layout offers them: one that names a record of another table, or of
+ * its own that two of the `rows` name (a card's parent), a choice
  * other than the one its columns come from, or who; a text or a list
  * that two of the `rows` share a thing of, which is one that names
  * something and not words of a record's own; and whatever it is gathered
@@ -210,7 +211,7 @@ export function groupable(fields: Field[], table: string, columnsBy: string | nu
     (field) =>
       field.name === now ||
       (!field.hidden &&
-        ((field.kind === 'record' && field.of[0] !== table) ||
+        ((field.kind === 'record' && (field.of[0] !== table || shared(field, rows))) ||
           (field.kind === 'choice' && field.name !== columnsBy) ||
           field.kind === 'actor' ||
           ((field.kind === 'text' || several(field)) && shared(field, rows)))),
@@ -243,7 +244,8 @@ export interface Holding {
 /**
  * What a view of this table can be held to, as its layout offers it: for
  * each field that holds several things, two records sharing one of them
- * (so that it names something), the things any of the `rows` holds
+ * (so that it names something), and for one that names a record, a record
+ * naming one (a card's kind, its parent), the things any of the `rows` holds
  * there, for each choice other than the one its columns come from
  * what can be chosen, and whatever the view is held to `now` whether or
  * not a record still holds it. In the order of what can be chosen for a choice, and by name
@@ -251,7 +253,13 @@ export interface Holding {
  */
 export function holdable(fields: Field[], columnsBy: string | null, rows: Row[], now: Only | null | undefined = null): Holding[] {
   return fields
-    .filter((field) => !field.hidden && ((several(field) && (shared(field, rows) || (now?.[field.name]?.length ?? 0) > 0)) || (field.kind === 'choice' && field.name !== columnsBy)))
+    .filter(
+      (field) =>
+        !field.hidden &&
+        ((several(field) && (shared(field, rows) || (now?.[field.name]?.length ?? 0) > 0)) ||
+          (field.kind === 'record' && rows.some((row) => holds(row, field).length > 0)) ||
+          (field.kind === 'choice' && field.name !== columnsBy)),
+    )
     .map((field) => {
       // A choice offers what can be chosen, held by a record yet or not; a list only what some record holds.
       const there = new Set([...(field.kind === 'choice' ? field.of : []), ...rows.flatMap((row) => holds(row, field)), ...(now?.[field.name] ?? [])]);

@@ -127,6 +127,17 @@ test('a view is offered to be gathered by what names a record of another table, 
   assert.deepEqual(groupable(kept, 'board', 'status', null, shared.slice(0, 1)).map((one) => one.name), ['assignee', 'part_of', 'size']);
 });
 
+test("a board is gathered by the card its cards are part of, and held to a kind or a parent, where two cards share one", () => {
+  const fields = [field('kind', 'record', ['kinds']), field('part_of', 'record', ['board']), field('status', 'choice', ['backlog', 'done']), field('title', 'text')];
+  const cards = [row(1, { title: 'Cart', kind: 'shop-kinds-1' }, 'shop-1'), row(2, { title: 'Model', kind: 'shop-kinds-2', part_of: 'shop-1' }, 'shop-2'), row(3, { title: 'Page', kind: 'shop-kinds-2', part_of: 'shop-1' }, 'shop-3')];
+  assert.deepEqual(groupable(fields, 'board', 'status', null, cards).map((one) => one.name), ['kind', 'part_of']);
+  assert.deepEqual(groupable(fields, 'board', 'status', null, cards.slice(0, 2)).map((one) => one.name), ['kind'], 'no two of these are part of one card');
+  assert.deepEqual(holdable(fields, 'status', cards).map((one) => [one.field.name, one.things]), [['kind', ['shop-kinds-1', 'shop-kinds-2']], ['part_of', ['shop-1']]]);
+  // The swimlanes are a band for each parent, called by its title, and those that are part of nothing.
+  const named: Named = { board: { fields, rows: cards } };
+  assert.deepEqual(bands(cards, fields[1]!, named).map((band) => [band.name, band.rows.map((one) => one.id)]), [['Cart', ['shop-2', 'shop-3']], [UNGROUPED, ['shop-1']]]);
+});
+
 test('an order is offered where a field names records, or a view of the table already is one', () => {
   const kinds = (fields: Field[], views?: { kind: string }[]) => layouts(fields, views, true).map((one) => one.kind);
   assert.ok(!kinds(card, []).includes('order'));

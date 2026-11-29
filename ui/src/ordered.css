@@ -85,3 +85,17 @@
 /* What records are gathered by is chosen beside its name, which keeps its room. */
 .layout-option > select { flex: 0 1 auto; width: auto; min-width: 0; max-width: 62%; height: calc(28px * var(--tall)); padding: 0 8px; }
 .layout-option > .grow { white-space: nowrap; }
+/* A card's kind and how far its parts have come, on its face (`views/cardkind.tsx`): a line of their own, wrapping. */
+.card > .card-kind { flex-wrap: wrap; gap: 4px; min-width: 0; }
+.card-kind > .tag { max-width: 100%; }
+.card-parts { white-space: nowrap; }
+.card-parent { min-width: 0; max-width: 100%; font-size: calc(12px * var(--size)); }
+/* Its parts in its form, each a line pressed to open it. */
+.card-parts-list { display: grid; gap: 4px; }
+.card-parts-list ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.card-parts-list li { gap: 8px; min-width: 0; }
+/* The board's kinds, changed from its gear (`views/kindset.tsx`). */
+.kind-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.kind-list li { display: grid; grid-template-columns: auto minmax(0, 1fr) minmax(0, 8em) auto; align-items: center; gap: 8px; }
+.kind-list input, .kind-list select { min-width: 0; width: 100%; }
+.kind-offer { gap: 8px; padding: 8px 10px; border: 1px solid var(--line-strong); border-radius: calc(8px * var(--round)); background: var(--bg1); flex-wrap: wrap; }

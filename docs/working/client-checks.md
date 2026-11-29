@@ -159,6 +159,12 @@ part of itself; that one is not run alone.
 - `gearswitch.mjs`: what a project is given from its board's gear (A/B testing): the switch off, pressed,
   on, stopped and given again once however often pressed, closed with why where the fleet is lacking, told
   to whoever may not apply; and no Features switch.
+- `kinds.mjs`: a card given a kind in its form and drawn with it; a card two others are part of, saying
+  "0 of 2 done" and then "1 of 2 done" as one is done, listing its parts in its form, each part saying
+  what it is part of; the board held to a kind and gathered by what cards are part of; the board's kinds
+  from its gear, a default taken away offered back and restored with the card of it.
+### Blueprints and runs
+
 - `behaving.mjs`: an instance of a behaviour, shown by what it says of itself, what its newest
   run decided (each decision with its action) and its runs.
 - `blueprints.mjs`: a project's Blueprints page, opened from its line in the side panel: a row a

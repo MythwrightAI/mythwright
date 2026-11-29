@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { asShown, placeholderOf, saysOf } from './cardfields.ts';
+import { asShown, inFormOrder, placeholderOf, saysOf } from './cardfields.ts';
 import type { CardReview } from './cardreview.ts';
 import { heading } from './table.ts';
 import type { Field } from './table.ts';
@@ -50,4 +50,18 @@ test('a field that names cards says how one is found, and any other field says n
   assert.equal(placeholderOf(field('after'), review), "Type part of a card's title");
   assert.equal(placeholderOf(field('sprint', { kind: 'record', of: ['sprints'] }), review), undefined);
   assert.equal(placeholderOf(field('due', { kind: 'date', of: [] }), review), undefined);
+});
+
+test("a card's form heads its kind and what it is part of as people call them, and holds them first", () => {
+  const kind = field('kind', { kind: 'record', of: ['kinds'] });
+  const parent = field('part_of', { kind: 'record' });
+  assert.equal(heading(asShown(kind)), 'Kind');
+  assert.equal(heading(asShown(parent)), 'Part of');
+  assert.equal(saysOf(parent), 'This card is one of the parts of that one.');
+  assert.equal(placeholderOf(parent, null), "Type part of a card's title");
+  assert.equal(placeholderOf(kind, null), 'None');
+  const order = inFormOrder([field('after'), field('seats', { kind: 'number', of: [] }), parent, kind]).map((one) => one.name);
+  assert.deepEqual(order, ['kind', 'part_of', 'after', 'seats']);
+  // A column somebody added under the name is theirs, and held where it stands.
+  assert.deepEqual(inFormOrder([field('after'), { ...kind, added: true }]).map((one) => one.name), ['after', 'kind']);
 });

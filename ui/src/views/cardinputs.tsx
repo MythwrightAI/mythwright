@@ -8,7 +8,7 @@
 import type { ComponentChildren } from 'preact';
 import { useLayoutEffect, useRef } from 'preact/hooks';
 import { assignedTo } from '../assigned.ts';
-import { asShown, placeholderOf, saysOf } from '../cardfields.ts';
+import { asShown, inFormOrder, placeholderOf, saysOf } from '../cardfields.ts';
 import type { CardReview } from '../cardreview.ts';
 import { back } from '../drawerkept.ts';
 import { givable } from '../givable.ts';
@@ -121,7 +121,7 @@ export function CardInputs({
         </label>
       )}
       {/* What else this board keeps of a card, as its blueprint declared it. */}
-      {about.extras.map((field) => (
+      {inFormOrder(about.extras).map((field) => (
         <fieldset key={field.name} class="card-fields" disabled={!mayGive(field)}>
           <FieldInput
             key={field.name}

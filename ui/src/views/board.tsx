@@ -30,6 +30,9 @@ import type { Change, Layout, Row, View } from '../table.ts';
 import { Empty, Modal, useEvents, useFocus } from '../ui.tsx';
 import { classes } from '../util.ts';
 import { CardMarks, hasMarks } from './cardmarks.tsx';
+import { CardKind } from './cardkind.tsx';
+import { KindSet, useKinds } from './kindset.tsx';
+import { kindsHint } from '../kinds.ts';
 import { useHolding } from './holding.tsx';
 import { useTalked } from './present.tsx';
 import { holdsOf } from '../holding.ts';
@@ -93,7 +96,7 @@ export function BoardView({ project }: { project: string }) {
   const [adding, setAdding] = useState(false);
   // Changing the columns: they are the blueprint's, so it is applied again.
   // `add` is for one more of them; `arrange` for the ones there are.
-  const [shaping, setShaping] = useState<'add' | 'arrange' | null>(null);
+  const [shaping, setShaping] = useState<'add' | 'arrange' | 'kinds' | null>(null);
   // How the view is laid out, hung under the gear while its line of the gear's menu has opened it.
   const [laying, setLaying] = useState(false);
   // The table the board is, as its blueprint declared it.
@@ -167,6 +170,9 @@ export function BoardView({ project }: { project: string }) {
   const talked = useTalked(project, boarded);
   // What the cards name, where the board's blueprint gave them a field that names a record of another collection (`cardform.tsx`).
   const others = useOthers(project, table?.fields ?? [], 'board.others');
+  // The kinds its cards may be, where it keeps them, and what of those that ship it is offered.
+  const kinded = useKinds(project, table?.fields.some((field) => field.name === 'kind' && field.of[0] === 'kinds') ?? false);
+  const kindRows = others.kinds?.rows ?? [];
   // What the project's fleet does with the cards of each column, where it has one: a card is sent back where its stage says.
   const stages = useStages(project);
   // What sits beside the board: a column's head says the rows that are about the column.
@@ -307,14 +313,15 @@ export function BoardView({ project }: { project: string }) {
     card: () => (layout === 'board' ? addCard() : setAdding(true)),
     column: () => setShaping('add'),
     arrange: () => setShaping('arrange'),
+    kinds: () => setShaping('kinds'),
     layout: () => {
       pressOutside();
       setLaying(true);
     },
   };
-  const drawn: Record<Tool, () => ComponentChildren> = { card: signs.plus, column: signs.plus, arrange: signs.pencil, layout: () => <LayoutMark kind={layout} /> };
+  const drawn: Record<Tool, () => ComponentChildren> = { card: signs.plus, column: signs.plus, arrange: signs.pencil, kinds: signs.pencil, layout: () => <LayoutMark kind={layout} /> };
   const tools = (): MenuLines =>
-    boardLines(board.columns, ways.find((way) => way.kind === layout)?.name).flatMap((line, at) => [{ label: line.label, hint: line.hint, mark: drawn[line.does](), apart: at === 0, act: does[line.does] }, ...(line.note ? [note(line.note)] : [])]);
+    boardLines(board.columns, ways.find((way) => way.kind === layout)?.name, kinded ? kindsHint(kinded.kinds.length, kinded.offered) : undefined).flatMap((line, at) => [{ label: line.label, hint: line.hint, mark: drawn[line.does](), apart: at === 0, act: does[line.does] }, ...(line.note ? [note(line.note)] : [])]);
 
   return (
     <div class="split" ref={slid}>
@@ -362,6 +369,7 @@ export function BoardView({ project }: { project: string }) {
                 holdings={holdable(table.fields, layout === 'board' ? 'status' : null, every, view.only)}
                 only={view.only}
                 onOnly={(only) => save((view) => ({ name: view.name, kind: view.kind, only }))}
+                named={laid.named}
                 group={banded?.name ?? null}
                 onGroup={(name) => save((view) => ({ name: view.name, kind: view.kind, group: name }))}
               />
@@ -390,7 +398,7 @@ export function BoardView({ project }: { project: string }) {
             </div>
           )}
         </div>
-        <Held only={view.only} fields={table.fields} what="card" shown={items.length} of={board.items.length} onClear={() => save((view) => ({ name: view.name, kind: view.kind, only: null }))} />
+        <Held only={view.only} fields={table.fields} named={laid.named} what="card" shown={items.length} of={board.items.length} onClear={() => save((view) => ({ name: view.name, kind: view.kind, only: null }))} />
       </div>
       {layout === 'calendar' && (
         <CalendarLayout
@@ -428,7 +436,12 @@ export function BoardView({ project }: { project: string }) {
         </div>
       )}
       {layout === 'order' && (
-        <OrderLayout fields={table.fields} rows={rows} every={every} named={laid.named} by={view.by} doneBy={view.done ?? null} group={banded?.name ?? null} at={at} what="card" onOpen={open} above={adding && <NewCard onDone={addFirst} />} marks={(row) => <CardMarks item={board.items.find((item) => item.id === row.id)!} holds={holdsOf(holding, row.id)} said={talked[row.id]} />} />
+        <OrderLayout fields={table.fields} rows={rows} every={every} named={laid.named} by={view.by} doneBy={view.done ?? null} group={banded?.name ?? null} at={at} what="card" onOpen={open} above={adding && <NewCard onDone={addFirst} />} marks={(row) => (
+            <>
+              <CardKind card={board.items.find((item) => item.id === row.id)!} kinds={kindRows} cards={board.items} finished={board.columns.at(-1)} />
+              <CardMarks item={board.items.find((item) => item.id === row.id)!} holds={holdsOf(holding, row.id)} said={talked[row.id]} />
+            </>
+          )} />
       )}
       {layout === 'board' && <Bands rows={rows} by={banded} named={laid.named} at={at} each={(only) => <div class="board">
         {board.columns.map((column) => {
@@ -483,6 +496,7 @@ export function BoardView({ project }: { project: string }) {
                   >
                     <span class="id">{item.id}</span>
                     <span class="card-name">{item.title}</span>
+                    <CardKind card={item} kinds={kindRows} cards={board.items} finished={board.columns.at(-1)} />
                     <Waiting item={item} actions={about.actions} />
                     {hasMarks(item, holdsOf(holding, item.id), talked[item.id]) && (
                       <span class="row">
@@ -496,7 +510,8 @@ export function BoardView({ project }: { project: string }) {
           );
         })}
       </div>} />}
-      {shaping && <Columns project={project} board={board} adding={shaping === 'add'} onClose={() => setShaping(null)} />}
+      {shaping === 'kinds' && <KindSet project={project} onClose={() => setShaping(null)} />}
+      {shaping && shaping !== 'kinds' && <Columns project={project} board={board} adding={shaping === 'add'} onClose={() => setShaping(null)} />}
     </div>
   );
 }
