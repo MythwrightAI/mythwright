@@ -125,7 +125,10 @@ record, or anything that deletes.
   before (`{actor} changed its {changed}`, `became::BEFORE`) is said as
   `{actor} {changes}` wherever the event says which fields changed, so a
   table declared by an earlier version says it too; any other sentence a
-  table declares is said as written. A line written is never said again.
+  table declares is said as written. A shipped table made by an earlier
+  version is given the rules its behaviour now declares and it has none of
+  for their event as the daemon starts (`worded` of `collection.grown`,
+  below), never one it holds. A line written is never said again.
 - The earlier text of a long field is not kept by the history: a card's
   body is in the record as it is now, and no more. Keeping it would be a
   table of a record's earlier long values (as `topic_revisions` is of a
@@ -255,7 +258,13 @@ record, or anything that deletes.
   table runs that behaviour. Only what is missing by name is added, with
   what the declaration says of it; nothing the table has is changed or
   taken away, and a column somebody added under a name the behaviour came
-  to declare stays theirs. One thing is changed of what it has: a list of
+  to declare stays theirs. So are the rules of its history: each one the
+  behaviour declares and the table has none of for that event is added
+  (a board's `board.item.updated.after.added`), and a rule the table holds,
+  whoever wrote it, stays as written (`worded` of `collection.grown`). A
+  rule given speaks from then on: the keeper of histories reads the tables
+  again on `collection.grown` and goes back over nothing, and a line
+  already written keeps its words. One thing is changed of what it has: a list of
   words it declared that the behaviour now declares a relation
   (`records`; a card's `after` and `fixes`) is made one where every word
   its rows hold is written as an id of what it names, keeping every value
