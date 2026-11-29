@@ -119,6 +119,19 @@ pub fn a_review_over(place: &Place) -> Option<&'static str> {
     )
 }
 
+/// A council taken seat by seat: each seat marks the card and then ends
+/// itself. The stage weighs the marks in the card's turn and its ending in
+/// a turn of its own, and where the card was decided and taken off what
+/// the stage keeps of it before an ending's turn came, that ending is
+/// passed over and has no run.
+pub fn a_seat_over(place: &Place) -> Option<&'static str> {
+    in_flows(place, "std/reviewing", &["on.ended"]).then_some(
+        "each seat of a council marks the card and then ends itself, and where the stage has decided the \
+         card and taken it off what it keeps before the ending's turn comes, the ending is passed over and \
+         has no run",
+    )
+}
+
 /// A card that leaves the column it was planned in. Its proposal hears
 /// the move and ends itself in the first step of what hears it
 /// (`moved` in `std/proposal`); the steps after that one are never come

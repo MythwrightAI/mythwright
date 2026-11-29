@@ -125,6 +125,10 @@ impl Scenario for Policied {
         }
     }
 
+    fn either(&self, place: &Place) -> Option<&'static str> {
+        crate::either::a_seat_over(place)
+    }
+
     async fn came_to(&self, play: &Play) -> Came {
         let mut came = shop_came_to(play, &AGENTS).await;
         // Three look, each in its own time, so their program is counted
