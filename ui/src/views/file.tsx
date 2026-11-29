@@ -1,5 +1,5 @@
 // A file in a project. A document opens to be written in, a picture as
-// the picture it is, and anything else (a text from before among it)
+// the picture it is, a 3D model as the model it is, and anything else (a text from before among it)
 // to be read: coloured, numbered, and not changed until Edit is chosen.
 //
 // A file that is a document of one of its project's libraries has a panel
@@ -35,6 +35,7 @@ import { DocProps } from './docprops.tsx';
 import { besideDocument, sourceTaking } from './bringing.tsx';
 import { GalleryDialog } from './gallery.tsx';
 import { KeptFile, PdfFile, PictureFile, PlayedFile } from './shownfile.tsx';
+import { ModelFile } from './modelview.tsx';
 
 export function FileView({ project, path }: { project: string; path: string }) {
   // What is not text is shown as itself, by what its name says; what may be text is opened to find out.
@@ -42,6 +43,7 @@ export function FileView({ project, path }: { project: string; path: string }) {
   const head = <FileHead project={project} path={path} />;
   if (shown === 'picture') return <PictureFile project={project} path={path} head={head} />;
   if (shown === 'pdf') return <PdfFile project={project} path={path} head={head} />;
+  if (shown === 'model') return <ModelFile project={project} path={path} head={head} />;
   if (shown === 'video' || shown === 'sound') return <PlayedFile project={project} path={path} head={head} video={shown === 'video'} />;
   if (shown === 'file') return <KeptFile project={project} path={path} head={head} />;
   return <TextFile project={project} path={path} />;

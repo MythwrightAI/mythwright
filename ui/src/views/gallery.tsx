@@ -1,5 +1,8 @@
 // Pictures shown large: a gallery of a folder's (or of those a document
 // uses), and one picture at a time, full size or fitted, stepped through.
+// A folder's 3D models are in its gallery too, each a tile with its name
+// and a mark (nothing is drawn of it until it is opened), and opened over
+// the page as a picture is (`modelview.tsx`).
 //
 // A thumbnail is the served file drawn small by the browser (`object-fit`,
 // `loading="lazy"`): nothing is made smaller on the daemon, so a folder of
@@ -12,11 +15,12 @@
 
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { projectFileUrl } from '../api.ts';
-import { stepped, zoomed } from '../brought.ts';
+import { isModelFile, stepped, zoomed } from '../brought.ts';
 import type { Zoom } from '../brought.ts';
 import { fileVersions, openTab } from '../store.ts';
 import { Modal } from '../ui.tsx';
 import { classes } from '../util.ts';
+import { ModelMark, ModelStage } from './modelview.tsx';
 
 const nameOf = (path: string) => path.split('/').pop() ?? path;
 const drawnFrom = (project: string, path: string) => `${projectFileUrl(project, path)}&v=${fileVersions.value[`${project}:${path}`] ?? 0}`;
@@ -133,7 +137,7 @@ export function Stage({ project, path, onStep, count, foot }: { project: string;
   );
 }
 
-/** Pictures as large thumbnails, each opening as itself over the page, stepped through among them. */
+/** Pictures as large thumbnails (and models as tiles of their own), each opening as itself over the page, stepped through among them. */
 export function Gallery({ project, pictures, label }: { project: string; pictures: string[]; label: string }) {
   const [open, setOpen] = useState<string | null>(null);
   if (pictures.length === 0) return <p class="faint gallery-none">There are no pictures here. Paste or drop some into a document, or drop them on a folder.</p>;
@@ -142,8 +146,8 @@ export function Gallery({ project, pictures, label }: { project: string; picture
       <ul class="gallery" aria-label={label}>
         {pictures.map((path) => (
           <li key={path}>
-            <button type="button" class="gallery-tile" title={`Open ${nameOf(path)}`} onClick={() => setOpen(path)}>
-              <img src={drawnFrom(project, path)} alt={nameOf(path)} loading="lazy" decoding="async" />
+            <button type="button" class={classes('gallery-tile', isModelFile(path) && 'gallery-model')} title={`Open ${nameOf(path)}`} onClick={() => setOpen(path)}>
+              {isModelFile(path) ? <ModelMark path={path} /> : <img src={drawnFrom(project, path)} alt={nameOf(path)} loading="lazy" decoding="async" />}
               <span class="truncate">{nameOf(path)}</span>
             </button>
           </li>
@@ -154,7 +158,7 @@ export function Gallery({ project, pictures, label }: { project: string; picture
   );
 }
 
-/** One of `pictures` over the page, as large as it can be, with the others a step away. */
+/** One of `pictures` (or a model among them) over the page, as large as it can be, with the others a step away. */
 export function Viewer({ project, pictures, path, onPath, onClose }: { project: string; pictures: string[]; path: string; onPath: (path: string) => void; onClose: () => void }) {
   const step = (by: 1 | -1) => {
     const next = stepped(pictures, path, by);
@@ -184,7 +188,11 @@ export function Viewer({ project, pictures, path, onPath, onClose }: { project: 
           ✕
         </button>
       </div>
-      <Stage project={project} path={path} onStep={pictures.length > 1 ? step : undefined} count={pictures.length > 1 ? `${at + 1} of ${pictures.length}` : undefined} />
+      {isModelFile(path) ? (
+        <ModelStage project={project} path={path} onStep={pictures.length > 1 ? step : undefined} count={pictures.length > 1 ? `${at + 1} of ${pictures.length}` : undefined} />
+      ) : (
+        <Stage project={project} path={path} onStep={pictures.length > 1 ? step : undefined} count={pictures.length > 1 ? `${at + 1} of ${pictures.length}` : undefined} />
+      )}
     </Modal>
   );
 }

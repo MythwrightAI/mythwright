@@ -382,6 +382,20 @@ that is not a single page. The side panel and page heads are in `client-panels.m
   name with Download. A gallery is the files themselves drawn small by the browser
   (`loading="lazy"`); a check that waits for one brings each into view first.
   `ui/scripts/brought.mjs` checks it.
+- A 3D model (`.glb`, `.gltf`, `.obj`, `.stl`) opens in a `ModelStage` (`views/modelview.tsx`),
+  in its own tab and over a gallery alike. What is known of a model without drawing it is
+  `ui/src/model/known.ts` (with cases): its kind, the JSON of a glTF, the files a glTF reads
+  beside it and which are refused, its size line. What draws is `ui/src/model/drawing.ts`:
+  three.js (`OrbitControls`, `GLTFLoader` with Draco, meshopt and KTX2, `OBJLoader`,
+  `STLLoader`), a part of its own imported with `import()` the first time a model is opened,
+  never at the start (about 740 kB, 200 kB compressed). three ships no types: what is used of
+  it is declared in `ui/src/three.d.ts`, and a part of it used anew is declared there first. It
+  draws only when something changes (a turn, the room's size, `themechange`), never in a loop,
+  and lets go of its WebGL context when the stage goes (a canvas is made anew for each model:
+  a context let go is never had again on the same canvas). Its colours are the page's tokens
+  as the browser computes them (`bg0`, `line-strong`, `faint`). A model in a gallery is a tile
+  with `ModelMark`, never drawn. `ui/scripts/models.mjs` checks it, reading back what the canvas
+  drew.
 
 ## Themes
 

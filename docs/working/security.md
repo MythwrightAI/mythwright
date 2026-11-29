@@ -479,7 +479,24 @@ with more authority than whoever asked for it.
   as a link and never fetched (`ui/src/pictures.ts`).
 - The client's page fetches only from its own daemon
   (`served::client::CLIENT_POLICY`); something from another address is
-  fetched by the daemon and served, or not shown.
+  fetched by the daemon and served, or not shown. Besides the daemon it
+  may read (`connect-src`) only `blob:` and `data:`, which are already in
+  the page and reach nothing: the model viewer (`ui/src/model/drawing.ts`)
+  reads a picture a binary glTF holds as a `blob:` its loader made, and a
+  buffer or picture a glTF holds in its address as `data:`. Nothing else
+  was widened for it. The policy names no `script-src` or `worker-src`, so
+  the decoders of compressed glTF run as they are written to, each in a
+  worker made from a `blob:` of what was read and compiling WebAssembly
+  there: Draco's and Basis Universal's are served beside the client
+  (`/lib/draco/`, `/lib/basis/`, put there by `ui/build.mjs` from three's
+  own copies), meshopt's is built into the viewer's part, and none is ever
+  fetched from elsewhere. A glTF that names a file at an address elsewhere,
+  or out of the project, is refused before anything is read
+  (`ui/src/model/known.ts`), and the viewer's loaders hand any address it
+  did not find in the project nothing. A model is read as bytes from
+  `/raw` and drawn: nothing in it runs. Should a `script-src` ever be set,
+  it needs `'wasm-unsafe-eval'` and `worker-src blob:` for the decoders,
+  and `ui/scripts/models.mjs` fails on any refusal of the policy.
 - A library page is somebody's document and is sent with a policy that
   lets nothing in it run (`served::library::PAGE_POLICY`). Anything else
   served from a project's files needs the same thought.

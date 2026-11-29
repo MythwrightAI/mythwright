@@ -18,8 +18,8 @@
 // Being in the library's folder, what is brought is read by whoever reads
 // the library and nobody else: a library kept private keeps its files so.
 
-/** How a file is shown by what its name says: drawn, played, opened in the browser's own viewer, read, or by its name to be saved. */
-export type Shown = 'picture' | 'video' | 'sound' | 'pdf' | 'text' | 'file';
+/** How a file is shown by what its name says: drawn, played, opened in the browser's own viewer, turned about in three dimensions, read, or by its name to be saved. */
+export type Shown = 'picture' | 'video' | 'sound' | 'pdf' | 'model' | 'text' | 'file';
 
 /** A file brought in, as the daemon hands it back. */
 export interface Brought {
@@ -40,6 +40,8 @@ const ending = (path: string) => {
 const PICTURE_ENDINGS = ['png', 'jpg', 'jpeg', 'gif', 'webp', 'avif', 'svg', 'bmp', 'ico'];
 const VIDEO_ENDINGS = ['mp4', 'm4v', 'webm', 'ogv'];
 const SOUND_ENDINGS = ['mp3', 'm4a', 'ogg', 'oga', 'opus', 'wav', 'flac'];
+/** A 3D model: glTF (binary, or as JSON with its files beside it), Wavefront OBJ and STL (`models.ts`). */
+const MODEL_ENDINGS = ['glb', 'gltf', 'obj', 'stl'];
 const TEXT_ENDINGS = ['md', 'markdown', 'txt', 'log', 'csv', 'tsv', 'json', 'toml', 'yaml', 'yml'];
 /** What is never text, and is not opened as text to find so. */
 const KEPT_ENDINGS = ['zip', 'gz', 'tgz', 'tar', '7z', 'rar', 'psd', 'kra', 'xcf', 'tif', 'tiff', 'heic', 'raw', 'cr2', 'nef', 'doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx', 'odt', 'ods', 'epub', 'mov', 'avi', 'mkv', 'exe', 'dmg', 'iso', 'ttf', 'otf', 'woff', 'woff2', 'blend', 'aif', 'aiff'];
@@ -51,6 +53,7 @@ export function shownOf(path: string): Shown | null {
   if (VIDEO_ENDINGS.includes(end)) return 'video';
   if (SOUND_ENDINGS.includes(end)) return 'sound';
   if (end === 'pdf') return 'pdf';
+  if (MODEL_ENDINGS.includes(end)) return 'model';
   if (TEXT_ENDINGS.includes(end)) return 'text';
   if (KEPT_ENDINGS.includes(end)) return 'file';
   return null;
@@ -58,6 +61,12 @@ export function shownOf(path: string): Shown | null {
 
 /** Whether a file is a picture the page draws. */
 export const isPictureFile = (path: string) => shownOf(path) === 'picture';
+
+/** Whether a file is a 3D model the page draws. */
+export const isModelFile = (path: string) => shownOf(path) === 'model';
+
+/** Whether a file is in a gallery: a picture, or a model (a tile with its name, never a thumbnail drawn). */
+export const isGalleryFile = (path: string) => isPictureFile(path) || isModelFile(path);
 
 /** The folder a path is in, from the top of the project: nothing for one at the top. */
 export function folderOfPath(path: string): string {
@@ -147,6 +156,11 @@ export function filesIn<E extends Listed>(entries: E[], folder: string): E[] {
 /** The pictures directly in `folder`, by name. */
 export function picturesIn<E extends Listed>(entries: E[], folder: string): E[] {
   return filesIn(entries, folder).filter((entry) => isPictureFile(entry.path));
+}
+
+/** What a gallery of `folder` shows, by name: its pictures and its models. */
+export function galleryIn<E extends Listed>(entries: E[], folder: string): E[] {
+  return filesIn(entries, folder).filter((entry) => isGalleryFile(entry.path));
 }
 
 /** The one before (`-1`) or after (`1`) `path` in `list`, going round; `null` where there is no other. */
