@@ -225,6 +225,7 @@ impl Studio {
     /// Adds this crate's actions to `registry`.
     pub fn register(&self, registry: &mut Registry) {
         actions::register(registry, self);
+        search::actions::register(registry, &self.search);
         registry.emits(events::events());
     }
 

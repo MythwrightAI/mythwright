@@ -668,8 +668,8 @@ async fn a_channel_kept_to_its_members_is_left_out_of_a_workspace_and_of_a_searc
     // A search finds what was said in it for whoever reads it.
     studio.search.catch_up().await.unwrap();
     let found = |by: kernel::Principal| async move {
-        let hits = studio.search.query("awning", None, None, 10).await.unwrap();
-        let shown = studio.search.readable(hits, &by).await.unwrap();
+        let seeking = studio::search::Seeking { text: "awning".into(), limit: 10, ..Default::default() };
+        let shown = studio.search.find(seeking, Some(&by)).await.unwrap().hits;
         shown.into_iter().map(|hit| hit.link["channel"].as_str().unwrap().to_string()).collect::<Vec<_>>()
     };
     assert_eq!(found(mira.clone()).await.len(), 2);

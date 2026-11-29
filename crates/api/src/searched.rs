@@ -65,6 +65,27 @@ fn text_of(table: &Collection, record: &Record, title: &str) -> String {
         .join("\n")
 }
 
+/// What a row's fields that are not words say (a choice, a number, a day,
+/// a flag), by name: what a search may be held to.
+fn fields_of(table: &Collection, record: &Record) -> Map<String, Value> {
+    let short = |value: &Value| match value {
+        Value::String(text) => text.chars().count() <= 200,
+        Value::Array(all) => all.iter().all(|one| !one.is_object() && !one.is_array()),
+        Value::Object(_) | Value::Null => false,
+        _ => true,
+    };
+    let fields = table.fields.iter().filter(|field| !matches!(field.kind.as_str(), "text" | "document"));
+    fields
+        .filter_map(|field| {
+            record
+                .data
+                .get(&field.name)
+                .filter(|value| short(value))
+                .map(|value| (field.name.clone(), value.clone()))
+        })
+        .collect()
+}
+
 /// The titles of the pages above each page, from its wiki down.
 struct Wiki {
     pages: HashMap<String, (String, Option<String>)>,
@@ -131,6 +152,8 @@ impl Tables {
             place,
             replies: Vec::new(),
             updated: record.updated,
+            fields: fields_of(table, record),
+            created_by: record.created_by.clone(),
         }
     }
 
@@ -149,6 +172,15 @@ fn said_of(data: &Value, field: &str) -> String {
 }
 
 impl studio::search::Rows for Tables {
+    fn may_read<'a>(&'a self, at: &'a str, table: &'a str, who: &'a Principal) -> Asked<'a, bool> {
+        Box::pin(async move {
+            Ok(match self.collections.get(at, table).await {
+                Ok(collection) => collection.may_read(who).is_ok(),
+                Err(_) => false,
+            })
+        })
+    }
+
     fn libraries(&self) -> Asked<'_, Vec<Library>> {
         Box::pin(async move {
             let tables = self.collections.list(None).await?;
@@ -206,16 +238,18 @@ impl studio::search::Rows for Tables {
 /// projects (`projects:read`), the channels they may read, the people
 /// (`channels:read`, as `/people` is read), the agents (`agents:read`),
 /// and the blueprints applied and the runs (`blueprints:read`).
-/// Narrowed to one kind and one project where asked.
+/// Narrowed to some kinds and projects where asked.
 pub async fn named(
     app: &App,
     who: &Principal,
-    kind: Option<&str>,
-    project: Option<&str>,
+    kinds: &[String],
+    projects: &[String],
     text: &str,
 ) -> Result<Vec<Named>> {
-    let asks = |one: &str| kind.is_none_or(|kind| kind == one);
-    let within = |of: Option<&str>| project.is_none_or(|project| of == Some(project));
+    let asks = |one: &str| kinds.is_empty() || kinds.iter().any(|kind| kind == one);
+    let within =
+        |of: Option<&str>| projects.is_empty() || of.is_some_and(|of| projects.iter().any(|one| one == of));
+    let project = projects.first().map(String::as_str);
     let mut named = Vec::new();
     if asks("project") && who.can("projects:read") {
         for one in app.studio.projects.list().await? {
