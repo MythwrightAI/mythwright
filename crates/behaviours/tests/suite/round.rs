@@ -74,6 +74,7 @@ fn each_of_the_round_is_found_by_its_name_and_the_version_after_its_texts_last()
         ("std/work", "12"),
         ("std/work", "13"),
         ("std/turn", "9"),
+        ("std/turn", "10"),
         ("std/keep", "3"),
         ("std/send", "3"),
         ("std/run", "9"),
@@ -320,7 +321,7 @@ fn a_card_moved_away_before_its_turn_is_not_taken_and_the_round_gives_what_the_t
     assert_eq!(decided, ["end on"]);
     let said = json!({
         "available": null, "asked": false, "asker": "", "question": "", "again": false, "why": "",
-        "back": false, "left": false, "leaves": "", "left_as": "", "says": "", "by": "", "reply": "",
+        "back": false, "left": false, "leaves": "", "left_as": "", "says": "", "by": "", "reply": "", "reported": [],
     });
     assert_eq!(answer["said"], said);
 }
@@ -361,38 +362,48 @@ fn a_workers_report_is_said_on_the_card_naming_its_lead_and_waits_there_an_hour_
         (&json!("shop-worker-1"), &json!(["assistant"]), &json!("asks 7"))
     );
     let said = ended("said", "record.ask", json!({ "at": 41 }));
-    let (decided, answer) = asks(json!({ "lead": "assistant" }), vec![said.clone()]);
+    let (decided, _) = asks(json!({ "lead": "assistant" }), vec![said.clone()]);
+    assert_eq!(decided.last().unwrap(), "now board.get");
+    // Moved on already since it was begun, it was acted on, and nothing waits.
+    let moved = ended("now", "board.get", json!({ "moved": ["ready", "behaviour", "", "3"] }));
+    let (decided, _) = asks(json!({ "lead": "assistant" }), vec![said.clone(), moved]);
+    assert_eq!(decided, ["end on"]);
+    let now = ended("now", "board.get", json!({ "moved": [] }));
+    let said = vec![said, now];
+    let (decided, answer) = asks(json!({ "lead": "assistant" }), said.clone());
     assert_eq!(decided.last().unwrap(), "answered wait");
-    let wait = &answer["do"][1]["with"];
+    let wait = &answer["do"][2]["with"];
     assert_eq!(
         (&wait["event"], &wait["after"], &wait["timeout"]),
-        (&json!("record.commented"), &json!(41), &json!("1h"))
+        (&json!("record.commented,board.item.moved"), &json!(41), &json!("1h"))
     );
     assert!(wait["where"].as_str().unwrap().contains("!= \"agent:shop-worker-1\""), "{wait}");
 
     // Answered on the card, nothing more.
     let heard = ended("answered", "wait", json!({ "timed_out": false, "event": {} }));
-    let (decided, _) = asks(json!({ "lead": "assistant" }), vec![said.clone(), heard]);
+    let (decided, _) = asks(json!({ "lead": "assistant" }), [said.clone(), vec![heard]].concat());
     assert_eq!(decided, ["end on"]);
     // Nobody answered: said where the fleet reports, naming the lead, with a link to the card.
     let quiet = ended("answered", "wait", json!({ "timed_out": true, "event": null }));
-    let (decided, answer) = asks(json!({ "lead": "assistant" }), vec![said.clone(), quiet.clone()]);
+    let (decided, answer) =
+        asks(json!({ "lead": "assistant" }), [said.clone(), vec![quiet.clone()]].concat());
     assert_eq!(decided.last().unwrap(), "told channel.post");
     assert_eq!(
-        answer["do"][2]["with"]["body"],
+        answer["do"][3]["with"]["body"],
         "@assistant shop-worker-1 reported on [shop-1](/shop/board#shop-1) (on the card, where nobody has answered in 1h):\n\nI changed a file."
     );
     // Or nowhere more.
-    let (decided, _) = asks(json!({ "then": "nowhere" }), vec![said, quiet]);
+    let (decided, _) = asks(json!({ "then": "nowhere" }), [said, vec![quiet]].concat());
     assert_eq!(decided, ["end on"]);
 }
 
 #[test]
 fn a_question_said_on_the_card_already_is_waited_on_from_where_it_was_asked_and_one_for_the_channel_goes_there_at_once()
  {
-    let (decided, answer) = asks(json!({ "kind": "asked", "posted": true, "after": 40 }), vec![]);
-    assert_eq!(decided, ["answered wait"]);
-    assert_eq!(answer["do"][0]["with"]["after"], 40);
+    let now = ended("now", "board.get", json!({ "moved": [] }));
+    let (decided, answer) = asks(json!({ "kind": "asked", "posted": true, "after": 40 }), vec![now]);
+    assert_eq!(decided, ["now board.get", "answered wait"]);
+    assert_eq!(answer["do"][1]["with"]["after"], 40);
     let (decided, answer) = asks(json!({ "first": "channel", "lead": "assistant" }), vec![]);
     assert_eq!(decided, ["told channel.post"]);
     assert_eq!(

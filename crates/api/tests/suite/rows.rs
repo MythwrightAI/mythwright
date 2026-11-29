@@ -212,7 +212,7 @@ async fn cards_that_wait_their_turn_are_rows_that_say_so_and_only_the_one_in_han
     let mut with_the_round = before.clone();
     with_the_round.push(("std/lane-round@17".to_string(), format!("round-{first}")));
     with_the_round.push(("std/work@13".to_string(), format!("segment-{first}-1")));
-    with_the_round.push(("std/turn@9".to_string(), format!("turn-{first}")));
+    with_the_round.push(("std/turn@10".to_string(), format!("turn-{first}")));
     with_the_round.sort();
     assert_eq!(alive(&rig).await, with_the_round);
     for id in rest {

@@ -3200,8 +3200,8 @@ channel only where nobody answers on the card within a wait (`docs/fleet.md`,
 
 - **Versions.** `std/working` 19 (18 kept) works out where it goes and
   starts `std/asks` 1 (new) once the round has ended; `std/lane-round` 17
-  (16 kept) and `std/work` 13 (12 kept) take `posts` and then say nothing
-  of it themselves; `std/board` 18 (16 and 17 kept) declares a card's four
+  (16 kept), `std/work` 13 (12 kept) and `std/turn` 10 (9 kept) take
+  `posts` and then say nothing of it themselves; `std/board` 18 (16 and 17 kept) declares a card's four
   fields; `std/told` 7 (6 kept, `WAS`) hands `naming` on. Each earlier
   version is the same behaviour under its old number. A round asked for
   without `posts` (by a stage or a project's own text from before) says
@@ -3211,6 +3211,13 @@ channel only where nobody answers on the card within a wait (`docs/fleet.md`,
   and the same four fields of a card (`typed::models::ASKS`), read by
   `deciding::asks` with cases in the `deciding` suite; shown by `GET
   /api/board/items/{id}/asks` and `mw board asks`.
+- **Events.** `card.asked` is described where it is emitted
+  (`behaviours::events`, `naming` among it). An event of a family anybody
+  may say (`card.*`) was held to its description only where the family
+  was the program's own, so one described is now held to it whatever its
+  family (`behaviour::EventList::fault`); and the API suite's
+  `emitted.rs` reads the behaviours' source for every topic they emit,
+  listing those not described yet.
 - **The timer** is the runner's own `wait` (an event with `timeout`, kept
   in the step's checkpoint), a row of *Being told, not looking*.
 - **Held by** the API suite's `leads.rs` (followed and answered, nobody

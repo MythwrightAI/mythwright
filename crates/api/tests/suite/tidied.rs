@@ -248,7 +248,7 @@ async fn a_second_agent_a_row_lays_after_the_work_looks_at_it_before_it_is_kept_
     // The round was the work, the look and the keeping, in that order:
     // the look approved, and the work was kept on the card's branch.
     let did: Vec<String> = segments_of(&rig, &id).await.into_iter().map(|(_, behaviour)| behaviour).collect();
-    assert_eq!(did, ["std/work@13", "std/turn@9", "std/keep@3"]);
+    assert_eq!(did, ["std/work@13", "std/turn@10", "std/keep@3"]);
     let kept = git(&dir, &["show", "--stat", "--format=%an", &format!("lane/{id}")]);
     assert!(
         kept.contains("CHANGES.md") && kept.starts_with("shop-worker-1"),
@@ -319,7 +319,7 @@ async fn two_a_row_lays_after_the_work_look_at_it_at_once_and_it_is_kept_once_bo
     // The round was the work, the council and the keeping, in that order:
     // both approved, and the work was kept on the card's branch.
     let did: Vec<String> = segments_of(&rig, &id).await.into_iter().map(|(_, behaviour)| behaviour).collect();
-    assert_eq!(did, ["std/work@13", "std/turn@9", "std/keep@3"]);
+    assert_eq!(did, ["std/work@13", "std/turn@10", "std/keep@3"]);
     let kept = git(&dir, &["show", "--stat", "--format=%an", &format!("lane/{id}")]);
     assert!(kept.contains("CHANGES.md") && kept.starts_with("shop-worker-1"), "{kept}");
     // Each looked for itself, in a conversation of its own, offered the

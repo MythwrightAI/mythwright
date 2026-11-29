@@ -7,8 +7,10 @@
 //! question is said there by the fleet's telling already (`std/told`,
 //! naming the lead too), and is not said twice. Then it waits, on the
 //! runner's clock, for anybody but the worker to say something on the
-//! card. Once somebody has, nothing more goes: an answer to a question is
-//! taken up by the card's round as any answer is. Where nobody has within
+//! card, or for the card to move on from where it was (passed, merged,
+//! moved by a person or the fleet). Once either is so, nothing more goes:
+//! an answer to a question is taken up by the card's round as any answer
+//! is. Where nobody has within
 //! the wait, it is said where the fleet reports, with a link to the card,
 //! naming the lead, or nobody where there is none; or nowhere, where that
 //! is said. In the channel first, the worker's turn and its round say it
@@ -68,12 +70,24 @@ pub fn behaviour() -> Stands {
             "With `posted`: the number of what was said in the project just before it.",
         ),
         ("asking", "text", text(""), "Which saying of the card's this is, in a word of whatever starts it."),
+        (
+            "moved",
+            "list",
+            Some(json!([])),
+            "How the card came to be where it was as this was begun (its `moved`): moved on since, it was acted \
+             on, and nothing more goes.",
+        ),
     ]);
     let takes = one_of(takes, "first", &["card", "channel"]);
     let takes = one_of(takes, "then", &["channel", "nowhere"]);
     let takes = one_of(takes, "kind", &["asked", "left", "report"]);
-    let mut meta =
-        meta(NAME, VERSION, takes, &["record.ask", "channel.post"], &["board", "records", "channels"]);
+    let mut meta = meta(
+        NAME,
+        VERSION,
+        takes,
+        &["record.ask", "channel.post", "board.get"],
+        &["board", "records", "channels"],
+    );
     // Kept as it goes: a wait is not begun again by a stop.
     meta.keeps_nothing = false;
     Stands { meta, next }
@@ -112,23 +126,30 @@ fn said(steps: &mut Steps) -> Option<()> {
     if wait.is_empty() {
         return Some(());
     }
+    // Moved on before the wait listens (passed at once, say), it was acted
+    // on: the wait hears what is said and done from the saying on.
+    let now = steps.step("now", "board.get", json!({ "id": item }))?;
+    if !now.ok || now.or("/moved", json!([])) != steps.about("moved") {
+        return Some(());
+    }
     // Anybody but the worker, a person or an agent, saying something on
-    // the card of their own; not what a behaviour's step says there.
+    // the card of their own, not what a behaviour's step says there; or
+    // the card moved on from where it was: either way it was acted on.
     let heard = format!(
-        "event.data.id == {card} && (event.data.through ?? '') == '' && string(event.data.by) != {worker} && \
-         (starts_with(string(event.data.by), 'user:') || starts_with(string(event.data.by), 'key:') || \
-         starts_with(string(event.data.by), 'agent:'))",
+        "event.data.id == {card} && ((event.topic == 'board.item.moved') || ((event.data.through ?? '') == '' && \
+         string(event.data.by) != {worker} && (starts_with(string(event.data.by), 'user:') || \
+         starts_with(string(event.data.by), 'key:') || starts_with(string(event.data.by), 'agent:'))))",
         card = Value::from(item.clone()),
         worker = Value::from(format!("agent:{by}")),
     );
-    let answered = steps.must(
-        "answered",
-        "wait",
-        json!({ "event": "record.commented", "where": heard, "after": after, "timeout": wait }),
-    )?;
+    let waited = json!({
+        "event": "record.commented,board.item.moved", "where": heard, "after": after, "timeout": wait,
+    });
+    let answered = steps.must("answered", "wait", waited)?;
     if answered.at("/timed_out") != &json!(true) || steps.text("then") != "channel" || channel.is_empty() {
         return Some(());
     }
+
     let body = told(steps, Some(&wait));
     steps.must("told", "channel.post", json!({ "channel": channel, "body": body }))?;
     Some(())

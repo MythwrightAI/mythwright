@@ -1420,7 +1420,9 @@ assistant said: Looks right. I moved the card on to review.
 ```
 
 Once anybody but the worker (a person, or any agent) says something on
-the card, nothing more goes. An answer to a question is the answer, and
+the card, or the card moves on from where it was (passed by a reviewer,
+merged, moved by a person or by the fleet), nothing more goes: it was
+acted on. An answer to a question is the answer, and
 the card's round goes on with it as with any answer. Where nobody says
 anything there within the wait (an hour), it is said where the fleet
 reports, with a link to the card, naming the lead, or nobody where there
@@ -1477,10 +1479,11 @@ round begins.
 - A stage applied before this (`std/working@18`) goes on under what it is
   now. A round in hand as the program was upgraded says what it said as
   before, in the channel.
-- What is said is what the agent that worked the card ended with
-  (`std/work`). Another agent's turn a row of `segments` lays in the
-  round (`std/turn`) still says its answer where the fleet reports, as
-  it did; a question it asks goes to the card as any question does.
+- Another agent's turn a row of `segments` lays in the round (`std/turn`,
+  *Look* above) says its answer the same way: on the card as that
+  agent's own comment, naming the same lead, and in the channel after
+  the same wait. What a worker's program was refused goes with its
+  report.
 
 ## When the daemon is stopped in the middle
 

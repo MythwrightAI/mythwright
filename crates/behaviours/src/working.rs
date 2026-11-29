@@ -515,8 +515,22 @@ fn go(steps: &mut Steps) -> Option<()> {
         }
         saying = None;
     }
+    // What other agents' turns in the round reported, each said the same
+    // way, on the card first.
+    let reported: Vec<(String, String)> = match on_card && !round.failed {
+        true => round
+            .or("/reported", json!([]))
+            .as_array()
+            .into_iter()
+            .flatten()
+            .map(|one| (shown(&one["by"]), shown(&one["says"])))
+            .filter(|(_, says)| !says.trim().is_empty())
+            .collect(),
+        false => Vec::new(),
+    };
     let mut lead = Did::skipped();
-    if let Some((_, _, by)) = saying.as_ref().filter(|_| asks.lead) {
+    if asks.lead && (saying.is_some() || !reported.is_empty()) {
+        let by = saying.as_ref().map(|(_, _, by)| by.clone()).unwrap_or_default();
         lead = steps.must("lead", "record.lead", json!({ "id": id, "not": by }))?;
     }
     let lead = lead.text_or("/lead", "");
@@ -537,18 +551,30 @@ fn go(steps: &mut Steps) -> Option<()> {
         }
         asked_at = steps.must("asked", "emit", said)?.at("/seq").clone();
     }
-    if let Some((kind, says, by)) = saying {
-        let with = json!({
+    let seq = shown(heard(steps, "/seq"));
+    let said = |kind: &str, says: &str, by: &str, at: &Value| {
+        // The lead is not named to itself.
+        let lead = if lead == by { String::new() } else { lead.clone() };
+        json!({
             "project": project, "item": id, "by": by, "kind": kind, "says": says,
             "channel": channel, "first": asks.first, "wait": asks.wait.clone().unwrap_or_default(),
             "then": asks.then, "lead": lead, "posted": kind == "asked",
-            "after": if asked_at.is_null() { json!(0) } else { asked_at },
-            "asking": shown(heard(steps, "/seq")),
-        });
-        let started = json!({
-            "blueprint": crate::asks::NAME, "as": format!("asks-{id}-{}", shown(heard(steps, "/seq"))), "with": with,
-        });
+            "after": if at.is_null() { json!(0) } else { at.clone() },
+            "moved": now.or("/moved", json!([])),
+        })
+    };
+    if let Some((kind, says, by)) = &saying {
+        let mut with = said(kind, says, by, &asked_at);
+        with["asking"] = json!(seq);
+        let started =
+            json!({ "blueprint": crate::asks::NAME, "as": format!("asks-{id}-{seq}"), "with": with });
         steps.must("asks", "start", started)?;
+    }
+    for (nth, (by, says)) in reported.iter().enumerate() {
+        let mut with = said("report", says, by, &Value::Null);
+        with["asking"] = json!(format!("{seq}-{}", nth + 1));
+        let started = json!({ "blueprint": crate::asks::NAME, "as": format!("asks-{id}-{seq}-{}", nth + 1), "with": with });
+        steps.must(&format!("asks-{}", nth + 1), "start", started)?;
     }
     if came.holds("/left") {
         let said = json!({

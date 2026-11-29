@@ -481,6 +481,7 @@ impl Node {
         // Every crate has said what it emits. From here a handler on a
         // topic of this program's that is not among them is a mistake,
         // and (where this is run to be tested) so is an event that is.
+        registry.emits(behaviours::events::events());
         registry.emits(events::events()).emits_no_more();
         // What comes and goes with a package is asked of the engine's
         // registry as it is then, held weakly. The journal holds what

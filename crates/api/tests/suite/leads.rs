@@ -40,6 +40,7 @@ async fn ticking(label: &str) -> (Rig, ManualClock) {
             ("asker", asker),
             ("helper", helps.to_vec()),
             ("broken", vec!["swallow", "exit", "1"]),
+            ("critic", vec!["swallow", "say", "Looks fine.", "say", "DECISION: approve"]),
         ] {
             config.adapters.push((name.into(), crate::standin::argv(&does)));
         }
@@ -55,9 +56,27 @@ async fn shop_worked_by(rig: &Rig, worker: &str) {
         { "title": "worker", "role": "worker", "count": 1, "adapter": worker },
         { "title": "reviewer", "role": "reviewer", "count": 0, "adapter": worker },
     ]);
-    // Where its worker says something for a person is what the program
-    // takes where the row says nothing.
+    shop_of(rig, agents).await;
+}
+
+/// A shop of these rows of `agents`, the program's own say of where its
+/// workers' sayings go.
+async fn shop_of(rig: &Rig, agents: Value) {
     shop(rig, json!({ "agents": agents, "asks_first": "" })).await;
+}
+
+/// Waits until `count` sayings wait on their cards for an answer, until
+/// `wait` from now on the test's clock.
+async fn all_waiting(rig: &Rig, clock: &ManualClock, wait: Duration, count: usize) {
+    let until = clock.now_ms() + wait.as_millis() as i64;
+    let mut heard = rig.follow_after(0, "step.waiting");
+    let mut seen = 0;
+    while seen < count {
+        let event = heard.next().await.unwrap();
+        if event.data["until"].as_i64() == Some(until) {
+            seen += 1;
+        }
+    }
 }
 
 /// The factory's own assistant, of no project, run on `adapter`.
@@ -320,4 +339,72 @@ async fn what_applies_to_a_card_is_said_with_where_each_field_came_from_and_a_wo
     assert_eq!(asks["cells"][2]["wrong"], "`asks_then` is `channel` or `nowhere`; it says `soon`", "{asks}");
     assert_eq!(asks["stage"], "work", "{asks}");
     assert_eq!(asks["lead"], Value::Null, "{asks}");
+}
+
+#[tokio::test]
+async fn a_report_whose_card_was_reviewed_and_merged_since_never_reaches_the_channel_and_one_left_where_it_was_does()
+ {
+    let (rig, clock) = ticking("api-leads-moved-on").await;
+    let agents = json!([
+        { "title": "worker", "role": "worker", "count": 1, "adapter": "writer" },
+        { "title": "reviewer", "role": "reviewer", "count": 1, "adapter": "critic", "permission": "read" },
+    ]);
+    shop_of(&rig, agents).await;
+    // Reviewed and merged as its report waits on it, it was acted on.
+    let id = add(&rig, "Add a lamp", &[]).await;
+    let before = rig.mark();
+    move_card(&rig, &id, "ready", None).await;
+    crate::lanes::moved(&rig, &id, "done", before).await;
+    assert_eq!(comments(&rig, &id, 1).await[0], (worker(), REPORT.to_string()));
+    // Whether its wait heard the card move on, or it found the card moved
+    // on before it began to wait, it says nothing more, then or later.
+    over(&rig, before).await;
+    clock.advance(2 * HOUR);
+    assert!(!said(&rig).await.contains(&format!("[{id}]")), "{}", said(&rig).await);
+
+    // With nobody to review it, it stays where it was, and an hour on the channel has it.
+    change(&rig, "agents", "reviewer", json!({ "count": 0 })).await;
+    let left = add(&rig, "Add a shade", &[]).await;
+    let before = rig.mark();
+    move_card(&rig, &left, "ready", None).await;
+    waiting(&rig, &clock, HOUR).await;
+    clock.advance(HOUR);
+    over(&rig, before).await;
+    assert!(said(&rig).await.contains(&format!("reported on [{left}]")), "{}", said(&rig).await);
+}
+
+#[tokio::test]
+async fn what_another_agents_turn_in_the_round_answers_goes_to_the_card_first_and_to_the_channel_after_the_wait()
+ {
+    let (rig, clock) = ticking("api-leads-looked").await;
+    let agents = json!([
+        { "title": "worker", "role": "worker", "count": 1, "adapter": "writer" },
+        { "title": "reviewer", "role": "reviewer", "count": 0, "adapter": "critic" },
+        { "title": "looker", "role": "looker", "count": 1, "adapter": "critic", "permission": "read" },
+    ]);
+    shop_of(&rig, agents).await;
+    let look = json!({
+        "title": "Look", "stage": "work", "order": 15, "does": "std/turn", "role": "looker",
+        "ends": ["approve=on send_back=back"], "with": ["told=Look at what was changed and say whether it may be kept"],
+    });
+    crate::fleets::add_row(&rig, "segments", look).await;
+    let id = add(&rig, "Add a lamp", &[]).await;
+    let before = rig.mark();
+    move_card(&rig, &id, "ready", None).await;
+    all_waiting(&rig, &clock, HOUR, 2).await;
+    let mut lines = comments(&rig, &id, 2).await;
+    lines.sort();
+    assert_eq!(
+        lines,
+        [("agent:shop-looker-1".to_string(), "Looks fine.".to_string()), (worker(), REPORT.to_string())]
+    );
+    assert!(!said(&rig).await.contains("Looks fine."), "nothing in the channel before its time");
+    clock.advance(HOUR);
+    over(&rig, before).await;
+    let channel = said(&rig).await;
+    assert!(
+        channel.contains(&format!("shop-looker-1 reported on [{id}]")) && channel.contains("Looks fine."),
+        "{channel}"
+    );
+    assert!(channel.contains(&format!("shop-worker-1 reported on [{id}]")), "{channel}");
 }
