@@ -217,20 +217,42 @@ pub fn first_stages() -> Value {
     ])
 }
 
+/// A table a behaviour that ships declares, as [`declared`] lists it.
+pub struct Declared {
+    /// The behaviour that declares it, by name.
+    pub behaviour: &'static str,
+    /// The table.
+    pub name: &'static str,
+    /// Its fields, as `collection.ensure` takes them.
+    pub fields: Value,
+    /// What it keeps of each row's history, and in what words.
+    pub history: Value,
+}
+
 /// Each table a behaviour that ships declares and a project keeps, by
-/// the behaviour that declares it, with the fields it declares now: what
-/// such a table made by an earlier version is given of them as the
-/// daemon starts, where it lacks them (`setup::grown`). A table is the
-/// fleet's, or the board's, where the instance that declared it runs
-/// that behaviour; one somebody else declared under the same name is
-/// not.
-pub fn declared() -> Vec<(&'static str, &'static str, Value)> {
-    let fields = |table: Value| table["fields"].clone();
+/// the behaviour that declares it, with the fields and the words of its
+/// history it declares now: what such a table made by an earlier version
+/// is given of them as the daemon starts, where it lacks them
+/// (`setup::grown`). A table is the fleet's, or the board's, where the
+/// instance that declared it runs that behaviour; one somebody else
+/// declared under the same name is not.
+pub fn declared() -> Vec<Declared> {
+    let fleet = |name: &'static str, table: Value| Declared {
+        behaviour: crate::fleet::NAME,
+        name,
+        fields: table["fields"].clone(),
+        history: table["history"].clone(),
+    };
     vec![
-        (crate::board::NAME, "board", crate::board::fields(json!(crate::board::COLUMNS))),
-        (crate::fleet::NAME, "agents", fields(agents(&Value::Null))),
-        (crate::fleet::NAME, "stages", fields(stages(&Value::Null))),
-        (crate::fleet::NAME, "segments", fields(segments(&Value::Null))),
-        (crate::fleet::NAME, "actions", fields(actions(&Value::Null))),
+        Declared {
+            behaviour: crate::board::NAME,
+            name: "board",
+            fields: crate::board::fields(json!(crate::board::COLUMNS)),
+            history: crate::board::history(),
+        },
+        fleet("agents", agents(&Value::Null)),
+        fleet("stages", stages(&Value::Null)),
+        fleet("segments", segments(&Value::Null)),
+        fleet("actions", actions(&Value::Null)),
     ]
 }

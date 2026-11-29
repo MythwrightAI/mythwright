@@ -43,14 +43,14 @@ pub async fn take_up(engine: &Engine, studio: &Studio, journal: &Journal) {
     let declared = behaviours::tables::declared();
     for project in projects {
         let id = project.id.as_str();
-        for (behaviour, name, fields) in &declared {
+        for behaviours::tables::Declared { behaviour, name, fields, history } in &declared {
             let Ok(Some(table)) = studio.collections.find(id, name).await else { continue };
             let Some(owner) = table.owner.as_deref() else { continue };
             let Ok(instance) = engine.instance(owner).await else { continue };
             if instance.behaviour.split('@').next() != Some(behaviour) {
                 continue;
             }
-            match studio.collections.grow(id, name, fields, behaviour).await {
+            match studio.collections.grow(id, name, (fields, history), behaviour).await {
                 Ok(grown) => {
                     for (field, why) in &grown.kept {
                         left(engine, studio, journal, id, name, field, why).await;
@@ -82,7 +82,7 @@ async fn say_owed(engine: &Engine, studio: &Studio, project: &str) {
                 .map(|one| format!("`{one}`"))
                 .collect()
         };
-        let (fields, retyped) = (named("fields"), named("retyped"));
+        let (fields, retyped, worded) = (named("fields"), named("retyped"), named("worded"));
         let given = match fields.is_empty() {
             true => String::new(),
             false => format!(
@@ -102,9 +102,22 @@ async fn say_owed(engine: &Engine, studio: &Studio, project: &str) {
                 listed(&retyped)
             ),
         };
+        let worded = match worded.is_empty() {
+            true => String::new(),
+            false => format!(
+                "{}the words its blueprint now says some of what happens to a row in, for its history from now \
+                 on: {}",
+                if given.is_empty() && retyped.is_empty() {
+                    ", and was given "
+                } else {
+                    "; and it was given "
+                },
+                listed(&worded)
+            ),
+        };
         let body = format!(
-            "`{project}`'s `{name}` was made by an earlier version{given}{retyped}. Every row, value and view, and \
-             every column somebody added, is as it was."
+            "`{project}`'s `{name}` was made by an earlier version{given}{retyped}{worded}. Every row, value and \
+             view, every column somebody added and the words of its history somebody wrote, are as they were."
         );
         post(engine, studio, project, &body).await;
         let _ = kept.kv_set(studio::grown::OWED, &key, &Value::Null).await;

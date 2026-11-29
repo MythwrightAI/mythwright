@@ -118,7 +118,7 @@ pub fn fields(columns: Value) -> Value {
 }
 
 /// A card's journey across the board, each a line of its history.
-fn history() -> Value {
+pub fn history() -> Value {
     json!({
         "board.item.created": "{actor} added it to {status}",
         "board.item.created.restored": "{actor} gave it back from the Trash, to {status}",

@@ -19,7 +19,14 @@
 //! meaning what it meant and is followed to what it names. Nothing a
 //! row holds is changed for that.
 //!
-//! The fields, what is said of them (`collection.grown`) and a note that
+//! It is given the same way the words its history is said in that its
+//! declaration now has and it lacks, each by the event (or the field of
+//! one, `board.item.updated.after.added`) it is the words of: a rule the
+//! table holds already, whoever wrote it, is left as it is, so that what
+//! somebody made of a table's words stands. A rule given speaks for what
+//! happens from then on; a line already written keeps its words.
+//!
+//! The fields, the rules, what is said of them (`collection.grown`) and a note that
 //! is owed to whoever reads the project ([`OWED`]) are one write of the
 //! journal that keeps the table: stopped anywhere, all three are kept or
 //! none is, and a table that lacks nothing is no write and says nothing.
@@ -30,6 +37,7 @@ use rusqlite::params;
 use serde_json::{Value, json};
 
 use crate::collections::{Collections, Field, Spec};
+use crate::history::{Rule, rules};
 
 /// What is owed to be said of a table that was grown, by project and
 /// table (`<project>/<table>`), kept in the journal that keeps the
@@ -50,6 +58,8 @@ pub struct Grown {
     /// The lists of words it kept that are now declared to name records,
     /// and were made to, by name.
     pub retyped: Vec<String>,
+    /// The rules of its history it had none of, by the event each is of.
+    pub worded: Vec<String>,
     /// Each such list left a list, because of what its rows hold or of
     /// what it is to name, by name, with why, for whoever reads the project.
     pub kept: Vec<(String, String)>,
@@ -57,9 +67,10 @@ pub struct Grown {
 
 impl Collections {
     /// Gives `project`'s table `name` each field of `declared` (the
-    /// fields as `collection.ensure` takes them) that it has none of that
-    /// name: the names of those it was given, none where it lacked
-    /// nothing or there is no such table. `by` is what declares the
+    /// fields as `collection.ensure` takes them, and its history) that it
+    /// has none of that name, and each rule of that history it has none
+    /// of for that event: the names of those it was given, none where it
+    /// lacked nothing or there is no such table. `by` is what declares the
     /// table, as it is said. Each field is read and checked as declaring
     /// it would check it; one the table cannot take refuses the whole.
     ///
@@ -70,9 +81,16 @@ impl Collections {
     /// of one of them: what each row holds is as it was, and is now
     /// followed to what it names. Where a row holds anything else, the
     /// field is left a list, and that is said ([`Grown::kept`]).
-    pub async fn grow(&self, project: &str, name: &str, declared: &Value, by: &str) -> Result<Grown> {
+    pub async fn grow(
+        &self,
+        project: &str,
+        name: &str,
+        (declared, worded): (&Value, &Value),
+        by: &str,
+    ) -> Result<Grown> {
         let Some(table) = self.find(project, name).await? else { return Ok(Grown::default()) };
         let mut fields = Spec::read(declared, &Value::Null, None)?.fields;
+        let worded = rules(worded)?;
         if let Some(model) = crate::models::of(name, table.model.as_deref())? {
             fields = model.hold(name, fields)?;
         }
@@ -81,7 +99,12 @@ impl Collections {
         // what its declaration says of it beside its kind.
         let (at, called) = (project.to_string(), name.to_string());
         let written = self.rows(project).db().call(move |connection| said(connection, &at, &called)).await?;
-        let Some((written, _)) = written else { return Ok(Grown::default()) };
+        let Some((written, _, said_so)) = written else { return Ok(Grown::default()) };
+        // A table that keeps no history is given none.
+        let unworded: Vec<Rule> = match said_so.is_empty() {
+            true => Vec::new(),
+            false => lacking_rules(&worded, &said_so),
+        };
         let listed = |field: &Field| {
             field.kind == "records"
                 && written.iter().any(|kept| kept.name == field.name && kept.kind == "list" && !kept.added)
@@ -110,7 +133,7 @@ impl Collections {
             .into_iter()
             .filter(|field| !field.added && !written.iter().any(|kept| kept.name == field.name))
             .collect();
-        if lacking.is_empty() && retyped.is_empty() {
+        if lacking.is_empty() && retyped.is_empty() && unworded.is_empty() {
             return Ok(Grown { kept, ..Grown::default() });
         }
         self.pointing(project, name, &lacking).await?;
@@ -123,9 +146,14 @@ impl Collections {
         let (project_at, name_at, by) = (project.to_string(), name.to_string(), by.to_string());
         let written = self.rows(project).write(move |writing| {
             let transaction = writing.transaction();
-            let Some((mut fields, reads)) = said(transaction, &project_at, &name_at)? else {
+            let Some((mut fields, reads, mut history)) = said(transaction, &project_at, &name_at)? else {
                 return Ok(Grown::default());
             };
+            // As the row is in this write: a rule somebody wrote since it
+            // was read above is theirs.
+            let worded_now: Vec<Rule> = lacking_rules(&unworded, &history);
+            let worded: Vec<String> = worded_now.iter().map(|rule| rule.topic.clone()).collect();
+            history.extend(worded_now);
             // As the row is in this write: a column somebody added since
             // it was read above is theirs, and stands, and so does one they
             // made something else meanwhile.
@@ -142,7 +170,7 @@ impl Collections {
                     retyped_now.push(declared.name);
                 }
             }
-            if given.is_empty() && retyped_now.is_empty() {
+            if given.is_empty() && retyped_now.is_empty() && worded.is_empty() {
                 return Ok(Grown::default());
             }
             let names: Vec<String> = given.iter().map(|field| field.name.clone()).collect();
@@ -151,17 +179,24 @@ impl Collections {
             let at = fields.iter().position(|field| field.added).unwrap_or(fields.len());
             fields.splice(at..at, given);
             transaction.execute(
-                "UPDATE collections SET fields = ?3, updated = ?4 WHERE project = ?1 AND name = ?2",
-                params![project_at, name_at, serde_json::to_string(&fields).unwrap_or_default(), now],
+                "UPDATE collections SET fields = ?3, updated = ?4, history = ?5 WHERE project = ?1 AND name = ?2",
+                params![
+                    project_at,
+                    name_at,
+                    serde_json::to_string(&fields).unwrap_or_default(),
+                    now,
+                    serde_json::to_string(&history).unwrap_or_default()
+                ],
             )?;
             let said = json!({
-                "project": project_at, "name": name_at, "fields": names, "retyped": retyped_now, "by": by,
+                "project": project_at, "name": name_at, "fields": names, "retyped": retyped_now,
+                "worded": worded, "by": by,
             });
             // Of a table kept private it is heard by whoever may read the table.
             let source = Source::default().taking(reads.as_deref());
             writing.say("collection.grown", source, said.clone())?;
             writing.keep(OWED, &owed_key(&project_at, &name_at), &said)?;
-            Ok(Grown { given: names, retyped: retyped_now, kept: Vec::new() })
+            Ok(Grown { given: names, retyped: retyped_now, worded, kept: Vec::new() })
         });
         let (mut grown, _) = written.await?;
         if !grown.given.is_empty() || !grown.retyped.is_empty() {
@@ -175,17 +210,27 @@ impl Collections {
     }
 }
 
-/// The fields a table's row says, as they were written, and what reading
-/// it takes; nothing where there is no such table.
-fn said(
-    connection: &rusqlite::Connection,
-    project: &str,
-    name: &str,
-) -> rusqlite::Result<Option<(Vec<Field>, Option<String>)>> {
+/// The rules of `declared` that `held` has none of for the same event.
+fn lacking_rules(declared: &[Rule], held: &[Rule]) -> Vec<Rule> {
+    let holds = |rule: &Rule| held.iter().any(|kept| kept.topic == rule.topic);
+    declared.iter().filter(|rule| !holds(rule)).cloned().collect()
+}
+
+/// What a table's row says, as it was written: its fields, what reading
+/// it takes, and the rules of its history; nothing where there is no
+/// such table.
+type Said = (Vec<Field>, Option<String>, Vec<Rule>);
+
+/// What a table's row says ([`Said`]).
+fn said(connection: &rusqlite::Connection, project: &str, name: &str) -> rusqlite::Result<Option<Said>> {
     let read = connection.query_row(
-        "SELECT fields, reads FROM collections WHERE project = ?1 AND name = ?2",
+        "SELECT fields, reads, history FROM collections WHERE project = ?1 AND name = ?2",
         [project, name],
-        |row| Ok((row.get::<_, String>(0)?, row.get::<_, Option<String>>(1)?)),
+        |row| Ok((row.get::<_, String>(0)?, row.get::<_, Option<String>>(1)?, row.get::<_, String>(2)?)),
     );
-    Ok(optional(read)?.map(|(fields, reads)| (serde_json::from_str(&fields).unwrap_or_default(), reads)))
+    let parsed = |(fields, reads, history): (String, Option<String>, String)| {
+        let history = serde_json::from_str(&history).unwrap_or_default();
+        (serde_json::from_str(&fields).unwrap_or_default(), reads, history)
+    };
+    Ok(optional(read)?.map(parsed))
 }

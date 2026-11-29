@@ -538,10 +538,15 @@ impl Collections {
                 if event.seq == 0 || event.topic == TOPIC {
                     continue;
                 }
-                if event.topic == "collection.ensured" || event.topic == crate::forgotten::FORGOTTEN {
+                let grown = event.topic == "collection.grown";
+                if event.topic == "collection.ensured" || event.topic == crate::forgotten::FORGOTTEN || grown
+                {
                     let now = this.list(None).await.unwrap_or_default();
                     // One whose history was just declared, or declared differently, is given what already happened.
-                    for collection in now.iter().filter(|collection| !collection.history.is_empty()) {
+                    // Words a start gave a table that lacked them (`crate::grown`) speak from then on:
+                    // what they are of was said already, and a line keeps its words.
+                    for collection in now.iter().filter(|collection| !grown && !collection.history.is_empty())
+                    {
                         let before = declared
                             .iter()
                             .find(|was| was.project == collection.project && was.name == collection.name);

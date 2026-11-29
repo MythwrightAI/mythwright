@@ -166,3 +166,74 @@ async fn a_tables_own_words_for_a_change_still_say_it_and_may_say_what_each_fiel
     assert_eq!((&events[0]["was"], &events[0]["now"]), (&json!({ "count": 3 }), &json!({ "count": 5 })));
     assert_eq!(events[1].get("was"), None, "{}", events[1]);
 }
+
+/// Takes a board's history back to the words an earlier version declared:
+/// none of its own for a card's due date, what it waits on or fixes, but
+/// for its due date, which somebody has words of their own for.
+async fn worded_as_before(rig: &mut Rig) {
+    let file = rig.kept_in("shop");
+    rig.stop().await;
+    let db = rusqlite::Connection::open(&file).unwrap();
+    let read = "SELECT history FROM collections WHERE project = 'shop' AND name = 'board'";
+    let history: String = db.query_row(read, [], |row| row.get(0)).unwrap();
+    let mut history: Vec<Value> = serde_json::from_str(&history).unwrap();
+    history.retain(|rule| !rule["topic"].as_str().unwrap().starts_with("board.item.updated."));
+    history.push(json!({ "topic": "board.item.updated.due", "says": "pushed its due date to {now}" }));
+    let write = "UPDATE collections SET history = ?1 WHERE project = 'shop' AND name = 'board'";
+    db.execute(write, [serde_json::to_string(&history).unwrap()]).unwrap();
+    drop(db);
+    rig.start().await;
+}
+
+#[tokio::test]
+async fn a_board_declared_before_its_words_for_a_fields_change_is_given_them_at_the_next_start_once_keeping_what_somebody_wrote()
+ {
+    let (mut rig, _) = crate::fleets::rig().await;
+    crate::fleets::shop(&rig, json!({})).await;
+    let floor = crate::fleets::add(&rig, "Lay the floor", &[]).await;
+    let shelves = crate::fleets::add(&rig, "Put the shelves up", &[]).await;
+    let mark = rig.mark();
+    worded_as_before(&mut rig).await;
+
+    // Given the words it lacks, by the event each is of, in one write that
+    // says so; the words somebody wrote for its due date stand.
+    let grown =
+        rig.event("collection.grown", move |event| event.seq > mark && event.data["name"] == "board").await;
+    let given = [
+        "board.item.updated.after.added",
+        "board.item.updated.after.taken",
+        "board.item.updated.fixes.added",
+        "board.item.updated.fixes.taken",
+    ];
+    assert_eq!(
+        (&grown.data["worded"], &grown.data["fields"]),
+        (&json!(given), &json!([])),
+        "{:?}",
+        grown.data
+    );
+    let count = lines(&rig, &shelves, 1).await.len();
+    let (_, line) = changed(&rig, &shelves, json!({ "after": [floor] }), count + 1).await;
+    assert_eq!(line, "Ada now waits on Lay the floor");
+    let (_, line) = changed(&rig, &shelves, json!({ "due": "2026-12-01" }), count + 2).await;
+    assert_eq!(line, "Ada pushed its due date to 1 Dec 2026");
+
+    // Said once where the project reports, and a start after finds nothing to give.
+    let noted =
+        |said: &str| said.lines().filter(|line| line.contains("board.item.updated.after.added")).count();
+    let said = crate::soon("the note in the project's channel", async {
+        let mut messages = rig.follow("channel.message");
+        loop {
+            let said = crate::lanes::said(&rig).await;
+            if noted(&said) == 1 {
+                return said;
+            }
+            messages.next().await.unwrap();
+        }
+    })
+    .await;
+    let note = said.lines().find(|line| line.contains("board.item.updated.after.added")).unwrap();
+    assert!(note.contains("the words its blueprint now says") && note.contains("somebody wrote"), "{note}");
+    rig.restart().await;
+    assert_eq!(rig.count_of("collection.grown").await, 1);
+    assert_eq!(noted(&crate::lanes::said(&rig).await), 1);
+}
