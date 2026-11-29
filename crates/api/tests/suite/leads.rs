@@ -408,3 +408,26 @@ async fn what_another_agents_turn_in_the_round_answers_goes_to_the_card_first_an
     );
     assert!(channel.contains(&format!("shop-worker-1 reported on [{id}]")), "{channel}");
 }
+
+#[tokio::test]
+async fn a_reply_under_the_workers_saying_on_the_card_is_an_answer_there_and_nothing_goes_to_the_channel() {
+    let (rig, clock) = ticking("api-leads-replied").await;
+    shop_worked_by(&rig, "writer").await;
+    let id = add(&rig, "Add a lamp", &[]).await;
+    let before = rig.mark();
+    move_card(&rig, &id, "ready", None).await;
+    waiting(&rig, &clock, HOUR).await;
+    assert_eq!(comments(&rig, &id, 1).await, [(worker(), REPORT.to_string())]);
+    // Ada replies under it, in its thread, and not on the card itself.
+    let history = rig.read(&format!("/api/records/{id}/history")).await;
+    let first =
+        history["history"].as_array().unwrap().iter().find(|line| line["topic"] == "record.commented");
+    let at = first.unwrap()["seq"].as_u64().unwrap();
+    let reply = json!({ "body": "Seen, thanks.", "parent": rig.number(at) });
+    rig.send(&format!("/api/records/{id}/comments"), reply).await;
+    over(&rig, before).await;
+    clock.advance(2 * HOUR);
+    let lines = comments(&rig, &id, 2).await;
+    assert_eq!(lines[1].1, "Seen, thanks.", "{lines:?}");
+    assert!(!said(&rig).await.contains(&format!("[{id}]")), "{}", said(&rig).await);
+}
