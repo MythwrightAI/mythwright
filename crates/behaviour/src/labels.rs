@@ -34,6 +34,7 @@ pub const TAKEN: &[&str] = &[
     "kind",
     "method",
     "name",
+    "near",
     "op",
     "project",
     "route",

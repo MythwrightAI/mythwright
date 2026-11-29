@@ -46,7 +46,7 @@ const LET_THROUGH: &[(&str, &str, &str)] = &[
          shell and no program. It is asked once, by `up --open`, of nothing the factory runs",
     ),
     (
-        "crates/search/src/lib.rs",
+        "crates/search/src/files.rs",
         "\"go\", \"sh\", \"sql\"",
         "a kind of file the search index reads, by how its name ends: nothing is run",
     ),
