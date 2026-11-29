@@ -91,7 +91,7 @@ try {
   // Everything the Resources panel lists starts folded (`folded.mjs`).
   await unfoldAll(page);
   // The project's library, and not the blueprint that gives one, which Expand all lists too.
-  await page.locator('.nav').getByRole('button', { name: /(^|\s)Docs$/ }).click();
+  await page.locator('.nav').getByRole('button', { name: 'Docs', exact: true }).click();
   await page.locator('.library-line', { hasText: 'Riverside Shop' }).click();
 
   const doc = page.locator('.writer .ProseMirror');

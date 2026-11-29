@@ -305,7 +305,7 @@ try {
   await page.locator('.rail').getByRole('button', { name: 'Settings', exact: true }).click();
   await page.getByRole('heading', { name: 'Settings', level: 1 }).waitFor();
   expect('nothing of it in Settings', (await acts.count()) === 0);
-  await resources.locator('.nav > .tree > button.nav-item', { hasText: 'Activity' }).click();
+  await resources.locator('.nav > .tree > div > .nav-row > button.nav-item', { hasText: 'Activity' }).click();
   await page.getByRole('heading', { name: 'Activity', level: 1 }).waitFor();
   expect('nothing of it on Activity', (await acts.count()) === 0);
 

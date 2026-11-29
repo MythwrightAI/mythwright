@@ -96,7 +96,7 @@ try {
     const tree = project.locator('[data-related="years"]');
     await unfold(page, tree.locator(':scope > .nav-row > .nav-twist'));
     await unfold(page, tree.getByRole('button', { name: 'Its tables', exact: true }));
-    await tree.getByRole('button', { name: new RegExp(` ${name}$`) }).click();
+    await tree.getByRole('button', { name, exact: true }).click();
   };
 
   // The years, as a table: a row a year, and each can be opened.
