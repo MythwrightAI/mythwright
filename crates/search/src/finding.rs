@@ -185,13 +185,17 @@ impl Search {
         Ok((hits, any))
     }
 
-    /// Of `hits`, which `who` may be shown, each asked of the source of its kind.
+    /// Of `hits`, which `who` may be shown, each asked of the source it came from.
     pub async fn readable(&self, who: &Principal, hits: &[Hit]) -> Result<Vec<bool>> {
         let sources = self.sources();
         let mut may = vec![false; hits.len()];
         let mut asked: Vec<(Arc<dyn Source>, Vec<usize>)> = Vec::new();
         for (at, hit) in hits.iter().enumerate() {
-            let Some(source) = sources.iter().find(|source| source.holds(&hit.kind)) else { continue };
+            // Its source is the one whose references it begins as.
+            let Some(source) = sources.iter().find(|source| hit.reference.starts_with(source.prefix()))
+            else {
+                continue;
+            };
             match asked.iter_mut().find(|(one, _)| Arc::ptr_eq(one, source)) {
                 Some((_, ats)) => ats.push(at),
                 None => asked.push((source.clone(), vec![at])),

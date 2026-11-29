@@ -16,6 +16,7 @@ mod models;
 mod moved;
 mod ordered;
 mod pages;
+mod parts;
 #[path = "../../../runs/tests/suite/plan.rs"]
 pub mod plan;
 mod projects;
