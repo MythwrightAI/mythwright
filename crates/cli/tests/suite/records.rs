@@ -280,6 +280,35 @@ async fn a_cards_own_review_policy_is_set_from_the_terminal_and_said_a_field_at_
 }
 
 #[tokio::test]
+async fn what_a_card_waits_on_and_fixes_are_set_from_the_terminal_by_the_ids_of_cards_and_a_card_not_there_is_refused()
+ {
+    let rig = Rig::signed_in().await;
+    rig.run(&["project", "create", "Shop"]).await.ok();
+    for title in ["Lay the floor", "Paint the walls", "Put the shelves up", "Hang the lamp"] {
+        rig.run(&["board", "add", "shop", title]).await.ok();
+    }
+    let held = async |name: &str| {
+        let json = rig.run(&["record", "show", "shop-3", "--json"]).await.ok();
+        serde_json::from_str::<serde_json::Value>(&json).unwrap()["data"][name].clone()
+    };
+    let changed = rig.run(&["board", "set", "shop-3", "after=shop-1,shop-2", "fixes=shop-2"]).await.ok();
+    assert_eq!(changed.trim(), "changed shop-3");
+    assert_eq!(held("after").await, serde_json::json!(["shop-1", "shop-2"]));
+    assert_eq!(held("fixes").await, serde_json::json!(["shop-2"]));
+    // One more, and none.
+    rig.run(&["board", "set", "shop-3", "after+=shop-4"]).await.ok();
+    assert_eq!(held("after").await, serde_json::json!(["shop-1", "shop-2", "shop-4"]));
+    rig.run(&["board", "set", "shop-3", "fixes="]).await.ok();
+    assert!(held("fixes").await.as_array().is_none_or(Vec::is_empty));
+    // A card that is not on the board is refused, and nothing is changed.
+    let stray = rig.run(&["board", "set", "shop-3", "after=shop-9"]).await;
+    assert!(stray.code != 0 && stray.err.contains("`shop-9` is not a record of `board`"), "{}", stray.err);
+    assert_eq!(held("after").await, serde_json::json!(["shop-1", "shop-2", "shop-4"]));
+    let help = rig.run(&["help", "record"]).await.ok();
+    assert!(help.contains("after=shop-1,shop-2") && help.contains("fixes=shop-2"), "{help}");
+}
+
+#[tokio::test]
 async fn what_a_card_holds_is_set_from_the_terminal_and_where_it_is_and_whose_it_is_are_not() {
     let rig = Rig::signed_in().await;
     rig.run(&["project", "create", "--bare", "Shop"]).await.ok();

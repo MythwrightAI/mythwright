@@ -280,8 +280,10 @@ export function Editing({ field, value, people, others, self, onDone }: { field:
  * is pressed and then left, this stays open among the others until the
  * form is saved, and says each change as it is made.
  */
-export function FieldInput({ project, field, value, people, others, self, onChange }: { project?: string; field: Field; value: unknown; people: Person[]; others?: Named; self?: string; onChange: (next: unknown) => void }) {
+export function FieldInput({ project, field, value, people, others, self, placeholder, says, onChange }: { project?: string; field: Field; value: unknown; people: Person[]; others?: Named; self?: string; placeholder?: string; says?: string; onChange: (next: unknown) => void }) {
   const name = heading(field);
+  // A line under it saying what it does, where whoever draws it says one.
+  const note = says ? <span class="field-says faint">{says}</span> : null;
   if (isScopes(field)) {
     // A list of scopes is read and filled by area, as it is in a table's cell.
     return (
@@ -307,7 +309,8 @@ export function FieldInput({ project, field, value, people, others, self, onChan
       <div class="field-many field-relation">
         <span>{name}</span>
         {project && <RelationLinks project={project} field={field} value={value} others={others ?? {}} there />}
-        <RelationPick field={field} value={value} others={others ?? {}} self={self} label={name} onChange={onChange} />
+        <RelationPick field={field} value={value} others={others ?? {}} self={self} label={name} placeholder={placeholder} onChange={onChange} />
+        {note}
       </div>
     );
   }
@@ -334,7 +337,8 @@ export function FieldInput({ project, field, value, people, others, self, onChan
     return (
       <div class="field-many">
         <span>{name}</span>
-        <Select label={name} chosen={now ? [now] : []} options={offeredBy(field)} makes clears onChange={(next) => onChange(next[0] === undefined ? '' : String(next[0]))} />
+        <Select label={name} chosen={now ? [now] : []} options={offeredBy(field)} makes clears placeholder={placeholder} onChange={(next) => onChange(next[0] === undefined ? '' : String(next[0]))} />
+        {note}
       </div>
     );
   }
@@ -352,7 +356,8 @@ export function FieldInput({ project, field, value, people, others, self, onChan
     return (
       <div class="field-many">
         <span>{name}</span>
-        <Select label={name} chosen={items} options={field.of} many makes onChange={(next) => onChange(next.map(String))} />
+        <Select label={name} chosen={items} options={field.of} many makes placeholder={placeholder} onChange={(next) => onChange(next.map(String))} />
+        {note}
       </div>
     );
   }
@@ -373,6 +378,7 @@ export function FieldInput({ project, field, value, people, others, self, onChan
       <input
         type="text"
         inputMode={number ? 'decimal' : undefined}
+        placeholder={placeholder}
         value={said(value)}
         onBlur={(event) => field.zoned && onChange(ownZone(field, event.currentTarget.value))}
         onInput={(event) => {

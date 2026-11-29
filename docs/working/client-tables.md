@@ -77,6 +77,12 @@ document comment panel. General client rules are in `client.md`; the side panel 
   table's cell, a record's form, a card's form and a document's properties. The `Select` takes
   in options that come while it is open (`offeredNow` in `ui/src/pills.ts`), so a record written
   meanwhile is offered without the field being opened again.
+- A card's form calls the board's own relations to its cards what people call them, unless
+  somebody called the column something else: `after` is **Waits on** and `fixes` is **Fixes**, each
+  with a line under it saying what it does (`ui/src/cardfields.ts`, `says` of `FieldInput`), and
+  the picker says a card is found by typing part of its title. The card's own review fields,
+  left empty, say as their placeholder what applies and where that comes from, read once with
+  the line under the form that says the card's review (`useReview`). `waitson.mjs` checks it.
 - What it names is opened from where it is named (`openNamed`): a document as its file, a card on
   its board, any other row in its table's form. In a record's form and among a document's
   properties each is a link (`RelationLinks`); in a table, a relation's cell has **Open** at its

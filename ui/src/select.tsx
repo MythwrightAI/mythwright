@@ -34,6 +34,8 @@ export interface SelectProps {
   ordered?: boolean;
   /** Start with the caret in it, and so with its options open. */
   focused?: boolean;
+  /** What the field says while nothing is chosen, where that is not how to choose (what applies when nothing is: `cardfields.ts`). */
+  placeholder?: string;
   onChange: (chosen: Item[]) => void;
 }
 
@@ -181,7 +183,7 @@ export function Select(props: SelectProps) {
           aria-label={props.label}
           aria-expanded={open}
           value={typed}
-          placeholder={value(picked).length === 0 ? (props.makes ? 'Choose, or type to add' : 'Choose') : ''}
+          placeholder={value(picked).length === 0 ? (props.placeholder || (props.makes ? 'Choose, or type to add' : 'Choose')) : ''}
           onInput={(event) => {
             setTyped(event.currentTarget.value);
             setMarked(0);

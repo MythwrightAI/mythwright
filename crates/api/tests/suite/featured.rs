@@ -234,7 +234,8 @@ async fn cards_there_already_are_put_in_order_by_a_plan_a_person_accepts_and_wor
     }
     // Nothing is put in order on the agent's word: the cards are as they were.
     let before = card(&rig, &opening).await;
-    assert_eq!((&before["status"], &before["more"]["after"]), (&json!("draft"), &json!([])), "{before}");
+    // A card that waits on nothing names no card.
+    assert_eq!((&before["status"], &before["more"]["after"]), (&json!("draft"), &Value::Null), "{before}");
 
     // Those who review wait at a gate, so that what is worked stays where
     // it is looked over until the test says.
@@ -335,7 +336,7 @@ async fn a_plan_that_does_not_fit_the_board_is_refused_whole_and_taken_once_it_i
     assert_eq!(board["items"].as_array().unwrap().len(), 3, "{board}");
     for one in [&till, &shelves, &sign] {
         let card = card(&rig, one).await;
-        assert_eq!((&card["more"]["after"], &card["status"]), (&json!([]), &json!("draft")), "{card}");
+        assert_eq!((&card["more"]["after"], &card["status"]), (&Value::Null, &json!("draft")), "{card}");
         assert!(card["more"]["part_of"].as_str().unwrap_or_default().is_empty(), "{card}");
     }
     let id_ = id.clone();
@@ -598,7 +599,7 @@ async fn a_plan_being_taken_up_when_the_daemon_stops_comes_to_the_same_cards_onc
             board["items"].as_array().unwrap().iter().find(|card| card["title"] == title).cloned().unwrap()
         };
         let (party, bunting) = (by_title("The party"), by_title("The bunting"));
-        assert_eq!(by_title("The till")["more"]["after"], json!([]), "{place}");
+        assert_eq!(by_title("The till")["more"]["after"], Value::Null, "{place}");
         assert_eq!(by_title("The shelves")["more"]["after"], json!([till]), "{place}");
         assert_eq!(party["more"]["after"], json!([shelves]), "{place}");
         assert_eq!(bunting["more"]["after"], json!([party["id"]]), "{place}");
@@ -638,7 +639,7 @@ async fn in_turn(rig: &Rig, of: Option<&str>) {
     cards.sort_by_key(|card| card["id"].as_str().unwrap()[5..].parse::<u64>().unwrap());
     for (n, card) in cards.iter().enumerate() {
         assert_eq!(card["title"], format!("Piece {}", n + 1), "{card}");
-        let after = if n == 0 { json!([]) } else { json!([cards[n - 1]["id"]]) };
+        let after = if n == 0 { Value::Null } else { json!([cards[n - 1]["id"]]) };
         assert_eq!(card["more"]["after"], after, "{card}");
         if let Some(feature) = of {
             assert_eq!(card["more"]["part_of"], feature, "{card}");

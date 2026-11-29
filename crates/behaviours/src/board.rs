@@ -109,9 +109,11 @@ pub fn fields(columns: Value) -> Value {
         "taken": { "type": "text", "quiet": true, "hidden": true },
         "again": hidden(),
         "at": hidden(),
-        "after": { "type": "list" },
+        // The cards it waits on, done before it is begun; and the cards it
+        // is a fix for, which a comparison counts by (`card.fixed`).
+        "after": { "type": "records", "of": "board" },
         "priority": { "type": "choice", "of": ["urgent", "high", "normal", "low"], "unsaid": "normal" },
-        "fixes": { "type": "list" },
+        "fixes": { "type": "records", "of": "board" },
     })
 }
 

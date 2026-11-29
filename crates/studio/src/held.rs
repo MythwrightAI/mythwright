@@ -100,6 +100,64 @@ impl Collections {
         Ok(crate::fields::misfits(&project, &name, now, values))
     }
 
+    /// What records of `table` hold of `field` that is not written as the
+    /// id of a record of `of` (`windowed::is_record_id`), each by the
+    /// record that holds it: what keeps a list from being taken as the
+    /// records it names. What names a record that was since taken away
+    /// is written as an id all the same, and is not among them. What each
+    /// row holds is read here only where it holds something.
+    pub(crate) async fn unnamed(
+        &self,
+        table: &Collection,
+        field: &str,
+        of: &str,
+    ) -> Result<Vec<(String, String)>> {
+        let held: Vec<(String, Value)> = match cell(field).filter(|_| table.store == Store::Local) {
+            None => {
+                let records = self.records(table).await?;
+                records
+                    .iter()
+                    .filter_map(|one| Some((one.id.clone(), one.data.get(field)?.clone())))
+                    .collect()
+            }
+            Some(cell) => {
+                let (project, name) = (table.project.clone(), table.name.clone());
+                let rows: Vec<(String, String)> = self
+                    .rows(&table.project)
+                    .db()
+                    .call(move |connection| {
+                        let mut statement = connection.prepare(
+                            "SELECT id, data -> ?3 FROM records WHERE project = ?1 AND collection = ?2
+                             AND json_type(data, ?3) != 'null'
+                             AND NOT (json_type(data, ?3) = 'array' AND json_array_length(data, ?3) = 0)",
+                        )?;
+                        let rows = statement
+                            .query_map(params![project, name, cell], |row| Ok((row.get(0)?, row.get(1)?)))?;
+                        rows.collect()
+                    })
+                    .await?;
+                rows.into_iter()
+                    .map(|(id, text)| (id, serde_json::from_str(&text).unwrap_or(Value::Null)))
+                    .collect()
+            }
+        };
+        let project = &table.project;
+        let named =
+            |item: &Value| item.as_str().is_some_and(|id| ::windowed::is_record_id(project, of, id.trim()));
+        let mut found = Vec::new();
+        for (id, value) in held {
+            let items = match value {
+                Value::Array(items) => items,
+                Value::Null => Vec::new(),
+                one => vec![one],
+            };
+            for item in items.iter().filter(|item| !crate::fields::nothing(item) && !named(item)) {
+                found.push((id.clone(), kernel::text::display(item)));
+            }
+        }
+        Ok(found)
+    }
+
     /// How many records of `table` have nothing of `field`: nothing at
     /// all, or words with nothing in them (`fields::nothing`).
     pub(crate) async fn lacking(&self, table: &Collection, field: &str) -> Result<usize> {

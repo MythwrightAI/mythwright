@@ -70,7 +70,7 @@ export function RelationLinks({ project, field, value, others, there }: { projec
  * typing narrows them, and one is chosen (`record`) or as many as are
  * wanted (`records`). It says each change as ids, or nothing for none.
  */
-export function RelationPick({ field, value, others, self, label, focused, onChange }: { field: Field; value: unknown; others: Named; self?: string; label: string; focused?: boolean; onChange: (next: string | string[] | null) => void }) {
+export function RelationPick({ field, value, others, self, label, focused, placeholder, onChange }: { field: Field; value: unknown; others: Named; self?: string; label: string; focused?: boolean; placeholder?: string; onChange: (next: string | string[] | null) => void }) {
   const many = field.kind === 'records';
   const from = choosable(field, value, others, self);
   const held = idsOf(value);
@@ -82,6 +82,7 @@ export function RelationPick({ field, value, others, self, label, focused, onCha
       many={many}
       clears={!many}
       focused={focused}
+      placeholder={placeholder}
       onChange={(next) => {
         const ids = from.filter((one) => next.map(String).includes(one.name)).map((one) => one.id);
         onChange(many ? ids : (ids[0] ?? null));

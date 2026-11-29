@@ -38,6 +38,34 @@ reviews, segments and its tables) is in `fleet.md`.
 - A test that waits for a card to reach `doing` to know work began is
   waiting for its round (see `fleet.md`).
 
+## What a card waits on and what it fixes
+
+- A card's `after` (the cards it waits on; **Waits on** in its form) and
+  `fixes` (the cards it is a fix for; **Fixes**) are relations to the
+  board's own cards, `records` of `board` (`behaviours::board::fields`):
+  a list of card ids, as they were when they were lists of words (one
+  that names no card is kept as nothing, as any relation's is, and a
+  change from nothing to a list of none is no change), so everything
+  that reads them (`std/cards` and the fleet's waiting, a
+  plan's `tickets.placed`, the merge train's and `std/merge`'s fixer,
+  `card.fixed` in `merge_each`, the Order view) reads what it always read.
+  A card named there is checked as any relation is: it has to be on the
+  board when it is named (`Collections::pointed`), and whoever names it has
+  to be able to read the board (`may_name`); one since taken away goes on
+  being named. `crates/api/tests/suite/cardsnamed.rs`.
+- A board made while the two were lists is made to name its cards as the
+  daemon starts (`Collections::grow`: a `list` its declaration now says is
+  `records`, never one a person added), where every word its rows hold is
+  written as a card's id (`windowed::is_record_id`), in the write that
+  says `collection.grown` with `retyped`. Where one is not, the field is
+  left a list and that is said once in the project's channel
+  (`setup::grown::LEFT`), and a start after it is put right makes it a
+  relation. No migration step: the table's row is all that changes.
+- In the form the review fields a card leaves empty say what applies
+  instead and where that comes from (`1, the column's`, `2, by default`),
+  from what `mw board review` reads (`GET /api/board/items/{id}/review`,
+  `ui/src/cardfields.ts`).
+
 ## What a card can do beyond being moved
 
 - That is not in `studio::board`. It is `std/cards`, one instance per

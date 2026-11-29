@@ -46,6 +46,18 @@ pub fn record_id(project: &str, collection: &str, number: i64) -> String {
     }
 }
 
+/// Whether `id` is written as [`record_id`] writes the id of a record of
+/// `project`'s `collection`, whether or not there is one: so that what
+/// names a record that was since taken away still reads as naming one.
+pub fn is_record_id(project: &str, collection: &str, id: &str) -> bool {
+    let prefix = match collection {
+        "board" => format!("{project}-"),
+        _ => format!("{project}-{collection}-"),
+    };
+    id.strip_prefix(&prefix)
+        .is_some_and(|number| !number.is_empty() && number.bytes().all(|digit| digit.is_ascii_digit()))
+}
+
 /// The columns a record is read by, in the order [`read_record`] reads them.
 pub const RECORD: &str = "id, project, collection, number, data, position, created_by, created, updated";
 

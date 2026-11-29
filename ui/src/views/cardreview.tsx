@@ -5,7 +5,9 @@
 // council. It is the daemon's laying out (`cardreview.ts`), read when the
 // form opens and again when the card's history gains a line or a row of a
 // project's table is changed, the last reading asked for being the one
-// kept. Nothing is drawn where the card is reviewed as every card is.
+// kept. Nothing is drawn where the card is reviewed as every card is. The
+// same reading says, in each review field the card leaves empty, what
+// applies instead (`cardfields.ts`), so it is read once for both.
 
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { call } from '../api.ts';
@@ -14,7 +16,8 @@ import type { CardReview as Laid } from '../cardreview.ts';
 import { coalesce } from '../events.ts';
 import { useEvents } from '../ui.tsx';
 
-export function CardReview({ id, project }: { id: string; project: string }) {
+/** What a card's review is under, read when it is opened and again whenever that may have changed; nothing until it is read. */
+export function useReview(id: string, project: string): Laid | null {
   const [laid, setLaid] = useState<Laid | null>(null);
   const asked = useRef(0);
   const read = useMemo(() => {
@@ -33,6 +36,10 @@ export function CardReview({ id, project }: { id: string; project: string }) {
     (event) => (event.data?.record === id || event.data?.project === project) && read.soon(),
     [id, project, read],
   );
+  return laid;
+}
+
+export function CardReview({ laid }: { laid: Laid | null }) {
   if (!laid || !worthSaying(laid)) return null;
   return (
     <p class="faint card-review" aria-label="How it is reviewed">

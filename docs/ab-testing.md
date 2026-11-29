@@ -297,10 +297,11 @@ What came of a card's work after it was merged is counted under its way:
 - `card.reverted`: a later merge reverts its commit.
 - `card.changed_again`: a later merge, within `within` days (14, a param
   of `std/merge`), changes the same files.
-- `card.fixed`: a later card says it fixes it, in its `fixes` field.
+- `card.fixed`: a later card says it fixes it, in its `fixes` field
+  (Fixes, in its form), which names cards of the same board.
 
 ```
-mw record set shop-31 fixes=shop-12
+mw board set shop-31 fixes=shop-12
 ```
 
 Each is said at the later card's merge, and counted once for each card

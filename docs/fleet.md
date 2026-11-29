@@ -997,7 +997,8 @@ and adds a card for each ticket to the board's first column:
 
 - Each card says which cards it waits on. `after` lists tickets by their
   place in the block, counted from 1, and becomes the ids of their
-  cards.
+  cards: the card's `after` (Waits on, in its form), which names cards
+  of the board, as `mw board set <card> after=<id>,<id>` does.
 - With `ready`, the cards are then made ready, once each says what it
   waits on and not before.
 - The block is replaced, in the document, by the list of cards it came

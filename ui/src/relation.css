@@ -7,6 +7,8 @@
 .field-relation > .relation-links { margin-left: 8px; vertical-align: middle; }
 .field-relation .relation-link { height: calc(20px * var(--tall)); font-size: calc(12px * var(--size)); }
 .field-relation > .relation-links + .select { margin-top: 4px; }
+/* Under a field in a form, what it does, in a line of its own (a card's Waits on and Fixes). */
+.field-many > .field-says { display: block; margin-top: 4px; font-size: calc(12px * var(--size)); }
 
 /* Over the document's text, in the same column as its blocks (`page.css`), and as wide wherever that is. */
 .page.doc-props-band { flex: none; padding: 20px 28px 0; overflow: hidden; scrollbar-gutter: stable both-edges; }
