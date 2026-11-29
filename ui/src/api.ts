@@ -1,6 +1,7 @@
 // The daemon's API: one function per thing the client asks for, and the
 // shapes of what comes back. Nothing here keeps state.
 
+import type { Holding } from './holding.ts';
 import type { Profile } from './profiles.ts';
 import type { Carried, Field, Guarded, Row, Saved, Sits, View } from './table.ts';
 import type { Area } from './holds.ts';
@@ -803,6 +804,8 @@ export const api = {
     call<{ agent: Slot; channel: Channel }>('POST', `/channels/${id(channel)}/agents`, body),
 
   board: (project: string) => call<Board>('GET', `/board/${id(project)}`),
+  /** Who has each card of a board just now: agents' turns on them not over, and work for them that is no agent's (`holding.ts`). */
+  holding: (project: string) => call<Holding>('GET', `/board/${id(project)}/holding`),
   /** A board's columns arranged, left to right: kept as the board's own through its blueprint applied again. */
   boardColumns: (project: string, columns: string[]) => call<{ columns: string[] }>('POST', `/board/${id(project)}/columns`, { columns }),
   /**

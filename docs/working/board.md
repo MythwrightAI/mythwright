@@ -324,6 +324,29 @@ reviews, segments and its tables) is in `fleet.md`.
   the same function; something new that gives a card to somebody goes
   through the board (`crates/api/tests/suite/assigned.rs`).
 
+## Who has a card
+
+- A card's face and form say who has it now beside whom it is assigned
+  to, never in its place: the assignee is who a person gave it to, which
+  a stage honours; this is who has it. Both are shown, and they do not
+  contradict: a stage that honours the name gives the card to that agent.
+- Who has it is read from the agents' turns, which are what an agent
+  having a card is (`agents::holding`, `GET /api/board/{project}/holding`,
+  `mw board holding`): each turn not over whose conversation names a card
+  (`heldIn`'s words), waiting in its agent's queue or in hand. A turn is
+  queued, begun and ended in the same write that says so
+  (`agent.turn.queued` carries its `thread` as `.started` does), so the
+  page reads it once and follows those events (`ui/src/holding.ts`), and a
+  daemon started again reads the turns it took up. Nothing is kept for it
+  and no behaviour changes. Work done for a card that is no agent's turn
+  (a `std/run` command, a merge, a train and its gates) is read from the
+  live instances doing it, by the param that names the card, for whoever
+  may read behaviours, and read again as one of them begins or ends.
+- Something new that has an agent work on a card is a conversation named
+  for the card (a case of `heldIn` and of `agents::holding::card_in`), and
+  is then said on the card with nothing more; something new done for a
+  card that is no agent's is a line of `WORK` in `api::routes::holding`.
+
 ## Features
 
 - A feature is a record of a project's `features` and an instance of

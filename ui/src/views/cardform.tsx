@@ -32,6 +32,7 @@ import { answerIn } from '../cardasked.ts';
 import { assignedTo } from '../assigned.ts';
 import { usePeople } from '../peopleknown.ts';
 import { assignedWords } from './assignee.tsx';
+import { HeldNow } from './holding.tsx';
 import { useJourney } from './journey.tsx';
 import { TagBox } from './tagbox.tsx';
 import { SendBack, useStages } from './sendback.tsx';
@@ -305,6 +306,7 @@ export function CardForm({ item, about, at, onChanged, onDone }: { item: Item; a
           ))}
         </select>
       </label>
+      <HeldNow project={item.project} card={item.id} />
       {dated && (
         <label>
           Due

@@ -151,7 +151,12 @@ impl Agents {
                         .then(|| serde_json::to_string(&request.hidden).unwrap_or_default()),
                 ],
             )?;
-            let data = json!({ "slot": request.slot, "turn": id });
+            // The conversation it is part of, as its beginning says it: what
+            // waits for an agent on a card is known as it is queued.
+            let mut data = json!({ "slot": request.slot, "turn": id });
+            if !request.thread.is_empty() {
+                data["thread"] = json!(request.thread);
+            }
             say(writing, (&id, &request.slot, kept.as_deref()), "agent.turn.queued", data)?;
             Ok(nth)
         });

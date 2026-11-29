@@ -58,8 +58,12 @@ pub async fn review(client: &Client, args: &Args) -> Result<(), String> {
 
 /// `board diff <card> [--whole]`: what a card's work changed on its own
 /// branch, its commits and git's summary, and with `--whole` the change
-/// itself; `board talking <card>`: which agents follow what is said on it.
+/// itself; `board talking <card>`: which agents follow what is said on it;
+/// `board holding <project>`: who has each of its cards just now.
 pub async fn talked(client: &Client, args: &Args) -> Result<(), String> {
+    if args.word(1) == Some("holding") {
+        return holding(client, args).await;
+    }
     let id = args.need(2, "the card")?;
     if args.word(1) == Some("talking") {
         let talk = client.get(&format!("/api/board/items/{}/talking", encode(id))).await?;
@@ -101,6 +105,43 @@ pub async fn talked(client: &Client, args: &Args) -> Result<(), String> {
             }
         }
         lines.join("\n")
+    });
+    Ok(())
+}
+
+/// `board holding <project>`: who has each card of a board just now, a
+/// line each: the agent whose turn on it is not over, by its conversation,
+/// and whether it waits in that agent's queue; and the work done for a card
+/// that is no agent's (its command, its merge, its train).
+async fn holding(client: &Client, args: &Args) -> Result<(), String> {
+    let project = args.need(2, "the project")?;
+    let held = client.get(&format!("/api/board/{}/holding", encode(project))).await?;
+    show(client, &held, || {
+        let mut lines: Vec<String> = Vec::new();
+        for turn in held["turns"].as_array().into_iter().flatten() {
+            let how = if turn["waiting"] == true { "waits for" } else { "is with" };
+            lines.push(format!(
+                "  {:<12} {how} {} ({})",
+                text(turn, "card"),
+                text(turn, "slot"),
+                text(turn, "thread")
+            ));
+        }
+        for work in held["work"].as_array().into_iter().flatten() {
+            let what = match text(work, "what") {
+                "command" => "its command is running",
+                "merge" => "is being merged",
+                "gates" => "its train's gates are running",
+                _ => "waits in its merge train",
+            };
+            for card in work["cards"].as_array().into_iter().flatten().filter_map(Value::as_str) {
+                lines.push(format!("  {card:<12} {what}"));
+            }
+        }
+        match lines.is_empty() {
+            true => format!("nobody has a card of {project} just now"),
+            false => lines.join("\n"),
+        }
     });
     Ok(())
 }
