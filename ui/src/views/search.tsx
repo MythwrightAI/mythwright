@@ -11,7 +11,9 @@ import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { api, SEARCH_LIMIT } from '../api.ts';
 import type { Hit } from '../api.ts';
-import { attempt, indexing, openTab, paletteOpen, paletteWith, projectName } from '../store.ts';
+import { chips, said, without } from '../queried.ts';
+import { active, attempt, indexing, openTab, paletteOpen, paletteWith, projectName, tabs } from '../store.ts';
+import { tabKey } from '../tab.ts';
 import { showReply } from '../topicshown.ts';
 import { Modal, useFocus } from '../ui.tsx';
 import { count, found } from '../util.ts';
@@ -54,6 +56,14 @@ function kindOf(hit: Hit): string {
   return hit.kind === 'topic' && hit.link.reply !== undefined ? 'reply' : KINDS[hit.kind];
 }
 
+/** The project of the tab being looked at, where it is one's: what is of it counts for more. */
+function lookedAt(): string | undefined {
+  const tab = tabs.value.find((one) => tabKey(one) === active.value);
+  if (!tab) return undefined;
+  if (tab.kind === 'project') return tab.id;
+  return 'project' in tab && typeof tab.project === 'string' ? tab.project : undefined;
+}
+
 /** Where a hit is, in words: its project, and where in it where that says more. */
 function whereOf(hit: Hit): string {
   return [hit.project ? projectName(hit.project) : null, hit.place].filter(Boolean).join(' · ');
@@ -63,6 +73,8 @@ export function Palette() {
   // What a side panel's box handed on, once: opened again by its keys it begins empty.
   const [text, setText] = useState(() => paletteWith.peek());
   const [hits, setHits] = useState<Hit[] | null>(null);
+  // What was searched instead of what was typed, where words that found nothing were tried as near ones.
+  const [instead, setInstead] = useState<string | null>(null);
   const [chosen, setChosen] = useState(0);
   // The one kind of thing being looked for, or everything.
   const [kind, setKind] = useState<Hit['kind'] | null>(null);
@@ -80,19 +92,26 @@ export function Palette() {
     const query = text.trim();
     if (!query) {
       setHits(null);
+      setInstead(null);
       return;
     }
     let stale = false;
+    const here = lookedAt();
     const timer = setTimeout(() => {
       void api
-        .search(query, undefined, kind ?? undefined)
+        .search(text.trimStart(), undefined, kind ?? undefined, here)
         .then((answer) => {
           if (stale) return;
           setHits(answer.hits);
+          setInstead(answer.instead ?? null);
           setChosen(0);
           indexing.value = answer.index;
         })
-        .catch(() => !stale && setHits([]));
+        .catch(() => {
+          if (stale) return;
+          setHits([]);
+          setInstead(null);
+        });
     }, 120);
     return () => {
       stale = true;
@@ -132,6 +151,26 @@ export function Palette() {
           }
         }}
       />
+      {/* Each filter typed, as a chip of its own that its × takes out of what was typed. */}
+      {chips(text).length > 0 && (
+        <div class="palette-chips" role="group" aria-label="Filters">
+          {chips(text).map((chip) => (
+            <span key={`${chip.start}:${chip.key}`} class="palette-chip">
+              {said(chip)}
+              <button
+                type="button"
+                class="ghost"
+                aria-label={`Remove ${said(chip)}`}
+                title="Remove"
+                onMouseDown={(event) => event.preventDefault()}
+                onClick={() => setText(without(text, chip))}
+              >
+                ×
+              </button>
+            </span>
+          ))}
+        </div>
+      )}
       {/* Under what is looked for: how much of it was found, and what the search can be made to do. */}
       <div class="palette-tools">
         <div class="pills" role="group" aria-label="Look among">
@@ -150,6 +189,11 @@ export function Palette() {
           Rebuild the index
         </button>
       </div>
+      {instead && hits && hits.length > 0 && (
+        <div class="palette-instead" aria-live="polite">
+          Showing results for <strong>{instead}</strong>
+        </div>
+      )}
       <div class="palette-results" ref={list} role="listbox">
         {hits === null && <div class="empty" style="padding:28px">Type to search everything you may read. Results open in a tab.</div>}
         {hits?.length === 0 && (

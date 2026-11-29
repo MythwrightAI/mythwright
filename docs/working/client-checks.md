@@ -122,6 +122,9 @@ part of itself; that one is not run alone.
 - `searched.mjs`: the search of everything, opened by Ctrl+Shift+F as by Ctrl+K, in the middle
   across; a topic, a reply (opening its talk at it), a row, a document (at its heading), a
   channel and a person each found and opened; arrows and Enter; narrowing by kind; phone width.
+- `filtered.mjs`: the search of everything held to filters typed among its words: each a chip
+  under the box (its × takes it out of what was typed, the caret staying), and a word typed
+  wrong found through the nearest with "Showing results for …" above what was found; phone width.
 - `foot.mjs`: the side panel foot: Help's menu, What's new, the workspace menu, Settings, Log
   out.
 - `followed.mjs`: the side panel arrangement kept with the account, seen from another browser.
