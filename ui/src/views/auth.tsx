@@ -12,6 +12,7 @@ import { meta, signedIn } from '../store.ts';
 import { onceRefused, opensWith, spendOnce } from '../opened.ts';
 import { Modal, Pills, useFocus } from '../ui.tsx';
 import { WhereChip } from './where.tsx';
+import { signs } from './signs.tsx';
 
 export function Auth() {
   const [mode, setMode] = useState<'login' | 'register'>('login');
@@ -47,7 +48,10 @@ export function Auth() {
   return (
     <Modal plain>
       <div class="row">
-        <div class="brand-mark">{meta.value?.name.slice(0, 1)}</div>
+        {/* The product's own mark, as the rail draws it, in the accent colour. */}
+        <div class="brand-mark" aria-hidden="true">
+          {signs.mark(22)}
+        </div>
         <h1>{meta.value?.name}</h1>
         {/* Which factory is being signed in to: each has accounts of its own. */}
         <WhereChip />
