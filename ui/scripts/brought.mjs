@@ -235,7 +235,7 @@ try {
   await page.getByRole('button', { name: 'Fit' }).click();
   await page.getByRole('button', { name: 'Next picture' }).click();
   await page.locator('.crumbs h1', { hasText: 'lighthouse.webp' }).waitFor();
-  await page.waitForFunction(() => document.querySelector('.picture-stage-picture')?.naturalWidth > 0 && document.querySelector('.picture-stage-picture').src.includes('lighthouse.webp'));
+  await page.waitForFunction(() => document.querySelector('.picture-stage-picture')?.naturalWidth > 0 && document.querySelector('.picture-stage-picture').dataset.path.endsWith('lighthouse.webp'));
   await page.keyboard.press('ArrowRight');
   await page.locator('.crumbs h1', { hasText: 'Map-of-the-coast.png' }).waitFor();
   await page.waitForFunction(() => document.querySelector('.picture-stage-picture')?.naturalWidth === 1600);

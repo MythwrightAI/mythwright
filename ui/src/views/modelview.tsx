@@ -11,6 +11,11 @@
 // (`/raw`), read as bytes and drawn: nothing of it runs, and nothing is
 // fetched from anywhere but the daemon. A glTF that names files elsewhere
 // is refused before anything is read.
+//
+// Saved again (by a 3D program exporting over it, say), the file, or a
+// file beside a glTF that it reads, is read again and drawn in place of
+// what was drawn, seen from where it was seen (`resaved.ts`). What cannot
+// be read as it is now leaves what was drawn, with why over it.
 
 import type { ComponentChildren } from 'preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
@@ -18,7 +23,9 @@ import { projectFileUrl } from '../api.ts';
 import { besideFile, gltfJsonOf, KIND_CALLED, modelKind, neighboursOf, neighboursRefused, noWebglSaid, sizeSaid, Unread, unreadSaid } from '../model/known.ts';
 import type { Measured } from '../model/known.ts';
 import type { Drawn, Look } from '../model/drawing.ts';
-import { fileVersions, trees } from '../store.ts';
+import { followedFiles, goneSaid, unreadNowSaid, whole } from '../resaved.ts';
+import { trees } from '../store.ts';
+import { fileNow, resaved, resavedNow } from './resaved.ts';
 
 const nameOf = (path: string) => path.split('/').pop() ?? path;
 
@@ -55,7 +62,8 @@ async function refusal(response: Response): Promise<string> {
   return said || (response.status === 404 ? 'it is not there any more' : `the daemon answered ${response.status}`);
 }
 
-type State = { now: 'reading' } | { now: 'drawn'; measured: Measured } | { now: 'failed'; why: string } | { now: 'unable' };
+/** What is shown: being read for the first time, drawn (with why it could not be drawn as it is now, where it was saved again and cannot be), or why not. */
+type State = { now: 'reading' } | { now: 'drawn'; measured: Measured; unread?: string } | { now: 'failed'; why: string } | { now: 'unable' };
 
 /**
  * One model, drawn to fill its room, with the ways to change how it is
@@ -65,26 +73,56 @@ type State = { now: 'reading' } | { now: 'drawn'; measured: Measured } | { now: 
  */
 export function ModelStage({ project, path, onStep, count, foot }: { project: string; path: string; onStep?: (by: 1 | -1) => void; count?: string; foot?: ComponentChildren }) {
   const kind = modelKind(path) ?? 'glb';
-  const version = fileVersions.value[`${project}:${path}`] ?? 0;
   const [state, setState] = useState<State>({ now: 'reading' });
   const [floor, setFloor] = useState(true);
+  // The files beside it that it read when it was last read (a glTF's), which are followed with it.
+  const [beside, setBeside] = useState<string[]>([]);
+  // A canvas whose drawing could not be made has let go of what draws on it: the next is drawn on another.
+  const [canvases, setCanvases] = useState(0);
   const canvas = useRef<HTMLCanvasElement>(null);
   const drawn = useRef<Drawn | null>(null);
+  // What it and the files beside it were when what is drawn was read: read again when that changes.
+  const drawnAt = useRef<string | null>(null);
   const floorShown = useRef(floor);
   floorShown.current = floor;
+  const { key, own } = resaved(project, followedFiles(path, beside));
+  const there = own.there !== false;
+
+  // One drawing for as long as it is this file (`life`): let go of when another is shown, or the view closes.
+  const life = useRef<object | null>(null);
+  // Readings are drawn one after another, each on what the one before drew: never two on one canvas at once.
+  const turn = useRef<Promise<void>>(Promise.resolve());
+  useEffect(() => {
+    const mine = {};
+    life.current = mine;
+    setState({ now: 'reading' });
+    setBeside([]);
+    return () => {
+      life.current = null;
+      drawn.current?.dispose();
+      drawn.current = null;
+      drawnAt.current = null;
+    };
+  }, [project, path]);
 
   useEffect(() => {
+    if (!there || key === drawnAt.current) return;
+    const mine = life.current;
+    const alive = () => mine !== null && life.current === mine;
+    // Gone once a newer reading is asked for: whatever this has not yet done is the newer one's to do.
     let gone = false;
-    setState({ now: 'reading' });
-    const said = (next: State) => !gone && setState(next);
-    (async () => {
+    const said = (next: State) => !gone && alive() && setState(next);
+    const work = async () => {
+      if (gone) return;
       const part = await drawingPart();
       if (gone) return;
       if (!part.canDraw()) return said({ now: 'unable' });
-      const response = await fetch(`${projectFileUrl(project, path)}&v=${version}`);
+      const self = resavedNow(project, [path]);
+      const response = await fetch(fileNow(project, path, self.key), { cache: 'no-cache' });
       if (!response.ok) throw new Unread(`${nameOf(path)} could not be read: ${await refusal(response)}.`);
       const bytes = await response.arrayBuffer();
-      if (gone) return;
+      // Read while a program was still writing it: what it comes to is said next, and read then.
+      if (gone || !whole(bytes.byteLength, self.own)) return;
       let files: string[] = [];
       if (kind === 'glb' || kind === 'gltf') {
         const neighbours = neighboursOf(gltfJsonOf(bytes, kind, path), path);
@@ -93,24 +131,53 @@ export function ModelStage({ project, path, onStep, count, foot }: { project: st
         if (refused) throw new Unread(refused);
         files = neighbours.files;
       }
+      // Each file beside it as it is now, which the browser has kept nothing of.
+      const now = resavedNow(project, followedFiles(path, files));
       const beside = (uri: string) => {
         const file = besideFile(path, uri);
-        return file && files.includes(file) ? `${projectFileUrl(project, file)}&v=${fileVersions.value[`${project}:${file}`] ?? 0}` : null;
+        return file && files.includes(file) ? fileNow(project, file, resavedNow(project, [file]).key) : null;
       };
-      const at = canvas.current;
-      if (!at || gone) return;
-      const made = await part.draw(at, { bytes, kind, beside, name: nameOf(path) }, pageLook());
-      if (gone) return made.dispose();
-      made.floor(floorShown.current);
-      drawn.current = made;
-      said({ now: 'drawn', measured: made.measured });
-    })().catch((err) => said({ now: 'failed', why: unreadSaid(path, err) }));
+      const model = { bytes, kind, beside, name: nameOf(path) };
+      const was = drawn.current;
+      let measured: Measured;
+      if (was) {
+        const swapped = await was.swap(model, () => !gone && alive());
+        if (!swapped) return;
+        measured = swapped;
+      } else {
+        const at = canvas.current;
+        if (!at) return;
+        const made = await part.draw(at, model, pageLook());
+        if (!alive()) return made.dispose();
+        made.floor(floorShown.current);
+        drawn.current = made;
+        // Drawn while a newer reading was asked for, it is kept, and that one is drawn in its place.
+        if (gone) return setState({ now: 'drawn', measured: made.measured });
+        measured = made.measured;
+      }
+      drawnAt.current = now.key;
+      setBeside(files);
+      said({ now: 'drawn', measured });
+    };
+    const failed = (err: unknown): void => {
+      if (gone || !alive()) return;
+      const why = unreadSaid(path, err);
+      if (drawn.current) {
+        said({ now: 'drawn', measured: drawn.current.measured, unread: unreadNowSaid(why) });
+        return;
+      }
+      // What failed to be drawn let go of its canvas: what is read next is drawn on another.
+      setCanvases((made) => made + 1);
+      said({ now: 'failed', why });
+    };
+    turn.current = turn.current.then(work).then(
+      () => undefined,
+      failed,
+    );
     return () => {
       gone = true;
-      drawn.current?.dispose();
-      drawn.current = null;
     };
-  }, [project, path, version]);
+  }, [project, path, key, there]);
 
   // Drawn again among the page's colours when the light or dark changes.
   useEffect(() => {
@@ -137,7 +204,7 @@ export function ModelStage({ project, path, onStep, count, foot }: { project: st
     return () => window.removeEventListener('keydown', onKey);
   }, [onStep]);
 
-  const ready = state.now === 'drawn';
+  const ready = state.now === 'drawn' && there;
   const download = (
     <a class="file-download" href={projectFileUrl(project, path)} download={nameOf(path)}>
       Download
@@ -178,22 +245,32 @@ export function ModelStage({ project, path, onStep, count, foot }: { project: st
           Floor
         </button>
         <span class="faint picture-stage-size model-size" aria-label="Its size">
-          {state.now === 'drawn' ? sizeSaid(state.measured, kind) : KIND_CALLED[kind]}
+          {state.now === 'drawn' && there ? sizeSaid(state.measured, kind) : KIND_CALLED[kind]}
         </span>
         {foot}
       </div>
-      <div class="model-room" data-state={state.now}>
-        {(state.now === 'reading' || state.now === 'drawn') && (
-          <canvas key={`${path}:${version}`} ref={canvas} class="model-canvas" role="img" aria-label={`${nameOf(path)}, a 3D model: drag to turn it, the wheel to zoom, the right button to move it`} />
+      <div class="model-room" data-state={state.now} data-gone={there ? undefined : ''}>
+        {state.now !== 'unable' && (
+          <canvas key={`${path}:${canvases}`} ref={canvas} class="model-canvas" role="img" aria-label={`${nameOf(path)}, a 3D model: drag to turn it, the wheel to zoom, the right button to move it`} />
         )}
-        {state.now === 'reading' && <p class="faint model-said">Reading {nameOf(path)}</p>}
-        {state.now === 'failed' && (
+        {!there && (
+          <div class="model-said model-gone">
+            <p class="model-why">{goneSaid(path)}</p>
+          </div>
+        )}
+        {there && state.now === 'drawn' && state.unread && (
+          <p class="file-unread" role="status">
+            {state.unread}
+          </p>
+        )}
+        {there && state.now === 'reading' && <p class="faint model-said">Reading {nameOf(path)}</p>}
+        {there && state.now === 'failed' && (
           <div class="model-said">
             <p class="model-why">{state.why}</p>
             {download}
           </div>
         )}
-        {state.now === 'unable' && (
+        {there && state.now === 'unable' && (
           <div class="model-said">
             <p class="model-why">{noWebglSaid(path)}</p>
             {download}

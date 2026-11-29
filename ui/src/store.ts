@@ -33,6 +33,8 @@ import { isMockups } from './mockups.ts';
 import { sitsBeside } from './sits.ts';
 import { reportedNow } from './modelsaid.ts';
 import { sayToast, type Toast } from './toasted.ts';
+import { heardOf } from './resaved.ts';
+import type { Heard } from './resaved.ts';
 import { changesUse, usesOf } from './uses.ts';
 import { inPlace, parked } from './inplace.ts';
 import { askMembers } from './membersshown.ts';
@@ -77,6 +79,8 @@ export const working = signal<Record<string, { channel: string | null; text: str
 export const indexing = signal<Progress | null>(null);
 /** Bumped when a file changes on disk, keyed `project:path`; open views reload. */
 export const fileVersions = signal<Record<string, number>>({});
+/** What the daemon last said of each file that changed, keyed `project:path`: how large it is and when it was written, or that it is gone (`resaved.ts`). */
+export const fileHeard = signal<Record<string, Heard>>({});
 /** What blueprints have declared for each project: its board, once one has made it. */
 export const collections = signal<Record<string, Collection[]>>({});
 /** Whether a project has a board. None does until a blueprint makes it one. */
@@ -737,15 +741,27 @@ stream.on('project.git.changed', (event) => {
   if (project && project.repository !== true) projectsChanged();
 });
 
-stream.on(['project.file.changed', 'project.folder.made', 'project.rescanned'], (event) => {
-  const project: string = event.data.project;
-  if (!treeChanged.has(project)) treeChanged.set(project, coalesce(() => void refreshTree(project)));
-  treeChanged.get(project)!();
-  if (event.data.path) {
-    const key = `${project}:${event.data.path}`;
-    fileVersions.value = { ...fileVersions.value, [key]: (fileVersions.value[key] ?? 0) + 1 };
-  }
-});
+stream.on(
+  ['project.file.changed', 'project.folder.made', 'project.rescanned'],
+  (event) => {
+    const project: string = event.data.project;
+    if (!treeChanged.has(project)) treeChanged.set(project, coalesce(() => void refreshTree(project)));
+    treeChanged.get(project)!();
+    if (event.data.path) {
+      const key = `${project}:${event.data.path}`;
+      fileVersions.value = { ...fileVersions.value, [key]: (fileVersions.value[key] ?? 0) + 1 };
+    }
+    const heard = event.topic === 'project.file.changed' ? heardOf(event.data, event.seq) : null;
+    if (heard) fileHeard.value = { ...fileHeard.value, [`${project}:${event.data.path}`]: heard };
+    // So many changed that none is said: what is known of each of its files is what its listing, read again, says.
+    if (event.topic === 'project.rescanned') fileHeard.value = Object.fromEntries(Object.entries(fileHeard.value).filter(([key]) => !key.startsWith(`${project}:`)));
+  },
+  () => {
+    // What changed while the stream was away was not heard: every listing is read again, and says it.
+    fileHeard.value = {};
+    for (const project of Object.keys(trees.value)) void refreshTree(project);
+  },
+);
 
 // A blueprint has declared something for a project, or declared it again:
 // a board that was not there may be now.

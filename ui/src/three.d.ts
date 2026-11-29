@@ -15,6 +15,7 @@ declare module 'three' {
     addScaledVector(other: Vector3, scale: number): this;
     normalize(): this;
     lengthSq(): number;
+    distanceTo(other: Vector3): number;
   }
   export class Euler {
     x: number;

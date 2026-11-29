@@ -17,13 +17,22 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { projectFileUrl } from '../api.ts';
 import { isModelFile, stepped, zoomed } from '../brought.ts';
 import type { Zoom } from '../brought.ts';
-import { fileVersions, openTab } from '../store.ts';
+import { goneSaid, unreadNowSaid, whole } from '../resaved.ts';
+import { openTab } from '../store.ts';
 import { Modal } from '../ui.tsx';
 import { classes } from '../util.ts';
 import { ModelMark, ModelStage } from './modelview.tsx';
+import { fileNow, resaved } from './resaved.ts';
 
 const nameOf = (path: string) => path.split('/').pop() ?? path;
-const drawnFrom = (project: string, path: string) => `${projectFileUrl(project, path)}&v=${fileVersions.value[`${project}:${path}`] ?? 0}`;
+/** A picture as it is now: a tile is drawn again when its file is saved again. */
+const drawnFrom = (project: string, path: string) => fileNow(project, path, resaved(project, [path]).key);
+
+/** A picture read as it is now, and drawn here from what was read. */
+interface Read {
+  path: string;
+  address: string;
+}
 
 /**
  * One picture as large as it is or fitted to its room, with the ways to
@@ -36,15 +45,58 @@ export function Stage({ project, path, onStep, count, foot }: { project: string;
   const [zoom, setZoom] = useState<Zoom>('fit');
   const [natural, setNatural] = useState<{ width: number; height: number } | null>(null);
   const [fitted, setFitted] = useState(1);
-  const [failed, setFailed] = useState(false);
+  // Why it could not be drawn as it is now: in place of it, or over what was drawn of it before.
+  const [failed, setFailed] = useState('');
   const room = useRef<HTMLDivElement>(null);
   const picture = useRef<HTMLImageElement>(null);
   // Another picture is shown fitted, as one opened is.
   useEffect(() => {
     setZoom('fit');
     setNatural(null);
-    setFailed(false);
+    setFailed('');
   }, [path]);
+  // Read whole, and drawn once it is decoded, again each time it is saved
+  // again: until then what was drawn stays, as large as it was drawn.
+  const { key, own } = resaved(project, [path]);
+  const there = own.there !== false;
+  const [read, setRead] = useState<Read | null>(null);
+  useEffect(() => {
+    if (!there) return;
+    let stale = false;
+    const stamp = own;
+    (async () => {
+      const response = await fetch(fileNow(project, path, key), { cache: 'no-cache' });
+      if (!response.ok) throw new Error(`${nameOf(path)} could not be read.`);
+      const bytes = await response.blob();
+      // Read while a program was still writing it: what it comes to is said next.
+      if (stale || !whole(bytes.size, stamp)) return;
+      const address = URL.createObjectURL(bytes);
+      const probe = new Image();
+      probe.src = address;
+      const drawn = await probe.decode().then(
+        () => true,
+        () => false,
+      );
+      if (stale || !drawn) {
+        URL.revokeObjectURL(address);
+        if (!stale) throw new Error(`${nameOf(path)} could not be drawn: it is not a picture this browser draws.`);
+        return;
+      }
+      setRead({ path, address });
+      setFailed('');
+    })().catch((err) => !stale && setFailed(err instanceof Error ? err.message : String(err)));
+    return () => {
+      stale = true;
+    };
+  }, [project, path, key, there]);
+  // What was read is let go of once something else is drawn in its place.
+  useEffect(() => {
+    const address = read?.address;
+    return () => {
+      if (address) URL.revokeObjectURL(address);
+    };
+  }, [read?.address]);
+  const drawn = read?.path === path ? read : null;
   // How large the fitted picture is drawn beside its own size, for what 100% and the steps go from.
   useLayoutEffect(() => {
     const box = room.current;
@@ -110,27 +162,32 @@ export function Stage({ project, path, onStep, count, foot }: { project: string;
         <button type="button" class="ghost icon" aria-label="Larger" title="Larger (+)" onClick={() => setZoom(zoomed(zoom, 1, fitted))}>
           +
         </button>
-        {natural && (
+        {natural && there && (
           <span class="faint picture-stage-size">
             {natural.width} × {natural.height}
           </span>
         )}
         {foot}
       </div>
+      {there && failed && drawn && <p class="file-unread" role="status">{unreadNowSaid(failed)}</p>}
       <div class={classes('picture-stage-room', zoom === 'fit' ? 'fitted' : 'zoomed')} ref={room}>
-        {failed ? (
-          <p class="faint">{nameOf(path)} could not be drawn: it is not a picture this browser draws, or it is gone.</p>
+        {!there ? (
+          <p class="faint picture-said picture-gone">{goneSaid(path)}</p>
+        ) : failed && !drawn ? (
+          <p class="faint picture-said">{failed}</p>
         ) : (
-          <img
-            ref={picture}
-            class="picture-stage-picture"
-            src={drawnFrom(project, path)}
-            alt={nameOf(path)}
-            style={size}
-            onLoad={(event) => setNatural({ width: event.currentTarget.naturalWidth, height: event.currentTarget.naturalHeight })}
-            onError={() => setFailed(true)}
-            onDblClick={() => setZoom(zoom === 'fit' ? 1 : 'fit')}
-          />
+          drawn && (
+            <img
+              ref={picture}
+              class="picture-stage-picture"
+              src={drawn.address}
+              data-path={path}
+              alt={nameOf(path)}
+              style={size}
+              onLoad={(event) => setNatural({ width: event.currentTarget.naturalWidth, height: event.currentTarget.naturalHeight })}
+              onDblClick={() => setZoom(zoom === 'fit' ? 1 : 'fit')}
+            />
+          )
         )}
       </div>
     </div>
