@@ -183,3 +183,52 @@ async fn a_behaviour_under_a_name_that_ships_is_refused_at_a_version_that_ships_
     assert_eq!(kept.find_for(Some("till"), "std/review", None).unwrap().meta().version, factory.version);
     assert!(said(&journal, "blueprint.loaded").await.len() == 1, "nothing refused was kept");
 }
+
+/// Whoever hears that a version is current (a test, the runner, a person's
+/// page) and asks for it at once is given that version, never the one
+/// before: what is held of the rows is changed before anybody is told.
+#[tokio::test]
+async fn whoever_is_told_a_version_is_current_or_taken_away_finds_it_so_at_once() {
+    let journal = journal().await;
+    let kept = Arc::new(Kept::open(journal.clone(), Arc::new(Loader::new())).await.unwrap());
+    let who = Principal::system();
+    let first = kept.load_in(loading(REVIEW_JS, &who, Some("shop"))).await.unwrap();
+    let mut heard = journal.follow_every(journal.now(), "blueprint.current,blueprint.removed");
+
+    // Loaded again, changed, by another task.
+    let again = {
+        let kept = kept.clone();
+        tokio::spawn(async move {
+            let (changed, who) = (REVIEW_JS.replace("\"good\"", "\"fine\""), Principal::system());
+            kept.load_in(loading(&changed, &who, Some("shop"))).await.unwrap()
+        })
+    };
+    let told = heard.next().await.unwrap();
+    assert_eq!(told.topic, "blueprint.current");
+    let now = told.data["version"].as_str().map(str::to_string);
+    assert_ne!(now.as_deref(), Some(first.version.as_str()));
+    assert_eq!(kept.own_of("shop", "review"), now, "told it is current, it is not yet");
+    assert_eq!(again.await.unwrap().version, now.unwrap());
+
+    // Made current again, by another task.
+    let back = {
+        let (kept, version) = (kept.clone(), first.version.clone());
+        tokio::spawn(async move {
+            kept.make_current_in(Some("shop"), "review", &version, &Principal::system()).await
+        })
+    };
+    let told = heard.next().await.unwrap();
+    assert_eq!(told.data["version"], json!(first.version));
+    assert_eq!(kept.own_of("shop", "review").as_deref(), Some(first.version.as_str()));
+    back.await.unwrap().unwrap();
+
+    // Taken away, by another task.
+    let gone = {
+        let kept = kept.clone();
+        tokio::spawn(async move { kept.remove(Some("shop"), "review", &Principal::system()).await })
+    };
+    let told = heard.next().await.unwrap();
+    assert_eq!(told.topic, "blueprint.removed");
+    assert_eq!(kept.own_of("shop", "review"), None, "told it is taken away, it is there still");
+    gone.await.unwrap().unwrap();
+}
