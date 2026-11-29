@@ -39,9 +39,9 @@ fn beside(project: &Value, bare: bool) -> String {
         lines
             .push_str(&format!("\nIt has a library, its documents as pages (`{cli} record list {id} docs`)"));
     }
-    if set_up["features"].is_string() {
+    if set_up["ab"].is_string() {
         lines.push_str(&format!(
-            "\nIt has features, for work bigger than a card and for cards put in order together (`{cli} record list {id} features`)"
+            "\nIt has A/B testing, a card worked several ways at once (`{cli} record list {id} contests`)"
         ));
     }
     if set_up["environments"].is_string() {

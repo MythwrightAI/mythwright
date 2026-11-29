@@ -14,7 +14,9 @@
 //! something else. A field of a name the table has already, whoever made
 //! it, is left as it is, but for one thing: a list of words its
 //! declaration now says names records (a card's `after`, once words
-//! and now the cards it waits on) is made to name them where every word
+//! and now the cards it waits on; and words of one, a card's `part_of`,
+//! once a feature's id and now the card it is part of) is made to name
+//! them where every word
 //! its rows hold is the id of one, so that what was written goes on
 //! meaning what it meant and is followed to what it names. Nothing a
 //! row holds is changed for that.
@@ -106,8 +108,7 @@ impl Collections {
             false => lacking_rules(&worded, &said_so),
         };
         let listed = |field: &Field| {
-            field.kind == "records"
-                && written.iter().any(|kept| kept.name == field.name && kept.kind == "list" && !kept.added)
+            written.iter().any(|kept| kept.name == field.name && once_words(kept, &field.kind) && !kept.added)
         };
         let mut retyped = Vec::new();
         let mut kept = Vec::new();
@@ -164,9 +165,13 @@ impl Collections {
             let mut retyped_now = Vec::new();
             for declared in retyped {
                 let found = fields.iter_mut().find(|kept| kept.name == declared.name);
-                if let Some(field) = found.filter(|kept| kept.kind == "list" && !kept.added) {
+                if let Some(field) = found.filter(|kept| once_words(kept, &declared.kind) && !kept.added) {
                     field.kind = declared.kind;
                     field.of = declared.of;
+                    // What names a record is news of it when it changes,
+                    // as its declaration says: words a behaviour kept for
+                    // itself were not.
+                    field.quiet = declared.quiet;
                     retyped_now.push(declared.name);
                 }
             }
@@ -208,6 +213,14 @@ impl Collections {
         grown.kept = kept;
         Ok(grown)
     }
+}
+
+/// Whether `kept` holds words of the kind that a field naming records
+/// as `now` was declared before it named them: a list of words of
+/// several (`records`, a card's `after`), and words of one (`record`, a
+/// card's `part_of`, once the feature it came of).
+fn once_words(kept: &Field, now: &str) -> bool {
+    matches!((kept.kind.as_str(), now), ("list", "records") | ("text", "record"))
 }
 
 /// The rules of `declared` that `held` has none of for the same event.

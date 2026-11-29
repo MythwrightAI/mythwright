@@ -147,14 +147,14 @@ fn keys(played: &[(String, Value)]) -> Vec<&str> {
 fn each_is_found_by_its_name_and_the_version_after_its_texts_last() {
     let shipped = behaviours::shipped();
     for (name, version, stands) in [
-        ("std/board", "18", false),
+        ("std/board", "19", false),
         ("std/cards", "8", true),
-        ("std/fleet", "34", false),
+        ("std/fleet", "35", false),
         ("std/arrangement", "22", false),
         ("std/pool", "10", true),
         ("std/role", "7", false),
         ("std/agent", "3", false),
-        ("std/project", "3", false),
+        ("std/project", "4", false),
     ] {
         let found = shipped.find(name, None).unwrap();
         let meta = found.meta();
@@ -484,13 +484,25 @@ fn a_row_the_fleet_could_not_take_is_said_where_it_reports_with_which_row_it_was
 }
 
 #[test]
-fn a_board_is_its_table_and_one_thing_that_looks_after_its_cards() {
+fn a_board_is_its_table_its_kinds_and_one_thing_that_looks_after_its_cards() {
     let (played, end) =
         asked("std/board", "", Value::Null).played(&[("board", json!({ "store": "local", "at": "" }))]);
-    assert_eq!(keys(&played), ["board collection.ensure", "cards start"]);
-    assert_eq!(played[0].1["fields"]["status"]["of"], json!(["backlog", "ready", "doing", "review", "done"]));
     assert_eq!(
-        played[1].1,
+        keys(&played),
+        ["kinds collection.ensure", "board collection.ensure", "kinds_given rows.defaults", "cards start"]
+    );
+    // The kinds first, beside the board, since a card's kind names one of them.
+    assert_eq!((&played[0].1["name"], &played[0].1["beside"]), (&json!("kinds"), &json!("board")));
+    assert_eq!(played[1].1["fields"]["status"]["of"], json!(["backlog", "ready", "doing", "review", "done"]));
+    assert_eq!(played[1].1["fields"]["kind"], json!({ "type": "record", "of": "kinds" }));
+    assert_eq!(played[1].1["fields"]["part_of"], json!({ "type": "record", "of": "board" }));
+    // Given the kinds that ship, each known by the word it ships as.
+    let given: Vec<&str> =
+        played[2].1["rows"].as_array().unwrap().iter().map(|row| row["shipped"].as_str().unwrap()).collect();
+    assert_eq!(given, ["feature", "task", "bug", "issue"]);
+    assert_eq!(played[2].1["collection"], "kinds");
+    assert_eq!(
+        played[3].1,
         json!({ "blueprint": "std/cards", "as": "cards", "with": { "project": "shop" } })
     );
     assert_eq!(end["said"]["store"], "local");

@@ -82,7 +82,7 @@ async fn the_first_run_story_from_a_terminal() {
     // The fleet that ships, and what it keeps: its roles, and the pools that say how many cards are worked
     // and reviewed at once.
     let alive = rig.run(&["instances"]).await.ok();
-    for one in ["std/fleet@34", "std/arrangement@22", "std/role@7", "std/working@19", "std/pool@10"] {
+    for one in ["std/fleet@35", "std/arrangement@22", "std/role@7", "std/working@19", "std/pool@10"] {
         assert!(
             alive.lines().any(|line| line.contains(&format!("  {one} ")) && line.contains("active")),
             "{alive}"
@@ -103,7 +103,7 @@ async fn the_first_run_story_from_a_terminal() {
     // it was is on the message for whoever asks for all of it.
     let all = rig.run(&["read", "riverside-shop", "--json"]).await.ok();
     assert!(
-        all.contains("\"blueprint\": \"std/fleet@34\"") && all.contains("\"author\": \"bot:conductor\""),
+        all.contains("\"blueprint\": \"std/fleet@35\"") && all.contains("\"author\": \"bot:conductor\""),
         "{all}"
     );
     let speaker = rig.run(&["channel", "speaker"]).await.ok();
@@ -614,18 +614,18 @@ async fn a_project_is_added_without_what_it_is_told_to_leave_out_and_what_goes_w
     assert!(!rig.run(&["project", "list"]).await.ok().contains("other"));
 
     // What a project is not given unless it is asked for is asked for by name.
-    let made = rig.run(&["project", "create", "Works", "--with", "features"]).await.ok();
+    let made = rig.run(&["project", "create", "Works", "--with", "ab"]).await.ok();
     assert!(made.contains(&format!("It has a board (`{cli} board works`) and a fleet")), "{made}");
     assert!(
         made.contains(&format!(
-            "It has features, for work bigger than a card and for cards put in order together (`{cli} record list works features`)"
+            "It has A/B testing, a card worked several ways at once (`{cli} record list works contests`)"
         )),
         "{made}"
     );
     // Without what they need they are left out, saying why.
-    let made = rig.run(&["project", "create", "Lone", "--with", "features", "--without", "fleet"]).await.ok();
+    let made = rig.run(&["project", "create", "Lone", "--with", "ab", "--without", "fleet"]).await.ok();
     assert!(
-        made.contains("`lone` was not given features: a feature is planned by one of the fleet"),
+        made.contains("`lone` was not given A/B testing: a test's contenders are the fleet's agents"),
         "{made}"
     );
     let wrong = rig.run(&["project", "create", "Other", "--with", "garden"]).await;
@@ -650,7 +650,7 @@ async fn a_project_is_added_without_what_it_is_told_to_leave_out_and_what_goes_w
         "board ",
         "fleet ",
         "docs ",
-        "features ",
+        "ab ",
         "project forget <project>",
     ] {
         assert!(help.contains(word), "`{word}` in: {help}");

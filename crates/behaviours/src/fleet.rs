@@ -21,7 +21,7 @@ use crate::stepped::{Did, Stands, Steps, ended, one_of, shown, takes};
 use crate::tables;
 
 pub const NAME: &str = "std/fleet";
-pub const VERSION: &str = "34";
+pub const VERSION: &str = "35";
 
 fn heard_by() -> Vec<Handler> {
     let project = || json!({ "project": "${params.project}" });
@@ -102,6 +102,16 @@ pub fn behaviour() -> Stands {
         ..Meta::default()
     };
     Stands { meta, next }
+}
+
+/// The same under the version before it, whose architect was first told
+/// to put cards in order by a feature that gathers them, which projects
+/// no longer have: a fleet applied under it goes on under what it is now,
+/// and its rows keep their words.
+pub fn was() -> Stands {
+    let mut was = behaviour();
+    was.meta.version = "34".into();
+    was
 }
 
 /// What is next for `view`.

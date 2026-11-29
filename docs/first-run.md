@@ -380,61 +380,39 @@ gives its row a program that can work (step 7). The comparison is real
 all the same: give the rows their `adapter`, put the cards back in
 *ready*, and they are worked under the ways they were given.
 
-## 10. Cards put in order together
+## 10. Cards that are part of another
 
-Some cards are single pieces of work. Others belong together, were
-written up one at a time, and nobody has yet said which has to be done
-before which. A **feature** gathers cards that are on the board already
-and has one of the fleet plan them: what order they go in, which can be
-done side by side, and what else is needed. Nothing is put in order on
-an agent's word: you read its plan and accept it, or say on it what
-should be otherwise.
+Some cards are single pieces of work. Others belong together: a feature
+that takes several cards, a bug found while building it. Any card can be
+part of another (its **Part of**, chosen in its form by the other card's
+title), and a card others are part of says how far they have come ("1 of
+2 done", by the board's last column). What a card is, is its **kind**,
+one of the board's own: a new board has Feature, Task, Bug and Issue,
+and the board's gear (**Kinds**) adds others, calls them something else
+or takes them away. Nothing is done differently for any kind.
 
-A project is given features where it is asked for (`mw project create
-shop --with features`), or afterwards: from its board's page in the
-client (the gear at the right of its head, **Features**), or by hand, as
-here. Then three cards that
-carry a label, and a feature that gathers every card with that label:
+Here a card of kind Feature, three cards that are part of it, and the
+last waiting on the other two:
 
 ```sh
-mw apply std/features --project shop --param project=shop --param channel=shop
-mw board add shop "The till" --label opening
-mw board add shop "The shelves" --label opening
-mw board add shop "The opening day" --label opening
-mw record add shop features title="Open the shop" status=backlog labelled=opening
-mw record list shop features                    # its plan, once it is in `planned`
-mw record set shop-features-1 status=building   # accepted
-mw record list shop board                       # each card says what it waits on (`after`) and what it is part of
+mw board add shop "Open the shop" --field kind=Feature
+mw board add shop "The till" --field part_of=shop-1
+mw board add shop "The shelves" --field part_of=shop-1
+mw board add shop "The opening day" --field part_of=shop-1 --field after=shop-2,shop-3
+mw board parts shop-1                           # its parts, and how many are done
+mw board kinds shop                             # the board's kinds
 ```
 
-The feature is put to the fleet's architect, which is shown the three
-cards as they stand and says how they would be done; its plan ends with
-its tickets, where a ticket is one of those cards or a new one, each
-saying which it waits on. With a plan the feature waits in `planned`
-(the project's channel says so). To have it planned again, say on it what
-should be otherwise (`mw record comment shop-features-1 ...`).
+On the board's page the cards can be held to a kind or to what they are
+part of, and gathered into a band for each card others are part of
+(**Layout**, *Group by* Part of); the Order view lays them out by what
+waits on what.
 
-Moved to `building` by somebody who may change cards, the plan is taken:
-each card says what it waits on and that it is a piece of the feature,
-new cards are added for whatever else the plan lists, and they are made
-ready. Those that wait on nothing of each other are worked side by side,
-by as many as the fleet has to work them; one that waits is begun when
-what it waits on is done, and says meanwhile what that is. A plan that
-does not fit the board (it names a card it was not given, or has two
-cards each wait on the other) is not half taken: the feature goes back to
-`planned`, and its history says why.
-
-Cards can be named outright in place of a label (`gathers=shop-1,shop-2`),
-and in the client a feature is a row of the project's `features` like any
-other. An agent that moves a feature on has accepted nothing: that is a
-person's, unless the project's features were applied saying `accepts:
-anyone`. The architect can be asked for all of this in the project's
-channel, in ordinary words: it adds the feature, and leaves accepting to
-you.
-
-On the built-in assistant, which needs no model, the feature gathers its
-cards and stays in `backlog`: planning it takes an agent that can, which
-is an agent package (step 2).
+A card can also be planned into cards by asking an agent on it: say on
+the card `@shop-architect-1 plan this into cards`, and the agent may add
+cards that are part of it and wait on one another, each said in its
+history as the agent's. On the built-in assistant, which needs no model,
+nothing is planned: that takes an agent package (step 2).
 
 ## Things to try next
 

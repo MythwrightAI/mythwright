@@ -222,7 +222,7 @@ async fn a_table_that_sits_beside_the_board_is_read_and_written_by_whoever_read_
     let mut names: Vec<&str> =
         tables["collections"].as_array().unwrap().iter().map(|one| one["name"].as_str().unwrap()).collect();
     names.sort_unstable();
-    assert_eq!(names, ["apart", "beside", "board"], "{tables}");
+    assert_eq!(names, ["apart", "beside", "board", "kinds"], "{tables}");
 }
 
 #[tokio::test]

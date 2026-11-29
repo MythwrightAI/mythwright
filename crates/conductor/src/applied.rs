@@ -40,4 +40,12 @@ impl Engine {
     pub async fn stop_withdrawn(&self, id: &str) -> Result<()> {
         self.stop_as(id, "withdrawn").await
     }
+
+    /// Stops an instance of a blueprint that is retired: one that still
+    /// ships so that what began under it can be taken up, and is no
+    /// longer run once what it kept has been carried to what stands in
+    /// its place. Said as `retired`.
+    pub async fn stop_retired(&self, id: &str) -> Result<()> {
+        self.stop_as(id, "retired").await
+    }
 }

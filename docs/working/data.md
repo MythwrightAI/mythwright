@@ -264,12 +264,13 @@ record, or anything that deletes.
   whoever wrote it, stays as written (`worded` of `collection.grown`). A
   rule given speaks from then on: the keeper of histories reads the tables
   again on `collection.grown` and goes back over nothing, and a line
-  already written keeps its words. One thing is changed of what it has: a list of
-  words it declared that the behaviour now declares a relation
-  (`records`; a card's `after` and `fixes`) is made one where every word
-  its rows hold is written as an id of what it names, keeping every value
-  (`retyped` of `collection.grown`); otherwise it stays a list and that is
-  said once. The fields, `collection.grown` and a note owed
+  already written keeps its words. One thing is changed of what it has: words it
+  declared that the behaviour now declares a relation (a list as
+  `records`, a card's `after` and `fixes`; a text as `record`, a card's
+  `part_of`) is made one where every word its rows hold is written as an
+  id of what it names, keeping every value and taking what the
+  declaration says of being `quiet` (`retyped` of `collection.grown`);
+  otherwise it stays as it was and that is said once. The fields, `collection.grown` and a note owed
   to the project (`studio::grown::OWED`) are one write; the note is said
   in the project's channel and taken away, and a start stopped between the
   two says it at the next. A field newly needed over rows that have none,

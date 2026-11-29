@@ -79,7 +79,41 @@ pub async fn held_by(
     pairs: &[&str],
     was: Option<&Value>,
 ) -> Result<Map<String, Value>, String> {
-    said(pairs, &fields_of(client, project, collection).await?, was)
+    let fields = fields_of(client, project, collection).await?;
+    let mut given = said(pairs, &fields, was)?;
+    named_by_title(client, project, &fields, &mut given).await?;
+    Ok(given)
+}
+
+/// A field that names one record (`record`) given what the record is
+/// called, and not its id, given its id: `kind=Bug` is the board's kind
+/// called Bug. What names nothing by either is sent as it was written,
+/// and the daemon says why it names nothing.
+async fn named_by_title(
+    client: &Client,
+    project: &str,
+    fields: &[Value],
+    given: &mut Map<String, Value>,
+) -> Result<(), String> {
+    for field in fields.iter().filter(|field| field["kind"] == "record") {
+        let (name, of) = (text(field, "name"), field["of"][0].as_str().unwrap_or_default());
+        let Some(Value::String(said)) = given.get(name) else { continue };
+        let looks_like_id =
+            said.starts_with(&format!("{project}-")) && said.ends_with(|end: char| end.is_ascii_digit());
+        if said.trim().is_empty() || looks_like_id {
+            continue;
+        }
+        let path = format!("/api/collections/{}/{}/records", encode(project), encode(of));
+        let records = client.get(&path).await?;
+        let wanted = said.trim().to_lowercase();
+        let found = list(&records["records"]).iter().find(|record| {
+            record["data"]["title"].as_str().is_some_and(|title| title.trim().to_lowercase() == wanted)
+        });
+        if let Some(id) = found.and_then(|record| record["id"].as_str()) {
+            given.insert(name.to_string(), json!(id));
+        }
+    }
+    Ok(())
 }
 
 /// The things a list is written as after `=`: the words between commas.

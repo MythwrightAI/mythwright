@@ -52,9 +52,9 @@ pub const KINDS: &[Kind] = &[
     Kind {
         name: "board",
         folder: "boards",
-        tables: &["stages", "segments", "actions", "tells", "chain"],
-        about: "How work goes on the project's board: its columns, what is done with a card in each, what \
-                more is done with it, what is pressed on it, and who is told.",
+        tables: &["kinds", "stages", "segments", "actions", "tells", "chain"],
+        about: "How work goes on the project's board: its columns, the kinds its cards may be, what is done \
+                with a card in each column, what more is done with it, what is pressed on it, and who is told.",
         columns: true,
     },
     Kind {

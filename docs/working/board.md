@@ -4,7 +4,7 @@ This file covers what a card is and what happens to it outside the work a
 fleet does: what a card can do beyond being moved (`std/cards`), why
 nothing runs for an idle card, how a card's row and its events are kept in
 step, the `moved` field, buttons pressed on a card, sending a card back,
-what a card cost, assignees, features, pools, packages that bring in work
+what a card cost, assignees, kinds and parts, pools, packages that bring in work
 from a service, and the examples that ship. Read it before changing
 `std/cards`, `std/board`, the board in `studio`, or anything that moves,
 presses or counts a card. How the fleet works cards (stages, rounds,
@@ -466,60 +466,85 @@ reviews, segments and its tables) is in `fleet.md`.
     `muted`, from `studio::named::notified`).
 - Tests: the API suite's `membered.rs`; the client check `cardmembers.mjs`.
 
-## Features
+## Kinds and parts
 
-- A feature is a record of a project's `features` and an instance of
-  `std/feature` (a card has no instance): bigger work with its own
-  pipeline that ends as cards on the project's board (`part_of`, `after`).
-  A second board is a table with a board view (`ui/src/views/laid.tsx`).
-  Nothing in the daemon knows a feature, and nothing must.
-- A feature may gather cards already on the board (`gathers`, or
-  `labelled`, which the round writes into `gathers` until it has a plan),
-  and a ticket of its plan may be one of them (`card`, its id). Three
-  blocks decide this, knowing no feature or card (`deciding::gathered`:
-  `tickets.named`, `tickets.fit`, `tickets.placed`): what a planner is
-  shown, whether a plan fits, and what each card then waits on.
-- A plan is checked against the board before anything is written and is
-  taken whole or not at all. Something new a plan may say of a card is a
-  case of `fit` first, never a step that writes before `fits` answers. An
-  existing card gets `after` and `part_of` and nothing else; it is made
-  ready only if not begun (`ready` of `tickets.placed`), never moved back.
-- **A plan is accepted by being moved on, and that is checked of whoever
-  moved it**, not whoever applied the features: what changing a card takes
-  (`actor.holds`, `board:write`), and, unless the features say
-  `accepts: anyone`, that they are a person (`who: person`).
-- Whether a record was moved on is read from the event (`chose` of
-  `record.updated`: what each changed choice now says), never from where
-  the record is when the handler hears. A handler acting on a flag being
-  ticked uses `flags` likewise. Both are built in one place (`now_says` in
-  `studio`'s `records.rs`) for both ways a record change is emitted (a
-  record changed, a document written through the daemon); something new
-  that emits `record.updated` calls it. A document changed on disk by a
-  program emits no `record.*`.
-- A field its table marks `said` (`studio::fieldsaid`) is carried in every
-  event about a record of that table, under `fields` of the event's data,
-  as the record holds it then. It is added in one place every such event
-  passes through (`Say::carrying`, called where a record is written,
-  removed and restored: `Collections::save_also`, `remove_saying`,
-  `trash_saying`, and by direct journal emits), and the event then needs
-  what reading the table needs. `quiet` or guarded fields are refused the
-  word, long text is cut at `fieldsaid::MOST`. `for:` names such a field by
-  path (`fields.sprint`, `blueprint::address::at`). Something new that
-  emits about a record goes through `carrying`.
-- A plan is taken up by its own handler (`taken`, on `feature.moved_on`),
-  asked for again when the daemon was away during somebody's move
-  (`started`, while `mover` is kept and nothing is accepted). A second run
-  finds what the first made by title among the feature's parts and makes
-  nothing twice. Acceptance is recorded only once the cards match the plan
-  (`settled`), and nothing after that step is unsafe to repeat. A step
-  added to `taken` before `settled` must be idempotent or be found again as
-  a card is (`crates/api/tests/suite/featured.rs` stops the daemon at four
-  places).
-- What a shipped fleet's architect is told (`told` of its row, set when
-  the fleet's rows are first filled) says how to order cards already
-  there: add a feature that gathers them and move nothing on. Rows filled
-  earlier keep their words; nothing rewrites a row. The command line's
-  `written.rs` checks a stand-in program following those words.
+- **A board's kinds are rows of a table beside it** (`kinds`, declared by
+  `std/board` 19 before the board: `title`, `colour`, `icon`, and `shipped`,
+  the word a row that ships is known by, quiet and hidden). They are
+  settings of the board: changed as any rows are (the client's **Kinds**
+  on the board's gear, `views/kindset.tsx`; its own table under *Its
+  tables*; `mw board kinds`), and said in the board's settings file
+  (`settings::file::KINDS`, `[[kinds]]`). A card's `kind` is a `record` of
+  `kinds`, empty allowed. **Nothing in the daemon or the client treats a
+  kind specially**: a kind is what the board's people make of it, and
+  nothing enforces a kind against what a card is part of.
+- **The kinds that ship are given once** (`rows.defaults`,
+  `studio::defaults`, generic over any table): what a table has had of
+  them is kept by project and table in the project's journal
+  (`rows.defaults`, which a copy keeps): `seen`, `given`, `declined`. A
+  table with nothing kept is given all of them, once (a board made now:
+  Feature, Task, Bug, Issue, `behaviours::board::kinds`); a table with
+  something kept is given none of them again, by an apply or a start, so
+  one taken away or renamed stays so. What this version ships and the
+  table never saw is offered (`offered.new`: "This version adds a kind,
+  Epic. Add it?"), and so is one it was given and holds no more, by its
+  `shipped` word or its title (`offered.back`: "Bug was a default and you
+  removed it. Restore?"); taken by one press or `mw board kinds take`, or
+  turned down (`decline`), after which it is offered no more. Something
+  new that ships rows for a table its people then own goes through
+  `rows.defaults`, never `rows.start`, which gives a row again once it is
+  gone.
+- **A board made before kinds is given none** (`setup::kinds`, as the
+  daemon starts, before the board is grown): its kinds table is declared
+  empty and said to have had none, so all four are offered. A board people
+  have used for a while gaining four kinds by itself would be given what
+  nobody asked for; an offer is not.
+- **A card is part of another by its `part_of`**, a `record` of the board
+  (`std/board` 19): any card of the same board, checked as any relation.
+  A board made while it was words (a feature's id) is made to name its
+  card by the grow step's retyping (`Collections::grow`: words of one,
+  `text`, that its behaviour now declares a `record`, where every word is
+  an id; the field's `quiet` is then what is declared), once its features
+  were carried (below). What a card is part of and its parts, with how
+  many are in the board's last column, is `Board::parts`
+  (`GET /api/board/items/{id}/parts`, `mw board parts`), its parts read by
+  what names it (`Collections::naming`), never by reading the board into
+  memory. The client works the same out of the board it has read
+  (`ui/src/kinds.ts`: `partsOf`, `progressSaid`), and draws it on a
+  card's face and in its form (`views/cardkind.tsx`).
+- The board is held to a kind or a parent, and gathered by parent into
+  bands (swimlanes), as any view is (`only`, `group`; `holdable` and
+  `groupable` in `ui/src/ordered.ts` offer a `record` field, of another
+  table or, where two cards share one, of its own); the Order view keeps
+  gathering by `part_of`.
+- **Features are retired.** A feature was a record of a project's
+  `features` with an instance of `std/feature`; as the daemon starts, each
+  is carried into a card of the board (`setup::featured`): of kind Feature
+  (the board's kind called so, or the one that ships, taken and said where
+  it has none: `featured::kinded`, after the board is grown), in the
+  board's first column or, where the feature was done, its last; the cards
+  that named it, it made or gathered are made part of the card, and a
+  segment of the fleet's that went by the feature goes by the card. The
+  card says what it was carried from, with its plan, and whether what ran
+  it was stopped (`stop_retired`, `why: retired`). Each feature is carried
+  once, the card found again by what its adding said (`doing: carried
+  <feature>` of `board.item.created`) where a start stopped between; the
+  project's channel is told once; the `features` table is left as it was.
+  `std/features`, `std/feature` and `std/feature-round` still ship, so an
+  instance from before is taken up and stopped; nothing offers them.
+- **Planning is a conversation on a card**: an agent asked on a card
+  (`@shop-architect-1 plan this into cards`) is told it may add cards that
+  are part of it and wait on others (`card/acts.md`, one line), and does so
+  with `mw board add … --field part_of=<card> --field after=<card>`.
+  `crates/cli/tests/suite/written.rs` plays a stand-in that does.
+- The versions: `std/board` 19 declares the kinds and the two relations
+  (16, 17 and 18 stay registered, answered by what it is now, what they lack
+  given as the daemon starts); `std/fleet` 35 tells a new fleet's architect
+  nothing of features (34 stays; rows filled earlier keep their words);
+  `std/project` 4 offers no features (3 stays). Checked by the API suite's
+  `kinded.rs` (kinds, defaults remembered and offered, parts, views, and
+  features carried from a board left as an earlier version made it) and
+  `ui/scripts/kinds.mjs`.
 
 ## Pools
 

@@ -1,7 +1,7 @@
 //! What a new project may start with: a board, which is where work is
 //! written up; a fleet, which is where it is said who works it; a
-//! library, its documents as pages; and, asked for, its features, its
-//! card times, A/B tests, its pipelines and its environments.
+//! library, its documents as pages; and, asked for, its card times, its
+//! A/B tests, its pipelines and its environments.
 //!
 //! None of it is listed here. Setting a project up is a behaviour,
 //! `std/project`, applied for the project as whoever adds it, and what it
@@ -53,9 +53,19 @@ pub fn shipped(_engine: &Engine) -> Vec<Row> {
 /// it does not.
 pub async fn the_usual(engine: &Engine) -> Result<Vec<Row>> {
     match one(engine.journal(), DEFAULT).await? {
-        Some(kept) => Ok(kept.rows),
+        Some(kept) => Ok(unretired(kept.rows)),
         None => Ok(shipped(engine)),
     }
+}
+
+/// What is no longer given a project, by the behaviour that gave it: a
+/// project's features, which are cards of its board now. A setup a
+/// factory kept with a row of one offers it no more.
+pub const RETIRED: &[&str] = &["std/features"];
+
+/// `rows` without those of what is retired.
+fn unretired(rows: Vec<Row>) -> Vec<Row> {
+    rows.into_iter().filter(|row| !RETIRED.contains(&row.behaviour.as_str())).collect()
 }
 
 /// The rows of the setup called `name`: the factory's default, or one it
@@ -65,7 +75,7 @@ pub async fn of_setup(engine: &Engine, name: &str) -> Result<Vec<Row>> {
         return the_usual(engine).await;
     }
     match one(engine.journal(), name).await? {
-        Some(kept) => Ok(kept.rows),
+        Some(kept) => Ok(unretired(kept.rows)),
         None => {
             let kept = crate::setups::saved(engine.journal()).await?;
             let names: Vec<String> =

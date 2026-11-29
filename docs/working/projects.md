@@ -118,9 +118,11 @@ environment holds.
   it is back. Its rows are what the project starts with.
 - Each row is a blueprint (one that ships, a package's, or somebody's own) and
   what it is handed. The shipped default is that behaviour's own `rows`
-  (`usual::shipped`): a board, a fleet, a library, and features, card times,
-  A/B tests, pipelines and environments, the last five given only where asked
-  for. A new factory's new project runs no text at all (`setups.rs`,
+  (`usual::shipped`): a board, a fleet, a library, and card times, A/B
+  tests, pipelines, environments and flags, the last five given only where
+  asked for. Features are no longer a row: they are cards of the board
+  (`board.md`, *Kinds and parts*), and a row of a retired behaviour a
+  factory kept in a setup of its own is left out (`usual::RETIRED`). A new factory's new project runs no text at all (`setups.rs`,
   `simulated::made`). A row has: a name; what it is called where a person chooses it (Board,
   Fleet, Docs: `title`); how it is said in a sentence (`said`); a description;
   its blueprint or behaviour; whether it is on unless said; what it cannot be had without;
@@ -207,11 +209,11 @@ environment holds.
 - The client is handed the rows (`project_starts` of `/api/meta`) and draws a
   switch for each. Each row says where it is offered (`offered`): `adding`, in
   the dialog that adds a project (`offeredAt` in `ui/src/starts.ts`), or the
-  name of something it needs, on whose page it is offered (features: `board`,
+  name of something it needs, on whose page it is offered (A/B testing: `board`,
   a gear menu line on the board's page, `startLines` in
   `ui/src/views/starts.tsx`).
 - `offered` only decides where a switch is drawn. By name, any row can be
-  given while adding (`--with features`, `set_up`) or to an existing project
+  given while adding (`--with ab`, `set_up`) or to an existing project
   (`POST /api/projects/{id}/starts` with `names`, `usual::give_later`): the
   same asking of the same blueprints as the caller, refused whole without
   `blueprints:run` (checked before anything about the project is revealed),
@@ -224,7 +226,7 @@ environment holds.
 - While a start is being given it is asked for once (`giving` in
   `starts.tsx`); on, it is closed; lacking what it needs, closed with why; for
   somebody who may not apply, no line while off and a sentence while on.
-  Checked by `ui/scripts/features.mjs`.
+  Checked by `ui/scripts/gearswitch.mjs`.
 - Something new a project starts with is a row of `std/project` and nothing in
   the client; something new offered on a page is that page handing its head
   `startLines`.

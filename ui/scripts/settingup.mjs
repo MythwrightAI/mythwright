@@ -105,7 +105,7 @@ try {
   }
   // What each is set up with is its blueprint's own settings, less what it is told of the project.
   const labels = async (title) => settings(title).locator('.comparing-label').evaluateAll((all) => all.map((one) => one.firstChild.textContent.trim()));
-  expect(`the board's settings, got ${(await labels('Board')).join(', ')}`, (await labels('Board')).join() === 'columns,store,database');
+  expect(`the board's settings, got ${(await labels('Board')).join(', ')}`, (await labels('Board')).join() === 'columns,store,database,kinds');
   expect(`the fleet's settings, got ${(await labels('Fleet')).join(', ')}`, (await labels('Fleet')).join() === 'planned,review,proposal,push,fetch,base,remote,key,agents,stages');
   expect(`the library's setting, got ${(await labels('Docs')).join(', ')}`, (await labels('Docs')).join() === 'folder');
   expect(`the environments' setting, got ${(await labels('Environments')).join(', ')}`, (await labels('Environments')).join() === 'names');
@@ -272,7 +272,7 @@ try {
   await third.getByRole('group', { name: 'Saving the table', exact: true }).getByRole('button', { name: 'Save', exact: true }).click();
   await third.getByRole('group', { name: 'Saving the table', exact: true }).waitFor({ state: 'detached' });
   const usual = (await asked('/api/setups')).usual.map((row) => `${row.name}${row.on ? '' : ' off'}`);
-  expect(`the default to be the table as it was saved, got ${usual.join(', ')}`, usual.join() === 'board,fleet,docs off,features off,timed off,ab off,pipelines off,environments off,flags off,mockups');
+  expect(`the default to be the table as it was saved, got ${usual.join(', ')}`, usual.join() === 'board,fleet,docs off,timed off,ab off,pipelines off,environments off,flags off,mockups');
   await third.getByRole('button', { name: 'Cancel', exact: true }).click();
   await third.waitFor({ state: 'detached' });
 

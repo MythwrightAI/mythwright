@@ -40,6 +40,26 @@ pub(crate) fn project_of(cx: &ActionCx, args: &Fields) -> Result<String, ActionE
         .ok_or_else(|| ActionError::new("which project? give `project`, or apply this blueprint within one"))
 }
 
+/// A table as `collection.ensure` is asked to declare it, by `behaviour`.
+pub fn declared(args: &Fields, behaviour: &str) -> kernel::Result<crate::collections::Spec> {
+    let fields = args.get("fields").cloned().unwrap_or(Value::Null);
+    let views = args.get("views").cloned().unwrap_or(Value::Null);
+    Ok(crate::collections::Spec::read(&fields, &views, text(args, "store").as_deref())?
+        .kept_at(text(args, "at").as_deref())
+        .modelled(text(args, "model").as_deref())
+        .taking(text(args, "takes").as_deref())?
+        .read_by(text(args, "reads").as_deref())?
+        .steering(text(args, "steers").as_deref())
+        .sitting(text(args, "beside").as_deref(), text(args, "about").as_deref())?
+        .grouped(args.get("groups").unwrap_or(&Value::Null))?
+        .by_hand(args.get("by_hand").unwrap_or(&Value::Null))?
+        .titled(text(args, "title").as_deref())?
+        .described(text(args, "description").as_deref())?
+        .with_history(args.get("history").unwrap_or(&Value::Null))?
+        .anew(args.get("anew").and_then(Value::as_bool).unwrap_or(false))
+        .declared_by(behaviour))
+}
+
 /// What `wrote` of an action that adds is.
 const WROTE: &str = "the agent whose work it is added from, as an actor (`agent:<name>`), where that is known from what is written: its history says so beside this blueprint. Anything else, or nothing, says nobody";
 
@@ -76,6 +96,7 @@ pub(crate) fn register(registry: &mut Registry, studio: &Studio) {
 fn kept(registry: &mut Registry, studio: &Studio) {
     crate::rows::register(registry, studio);
     crate::first::register(registry, studio);
+    crate::defaults::register(registry, studio);
     talk::answered::register(registry);
     crate::cards::register(registry, studio);
     crate::pressed::register(registry, studio);
@@ -175,22 +196,7 @@ fn kept(registry: &mut Registry, studio: &Studio) {
         |studio, cx, args| async move {
             let project = project_of(&cx, &args)?;
             let name = text(&args, "name").unwrap_or_default();
-            let fields = args.get("fields").cloned().unwrap_or(Value::Null);
-            let views = args.get("views").cloned().unwrap_or(Value::Null);
-            let spec = crate::collections::Spec::read(&fields, &views, text(&args, "store").as_deref())?
-                .kept_at(text(&args, "at").as_deref())
-                .modelled(text(&args, "model").as_deref())
-                .taking(text(&args, "takes").as_deref())?
-                .read_by(text(&args, "reads").as_deref())?
-                .steering(text(&args, "steers").as_deref())
-                .sitting(text(&args, "beside").as_deref(), text(&args, "about").as_deref())?
-                .grouped(args.get("groups").unwrap_or(&Value::Null))?
-                .by_hand(args.get("by_hand").unwrap_or(&Value::Null))?
-                .titled(text(&args, "title").as_deref())?
-                .described(text(&args, "description").as_deref())?
-                .with_history(args.get("history").unwrap_or(&Value::Null))?
-                .anew(args.get("anew").and_then(Value::as_bool).unwrap_or(false))
-                .declared_by(cx.behaviour());
+            let spec = declared(&args, cx.behaviour())?;
             let collection =
                 studio.collections.ensure(&project, &name, spec, Some(cx.instance()), cx.principal()).await?;
             // The instance whose behaviour said so is the one that has it.

@@ -806,7 +806,7 @@ mw record add shop segments title=Lint stage=plan order=15 does=std/run command=
 | `ends` | For a segment that asks an agent (`std/work`, `std/turn`): what each word it may end with comes to, as `done=on ask=asks`. For a council, what those who look come to together, as `passed=on failed=back` (`undecided=left` where it says nothing). Words, so writing one takes no more than writing the row. |
 | `yes`, `no` | For a council (`std/turn` with `seats`): the two words each who looks is offered and counted by, for the work and against it; `approve` and `send_back` if not said. Words, as `ends` is. |
 | `rounds` | How often its segment is given again at most before the card is left for a person; 2 if not said. |
-| `item`, `labelled`, `part_of` | Held to one card, to cards with a label, or to the cards of one feature. Of two rows at one order, the one held to more stands. |
+| `item`, `labelled`, `part_of` | Held to one card, to cards with a label, or to the cards that are part of one card. Of two rows at one order, the one held to more stands. |
 
 The rows are changes to the usual list, not the list. So a project with
 no row does exactly what it did:

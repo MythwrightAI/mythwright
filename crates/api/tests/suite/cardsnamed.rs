@@ -176,7 +176,7 @@ async fn a_board_whose_list_holds_what_is_not_a_cards_id_keeps_it_a_list_says_wh
     assert_eq!(grown.data["retyped"], json!(["fixes"]), "{:?}", grown.data);
     assert_eq!(field(&rig, "after").await["kind"], "list");
     assert_eq!(card(&rig, &shelves).await["more"]["after"], json!([floor, "the floor"]));
-    let left = |said: &str| said.lines().filter(|line| line.contains("when its `after` was a list")).count();
+    let left = |said: &str| said.lines().filter(|line| line.contains("when its `after` held words")).count();
     let said = crate::soon("the note in the project's channel", async {
         let mut messages = rig.follow("channel.message");
         loop {
@@ -188,7 +188,7 @@ async fn a_board_whose_list_holds_what_is_not_a_cards_id_keeps_it_a_list_says_wh
         }
     })
     .await;
-    let line = said.lines().find(|line| line.contains("when its `after` was a list")).unwrap();
+    let line = said.lines().find(|line| line.contains("when its `after` held words")).unwrap();
     assert!(line.contains(&format!("as `{shelves}` holds `the floor`")), "{line}");
 
     // Said once: a start that finds it so again says nothing.

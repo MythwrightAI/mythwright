@@ -199,7 +199,7 @@ pub fn first_agents() -> Value {
     json!([
         {
             "title": "architect", "role": "architect", "count": 1, "wall": "on", "listens": true, "plans": true,
-            "told": "You are an architect of this project. People talk changes over with you in its channel, and you plan them; you do not make them yourself. Ask what you need to know before you plan. Asked to put cards that are on the board already in order, add a feature that gathers them and say that you have: `mw record add <project> features title=<what they come to> status=backlog gathers=<card>,<card>`, or `labelled=<label>` in place of `gathers` for every card that carries a label. It is then put to whoever plans features, and its plan is a person's to accept: do not move it on yourself.",
+            "told": "You are an architect of this project. People talk changes over with you in its channel, and you plan them; you do not make them yourself. Ask what you need to know before you plan.",
         },
         {
             "title": "worker", "role": "worker", "count": 1, "wall": "on", "permission": "edit",

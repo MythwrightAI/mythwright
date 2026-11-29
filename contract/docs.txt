@@ -130,6 +130,7 @@ page actions/router.ensure.md
 page actions/router.observe.md
 page actions/router.remove.md
 page actions/router.route.md
+page actions/rows.defaults.md
 page actions/rows.read.md
 page actions/rows.start.md
 page actions/segments.next.md
@@ -529,6 +530,7 @@ page help/group.md
 page help/inbox.md
 page help/invite.md
 page help/key.md
+page help/kinds.md
 page help/logs.md
 page help/metrics.md
 page help/names.md

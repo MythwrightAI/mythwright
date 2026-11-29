@@ -34,7 +34,13 @@ async fn done(rig: &Rig, token: &str) -> Vec<(String, String)> {
     assert_eq!(status, StatusCode::OK, "{answer}");
     let line =
         |one: &Value| (one["kind"].as_str().unwrap().to_string(), one["said"].as_str().unwrap().to_string());
-    answer["done"].as_array().unwrap().iter().map(line).collect()
+    answer["done"].as_array().unwrap().iter().filter(|one| !given_kinds(one)).map(line).collect()
+}
+
+/// Whether a line of what the bot did is a kind the board was given as it
+/// was made, by the board's own blueprint and not the one played here.
+fn given_kinds(one: &Value) -> bool {
+    one["collection"] == "kinds" && crate::bare(one["via"].as_str().unwrap_or_default()) == "std/board"
 }
 
 #[tokio::test]
@@ -75,7 +81,10 @@ async fn what_the_bot_did_lately_is_said_as_the_histories_say_it_and_holds_nothi
     assert_eq!(answer["name"], "conductor");
     let first = answer["done"].as_array().unwrap();
     assert!(
-        first.iter().all(|one| crate::bare(one["via"].as_str().unwrap_or_default()) == "does"),
+        first
+            .iter()
+            .filter(|one| !given_kinds(one))
+            .all(|one| crate::bare(one["via"].as_str().unwrap_or_default()) == "does"),
         "{answer:#}"
     );
     assert!(

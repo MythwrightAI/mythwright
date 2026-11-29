@@ -579,8 +579,11 @@ documents, each one a blueprint started by whoever added the project.
 `board` also leaves out the fleet, which works a board), and `--bare` adds
 the project alone. Environments (`dev` and `prod`), feature flags and
 pipelines are off unless you ask for them (`--with environments`).
-Features, which are pieces of work bigger than a card, are turned on with
-`--with features` or from the gear at the right of the board's header. The
+Card times and A/B testing are turned on with `--with timed` and
+`--with ab`, or from the gear at the right of the board's header. Work
+bigger than a card is a card others are part of: each card has a kind of
+the board's own (Feature, Task, Bug and Issue to begin with) and may be
+part of another card (`mw help kinds`). The
 factory makes a folder for each project unless the factory's owner names
 one (`--path`, or **Folder** in the dialog).
 

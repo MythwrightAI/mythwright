@@ -93,11 +93,11 @@ async fn say_owed(engine: &Engine, studio: &Studio, project: &str) {
         let retyped = match retyped.as_slice() {
             [] => String::new(),
             [one] => format!(
-                "{}{one}, a list of words, now names the records whose ids it holds, as its blueprint declares",
+                "{}{one}, once words, now names the records whose ids it holds, as its blueprint declares",
                 if given.is_empty() { ": " } else { "; and " }
             ),
             _ => format!(
-                "{}{}, lists of words, now name the records whose ids they hold, as its blueprint declares",
+                "{}{}, once words, now name the records whose ids they hold, as its blueprint declares",
                 if given.is_empty() { ": " } else { "; and " },
                 listed(&retyped)
             ),
@@ -158,8 +158,8 @@ async fn left(
         return;
     }
     let body = format!(
-        "`{project}`'s `{name}` was made by an earlier version, when its `{field}` was a list of words, and its \
-         blueprint now declares that it names records. It is left a list for now, since {why}. Give those the \
+        "`{project}`'s `{name}` was made by an earlier version, when its `{field}` held words, and its \
+         blueprint now declares that it names records. It is left words for now, since {why}. Give those the \
          ids of what they name, or empty them, and it is made to name them the next time the daemon starts."
     );
     if journal.kv_set(LEFT, &key, &json!({ "why": why })).await.is_ok() {
@@ -168,7 +168,7 @@ async fn left(
 }
 
 /// Said where the project's fleet reports, by leave of whoever applied it.
-async fn post(engine: &Engine, studio: &Studio, project: &str, body: &str) {
+pub(crate) async fn post(engine: &Engine, studio: &Studio, project: &str, body: &str) {
     let live = InstanceFilter {
         live_only: true,
         project: Some(project.to_string()),

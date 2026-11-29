@@ -32,6 +32,7 @@ mod gitseen;
 mod grouped;
 mod inbox;
 mod joined;
+mod kinded;
 mod membered;
 mod moved;
 mod opened;

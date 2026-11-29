@@ -100,6 +100,7 @@ pub const TOPICS: &[&[&str]] = &[
     &["topic", "topics"],
     &["apply"],
     &["cost", "costs", "spent"],
+    &["kinds", "kind", "parts"],
     &["workers", "worker", "threads"],
     &["trash", "restore"],
     &["logs", "retention"],

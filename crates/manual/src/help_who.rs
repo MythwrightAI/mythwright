@@ -819,12 +819,14 @@ A project is added with what one starts with:
   docs    a library: the project's documents as pages (`std/docs`), with
           two to begin with in its `docs` folder
 
-and, where it is asked for (`--with features`):
+and, where it is asked for (`--with <name>`):
 
-  features  work bigger than a card, and cards that are there already put
-            in order together (`std/features`): one of the fleet says how
-            it would be done and which cards wait on which, and you accept
-            it. It needs the board and the fleet.
+  timed         card times: how long each card took (`std/timed`)
+  ab            A/B testing: a card worked several ways at once, judged as
+                its test says (`std/ab`). It needs the board and the fleet.
+  pipelines     the project's own pipelines (`std/pipeline`)
+  environments  where what it deploys runs (`std/environments`)
+  flags         feature flags, one a row (`std/flags`)
 
 Each is a blueprint started as you, the same as starting it by hand. What
 could not be given is said, with why. `--without <name>` leaves one out, and
