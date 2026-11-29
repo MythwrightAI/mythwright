@@ -88,9 +88,29 @@ impl Engine {
 }
 
 /// What an instance that keeps nothing says it ended with when a
-/// conductor starts and finds it there.
-const KEPT_NOTHING: &str =
-    "it keeps nothing across a restart, and the conductor was started again; apply it to run it";
+/// conductor starts and finds it there, and what comes of it: one of a
+/// text from before is not run again, one that something started is
+/// begun again by that where it still needs it, and anyone may start one
+/// of their own again by its name.
+fn kept_nothing(info: &crate::InstanceInfo) -> String {
+    let cli = brand::CLI;
+    if behaviour::of_source(&info.source).is_none() && behaviour::split(&info.behaviour).is_none() {
+        return format!(
+            "it ran a text of the language that was removed, which this program does not run: a behaviour does \
+             what it did (`{cli} behaviour list`), or one of your own written in its place (`{cli} behaviour load`)"
+        );
+    }
+    match &info.parent {
+        Some(_) => "it keeps nothing across a restart, and the conductor was started again: what started it \
+                    begins it again where it still needs it"
+            .to_string(),
+        None => format!(
+            "it keeps nothing across a restart, and the conductor was started again: start it again with \
+             `{cli} apply {}`",
+            behaviour::split(&info.behaviour).map_or(info.behaviour.as_str(), |(name, _)| name)
+        ),
+    }
+}
 
 impl Engine {
     /// An instance that keeps nothing as it goes, found alive by a
@@ -131,7 +151,7 @@ impl Engine {
                 "behaviour": info.behaviour,
                 "status": RunStatus::Cancelled.as_str(),
                 "duration_ms": now - run.started,
-                "error": KEPT_NOTHING,
+                "error": kept_nothing(info),
             });
             runs.push((run.id, to_say("run.finished", source, ended)));
         }
@@ -142,7 +162,7 @@ impl Engine {
             to_say("instance.stopped", Source::instance(&info.id), stopped),
             to_say("instance.finished", Source::instance(&info.id), over),
         ];
-        self.inner.store.stop_with_its_runs(&info.id, KEPT_NOTHING.into(), now, runs, says).await?;
+        self.inner.store.stop_with_its_runs(&info.id, kept_nothing(info), now, runs, says).await?;
         for id in ids {
             self.notify_run_finished(&id);
         }

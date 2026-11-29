@@ -440,7 +440,7 @@ impl Engine {
             // run had ended: it is not to be applied again.
             let why = match self.inner.store.carries(&run.id).await {
                 Ok(Some(Value::Bool(false))) => CALLED_OFF,
-                _ => "the conductor stopped before it had been carried over to this text; apply it again",
+                _ => "the conductor stopped before it had been carried over to this version; apply it again",
             };
             self.end_carry(live, &run.id, RunStatus::Cancelled, why.into(), None).await;
         }

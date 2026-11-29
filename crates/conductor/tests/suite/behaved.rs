@@ -475,6 +475,9 @@ async fn a_behaviour_that_keeps_nothing_writes_its_decisions_with_its_end_and_is
     assert_eq!(ended.status, RunStatus::Cancelled, "{:?}", ended.error);
     let error = ended.error.unwrap_or_default();
     assert!(error.contains("it keeps nothing across a restart"), "{error}");
+    // Nobody started it but whoever applied it: they may start it again.
+    assert!(error.contains("start it again with") && error.contains("apply test/forgets-held`"), "{error}");
+    assert!(!error.contains("apply it to run it"), "{error}");
 }
 
 #[tokio::test]

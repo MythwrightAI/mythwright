@@ -424,7 +424,7 @@ How to read the table:
 | `inbox.tell` | `parts.links` | list | of `links`: the addresses, each a page on the web (http or https) |
 | `inbox.tell` | `parts.channel` | string | of `message`: the channel's id |
 | `inbox.tell` | `parts.message` | string | of `message`: the message's id |
-| `inbox.tell` | `parts.project` | string | of `cards`, `rows` and `runs`: whose board, table or runs; the project the text is applied for where it says none |
+| `inbox.tell` | `parts.project` | string | of `cards`, `rows` and `runs`: whose board, table or runs; the project the behaviour is applied for where it says none |
 | `inbox.tell` | `parts.table` | string | of `rows`: the table, by its name |
 | `inbox.tell` | `parts.ids` | list | of `rows`: the rows, each by its id, in the order listed; or say `saying` |
 | `inbox.tell` | `parts.saying` | object | of `rows`: what a row is to say, by cell, to be listed, as `rows.read`'s `saying` is written; or say `ids` |

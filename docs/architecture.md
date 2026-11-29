@@ -3043,7 +3043,8 @@ come to yet waits for the start in any case. Who came first to a text
 kept from before is measured as who began an instance is
 (`instance.begun`, `owed: text`), and a second play there has the step
 come first. A run that a program from before this made has nothing
-kept, and ends as it did then, saying to apply the text again.
+kept, and ends as it did then, saying what comes of it: what started
+it begins it again, or whoever applied it may start it again by its name.
 
 While a conductor is starting, each instance says whether the start
 has come to it, and what waits to carry one over waits for that. So
