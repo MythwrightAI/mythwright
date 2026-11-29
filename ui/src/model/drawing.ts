@@ -83,6 +83,14 @@ export interface Drawn {
   fit(): void;
   floor(shown: boolean): void;
   look(look: Look): void;
+  /**
+   * Draws `model` in place of what is drawn, seen from where it is seen
+   * now: the same file saved again. Throws where it cannot be read, and
+   * what was drawn stays. Where `wanted` says by the time it is read that
+   * it is wanted no more (a newer one is being read), it is let go of and
+   * nothing changes: `null`.
+   */
+  swap(model: Model, wanted: () => boolean): Promise<Measured | null>;
   dispose(): void;
 }
 
@@ -158,6 +166,19 @@ async function loaded(model: Model, renderer: WebGLRenderer): Promise<Object3D> 
   return loadStl(model);
 }
 
+/** What `model` is to be drawn as, or why it cannot be: it cannot be read, or holds nothing to draw. */
+async function readable(model: Model, renderer: WebGLRenderer): Promise<Object3D> {
+  const object = await loaded(model, renderer);
+  if (measured(object).triangles > 0) return object;
+  let other = false;
+  object.traverse((one) => {
+    other ||= Boolean(one.isLine || one.isPoints);
+  });
+  if (other) return object;
+  letGo(object);
+  throw new Unread(`${model.name} has nothing in it to draw.`);
+}
+
 /** Lets go of what the graphics hold for everything under `root`. */
 function letGo(root: Object3D) {
   root.traverse((one) => {
@@ -200,41 +221,23 @@ export async function draw(canvas: HTMLCanvasElement, model: Model, look: Look):
 
   let object: Object3D;
   try {
-    object = await loaded(model, renderer);
+    object = await readable(model, renderer);
   } catch (err) {
     renderer.dispose();
     renderer.forceContextLoss();
     throw err;
   }
-  const said = measured(object);
-  if (said.triangles === 0) {
-    let other = false;
-    object.traverse((one) => {
-      other ||= Boolean(one.isLine || one.isPoints);
-    });
-    if (!other) {
-      letGo(object);
-      renderer.dispose();
-      renderer.forceContextLoss();
-      throw new Unread(`${model.name} has nothing in it to draw.`);
-    }
-  }
-  // An STL stands on its Z as a printer's model does; three stands on its Y.
-  const held = new Group();
-  if (model.kind === 'stl') held.rotation.x = -Math.PI / 2;
-  held.add(object);
-  scene.add(held);
-  held.updateMatrixWorld(true);
-  const box = new Box3().setFromObject(held, true);
-  const sphere = box.getBoundingSphere(new Sphere());
-  const radius = sphere.radius > 0 ? sphere.radius : 1;
-  camera.near = radius / 200;
-  camera.far = radius * 400;
-  camera.updateProjectionMatrix();
 
+  // What is drawn, and what is known of where it is: given again when the file is saved again.
+  let said = measured(object);
+  let held = new Group();
+  let box = new Box3();
+  let sphere = new Sphere();
+  let radius = 1;
   let grid: GridHelper | null = null;
   let floorShown = true;
-  const lay = (colours: Look) => {
+  let colours = look;
+  const lay = () => {
     scene.background = new Color(colours.background);
     if (grid) {
       scene.remove(grid);
@@ -249,7 +252,22 @@ export async function draw(canvas: HTMLCanvasElement, model: Model, look: Look):
     grid.visible = floorShown;
     scene.add(grid);
   };
-  lay(look);
+  const place = (read: Object3D, kind: ModelKind) => {
+    // An STL stands on its Z as a printer's model does; three stands on its Y.
+    held = new Group();
+    if (kind === 'stl') held.rotation.x = -Math.PI / 2;
+    held.add(read);
+    scene.add(held);
+    held.updateMatrixWorld(true);
+    box = new Box3().setFromObject(held, true);
+    sphere = box.getBoundingSphere(new Sphere());
+    radius = sphere.radius > 0 ? sphere.radius : 1;
+    camera.near = radius / 200;
+    camera.far = radius * 400;
+    camera.updateProjectionMatrix();
+    lay();
+  };
+  place(object, model.kind);
 
   const controls = new OrbitControls(camera, canvas);
   const render = () => renderer.render(scene, camera);
@@ -284,7 +302,9 @@ export async function draw(canvas: HTMLCanvasElement, model: Model, look: Look):
   fitFrom(FIRST);
 
   return {
-    measured: said,
+    get measured() {
+      return said;
+    },
     reset: () => fitFrom(FIRST),
     fit: () => fitFrom(camera.position.clone().sub(controls.target).lengthSq() > 0 ? camera.position.clone().sub(controls.target) : FIRST),
     floor: (shown) => {
@@ -292,9 +312,28 @@ export async function draw(canvas: HTMLCanvasElement, model: Model, look: Look):
       if (grid) grid.visible = shown;
       render();
     },
-    look: (colours) => {
-      lay(colours);
+    look: (now) => {
+      colours = now;
+      lay();
       render();
+    },
+    swap: async (next, wanted) => {
+      const read = await readable(next, renderer);
+      if (!wanted()) {
+        letGo(read);
+        return null;
+      }
+      scene.remove(held);
+      letGo(object);
+      object = read;
+      said = measured(read);
+      place(read, next.kind);
+      // Seen from where it was: only as near and as far as it can be seen from are its own.
+      controls.minDistance = radius / 50;
+      controls.maxDistance = Math.max(controls.maxDistance, camera.position.distanceTo(controls.target) * 2);
+      controls.update();
+      render();
+      return said;
     },
     dispose: () => {
       watching.disconnect();

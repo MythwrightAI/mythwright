@@ -13,6 +13,11 @@
 .picture-stage-room.fitted .picture-stage-picture { max-width: 100%; max-height: 100%; object-fit: contain; }
 .picture-stage-picture { display: block; border: 1px solid var(--line); border-radius: calc(4px * var(--round)); background: var(--bg1); cursor: zoom-in; }
 .picture-stage-room.zoomed .picture-stage-picture { max-width: none; max-height: none; cursor: zoom-out; }
+/* Said in place of a picture, or of a model, that is not there any more or cannot be drawn. */
+.picture-said { max-width: 34rem; margin: 0; text-align: center; place-self: center; }
+/* Said over what was drawn of a file saved again that cannot be read as it is now: what was drawn stays under it. */
+.file-unread { flex-shrink: 0; margin: 0; padding: 6px 12px; border-bottom: 1px solid var(--line); background: var(--bg1); color: var(--dim); font-size: calc(12px * var(--size)); }
+.model-room .file-unread { position: absolute; left: 0; right: 0; top: 0; z-index: 1; }
 
 /* A file opened as itself fills the view under its head. */
 .file-shown { display: flex; flex-direction: column; flex: 1; min-height: 0; }
@@ -61,7 +66,7 @@ a.file-download:hover { background: var(--bg2); }
 .model-room { position: relative; flex: 1; min-height: 0; overflow: hidden; background: var(--bg0); }
 .model-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; outline: none; }
 .model-canvas:active { cursor: grabbing; }
-.model-room[data-state='reading'] .model-canvas { visibility: hidden; }
+.model-room[data-state='reading'] .model-canvas, .model-room[data-state='failed'] .model-canvas, .model-room[data-gone] .model-canvas { visibility: hidden; }
 .model-said { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 10px; padding: 20px; text-align: center; }
 .model-why { margin: 0; max-width: 34rem; color: var(--dim); }
 .picture-stage-bar button:disabled { opacity: 0.45; cursor: default; }

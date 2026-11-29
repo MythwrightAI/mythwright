@@ -227,7 +227,16 @@ part of itself; that one is not run alone.
   opened over the page and stepped to the next; no WebGL 2, a sentence and Download. Nothing
   fetched elsewhere and nothing refused by the page's policy. WebGL is drawn in software
   (SwiftShader, its flags given by the check); where even that is missing, it says so and holds
-  the sentence instead.
+  the sentence instead. The models it makes are made in `modelsmade.mjs`, which `resaved.mjs`
+  shares (not a check).
+- `resaved.mjs`: files open in the client written over on the disk, as another program saves
+  them: a binary glTF turned and zoomed, half of another written over it (the old one stays
+  drawn, with why over it) and then the rest (the new one drawn seen from where the old one was,
+  and Reset view seeing it as it was first seen); a glTF's picture beside it written over and
+  drawn on it; the glTF removed (said in its place) and written back (drawn again); a picture
+  zoomed and written over with one of another size (drawn at the zoom it had); its gallery tile
+  drawn again; the picture removed while open (said in its tab) and back. Nothing fetched
+  elsewhere, nothing thrown.
 - `pathlinks.mjs`: a project's file named in somebody's words becoming a link.
 - `copied.mjs`: code blocks in messages and their Copy button.
 

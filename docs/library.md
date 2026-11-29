@@ -219,6 +219,22 @@ its own tab:
   says so; each offers **Download**.
 - **Anything else** by its name and size, with **Download**.
 
+A file open this way that another program saves over (a model exported
+again from a 3D program over the one in the library's folder, a picture
+saved again from a drawing program) is read and drawn again where it is,
+with nothing reloaded: a model seen from where it was turned, zoomed and
+moved to, a picture at the zoom it had, a video or a sound from where it
+was played to. So is a glTF when a file beside it that it reads (its
+buffer, a picture of it) is saved again, and a picture's tile in a
+gallery. A large file that a program is still writing is drawn once it is
+whole: the daemon says how large a file is each time it changes, and what
+was read is drawn only where it is that large. A model or a picture that
+cannot be read as it is now stays drawn as it was, with why over it, until
+it is saved again. One that is deleted, moved or renamed says so in its
+place, and is shown again if it comes back. Only files in a library's
+folder (or a project's mockups) are followed as they change; any other is
+read again when the project's files are next looked over.
+
 A text file opens to be read as before. Nothing a file holds runs on the
 page, and nothing is fetched from anywhere but the daemon: each is handed
 over as what its name says it is, told not to be guessed at, and (but for
