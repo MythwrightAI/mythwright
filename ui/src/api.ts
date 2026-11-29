@@ -685,6 +685,14 @@ function query(params: Record<string, string | number | boolean | string[] | und
 
 const id = encodeURIComponent;
 
+/** What a search answers: what it found, how far the index is, what it searched instead where words that found nothing were tried as near ones, and the filters it passed over and why. */
+export interface Searched {
+  hits: Hit[];
+  index: Progress;
+  instead?: string | null;
+  unread?: string[];
+}
+
 /** How many a search is asked for. As many as that found may not be all there are. */
 export const SEARCH_LIMIT = 30;
 
@@ -892,8 +900,9 @@ export const api = {
     call<{ events: FleetEvent[]; last_seq: number; cursor: string }>('GET', `/events/recent${query(params)}`),
 
   /** What matches some words: everywhere, or with `project` only in that project. */
-  search: (q: string, project?: string, kind?: Hit['kind']) =>
-    call<{ hits: Hit[]; index: Progress }>('GET', `/search${query({ q, kind, project, limit: SEARCH_LIMIT })}`),
+  /** What is found for `q` (filters and all); `here` is the project being looked at, whose things count for more. */
+  search: (q: string, project?: string, kind?: Hit['kind'], here?: string) =>
+    call<Searched>('GET', `/search${query({ q, kind, project, here, limit: SEARCH_LIMIT })}`),
   searchStatus: () => call<Progress>('GET', '/search/status'),
   reindex: () => call<unknown>('POST', '/search/reindex', {}),
   metrics: (params: { name: string; since?: string; by?: string; step?: string; labels?: string }) =>
