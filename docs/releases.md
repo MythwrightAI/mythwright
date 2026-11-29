@@ -12,6 +12,13 @@ those headings.
 What is on the line since 0.2.0 and in no release yet. It becomes the
 next release's notes when that is made.
 
+## 0.2.1: the package for Windows
+
+0.2.0 with one fix: its package for Windows was not made, because a tool
+of the build that runs on Linux only would not compile there. It says so
+now on other systems, and the package for Windows is made. Nothing else
+changed: a factory 0.2.0 ran is taken up by 0.2.1 as it is.
+
 ## 0.2.0: blueprints in JavaScript
 
 The second version, and still a preview. How work goes is said in two
