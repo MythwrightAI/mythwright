@@ -715,7 +715,9 @@ textarea.mono { font-family: var(--mono, ui-monospace, monospace); font-size: ca
 /* ---- board ------------------------------------------------------------- */
 
 .board { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(200px, 1fr); gap: 12px; padding: 4px 20px 20px; height: 100%; overflow-x: auto; }
-.column { display: flex; flex-direction: column; min-height: 0; background: var(--bg1); border: 1px solid var(--line); border-radius: calc(10px * var(--round)); }
+/* A column is only its head and its cards: no ground and no outline of its own, so the cards stand out; the outline
+   (kept transparent, so nothing moves) shows only while a card is carried over it. */
+.column { display: flex; flex-direction: column; min-height: 0; background: transparent; border: 1px solid transparent; border-radius: calc(10px * var(--round)); }
 .column.over { border-color: var(--accent); background: var(--accent-soft); }
 .column-head { display: flex; align-items: center; gap: 8px; padding: 10px 12px 6px; text-transform: capitalize; font-weight: 650; }
 .cards { flex: 1; overflow-y: auto; padding: 4px 8px 10px; display: grid; gap: 7px; align-content: start; }
