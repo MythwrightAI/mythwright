@@ -91,7 +91,7 @@ async fn a_command_that_runs_past_its_time_is_told_once_goes_on_and_is_told_to_n
 
     // 2: the daemon is stopped while the command runs and started again.
     // The command is run again from its start, and runs past its time
-    // again: that it did is not said of the card a second time (card 63),
+    // again: that it did is not said of the card a second time,
     // and nobody is told a second time. Wherever the daemon is stopped,
     // and with the command let go however soon, is the simulation's to
     // play (`slowing.rs`).

@@ -14,13 +14,13 @@ the simulation, stopped at each point and restarted.
 
 ## One fleet, driven by tables
 
-- There is one fleet, `std/fleet`, a Rust behaviour since card 503e
+- There is one fleet, `std/fleet`, a Rust behaviour
   (`crates/behaviours/src/fleet.rs`, with its arrangement, pools, roles,
-  agents, board and cards beside it; `behaviours.md`, *As built: cards 503d
-  and 503e*). Every project is given it directly (`mw fleet init`
+  agents, board and cards beside it; `behaviours.md`, *As built: the board,
+  the fleet and a project's setting up*). Every project is given it directly (`mw fleet init`
   applies it, and `mw apply fleet` names it). A project from before has
-  its own `fleet.bp`, which only called it: since card 522 that file is
-  no longer run, its instance hands the fleet it started up to the top
+  its own `fleet.bp`, which only called it: that file is no longer
+  run, its instance hands the fleet it started up to the top
   as the daemon starts, and one somebody changed is said so once in the
   project's channel (`setup::retired`). Who is in it and what
   they do with a card are two project tables, `agents` and `stages`,
@@ -185,7 +185,7 @@ the simulation, stopped at each point and restarted.
   (`row`).
   Where this file says a text or a handler of one, the behaviour has the
   same handler and step. `stages_raced.rs` in the API suite races the two
-  on the same cards; `docs/working/behaviours.md`, *As built: card 503c*.
+  on the same cards; `docs/working/behaviours.md`, *As built: the three stages in Rust*.
 - A card arriving in a column is due what its stage does, emitted as the
   stage's own event (`stage.due`, `review.due`), and what is done with a
   due card is emitted once.
@@ -254,8 +254,8 @@ the simulation, stopped at each point and restarted.
   in the card's own turn (`resumed`, heard of `stage.resumed`), asking
   `work.left` again of the row as it is then: the stage's own first round
   may have taken a card before the look, and a card it has looks just so,
-  but it holds the card's turn until it has handed the card on (card 495,
-  `ownround.rs`). Its agent is
+  but it holds the card's turn until it has handed the card on
+  (`ownround.rs`). Its agent is
   told the card is taken up again, not sent back (`again: [resumed]`,
   `resumed` of the round and `std/work`,
   `prompts/lane-round/resumed.md`); it is not counted as a retry.
@@ -292,7 +292,7 @@ the simulation, stopped at each point and restarted.
   another under the steps' names, and the round goes through its list
   itself: each thing called as `segment-<card>-<nth>` under the round,
   with no `std/through` and no tree a level per thing. A project's own
-  fork of a text is no longer run (card 522). `rounds_raced.rs` in the API suite
+  fork of a text is no longer run. `rounds_raced.rs` in the API suite
   races the two on the same cards.
 - The round takes the card and hands it on, so a card's history says the
   round moved it. What it does between is asked of the list
@@ -577,7 +577,7 @@ the simulation, stopped at each point and restarted.
   run, it calls `std/pass-by-hand`: heard by a handler of its own, which
   of the two came first was chance, and so was a run of `ended` for the
   merge's ending while the card was still kept, a place of the simulation
-  one play passed and the next did not (card 490). `std/pass-by-hand`
+  one play passed and the next did not. `std/pass-by-hand`
   asks whether whoever moved it holds `projects:write` (`actor.holds`,
   which also gives their name) and then calls `std/merge` with `person`
   and `by`: the one merge, with `bring`, and the one block

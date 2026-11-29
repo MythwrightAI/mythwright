@@ -17,7 +17,7 @@
 //! round holds until it has handed the item on: handed the item's moves
 //! as they were when it was found (`seen`, beside its `moved`), an item
 //! moved since is not one that was left, since whatever moved it heard
-//! that move (card 495).
+//! that move.
 
 use behaviour::ActionSpec;
 

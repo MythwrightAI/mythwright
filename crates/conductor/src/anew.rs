@@ -1,6 +1,6 @@
 //! What a run of an instance that keeps nothing as it goes is part of,
 //! where it is begun again under a kept step that the conductor's stop
-//! cut in the middle of (card 63).
+//! cut in the middle of.
 //!
 //! An instance of a text that says `durable: false` is over when the
 //! conductor stops under it, and the kept step that asked for it, taken

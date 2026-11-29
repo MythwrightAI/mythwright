@@ -45,8 +45,8 @@ started again*); the runner itself is in [runner.md](runner.md).
 
 ## Every feature of the runner, how a behaviour reaches it, and its play
 
-Each play is in `crates/conductor/tests/suite/plays/`, by module and test
-(card 532). Every word a blueprint could use at `67fab12b` is here; what
+Each play is in `crates/conductor/tests/suite/plays/`, by module and
+test. Every word a blueprint could use at `67fab12b` is here; what
 was only the text machinery's own is at the end.
 
 | Feature | How a behaviour reaches it | Play |
@@ -486,7 +486,7 @@ ordered and `max_parallel` held, it orders and holds by what it decides.
   the run is begun again: a step it guards by a row it changes itself
   comes before the change (`said` before `row` in `std/contended`), or a
   stop between the two loses it.
-- A behaviour's decision over a list (`each`, card 518) is a text's step
+- A behaviour's decision over a list (`each`) is a text's step
   over a list (`for_each`; a task for each item where an item is several
   decisions): what it is over is written with the step as it begins,
   each item as it begins and as it ends (`step_elements`), and taken up
@@ -536,7 +536,7 @@ ordered and `max_parallel` held, it orders and holds by what it decides.
   number there), or a number alone, read in the journal the run's project
   keeps. A number alone of an event that is nobody's (kept in the
   factory's journal) was read in the project's where a project keeps a
-  journal of its own, and the wait missed what came between (card 541).
+  journal of its own, and the wait missed what came between.
   A card's own instance in a train waits so, from what it heard last
   (`card.routed`, `train.back`), for what becomes of it. Played by
   `simulated::rerouted`, stopped after each of its waits, and by the

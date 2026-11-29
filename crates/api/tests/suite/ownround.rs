@@ -12,8 +12,7 @@
 //! taken out of its hands, and not what was said as it was sent back. A
 //! card whose branch no longer merged went back to its worker that way,
 //! told nothing of the merge under way for it, and was left for a person
-//! (card 495, about one play in forty, eight at once on four
-//! processors). The stage now looks at each such card again in the
+//! (about one play in forty, eight at once on four processors). The stage now looks at each such card again in the
 //! card's own turn, which its own round holds until it has handed the
 //! card on, and takes it up only where nobody has moved it since it was
 //! found.

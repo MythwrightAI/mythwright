@@ -296,7 +296,7 @@ fn looked(steps: &mut Steps) -> Option<()> {
 /// A card's moves into the column and out of it, heard by one handler in
 /// the card's turn: out of it, it has no review under way from here; into
 /// it, it is due one. A person's pass is merged here too, once its leaving
-/// is taken in (card 491).
+/// is taken in, so it is merged once whichever is heard first.
 fn came(steps: &mut Steps) -> Option<()> {
     let column = row(steps, "column");
     let (from, to) = (heard(steps, "/data/from").clone(), heard(steps, "/data/to").clone());

@@ -177,9 +177,9 @@ impl Loads for Loader {
     fn load(&self, kind: Kind, source: &str) -> Result<Arc<dyn Behaviour>, String> {
         match kind {
             Kind::Script => script::limited(source, self.script),
-            // Whether TypeScript is read from the first card or once a
-            // behaviour is written in it is the owner's to say (the
-            // design's question 3): until then it is refused plainly.
+            // TypeScript is read once a behaviour is written in it (the
+            // design's question 3, `docs/working/behaviours.md`): until
+            // then it is refused plainly.
             Kind::TypeScript => Err("a behaviour written as TypeScript is not read here yet: write it as \
                                      JavaScript, which is TypeScript with its types left out"
                 .to_string()),

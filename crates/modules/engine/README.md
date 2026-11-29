@@ -5,9 +5,9 @@
 unpacked (gz sha256 `dc237a6fb9c7e58423456a12fc3c4e7a97d9d1eeb91b89ca73db76b78ae95e83`,
 508,726 bytes packed; unpacked 1,341,746 bytes, sha256
 `180230f9346dc4b7d7139791280c9f4da09b2292eef751a3d35ae80154d88350`; import
-namespace `javy-default-plugin-v4`). It was fetched on 2026-11-26 for the
-Rust-like-Erlang spike and copied here from it on 2026-11-27 (card 499); it
-is not fetched by any build. Nothing else of javy (no CLI, no build step)
+namespace `javy-default-plugin-v4`). It was fetched once, on 2026-11-26, for
+an earlier prototype of this host and copied here from it; it is not
+fetched by any build. Nothing else of javy (no CLI, no build step)
 is used. `crates/modules/src/script.rs` runs it, built into the program
 with `include_bytes!`, and `crates/modules/src/system.rs` answers its
 system calls with nothing of the machine's.

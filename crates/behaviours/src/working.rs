@@ -570,7 +570,8 @@ fn once_more(steps: &mut Steps) -> Option<()> {
 
 /// A card a stage before this one left in hand is taken up again in its
 /// own turn, where it is still left so and nobody has moved it since it
-/// was found (card 495).
+/// was found: looked at as it was found, a card its own first round had
+/// taken meanwhile lost what it was told.
 fn resumed(steps: &mut Steps) -> Option<()> {
     let (id, pool) = (card_said(steps, "/data/card"), steps.text("pool"));
     let card = steps.step("card", "board.get", json!({ "id": id }))?;
