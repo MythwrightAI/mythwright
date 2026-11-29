@@ -21,7 +21,10 @@
 //!    it: a key still declared keeps its value, a new one starts at its
 //!    default, one no longer declared is gone (and is still in
 //!    `was.state`). What it had is kept as what to go back to, state and
-//!    all.
+//!    all. A run that takes its turn by a key is no handler between runs:
+//!    it goes on beside this, on the text it began with, and the state is
+//!    read and carried in one turn of the instance's setting, so what that
+//!    run keeps is kept, before the carrying or on what it carried.
 //! 3. What the text attaches with `uses` is brought up, and `on_update`
 //!    runs, each of its entries in turn and each seeing what the one
 //!    before it set. The first that fails ends it.
@@ -232,6 +235,12 @@ impl Engine {
         if existing.status != InstanceStatus::Active {
             return Err(Error::conflict(format!("`{}` is no longer running as it was", existing.key)));
         }
+        // What it keeps is read and written with the text in one turn of
+        // its setting: a run of a handler that takes turns by a key goes
+        // on beside the carrying, on the text it began with, and what it
+        // keeps meanwhile is kept before this reads it or set on what this
+        // carries, never written over by what was read before it.
+        let setting = live.setting.lock().await;
         let had = live.meta().state;
         let seen = self.seen_by(live);
         let state = initial_state(self, &shape, (&definition.params, seen), &had)?;
@@ -277,6 +286,7 @@ impl Engine {
         *live.previous.lock().expect("live lock") = Some(crate::update::keeping(before, below));
         let generation = live.next_generation();
         live.redefine(shape, definition, Some(state));
+        drop(setting);
         if below.owed() {
             live.owes_look(generation);
         }
@@ -460,8 +470,15 @@ impl Engine {
         };
         let begun = !prior.is_empty()
             || self.inner.store.kept_hooks(&run.id, None).await.is_ok_and(|kept| !kept.is_null());
+        // A text that does nothing as it is taken has nothing to count
+        // twice, and what the instance keeps now is what it carried, with
+        // what a run that took its turn by a key kept beside it since:
+        // begun again from what it was, that was lost.
         let (shape, meta) = (live.shape(), live.meta());
+        let does =
+            shape.on_update.as_ref().is_some_and(|entries| !entries.is_empty()) || shape.asked_on_update;
         if !begun
+            && does
             && let Ok(state) = initial_state(
                 self,
                 &shape,

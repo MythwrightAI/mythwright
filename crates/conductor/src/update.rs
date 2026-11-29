@@ -488,6 +488,12 @@ impl Engine {
 
         // Everything that can refuse the update comes before anything is
         // changed, so that a refusal leaves the instance exactly as it was.
+        // What it keeps is read here and written with the text in one turn
+        // of its setting: a run of its handlers under way goes on beside
+        // this on the text it began with, and what that run keeps is kept
+        // before this reads it or set on what this writes, never written
+        // over. Carried over or taken in place, it is read where that is.
+        let setting = live.setting.lock().await;
         let state = may_apply_over(&existing, &shape, &by).and_then(|()| {
             initial_state(self, &shape, (&definition.params, self.seen_by(&live)), &live.meta().state)
         });
@@ -506,11 +512,13 @@ impl Engine {
             _ => None,
         };
         if carried {
+            drop(setting);
             // Asked of it from here, whenever it is carried over.
             live.given();
             return self.carry(&live, existing.id, shape, definition, (asked, during), step).await;
         }
         if in_place {
+            drop(setting);
             let id = existing.id.clone();
             let applying = turn.applying.take().expect("the turn is held by whoever applies");
             let (taken, applying) =
@@ -564,6 +572,7 @@ impl Engine {
             *previous = keeping(previous.clone(), below);
         }
         live.redefine(shape.clone(), definition, Some(state));
+        drop(setting);
         // Where it cannot be begun on the text it was given, it goes back
         // to the one it had and stays up, and whoever applied this is told:
         // left as it was written, it was taking a text for ever, and the
