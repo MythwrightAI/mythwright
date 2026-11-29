@@ -3,8 +3,10 @@
 //! for finds it, while the text stays reachable by its own version until
 //! texts go.
 
+#[cfg(unix)]
 use serde_json::json;
 
+#[cfg(unix)]
 use crate::Rig;
 
 #[test]
@@ -43,6 +45,7 @@ fn a_version_a_script_shipped_at_before_is_found_still_and_answered_by_what_ship
 }
 
 /// What hosts a service with a feed of its log attached.
+#[cfg(unix)]
 const LOGGED: &str = "\
 blueprint: logged
 permissions: [fleet, blueprints]
