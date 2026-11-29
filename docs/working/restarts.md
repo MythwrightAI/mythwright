@@ -91,6 +91,7 @@ was only the text machinery's own is at the end.
 | What is done as a run goes well, fails, ends | meta `on_success`, `on_fail`, `on_finish` | `around::what_is_done_as_steps_start_and_end_and_as_a_run_ends…`, `stopped::what_a_run_does_as_it_fails…`, `around::a_run_a_decision_ended…` |
 | What could not be done around a step, heard; a step passed over, heard | any of those | `stopped::a_step_passed_over_and_something_around_a_step…` |
 | Carried over, a run in hand finishing on the version it began | meta `carried` | `asked::a_run_in_hand_of_one_that_takes_turns…`, `stopped::a_child_started_again_at_its_next_version…` |
+| Carried over beside a run that took its turn by a key, what that run keeps kept | meta `carried`, `hears[].turn` | `turns::what_a_run_that_takes_its_turn_by_a_key_keeps_beside_its_instance_being_carried_over…` |
 | What is done as it is carried over (`was`) | meta `on_update` | `meta::what_is_said_and_done_as_a_behaviour_is_carried_over…` |
 | Asked as it is carried over, shown `was` | meta `asked_as_carried` | `meta::a_behaviour_asked_as_it_is_carried_over…` |
 | More in hand than sixteen | meta `most_in_hand` | `meta::more_in_hand_than_the_usual…` |
@@ -193,6 +194,16 @@ ordered and `max_parallel` held, it orders and holds by what it decides.
   `apply_once`), and only one that ends again in that moment is told to ask
   again (`update::ended_meanwhile`). Checked by `settled.rs`. Something new
   that settles an instance states in its write what it assumes.
+- What an instance keeps is set one at a time (`Engine::set_state`, its
+  `setting`), and a text taken over it, carried over or applied, reads
+  what it keeps and writes what it carries in that same turn
+  (`carry::replace`, `update.rs`). A run of a handler that takes turns by
+  a key is not waited for: it goes on beside, on the text it began with,
+  and what it keeps is kept before the text is taken or set on what was
+  carried. Waited for, a carry waited on runs that waited on what only the
+  carried instance gives (a pool's grant). Taken up after a stop, a carry
+  whose text does nothing as it is taken goes on from what is kept, not
+  from what the instance was. Checked by `turns.rs` in the plays.
 - A run of steps takes no turn to end, and its ending is one write. So
   whoever decides by an instance's row and its last run together reads both
   in one database answer (`Store::standing`), never one after the other:
