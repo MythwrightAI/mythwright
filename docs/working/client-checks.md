@@ -131,7 +131,7 @@ part of itself; that one is not run alone.
 - `sideslid.mjs`: the side panel sliding away and back by every way of folding it, laid out once
   each way.
 - `sideedge.mjs`: the side panel's edge beside a channel with a thousand things said: lit when
-  pointed at; held, following the pointer within a pixel each frame in small moves, in many
+  pointed at and not while held; held where the panel ends, following the pointer within a pixel each frame in small moves, in many
   quick ones (never back, never past) and in one big one, clamped, the pointer's shape kept,
   no `iframe` taking it, its width not handed down to the page, the channel not drawn again and
   each frame to a budget; kept after a reload, reset by pressing it twice, and moved by the
