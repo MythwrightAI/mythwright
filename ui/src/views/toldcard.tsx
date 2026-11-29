@@ -15,7 +15,7 @@ import { CardForm, useAbout } from './cardform.tsx';
 
 /** Opens the card `id` of `project`'s board in the drawer. */
 export function openToldCard(project: string, id: string): void {
-  drawer.value = { title: id, body: () => <ToldCard key={id} project={project} id={id} />, gone: goneBy(() => api.record(id)) };
+  drawer.value = { title: id, body: () => <ToldCard key={id} project={project} id={id} />, gone: goneBy(() => api.record(id)), page: { tab: { kind: 'board', project }, card: id } };
 }
 
 function ToldCard({ project, id }: { project: string; id: string }) {

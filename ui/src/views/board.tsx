@@ -629,5 +629,10 @@ function NewCard({ onDone }: { onDone: (title: string) => void }) {
 
 function openCard(item: Item, about: About, changed: () => void, at?: number): void {
   // Each card's form is its own: one opened while another is showing does not take over what was typed for that one.
-  drawer.value = { title: item.id, body: () => <CardForm key={item.id} item={item} about={about} at={at} onChanged={changed} onDone={() => (drawer.value = null)} />, gone: goneBy(() => api.record(item.id)) };
+  drawer.value = {
+    title: item.id,
+    body: () => <CardForm key={item.id} item={item} about={about} at={at} onChanged={changed} onDone={() => (drawer.value = null)} />,
+    gone: goneBy(() => api.record(item.id)),
+    page: { tab: { kind: 'board', project: item.project }, card: item.id },
+  };
 }

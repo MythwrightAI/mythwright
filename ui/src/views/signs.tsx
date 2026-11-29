@@ -71,6 +71,10 @@ const KEY = 'M5.4 6.8a2.8 2.8 0 1 0 0 5.6a2.8 2.8 0 1 0 0-5.6zM7.4 7.6l5.4-5.4M1
 // A list with a small cog at its foot: what is set up for a column of a board (the rows about it of the tables beside it).
 const SET_UP = 'M2.4 3.6h8.2M2.4 7.2h6M2.4 10.8h3.6M11.6 8.6a2.2 2.2 0 1 0 0 4.4a2.2 2.2 0 1 0 0-4.4zM11.6 7.2v1.4M11.6 13v1.4M8.8 10.8h1.4M13 10.8h1.4';
 // A post and two replies hanging from it: a forum's topics, the place of the rail they have.
+// Out of a box: what is shown here opened somewhere with more room (the composer into the panel, the drawer into a tab).
+const OPEN_OUT = 'M7 3.5H3.5v9h9V9M9.5 3.5h3v3M12.5 3.5L8 8';
+// Two arrows to the right: what lies at the right is put away that way (the drawer).
+const FOLD_RIGHT = 'M8 4l4 4-4 4M4 4l4 4-4 4';
 // A folder: its tab and its body, as a folder of a project's outline or files is drawn in the side panel.
 const FOLDER = 'M2.2 4.4a1.2 1.2 0 0 1 1.2-1.2h2.9l1.4 1.6h4.9a1.2 1.2 0 0 1 1.2 1.2v5.8a1.2 1.2 0 0 1-1.2 1.2H3.4a1.2 1.2 0 0 1-1.2-1.2z';
 const TOPIC = 'M2.4 2.6h11.2v4H2.4zM4.4 6.6v6.2M4.4 9.4h2M4.4 12.8h2M8.4 9.4h5.2M8.4 12.8h5.2';
@@ -126,6 +130,8 @@ export const signs = {
   setUp: (size = 14) => <Sign d={SET_UP} size={size} />,
   topic: (size = 15) => <Sign d={TOPIC} size={size} />,
   folder: (size = 14) => <Sign d={FOLDER} size={size} />,
+  openOut: (size = 16) => <Sign d={OPEN_OUT} size={size} />,
+  foldRight: (size = 16) => <Sign d={FOLD_RIGHT} size={size} />,
   /** The product's mark, filled in the colour of what is beside it. */
   mark: (size = 15) => (
     <svg class="sign mark" viewBox={MARK_BOX} width={size} height={size} fill="currentColor" aria-hidden="true">

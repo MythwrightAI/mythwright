@@ -296,7 +296,9 @@ part of itself; that one is not run alone.
 - `botdone.mjs`: what the factory's bot did lately, and what it may ask.
 - `inbox.mjs`: the inbox place on the rail, its lines, counts and reading.
 - `told.mjs`: what a fleet tells whoever applied it, a told line's page, links in its words.
-- `reviewed.mjs`: a told line's parts: cards with Pass, Fail and Discuss; runs `toldtabs.mjs`.
+- `reviewed.mjs`: a told line's parts: cards with Pass, Fail and Discuss; a card opened from the
+  drawer's head in a tab of its own, on its board, and put away by the drawer's arrow; runs
+  `toldtabs.mjs`.
 - `toldtabs.mjs`: a told line's page in tabs: runs, rows, measurements.
 - `asked.mjs`: a change an agent asks for and may not make, approved or declined.
 - `goahead.mjs`: a run waiting for a person to let it go on, approved or declined.

@@ -48,6 +48,8 @@ import {
   unread,
 } from './store.ts';
 import type { SideView, Tab } from './store.ts';
+import { opensOut } from './drawerpage.ts';
+import { openedOut } from './views/drawerout.tsx';
 import { cornered, grab, TitleBar } from './titlebar.tsx';
 import { names } from './inplace.ts';
 import { Modal, SideFold, Twist, useFocus } from './ui.tsx';
@@ -198,8 +200,15 @@ export function App() {
             {!phone.value && <DrawerEdge />}
             <div class="drawer-head">
               <h2 class="grow truncate">{drawer.value.title}</h2>
-              <button class="ghost icon" aria-label="Close" onClick={() => (drawer.value = null)}>
-                ✕
+              {/* What it holds opened on its own page, in a tab, where it has one that is not the page showing (`drawerpage.ts`). */}
+              {opensOut(drawer.value.page, active.value) && (
+                <button class="ghost icon drawer-out" aria-label="Open in a tab" title="Open in a tab of its own" onClick={() => openedOut(drawer.value?.page)}>
+                  {signs.openOut()}
+                </button>
+              )}
+              {/* Put away to the right, the way it came. */}
+              <button class="ghost icon drawer-fold" aria-label="Close" title="Close (Esc)" onClick={() => (drawer.value = null)}>
+                {signs.foldRight()}
               </button>
             </div>
             {/* What it held before something in it was pressed, to go back to (`drawerback.tsx`). */}
