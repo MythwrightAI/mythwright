@@ -193,7 +193,7 @@ async fn fetch(State(app): State<App>, Auth(who): Auth, Route(id): Route<String>
 }
 
 /// Says the behaviour an environment is loaded by, or none
-/// (`{ "behaviour": null }`): for whoever may change the environment. A
+/// (`{ "blueprint": null }`): for whoever may change the environment. A
 /// name is taken only where there is a behaviour of that name for the
 /// project, so that a name misspelt is said now and not at Run.
 async fn say_deploy(
