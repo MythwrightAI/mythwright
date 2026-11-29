@@ -11,6 +11,7 @@ import './drawerleaves.ts';
 import { back, drawerOwner } from './drawerkept.ts';
 import { drawerScope } from './returned.ts';
 import { Returned } from './views/returned.tsx';
+import { DrawerBack, useDrawerSteps } from './views/drawerback.tsx';
 import { sideWidth } from './side.ts';
 import { saidOf } from './standing.ts';
 import { DRAWER_WIDTH, DrawerEdge } from './views/draweredge.tsx';
@@ -129,6 +130,8 @@ export function App() {
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, []);
+  // The drawer's way back to what it held before: where it was scrolled, and Alt and the left arrow.
+  useDrawerSteps();
   // Folded away, a copy of the side panel slides out over the room it gave back; brought back, it slides in (`sideslide.ts`).
   const slid = useSideSlid(ready.value && me.value ? side.value : undefined, phone.value);
   // And it says when it is where it will be, as the drawer does: at once where nothing slides it in, or another panel took its place.
@@ -199,6 +202,8 @@ export function App() {
                 ✕
               </button>
             </div>
+            {/* What it held before something in it was pressed, to go back to (`drawerback.tsx`). */}
+            <DrawerBack now={drawer.value} />
             <div class="drawer-body">
               {/* What it holds is kept by its tab, as the tab's view is: drawn again as it was left when it is given back. */}
               {drawerOwner.value ? (

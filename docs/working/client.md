@@ -534,6 +534,16 @@ that is not a single page. The side panel and page heads are in `client-panels.m
   it back as it was (contents, its tab's drawer scope `drawerScope`, scroll), with no slide
   (`back`, `.drawer-back`). Pressing the showing tab again, putting it away directly, or Open as
   a tab, keeps nothing (`keepsDrawer`).
+- **The drawer keeps the same short way back** (`views/drawerback.tsx`, on the trail of
+  `toolsback.ts`), its line under the drawer's head. A place is what the drawer was handed, by
+  itself. `drawerkept.ts` tells `drawerSteps` as the drawer comes to hold something else, before what
+  its scope kept is let go of: where the last press was inside the drawer and nothing was pressed
+  elsewhere since, what it held is a step, keeping what its scope held (the card's tab, what was
+  typed) to be put back with it. A card opened from a relation's link puts the drawer away and opens
+  it again on its board, a moment after the press: the drawer put away by a press inside it is kept
+  for that (`closed`). What the last step left, handed back by a way back of its own (a row's form
+  opened from a card), is that step gone back on (`cameBack`). Anything else handed it, the drawer
+  put away, or another tab shown, starts afresh. Alt+Left goes back in the drawer before the panel.
 - A drawer of something that can be removed says how to check (`gone` of `Drawer`, `goneBy`);
   brought back, it is checked, and discarded if gone.
 - The slide's time and easing is one style-sheet measure (`--slide` in `drawer.css`).
@@ -558,20 +568,22 @@ that is not a single page. The side panel and page heads are in `client-panels.m
   channel drawn with its panel (tab shown again, reload) has it simply there. It reports rest
   with `data-rest`; a check that opens it, a thread, or a person there waits for `toolsAtRest` /
   `TOOLS_AT_REST` in `ui/scripts/drawer.mjs`. `toolsslid.mjs` (run by `tools.mjs`) checks it.
-- **The panel keeps a short way back** (`ui/src/toolsback.ts`, with its cases; drawn and kept by
-  `views/toolsback.tsx`). Whatever opens something in it goes through `showMember` or `showCard`
-  in the store, which tell `toolsKeeper` before and after. Pressed inside the panel (a name in a
-  card's Comments or a thread, a card named in a thread), what showed is left on the
-  trail with its name, the tab inside it that showed (`data-tab` of the selected `role=tab`) and
-  where its parts were scrolled (`scrollsIn`), but only where it was one thing (a card, somebody,
-  a thread): a list has its own way back. The line under the panel's tabs (`.tools-back`, "←
-  shop-1 · Comments", "Back to shop-1, Comments" to a screen reader) shows while the last step's
-  place is what shows; it, or Alt+Left while the keyboard is in the panel or nowhere and nothing
-  is being typed, puts the place back and holds its parts where they were scrolled while it is
-  read again (`holdAt`, up to `HOLD` frames, ended by the reader). Opened from outside the panel
-  (the channel, the inbox, an address, with no press at all) or another tab shown, the trail starts
-  afresh; it is not kept over reading the page again. Which press is being answered is the one the
-  window is dispatching (`eventPhase`), never a press that is over. `toolsback.mjs` checks it.
+- **The panel keeps a short way back** (the trail is `ui/src/toolsback.ts`, with its cases, the
+  same for the panel and the drawer; what they share on the page is `views/backline.tsx`; the
+  panel's is kept by `views/toolsback.tsx`). Whatever opens something in it goes through
+  `showMember` or `showCard` in the store, which tell `toolsKeeper` before and after. Pressed inside
+  the panel (a name in a card's Comments or a thread, a card named in a thread, a relation's open
+  link), what showed is left on the trail with its name, the tab inside it that showed (`data-tab`
+  of the selected `role=tab`) and where its parts were scrolled (`scrollsIn`), but only where it was
+  one thing (a card, somebody, a thread): a list has its own way back. The line under the panel's
+  tabs (`.tools-back`, "← shop-1 · Comments", "Back to shop-1, Comments" to a screen reader) shows
+  while the last step's place is what shows; it, or Alt+Left while the keyboard is in the panel or
+  nowhere and nothing is being typed, puts the place back and holds its parts where they were
+  scrolled while it is read again (`holdAt`, up to `HOLD` frames, ended by the reader). Opened from
+  outside the panel (the channel, the inbox, an address, with no press at all) or another tab shown,
+  the trail starts afresh; it is not kept over reading the page again. Which press is being answered
+  is the one the window is dispatching (`eventPhase`), never a press that is over. `toolsback.mjs`
+  checks it.
 - The side panel slides the same way (`ui/src/views/sideslide.ts`), whatever folds or unfolds it
   (Ctrl+`\`, the head button and its stand-in, a rail place pressed again, a press beside it on
   a phone, a screen becoming narrow). All of those change `side`, and the frame calls
