@@ -67,7 +67,7 @@ pub const TAKES: &[(&str, &str)] = &[
     ("instances", "what is alive"),
     ("instance <id>", "one instance: what it runs and how it stands"),
     ("stop <id>", "stop it and what it holds"),
-    ("apply <name> [--project P [--environment E]] [--param k=v]...", "start a behaviour, by its name"),
+    ("apply <name> [--project P [--environment E]] [--param k=v]...", "start a blueprint, by its name"),
     ("board <project>", "a board"),
     ("board columns <project> [<column>...]", "a board's columns, or them set in the order given"),
     (

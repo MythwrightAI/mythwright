@@ -129,7 +129,7 @@ fn handed(steps: &Steps, channel: Value, asked: Value) -> Value {
     for (name, ..) in crate::arrangement::fleet_settings() {
         with.insert(name.into(), steps.about(name));
     }
-    json!({ "behaviour": crate::arrangement::NAME, "as": "arrangement", "with": with })
+    json!({ "blueprint": crate::arrangement::NAME, "as": "arrangement", "with": with })
 }
 
 fn seeded(steps: &Steps) -> bool {
@@ -269,7 +269,7 @@ fn planned(steps: &mut Steps) -> Option<()> {
         "wrote": heard_or(steps, "/source/actor", json!("")),
     });
     // What goes wrong with a plan it says itself.
-    steps.step("tickets", "call", json!({ "behaviour": "std/plan", "with": with }))?;
+    steps.step("tickets", "call", json!({ "blueprint": "std/plan", "with": with }))?;
     Some(())
 }
 
@@ -297,7 +297,7 @@ fn trouble(steps: &mut Steps) -> Option<()> {
             json!(format!(
                 "{} of {}: {}",
                 heard_text(steps, "/data/flow"),
-                heard_text(steps, "/data/behaviour"),
+                heard_text(steps, "/data/blueprint"),
                 shown(&error)
             )),
             heard_or(steps, "/source/run", json!("")),

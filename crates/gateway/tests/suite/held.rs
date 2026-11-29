@@ -316,7 +316,7 @@ async fn what_a_hub_sends_is_done_as_no_more_than_its_member_allows_all_the_way_
     // behaviour's own step is a command.
     let touches = crate::argv(&["write", &marker.to_string_lossy(), "here"]);
     let inner = plan("inner", &[], vec![step_of("touch", "shell", json!({ "cmd": touches }))], json!({}));
-    let there = json!({ "behaviour": inner.named() });
+    let there = json!({ "blueprint": inner.named() });
     rig.shared.planned.add(inner);
     let outer = tolerated("there", "instance.start", there).on("builder-1");
     let run = rig.hub.run(plan("outer", &[], vec![outer], json!({}))).await;

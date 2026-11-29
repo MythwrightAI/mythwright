@@ -14,6 +14,7 @@ use tokio::sync::{mpsc, oneshot};
 use hosting::kept;
 
 use crate::adapter::Turn;
+use crate::remembered::{keeping, remembered};
 use crate::running::Kept;
 use crate::together::{Answer, Unbegun};
 use crate::{Agents, Slot};
@@ -511,6 +512,12 @@ impl Agents {
         if turn.status == "answered" {
             return self.end_answered(turn).await;
         }
+        // Its project's folder is not moved while it is at work there; while one is being moved it waits.
+        let what = format!("{}'s turn {}", turn.slot, turn.id);
+        let _use = match turn.project.as_deref().filter(|project| !project.is_empty()) {
+            Some(project) => Some(self.inner.studio.projects.using(project, what).await),
+            None => None,
+        };
         let journal = &self.inner.journal;
         let now = journal.now_ms();
         // One that is in hand already was begun by an earlier daemon, which
@@ -731,7 +738,7 @@ impl Agents {
             // And in a home of the same kind: what a program remembers of
             // a conversation is in the home it was held in.
             let kept = journal.kv_get(crate::removed::SESSIONS, &session_key).await.ok().flatten();
-            let (session, under, held_in) = remembered(kept.as_ref(), turn.kept.is_some());
+            let (session, under, held_in) = remembered(kept.as_ref(), turn.kept.is_some(), &workdir);
             let drawn = match slot.signins.is_empty() {
                 true => None,
                 false => Some(self.draw(&slot, &turn.id, under.as_deref(), &cancel).await?),
@@ -856,11 +863,7 @@ impl Agents {
                         self.give_back(drawn).await;
                     }
                     if let Some(session) = &reply.session {
-                        let home = if own_home { OWN } else { THEIRS };
-                        let kept = match &held {
-                            Some(signin) => json!({ "session": session, "signin": signin, "home": home }),
-                            None => json!({ "session": session, "home": home }),
-                        };
+                        let kept = keeping(session, held.as_deref(), own_home, &workdir);
                         let _ = journal.kv_set(crate::removed::SESSIONS, &session_key, &kept).await;
                     }
                     if turn.kind == "consult"
@@ -960,38 +963,5 @@ impl Agents {
                 let _ = journal.kv_set("agents", "cursor", &follow.places().kept()).await;
             }
         });
-    }
-}
-
-/// The home a conversation was held in, as what its program remembered of
-/// it says: one of the agent's own, or the one that is shown it from the
-/// home of whoever runs the daemon.
-const OWN: &str = "own";
-const THEIRS: &str = "theirs";
-
-/// What its program remembered of a conversation, as it was kept: its
-/// handle on it, the sign-in it was held under, and whether it was held in
-/// a home of the agent's own. What a program from before kept says
-/// nothing of the home: one held under a sign-in the factory handed, or
-/// of a kept channel (`of_kept`), was in a home of the agent's own, and
-/// any other in the one shown it from the home of whoever runs the
-/// daemon, which no turn has once it has a home of its own. So such a
-/// conversation is begun again there once, and is the same done twice:
-/// nothing is forgotten until a new one is kept in its place.
-fn remembered(
-    kept: Option<&serde_json::Value>,
-    of_kept: bool,
-) -> (Option<String>, Option<String>, Option<bool>) {
-    match kept {
-        None => (None, None, None),
-        Some(serde_json::Value::String(session)) => (Some(session.clone()), None, Some(of_kept)),
-        Some(kept) => {
-            let signin = kept["signin"].as_str().map(str::to_string);
-            let own = match kept["home"].as_str() {
-                Some(home) => home == OWN,
-                None => signin.is_some() || of_kept,
-            };
-            (kept["session"].as_str().map(str::to_string), signin, Some(own))
-        }
     }
 }

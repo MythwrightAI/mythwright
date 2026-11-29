@@ -13,7 +13,7 @@
 // reaches past its edge.
 
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { add, begin, colour, making, matching, move, only, toggle, value } from './pills.ts';
+import { add, begin, colour, making, matching, move, offeredNow, only, toggle, value } from './pills.ts';
 import type { Item, Picked } from './pills.ts';
 import { classes } from './util.ts';
 
@@ -70,6 +70,13 @@ export function Select(props: SelectProps) {
   useEffect(() => {
     if (props.focused) input.current?.focus();
   }, []);
+  // What is offered may change while it is open: a record of the table a relation names, written meanwhile.
+  const offered = (props.options ?? []).map(String).join('\u0000');
+  const first = useRef(true);
+  useEffect(() => {
+    if (first.current) first.current = false;
+    else setPicked((was) => offeredNow(was, props.options ?? []));
+  }, [offered]);
 
   const change = (next: Picked) => {
     setPicked(next);

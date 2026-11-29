@@ -2,7 +2,7 @@
 // GitHub kept in step with it, a ticket at a time.
 //
 // What the blueprint of the same name did (version 2, in the manifest), as
-// a behaviour, its handlers and their steps under the text's names.
+// a blueprint, its handlers and their steps under the text's names.
 //
 // Nothing crosses unless it is linked. A link is a row of the project's
 // table `links`, which names a card, an issue, or both: a row that names a
@@ -49,7 +49,7 @@ var NAME = "github/issues";
 
 var meta = {
   name: NAME,
-  version: "4",
+  version: "5",
   takes: [
     { name: "key", kind: "text", default: "", sentence: "A secret the factory keeps that the program acts as at GitHub: a token of a bot's account or an application's, with leave to read and write this repository's issues and nothing else. Left empty, the program acts as whoever is signed in to it on this device." },
     { name: "channel", kind: "text", default: "", sentence: "Where to say that a ticket was linked, or that something could not be done. Left empty, the channel called what the project is." },
@@ -316,7 +316,7 @@ function applied(run, view, p) {
     },
   });
   // Asked on a timer, for a factory GitHub cannot reach.
-  run.step("asks", "start", { behaviour: "github/issues-timer", as: "timer", with: { key: p.key } }, { when: p.timer === true });
+  run.step("asks", "start", { blueprint: "github/issues-timer", as: "timer", with: { key: p.key } }, { when: p.timer === true });
   run.step("asks_not", "stop", { instance: "timer", missing_ok: true }, { when: p.timer !== true });
 }
 
@@ -405,7 +405,7 @@ HANDLERS.labelled = function (run, view, p, data) {
   }, { may: true, when: run.out("may", "holds") === false });
 };
 
-// Something was said on a card and marked public, by somebody and not by a behaviour.
+// Something was said on a card and marked public, by somebody and not by a blueprint.
 HANDLERS.said = function (run, view, p, data) {
   if (!(data.public === true && data.through == null)) throw END;
   var heard = view.heard || {};
@@ -634,7 +634,7 @@ HANDLERS.keep = function (run, view, p, data) {
 
 // Something said on an issue by somebody whose words are taken: whether it
 // answers what an agent asked on the card is asked of the board, as it is
-// of what a person says on the card. What a behaviour says on a card
+// of what a person says on the card. What a blueprint says on a card
 // answers nothing by itself.
 HANDLERS.answered = function (run, view, p, data) {
   run.step("what", "board.said", { id: data.card, by: "github:" + str(data.by) });

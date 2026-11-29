@@ -67,6 +67,31 @@ document comment panel. General client rules are in `client.md`; the side panel 
 - What sits beside something existing leaves the side panel, so a board, a library and mockups
   are refused `beside` (`Shown::fits`). `beside.mjs` checks all of it.
 
+## Relations
+
+- A field that names records of another table (`record`, `records`) is a relation, as Notion has
+  one: wherever it is shown it says what it names by what each is called (`knownBy`), and
+  wherever it is changed it is chosen from that table's records by typing some of what one is
+  called, never by writing an id. One picker does it everywhere (`RelationPick` in
+  `views/relation.tsx`, over the client's `Select`, its options told apart by `choosable`): a
+  table's cell, a record's form, a card's form and a document's properties. The `Select` takes
+  in options that come while it is open (`offeredNow` in `ui/src/pills.ts`), so a record written
+  meanwhile is offered without the field being opened again.
+- What it names is opened from where it is named (`openNamed`): a document as its file, a card on
+  its board, any other row in its table's form. In a record's form and among a document's
+  properties each is a link (`RelationLinks`); in a table, a relation's cell has **Open** at its
+  end while the cell is pointed at (`grid-open-named`), as a title's does for its row.
+- A document's properties are at the top of its page in **Write** (`views/docprops.tsx`): the
+  fields its library declares beyond `title`, `body` and `path`, as Notion shows a page's. A
+  relation is changed there through the record (`PATCH /api/records/<id>`), so the daemon writes
+  it into the file's settings block and the page reads the file again; one is a press, several
+  are written as the picker is left. Nothing is changed while the page has unsaved changes,
+  which the file would be written under. Other fields are said as their cells say them.
+- A row is opened into the rows of the tables that name it (`within.tsx`), and the side panel
+  draws tables that name one another as one tree (`client-panels.md`, *Tables that name one
+  another*). Neither is declared: a relation is all there is. `records.mjs`, `nested.mjs` and
+  `notestree.mjs` check it.
+
 ## Tables whose rows are not written by hand
 
 - `by_hand: false` of `collection.ensure` (kept like `beside`; `studio::shown`; `true` is stored

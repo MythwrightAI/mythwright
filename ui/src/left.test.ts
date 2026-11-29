@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { innermost, leftFor } from './left.ts';
 
-const byRound = ['ready', 'behaviour', '', '2'];
+const byRound = ['ready', 'blueprint', '', '2'];
 
 test('a card is left for a person where its row says so and nobody has moved it since', () => {
   // What the row keeps of its rounds; how it was last moved; where it was taken from; what is said.

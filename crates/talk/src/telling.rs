@@ -114,7 +114,7 @@ impl Channels {
         }
         if asked.why.is_empty() || asked.why.chars().any(char::is_whitespace) {
             return Err(Error::invalid(format!(
-                "`why` is one word of the behaviour's own, such as `asked`; it was given `{}`",
+                "`why` is one word of the blueprint's own, such as `asked`; it was given `{}`",
                 asked.why
             )));
         }

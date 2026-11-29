@@ -20,7 +20,7 @@
 // are `tickets.read`'s and `tickets.filed`'s: nothing is worked out here.
 //
 // What the blueprint of the same name did (`blueprints/std/plan.bp`,
-// version 4), as a behaviour: its steps decided one after another under
+// version 4), as a blueprint: its steps decided one after another under
 // their names, a step of its lists one decision over what it went over
 // (`added`, `linked`, `readied`), however many tickets there are.
 

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { fromSaid, latestRun, listsRuns, newWorkSaid, ordered, readsRuns, runSaid, settingsLine, settingsOf, stateOf, writtenIn } from './behaviourlist.ts';
-import type { Listed, Ran } from './behaviourlist.ts';
+import { fromSaid, latestRun, listsRuns, newWorkSaid, ordered, readsRuns, runSaid, settingsLine, settingsOf, stateOf, writtenIn } from './blueprintlist.ts';
+import type { Listed, Ran } from './blueprintlist.ts';
 import type { Run } from './gave.ts';
 
 const ran = (id: string, status: Ran['status'], params: Ran['params'] = {}): Ran => ({ id, key: id, status, params, updated: 1 });
@@ -26,7 +26,7 @@ const greeter: Listed = {
   runs: [run('r1', 20), run('r2', 30, 'failed')],
 };
 
-test('what a behaviour is written in and where it comes from are said as people say them', () => {
+test('what a blueprint is written in and where it comes from are said as people say them', () => {
   assert.deepEqual(['rust', 'javascript', 'typescript', 'webassembly'].map((written) => writtenIn({ written } as Listed)), ['Rust', 'JavaScript', 'TypeScript', 'WebAssembly']);
   assert.equal(fromSaid({ from: 'program' }), 'Comes with the program');
   assert.equal(fromSaid({ from: 'package' }), 'Comes with an installed package');

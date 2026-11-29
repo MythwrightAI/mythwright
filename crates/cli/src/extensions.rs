@@ -14,7 +14,7 @@ const MANIFEST: &str = "extension.yaml";
 
 /// The behaviours a package brings, by name.
 fn behaviours(extension: &Value) -> Vec<&str> {
-    extension["behaviours"].as_array().into_iter().flatten().filter_map(Value::as_str).collect()
+    extension["blueprints"].as_array().into_iter().flatten().filter_map(Value::as_str).collect()
 }
 
 /// What a package's manifest still says of blueprints, which is passed over.
@@ -137,7 +137,7 @@ pub async fn extension(client: &Client, args: &Args) -> Result<(), String> {
                     .collect();
                 if !done.is_empty() {
                     said.push_str(&format!(
-                        "\nactions they bring, for a behaviour to decide (`{} actions <name>` says more):\n{}",
+                        "\nactions they bring, for a blueprint to decide (`{} actions <name>` says more):\n{}",
                         brand::CLI,
                         table(&done)
                     ));
@@ -211,7 +211,7 @@ pub async fn extension(client: &Client, args: &Args) -> Result<(), String> {
                 let done: Vec<&str> = actions(&added).map(|action| text(action, "name")).collect();
                 if let Some(first) = done.first() {
                     said.push_str(&format!(
-                        "\nit brings actions for a behaviour to decide: {} (`{} actions {first}`)",
+                        "\nit brings actions for a blueprint to decide: {} (`{} actions {first}`)",
                         done.join(", "),
                         brand::CLI
                     ));
@@ -222,7 +222,7 @@ pub async fn extension(client: &Client, args: &Args) -> Result<(), String> {
                 let passed = retired(&added);
                 if !passed.is_empty() {
                     said.push_str(&format!(
-                        "\nnote: its manifest still says blueprints, which are no longer run and are passed over: {}",
+                        "\nnote: its manifest still says texts of 0.1.0's blueprints, which are no longer run and are passed over: {}",
                         passed.join(", ")
                     ));
                 }

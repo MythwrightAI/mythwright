@@ -1,6 +1,6 @@
 // A table's columns in groups.
 //
-// A table may say its columns in groups (`groups`, where its behaviour
+// A table may say its columns in groups (`groups`, where its blueprint
 // declares it): headings in the order they are drawn, each with the
 // fields under it in order. A table that says so is drawn with a band of
 // those headings over its columns' heads and its columns kept together

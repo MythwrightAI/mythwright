@@ -18,7 +18,7 @@ use crate::{Rig, active, handled, user};
 /// and then has it looked at.
 fn shop_of(work: &str) -> Arc<Plan> {
     let calls = |key: &'static str, of: &str, called: &str| {
-        let with = json!({ "behaviour": of, "as": format!("{called}-${{ event.data.id }}"), "with": { "id": "${ event.data.id }" } });
+        let with = json!({ "blueprint": of, "as": format!("{called}-${{ event.data.id }}"), "with": { "id": "${ event.data.id }" } });
         step(key, "call", with)
     };
     let steps = vec![calls("done", work, "work"), calls("seen", "test/look", "look")];
@@ -189,7 +189,7 @@ async fn a_way_that_sends_a_text_of_its_own_is_refused_and_says_what_to_do_inste
     let refused = rig.compared.compare(tones(vec![way("theirs"), sent]), &user()).await.unwrap_err();
     assert_eq!(refused.kind, ErrorKind::Invalid, "{refused}");
     assert!(refused.message.contains("the way `sent` sends a text of its own"), "{refused}");
-    assert!(refused.message.contains("load it as one (`behaviour load`) and name it"), "{refused}");
+    assert!(refused.message.contains("load it as one (`blueprint load`) and name it"), "{refused}");
     assert!(rig.compared.comparisons(None).await.is_empty(), "nothing was started");
 }
 
@@ -197,7 +197,7 @@ async fn a_way_that_sends_a_text_of_its_own_is_refused_and_says_what_to_do_inste
 /// done as it ships, by calling what it stands in for.
 fn around() -> Arc<Plan> {
     let then = json!({
-        "behaviour": "test/work", "as": "inner-${ params.id }",
+        "blueprint": "test/work", "as": "inner-${ params.id }",
         "with": { "id": "${ params.id }", "tone": "${ params.tone }" },
     });
     let steps = vec![
@@ -224,7 +224,7 @@ async fn a_ways_own_behaviour_that_calls_what_it_stands_in_for_has_the_thing_its
     );
     assert_eq!(child(&rig, "work-2").await.behaviour, "test/around-work@1");
     let inner = child(&rig, "inner-2").await;
-    assert_eq!(inner.behaviour, "test/work@1", "what the way's behaviour calls is the work as it ships");
+    assert_eq!(inner.behaviour, "test/work@1", "what the way's blueprint calls is the work as it ships");
     assert_eq!(inner.labels.get("way").map(String::as_str), Some("around"), "and it is counted with its way");
     // One thing went each way, and nothing was started beside what was asked.
     assert_eq!(went(&rig, "tones").await, [("theirs".to_string(), 1), ("around".to_string(), 1)]);
@@ -310,7 +310,7 @@ async fn a_comparison_started_by_somebody_who_holds_less_than_an_instance_runs_w
     ask(&rig, &[1], 0).await;
     assert_eq!((rig.shared.count("plain"), rig.shared.count("loud")), (1, 0));
     assert!(child(&rig, "work-1").await.labels.is_empty());
-    let said = rig.event("instance.call_kept", |event| event.data["behaviour"] == "test/work").await;
+    let said = rig.event("instance.call_kept", |event| event.data["blueprint"] == "test/work").await;
     assert!(
         said.data["error"].as_str().unwrap().contains("does not hold everything this instance runs with")
     );
@@ -695,7 +695,7 @@ async fn a_way_reads_other_words_where_the_work_names_words_that_ship_as_they_we
 async fn what_a_thing_reads_under_its_way_is_read_by_what_it_starts_and_after_a_restart() {
     let mut rig = Rig::new().await;
     // The work is a step further down: what is started for the thing starts what names the words.
-    let go = json!({ "behaviour": "test/work", "as": "inner", "with": { "id": "${ params.id }" } });
+    let go = json!({ "blueprint": "test/work", "as": "inner", "with": { "id": "${ params.id }" } });
     let outer = plan_taking("outer", &[("id", json!(0))], vec![step("go", "call", go)], json!({}));
     for one in [outer, told_work(), look()] {
         rig.plan(one);

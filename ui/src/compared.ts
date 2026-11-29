@@ -1,4 +1,4 @@
-// Comparisons: one behaviour started several ways, as they are shown.
+// Comparisons: one blueprint started several ways, as they are shown.
 //
 // The daemon does the comparing, the counting and the laying out: a column
 // for each text of each way, and a row for each thing measured. What is
@@ -14,9 +14,9 @@ import { covers } from './holds.ts';
 import { amount, count, duration, percent } from './util.ts';
 
 /** What a way starts and hands, in a few words. */
-export function does(way: Pick<Way, 'behaviour' | 'version' | 'sent' | 'with' | 'prompts'>): string {
+export function does(way: Pick<Way, 'blueprint' | 'version' | 'sent' | 'with' | 'prompts'>): string {
   const said: string[] = [];
-  if (way.behaviour) said.push(`starts ${way.behaviour}${way.version ? ` at version ${way.version}` : way.sent ? ' as the text that was sent' : ''}`);
+  if (way.blueprint) said.push(`starts ${way.blueprint}${way.version ? ` at version ${way.version}` : way.sent ? ' as the text that was sent' : ''}`);
   for (const [param, value] of Object.entries(way.with ?? {})) said.push(`${param}=${typeof value === 'string' ? value : JSON.stringify(value)}`);
   for (const [linked, reads] of Object.entries(way.prompts ?? {})) said.push(`reads ${reads.name} for ${linked}`);
   return said.length > 0 ? said.join(', ') : 'as it is written';
@@ -118,15 +118,15 @@ export function counting(written: string): { counts: Counted[] } | { wrong: stri
 /** A way as somebody writes it when starting a comparison. */
 export interface Written {
   name: string;
-  /** Another behaviour to start in its place, or another version of it (`name@version`), or nothing. */
-  behaviour: string;
+  /** Another blueprint to start in its place, or another version of it (`name@version`), or nothing. */
+  blueprint: string;
   share: string;
   /** What it hands, a line each: `param=value`. */
   hands: string;
 }
 
 /** What is wrong with what was written, where something is; else the ways as the daemon is told them. */
-export function asked(ways: Written[]): { ways: { name: string; share?: number; behaviour?: string; with?: Fields }[] } | { wrong: string } {
+export function asked(ways: Written[]): { ways: { name: string; share?: number; blueprint?: string; with?: Fields }[] } | { wrong: string } {
   const told = [];
   for (const way of ways) {
     const name = way.name.trim();
@@ -146,7 +146,7 @@ export function asked(ways: Written[]): { ways: { name: string; share?: number; 
       }
       hands[line.slice(0, at).trim()] = read;
     }
-    const starts = way.behaviour ? { behaviour: way.behaviour } : {};
+    const starts = way.blueprint ? { blueprint: way.blueprint } : {};
     told.push({ name, share, ...starts, ...(Object.keys(hands).length > 0 ? { with: hands } : {}) });
   }
   return { ways: told };

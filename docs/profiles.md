@@ -111,7 +111,7 @@ because a browser keeps cookies by host and not by port: two factories on
 
 ## What runs there is told
 
-Whatever a behaviour runs, a `shell` decision or a service, has
+Whatever a blueprint runs, a `shell` decision or a service, has
 `FACTORY_PROFILE` in its environment beside `FACTORY_CLI` and
 `FACTORY_URL`: the factory's profile, empty in a factory with none. A
 decision sent to another device (`device`) runs its command in that
@@ -131,7 +131,7 @@ mw --profile prod apply std/profile --param 'vars={"api":"https://api.example","
 mw --profile dev1 apply std/profile --param 'vars={"api":"http://127.0.0.1:8080","careful":false}'
 ```
 
-A behaviour is not shown them yet (*What is not built*, below): what one
+A blueprint is not shown them yet (*What is not built*, below): what one
 needs of them is handed to it as a setting where it is started.
 
 - **A variable that has not been set is nothing**: a factory where nobody
@@ -144,7 +144,7 @@ needs of them is handed to it as a setting where it is started.
   what runs, kept in the factory's database as they are,
   and may appear in events and in the history of what was applied.
 - **They are set whole**, by the `profile.set` action, which the
-  behaviour `std/profile` decides with its one setting, `vars`: a map,
+  blueprint `std/profile` decides with its one setting, `vars`: a map,
   given on the command line as JSON, as above (a `--param` whose value
   reads as JSON is that). Applying it again with other variables replaces
   the set: one left out is no longer set. Applying it with none
@@ -165,7 +165,7 @@ needs of them is handed to it as a setting where it is started.
   (`mw instances --all`, then `mw instance <id>`).
 - **A command is not handed them.** What a `shell` decision or a service runs
   has `FACTORY_PROFILE` and no variables in its environment; a
-  behaviour passes what it wants with a decision's `env`.
+  blueprint passes what it wants with a decision's `env`.
 - **A copy of a factory does not carry them** (below): they are said of
   the factory they were set in.
 
@@ -433,7 +433,7 @@ across; file permissions are what keeps them apart, which is the point.
 
 ## What is not built
 
-- **Promoting** a behaviour, or anything else, from one profile to
+- **Promoting** a blueprint, or anything else, from one profile to
   another. Nothing copies between factories unless a person asks, one way,
   into a factory that does not exist yet (a snapshot, above); nothing goes
   back, and nothing is brought up to date afterwards.
@@ -447,8 +447,8 @@ across; file permissions are what keeps them apart, which is the point.
   is reached at its address, or by name on its own device.
 - **More of the variables of a profile** than is said above: one
   that is secret, or a list or a map; setting or removing one without
-  saying the rest; a behaviour being shown them (only the retired blueprint
-  language's expressions read them), or a place to read them other than
+  saying the rest; a blueprint being shown them (only the expressions of 0.1.0's
+  blueprint language read them), or a place to read them other than
   the history of what was started; and clearing them by stopping something.
   And other properties of a profile than its name and its variables:
   the map is there so that they can be added without what it holds now

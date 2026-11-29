@@ -15,7 +15,7 @@
 // rung begun already and does nothing.
 //
 // What the blueprint of the same name did (`blueprints/std/chain-wait.bp`,
-// version 5), as a behaviour: its steps decided one after another under
+// version 5), as a blueprint: its steps decided one after another under
 // their names, and its outputs what it ends with.
 
 var meta = {
@@ -118,7 +118,7 @@ function looked(s, about, card, said, next) {
   ];
   var asks = s.need("asks", "text.put", { parts: parts });
   var look = s.need("look", "call", {
-    behaviour: "std/turn", as: "look-" + about.item,
+    blueprint: "std/turn", as: "look-" + about.item,
     with: {
       project: about.project, item: about.item, agent: or(next.agent, null), role: or(next.role, null), thread: "chain",
       // Of the role, not one that worked it while there is anyone else.

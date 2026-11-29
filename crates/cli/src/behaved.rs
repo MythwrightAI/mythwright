@@ -30,7 +30,7 @@ fn beside(file: &str) -> Result<serde_json::Map<String, Value>, String> {
     found.sort();
     if found.len() > MOST_BESIDE {
         return Err(format!(
-            "`{}` has {} words files, and at most {MOST_BESIDE} are handed with a behaviour",
+            "`{}` has {} words files, and at most {MOST_BESIDE} are handed with a blueprint",
             folder.display(),
             found.len()
         ));
@@ -73,7 +73,7 @@ fn whose(from: &Value) -> &'static str {
 /// What a project runs under each name, a line each: what begins there
 /// under it now, and what its instances still run where that differs.
 fn project_lines(found: &Value, project: &str) -> String {
-    let lines: Vec<String> = list(&found["behaviours"])
+    let lines: Vec<String> = list(&found["blueprints"])
         .iter()
         .map(|one| {
             let finds = &one["finds"];
@@ -100,7 +100,7 @@ fn project_lines(found: &Value, project: &str) -> String {
         })
         .collect();
     match lines.is_empty() {
-        true => format!("nothing runs in {project}, and it has no behaviour of its own"),
+        true => format!("nothing runs in {project}, and it has no blueprint of its own"),
         false => lines.join("\n"),
     }
 }
@@ -110,16 +110,16 @@ pub async fn behaviour(client: &Client, args: &Args) -> Result<(), String> {
     match args.word(1) {
         None | Some("list") => {
             if let Some(project) = crate::work::project_of(args) {
-                let found = client.get(&format!("/api/projects/{}/behaviours", encode(&project))).await?;
+                let found = client.get(&format!("/api/projects/{}/blueprints", encode(&project))).await?;
                 show(client, &found, || project_lines(&found, &project));
                 return Ok(());
             }
-            let found = client.get("/api/behaviours").await?;
+            let found = client.get("/api/blueprints").await?;
             show(client, &found, || {
-                let lines: Vec<String> = list(&found["behaviours"]).iter().map(line).collect();
+                let lines: Vec<String> = list(&found["blueprints"]).iter().map(line).collect();
                 match lines.is_empty() {
                     true => {
-                        format!("no behaviour is kept here. `{cli} help behaviour` says how one is loaded")
+                        format!("no blueprint is kept here. `{cli} help blueprint` says how one is loaded")
                     }
                     false => lines.join("\n"),
                 }
@@ -130,14 +130,14 @@ pub async fn behaviour(client: &Client, args: &Args) -> Result<(), String> {
             // `load <file>`, or `load <name> <file>` to say what it is to be called.
             let (name, file) = match args.word(3) {
                 Some(file) => (args.word(2), file),
-                None => (None, args.need(2, "the file the behaviour is written in, such as `council.js`")?),
+                None => (None, args.need(2, "the file the blueprint is written in, such as `council.js`")?),
             };
             let asked = json!({
-                "source": read(file, "behaviour")?, "file": file, "kind": args.value("kind"),
+                "source": read(file, "blueprint")?, "file": file, "kind": args.value("kind"),
                 "project": crate::work::project_of(args), "name": name,
                 "words": beside(file)?,
             });
-            let loaded = client.post("/api/behaviours", asked).await?;
+            let loaded = client.post("/api/blueprints", asked).await?;
             show(client, &loaded, || {
                 let (name, version) = (text(&loaded, "name"), text(&loaded, "version"));
                 let mut said = match (loaded["new"].as_bool() == Some(true), loaded["project"].as_str()) {
@@ -155,7 +155,7 @@ pub async fn behaviour(client: &Client, args: &Args) -> Result<(), String> {
                         loaded["project"].as_str().map_or("every project".to_string(), str::to_string);
                     said.push_str(&format!(
                         ", in place of version {ships} that ships. What is running goes on with what it began \
-                         with; what stands in {project} takes it once applied again (`{cli} behaviour take {name} \
+                         with; what stands in {project} takes it once applied again (`{cli} blueprint take {name} \
                          --project <project>`)"
                     ));
                 }
@@ -164,10 +164,10 @@ pub async fn behaviour(client: &Client, args: &Args) -> Result<(), String> {
             Ok(())
         }
         Some("show") | Some("versions") => {
-            let name = args.need(2, "the behaviour's name")?;
+            let name = args.need(2, "the blueprint's name")?;
             if args.has("source") {
                 let found = client
-                    .get(&format!("/api/behaviours/{}/source{}", named(name), for_project(args)))
+                    .get(&format!("/api/blueprints/{}/source{}", named(name), for_project(args)))
                     .await?;
                 show(client, &found, || {
                     let text = text(&found, "source").to_string();
@@ -181,7 +181,7 @@ pub async fn behaviour(client: &Client, args: &Args) -> Result<(), String> {
                 });
                 return Ok(());
             }
-            let found = client.get(&format!("/api/behaviours/{}{}", named(name), for_project(args))).await?;
+            let found = client.get(&format!("/api/blueprints/{}{}", named(name), for_project(args))).await?;
             show(client, &found, || {
                 let versions = list(&found["versions"]);
                 let mut lines: Vec<String> = versions
@@ -219,13 +219,13 @@ pub async fn behaviour(client: &Client, args: &Args) -> Result<(), String> {
             Ok(())
         }
         Some("cases") => {
-            let name = args.need(2, "the behaviour's name")?;
+            let name = args.need(2, "the blueprint's name")?;
             let found =
-                client.get(&format!("/api/behaviours/{}/source{}", named(name), for_project(args))).await?;
+                client.get(&format!("/api/blueprints/{}/source{}", named(name), for_project(args))).await?;
             show(client, &found, || match found["written"].as_str() {
                 Some("rust") => format!(
                     "`{name}` ships written in Rust, and its cases are the program's own suite. To hold one of your \
-                     own to it, ask both with the same view: `{cli} behaviour try {name} --view view.json`, and the \
+                     own to it, ask both with the same view: `{cli} blueprint try {name} --view view.json`, and the \
                      same with `--project <project>` once yours is loaded there.\n\n{}",
                     rust_said(name, &found["models"])
                 ),
@@ -234,9 +234,9 @@ pub async fn behaviour(client: &Client, args: &Args) -> Result<(), String> {
             Ok(())
         }
         Some("current") => {
-            let name = args.need(2, "the behaviour's name")?;
+            let name = args.need(2, "the blueprint's name")?;
             let version = args.need(3, "the version to make current")?;
-            let path = format!("/api/behaviours/{}/current", named(name));
+            let path = format!("/api/blueprints/{}/current", named(name));
             let body = json!({ "version": version, "project": crate::work::project_of(args) });
             let made = client.call(Method::PUT, &path, Some(body)).await?;
             show(client, &made, || match made["project"].as_str() {
@@ -248,8 +248,8 @@ pub async fn behaviour(client: &Client, args: &Args) -> Result<(), String> {
             Ok(())
         }
         Some("remove") => {
-            let name = args.need(2, "the behaviour's name")?;
-            let path = format!("/api/behaviours/{}{}", named(name), for_project(args));
+            let name = args.need(2, "the blueprint's name")?;
+            let path = format!("/api/blueprints/{}{}", named(name), for_project(args));
             let removed = client.call(Method::DELETE, &path, None).await?;
             show(client, &removed, || {
                 let now = match removed["finds"]["version"].as_str() {
@@ -264,7 +264,7 @@ pub async fn behaviour(client: &Client, args: &Args) -> Result<(), String> {
                     .map_or("the factory's".to_string(), |project| format!("{project}'s own"));
                 format!(
                     "`{name}` {whose_own} (version {}) is taken away: {now}. What is running goes on with what it \
-                     began with; what stands takes it once applied again (`{cli} behaviour take {name} --project \
+                     began with; what stands takes it once applied again (`{cli} blueprint take {name} --project \
                      <project>`)",
                     text(&removed, "was")
                 )
@@ -272,11 +272,11 @@ pub async fn behaviour(client: &Client, args: &Args) -> Result<(), String> {
             Ok(())
         }
         Some("take") => {
-            let name = args.need(2, "the behaviour's name")?;
+            let name = args.need(2, "the blueprint's name")?;
             let project = crate::work::project_of(args).ok_or_else(|| {
-                format!("which project's? `{cli} behaviour take {name} --project <project>`")
+                format!("which project's? `{cli} blueprint take {name} --project <project>`")
             })?;
-            let path = format!("/api/projects/{}/behaviours/{}/take", encode(&project), named(name));
+            let path = format!("/api/projects/{}/blueprints/{}/take", encode(&project), named(name));
             let took = client.post(&path, json!({})).await?;
             show(client, &took, || {
                 let all = list(&took["instances"]);
@@ -294,13 +294,13 @@ pub async fn behaviour(client: &Client, args: &Args) -> Result<(), String> {
             Ok(())
         }
         Some("try") => {
-            let name = args.need(2, "the behaviour's name")?;
+            let name = args.need(2, "the blueprint's name")?;
             let view = match args.value("view") {
                 Some(file) => serde_json::from_str(&read(file, "view")?)
                     .map_err(|err| format!("the view `{file}` is not JSON: {err}"))?,
                 None => json!({}),
             };
-            let path = format!("/api/behaviours/{}/try", named(name));
+            let path = format!("/api/blueprints/{}/try", named(name));
             let body = json!({ "view": view, "version": args.value("version"), "project": crate::work::project_of(args) });
             let asked = client.post(&path, body).await?;
             show(client, &asked, || match (asked["failed"].is_string(), asked["refused"].is_string()) {
@@ -311,8 +311,8 @@ pub async fn behaviour(client: &Client, args: &Args) -> Result<(), String> {
             Ok(())
         }
         Some(other) => Err(format!(
-            "`{other}` is not something `{cli} behaviour` does: list, load, show, cases, current, remove, take or try \
-             (`{cli} help behaviour`)"
+            "`{other}` is not something `{cli} blueprint` does: list, load, show, cases, current, remove, take or try \
+             (`{cli} help blueprint`)"
         )),
     }
 }
@@ -326,10 +326,10 @@ fn rust_said(name: &str, models: &Value) -> String {
         list(models).iter().filter_map(Value::as_str).map(|one| format!("`{one}`")).collect();
     format!(
         "It is written in Rust, and there is no JavaScript of it to copy. To make it a project's own, write a \
-         behaviour in JavaScript from its interface and its cases: `{cli} behaviour show {name} --source` gives \
-         what it says of itself as the start of the file, and `{cli} behaviour cases {name}` how to hold yours to \
-         it. {} ship as JavaScript, to read as a model (`{cli} behaviour show <name> --source`). Then `{cli} \
-         behaviour load {name} <file> --project <project>`",
+         blueprint in JavaScript from its interface and its cases: `{cli} blueprint show {name} --source` gives \
+         what it says of itself as the start of the file, and `{cli} blueprint cases {name}` how to hold yours to \
+         it. {} ship as JavaScript, to read as a model (`{cli} blueprint show <name> --source`). Then `{cli} \
+         blueprint load {name} <file> --project <project>`",
         models.join(" and ")
     )
 }

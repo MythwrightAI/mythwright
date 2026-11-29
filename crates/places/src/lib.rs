@@ -164,10 +164,13 @@ struct Place {
     /// The project's folder, which is its repository.
     project: PathBuf,
     item: String,
+    /// A use of the project's folder, held while git is asked there: it
+    /// is not moved from under the action.
+    _use: conductor::WorkdirUse,
 }
 
 impl Place {
-    fn of(places: &Places, cx: ActionCx, args: &Fields) -> Result<Place, ActionError> {
+    async fn of(places: &Places, cx: ActionCx, args: &Fields, action: &str) -> Result<Place, ActionError> {
         let Some(item) = named(args, "item")? else {
             return Err(ActionError::new(
                 "`item` is what the work is known by, such as a card's id, `shop-1`, and is said: its folder and \
@@ -175,7 +178,8 @@ impl Place {
             ));
         };
         let (hosting, git) = (places.hosting.clone(), places.git.clone());
-        Ok(Place { hosting, git, project: cx.workdir(), cx, item })
+        let (project, held) = cx.workdir_briefly(action).await;
+        Ok(Place { hosting, git, project, cx, item, _use: held })
     }
 
     /// Where the item is worked, from the top of the project.

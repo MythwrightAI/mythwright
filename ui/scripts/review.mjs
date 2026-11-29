@@ -15,7 +15,7 @@
 //
 // And what two said as a card was sent back is drawn as two paragraphs.
 //
-// And what a behaviour's step says of a card for itself is drawn under the
+// And what a blueprint's step says of a card for itself is drawn under the
 // factory's bot, as what its step does to the card is.
 //
 // And a card its round left for a person: opened, it says so, with the
@@ -36,7 +36,7 @@ import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { promisify } from 'node:util';
 import { chromium } from 'playwright-core';
-import { behaviour, loaded } from './behaved.mjs';
+import { blueprint, loaded } from './behaved.mjs';
 import { drawerAtRest } from './drawer.mjs';
 import { endsWithThis } from './ends.mjs';
 import { litAs } from './lit.mjs';
@@ -198,14 +198,14 @@ try {
   // A card's round says that its agent asked (`card.asked`), what looks after
   // the board's cards puts the question on the card, and what a fleet attaches
   // (`std/told`) says it on the card, naming whom its rows say it is put to,
-  // which is what tells them. Here a behaviour of two steps does
+  // which is what tells them. Here a blueprint of two steps does
   // the same, so that there is a question without an agent or a fleet: put
   // to whoever applied it, which is Ada.
   const question = 'Which total: with tax, or without?';
   await loaded(
     cli,
     home,
-    behaviour({
+    blueprint({
       name: 'ask',
       holds: ['board', 'inbox'],
       steps: [
@@ -384,7 +384,7 @@ try {
   await loaded(
     cli,
     home,
-    behaviour({
+    blueprint({
       name: 'tests',
       holds: ['projects', 'records'],
       steps: [{ key: 'tests', do: 'collection.ensure', with: { name: 'contests', project: 'shop', beside: 'board', about: 'card', fields: { card: { type: 'text' } } } }],
@@ -392,7 +392,7 @@ try {
   );
   await cli('apply', 'tests', '--project', 'shop');
   await cli('record', 'add', 'shop', 'contests', 'card=shop-1');
-  await loaded(cli, home, behaviour({ name: 'testasks', steps: [{ key: 'ask', do: 'emit', with: { topic: 'card.asked', card: 'shop-1', project: 'shop', asker: 'shop-contests-1', question: 'Which way is faster?' } }] }));
+  await loaded(cli, home, blueprint({ name: 'testasks', steps: [{ key: 'ask', do: 'emit', with: { topic: 'card.asked', card: 'shop-1', project: 'shop', asker: 'shop-contests-1', question: 'Which way is faster?' } }] }));
   await cli('apply', 'testasks', '--project', 'shop');
   const forTest = drawer.locator('.journey-spoken', { hasText: 'Which way is faster?' });
   await forTest.waitFor();
@@ -419,14 +419,14 @@ try {
   await drawer.getByRole('tab', { name: /^History/ }).click();
   await drawer.locator('.journey-said', { hasText: 'Ada moved it' }).first().waitFor();
   await faces('on History');
-  // What a behaviour's step says for itself, with no action that changes the card (an `emit` that what it waited on is
-  // done), is the factory's doing as much as a move its step makes: drawn under the bot with the behaviour after it, and
-  // never under the picture of whoever applied the behaviour, who only lent it the authority.
-  await loaded(cli, home, behaviour({ name: 'frees', steps: [{ key: 'free', do: 'emit', with: { topic: 'card.freed', card: 'shop-1', project: 'shop' } }] }));
+  // What a blueprint's step says for itself, with no action that changes the card (an `emit` that what it waited on is
+  // done), is the factory's doing as much as a move its step makes: drawn under the bot with the blueprint after it, and
+  // never under the picture of whoever applied the blueprint, who only lent it the authority.
+  await loaded(cli, home, blueprint({ name: 'frees', steps: [{ key: 'free', do: 'emit', with: { topic: 'card.freed', card: 'shop-1', project: 'shop' } }] }));
   await cli('apply', 'frees', '--project', 'shop');
   const freed = drawer.locator('.journey li', { hasText: 'what it waited on is done' });
   await freed.locator(`button.journey-by[data-actor="bot:${bot}"]`).waitFor();
-  expect(`what the step said to be said as the bot's doing with its behaviour after it, got "${await freed.innerText()}"`, (await freed.innerText()).includes('via frees') && !(await freed.innerText()).includes('Ada'));
+  expect(`what the step said to be said as the bot's doing with its blueprint after it, got "${await freed.innerText()}"`, (await freed.innerText()).includes('via frees') && !(await freed.innerText()).includes('Ada'));
   await faces('with what a step said for itself');
   await freed.scrollIntoViewIfNeeded();
   await page.screenshot({ path: `${out}/review-7e-said-by-a-step.png` });

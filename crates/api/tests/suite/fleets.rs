@@ -108,7 +108,7 @@ pub(crate) fn params(more: Value) -> Value {
 /// what the daemon answered.
 pub(crate) async fn fleet(rig: &Rig, more: Value) -> Value {
     let request =
-        json!({ "behaviour": "std/fleet", "project": "shop", "params": params(more), "wait": true });
+        json!({ "blueprint": "std/fleet", "project": "shop", "params": params(more), "wait": true });
     let applied = rig.send("/api/apply", request).await;
     assert_eq!(applied["finished"]["status"], "ok", "{applied}");
     applied
@@ -175,7 +175,7 @@ pub(crate) async fn shop_with(rig: &Rig, columns: &[&str], more: Value) -> PathB
     git(&dir, &["add", "-A"]);
     git(&dir, &["commit", "--quiet", "-m", "first"]);
     let board = json!({
-        "behaviour": "std/board", "project": "shop", "params": { "columns": columns }, "wait": true,
+        "blueprint": "std/board", "project": "shop", "params": { "columns": columns }, "wait": true,
     });
     let applied = rig.send("/api/apply", board).await;
     assert_eq!(applied["finished"]["status"], "ok", "{applied}");
@@ -279,7 +279,7 @@ async fn a_card_goes_between_a_worker_and_a_reviewer_and_passed_is_merged_and_do
     assert_eq!(git(&dir, &["log", "-1", "--format=%s"]), format!("{id}: Add a cart"));
     // The stage that worked it tidied up after it: the worktree is gone, and the branch with it.
     rig.event("run.finished", |event| {
-        event.data["behaviour"] == "std/working@18" && event.data["flow"] == "on.tidied"
+        event.data["blueprint"] == "std/working@18" && event.data["flow"] == "on.tidied"
     })
     .await;
     assert!(!dir.join(".lanes").join(&id).exists());
@@ -761,7 +761,7 @@ async fn two_projects_with_fleets_each_have_agents_of_their_own() {
     rig.board("depot").await;
     let mut theirs = params(json!({}));
     theirs["project"] = json!("depot");
-    let request = json!({ "behaviour": "std/fleet", "project": "depot", "params": theirs, "wait": true });
+    let request = json!({ "blueprint": "std/fleet", "project": "depot", "params": theirs, "wait": true });
     assert_eq!(rig.send("/api/apply", request).await["finished"]["status"], "ok");
 
     // An agent's name is its own in the whole factory, so each is called after its project.

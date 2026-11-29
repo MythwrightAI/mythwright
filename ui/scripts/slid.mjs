@@ -23,7 +23,7 @@ import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { promisify } from 'node:util';
 import { chromium } from 'playwright-core';
-import { behaviour, loaded } from './behaved.mjs';
+import { blueprint, loaded } from './behaved.mjs';
 import { endsWithThis } from './ends.mjs';
 import { unfoldAll } from './folded.mjs';
 import { sized } from './looked.ts';
@@ -234,7 +234,7 @@ try {
   await loaded(
     cli,
     home,
-    behaviour({
+    blueprint({
       name: 'tasks',
       description: 'A table of tasks laid out by where each stands.',
       holds: ['projects', 'records'],

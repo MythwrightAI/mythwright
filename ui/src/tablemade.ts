@@ -48,7 +48,7 @@ export function tableNamed(typed: string, names: string[], project: string): Nam
 /** What `std/table` is applied with for a table made so. */
 export function applied(project: string, named: Named, layout: string, environment: string | null) {
   return {
-    behaviour: 'std/table',
+    blueprint: 'std/table',
     project,
     key: named.key,
     params: { name: named.name, title: named.title, layout },

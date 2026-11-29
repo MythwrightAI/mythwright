@@ -280,7 +280,7 @@ async fn ran(rig: &Rig) -> Vec<String> {
     let query =
         journal::EventQuery { topics: "instance.started".into(), limit: 10_000, ..Default::default() };
     let started = rig.said(query).await;
-    let ran = started.iter().filter(|event| event.data["behaviour"] == "std/run@9");
+    let ran = started.iter().filter(|event| event.data["blueprint"] == "std/run@9");
     ran.map(|event| event.data["key"].as_str().unwrap_or_default().to_string()).collect()
 }
 
@@ -401,6 +401,42 @@ async fn a_followed_file_changed_on_the_disk_is_applied_as_whoever_follows_it_an
     let (status, answer) = apply(&rig, &rig.token, "team", &walled, false).await;
     assert_eq!(status, StatusCode::OK, "{answer}");
     assert_eq!(cell(&rig, "agents", "worker", "wall").await, "off");
+}
+
+/// What follows a project's files watches their folders only once it
+/// hears that they are followed, after the person was answered: a file
+/// saved before then is read once they are watched, as at a start, and so
+/// is applied whenever in that moment it was saved.
+#[tokio::test]
+async fn a_file_saved_before_its_folder_is_watched_is_applied_as_following_begins() {
+    let (rig, _) = rig().await;
+    shop(&rig, json!({})).await;
+    let text = export(&rig, "team").await["text"].as_str().unwrap().to_string();
+    let more = edited(&text, "adapter = \"writer\"\ncount = 1\n", "adapter = \"writer\"\ncount = 2\n");
+    // Saved as through the client's editor, and said to differ from the
+    // rows, as it is where the files are not followed.
+    let before = rig.mark();
+    let saved = json!({ "path": settings::file::path_of(settings::file::kind("team").unwrap(), "shop"), "content": more });
+    let (status, answer) =
+        rig.call(Method::PUT, "/api/projects/shop/file", Some(&rig.token), Some(saved)).await;
+    assert_eq!(status, StatusCode::OK, "{answer}");
+    rig.event("settings.differs", |event| event.seq > before && event.data["kind"] == "team").await;
+    assert_eq!(cell(&rig, "agents", "worker", "count").await, 1);
+
+    let before = rig.mark();
+    let following = rig
+        .call(
+            Method::PUT,
+            "/api/projects/shop/settings/following",
+            Some(&rig.token),
+            Some(json!({ "on": true })),
+        )
+        .await;
+    assert_eq!(following.0, StatusCode::OK, "{}", following.1);
+
+    let applied = rig.event("settings.applied", |event| event.seq > before).await;
+    assert_eq!(applied.data["changed"], 1, "{}", applied.data);
+    assert_eq!(cell(&rig, "agents", "worker", "count").await, 2);
 }
 
 #[tokio::test]

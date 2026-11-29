@@ -18,7 +18,7 @@
 // that says one, which says `later.over` when it is.
 //
 // What the blueprint of the same name did (`blueprints/std/chain.bp`,
-// version 2), as a behaviour: each of the text's handlers is one of what it
+// version 2), as a blueprint: each of the text's handlers is one of what it
 // hears, under the same name, and its steps are decided one after another
 // under the steps' names. Whether it has a rung, and which columns a rung
 // names for a card nobody works, is kept, and read again as its rows change.
@@ -54,10 +54,10 @@ var meta = {
         done: [{ key: "wait", do: "call", status: "ended", output: { later: true, up: false, after: "4h", next: 2 } }],
       },
       answer: { do: [
-        { key: "wait", do: "call", with: { behaviour: "std/chain-wait", as: "wait-shop-1-9", with: {
+        { key: "wait", do: "call", with: { blueprint: "std/chain-wait", as: "wait-shop-1-9", with: {
           project: "shop", asking: "chain-9", item: "shop-1", topic: "card.waits", said: { card: "shop-1", kind: "review" },
         } }, must: true },
-        { key: "later", do: "start", with: { behaviour: "std/later", as: "later-shop-1-9", with: {
+        { key: "later", do: "start", with: { blueprint: "std/later", as: "later-shop-1-9", with: {
           after: "4h", about: "shop-1", says: { due: 2, heard: "card.waits", said: { card: "shop-1", kind: "review" } },
         } }, must: true },
       ] },
@@ -176,11 +176,11 @@ function next(view) {
     var w = waiting(view, heard);
     var given = { project: about.project, asking: "chain-" + heard.seq, item: w.card, topic: w.topic, said: w.said };
     if (view.by === "due") given.due = w.due;
-    var wait = s.need("wait", "call", { behaviour: "std/chain-wait", as: "wait-" + w.card + "-" + heard.seq, with: given });
+    var wait = s.need("wait", "call", { blueprint: "std/chain-wait", as: "wait-" + w.card + "-" + heard.seq, with: given });
     // The next rung after the time this one says, where it says one.
     if (truthy(wait.later) || truthy(wait.up)) {
       s.need("later", "start", {
-        behaviour: "std/later", as: "later-" + w.card + "-" + heard.seq,
+        blueprint: "std/later", as: "later-" + w.card + "-" + heard.seq,
         with: { after: wait.after, about: w.card, says: { due: wait.next, heard: w.topic, said: w.said } },
       });
     }

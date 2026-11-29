@@ -3,7 +3,7 @@
 //
 //   DAEMON=../target/debug/factory node scripts/pipelines.mjs [out-dir]
 //
-// A project's own pipeline, a behaviour loaded for it: a build that prints
+// A project's own pipeline, a blueprint loaded for it: a build that prints
 // three hundred lines, a command that fails and is let fail, two after it
 // (one writing twenty thousand lines), and a `call` of another pipeline;
 // and beside it something else applied for the project. Each run once
@@ -40,7 +40,7 @@ import { promisify } from 'node:util';
 import { chromium } from 'playwright-core';
 import { pageCrowded } from './crowded.mjs';
 import { drawerAtRest } from './drawer.mjs';
-import { behaviour, loaded } from './behaved.mjs';
+import { blueprint, loaded } from './behaved.mjs';
 import { endsWithThis } from './ends.mjs';
 import { unfoldAll } from './folded.mjs';
 import { saysWhere } from './where.ts';
@@ -53,12 +53,12 @@ const data = join(out, 'pipelines-data');
 const home = join(out, 'pipelines-home');
 
 /**
- * What a pipeline is called: a behaviour of the project's own, which is
+ * What a pipeline is called: a blueprint of the project's own, which is
  * called by a name with no `/`, and is listed as one of its pipelines for
  * that. Everything below names one by this.
  */
 const pipeline = (short) => short;
-/** What a run of the check is called: its behaviour, by its name whatever version runs, and run. */
+/** What a run of the check is called: its blueprint, by its name whatever version runs, and run. */
 const ranTitle = new RegExp(`${pipeline('check')} run`);
 
 /**
@@ -73,7 +73,7 @@ var STEPS = [
   { key: "tests", do: "shell", with: { cmd: ["sh", "-c", "echo running the tests; echo two of them broke >&2; exit 3"] } },
   { key: "lint", do: "shell", with: { cmd: ["echo", "lint ok"] }, must: true },
   { key: "bulk", do: "shell", with: { cmd: ["seq", "1", "20000"] }, must: true },
-  { key: "deploy", do: "call", with: { behaviour: "${pipeline('deploy')}", as: "deploy" }, must: true },
+  { key: "deploy", do: "call", with: { blueprint: "${pipeline('deploy')}", as: "deploy" }, must: true },
 ];
 function next(view) {
   var done = {};
@@ -86,7 +86,7 @@ function next(view) {
 }
 `;
 // Tells whoever applies it that a run ran, about the run and with a link to its page, as the preview's line does.
-const TOLD = behaviour({
+const TOLD = blueprint({
   name: 'told',
   holds: ['inbox'],
   takes: [
@@ -96,13 +96,13 @@ const TOLD = behaviour({
   steps: [{ key: 'tell', do: 'inbox.tell', with: ({ about }) => ({ to: 'applier', says: 'The check ran.', why: 'checked', about: about.run, parts: [{ kind: 'links', links: [about.link] }] }) }],
 });
 // A pipeline that says what it runs with, which whoever holds that may have the project's triggers run by hand.
-const QUICK = behaviour({
+const QUICK = blueprint({
   name: pipeline('quick'),
   description: 'A quick look.',
   holds: ['shell'],
   steps: [{ key: 'look', do: 'shell', with: { cmd: ['echo', 'looked'] } }],
 });
-const DEPLOY = behaviour({
+const DEPLOY = blueprint({
   name: pipeline('deploy'),
   description: 'Ships what was built.',
   steps: [{ key: 'ship', do: 'shell', with: { cmd: ['echo', 'shipped'] } }],
@@ -173,7 +173,7 @@ try {
   }
   const others = list.locator('.pipelines-others');
   await others.getByRole('button', { name: /Everything else that runs here/ }).click();
-  await others.locator('.pipeline-row[data-behaviour="std/board"]').waitFor();
+  await others.locator('.pipeline-row[data-blueprint="std/board"]').waitFor();
   await page.screenshot({ path: `${out}/pipelines-0-list${look}.png` });
 
   // ---- Run: the run's page, as a tab called what it is a run of
@@ -350,7 +350,7 @@ try {
   const asked = page.locator('.pipeline-run .pipeline-stage[data-stage="look"]');
   await asked.waitFor({ timeout: 30_000 });
   expect('a tab of its own for the run the triggers began', (await page.locator('.tabs .tab[data-key^="run:"]').count()) === before + 1);
-  const quick = JSON.parse((await cli('instances', '--all', '--json')).stdout).instances.find((one) => one.behaviour.split('@')[0] === pipeline('quick'));
+  const quick = JSON.parse((await cli('instances', '--all', '--json')).stdout).instances.find((one) => one.blueprint.split('@')[0] === pipeline('quick'));
   expect(`the run under the row's key, the pipeline's name, got ${JSON.stringify(quick)}`, quick?.key === pipeline('quick'));
   // The deploy's row hands it what it takes no param for, so the triggers refuse it: whoever pressed is told why, on the page and in their inbox.
   await page.locator('.tabs .tab', { hasText: 'Shop pipelines' }).first().click();
@@ -387,7 +387,7 @@ try {
     const all = [];
     for (const key of keys) {
       const ran = await read(`/runs/${key.slice('run:'.length)}`);
-      all.push([ran.flow, (await read(`/instances/${ran.instance}`)).instance.behaviour]);
+      all.push([ran.flow, (await read(`/instances/${ran.instance}`)).instance.blueprint]);
     }
     return all;
   }, opened);

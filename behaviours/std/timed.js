@@ -3,7 +3,7 @@
 // card's own history (its moves and when each was), never kept as it goes.
 //
 // What the blueprints `std/timed`, `std/timed-table` and `std/timed-card`
-// (each at version 2) did between them, as one behaviour that stands. A
+// (each at version 2) did between them, as one blueprint that stands. A
 // row says when the card was added and when it came to the last column,
 // the time between, how long it was in each column on the way, how many
 // times it was sent back and who worked it. What a history comes to is a
@@ -131,7 +131,7 @@ function next(view) {
       var ids = done.ids || [];
       for (var at = 0; at < ids.length; at += AT_ONCE) {
         s.need("each-" + (at / AT_ONCE + 1), "call", {
-          behaviour: "std/timed-cards",
+          blueprint: "std/timed-cards",
           as: "timed-" + ids[at],
           with: { project: about.project, ids: ids.slice(at, at + AT_ONCE), columns: table.columns, working: about.working },
         });

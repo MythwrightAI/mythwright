@@ -151,7 +151,7 @@ fn listen(
         if let Some(since) = listening.late.take() {
             let text = live.shape();
             let waited = (now - since).max(0) as f64;
-            engine.own().measure(LATE, &[("behaviour", text.name.as_str())], waited, true);
+            engine.own().measure(LATE, &[("blueprint", text.name.as_str())], waited, true);
         }
     }
     // What was kept for them from the conductor's start is theirs now.
@@ -479,7 +479,7 @@ impl Handler {
     fn labels(&self) -> Vec<(String, String)> {
         let meta = self.live.meta();
         vec![
-            ("behaviour".to_string(), meta.behaviour),
+            ("blueprint".to_string(), meta.behaviour),
             ("handler".to_string(), self.trigger.name.clone()),
             ("project".to_string(), meta.project.unwrap_or_default()),
         ]

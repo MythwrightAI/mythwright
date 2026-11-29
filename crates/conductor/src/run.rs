@@ -742,7 +742,7 @@ pub(crate) async fn run_flow(cx: Arc<RunCx>, prior: Vec<StepInfo>, resumed: bool
     // failed where every one of them had decided and ended itself.
     let ok = outcome.status != RunStatus::Failed;
     let project = cx.live.meta().project.unwrap_or_default();
-    let of = [("behaviour", cx.shape.name.as_str()), ("flow", cx.flow_id.as_str()), ("project", &project)];
+    let of = [("blueprint", cx.shape.name.as_str()), ("flow", cx.flow_id.as_str()), ("project", &project)];
     journal.measure("run", &labels::beside(&of, &cx.labels), (finished - started) as f64, ok);
     // A run that failed says so, and then that it finished, as a run says
     // after any ending: what is to be done about a failure listens for a
@@ -753,7 +753,7 @@ pub(crate) async fn run_flow(cx: Arc<RunCx>, prior: Vec<StepInfo>, resumed: bool
     if outcome.status == RunStatus::Failed {
         let failed = json!({
             "flow": cx.flow_id,
-            "behaviour": cx.shape.name,
+            "blueprint": cx.shape.name,
             "duration_ms": finished - started,
             "error": outcome.error,
             "reason": outcome.error.as_deref().map(crate::why::reason),
@@ -762,7 +762,7 @@ pub(crate) async fn run_flow(cx: Arc<RunCx>, prior: Vec<StepInfo>, resumed: bool
     }
     let mut ended = json!({
         "flow": cx.flow_id,
-        "behaviour": cx.shape.name,
+        "blueprint": cx.shape.name,
         "status": outcome.status.as_str(),
         "duration_ms": finished - started,
         "error": outcome.error,

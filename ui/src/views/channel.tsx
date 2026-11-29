@@ -333,13 +333,6 @@ export function ChannelView({ id }: { id: string }) {
       )}
       {/* Under the channel, unless it is being written in the panel beside it just now. */}
       {/* In an archived channel nothing is said: one line says so where the composer was. */}
-      {/* Who is writing in the channel just now: a line of its own over where one writes, beginning where the names of
-          whoever said something begin (beside their pictures), since the box one writes in is narrower than they are and centred. Its room is there whether or not anybody is,
-          so nothing above or below it moves as it comes and goes; while somebody is, three dots move before its words.
-          Whoever is writing in a thread is said in the thread's line and not here (`typingIn`). */}
-      {/* Who is at work for the channel and not writing in it, apart from who is typing: over the right of that line's room, taking none. */}
-      {!channel.archived && !writingThere && <WorkingLine at={workingIn(working.value, id)} />}
-      {!channel.archived && !writingThere && <Typing names={typingIn(working.value, id)} edge />}
       {channel.archived ? <ArchivedLine channel={channel} /> : !writingThere && <Composer key={id} channel={id} members={members} ask={ask} say={say} hint={hint} onWide={writeWide} />}
       {adding && <AddChannelMember begins="agent" channel={channel} onClose={() => setAdding(false)} />}
     </div>
@@ -406,8 +399,8 @@ function Thread(props: { channel: string; root: Message; members: Member[] }) {
           <MessageRow key={message.id} message={message} follows={said[index - 1]} flash={false} far={index < said.length - NEAR} />
         ))}
       </div>
-      {/* Who is writing in the thread, as under the channel: a line of its own over where one writes, beginning where
-          the names of whoever said something do, whose room is there whether or not anybody is. */}
+      {/* Who is writing in the thread: a line of its own over its box, which is the thread's whole width, beginning where
+          what is written does, whose room is there whether or not anybody is. */}
       {!archivedHere && <Typing names={typingUnder(working.value, channel, root.id)} edge />}
       {archivedHere ? (
         <ArchivedLine channel={archivedHere} />
@@ -439,7 +432,7 @@ function MessageRow(props: { message: Message; follows?: Message; flash: boolean
   const { message, follows, flash, onThread } = props;
   const replies = message.replies ?? 0;
   const kind = actorKind(message.author);
-  // What the factory's bot says is the bot's, as anybody's message is theirs: which behaviour's step
+  // What the factory's bot says is the bot's, as anybody's message is theirs: which blueprint's step
   // had it said is kept with the message for whoever reads the journal, and is no part of the channel.
   // One that keeps more than it says (the whole of an error) has that opened under it.
   const more = message.said_by?.detail ? message.said_by : null;
@@ -815,10 +808,14 @@ function Composer({ channel, thread, members, hint, ask, say, wide, onWide }: Co
             event.currentTarget.value = '';
           }}
         />
-        {/* Written in the panel beside the channel, the box is the panel's whole width, and who is writing is a small line
-            at its top, flush with its left. Under the channel it is a line over the box (in the channel's view, above).
-            A thread says who is writing in it in a line over its box (in the thread's view, above). */}
-        {!thread && wide && <Typing names={typingIn(working.value, channel)} />}
+        {/* Who is writing in the channel just now: a small line at the top of the box, over its tools, beginning where
+            what is written does, under the channel and in the panel beside it alike. Its room is there whether or not
+            anybody is, so nothing above or below it moves as it comes and goes; while somebody is, three dots move
+            before its words. Whoever is writing in a thread is said in the thread's line and not here (`typingIn`),
+            which is over the thread's box (in the thread's view, above). Who is at work for the channel and not writing
+            in it lies over the right of that line's room, taking none. */}
+        {!thread && !wide && <WorkingLine at={workingIn(working.value, channel)} />}
+        {!thread && <Typing names={typingIn(working.value, channel)} />}
         <textarea
           ref={box}
           rows={1}

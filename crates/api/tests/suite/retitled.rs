@@ -117,7 +117,7 @@ async fn a_table_is_called_something_else_for_everybody_and_keeps_it_when_it_is_
         rig.call(Method::PUT, diary, Some(&helper), Some(json!({ "title": "Mine" }))).await;
     assert_eq!(status, StatusCode::NOT_FOUND, "{refused}");
     // A board keeps its words.
-    rig.send("/api/apply", json!({ "behaviour": "std/board", "project": "shop", "wait": true })).await;
+    rig.send("/api/apply", json!({ "blueprint": "std/board", "project": "shop", "wait": true })).await;
     let board = "/api/collections/shop/board/title";
     let (status, refused) =
         rig.call(Method::PUT, board, Some(&rig.token), Some(json!({ "title": "Cards" }))).await;

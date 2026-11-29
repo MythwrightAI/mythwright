@@ -129,7 +129,7 @@ impl Engine {
             };
             let begun = begun.await;
             let journal = &self.inner.own;
-            let labels = [("behaviour", now.behaviour.as_str()), ("by", by), ("owed", owed)];
+            let labels = [("blueprint", now.behaviour.as_str()), ("by", by), ("owed", owed)];
             journal.measure(BEGUN, &labels, (journal.now_ms() - now.updated).max(0) as f64, begun.is_ok());
             match begun {
                 Ok(run) => Ok(Some(run)),

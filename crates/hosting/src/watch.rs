@@ -239,6 +239,51 @@ impl Watch {
             waiting: self.inner.within.clone(),
         }
     }
+
+    /// Has `changes`, asked for with [`Watch::within`], follow these
+    /// folders from now instead of those it followed, as the same changes.
+    /// What it was told of and has not returned for yet is kept, and a
+    /// folder it followed and still follows is never untold for a moment:
+    /// asking [`Watch::within`] again would drop what the old changes held
+    /// and leave a gap before the new ones are heard.
+    ///
+    /// Answers the folders it did not follow before. Of those, nothing
+    /// that happened before this is told: read them once after it.
+    pub fn within_now<'a>(&self, changes: &mut Changes, folders: &[&'a Path]) -> Vec<&'a Path> {
+        assert!(
+            Arc::ptr_eq(&changes.waiting, &self.inner.within),
+            "only changes asked for with `within` of this watch follow other folders"
+        );
+        let mut keys: Vec<PathBuf> = Vec::new();
+        let mut new = Vec::new();
+        let mut told = !folders.is_empty();
+        for folder in folders {
+            match self.folder(folder) {
+                Some(real) => {
+                    if !changes.keys.contains(&real) {
+                        new.push(*folder);
+                    }
+                    if !keys.contains(&real) {
+                        keys.push(real);
+                    }
+                }
+                None => {
+                    told = false;
+                    new.push(*folder);
+                }
+            }
+        }
+        let mut waiting = self.inner.within.lock().expect("watch lock");
+        for key in keys.iter().filter(|key| !changes.keys.contains(key)) {
+            waiting.entry(key.clone()).or_default().push(Arc::downgrade(&changes.signal));
+        }
+        for key in changes.keys.iter().filter(|key| !keys.contains(key)) {
+            no_longer(&mut waiting, key, &changes.signal);
+        }
+        changes.keys = keys;
+        changes.told = told;
+        new
+    }
 }
 
 /// Changes to a set of files, as they happen.
@@ -297,13 +342,17 @@ impl Drop for Changes {
     fn drop(&mut self) {
         let Ok(mut waiting) = self.waiting.lock() else { return };
         for key in &self.keys {
-            if let Some(waiters) = waiting.get_mut(key) {
-                waiters
-                    .retain(|other| other.upgrade().is_some_and(|other| !Arc::ptr_eq(&other, &self.signal)));
-                if waiters.is_empty() {
-                    waiting.remove(key);
-                }
-            }
+            no_longer(&mut waiting, key, &self.signal);
+        }
+    }
+}
+
+/// Takes `signal` from those waiting on `key`, and the key with the last.
+fn no_longer(waiting: &mut HashMap<PathBuf, Vec<Weak<Notify>>>, key: &Path, signal: &Arc<Notify>) {
+    if let Some(waiters) = waiting.get_mut(key) {
+        waiters.retain(|other| other.upgrade().is_some_and(|other| !Arc::ptr_eq(&other, signal)));
+        if waiters.is_empty() {
+            waiting.remove(key);
         }
     }
 }

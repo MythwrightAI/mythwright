@@ -4,7 +4,7 @@
 
 An **environment** is a named set of variables that belongs to one
 project, such as `dev`, `staging` and `prod`. What is started for the
-project runs under one of them, so one behaviour can do the right thing
+project runs under one of them, so one blueprint can do the right thing
 in each. Each project has its own list, and a project may have none.
 
 An environment is not a **profile**. A profile is a whole separate copy
@@ -88,30 +88,30 @@ instance's page show which environment something runs under, or
 ## Loaded from a branch
 
 An environment is loaded the way a deploy service loads one: from a
-branch. The environment names the behaviour it is loaded by (one the factory
-keeps, loaded with `mw behaviour load`, or one that ships). Someone then runs it for a branch of the project's repository,
+branch. The environment names the blueprint it is loaded by (one the factory
+keeps, loaded with `mw blueprint load`, or one that ships). Someone then runs it for a branch of the project's repository,
 either a local branch (`dev`) or one as a remote holds it
 (`origin/dev`):
 
 ```
 mw project branches shop                         # local branches and each remote's
 mw project branches shop --fetch                 # ask the remotes what they have now
-mw project environment shop dev deploy preview   # loaded by the behaviour `preview`
+mw project environment shop dev deploy preview   # loaded by the blueprint `preview`
 mw project environment shop dev run origin/dev   # load it from that branch
 mw project environment shop dev deploy --none
 ```
 
-Run starts that behaviour for the project under the environment, as
+Run starts that blueprint for the project under the environment, as
 whoever pressed it, through the same path as every start: it needs what
-starting needs, and what the behaviour holds is asked of that person.
+starting needs, and what the blueprint holds is asked of that person.
 
-- The behaviour is handed the branch as its setting `branch`, and the
+- The blueprint is handed the branch as its setting `branch`, and the
   branch's commit as `commit` if it takes that setting. One that does
   not take `branch` is refused, with a sentence saying to.
 - It is started under the key `deploy-<env>`, and decides from the start
   each time.
 - What it does with the branch (check it out, build it, serve it) is
-  entirely the behaviour's. The application knows nothing of deploying.
+  entirely the blueprint's. The application knows nothing of deploying.
 
 ```js
 // preview.js
@@ -133,7 +133,7 @@ function next(view) {
 ### What is kept of the last load
 
 The environment keeps what it was last loaded with: the branch, the
-commit, the behaviour, who and when, and the run it began. Keeping it
+commit, the blueprint, who and when, and the run it began. Keeping it
 emits `project.environment.ran` in the same write. How the load went
 belongs to the run, and is read from the run whenever the environment is
 shown; it is never stored twice.
@@ -142,7 +142,7 @@ What is kept is written once the apply has answered, so a daemon stopped
 between the two leaves it naming the run before. So when the newest run
 of the deploy (the instance under `deploy-<env>`) is newer than what is
 kept, that run is shown, with the branch it was handed and its commit
-where its behaviour takes one. What is shown is never older than what
+where its blueprint takes one. What is shown is never older than what
 ran.
 
 ### The last run, in one sentence
@@ -160,7 +160,7 @@ order, it is:
    key and who started it;
 3. else, where something runs under it but none of its runs was read,
    that;
-4. else that nothing ran, with the command that names the behaviour it is
+4. else that nothing ran, with the command that names the blueprint it is
    loaded by, if it names none.
 
 It never says that nothing ran while something runs under it. What is
@@ -186,19 +186,19 @@ in git's own words.
 
 ## Events of a load
 
-A load emits events any behaviour can hear. Each carries the
-project, the environment, the branch, the commit, the behaviour, the
+A load emits events any blueprint can hear. Each carries the
+project, the environment, the branch, the commit, the blueprint, the
 instance, and the run the load began:
 
 - `project.environment.ready`: the run ended well. It says how long the
   load took (`took_ms`), where it can be reached (`address`: what the
-  behaviour's end says as `address`), and the cards it holds (`cards`:
+  blueprint's end says as `address`), and the cards it holds (`cards`:
   what it says as `cards`, a list or ids separated by commas).
 - `project.environment.failed`: the run failed or was cut short, with
   `reason`.
 - `project.environment.down`: what was ready was later taken down
   (stopped, or failed, by whatever ended it), with how long it was up
-  (`up_ms`). A behaviour that ends well and leaves nothing running is
+  (`up_ms`). A blueprint that ends well and leaves nothing running is
   never taken down: it was never up.
 
 Each is emitted once, for the load the environment keeps. Pressing Run
@@ -213,7 +213,7 @@ How long each load took is measured as `project.environment.loaded`
 `branch`. They are counted, never scored.
 
 Anything done when an environment is ready (say, an agent that tests
-each card it holds) is a behaviour of your own that hears the event. The factory does nothing on its own.
+each card it holds) is a blueprint of your own that hears the event. The factory does nothing on its own.
 
 ## Agents
 
@@ -346,7 +346,7 @@ program needs and nothing else should see.
   (`secrets/@projects/<project>/<environment>/<name>`). It is sealed with
   a key of this installation under that whole name, so a file moved into
   another environment's or another project's place does not open.
-- A name a behaviour gives is never taken for one of these: whatever
+- A name a blueprint gives is never taken for one of these: whatever
   reads an environment's secret says which project and environment it is
   for.
 
@@ -434,10 +434,10 @@ Flags that are never removed are the cost of having them.
 A percentage flag can be started as a comparison on real work:
 
 ```
-mw flag ways <project> <flag> --environment E --behaviour B --per P --param F
+mw flag ways <project> <flag> --environment E --blueprint B --per P --param F
 ```
 
-The behaviour `--behaviour` names is started for each thing its `per`
+The blueprint `--blueprint` names is started for each thing its `per`
 setting names, in two ways: `on` for the flag's share of the things and
 `off` for the rest, each handed its word as its setting `param`. What comes of each
 way is counted, never scored, as in any comparison (`mw compare show`).
@@ -449,11 +449,11 @@ way is counted, never scored, as in any comparison (`mw compare show`).
 | See a project's environments and variables | `projects:read`; an agent sees only the marked variables |
 | Make an environment; set, remove or mark a variable; remove an environment | `projects:write`, `shell` and `secrets:use`: a variable's value reaches the commands and secret names of what is started, run as whoever started it |
 | See an environment's secrets by name | `secrets:use` as well as reading the project; an agent sees those marked for it |
-| Set the behaviour it is loaded by | what changing it needs |
+| Set the blueprint it is loaded by | what changing it needs |
 | Set who approves what runs under it, and which branches it runs | `environments:secrets` |
 | See the project's branches | `projects:read` |
 | Fetch them from its remotes | `projects:write` and `shell`: git starts whatever the repository's settings name to reach a remote |
-| Run it for a branch | `blueprints:run` and `projects:read`, and whatever the behaviour holds |
+| Run it for a branch | `blueprints:run` and `projects:read`, and whatever the blueprint holds |
 | See the project's flags and what each says in each environment | `projects:read` and reading its records; an agent sees only what is marked for agents |
 | Set what a flag says in an environment, or remove its variable | `projects:write`, nothing more: a flag only ever says on, off, a percentage or a plain word. Turning one on or wider where the rule names approvers waits for one of them |
 | Start a percentage flag as a comparison | `blueprints:run` |
@@ -475,7 +475,7 @@ so it goes with the project:
 
 Every change is reported by name, never by value:
 `project.environment.made`, `.changed` (variables and secrets set,
-changed, removed or marked, and the behaviour it is loaded by), `.ran`
+changed, removed or marked, and the blueprint it is loaded by), `.ran`
 and `.removed`, heard by whoever may read the project.
 
 Variables are not for secrets: they are shown to whoever may read the

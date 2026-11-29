@@ -133,7 +133,7 @@ function next(view) {{ return {{ end: "on", said: {{ to: {to} }} }}; }}
 
 async fn load(rig: &Rig, name: &str, to: &str) {
     let loaded = rig
-        .send("/api/behaviours", json!({ "source": router(name, to), "file": format!("{name}.js") }))
+        .send("/api/blueprints", json!({ "source": router(name, to), "file": format!("{name}.js") }))
         .await;
     assert_eq!(loaded["name"], name, "{loaded}");
 }
@@ -178,7 +178,7 @@ async fn joined(rig: &Rig, id: &str) {
 async fn rerouted(rig: &Rig) -> Value {
     let ended = rig
         .event("run.finished", |event| {
-            event.data["behaviour"].as_str().is_some_and(|one| one.starts_with("std/reroute@"))
+            event.data["blueprint"].as_str().is_some_and(|one| one.starts_with("std/reroute@"))
         })
         .await;
     assert_eq!(ended.data["status"], "ok", "{:?}", ended.data);

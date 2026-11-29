@@ -50,7 +50,7 @@ pub async fn run(client: &Client, args: &Args) -> Result<(), String> {
             let flag = args.need(3, "the flag")?;
             let asked = json!({
                 "environment": args.value("--environment").unwrap_or_default(),
-                "behaviour": args.value("--behaviour").unwrap_or_default(),
+                "blueprint": args.value("--blueprint").unwrap_or_default(),
                 "per": args.value("--per").unwrap_or_default(),
                 "param": args.value("--param").unwrap_or_default(),
             });

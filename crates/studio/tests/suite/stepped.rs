@@ -59,7 +59,7 @@ async fn what_a_step_says_of_a_record_is_kept_in_its_history_as_the_bots_with_no
     rig.journal.flush_metrics().await.unwrap();
     let query = journal::MetricQuery {
         name: conductor::LOOKED_UP.into(),
-        labels: vec![("kind".into(), "behaviour".into())],
+        labels: vec![("kind".into(), "blueprint".into())],
         ..Default::default()
     };
     let read: u64 =

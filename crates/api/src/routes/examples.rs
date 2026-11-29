@@ -33,5 +33,5 @@ async fn add(State(app): State<App>, Auth(who): Auth, Path(name): Path<String>) 
         let one = app.behaviours.load(Kind::Script, source, &who).await?;
         loaded.push(json!({ "file": file, "name": one.name, "version": one.version, "new": one.new }));
     }
-    Ok(Json(json!({ "example": example.name, "behaviours": loaded })))
+    Ok(Json(json!({ "example": example.name, "blueprints": loaded })))
 }

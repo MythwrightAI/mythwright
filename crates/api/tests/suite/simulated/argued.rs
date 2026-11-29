@@ -33,7 +33,7 @@ impl Scenario for Argued {
         let dir = shop_with_a_board(&rig, &[]).await;
         crate::fleets::fleet(&rig, json!({ "workers": 1, "reviewers": 3 })).await;
         // mw behaviour load argue.js
-        rig.send("/api/behaviours", json!({ "source": ARGUE, "file": "argue.js" })).await;
+        rig.send("/api/blueprints", json!({ "source": ARGUE, "file": "argue.js" })).await;
         let row = json!({ "title": "Argue", "stage": "review", "order": 10, "does": "argue" });
         add_row(&rig, "segments", row).await;
         let mut play = Play::on(rig, &at).await;

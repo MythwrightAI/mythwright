@@ -545,7 +545,7 @@ fn round_of(steps: &Steps, id: &str, card: &Did, turn: &Did) -> Value {
     if let (Some(with), Some(round)) = (with.as_object_mut(), turn.at("/round").as_object()) {
         with.extend(round.clone());
     }
-    json!({ "behaviour": "std/lane-round", "as": format!("round-{id}"), "with": with })
+    json!({ "blueprint": "std/lane-round", "as": format!("round-{id}"), "with": with })
 }
 
 /// A card given to its agent again without having left where it is worked

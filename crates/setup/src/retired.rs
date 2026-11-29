@@ -79,12 +79,12 @@ async fn say(engine: &Engine, studio: &Studio, journal: &Journal, project: &str,
             cli = brand::CLI
         ),
         false => format!(
-            "`{project}`'s own `{file}` is a text of the language that was removed, and is no longer run: `{name}` is the behaviour \
+            "`{project}`'s own `{file}` is a text of the language that was removed, and is no longer run: `{name}` is the blueprint \
              that ships in its place. The file is left where it is."
         ),
     };
     let (said, at) =
-        (json!({ "project": project, "behaviour": name, "file": file, "says": body }), key.clone());
+        (json!({ "project": project, "blueprint": name, "file": file, "says": body }), key.clone());
     let wrote = journal
         .write(move |writing| {
             writing.keep(NAMESPACE, &at, &json!({ "said": true }))?;

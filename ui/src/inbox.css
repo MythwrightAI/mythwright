@@ -27,7 +27,7 @@ button.inbox-open { cursor: pointer; }
 /* The words are read on two lines at most, and say that there are more. */
 .inbox-words { grid-column: 1 / -1; min-width: 0; overflow: hidden; white-space: normal; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow-wrap: anywhere; line-height: 1.35; }
 .inbox-line.unread .inbox-words { color: var(--text); }
-/* What a behaviour told is no button, since its words may hold a link and a link may not be inside a button: the line's press lies over all of it, and the links over that. */
+/* What a blueprint told is no button, since its words may hold a link and a link may not be inside a button: the line's press lies over all of it, and the links over that. */
 .inbox-told > .inbox-press { position: absolute; inset: 0; width: auto; height: auto; padding: 0; border: 0; border-radius: inherit; background: transparent; cursor: pointer; }
 .inbox-told > .inbox-press:hover { background: transparent; }
 .inbox-link { position: relative; z-index: 1; }
@@ -48,7 +48,7 @@ button.inbox-open { cursor: pointer; }
   .inbox-link-row .sign { flex: none; }
 }
 
-/* A line a behaviour told, as a page of its own (`views/inboxpage.tsx`): a column a reader's width, its words whole. */
+/* A line a blueprint told, as a page of its own (`views/inboxpage.tsx`): a column a reader's width, its words whole. */
 .inbox-page { min-height: 0; overflow-y: auto; }
 .inbox-page-title { min-width: 0; overflow-wrap: anywhere; }
 .inbox-page-message { max-width: 720px; margin: 0 20px 24px; padding: calc(16px * var(--density)) 18px; border: 1px solid var(--line); border-radius: calc(8px * var(--round)); background: var(--bg1); }

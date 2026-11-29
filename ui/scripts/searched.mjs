@@ -25,7 +25,7 @@ import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { promisify } from 'node:util';
 import { chromium } from 'playwright-core';
-import { behaviour, loaded } from './behaved.mjs';
+import { blueprint, loaded } from './behaved.mjs';
 import { endsWithThis } from './ends.mjs';
 import { saysWhere } from './where.ts';
 
@@ -40,7 +40,7 @@ const hers = join(out, `${own}-home-nell`);
 const folder = join(out, `${own}-life`);
 const looked = process.env.LOOK ? '-looked' : '';
 
-const TABLES = behaviour({
+const TABLES = blueprint({
   name: 'tables',
   holds: ['projects'],
   steps: [

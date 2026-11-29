@@ -53,6 +53,7 @@ pub mod performed;
 mod picking;
 pub mod present;
 pub mod real;
+mod remembered;
 pub mod removed;
 pub mod repository;
 pub mod rule;

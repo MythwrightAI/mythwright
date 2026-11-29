@@ -1,11 +1,18 @@
 //! What a package brings besides its program and its actions: the
-//! behaviours it carries as JavaScript, each a file of its `behaviours/`
-//! folder that the manifest names, and what a manifest from before still
-//! says that is no longer read (its `blueprints` and the `prompts` they
-//! linked), which is passed over and said once where the package is
-//! loaded (`package.retired`, the agents').
+//! blueprints it carries as JavaScript, each a file of its `blueprints/`
+//! folder that the manifest names under `blueprints`, and what a manifest
+//! of 0.1.0 still says that is no longer read (the texts its `blueprints`
+//! held, written in the language of then, and the `prompts` they linked),
+//! which is passed over and said once where the package is loaded
+//! (`package.retired`, the agents').
 //!
-//! Whether a behaviour loads is asked where the program that runs
+//! A manifest says `blueprints` for both: an entry that is a text of more
+//! than one line is one of 0.1.0's, and one of a line names a file. A
+//! package installed by a build of 0.2.0 before blueprints were called
+//! that says `behaviours`, with its files in `behaviours/`, and is read
+//! alike.
+//!
+//! Whether a blueprint loads is asked where the program that runs
 //! behaviours is, as the package is installed (`modules::Brought`).
 
 use std::collections::BTreeMap;
@@ -15,119 +22,171 @@ use serde_json::Value;
 
 use crate::extension::Check;
 
-/// What a manifest from before says under `blueprints` and `prompts`, which
+/// Whether an entry under a manifest's `blueprints` is a text of 0.1.0's
+/// language, which was written in the manifest, and not a file it names.
+pub fn is_text(entry: &Value) -> bool {
+    entry.as_str().is_some_and(|text| text.contains('\n'))
+}
+
+/// What a manifest of 0.1.0 says under `blueprints` and `prompts`, which
 /// is no longer read: each text by the name it was found by
 /// (`<package>/<name>`), and each file they linked
 /// (`<package>/prompts/<file>`). Nothing of it is checked: a package
 /// somebody has had for a while loads whatever its texts say, and runs
-/// its behaviours and actions as before.
+/// its blueprints and actions as before.
 pub fn retired(package: &str, texts: Option<&Value>, prompts: Option<&Value>) -> Vec<String> {
-    let names = |value: Option<&Value>, within: &str| -> Vec<String> {
-        let Some(Value::Object(entries)) = value else { return Vec::new() };
-        entries.keys().map(|key| format!("{package}/{within}{key}")).collect()
+    let mut retired: Vec<String> = match texts {
+        Some(Value::Object(entries)) => entries
+            .iter()
+            .filter(|(_, entry)| is_text(entry))
+            .map(|(key, _)| format!("{package}/{key}"))
+            .collect(),
+        _ => Vec::new(),
     };
-    let mut retired = names(texts, "");
-    retired.extend(names(prompts, "prompts/"));
+    if let Some(Value::Object(entries)) = prompts {
+        retired.extend(entries.keys().map(|key| format!("{package}/prompts/{key}")));
+    }
     retired
 }
 
-/// The folder of a package that its behaviours are in.
+/// The folder of a package that its blueprints are in.
+pub const BLUEPRINTS: &str = "blueprints";
+
+/// The folder a package installed by a build before blueprints were
+/// called that kept them in, under its manifest's `behaviours`.
 pub const BEHAVIOURS: &str = "behaviours";
 
-/// The folder of a package that the words files its behaviours read are in
-/// (a behaviour's meta's `words`): `prompts/` beside them, as the words of
-/// those that ship are beside them.
-pub const WORDS: &str = "behaviours/prompts";
+/// The folders of a package that the words files its blueprints read are
+/// in (a blueprint's meta's `words`): `prompts/` beside them, as the words
+/// of those that ship are beside them.
+pub const WORDS: &[&str] = &["blueprints/prompts", "behaviours/prompts"];
 
 /// Adds to `found` the words files of the package's folder `folder` (each
-/// `.md` of `behaviours/prompts/`), by where each is in the folder.
+/// `.md` of `blueprints/prompts/`), by where each is in the folder.
 pub fn words_in(folder: &std::path::Path, found: &mut BTreeMap<String, String>) {
-    for entry in std::fs::read_dir(folder.join(WORDS)).into_iter().flatten().flatten() {
-        let name = entry.file_name().to_string_lossy().into_owned();
-        if !name.ends_with(".md") || name.starts_with('.') {
-            continue;
-        }
-        if let Ok(text) = std::fs::read_to_string(entry.path()) {
-            found.insert(format!("{WORDS}/{name}"), text);
+    for words in WORDS {
+        for entry in std::fs::read_dir(folder.join(words)).into_iter().flatten().flatten() {
+            let name = entry.file_name().to_string_lossy().into_owned();
+            if !name.ends_with(".md") || name.starts_with('.') {
+                continue;
+            }
+            if let Ok(text) = std::fs::read_to_string(entry.path()) {
+                found.insert(format!("{words}/{name}"), text);
+            }
         }
     }
 }
 
 /// Of a package's files, its words files by their names (`ask.md`).
 pub fn words_of(files: &BTreeMap<String, String>) -> BTreeMap<String, String> {
-    let within = format!("{WORDS}/");
-    files
-        .iter()
-        .filter_map(|(at, text)| Some((at.strip_prefix(&within)?.to_string(), text.clone())))
-        .filter(|(name, _)| !name.contains(['/', '\\']) && name.ends_with(".md"))
-        .collect()
+    let mut words = BTreeMap::new();
+    for folder in WORDS.iter().rev() {
+        let within = format!("{folder}/");
+        words.extend(
+            files
+                .iter()
+                .filter_map(|(at, text)| Some((at.strip_prefix(&within)?.to_string(), text.clone())))
+                .filter(|(name, _)| !name.contains(['/', '\\']) && name.ends_with(".md")),
+        );
+    }
+    words
 }
 
-/// Whether a file's name is that of a behaviour's text.
+/// Whether a file's name is that of a blueprint's text.
 pub fn is_script(name: &str) -> bool {
     name.ends_with(".js") && name.len() > 3 && !name.starts_with('.')
 }
 
-/// Reads what a manifest says under `behaviours`: each name and the file
-/// of the package that is its text, as JavaScript (`issues:
-/// behaviours/issues.js`), found among `beside`. What it comes to is kept
-/// under the names they are found by (`<package>/<name>`), and the files
-/// by where each is in the package. Whether each text loads, and calls
-/// itself by its name, is asked where the program that runs behaviours
-/// is, as the package is installed.
+/// Reads what a manifest says under `blueprints` (and, of a package a
+/// build before installed, `behaviours`): each name and the file of the
+/// package that is its text, as JavaScript (`issues:
+/// blueprints/issues.js`), found among `beside`, passing over a text of
+/// 0.1.0's ([`is_text`]). What it comes to is kept under the names they
+/// are found by (`<package>/<name>`), and the files by where each is in
+/// the package. Whether each text loads, and calls itself by its name, is
+/// asked where the program that runs behaviours is, as the package is
+/// installed.
 pub fn scripts(
     check: &mut Check,
     package: &str,
-    value: Option<&Value>,
+    under: &[(&str, Option<&Value>)],
     beside: &BTreeMap<String, String>,
 ) -> (BTreeMap<String, String>, BTreeMap<String, String>) {
     let (mut brought, mut files) = (BTreeMap::new(), BTreeMap::new());
-    let entries = match value {
-        None | Some(Value::Null) => return (brought, files),
-        Some(Value::Object(entries)) => entries,
-        Some(_) => {
-            check.problem(
-                "behaviours",
-                "must be a mapping from a name to the file of the package that is its text",
-            );
-            return (brought, files);
-        }
-    };
-    if entries.is_empty() {
-        check.problem("behaviours", "is empty: leave it out if the package brings none");
-    }
-    for (key, file) in entries {
-        let at = format!("behaviours.{key}");
-        if key.is_empty() || *key != expr::slug(key) {
-            check.problem(&at, "must be named in lowercase letters, digits and dashes");
-            continue;
-        }
-        let Some(file) = file.as_str() else {
-            check.problem(
-                &at,
-                format!("must be the file of the package that is its text, as `{BEHAVIOURS}/{key}.js`"),
-            );
-            continue;
+    for (folder, value) in under {
+        let entries = match value {
+            None | Some(Value::Null) => continue,
+            Some(Value::Object(entries)) => entries,
+            Some(_) => {
+                check.problem(
+                    folder,
+                    "must be a mapping from a name to the file of the package that is its text",
+                );
+                continue;
+            }
         };
-        let within = file.strip_prefix(&format!("{BEHAVIOURS}/")).unwrap_or_default();
-        if within.contains(['/', '\\']) || !is_script(within) {
-            check.problem(
-                &at,
-                format!("names `{file}`: a behaviour's text is a file of the package's `{BEHAVIOURS}/` folder that ends `.js`"),
-            );
-            continue;
+        if entries.is_empty() {
+            check.problem(folder, "is empty: leave it out if the package brings none");
         }
-        let Some(text) = beside.get(file) else {
-            check.problem(&at, format!("names `{file}`, which is not in the package's folder"));
-            continue;
-        };
-        brought.insert(format!("{package}/{key}"), text.clone());
-        files.insert(file.to_string(), text.clone());
+        for (key, file) in entries.iter().filter(|(_, entry)| !is_text(entry)) {
+            let at = format!("{folder}.{key}");
+            if key.is_empty() || *key != expr::slug(key) {
+                check.problem(&at, "must be named in lowercase letters, digits and dashes");
+                continue;
+            }
+            let Some(file) = file.as_str() else {
+                check.problem(
+                    &at,
+                    format!("must be the file of the package that is its text, as `{folder}/{key}.js`"),
+                );
+                continue;
+            };
+            let within = file.strip_prefix(&format!("{folder}/")).unwrap_or_default();
+            if within.contains(['/', '\\']) || !is_script(within) {
+                check.problem(
+                    &at,
+                    format!("names `{file}`: a blueprint's text is a file of the package's `{folder}/` folder that ends `.js`"),
+                );
+                continue;
+            }
+            let Some(text) = beside.get(file) else {
+                check.problem(&at, format!("names `{file}`, which is not in the package's folder"));
+                continue;
+            };
+            brought.insert(format!("{package}/{key}"), text.clone());
+            files.insert(file.to_string(), text.clone());
+        }
     }
-    // The words its behaviours read go with them, kept beside the manifest.
-    for name in words_of(beside).into_keys() {
-        let at = format!("{WORDS}/{name}");
-        files.insert(at.clone(), beside[&at].clone());
+    // The words its blueprints read go with them, kept beside the manifest.
+    for words in WORDS {
+        let within = format!("{words}/");
+        for (at, text) in beside {
+            let Some(name) = at.strip_prefix(&within) else { continue };
+            if !name.contains(['/', '\\']) && name.ends_with(".md") {
+                files.insert(at.clone(), text.clone());
+            }
+        }
     }
     (brought, files)
+}
+
+/// The files of a package's folder that a manifest may name beside it (its
+/// blueprints, in `blueprints/`, and the words they read, in
+/// `blueprints/prompts/`; or, installed by a build before, in
+/// `behaviours/`), by where each is in the folder.
+pub fn beside(folder: &std::path::Path) -> BTreeMap<String, String> {
+    let mut found = BTreeMap::new();
+    for kept in [BLUEPRINTS, BEHAVIOURS] {
+        for entry in std::fs::read_dir(folder.join(kept)).into_iter().flatten().flatten() {
+            let name = entry.file_name().to_string_lossy().into_owned();
+            if !is_script(&name) {
+                continue;
+            }
+            if let Ok(text) = std::fs::read_to_string(entry.path()) {
+                found.insert(format!("{kept}/{name}"), text);
+            }
+        }
+    }
+    words_in(folder, &mut found);
+    found
 }

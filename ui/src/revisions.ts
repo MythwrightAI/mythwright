@@ -18,7 +18,7 @@ export interface Revision {
   /** Who made it, by their actor, and by name. */
   by: string | null;
   who: string;
-  /** The behaviour's instance it was made through, where a behaviour made it. */
+  /** The blueprint's instance it was made through, where a blueprint made it. */
   through: string | null;
   at: number;
 }
@@ -123,9 +123,9 @@ export function restoring(revision: Revision): { title: string; body: string; su
   return { title: revision.title, body: revision.body, summary: revision.summary };
 }
 
-/** How the door a revision came by is said, where it was not a person's own hand: a behaviour's. */
+/** How the door a revision came by is said, where it was not a person's own hand: a blueprint's. */
 export function doorSaid(revision: Pick<Revision, 'through'>): string | null {
-  return revision.through ? 'through a behaviour' : null;
+  return revision.through ? 'through a blueprint' : null;
 }
 
 /** What a line of History says it changed: its parts by name, or that it was made, or that it changed nothing a reader sees. */

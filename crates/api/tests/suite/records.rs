@@ -257,7 +257,7 @@ async fn a_key_reads_and_writes_records_only_as_far_as_it_says() {
     assert_eq!(status, StatusCode::BAD_REQUEST, "{unkept}");
     assert!(
         message(&unkept).starts_with("what is said on a record of `board` would be kept nowhere")
-            && message(&unkept).contains("apply its behaviour again"),
+            && message(&unkept).contains("apply its blueprint again"),
         "{unkept}"
     );
     assert_eq!(rig.count_of("record.commented").await, 0);
@@ -391,7 +391,7 @@ outputs:
 async fn a_watch_says_in_a_channel_what_happens_to_a_record_that_is_not_a_card() {
     let rig = planned("local").await;
     let watch = json!({
-        "behaviour": "std/watch", "project": "shop", "key": "watch-sprints", "wait": true,
+        "blueprint": "std/watch", "project": "shop", "key": "watch-sprints", "wait": true,
         "params": { "collection": "sprints", "channel": "general" },
     });
     assert_eq!(rig.send("/api/apply", watch).await["finished"]["status"], "ok");

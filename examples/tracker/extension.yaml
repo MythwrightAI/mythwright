@@ -5,7 +5,7 @@
 #
 # Copy the folder, call the package and its program what yours are, and
 # change each action's `args` and `out` to what your command takes and
-# prints. Its behaviour (`behaviours/tickets.js`) is the shape of the
+# prints. Its blueprint (`blueprints/tickets.js`) is the shape of the
 # packages that ship and keep a tracker in step (*Keeping a tracker in
 # step*, in the same guide), cut to what every tracker has: a ticket's
 # title, its body and whether it is closed, kept the same as a card's.
@@ -128,11 +128,11 @@ actions:
     repeatable: true
 
 # What keeps the cards in step with the tickets, written as JavaScript in
-# this package's `behaviours/` folder: each `next(view)` decides the
+# this package's `blueprints/` folder: each `next(view)` decides the
 # actions above and the factory's own, a step at a time, and is what is
 # applied by the name (`tracker/tickets`). Copy one, change it and load
-# your own under a name of yours (`mw behaviour load`) to have it do
+# your own under a name of yours (`mw blueprint load`) to have it do
 # otherwise.
-behaviours:
-  tickets: behaviours/tickets.js
-  tickets-timer: behaviours/tickets-timer.js
+blueprints:
+  tickets: blueprints/tickets.js
+  tickets-timer: blueprints/tickets-timer.js

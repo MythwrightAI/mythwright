@@ -17,7 +17,7 @@
 // this is first there, as a row is written and each day at `looks_at`.
 //
 // What `blueprints/std/flags.bp` and `std/flags-due` did, as one
-// behaviour.
+// blueprint.
 
 var meta = {
   name: "std/flags",

@@ -671,12 +671,12 @@ async fn a_request_that_comes_through_a_proxy_is_answered_under_a_name_the_daemo
     for (method, path) in [
         (Method::GET, "/api/me"),
         (Method::GET, "/api/events"),
-        (Method::GET, "/api/behaviours"),
+        (Method::GET, "/api/blueprints"),
         (Method::GET, "/api/packages"),
         (Method::POST, "/api/apply"),
         (Method::POST, "/api/system/stop"),
     ] {
-        let asked = through(method.clone(), path).json(&json!({ "behaviour": "std/board" }));
+        let asked = through(method.clone(), path).json(&json!({ "blueprint": "std/board" }));
         assert_eq!(status(asked).await, StatusCode::UNAUTHORIZED, "{method} {path}");
     }
     let wrong = json!({ "email": "ada@example.com", "password": "wrong horse" });

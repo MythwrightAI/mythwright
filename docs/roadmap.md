@@ -82,7 +82,7 @@ formatter, schema, editor, summary, preview, sandbox and Reference, and
 still a person reading one could not easily tell what it did.
 
 So the language is being retired, and how work goes is said in two kinds
-of thing ([behaviours.md](behaviours.md);
+of thing ([blueprints.md](blueprints.md);
 [working/behaviours.md](working/behaviours.md) has the design and what
 each step built):
 
@@ -99,7 +99,7 @@ each step built):
   uses: the card's round, merging, reviews, the stages. **JavaScript** for
   the rest, and for anything a team or an agent makes its own: shipped
   under `behaviours/std/`, or loaded while the factory runs
-  (`mw behaviour load`), held by the WebAssembly host to its fuel, memory
+  (`mw blueprint load`), held by the WebAssembly host to its fuel, memory
   and time.
 
 What made blueprints worth having stays: a change is taken by a running

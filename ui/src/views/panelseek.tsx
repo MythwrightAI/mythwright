@@ -30,8 +30,9 @@ import { everybody } from './direct.tsx';
 import { touched } from '../phone.ts';
 import type { Found, Item } from '../panelsought.ts';
 import { workspaces } from '../spaces.ts';
-import { listsRuns } from '../behaviourlist.ts';
-import { collections, hasBoard, librariesOf, me, mockupsOf, projects, searchEverything, tablesOf, trees, used } from '../store.ts';
+import { listsRuns } from '../blueprintlist.ts';
+import { collections, hasBoard, librariesOf, listedOf, me, mockupsOf, projects, searchEverything, tablesOf, trees, used } from '../store.ts';
+import { treeCalled } from '../related.ts';
 import { tableCalled } from '../called.ts';
 import { tabKey as tabKeyOf } from '../tab.ts';
 import { titled } from '../table.ts';
@@ -164,10 +165,11 @@ export function resourcesFound(text: string): { found: Found | null; any: boolea
         id: project.id,
         name: project.name,
         board: hasBoard(project.id),
-        tables: tablesOf(project.id).map((name) => ({ name, label: calledOf(project.id, name) })),
-        libraries: librariesOf(project.id).map((name) => ({ name, label: titled(name) })),
+        // A table that others hang under is found by what its tree is called (`related.ts`).
+        tables: tablesOf(project.id).map((name) => ({ name, label: treeCalled(name, listedOf(project.id)) ?? calledOf(project.id, name) })),
+        libraries: librariesOf(project.id).map((name) => ({ name, label: treeCalled(name, listedOf(project.id)) ?? titled(name) })),
         mockups: mockupsOf(project.id).map((name) => ({ name, label: titled(name) })),
-        behaviours: listsRuns(me.value?.principal.scopes ?? [], used.value[project.id]),
+        blueprints: listsRuns(me.value?.principal.scopes ?? [], used.value[project.id]),
         files: project.folder !== 'own' ? (trees.value[project.id] ?? []) : null,
         environments: namesOf(project.id),
         git: gitListed(project),

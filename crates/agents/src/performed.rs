@@ -109,8 +109,10 @@ impl Action for Performed {
             // Done first, and with the arguments of this one that it takes
             // too: what it gave out is there for this one to decide by.
             let log = |stream: char, line: &str| cx.log(stream, line);
+            // Its project's folder is not moved while its program runs there.
+            let (workdir, _use) = cx.workdir_in_use(&declared.spec.name).await;
             let at = At {
-                workdir: cx.workdir(),
+                workdir,
                 env: cx.env(),
                 secrets: cx.secrets(),
                 asker: &cx.principal().name,

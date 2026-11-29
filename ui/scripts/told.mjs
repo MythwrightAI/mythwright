@@ -51,7 +51,7 @@ import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { promisify } from 'node:util';
 import { chromium } from 'playwright-core';
-import { behaviour, loaded } from './behaved.mjs';
+import { blueprint, loaded } from './behaved.mjs';
 import { drawerAtRest, sideSettled } from './drawer.mjs';
 import { endsWithThis } from './ends.mjs';
 import { unfoldAll } from './folded.mjs';
@@ -101,9 +101,9 @@ const WHY = 'Which total: with tax, or without? The card does not say, and the t
 const QUESTION = `shop-1 is left for a person: ${WHY}`;
 /** Says that a card is left for a person, as what works it says (`card.left`), which the fleet tells whoever its rows say. */
 const leaves = (card) =>
-  behaviour({ name: `leaves-${card}`, steps: [{ key: 'left', do: 'emit', with: { topic: 'card.left', card, project: 'shop', why: WHY } }] });
+  blueprint({ name: `leaves-${card}`, steps: [{ key: 'left', do: 'emit', with: { topic: 'card.left', card, project: 'shop', why: WHY } }] });
 // Tells whoever applied it, about what it is handed: something running, or nothing.
-const NIGHTLY = behaviour({
+const NIGHTLY = blueprint({
   name: 'nightly',
   holds: ['inbox'],
   takes: [
@@ -235,7 +235,7 @@ try {
   await box.waitFor();
   const asked = line(box, 'shop-1 is left for a person');
   await asked.waitFor();
-  expect(`the line to be what a behaviour told, got ${await asked.getAttribute('data-kind')}`, (await asked.getAttribute('data-kind')) === 'told');
+  expect(`the line to be what a blueprint told, got ${await asked.getAttribute('data-kind')}`, (await asked.getAttribute('data-kind')) === 'told');
   // From the bot, by its name; in the fleet's words; and of no channel.
   expect(`the line to be from the factory's bot, got "${await asked.locator('.inbox-from').innerText()}"`, (await asked.locator('.inbox-from').innerText()) === 'conductor');
   expect(`the line to say why the card was left, got "${await asked.locator('.inbox-words').innerText()}"`, (await asked.locator('.inbox-words').innerText()) === QUESTION);
@@ -337,7 +337,7 @@ try {
 
   // ── Told about something running, and about nothing ──
   await page.mouse.move(760, 520);
-  const running = JSON.parse((await cli('instances', '--json')).stdout).instances.find((one) => one.behaviour.replace(/@[^@/]+$/, '') === 'std/fleet').id;
+  const running = JSON.parse((await cli('instances', '--json')).stdout).instances.find((one) => one.blueprint.replace(/@[^@/]+$/, '') === 'std/fleet').id;
   await cli('apply', 'nightly', '--key', 'one', '--param', `about=${running}`, '--param', 'says=The fleet is as its tables say.');
   await cli('apply', 'nightly', '--key', 'two', '--param', 'says=The night went well.');
   await waits(page, 2, 'once two more things were told');

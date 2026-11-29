@@ -215,7 +215,7 @@ async fn records_are_listed_added_shown_changed_and_taken_away_from_the_terminal
     assert!(
         unkept.code != 0
             && unkept.err.contains("what is said on a record of `board` would be kept nowhere")
-            && unkept.err.contains("apply its behaviour again"),
+            && unkept.err.contains("apply its blueprint again"),
         "{}",
         unkept.err
     );

@@ -4,12 +4,12 @@
 // that was applied with `timer`, and stopped by it where it was not.
 //
 // What the blueprint of the same name did (version 1, in the manifest), as
-// a behaviour: the asking is the runner's, on a timer, and what it hears
+// a blueprint: the asking is the runner's, on a timer, and what it hears
 // when the answer is another is said to what keeps the issues in step.
 
 var meta = {
   name: "jira/issues-timer",
-  version: "2",
+  version: "3",
   takes: [
     { name: "site", kind: "text", sentence: "The address of the Jira site." },
     { name: "jira_project", kind: "text", sentence: "The key of the Jira project." },

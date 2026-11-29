@@ -131,6 +131,7 @@ pub struct Meta {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Use {
     pub key: String,
+    #[serde(rename = "blueprint", alias = "behaviour")]
     pub behaviour: String,
     #[serde(default)]
     pub with: serde_json::Map<String, Value>,

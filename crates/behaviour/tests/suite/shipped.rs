@@ -32,8 +32,8 @@ fn a_behaviour_is_found_at_the_version_named_or_the_latest_and_otherwise_said_no
     assert_eq!(shipped.find("std/look", Some("9")).unwrap().meta().version, "9");
     assert_eq!(shipped.find("std/look", None).unwrap().meta().version, "10");
     let missing = shipped.find("std/look", Some("3")).err().unwrap();
-    assert_eq!(missing, "there is no version 3 of the behaviour `std/look`; there is 10, 2, 9");
-    assert_eq!(shipped.find("std/other", None).err().unwrap(), "there is no behaviour called `std/other`");
+    assert_eq!(missing, "there is no version 3 of the blueprint `std/look`; there is 10, 2, 9");
+    assert_eq!(shipped.find("std/other", None).err().unwrap(), "there is no blueprint called `std/other`");
     assert_eq!(shipped.all().count(), 3);
 }
 
@@ -64,6 +64,6 @@ fn behaviours_found_among_several_are_the_first_that_has_the_name_and_otherwise_
     assert_eq!(among.find("council", None).unwrap().meta().version, "4a1c");
     // The one that has the name says which versions it has, wherever it is.
     let missing = among.find("std/look", Some("11")).err().unwrap();
-    assert_eq!(missing, "there is no version 11 of the behaviour `std/look`; there is 12");
-    assert_eq!(among.find("nobody", None).err().unwrap(), "there is no behaviour called `nobody`");
+    assert_eq!(missing, "there is no version 11 of the blueprint `std/look`; there is 12");
+    assert_eq!(among.find("nobody", None).err().unwrap(), "there is no blueprint called `nobody`");
 }

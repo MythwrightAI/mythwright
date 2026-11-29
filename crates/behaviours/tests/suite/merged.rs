@@ -206,7 +206,7 @@ fn a_router_says_where_a_card_goes_and_the_next_column_is_its_stages_pass() {
     let answer = asked(&each, &view(done.clone()));
     let route = answer["do"].as_array().unwrap().last().unwrap().clone();
     assert_eq!((route["key"].clone(), route["do"].clone()), (json!("route"), json!("call")), "{answer}");
-    assert_eq!(route["with"]["behaviour"], "hotfix-first");
+    assert_eq!(route["with"]["blueprint"], "hotfix-first");
     assert_eq!(route["with"]["with"]["card"]["paths"], json!(["core/a.rs", "b.md"]));
     assert_eq!(route["with"]["with"]["card"]["size"], json!(4));
     let mut routed = done;

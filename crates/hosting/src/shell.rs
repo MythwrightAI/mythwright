@@ -56,6 +56,8 @@ impl Action for Shell {
     fn run(&self, cx: ActionCx, args: Fields) -> BoxFut<'static, ActionResult> {
         let hosting = self.hosting.clone();
         Box::pin(async move {
+            // Its project's folder is not moved while its program runs there.
+            let (_, _use) = cx.workdir_in_use("shell").await;
             let launch =
                 launch_from(&cx, &args, &hosting, &format!("{}.{}.{}", cx.run(), cx.step(), cx.attempt()))?;
             let proc = launch.start()?;
@@ -68,6 +70,7 @@ impl Action for Shell {
     fn resume(&self, cx: ActionCx, args: Fields, saved: Value) -> BoxFut<'static, ActionResult> {
         let hosting = self.hosting.clone();
         Box::pin(async move {
+            let (_, _use) = cx.workdir_in_use("shell").await;
             let Some(proc) = Proc::adopt(&saved, hosting.watch()) else {
                 return Err(ActionError::new(
                     "was interrupted by a restart and its process could not be found again",

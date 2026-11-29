@@ -13,7 +13,7 @@
 // file a few folders down shown with its project, its Repo and its
 // folders held open though Shop was folded, `shop board` finding Shop's
 // board and not Depot's, `measurements` finding the Factory's line, `nell`
-// Nell under its Members line held open, `behaviours` the line of what
+// Nell under its Members line held open, `blueprints` the line of what
 // runs in Shop, what was lately opened found by what it is
 // called, what nothing says said in one line, and a word two hundred and
 // fifty files say drawing the first two hundred with a line saying how
@@ -244,8 +244,8 @@ try {
   // Everybody here is under the Members line of the Factory, found by name with the line held open.
   await type('Resources', 'nell');
   await until(() => linesOf('Resources'), 'Factory | Members | Nell', 'a person found under the Members line of the Factory, held open though it was folded');
-  await type('Resources', 'behaviours');
-  await until(() => linesOf('Resources'), 'Projects | Shop | Behaviours', 'the line of what runs in Shop, and none of Depot, in which nothing runs');
+  await type('Resources', 'blueprints');
+  await until(() => linesOf('Resources'), 'Projects | Shop | Blueprints', 'the line of what runs in Shop, and none of Depot, in which nothing runs');
   await type('Resources', 'depot');
   // The project says it itself, so it is shown as it was left: unfolded, with its Repo folded.
   await until(() => linesOf('Resources'), 'Recents | Depot | Projects | Depot | Repo', 'what was lately opened found by what it is called, beside the project as it was left');

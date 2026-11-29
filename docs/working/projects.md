@@ -1,7 +1,7 @@
 # Projects: setup, pipelines, environments and flags
 
 This file covers what a project is given when it is added (`std/project` and
-setups), what can be given to it later, how a project's pipelines are run by
+setups), its folder moved on the disk, what can be given to it later, how a project's pipelines are run by
 the rows of its `triggers` table, a project's environments and their secrets,
 feature flags, and the application's own experiments. Read it before changing
 how a project is set up, how a pipeline is triggered, or anything an
@@ -54,6 +54,58 @@ environment holds.
   a plan was the system's, and its cards named no agent (card 475,
   `looked.rs` in the studio suite). Something new that writes a project's
   file through the factory holds it the same way.
+
+## A project's folder moved
+
+- `mw project move <project> <dir>`, `POST /api/projects/{id}/move` with
+  `to`, *Move folder…* on the project's row (`projectLines` in
+  `ui/src/views/outline.tsx`). The folder itself becomes `<dir>`, which is
+  not there or is empty; refused inside the project, inside the factory's
+  data, onto another project's path, or where the folder above cannot be
+  made. Into the factory's own place for projects it takes
+  `projects:write`, anywhere else `admin` (`Projects::destination`).
+- Where a project's folder is, is asked of its row each time
+  (`Projects::dir_of`): the runner's steps (`Engine::workdir`), an agent's
+  turn and its wall (`Agents::workdir`, `walled`), places, the library,
+  documents, mockups, the Git page, the Trash. Nothing keeps a project's
+  path but its row: a turn's `cwd` and a lane's `.lanes/<card>` are said
+  from the top of the project. What follows a folder by its path follows
+  it again on `project.moved`: the settings files (`Settings::follow`),
+  the project's own behaviours' files (`api::filed`), the libraries
+  (`served::library::follow`) and the repository (`api::routes::git::follow`,
+  which follows its branches too). Something new that follows a project's
+  folder hears `project.moved`; something new that keeps a project's path
+  keeps it relative to the project, or is changed in `settle_move`.
+- Nothing is moved from under what works in the folder: whatever starts
+  work there holds a use of it (`projects::using`). A turn (`Agents::run`),
+  a `shell` step, a package's action (`ActionCx::workdir_in_use`) hold one
+  that a move is refused for, naming it; git for a place (`place.*`), a
+  service being started, a file written, removed or put in the Trash
+  through the factory and a look over the files hold a brief one
+  (`Projects::briefly`, `ActionCx::workdir_briefly`), which a move waits
+  for, thirty seconds at most (`using::PATIENCE`). A running service is
+  refused for by `folders::project_folder` (it holds no use once started),
+  as is a turn in hand not yet given to its agent. Once a move has begun
+  every new use waits for it, then finds the folder where it went.
+  Something new that works in a project's folder takes a use: `using` if
+  it may take long, `briefly` if it is over in a moment.
+- It is one note and one write, with the disk between
+  (`projects::moving`): the note of what is to be done (`MOVING` in the
+  factory's `kv`, with `project.moving`), then the folder renamed, or
+  copied beside its new place under a name of its own and put there by
+  one rename, then the old one removed (`projects::shifted`); then the
+  repository told (`git worktree repair` with the new place of each
+  worktree that was inside, `shifted::repair`); then the row, the note
+  taken away and `project.moved` in one write, with what is owed to the
+  project's channel (`OWED`), said by `folders::project_folder` and taken
+  away. A start finishes every note before anything is taken up
+  (`Projects::finish_moves`, first in `api::take_up`), going by what is on
+  the disk (`shifted::finish`); one that cannot be finished is taken away
+  with `project.unmoved`. A copy of the factory takes neither note.
+  Played stopped at each place (`Stop`) by the API suite's `shifted.rs`.
+- An agent's program keeps a conversation by its folder, so one kept in
+  the old place is begun again (`agents::remembered`, `at` beside what is
+  kept of it).
 
 ## What a project starts with: `std/project`
 

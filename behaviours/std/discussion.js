@@ -7,7 +7,7 @@
 // where it ended.
 //
 // What the blueprints `std/discussion` (version 1) and
-// `std/discussion-turn` (version 2) did between them, as one behaviour:
+// `std/discussion-turn` (version 2) did between them, as one blueprint:
 // the text called one more `std/discussion-turn` for each turn, since the
 // language has no going round; here the turns are decisions of one run,
 // each keyed by which turn it is. Every agent's turn is asked with the

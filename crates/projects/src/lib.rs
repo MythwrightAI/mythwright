@@ -41,18 +41,23 @@ pub mod copied;
 pub mod events;
 mod first;
 mod made;
+pub mod moving;
 pub mod own;
 mod placed;
 mod renamed;
 mod roots;
+pub mod shifted;
 pub mod templates;
 pub mod trashed;
+mod using;
 mod writing;
 pub use closed::holds;
 pub use first::FirstCommit;
+pub use moving::{Moved, Stop};
 pub use placed::{Forgetting, Placed, Placing};
 pub use renamed::{LONGEST_NAME, named};
 pub use roots::Roots;
+pub use using::Use;
 
 pub const SCHEMA: &[&str] = &[
     "
@@ -175,6 +180,10 @@ pub struct Projects {
     pub(crate) commits_first: Arc<std::sync::atomic::AtomicBool>,
     /// The files being written through here, which a look leaves alone (`writing`).
     pub(crate) writing: writing::Writing,
+    /// What works in each project's folder, and which are being moved (`using`).
+    pub(crate) uses: Arc<using::Uses>,
+    /// Whether a folder moved is copied wherever it goes (`moving`): a test's.
+    pub(crate) copies_moves: Arc<std::sync::atomic::AtomicBool>,
 }
 
 pub const PROJECT: &str = "id, name, path, brownfield, created, trusted";
@@ -218,6 +227,8 @@ impl Projects {
             placed: placed::Placed::default(),
             commits_first: Arc::default(),
             writing: writing::Writing::default(),
+            uses: Arc::default(),
+            copies_moves: Arc::default(),
         };
         for project in projects.list().await? {
             if project.trusted {
@@ -547,6 +558,7 @@ impl Projects {
     /// be given back: what it is there is given back.
     pub async fn forget(&self, id: &str, by: &Principal) -> Result<Option<String>> {
         by.require("projects:write")?;
+        let _use = self.briefly(id, "its being forgotten").await;
         self.dir(id)?;
         // The project first, and then what a scan last saw of its files,
         // which may be another file's: stopped between the two, the
@@ -661,6 +673,7 @@ impl Projects {
     /// Writes a file, text or not, byte for byte, creating its directories, and announces the change.
     pub async fn write(&self, id: &str, path: &str, body: impl AsRef<[u8]>, by: &Principal) -> Result<Entry> {
         by.require("projects:write")?;
+        let _use = self.briefly(id, format!("a file of it written through the factory ({path})")).await;
         // What a table keeps private is not written over by whoever may not read it.
         self.may_read_path(id, path, by).await?;
         if body.as_ref().len() as u64 > MAX_RAW_BYTES {
@@ -698,6 +711,7 @@ impl Projects {
 
     pub async fn remove(&self, id: &str, path: &str, by: &Principal) -> Result<()> {
         by.require("projects:write")?;
+        let _use = self.briefly(id, format!("a file of it taken away through the factory ({path})")).await;
         self.may_read_path(id, path, by).await?;
         // Nor is a folder that holds such a one taken away whole.
         if let Some(inside) = self.kept_from(id, by).iter().find(|kept| closed::holds(path, kept)) {
@@ -774,6 +788,8 @@ impl Projects {
     }
 
     pub(crate) async fn snapshot(&self, id: &str, announce: bool) -> Result<Vec<Change>> {
+        // Walked where it is: never half way through being moved, when a walk finds nothing.
+        let _use = self.briefly(id, "a look over its files").await;
         let dir = self.roots(id)?;
         let now: BTreeMap<String, (i64, u64)> = blocking(move || Ok(dir.stamps())).await?;
         let project = id.to_string();

@@ -63,7 +63,7 @@ pub struct Way {
     #[serde(default = "one")]
     pub share: u32,
     /// The behaviour started in place of the one the step names.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(default, skip_serializing_if = "Option::is_none", rename = "blueprint", alias = "behaviour")]
     pub behaviour: Option<String>,
     /// The revision of that behaviour's text when the comparison began.
     #[serde(default, skip_serializing_if = "Option::is_none")]

@@ -180,7 +180,7 @@ fn shape(part: &Map<String, Value>) -> Result<Shape<'_>, String> {
         Some(Value::String(own)) => Some(own.as_str()),
         Some(other) => {
             return Err(format!(
-                "`own` is the name of a file of the `{FOLDER}/` of the project's own behaviours; it is {}",
+                "`own` is the name of a file of the `{FOLDER}/` of the project's own blueprints; it is {}",
                 shown(other)
             ));
         }

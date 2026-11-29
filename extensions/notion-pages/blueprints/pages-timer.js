@@ -4,12 +4,12 @@
 // it was applied with `timer`, and stopped by it where it was not.
 //
 // What the blueprint of the same name did (version 1, in the manifest), as
-// a behaviour: the asking is the runner's, on a timer, and what it hears
+// a blueprint: the asking is the runner's, on a timer, and what it hears
 // when the answer is another is said to what keeps the pages in step.
 
 var meta = {
   name: "notion-pages/pages-timer",
-  version: "2",
+  version: "3",
   takes: [
     { name: "database", kind: "text", sentence: "The id of the database." },
     { name: "key", kind: "text", sentence: "A secret the factory keeps that the program acts as in Notion." },

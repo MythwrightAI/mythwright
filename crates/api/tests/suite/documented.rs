@@ -129,7 +129,7 @@ fn every_setting_of_a_behaviour_that_ships_in_rust_says_what_it_is() {
     }
     assert!(
         unsaid.is_empty(),
-        "settings of behaviours that ship that say nothing of what they are:\n{}",
+        "settings of blueprints that ship that say nothing of what they are:\n{}",
         unsaid.join("\n")
     );
 }
@@ -220,15 +220,15 @@ fn behaviours_written_out() -> Vec<(String, String)> {
 async fn every_behaviour_a_guide_writes_out_loads_as_it_is_written() {
     let rig = Rig::new().await;
     let all = behaviours_written_out();
-    assert!(all.len() >= 10, "the guides write out {} behaviours", all.len());
+    assert!(all.len() >= 10, "the guides write out {} blueprints", all.len());
     let catalog = rig.read("/api/actions").await;
     let actions: BTreeSet<&str> =
         catalog["actions"].as_array().unwrap().iter().filter_map(|one| one["name"].as_str()).collect();
     for (guide, source) in all {
         let (status, loaded) =
-            rig.post("/api/behaviours", json!({ "source": source, "file": "guide.js" })).await;
-        assert_eq!(status, StatusCode::OK, "a behaviour docs/{guide}.md writes out does not load: {loaded}");
-        let shown = rig.read(&format!("/api/behaviours/{}", loaded["name"].as_str().unwrap())).await;
+            rig.post("/api/blueprints", json!({ "source": source, "file": "guide.js" })).await;
+        assert_eq!(status, StatusCode::OK, "a blueprint docs/{guide}.md writes out does not load: {loaded}");
+        let shown = rig.read(&format!("/api/blueprints/{}", loaded["name"].as_str().unwrap())).await;
         let meta = &shown["versions"].as_array().unwrap().last().unwrap()["meta"];
         for does in meta["does"].as_array().into_iter().flatten().filter_map(Value::as_str) {
             assert!(

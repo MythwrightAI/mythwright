@@ -44,7 +44,7 @@ fn ender(view: &View) -> Value {
         vec![one(
             "kid",
             "start",
-            json!({ "behaviour": "test/leaves", "as": "the-kid", "with": { "word": "kid" } }),
+            json!({ "blueprint": "test/leaves", "as": "the-kid", "with": { "word": "kid" } }),
         )],
         vec![one("nap", "test.sleep", json!({ "for": "1m" }))],
         vec![one("enough", "stop", json!({ "instance": "the-kid" }))],
@@ -62,7 +62,7 @@ fn leaves(view: &View) -> Value {
 /// longer be there; and stays.
 fn stopper(view: &View) -> Value {
     let start = |key: &str| {
-        one(key, "start", json!({ "behaviour": "test/leaves", "as": key, "with": { "word": key } }))
+        one(key, "start", json!({ "blueprint": "test/leaves", "as": key, "with": { "word": key } }))
     };
     let begun = [
         vec![start("the-kid"), start("the-other")],
@@ -91,7 +91,7 @@ fn wards(view: &View) -> Value {
         vec![one("enough", "stop", json!({ "instance": "the-kid" }))],
         vec![one("after", "test.mark", json!({ "key": "wards-ended" }))],
     ];
-    standing(view, &[vec![one("kid", "start", json!({ "behaviour": "test/ward", "as": "the-kid" }))]], &each)
+    standing(view, &[vec![one("kid", "start", json!({ "blueprint": "test/ward", "as": "the-kid" }))]], &each)
 }
 
 /// Fails, and has what it does as its run fails done.
@@ -142,7 +142,7 @@ fn dropped(view: &View) -> Value {
 /// Starts what stays; and as it is told it moved, starts it again at its
 /// next version, and marks.
 fn sender(view: &View) -> Value {
-    let named = |version: &str| json!({ "behaviour": format!("test/stays@{version}"), "as": "the-one" });
+    let named = |version: &str| json!({ "blueprint": format!("test/stays@{version}"), "as": "the-one" });
     let each = [
         vec![one("again", "start", named("2"))],
         vec![one("after", "test.mark", json!({ "key": "sender-went-on" }))],

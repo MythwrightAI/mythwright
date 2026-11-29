@@ -38,7 +38,7 @@ What runs there has FACTORY_PROFILE in its environment, empty in a
 factory with no profile.
 
 What differs between two factories is said once, of each, by its owner, and
-kept for the factory (a behaviour is not shown them yet: what one needs of
+kept for the factory (a blueprint is not shown them yet: what one needs of
 them is handed to it as a setting):
   {cli} --profile prod apply std/profile --param 'vars={{\"api\":\"https://api.example\",\"replicas\":3}}'
                                 the variables of prod, in place of whatever was set

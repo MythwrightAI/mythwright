@@ -277,7 +277,7 @@ async fn compare(
         Some(counts) => serde_json::from_value(counts.clone())
             .map_err(|wrong| Error::invalid(format!("`counts` is each thing to count: {wrong}")))?,
     };
-    let (behaviour, per, param) = (text("behaviour"), text("per"), text("param"));
+    let (behaviour, per, param) = (text("blueprint"), text("per"), text("param"));
     let asked = flags::compared(flags::Compared {
         flag: &called,
         environment: &name,

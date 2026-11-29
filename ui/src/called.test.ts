@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { projectNamed, tableCalled, tableTitled } from './called.ts';
 
-test('a table is called what somebody called it, else what its behaviour says, else its name as it reads', () => {
+test('a table is called what somebody called it, else what its blueprint says, else its name as it reads', () => {
   assert.equal(tableCalled({ name: 'test-runs' }), 'Test-runs');
   assert.equal(tableCalled({ name: 'test-runs', title: 'Test runs' }), 'Test runs');
   assert.equal(tableCalled({ name: 'test-runs', title: 'Test runs', title_chosen: 'Runs' }), 'Runs');

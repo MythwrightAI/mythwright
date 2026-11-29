@@ -259,7 +259,7 @@ pub(crate) async fn exec_step(
     let source = cx.about(Some(&step.id));
     let labels = |name: &str| {
         [
-            ("behaviour", name.to_string()),
+            ("blueprint", name.to_string()),
             ("step", step.id.clone()),
             ("action", step.kind.target().to_string()),
         ]

@@ -188,7 +188,7 @@ steps:
 
     // What ships now is applied over it.
     let now =
-        rig.send("/api/apply", json!({ "behaviour": "std/board", "project": "shop", "wait": true })).await;
+        rig.send("/api/apply", json!({ "blueprint": "std/board", "project": "shop", "wait": true })).await;
     assert_eq!(now["finished"]["status"], "ok", "{now}");
     let tables = rig.read("/api/collections?project=shop").await;
     let board = tables["collections"].as_array().unwrap().iter().find(|one| one["name"] == "board").unwrap();

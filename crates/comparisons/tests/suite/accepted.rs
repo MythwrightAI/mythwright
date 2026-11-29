@@ -243,7 +243,7 @@ fn rework() -> Arc<Plan> {
 
 /// What starts it for each thing it is asked for.
 fn redo() -> Arc<Plan> {
-    let call = json!({ "behaviour": "test/rework", "as": "${ event.data.key }", "with": { "item": "${ event.data.item }" } });
+    let call = json!({ "blueprint": "test/rework", "as": "${ event.data.key }", "with": { "item": "${ event.data.item }" } });
     hearing("redo", &[], ("redo", "test.redo"), vec![step("done", "call", call)])
 }
 

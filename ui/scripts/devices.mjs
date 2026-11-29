@@ -12,7 +12,7 @@ import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { promisify } from 'node:util';
 import { chromium } from 'playwright-core';
-import { behaviour, loaded } from './behaved.mjs';
+import { blueprint, loaded } from './behaved.mjs';
 import { endsWithThis, stopsAll } from './ends.mjs';
 import { unfoldAll } from './folded.mjs';
 import { saysWhere } from './where.ts';
@@ -84,11 +84,11 @@ try {
   if (!invitation) throw new Error(`no invitation in what the hub printed:\n${invited}`);
   await member.cli('device', 'join', invitation);
   // The member hosts something of its own.
-  // The example behaviour that builds and hosts the cache, loaded into the member's factory and applied by its name.
-  await member.cli('behaviour', 'load', `${repo}/examples/kv-cache/kv-cache.js`);
+  // The example blueprint that builds and hosts the cache, loaded into the member's factory and applied by its name.
+  await member.cli('blueprint', 'load', `${repo}/examples/kv-cache/kv-cache.js`);
   await member.cli('apply', 'kv-cache', '--param', 'build=false', '--param', `binary=${cacheProgram}`);
   // And the hub sends it a step.
-  await loaded(hub.cli, join(out, 'devices-hub-own'), behaviour({
+  await loaded(hub.cli, join(out, 'devices-hub-own'), blueprint({
     name: 'afar',
     holds: ['shell', 'fleet'],
     steps: [

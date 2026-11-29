@@ -2,7 +2,7 @@
 // to it by its name as whoever presses (`std/board`, through the apply
 // route), with its columns and where its cards are kept as they usually
 // are. What else a board may be set up with is its settings, changed on
-// the project's Behaviours page once it runs.
+// the project's Blueprints page once it runs.
 
 import { useState } from 'preact/hooks';
 import { api } from '../api.ts';
@@ -13,7 +13,7 @@ export const BOARD = 'std/board';
 
 /** Gives `project` its board; whether it was given. */
 export async function giveBoard(project: string): Promise<boolean> {
-  const given = await attempt(() => api.apply({ project, behaviour: BOARD, wait: true }));
+  const given = await attempt(() => api.apply({ project, blueprint: BOARD, wait: true }));
   if (!given) return false;
   nowUses(project, BOARD);
   toast(`${projectName(project)} has its board.`);

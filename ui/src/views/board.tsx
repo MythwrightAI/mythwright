@@ -1,11 +1,11 @@
 // A project's board: the work, as cards in columns.
 //
-// Underneath, a board is a table: records with fields, which a behaviour
+// Underneath, a board is a table: records with fields, which a blueprint
 // declared. This page is that table, laid out as whoever is looking chose:
 // as the board, or as a table, a list or a gallery of the same cards
 // (`table.tsx` draws those from the fields, knowing nothing of boards).
 //
-// Moving a card is an event like any other, and behaviours can act on it:
+// Moving a card is an event like any other, and blueprints can act on it:
 // the standard fleet has a card worked when it reaches `ready` and its
 // turn has come.
 
@@ -76,19 +76,19 @@ export function BoardView({ project }: { project: string }) {
   // What was read is shown at once when its tab shows again, and read again behind.
   const [board, setBoard] = useKept<Board | null>('board', null);
   const [missing, setMissing] = useState('');
-  // A project has no board until a behaviour makes one.
+  // A project has no board until a blueprint makes one.
   const [none, setNone] = useState(false);
-  // Where its cards are kept, which the behaviour that made it chose.
+  // Where its cards are kept, which the blueprint that made it chose.
   const [store, setStore] = useKept<string>('board.store', '');
   const [dragging, setDragging] = useState<string | null>(null);
   const [over, setOver] = useState<{ column: string; before: string | null } | null>(null);
   const [adding, setAdding] = useState<string | null>(null);
-  // Changing the columns: they are the behaviour's, so it is applied again.
+  // Changing the columns: they are the blueprint's, so it is applied again.
   // `add` is for one more of them; `arrange` for the ones there are.
   const [shaping, setShaping] = useState<'add' | 'arrange' | null>(null);
   // How the view is laid out, hung under the gear while its line of the gear's menu has opened it.
   const [laying, setLaying] = useState(false);
-  // The table the board is, as its behaviour declared it.
+  // The table the board is, as its blueprint declared it.
   const [table, setTable] = useKept<Collection | null>('board.table', null);
   // The same, as it was last read or a change to its views last left it,
   // which may be a moment ahead of what is drawn: a change to a view is
@@ -128,12 +128,12 @@ export function BoardView({ project }: { project: string }) {
     [project],
   );
   useEffect(reload, [reload]);
-  // A card changed, or the board itself was made or changed by a behaviour.
+  // A card changed, or the board itself was made or changed by a blueprint.
   useEvents(['board.**', 'collection.ensured', 'collection.views', 'collection.icon', 'collection.fields'], (event) => event.data?.project === project && !PRESSES.includes(event.topic) && reload(), [project]);
   // What is pressed on a card is taken in from what is said of it, with nothing read again.
   useEvents(PRESSES, (event) => event.data?.project === project && setBoard((was) => was && { ...was, items: was.items.map((item) => (item.id === event.data.id ? taken(item, event.topic, event.data, event.ts) : item)) }), [project]);
 
-  // What the cards name, where the board's behaviour gave them a field that names a record of another collection (`cardform.tsx`).
+  // What the cards name, where the board's blueprint gave them a field that names a record of another collection (`cardform.tsx`).
   const others = useOthers(project, table?.fields ?? [], 'board.others');
   // What the project's fleet does with the cards of each column, where it has one: a card is sent back where its stage says.
   const stages = useStages(project);
@@ -445,10 +445,10 @@ export function BoardView({ project }: { project: string }) {
 /**
  * Changing a board's columns. They are arranged by the board itself
  * (`POST /board/<project>/columns`), which keeps them as the order
- * somebody chose, with any column added here: the board's behaviour
+ * somebody chose, with any column added here: the board's blueprint
  * applied again, or a new version of it, keeps them where they are and
  * puts only a column of its own that is new after the one it follows.
- * Applied again with other `columns` the board follows the behaviour
+ * Applied again with other `columns` the board follows the blueprint
  * as before; arranging says the whole of the board's columns.
  */
 function Columns({ project, board, adding, onClose }: { project: string; board: Board; adding: boolean; onClose: () => void }) {

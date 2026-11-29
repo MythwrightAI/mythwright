@@ -161,7 +161,7 @@ do the work, and what would.
   program it is and what it has.
 - `mw help`, and `mw help <command>`: every command, and one in full.
 - The terminal running `mw up`: what the daemon itself says.
-- `mw runs`, then `mw run <id>` and `mw logs <id>`: what a behaviour
+- `mw runs`, then `mw run <id>` and `mw logs <id>`: what a blueprint
   decided, step by step, and what each step printed.
 - `mw events --limit 20`: the last things that happened.
 - `mw agent list` and `mw agent try <name>`: whether an agent's program
@@ -217,9 +217,14 @@ the runner does and records. Behaviours are Rust for the core everyone
 uses (the card's round, merging, reviews, the stages) and JavaScript for
 the rest and for anything people make their own, run by the WebAssembly
 host (`modules`) in a sandbox and loaded while the daemon runs.
-*Blueprints*, YAML-like texts in a language of our own, are what the
-runner ran before; every one that shipped was replaced by a behaviour
-and settings, and the language is gone from the daemon
+Wherever a person, a script or the API sees one, a behaviour is called a
+**blueprint** (`mw blueprint`, `/api/blueprints`, the client's
+Blueprints, `blueprint` in what the API says and in a `call`), and one of
+one's own is a JavaScript file; the code keeps `behaviour` (`trait
+Behaviour`, the crates `behaviour` and `behaviours`, columns and
+internal names). In 0.1.0 a blueprint was a YAML-like text in a language
+of our own: every one that shipped was replaced by a behaviour and
+settings, and the language is gone from the daemon
 ([docs/working/behaviours.md](docs/working/behaviours.md)). A package's
 manifest is still written in that syntax, and is read by
 `extensions::reading`. The client and the command line `mw` are two
@@ -357,8 +362,11 @@ When a gate fails it says why it exists.
   something worth having, with the reason. See
   [docs/build-times.md](docs/build-times.md).
 - **The contract is written down**: the schema (`WRITE_SCHEMA=1 cargo
-  test -p api the_schema_kept`) and the pages the program writes of
-  itself (`contract/docs.txt`, `WRITE_DOCS=1`).
+  test -p api the_schema_kept`), the pages the program writes of
+  itself (`contract/docs.txt`, `WRITE_DOCS=1`), and what each version of
+  a package's blueprint comes to (its folder's `texts.txt`, `WRITE_TEXTS=1
+  cargo test -p api the_texts`): a factory keeps each version it was
+  brought as one text, so a changed text is given its next version.
 - **Every event is described where it is emitted**, in its crate's
   `events.rs`, with who may hear it. A test reads the source for every emit.
 - **Migration steps only grow at the end.** Each list of table steps

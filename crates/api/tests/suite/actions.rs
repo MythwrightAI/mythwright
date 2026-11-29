@@ -54,8 +54,8 @@ actions:
     out:
       to: ${{ with.to }}
       said: ${{ trim(answer) }}
-behaviours:
-  up: behaviours/up.js
+blueprints:
+  up: blueprints/up.js
 "#,
         program = program.display()
     )
@@ -89,8 +89,8 @@ async fn a_packages_actions_are_listed_checked_against_and_done_while_it_is_inst
         let offered = dir.join("offered");
         std::fs::create_dir_all(offered.join("example")).unwrap();
         std::fs::write(offered.join("example").join("extension.yaml"), package_in(dir)).unwrap();
-        std::fs::create_dir_all(offered.join("example/behaviours")).unwrap();
-        std::fs::write(offered.join("example/behaviours/up.js"), UP).unwrap();
+        std::fs::create_dir_all(offered.join("example/blueprints")).unwrap();
+        std::fs::write(offered.join("example/blueprints/up.js"), UP).unwrap();
         config.packages_dir = Some(offered);
     })
     .await;
@@ -131,7 +131,7 @@ async fn a_packages_actions_are_listed_checked_against_and_done_while_it_is_inst
 
     // Its behaviour does them: the program is run, told where the daemon
     // is, and what is left out is the daemon's own address.
-    let applied = rig.send("/api/apply", json!({ "behaviour": "example/up", "wait": true })).await;
+    let applied = rig.send("/api/apply", json!({ "blueprint": "example/up", "wait": true })).await;
     assert_eq!(applied["finished"]["status"], "ok", "{applied}");
     assert_eq!(
         applied["finished"]["outputs"],
@@ -178,7 +178,7 @@ async fn a_package_whose_actions_do_not_check_is_not_installed_and_says_what_is_
         assert_eq!(status, StatusCode::BAD_REQUEST, "{error}");
         error["error"]["message"].as_str().unwrap().to_string()
     };
-    let package = package_in(&rig.dir).replace("behaviours:\n  up: behaviours/up.js\n", "");
+    let package = package_in(&rig.dir).replace("blueprints:\n  up: blueprints/up.js\n", "");
 
     let said = refused(package.replace("answer: json", "answer: xml")).await;
     assert!(said.contains("`actions.status.answer` must be `json`"), "{said}");

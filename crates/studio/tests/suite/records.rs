@@ -452,7 +452,7 @@ async fn a_collection_that_would_keep_nothing_of_what_is_said_refuses_it_and_say
     assert_eq!(
         refused,
         "what is said on a record of `sprints` would be kept nowhere: `sprints` in `shop` keeps no history \
-         of it. The behaviour that declares `sprints` must count `record.commented` in its `history` \
+         of it. The blueprint that declares `sprints` must count `record.commented` in its `history` \
          (`record.commented: \"{actor} said: {body}\"`), and be applied again"
     );
 
@@ -468,7 +468,7 @@ async fn a_collection_that_would_keep_nothing_of_what_is_said_refuses_it_and_say
         refused,
         format!(
             "what is said on a record of `board` would be kept nowhere: `board` in `shop` keeps no history \
-             of it. This board was made before cards could be spoken on: apply its behaviour again \
+             of it. This board was made before cards could be spoken on: apply its blueprint again \
              (`{} apply std/board --project shop`, or the project's own)",
             brand::CLI
         )

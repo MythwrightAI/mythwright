@@ -106,7 +106,7 @@ fn card(plan: &mut Plan<'_>) -> Option<Came> {
     let (here, _) = plan.columns();
     let train = train_of(&here);
     let keeper = json!({
-        "behaviour": behaviour::named(KEEPER, VERSION),
+        "blueprint": behaviour::named(KEEPER, VERSION),
         "key": train,
         "params": { "project": project, "here": here, "train": train },
         "wait": true,
@@ -484,7 +484,7 @@ fn tried(plan: &mut Plan<'_>, merging: &Merging, tag: &str, group: &[String]) ->
     // they run cuts them off.
     let seq = plan.view.heard.get("seq").and_then(Value::as_u64).unwrap_or_default();
     let gates = json!({
-        "behaviour": behaviour::named(gating::NAME, gating::VERSION),
+        "blueprint": behaviour::named(gating::NAME, gating::VERSION),
         "as": format!("gates-{seq}-{tag}"),
         "with": {
             "project": plan.text("project"), "train": plan.text("train"), "run": merging.gates,

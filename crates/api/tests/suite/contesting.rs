@@ -89,7 +89,7 @@ impl Scenario for Contested {
             { "title": "judge", "role": "judge", "count": 1, "adapter": "judge", "permission": "read" },
         ]);
         fleets::fleet(&rig, json!({ "agents": agents })).await;
-        let ab = json!({ "behaviour": "std/ab", "project": "shop", "params": { "project": "shop" }, "wait": true });
+        let ab = json!({ "blueprint": "std/ab", "project": "shop", "params": { "project": "shop" }, "wait": true });
         let given = rig.send("/api/apply", ab).await;
         assert_eq!(given["finished"]["status"], "ok", "{given}");
         let mut play = Play::on(rig, &at).await;

@@ -142,7 +142,7 @@ pub async fn channel(client: &Client, args: &Args) -> Result<(), String> {
                 let found = client.get("/api/system/speaker").await?;
                 show(client, &found, || {
                     format!(
-                        "what this factory's behaviours say in a channel is said by `{}`
+                        "what this factory's blueprints say in a channel is said by `{}`
 `{} channel speaker <name>` calls it something else from then on",
                         text(&found, "name"),
                         brand::CLI
@@ -153,7 +153,7 @@ pub async fn channel(client: &Client, args: &Args) -> Result<(), String> {
                 let called = client.post("/api/system/speaker", json!({ "name": name })).await?;
                 show(client, &called, || {
                     format!(
-                        "what this factory's behaviours say is said by `{}` from now on",
+                        "what this factory's blueprints say is said by `{}` from now on",
                         text(&called, "name")
                     )
                 });

@@ -128,16 +128,16 @@ async fn the_notes_list_what_is_written_inside_each_argument_as_its_action_says_
     if std::env::var_os("SAY_ROWS").is_some() {
         println!("{}", rows.join("\n"));
     }
-    let docs = std::fs::read_to_string(repo().join("docs/behaviours.md")).unwrap();
+    let docs = std::fs::read_to_string(repo().join("docs/blueprints.md")).unwrap();
     let heading = "\n### What is written inside an argument\n";
-    let begins = docs.find(heading).unwrap_or_else(|| panic!("docs/behaviours.md has the heading{heading}"));
+    let begins = docs.find(heading).unwrap_or_else(|| panic!("docs/blueprints.md has the heading{heading}"));
     let section = &docs[begins + heading.len()..];
     let section = &section[..section.find("\n## ").unwrap_or(section.len())];
     let missing: Vec<&String> =
         rows.iter().filter(|row| !section.lines().any(|line| line == row.as_str())).collect();
     assert!(
         missing.is_empty(),
-        "docs/behaviours.md is out of step with what actions say is written inside their arguments. Its table \
+        "docs/blueprints.md is out of step with what actions say is written inside their arguments. Its table \
          (under *What is written inside an argument*) should have these rows:\n{}",
         missing.iter().map(|row| row.as_str()).collect::<Vec<_>>().join("\n")
     );
@@ -147,7 +147,7 @@ async fn the_notes_list_what_is_written_inside_each_argument_as_its_action_says_
         .collect();
     assert!(
         stale.is_empty(),
-        "docs/behaviours.md lists, under *What is written inside an argument*, what no action says:\n{}",
+        "docs/blueprints.md lists, under *What is written inside an argument*, what no action says:\n{}",
         stale.join("\n")
     );
 }

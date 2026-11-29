@@ -256,7 +256,7 @@ impl Engine {
         };
         // The text is written as taken and said to be, as one write.
         let said = json!({
-            "behaviour": existing.behaviour,
+            "blueprint": existing.behaviour,
             "revision": definition.revision,
             "from": existing.revision,
             "carried": true,
@@ -321,12 +321,12 @@ impl Engine {
             Source { instance: Some(live.id.clone()), run: Some(run.to_string()), ..Source::default() };
         let mut says: Vec<Say> = first.into_iter().collect();
         if status == RunStatus::Failed {
-            let failed = json!({ "flow": FLOW, "behaviour": live.meta().behaviour, "error": why, "reason": crate::why::reason(&why) });
+            let failed = json!({ "flow": FLOW, "blueprint": live.meta().behaviour, "error": why, "reason": crate::why::reason(&why) });
             says.push(self.own_say("run.failed", source.clone(), failed));
         }
         let said = json!({
             "flow": FLOW,
-            "behaviour": live.meta().behaviour,
+            "blueprint": live.meta().behaviour,
             "status": status.as_str(),
             "error": why,
         });
@@ -419,7 +419,7 @@ impl Engine {
     fn came_to(&self, live: &Live, by: &'static str, since: i64) {
         let journal = &self.inner.own;
         let behaviour = live.meta().behaviour;
-        let labels = [("behaviour", behaviour.as_str()), ("by", by), ("owed", "text")];
+        let labels = [("blueprint", behaviour.as_str()), ("by", by), ("owed", "text")];
         journal.measure(crate::unbegun::BEGUN, &labels, (journal.now_ms() - since).max(0) as f64, true);
     }
 

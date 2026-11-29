@@ -109,9 +109,9 @@ pub(super) const READS_AS_THE_DAEMON: &[(&str, &str, usize, &str)] = &[
 pub(super) const READS_WHAT_WAS_SAID: &[(&str, &str, usize, &str)] = &[
     (
         "crates/api/src/filed.rs",
-        "let mut heard = app.journal.follow_every(app.journal.now(), \"project.file.changed,settings.followed\");",
+        "app.journal.follow_every(app.journal.now(), \"project.file.changed,settings.followed,project.moved\");",
         1,
-        "what loads a project's own behaviour saved in its folder (`api::filed`): it reads only which project \
+        "what loads a project's own blueprint saved in its folder (`api::filed`): it reads only which project \
          and which file, to look at that project's files, and hands no event on",
     ),
     (
@@ -144,9 +144,9 @@ pub(super) const READS_WHAT_WAS_SAID: &[(&str, &str, usize, &str)] = &[
     ),
     (
         "crates/api/src/routes/git.rs",
-        "let mut heard = app.journal.follow_every(app.journal.now(), \"project.created,project.removed\");",
+        "app.journal.follow_every(app.journal.now(), \"project.created,project.removed,project.moved\");",
         1,
-        "which projects' repositories are followed: two topics, neither a channel's, and nothing handed on",
+        "which projects' repositories are followed, and where: three topics, none a channel's, and nothing handed on",
     ),
     (
         "crates/api/src/loaded.rs",
@@ -171,9 +171,9 @@ pub(super) const READS_WHAT_WAS_SAID: &[(&str, &str, usize, &str)] = &[
     ),
     (
         "crates/served/src/library.rs",
-        "journal.follow_every(journal.now(), \"collection.ensured,project.removed\")",
+        "journal.follow_every(journal.now(), \"collection.ensured,project.removed,project.moved\");",
         1,
-        "which libraries there are: two topics, neither a channel's, and nothing handed on",
+        "which libraries there are, and where: three topics, none a channel's, and nothing handed on",
     ),
     (
         "crates/api/src/routes/secrets.rs",

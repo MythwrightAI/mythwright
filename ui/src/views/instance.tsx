@@ -1,4 +1,4 @@
-// One instance: what the behaviour it runs says of itself and what its
+// One instance: what the blueprint it runs says of itself and what its
 // runs decided (`behaving.tsx`), there being no text to draw, and in the
 // drawer what it was given and holds.
 
@@ -13,7 +13,7 @@ import { tell } from '../running.ts';
 import { drawer, openTab } from '../store.ts';
 import { Badge, Empty, Field, useEvents } from '../ui.tsx';
 import { ago, hasContent, show } from '../util.ts';
-import { BehaviourInstance } from './behaving.tsx';
+import { BlueprintInstance } from './behaving.tsx';
 import { Running, WithRunning } from './running.tsx';
 import { useKept } from './returned.tsx';
 import { goneBy } from '../drawerkept.ts';
@@ -29,7 +29,7 @@ export function InstanceView({ id }: { id: string }) {
             .instance(id)
             .then((read) => {
               // What was read says what this id and its children's are, wherever else they are written.
-              for (const one of [read.instance, ...read.children]) tell(one.id, { behaviour: one.behaviour, key: one.key, project: one.project });
+              for (const one of [read.instance, ...read.children]) tell(one.id, { blueprint: one.blueprint, key: one.key, project: one.project });
               setDetail(read);
             })
             .catch((err) => {
@@ -65,13 +65,13 @@ export function InstanceView({ id }: { id: string }) {
     </>
   );
   return (
-    <BehaviourInstance instance={instance} meta={detail.behaviour ?? null} runs={detail.runs}>
+    <BlueprintInstance instance={instance} meta={detail.blueprint ?? null} runs={detail.runs}>
       {head}
-    </BehaviourInstance>
+    </BlueprintInstance>
   );
 }
 
-const titleOf = (instance: Instance) => `${instance.behaviour} (${instance.id})`;
+const titleOf = (instance: Instance) => `${instance.blueprint} (${instance.id})`;
 
 /** What is said of an instance in the drawer: how it stands, the whole of what its row says, and what it was given and holds. */
 function Details({ instance, children }: { instance: Instance; children: Instance[] }) {
@@ -134,7 +134,7 @@ function Details({ instance, children }: { instance: Instance; children: Instanc
               <button key={child.id} style="justify-content:flex-start" onClick={() => openTab({ kind: 'instance', id: child.id })}>
                 <Badge status={child.status} />
                 <span class="truncate">
-                  {child.behaviour} · {child.key}
+                  {child.blueprint} · {child.key}
                 </span>
               </button>
             ))}

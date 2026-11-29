@@ -49,7 +49,7 @@ async fn shop_that_researches() -> Rig {
     rig.send("/api/channels", json!({ "name": "desk" })).await;
     // mw example add research
     let put = rig.send("/api/examples/research", json!({})).await;
-    assert_eq!(put["behaviours"].as_array().map(Vec::len), Some(2), "{put}");
+    assert_eq!(put["blueprints"].as_array().map(Vec::len), Some(2), "{put}");
     rig
 }
 
@@ -110,7 +110,7 @@ fn every_behaviour_of_an_example_loads_and_answers_its_own_cases() {
             }
         }
     }
-    assert!(loaded >= 8, "only {loaded} behaviours were found under examples/");
+    assert!(loaded >= 8, "only {loaded} blueprints were found under examples/");
 }
 
 #[tokio::test]
@@ -119,7 +119,7 @@ async fn an_example_is_loaded_into_the_factory_as_its_own_behaviours_and_again_i
     // Which there are is said with what each is and the behaviours it brings.
     let listed = rig.read("/api/examples").await;
     let research = listed.as_array().unwrap().iter().find(|one| one["name"] == "research").unwrap();
-    assert_eq!(research["behaviours"], json!(["research-answer", "research"]), "{listed}");
+    assert_eq!(research["blueprints"], json!(["research-answer", "research"]), "{listed}");
     assert!(research["says"].as_str().is_some_and(|says| says.ends_with('.')), "{listed}");
 
     // One nobody offers is refused saying which there are.
@@ -129,22 +129,22 @@ async fn an_example_is_loaded_into_the_factory_as_its_own_behaviours_and_again_i
 
     // Loaded, each is the factory's own, current, as `behaviour load` keeps one.
     let put = rig.send("/api/examples/research", json!({})).await;
-    let loaded: Vec<(&str, bool)> = put["behaviours"]
+    let loaded: Vec<(&str, bool)> = put["blueprints"]
         .as_array()
         .unwrap()
         .iter()
         .map(|one| (one["name"].as_str().unwrap(), one["new"] == true))
         .collect();
     assert_eq!(loaded, [("research-answer", true), ("research", true)], "{put}");
-    let kept = rig.read("/api/behaviours/research").await;
+    let kept = rig.read("/api/blueprints/research").await;
     let versions = kept["versions"].as_array().unwrap();
     assert_eq!(versions.len(), 1, "{kept}");
     assert_eq!(versions[0]["current"], true, "{kept}");
 
     // Loaded again, nothing new is kept: it is there as it came.
     let again = rig.send("/api/examples/research", json!({})).await;
-    assert!(again["behaviours"].as_array().unwrap().iter().all(|one| one["new"] == false), "{again}");
-    assert_eq!(rig.read("/api/behaviours/research").await["versions"].as_array().unwrap().len(), 1);
+    assert!(again["blueprints"].as_array().unwrap().iter().all(|one| one["new"] == false), "{again}");
+    assert_eq!(rig.read("/api/blueprints/research").await["versions"].as_array().unwrap().len(), 1);
 }
 
 #[tokio::test]
@@ -156,14 +156,14 @@ async fn loading_an_example_takes_what_loading_a_behaviour_takes() {
         rig.call(reqwest::Method::POST, "/api/examples/research", Some(&narrow), Some(json!({}))).await;
     assert_eq!(status, reqwest::StatusCode::FORBIDDEN, "{refused}");
     assert!(said(&refused).contains("blueprints:run"), "{refused}");
-    let (status, _) = rig.get("/api/behaviours/research").await;
+    let (status, _) = rig.get("/api/blueprints/research").await;
     assert_eq!(status, reqwest::StatusCode::NOT_FOUND, "nothing was loaded for it");
 }
 
 /// Asks these questions of the shop, and gives what the run came to.
 async fn ask(rig: &Rig, questions: &[&str]) -> serde_json::Value {
     let params = json!({ "project": "shop", "questions": questions, "channel": "desk" });
-    let asked = json!({ "behaviour": "research", "project": "shop", "params": params, "wait": true });
+    let asked = json!({ "blueprint": "research", "project": "shop", "params": params, "wait": true });
     rig.send("/api/apply", asked).await
 }
 
@@ -370,8 +370,8 @@ async fn the_notes_by_period_are_five_tables_each_naming_the_one_it_is_in_with_t
     let rig = Rig::new().await;
     rig.send("/api/projects", json!({ "name": "Life", "bare": true })).await;
     let source = std::fs::read_to_string(repo().join("examples/period-notes/period-notes.js")).unwrap();
-    rig.send("/api/behaviours", json!({ "source": source, "file": "period-notes.js" })).await;
-    let asked = json!({ "behaviour": "period-notes", "project": "life", "wait": true });
+    rig.send("/api/blueprints", json!({ "source": source, "file": "period-notes.js" })).await;
+    let asked = json!({ "blueprint": "period-notes", "project": "life", "wait": true });
     let applied = rig.send("/api/apply", asked).await;
     assert_eq!(applied["finished"]["status"], "ok", "{applied}");
     let listed = rig.read("/api/collections?project=life").await;

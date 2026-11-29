@@ -140,7 +140,7 @@ pub async fn ran(
         "environment": name,
         "branch": ran.branch,
         "commit": ran.commit,
-        "behaviour": ran.behaviour,
+        "blueprint": ran.behaviour,
         "instance": ran.instance,
         "by": ran.by,
         "by_name": ran.by_name,
@@ -248,7 +248,7 @@ fn life(project: &str, name: &str, ran: &Ran) -> serde_json::Value {
         "environment": name,
         "branch": ran.branch,
         "commit": ran.commit,
-        "behaviour": ran.behaviour,
+        "blueprint": ran.behaviour,
         "instance": ran.instance,
     });
     if let Some(run) = &ran.run {

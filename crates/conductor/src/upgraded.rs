@@ -55,7 +55,7 @@ impl Engine {
                 "`{}` is no longer run: what it started goes on as the project's own",
                 wrapper.behaviour
             );
-            let said = json!({ "behaviour": wrapper.behaviour, "why": "retired" });
+            let said = json!({ "blueprint": wrapper.behaviour, "why": "retired" });
             let over = json!({ "status": "stopped", "key": wrapper.key });
             let says = vec![
                 to_say("instance.stopped", Source::instance(&wrapper.id), said),
@@ -95,7 +95,7 @@ impl Engine {
             heard: info.heard.clone(),
         };
         let said = json!({
-            "behaviour": named, "revision": definition.revision, "from": info.revision,
+            "blueprint": named, "revision": definition.revision, "from": info.revision,
             "in_place": true, "upgraded": true,
         });
         let says = vec![to_say("instance.updated", Source::instance(&info.id), said)];

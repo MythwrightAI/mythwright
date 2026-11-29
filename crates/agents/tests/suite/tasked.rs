@@ -70,7 +70,7 @@ async fn a_behaviour_gives_an_agent_work_and_uses_what_it_says() {
     assert_eq!(
         rig.studio.channels.messages(&crate::own(), "shop", None, 10).await.unwrap().len(),
         0,
-        "work for a behaviour is not chatter"
+        "work for a blueprint is not chatter"
     );
 }
 
@@ -83,7 +83,7 @@ async fn an_agent_says_what_it_did_in_the_channel_its_task_names_and_in_its_own_
     let run =
         rig.run(plan("work", &[], vec![step_of("build", "agent.task", build)], json!({})), json!({})).await;
     assert_eq!(run.status, RunStatus::Ok, "{:?}", run.error);
-    assert_eq!(step(&run, "build").output["reply"], "Built the cart.", "and the behaviour still has it");
+    assert_eq!(step(&run, "build").output["reply"], "Built the cart.", "and the blueprint still has it");
     let said = rig.studio.channels.messages(&crate::own(), "shop", None, 10).await.unwrap();
     let said: Vec<(&str, &str)> =
         said.iter().map(|message| (message.author.as_str(), message.body.as_str())).collect();

@@ -35,10 +35,10 @@ async fn a_loaded_behaviour_is_kept_as_a_version_made_current_and_found_again_af
     let second = kept.load(Kind::Script, &changed, &who).await.unwrap();
     assert_ne!(second.version, first.version);
 
-    let loaded = said(&journal, "behaviour.loaded").await;
+    let loaded = said(&journal, "blueprint.loaded").await;
     assert_eq!(loaded.len(), 2, "{loaded:?}");
     assert_eq!(loaded[0]["kind"], json!("script"));
-    let current = said(&journal, "behaviour.current").await;
+    let current = said(&journal, "blueprint.current").await;
     assert_eq!(current.len(), 2);
     assert_eq!(current[1]["was"], json!(first.version));
 
@@ -71,16 +71,16 @@ async fn what_cannot_be_kept_is_refused_with_a_sentence_and_nothing_is_written()
     let refused = kept.load(Kind::Script, &other, &who).await.unwrap_err().to_string();
     assert!(refused.contains("`review` is kept at version 7 with another text"), "{refused}");
     let refused = kept.load(Kind::Script, "function next(", &who).await.unwrap_err().to_string();
-    assert!(refused.contains("the behaviour was not loaded: it is not JavaScript"), "{refused}");
+    assert!(refused.contains("the blueprint was not loaded: it is not JavaScript"), "{refused}");
     let mine = REVIEW_JS.replace("name: \"review\",", "name: \"std/review\",");
     let refused = kept.load(Kind::Script, &mine, &who).await.unwrap_err().to_string();
-    assert!(refused.contains("`std/review` is no behaviour that ships here"), "{refused}");
-    assert_eq!(said(&journal, "behaviour.loaded").await.len(), 1);
+    assert!(refused.contains("`std/review` is no blueprint that ships here"), "{refused}");
+    assert_eq!(said(&journal, "blueprint.loaded").await.len(), 1);
 
     let refused = kept.make_current("review", "8", &who).await.unwrap_err().to_string();
     assert!(refused.contains("`review` has no version 8 kept; it has 7"), "{refused}");
     let refused = kept.find("council", None).err().unwrap();
-    assert!(refused.contains("no behaviour called `council` is kept here"), "{refused}");
+    assert!(refused.contains("no blueprint called `council` is kept here"), "{refused}");
     let asked = kept
         .ask(
             "review",
@@ -132,7 +132,7 @@ async fn a_projects_own_under_a_name_that_ships_is_found_for_that_project_alone_
     assert!(among.loaded("std/review", &version) && !among.loaded("std/review", "12"));
     let missing = among.find("std/review", Some("99")).err().unwrap();
     assert!(
-        missing.contains("there is no version 99 of the behaviour `std/review`; there is 12"),
+        missing.contains("there is no version 99 of the blueprint `std/review`; there is 12"),
         "{missing}"
     );
     assert_eq!(kept.list_own("shop")[0]["current"], json!(version));
@@ -147,14 +147,14 @@ async fn a_projects_own_under_a_name_that_ships_is_found_for_that_project_alone_
     assert_eq!(was, version);
     assert_eq!(found(Some("shop")), "12");
     assert_eq!(among.find("std/review", Some(&version)).unwrap().meta().version, version);
-    let removed = said(&journal, "behaviour.removed").await;
+    let removed = said(&journal, "blueprint.removed").await;
     assert_eq!(removed[0]["project"], json!("shop"));
     assert_eq!(removed[0]["now"], json!("12"));
     let restarted = Kept::open(journal.clone(), Arc::new(Loader::new())).await.unwrap();
     assert!(restarted.list_own("shop").is_empty());
     let refused = kept.remove(Some("shop"), "std/review", &who).await.unwrap_err().to_string();
-    assert!(refused.contains("`shop` has no behaviour of its own called `std/review`"), "{refused}");
-    let loaded = said(&journal, "behaviour.loaded").await;
+    assert!(refused.contains("`shop` has no blueprint of its own called `std/review`"), "{refused}");
+    let loaded = said(&journal, "blueprint.loaded").await;
     assert_eq!((loaded[0]["project"].clone(), loaded[0]["replaces"].clone()), (json!("shop"), json!("12")));
 }
 
@@ -181,5 +181,54 @@ async fn a_behaviour_under_a_name_that_ships_is_refused_at_a_version_that_ships_
     // The factory's own under the name, for every project that has none of its own.
     let factory = kept.load_in(loading(&mine, &who, None)).await.unwrap();
     assert_eq!(kept.find_for(Some("till"), "std/review", None).unwrap().meta().version, factory.version);
-    assert!(said(&journal, "behaviour.loaded").await.len() == 1, "nothing refused was kept");
+    assert!(said(&journal, "blueprint.loaded").await.len() == 1, "nothing refused was kept");
+}
+
+/// Whoever hears that a version is current (a test, the runner, a person's
+/// page) and asks for it at once is given that version, never the one
+/// before: what is held of the rows is changed before anybody is told.
+#[tokio::test]
+async fn whoever_is_told_a_version_is_current_or_taken_away_finds_it_so_at_once() {
+    let journal = journal().await;
+    let kept = Arc::new(Kept::open(journal.clone(), Arc::new(Loader::new())).await.unwrap());
+    let who = Principal::system();
+    let first = kept.load_in(loading(REVIEW_JS, &who, Some("shop"))).await.unwrap();
+    let mut heard = journal.follow_every(journal.now(), "blueprint.current,blueprint.removed");
+
+    // Loaded again, changed, by another task.
+    let again = {
+        let kept = kept.clone();
+        tokio::spawn(async move {
+            let (changed, who) = (REVIEW_JS.replace("\"good\"", "\"fine\""), Principal::system());
+            kept.load_in(loading(&changed, &who, Some("shop"))).await.unwrap()
+        })
+    };
+    let told = heard.next().await.unwrap();
+    assert_eq!(told.topic, "blueprint.current");
+    let now = told.data["version"].as_str().map(str::to_string);
+    assert_ne!(now.as_deref(), Some(first.version.as_str()));
+    assert_eq!(kept.own_of("shop", "review"), now, "told it is current, it is not yet");
+    assert_eq!(again.await.unwrap().version, now.unwrap());
+
+    // Made current again, by another task.
+    let back = {
+        let (kept, version) = (kept.clone(), first.version.clone());
+        tokio::spawn(async move {
+            kept.make_current_in(Some("shop"), "review", &version, &Principal::system()).await
+        })
+    };
+    let told = heard.next().await.unwrap();
+    assert_eq!(told.data["version"], json!(first.version));
+    assert_eq!(kept.own_of("shop", "review").as_deref(), Some(first.version.as_str()));
+    back.await.unwrap().unwrap();
+
+    // Taken away, by another task.
+    let gone = {
+        let kept = kept.clone();
+        tokio::spawn(async move { kept.remove(Some("shop"), "review", &Principal::system()).await })
+    };
+    let told = heard.next().await.unwrap();
+    assert_eq!(told.topic, "blueprint.removed");
+    assert_eq!(kept.own_of("shop", "review"), None, "told it is taken away, it is there still");
+    gone.await.unwrap().unwrap();
 }

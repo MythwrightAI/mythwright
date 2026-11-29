@@ -1,12 +1,12 @@
 // Comparing ways of doing something, in the client: started from a
-// terminal (the drawer that starts one from a behaviour's page is
-// `behaviours.mjs`'s), looked at where the measurements are, and ended
+// terminal (the drawer that starts one from a blueprint's page is
+// `blueprints.mjs`'s), looked at where the measurements are, and ended
 // saying which way goes on.
 //
 //   DAEMON=../target/debug/factory node scripts/compared.mjs [out-dir]
 //
 // A shop has a piece of work done for each thing that is wanted, by a
-// behaviour of its own called `work`. Somebody has written another way of
+// blueprint of its own called `work`. Somebody has written another way of
 // doing it, `my-work`, which takes two steps where `work` takes one. They
 // start a comparison: each thing goes one way and
 // keeps to it, and what is made of each is counted by the tone it was made
@@ -37,7 +37,7 @@ import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { promisify } from 'node:util';
 import { chromium } from 'playwright-core';
-import { behaviour, loaded } from './behaved.mjs';
+import { blueprint, loaded } from './behaved.mjs';
 import { drawerAtRest } from './drawer.mjs';
 import { endsWithThis } from './ends.mjs';
 import { fleetTook } from './fleettook.mjs';
@@ -59,13 +59,13 @@ const data = join(out, 'compared-data');
 const home = join(out, 'compared-home');
 
 /** Has the work done for each thing that is wanted, by calling `work` for it. */
-const SHOP = behaviour({
+const SHOP = blueprint({
   name: 'shop',
   description: 'Has the work done for each thing that is wanted.',
   on: {
     wanted: {
       hears: { on: 'shop.wanted', outside: true },
-      steps: [{ key: 'done', do: 'call', with: ({ heard }) => ({ behaviour: 'work', as: `work-${heard.data.id}`, with: { id: heard.data.id } }) }],
+      steps: [{ key: 'done', do: 'call', with: ({ heard }) => ({ blueprint: 'work', as: `work-${heard.data.id}`, with: { id: heard.data.id } }) }],
     },
   },
 });
@@ -74,7 +74,7 @@ const TAKES = [
   { name: 'tone', kind: 'text', default: 'plain', sentence: 'How it is made.' },
 ];
 /** The work, done in one step. */
-const WORK = behaviour({
+const WORK = blueprint({
   name: 'work',
   version: 1,
   description: 'The work, done in one step.',
@@ -82,7 +82,7 @@ const WORK = behaviour({
   steps: [{ key: 'made', do: 'emit', with: ({ about }) => ({ topic: 'shop.made', id: about.id, tone: about.tone }) }],
 });
 /** The same work, looked over before it is made. */
-const MINE = behaviour({
+const MINE = blueprint({
   name: 'my-work',
   version: 1,
   description: 'The same work, looked over before it is made.',
@@ -147,7 +147,7 @@ let failed = null;
 try {
   await cli('register', '--email', 'ada@example.com', '--name', 'Ada', '--password', 'correct horse');
   await cli('project', 'create', '--bare', 'Shop');
-  // The project's own behaviours, loaded for it.
+  // The project's own blueprints, loaded for it.
   for (const text of [SHOP, WORK, MINE]) await loaded(cli, home, text, '--project', 'shop');
   await cli('apply', 'shop', '--project', 'shop');
   // A thing is wanted, and its work is done before the next is asked for.
@@ -182,7 +182,7 @@ try {
   await page.locator('.rail').waitFor();
 
   // Started from a terminal: each thing goes one of the ways, and what is made of it is counted by its tone. (The
-  // drawer that starts one from a behaviour's page is held by `behaviours.mjs`.)
+  // drawer that starts one from a blueprint's page is held by `blueprints.mjs`.)
   await side(page, 'Resources');
   const nav = page.locator('.nav');
   await cli('compare', 'start', 'tones', '--project', 'shop', '--of', 'work', '--per', 'id', '--count', 'made=shop.made:id:tone', '--way', 'theirs', '--way', 'mine=my-work', '--with', 'mine.tone=kind');
@@ -233,7 +233,7 @@ try {
   // A fifth thing goes that way, and is not counted as part of what was compared.
   await want(5);
   const fifth = JSON.parse((await cli('instances', '--all', '--json')).stdout).instances.find((one) => one.key === 'work-5');
-  expect(`the fifth thing to have gone their own way, got ${fifth?.behaviour}`, fifth?.behaviour === 'my-work@1');
+  expect(`the fifth thing to have gone their own way, got ${fifth?.blueprint}`, fifth?.blueprint === 'my-work@1');
   const shown = JSON.parse((await cli('compare', 'show', 'tones', '--json')).stdout);
   expect(`nothing more to be counted under it, got ${JSON.stringify(shown.comparison.ways.map((way) => way.went))}`, shown.comparison.ways.map((way) => way.went).join() === '2,2');
   await page.screenshot({ path: `${out}/compared-3-ended.png` });
@@ -246,7 +246,7 @@ try {
   expect('nothing more to be said of it from here once it says nothing of how the work is started', (await panel.getByRole('button').count()) === 0);
   await want(6);
   const sixth = JSON.parse((await cli('instances', '--all', '--json')).stdout).instances.find((one) => one.key === 'work-6');
-  expect(`the sixth thing to have been done as it is written, got ${sixth?.behaviour}`, sixth?.behaviour === 'work@1');
+  expect(`the sixth thing to have been done as it is written, got ${sixth?.blueprint}`, sixth?.blueprint === 'work@1');
 
   // What somebody decides from. A project whose fleet works cards: two who work, each a stand-in that says what its turn cost, and one who reviews.
   const standin = join(home, 'standin.sh');

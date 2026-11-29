@@ -24,7 +24,7 @@ fn asking() -> Arc<Plan> {
         "way": "${ event.data.way ?? '' }",
     });
     let done =
-        step("done", "call", json!({ "behaviour": "test/work", "as": "${ event.data.key }", "with": with }));
+        step("done", "call", json!({ "blueprint": "test/work", "as": "${ event.data.key }", "with": with }));
     hearing("asks", &[], ("asked", "test.named"), vec![done])
 }
 
@@ -278,7 +278,7 @@ async fn ran(rig: &Rig, behaviour: &str, count: usize) {
     crate::soon(&format!("{count} runs of {behaviour}"), async {
         while seen < count {
             let event = follow.next().await.unwrap();
-            if event.data["behaviour"] == behaviour && event.data["flow"] == "main" {
+            if event.data["blueprint"] == behaviour && event.data["flow"] == "main" {
                 seen += 1;
             }
         }
@@ -293,7 +293,7 @@ fn compares() -> Arc<Plan> {
     let under = |way: &str| {
         let key = format!("{way}-${{ params.key }}");
         let with = json!({ "id": key, "compared": "tones", "way": way });
-        json!({ "behaviour": "test/work", "as": key, "with": with })
+        json!({ "blueprint": "test/work", "as": key, "with": with })
     };
     let steps = vec![
         step("start", "compare.start", json!({ "name": "tones", "of": "test/work", "ways": ways })),

@@ -72,7 +72,7 @@ async fn the_turns_two_agents_take_for_the_same_work_are_measured_side_by_side()
     rig.count("agent.turn.finished", 1).await;
 
     let applied =
-        rig.send("/api/apply", json!({ "behaviour": "trial", "project": "shop", "wait": true })).await;
+        rig.send("/api/apply", json!({ "blueprint": "trial", "project": "shop", "wait": true })).await;
     assert_eq!(applied["finished"]["status"], "ok", "{}", applied["finished"]);
     let board = rig.read("/api/board/shop").await;
     assert_eq!(board["items"].as_array().unwrap().len(), 2, "each agent did the work: {board}");
@@ -85,23 +85,23 @@ async fn the_turns_two_agents_take_for_the_same_work_are_measured_side_by_side()
     );
     // So do the steps and the runs of each lane, and nothing of the behaviour that called them.
     // Each measured by what it ran, a behaviour of its own named with its version.
-    let steps = rig.read("/api/metrics?name=step&by=behaviour,variant&labels=experiment:cart-7").await;
+    let steps = rig.read("/api/metrics?name=step&by=blueprint,variant&labels=experiment:cart-7").await;
     let steps: Vec<(Value, u64)> = counted(&steps)
         .into_iter()
         .map(|(mut labels, count)| {
-            labels["behaviour"] = json!(crate::bare(labels["behaviour"].as_str().unwrap_or_default()));
+            labels["blueprint"] = json!(crate::bare(labels["blueprint"].as_str().unwrap_or_default()));
             (labels, count)
         })
         .collect();
     assert_eq!(
         steps,
         [
-            (json!({ "behaviour": "lane", "variant": "a" }), 1),
-            (json!({ "behaviour": "lane", "variant": "b" }), 1)
+            (json!({ "blueprint": "lane", "variant": "a" }), 1),
+            (json!({ "blueprint": "lane", "variant": "b" }), 1)
         ]
     );
-    let trial = applied["behaviour"].as_str().unwrap();
-    let runs = rig.read(&format!("/api/metrics?name=run&by=variant&labels=behaviour:{trial}")).await;
+    let trial = applied["blueprint"].as_str().unwrap();
+    let runs = rig.read(&format!("/api/metrics?name=run&by=variant&labels=blueprint:{trial}")).await;
     assert_eq!(counted(&runs), [(json!({}), 1)]);
 
     // What was asked before there were labels is answered as it was.
@@ -126,10 +126,10 @@ async fn the_labels_there_are_can_be_asked_for_overall_or_for_a_project() {
         "none until a blueprint says one"
     );
 
-    rig.send("/api/apply", json!({ "behaviour": "trial", "project": "shop", "wait": true })).await;
+    rig.send("/api/apply", json!({ "blueprint": "trial", "project": "shop", "wait": true })).await;
     rig.send(
         "/api/apply",
-        json!({ "behaviour": "trial", "project": "shop", "params": { "item": 8 }, "force": true, "wait": true }),
+        json!({ "blueprint": "trial", "project": "shop", "params": { "item": 8 }, "force": true, "wait": true }),
     )
     .await;
     let all = json!({ "labels": { "experiment": ["cart-7", "cart-8"], "variant": ["a", "b"] } });
@@ -153,7 +153,7 @@ async fn a_blueprint_applied_directly_can_be_given_labels_and_a_bad_one_is_refus
     shop(&rig).await;
     let lane = |labels: Value| {
         json!({
-            "behaviour": "lane", "project": "shop", "wait": true, "labels": labels,
+            "blueprint": "lane", "project": "shop", "wait": true, "labels": labels,
             "params": { "agent": "ada", "title": "By hand" },
         })
     };
@@ -183,11 +183,11 @@ async fn the_example_that_compares_two_agents_has_each_work_a_card_of_its_own_an
     let (rig, _at) = crate::fleets::rig().await;
     let dir = crate::fleets::shop(&rig, json!({ "workers": 2, "reviewers": 0 })).await;
     let params = json!({ "project": "shop", "title": "Add a cart", "agent_a": "shop-worker-1", "agent_b": "shop-worker-2" });
-    rig.send("/api/behaviours", json!({ "source": COMPARED, "file": "compare-agents.js" })).await;
+    rig.send("/api/blueprints", json!({ "source": COMPARED, "file": "compare-agents.js" })).await;
     let applied = rig
         .send(
             "/api/apply",
-            json!({ "project": "shop", "behaviour": "compare-agents", "params": params, "wait": true }),
+            json!({ "project": "shop", "blueprint": "compare-agents", "params": params, "wait": true }),
         )
         .await;
     assert_eq!(applied["finished"]["status"], "ok", "{applied}");

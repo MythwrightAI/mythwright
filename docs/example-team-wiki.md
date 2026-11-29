@@ -10,7 +10,7 @@ keeps it current: the handbook is a wiki of topics, each merge has an agent
 asked to bring the pages it touches up to date, and a reader who wants
 something added says so in a reply, which becomes a card on the board.
 
-Each part is a behaviour or a row of a table, and you can read and change
+Each part is a blueprint or a row of a table, and you can read and change
 every one of them.
 
 ## 1. The wiki
@@ -58,7 +58,7 @@ cards, so it is asked only by what is below.
 
 ## 3. Ask it after each merge
 
-A pipeline is a behaviour that a row of the table `triggers` names (`mw
+A pipeline is a blueprint that a row of the table `triggers` names (`mw
 project create shop --with pipelines` gives a new project that table).
 This one is run when `main` moves: it reads what the merge changed and
 asks the writer to bring the pages up to date.
@@ -105,7 +105,7 @@ function next(view) {
 Load it, and add the row that runs it:
 
 ```sh
-mw behaviour load wiki.js
+mw blueprint load wiki.js
 mw record add shop triggers title=wiki pipeline=wiki on=branch branch=main
 ```
 
@@ -124,7 +124,7 @@ of the service, and say at the top of its post which folders it is about.
 
 Anybody reading a page can reply under it. A reply, on any topic, that
 begins with `request:` is somebody asking for the page, or the service, to
-change: a small behaviour of your own hears it and adds a card.
+change: a small blueprint of your own hears it and adds a card.
 
 ```js
 // wiki-requests.js
@@ -149,7 +149,7 @@ function next(view) {
 ```
 
 ```sh
-mw behaviour load wiki-requests.js
+mw blueprint load wiki-requests.js
 mw apply wiki-requests --project shop
 mw topic reply "Rolling back" "request: say how long a rollback takes"
 mw board shop

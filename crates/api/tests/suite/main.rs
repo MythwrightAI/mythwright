@@ -184,6 +184,7 @@ mod records;
 mod redeclared;
 mod references;
 mod refused;
+mod related;
 mod releases;
 mod relocated;
 mod removed;
@@ -216,6 +217,7 @@ mod settled;
 mod setups;
 mod several;
 mod shells;
+mod shifted;
 mod shippedjs;
 mod shown;
 mod shutting;
@@ -240,6 +242,7 @@ mod tagged;
 mod taken;
 mod tells;
 mod texted;
+mod texts;
 mod themed;
 mod thousand;
 mod threaded;
@@ -625,7 +628,7 @@ impl Rig {
             };
             let token = Some(self.token.as_str());
             let (status, loaded) = self
-                .sent(Method::POST, "/api/behaviours", token, Some(serde_json::json!({ "source": script })))
+                .sent(Method::POST, "/api/blueprints", token, Some(serde_json::json!({ "source": script })))
                 .await;
             if status != StatusCode::OK {
                 return (status, loaded);
@@ -634,7 +637,7 @@ impl Rig {
             let asked =
                 body.as_mut().and_then(Value::as_object_mut).expect("a body with a text is a mapping");
             asked.remove("source");
-            asked.insert("behaviour".into(), Value::String(named));
+            asked.insert("blueprint".into(), Value::String(named));
         }
         // A text a test writes among a project's own is loaded as a
         // behaviour of its name too, for what then names it.
@@ -650,7 +653,7 @@ impl Rig {
         {
             let token = Some(self.token.as_str());
             let (status, loaded) = self
-                .sent(Method::POST, "/api/behaviours", token, Some(serde_json::json!({ "source": script })))
+                .sent(Method::POST, "/api/blueprints", token, Some(serde_json::json!({ "source": script })))
                 .await;
             if status != StatusCode::OK {
                 return (status, loaded);
@@ -665,7 +668,7 @@ impl Rig {
         let (name, script) = texted::script(text).unwrap_or_else(|why| panic!("{why}:\n{text}"));
         let token = Some(self.token.as_str());
         let (status, loaded) = self
-            .sent(Method::POST, "/api/behaviours", token, Some(serde_json::json!({ "source": script })))
+            .sent(Method::POST, "/api/blueprints", token, Some(serde_json::json!({ "source": script })))
             .await;
         assert_eq!(status, StatusCode::OK, "{loaded}");
         format!("{name}@{}", loaded["version"].as_str().unwrap_or_default())
@@ -721,7 +724,7 @@ impl Rig {
     /// nothing on it: what a person does by applying `std/board`.
     pub async fn board(&self, project: &str) {
         let params = serde_json::json!({ "columns": ["draft", "ready", "doing", "review", "done"] });
-        let body = serde_json::json!({ "behaviour": "std/board", "project": project, "params": params, "wait": true });
+        let body = serde_json::json!({ "blueprint": "std/board", "project": project, "params": params, "wait": true });
         let applied = self.send("/api/apply", body).await;
         assert_eq!(applied["finished"]["status"], "ok", "{applied}");
     }

@@ -2,7 +2,7 @@
 // beyond what the client's first shapes of it ask for (`api.ts`, which
 // is at its ceiling): a step's output from its end, and what came before
 // that a page at a time; the
-// instances of one behaviour; and who applied what a run is of.
+// instances of one blueprint; and who applied what a run is of.
 // Nothing here keeps or follows anything: the views do.
 
 import { signal } from '@preact/signals';
@@ -28,9 +28,9 @@ export function logBetween(run: string, step: string, after: number, limit: numb
   return call<{ lines: LogLine[] }>('GET', `/runs/${id(run)}/steps/${id(step)}/log?after=${after}&limit=${limit}`).then((page) => page.lines);
 }
 
-/** The instances a behaviour of a project ran as, the newest first: each Run of a pipeline is one. */
-export function ranAs(project: string, behaviour: string, limit: number): Promise<Instance[]> {
-  return call<{ instances: Instance[] }>('GET', `/instances?project=${id(project)}&behaviour=${id(behaviour)}&limit=${limit}`).then((answer) => answer.instances);
+/** The instances a blueprint of a project ran as, the newest first: each Run of a pipeline is one. */
+export function ranAs(project: string, blueprint: string, limit: number): Promise<Instance[]> {
+  return call<{ instances: Instance[] }>('GET', `/instances?project=${id(project)}&blueprint=${id(blueprint)}&limit=${limit}`).then((answer) => answer.instances);
 }
 
 /** An instance's runs, the latest first. */
@@ -41,7 +41,7 @@ export function runsOf(instance: string, limit = 20): Promise<Run[]> {
 /**
  * The graph of what a run ran, as its instance's page hands it: only where
  * the run is of the very text the instance runs now, and nothing for a
- * behaviour, which has no text. A run with none is shown by its steps.
+ * blueprint, which has no text. A run with none is shown by its steps.
  */
 export function graphOf(run: Pick<Run, 'revision'>, detail: { instance: Instance; graph: Graph | null }): Graph | null {
   return detail.instance.revision === run.revision ? detail.graph : null;
@@ -57,8 +57,8 @@ export async function appliedBy(instance: string, began: number): Promise<string
 export const runsKnown = signal<Record<string, string>>({});
 
 /** Says what a run is of, for its tab. */
-export function runIs(run: string, behaviour: string): void {
-  if (runsKnown.value[run] !== behaviour) runsKnown.value = { ...runsKnown.value, [run]: behaviour };
+export function runIs(run: string, blueprint: string): void {
+  if (runsKnown.value[run] !== blueprint) runsKnown.value = { ...runsKnown.value, [run]: blueprint };
 }
 
 /** What a run's tab is called: what it is a run of, where that was read, and its id until then. */

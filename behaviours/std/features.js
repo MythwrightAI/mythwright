@@ -10,7 +10,7 @@
 // or a label), which its plan puts in order.
 //
 // What the blueprint of the same name did (`blueprints/std/features.bp`,
-// version 4), as a behaviour: the table declared as a plain value, each
+// version 4), as a blueprint: the table declared as a plain value, each
 // feature that is not done given its own as it is applied, and each asked
 // for since as it is.
 
@@ -47,7 +47,7 @@ var meta = {
         about: { project: "shop", columns: ["a", "b", "c", "d"], role: "architect", picks: "first", channel: "", ready: true, rounds: 8, accepts: "person" },
         by: "added", heard: { topic: "record.created", data: { id: "shop-features-1" } }, done: [],
       },
-      answer: { do: [{ key: "feature", do: "start", with: { behaviour: "std/feature", as: "feature-shop-features-1", with: {
+      answer: { do: [{ key: "feature", do: "start", with: { blueprint: "std/feature", as: "feature-shop-features-1", with: {
         project: "shop", id: "shop-features-1", role: "architect", picks: "first", channel: "", ready: true, rounds: 8,
         accepts: "person", at: "a", planned: "b", building: "c", done: "d",
       } }, must: true }] },
@@ -115,7 +115,7 @@ function table(about) {
 function given(about, id) {
   var columns = about.columns || [];
   return {
-    behaviour: "std/feature",
+    blueprint: "std/feature",
     as: "feature-" + id,
     with: {
       project: about.project, id: id, role: about.role, picks: about.picks, channel: about.channel, ready: about.ready,

@@ -161,6 +161,11 @@ pub struct Tried {
     /// How many times it was played: more than once only where a play
     /// never came to it.
     pub plays: usize,
+    /// How long its plays took, from when the first was given its turn.
+    /// Not how long it waited for one: that is how long the other
+    /// scenarios of the process held theirs, which on many processors
+    /// was a minute and a half where the play itself took a second.
+    pub took: Duration,
 }
 
 /// What a scenario's simulation found.
@@ -170,6 +175,9 @@ pub struct Found {
     pub passed: Vec<Place>,
     /// Each place tried and how it went.
     pub tried: Vec<Tried>,
+    /// From the simulation's beginning to its end, waiting for turns
+    /// included: how long its test took, and nothing of how long a play
+    /// did (`Tried::took`).
     pub took: Duration,
 }
 
@@ -346,7 +354,7 @@ fn found_in(tried: Vec<Tried>) -> Found {
 }
 
 fn tried(step: &str, went: Went, plays: usize) -> Tried {
-    Tried { place: somewhere(step), went, not_yet: None, either: None, plays }
+    Tried { place: somewhere(step), went, not_yet: None, either: None, plays, took: Duration::ZERO }
 }
 
 #[tokio::test]

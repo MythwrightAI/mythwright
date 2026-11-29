@@ -91,12 +91,13 @@ async fn part(
 /// where each was said to be last kept in the project's journal in the
 /// write that says the moves, so that a branch that moved while the daemon
 /// was away is said once it is back), where its branches are followed.
-/// Which projects there are is looked at again whenever one is added or
-/// taken away, whenever somebody looks at one nobody had, and whenever one
+/// Which projects there are is looked at again whenever one is added,
+/// taken away or has its folder moved, whenever somebody looks at one nobody had, and whenever one
 /// more has its branches followed.
 pub async fn follow(app: App) {
     let (watch, looked, branched) = (app.hosting.watch().clone(), app.agents.looked(), app.agents.branches());
-    let mut heard = app.journal.follow_every(app.journal.now(), "project.created,project.removed");
+    let mut heard =
+        app.journal.follow_every(app.journal.now(), "project.created,project.removed,project.moved");
     // What was followed is let go of first, wholly: each follower begins
     // by saying what changed since, so nothing is missed between, and two
     // never say one repository's branches at once.

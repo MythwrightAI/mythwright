@@ -72,7 +72,7 @@ pub(crate) async fn shop(rig: &Rig, path: Option<&PathBuf>) {
     let (status, answer) =
         rig.call(Method::PUT, "/api/projects/shop/file", Some(&rig.token), Some(saved)).await;
     assert_eq!(status, StatusCode::OK, "{answer}");
-    let applied = json!({ "behaviour": "std/pipeline", "project": "shop", "params": { "project": "shop" }, "wait": true });
+    let applied = json!({ "blueprint": "std/pipeline", "project": "shop", "params": { "project": "shop" }, "wait": true });
     rig.send("/api/apply", applied).await;
 }
 
@@ -232,7 +232,7 @@ async fn the_run_an_asking_began_is_found_where_the_daemon_stopped_between_the_a
     let journal = rig.node().app.journal.clone();
     journal.shut_after(|event| {
         event.topic == "instance.started"
-            && crate::bare(event.data["behaviour"].as_str().unwrap_or_default()) == "pipelines-gates"
+            && crate::bare(event.data["blueprint"].as_str().unwrap_or_default()) == "pipelines-gates"
     });
     let asked = json!({ "project": "shop", "pipeline": "pipelines-gates", "with": { "note": "stopped" }, "asked": "one" });
     rig.send("/api/emit/pipeline.asked", asked).await;
@@ -243,13 +243,13 @@ async fn the_run_an_asking_began_is_found_where_the_daemon_stopped_between_the_a
     rig.event("gates.ran", |event| event.data["note"] == "stopped").await;
     // And the step that asked, taken up, has what it asked for, whichever began it.
     let asked =
-        |event: &kernel::Event| event.data["behaviour"] == "std/pipeline@6" && event.data["flow"] == "on.go";
+        |event: &kernel::Event| event.data["blueprint"] == "std/pipeline@6" && event.data["flow"] == "on.go";
     rig.event("run.finished", asked).await;
     let one = begun(&rig, "one").await.expect("the asking's run is found");
     let read = rig.read(&format!("/api/runs/{one}")).await;
     let of = rig.read(&format!("/api/instances/{}", read["instance"].as_str().unwrap())).await;
     assert_eq!(
-        (read["flow"].as_str(), of["instance"]["behaviour"].as_str().map(crate::bare).as_deref()),
+        (read["flow"].as_str(), of["instance"]["blueprint"].as_str().map(crate::bare).as_deref()),
         (Some("main"), Some("pipelines-gates")),
         "{read}"
     );
@@ -344,7 +344,7 @@ async fn a_row_runs_its_pipeline_under_the_environment_it_says_held_there_to_tha
     rig.send("/api/emit/pipeline.asked", json!({ "project": "shop", "pipeline": "pipelines-where" })).await;
     let ran = rig.event("where.ran", |event| event.seq > mark).await;
     assert_eq!(ran.data["under"], "staging", "{:?}", ran.data);
-    let listed = rig.read("/api/instances?project=shop&behaviour=pipelines-where").await;
+    let listed = rig.read("/api/instances?project=shop&blueprint=pipelines-where").await;
     let under: Vec<(Value, Value)> = listed["instances"]
         .as_array()
         .unwrap()
@@ -475,7 +475,7 @@ async fn a_branch_that_moves_is_said_for_a_project_whose_branches_are_followed_a
     row(&rig, json!({ "pipeline": "pipelines-gates", "on": "branch", "branch": "main" })).await;
     let gone_by = |event: &kernel::Event| {
         event.seq > before
-            && event.data["behaviour"] == "std/pipeline@6"
+            && event.data["blueprint"] == "std/pipeline@6"
             && event.data["flow"] == "on.changed"
     };
     rig.event("run.finished", gone_by).await;
@@ -525,7 +525,7 @@ async fn a_row_of_every_runs_its_pipeline_each_time_so_long_has_gone_and_one_of_
     // Made before the time comes, it fires for it whenever it comes to listen.
     let nightly = json!({ "pipeline": "pipelines-gates", "on": "at", "at": "03:30 UTC", "key": "nightly" });
     let nightly = row(&rig, nightly).await;
-    rig.event("instance.started", |event| event.seq > mark && event.data["behaviour"] == "std/pipeline-at@3")
+    rig.event("instance.started", |event| event.seq > mark && event.data["blueprint"] == "std/pipeline-at@3")
         .await;
     clock.advance(Duration::from_secs(5400));
     let due = rig.event("pipeline.due", |event| event.seq > mark).await;
@@ -594,7 +594,7 @@ async fn forty_rows_of_every_each_have_what_waits_for_them_begun_and_each_runs_i
     while heard < ROWS {
         let next = tokio::time::timeout(crate::PATIENCE, over.next()).await;
         let Ok(Ok(event)) = next else { panic!("{heard} of {ROWS} rows written were gone by") };
-        let ours = event.data["behaviour"].as_str().is_some_and(|named| named.starts_with("std/pipeline@"));
+        let ours = event.data["blueprint"].as_str().is_some_and(|named| named.starts_with("std/pipeline@"));
         if ours && event.data["flow"] == "on.changed" {
             assert_eq!(event.data["status"], "ok", "{:?}", event.data);
             heard += 1;
@@ -605,7 +605,7 @@ async fn forty_rows_of_every_each_have_what_waits_for_them_begun_and_each_runs_i
         .as_array()
         .unwrap()
         .iter()
-        .filter(|one| one["behaviour"].as_str().is_some_and(|named| named.starts_with("std/later")))
+        .filter(|one| one["blueprint"].as_str().is_some_and(|named| named.starts_with("std/later")))
         .count();
     assert_eq!(waits, ROWS, "{live}");
     let mark = rig.mark();

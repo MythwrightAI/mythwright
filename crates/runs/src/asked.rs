@@ -139,7 +139,7 @@ pub fn step_of(decision: &Decision) -> Step {
 /// said over the decision's `with`) names, is handed and is called
 /// (`as`), or `<key>#<position>` where nothing says what it is called.
 fn listed(step: &mut Step, decision: &Decision, at: &str) {
-    let named = format!("${{{at}.behaviour}}");
+    let named = format!("${{{at}.blueprint}}");
     step.kind = match step.kind {
         StepKind::Call(_) => StepKind::Call(named),
         _ => StepKind::Spawn(named),
@@ -255,7 +255,9 @@ fn once(decision: &Decision) -> Step {
     let kept_text = |text: &str| if decision.holes { text.to_string() } else { literal_text(text) };
     let (kind, with, key) = match decision.does.as_str() {
         "start" | "call" => {
-            let named = text("behaviour").unwrap_or_default();
+            // A blueprint loaded before its decisions said `blueprint` names
+            // the one it calls as `behaviour`, and is read alike.
+            let named = text("blueprint").or_else(|| text("behaviour")).unwrap_or_default();
             let kind = if decision.does == "start" { StepKind::Spawn(named) } else { StepKind::Call(named) };
             let given = decision.with.get("with").cloned().unwrap_or(Value::Object(Map::new()));
             (kind, given, text("as"))

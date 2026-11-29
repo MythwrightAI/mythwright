@@ -25,7 +25,7 @@ fn table(name: &str, more: &str) -> String {
 async fn shop() -> Rig {
     let rig = Rig::new().await;
     rig.send("/api/projects", json!({ "name": "Shop" })).await;
-    let board = json!({ "behaviour": "std/board", "project": "shop", "wait": true });
+    let board = json!({ "blueprint": "std/board", "project": "shop", "wait": true });
     assert_eq!(rig.send("/api/apply", board).await["finished"]["status"], "ok");
     rig
 }

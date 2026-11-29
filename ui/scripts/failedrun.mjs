@@ -4,7 +4,7 @@
 // starts no daemon and no browser: it is handed the page `channel.mjs` has
 // open on #general, the command line of its factory and its program.
 //
-// A behaviour of the night's steps, three that go well and one that fails,
+// A blueprint of the night's steps, three that go well and one that fails,
 // and a handler that says the failure in #general as the fleet says one
 // (as the fleet says one: the reason, the whole of it as detail, and the
 // run it is about). Opened, the message offers the run that failed first
@@ -15,7 +15,7 @@
 // anything else of them, and the stage is in view, at three widths and a
 // phone's, plainly and at whatever look the check is run with.
 
-import { behaviour, loaded } from './behaved.mjs';
+import { blueprint, loaded } from './behaved.mjs';
 
 /** Each box of what the details hold, to hold that none lies over another. */
 const boxes = (where) =>
@@ -31,7 +31,7 @@ const crossing = (all) =>
 export async function failedRun({ page, out, expect, cli, binary }) {
   // The night's steps, and what says the failure: `gone`, where it is said, is the run the message is about in place of the one that failed.
   const night = (name, gone) =>
-    behaviour({
+    blueprint({
       name,
       description: "Runs the night's steps, and says in the channel when one fails.",
       holds: ['channels', 'shell'],
@@ -57,7 +57,7 @@ export async function failedRun({ page, out, expect, cli, binary }) {
               with: ({ about, heard }) => ({
                 channel: 'general',
                 body: `${about.name} failed: ${heard.data.reason ?? heard.data.error}`,
-                detail: `${heard.data.flow} of ${heard.data.behaviour}: ${heard.data.error}`,
+                detail: `${heard.data.flow} of ${heard.data.blueprint}: ${heard.data.error}`,
                 about_run: about.gone || (heard.source && heard.source.run) || '',
               }),
             },

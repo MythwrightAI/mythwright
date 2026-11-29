@@ -2,7 +2,7 @@
 // of a Notion database kept in step with it, a ticket at a time.
 //
 // What the blueprint of the same name did (version 1, in the manifest), as
-// a behaviour, its handlers and their steps under the text's names. It is
+// a blueprint, its handlers and their steps under the text's names. It is
 // `github/issues` done for a Notion database: the same table of links, the
 // same blocks that say what crosses (`sides.cross`, `sides.owed`), and the
 // same care where the daemon is stopped in the middle of something that
@@ -46,7 +46,7 @@ var SCOPE = "extensions:notion-pages";
 
 var meta = {
   name: NAME,
-  version: "3",
+  version: "4",
   takes: [
     { name: "database", kind: "text", sentence: "The id of the Notion database whose pages are kept in step with this project's cards: the 32 letters and digits in its address." },
     { name: "key", kind: "text", sentence: "A secret the factory keeps that the program acts as in Notion: the secret of an integration the database is shared with, with leave to read, insert and update content and to read and insert comments." },
@@ -300,7 +300,7 @@ function applied(run, view, p) {
   });
   // Asked on a timer, for a factory Notion cannot reach.
   run.step("asks", "start", {
-    behaviour: "notion-pages/pages-timer", as: "timer", with: { database: p.database, key: p.key },
+    blueprint: "notion-pages/pages-timer", as: "timer", with: { database: p.database, key: p.key },
   }, { when: p.timer === true });
   run.step("asks_not", "stop", { instance: "timer", missing_ok: true }, { when: p.timer !== true });
 }
@@ -389,7 +389,7 @@ HANDLERS.labelled = function (run, view, p, data) {
   }, { may: true, when: run.out("may", "holds") === false });
 };
 
-// Something was said on a card and marked public, by somebody and not by a behaviour.
+// Something was said on a card and marked public, by somebody and not by a blueprint.
 HANDLERS.said = function (run, view, p, data) {
   if (!(data.public === true && data.through == null)) throw END;
   var heard = view.heard || {};

@@ -4,7 +4,7 @@
 // it; one with no page above it is a wiki.
 //
 // What the blueprint of the same name did (`blueprints/std/topics.bp`,
-// version 2), as a behaviour: its two tables declared, as rows of the
+// version 2), as a blueprint: its two tables declared, as rows of the
 // factory's own tables (`@`, which no project is), one after the other,
 // from what is said below. A topic is a workspace's or a project's, as a
 // channel is, and its place is two of its cells, which the factory writes.

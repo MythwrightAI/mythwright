@@ -55,7 +55,7 @@ impl Scripts {
     /// The behaviour `name`, compiled once.
     pub fn compiled(&self, name: &str) -> Result<Arc<dyn Behaviour>, String> {
         let Some(text) = self.texts.get(name) else {
-            return Err(format!("there is no behaviour called `{name}`"));
+            return Err(format!("there is no blueprint called `{name}`"));
         };
         // Held while it is compiled: two askings at once compile it once.
         let mut compiled = self.compiled.lock().expect("scripts lock");
@@ -65,10 +65,10 @@ impl Scripts {
         let loaded = self
             .loads
             .load(Kind::Script, text)
-            .map_err(|why| format!("the behaviour `{name}` that ships could not be loaded: {why}"))?;
+            .map_err(|why| format!("the blueprint `{name}` that ships could not be loaded: {why}"))?;
         if loaded.meta().name != name {
             return Err(format!(
-                "the behaviour that ships as `{name}` calls itself `{}`, and a text is called what it ships as",
+                "the blueprint that ships as `{name}` calls itself `{}`, and a text is called what it ships as",
                 loaded.meta().name
             ));
         }
@@ -87,7 +87,7 @@ impl Behaviours for Scripts {
                 Ok(Arc::new(Was { meta, now: found }))
             }
             Some(asked) if asked != found.meta().version => Err(format!(
-                "there is no version {asked} of the behaviour `{name}`; there is {}",
+                "there is no version {asked} of the blueprint `{name}`; there is {}",
                 found.meta().version
             )),
             _ => Ok(found),

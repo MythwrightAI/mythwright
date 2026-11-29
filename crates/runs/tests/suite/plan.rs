@@ -252,7 +252,7 @@ impl Behaviours for Planned {
         let found = self.found.lock().unwrap().get(name).cloned();
         match found {
             Some(one) if version.is_none_or(|version| version == one.meta().version) => Ok(one),
-            _ => Err(format!("there is no behaviour called `{name}`")),
+            _ => Err(format!("there is no blueprint called `{name}`")),
         }
     }
 }

@@ -1,10 +1,10 @@
 // What a bot says again and again in a channel is folded under the latest
-// of it: a status said every ten minutes by one behaviour's
+// of it: a status said every ten minutes by one blueprint's
 // step is one message with "12 earlier updates" under it, and not a page
 // of the same thing.
 //
 // Messages fold together where they follow one another in the channel and
-// were each said by the same step of the same running behaviour, under the
+// were each said by the same step of the same running blueprint, under the
 // same name (`said_by`: its instance and its step; the run is another each
 // time). A message somebody answered, or that names somebody with `@`, is
 // never folded away: it stands by itself and ends what folds before it.
@@ -20,7 +20,7 @@ export interface Said {
   author: string;
   body: string;
   replies?: number;
-  said_by?: { instance: string; step: string; behaviour?: string } | null;
+  said_by?: { instance: string; step: string; blueprint?: string } | null;
 }
 
 /** Whether `body` names somebody: `@` and a name, at the start of a word (an address `a@b.c` names nobody). */

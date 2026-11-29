@@ -54,7 +54,7 @@ are in `client.md`.
   `folded.mjs` (`unfoldAll`, `unfoldChannels`, `unfold`), `adding.mjs` (`openAdding`), `lit.mjs`
   (`litAs`: the browser asked for dark or light, and the page followed before anything is read),
   `behaved.mjs` (`behaviour`, `loaded`: a check's own behaviour in JavaScript, its steps done in
-  turn and its handlers, loaded with `mw behaviour load`, for what a check sets up).
+  turn and its handlers, loaded with `mw blueprint load`, for what a check sets up).
 - Box-checking helpers: `crowded.mjs` (nothing on a page overlaps or leaves the window),
   `filled.mjs` (a page of tables fills its tab evenly), `apart.mjs` (the Members page's
   Agents tab and Settings by their boxes), `heads.mjs` (table heads keep their words whole), `joined.mjs` (each
@@ -71,9 +71,9 @@ part of itself; that one is not run alone.
 ### First run, daemon and window
 
 - `walkthrough.mjs`: the first-run story, about forty pictures: a project given its board by a
-  press and set on its Behaviours page (the board's Settings…, its columns as tags), the
+  press and set on its Blueprints page (the board's Settings…, its columns as tags), the
   assistant asked for the fleet (refused until it holds what a fleet takes, then set up as `fleet
-  init` does), the fleet up in its channel and on the Behaviours page with its settings and runs,
+  init` does), the fleet up in its channel and on the Blueprints page with its settings and runs,
   the research example loaded from the guide, and Measurements comparing two ways of a trial (a
   behaviour of the project's own calling each way labelled).
 - `firstrun.mjs`: a fresh daemon with no registration, `mw open` and its link, a password set on
@@ -140,11 +140,11 @@ part of itself; that one is not run alone.
   export/import; runs `headgear.mjs`, `headaddress.mjs`.
 - `trusted.mjs`: trusting a project made from an existing folder, from its page's gear.
 - `features.mjs`: a project's features board, and features given from the board's gear.
-### Behaviours and runs
+### Blueprints and runs
 
 - `behaving.mjs`: an instance of a behaviour, shown by what it says of itself, what its newest
   run decided (each decision with its action) and its runs.
-- `behaviours.mjs`: a project's Behaviours page, opened from its line in the side panel: a row a
+- `blueprints.mjs`: a project's Blueprints page, opened from its line in the side panel: a row a
   behaviour with its version, what it is written in, its settings as the project has them and its
   latest run; one applied from a terminal listed as it begins, by what the page is told; one in
   the drawer with its settings, what it says of itself, its instances and its runs, a run opening
@@ -156,7 +156,7 @@ part of itself; that one is not run alone.
   warning is an instance that keeps nothing, stopped by the daemon being started again.
 - `compared.mjs`: comparing ways of starting something, begun from a terminal, the columns of
   measurements, ending a comparison, a gradual rollout's shares (the drawer that begins one is
-  `behaviours.mjs`'s).
+  `blueprints.mjs`'s).
 - `find.mjs`: Ctrl+F in the code editor over a file read and one being changed: the bar, matches,
   keys, replacing, Escape order.
 - `scrolled.mjs`: a long file scrolled fast is numbered and coloured on every frame.
@@ -167,7 +167,8 @@ part of itself; that one is not run alone.
 
 ### Tables, board and records
 
-- `records.mjs`: a card naming a record of another table; a tick cell's width.
+- `records.mjs`: a card naming a record of another table, chosen in the picker and opened from
+  its cell; a tick cell's width.
 - `icons.mjs`: choosing a table column's icon, kept for everybody.
 - `headed.mjs`: a column head's one button and menu: hold, gather, figures, freeze, hide, move,
   sort; runs `widths.mjs`.
@@ -182,6 +183,9 @@ part of itself; that one is not run alone.
 - `ordered.mjs`: a board's cards by what comes first, bands by feature and label, labels'
   colours, a label picked in a card's drawer from those already on the board's cards.
 - `nested.mjs`: notes by period, each table naming the one above; private days.
+- `notestree.mjs`: the same notes as one Notes tree in the side panel, opened down to a day, its
+  boxes; a week written under a month with its `+`; a day's properties opening its week and
+  moving it to another; no days for a key kept from them.
 - `slid.mjs`: a card moved from a terminal slides to its column; when nothing slides.
 - `review.mjs`: a card sent back from review; who said each thing with their picture; the drawer
   edge; one sent back as often as its stage allows given one more round.
@@ -217,8 +221,8 @@ part of itself; that one is not run alone.
 - `recalled.mjs`: Up in a channel's box brings back what the reader sent, like a terminal's
   history.
 - `modelled.mjs`: which model wrote an agent's messages, by the provider's name for it.
-- `carried.mjs`: who is writing and which agent is working, above the box; runs `offered.mjs`,
-  `threadstep.mjs`.
+- `carried.mjs`: who is writing and which agent is working, at the top of the box (over the box
+  in a thread); runs `offered.mjs`, `threadstep.mjs`.
 - `tools.mjs`: the Tools panel beside a channel, its edge dragged fast; runs `toolsslid.mjs`,
   `toolscard.mjs`.
 - `docsed.mjs`: the documents a channel keeps to hand, in the Docs tab.

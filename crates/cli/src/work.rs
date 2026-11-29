@@ -74,7 +74,7 @@ pub async fn down(client: &Client, args: &Args) -> Result<(), String> {
     let at = json!({ "at": args.value("at"), "of": args.value("of") });
     let (drain, within) = (args.has("drain"), args.value("within"));
     if args.value("of").is_some() && args.value("at").is_none() {
-        return Err("`--of` says which behaviour the step of `--at` is a step of: name the step too".into());
+        return Err("`--of` says which blueprint the step of `--at` is a step of: name the step too".into());
     }
     match (drain, within.is_some(), args.value("at").is_some()) {
         (true, _, true) => {
@@ -422,6 +422,15 @@ pub async fn project(client: &Client, args: &Args) -> Result<(), String> {
                 format!("`{id}` is called {} now; its id is as it was", text(&project, "name"))
             });
         }
+        Some("move") => {
+            let id = args.need(2, "which project")?;
+            let to = args.need(3, "where its folder is to go")?;
+            let to = whole_from_here(to)?;
+            let moved = client
+                .post(&format!("/api/projects/{id}/move"), json!({ "to": to.to_string_lossy() }))
+                .await?;
+            show(client, &moved, || text(&moved, "said").to_string());
+        }
         Some("outline") => crate::outlined::outline(client, args).await?,
         Some("tree") => {
             let tree = client.get(&format!("/api/projects/{}/tree", args.need(2, "the project")?)).await?;
@@ -468,11 +477,31 @@ pub async fn project(client: &Client, args: &Args) -> Result<(), String> {
         }
         Some(other) => {
             return Err(format!(
-                "`project {other}` is not a command; try list, create, tree, scan or forget"
+                "`project {other}` is not a command; try list, create, tree, scan, move or forget"
             ));
         }
     }
     Ok(())
+}
+
+/// A folder said on the command line, as a whole path: from where this
+/// is run, where it is said from there, with `.` and `..` worked out as
+/// they are written, since what is there is the daemon's to look at.
+fn whole_from_here(said: &str) -> Result<std::path::PathBuf, String> {
+    use std::path::Component;
+    let here =
+        std::env::current_dir().map_err(|err| format!("where this is run from is not known: {err}"))?;
+    let mut whole = std::path::PathBuf::new();
+    for part in here.join(said).components() {
+        match part {
+            Component::ParentDir => {
+                whole.pop();
+            }
+            Component::CurDir => {}
+            other => whole.push(other),
+        }
+    }
+    Ok(whole)
 }
 
 pub async fn fleet(client: &Client, args: &Args) -> Result<(), String> {
@@ -537,7 +566,7 @@ pub async fn apply(client: &Client, args: &Args) -> Result<(), String> {
         let applied = client.post(&format!("/api/instances/{}/apply", encode(instance)), body).await?;
         return crate::applied::applied_as(client, &applied);
     }
-    let target = args.need(1, "the name of a behaviour, or `--instance <id>`")?;
+    let target = args.need(1, "the name of a blueprint, or `--instance <id>`")?;
     let mut params = serde_json::Map::new();
     for pair in args.values("param") {
         let (key, value) =
@@ -561,13 +590,13 @@ pub async fn apply(client: &Client, args: &Args) -> Result<(), String> {
         "environment": args.value("environment"),
         "force": args.has("force"),
         "wait": !args.has("no-wait"),
-        "behaviour": target,
+        "blueprint": target,
     });
     // A file is no behaviour: one of your own is loaded first, then applied by its name.
     if brand::is_text_path(target) || target.starts_with(['.', '/', '~']) || target.contains('\\') {
         return Err(format!(
-            "`{target}` is a file, and a file is not applied: name a behaviour (`{} behaviour \
-             list`), or load one of your own as JavaScript (`{} behaviour load`)",
+            "`{target}` is a file, and a file is not applied: name a blueprint (`{} blueprint \
+             list`), or load one of your own as JavaScript (`{} blueprint load`)",
             brand::CLI,
             brand::CLI
         ));
@@ -617,7 +646,7 @@ pub async fn instances(client: &Client, args: &Args) -> Result<(), String> {
                 };
                 vec![
                     text(i, "id").into(),
-                    text(i, "behaviour").into(),
+                    text(i, "blueprint").into(),
                     text(i, "key").into(),
                     text(i, "status").into(),
                     text_of(i),
@@ -646,14 +675,14 @@ pub async fn instance(client: &Client, args: &Args) -> Result<(), String> {
         let mut lines = vec![format!(
             "{} {} ({}) {}",
             text(i, "id"),
-            text(i, "behaviour"),
+            text(i, "blueprint"),
             text(i, "key"),
             text(i, "status")
         )];
         // An instance of a behaviour says what the behaviour does, where a
         // text's says which text it runs.
-        match found["behaviour"].is_object() {
-            true => lines.extend(crate::behaved::said_of(&found["behaviour"])),
+        match found["blueprint"].is_object() {
+            true => lines.extend(crate::behaved::said_of(&found["blueprint"])),
             false => lines.push(format!("  text {}", text_of(i))),
         }
         lines.extend(said_under(i));
@@ -668,7 +697,7 @@ pub async fn instance(client: &Client, args: &Args) -> Result<(), String> {
             lines.push(format!(
                 "  child {} {} {}",
                 text(child, "id"),
-                text(child, "behaviour"),
+                text(child, "blueprint"),
                 text(child, "status")
             ));
         }

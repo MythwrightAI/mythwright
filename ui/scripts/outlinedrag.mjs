@@ -5,7 +5,7 @@
 //
 // Shop has a board and three tables, arranged from a terminal: Insights
 // with its runs in it, Archive with nothing, then the board, two tables and
-// its behaviours. On Ada's page: a line held and moved, nothing of the
+// its blueprints. On Ada's page: a line held and moved, nothing of the
 // panel moved as the carry begins (by the boxes of every line), drawn
 // fainter where it stands; what says where it lands lying over the page, a
 // line between two lines at the line it would go before, and a folder's
@@ -30,7 +30,7 @@ import { join, resolve } from 'node:path';
 import { promisify } from 'node:util';
 import { chromium } from 'playwright-core';
 import { pageCrowded } from './crowded.mjs';
-import { behaviour, loaded } from './behaved.mjs';
+import { blueprint, loaded } from './behaved.mjs';
 import { endsWithThis } from './ends.mjs';
 import { resourcesOf, unfoldAll } from './folded.mjs';
 import { saysWhere } from './where.ts';
@@ -45,7 +45,7 @@ const home = join(out, 'outlinedrag-home');
 await mkdir(out, { recursive: true });
 for (const dir of [data, home]) await rm(dir, { recursive: true, force: true });
 await mkdir(home, { recursive: true });
-const TABLES = behaviour({
+const TABLES = blueprint({
   name: 'shop-tables',
   holds: ['projects'],
   steps: [['test-runs', { title: 'Test runs' }], ['deployments'], ['notes']].map(([name, more]) => ({ key: name, do: 'collection.ensure', with: { name, ...more, fields: { title: { type: 'text', required: true } } } })),
@@ -203,7 +203,7 @@ try {
 
   const page = await signedIn();
   const second = await signedIn();
-  const start = ['Insights/', 'Insights/Test runs', 'Archive/', 'Board', 'Deployments', 'Notes', 'Behaviours'];
+  const start = ['Insights/', 'Insights/Test runs', 'Archive/', 'Board', 'Deployments', 'Notes', 'Blueprints'];
   await drawn(page, start, 'Shop as the terminal arranged it');
   await drawn(second, start, 'the same on the second page');
 
@@ -243,7 +243,7 @@ try {
   await takeUp(page, 'Notes', 'Notes carried to Insights');
   await carryTo(page, insights.x, insights.y);
   await page.mouse.up();
-  const inInsights = ['Insights/', 'Insights/Test runs', 'Insights/Notes', 'Archive/', 'Board', 'Deployments', 'Behaviours'];
+  const inInsights = ['Insights/', 'Insights/Test runs', 'Insights/Notes', 'Archive/', 'Board', 'Deployments', 'Blueprints'];
   await drawn(page, inInsights, 'Notes at the end of Insights');
   await drawn(second, inInsights, 'Notes in Insights on the page never read again');
   expect(`one change asked of the daemon, got ${page.asked}`, page.asked === 1);
@@ -259,17 +259,17 @@ try {
   const over = await carryTo(page, folded.x, folded.y);
   expect(`Archive outlined though folded, got ${JSON.stringify(over)}`, over?.into);
   await page.mouse.up();
-  await drawn(page, ['Insights/', 'Insights/Test runs', 'Insights/Notes', 'Archive/', 'Board', 'Behaviours'], 'Deployments in Archive, drawn in nothing while Archive is folded');
+  await drawn(page, ['Insights/', 'Insights/Test runs', 'Insights/Notes', 'Archive/', 'Board', 'Blueprints'], 'Deployments in Archive, drawn in nothing while Archive is folded');
   expect('Archive not unfolded under the pointer', (await archive.getAttribute('aria-expanded')) === 'false');
   await archive.click();
-  await drawn(page, ['Insights/', 'Insights/Test runs', 'Insights/Notes', 'Archive/', 'Archive/Deployments', 'Board', 'Behaviours'], 'Deployments in Archive');
+  await drawn(page, ['Insights/', 'Insights/Test runs', 'Insights/Notes', 'Archive/', 'Archive/Deployments', 'Board', 'Blueprints'], 'Deployments in Archive');
 
   // ── The board before Insights, by the upper half of its line ────────────
   await takeUp(page, 'Board', 'the board carried to the top');
   const top = await middleOf(lineOf(page, 'Insights'));
   await carryTo(page, top.x, top.box.y + 2);
   await page.mouse.up();
-  const first = ['Board', 'Insights/', 'Insights/Test runs', 'Insights/Notes', 'Archive/', 'Archive/Deployments', 'Behaviours'];
+  const first = ['Board', 'Insights/', 'Insights/Test runs', 'Insights/Notes', 'Archive/', 'Archive/Deployments', 'Blueprints'];
   await drawn(page, first, 'the board first');
   await drawn(second, first, 'the board first on the page never read again');
 
@@ -279,7 +279,7 @@ try {
   const out_ = await carryTo(page, last.box.x - 10, last.box.y + last.box.height - 3);
   expect(`the line drawn at the top level, further left than Notes, got ${JSON.stringify(out_)}`, out_ && !out_.into && out_.left < last.box.x);
   await page.mouse.up();
-  const outOf = ['Board', 'Insights/', 'Insights/Notes', 'Test runs', 'Archive/', 'Archive/Deployments', 'Behaviours'];
+  const outOf = ['Board', 'Insights/', 'Insights/Notes', 'Test runs', 'Archive/', 'Archive/Deployments', 'Blueprints'];
   await drawn(page, outOf, 'Test runs after Insights');
   await drawn(second, outOf, 'Test runs after Insights on the page never read again');
 
@@ -287,12 +287,12 @@ try {
   const before = page.url();
   await lineOf(page, 'Test runs').focus();
   await page.keyboard.press('Alt+ArrowDown');
-  await drawn(page, ['Board', 'Insights/', 'Insights/Notes', 'Archive/', 'Archive/Deployments', 'Test runs', 'Behaviours'], 'Test runs down a line');
+  await drawn(page, ['Board', 'Insights/', 'Insights/Notes', 'Archive/', 'Archive/Deployments', 'Test runs', 'Blueprints'], 'Test runs down a line');
   await page.keyboard.press('Alt+ArrowUp');
   await drawn(page, outOf, 'Test runs up a line again');
   // Into the folder above it, which is Insights, at its end.
   await page.keyboard.press('Alt+ArrowRight');
-  await drawn(page, ['Board', 'Insights/', 'Insights/Notes', 'Insights/Test runs', 'Archive/', 'Archive/Deployments', 'Behaviours'], 'Test runs into Insights');
+  await drawn(page, ['Board', 'Insights/', 'Insights/Notes', 'Insights/Test runs', 'Archive/', 'Archive/Deployments', 'Blueprints'], 'Test runs into Insights');
   await page.waitForFunction(() => document.activeElement?.closest('[data-place]')?.dataset.place === 'table:test-runs');
   await page.keyboard.press('Alt+ArrowLeft');
   await drawn(page, outOf, 'Test runs out of Insights again');

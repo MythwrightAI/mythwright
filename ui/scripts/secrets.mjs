@@ -16,7 +16,7 @@ import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { promisify } from 'node:util';
 import { chromium } from 'playwright-core';
-import { behaviour, loaded } from './behaved.mjs';
+import { blueprint, loaded } from './behaved.mjs';
 import { endsWithThis, stopsAll } from './ends.mjs';
 import { fillsPage } from './filled.mjs';
 import { saysWhere } from './where.ts';
@@ -118,7 +118,7 @@ try {
   await loaded(
     cli,
     home,
-    behaviour({
+    blueprint({
       name: 'checkout',
       holds: ['fleet', 'shell', 'secrets'],
       env: { STRIPE_KEY: { secret: 'stripe' } },
@@ -130,7 +130,7 @@ try {
   );
   const applied = JSON.parse((await cli('apply', 'checkout', '--project', 'shop', '--json')).stdout);
   checkout = applied.instance;
-  expect(`the behaviour to have been applied, got ${JSON.stringify(applied)}`, Boolean(checkout && applied.run));
+  expect(`the blueprint to have been applied, got ${JSON.stringify(applied)}`, Boolean(checkout && applied.run));
   await kept('stripe').locator('.secret-named li', { hasText: 'service' }).waitFor();
   await kept('stripe').locator('.secret-named li', { hasText: 'running' }).waitFor();
   const named = (await kept('stripe').locator('.secret-named li').allInnerTexts()).map((line) => line.replace(/\s+/g, ' ').trim());

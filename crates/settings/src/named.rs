@@ -31,7 +31,7 @@ pub(crate) fn unnamed(engine: &Engine, project: &str, said: &Said) -> Vec<String
                     let said_as = crate::file::said_as(of);
                     wrong.push(format!(
                         "line {line}: the row `{title}` of `{said_as}` says `{cell} = \"{named}\"`, and nothing here is \
-                         called that: name a behaviour, such as {ships}, or one the factory keeps"
+                         called that: name a blueprint, such as {ships}, or one the factory keeps"
                     ));
                 }
             }

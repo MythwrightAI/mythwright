@@ -51,7 +51,7 @@ async fn instance_of(daemon: &Daemon, behaviour: &str) -> String {
     let all: serde_json::Value = serde_json::from_str(&all).unwrap();
     let found = all["instances"].as_array().unwrap().iter().find(|instance| {
         // A behaviour of the test's own is named with its version.
-        instance["behaviour"].as_str().is_some_and(|named| named.split('@').next() == Some(behaviour))
+        instance["blueprint"].as_str().is_some_and(|named| named.split('@').next() == Some(behaviour))
     });
     found.unwrap_or_else(|| panic!("no instance of {behaviour}: {all}"))["id"].as_str().unwrap().to_string()
 }

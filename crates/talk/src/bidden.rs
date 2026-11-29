@@ -160,7 +160,7 @@ impl Doing {
                     format!(
                         "- `{}` {} as {}: {}{behind}",
                         text(instance, "id"),
-                        text(instance, "behaviour"),
+                        text(instance, "blueprint"),
                         text(instance, "key"),
                         text(instance, "status"),
                     )

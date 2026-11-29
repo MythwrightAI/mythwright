@@ -40,7 +40,7 @@ test('a line says who it is from, where it was said and its words, a private cha
   assert.equal(whereOf(kept), 'Pay review, in a thread', 'its name is its own id, which is shown nowhere');
   assert.equal(lineCalled(kept), 'Unread: Mira in Pay review, in a thread: @nell look at b');
   assert.equal(lineCalled({ ...open, read: 12 }), 'Mira in #general: @nell look at a');
-  // What a behaviour told has words of its own, and is from whoever it says.
+  // What a blueprint told has words of its own, and is from whoever it says.
   assert.deepEqual([fromOf(told), whereOf(told), wordsOf(told)], ['conductor', '', 'The build is green']);
   assert.equal(lineCalled(told), 'Unread: conductor: The build is green');
 });
@@ -125,7 +125,7 @@ test('a line of a conversation says what it is about and who else is in it, and 
   assert.equal(ofConversation(named('a')), false);
 });
 
-test('what a behaviour told opens what it says it is about: a channel the reader has, something running, or a record', () => {
+test('what a blueprint told opens what it says it is about: a channel the reader has, something running, or a record', () => {
   const about = (place: string): Line => ({ ...told, about: place, place });
   const channels = ['ch_general', 'ch_1m7x20qfm1mvc3bd'];
   assert.deepEqual(thingOf(about('ch_general'), channels), { kind: 'channel', id: 'ch_general' });

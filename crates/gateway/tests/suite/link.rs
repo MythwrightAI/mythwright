@@ -198,7 +198,7 @@ async fn what_must_stay_running_on_a_member_is_started_as_a_blueprint_there() {
     // Applying a behaviour there gives it an owner.
     let held = vec![step_of("hold", "test.hold", json!({}))];
     let web = plan("web", &["greeting"], held, json!({ "said": "${params.greeting}" }));
-    let host = json!({ "behaviour": web.named(), "key": "web", "params": { "greeting": "hello" } });
+    let host = json!({ "blueprint": web.named(), "key": "web", "params": { "greeting": "hello" } });
     rig.shared.planned.add(web);
     let placer =
         plan("placer", &[], vec![step_of("host", "instance.start", host).on("builder-1")], json!({}));
@@ -274,7 +274,7 @@ async fn a_device_taken_out_stops_what_it_was_doing_for_the_hub_and_the_step_tha
     let rig = Rig::linked().await;
     // Something the hub started on the member earlier, which stays there.
     let web = plan("web", &[], vec![step_of("hold", "test.hold", json!({}))], json!({}));
-    let host = json!({ "behaviour": web.named(), "key": "web" });
+    let host = json!({ "blueprint": web.named(), "key": "web" });
     rig.shared.planned.add(web);
     let placer =
         plan("placer", &[], vec![step_of("host", "instance.start", host).on("builder-1")], json!({}));
@@ -350,7 +350,7 @@ async fn a_device_taken_out_stops_what_it_was_doing_for_the_hub_and_the_step_tha
     assert_eq!(kept["hub"], "http://hub");
     assert!(kept["why"].as_str().unwrap().contains("no longer one of its fleet"), "{kept}");
     assert_eq!(
-        (&kept["started"][0]["id"], &kept["started"][0]["behaviour"]),
+        (&kept["started"][0]["id"], &kept["started"][0]["blueprint"]),
         (&json!(web), &json!("test/web@1"))
     );
 }

@@ -1,8 +1,8 @@
-// What a behaviour is applied with, its settings, asked before it is
+// What a blueprint is applied with, its settings, asked before it is
 // applied.
 //
 // It is asked in the drawer, beside the page it was asked from: each
-// setting is its name, its box under that and what the behaviour says of
+// setting is its name, its box under that and what the blueprint says of
 // it under the box, and what the form is left by is kept at the drawer's
 // foot. Where it is asked so, it also asks which project it is for. What is written is kept as it is
 // written (`applyasked.ts`): the drawer is put away when another tab is
@@ -22,7 +22,7 @@ import { Prose } from '../ui.tsx';
 const NO_PROJECT = '-';
 
 export interface ApplyingProps {
-  /** What the draft is kept by: the behaviour and the project it is of. */
+  /** What the draft is kept by: the blueprint and the project it is of. */
   kept: string;
   params: GraphParam[];
   /** What it was last applied with, where it is running. */
@@ -131,7 +131,7 @@ export function Applying(props: ApplyingProps) {
 }
 
 /**
- * One setting: its name, its box under that and what the behaviour says
+ * One setting: its name, its box under that and what the blueprint says
  * of it under the box. `now` is what is written in the box; `known` is
  * what it was last applied with, where a
  * list starts from it.

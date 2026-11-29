@@ -23,7 +23,7 @@ import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { promisify } from 'node:util';
 import { chromium } from 'playwright-core';
-import { behaviour, loaded } from './behaved.mjs';
+import { blueprint, loaded } from './behaved.mjs';
 import { DRAWER_AT_REST } from './drawer.mjs';
 import { endsWithThis } from './ends.mjs';
 import { unfoldChannels } from './folded.mjs';
@@ -38,7 +38,7 @@ const data = join(out, `${name}-data`);
 const home = join(out, `${name}-home`);
 const trial = process.env.TRIAL === '1';
 
-const PLAN = behaviour({
+const PLAN = blueprint({
   name: 'notes',
   description: 'A table of notes, for a page that is longer than the window.',
   holds: ['projects'],
@@ -46,7 +46,7 @@ const PLAN = behaviour({
 });
 
 // Something of the project's own whose run is longer than the window: stages each of a step that writes many lines.
-const LONG = behaviour({
+const LONG = blueprint({
   name: 'long',
   description: 'A run longer than the window.',
   holds: ['shell'],
@@ -54,7 +54,7 @@ const LONG = behaviour({
 });
 
 // Tells whoever applies it what it is handed: a line of the inbox, which has a page of its own.
-const TOLD = behaviour({
+const TOLD = blueprint({
   name: 'told',
   holds: ['inbox'],
   takes: [{ name: 'says', kind: 'text', sentence: 'What whoever applied it is told.' }],
@@ -108,7 +108,7 @@ try {
   }
   const instances = JSON.parse((await cli('instances', '--json')).stdout);
   const instance = (instances.instances ?? instances).find((one) => one.key === 'notes');
-  if (!instance) throw new Error(`expected the notes behaviour to be running, got ${JSON.stringify(instances).slice(0, 300)}`);
+  if (!instance) throw new Error(`expected the notes blueprint to be running, got ${JSON.stringify(instances).slice(0, 300)}`);
 
   const cache = `${homedir()}/.cache/ms-playwright`;
   const shells = (await readdir(cache)).filter((entry) => entry.startsWith('chromium_headless_shell')).sort();
@@ -346,12 +346,12 @@ try {
       typed: () => view.getByLabel('Reply to the topic', { exact: true }).inputValue(),
     },
     {
-      kind: 'behaviours, one in the drawer',
-      key: 'behaviours:shop',
-      open: () => at('#/behaviours/shop'),
-      ready: '.behaviours-page tr.behaviour-row',
+      kind: 'blueprints, one in the drawer',
+      key: 'blueprints:shop',
+      open: () => at('#/blueprints/shop'),
+      ready: '.blueprints-page tr.blueprint-row',
       make: async () => {
-        await view.locator('tr.behaviour-row .behaviour-name button').first().click();
+        await view.locator('tr.blueprint-row .blueprint-name button').first().click();
         await page.locator(DRAWER_AT_REST).waitFor();
       },
       drawer: true,

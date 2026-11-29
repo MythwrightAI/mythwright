@@ -514,6 +514,33 @@ pub(crate) const SCHEMA: &[&str] = &[
             '\"blueprint\"', '\"behaviour\"')
     WHERE params LIKE '%\"blueprint%';
 ",
+    "
+    -- What runs in hand keep in the word that says blueprint again, now of
+    -- one written in JavaScript: what a decision named with `call` and
+    -- `start` (`blueprint`), what an action gave out under `behaviour`, a
+    -- step, a run or an instance kept (an instance's blueprint, the kind
+    -- of actor a record says moved it), and the events of a blueprint
+    -- loaded, made current, refused or taken away that a run was begun
+    -- for. Reads every row of these tables once and rewrites those that
+    -- say one.
+    UPDATE steps SET decided = replace(replace(replace(replace(replace(decided, '\"behaviour.loaded\"', '\"blueprint.loaded\"'), '\"behaviour.current\"', '\"blueprint.current\"'), '\"behaviour.refused\"', '\"blueprint.refused\"'), '\"behaviour.removed\"', '\"blueprint.removed\"'), '\"behaviour\"', '\"blueprint\"'),
+        output = replace(replace(replace(replace(replace(output, '\"behaviour.loaded\"', '\"blueprint.loaded\"'), '\"behaviour.current\"', '\"blueprint.current\"'), '\"behaviour.refused\"', '\"blueprint.refused\"'), '\"behaviour.removed\"', '\"blueprint.removed\"'), '\"behaviour\"', '\"blueprint\"')
+    WHERE decided LIKE '%\"behaviour%' OR output LIKE '%\"behaviour%';
+    UPDATE step_elements SET output = replace(replace(replace(replace(replace(output, '\"behaviour.loaded\"', '\"blueprint.loaded\"'), '\"behaviour.current\"', '\"blueprint.current\"'), '\"behaviour.refused\"', '\"blueprint.refused\"'), '\"behaviour.removed\"', '\"blueprint.removed\"'), '\"behaviour\"', '\"blueprint\"')
+    WHERE output LIKE '%\"behaviour%';
+    UPDATE runs SET event = replace(replace(replace(replace(replace(event, '\"behaviour.loaded\"', '\"blueprint.loaded\"'), '\"behaviour.current\"', '\"blueprint.current\"'), '\"behaviour.refused\"', '\"blueprint.refused\"'), '\"behaviour.removed\"', '\"blueprint.removed\"'), '\"behaviour\"', '\"blueprint\"'),
+        outputs = replace(replace(replace(replace(replace(outputs, '\"behaviour.loaded\"', '\"blueprint.loaded\"'), '\"behaviour.current\"', '\"blueprint.current\"'), '\"behaviour.refused\"', '\"blueprint.refused\"'), '\"behaviour.removed\"', '\"blueprint.removed\"'), '\"behaviour\"', '\"blueprint\"'),
+        carries = replace(replace(replace(replace(replace(carries, '\"behaviour.loaded\"', '\"blueprint.loaded\"'), '\"behaviour.current\"', '\"blueprint.current\"'), '\"behaviour.refused\"', '\"blueprint.refused\"'), '\"behaviour.removed\"', '\"blueprint.removed\"'), '\"behaviour\"', '\"blueprint\"'),
+        hooks = replace(replace(replace(replace(replace(hooks, '\"behaviour.loaded\"', '\"blueprint.loaded\"'), '\"behaviour.current\"', '\"blueprint.current\"'), '\"behaviour.refused\"', '\"blueprint.refused\"'), '\"behaviour.removed\"', '\"blueprint.removed\"'), '\"behaviour\"', '\"blueprint\"')
+    WHERE event LIKE '%\"behaviour%' OR outputs LIKE '%\"behaviour%' OR carries LIKE '%\"behaviour%' OR hooks LIKE '%\"behaviour%';
+    UPDATE instances SET params = replace(replace(replace(replace(replace(params, '\"behaviour.loaded\"', '\"blueprint.loaded\"'), '\"behaviour.current\"', '\"blueprint.current\"'), '\"behaviour.refused\"', '\"blueprint.refused\"'), '\"behaviour.removed\"', '\"blueprint.removed\"'), '\"behaviour\"', '\"blueprint\"'),
+        state = replace(replace(replace(replace(replace(state, '\"behaviour.loaded\"', '\"blueprint.loaded\"'), '\"behaviour.current\"', '\"blueprint.current\"'), '\"behaviour.refused\"', '\"blueprint.refused\"'), '\"behaviour.removed\"', '\"blueprint.removed\"'), '\"behaviour\"', '\"blueprint\"'),
+        previous = replace(replace(replace(replace(replace(previous, '\"behaviour.loaded\"', '\"blueprint.loaded\"'), '\"behaviour.current\"', '\"blueprint.current\"'), '\"behaviour.refused\"', '\"blueprint.refused\"'), '\"behaviour.removed\"', '\"blueprint.removed\"'), '\"behaviour\"', '\"blueprint\"'),
+        hooks = replace(replace(replace(replace(replace(hooks, '\"behaviour.loaded\"', '\"blueprint.loaded\"'), '\"behaviour.current\"', '\"blueprint.current\"'), '\"behaviour.refused\"', '\"blueprint.refused\"'), '\"behaviour.removed\"', '\"blueprint.removed\"'), '\"behaviour\"', '\"blueprint\"')
+    WHERE params LIKE '%\"behaviour%' OR state LIKE '%\"behaviour%' OR previous LIKE '%\"behaviour%' OR hooks LIKE '%\"behaviour%';
+    UPDATE instance_versions SET params = replace(replace(replace(replace(replace(params, '\"behaviour.loaded\"', '\"blueprint.loaded\"'), '\"behaviour.current\"', '\"blueprint.current\"'), '\"behaviour.refused\"', '\"blueprint.refused\"'), '\"behaviour.removed\"', '\"blueprint.removed\"'), '\"behaviour\"', '\"blueprint\"')
+    WHERE params LIKE '%\"behaviour%';
+",
 ];
 
 /// What a journal from before still has that nothing reads any more:

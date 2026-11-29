@@ -5,7 +5,7 @@ fn fleet_file() -> String {
 }
 
 #[tokio::test(flavor = "multi_thread")]
-async fn help_is_short_names_the_product_and_says_the_blueprint_language_is_retired() {
+async fn help_is_short_names_the_product_and_says_how_a_blueprint_is_written() {
     let dir = scratch("help");
     let overview = run_in(&dir, "http://127.0.0.1:1", &[], &["help"]).await.ok();
     assert!(overview.starts_with(&format!("{}: a software factory", brand::DISPLAY)), "{overview}");
@@ -20,13 +20,13 @@ async fn help_is_short_names_the_product_and_says_the_blueprint_language_is_reti
         "no command at all is help"
     );
 
-    // The language that was removed has no help of its own: what runs is
-    // behaviours, whose help is there.
-    let removed = run_in(&dir, "http://127.0.0.1:1", &[], &["help", "blueprints"]).await;
+    // A blueprint is JavaScript, and its help says how one is loaded; the
+    // word the code says it in is no help of its own.
+    let blueprints = run_in(&dir, "http://127.0.0.1:1", &[], &["help", "blueprints"]).await.ok();
+    assert!(blueprints.contains("blueprint load"), "{blueprints}");
+    let removed = run_in(&dir, "http://127.0.0.1:1", &[], &["help", "behaviours"]).await;
     assert_eq!(removed.code, 2, "{}", removed.err);
-    assert!(removed.err.contains("there is no help on `blueprints`"), "{}", removed.err);
-    let behaviours = run_in(&dir, "http://127.0.0.1:1", &[], &["help", "behaviours"]).await.ok();
-    assert!(behaviours.contains("behaviour load"), "{behaviours}");
+    assert!(removed.err.contains("there is no help on `behaviours`"), "{}", removed.err);
 
     let unknown = run_in(&dir, "http://127.0.0.1:1", &[], &["frobnicate"]).await;
     assert_eq!(unknown.code, 2);
@@ -103,7 +103,7 @@ async fn the_first_run_story_from_a_terminal() {
     // it was is on the message for whoever asks for all of it.
     let all = rig.run(&["read", "riverside-shop", "--json"]).await.ok();
     assert!(
-        all.contains("\"behaviour\": \"std/fleet@34\"") && all.contains("\"author\": \"bot:conductor\""),
+        all.contains("\"blueprint\": \"std/fleet@34\"") && all.contains("\"author\": \"bot:conductor\""),
         "{all}"
     );
     let speaker = rig.run(&["channel", "speaker"]).await.ok();
@@ -377,7 +377,7 @@ async fn an_action_is_listed_with_what_is_written_inside_its_arguments() {
     assert!(!plain.contains("inside `"), "an action that says nothing of it lists nothing: {plain}");
     // And where what one behaviour may decide is read is said where the command is explained; of a Reference, nothing.
     let help = rig.run(&["help", "actions"]).await.ok();
-    assert!(help.contains("behaviour show <name>` what one may decide"), "{help}");
+    assert!(help.contains("blueprint show <name>` what one may decide"), "{help}");
     assert!(!help.contains("Reference"), "{help}");
     assert_eq!(rig.run(&["help", "action"]).await.ok(), help);
     assert!(!rig.run(&["help", "events"]).await.ok().contains("Reference"));
@@ -456,7 +456,7 @@ async fn a_second_device_is_invited_on_the_hub_and_joins_with_the_invitation() {
     assert_eq!(
         joined.lines().next().unwrap(),
         format!(
-            "joined the fleet at {} ({own}); this device now does what that hub's behaviours send it, limited to: fleet, shell",
+            "joined the fleet at {} ({own}); this device now does what that hub's blueprints send it, limited to: fleet, shell",
             hub.url
         )
     );

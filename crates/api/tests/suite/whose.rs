@@ -131,7 +131,7 @@ async fn everything_said_of_a_feature_planned_and_accepted_is_its_projects() {
     let architect =
         json!({ "title": "architect", "role": "architect", "adapter": "critic", "permission": "read" });
     add_row(&rig, "agents", architect).await;
-    let asked = json!({ "behaviour": "std/features", "project": "shop", "params": { "project": "shop" }, "wait": true });
+    let asked = json!({ "blueprint": "std/features", "project": "shop", "params": { "project": "shop" }, "wait": true });
     assert_eq!(rig.send("/api/apply", asked).await["finished"]["status"], "ok");
     let plan = "First what a cart holds.\n\n```tickets\n[\n  { \"title\": \"The cart's model\" },\n  { \"title\": \"The cart's page\", \"after\": [1] }\n]\n```";
     says(&at, "shop-architect-1", plan, "propose");

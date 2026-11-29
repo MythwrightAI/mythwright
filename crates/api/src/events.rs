@@ -55,7 +55,7 @@ pub fn events() -> Vec<EventSpec> {
                 String,
                 "the step it is to stop at as that step begins, where it was asked to stop at one",
             )
-            .maybe("of", String, "the behaviour that step is a step of, where one was named")
+            .maybe("of", String, "the blueprint that step is a step of, where one was named")
             .maybe("drained", Bool, "where it drained first: whether everything in hand had ended")
             .maybe("cut", List, "where it drained first: what was still in hand at the bound, with what becomes of each"),
         EventSpec::new(

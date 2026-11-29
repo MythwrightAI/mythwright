@@ -2,7 +2,7 @@
 //
 //   DAEMON=../target/debug/factory node scripts/runsin.mjs [out-dir]
 //
-// `#project-updates` has two things applied for it: a behaviour of the
+// `#project-updates` has two things applied for it: a blueprint of the
 // factory's own, `status-updates`, loaded from a terminal as the owner
 // would, and the bot that ships (`std/bot`), applied from a terminal
 // under a key of its own. Ada opens the Channel tab, where both are listed
@@ -30,7 +30,7 @@ import { drawerAtRest, toolsAtRest } from './drawer.mjs';
 import { endsWithThis } from './ends.mjs';
 import { unfoldChannels } from './folded.mjs';
 
-// The bot that ships, as what runs is named: the behaviour, by its version.
+// The bot that ships, as what runs is named: the blueprint, by its version.
 const BOT = 'std/bot@4';
 import { saysWhere } from './where.ts';
 
@@ -45,7 +45,7 @@ await mkdir(out, { recursive: true });
 for (const dir of [data, home]) await rm(dir, { recursive: true, force: true });
 await mkdir(home, { recursive: true });
 
-/** A behaviour of the factory's own that says how the work stands in a channel, and stays: it hears when it is asked. */
+/** A blueprint of the factory's own that says how the work stands in a channel, and stays: it hears when it is asked. */
 const UPDATES = `
 var meta = {
   name: "status-updates",
@@ -60,7 +60,7 @@ var meta = {
 };
 function next(view) { return { end: "said" }; }
 `;
-// What runs is named by its behaviour and version.
+// What runs is named by its blueprint and version.
 const UPDATING = 'status-updates@1';
 const written = join(home, 'status-updates.js');
 await writeFile(written, UPDATES);
@@ -77,7 +77,7 @@ try {
   await cli('register', '--email', 'ada@example.com', '--name', 'Ada', '--password', 'correct horse');
   await cli('project', 'create', 'shop', '--bare');
   await cli('channel', 'create', 'project-updates');
-  await cli('behaviour', 'load', written);
+  await cli('blueprint', 'load', written);
   await cli('apply', 'status-updates', '--project', 'shop', '--param', 'channel=project-updates', '--param', 'every=10m', '--label', 'experiment=weekly');
   await cli('apply', 'std/bot', '--key', 'bot-echo', '--param', 'channel=project-updates', '--param', 'name=echo');
 
@@ -152,7 +152,7 @@ try {
   };
 
   page = await opened();
-  // ── Both listed under the settings, each by its behaviour ─────────────────────────────────────────
+  // ── Both listed under the settings, each by its blueprint ─────────────────────────────────────────
   await lineOf(page, UPDATING).waitFor();
   await lineOf(page, BOT).waitFor();
   expect('the bot said by its key', (await lineOf(page, BOT).locator('.runsin-said').textContent()) === 'as bot-echo');
@@ -168,8 +168,8 @@ try {
   await lineOf(other, UPDATING).waitFor();
   expect('no Settings… or Stop… for whoever may not apply', (await partOf(other).locator('.runsin-acts').count()) === 0);
 
-  // ── Settings…: a form made from what the behaviour takes, the channel not asked ────────────────
-  const before = (await runningNow(page)).find((one) => one.behaviour === UPDATING);
+  // ── Settings…: a form made from what the blueprint takes, the channel not asked ────────────────
+  const before = (await runningNow(page)).find((one) => one.blueprint === UPDATING);
   await lineOf(page, UPDATING).getByRole('button', { name: `Settings of ${UPDATING}` }).click();
   await drawerAtRest(page).waitFor();
   const form = page.locator('.drawer form.applying');
@@ -183,7 +183,7 @@ try {
   await page.screenshot({ path: `${out}/runsin-2-settings.png` });
   await form.getByRole('button', { name: 'Apply', exact: true }).click();
   await page.locator('.drawer').waitFor({ state: 'detached' });
-  const after = (await runningNow(page)).find((one) => one.behaviour === UPDATING);
+  const after = (await runningNow(page)).find((one) => one.blueprint === UPDATING);
   expect(
     `the same thing to run with what was set and the labels it was applied with, got ${JSON.stringify(after)}`,
     after.id === before.id && after.params.every === '5m' && after.params.channel === 'project-updates' && after.labels.experiment === 'weekly',

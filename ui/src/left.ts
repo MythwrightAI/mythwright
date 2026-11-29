@@ -13,7 +13,7 @@
 // It is left only for as long as nobody has moved it since: how a card
 // came to be where it is, is on its row too (`moved`: where from, the kind
 // of actor, what was said, how many moves), and a round's own move is a
-// behaviour's. A card somebody has moved since has been seen to.
+// blueprint's. A card somebody has moved since has been seen to.
 
 /** A card that was left for a person. */
 export interface Left {
@@ -46,6 +46,6 @@ export function leftFor(again: unknown, moved?: unknown, taken?: unknown): Left 
   if (!kept || kept[0] !== 'left') return null;
   // Four words where the board keeps how the card was moved; a board that keeps something else under the name says nothing of it.
   const move = words(moved);
-  if (move && move.length === 4 && move[1] !== 'behaviour') return null;
+  if (move && move.length === 4 && move[1] !== 'blueprint') return null;
   return { why: innermost(kept[1] ?? ''), from: typeof taken === 'string' && taken.trim() !== '' ? taken.trim() : null };
 }

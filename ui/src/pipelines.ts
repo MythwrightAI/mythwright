@@ -1,7 +1,7 @@
 // A project's pipelines: what a row of its `triggers` names, and the
-// behaviours of the project's own that have run in it (loaded with
+// blueprints of the project's own that have run in it (loaded with
 // `--project`, `from: project` of what it runs); and, from before
-// behaviours, what ran under a name in `pipelines/` (`pipelines/check`).
+// blueprints, what ran under a name in `pipelines/` (`pipelines/check`).
 // Which of what has run there are listed first and offered Run is all
 // this says; every run of anything is still shown as a pipeline run
 // (`staged.ts`). These are functions of plain values, with their cases in
@@ -20,7 +20,7 @@ export interface Pipeline {
   name: string;
 }
 
-/** Whether what ran is one of a project's pipelines by its name alone: one under `pipelines/`, from before behaviours. */
+/** Whether what ran is one of a project's pipelines by its name alone: one under `pipelines/`, from before blueprints. */
 export function isPipeline(name: string): boolean {
   return name.startsWith(FOLDER) && name.length > FOLDER.length;
 }
@@ -28,7 +28,7 @@ export function isPipeline(name: string): boolean {
 /**
  * A project's pipelines, by name, each once, from the names of what has
  * run there and what its triggers name (`names`): those `own` names (what
- * its triggers name, and its own behaviours), and those under `pipelines/`.
+ * its triggers name, and its own blueprints), and those under `pipelines/`.
  */
 export function pipelinesOf(names: readonly string[], own: readonly string[] = []): Pipeline[] {
   return [...new Set(names)]
@@ -47,7 +47,7 @@ export function othersOf(names: readonly string[], own: readonly string[] = []):
   return [...new Set(names)].filter((name) => !isPipeline(name) && !own.includes(name)).sort((a, b) => a.localeCompare(b));
 }
 
-/** A pipeline's name as its row says it: its name, or what comes after the folder of one from before behaviours. */
+/** A pipeline's name as its row says it: its name, or what comes after the folder of one from before blueprints. */
 export function shortName(name: string): string {
   return isPipeline(name) ? name.slice(FOLDER.length) : name;
 }

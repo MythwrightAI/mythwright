@@ -108,7 +108,7 @@ impl Passed {
         }
         let text = |value: &Value| value.as_str().unwrap_or_default().to_string();
         if let (Some(instance), "instance.started") = (&event.source.instance, event.topic.as_str()) {
-            self.instances.insert(instance.clone(), text(&event.data["behaviour"]));
+            self.instances.insert(instance.clone(), text(&event.data["blueprint"]));
             if self.alone.is_some_and(|project| event.data["project"] == project) {
                 self.its.insert(instance.clone());
             }
@@ -126,7 +126,7 @@ impl Passed {
             }
             self.runs.insert(run.clone(), text(&event.data["flow"]));
             if let Some(instance) = &event.source.instance {
-                self.instances.entry(instance.clone()).or_insert_with(|| text(&event.data["behaviour"]));
+                self.instances.entry(instance.clone()).or_insert_with(|| text(&event.data["blueprint"]));
             }
         }
         let known = |map: &HashMap<String, String>, id: &Option<String>| {

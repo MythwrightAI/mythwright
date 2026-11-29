@@ -223,7 +223,7 @@ try {
   // has comes under it.
   const shopRow = panel.locator('[data-project="shop"] > .nav-row');
   const shopName = shopRow.locator('.nav-item');
-  const unfolded = '−Projects − Shop Board Behaviours + Repo −Factory Activity Measurements + Members Trash';
+  const unfolded = '−Projects − Shop Board Blueprints + Repo −Factory Activity Measurements + Members Trash';
   await rowStill(shopRow, () => shopName.click(), "Shop's name is pressed");
   await page.locator('.view-head h1', { hasText: /^Shop$/ }).waitFor();
   await until(drawn, unfolded, 'Shop unfolded by its name, its page shown, its files folded');
@@ -272,7 +272,7 @@ try {
   await press('Unfold Pinned');
   await panel.locator('.lately-pinned .lately-line').waitFor();
   await press('Fold Factory');
-  await until(drawn, '−Pinned Shop board −Projects − Shop Board Behaviours + Repo +Factory', 'Factory folded again by its press');
+  await until(drawn, '−Pinned Shop board −Projects − Shop Board Blueprints + Repo +Factory', 'Factory folded again by its press');
 
   // ---- Collapse all and Expand all
   await press('Collapse all');
@@ -282,7 +282,7 @@ try {
   const readsBefore = fileReads.length;
   await press('Expand all');
   // Everything is unfolded but the project's files, whose folder was never looked at.
-  const everything = '−Pinned Shop board −Projects − Shop Board Behaviours + Repo −Factory Activity Measurements − Members Ada Trash';
+  const everything = '−Pinned Shop board −Projects − Shop Board Blueprints + Repo −Factory Activity Measurements − Members Ada Trash';
   await until(drawn, everything, 'everything that was read unfolded by Expand all');
   const shut = (await drawn()).split(' ').filter((one) => one.startsWith('+'));
   expect(`nothing folded but the files that were not looked at, got ${JSON.stringify(shut)}`, shut.length === 1);
