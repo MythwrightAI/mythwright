@@ -762,13 +762,8 @@ impl Projects {
     }
 
     async fn announce(&self, project: &str, path: &str, change: &str, by: &Principal) {
-        let data = json!({
-            "project": project,
-            "path": path,
-            "folders": folders(path),
-            "kind": kind(path),
-            "change": change,
-        });
+        let stamp = self.roots(project).ok().and_then(|dir| dir.stamp(path));
+        let data = file_said(project, path, change, stamp);
         let source = Source::actor(by.actor()).taking(self.takes_to_read(project, path).as_deref());
         let _ = self.journal.emit("project.file.changed", source, data).await;
     }
@@ -801,7 +796,7 @@ impl Projects {
         let now: BTreeMap<String, (i64, u64)> = blocking(move || Ok(dir.stamps())).await?;
         let project = id.to_string();
         let (seen, dir, writing) = (now.clone(), self.roots(id)?, self.writing.clone());
-        let changes: Vec<Change> = self
+        let changes: Vec<(Change, Option<(i64, u64)>)> = self
             .files(id)
             .db()
             .call(move |connection| {
@@ -848,7 +843,7 @@ impl Projects {
                             if old.is_some() { "modified" } else { "added" }
                         }
                     };
-                    changes.push(Change { path: path.clone(), change });
+                    changes.push((Change { path: path.clone(), change }, now));
                 }
                 transaction.commit()?;
                 Ok(changes)
@@ -860,19 +855,32 @@ impl Projects {
                 let data = json!({ "project": id, "changed": changes.len() });
                 let _ = self.journal.emit("project.rescanned", source, data).await;
             } else {
-                for change in &changes {
-                    let data = json!({
-                        "project": id,
-                        "path": change.path,
-                        "folders": folders(&change.path),
-                        "kind": kind(&change.path),
-                        "change": change.change,
-                    });
+                for (change, stamp) in &changes {
+                    let data = file_said(id, &change.path, change.change, *stamp);
                     let source = source.clone().taking(self.takes_to_read(id, &change.path).as_deref());
                     let _ = self.journal.emit("project.file.changed", source, data).await;
                 }
             }
         }
-        Ok(changes)
+        Ok(changes.into_iter().map(|(change, _)| change).collect())
     }
+}
+
+/// What `project.file.changed` says of a file: where it is, and, where it
+/// is there, how large it is and when it was written, as the system says,
+/// so that a page showing it can tell whether what it read was the whole of
+/// what was said (a program writing a large file is heard of as it writes).
+fn file_said(project: &str, path: &str, change: &str, stamp: Option<(i64, u64)>) -> serde_json::Value {
+    let mut data = json!({
+        "project": project,
+        "path": path,
+        "folders": folders(path),
+        "kind": kind(path),
+        "change": change,
+    });
+    if let Some((modified, size)) = stamp.filter(|_| change != "removed") {
+        data["size"] = json!(size);
+        data["modified"] = json!(modified);
+    }
+    data
 }
