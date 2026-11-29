@@ -51,6 +51,8 @@ export const connected = signal(false);
 export const standing = signal<Standing>('waiting');
 
 export const projects = signal<Project[]>([]);
+/** The folder the factory makes projects in, which the side panel lists them by the folders of (`foldered.ts`): nothing until read, or from a daemon from before. */
+export const projectsFolder = signal<string | null>(null);
 /**
  * Whether whoever is signed in has everything the frame shows: the
  * projects and the channels read, and the tabs that were open back,
@@ -624,7 +626,12 @@ export async function learnDevices(): Promise<void> {
 // ---- reading ---------------------------------------------------------------
 
 export async function refreshProjects(): Promise<void> {
-  projects.value = await api.projects();
+  const read = await api.projects();
+  // Both at once, so that no project is drawn at the top for a moment before its folder.
+  batch(() => {
+    projectsFolder.value = read.projects_folder ?? null;
+    projects.value = read.projects;
+  });
   for (const project of projects.value) {
     if (!(project.id in trees.value)) void refreshTree(project.id);
     if (!(project.id in collections.value)) void refreshCollections(project.id);

@@ -119,7 +119,17 @@ export function openedByName(kept: ReadonlySet<string>, fold: string, held: bool
 
 /** Whether a fold that is kept is one of the Resources panel's: everything else (a channel's, a group's) is another panel's. */
 export function ofResources(fold: string): boolean {
-  return /^(section|project|factory):/.test(fold);
+  return /^(section|project|projects|factory):/.test(fold);
+}
+
+/**
+ * What a folder the projects are in on the disk is kept as, by its path
+ * under the factory's place for projects (`foldered.ts`): it starts
+ * folded, as everything of the panel does. Its name is the folder's, so a
+ * folder emptied and filled again is as it was left.
+ */
+export function projectsFolderFold(folder: string): string {
+  return `projects:folder:${folder}`;
 }
 
 /** Collapse all: what is kept without any fold of a panel (the Resources panel's unless said), the folds of the other panels as they were, and of that panel's those that start unfolded kept as folded. */
@@ -159,15 +169,17 @@ export interface Read {
 }
 
 /**
- * Every fold the panel has, of what was read: its parts, each project
+ * Every fold the panel has, of what was read: its parts, the folders the
+ * projects listed are in on the disk (`folders`, `foldered.ts`), each project
  * listed, the folders it was arranged in, and its files and their folders
  * where its folder was looked at. What was not is not unfolded, so that
  * Expand all asks the daemon for nothing.
  */
-export function resourcesFolds(projects: Read[]): string[] {
+export function resourcesFolds(projects: Read[], folders: string[] = []): string[] {
   return [
     ...Object.values(SECTIONS),
     ...Object.values(FACTORY_FOLDS),
+    ...folders.map(projectsFolderFold),
     ...projects.flatMap((project) => [
       projectFold(project.id),
       ...(project.folders ?? []).map((folder) => outlineFold(project.id, folder)),
