@@ -118,11 +118,13 @@ try {
   const railed = async (on, what) => {
     const found = await on.evaluate(() => {
       const strip = document.querySelector('.rail').getBoundingClientRect();
-      const places = [...document.querySelectorAll('.rail > .rail-button')].map((one) => ({ name: one.getAttribute('aria-label'), box: one.getBoundingClientRect() }));
+      const places = [...document.querySelectorAll('.rail > .rail-button:not(.rail-search)')].map((one) => ({ name: one.getAttribute('aria-label'), box: one.getBoundingClientRect() }));
       const count = document.querySelector('.rail .rail-inbox .inbox-count');
       const counted = count && count.textContent.trim() ? count.getBoundingClientRect() : null;
       return { strip: { left: strip.left, right: strip.right }, places, counted };
     });
+    // Search everything stands over the places, set apart from them, and shows the side panel nothing (`rail-search`).
+    expect(`${what}: Search everything first on the rail`, (await on.locator('.rail > .rail-button').first().getAttribute('aria-label')) === 'Search everything');
     const names = found.places.map((one) => one.name.replace(/, \d+ unread$/, ''));
     const at = (name) => found.places[names.indexOf(name)];
     expect(`${what}: the inbox to be directly below Resources and over Packages, got ${JSON.stringify(names)}`, names.indexOf('Inbox') === names.indexOf('Resources') + 1 && names.indexOf('Packages') === names.indexOf('Inbox') + 1);

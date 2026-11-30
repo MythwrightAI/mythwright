@@ -96,10 +96,12 @@ try {
   await mark.waitFor();
   const rail = await page.evaluate(() => {
     const strip = document.querySelector('.rail').getBoundingClientRect();
-    const places = [...document.querySelectorAll('.rail > .rail-button')].map((one) => ({ name: one.getAttribute('aria-label'), box: one.getBoundingClientRect().toJSON() }));
+    const places = [...document.querySelectorAll('.rail > .rail-button:not(.rail-search)')].map((one) => ({ name: one.getAttribute('aria-label'), box: one.getBoundingClientRect().toJSON() }));
     const drawn = document.querySelector('.rail .rail-about svg');
     return { strip: strip.toJSON(), places, paths: drawn.querySelectorAll('path').length, fill: drawn.getAttribute('fill'), drawn: drawn.getBoundingClientRect().toJSON(), colour: getComputedStyle(drawn).color, settingsColour: getComputedStyle(document.querySelector('.rail .rail-button[aria-label="Settings"]')).color };
   });
+  // Search everything stands over the places, set apart from them, and shows the side panel nothing (`rail-search`).
+  expect('Search everything first on the rail, over its places', (await page.locator('.rail > .rail-button').first().getAttribute('aria-label')) === 'Search everything');
   const names = rail.places.map((one) => one.name.replace(/, \d+ unread$/, ''));
   const at = names.indexOf(`About ${NAME}`);
   expect(`the mark's place just over who is signed in and Settings at the rail's foot, got ${names.join(', ')}`, at === names.length - 3 && names[at + 1].startsWith('You:') && names[at + 2] === 'Settings');
