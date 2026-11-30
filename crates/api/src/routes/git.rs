@@ -12,9 +12,9 @@
 use std::time::Instant;
 
 use axum::extract::{Path as Route, Query, State};
-use axum::routing::get;
+use axum::routing::{get, post};
 use axum::{Json, Router};
-use kernel::{Error, Source};
+use kernel::Error;
 use serde_json::{Value, json};
 
 use crate::http::ApiResult;
@@ -24,6 +24,36 @@ pub fn routes() -> Router<App> {
     Router::new()
         .route("/projects/{id}/git", get(seen))
         .route("/projects/{id}/git/{package}/{part}", get(part))
+        .route("/projects/{id}/git/commits/known", post(known))
+        .route("/projects/{id}/git/commits/{commit}", get(commit))
+}
+
+#[derive(serde::Deserialize)]
+struct Words {
+    words: Vec<String>,
+}
+
+/// Which of the words are commits of the project's repository, each with the commit whole (`places::commit`).
+async fn known(
+    State(app): State<App>,
+    Auth(who): Auth,
+    Route(id): Route<String>,
+    Json(asked): Json<Words>,
+) -> ApiResult<Json<Value>> {
+    let dir = folder(&app, &who, &id).await?;
+    Ok(Json(json!({ "project": id, "known": places::commit::known(&dir, &asked.words).await? })))
+}
+
+/// One commit of the project's repository, as its view shows it.
+async fn commit(
+    State(app): State<App>,
+    Auth(who): Auth,
+    Route((id, commit)): Route<(String, String)>,
+) -> ApiResult<Json<Value>> {
+    let dir = folder(&app, &who, &id).await?;
+    let mut answer = json!(places::commit::shown(&dir, &commit).await?);
+    answer["project"] = json!(id);
+    Ok(Json(answer))
 }
 
 #[derive(serde::Deserialize)]
@@ -80,65 +110,20 @@ async fn part(
     Ok(Json(json!(read?)))
 }
 
-/// Follows the repository of every project somebody has looked at, of
-/// every project something asked to have its branches said
-/// (`branches.follow`, `places::branches`), and of every other that a
-/// repository is made in, for as long as the daemon runs: one follower for
-/// a project's repository, whatever it is followed for
-/// (`places::seen::followed`). It says `project.git.changed` of one each
-/// time the system says any of it may have changed, where somebody looked
-/// at it, and each branch of it that moved (`project.branch.moved`, with
-/// where each was said to be last kept in the project's journal in the
-/// write that says the moves, so that a branch that moved while the daemon
-/// was away is said once it is back), where its branches are followed.
-/// Which projects there are is looked at again whenever one is added,
-/// taken away or has its folder moved, whenever somebody looks at one nobody had, and whenever one
-/// more has its branches followed.
+/// Follows the repository of every project, as `places::seen::follow` says.
 pub async fn follow(app: App) {
     let (watch, looked, branched) = (app.hosting.watch().clone(), app.agents.looked(), app.agents.branches());
-    let mut heard =
-        app.journal.follow_every(app.journal.now(), "project.created,project.removed,project.moved");
-    // What was followed is let go of first, wholly: each follower begins
-    // by saying what changed since, so nothing is missed between, and two
-    // never say one repository's branches at once.
-    let mut following = tokio::task::JoinSet::new();
-    loop {
-        following.abort_all();
-        while following.join_next().await.is_some() {}
-        let followed: Vec<String> = branched.projects();
-        for project in app.studio.projects.list().await.unwrap_or_default() {
-            let wants =
-                places::seen::For { page: looked.has(&project.id), branches: followed.contains(&project.id) };
-            let (dir, was) = (std::path::PathBuf::from(&project.path), project.repository);
-            let (journal, id) = (app.journal.clone(), project.id.clone());
-            let said = move |heard: places::seen::Heard| {
-                let (journal, id, dir) = (journal.clone(), id.clone(), dir.clone());
-                async move {
-                    let changed = match heard {
-                        // One that was no repository as the projects were listed, and is one now, was made.
-                        places::seen::Heard::Began => wants.page || !was,
-                        places::seen::Heard::Made => true,
-                        places::seen::Heard::Changed => wants.page,
-                    };
-                    if changed {
-                        let source = Source::actor("system");
-                        journal.emit_ephemeral("project.git.changed", source, json!({ "project": id }));
-                    }
-                    if wants.branches {
-                        places::branches::said(&journal.of(Some(&id)), &id, &dir, false).await;
-                    }
-                }
-            };
-            following.spawn(places::seen::followed(watch.clone(), project.path.into(), wants, said));
+    let journal = app.journal.clone();
+    let listed = move || {
+        let app = app.clone();
+        async move {
+            let listed = app.studio.projects.list().await.unwrap_or_default().into_iter();
+            listed.map(|one| places::seen::Followed {
+                id: one.id,
+                dir: one.path.into(),
+                repository: one.repository,
+            })
         }
-        tokio::select! {
-            () = looked.more() => {}
-            () = branched.more() => {}
-            event = heard.next() => {
-                if event.is_err() {
-                    return;
-                }
-            }
-        }
-    }
+    };
+    places::seen::follow(watch, looked, branched, journal, listed).await;
 }

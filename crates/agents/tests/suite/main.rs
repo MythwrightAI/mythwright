@@ -6,6 +6,7 @@ mod archived;
 mod branches;
 mod briefed;
 mod came;
+mod commits;
 mod contended;
 mod conversation;
 mod council;
