@@ -104,8 +104,9 @@ function One(props: Props & { node: Node; folded: Set<number>; turn: (seq: numbe
     const there = () => drawn.current?.scrollIntoView({ block: 'center' });
     there();
     // Kept in view as what is above it comes to its height (a post's or a summary's editor is loaded after the
-    // replies are drawn, and pushed it out of view on a thread), until whoever reads does something on the page.
-    const page = drawn.current?.closest('.topic-page');
+    // replies are drawn, and pushed it out of view on a thread; what answered it comes over the replies in a drawer's
+    // Comments), until whoever reads does something on the page.
+    const page = drawn.current?.closest('.topic-page, .topic-drawer');
     if (!page) return;
     const growing = new ResizeObserver(there);
     growing.observe(page);

@@ -583,17 +583,18 @@ checks in `client-checks.md`.
 ## A topic's page head
 
 - A topic's page (`views/topicpage.tsx`) has no `PageActs` yet. Its head is the title (written in
-  place), the status (`StatusPick`), where it is and how many replies, a `grow`, then its own
-  buttons: Follow (`FollowButton`, offering This page and This page and the pages under it; a
-  channel's head has it too, before its participants), then a control of how the page is shown
-  (Appearance) first after the `grow`, then Edit (on Article, and on a thread with a post, to
-  whoever may change it, while the post is read), Add summary, Write an article or Add post where
-  `partsOf` offers them, then Close or Open again, and on a thread History last.
-- An article's tabs, Article, Talk and History, are the head's last line (`Tabs`, `.view-tabs
-  tabs-ruled`, `role="tablist"`, called "Article, talk and history"), as a Git page's are; each tab
-  is a button reached by Tab, its panel a `role="tabpanel"` it controls. Talk counts the replies
-  faintly, as a Git tab counts. A thread has none. The article's panel has a slot for a column of contents at its left and boxes at its right
-  (`contents`, `boxes` of `Article`), each drawn only where handed.
+  place), its status where it has one (`StatusBadge`, which opens the drawer at Details), a
+  `grow`, then its own buttons: Follow (`FollowButton`, offering This page and This page and the
+  pages under it; a channel's head has it too, before its participants), then a control of how the
+  page is shown (Appearance) first after the `grow`, then Edit (on an article, and on a thread with
+  a post, to whoever may change it, while the post is read), Add summary, Write an article or Add
+  post where `partsOf` offers them, then Close or Open again, and the gear last
+  (`.topic-drawer-open`, `aria-expanded` while its drawer is open), which opens the drawer
+  (`views/topicdrawer.tsx`: Details, Comments on an article, History) at the tab last open.
+  Where it is, who made it and its followers are in Details, not in the head.
+- The page has no tabs: an article's page is the article, a thread's the thread. The article has a
+  slot for a column of contents at its left and boxes at its right (`contents`, `boxes` of
+  `Article`), each drawn only where handed.
 - **Contents** (`views/topiccontents.tsx`, plain values in `ui/src/contents.ts` with
   `contents.test.ts`) fill the left slot once an article has `CONTENTS_FROM` (3) headings. Headings
   are what `prose.ts` reads (`#` to `###`); each has a slug, unique within the page, made the same
@@ -610,8 +611,8 @@ checks in `client-checks.md`.
   (always on `hover: none`).
 - Where the article is taken is the page's (`useSections`: `jump`, kept by the tab, and the number
   taken already), scrolled to once the heading is drawn read or in the editor (`sectionsIn`). It is
-  said in the address bar as `#s/<slug>` (`Shown.section`) while Article shows, and forgotten when
-  another tab shows. `DocField` takes the editor's handle (`onReady`), puts the cursor at a section
+  said in the address bar as `#s/<slug>` (`Shown.section`) while the drawer is put away, and not
+  while it is open. `DocField` takes the editor's handle (`onReady`), puts the cursor at a section
   (`toSection`), and on Save or Cancel says the section the cursor is in (`onBack`, from
   `sectionOf`), which the page takes the article to.
 
@@ -629,8 +630,10 @@ checks in `client-checks.md`.
   (`comments`), a card and a comment of it (`shop-17/c-482`), or a row of another table by id
   (`shop-test-runs-4`, valid only for that project and table), which opens the row's form over its
   table (`showRow` in `views/records.tsx`) and is copied from that form's head (`rowLink`).
-  Of a topic: `talk`, `talk/r-<n>`, `history`, `history/<n>`, and `s/<slug>`, a heading of its
-  article; under `s/` so that a heading called History or Talk is never taken for the tab, and
+  Of a topic: its drawer's tabs, `comments`, `comments/r-<n>` (read also from `talk` and
+  `talk/r-<n>`, as they were written before), `history`, `history/<n>` and `details`, and
+  `s/<slug>`, a heading of its article; under `s/` so that a heading called History or Comments is
+  never taken for the tab, and
   only what is a slug already (`isSlug`) is one.
 - Which kind a name is, and where a library keeps documents, come from the project's tables, read
   first if needed (`{ reads }`).

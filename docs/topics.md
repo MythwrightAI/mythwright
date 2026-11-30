@@ -84,52 +84,65 @@ it. In this version the Topics panel still lists every page flat.
 
 A topic opens as a page of its own, and its address is its title
 (`/topic/Why the build is slow`, as the address bar says it). At its head
-are its title, how it stands where it has a status (open, answered, closed
-or standing), where it is and how many replies it has. Whoever may change
-it chooses its status there, or **Not tracked** for none.
+are its title and, where it has a status, how it stands (open, answered,
+closed or standing). At the right of its head, after Follow and the
+others, the gear opens its **drawer**, which holds the rest of it, a tab
+each:
 
-Under that, a topic is one of two things, by how it stands and what it
+- **Details**: its status, which whoever may change it chooses there, or
+  **Not tracked** for none (**Add status** where it has none); where it is
+  (its project, or its workspace); the page it is under in its wiki, and
+  **Move to…**, which moves it as the Topics panel does; who made it and
+  when; who follows it.
+- **Comments**, with how many replies it has (`Comments (3)`): the reply
+  that answered it first while it stands answered, then a box that begins
+  a new chain, then the replies as a tree. Only an article's drawer has
+  Comments: a thread's replies are the page itself.
+- **History**, with how many revisions it has (`History (12)`): each
+  revision of what it says.
+
+Its status, pressed by its title, opens the drawer at Details. The drawer
+opens again at the tab it was last open at.
+
+The page itself is one of two things, by how it stands and what it
 holds:
 
 - An **article**: a topic that is no tracked question (it is standing, or
   has no status) whose post says something, and every such page of a wiki
-  under another page, written or not. It has three tabs under its
-  head. **Article** is the page itself: its summary, its post (the
-  article), and the pages under it, listed at its end. **Talk** is its
-  replies, and says how many there are: the reply that answered it comes
-  first while it stands answered, then a box that begins a new chain, then
-  the replies as a tree. **History** is each revision of what it says.
+  under another page, written or not. The page is the article alone: its
+  summary, its post (the article), and the pages under it, listed at its
+  end.
 - A **thread**: a question tracked as open, answered or closed, whatever
   its post says, since a question is talked out; and any other topic with
-  no post. It has no tabs: under its head are its summary, the reply that
-  answered it, a question's post, the pages under it and its replies.
-  **History** at its head shows its history in their place, and pressed
-  again, them.
+  no post. Under its head are its summary, the reply that answered it, a
+  question's post, the pages under it and its replies.
 
 Every part is there only where it says something. The **summary**, what
 is known now in a few lines, is drawn only once somebody writes one:
 **Add summary** at the head adds it, and emptying it (or **Remove
 summary**) takes it away again. **Write an article**, at the head of a
-thread that is no tracked question, brings the two tabs and opens Article
-to write it in; an article saved empty that is no page of a wiki is a
+thread that is no tracked question, makes it an article to write in; an article saved empty that is no page of a wiki is a
 thread again. A question with no post offers **Add post** instead, which
 writes it in the thread; a question taken off tracking (**Not tracked**,
 or Standing) whose post says something is an article. Nothing else is
 kept to say which a topic is.
 
 A page made under a page (**+ New page**, or the `+` of its line in the
-Topics panel) opens on Article, its title chosen to be written and its
+Topics panel) opens as its article, its title chosen to be written and its
 post under it. A wiki made from the panel's head is a thread until
 something is written in it: its first reply is its first post, and Write
 an article makes it an article.
 
-An address of a topic opens its article; one that ends in `#talk` opens
-its talk, and `#talk/r-42` its talk at the reply said at 42, marked and
-brought into view; `#history` opens its history, and `#history/3` its
-third revision; `#s/rolling-back` opens its article at the heading
-Rolling back. An inbox line of a reply opens the page so, at that
-reply. Which tab shows is kept while the page is open elsewhere, and the
-address bar says it.
+An address of a topic opens its page, with no drawer; one that ends in
+`#comments` opens its drawer at Comments, and `#comments/r-42` at the
+reply said at 42, marked and brought into view (`#talk` and
+`#talk/r-42`, as they were written before, open the same); `#history`
+opens it at History, and `#history/3` at the third revision; `#details`
+at Details; `#s/rolling-back` opens its article at the heading Rolling
+back. An inbox line of a reply, a search hit on one and a link to one
+open the page so, at that reply; on a thread, the reply is marked on the
+page itself. Which tab the drawer is open at is kept while the page is
+open elsewhere, and the address bar says it.
 
 ### Contents and sections
 
@@ -442,7 +455,7 @@ it did.
 
 ## Replies
 
-**Reply to the topic**, over the replies (on Talk, for an article),
+**Reply to the topic**, over the replies (in the drawer's Comments, for an article),
 begins a new chain; **Reply** under any reply answers that one, and is
 drawn under it. Replies nest eight deep; one written to a reply at the
 eighth level stands beside it. A chain longer than five starts folded

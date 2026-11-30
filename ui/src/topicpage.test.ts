@@ -117,33 +117,30 @@ test('a title is its words with the spaces between folded, and is refused where 
   assert.equal(titled('é'.repeat(200)).refused, null);
 });
 
-test('a topic whose post says something is an article, its talk on a tab beside it, and one that says nothing is a thread', () => {
+test('a topic whose post says something is an article, its replies in its drawer, and one that says nothing is a thread', () => {
   const plain = { body: '', summaryWhole: '', parent: null };
-  const may = { mayChange: true, chosen: null, writing: false, summing: false };
-  assert.deepEqual(partsOf(plain, may), { article: false, showing: null, summary: false, post: false, addSummary: true, writeArticle: true, writePost: false });
-  assert.deepEqual(partsOf({ ...plain, body: '# Goal\nfast' }, may), { article: true, showing: 'article', summary: false, post: false, addSummary: true, writeArticle: false, writePost: false });
+  const may = { mayChange: true, writing: false, summing: false };
+  assert.deepEqual(partsOf(plain, may), { article: false, summary: false, post: false, addSummary: true, writeArticle: true, writePost: false });
+  assert.deepEqual(partsOf({ ...plain, body: '# Goal\nfast' }, may), { article: true, summary: false, post: false, addSummary: true, writeArticle: false, writePost: false });
   assert.equal(partsOf({ ...plain, body: '  \n ' }, may).article, false, 'a post of nothing but spaces says nothing');
-  // A wiki's page is an article, written or not: it opens on Article, ready to write.
-  assert.equal(partsOf({ ...plain, parent: '@-topics-1' }, may).showing, 'article');
-  // Talk where it was chosen or asked for; a thread has no tabs, whatever was chosen.
-  assert.equal(partsOf({ ...plain, body: 'x' }, { ...may, chosen: 'talk' }).showing, 'talk');
-  assert.equal(partsOf(plain, { ...may, chosen: 'talk' }).showing, null);
+  // A wiki's page is an article, written or not: it opens as its article, ready to write.
+  assert.equal(partsOf({ ...plain, parent: '@-topics-1' }, may).article, true);
 });
 
 test('write an article and add summary draw their part before anything is written, and only for whoever may change it', () => {
   const plain = { body: '', summaryWhole: '', parent: null };
-  const may = { mayChange: true, chosen: null, writing: true, summing: true };
-  assert.deepEqual(partsOf(plain, may), { article: true, showing: 'article', summary: true, post: false, addSummary: false, writeArticle: false, writePost: false });
+  const may = { mayChange: true, writing: true, summing: true };
+  assert.deepEqual(partsOf(plain, may), { article: true, summary: true, post: false, addSummary: false, writeArticle: false, writePost: false });
   const reads = { ...may, mayChange: false };
-  assert.deepEqual(partsOf(plain, reads), { article: false, showing: null, summary: false, post: false, addSummary: false, writeArticle: false, writePost: false });
-  assert.deepEqual(partsOf({ ...plain, summaryWhole: 'It is the linker.' }, reads), { article: false, showing: null, summary: true, post: false, addSummary: false, writeArticle: false, writePost: false });
+  assert.deepEqual(partsOf(plain, reads), { article: false, summary: false, post: false, addSummary: false, writeArticle: false, writePost: false });
+  assert.deepEqual(partsOf({ ...plain, summaryWhole: 'It is the linker.' }, reads), { article: false, summary: true, post: false, addSummary: false, writeArticle: false, writePost: false });
 });
 
 test('a tracked question is a thread whatever its post says, its post drawn over its replies; standing or untracked, one that says something is an article', () => {
   const said = { body: 'A clean build takes ten minutes.', summaryWhole: '', parent: null };
-  const may = { mayChange: true, chosen: null, writing: false, summing: false };
-  const thread = { article: false, showing: null, summary: false, post: true, addSummary: true, writeArticle: false, writePost: false };
-  const article = { article: true, showing: 'article', summary: false, post: false, addSummary: true, writeArticle: false, writePost: false };
+  const may = { mayChange: true, writing: false, summing: false };
+  const thread = { article: false, summary: false, post: true, addSummary: true, writeArticle: false, writePost: false };
+  const article = { article: true, summary: false, post: false, addSummary: true, writeArticle: false, writePost: false };
   const cases: [Status | null, object][] = [
     ['open', thread],
     ['answered', thread],
@@ -152,8 +149,6 @@ test('a tracked question is a thread whatever its post says, its post drawn over
     [null, article],
   ];
   for (const [status, parts] of cases) assert.deepEqual(partsOf({ ...said, status }, may), parts, String(status));
-  // Talk chosen, or asked for by an address, is no tab on a question.
-  assert.equal(partsOf({ ...said, status: 'open' }, { ...may, chosen: 'talk' }).showing, null);
   // A question's page under a page is a thread too.
   assert.equal(partsOf({ ...said, parent: '@-topics-1', status: 'answered' }, may).article, false);
   // A question with no post offers one, which is drawn in the thread as it is written; never an article, and never to anybody else.
@@ -162,15 +157,6 @@ test('a tracked question is a thread whatever its post says, its post drawn over
   assert.deepEqual(partsOf(bare, { ...may, writing: true }), thread);
   assert.deepEqual(partsOf(bare, { ...may, mayChange: false, writing: true }), { ...thread, post: false, addSummary: false });
   // Not tracked any more, what was being written is an article.
-  assert.equal(partsOf({ ...bare, status: null }, { ...may, writing: true }).showing, 'article');
+  assert.equal(partsOf({ ...bare, status: null }, { ...may, writing: true }).article, true);
 });
 
-test('History is a third tab of an article, and shows in a thread’s place where it is asked for', () => {
-  const plain = { body: '', summaryWhole: '', parent: null };
-  const how = { mayChange: true, chosen: 'history' as const, writing: false, summing: false };
-  assert.equal(partsOf({ ...plain, body: 'x' }, how).showing, 'history');
-  assert.equal(partsOf(plain, how).showing, 'history', 'a thread shows its history in its place');
-  assert.equal(partsOf(plain, how).article, false, 'and is a thread still');
-  assert.equal(partsOf(plain, { ...how, mayChange: false }).showing, 'history', 'whoever reads it may read its history');
-  assert.equal(partsOf({ ...plain, status: 'open', body: 'x' }, how).showing, 'history', 'a question tracked too');
-});

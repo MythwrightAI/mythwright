@@ -4,20 +4,20 @@
 // it read then; two compared, part by part, with the words added and removed
 // marked; and one restored by whoever may change the topic, which sets all
 // three back through the door any record is changed by and so becomes a
-// revision of its own. A third tab of an article, beside Article and Talk,
-// and shown in a thread's place by History at its head (`topicpage.tsx`).
+// revision of its own. A tab of the drawer of a topic's page, an
+// article's or a thread's (`topicdrawer.tsx`).
 //
-// It reads the revisions as it is drawn and again whenever the topic is
-// written (`GET /api/topics/<topic>/revisions`); what it works out from them
-// is in `revisions.ts`, and the difference between two texts in `worddiff.ts`.
+// The drawer reads the revisions as it is drawn and again whenever the topic
+// is written (`GET /api/topics/<topic>/revisions`), so that its tab says how
+// many there are; what it works out from them is in `revisions.ts`, and the
+// difference between two texts in `worddiff.ts`.
 
 import type { ComponentChildren } from 'preact';
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useState } from 'preact/hooks';
 import { dateIn, worn } from '../clock.ts';
-import { changedSaid, choosing, compared, doorSaid, historyOf, pair, partName, restoring, revisionOf } from '../revisions.ts';
+import { changedSaid, choosing, compared, doorSaid, historyOf, pair, partName, restoring } from '../revisions.ts';
 import type { HistoryLine, HistoryOf, Revision } from '../revisions.ts';
 import type { TopicWhole } from '../topicpage.ts';
-import { topicsApi } from '../topicsread.ts';
 import { Modal, Prose } from '../ui.tsx';
 import { ago, classes, clock } from '../util.ts';
 import { counted } from '../worddiff.ts';
@@ -27,8 +27,11 @@ import { useKept } from './returned.tsx';
 interface Props {
   topic: TopicWhole;
   mayChange: boolean;
-  /** Whether it is a tab's panel beside Article and Talk, or shown in a thread's place. */
-  tabbed: boolean;
+  /** Of an article or a thread: what its post is called. */
+  of: HistoryOf;
+  /** The revisions as the drawer read them, newest last as handed, or nothing while they are read; and why they could not be. */
+  revisions: Revision[] | null;
+  failed: string | null;
   /** The revision shown, by its number; nothing for the list. */
   shown: number | null;
   onShow: (nth: number | null) => void;
@@ -90,39 +93,16 @@ function Pieces({ pieces }: { pieces: Piece[] }) {
 }
 
 export function History(props: Props) {
-  const { topic, mayChange, shown, onShow } = props;
-  // Beside Article and Talk it is an article's; in a thread's place, what the thread says is its post.
-  const of: HistoryOf = props.tabbed ? 'article' : 'thread';
-  const [revisions, setRevisions] = useKept<Revision[] | null>('history:read', null);
-  const [failed, setFailed] = useState<string | null>(null);
+  const { topic, mayChange, shown, onShow, of, revisions, failed } = props;
   const [chosen, setChosen] = useKept<number[]>('history:chosen', []);
   const [comparing, setComparing] = useKept<[number, number] | null>('history:comparing', null);
   const [asked, setAsked] = useState<Revision | null>(null);
   const [busy, setBusy] = useState(false);
-  // Of the readings on their way, only the one asked for last is taken.
-  const reading = useRef(0);
-  useEffect(() => {
-    const mine = ++reading.current;
-    topicsApi
-      .revisions(topic.id)
-      .then((read) => {
-        if (mine !== reading.current) return;
-        setRevisions(read.map(revisionOf));
-        setFailed(null);
-      })
-      .catch((error) => mine === reading.current && setFailed(error instanceof Error ? error.message : String(error)));
-  }, [topic.id, topic.updated]);
-
-  const panel = (children: ComponentChildren) =>
-    props.tabbed ? (
-      <div class="topic-history" role="tabpanel" id={`topic-history-${topic.id}`} aria-labelledby={`topic-tab-history-${topic.id}`}>
-        {children}
-      </div>
-    ) : (
-      <section class="topic-history" aria-label="History">
-        {children}
-      </section>
-    );
+  const panel = (children: ComponentChildren) => (
+    <div class="topic-history" role="tabpanel" id={`topic-history-${topic.id}`} aria-labelledby={`topic-pane-history-${topic.id}`}>
+      {children}
+    </div>
+  );
   if (!revisions) return panel(<p class="faint topic-history-none">{failed ? `The history could not be read: ${failed}` : 'Reading the history'}</p>);
 
   const lines = historyOf(revisions);
