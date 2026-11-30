@@ -234,7 +234,11 @@ test_run_s = 300
 # library besides: a factory's own parts as files of its application
 # project, carried across upgrades, put between `modules` and `api` so
 # that `api`, at its ceiling, did not grow.
-packages = 476
+#
+# Raised to 477 on 2026-11-30 for `analytics`, a crate of our own and no
+# library besides: a table's Analytics (its whole history, who looked at
+# it, who did what), apart from the studio, which had no room.
+packages = 477
 
 # How much the Rust may grow, in percent, before a build has to be measured
 # again for the history to mean anything.

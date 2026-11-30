@@ -109,6 +109,8 @@ pub const TABLES: &[(&str, Told)] = &[
     ("asked", Told::Says("project")),
     // What is attached to a record: its record's project's.
     ("record_attachments", Told::Says("project")),
+    // Who looked at a table or its records: the table's project's.
+    ("page_views", Told::Says("project")),
 ];
 
 /// The tables of [`TABLES`] whose rows a project's own journal keeps,
@@ -129,6 +131,7 @@ pub const KEPT_APART: &[(&str, i64)] = &[
     ("trash", journal::keeps::RECORDS),
     ("asked", journal::keeps::RECORDS),
     ("record_attachments", journal::keeps::RECORDS),
+    ("page_views", journal::keeps::RECORDS),
 ];
 
 /// Says to the factory's own journal what a project's journal that keeps

@@ -55,6 +55,7 @@ trash = { path = "crates/trash" }
 places = { path = "crates/places" }
 told = { path = "crates/told" }
 outline = { path = "crates/outline" }
+analytics = { path = "crates/analytics" }
 topics = { path = "crates/topics" }
 requests = { path = "crates/requests" }
 extensions = { path = "crates/extensions" }
