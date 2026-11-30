@@ -254,6 +254,16 @@ try {
   await title.waitFor();
   expect(`the new card's form to stand in the board's first column, ${firstColumn}; got ${await form.getByRole('combobox', { name: /^Column/ }).inputValue()}`, (await form.getByRole('combobox', { name: /^Column/ }).inputValue()) === firstColumn);
   expect('the title of a new card to have the keyboard', await title.evaluate((one) => one === document.activeElement));
+  // A card's details have room for a description as it is usually written, and its inputs stand a little apart.
+  const room = await form.evaluate((one) => {
+    const details = one.querySelector('textarea.card-details');
+    const line = Number.parseFloat(getComputedStyle(details).lineHeight) || 18;
+    const boxes = [...one.querySelectorAll('.card-fields > label, .card-fields > .field-many')].map((el) => el.getBoundingClientRect());
+    const gaps = boxes.slice(1).map((box, at) => box.top - boxes[at].bottom);
+    return { lines: details.getBoundingClientRect().height / line, gap: gaps.length > 3 ? Math.min(...gaps) : -1 };
+  });
+  expect(`a card's details at least 18 lines tall as the form opens, got ${room.lines.toFixed(1)}`, room.lines >= 18);
+  expect(`a card's inputs at least 18 px apart, got ${room.gap}`, room.gap >= 18);
   await title.fill('Oil the hinges');
   await form.getByLabel('Details', { exact: true }).fill('Both of them, and the shed door.');
   await form.getByRole('combobox', { name: /^Column/ }).selectOption('review');

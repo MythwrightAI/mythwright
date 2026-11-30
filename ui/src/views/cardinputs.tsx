@@ -83,7 +83,8 @@ export function CardInputs({
       </label>
       <label>
         Details
-        <textarea rows={8} value={filled.body} onInput={(event) => onFill({ body: event.currentTarget.value })} />
+        {/* Room for a card's description as it is usually written, a list of what is wanted, without dragging it taller first. */}
+        <textarea class="card-details" rows={20} value={filled.body} onInput={(event) => onFill({ body: event.currentTarget.value })} />
       </label>
       <div class="field-many">
         <span>Labels</span>
