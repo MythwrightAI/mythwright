@@ -131,7 +131,9 @@ pub fn register(into: &mut Shipped) {
     into.add(Arc::new(send::behaviour()));
     into.add(Arc::new(run::behaviour()));
     into.add(Arc::new(working::behaviour()));
-    into.add(Arc::new(working::was()));
+    for was in working::was() {
+        into.add(Arc::new(was));
+    }
     into.add(Arc::new(reviewing::behaviour()));
     for was in reviewing::was() {
         into.add(Arc::new(was));

@@ -408,6 +408,7 @@ async fn a_view_somebody_saved_is_kept_when_the_blueprint_is_applied_again() {
         done: None,
         only: None,
         shown: Default::default(),
+        lanes: None,
     };
 
     let kept = collections
@@ -540,6 +541,7 @@ async fn a_view_says_which_fields_it_leaves_out_and_a_field_that_it_is_left_out_
         done: None,
         only: None,
         shown: Default::default(),
+        lanes: None,
     };
     let kept = collections.save_view(&project, "notes", theirs, &ada()).await.unwrap();
     assert_eq!(hides(&kept, "short"), Some(vec!["kept".to_string()]));
@@ -554,6 +556,7 @@ async fn a_view_says_which_fields_it_leaves_out_and_a_field_that_it_is_left_out_
         done: None,
         only: None,
         shown: Default::default(),
+        lanes: None,
     };
     let kept = collections.save_view(&project, "notes", plain, &ada()).await.unwrap();
     assert_eq!(hides(&kept, "Mine"), Some(Vec::new()));

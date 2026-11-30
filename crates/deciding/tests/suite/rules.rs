@@ -49,12 +49,9 @@ fn the_bot_takes_a_card_unless_the_rule_is_paused_moved_by_hand_or_the_card_is_a
 }
 
 #[test]
-fn why_a_card_is_not_taken_is_said_with_the_bots_name_and_what_lets_it_go() {
+fn why_a_card_is_not_taken_is_said_with_what_lets_it_go() {
     let cases = [
-        (
-            Takes::Paused,
-            "the rule for Ready is paused: conductor takes no card from here until it is resumed",
-        ),
+        (Takes::Paused, "the rule for Ready is paused: no card is taken from here until it is resumed"),
         (
             Takes::ByHand(Driver::Person),
             "the rule for Ready is a person's: a card is taken from here when somebody moves it on",
@@ -63,15 +60,15 @@ fn why_a_card_is_not_taken_is_said_with_the_bots_name_and_what_lets_it_go() {
             Takes::ByHand(Driver::Agent("lead".into())),
             "the rule for Ready is lead's: a card is taken from here when lead moves it on",
         ),
-        (Takes::Held("user:7".into()), "it is given to a person, so conductor leaves it here for them"),
+        (Takes::Held("user:7".into()), "it is given to a person, whose it is to move on"),
         (
             Takes::Unpicked,
-            "the rule for Ready leaves who works a card to a person: conductor takes it once it is given to an agent",
+            "the rule for Ready leaves who works a card to a person: it is taken once it is given to an agent",
         ),
         (Takes::Take, ""),
     ];
     for (came, why) in cases {
-        assert_eq!(came.why("ready", "conductor"), why);
+        assert_eq!(came.why("ready"), why);
     }
     assert_eq!(
         assigned_words("shop-worker-1", "ready"),
@@ -279,6 +276,13 @@ fn a_rule_says_who_moves_its_cards_whom_it_gives_them_to_and_that_it_is_paused()
     assert_eq!(says(json!({ "driven": "person" })).waits, vec!["1 waits to be moved by hand"]);
     assert_eq!(says(json!({ "gives": "person" })).waits, vec!["1 to be given to an agent"]);
     assert!(says(json!({ "gives": "whoever" })).wrong.unwrap().contains("`whoever`"));
+    let mut review_paused = shop(json!({}), vec![]);
+    review_paused.rules[1].paused = true;
+    let review = &said(&review_paused)[3];
+    assert!(
+        !review.marked && review.rules[0].state.is_none() && !review.rules[0].takes,
+        "a rule that takes no card from its column is not paused: {review:?}"
+    );
     let board = shop(json!({ "paused": true }), vec![]);
     assert!(said(&board)[1].marked, "a column with a paused rule is marked");
     assert!(said(&board)[2].brings[0].contains("is paused"));

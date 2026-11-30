@@ -120,13 +120,13 @@ impl Takes {
 
     /// Why a card that is not taken waits, in a sentence that says what
     /// lets it go, for the card's own line of what it waits for. `column`
-    /// is the rule's, as people read it; `bot` the bot's name.
-    pub fn why(&self, column: &str, bot: &str) -> String {
+    /// is the rule's.
+    pub fn why(&self, column: &str) -> String {
         let here = called(column);
         match self {
             Takes::Take => String::new(),
             Takes::Paused => {
-                format!("the rule for {here} is paused: {bot} takes no card from here until it is resumed")
+                format!("the rule for {here} is paused: no card is taken from here until it is resumed")
             }
             Takes::ByHand(Driver::Agent(name)) => {
                 format!("the rule for {here} is {name}'s: a card is taken from here when {name} moves it on")
@@ -136,9 +136,9 @@ impl Takes {
                     "the rule for {here} is a person's: a card is taken from here when somebody moves it on"
                 )
             }
-            Takes::Held(_) => format!("it is given to a person, so {bot} leaves it here for them"),
+            Takes::Held(_) => "it is given to a person, whose it is to move on".to_string(),
             Takes::Unpicked => format!(
-                "the rule for {here} leaves who works a card to a person: {bot} takes it once it is given to an agent"
+                "the rule for {here} leaves who works a card to a person: it is taken once it is given to an agent"
             ),
         }
     }
@@ -318,7 +318,7 @@ pub fn chosen(asked: &Choosing) -> Result<Chosen, String> {
         "labels" => {
             let fits = |line: &&GivesTo| match &line.fits {
                 Fits::Label(label) => asked.labels.iter().any(|one| one == label),
-                Fits::Kind(kind) => asked.kind == *kind,
+                Fits::Kind(kind) => asked.kind.eq_ignore_ascii_case(kind),
             };
             match lines.iter().find(fits).map(|line| &line.to) {
                 Some(Whom::Agent(name)) => Chosen::Named(name.clone()),
@@ -350,8 +350,7 @@ pub fn assigned_words(agent: &str, column: &str) -> String {
 }
 
 /// What `rules.takes` answers for what it is handed: the word, and why a
-/// card that is not taken waits (`why`), said with the bot's name (`bot`)
-/// and the rule's column (`column`).
+/// card that is not taken waits (`why`), of the rule's column (`column`).
 pub fn takes_said(args: &kernel::Fields) -> conductor::ActionResult {
     let text = |key: &str| args.get(key).and_then(Value::as_str).unwrap_or_default().to_string();
     let asked = Taking {
@@ -361,5 +360,5 @@ pub fn takes_said(args: &kernel::Fields) -> conductor::ActionResult {
         assignee: text("assignee"),
     };
     let came = takes(&asked).map_err(conductor::ActionError::new)?;
-    Ok(json!({ "came": came.word(), "why": came.why(&text("column"), &text("bot")) }))
+    Ok(json!({ "came": came.word(), "why": came.why(&text("column")) }))
 }

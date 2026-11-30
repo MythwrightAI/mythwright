@@ -97,6 +97,9 @@ pub async fn talked(client: &Client, args: &Args) -> Result<(), String> {
     if args.word(1) == Some("holding") {
         return holding(client, args).await;
     }
+    if args.word(1) == Some("rules") {
+        return rules(client, args).await;
+    }
     if args.word(1) == Some("members") {
         return crate::membered::members(client, args).await;
     }
@@ -178,6 +181,40 @@ async fn holding(client: &Client, args: &Args) -> Result<(), String> {
             true => format!("nobody has a card of {project} just now"),
             false => lines.join("\n"),
         }
+    });
+    Ok(())
+}
+
+/// `board rules <project>`: what the factory's bot does with the cards of
+/// each column, a rule a sentence, and what a rule that moves cards into a
+/// column says there.
+async fn rules(client: &Client, args: &Args) -> Result<(), String> {
+    let project = args.need(2, "the project")?;
+    let ruled = client.get(&format!("/api/board/{}/rules", encode(project))).await?;
+    show(client, &ruled, || {
+        let mut lines: Vec<String> = Vec::new();
+        for column in ruled["columns"].as_array().into_iter().flatten() {
+            lines.push(text(column, "column").to_string());
+            let rules: Vec<&Value> = column["rules"].as_array().into_iter().flatten().collect();
+            let brings: Vec<&str> =
+                column["brings"].as_array().into_iter().flatten().filter_map(Value::as_str).collect();
+            if rules.is_empty() && brings.is_empty() {
+                lines.push("  no rule".to_string());
+            }
+            for rule in rules {
+                lines.push(format!("  {} ({})", text(rule, "says"), text(rule, "row")));
+                for said in [&rule["state"], &rule["wrong"]].into_iter().filter_map(Value::as_str) {
+                    lines.push(format!("    {said}"));
+                }
+                for waits in rule["waits"].as_array().into_iter().flatten().filter_map(Value::as_str) {
+                    lines.push(format!("    {waits}"));
+                }
+            }
+            for said in brings {
+                lines.push(format!("  {said}."));
+            }
+        }
+        lines.join("\n")
     });
     Ok(())
 }

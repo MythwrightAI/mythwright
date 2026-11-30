@@ -197,6 +197,10 @@ row:
 | `asks_then` | where it goes once nobody has answered on the card within `asks_wait`: `channel` (default), where the fleet reports, with a link to the card; `nowhere` |
 | `asks_lead` | `on` (default) or `off`: whether the card's lead is named where it is said, on the card and in the channel: the agent that follows what is said on the card, else an agent the card is given to; nobody where there is neither |
 | `moved_away` | where cards are worked, what happens to a card's round when somebody moves the card out of `doing` while its agent is at it (back to waiting, further back, on, or to done). `stop` (default): the round is stopped and the agent's turn called off, which is not a failure. What it changed is left where it was, committed by nobody, and the card records that it was taken out of its agent's hands (`again: [away, <column>]`). Put back, it is taken up where it was left, and its agent is told so and what was said as it came back. `finish`: the round runs to its end and hands nothing on, and a card put back is worked again as new. A move a blueprint made (a round handing its card on) stops nothing |
+| `driven` | where cards are worked, who moves the column's cards on: `bot` (default), the factory's bot, as a worker is free; `person`, whoever moves a card into `doing` by hand, after which the bot gives it to an agent and it is worked as one the bot took, told what was said as it was moved; or an agent by its name (`shop-lead-1`), which moves them the same way. A card moved by hand is taken only while the rule is not `paused` |
+| `paused` | where cards are worked, `true`: the bot takes no card from the column until it is `false` again, and each waiting card says why. What is in hand goes on |
+| `gives` | where cards are worked, who a card the bot takes is given to, as its assignee (*Who it is given to*, below): `role` (default), the first free agent of the row's role, in the order `picks` says; `labels`, whom the first line of `gives_to` the card's labels or kind fit names, else as `role`; `members`, an agent on the card's Members of no other role there, else as `role`; `least`, the agent of the role given least so far; `person`, nobody: a card is taken only once a person has given it to an agent |
+| `gives_to` | with `gives: labels`, a list of lines, each what a card fits and whom: `ui=shop-worker-2` (a label and an agent), `kind:bug=role:fixer` (a kind and a role), `label:docs=agent:shop-writer-1` |
 
 **Priority.** With `next: priority`, a card's `priority` is a word of the
 board's choice (`urgent`, `high`, `normal`, `low` on the board that
@@ -280,6 +284,31 @@ accepted, worked and reviewed, each by its own role:
 ```sh
 mw record add shop stages title=plan column=backlog does=plan role=architect
 ```
+
+**A stage is a rule of the bot's.** People see a stage as what the
+factory's bot does with the cards of a column, in a sentence with its
+name: *When a worker is free, conductor moves the next card to Doing and
+gives it to a worker; on pass, to Review.* The column a rule moves cards
+into says so too (*conductor brings cards here from Ready (2 at work, 1
+worker free)*), and the column a rule takes cards from says what waits
+there because of it (*1 held for people*, *3 wait while it is paused*).
+The client's menu at the head of each column says them, and so do `mw
+board rules <project>` and `GET /api/board/{project}/rules`. Who moves a
+rule's cards, whether it is paused and who gets each card are cells of its
+row (`driven`, `paused`, `gives`, `gives_to`), each with its default, so a
+board from before goes on as it did.
+
+**The bot gives a card it takes to an agent.** As a rule takes a card it
+sets the card's assignee to the agent it gives it to, in its history as
+the bot's (*conductor assigned it to shop-worker-1 · by the rule for
+Ready*), and that agent is given the card's turn; an agent the factory
+does not start is told in its inbox too. A card already given to an agent
+goes to that agent (waiting in its queue where it is busy); one given to a
+person is theirs, and the bot leaves it where it is. Given to another
+agent by hand while its agent is at it, the card's turn is stopped as a
+card moved away is (`moved_away`: with `finish` it goes on) and it is
+taken up by the new one, told it was given to it; given to a person so, it
+is left for them.
 
 **Who it is given to.** An agent does one thing at a time, so a card
 goes to an agent of the role with nothing in hand before one that is

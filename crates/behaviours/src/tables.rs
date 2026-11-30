@@ -125,6 +125,13 @@ pub fn stages(project: &Value) -> Value {
             "asks_then": { "type": "choice", "of": ["channel", "nowhere"] },
             "asks_lead": { "type": "choice", "of": ["on", "off"] },
             "moved_away": { "type": "choice", "of": ["stop", "finish"] },
+            // The rule the row is, as people see it (`deciding::rules`):
+            // who moves its cards on, whether it is paused, and who a card
+            // it takes is given to.
+            "driven": { "type": "text", "suggests": deciding::rules::DRIVEN_WORDS },
+            "paused": { "type": "flag" },
+            "gives": { "type": "choice", "of": deciding::rules::GIVES_WORDS },
+            "gives_to": { "type": "list" },
             "finish": { "type": "list" },
             "later": { "type": "list" },
             "lasts": { "type": "text" },

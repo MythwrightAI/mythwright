@@ -147,6 +147,37 @@ the simulation, stopped at each point and restarted.
 - Choosing and queueing are one thing under `Agents::choosing`. Anything
   new that gives work to whichever agent is free holds it from choosing to
   `enqueue_chosen`; `enqueue` takes it itself.
+- **A card a rule takes is given to its agent before its round asks
+  anybody** (`agent.assign`, `crates/agents/src/assign.rs`, called by `go`
+  of `std/working` 20 for every round it begins): who is a block,
+  `deciding::rules::chosen` (the card's agent, else the agent its
+  conversation was held with, else as the row's `gives` says, with cases),
+  and the card's assignee is written as the step's, worded
+  `assigned it to <agent> · by the rule for <Column>` (`worded.assignee`),
+  so its history says it as the bot's. The round is then asked of that
+  agent by name (`agent` of the round) where the rule could give it to it
+  (`meant`: of the role, or named by a line of `gives_to`); otherwise the
+  turn goes as before. Who is chosen is chosen under `Agents::choosing`, and
+  a card given counts as in its agent's hand until that agent is given a
+  turn on it (`promised`, cleared in `enqueue_chosen`, or after two
+  minutes), so two cards taken at once go to two free agents. Something
+  new that gives a card to an agent for a rule calls the same action.
+- **Whether a rule takes a card now** is `deciding::rules::takes`
+  (`rules.takes`): not while it is `paused`, not where its cards are moved
+  on by hand (`driven`), not one given to a person, not one given to
+  nobody where `gives: person`. Asked in `begun` before the card asks for a
+  place and again in `go` as the place is given (the rule may have been
+  paused meanwhile); a card not taken gives its place back and says why
+  (`pool.waiting`). What lets it go is looked for: a row whose `paused`,
+  `driven` or `gives` changed has the stage look at its column again, and a
+  person's change of a card's assignee in the column has it due again
+  (`assigned`). Where `driven` is not the bot, a card a person moves from the
+  column into `doing` is the stage's (`by_hand` in `back`: `taken`, and
+  `again: [hand, <note>]`, which `work.turn` takes as a new round). A
+  person's change of the assignee of a card in hand (`regiven`) stops its
+  round as `away` does (`again: [given, …]`, or `[left, …]` for a person),
+  and `work.ended` answers `given` for that round, so `go` gives its place
+  back and asks its turn again, for the new agent.
 - What comes of work is counted, never scored: a turn's measurement says
   what the agent chose (`decision`), a stage what it came to
   (`review.verdict`).

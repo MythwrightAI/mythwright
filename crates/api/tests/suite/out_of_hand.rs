@@ -41,7 +41,7 @@ async fn turns_ended(rig: &Rig, from: u64) -> (usize, usize) {
 /// The stage's run that asked for the card's round is over.
 async fn round_over(rig: &Rig, after: u64) {
     rig.event("run.finished", move |event| {
-        event.seq > after && event.data["blueprint"] == "std/working@19" && event.data["flow"] == "on.go"
+        event.seq > after && event.data["blueprint"] == "std/working@20" && event.data["flow"] == "on.go"
     })
     .await;
 }

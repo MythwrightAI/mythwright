@@ -351,6 +351,11 @@ the bot, or the client's channel views. How agents behave in channels is in
   `Board::add_through`), by the bot's current name, never as whoever applied
   it, who stays the event's actor and `by`. The blueprint is shown after the
   line (` · via std/lane-round`: `viaOf` in `ui/src/journey.ts`).
+- A card a board's rule gives an agent is said as the bot's too, in the
+  words the step hands the board (`worded.assignee` of `board.item.updated`:
+  `assigned it to shop-worker-1 · by the rule for Ready`, from
+  `deciding::rules::assigned_words`). A board's rules are said with the
+  bot's current name (`agents::rules`, `GET /api/board/{project}/rules`).
 - Wording is `kernel::worded` (`as_called`), applied when a line is written
   and when read (`Collections::history`); the client uses the name it read
   (`saidNow`, `whoNow`, `addedBy`).

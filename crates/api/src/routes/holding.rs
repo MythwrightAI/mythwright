@@ -23,7 +23,18 @@ use crate::http::ApiResult;
 use crate::state::{App, Auth};
 
 pub fn routes() -> Router<App> {
-    Router::new().route("/board/{project}/holding", get(holding))
+    Router::new().route("/board/{project}/holding", get(holding)).route("/board/{project}/rules", get(rules))
+}
+
+/// The board's rules, column by column, in sentences with the bot's name
+/// (`agents::rules`): what the column menu and `mw board rules` say.
+async fn rules(
+    State(app): State<App>,
+    Auth(who): Auth,
+    Path(project): Path<String>,
+) -> ApiResult<Json<Value>> {
+    who.require("board:read")?;
+    Ok(Json(app.agents.rules(&project, &who).await?))
 }
 
 /// What is done for a card that is no agent's turn: the behaviour that

@@ -474,3 +474,49 @@ is part of and its parts, with how many of them are in the board's last
 column (\"1 of 2 done\")."
     )
 }
+
+/// `help rules`: what the factory's bot does with the cards of a column,
+/// and how each rule is changed.
+pub fn rules() -> String {
+    let cli = brand::CLI;
+    format!(
+        "{cli} board rules <project>
+
+A board's columns are worked by the factory's bot, by rules: when a worker
+is free, the bot moves the next card from Ready to Doing and gives it to a
+worker; when a card comes to Review, it asks the reviewers to look it over.
+`board rules` says each column's rules in sentences, with the bot's name,
+and what a rule that moves cards into a column says there (Doing: the bot
+brings cards here from Ready, so many at work, so many free). The client's
+menu at the head of each column says the same.
+
+A rule is a row of the project's `stages`, and is changed there, a cell at
+a time ({cli} record list <project> stages, then {cli} record set <row>
+<cell>=<value>):
+
+  driven     who moves the column's cards on: `bot` (the usual); `person`,
+             whoever moves a card by hand, after which the bot gives it to an
+             agent and it is worked as one the bot took; or an agent, by its
+             name, which moves them itself the same way
+  paused     `true`: the bot takes no card from the column until it is
+             `false` again; what is in hand goes on
+  gives      who a card the bot takes is given to: `role` (the usual), the
+             first free agent of the row's role, as its `picks` orders them;
+             `labels`, as `gives_to` says by the card's labels or kind, else
+             as `role`; `members`, an agent on the card's Members of no other
+             role there, else as `role`; `least`, the one of the role given
+             least so far; `person`, nobody: a card waits until a person
+             gives it to an agent
+  gives_to   with `gives = labels`, a list of lines, each what a card fits and
+             whom: `ui=shop-worker-2`, `kind:bug=role:fixer`
+
+The bot sets the card's assignee to the agent it gives it to, and its history
+says so as the bot's (`assigned it to shop-worker-1 · by the rule for Ready`);
+the agent is given its turn on the card, and one the factory does not start
+is told in its inbox. A card already given to an agent goes to that agent; one
+given to a person is theirs, and the bot leaves it where it is (the column
+says how many are held for people). Given to another agent by hand while its
+agent is at it, its turn is stopped, as moving it away stops it
+(`moved_away`), and it is taken up by the new one."
+    )
+}

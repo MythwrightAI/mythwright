@@ -23,6 +23,7 @@ mod actions;
 pub mod allowed;
 pub mod apart;
 mod asked;
+mod assign;
 pub mod assigned;
 mod builtin;
 pub mod carded;
@@ -61,6 +62,7 @@ mod remembered;
 pub mod removed;
 pub mod repository;
 pub mod rule;
+mod rules;
 mod schema;
 pub mod shown;
 pub mod signins;
@@ -354,6 +356,9 @@ struct Inner {
     /// Held from choosing who work goes to until it is in their queue, so
     /// that two choices made together do not both find the same agent free.
     choosing: tokio::sync::Mutex<()>,
+    /// Cards a board's rule gave an agent that has no turn on them yet,
+    /// each with whom and when (`assign`).
+    promised: Mutex<HashMap<String, (String, i64)>>,
     /// What is being asked of git for places, and whether more may be:
     /// the actions of `places`, which are added with these.
     places: places::Places,
@@ -478,6 +483,7 @@ impl Agents {
                 given: Mutex::new(given),
                 filed,
                 choosing: tokio::sync::Mutex::default(),
+                promised: Mutex::default(),
                 places: places::Places::new(hosting.clone()),
                 tasks: Mutex::default(),
             }),
@@ -760,6 +766,7 @@ impl Agents {
     /// language for editors lists the actions in the order they are added.
     pub fn register(&self, registry: &mut Registry) {
         actions::register(registry, self);
+        assign::register(registry, self);
         letgo::register(registry, self);
         lead::register(registry, self);
         places::register(registry, &self.inner.places);

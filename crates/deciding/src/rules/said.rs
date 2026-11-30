@@ -161,6 +161,11 @@ pub struct RuleSaid {
     pub driven: String,
     pub paused: bool,
     pub gives: String,
+    /// Whether it takes cards from its column, and so may be paused,
+    /// moved on by hand and give its cards: where cards are worked. A
+    /// rule that reviews, plans or begins something for each card that
+    /// comes reads none of the three.
+    pub takes: bool,
     /// What is wrong with how it says who gets a card, where something is.
     pub wrong: Option<String>,
 }
@@ -315,8 +320,9 @@ fn rule_said(board: &BoardRules, rule: &Ruled, bot: &str) -> RuleSaid {
         }),
         other => format!("When a card comes to {here}, {bot} starts {other} for it{}.", on_pass("it")),
     };
+    let takes = rule.does == "work";
     let mut state = None;
-    if rule.paused {
+    if rule.paused && takes {
         state = Some(format!("Paused: {bot} takes no card from {here} until the rule is resumed."));
     } else if has.count == 0 && driver == Driver::Bot {
         state = Some(format!("Nobody is in the {} role, so cards wait here for a person.", rule.role));
@@ -328,7 +334,8 @@ fn rule_said(board: &BoardRules, rule: &Ruled, bot: &str) -> RuleSaid {
         state,
         waits: waits(board, rule),
         driven: driver.word(),
-        paused: rule.paused,
+        paused: rule.paused && takes,
+        takes,
         gives: gives_word(&rule.gives).unwrap_or("role").to_string(),
         wrong,
     }

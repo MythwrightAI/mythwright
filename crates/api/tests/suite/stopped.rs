@@ -254,7 +254,7 @@ async fn an_agent_stopped_under_a_card_in_hand_leaves_the_card_for_a_person_and_
         rig.call(Method::DELETE, &format!("/api/agents/{WORKER}"), Some(&rig.token), None).await;
     assert_eq!(status, StatusCode::OK, "{answer}");
     // The stage's run for the card takes that in, and the fleet says it.
-    for (of, flow) in [("std/working@19", "on.go"), ("std/fleet@35", "on.let_be")] {
+    for (of, flow) in [("std/working@20", "on.go"), ("std/fleet@35", "on.let_be")] {
         rig.event("run.finished", move |event| {
             event.seq > from && event.data["blueprint"] == of && event.data["flow"] == flow
         })

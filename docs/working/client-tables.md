@@ -68,6 +68,21 @@ document comment panel. General client rules are in `client.md`; the side panel 
   opens its form. At the menu's foot is a line to add one row of each listed table about the
   column, for whoever may write records and holds what the table takes (`ColumnAsked`, drawn
   once in the frame).
+- **A board's columns have one button each, always there** (`ColumnMenu` in
+  `views/columnmenu.tsx`, in place of the mark there), opening one menu: **Rules**, what the
+  daemon says the bot does with the column's cards (`GET /api/board/{project}/rules`, read
+  once and again after a card, an agent's turn or a fleet row changes, `useRules`; each a
+  sentence beside the bot's face, with Pause or Resume and Change this rule for whoever may
+  write the stages, and Add a rule for the column), what a rule that brings cards to the
+  column says, and the other tables' rows about it as above; **Filter** (label, kind,
+  assignee, part of, each a menu of its own of switches, and words), and **Sort** (as placed,
+  newest, priority, due). Filter and sort are the column's `lane`, kept with the board's view
+  (`lanes` of the view, `ui/src/lanes.ts`, `typed::views::Lane`), saved as any change to the
+  view is. The button has the dot while a rule of the column is paused or the column is held
+  to some (`marked` in `ui/src/rules.ts`); the count then says `3 of 12`, with a press that
+  shows them all; under the head, cut where there is no room, is what the rules say of it
+  (`head`). It opens on a press, the menu key or Shift+F10, and a long press, as a view's tab
+  does (`opensMenu`, `LONG_PRESS`). The client words none of the rules itself.
 - The client knows no stage, agent or segment for this and reads no table by name: something new
   that goes with a table declares `beside`. One exception: a fleet declared by an older version
   declares neither word, so Send back finds the rows that say where a card goes by what sits
