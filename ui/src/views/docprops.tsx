@@ -1,45 +1,66 @@
 // A document's properties, at the top of its page as Notion has them: the
 // fields its library declares beyond its title, its text and where it is,
-// each with what the document's settings block says of it. The block is
-// set aside from what is written in blocks (`write/blocks.ts`), so this is
-// where it is read and changed in Write.
+// each a row of its name and its value (`docprops.ts` decides which, and
+// what each offers). One that says nothing says Empty. The block of
+// settings at the head of the file is set aside from what is written in
+// blocks (`write/blocks.ts`), so this is where it is read and changed in
+// Write.
 //
-// A relation (`record`, `records`) says what it names by what each is
-// called, opens each, and is changed by choosing from that table's records
-// by typing (`relation.tsx`); the change is written through the record, so
-// the daemon writes it into the file's block and the page reads the file
-// again. Nothing is changed while the page has changes nobody saved: the
-// file would be written under them. Other fields are said as their cells
-// say them, and are changed in the library's table.
+// Pressing a value changes it there: a yes or no is a switch, a list (tags)
+// is chosen from what the library's documents hold, with a new one typed
+// in, a choice from its options, a text or a number written in place, a
+// day picked. A relation (`record`, `records`) says what it names by what
+// each is called, opens each, and is changed by choosing from that table's
+// records by typing (`relation.tsx`). Every change is written through the
+// record, so the daemon keeps it where the library keeps the field: beside
+// the file, in the file's block, or, for Public, as the file's first line
+// (`<!-- public -->`); the page reads the file again where it changed.
+// Nothing is changed while the page has changes nobody saved, nor by a
+// reader who may not change the document, and each says why on hover.
 
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { api } from '../api.ts';
 import type { Collection } from '../api.ts';
-import { attempt, collections } from '../store.ts';
+import { closedWhy, isEmpty, keptWhere, offeredFor, propsOf } from '../docprops.ts';
+import { attempt, collections, me } from '../store.ts';
 import { RENAMING, heading, names, renames } from '../table.ts';
-import type { Named, Row } from '../table.ts';
+import type { Field, Named, Row } from '../table.ts';
 import { useEvents } from '../ui.tsx';
 import { RelationLinks, RelationPick } from './relation.tsx';
-import { Shown } from './table.tsx';
+import { Editing, Shown } from './table.tsx';
 import { rowsOf } from './within.tsx';
-
-/** The fields that are the file itself, and so no property of it. */
-const OF_THE_FILE = ['title', 'body', 'path'];
 
 export function DocProps({ project, library, record, dirty }: { project: string; library: Collection; record: string; dirty: boolean }) {
   const [row, setRow] = useState<Row | null>(null);
   const read = () => void api.record(record).then(setRow, () => setRow(null));
   useEffect(read, [record]);
   useEvents(RENAMING, (event) => renames(event, project, [library.name]) && read(), [project, library.name, record]);
-  const fields = library.fields.filter((field) => !OF_THE_FILE.includes(field.name) && !field.hidden);
+  // The library's documents, for the tags they hold already.
+  const all = rowsOf(project, library.name);
+  const fields = propsOf(library.fields);
   if (!row || fields.length === 0) return null;
+  const closed = closedWhy(me.value?.principal.scopes ?? [], library, dirty);
+  const change = async (field: Field, next: unknown) => {
+    if (JSON.stringify(next ?? null) === JSON.stringify(row.data[field.name] ?? null)) return;
+    const done = await attempt(() => api.setRecord(row.id, { [field.name]: next }));
+    if (done) {
+      setRow(done);
+      all.read();
+    }
+  };
   return (
     <div class="page doc-props-band">
     <dl class="doc-props" aria-label="Properties">
       {fields.map((field) => (
-        <div key={field.name} class="doc-prop">
-          <dt class="faint">{heading(field)}</dt>
-          <dd>{names(field) ? <Relation project={project} field={field} row={row} dirty={dirty} onChanged={setRow} /> : <Shown field={field} value={row.data[field.name]} people={[]} />}</dd>
+        <div key={field.name} class="doc-prop" data-prop={field.name}>
+          <dt class="faint" title={keptWhere(field, library)}>{heading(field)}</dt>
+          <dd>
+            {names(field) ? (
+              <Relation project={project} field={field} row={row} closed={closed} onChanged={setRow} />
+            ) : (
+              <Value field={field} value={row.data[field.name]} offered={offeredFor(field, all.rows.value ?? [])} closed={closed} onChange={(next) => void change(field, next)} />
+            )}
+          </dd>
         </div>
       ))}
     </dl>
@@ -47,8 +68,54 @@ export function DocProps({ project, library, record, dirty }: { project: string;
   );
 }
 
+/** One property's value, and what it is changed with, there: a switch for a yes or no, and the cell's editor for anything else. */
+function Value({ field, value, offered, closed, onChange }: { field: Field; value: unknown; offered: string[]; closed: string | null; onChange: (next: unknown) => void }) {
+  const [editing, setEditing] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
+  // Pressed anywhere else, it is left, and what was chosen is written, as when the caret leaves it.
+  useEffect(() => {
+    if (!editing) return;
+    const away = (event: PointerEvent) => {
+      if (box.current?.contains(event.target as Node)) return;
+      const active = document.activeElement;
+      if (active instanceof HTMLElement && box.current?.contains(active)) active.blur();
+    };
+    window.addEventListener('pointerdown', away, true);
+    return () => window.removeEventListener('pointerdown', away, true);
+  }, [editing]);
+  const name = heading(field);
+  if (field.kind === 'flag') {
+    const on = value === true;
+    return (
+      <label class={closed ? 'doc-prop-flag closed' : 'doc-prop-flag'} title={closed ?? (on ? `Turn ${name} off` : `Turn ${name} on`)}>
+        <input type="checkbox" role="switch" class="switch" aria-label={name} checked={on} disabled={closed !== null} onChange={(event) => onChange(event.currentTarget.checked)} />
+      </label>
+    );
+  }
+  if (editing && !closed) {
+    return (
+      <div class="doc-prop-pick" ref={box}>
+        <Editing
+          field={{ ...field, of: offered }}
+          value={value}
+          people={[]}
+          onDone={(next) => {
+            setEditing(false);
+            if (next !== undefined) onChange(next);
+          }}
+        />
+      </div>
+    );
+  }
+  return (
+    <button type="button" class={closed ? 'ghost doc-prop-value closed' : 'ghost doc-prop-value'} aria-label={`${name}: ${isEmpty(value) ? 'Empty' : 'change it'}`} title={closed ?? `Change ${name}`} aria-disabled={closed !== null} onClick={() => !closed && setEditing(true)}>
+      {isEmpty(value) ? <span class="doc-prop-empty">Empty</span> : <Shown field={field} value={value} people={[]} />}
+    </button>
+  );
+}
+
 /** One relation of the document: what it names, each opened from here, and the picker that changes it. */
-function Relation({ project, field, row, dirty, onChanged }: { project: string; field: Parameters<typeof RelationPick>[0]['field']; row: Row; dirty: boolean; onChanged: (row: Row) => void }) {
+function Relation({ project, field, row, closed, onChanged }: { project: string; field: Parameters<typeof RelationPick>[0]['field']; row: Row; closed: string | null; onChanged: (row: Row) => void }) {
   const of = field.of[0] ?? '';
   const held = rowsOf(project, of);
   useEffect(() => held.read(), [held]);
@@ -97,18 +164,18 @@ function Relation({ project, field, row, dirty, onChanged }: { project: string; 
       </div>
     );
   }
-  const why = dirty ? 'Save the document first: this is written into its file, under what is not saved yet.' : `Choose what of ${of} this names`;
+  const why = closed ?? `Choose what of ${of} this names`;
   return (
     <span class="doc-prop-relation">
-      <RelationLinks project={project} field={field} value={value} others={others} />
-      <button type="button" class="ghost doc-prop-change" disabled={dirty || !table} title={why} aria-label={`Change ${heading(field)}`}
+      {isEmpty(value) ? <span class="doc-prop-empty">Empty</span> : <RelationLinks project={project} field={field} value={value} others={others} />}
+      <button type="button" class="ghost doc-prop-change" disabled={closed !== null || !table} title={why} aria-label={`Change ${heading(field)}`}
         onClick={() => {
           chosen.current = value;
           picked.current = true;
           setPicking(true);
         }}
       >
-        {value === null || value === undefined || value === '' || (Array.isArray(value) && value.length === 0) ? 'Choose' : 'Change'}
+        {isEmpty(value) ? 'Choose' : 'Change'}
       </button>
     </span>
   );

@@ -45,14 +45,21 @@ export function matching(typed: string): Block[] {
   return [...starts, ...rest];
 }
 
+/** The HTML comments a file begins with, each on lines of its own, and the blank lines after them. */
+const COMMENTS = /^(?:(?:[ \t]*\r?\n)*<!--(?:(?!-->)[\s\S])*-->[ \t]*(?:\r?\n|$))+(?:[ \t]*\r?\n)*/;
+
 /**
- * A file's settings block (`---` … `---` at its very head) and the rest.
- * The block editor is given only the rest, and the head is put back as it
- * was when the document is saved.
+ * A file's head and the rest: the HTML comments it begins with (a guide's
+ * `<!-- public -->`, which its Public property says) and its settings
+ * block (`---` … `---` at its very head, or after those comments). The
+ * block editor is given only the rest, and the head is put back as it was
+ * when the document is saved.
  */
 export function splitHead(text: string): { head: string; body: string } {
-  const found = /^---\r?\n[\s\S]*?\r?\n---[ \t]*(?:\r?\n|$)/.exec(text);
-  return found ? { head: found[0], body: text.slice(found[0].length) } : { head: '', body: text };
+  const lead = COMMENTS.exec(text)?.[0] ?? '';
+  const found = /^---\r?\n[\s\S]*?\r?\n---[ \t]*(?:\r?\n|$)/.exec(text.slice(lead.length));
+  const head = lead + (found ? found[0] : '');
+  return { head, body: text.slice(head.length) };
 }
 
 /**
