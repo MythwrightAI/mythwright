@@ -8,7 +8,7 @@
 import { signal } from '@preact/signals';
 
 /** A tab of a card asked for: the card, and the tab (`@comments`, or a table's name). */
-export const tabAsked = signal<{ card: string; tab: string } | null>(null);
+export const tabAsked = signal<{ card: string; tab: string; seq?: number } | null>(null);
 
 /** The tab of a card's Comments, as its tabs keep it. */
 export const COMMENTS = '@comments';
@@ -21,4 +21,9 @@ export function answerIn(card: string): void {
 /** Shows `card`'s tab of the table `table`. */
 export function showCardTab(card: string, table: string): void {
   tabAsked.value = { card, tab: table };
+}
+
+/** Shows `card`'s Comments at the comment that is the line `seq` of its history, marked and in view. */
+export function commentIn(card: string, seq: number): void {
+  tabAsked.value = { card, tab: COMMENTS, seq };
 }

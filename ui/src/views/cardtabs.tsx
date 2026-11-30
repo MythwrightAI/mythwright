@@ -1,5 +1,6 @@
 // The tabs of a card's form, one row of them: Details, the card itself (its form, what a card that was left
-// says, what it cost); Comments, what was said on it, with the box
+// says); Process, how it is worked (its path, its review policy and asks, what it cost: `cardprocess.tsx`), which
+// its form hands in; Comments, what was said on it, with the box
 // something is said in; Members, everyone on it and what each does there
 // (`cardmembers.tsx`); History, what happened to it; and then a tab for
 // each table that sits beside the card's board and whose rows are each
@@ -45,13 +46,13 @@ export const MEMBERS_TAB = '@members';
  * asker's row is marked in its table's tab. Which tab shows is kept by the
  * tab the drawer is beside, as what is typed in the form is.
  */
-export function CardTabs({ project, card, lines, box, head, at, asking = null, may = false, reply = null, children }: { project: string; card: string; lines: HistoryLine[] | null; box?: ComponentChildren; head?: ComponentChildren; at?: number | null; asking?: Question | null; may?: boolean; reply?: Replying | null; children: ComponentChildren }) {
+export function CardTabs({ project, card, lines, box, head, at, asking = null, may = false, reply = null, next = [], children }: { project: string; card: string; lines: HistoryLine[] | null; box?: ComponentChildren; head?: ComponentChildren; at?: number | null; asking?: Question | null; may?: boolean; reply?: Replying | null; next?: MoreTab[]; children: ComponentChildren }) {
   const tables = aboutCards('board', collections.value[project] ?? []);
   const more: MoreTab[] = tables.map((table) => ({ which: table.name, label: tabOf(table), table: table.name, panel: () => <AboutCard project={project} table={table} card={card} asking={asking} /> }));
   const members = useMembersCount(card);
   const beside: MoreTab[] = [{ which: MEMBERS_TAB, label: 'Members', count: members, panel: () => <MembersPanel card={card} /> }];
   return (
-    <RecordTabs record={card} kept={`card-tab:${card}`} of="What is kept of this card" lines={lines} box={box} head={head} at={at} may={may} reply={reply} project={project} beside={beside} more={more} counted class="card-tabs">
+    <RecordTabs record={card} kept={`card-tab:${card}`} of="What is kept of this card" lines={lines} box={box} head={head} at={at} may={may} reply={reply} project={project} next={next} beside={beside} more={more} counted class="card-tabs">
       {children}
     </RecordTabs>
   );

@@ -47,6 +47,7 @@ export function CardInputs({
   self,
   review,
   focused,
+  omit = [],
   children,
 }: {
   project: string;
@@ -62,14 +63,13 @@ export function CardInputs({
   review?: CardReview | null;
   /** The title has the keyboard as the form opens: a card being added is first called something. */
   focused?: boolean;
+  /** Fields of what else its board keeps that are drawn elsewhere, and not here. */
+  omit?: string[];
   children?: ComponentChildren;
 }) {
-  const held = me.value?.principal.scopes ?? [];
   // Whom it may be given to is said as a card says it wherever it is drawn (`assigned.ts`): never by an account's id.
   const people = usePeople();
   const whoIs = (assignee: string) => assignedWords(assignedTo(assignee, agents.value, me.value ? { actor: me.value.actor, name: me.value.account?.name ?? null } : null, people), false);
-  // A field of what else the board keeps may take more than changing the card does.
-  const mayGive = (field: Field) => changes && [field.takes ?? []].flat().every((scope) => covers(held, scope));
   const first = useRef<HTMLInputElement>(null);
   // Not where the drawer is given back to its tab: that is as it was left, scrolled where it was (`drawerkept.ts`).
   // And never by scrolling: the drawer is still sliding in, and what is outside the window is not brought into it.
@@ -122,8 +122,24 @@ export function CardInputs({
           <input type="date" value={filled.due} onInput={(event) => onFill({ due: event.currentTarget.value })} />
         </label>
       )}
-      {/* What else this board keeps of a card, as its blueprint declared it. */}
-      {inFormOrder(about.extras).map((field) => (
+      {/* What else this board keeps of a card, as its blueprint declared it: but what says how it is worked, where
+          that has a tab of its own (`omit`, a card's Process). */}
+      <ExtraInputs project={project} about={about} changes={changes} filled={filled} onFill={onFill} kept={kept} self={self} review={review} fields={about.extras.filter((field) => !omit.includes(field.name))} />
+    </fieldset>
+  );
+}
+
+/**
+ * Inputs of what else a card's board keeps of it (`fields`, of `about.extras`), each as its table draws it, in the
+ * order a card's form holds them: what its form holds, and what its Process tab holds of how it is worked. A field
+ * that takes more than changing the card does is closed to whoever does not hold that.
+ */
+export function ExtraInputs({ project, about, changes, filled, onFill, kept, self, review, fields }: { project: string; about: About; changes: boolean; filled: Filled; onFill: (change: Partial<Filled>) => void; kept?: (name: string) => unknown; self?: string; review?: CardReview | null; fields: Field[] }) {
+  const held = me.value?.principal.scopes ?? [];
+  const mayGive = (field: Field) => changes && [field.takes ?? []].flat().every((scope) => covers(held, scope));
+  return (
+    <>
+      {inFormOrder(fields).map((field) => (
         <fieldset key={field.name} class="card-fields" disabled={!mayGive(field)}>
           <FieldInput
             key={field.name}
@@ -139,6 +155,6 @@ export function CardInputs({
           />
         </fieldset>
       ))}
-    </fieldset>
+    </>
   );
 }

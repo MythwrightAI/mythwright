@@ -19,8 +19,8 @@ import { useEvents } from '../ui.tsx';
 import { saidDeleted } from './trash.tsx';
 import { ago } from '../util.ts';
 import { addedBy, asker, questionOf, waitingOn } from '../journey.ts';
-import { CardCost } from './cardcost.tsx';
-import { CardReview, useReview } from './cardreview.tsx';
+import { useReview } from './cardreview.tsx';
+import { CardProcess, PROCESS, PROCESS_TAB } from './cardprocess.tsx';
 import { POLICY } from '../cardreview.ts';
 import { CardRows } from './cardrows.tsx';
 import { CardTabs } from './cardtabs.tsx';
@@ -40,8 +40,8 @@ import { CardActions } from './cardactions.tsx';
 import { useBeside } from './sits.tsx';
 import { useKept } from './returned.tsx';
 
-/** What a card holds of its own review policy, which is its own and not among what else its board keeps. */
-const ownCell = (item: Item, name: string): unknown => (POLICY.includes(name) ? (item as unknown as Record<string, unknown>)[name] : undefined);
+/** What a card holds of how it is worked (its own review policy and asks), which is its own and not among what else its board keeps. */
+const ownCell = (item: Item, name: string): unknown => (PROCESS.includes(name) ? (item as unknown as Record<string, unknown>)[name] : undefined);
 
 /** A card as a row of the table it is in. */
 export const rowOf = (item: Item): Row => ({
@@ -151,7 +151,7 @@ export function CardForm({ item, about, at, onChanged, onDone }: { item: Item; a
   const lines = useJourney(item.id);
   const added = addedBy(lines, speaker.value?.name ?? null);
   const question = useQuestion(item);
-  // What its review is under: said under the form, and in each review field it leaves empty.
+  // What its review is under: said in its Process, and in each review field it leaves empty.
   const review = useReview(item.id, item.project);
   const asked = question ? { who: lines ? asker(lines) : null, words: question } : null;
   // Whether its round left it for a person, and why: what its row keeps, said and not filled in.
@@ -235,11 +235,16 @@ export function CardForm({ item, about, at, onChanged, onDone }: { item: Item; a
     }
   };
 
+  // How it is worked, in a tab of its own: its path, its review policy and asks, what it cost (`cardprocess.tsx`).
+  const process = (
+    <CardProcess item={item} about={about} changes={changes} filled={{ title, body, labels, status, assignee, due, more }} onFill={fill} kept={(name) => item.more?.[name] ?? ownCell(item, name)} review={review} onSave={save} />
+  );
+
   return (
-    // One row of tabs: Details, which is this form; what was said on it, with the box to say more, apart from what
+    // One row of tabs: Details, which is this form; Process, how it is worked; what was said on it, with the box to say more, apart from what
     // happened to it; and a tab for each table whose rows are about a card (a card's
     // A/B tests): `cardtabs.tsx`.
-    <CardTabs project={item.project} card={item.id} lines={lines} head={<CardHere card={item.id} lines={lines} />} box={changes ? sayBox : <CardTalk id={item.id} may={false} onSaid={onChanged} />} at={at} asking={asked && lines ? questionOf(lines) : null} may={changes} reply={changes ? { record: item.id, among: 'card', onSaid: onChanged } : null}>
+    <CardTabs project={item.project} card={item.id} lines={lines} next={[{ which: PROCESS_TAB, label: 'Process', panel: () => process }]} head={<CardHere card={item.id} lines={lines} />} box={changes ? sayBox : <CardTalk id={item.id} may={false} onSaid={onChanged} />} at={at} asking={asked && lines ? questionOf(lines) : null} may={changes} reply={changes ? { record: item.id, among: 'card', onSaid: onChanged } : null}>
     <form class="stack card-form" onSubmit={save} style={flagColumn(about.extras) ? { '--flag-column': flagColumn(about.extras) } : undefined}>
       {asked && (
         // The question is in Comments, said there by whoever asked and naming whom it was put to; it is answered
@@ -284,6 +289,7 @@ export function CardForm({ item, about, at, onChanged, onDone }: { item: Item; a
         kept={(name) => item.more?.[name] ?? ownCell(item, name)}
         self={item.id}
         review={review}
+        omit={PROCESS}
       >
         <HeldNow project={item.project} card={item.id} />
       </CardInputs>
@@ -317,9 +323,7 @@ export function CardForm({ item, about, at, onChanged, onDone }: { item: Item; a
         </button>
       </div>
       )}
-      <CardReview laid={review} />
       <CardRows project={item.project} card={item.id} />
-      <CardCost id={item.id} />
     </form>
     </CardTabs>
   );
