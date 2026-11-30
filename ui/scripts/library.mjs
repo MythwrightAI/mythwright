@@ -428,7 +428,7 @@ try {
   const offered = async () => (await ways.allInnerTexts()).map((one) => one.trim()).join();
   const chosen = async () => (await page.getByRole('dialog', { name: 'Layout' }).getByRole('radio', { checked: true }).innerText()).trim();
   const asList = await offered();
-  expect(`a library's own look to be its list, got ${await chosen()} of ${asList}`, (await chosen()) === 'List' && asList === 'Table,List,Gallery,Calendar');
+  expect(`a library's own look to be its list, got ${await chosen()} of ${asList}`, (await chosen()) === 'List' && asList === 'Table,List,Gallery,Calendar,Study');
   await ways.filter({ hasText: 'Table' }).click();
   await page.locator('.grid thead th').first().waitFor();
   expect(`the layouts to be offered in the order they were once another is chosen, got ${await offered()} with ${await chosen()} chosen`, (await offered()) === asList && (await chosen()) === 'Table');

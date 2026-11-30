@@ -268,7 +268,7 @@ try {
     await page.screenshot({ path: `${out}/models-viewer.png` });
     await page.keyboard.press('ArrowRight');
     await viewer.getByText('2 of 7').waitFor();
-    await viewer.getByText('bracket.stl').waitFor();
+    await viewer.getByText('bracket.stl', { exact: true }).waitFor();
     await viewer.getByText(EXPECTED['bracket.stl']).waitFor({ timeout: 30000 });
   }
   await page.keyboard.press('Escape');
