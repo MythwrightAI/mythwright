@@ -356,16 +356,23 @@ function drawnOf(spans: Span[], own: string | null, record: string | null, noted
 }
 
 /**
- * What folds and unfolds a branch of a tree: a chevron that points at
- * the name while what is under it is folded away (▸), and down while it
- * is shown (▾), as Notion's does. It is turned, not drawn again, so the
- * one drawing stands in the square the tree's lines run to (`.tree` in
- * the styles).
+ * What folds and unfolds a branch of a tree: a small box with a plus in
+ * it while what is under it is folded away, and a minus while it is
+ * shown; or, for whoever chose chevrons in Settings (`folds` of their
+ * appearance, worn as `data-folds` on the page), a chevron that points at
+ * the name while folded (▸) and down while shown (▾), as Notion's does.
+ * Both are drawn and the page's mark says which shows (`style.css`), so
+ * nothing is drawn again as the choice changes. Either stands in the
+ * square the tree's lines run to (`.tree` in the styles).
  */
 export function Twist({ open }: { open: boolean }) {
   return (
     <span class={classes('twist', open && 'open')} aria-hidden="true">
-      <svg viewBox="0 0 16 16">
+      <svg class="twist-box" viewBox="0 0 11 11">
+        <rect x="0.5" y="0.5" width="10" height="10" rx="1.5" />
+        <path d={open ? 'M3 5.5h5' : 'M3 5.5h5M5.5 3v5'} />
+      </svg>
+      <svg class="twist-chevron" viewBox="0 0 16 16">
         <path d="M6.2 3.6L10.6 8l-4.4 4.4" />
       </svg>
     </span>

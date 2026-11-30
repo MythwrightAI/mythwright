@@ -76,6 +76,15 @@ fn a_setting_kept_before_the_typeface_was_a_word_of_it_reads_sans() {
     assert_eq!((serif.text.as_str(), serif.typeface.as_str()), ("usual", "serif"));
 }
 
+#[test]
+fn a_setting_kept_before_folds_were_a_word_of_it_folds_by_boxes() {
+    let before = json!({ "text": "larger", "width": "wide", "colour": "dark", "contents": "hidden", "typeface": "serif" });
+    let kept: people::appearance::Setting = serde_json::from_value(before).unwrap();
+    assert_eq!((kept.typeface.as_str(), kept.folds.as_str()), ("serif", "boxes"));
+    let chevrons = checked(&json!({ "folds": "chevrons" })).unwrap();
+    assert_eq!((chevrons.text.as_str(), chevrons.folds.as_str()), ("usual", "chevrons"));
+}
+
 #[tokio::test]
 async fn a_setting_is_its_owners_said_to_them_alone_and_kept_whole() {
     let rig = Rig::new().await;
@@ -103,7 +112,14 @@ async fn a_setting_is_its_owners_said_to_them_alone_and_kept_whole() {
     assert_eq!(said.len(), 2, "each change said once, and nothing that came to what was kept");
     assert_eq!(
         said[0].data["appearance"],
-        json!({ "text": "usual", "width": "wide", "colour": "automatic", "contents": "shown", "typeface": "sans" })
+        json!({
+            "text": "usual",
+            "width": "wide",
+            "colour": "automatic",
+            "contents": "shown",
+            "typeface": "sans",
+            "folds": "boxes"
+        })
     );
     let told = |who: &Principal| said.iter().filter(|event| rig.journal.may_tell(who, event)).count();
     assert_eq!((told(&grace), told(&ada)), (2, 0));

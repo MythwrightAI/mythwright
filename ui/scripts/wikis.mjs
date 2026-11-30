@@ -135,7 +135,7 @@ try {
       if (one.matches('.topic-line')) {
         let depth = 0;
         for (let at = one.parentElement.closest('.tree'); at && nav.contains(at); at = at.parentElement.closest('.tree')) depth += 1;
-        const twist = one.querySelector(':scope > .nav-row > .nav-twist');
+        const twist = one.querySelector(':scope > .nav-row > button.nav-twist');
         const mark = twist ? (twist.getAttribute('aria-expanded') === 'true' ? '▾' : '▸') : '·';
         const item = one.querySelector(':scope > :is(.nav-row, .nav-line) > .nav-item');
         const input = item.querySelector('input');
@@ -168,7 +168,7 @@ try {
   const menuOf = async (nav, title, line) => {
     const row = lineOf(nav, title);
     await row.locator(':scope > :is(.nav-row, .nav-line) .nav-item').first().hover();
-    await row.locator(':scope > :is(.nav-row, .nav-line) > .row-more').first().click();
+    await row.locator(':scope > :is(.nav-row, .nav-line) > .nav-acts > .row-more').first().click();
     const menu = nav.page().getByRole('menu');
     await menu.waitFor();
     if (line) await menu.getByRole('menuitem', { name: line, exact: true }).click();
@@ -177,7 +177,7 @@ try {
   const plusOf = async (nav, title) => {
     const row = lineOf(nav, title);
     await row.locator(':scope > :is(.nav-row, .nav-line) .nav-item').first().hover();
-    await row.locator(':scope > :is(.nav-row, .nav-line) > .wiki-add').click();
+    await row.locator(':scope > :is(.nav-row, .nav-line) > .nav-acts > .wiki-add').click();
   };
   const field = panel.getByRole('textbox', { name: 'Page title', exact: true });
   const written = async (title) => {
@@ -384,7 +384,7 @@ try {
   expect('the `+` and the menu drawn under a finger', await small.locator('.topic-line .wiki-add').first().evaluate((one) => getComputedStyle(one).opacity === '1'));
   await laid(phone, "at a phone's width, touched");
   await phone.screenshot({ path: `${out}/wikis-08-phone.png` });
-  await lineOf(small, 'Handbook').locator(':scope > .nav-row > .wiki-add').tap();
+  await lineOf(small, 'Handbook').locator(':scope > .nav-row > .nav-acts > .wiki-add').tap();
   const smallField = small.getByRole('textbox', { name: 'Page title', exact: true });
   await smallField.waitFor();
   await phone.waitForFunction(() => document.activeElement?.matches('.wiki-title-field'));

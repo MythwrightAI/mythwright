@@ -52,6 +52,7 @@ import { signs } from './signs.tsx';
 import { NothingFound, PanelSeek, typedIn } from './panelseek.tsx';
 import { linesFound } from '../panelsought.ts';
 import { addressesIn, shortOf } from '../linked.ts';
+import { RowActs } from './rowacts.tsx';
 
 /**
  * The inbox's place on the rail: how many wait, and, pressed, the box in
@@ -184,9 +185,11 @@ function Row({ line }: { line: Line }) {
           <span class="inbox-words">{words}</span>
         </div>
       )}
-      <button class="ghost icon inbox-away" aria-label={`Put away: ${fromOf(line)}, ${words}`} title="Put away" onClick={() => void attempt(() => inbox.away(line.id))}>
-        {signs.cross()}
-      </button>
+      <RowActs class="inbox-acts">
+        <button class="ghost icon inbox-away" aria-label={`Put away: ${fromOf(line)}, ${words}`} title="Put away" onClick={() => void attempt(() => inbox.away(line.id))}>
+          {signs.cross()}
+        </button>
+      </RowActs>
     </div>
   );
 }

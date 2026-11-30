@@ -124,7 +124,9 @@ try {
     expect(`${what}: nothing over anything else or outside its place, got ${found.wrong.join('; ')}`, found.wrong.length === 0);
     expect(`${what}: nothing to scroll sideways, got ${found.sideways}px of the page and ${found.within}px of itself`, found.sideways <= 0 && found.within <= 0);
   };
-  const LINE = '.inbox-from, .inbox-when, .inbox-words, .inbox-away';
+  // Its × is not among them: pointed at, it lies over the end of the line's first row on a fade, as every row's buttons do
+  // (`rowacts.css`, checked by rowacts.mjs); under a finger it is in its own room, and is among them there.
+  const LINE = '.inbox-from, .inbox-when, .inbox-words';
   const PAGE = '.inbox-page-title, .inbox-state, .inbox-page-from, .inbox-page-when, .inbox-page-times, .inbox-page-words, .inbox-page-label, .inbox-page-opens, .inbox-card-open, .inbox-card-field, .inbox-page-acts button';
   const laidOut = async (on, what) => {
     for (const one of await boxOf(on).locator('.inbox-line').all()) await apart(one, LINE, `a line of the box ${what}`);
@@ -223,7 +225,7 @@ try {
   await phone.locator('.rail').getByRole('button', { name: 'Inbox', exact: true }).tap();
   const small = line(boxOf(phone), WAITS);
   await small.waitFor();
-  await apart(small, LINE, 'a line of the box on a phone');
+  await apart(small, `${LINE}, .inbox-away`, 'a line of the box on a phone');
   await small.locator('.inbox-press').tap({ position: { x: 24, y: 10 } });
   const onPhone = await pageOf(phone, WAITS);
   await apart(onPhone, PAGE, 'the page of a line on a phone');

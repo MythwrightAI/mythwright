@@ -123,8 +123,9 @@ try {
   const field = november.getByLabel('What the new week is called');
   await field.waitFor();
   const plus = await november.getByRole('button', { name: 'New week in November 2026', exact: true }).boundingBox();
-  const named = await november.locator(':scope > .nav-row > .nav-item').boundingBox();
-  expect('the `+` at the end of the month\'s line, after its name', plus.x >= named.x + named.width - 1 && plus.x + plus.width <= side.x + side.width + 1);
+  const line = await november.locator(':scope > .nav-row').boundingBox();
+  // It keeps no room after the name: it lies over the line's end, on a fade (`rowacts.css`, checked by rowacts.mjs).
+  expect('the `+` at the end of the month\'s line', plus.x + plus.width <= line.x + line.width + 0.5 && plus.x + plus.width >= line.x + line.width - 8 && plus.x + plus.width <= side.x + side.width + 1);
   await field.fill('Week 49');
   await field.press('Enter');
   await row('Week 49').waitFor();

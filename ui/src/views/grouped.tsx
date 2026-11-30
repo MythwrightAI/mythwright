@@ -23,6 +23,7 @@
 import { computed, effect, signal } from '@preact/signals';
 import type { ComponentChildren } from 'preact';
 import { useEffect, useState } from 'preact/hooks';
+import { RowActs } from './rowacts.tsx';
 import { api, ApiError } from '../api.ts';
 import type { Channel } from '../api.ts';
 import { arrangedOf, LONGEST, madeSaid, pinned, placed, renamed, withGroup, withoutGroup } from '../channelgroups.ts';
@@ -467,7 +468,7 @@ export function GroupedChannels(props: { row: (channel: Channel, more: Component
             <span class="truncate">{name}</span>
             {!open && waiting ? <span class="count">{waiting}</span> : null}
           </button>
-          {more}
+          {more && <RowActs>{more}</RowActs>}
         </div>
         {open && (
           <div class="tree">

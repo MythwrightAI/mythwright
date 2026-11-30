@@ -261,10 +261,15 @@ checks in `client-checks.md`.
   shrinking when the panel is dragged narrow (`--mark-in`, `--tree-in`, from `--side-width` on
   `.sidebar`). So what is under a heading is `.nav > .tree > …`; a check finds a project by `:scope
   > .tree > [data-project]`. Something new that folds draws its mark where the others do.
-  `joined.mjs` checks it. A fold's arrow is `Twist` (`ui/src/ui.tsx`): a chevron in a square of 14
-  pixels, pointing at the name while folded and turned down while unfolded, as Notion's; every
-  tree of the panels draws it. A wiki's page that holds pages draws its icon in that square and the
-  chevron over it while its row is pointed at (`inbox.md`, *A page's icon*).
+  `joined.mjs` checks it. A fold's mark is `Twist` (`ui/src/ui.tsx`), in a square of 14 pixels that
+  the tree's lines run to: by default a box with a plus while folded and a minus while unfolded
+  (the owner, 2026-11-30: boxes are the usual, chevrons a person's choice); where the reader chose
+  chevrons in Settings (*Tree folds*, `folds` of their appearance, worn as `data-folds` on the page
+  and before anything is drawn by `index.html`), a chevron pointing at the name while folded and
+  turned down while unfolded, as Notion's. Both are drawn and the page's mark says which shows, so
+  nothing is drawn again as the choice changes; every tree of the panels draws it. A wiki's page
+  draws its box, then its icon; with chevrons, a page that holds pages draws its icon in that
+  square and the chevron over it while its row is pointed at (`inbox.md`, *A page's icon*).
 
 ## A line's toggle and mark
 
@@ -488,7 +493,24 @@ checks in `client-checks.md`.
 ## Rows and heads of the side panel
 
 - A row is as wide as the panel: its name shrinks (`.nav-row .nav-item` in `style.css`), and what
-  follows the name (not-trusted mark, row menu) stays whole inside the row.
+  follows the name inside it (not-trusted mark, a count, how something stands) stays whole inside
+  the row.
+- **A row's buttons keep no room** (`RowActs` in `views/rowacts.tsx`, `rowacts.css`), as Notion's
+  sidebar: its ⋯ and +, or an inbox line's ×, are in one `.nav-acts` at its end, so at rest the
+  name runs as far as the panel's width allows. Pointed at, with the keyboard on it
+  (`:focus-visible`, so a name pressed by the pointer shows nothing once the pointer leaves), or
+  with one of its buttons holding the keyboard (as the ⋯ does while its menu is open), the buttons
+  show over the name's end on a fade: `--fade` (28px) of gradient, then solid under the buttons.
+  The fade is the row's ground as drawn (`--row-ground`: nothing, pointed at, chosen) laid over
+  the panel's (`--panel-ground`), since a chosen row's colour lets the panel through; it lets every
+  press through to the name, and only its buttons are pressed. What stands at the row's end (an
+  unread count, how something stands, whose a recent thing is) is under the buttons while they
+  show: they take its place, and it is back as the pointer leaves. An inbox line's × stands over
+  the end of its first row. Under a finger (`hover: none`) they are in the row's own room and
+  always shown, as before. Every panel's rows draw their buttons in one (`Line`, `Fold`, a
+  channel's and a group's rows, Pinned and Recents, a wiki's pages, the inbox); something new with
+  buttons at a row's end does too. A check finds a row's button by `:scope > .nav-acts >
+  .row-more`. `rowacts.mjs` checks it by boxes.
 - A panel's head shows what the panel is (Channels, Topics, Resources, Inbox, Search, Extensions), whole at
   the usual width beside every head button; dragged narrow, the title and the search button's words
   give way before anything pressable leaves the panel. Head buttons are one group at its right

@@ -200,7 +200,8 @@ try {
     const told = JSON.stringify(got);
     expect(`what says a project is not trusted to say so whole ${where}: ${told}`, got.says === 'not trusted' && !got.cut && got.mark.width > 20);
     expect(`it to be inside its row and the panel ${where}: ${told}`, got.mark.right <= got.row.right + 0.5 && got.row.right <= got.panel.right + 0.5 && got.mark.left >= got.name.right - 0.5);
-    expect(`the row's menu to be inside the row ${where}: ${told}`, !got.more || (got.more.right <= got.row.right + 0.5 && got.more.left >= got.mark.right - 0.5));
+    // The row's menu keeps no room: shown, it lies over the row's end on a fade (`rowacts.css`, checked by rowacts.mjs).
+    expect(`the row's menu to be inside the row ${where}: ${told}`, !got.more || (got.more.right <= got.row.right + 0.5 && got.more.left >= got.row.left - 0.5));
     expect(`the long name to be what gives way ${where}: ${told}`, got.gaveWay && got.name.width > 20);
   };
 

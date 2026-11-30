@@ -20,6 +20,7 @@ import { Twist } from '../ui.tsx';
 import { classes } from '../util.ts';
 import { useDropping } from './bringing.tsx';
 import { signs } from './signs.tsx';
+import { RowActs } from './rowacts.tsx';
 
 /**
  * Something in a tree that folds: an arrow, a name, and what is
@@ -78,7 +79,7 @@ export function Fold(props: {
             {hint}
             {!open && props.count ? <span class="count">{props.count}</span> : null}
           </button>
-          {props.more}
+          {props.more && <RowActs>{props.more}</RowActs>}
         </div>
         {under}
       </div>
@@ -99,7 +100,7 @@ export function Fold(props: {
       {props.more ? (
         <div class="nav-line">
           {line}
-          {props.more}
+          <RowActs>{props.more}</RowActs>
         </div>
       ) : (
         line
@@ -221,7 +222,7 @@ export function Line(props: {
           {props.hint ? <span class={classes('nav-hint', props.tone && `tone-${props.tone}`)}>{props.hint}</span> : null}
           {!open && props.count ? <span class="count">{props.count}</span> : null}
         </button>
-        {props.more}
+        {props.more && <RowActs>{props.more}</RowActs>}
       </div>
       {open && (
         <div {...props.under} class="tree">

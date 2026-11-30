@@ -28,6 +28,6 @@
 .doc-prop-flag { display: inline-flex; align-items: center; min-height: calc(26px * var(--tall)); }
 .doc-prop-flag.closed { opacity: 0.6; }
 
-/* The side panel's tree of tables that name each other (`views/relatedtree.tsx`): a line's `+` takes room only while
-   the line is pointed at or has the keyboard, so a deep line keeps its name. */
-.related-tree .nav-row:not(:hover, :focus-within) > .wiki-add { display: none; }
+/* The side panel's tree of tables that name each other (`views/relatedtree.tsx`): a line's `+` is there only while
+   the line is pointed at or has the keyboard, over its name's end as every row's buttons are (`rowacts.css`). */
+.related-tree .nav-row:not(:hover, :focus-within) > .nav-acts > .wiki-add { display: none; }

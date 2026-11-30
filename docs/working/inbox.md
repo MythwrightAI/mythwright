@@ -330,12 +330,24 @@ member views. Channels themselves are in `docs/working/channels.md`.
   whoever may change it a button that opens `IconPicker` with `emoji`
   (Emoji and Icons tabs, `ui/src/emoji.ts`, a box, Remove); with none, Add
   icon in room kept above the title, shown where the head is pointed at
-  (always under a finger). A page that holds pages shows its icon in its
-  fold's square (`.page-fold-mark`), which turns into the chevron while its
-  row is pointed at or its arrow has the keys, as Notion's does, rather
-  than a chevron beside it: the tree's lines run to one square at every
-  depth (`joined.mjs`), and nothing moves. Under a finger the chevron is
-  always what is there. Checked by `ui/scripts/pageicons.mjs`.
+  (always under a finger). In the tree a page's line is drawn as a line of
+  a project's tree is (`marked`, *A line's toggle and mark* in
+  `client-panels.md`): the box that folds it where it holds pages (a plus,
+  a minus while unfolded), its room where it holds none, then its icon,
+  then its title; the icon is never swapped for anything (the owner,
+  2026-11-30). For whoever may change the page the icon is a button of its
+  own (`TreeIcon`, `views/treeicon.tsx`, `Change the icon of <page>`) that
+  opens the same picker under it; the title still opens the page, the box
+  still folds it, and a carry begins only on the title. For anybody else
+  the icon is part of the title's button. Where its reader chose chevrons
+  (*Tree folds*, `folds` of their appearance, `client.md`), a page that
+  holds pages shows its icon in its fold's square instead
+  (`.page-fold-mark`), which turns into the chevron while its row is
+  pointed at or its arrow has the keys, as Notion's does, and a page that
+  holds none its icon where a line's mark is; under a finger the chevron
+  is always what is there. The tree's lines run to one square at every
+  depth either way (`joined.mjs`), and nothing moves. Checked by
+  `ui/scripts/pageicons.mjs`.
 - **A page's cover** is two model fields of `topic` (`typed::models::TOPIC`,
   both set aside from views): `cover`, what is drawn, and `cover_position`,
   a number from 0 to 100 for how far down the picture its band shows (the

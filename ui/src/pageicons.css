@@ -9,6 +9,12 @@
 .page-icon.plain, .page-icon.drawn { color: var(--text); }
 .page-icon.drawn[data-colour] { color: var(--tag); }
 
+/* Where chevrons were chosen (`folds` of the reader's appearance, `data-folds` on the page), every fold of the side
+   panel's trees is a chevron in the box's square, turned down while what is under it is shown (`Twist` in `ui.tsx`). */
+:root[data-folds="chevrons"] .twist .twist-box { display: none; }
+:root[data-folds="chevrons"] .twist .twist-chevron { display: block; }
+.twist.open .twist-chevron { transform: rotate(90deg); }
+
 /* In a line of the Topics panel, where a page that holds none has its glyph: the icon in the glyph's square. */
 .nav-item .glyph:has(> .page-icon) { display: inline-grid; place-items: center; }
 /* A page that holds pages: its icon, which turns into the arrow that folds it while its line is pointed at or its

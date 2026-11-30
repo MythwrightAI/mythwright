@@ -179,7 +179,9 @@ try {
     expect(`${what}: nothing to scroll sideways, got ${found.sideways}px of the page and ${found.within}px of itself`, found.sideways <= 0 && found.within <= 0);
   };
   const HEAD = '.brand > span:first-child, .brand button, .inbox-says, .inbox-all';
-  const LINE = '.inbox-from, .inbox-when, .inbox-where, .inbox-words, .inbox-away';
+  // Its × is not among them: pointed at, it lies over the end of the line's first row on a fade, as every row's buttons do
+  // (`rowacts.css`, checked by rowacts.mjs); under a finger it is in its own room, and is among them there.
+  const LINE = '.inbox-from, .inbox-when, .inbox-where, .inbox-words';
   const laidOut = async (on, what) => {
     const side = on.getByRole('navigation', { name: 'Inbox' });
     await apart(side, HEAD, `the head of the box ${what}`);

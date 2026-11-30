@@ -232,10 +232,10 @@ select.narrow { width: auto; max-width: 220px; height: calc(28px * var(--tall));
 /* Its arrow stands where a line's mark does, `--mark-in` from the row's left, which is over the line its tree hangs from. */
 .nav-twist, .nav-twist:hover { flex: none; justify-content: flex-start; width: calc(var(--mark-in, 8px) * 1.25 + 16px); height: calc(27px * var(--tall)); padding: 0 0 0 var(--mark-in, 8px); border: 0; background: transparent; }
 .nav-twist:hover .twist { color: var(--text); }
-/* A chevron in a square of its own, turned down while what is under it is shown; the tree's lines stop at its edge. */
+/* A box with a plus or a minus in it, its ground the panel's so that the tree's lines stop at it; or, where chevrons were chosen (`data-folds`, `pageicons.css`), a chevron in the same square. */
 .twist { position: relative; z-index: 1; display: inline-grid; place-items: center; width: 14px; height: 14px; flex: none; color: var(--faint); }
-.twist svg { width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; transition: transform 0.12s ease; }
-.twist.open svg { transform: rotate(90deg); }
+.twist .twist-box { width: 11px; height: 11px; fill: var(--bg1); stroke: currentColor; stroke-width: 1; stroke-linecap: square; }
+.twist .twist-chevron { display: none; width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; transition: transform 0.12s ease; }
 .nav-item:hover .twist { color: var(--text); }
 .nav-item[aria-current="true"] { background: var(--accent-soft); color: var(--text); }
 .nav-item .glyph { width: 14px; text-align: center; color: var(--faint); flex: none; }
