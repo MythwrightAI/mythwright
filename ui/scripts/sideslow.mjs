@@ -280,6 +280,15 @@ try {
   await besideOf(`a board of ${CARDS} cards`, '.board > .column');
 
   // ---- beside a topic that is a long list ---------------------------------------------------------------------------
+  // Read as anybody reads it, in its reading column: whoever may write a topic has it written in place, as the editor
+  // (live editing), so the page is told whoever is signed in holds no `records:write`, as `reading.mjs` reads one.
+  await page.route('**/api/me', async (route) => {
+    const answer = await route.fetch();
+    const me = await answer.json();
+    if (!me.principal) return route.fulfill({ response: answer });
+    me.principal.scopes = me.principal.scopes.filter((scope) => !['*', 'records', 'records:write'].includes(scope)).concat(['records:read', 'channels:read', 'inbox:read', 'themes:read', 'themes:write', 'projects:read']);
+    await route.fulfill({ response: answer, json: me });
+  });
   // Read again, so that nothing the page learnt of the drag beside the board is carried to this one.
   await page.reload();
   await page.locator('.rail').waitFor();

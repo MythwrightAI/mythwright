@@ -332,18 +332,21 @@ try {
     await page.keyboard.press('Escape');
     await panel.waitFor({ state: 'detached' });
   };
-  // What the view is held to stands in chips under its row of views (`views/viewfind.tsx`); every card again is the chip taken away, saved.
+  // What the view is held to stands in chips under its row of views (`views/viewfind.tsx`). Held from the layout
+  // panel, the board everybody sees is the reader's own until saved for everyone, which the bar under the chips says
+  // (`views/drafted.tsx`); every card again is the chip taken away.
   const held = page.getByRole('group', { name: 'How this view is filtered and sorted' });
+  const bar = page.locator('.view-drafted');
   const said = async () => (await held.locator('.view-chip-said').evaluateAll((all) => all.map((one) => one.getAttribute('aria-label')))).join(' | ');
   const showAll = async () => {
     await held.getByRole('button', { name: /^Remove Label/ }).click();
-    await held.getByRole('button', { name: 'Save', exact: true }).click();
     await held.waitFor({ state: 'detached' });
   };
   const counted = async () => (await page.locator('.column-head').evaluateAll((heads) => heads.map((head) => Number(head.querySelector('.column-count')?.textContent ?? 0)))).reduce((sum, one) => sum + one, 0);
   await only('before-preview', true);
   await held.waitFor();
   expect(`the head to say what the view is held to, got "${await said()}"`, (await said()) === 'Label: before-preview');
+  expect('the bar to say only the reader sees it, with Save for everyone and Reset', (await bar.innerText()).includes('Only you see these changes') && (await bar.getByRole('button', { name: 'Save for everyone', exact: true }).count()) === 1 && (await bar.getByRole('button', { name: 'Reset', exact: true }).count()) === 1);
   expect('only the cards that hold the label to be drawn', (await page.locator('.board .card').count()) === 3 && (await page.locator('[data-card="shop-1"]').count()) === 0);
   expect(`the columns to count what is shown, got ${await counted()}`, (await counted()) === 3);
   expect('the head of the page to count them too', (await page.locator('.view-head .muted').first().innerText()).trim() === '3 of 15 cards');
@@ -354,6 +357,8 @@ try {
   await showAll();
   await page.locator('[data-card="shop-1"]').waitFor();
   expect('every card to be back', (await page.locator('.board .card').count()) === 15);
+  // Grouped and ungrouped, held and shown whole, the board is as everybody sees it again: nothing is the reader's own.
+  await bar.waitFor({ state: 'detached' });
 
   // A view held to a label is a tab of its own, and is held still when the page is read again.
   await page.getByRole('button', { name: 'Add a view' }).click();
