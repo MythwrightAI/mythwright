@@ -11,7 +11,8 @@
 // first, its face and name (conductor), what it may ask by area and what
 // it did lately, then uptime with #general, @uptime, Running and its
 // blueprint. Renamed there (foreman), its name changes on the page and
-// in what the daemon says. Pressing uptime opens its settings in the
+// in what the daemon says, and what it said as conductor is still among
+// what it did lately. Pressing uptime opens its settings in the
 // drawer, the form the channel's Running here opens. The Members line in
 // the Resources panel, unfolded, lists the people, then foreman (the
 // factory's bot) and uptime (bot · #general); pressing uptime there opens
@@ -144,6 +145,8 @@ try {
   await own.locator('.bots-own-name', { hasText: /^foreman$/ }).waitFor();
   expect('the daemon to call it foreman', (await cli('channel', 'speaker')).stdout.includes('foreman'));
   expect('the Rename… button back', await own.getByRole('button', { name: 'Rename…' }).isVisible());
+  // What it said as conductor is still among what it did lately, under its new name.
+  await own.locator('.bot-done .bot-done-line', { hasText: 'said in #general: The ledger is ready.' }).waitFor();
   await own.scrollIntoViewIfNeeded();
   await page.screenshot({ path: `${out}/bots-3-renamed.png` });
 

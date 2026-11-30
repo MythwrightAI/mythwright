@@ -400,8 +400,10 @@ the bot, or the client's channel views. How agents behave in channels is in
 
 - Its page under the Tools panel's members (`views/botdone.tsx` over
   `ui/src/botdone.ts`) lists history lines blueprint steps wrote
-  (`Collections::done_through`) and what it posted under its current name
-  (`Channels::said_by_the_bot`), newest first by day, served by
+  (`Collections::done_through`) and what it posted under each name it has
+  had, while it had it (`Channels::said_by_the_bot`; the names before are
+  kept with when each ended, `kv` `speaker`/`was`, `Speaker::said_as`, so a
+  bot later given an old name is not taken for it), newest first by day, served by
   `GET /api/system/speaker/history` (`routes/bot.rs`), filtered by what the
   caller may read. Nothing is stored for it. Checked by `botdone.rs` and
   `ui/scripts/botdone.mjs`.
