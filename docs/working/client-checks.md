@@ -320,6 +320,7 @@ part of itself; that one is not run alone.
 - `botdone.mjs`: what the factory's bot did lately, and what it may ask.
 - `inbox.mjs`: the inbox place on the rail, its lines, counts and reading.
 - `told.mjs`: what a fleet tells whoever applied it, a told line's page, links in its words.
+- `toldreport.mjs`: a card left blocked with an agent's report in Markdown, on its line's page: the box saying the words short with no marks, the page headed by the card's id and title with its state as a badge and its tab called by title and state, the bot telling what the agent said, the report's headings, bold, list, inline code and block of code drawn, what it needs in a box of its own with its heading, the card moved, given to nobody and back, answered on (a comment in its history and drawer) and opened from the page, the words a document's reading width and wider when read Wide, nothing over anything else at three widths and a phone's.
 - `viewmenu.mjs`: a view's tab's menu by the right button, Shift+F10 and a finger resting on it:
   Rename in the tab (Escape leaves it, Enter keeps it, kept after a reload), Duplicate, Copy link,
   Settings, Remove, and no Remove for a table's last view.
