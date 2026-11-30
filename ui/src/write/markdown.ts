@@ -112,7 +112,7 @@ function table(state: StateBlock, start: number, end: number, silent: boolean): 
  * written: read as an address of the web, its `@` would be taken for the
  * name of somebody signing in, and dropped.
  */
-function footnotes(md: MarkdownIt): void {
+export function footnotes(md: MarkdownIt): void {
   md.inline.ruler.before('link', 'footnote_ref', marker);
   md.block.ruler.before('reference', 'footnote_def', source, { alt: ['paragraph'] });
   md.block.ruler.before('paragraph', 'pipe_table', table, { alt: ['paragraph'] });
@@ -121,7 +121,7 @@ function footnotes(md: MarkdownIt): void {
 }
 
 // A reader of its own, made as the library makes its own, so that the library's is left as it was.
-const Reader = defaultMarkdownParser.tokenizer.constructor as typeof MarkdownIt;
+export const Reader = defaultMarkdownParser.tokenizer.constructor as typeof MarkdownIt;
 
 export const parser = new MarkdownParser(schema, new Reader('commonmark', { html: false }).use(footnotes), {
   ...defaultMarkdownParser.tokens,
