@@ -31,7 +31,7 @@ for (const dir of [data, home]) await rm(dir, { recursive: true, force: true });
 await mkdir(home, { recursive: true });
 const env = { ...process.env, HOME: home, XDG_CONFIG_HOME: join(home, 'config') };
 // The agents run on the assistant that is built in, which is no program: nothing is started for them.
-const daemon = spawn(binary, ['serve', '--data', data, '--listen', '127.0.0.1:0', '--adapter', 'builtin'], { cwd: repo, env, stdio: ['ignore', 'pipe', 'inherit'] });
+const daemon = spawn(binary, ['serve', '--workspace', 'off', '--data', data, '--listen', '127.0.0.1:0', '--adapter', 'builtin'], { cwd: repo, env, stdio: ['ignore', 'pipe', 'inherit'] });
 endsWithThis(daemon);
 const url = await saysWhere(daemon);
 const cli = (...args) => run(binary, [...args, '--url', url], { cwd: repo, env });

@@ -92,7 +92,7 @@ async function program(name, words) {
 const writer = await program('writer', ['swallow', 'held', work.at, 'worker', 'append', 'CHANGES.md', 'changed', 'say', 'I changed it.']);
 const critic = await program('critic', ['swallow', 'held', look.at, 'reviewer', 'say', 'It does what the card asks.', 'say', 'DECISION: approve']);
 
-const daemon = spawn(binary, ['serve', '--data', data, '--listen', '127.0.0.1:0', '--adapter', 'builtin', '--walls', 'off', '--command', `writer=${writer}`, '--command', `critic=${critic}`], {
+const daemon = spawn(binary, ['serve', '--workspace', 'off', '--data', data, '--listen', '127.0.0.1:0', '--adapter', 'builtin', '--walls', 'off', '--command', `writer=${writer}`, '--command', `critic=${critic}`], {
   cwd: repo,
   env,
   stdio: ['ignore', 'pipe', 'inherit'],

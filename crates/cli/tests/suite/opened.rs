@@ -35,7 +35,20 @@ async fn the_first_start_makes_the_owner_and_signs_its_command_line_in_with_noth
     daemon.until(&format!("`{} open` opens the client in your browser, signed in", brand::CLI)).await;
     assert!(daemon.run(&["whoami"]).await.ok().starts_with("Unnamed"), "the command line is the owner's");
     let spaces = daemon.run(&["workspace", "list"]).await.ok();
-    assert!(spaces.starts_with("unnamed-workspace") && spaces.contains("Unnamed workspace"), "{spaces}");
+    assert!(
+        spaces.contains("unnamed-workspace") && spaces.contains("Unnamed workspace (the usual one)"),
+        "{spaces}"
+    );
+    // And the factory's own workspace, holding the parts it runs as files and a project of the owner's own.
+    let (application, internal) =
+        (kernel::text::slug(brand::DISPLAY), kernel::text::slug(&format!("{} internal", brand::DISPLAY)));
+    assert!(spaces.contains(&format!("{application}, {internal}")), "{spaces}");
+    let parts = daemon.run(&["part"]).await.ok();
+    assert!(
+        parts.starts_with(&format!("the {} workspace: {application} holds the parts", brand::DISPLAY)),
+        "{parts}"
+    );
+    assert!(parts.contains("parts as they ship"), "{parts}");
 
     // A link to this daemon, good once.
     let link = daemon.run(&["open", "--link"]).await.ok().trim().to_string();
@@ -57,7 +70,7 @@ async fn the_first_start_makes_the_owner_and_signs_its_command_line_in_with_noth
     // The workspace made with her is called after her, by the id it was made with.
     let spaces = daemon.run(&["workspace", "list"]).await.ok();
     assert!(
-        spaces.starts_with("unnamed-workspace") && spaces.contains("Ada's workspace (the usual one)"),
+        spaces.contains("unnamed-workspace") && spaces.contains("Ada's workspace (the usual one)"),
         "{spaces}"
     );
 

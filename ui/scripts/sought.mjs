@@ -70,7 +70,7 @@ await mkdir(folders.Depot, { recursive: true });
 await writeFile(join(folders.Depot, 'notes.md'), '# Notes\n');
 await mkdir(join(folders.Bulk, 'notes'), { recursive: true });
 for (let n = 0; n < BULK; n += 1) await writeFile(join(folders.Bulk, 'notes', `item-${String(n).padStart(3, '0')}.md`), `# Item ${n}\n`);
-const daemon = spawn(binary, ['serve', '--data', data, '--listen', '127.0.0.1:0', '--adapter', 'builtin'], {
+const daemon = spawn(binary, ['serve', '--workspace', 'off', '--data', data, '--listen', '127.0.0.1:0', '--adapter', 'builtin'], {
   cwd: repo,
   stdio: ['ignore', 'pipe', 'inherit'],
 });

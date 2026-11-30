@@ -40,6 +40,7 @@ mod moved;
 mod opened;
 mod outlined;
 mod owned;
+mod parted;
 mod pathed;
 mod profiled;
 mod profiles;
@@ -260,6 +261,7 @@ async fn act(args: &Args) -> ExitCode {
         "group" | "groups" => grouped::group(&client, args).await,
         "flag" | "flags" => flagged::run(&client, args).await,
         "settings" => settled::run(&client, args).await,
+        "part" => parted::run(&client, args).await,
         other => return usage(&format!("`{other}` is not a command; `{} help` lists them", brand::CLI)),
     };
     match outcome {

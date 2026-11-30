@@ -134,7 +134,7 @@ await mkdir(home, { recursive: true });
 // nothing here reads or writes what a factory already on this machine keeps.
 const env = { ...process.env, HOME: home, XDG_CONFIG_HOME: join(home, 'config'), XDG_DATA_HOME: join(home, 'share') };
 // No walls: the stand-ins of the last part write where they are, and are no agent's real program.
-const daemon = spawn(binary, ['serve', '--data', data, '--listen', '127.0.0.1:0', '--adapter', 'builtin', '--walls', 'off'], {
+const daemon = spawn(binary, ['serve', '--workspace', 'off', '--data', data, '--listen', '127.0.0.1:0', '--adapter', 'builtin', '--walls', 'off'], {
   cwd: repo,
   env,
   stdio: ['ignore', 'pipe', 'inherit'],

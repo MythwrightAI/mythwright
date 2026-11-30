@@ -306,6 +306,9 @@ pub fn command_in(dir: &std::path::Path, url: &str, args: &[&str]) -> tokio::pro
         .env("XDG_CONFIG_HOME", dir.join("config"))
         .env("XDG_DATA_HOME", dir.join("share"))
         .env(brand::env_var("URL"), url)
+        // A factory a command starts here is the test's: given no workspace
+        // of its parts, which `parted.rs` plays, and offered none.
+        .env(brand::env_var("WORKSPACE"), "off")
         .stdin(Stdio::null());
     // How the journal gathers work is said to a suite by one word
     // (`journal::gather`), and the journal here is the daemon's: the word

@@ -86,7 +86,7 @@ agent:
 }
 
 const assistant = await stand('stand-assistant');
-const daemon = spawn(binary, ['serve', '--data', data, '--listen', '127.0.0.1:0', '--adapter', 'builtin', '--walls', 'off'], {
+const daemon = spawn(binary, ['serve', '--workspace', 'off', '--data', data, '--listen', '127.0.0.1:0', '--adapter', 'builtin', '--walls', 'off'], {
   cwd: repo,
   stdio: ['ignore', 'pipe', 'inherit'],
 });

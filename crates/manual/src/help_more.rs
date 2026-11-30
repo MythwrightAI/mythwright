@@ -573,3 +573,52 @@ agent is at it, its turn is stopped, as moving it away stops it
 (`moved_away`), and it is taken up by the new one."
     )
 }
+
+/// `help part`: the factory's own parts, as files of its application project.
+pub fn part() -> String {
+    let (cli, product) = (brand::CLI, brand::DISPLAY);
+    format!(
+        "{cli} part
+{cli} part show <path>
+{cli} part take|keep|leave|hand <path>
+{cli} part set-up|decline
+
+A new factory is given the {product} workspace: an application project whose
+folder holds every part the factory runs as a file, and an internal project
+of your own. The parts are the blueprints that ship written in JavaScript
+(`blueprints/`), the words agents are asked in (`prompts/`), the manifests of
+the packages that came with this installation (`packages/`), the client's
+themes (`themes/`) and what the blueprints that ship written in Rust are
+applied with unless told (`settings/`). A file you change there is what the
+factory runs from then on, with no restart: a blueprint is loaded as the
+factory's own, words are read from it, a package's manifest is what came (and
+`{cli} package update <name>` installs it), a theme is offered to everybody,
+a setting is what a blueprint is applied with where nothing else is said.
+A file put back as it shipped is as it ships again.
+
+What each file shipped as is kept beside the project. When {product} is
+upgraded, a file you have not changed takes the new version quietly. One you
+changed is never replaced without your word: where its new version changed
+too, a card on the application project's board shows what the new version
+changes against what you changed, and the two put together a line at a time.
+
+  {cli} part                  every part, and how it stands: as it ships, your
+                              own, waiting on a new version, left, or marked
+  {cli} part show <path>      one part, and where it waits, what the card says
+  {cli} part take <path>      the two put together written as the part; a place
+                              both changed is marked in it, and the file is
+                              read as it ships until the marks are put right
+  {cli} part keep <path>      yours, as it is
+  {cli} part leave <path>     yours, and no new version of it offered again
+  {cli} part hand <path>      the two put together, marks and all, committed,
+                              and the card put in ready for the project's fleet
+                              (given the usual fleet where it has none)
+  {cli} part set-up           a factory from before is offered the workspace
+  {cli} part decline          once; this gives it, or turns it down for good
+
+Saying what becomes of a part, and giving the workspace, take admin. A
+factory started with `{cli} up --workspace off` is given and offered nothing.
+A blueprint that may run a command or use a secret is not loaded from a file
+heard saved: load it by hand (`{cli} blueprint load`)."
+    )
+}

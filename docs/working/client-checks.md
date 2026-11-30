@@ -81,6 +81,14 @@ part of itself; that one is not run alone.
   init` does), the fleet up in its channel and on the Blueprints page with its settings and runs,
   the research example loaded from the guide, and Measurements comparing two ways of a trial (a
   behaviour of the project's own calling each way labelled).
+- `shaped.mjs`: the factory's own workspace (`shaped`): a new factory's workspace named after the
+  product offered at the side panel's foot beside the owner's, with its two projects; a prompt of
+  the application project edited in its file's source and saved, and the daemon saying it is the
+  factory's own; then an upgrade played on the same data (what the prompt shipped as made what an
+  earlier program shipped), Settings saying the new version waits, its diff and the two put
+  together opened under it, its card's drawer saying the same, and Take the merge writing both
+  into the file. Every other check starts its daemon with `--workspace off`, but the walkthrough,
+  which plays a first start as a person meets it.
 - `firstrun.mjs`: a fresh daemon with no registration, `mw open` and its link, a password set on
   the Profile.
 - `canary.mjs`: what is running during a rollout under Activity, and the measurements after.

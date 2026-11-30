@@ -251,6 +251,8 @@ async fn meta(State(app): State<App>, parts: axum::http::request::Parts) -> ApiR
         // The same, under the name it had before 0.1.0, for a page from then.
         "environment": app.place.profile,
         "needs_setup": app.studio.identity.needs_setup().await?,
+        // The factory's own projects (`shaped`), which the first steps of a new factory are not about.
+        "own_projects": if signed_in { json!([app.shaped.application(), app.shaped.state().internal]) } else { json!([]) },
         // What every page says across its top to whoever is signed in: a
         // copy of another factory, and of what (`folders::across`).
         "across": if signed_in { json!(folders::across::read(&app.journal, app.place.profile.as_deref()).await) } else { Value::Null },

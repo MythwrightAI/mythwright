@@ -33,6 +33,21 @@ the desktop app each workspace keeps its own open tabs; in a browser one
 thing shows at a time, and the browser's tabs and Back move between
 things.
 
+Beside it is the **Mythwright workspace**, the factory's own, chosen at
+the same foot. Its first project holds the parts the factory runs as
+files you can change, yourself or with an agent: the blueprints written
+in JavaScript, the words agents are told, the packages' manifests, the
+themes, and what the blueprints written in Rust are applied with. A file
+changed there is what the factory runs from then on, with no restart.
+When Mythwright is upgraded, a file you left alone takes the new
+version; one you changed is never replaced without your word, and where
+its new version changed too, a card on that project's board shows both
+changes and the two put together, for you to take, keep yours, or hand
+to an agent (`mw help part`, or **Settings**). Its second project is
+yours, a library and a board for notes on how you shaped the factory.
+A factory from before is offered the workspace once, in your inbox and
+in Settings, and is given it only if you say yes.
+
 ## 2. A channel, and an agent in it
 
 Create a channel (**+** beside *Channels*). From the list of who is in

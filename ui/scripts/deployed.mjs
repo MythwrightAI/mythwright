@@ -84,7 +84,7 @@ const env = { ...process.env, HOME: home, XDG_CONFIG_HOME: join(home, 'config'),
 // Git as the check asks it: who commits is what the repository says, never whoever runs the check.
 const gitEnv = Object.fromEntries(Object.entries(env).filter(([name]) => !/^GIT_(AUTHOR|COMMITTER)_/.test(name)));
 const git = (dir, ...args) => run('git', ['-C', dir, ...args], { env: gitEnv });
-const daemon = spawn(binary, ['serve', '--data', data, '--listen', '127.0.0.1:0', '--adapter', 'builtin'], {
+const daemon = spawn(binary, ['serve', '--workspace', 'off', '--data', data, '--listen', '127.0.0.1:0', '--adapter', 'builtin'], {
   cwd: repo,
   env,
   stdio: ['ignore', 'pipe', 'inherit'],

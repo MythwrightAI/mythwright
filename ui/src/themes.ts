@@ -98,6 +98,8 @@ export interface KeptTheme {
   changed: number;
   /** Who offered it to everybody and when, while it is offered. */
   offered: { by: string; name: string; at: number } | null;
+  /** A theme the factory changed of those that ship (`themes/` of its application project): the one it is worn in place of. */
+  stands_for?: string | null;
 }
 
 /** What somebody is handed of themes: their own, those offered that are not theirs, and the one they chose. */

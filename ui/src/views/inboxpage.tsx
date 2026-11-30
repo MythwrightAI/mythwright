@@ -76,6 +76,7 @@ export async function showThing(thing: Thing): Promise<void> {
   // What runs, and one run of it, are shown as a run: the run's page, of what runs its latest.
   if (thing.kind === 'running') return showLatestRun(thing.id);
   if (thing.kind === 'run') return openTab({ kind: 'run', id: thing.id });
+  if (thing.kind === 'settings') return openTab({ kind: 'settings' });
   const row = await inbox.about(thing.id).catch(() => null);
   if (!row?.project || !row.collection) return;
   // A card is shown on its board, with its drawer; a row of any other table in the drawer, over its table.
@@ -121,6 +122,16 @@ function About({ thing, row }: { thing: Thing | null; row: RowRead }) {
         <button type="button" class="ghost inbox-page-opens" title={thing.kind === 'run' ? 'Open this run' : 'Open its latest run'} onClick={() => void showThing(thing)}>
           {thing.kind === 'run' ? <span class="inbox-page-opens-says">{runTitle(thing.id)}</span> : <Running id={thing.id} plain />}
           <span class="faint">{thing.kind === 'run' ? 'a run, as a page of its own' : 'its latest run'}</span>
+        </button>
+      </section>
+    );
+  }
+  if (thing.kind === 'settings') {
+    return (
+      <section class="inbox-page-about">
+        {head}
+        <button type="button" class="ghost inbox-page-opens" onClick={() => void showThing(thing)}>
+          Settings
         </button>
       </section>
     );

@@ -81,7 +81,7 @@ await mkdir(out, { recursive: true });
 for (const dir of [client, data, home]) await rm(dir, { recursive: true, force: true });
 await cp('dist', client, { recursive: true });
 await mkdir(home, { recursive: true });
-const daemon = spawn(binary, ['serve', '--data', data, '--listen', '127.0.0.1:0', '--adapter', 'builtin', '--ui', client], {
+const daemon = spawn(binary, ['serve', '--workspace', 'off', '--data', data, '--listen', '127.0.0.1:0', '--adapter', 'builtin', '--ui', client], {
   cwd: repo,
   stdio: ['ignore', 'pipe', 'inherit'],
 });

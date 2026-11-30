@@ -96,6 +96,7 @@ import './takenaway.css';
 import './keyrevoked.css';
 import './head.css';
 import './following.css';
+import './parts.css';
 import './turning.css';
 import './code.css';
 import './finder.css';

@@ -58,6 +58,21 @@ unasked, since the copy may be one you changed, and nothing tells such a
 copy from an earlier one (`agents`: `came.rs`; `api`: `updated.rs`;
 `cli`: `updated.rs`).
 
+**The parts of the factory's own workspace** (`mw help part`): what
+each file of its application project was as the earlier program shipped
+it is kept beside the project, and as the daemon starts each file left
+as it was is written again as this program ships it, quietly. A file
+you changed is left as it is; where this program ships it changed too, a
+card on the application project's board shows what the new version
+changes against what you changed and the two put together a line at a
+time, and you take the merge (a place both changed is marked in the file,
+which is read as it ships until the marks are put right), keep yours,
+keep yours and be offered no more of that file, or hand it to the
+project's fleet (`mw part take|keep|leave|hand <path>`, or Settings).
+A factory an earlier program made without the workspace is offered it
+once, in its owner's inbox and in Settings (`mw part set-up` or
+`decline`), and given nothing unasked.
+
 **A project's fleet and board tables an earlier program made** are
 given, as the daemon starts, the fields this program declares of them
 and they lack (such as how a stage merges: `merges`, `size`, `gates`, …),
