@@ -15,6 +15,17 @@
 .side-edge::after, .panel-edge::after { content: ""; position: absolute; top: 0; bottom: 0; left: 4px; width: 2px; background: transparent; transition: background 0.12s; }
 .side-edge:hover::after, .panel-edge:hover::after { background: var(--accent); transition-delay: 0.25s; }
 .side-edge.held::after, .panel-edge.held::after { background: transparent; transition: none; }
+/* Where the page cannot be laid out at every frame of a drag (`held.ts`), the edge alone moves, by a transform, its line
+   lit, the width it would be said beside the pointer: of a size of its own (`contain: strict`), so its words changing
+   lay out nothing else. */
+.edge-says { display: none; }
+.side-edge.previewing::after, .panel-edge.previewing::after { background: var(--accent); }
+.previewing > .edge-says {
+  display: block; position: absolute; top: 0; left: 14px; width: calc(68px * var(--size)); height: calc(24px * var(--size)); contain: strict;
+  border: 1px solid var(--line-strong); border-radius: calc(6px * var(--round)); background: var(--bg3); color: var(--text);
+  font: calc(12px * var(--size))/calc(22px * var(--size)) var(--mono); text-align: center; white-space: nowrap; pointer-events: none;
+}
+.panel-edge.previewing > .edge-says { left: auto; right: 14px; }
 .side-edge:focus-visible::after, .panel-edge:focus-visible::after { background: var(--line-strong); }
 .side-edge:focus-visible, .panel-edge:focus-visible { outline: none; }
 /* While an edge is held the pointer keeps the shape of one over whatever it crosses, nothing is selected on the way, and
