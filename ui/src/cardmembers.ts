@@ -15,8 +15,9 @@ export interface Applies {
 export interface OnCard {
   actor: string;
   name: string;
-  kind: 'agent' | 'person';
-  /** What counts them: `assignee`, `holding`, `seated`, `answering`, `reviewer`, `commented`, `following`, `member`. */
+  /** A bot is the factory's own, on a card it moved or gave to somebody: it has nothing to set there. */
+  kind: 'agent' | 'person' | 'bot';
+  /** What counts them: `assignee`, `holding`, `seated`, `answering`, `reviewer`, `commented`, `following`, `member`, and of the bot `moved`, `assigned`. */
   marks: string[];
   /** What the card itself says of them, each setting by its name, nothing where unsaid. */
   own: Record<string, string | number | boolean | null>;
@@ -52,6 +53,8 @@ export const MARKS: [string, string][] = [
   ['following', 'Following'],
   ['commented', 'Commented'],
   ['member', 'Added'],
+  ['moved', 'Moved it'],
+  ['assigned', 'Gave it to somebody'],
 ];
 
 /** What counts somebody here, in words, in the order they are shown. */
@@ -156,7 +159,7 @@ export function spendSaid(one: OnCard): string | null {
 
 /** What is said of somebody in a few words under their name: what they are and what counts them here. */
 export function kindSaid(one: OnCard, me: string | null): string {
-  const what = one.kind === 'agent' ? 'agent' : one.actor === me ? 'human · you' : 'human';
+  const what = one.kind === 'agent' ? 'agent' : one.kind === 'bot' ? 'bot' : one.actor === me ? 'human · you' : 'human';
   return [what, ...marksSaid(one.marks)].join(' · ');
 }
 

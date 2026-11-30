@@ -381,6 +381,7 @@ async fn a_channel_kept_to_its_members_is_read_by_them_and_by_nobody_else_by_any
             "/api/people".into(),
             "/api/system/speaker".into(),
             "/api/system/speaker/history?limit=200".into(),
+            "/api/bots".into(),
         ];
         lists.extend(WORDS.iter().map(|word| format!("/api/search?q={word}")));
         lists.extend(WORDS.iter().map(|word| format!("/api/search?q={word}&kind=message")));
